@@ -4,7 +4,7 @@
 import type { FolderPictureApi } from '../../src/cull/folder-picture-source.ts'
 
 import { describe, expect, it, vi } from 'vitest'
-import { folderPictureSource } from '../../src/cull/folder-picture-source.ts'
+import { folderImageUrl, folderListing, folderPictureSource } from '../../src/cull/folder-picture-source.ts'
 import { EVERYTHING } from '../../src/logic/opened-source.ts'
 import { DEFAULT_SETTINGS, pairingSettings } from '../../src/logic/settings.ts'
 import { listingEntry } from './logic/listing-entries.ts'
@@ -71,5 +71,28 @@ describe('folderPictureSource', () => {
 		api.saveFlags.mockRejectedValueOnce(new Error('database down'))
 
 		await expect(folderPictureSource(api).decide([{ fileId: 1, flag: 'rejected', keepRaw: false }])).rejects.toThrow('database down')
+	})
+})
+
+describe('folderListing', () => {
+	it('lists and counts like the folder source, without its image and save calls', async () => {
+		const api = serverApi()
+		const listing = folderListing(api.listEntries)
+
+		const { listings } = await listing.list({ paths: ['/P', '/Q'], subfolders: false }, null)
+		const counts = await listing.counts({ listings, pairing: pairingSettings(DEFAULT_SETTINGS) })
+
+		expect(api.listEntries.mock.calls).toEqual([['/P', false, []], ['/Q', false, []]])
+		expect(counts.entries.map(({ fileId }) => fileId)).toEqual([1, 2, 3])
+		expect(Object.keys(listing).sort()).toEqual(['counts', 'list'])
+	})
+})
+
+describe('folderImageUrl', () => {
+	it('answers the grid\'s image URL seam through the folder source', () => {
+		const api = serverApi()
+
+		expect(folderImageUrl(folderPictureSource(api))(3, 512, 99)).toBe('3/512?v=99')
+		expect(api.imageUrl).toHaveBeenCalledExactlyOnceWith(3, 512, 99)
 	})
 })
