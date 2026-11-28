@@ -275,4 +275,4 @@ a reject goes to the Immich trash bin by default and can be restored.
   a write of more than 100
 - **When** the dialog opens
 - **Then** the rejects, the rejects taken back and the picks each show a strip with the thumbnail
-  of every asset they count, the ratings show none, and the larger write shows no strip
+  of every checked asset they count, the ratings show none, and the larger write shows no strip

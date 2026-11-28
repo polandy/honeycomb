@@ -187,8 +187,16 @@ describe('planWrite', () => {
 		const immich = checks(checked('r'), checked('t', { trashed: true }), checked('s', { sharedAlbum: { name: 'Family', others: 1 } }), checked('b', { trashed: true }), checked('p'), checked('n'))
 		const plan = planWrite(pending, immich, TRASH, { ...NO_CHOICES, shared: new Map([['s', 'skip']]) })
 
-		expect(plan.strips).toEqual({ rejects: ['r'], restores: ['b'], picks: ['p', 'g'] })
+		expect(plan.strips).toEqual({ rejects: ['r'], restores: ['b'], picks: ['p'] })
 		expect(plan.counts).toMatchObject({ rejects: 1, restores: 1, picks: 2 })
+	})
+
+	// spec: IMMICH-004.28, IMMICH-004.13
+	it('leaves an asset the check did not answer out of the strips, as Immich has no thumbnail for it', () => {
+		const plan = planWrite([candidate('r', { flag: 'rejected' }), candidate('p', { flag: 'picked' })], new Map(), TRASH, NO_CHOICES)
+
+		expect(plan.strips).toEqual({ rejects: [], restores: [], picks: [] })
+		expect(plan.counts).toMatchObject({ rejects: 1, picks: 1 })
 	})
 })
 
