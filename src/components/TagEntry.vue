@@ -6,12 +6,12 @@
 import type { Tag, TagChange } from '../logic/tag.ts'
 
 import { t } from '@nextcloud/l10n'
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import ModalPanel from './ModalPanel.vue'
 import { cycleMatch, knownTag, tagChips, tagMatches, typedTag } from '../logic/tag-entry.ts'
 import { PLAIN_TEXT } from '../shared/l10n.ts'
-import { useModalDialog } from '../shared/modal-dialog.ts'
 
 const props = withDefaults(defineProps<{
 	/** The tags of each picture the entry changes. */
@@ -20,15 +20,15 @@ const props = withDefaults(defineProps<{
 	known: readonly Tag[]
 	/** Whether it picks known tags for the tag filter, its one target (TAGS-004.3). */
 	filter?: boolean
-}>(), { filter: false })
+	/** Where it opens, e.g. inside the loupe; the page body by default. */
+	container?: string | undefined
+}>(), { filter: false, container: undefined })
 
 const emit = defineEmits<{ change: [change: TagChange], close: [] }>()
 
 const LISTBOX_ID = 'honeycomb-tag-entry-matches'
 
 const input = useTemplateRef<HTMLInputElement>('input')
-const dialog = useTemplateRef<HTMLElement>('dialog')
-const { onKeydown: onDialogKeydown } = useModalDialog(dialog, () => emit('close'))
 const text = ref('')
 const typed = ref('')
 const at = ref(-1)
@@ -40,7 +40,11 @@ const offered = computed(() => (props.filter ? { ...matched.value, create: null 
 const countOf = (tag: Tag) => chips.value.find((chip) => chip.tag === tag)?.count ?? 0
 const partial = (count: number) => count > 0 && count < props.targets.length
 
-onMounted(() => input.value!.focus())
+onMounted(async () => {
+	// After the modal's own mount; its focus trap keeps a focus already inside it.
+	await nextTick()
+	input.value?.focus()
+})
 
 /** Takes the field as typed: the matches follow it and cycling starts over. */
 function onInput() {
@@ -114,73 +118,74 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-	<div
-		ref="dialog"
-		class="tag-entry"
-		role="dialog"
-		aria-modal="true"
-		:aria-label="props.filter ? t('honeycomb', 'Tag filter') : t('honeycomb', 'Tag entry')"
-		@keydown="onDialogKeydown">
-		<div class="tag-entry__chips">
-			<span
-				v-for="chip in chips"
-				:key="chip.tag"
-				class="tag-entry__chip"
-				:class="{ 'tag-entry__chip--partial': partial(chip.count) }">
-				{{ chip.tag }}
-				<span v-if="partial(chip.count)" class="tag-entry__count">{{ chip.count }}/{{ props.targets.length }}</span>
-				<button
-					type="button"
-					class="tag-entry__remove"
-					:aria-label="t('honeycomb', 'Remove {tag}', { tag: chip.tag }, undefined, PLAIN_TEXT)"
-					@click="remove(chip.tag)">
-					<AppIcon name="close" />
-				</button>
-			</span>
+	<ModalPanel
+		:title="props.filter ? t('honeycomb', 'Tag filter') : t('honeycomb', 'Tag entry')"
+		:container="props.container"
+		@close="emit('close')">
+		<div class="tag-entry">
+			<div class="tag-entry__chips">
+				<span
+					v-for="chip in chips"
+					:key="chip.tag"
+					class="tag-entry__chip"
+					:class="{ 'tag-entry__chip--partial': partial(chip.count) }">
+					{{ chip.tag }}
+					<span v-if="partial(chip.count)" class="tag-entry__count">{{ chip.count }}/{{ props.targets.length }}</span>
+					<button
+						type="button"
+						class="tag-entry__remove"
+						:aria-label="t('honeycomb', 'Remove {tag}', { tag: chip.tag }, undefined, PLAIN_TEXT)"
+						@click="remove(chip.tag)">
+						<AppIcon name="close" />
+					</button>
+				</span>
+			</div>
+			<input
+				ref="input"
+				v-model="text"
+				class="tag-entry__field"
+				type="text"
+				role="combobox"
+				autocomplete="off"
+				aria-autocomplete="list"
+				:aria-expanded="offered.matches.length > 0 || offered.create !== null"
+				:aria-controls="LISTBOX_ID"
+				:aria-label="t('honeycomb', 'Tag')"
+				:placeholder="props.filter ? t('honeycomb', 'Filter by a tag') : t('honeycomb', 'Add a tag, “/” for levels')"
+				@input="onInput"
+				@keydown="onKeydown">
+			<p v-if="refused" class="tag-entry__refused" role="alert">
+				{{ props.filter ? t('honeycomb', 'Pick a known tag') : t('honeycomb', 'Separate the levels of a tag with "/". A name cannot be empty and cannot contain "|".') }}
+			</p>
+			<ul :id="LISTBOX_ID" class="tag-entry__matches" role="listbox">
+				<li
+					v-for="(match, index) in offered.matches"
+					:key="match"
+					role="option"
+					class="tag-entry__match"
+					:aria-selected="index === at"
+					@mousedown.prevent
+					@click="assign(match)">
+					{{ match }}
+					<span v-if="partial(countOf(match))" class="tag-entry__count">{{ countOf(match) }}/{{ props.targets.length }}</span>
+				</li>
+				<li
+					v-if="offered.create !== null"
+					role="option"
+					class="tag-entry__match tag-entry__match--create"
+					aria-selected="false"
+					@mousedown.prevent
+					@click="assign(offered.create)">
+					{{ t('honeycomb', 'Create tag "{tag}"', { tag: offered.create }, undefined, PLAIN_TEXT) }}
+				</li>
+			</ul>
 		</div>
-		<input
-			ref="input"
-			v-model="text"
-			class="tag-entry__field"
-			type="text"
-			role="combobox"
-			autocomplete="off"
-			aria-autocomplete="list"
-			:aria-expanded="offered.matches.length > 0 || offered.create !== null"
-			:aria-controls="LISTBOX_ID"
-			:aria-label="t('honeycomb', 'Tag')"
-			:placeholder="props.filter ? t('honeycomb', 'Filter by a tag') : t('honeycomb', 'Add a tag, “/” for levels')"
-			@input="onInput"
-			@keydown="onKeydown">
-		<p v-if="refused" class="tag-entry__refused" role="alert">
-			{{ props.filter ? t('honeycomb', 'Pick a known tag') : t('honeycomb', 'Separate the levels of a tag with "/". A name cannot be empty and cannot contain "|".') }}
-		</p>
-		<ul :id="LISTBOX_ID" class="tag-entry__matches" role="listbox">
-			<li
-				v-for="(match, index) in offered.matches"
-				:key="match"
-				role="option"
-				class="tag-entry__match"
-				:aria-selected="index === at"
-				@mousedown.prevent
-				@click="assign(match)">
-				{{ match }}
-				<span v-if="partial(countOf(match))" class="tag-entry__count">{{ countOf(match) }}/{{ props.targets.length }}</span>
-			</li>
-			<li
-				v-if="offered.create !== null"
-				role="option"
-				class="tag-entry__match tag-entry__match--create"
-				aria-selected="false"
-				@mousedown.prevent
-				@click="assign(offered.create)">
-				{{ t('honeycomb', 'Create tag "{tag}"', { tag: offered.create }, undefined, PLAIN_TEXT) }}
-			</li>
-		</ul>
-		<NcButton class="tag-entry__done" variant="primary" @click="emit('close')">
-			{{ t('honeycomb', 'Done') }}
-		</NcButton>
-	</div>
+		<template #actions>
+			<NcButton variant="primary" @click="emit('close')">
+				{{ t('honeycomb', 'Done') }}
+			</NcButton>
+		</template>
+	</ModalPanel>
 </template>
 
 <style scoped src="./tag-entry.css" />

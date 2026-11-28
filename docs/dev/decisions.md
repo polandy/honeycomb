@@ -2347,3 +2347,7 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   `scripts/php-db-tests.sh` in the Nextcloud image the full suite did not use, so the raw
   `oc_filecache` queries run on every version CI covers inside the existing `php-db` job;
   `scripts/nextcloud-images.sh` takes the `php` group, so a version bump runs the canary too.
+- 2026-11-28: The gesture guide and the tag entry are `ModalPanel`s (APP-001.20, .23; `useModalDialog`
+  is gone). The tag entry is a centred panel, a bottom sheet on a phone, no longer a card pinned
+  above the bottom edge; the guide opens inside the loupe (`.photo-loupe`) and the entry there too
+  (autonomous).

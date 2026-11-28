@@ -84,7 +84,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			})
 		}
 
-		// spec: APP-001.23, APP-001.24
+		// spec: APP-001.20, APP-001.23, APP-001.24
 		for (const path of CLOSE_PATHS) {
 			test(`closes the gesture guide by the ${path}`, async ({ page }) => {
 				const loupe = await openLoupe(page, true)
