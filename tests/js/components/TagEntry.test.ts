@@ -4,8 +4,8 @@
 import type { Tag } from '../../../src/logic/tag.ts'
 
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import TagEntry from '../../../src/components/TagEntry.vue'
 import { DialogStub } from './stubs.ts'
 

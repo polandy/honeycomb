@@ -129,7 +129,14 @@ function dismissAndFocus(dismiss: () => void) {
 	root.value!.focus()
 }
 
-onMounted(() => gestureGuideSeen.value && root.value!.focus())
+/** The guide opens inside `.photo-loupe`, which exists only once the loupe is mounted. */
+const mounted = ref(false)
+onMounted(() => {
+	mounted.value = true
+	if (gestureGuideSeen.value) {
+		root.value!.focus()
+	}
+})
 </script>
 
 <template>
@@ -247,7 +254,7 @@ onMounted(() => gestureGuideSeen.value && root.value!.focus())
 				<PickRestButton class="photo-loupe__pick-rest" secondary @pick="loupeSeries.pickRest" />
 			</template>
 		</ActionBar>
-		<GestureGuide v-if="!gestureGuideSeen" :swipes="settings.swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
+		<GestureGuide v-if="mounted && !gestureGuideSeen" :swipes="settings.swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
 	</div>
 </template>
 

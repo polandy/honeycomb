@@ -115,7 +115,7 @@ describe('PhotoLoupe: the first-series hint', () => {
 		const { wrapper } = await mountWithHint(4, { gesture_guide_seen: null, series_hint_seen: null })
 		expect(wrapper.find(HINT).exists()).toBe(false)
 
-		await wrapper.find('[aria-label="How to cull"]').find('button').trigger('click')
+		await wrapper.find('[name="How to cull"]').find('button').trigger('click')
 		expect(wrapper.find(HINT).exists()).toBe(true)
 	})
 
