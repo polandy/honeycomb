@@ -22,15 +22,17 @@ esac
 
 run_id=$$
 trap 'database_stop "$run_id"' EXIT
-database_start "$run_id"
-
-# Runs PHPUnit in a fresh container of IMAGE with the given arguments.
+# Runs PHPUnit in a fresh container of IMAGE, on a fresh database, with the given arguments.
+# A shared server database would hold the schema of the image that installed it first.
 run_phpunit() {
-  local image=$1
+  local image=$1 status=0
   shift
+  database_start "$run_id" || return 1
   docker run --rm --label "$(e2e_owner_label)" "${DATABASE_DOCKER_ARGS[@]}" -e NEXTCLOUD_ADMIN_USER=admin -e NEXTCLOUD_ADMIN_PASSWORD=admin \
     -e NEXTCLOUD_UPDATE=1 -e PHPUNIT_ARGS="$*" -v "$PWD:/var/www/html/custom_apps/honeycomb:ro" "$image" \
-    sh -c '/entrypoint.sh true && su -s /bin/sh www-data -c "php occ app:enable honeycomb && cd custom_apps/honeycomb && php vendor/bin/phpunit -c phpunit-db.xml $PHPUNIT_ARGS"'
+    sh -c '/entrypoint.sh true && su -s /bin/sh www-data -c "php occ app:enable honeycomb && cd custom_apps/honeycomb && php vendor/bin/phpunit -c phpunit-db.xml $PHPUNIT_ARGS"' || status=$?
+  database_stop "$run_id"
+  return $status
 }
 
 run_phpunit "$(e2e_nextcloud_image "$SELECTED")" "$@"

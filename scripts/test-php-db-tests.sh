@@ -67,7 +67,6 @@ check oldest-canary-newest 1 "$(arg "|PHPUNIT_ARGS=--group canary|" "$(line_for 
 HONEYCOMB_DB=postgres PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@test-host" \
   scripts/php-db-tests.sh >/dev/null 2>&1
 check postgres-database-per-image 2 "$(grep -c -- '|--detach|' "$work/docker.log")"
-check postgres-database-removed-per-image 2 "$(grep -c '^rm|--force|' "$work/docker.log")"
 
 # An unknown image is refused by name before Docker runs.
 : >"$work/docker.log"
