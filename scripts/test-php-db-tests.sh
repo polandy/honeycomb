@@ -25,6 +25,7 @@ cat >"$work/bin/docker" <<'STUB'
 #!/bin/sh
 printf '%s|' "$@" >>"$DOCKER_LOG" && echo >>"$DOCKER_LOG"
 [ "$1" = inspect ] && echo healthy
+[ "$1" = run ] && [ -n "${DOCKER_FAIL_RUN:-}" ] && exit 3
 exit 0
 STUB
 chmod +x "$work/bin/docker"
@@ -76,5 +77,14 @@ if PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@t
   failed=1
 fi
 check unknown-no-docker 0 "$(wc -l <"$work/docker.log")"
+
+# A failed PHPUnit run fails the script and skips the canary in the other image.
+: >"$work/docker.log"
+if PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" DOCKER_FAIL_RUN=1 HONEYCOMB_E2E_OWNER="7@test-host" \
+    HONEYCOMB_DB_NEXTCLOUD=newest scripts/php-db-tests.sh >/dev/null 2>&1; then
+  echo "FAIL a failed PHPUnit run must fail the script"
+  failed=1
+fi
+check failed-run-stops 1 "$(runs)"
 
 exit $failed
