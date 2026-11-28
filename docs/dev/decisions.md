@@ -2342,3 +2342,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   the times are only reported. The cold renders and the loupe's 4096 px tier have no
   deterministic cause to assert: the 4096 px tier is core's largest preview, which any rendered
   tier creates, so a check that the loupe renders nothing could not fail (autonomous).
+- 2026-11-28: The ADR 0049 canary is the `canary` group (`FileCacheLibraryTest` and
+  `FileCachePicturesTest`, which reads `oc_filecache` columns too), run by
+  `scripts/php-db-tests.sh` in the Nextcloud image the full suite did not use, so the raw
+  `oc_filecache` queries run on every version CI covers inside the existing `php-db` job;
+  `scripts/nextcloud-images.sh` takes the `php` group, so a version bump runs the canary too.
