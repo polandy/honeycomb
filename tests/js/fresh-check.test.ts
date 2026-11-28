@@ -5,7 +5,7 @@ import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { FreshCheckApi } from '../../src/shared/fresh-check.ts'
 
 import { describe, expect, it, vi } from 'vitest'
-import { folderListing } from '../../src/cull/folder-picture-source.ts'
+import { folderListing } from '../../src/folders/folder-count.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
 import { freshCheck } from '../../src/shared/fresh-check.ts'
 import { logger } from '../../src/shared/logger.ts'

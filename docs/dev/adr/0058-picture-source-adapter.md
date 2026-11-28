@@ -48,7 +48,11 @@ queued save with roll back on it for a source that saves whole rows (Immich). Th
 `useCullSteps` directly: its write saves the flags through `folderPictureSource.decide` and writes
 the other fields through to the sidecars, each taken back field by field (`useCullWrites`), which
 one queued row save cannot express. `PictureSource` gained a `saved` type, so the folder adapter
-answers the flag save's skipped ids. The listing flows and the image URLs still call their seams.
+answers the flag save's skipped ids. A follow-up (2026-11-28) routed the listing flows through
+it: *Recent*, the folder picker's count and the fresh check list and count through `folderListing`
+(`src/folders/folder-count.ts`), the folder source's `list` and `counts` alone, as `folders` and
+`shared` may not import `cull`; the picker builds it on its cached listing, so a folder is still
+listed once. The grid's and the loupe's image URLs come from the folder source's `imageUrl`.
 
 Step 3 (2026-11-25) put the PHP interface behind the routes. `PictureSource`
 (`lib/Domain/PictureSource.php`) has `listing`, `image` and `decide`; `CountedPictureSource` adds

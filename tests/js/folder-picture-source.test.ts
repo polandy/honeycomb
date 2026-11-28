@@ -4,7 +4,8 @@
 import type { FolderPictureApi } from '../../src/cull/folder-picture-source.ts'
 
 import { describe, expect, it, vi } from 'vitest'
-import { folderImageUrl, folderListing, folderPictureSource } from '../../src/cull/folder-picture-source.ts'
+import { folderImageUrl, folderPictureSource } from '../../src/cull/folder-picture-source.ts'
+import { folderListing } from '../../src/folders/folder-count.ts'
 import { EVERYTHING } from '../../src/logic/opened-source.ts'
 import { DEFAULT_SETTINGS, pairingSettings } from '../../src/logic/settings.ts'
 import { listingEntry } from './logic/listing-entries.ts'

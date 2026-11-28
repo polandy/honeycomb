@@ -2338,3 +2338,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   the times are only reported. The cold renders and the loupe's 4096 px tier have no
   deterministic cause to assert: the 4096 px tier is core's largest preview, which any rendered
   tier creates, so a check that the loupe renders nothing could not fail (autonomous).
+- 2026-11-28: The folder listing flows take `folderListing`, the folder source's `list` and
+  `counts` alone, and the folder picker builds it on its own cached listing call rather than the
+  App's folder source, because its per-folder cache keeps a folder listed once when another is
+  ticked; the listing part lives in `src/folders`, as `folders` and `shared` may not import `cull`
+  (ADR 0058, autonomous).
