@@ -61,6 +61,14 @@ check oldest-two-images 2 "$(runs)"
 check oldest-full-suite 1 "$(arg "|PHPUNIT_ARGS=|" "$(line_for "$OLDEST_NEXTCLOUD_IMAGE")")"
 check oldest-canary-newest 1 "$(arg "|PHPUNIT_ARGS=--group canary|" "$(line_for "$NEWEST_NEXTCLOUD_IMAGE")")"
 
+# A server database (not SQLite) is started afresh for each image: a second Nextcloud on the database
+# the first installed would find another version's schema and fail.
+: >"$work/docker.log"
+HONEYCOMB_DB=postgres PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@test-host" \
+  scripts/php-db-tests.sh >/dev/null 2>&1
+check postgres-database-per-image 2 "$(grep -c -- '|--detach|' "$work/docker.log")"
+check postgres-database-removed-per-image 2 "$(grep -c '^rm|--force|' "$work/docker.log")"
+
 # An unknown image is refused by name before Docker runs.
 : >"$work/docker.log"
 if PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@test-host" \
