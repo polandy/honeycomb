@@ -2347,3 +2347,9 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   `scripts/php-db-tests.sh` in the Nextcloud image the full suite did not use, so the raw
   `oc_filecache` queries run on every version CI covers inside the existing `php-db` job;
   `scripts/nextcloud-images.sh` takes the `php` group, so a version bump runs the canary too.
+- 2026-11-28: The thumbnail strips of a small write come from the write plan, which lists the
+  assets it counts as new rejects, rejects taken back and new picks, so a strip shows exactly what
+  its heading counts, leaving out an asset the check did not answer, which has no thumbnail in
+  Immich; a write of more than 100 shows none, and the ratings none, as the mockup
+  does; the strip's images load lazily, as one write shows up to 100 (IMMICH-004.28, #187,
+  autonomous).
