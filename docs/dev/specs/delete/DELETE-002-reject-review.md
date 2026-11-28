@@ -263,6 +263,13 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
   {seconds} s; reload the folder to see what was deleted.* with *Reload folder*, since the
   server may have deleted the photos anyway
 
+### DELETE-002.30 – The frame of a reject stands out
+
+- **Given** the *Review rejects* dialog with a reject, light and dark
+- **When** it draws the reject's tile
+- **Then** the tile's frame has at least 3:1 contrast against the dialog
+
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.

@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { SCHEMES } from './a11y.ts'
+import { contrast, style } from './contrast.ts'
 import { E2E_SETTINGS, putSettings } from './cull.ts'
 import { JPEG } from './files.ts'
 
@@ -79,22 +80,6 @@ function intersection(a: Box, b: Box): Box | null {
 	const width = Math.min(a.x + a.width, b.x + b.width) - x
 	const height = Math.min(a.y + a.height, b.y + b.height) - y
 	return width > 0 && height > 0 ? { x, y, width, height } : null
-}
-
-/** The WCAG contrast ratio of two computed `rgb()` colours. */
-function contrast(a: string, b: string): number {
-	const luminance = (color: string) => {
-		const [red = 0, green = 0, blue = 0] = color.match(/\d+(\.\d+)?/g)!.slice(0, 3).map((part) => Number(part) / 255)
-			.map((part) => (part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
-		return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-	}
-	const [first, second] = [luminance(a), luminance(b)]
-	return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
-}
-
-/** The element's computed style property. */
-function style(element: Locator, property: 'backgroundColor' | 'color'): Promise<string> {
-	return element.evaluate((each, name) => getComputedStyle(each)[name], property)
 }
 
 test.afterEach(async ({ page }) => {
