@@ -22,6 +22,9 @@ new code may read tables that do not exist yet, and saving a flag, a rating or a
 The update to 0.1.3 drops the folder summaries written without the days their photos were shot,
 so *Photos added* on the statistics page fills in as the next folder scan writes them again.
 
+The update to 0.1.5 drops the folder summaries without previews, so a folder of RAW files alone shows
+its RAW's picture as its cover once the next folder scan writes them again.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

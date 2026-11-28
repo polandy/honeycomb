@@ -2347,3 +2347,6 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   `scripts/php-db-tests.sh` in the Nextcloud image the full suite did not use, so the raw
   `oc_filecache` queries run on every version CI covers inside the existing `php-db` job;
   `scripts/nextcloud-images.sh` takes the `php` group, so a version bump runs the canary too.
+- 2026-11-28: A RAW-only picture stands for its folder by its RAW, which the image route already shows
+  by its embedded JPEG, and the repair migration drops the summaries with photos and no previews
+  (the RAW-only folders), version 0.1.5 (FOLDERS-005.18, .24, #187, autonomous).
