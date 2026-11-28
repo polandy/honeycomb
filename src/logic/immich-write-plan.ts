@@ -185,21 +185,27 @@ function isTakenBack({ decision, written }: WriteCandidate): boolean {
 /** Adds what the candidate sends to the dialog's counts and strips; unchecked, its decision says what it would send. */
 function countChange(counts: { -readonly [K in keyof WriteCounts]: number }, strips: WriteStrips, candidate: WriteCandidate, outcome: AssetOutcome | null): void {
 	const { assetId, decision, written } = candidate
+	// An asset the check did not answer has no thumbnail in Immich.
+	const strip = (list: string[]): void => {
+		if (outcome !== null) {
+			list.push(assetId)
+		}
+	}
 	if (outcome?.reject === 'skip') {
 		return
 	}
 	counts.assets++
 	if (isNewReject(candidate) && outcome?.reject !== 'done') {
 		counts.rejects++
-		strips.rejects.push(assetId)
+		strip(strips.rejects)
 	}
 	if (isTakenBack(candidate)) {
 		counts.restores++
-		strips.restores.push(assetId)
+		strip(strips.restores)
 	}
 	if (decision.flag === 'picked' && written?.flag !== 'picked') {
 		counts.picks++
-		strips.picks.push(assetId)
+		strip(strips.picks)
 	}
 	if (outcome === null ? decision.rating !== (written?.rating ?? 0) : outcome.rated) {
 		counts.ratings++
