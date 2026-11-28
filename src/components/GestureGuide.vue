@@ -6,12 +6,12 @@
 import type { SwipeSetting } from '../logic/loupe-gesture.ts'
 
 import { t } from '@nextcloud/l10n'
-import { computed, onMounted, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import ModalPanel from './ModalPanel.vue'
 import { DEFAULT_SWIPES } from '../logic/loupe-gesture.ts'
 import { keyCap } from '../shared/hotkeys.ts'
-import { useModalDialog } from '../shared/modal-dialog.ts'
 
 const props = withDefaults(defineProps<{
 	/** What each swipe sets, from the settings. */
@@ -50,22 +50,17 @@ const swipeLines = computed(() => (['up', 'down'] as const).flatMap((direction) 
 const sections = computed(() => props.finePointer ? ['keys', 'gestures'] as const : ['gestures', 'keys'] as const)
 
 const gotIt = useTemplateRef<InstanceType<typeof NcButton>>('gotIt')
-const card = useTemplateRef<HTMLElement>('card')
-const { onKeydown } = useModalDialog(card, () => emit('dismiss'))
 
-onMounted(() => (gotIt.value!.$el as HTMLElement).focus())
+onMounted(async () => {
+	// After the modal's own mount; its focus trap keeps a focus already inside it.
+	await nextTick()
+	;(gotIt.value?.$el as HTMLElement | undefined)?.focus()
+})
 </script>
 
 <template>
-	<div class="gesture-guide">
-		<div
-			ref="card"
-			class="gesture-guide__card"
-			role="dialog"
-			aria-modal="true"
-			:aria-label="t('honeycomb', 'How to cull')"
-			@keydown="onKeydown">
-			<h3>{{ t('honeycomb', 'How to cull') }}</h3>
+	<ModalPanel :title="t('honeycomb', 'How to cull')" container=".photo-loupe" @close="emit('dismiss')">
+		<div class="gesture-guide">
 			<template v-for="section in sections" :key="section">
 				<section v-if="section === 'keys'">
 					<h4>{{ t('honeycomb', 'Keys') }}</h4>
@@ -95,43 +90,23 @@ onMounted(() => (gotIt.value!.$el as HTMLElement).focus())
 					</ul>
 				</section>
 			</template>
+		</div>
+		<template #actions>
 			<NcButton ref="gotIt" variant="primary" @click="emit('dismiss')">
 				{{ t('honeycomb', 'Got it') }}
 			</NcButton>
-		</div>
-	</div>
+		</template>
+	</ModalPanel>
 </template>
 
 <style scoped>
-.gesture-guide {
-	position: absolute;
-	z-index: 2;
-	inset: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: calc(4 * var(--default-grid-baseline));
-	background-color: color-mix(in srgb, var(--color-main-background) 60%, transparent);
-}
-
-.gesture-guide__card {
-	max-width: 380px;
-	max-height: 100%;
-	overflow: auto;
-	padding: calc(4 * var(--default-grid-baseline)) calc(5 * var(--default-grid-baseline));
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large);
-	background-color: var(--color-main-background);
-	box-shadow: 0 2px 8px var(--color-box-shadow);
-}
-
-.gesture-guide__card h4 {
+.gesture-guide h4 {
 	margin-block: 0 var(--default-grid-baseline);
 	font-size: var(--default-font-size);
 	font-weight: bold;
 }
 
-.gesture-guide__card ul {
+.gesture-guide ul {
 	margin-block-end: calc(4 * var(--default-grid-baseline));
 	line-height: 1.8;
 }

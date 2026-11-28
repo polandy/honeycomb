@@ -72,8 +72,8 @@ export async function resetViewState(page: Page, seriesHintSeen = true): Promise
 	expect(reset.status(), await reset.text()).toBe(200)
 }
 
-/** Culls a new folder of IMG_0001 and IMG_0002, opens IMG_0001 in the loupe and dismisses the guide. */
-export async function openLoupe(page: Page): Promise<Locator> {
+/** Culls a new folder of IMG_0001 and IMG_0002, opens IMG_0001 in the loupe and dismisses the guide unless `keepGuide`. */
+export async function openLoupe(page: Page, keepGuide = false): Promise<Locator> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 	const folder = `Loupe ${randomUUID().slice(0, 8)}`
@@ -90,8 +90,10 @@ export async function openLoupe(page: Page): Promise<Locator> {
 	await expect(loupe.getByRole('img', { name: 'IMG_0001' })).toHaveJSProperty('complete', true)
 
 	const guide = loupe.getByRole('dialog', { name: 'How to cull' })
-	await guide.getByRole('button', { name: 'Got it' }).click()
-	await expect(guide).toBeHidden()
+	if (!keepGuide) {
+		await guide.getByRole('button', { name: 'Got it' }).click()
+		await expect(guide).toBeHidden()
+	}
 	return loupe
 }
 

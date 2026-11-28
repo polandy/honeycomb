@@ -2,18 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import GestureGuide from '../../../src/components/GestureGuide.vue'
+import { DialogStub } from './stubs.ts'
 import { installMarkedCatalogue, uninstallMarkedCatalogue, untranslatedText } from '../l10n/marked-catalogue.ts'
 
 enableAutoUnmount(afterEach)
 
+const stubs = { global: { stubs: { NcDialog: DialogStub } } }
+
 describe('GestureGuide', () => {
 	// spec: LOUPE-001.15
 	it('lists the decision swipes, the paging gestures, the tap zones with their sketch, pinch, double-tap and the keys', () => {
-		const wrapper = mount(GestureGuide, { props: { finePointer: false } })
+		const wrapper = mount(GestureGuide, { props: { finePointer: false }, ...stubs })
 
-		expect(wrapper.find('[role="dialog"]').attributes('aria-label')).toBe('How to cull')
+		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('How to cull')
 		expect(wrapper.findAll('.gesture-guide__gestures li').map((line) => line.text())).toEqual([
 			'Swipe up to pick',
 			'Swipe down to reject',
@@ -39,7 +43,7 @@ describe('GestureGuide', () => {
 		[true, ['Keys', 'Gestures']],
 		[false, ['Gestures', 'Keys']],
 	])('with a fine pointer %s puts its sections in the order %o', (finePointer, headings) => {
-		const wrapper = mount(GestureGuide, { props: { finePointer } })
+		const wrapper = mount(GestureGuide, { props: { finePointer }, ...stubs })
 
 		expect(wrapper.findAll('h4').map((heading) => heading.text())).toEqual(headings)
 		expect(wrapper.findAll('section').map((section) => section.find('h4').text())).toEqual(headings)
@@ -51,14 +55,15 @@ describe('GestureGuide', () => {
 		[{ up: 'picked', down: null }, ['Swipe up to pick']],
 		[{ up: null, down: null }, []],
 	] as const)('names each swipe that decides as %o sets them', (swipes, lines) => {
-		const wrapper = mount(GestureGuide, { props: { swipes, finePointer: false } })
+		const wrapper = mount(GestureGuide, { props: { swipes, finePointer: false }, ...stubs })
 
 		expect(wrapper.findAll('.gesture-guide__gestures li').map((line) => line.text()).filter((line) => /^Swipe (up|down)/.test(line))).toEqual(lines)
 	})
 
 	// spec: LOUPE-001.15
 	it('focuses Got it and is dismissed by it', async () => {
-		const wrapper = mount(GestureGuide, { attachTo: document.body })
+		const wrapper = mount(GestureGuide, { attachTo: document.body, ...stubs })
+		await nextTick()
 		const gotIt = wrapper.find('button')
 		expect(gotIt.text()).toBe('Got it')
 		expect(document.activeElement).toBe(gotIt.element)
@@ -73,7 +78,7 @@ describe('GestureGuide', () => {
 		afterEach(uninstallMarkedCatalogue)
 
 		it('renders no text that bypasses the catalogue', () => {
-			const wrapper = mount(GestureGuide)
+			const wrapper = mount(GestureGuide, stubs)
 			// Key caps come from the key map, which names keys rather than words.
 			wrapper.findAll('kbd').forEach((cap) => cap.element.remove())
 
@@ -81,13 +86,13 @@ describe('GestureGuide', () => {
 		})
 	})
 
-	// spec: APP-001.20
-	it('is a modal dialog that Escape dismisses as Got it', async () => {
-		const wrapper = mount(GestureGuide, { props: { finePointer: false }, attachTo: document.body })
+	// spec: APP-001.23
+	it('is a modal panel inside the loupe that its close paths dismiss as Got it', async () => {
+		const wrapper = mount(GestureGuide, { props: { finePointer: false }, ...stubs })
 
-		expect(wrapper.find('[role="dialog"]').attributes('aria-modal')).toBe('true')
-
-		await wrapper.find('[role="dialog"]').trigger('keydown', { key: 'Escape' })
+		expect(wrapper.find('[role="dialog"]').attributes('data-container')).toBe('.photo-loupe')
+		expect(wrapper.find('[role="dialog"]').attributes('data-no-close')).toBe('false')
+		await wrapper.findComponent({ name: 'ModalPanel' }).vm.$emit('close')
 
 		expect(wrapper.emitted('dismiss')).toHaveLength(1)
 	})
