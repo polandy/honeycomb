@@ -2328,6 +2328,12 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   browser with the decisions made since, not from a server count, because what is pending is the
   write plan's rule in TypeScript (ADR 0006); without loaded candidates the button shows no number
   and stays enabled, so a failed load never hides the write (IMMICH-004.27, #187, autonomous).
+- 2026-11-28: The e2e budgets assert what keeps them, not a wall clock, as a shared runner
+  missed a limit with no regression: no preview rendered when a rendered folder opens
+  (IMAGES-001.12), and paging shows the neighbour slide's loaded image unchanged (LOUPE-001.12);
+  the times are only reported. The cold renders and the loupe's 4096 px tier have no
+  deterministic cause to assert: the 4096 px tier is core's largest preview, which any rendered
+  tier creates, so a check that the loupe renders nothing could not fail (autonomous).
 - 2026-11-28: The thumbnail strips of a small write come from the write plan, which lists the
   assets it counts as new rejects, rejects taken back and new picks, so a strip shows exactly what
   its heading counts, leaving out an asset the check did not answer, which has no thumbnail in
