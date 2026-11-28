@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Risk-tiered quality review of one honeycomb pull request against CLAUDE.md and the docs — the gates (CI, e2e, test first, failure paths), tests against the diff, the standard, the mockup as UX spec, branch freshness — posted as one "PR quality review" comment with a merge-readiness verdict. Use when asked to review a PR by number or branch, and unasked right after opening your own PR.
+description: Risk-tiered quality review of one honeycomb pull request against CLAUDE.md and the docs — the gates (CI, e2e, test first, failure paths), tests against the diff, the standard, the mockup as UX spec, branch freshness — posted as one "PR quality review" comment with a merge-readiness verdict. Use when asked to review a PR by number or branch, and, as the author, on the local diff before the first push.
 argument-hint: <PR number or branch>
 context: fork
 agent: general-purpose
@@ -11,6 +11,10 @@ agent: general-purpose
 Review the pull request in `$ARGUMENTS` (a number or a branch; without one, the pull request of the
 current branch). The procedure around it is `docs/dev/02-workflow.md`. Hunt for real findings rather
 than rubber-stamping, fix what the rules below say to fix, and finish with a verdict.
+
+Under fanind the author runs this skill only on the local diff before the first push; fanind's
+review run (Opus) reviews the PR head and posts the comment the merge gate needs (newer than head).
+Legacy bash-loop workers still self-review their PR.
 
 You run in a forked context: `CLAUDE.md` but none of the author's conversation, so you judge the
 pull request, not the session's intentions. The caller gets the §8 verdict back.
