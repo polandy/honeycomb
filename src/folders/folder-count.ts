@@ -14,7 +14,7 @@ import { logger } from '../shared/logger.ts'
 export type ListEntries = (path: string, subfolders: boolean, excluded?: readonly string[]) => Promise<Listing>
 
 /** The listings of every ticked folder of `set`, each without the excluded folders below it. */
-export function listFolderSet(set: FolderSet, listEntries: ListEntries): Promise<Listing[]> {
+function listFolderSet(set: FolderSet, listEntries: ListEntries): Promise<Listing[]> {
 	return Promise.all(folderListings(set).map(({ path, excluded }) => listEntries(path, set.subfolders, excluded)))
 }
 
