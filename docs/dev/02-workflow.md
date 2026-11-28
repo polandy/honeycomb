@@ -130,7 +130,7 @@ commit body, word for word. So:
   the branch and push again. Never re-run a red job unchanged.
 - Before the first push, the author runs `/pr-review` on the local diff only
   (`git diff origin/main...HEAD`, no comment) and fixes its findings. The author does not review
-  the pull request: under fanind, its review run (Opus) posts the `## 🤖 PR quality review`
+  the pull request: under fanind (the orchestrator), its review run (Opus) posts the `## 🤖 PR quality review`
   comment with its gates — CI, e2e once `tests/e2e/` exists, test first, failure paths — ending in
   `ready` or `not ready`. The merge gate requires that comment to be newer than the head commit;
   fix what it finds and push until CI is green and the verdict says `ready`.

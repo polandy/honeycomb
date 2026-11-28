@@ -2347,3 +2347,6 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   `scripts/php-db-tests.sh` in the Nextcloud image the full suite did not use, so the raw
   `oc_filecache` queries run on every version CI covers inside the existing `php-db` job;
   `scripts/nextcloud-images.sh` takes the `php` group, so a version bump runs the canary too.
+- 2026-11-28: Under fanind (the orchestrator) the author runs `pr-review` only on the local diff
+  before the first push; fanind's review run posts the `PR quality review`, and the merge gate
+  needs it newer than head. Bash-loop workers (legacy) still self-review.

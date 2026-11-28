@@ -161,6 +161,8 @@ a `TODO.md` item finished twice.
 
 ## 9. Post it
 
+Reviewing a local diff (no PR yet): post nothing, return the verdict.
+
 Post the verdict in English, after your last push, headed `## 🤖 PR quality review`:
 `gh pr comment <PR> --body-file <file>`. Replace an earlier verdict with
 `gh pr comment <PR> --edit-last --body-file <file>` instead of adding a second one; when your last
