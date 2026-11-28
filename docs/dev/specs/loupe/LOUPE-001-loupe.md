@@ -137,7 +137,9 @@ the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 - **When** it loads images
 - **Then** it shows the grid tier until the loupe tier loads, loads 3 neighbours ahead and 2
   behind, nearest first, each once, retries a failed one on the next page, and shows a
-  prefetched 24 MP neighbour without a new request, within 100 ms of the key press (asserted in e2e)
+  prefetched 24 MP neighbour without a new request, within 100 ms of the key press: the
+  neighbour's slide holds its loaded loupe tier before the press, and paging shows that image
+  unchanged (asserted in e2e; the time is reported)
 - The stage's `data-decoded` counts the sources that have decoded, raised in the render that
   swaps the slides to them, so a test waits for the neighbours instead of their requests
 
@@ -205,6 +207,7 @@ IMAGES-001.
 | 2026-11-25 | .19 the frame's tab is a column before its first photo; the strip grows no band above the photos (owner, iPad) |
 | 2026-11-25 | .19 a rejected photo between two photos of a series stays inside its frame, so a series is not shown as two (owner, iPad) |
 | 2026-11-26 | .26 the first-series hint names `Shift+P` for *Pick this, reject the rest* (owner, KEYS-001.13) |
+| 2026-11-28 | .12 e2e asserts that paging shows the neighbour's loaded image unchanged, not the 100 ms on a wall clock |
 
 ### LOUPE-001.18 – One photo in view
 
