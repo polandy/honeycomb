@@ -14,15 +14,15 @@ source scripts/e2e-names.sh
 source scripts/verify-steps.sh
 
 step ci-changes scripts/test-ci-changes.sh
-step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-package.sh && scripts/test-verify-steps.sh'
+step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-package.sh && scripts/test-verify-steps.sh'
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
 step words scripts/words.sh
 step specs scripts/specs.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
-# The branch's commit messages stand in for the description CI judges (docs/dev/specs/README.md).
-step "spec trailers" sh -c 'git diff --name-only origin/main...HEAD |
-  SPEC_MESSAGE="$(git log --format=%B origin/main..HEAD)" scripts/spec-trailers.sh'
+# The branch's first commit subject and messages stand in for the title and description CI judges
+# (docs/dev/02-workflow.md §2.5).
+step "pull request message" scripts/check-pr-message.sh
 step markdownlint npx --yes "markdownlint-cli2@$MARKDOWNLINT_CLI2_VERSION"
 step reuse uvx --from "reuse==$REUSE_VERSION" reuse lint
 step "composer install" scripts/php.sh composer install --no-interaction --no-progress
