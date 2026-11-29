@@ -5,6 +5,7 @@ import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { FreshCheckApi } from '../../src/shared/fresh-check.ts'
 
 import { describe, expect, it, vi } from 'vitest'
+import { folderListing } from '../../src/folders/folder-count.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
 import { freshCheck } from '../../src/shared/fresh-check.ts'
 import { logger } from '../../src/shared/logger.ts'
@@ -19,12 +20,10 @@ const OTHER_SIDECAR = listingEntry(13, '/Trip/IMG_2.JPG.xmp', { mime: 'applicati
 /** An API whose listing answers `entries`, failing for the folders given; it records the calls. */
 function api(entries: readonly ListingEntry[], failing: readonly string[] = []) {
 	const calls: unknown[] = []
-	const seam: FreshCheckApi = {
-		listEntries: async (path, subfolders) => {
-			calls.push(['list', path, subfolders])
-			return failing.includes(path) ? Promise.reject(new Error('offline')) : { entries }
-		},
-	}
+	const seam: FreshCheckApi = folderListing(async (path, subfolders) => {
+		calls.push(['list', path, subfolders])
+		return failing.includes(path) ? Promise.reject(new Error('offline')) : { entries: [...entries], truncated: false }
+	})
 	return { seam, calls }
 }
 

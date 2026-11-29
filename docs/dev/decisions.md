@@ -2360,6 +2360,11 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   is gone). The tag entry is a centred panel, a bottom sheet on a phone, no longer a card pinned
   above the bottom edge; the guide opens inside the loupe (`.photo-loupe`) and the entry there too
   (autonomous).
+- 2026-11-28: The folder listing flows take `folderListing`, the folder source's `list` and
+  `counts` alone, and the folder picker builds it on its own cached listing call rather than the
+  App's folder source, because its per-folder cache keeps a folder listed once when another is
+  ticked; the listing part lives in `src/folders`, as `folders` and `shared` may not import `cull`
+  (ADR 0058, autonomous).
 - 2026-11-29: The stalled move of CI run 45878288778 (desktop Chromium, not WebKit) still did not
   reproduce, so the e2e Nextcloud also logs each honeycomb API request's arrival, every request of
   1 s or more, and Apache's unique id, which Nextcloud uses as its `reqId`. No log of its own for

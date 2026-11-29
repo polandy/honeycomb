@@ -8,14 +8,15 @@ import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import { gridStub, mountApp, openCull } from './app-cull.ts'
 
 describe('App: the image URL', () => {
-	it('hands its image URL seam to the grid and the loupe through the cull context', async () => {
+	it('hands the folder source\'s image URLs, built on its image URL seam, to the grid and the loupe through the cull context', async () => {
 		const imageUrl = (fileId: number | string, size: number, mtime: number) => `/fake/${fileId}/${size}/${mtime}`
 		const { wrapper } = mountApp({ imageUrl }, [], { PhotoGrid: gridStub().component })
 		await openCull(wrapper)
 
-		expect(wrapper.findComponent(PhotoGrid).props('imageUrl')).toBe(imageUrl)
+		const gridUrl = wrapper.findComponent(PhotoGrid).props('imageUrl')
+		expect(gridUrl?.(7, 512, 3)).toBe('/fake/7/512/3')
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 		await flushPromises()
-		expect(wrapper.findComponent(PhotoLoupe).props('imageUrl')).toBe(imageUrl)
+		expect(wrapper.findComponent(PhotoLoupe).props('imageUrl')).toBe(gridUrl)
 	})
 })

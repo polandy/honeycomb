@@ -11,6 +11,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { RequestTimeoutError } from '../../src/api/index.ts'
+import { folderListing } from '../../src/folders/folder-count.ts'
 import { useRecent } from '../../src/folders/recent.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
 import { logger } from '../../src/shared/logger.ts'
@@ -37,10 +38,10 @@ function recentOn(positions: () => Promise<unknown>, listEntries: ListEntries = 
 	let resumed = 0
 	const folderSet = ref<FolderSet | null>(null)
 	const progress = ref({ decided: 0, total: 0 })
-	const recent = useRecent({ loadPositions: positions, savePosition: async () => undefined }, (path, subfolders, excluded = []) => {
+	const recent = useRecent({ loadPositions: positions, savePosition: async () => undefined }, folderListing((path, subfolders, excluded = []) => {
 		listed.push(`${path}${subfolders ? ' +' : ''}${excluded.map((each) => ` -${each}`).join('')}`)
 		return listEntries(path, subfolders, excluded)
-	}, {
+	}), {
 		folderSet: () => folderSet.value,
 		progress: () => progress.value,
 		pairing: () => DEFAULT_PAIRING_SETTINGS,
