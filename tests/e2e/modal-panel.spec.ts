@@ -94,7 +94,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 
 				await closeBy(page, guide, path)
 
-				await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
+				await expect(loupe.getByText('1 of 2')).toBeVisible()
 			})
 
 			test(`closes the tag entry by the ${path} and keeps it open on a click inside`, async ({ page }) => {
