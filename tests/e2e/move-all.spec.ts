@@ -58,3 +58,42 @@ test('moves every picture of the folder by Move all, the hidden rejects too, and
 		await putSettings(page, E2E_SETTINGS)
 	}
 })
+
+// spec: MOVE-005.12
+test('moves a folder from its row\'s menu on the Folders screen through the grid of the folder', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	const id = randomUUID().slice(0, 8)
+	const root = `Move folder ${id}`
+	const target = `Move folder out ${id}`
+	await createFolder(page, root)
+	await createFolder(page, `${root}/Shoot`)
+	await createFolder(page, target)
+	await upload(page, `${root}/Shoot/IMG_0001.jpg`, JPEG)
+	await upload(page, `${root}/Shoot/IMG_0002.jpg`, JPEG)
+
+	await putSettings(page, { moveTemplate: '{name}.{ext}', libraryRoots: [`/${root}`] })
+	try {
+		await page.goto('/index.php/apps/honeycomb/')
+		const list = page.locator('.folders-screen')
+		await list.getByRole('button', { name: 'More for Shoot' }).click()
+		await page.getByRole('dialog', { name: 'Shoot' }).getByRole('button', { name: 'Move folder…' }).click()
+
+		const dialog = page.getByRole('dialog', { name: 'Move 2 photos' })
+		await expect(dialog).toBeVisible()
+		await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(2)
+		await expect(page.getByRole('button', { name: 'Back to folders' })).toBeVisible()
+		await dialog.getByRole('button', { name: 'Browse…' }).click()
+		const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
+		await browse.getByRole('treeitem', { name: target }).click()
+		await browse.getByRole('button', { name: 'Choose' }).click()
+		await dialog.getByRole('button', { name: 'Move 2 files' }).click()
+		await expect(dialog).toBeHidden()
+
+		for (const name of ['IMG_0001.jpg', 'IMG_0002.jpg']) {
+			expect(await exists(page, `${target}/${name}`), name).toBe(true)
+			expect(await exists(page, `${root}/Shoot/${name}`), name).toBe(false)
+		}
+	} finally {
+		await putSettings(page, E2E_SETTINGS)
+	}
+})

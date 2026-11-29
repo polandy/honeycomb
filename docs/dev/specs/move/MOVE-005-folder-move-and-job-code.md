@@ -17,7 +17,9 @@ Rapid Photo Downloader's *Job Code* does.
 **Opening.** *Move all…* in the *Files* group of the toolbar's More menu, below *Move picks…*,
 opens the move dialog (MOVE-004) for every picture of the open folder set, whatever the filter
 shows; the item shows its count and is disabled at 0. Pictures are taken in view order, those
-outside the view after them in listing order.
+outside the view after them in listing order. *Move folder…* in a row's ⋯ menu on the *Folders*
+screen opens the grid of that folder without its subfolders, from its start and with *Back to
+folders*, and then the same dialog as *Move all*; it is disabled for a read-only folder.
 
 **Job code.** The name template knows the token `{job}`, with `:lower` and `:upper` like the other
 text tokens. When the template uses it, the move dialog shows a *Job code* field above the move
@@ -113,9 +115,17 @@ back, in requests of its own.
 - **When** the user chooses *Undo* in its toast
 - **Then** every moved file of every request moves back
 
+### MOVE-005.12 – Move folder on the Folders screen
+
+- **Given** a rateable folder's row on the *Folders* screen
+- **When** the user chooses *Move folder…* in its ⋯ menu
+- **Then** the grid of `{paths: [path], subfolders: false}` opens at its start with *Back to
+  folders*, and the move dialog opens on every picture of the folder, as *Move all* does; for a
+  read-only folder *Move folder…* is disabled
+
 ## Out of scope
 
-Moving from the *Folders* screen (a later step in `TODO.md`), a move into another storage
+Moving a folder with its subfolders, a move into another storage
 (MOVE-002.11), and moving files that are not part of a picture.
 
 ## History
@@ -126,3 +136,4 @@ Moving from the *Folders* screen (a later step in `TODO.md`), a move into anothe
 | 2026-11-28 | Step 2: .3–.8 built; the recent job codes as buttons below the field, stored in `moveJobCodes`. |
 | 2026-11-28 | Step 3: .1, .2 and .9 built; *Move all…* stands below *Move picks…* in the More menu's *Files* group. |
 | 2026-11-29 | Step 4: .10 and .11 built; the last page's button names the fewer left (*Show 51 more*). |
+| 2026-11-29 | Step 5: .12 built; *Move folder…* in the row's ⋯ menu, without subfolders, from the grid's start. |

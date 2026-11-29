@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import CullFinished from '../../src/components/CullFinished.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
+import MoveDialogs from '../../src/components/MoveDialogs.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { ENTRIES, mountApp, openCull, shownNames } from './app-cull.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
@@ -67,6 +68,19 @@ describe('App: the done status', () => {
 		home(wrapper).cull({ paths: ['/Photos/Grown'], subfolders: false })
 		await flushPromises()
 		expect([...wrapper.findComponent(GridToolbar).props('view').flags]).toEqual(['picked', 'unflagged'])
+	})
+
+	// spec: MOVE-005.12
+	it('opens Move folder as the grid of the folder from its start with Back to folders and the move dialog on every picture', async () => {
+		const { wrapper } = openApp()
+		await flushPromises()
+
+		home(wrapper).moveFolder({ paths: ['/Photos/Trip'], subfolders: false })
+		await flushPromises()
+
+		expect(wrapper.findComponent(GridToolbar).props('folders').back).toBe(true)
+		expect(shownNames(wrapper)).toHaveLength(3)
+		expect(wrapper.findComponent(MoveDialogs).props('flow').pictures.value?.map((each) => each.baseName)).toEqual(shownNames(wrapper))
 	})
 
 	// spec: FOLDERS-008.8

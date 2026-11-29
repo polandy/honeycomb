@@ -100,6 +100,26 @@ describe('FoldersScreen', () => {
 		expect(dialogButton('Cull with subfolders')!.disabled).toBe(true)
 	})
 
+	// spec: MOVE-005.12
+	it('asks to move the folder without its subfolders by Move folder…, disabled for a read-only folder', async () => {
+		const wrapper = mountScreen(fakeList([OPEN, READ_ONLY]))
+		await chip(wrapper, 'Filter', 'All').trigger('click')
+
+		await row_(wrapper, 'Shared copy').find(`[aria-label="${MARK}More for Shared copy"]`).trigger('click')
+		await flushPromises()
+		expect(dialogButton('Move folder…')!.disabled).toBe(true)
+		dialogButton('Cancel')!.click()
+		await flushPromises()
+
+		await row_(wrapper, 'Trip').find(`[aria-label="${MARK}More for Trip"]`).trigger('click')
+		await flushPromises()
+		dialogButton('Move folder…')!.click()
+		await flushPromises()
+		expect(wrapper.emitted('moveFolder')).toEqual([[{ paths: ['/Photos/2019/Trip'], subfolders: false }]])
+		expect(wrapper.emitted('cull')).toBeUndefined()
+		expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+	})
+
 	// spec: FOLDERS-007.9
 	it('shows the library\'s progress with a bar per root, and one root\'s alone', async () => {
 		const wrapper = mountScreen(fakeList([OPEN, DONE, PHONE]), ['/Photos', '/Phone'])
