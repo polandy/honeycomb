@@ -130,6 +130,13 @@ export async function exists(page: Page, path: string): Promise<boolean> {
 	return response.status() !== 404
 }
 
+/** How many files and folders the admin's folder at `path` holds. */
+export async function entryCount(page: Page, path: string): Promise<number> {
+	const response = await page.request.fetch(`/remote.php/dav/files/${ADMIN.username}/${path}/`, { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: '1' }) })
+	expect(response.status(), await response.text()).toBe(207)
+	return ((await response.text()).match(/<d:response>/g) ?? []).length - 1
+}
+
 /** The original locations of the admin's trash bin. */
 export async function trashLocations(page: Page): Promise<string> {
 	const trash = await page.request.fetch(`/remote.php/dav/trashbin/${ADMIN.username}/trash`, {

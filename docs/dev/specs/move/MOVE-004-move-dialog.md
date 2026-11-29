@@ -35,7 +35,8 @@ or *★ Favourite*, which adds or removes it from the favourite targets.
 **Move summary.** With a target, the client probes the target folders (MOVE-002) and plans the move
 (MOVE-003) with the user's name template (SETTINGS-001.21), by default *By day* (`docs/dev/plan.md`
 Moving pictures). The summary counts photos, files and conflicts, shows the template, and
-lists every file with its folder, name, new path and size. A picture that cannot be named is listed
+lists every file with its folder, name, new path and size, 200 pictures per page (MOVE-005.10).
+A picture that cannot be named is listed
 with the reason and is not moved, and so is a picture whose target is outside the shared folder
 or storage it is on: "*{name}* is not moved: the target is outside its shared folder or storage"
 (MOVE-002.11). A picture in conflict is headed by "*{name}*: a file with this

@@ -72,6 +72,29 @@ describe('useMoveFlow: requests in chunks', () => {
 		expect(toasts.at(-1)!.message).toBe('Moved 2 files back · 1 failed')
 	})
 
+	// spec: MOVE-005.11
+	it('moves every file of every request back by the one Undo, in requests of its own', async () => {
+		const moved = allMoved((fileId) => fileId + 100)
+		const { moving, pair, single, sunset, sent, pictures, toasts } = chunkedFlow(moved, moved, moved, moved, moved, moved)
+		moving.open([pair, single, sunset])
+		moving.choose('/Out')
+		await flushPromises()
+		await moving.confirm()
+		expect(sent).toHaveLength(3)
+		expect(pictures.value).toEqual([])
+
+		toasts.at(-1)!.action!.run()
+		await flushPromises()
+
+		expect(sent.slice(3).map((request) => request.map((files) => files.map(({ fileId, path }) => [fileId, path])))).toEqual([
+			[[[102, '/Trip/IMG_1.JPG'], [101, '/Trip/IMG_1.CR3']]],
+			[[[104, '/Trip/IMG_2.JPG']]],
+			[[[105, '/Trip/sunset.JPG']]],
+		])
+		expect(pictures.value.map((picture) => picture.baseName)).toEqual(['IMG_1', 'IMG_2', 'sunset'])
+		expect(toasts.at(-1)!.message).toBe('Moved 4 files back')
+	})
+
 	// spec: XMP-003.30
 	it('writes the waiting sidecars and waits for every write before it moves anything, an undo too', async () => {
 		const flushes: (() => void)[] = []
