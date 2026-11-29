@@ -271,11 +271,11 @@ describe('saveSidecars', () => {
 	})
 
 	// spec: XMP-003.32
-	it('packs the sidecars by their content into requests of at most 8 MiB', async () => {
+	it('packs the sidecars by their content into requests within the byte limit', async () => {
 		vi.mocked(axios.put).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { sidecars: unknown[] }).sidecars.map(() => ({ result: 'failed' })) } }))
-		const items = [5, 4, 3].map((mebibytes, index) => ({ path: `/P/${index}.xmp`, bytes: new Uint8Array(mebibytes * 1024 * 1024) }))
+		const items = [5, 4, 3].map((kibibytes, index) => ({ path: `/P/${index}.xmp`, bytes: new Uint8Array(kibibytes * 1024) }))
 
-		expect(await saveSidecars(items)).toHaveLength(3)
+		expect(await saveSidecars(items, { items: 1000, bytes: 8 * 1024 })).toHaveLength(3)
 		expect(vi.mocked(axios.put).mock.calls.map(([, body]) => (body as { sidecars: { path: string }[] }).sidecars.map(({ path }) => path))).toEqual([['/P/0.xmp'], ['/P/1.xmp', '/P/2.xmp']])
 	})
 })
