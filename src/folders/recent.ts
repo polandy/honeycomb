@@ -7,18 +7,16 @@ import type { ListedAccess } from '../logic/writability.ts'
 import type { ToastAction } from '../shared/toast.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ListEntries } from './folder-count.ts'
+import type { FolderListing } from './folder-count.ts'
 import type { ResumeApi } from './resume.ts'
 
 import { t } from '@nextcloud/l10n'
 import { computed, ref, shallowRef } from 'vue'
-import { countFolderSet } from '../logic/cull.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
 import { recentFolderSets, withPosition } from '../logic/recent.ts'
 import { parsePositions, positionOf } from '../logic/resume-position.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
-import { listFolderSet } from './folder-count.ts'
 import { notOpenedText } from './recent-text.ts'
 
 /** What *Recent* reads from the open cull. */
@@ -39,7 +37,7 @@ export interface RecentOpener {
 }
 
 /** The folder sets under *Recent* and how one opens at its position (DECISIONS-002.8). */
-export function useRecent(api: ResumeApi, listEntries: ListEntries, cull: RecentCull, toast: (message: string, action: ToastAction) => void) {
+export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCull, toast: (message: string, action: ToastAction) => void) {
 	const positions = shallowRef<ResumePosition[]>([])
 	let reading = 0
 	let opening = 0
@@ -79,9 +77,9 @@ export function useRecent(api: ResumeApi, listEntries: ListEntries, cull: Recent
 		const listed = ++opening
 		listing.value = true
 		try {
-			const listings = await listFolderSet(folderSet, listEntries)
+			const { listings } = await source.list(folderSet, null)
+			const { entries, access } = await source.counts({ listings, pairing: cull.pairing() })
 			if (listed === opening) {
-				const { entries, access } = countFolderSet(listings, cull.pairing())
 				openCull(folderSet, entries, access)
 				opened()
 			}

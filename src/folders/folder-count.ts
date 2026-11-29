@@ -14,8 +14,34 @@ import { logger } from '../shared/logger.ts'
 export type ListEntries = (path: string, subfolders: boolean, excluded?: readonly string[]) => Promise<Listing>
 
 /** The listings of every ticked folder of `set`, each without the excluded folders below it. */
-export function listFolderSet(set: FolderSet, listEntries: ListEntries): Promise<Listing[]> {
+function listFolderSet(set: FolderSet, listEntries: ListEntries): Promise<Listing[]> {
 	return Promise.all(folderListings(set).map(({ path, excluded }) => listEntries(path, set.subfolders, excluded)))
+}
+
+/** The folder source's page: every ticked folder's listing at once. */
+export interface FolderPage {
+	readonly listings: readonly Listing[]
+	readonly nextCursor: null
+}
+
+/** What the folder source counts by: the listed page and the pairing. */
+export interface FolderCountsQuery {
+	readonly listings: readonly Listing[]
+	readonly pairing: PairingSettings
+}
+
+/** What the folder listing flows ask of the folder source (ADR 0058). */
+export interface FolderListing {
+	readonly list: (set: FolderSet, cursor: string | null) => Promise<FolderPage>
+	readonly counts: (query: FolderCountsQuery) => Promise<FolderSetCount>
+}
+
+/** The folder source's listing and counts alone, on the listing call given. */
+export function folderListing(listEntries: ListEntries): FolderListing {
+	return {
+		list: async (set) => ({ listings: await listFolderSet(set, listEntries), nextCursor: null }),
+		counts: async ({ listings, pairing }) => countFolderSet(listings, pairing),
+	}
 }
 
 /**
@@ -37,6 +63,7 @@ export function useFolderCount(set: Ref<FolderSet>, listEntries: ListEntries, pa
 		}
 		return answer
 	}
+	const source = folderListing(listing)
 
 	let latestCount = 0
 	watch([set, pairing], async ([folderSet, settings]) => {
@@ -48,9 +75,10 @@ export function useFolderCount(set: Ref<FolderSet>, listEntries: ListEntries, pa
 			return
 		}
 		try {
-			const listings = await listFolderSet(folderSet, listing)
+			const { listings } = await source.list(folderSet, null)
+			const counted = await source.counts({ listings, pairing: settings })
 			if (counting === latestCount) {
-				count.value = countFolderSet(listings, settings)
+				count.value = counted
 			}
 		} catch (error) {
 			if (counting === latestCount) {
