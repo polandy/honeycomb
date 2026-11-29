@@ -57,4 +57,26 @@ if ! (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
   echo "FAIL check-pr-message.sh rejected behaviour code with a Spec-Unchanged trailer"
   failed=1
 fi
+
+# PR-number mode reads the pull request's own head branch, so a release pull request stays exempt.
+mkdir -p "$work/bin"
+cat >"$work/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  *"--json title"*) echo 'chore(main): release 1.2.3' ;;
+  *"--json body"*) echo 'release notes' ;;
+  *"--json headRefName"*) echo "$STUB_HEAD_REF" ;;
+  *"pr diff"*) echo src/a.ts ;;
+esac
+STUB
+chmod +x "$work/bin/gh"
+pr_mode() { (cd "$work" && PATH="$work/bin:$PATH" STUB_HEAD_REF=$1 "$OLDPWD/check-pr-message.sh" 7) >/dev/null 2>&1; }
+if ! pr_mode release-please--branches--main--components--honeycomb; then
+  echo "FAIL check-pr-message.sh <pr> did not exempt a release pull request"
+  failed=1
+fi
+if pr_mode feat/other; then
+  echo "FAIL check-pr-message.sh <pr> accepted behaviour code without a trailer"
+  failed=1
+fi
 exit $failed

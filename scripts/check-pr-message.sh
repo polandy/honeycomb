@@ -11,13 +11,15 @@ if [ $# -gt 0 ]; then
   title=$(gh pr view "$1" --json title --jq .title)
   body=$(gh pr view "$1" --json body --jq .body)
   files=$(gh pr diff "$1" --name-only)
+  head_ref=$(gh pr view "$1" --json headRefName --jq .headRefName)
 else
   title=$(git log --no-merges --reverse --format=%s "$base..HEAD" | head -n 1)
   body=$(git log --no-merges --format=%B "$base..HEAD")
   files=$(git diff --name-only "$base...HEAD")
+  head_ref=$(git branch --show-current)
 fi
 
 dir=$(dirname "$0")
 PULL_REQUEST_TITLE=$title "$dir/check-pr-title.sh"
 printf '%s\n' "$files" |
-  SPEC_HEAD_REF=$(git branch --show-current) SPEC_MESSAGE="$title"$'\n\n'"$body" "$dir/spec-trailers.sh"
+  SPEC_HEAD_REF=$head_ref SPEC_MESSAGE="$title"$'\n\n'"$body" "$dir/spec-trailers.sh"
