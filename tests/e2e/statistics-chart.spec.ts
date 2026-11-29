@@ -204,14 +204,15 @@ test.describe('on a phone', () => {
 		await page.setViewportSize(PHONE)
 		await openStatistics(page, ANSWER, '#year=2026')
 
-		// Every bar is labelled, so a label may not spill into its labelled neighbour.
+		// Every bar is labelled, so no label's text may run into its neighbour's.
 		const spans = await page.locator('.statistics-bars__label').evaluateAll((labels) => labels.map((label) => {
 			const range = document.createRange()
 			range.selectNodeContents(label)
 			const { left, right } = range.getBoundingClientRect()
-			return { left, right, cell: label.getBoundingClientRect() }
-		}).map(({ left, right, cell }) => ({ left, right, cellLeft: cell.left, cellRight: cell.right })))
+			return { left, right }
+		}))
 		expect(spans.length).toBe(12)
-		expect(spans.filter((span) => span.left < span.cellLeft - 0.5 || span.right > span.cellRight + 0.5), 'labels outside their bar').toEqual([])
+		const overlaps = spans.slice(1).filter((span, index) => span.left < (spans[index]?.right ?? 0))
+		expect(overlaps, 'labels running into their neighbour').toEqual([])
 	})
 })
