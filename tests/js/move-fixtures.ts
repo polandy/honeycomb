@@ -27,10 +27,10 @@ export type Answer = (request: MoveRequestFile[][]) => Promise<MoveResponseFile[
 /** Answers every file as moved to its requested path, with the same id unless `newId` says otherwise. */
 export const allMoved = (newId = (fileId: number) => fileId): Answer => async (request) => request.map((files) => files.map(({ fileId, path }) => ({ fileId, result: 'moved', replaced: false, path, newFileId: newId(fileId), etag: `moved-${fileId}` })))
 
-/** A flow over the entries' pictures, the folder `/Out` holding `held`, folders on the `storages` named (else `/`), with a move endpoint answering `answer`, `flush` writing the waiting sidecars and `current` giving honeycomb's sidecar saves. */
-export function moveFlow(answer: Answer = allMoved(), { held = [] as string[], template = '{name}.{ext}', probe = undefined as (() => Promise<never>) | undefined, chunks = undefined as ChunkLimits | undefined, storages = {} as Record<string, string>, flush = async () => {}, current = (picture: Picture<ListingEntry>) => picture } = {}) {
-	const entries = shallowRef<ListingEntry[]>(ENTRIES)
-	const pictures = shallowRef<Picture<ListingEntry>[]>(pairPictures(ENTRIES, DEFAULT_PAIRING_SETTINGS))
+/** A flow over the pictures of `listed` (the fixture's entries by default), the folder `/Out` holding `held`, folders on the `storages` named (else `/`), with a move endpoint answering `answer`, `flush` writing the waiting sidecars and `current` giving honeycomb's sidecar saves. */
+export function moveFlow(answer: Answer = allMoved(), { held = [] as string[], template = '{name}.{ext}', probe = undefined as (() => Promise<never>) | undefined, chunks = undefined as ChunkLimits | undefined, storages = {} as Record<string, string>, flush = async () => {}, current = (picture: Picture<ListingEntry>) => picture, listed = ENTRIES } = {}) {
+	const entries = shallowRef<ListingEntry[]>(listed)
+	const pictures = shallowRef<Picture<ListingEntry>[]>(pairPictures(listed, DEFAULT_PAIRING_SETTINGS))
 	const settings = shallowRef<Settings>({ ...DEFAULT_SETTINGS, moveFavourites: ['/Fav'], moveRecent: ['/Old', '/Fav'], moveTemplate: template })
 	const toasts: { message: string, action: ToastAction | null }[] = []
 	const errors: string[] = []

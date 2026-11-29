@@ -35,9 +35,11 @@ replace warning, is deleted for good (ADR 0048), and *Undo* in the toast moves e
 back, over all requests of the move. Files that are not part of a picture stay in the source
 folder, and the source folder stays, even when the move empties it.
 
-**Big folders.** The move summary lists the first 200 pictures and *Show 200 more* below them;
-counts, conflicts and *All conflicts:* cover every picture. The move goes out in the requests of
-ADR 0029, and the dialog counts the photos sent.
+**Big folders.** The move summary lists the first 200 pictures and *Show 200 more* below them,
+which lists the next 200 (*Show N more* when fewer are left); counts, conflicts and *All
+conflicts:* cover every picture, listed or not. The move goes out in the requests of ADR 0029,
+the dialog counts the photos sent, and the toast's *Undo* sends every moved file of every request
+back, in requests of its own.
 
 ## Acceptance criteria
 
@@ -102,8 +104,8 @@ ADR 0029, and the dialog counts the photos sent.
 
 - **Given** a move of more than 200 pictures
 - **When** the move summary shows
-- **Then** it lists the first 200 pictures and *Show 200 more*, while its counts cover every
-  picture
+- **Then** it lists the first 200 pictures and *Show 200 more*, which lists the next 200 (*Show N
+  more* for the fewer left), while its counts and *All conflicts:* cover every picture
 
 ### MOVE-005.11 – One undo for the whole move
 
@@ -123,3 +125,4 @@ Moving from the *Folders* screen (a later step in `TODO.md`), a move into anothe
 | 2026-11-28 | Written with ADR 0063; built step by step (`TODO.md`). |
 | 2026-11-28 | Step 2: .3–.8 built; the recent job codes as buttons below the field, stored in `moveJobCodes`. |
 | 2026-11-28 | Step 3: .1, .2 and .9 built; *Move all…* stands below *Move picks…* in the More menu's *Files* group. |
+| 2026-11-29 | Step 4: .10 and .11 built; the last page's button names the fewer left (*Show 51 more*). |
