@@ -22,8 +22,9 @@ final class FolderPreviews {
 	 */
 	public static function pick(array $files, PairingExtensions $extensions): array {
 		$candidates = [];
-		foreach (PictureTally::pictures(array_column($files, 'name'), $extensions) as $members) {
-			$shown = array_merge(self::withRole($members, $files, $extensions, 'rendered'), self::withRole($members, $files, $extensions, 'raw'));
+		$names = array_column($files, 'name');
+		foreach (PictureTally::pictures($names, $extensions) as $members) {
+			$shown = array_merge(self::withRole($members, $names, $extensions, 'rendered'), self::withRole($members, $names, $extensions, 'raw'));
 			if ($shown === []) {
 				continue;
 			}
@@ -42,10 +43,10 @@ final class FolderPreviews {
 
 	/**
 	 * @param list<int> $members
-	 * @param list<array{name: string}> $files
+	 * @param list<string> $names
 	 * @return list<int> the members of `$role`
 	 */
-	private static function withRole(array $members, array $files, PairingExtensions $extensions, string $role): array {
-		return array_values(array_filter($members, static fn (int $index): bool => $extensions->roleOf(pathinfo($files[$index]['name'], PATHINFO_EXTENSION)) === $role));
+	private static function withRole(array $members, array $names, PairingExtensions $extensions, string $role): array {
+		return array_values(array_filter($members, static fn (int $index): bool => $extensions->roleOf(pathinfo($names[$index], PATHINFO_EXTENSION)) === $role));
 	}
 }
