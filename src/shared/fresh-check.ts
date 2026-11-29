@@ -1,3 +1,4 @@
+import type { FolderSet } from '../logic/folder-set.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DecisionFlow, SkippedPicture } from '../logic/fresh-check.ts'
@@ -9,9 +10,9 @@ import { mergeListings } from '../logic/listing.ts'
 import { pairPictures } from '../logic/pairing.ts'
 import { logger } from './logger.ts'
 
-/** The request the fresh check makes. */
+/** The request the fresh check makes: the folder source's listing of a set (ADR 0058). */
 export interface FreshCheckApi {
-	listEntries(path: string, subfolders: boolean): Promise<{ readonly entries: readonly ListingEntry[] }>
+	list(set: FolderSet, cursor: null): Promise<{ readonly listings: readonly { readonly entries: readonly ListingEntry[] }[] }>
 }
 
 /** What the fresh check needs of the cull: the pairing, whether a picture's sidecars may be written, and the seed of a JPEG sidecar from a RAW sidecar. */
@@ -47,7 +48,7 @@ export function freshCheck(api: FreshCheckApi, context: FreshCheckContext) {
 			return { passed: [], skipped: [] }
 		}
 		const folders = freshFolders(pictures)
-		const listings = await Promise.all(folders.map((folder) => settled(async () => (await api.listEntries(folder, false)).entries, 'Could not list the folder again; its pictures are skipped')))
+		const listings = await Promise.all(folders.map((folder) => settled(async () => (await api.list({ paths: [folder], subfolders: false }, null)).listings.flatMap(({ entries }) => entries), 'Could not list the folder again; its pictures are skipped')))
 		const failed = new Set(folders.filter((_, index) => listings[index] === null))
 		const unlisted = (picture: Picture<ListingEntry>) => freshFolders([picture]).some((folder) => failed.has(folder))
 		const entries = mergeListings(listings.filter((listing) => listing !== null))
