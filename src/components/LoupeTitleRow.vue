@@ -235,14 +235,15 @@ const SERIES_MARK = '⧉'
 
 .loupe-title-row {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--default-grid-baseline);
 	padding: var(--default-grid-baseline);
 }
 
 .loupe-title-row__name {
-	flex: 1;
-	min-width: 0;
+	flex: 1 1 8em;
+	min-width: 6em;
 	margin: 0;
 	overflow: hidden;
 	font-size: inherit;
