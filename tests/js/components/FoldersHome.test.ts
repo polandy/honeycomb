@@ -26,6 +26,7 @@ function fakeHome(roots: readonly string[]) {
 		check: vi.fn(async () => true),
 		cull: vi.fn(),
 		cullNew: vi.fn(),
+		moveFolder: vi.fn(),
 		hide: vi.fn(),
 		markDone: vi.fn(async () => undefined),
 		reopen: vi.fn(async () => undefined),
@@ -71,8 +72,8 @@ describe('FoldersHome', () => {
 		expect(home.cull).toHaveBeenCalledWith({ paths: ['/Photos/Trip'], subfolders: false })
 	})
 
-	// spec: FOLDERS-008.2, FOLDERS-008.3, FOLDERS-008.4, FOLDERS-008.7
-	it('hands the screen the changed row and marks, reopens or culls the new photos it asks for', () => {
+	// spec: FOLDERS-008.2, FOLDERS-008.3, FOLDERS-008.4, FOLDERS-008.7, MOVE-005.12
+	it('hands the screen the changed row and marks, reopens, culls the new photos or moves the folder it asks for', () => {
 		const home = fakeHome(['/Photos'])
 		const wrapper = mountHome(home)
 		const screen = wrapper.findComponent(FoldersScreen)
@@ -82,10 +83,12 @@ describe('FoldersHome', () => {
 		screen.vm.$emit('markDone', trip)
 		screen.vm.$emit('reopen', trip)
 		screen.vm.$emit('cullNew', { paths: ['/Photos/Trip'], subfolders: false })
+		screen.vm.$emit('moveFolder', { paths: ['/Photos/Trip'], subfolders: false })
 
 		expect(home.markDone).toHaveBeenCalledWith(trip)
 		expect(home.reopen).toHaveBeenCalledWith(trip)
 		expect(home.cullNew).toHaveBeenCalledWith({ paths: ['/Photos/Trip'], subfolders: false })
+		expect(home.moveFolder).toHaveBeenCalledWith({ paths: ['/Photos/Trip'], subfolders: false })
 	})
 
 	// spec: FOLDERS-009.5

@@ -37,7 +37,12 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	toast: FolderDoneOptions['toast']
 	/** Sets the open cull's flag filter. */
 	setFlags(flags: Filters['flags']): void
+	/** Opens the move dialog on every picture of the open cull (MOVE-005.1). */
+	moveAll(): void
 }
+
+/** What the list does once the cull it opened shows: nothing, the new photos' filter, or the move dialog. */
+type Then = 'none' | 'new' | 'move'
 
 /** The list as the start screen: culls opened from it offer *Back to folders* (FOLDERS-007.13 to .16). */
 export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: FoldersHomeOptions) {
@@ -45,25 +50,30 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 	const done = useFolderDone(api, { setDone: folders.setDone, toast: options.toast, toastError: options.toastError })
 	/** The key of the folder set the list opened, null for one opened elsewhere. */
 	let culled: string | null = null
-	/** Whether the cull the list opens shows the new photos only. */
-	let newOnly = false
+	/** What the cull the list opens does once it shows. */
+	let then: Then = 'none'
 
 	/** Culls one folder from the list, at its stored position when it has one. */
 	function cull(set: FolderSet) {
-		open(set, false)
+		open(set, 'none')
 	}
 
 	/** Culls a done folder's new photos: the folder with the flag filter *Unflagged* (FOLDERS-008.7). */
 	function cullNew(set: FolderSet) {
-		open(set, true)
+		open(set, 'new')
 	}
 
-	/** Opens the folder set from the list, with the flag filter *Unflagged* when `onlyNew`. */
-	function open(set: FolderSet, onlyNew: boolean) {
+	/** Moves a folder: its grid from the start, with the move dialog on every picture (MOVE-005.12). */
+	function moveFolder(set: FolderSet) {
+		open(set, 'move')
+	}
+
+	/** Opens the folder set from the list, then does `next` once it shows. */
+	function open(set: FolderSet, next: Then) {
 		culled = folderSetKey(set)
-		newOnly = onlyNew
+		then = next
 		folders.leave(true)
-		const position = options.positionOf(set)
+		const position = next === 'move' ? null : options.positionOf(set)
 		if (position === null) {
 			fireAndLog(options.openSet(set), 'Could not open the folder set')
 		} else {
@@ -86,10 +96,13 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		}
 		folders.leave(fromList)
 		// The open reset the filters; the new photos' filter goes on after it.
-		if (fromList && newOnly) {
+		if (fromList && then === 'new') {
 			options.setFlags(NEW_FLAGS)
 		}
-		newOnly = false
+		if (fromList && then === 'move') {
+			options.moveAll()
+		}
+		then = 'none'
 	})
 
 	/** The row the open cull may mark done on *Cull finished*: one folder without subfolders, rateable and open (FOLDERS-008.8). */
@@ -120,6 +133,7 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		roots: computed(() => options.roots() ?? []),
 		cull,
 		cullNew,
+		moveFolder,
 		hide,
 		markDone: done.markDone,
 		reopen: done.reopen,

@@ -51,6 +51,8 @@ const emit = defineEmits<{
 	reopenAll: [node: FolderNode]
 	/** Cull a done folder's new photos (FOLDERS-008.7). */
 	cullNew: [set: FolderSet]
+	/** Move the folder without its subfolders through its grid (MOVE-005.12). */
+	moveFolder: [set: FolderSet]
 	'update:includeSubfolders': [on: boolean]
 }>()
 
@@ -232,6 +234,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 			@cull="cull(menuRow, $event)"
 			@markDone="change('markDone', menuRow)"
 			@reopen="change('reopen', menuRow)"
+			@moveFolder="emit('moveFolder', { paths: [menuRow.path], subfolders: false }); menuRow = null"
 			@close="menuRow = null" />
 	</div>
 </template>

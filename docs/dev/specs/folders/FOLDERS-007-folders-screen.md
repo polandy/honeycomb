@@ -46,8 +46,9 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   and one state line: the reason (FOLDERS-001), *Complete ·
   not marked done*, the done line with the badge *n new*, or *Read-only* before the reason. An open
   rateable folder with undecided photos offers *Cull*; every row has *More for ⟨name⟩*, a dialog
-  (a bottom sheet on a phone) with *Cull*, *Cull with subfolders* and *Open in Files*; *Cull* and
-  *Cull with subfolders* are disabled for a read-only folder.
+  (a bottom sheet on a phone) with *Cull*, *Cull with subfolders*, *Move folder…* (MOVE-005.12)
+  and *Open in Files*; *Cull*, *Cull with subfolders* and *Move folder…* are disabled for a
+  read-only folder.
 - **Cull and Back.** *Cull* opens the folder set `{paths: [path], subfolders: false}`, *Cull with
   subfolders* the same with subfolders, at its stored resume position as *Recent* does
   (DECISIONS-002.8), else at its start. The grid's toolbar then shows *Back to folders* in place of
@@ -229,3 +230,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-11-25 | The root chips gave way to the levels of FOLDERS-009; *All* lists a level |
 | 2026-11-25 | The chip counts follow FOLDERS-009.23 |
 | 2026-11-25 | Owner's phone review: aligned row actions, counts on one line, the bar's legend, a title row that stays, colours that stand out (FOLDERS-007.19–.22) |
+| 2026-11-29 | *Move folder…* in the row's menu (MOVE-005.12) |

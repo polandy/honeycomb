@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
+import MoveDialogs from '../../src/components/MoveDialogs.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import { ENTRIES, mountApp, openCull, shownNames } from './app-cull.ts'
@@ -90,6 +91,21 @@ describe('App: Folders', () => {
 		expect(listed).toEqual(['/Photos/New'])
 		expect(wrapper.findComponent(PhotoGrid).props('folderSet')).toEqual(NEW)
 		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
+	})
+
+	// spec: MOVE-005.12
+	it('moves a folder with a stored position through its grid from the start, with Back to folders and the move dialog on every picture', async () => {
+		const { wrapper, listed } = openApp()
+		await flushPromises()
+
+		wrapper.findComponent(FoldersHome).props('home').moveFolder(TRIP)
+		await flushPromises()
+
+		expect(listed).toEqual(['/Photos/Trip'])
+		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
+		expect(wrapper.findComponent(GridToolbar).props('folders')).toMatchObject({ set: TRIP, back: true })
+		expect(shownNames(wrapper)).toHaveLength(3)
+		expect(wrapper.findComponent(MoveDialogs).props('flow').pictures.value?.map((each) => each.baseName)).toEqual(shownNames(wrapper))
 	})
 
 	// spec: FOLDERS-007.14
