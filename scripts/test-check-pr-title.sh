@@ -42,4 +42,19 @@ if ! (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
   echo "FAIL check-pr-message.sh rejected a conventional first commit"
   failed=1
 fi
+
+# The trailer half: behaviour code without a spec or a Spec-Unchanged trailer fails, with the trailer it passes.
+mkdir -p "$work/src"
+echo x >"$work/src/a.ts"
+git -C "$work" add src/a.ts
+git -C "$work" -c user.name=t -c user.email=t@t commit -q -m 'feat(grid): change behaviour'
+if (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
+  echo "FAIL check-pr-message.sh accepted behaviour code without a spec or trailer"
+  failed=1
+fi
+git -C "$work" -c user.name=t -c user.email=t@t commit -q --amend -m 'feat(grid): change behaviour' -m 'Spec-Unchanged: test fixture'
+if ! (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
+  echo "FAIL check-pr-message.sh rejected behaviour code with a Spec-Unchanged trailer"
+  failed=1
+fi
 exit $failed
