@@ -119,7 +119,7 @@ final class LibraryFolderServiceTest extends TestCase {
 	}
 
 	// spec: FOLDERS-005.18
-	public function testARowCarriesThePreviewsItsScanStored(): void {
+	public function testARowCarriesThePreviewsItsScanStoredAlsoForARawOnlyFolder(): void {
 		$this->files->folders = [$this->libraryFolder(10, ''), $this->libraryFolder(11, '/raw')];
 		$this->files->photos = [
 			['fileId' => 1, 'parent' => 10, 'name' => 'a.jpg', 'size' => 1, 'mtime' => 50],
@@ -131,7 +131,7 @@ final class LibraryFolderServiceTest extends TestCase {
 		$list = $this->service()->list($this->user(), '/Photos', '', '');
 
 		$this->assertSame([[['fileId' => 1, 'mtime' => 50]]], [$list['folders'][0]['previews']]);
-		$this->assertSame([], $list['folders'][1]['previews']);
+		$this->assertSame([['fileId' => 2, 'mtime' => 60]], $list['folders'][1]['previews']);
 	}
 
 	// spec: FOLDERS-005.22
