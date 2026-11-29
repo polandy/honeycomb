@@ -269,7 +269,6 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **When** it draws the reject's tile
 - **Then** the tile's frame has at least 3:1 contrast against the dialog
 
-
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.

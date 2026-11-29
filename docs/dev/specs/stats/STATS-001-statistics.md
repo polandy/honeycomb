@@ -843,7 +843,6 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **When** it draws the bar of the photos read so far
 - **Then** its picked and rejected parts each have at least 3:1 contrast against the page
 
-
 ## History
 
 | Date | Change |
