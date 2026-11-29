@@ -59,7 +59,7 @@ const emit = defineEmits<{
 	min-height: 44px;
 	margin: 0;
 	padding: calc(var(--default-grid-baseline) * 1);
-	border: 2px solid var(--color-error);
+	border: 2px solid var(--color-element-error, var(--color-error));
 	border-radius: var(--border-radius-large);
 	background: var(--color-main-background);
 	text-align: start;

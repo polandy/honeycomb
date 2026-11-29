@@ -837,6 +837,12 @@ Strings are English, translated per ADR 0007; the mockup lists them.
   page busy; the pulse stops with a reduced-motion setting; the answer replaces the blocks and a failed
   load shows the error card instead
 
+### STATS-001.87 – The read bar's colours stand out
+
+- **Given** the statistics page with pictures read, light and dark
+- **When** it draws the bar of the photos read so far
+- **Then** its picked and rejected parts each have at least 3:1 contrast against the page
+
 ## History
 
 | Date | Change |
@@ -866,3 +872,4 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-11-27 | Redesign R5b: *Photos added* from the library's shot days in the chart, the detail panel and the intake line (.81–.83; ADR 0062) |
 | 2026-11-27 | Redesign R6: the library progress as a ring with the decided share, folders and undecided photos beside it, a row per root, the forecast at the net pace and the RAW space in done folders (.42 reworded; .84, .85) |
 | 2026-11-27 | Redesign R7: a skeleton while loading (.86), the card *Nothing counted yet* with *Open Folders* (.23 reworded), the December banner that shows the year in review on demand (.25, .48 reworded) |
+| 2026-11-29 | The read bar fills with the element colours, which stand out from the page in light and dark (.87) |

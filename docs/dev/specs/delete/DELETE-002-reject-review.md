@@ -263,6 +263,12 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
   {seconds} s; reload the folder to see what was deleted.* with *Reload folder*, since the
   server may have deleted the photos anyway
 
+### DELETE-002.30 – The frame of a reject stands out
+
+- **Given** the *Review rejects* dialog with a reject, light and dark
+- **When** it draws the reject's tile
+- **Then** the tile's frame has at least 3:1 contrast against the dialog
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -288,3 +294,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-11-19 | M8 PR 6: until M8 PR 8 the fresh check takes the flag from the fresh listing (.28) |
 | 2026-11-21 | A listing or trash request that does not answer in time fails with a message (.29, E23/U7) |
 | 2026-11-21 | Measured: a full 500-file chunk takes 15–17 s, under half of its 90 s timeout; the timeouts stay (DELETE-002.29, ADR 0029). |
+| 2026-11-29 | A reject tile frames in the element error colour, 3:1 against the dialog (.30) |

@@ -130,11 +130,13 @@ function test() {
 .immich-connection__result {
 	padding: calc(2 * var(--default-grid-baseline));
 	border-radius: var(--border-radius-element);
+	border: 2px solid var(--color-element-success, var(--color-success));
 	background: var(--color-success);
 	color: var(--color-success-text);
 }
 
 .immich-connection__result--failed {
+	border-color: var(--color-element-error, var(--color-error));
 	background: var(--color-error);
 	color: var(--color-error-text);
 }
