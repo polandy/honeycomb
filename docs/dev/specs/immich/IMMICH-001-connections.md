@@ -261,3 +261,10 @@ never stores, shows or logs a key.
 - **When** the user looks at its entries
 - **Then** each entry's mark has its own shape beside the status line, a tick, a cross or a dash,
   so a user who cannot tell the colours apart reads the state too
+
+### IMMICH-001.29 – The result of *Test connection* stands out
+
+- **Given** the connection dialog showing a result, light and dark
+- **When** it shows a working and a failed connection
+- **Then** the result's text has at least 4.5:1 contrast against its background, and its frame at
+  least 3:1 against the dialog

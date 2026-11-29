@@ -53,11 +53,11 @@ const line = computed(() => {
 }
 
 .statistics-read__picked {
-	background: var(--color-success);
+	background: var(--color-element-success, var(--color-success));
 }
 
 .statistics-read__rejected {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .statistics-read__unflagged {

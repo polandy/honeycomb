@@ -837,6 +837,13 @@ Strings are English, translated per ADR 0007; the mockup lists them.
   page busy; the pulse stops with a reduced-motion setting; the answer replaces the blocks and a failed
   load shows the error card instead
 
+### STATS-001.87 – The read bar's colours stand out
+
+- **Given** the statistics page with pictures read, light and dark
+- **When** it draws the bar of the photos read so far
+- **Then** its picked and rejected parts each have at least 3:1 contrast against the page
+
+
 ## History
 
 | Date | Change |
