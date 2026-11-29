@@ -124,6 +124,10 @@ commit body, word for word. So:
 - Notes for the reviewer, open questions and test evidence go into a comment, not into the
   description.
 - No `Co-Authored-By` or "Generated with" lines.
+- **Check it locally before opening or updating a pull request:** `scripts/verify.sh` runs
+  `scripts/check-pr-message.sh` (title rule and trailers, judged on the branch's first commit subject
+  and commit messages). After editing a title or description on GitHub, run
+  `scripts/check-pr-message.sh <pr-number>` to judge the real text.
 
 ## 2.6 CI and review
 
