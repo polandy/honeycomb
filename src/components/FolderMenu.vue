@@ -21,6 +21,8 @@ const emit = defineEmits<{
 	/** Mark the open folder done, or reopen the done one, without a dialog (FOLDERS-008.2, .4). */
 	markDone: []
 	reopen: []
+	/** Open the folder's grid with the move dialog on every picture (MOVE-005.12). */
+	moveFolder: []
 	close: []
 }>()
 
@@ -60,6 +62,17 @@ const filesHref = computed(() => `${generateUrl('/apps/files/')}?dir=${encodeURI
 					<AppIcon :name="props.row.done === null ? 'check' : 'undo'" />
 				</template>
 				{{ props.row.done === null ? t('honeycomb', 'Mark done') : t('honeycomb', 'Reopen') }}
+			</NcButton>
+			<NcButton
+				variant="tertiary"
+				alignment="start"
+				wide
+				:disabled="readOnly"
+				@click="emit('moveFolder')">
+				<template #icon>
+					<AppIcon name="folder" />
+				</template>
+				{{ t('honeycomb', 'Move folder…') }}
 			</NcButton>
 			<NcButton
 				variant="tertiary"

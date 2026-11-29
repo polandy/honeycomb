@@ -103,13 +103,7 @@ describe('FoldersScreen', () => {
 	// spec: MOVE-005.12
 	it('asks to move the folder without its subfolders by Move folder…, disabled for a read-only folder', async () => {
 		const wrapper = mountScreen(fakeList([OPEN, READ_ONLY]))
-		await chip(wrapper, 'Filter', 'All').trigger('click')
-
-		await row_(wrapper, 'Shared copy').find(`[aria-label="${MARK}More for Shared copy"]`).trigger('click')
-		await flushPromises()
-		expect(dialogButton('Move folder…')!.disabled).toBe(true)
-		dialogButton('Cancel')!.click()
-		await flushPromises()
+		await showSuggested(wrapper)
 
 		await row_(wrapper, 'Trip').find(`[aria-label="${MARK}More for Trip"]`).trigger('click')
 		await flushPromises()
@@ -117,6 +111,14 @@ describe('FoldersScreen', () => {
 		await flushPromises()
 		expect(wrapper.emitted('moveFolder')).toEqual([[{ paths: ['/Photos/2019/Trip'], subfolders: false }]])
 		expect(wrapper.emitted('cull')).toBeUndefined()
+		expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+
+		await chip(wrapper, 'Filter', 'All').trigger('click')
+		await row_(wrapper, 'Shared copy').find(`[aria-label="${MARK}More for Shared copy"]`).trigger('click')
+		await flushPromises()
+		expect(dialogButton('Move folder…')!.disabled).toBe(true)
+		dialogButton('Cancel')!.click()
+		await flushPromises()
 		expect(document.body.querySelector('[role="dialog"]')).toBeNull()
 	})
 

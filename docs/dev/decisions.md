@@ -2371,3 +2371,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   SQLite busy waits: Nextcloud times no lock wait, and its diagnostics log needs the debug log level,
   which would change the server under test; a busy wait shows as a slow request and, after 60 s, as
   a `database is locked` error with the `reqId`. The TODO item stays open (autonomous).
+- 2026-11-29: *Move folder…* stands in a row's ⋯ menu on *Folders*, before *Open in Files*, and
+  moves the folder without its subfolders, as a move puts every picture into one target folder;
+  it opens the grid at its start, not at a stored resume position, so the dialog stands over the
+  grid as after *Move all*, and it is disabled for a read-only folder (MOVE-005.12, #187,
+  autonomous).
