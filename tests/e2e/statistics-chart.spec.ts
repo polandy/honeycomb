@@ -198,4 +198,20 @@ test.describe('on a phone', () => {
 		expect(ticks.map((tick) => tick.text)).toEqual(['1', '8', '15', '22', '29'])
 		expect(ticks.filter((tick) => tick.clipped), 'ticks cut to their bar').toEqual([])
 	})
+
+	// spec: STATS-001.63
+	test("keeps a year's month names apart at 390 px", async ({ page }) => {
+		await page.setViewportSize(PHONE)
+		await openStatistics(page, ANSWER, '#year=2026')
+
+		// Every bar is labelled, so a label may not spill into its labelled neighbour.
+		const spans = await page.locator('.statistics-bars__label').evaluateAll((labels) => labels.map((label) => {
+			const range = document.createRange()
+			range.selectNodeContents(label)
+			const { left, right } = range.getBoundingClientRect()
+			return { left, right, cell: label.getBoundingClientRect() }
+		}).map(({ left, right, cell }) => ({ left, right, cellLeft: cell.left, cellRight: cell.right })))
+		expect(spans.length).toBe(12)
+		expect(spans.filter((span) => span.left < span.cellLeft - 0.5 || span.right > span.cellRight + 0.5), 'labels outside their bar').toEqual([])
+	})
 })

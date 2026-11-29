@@ -19,6 +19,7 @@ const HALF = 2
 
 const scale = computed(() => chartScale(props.bars, props.chart))
 const axis = computed(() => [scale.value, scale.value / HALF].map((value) => formatChartValue(props.chart, value)))
+const sparseTicks = computed(() => props.unit === 'day' && props.kind !== 'week')
 
 /** Previews the bar under a mouse; a touch only taps. */
 function preview(event: PointerEvent, bar: PeriodBar) {
@@ -54,7 +55,7 @@ function preview(event: PointerEvent, bar: PeriodBar) {
 						:class="`statistics-bars__part--${segment.part}`"
 						:style="{ height: `${segment.percent}%` }" />
 				</button>
-				<span class="statistics-bars__label" aria-hidden="true">{{ barTick(bar, props.unit, props.kind) }}</span>
+				<span class="statistics-bars__label" :class="{ 'statistics-bars__label--sparse': sparseTicks }" aria-hidden="true">{{ barTick(bar, props.unit, props.kind) }}</span>
 			</li>
 		</ul>
 	</div>
@@ -143,16 +144,24 @@ function preview(event: PointerEvent, bar: PeriodBar) {
 	transition: height 0.2s ease;
 }
 
-/* A tick may overflow into its empty neighbours; centring spreads it to both sides. */
 .statistics-bars__label {
-	display: flex;
 	flex: none;
-	justify-content: center;
+	overflow: hidden;
 	height: var(--statistics-bars-label);
 	font-size: 0.8em;
 	line-height: var(--statistics-bars-label);
+	text-align: center;
 	white-space: nowrap;
+	text-overflow: ellipsis;
 	color: var(--color-text-maxcontrast);
+}
+
+/* A sparse day tick may overflow into its empty neighbours; centring spreads it to both sides. */
+.statistics-bars__label--sparse {
+	display: flex;
+	justify-content: center;
+	overflow: visible;
+	text-overflow: clip;
 }
 
 @media (prefers-reduced-motion: reduce) {
