@@ -14,7 +14,7 @@ enableAutoUnmount(afterEach)
 
 describe('PhotoLoupe', () => {
 	// spec: LOUPE-001.15, LOUPE-003.6
-	it('shows the gesture guide above the overlays on its first opening, until Got it, then never again', async () => {
+	it('shows the gesture guide inside the loupe on its first opening, until Got it, then never again', async () => {
 		const { wrapper, root, savedViewState } = await mountLoupe(4, {}, true)
 		const guide = () => wrapper.find('[name="How to cull"]')
 		expect(guide().exists()).toBe(true)
