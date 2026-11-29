@@ -321,3 +321,10 @@ IMAGES-001.
 - **Then** the title row shows the short note *Embedded preview* after the name, because honeycomb
   culls with the preview the camera stored in the RAW, not a full development of it; fitted, or at a
   picture with a rendered member, no note shows
+
+### LOUPE-001.29 – The picture's name keeps room on a phone
+
+- **Given** the loupe shows a picture on a phone (390 or 427 px wide)
+- **When** the title row shows
+- **Then** the picture's name is visible, never squeezed to no width: the row wraps its buttons
+  to a second line before the name drops under a few characters

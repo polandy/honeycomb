@@ -135,3 +135,17 @@ test('keeps the toast button transparent and readable under the pointer and outl
 	await expect(undo).toHaveCSS('color', color)
 	await expect(undo).toHaveCSS('text-decoration-line', 'underline')
 })
+
+for (const width of [390, 427]) {
+	// spec: LOUPE-001.29
+	test(`keeps the picture's name visible in the title row at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 })
+		const loupe = await openLoupe(page)
+		const name = loupe.getByRole('heading', { name: 'IMG_0001' })
+		await expect(name).toBeVisible()
+		const size = (await name.boundingBox())!
+		expect(size.width).toBeGreaterThan(80)
+		const row = (await loupe.locator('.loupe-title-row').boundingBox())!
+		expect(size.x + size.width).toBeLessThanOrEqual(row.x + row.width)
+	})
+}
