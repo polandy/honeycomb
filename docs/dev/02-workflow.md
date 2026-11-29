@@ -63,10 +63,14 @@ during a task becomes an issue as above.
 - Tests are deterministic: no sleep, no timing waits, no wall clock (inject a clock), no
   network, no shared state between tests. Playwright waits on a visible state, never on a
   timeout. Never skip, ignore or retry a failing test; fix the cause.
-- The e2e Nextcloud prints each honeycomb API request into the Playwright output as
-  `[request] <start> <ms> ms <status> <connection> <method> <path>`
-  (`tests/e2e/nextcloud/apache/request-timing.conf`): a request the trace shows unanswered and
-  this log lacks never reached Apache or never ended there; a long one names its duration.
+- The e2e Nextcloud prints into the Playwright output (`tests/e2e/nextcloud/apache/`): each
+  honeycomb API request on arrival as `[request-start] <time> <id> <method> <path>` and at its end as
+  `[request] <start> <ms> ms <status> <connection> <id> <method> <path>`, and any request of 1 s or
+  more as `[slow-request]` with the `[request]` fields. A request the trace shows unanswered with no
+  `[request-start]` never reached Apache (browser or Docker's port proxy); one with a start and no
+  end stalled in Nextcloud, and the `[slow-request]` lines around it name what else ran. The id is
+  Nextcloud's `reqId`, so a server error line, such as SQLite's `database is locked` after its 60 s
+  busy wait, names its request.
 - Pairing and deleting cover their edge and failure cases (CLAUDE.md rules 1–2).
 - A test that proves a spec criterion carries `// spec: <ID>.<n>` on the line above it
   (`docs/dev/specs/README.md`).

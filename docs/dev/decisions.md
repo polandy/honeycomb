@@ -2360,3 +2360,9 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   is gone). The tag entry is a centred panel, a bottom sheet on a phone, no longer a card pinned
   above the bottom edge; the guide opens inside the loupe (`.photo-loupe`) and the entry there too
   (autonomous).
+- 2026-11-29: The stalled move of CI run 45878288778 (desktop Chromium, not WebKit) still did not
+  reproduce, so the e2e Nextcloud also logs each honeycomb API request's arrival, every request of
+  1 s or more, and Apache's unique id, which Nextcloud uses as its `reqId`. No log of its own for
+  SQLite busy waits: Nextcloud times no lock wait, and its diagnostics log needs the debug log level,
+  which would change the server under test; a busy wait shows as a slow request and, after 60 s, as
+  a `database is locked` error with the `reqId`. The TODO item stays open (autonomous).
