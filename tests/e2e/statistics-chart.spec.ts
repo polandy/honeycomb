@@ -209,9 +209,10 @@ test.describe('on a phone', () => {
 			const range = document.createRange()
 			range.selectNodeContents(label)
 			const { left, right } = range.getBoundingClientRect()
-			return { left, right }
+			return { left, right, clips: getComputedStyle(label).overflowX !== 'visible' }
 		}))
 		expect(spans.length).toBe(12)
+		expect(spans.filter((span) => !span.clips), 'labels not cut to their bar').toEqual([])
 		const overlaps = spans.slice(1).filter((span, index) => span.left < (spans[index]?.right ?? 0))
 		expect(overlaps, 'labels running into their neighbour').toEqual([])
 	})
