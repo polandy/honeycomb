@@ -81,6 +81,7 @@ jobs:
       - run: scripts/test-spec-trailers.sh
       - run: scripts/test-nextcloud-versions.sh
       - run: scripts/test-e2e-image.sh
+      - run: scripts/test-request-log.sh
       - run: scripts/test-package.sh
       - run: scripts/test-verify-steps.sh
       - run: scripts/source-sizes.sh
