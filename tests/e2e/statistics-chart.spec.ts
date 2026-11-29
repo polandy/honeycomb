@@ -178,17 +178,23 @@ test.describe('on a phone', () => {
 		await page.setViewportSize(PHONE)
 		await openStatistics(page, ANSWER, '#month=2026-10')
 
-		// A clipped part of a tick is not hit by the pointer, so both ends of its text must hit the tick.
-		const ticks = await page.locator('.statistics-bars__label').evaluateAll((labels) => labels
+		// A tick is cut when it or an ancestor clips its overflow; its text must also stay on the screen.
+		const ticks = await page.locator('.statistics-bars__label').evaluateAll((labels, width) => labels
 			.filter((label) => label.textContent)
 			.map((label) => {
 				const range = document.createRange()
 				range.selectNodeContents(label)
 				const text = range.getBoundingClientRect()
-				const y = text.top + text.height / 2
-				const hit = (x: number) => document.elementFromPoint(x, y) === label
-				return { text: label.textContent, clipped: !hit(text.left + 1) || !hit(text.right - 1) }
-			}))
+				const clips = []
+				const plot = label.closest('.statistics-bars__plot')
+				for (let node: Element | null = label; node && node !== plot?.parentElement; node = node.parentElement) {
+					const { overflowX } = getComputedStyle(node)
+					if (overflowX !== 'visible') {
+						clips.push(node.className)
+					}
+				}
+				return { text: label.textContent, clipped: clips.length > 0 || text.left < 0 || text.right > width }
+			}), PHONE.width)
 		expect(ticks.map((tick) => tick.text)).toEqual(['1', '8', '15', '22', '29'])
 		expect(ticks.filter((tick) => tick.clipped), 'ticks cut to their bar').toEqual([])
 	})
