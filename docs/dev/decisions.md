@@ -2374,3 +2374,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
 - 2026-11-28: A RAW-only picture stands for its folder by its RAW, which the image route already shows
   by its embedded JPEG, and the repair migration drops the summaries with photos and no previews
   (the RAW-only folders), version 0.1.5 (FOLDERS-005.18, .24, #187, autonomous).
+- 2026-11-29: *Move folder…* stands in a row's ⋯ menu on *Folders*, before *Open in Files*, and
+  moves the folder without its subfolders, as a move puts every picture into one target folder;
+  it opens the grid at its start, not at a stored resume position, so the dialog stands over the
+  grid as after *Move all*, and it is disabled for a read-only folder (MOVE-005.12, #187,
+  autonomous).

@@ -35,6 +35,7 @@ const props = defineProps<{
 			@markAllDone="props.home.markAllDone"
 			@reopenAll="props.home.reopenAll"
 			@cullNew="props.home.cullNew"
+			@moveFolder="props.home.moveFolder"
 			@update:includeSubfolders="props.home.setIncludeSubfolders" />
 	</div>
 </template>
