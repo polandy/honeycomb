@@ -12,6 +12,7 @@ import { hotkeyListener } from '../../../src/shared/hotkeys.ts'
 import { fakeStorage, fakeViewState } from '../app-cull.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
+import { DialogStub } from './stubs.ts'
 
 const listeners: ((event: KeyboardEvent) => void)[] = []
 afterEach(() => listeners.splice(0).forEach((listener) => window.removeEventListener('keydown', listener)))
@@ -26,6 +27,7 @@ export async function mountLoupe(index = 4, stored: Record<string, string> = {},
 	const scheduler = fakeScheduler()
 	const wrapper = mount(PhotoLoupe, {
 		attachTo: document.body,
+		global: { stubs: { NcDialog: DialogStub } },
 		props: {
 			pictures: PICTURES,
 			index,

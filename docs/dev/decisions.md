@@ -2353,3 +2353,7 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   Immich; a write of more than 100 shows none, and the ratings none, as the mockup
   does; the strip's images load lazily, as one write shows up to 100 (IMMICH-004.28, #187,
   autonomous).
+- 2026-11-28: The gesture guide and the tag entry are `ModalPanel`s (APP-001.20, .23; `useModalDialog`
+  is gone). The tag entry is a centred panel, a bottom sheet on a phone, no longer a card pinned
+  above the bottom edge; the guide opens inside the loupe (`.photo-loupe`) and the entry there too
+  (autonomous).

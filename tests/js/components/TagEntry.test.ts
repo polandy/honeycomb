@@ -5,7 +5,9 @@ import type { Tag } from '../../../src/logic/tag.ts'
 
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import TagEntry from '../../../src/components/TagEntry.vue'
+import { DialogStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
@@ -13,7 +15,7 @@ const KNOWN = ['Natur', 'Natur/Berg', 'People', 'People/Anna', 'Places', 'Places
 
 /** The entry for targets with those tags, attached so the field can take the focus. */
 function mountEntry(targets: Tag[][] = [[]], known: Tag[] = KNOWN) {
-	return mount(TagEntry, { props: { targets, known }, attachTo: document.body })
+	return mount(TagEntry, { props: { targets, known }, attachTo: document.body, global: { stubs: { NcDialog: DialogStub } } })
 }
 
 type Entry = ReturnType<typeof mountEntry>
@@ -34,8 +36,9 @@ async function press(wrapper: Entry, key: string, shiftKey = false) {
 
 describe('TagEntry', () => {
 	// spec: TAGS-003.1
-	it('focuses its field', () => {
+	it('focuses its field', async () => {
 		const wrapper = mountEntry()
+		await nextTick()
 
 		expect(document.activeElement).toBe(field(wrapper).element)
 	})
@@ -153,7 +156,7 @@ describe('TagEntry', () => {
 
 	describe('for the filter', () => {
 		/** The filter's entry with those tags chosen. */
-		const mountFilter = (chosen: Tag[] = ['Sunrise']) => mount(TagEntry, { props: { targets: [chosen], known: KNOWN, filter: true }, attachTo: document.body })
+		const mountFilter = (chosen: Tag[] = ['Sunrise']) => mount(TagEntry, { props: { targets: [chosen], known: KNOWN, filter: true }, attachTo: document.body, global: { stubs: { NcDialog: DialogStub } } })
 
 		// spec: TAGS-004.3
 		it('offers known tags but those chosen, never one to create, and takes a known tag in any case', async () => {
@@ -165,7 +168,7 @@ describe('TagEntry', () => {
 			await press(wrapper, 'Enter')
 
 			expect(wrapper.emitted('change')).toEqual([[{ added: ['Natur/Berg'], removed: [] }]])
-			expect(wrapper.find('[role="dialog"]').attributes('aria-label')).toBe('Tag filter')
+			expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('Tag filter')
 		})
 
 		// spec: TAGS-004.4
@@ -181,20 +184,16 @@ describe('TagEntry', () => {
 		})
 	})
 
-	// spec: APP-001.20
-	it('is a modal dialog that makes the page behind inert and closes on Escape from a chip button', async () => {
-		const page = document.createElement('main')
-		page.id = 'page'
-		document.body.replaceChildren(page)
-		const wrapper = mountEntry([['Natur']])
+	// spec: APP-001.23
+	it('is a modal panel named Tag entry that opens where it is told to and closes by its panel', async () => {
+		const wrapper = mount(TagEntry, { props: { targets: [[]], known: KNOWN, container: '.photo-loupe' }, global: { stubs: { NcDialog: DialogStub } } })
+		const dialog = wrapper.find('[role="dialog"]')
 
-		expect(wrapper.find('[role="dialog"]').attributes('aria-modal')).toBe('true')
-		expect(document.getElementById('page')!.hasAttribute('inert')).toBe(true)
-
-		await wrapper.find('.tag-entry__remove').trigger('keydown', { key: 'Escape' })
+		expect(dialog.attributes('name')).toBe('Tag entry')
+		expect(dialog.attributes('data-container')).toBe('.photo-loupe')
+		expect(dialog.attributes('data-no-close')).toBe('false')
+		await wrapper.findComponent({ name: 'ModalPanel' }).vm.$emit('close')
 
 		expect(wrapper.emitted('close')).toHaveLength(1)
-		wrapper.unmount()
-		expect(document.getElementById('page')!.hasAttribute('inert')).toBe(false)
 	})
 })

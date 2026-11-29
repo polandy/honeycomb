@@ -269,6 +269,7 @@ useHotkeys(() => {
 				v-if="tagEntry.targets.value !== null"
 				:targets="tagEntry.targets.value.map(cull.tags.tagsOf)"
 				:known="cull.tags.known.value"
+				:container="overlayScreen"
 				@change="tag($event, tagEntry.targets.value!)"
 				@close="tagEntry.close" />
 			<ShortcutSheet

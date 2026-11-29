@@ -4,7 +4,7 @@ import type { BrowserContextOptions, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, openFolderPicker } from './cull.ts'
+import { cullFolder, openFolderPicker, openLoupe } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { WEBKIT } from './webkit.ts'
 
@@ -81,6 +81,32 @@ for (const [device, options] of Object.entries(DEVICES)) {
 				if (device === 'desktop') {
 					await expect(opener).toBeFocused()
 				}
+			})
+		}
+
+		// spec: APP-001.20, APP-001.23, APP-001.24
+		for (const path of CLOSE_PATHS) {
+			test(`closes the gesture guide by the ${path}`, async ({ page }) => {
+				const loupe = await openLoupe(page, true)
+				const guide = loupe.getByRole('dialog', { name: 'How to cull' })
+				await expect(guide).toBeVisible()
+				await expectRendered(page, guide)
+
+				await closeBy(page, guide, path)
+
+				await expect(loupe.getByText('1 of 2')).toBeVisible()
+			})
+
+			test(`closes the tag entry by the ${path} and keeps it open on a click inside`, async ({ page }) => {
+				await openLoupe(page)
+				await page.keyboard.press('t')
+				const entry = page.getByRole('dialog', { name: 'Tag entry' })
+				await expect(entry).toBeVisible()
+				await expectRendered(page, entry)
+				await entry.getByRole('combobox', { name: 'Tag' }).click()
+				await expect(entry).toBeVisible()
+
+				await closeBy(page, entry, path)
 			})
 		}
 
