@@ -3,8 +3,10 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { FILMSTRIP_TAB } from '../../src/logic/filmstrip.ts'
-import { openLoupe } from './cull.ts'
+import { cullFolder, openLoupe, resetViewState } from './cull.ts'
+import { createFolder, RAW, upload } from './files.ts'
 import { WEBKIT } from './webkit.ts'
 
 /** Whether the middle of Nextcloud's header is on top, not under the loupe. */
@@ -138,14 +140,29 @@ test('keeps the toast button transparent and readable under the pointer and outl
 
 for (const width of [390, 427]) {
 	// spec: LOUPE-001.29
-	test(`keeps the picture's name visible in the title row at ${width} px`, async ({ page }) => {
+	test(`keeps the name of a RAW-only picture visible in the title row at ${width} px at 100 %`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 })
-		const loupe = await openLoupe(page)
+		await page.goto('/index.php/apps/honeycomb/')
+		await resetViewState(page)
+		const folder = `Narrow ${randomUUID().slice(0, 8)}`
+		await createFolder(page, folder)
+		await upload(page, `${folder}/IMG_0001.NEF`, RAW)
+		await upload(page, `${folder}/IMG_0002.NEF`, RAW)
+		await cullFolder(page, folder)
+		await page.getByRole('gridcell', { name: /^IMG_0001/ }).click()
+		const loupe = page.getByRole('dialog', { name: 'Loupe' })
+		await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+		await loupe.getByRole('button', { name: 'Toggle fit and 100 percent' }).click()
+		await expect(loupe.getByText('Embedded preview')).toBeVisible()
 		const name = loupe.getByRole('heading', { name: 'IMG_0001' })
 		await expect(name).toBeVisible()
-		const size = (await name.boundingBox())!
-		expect(size.width).toBeGreaterThan(80)
+		const fontSize = await name.evaluate((heading) => parseFloat(getComputedStyle(heading).fontSize))
+		expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(6 * fontSize - 1)
+		// Every control stays inside the row: what does not fit wraps to a second line.
 		const row = (await loupe.locator('.loupe-title-row').boundingBox())!
-		expect(size.x + size.width).toBeLessThanOrEqual(row.x + row.width)
+		const edges = await loupe.locator('.loupe-title-row').evaluate((header) => [...header.children].map((child) => child.getBoundingClientRect().right))
+		for (const right of edges) {
+			expect(right).toBeLessThanOrEqual(row.x + row.width + 0.5)
+		}
 	})
 }

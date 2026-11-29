@@ -208,6 +208,7 @@ IMAGES-001.
 | 2026-11-25 | .19 a rejected photo between two photos of a series stays inside its frame, so a series is not shown as two (owner, iPad) |
 | 2026-11-26 | .26 the first-series hint names `Shift+P` for *Pick this, reject the rest* (owner, KEYS-001.13) |
 | 2026-11-28 | .12 e2e asserts that paging shows the neighbour's loaded image unchanged, not the 100 ms on a wall clock |
+| 2026-11-29 | .29 the title row wraps and keeps the picture's name visible on a phone |
 
 ### LOUPE-001.18 – One photo in view
 
