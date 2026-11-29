@@ -172,4 +172,24 @@ test.describe('on a phone', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width)
 		await page.screenshot({ path: testInfo.outputPath('statistics-chart-phone.png'), fullPage: true, animations: 'disabled' })
 	})
+
+	// spec: STATS-001.63
+	test("shows a month's day ticks whole at 390 px", async ({ page }) => {
+		await page.setViewportSize(PHONE)
+		await openStatistics(page, ANSWER, '#month=2026-10')
+
+		// A clipped part of a tick is not hit by the pointer, so both ends of its text must hit the tick.
+		const ticks = await page.locator('.statistics-bars__label').evaluateAll((labels) => labels
+			.filter((label) => label.textContent)
+			.map((label) => {
+				const range = document.createRange()
+				range.selectNodeContents(label)
+				const text = range.getBoundingClientRect()
+				const y = text.top + text.height / 2
+				const hit = (x: number) => document.elementFromPoint(x, y) === label
+				return { text: label.textContent, clipped: !hit(text.left + 1) || !hit(text.right - 1) }
+			}))
+		expect(ticks.map((tick) => tick.text)).toEqual(['1', '8', '15', '22', '29'])
+		expect(ticks.filter((tick) => tick.clipped), 'ticks cut to their bar').toEqual([])
+	})
 })
