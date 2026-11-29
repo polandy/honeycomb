@@ -607,7 +607,8 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **Then** *Decided* is preselected and stacks picked (filled, ✓) under rejected (hatched, ✕);
   *Space freed* stacks the bytes moved to the trash bin (filled), deleted for good (hatched) and
   of the RAW files removed (dotted); *Active time* shows the active time; each bar's height is its
-  share of the highest bar, the axis names the highest and its half, and the key names the parts
+  share of the highest bar, the axis names the highest and its half, and the key names the parts.
+  A day tick under a month's bar overflows into its empty neighbours, so at 390 px it is shown whole.
 
 ### STATS-001.64 – A bar's numbers in the detail panel
 

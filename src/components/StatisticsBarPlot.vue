@@ -143,15 +143,15 @@ function preview(event: PointerEvent, bar: PeriodBar) {
 	transition: height 0.2s ease;
 }
 
+/* A tick may overflow into its empty neighbours; centring spreads it to both sides. */
 .statistics-bars__label {
+	display: flex;
 	flex: none;
-	overflow: hidden;
+	justify-content: center;
 	height: var(--statistics-bars-label);
 	font-size: 0.8em;
 	line-height: var(--statistics-bars-label);
-	text-align: center;
 	white-space: nowrap;
-	text-overflow: ellipsis;
 	color: var(--color-text-maxcontrast);
 }
 
