@@ -2371,3 +2371,6 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   SQLite busy waits: Nextcloud times no lock wait, and its diagnostics log needs the debug log level,
   which would change the server under test; a busy wait shows as a slow request and, after 60 s, as
   a `database is locked` error with the `reqId`. The TODO item stays open (autonomous).
+- 2026-11-28: A RAW-only picture stands for its folder by its RAW, which the image route already shows
+  by its embedded JPEG, and the repair migration drops the summaries with photos and no previews
+  (the RAW-only folders), version 0.1.5 (FOLDERS-005.18, .24, #187, autonomous).

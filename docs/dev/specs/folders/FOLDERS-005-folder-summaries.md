@@ -185,11 +185,12 @@ done status writes, the ranking and the screen follow in their own specs.
 ### FOLDERS-005.18 – Preview pictures
 
 - **Given** a folder of five JPEGs taken in the order `a`, `b`, `c`, `d`, `e`, a folder of one
-  JPEG and a folder of a RAW alone
+  JPEG, a folder of a RAW alone and a folder of a RAW and a JPEG pair
 - **When** the folders are scanned and listed
 - **Then** the first folder's `previews` are the files of `a`, `c` and `e` with their `mtime`, the
-  one-JPEG folder's is that file, the RAW-only folder's is `[]`; a folder of two has its first and
-  last
+  one-JPEG folder's is that file, the RAW-only folder's is the RAW's file (shown by its embedded
+  JPEG, IMAGES-001) and the pair's is its JPEG; a folder of two has its first and last; a folder
+  without photos has `[]`
 
 ### FOLDERS-005.19 – Summaries from before the previews
 
@@ -214,6 +215,14 @@ done status writes, the ranking and the screen follow in their own specs.
 - **When** honeycomb updates to a release with the migration that adds `shot_days`
 - **Then** the first summary is gone, so the next scan writes it with its shot days; the other two
   stay
+
+### FOLDERS-005.24 – Summaries from before a RAW-only picture had a preview
+
+- **Given** a summary of a folder with photos and no previews (a RAW-only folder), one of a folder
+  without photos, and a summary with previews
+- **When** honeycomb updates to a release with the repair migration
+- **Then** the first summary is gone, so the next scan writes it with its RAW's preview; the other
+  two stay
 
 ### FOLDERS-005.20 – Only the library roots are listed and scanned
 
@@ -247,3 +256,4 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-11-25 | Summaries from before the previews are scanned again (FOLDERS-005.19). |
 | 2026-11-26 | Only the library roots are listed and scanned; the candidate root check (FOLDERS-005.20, .21). |
 | 2026-11-27 | The summary's shot days, for *Photos added* on the statistics page (FOLDERS-005.22, .23; ADR 0062). |
+| 2026-11-28 | A RAW-only picture stands for its folder by its RAW (FOLDERS-005.18); RAW-only summaries are scanned again (FOLDERS-005.24). |

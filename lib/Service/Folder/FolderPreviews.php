@@ -16,14 +16,14 @@ final class FolderPreviews {
 	public const int COUNT = 3;
 
 	/**
-	 * The rendered files of up to `COUNT` pictures, spread over the folder's capture time order (names for pictures without one, last).
+	 * The rendered file (a RAW alone: the RAW, shown by its embedded JPEG) of up to `COUNT` pictures, spread over the folder's capture time order (names for pictures without one, last).
 	 * @param list<array{fileId: int, name: string, size?: int, mtime: int, captureTime: ?int}> $files
 	 * @return list<array{fileId: int, mtime: int}>
 	 */
 	public static function pick(array $files, PairingExtensions $extensions): array {
 		$candidates = [];
 		foreach (PictureTally::pictures(array_column($files, 'name'), $extensions) as $members) {
-			$shown = array_values(array_filter($members, static fn (int $index): bool => $extensions->roleOf(pathinfo($files[$index]['name'], PATHINFO_EXTENSION)) === 'rendered'));
+			$shown = array_merge(self::withRole($members, $files, $extensions, 'rendered'), self::withRole($members, $files, $extensions, 'raw'));
 			if ($shown === []) {
 				continue;
 			}
@@ -38,5 +38,14 @@ final class FolderPreviews {
 			$picked[] = ['fileId' => $file['fileId'], 'mtime' => $file['mtime']];
 		}
 		return $picked;
+	}
+
+	/**
+	 * @param list<int> $members
+	 * @param list<array{name: string}> $files
+	 * @return list<int> the members of `$role`
+	 */
+	private static function withRole(array $members, array $files, PairingExtensions $extensions, string $role): array {
+		return array_values(array_filter($members, static fn (int $index): bool => $extensions->roleOf(pathinfo($files[$index]['name'], PATHINFO_EXTENSION)) === $role));
 	}
 }

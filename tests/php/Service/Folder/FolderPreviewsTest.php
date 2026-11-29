@@ -56,11 +56,11 @@ final class FolderPreviewsTest extends TestCase {
 	}
 
 	// spec: FOLDERS-005.18
-	public function testAPairStandsForItsRenderedFileAndARawAloneIsNoCandidate(): void {
+	public function testAPairStandsForItsRenderedFileAndARawAloneForItself(): void {
 		$files = [self::photo(1, 'a.nef', 1), self::photo(2, 'a.jpg', 1), self::photo(3, 'b.nef', 2)];
 
-		$this->assertSame([2], self::ids($files));
-		$this->assertSame([], self::ids([self::photo(3, 'b.nef', 2)]));
+		$this->assertSame([2, 3], self::ids($files));
+		$this->assertSame([3], self::ids([self::photo(3, 'b.nef', 2)]));
 		$this->assertSame([], self::ids([]));
 	}
 
