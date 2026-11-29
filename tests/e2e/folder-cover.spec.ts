@@ -56,16 +56,14 @@ async function expectLoadedCover(article: Locator) {
 	await expect(article.locator('.folder-cover__icon')).toHaveCount(0)
 }
 
-// spec: FOLDERS-007.18, FOLDERS-005.19
-test('shows the cover thumbnails of a folder, also after an update from a summary without previews', async ({ page }) => {
+// spec: FOLDERS-007.18, FOLDERS-005.18, FOLDERS-005.19
+test('shows the cover thumbnails of a folder, a RAW-only one by its embedded JPEG, also after an update from a summary without previews', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await page.emulateMedia({ colorScheme: 'dark' })
 	await page.goto('/index.php/apps/honeycomb/')
 
 	await expectLoadedCover(await row(page, 'Photos'))
-	const raws = await row(page, 'Raws')
-	await expect(raws.locator('.folder-cover__icon')).toBeVisible()
-	await expect(raws.locator('.folder-cover img')).toHaveCount(0)
+	await expectLoadedCover(await row(page, 'Raws'))
 
 	const placeholders = photoIds.map(() => '?').join(', ')
 	sql(`UPDATE *PREFIX*honeycomb_folder_summary SET previews = NULL WHERE file_id IN (SELECT parent FROM *PREFIX*filecache WHERE fileid IN (${placeholders}))`, photoIds)
