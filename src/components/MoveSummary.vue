@@ -10,13 +10,14 @@ import type { RenderedFile } from '../logic/name-template/render.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 
 import { n, t } from '@nextcloud/l10n'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import ConflictChoiceGroup from './ConflictChoiceGroup.vue'
 import DeleteStats from './DeleteStats.vue'
 import { folderLabel } from '../logic/cull.ts'
 import { addedSuffix } from '../logic/move-candidates.ts'
 import { folderName } from '../logic/move-targets.ts'
 import { badgeExtension } from '../logic/pair-badge.ts'
+import { summaryPages } from '../logic/summary-pages.ts'
 import { leavesStorageText, moveNote, namingProblemText } from '../move/move-text.ts'
 import { formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
 
@@ -42,6 +43,8 @@ const rows = computed(() => {
 		return { picture, problem: null, planned, notes: notesOf(planned, candidate.rendered[0]!) }
 	})
 })
+const pages = ref(1)
+const paged = computed(() => summaryPages(rows.value, pages.value))
 const stats = computed(() => {
 	const photos = props.plan.length
 	const { files, conflicts } = props.flow.counts.value
@@ -101,7 +104,7 @@ function pathOf({ entry, picture }: PictureFile): string {
 			<ConflictChoiceGroup :choice="props.flow.allChoice.value" :label="t('honeycomb', 'All conflicts')" @choose="props.flow.setAll" />
 		</div>
 		<ul class="move-summary__files" :aria-label="t('honeycomb', 'Files that will be moved')">
-			<template v-for="row in rows" :key="row.picture.baseName + row.picture.folder">
+			<template v-for="row in paged.shown" :key="row.picture.baseName + row.picture.folder">
 				<li v-if="row.planned === null" class="move-summary__unnamed">
 					{{ row.picture.baseName }} {{ row.problem }}
 				</li>
@@ -130,6 +133,13 @@ function pathOf({ entry, picture }: PictureFile): string {
 				</template>
 			</template>
 		</ul>
+		<button
+			v-if="paged.more > 0"
+			type="button"
+			class="move-summary__more"
+			@click="pages++">
+			{{ n('honeycomb', 'Show {count} more', 'Show {count} more', paged.more, { count: formatNumber(paged.more) }, PLAIN_TEXT) }}
+		</button>
 		<p class="move-summary__note">
 			{{ moveNote(replacing) }}
 		</p>
@@ -209,6 +219,10 @@ function pathOf({ entry, picture }: PictureFile): string {
 
 .move-summary__size {
 	color: var(--color-text-maxcontrast);
+}
+
+.move-summary__more {
+	margin-top: calc(var(--default-grid-baseline) * 2);
 }
 
 .move-summary__note {

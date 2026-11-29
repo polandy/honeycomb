@@ -123,9 +123,10 @@ the hidden ones too, **Move…** in the action bar or `M` the selection. Files t
 a photo and the folder itself stay where they are.
 Choose a target folder (favourites and recent folders come first, *Browse…* opens the picker),
 check the new names, which follow the name template in the [settings](settings.md#moving-photos),
-and decide what happens when a name is taken: *Add suffix*, *Skip* or *Replace*. Every file of a
-photo moves together, with its decision. The message after the move offers **Undo**; `Ctrl+Z` does
-not undo a move. A photo stays where it is when the move would take it out of its share or
+and decide what happens when a name is taken: *Add suffix*, *Skip* or *Replace*. A big move lists
+200 photos at a time, *Show 200 more* lists the next; the counts and *All conflicts:* cover every
+photo. Every file of a photo moves together, with its decision. The message after the move offers
+**Undo**, which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move would take it out of its share or
 storage. *Replace* sends the old file to the Nextcloud trash bin; when the trash bin would not keep
 it (its storage has none, or it is larger than the trash bin allows), a warning names it first:
 *Replace permanently* deletes it for good and moves the photo, which *Undo* cannot bring back;
