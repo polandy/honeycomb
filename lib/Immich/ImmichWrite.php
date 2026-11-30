@@ -20,7 +20,7 @@ final class ImmichWrite {
 		private ImmichClient $client,
 		private ImmichDecisionStore $store,
 		private ITimeFactory $time,
-		private ImmichWriteStats $stats,
+		private WriteCounter $stats,
 	) {
 	}
 

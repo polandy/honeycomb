@@ -5,16 +5,17 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Immich;
+namespace OCA\Honeycomb\Service\Stats;
 
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\StatsMetric;
-use OCA\Honeycomb\Service\Stats\StatsCount;
-use OCA\Honeycomb\Service\Stats\StatsService;
+use OCA\Honeycomb\Immich\AssetChange;
+use OCA\Honeycomb\Immich\WriteCounter;
+use OCA\Honeycomb\Immich\WrittenState;
 use OCP\IUserManager;
 
 /** Counts what a write wrote to Immich: each asset's change against what was last written (STATS-001.89). */
-final class ImmichWriteStats {
+final class ImmichWriteStats implements WriteCounter {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
 		private StatsService $stats,
@@ -22,7 +23,7 @@ final class ImmichWriteStats {
 	) {
 	}
 
-	/** @param list<array{change: AssetChange, before: ?WrittenState, after: WrittenState}> $written the assets the write wrote */
+	#[\Override]
 	public function count(string $userId, array $written): void {
 		$user = $this->users->get($userId);
 		if ($user === null || $written === []) {

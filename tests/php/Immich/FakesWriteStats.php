@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Immich;
 
-use OCA\Honeycomb\Immich\ImmichWriteStats;
+use OCA\Honeycomb\Service\Stats\ImmichWriteStats;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Stats\StatsDay;
 use OCA\Honeycomb\Service\Stats\StatsService;
