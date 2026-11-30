@@ -79,13 +79,13 @@ a reject goes to the Immich trash bin by default and can be restored.
   offered again; the others are written. The result says *Written: N* or *Written: N · Failed:
   M*, a failed asset names its state, never Immich's text: Immich did not answer (also when its
   block's request failed), refused the key, the key lacks the scope, Immich no longer holds the
-  asset, or Immich refused the change. After trashing, the toast *Moved N pictures to the Immich
+  asset, or Immich refused the change. After trashing, the toast *Moved N photos to the Immich
   trash* offers *Undo*, which restores them.
 - **The undo of a trash:** *Undo* sends the trashed assets to `write` in blocks of 100 as restores
   with `unflag`, each with the rating Immich held after the trash, without a new check. A restored
   asset is unflagged in honeycomb and in the grid, as no undo step, and is not pending; the toast
-  says *Restored N pictures from the Immich trash*. An asset not restored stays rejected and in
-  Immich's trash bin, and the error toast says *Could not restore N pictures from the Immich trash.
+  says *Restored N photos from the Immich trash*. An asset not restored stays rejected and in
+  Immich's trash bin, and the error toast says *Could not restore N photos from the Immich trash.
   They stay rejected.*
 - **Scopes:** `asset.update` for rating, favourite and archive, `asset.delete` for the trash bin,
   `album.read` for the check's shared albums.
@@ -337,7 +337,7 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **When** the user takes the toast's *Undo*
 - **Then** `write` receives each trashed asset with `restore` and `unflag`, in blocks of 100; the
   restored ones are unflagged in the grid at once and after a reload, nothing is pending for them
-  and the toast says *Restored N pictures from the Immich trash*; the one not restored stays
+  and the toast says *Restored N photos from the Immich trash*; the one not restored stays
   rejected and the error toast names it as not restored
 
 ### IMMICH-004.34 – `unflag` on the server

@@ -23,7 +23,7 @@ export function useTrashUndo(context: TrashUndoContext) {
 	/** Offers the undo of the assets a write trashed, by the state written for each. */
 	function offer(connectionId: string, trashed: ReadonlyMap<string, WrittenState>) {
 		if (trashed.size > 0) {
-			context.toast.show(movedToTrashText(trashed.size), { label: t('honeycomb', 'Undo'), run: () => fireAndLog(restore(connectionId, trashed), 'Could not restore the pictures from the Immich trash') })
+			context.toast.show(movedToTrashText(trashed.size), { label: t('honeycomb', 'Undo'), run: () => fireAndLog(restore(connectionId, trashed), 'Could not restore the photos from the Immich trash') })
 		}
 	}
 
@@ -31,7 +31,7 @@ export function useTrashUndo(context: TrashUndoContext) {
 	async function restore(connectionId: string, trashed: ReadonlyMap<string, WrittenState>) {
 		const { results, failure } = await sendWrites(restoreRequests(trashed), (requests) => context.write(connectionId, requests), () => undefined, errorCodeOf)
 		if (failure !== null) {
-			logger.error('Could not restore the pictures from the Immich trash', { error: failure.error })
+			logger.error('Could not restore the photos from the Immich trash', { error: failure.error })
 		}
 		const restored = new Map(results.filter(({ state }) => state === 'written').map(({ assetId }) => [assetId, { ...trashed.get(assetId)!, flag: 'unflagged' as const }]))
 		if (restored.size > 0) {

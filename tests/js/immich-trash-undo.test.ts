@@ -44,13 +44,13 @@ describe('useTrashUndo', () => {
 		const { undo, toast, restored, sent } = undoOn()
 
 		undo.offer('family', trashed(ids(250)))
-		expect(toast.show).toHaveBeenCalledExactlyOnceWith('Moved 250 pictures to the Immich trash', { label: 'Undo', run: expect.any(Function) })
+		expect(toast.show).toHaveBeenCalledExactlyOnceWith('Moved 250 photos to the Immich trash', { label: 'Undo', run: expect.any(Function) })
 		await takeUndo(toast)
 
 		expect(sent.mock.calls.map(([connectionId, requests]) => [connectionId, requests.length])).toEqual([['family', 100], ['family', 100], ['family', 50]])
 		expect(sent.mock.calls[0]![1][0]).toEqual({ assetId: 'a0', restore: true, unflag: true, immichRating: 2 })
 		expect(restored).toHaveBeenCalledExactlyOnceWith('family', new Map(ids(250).map((assetId) => [assetId, RESTORED])))
-		expect(toast.show).toHaveBeenLastCalledWith('Restored 250 pictures from the Immich trash')
+		expect(toast.show).toHaveBeenLastCalledWith('Restored 250 photos from the Immich trash')
 		expect(toast.showError).not.toHaveBeenCalled()
 	})
 
@@ -62,7 +62,7 @@ describe('useTrashUndo', () => {
 		await takeUndo(toast)
 
 		expect(restored).toHaveBeenCalledExactlyOnceWith('family', new Map([['a0', RESTORED], ['a2', RESTORED]]))
-		expect(toast.showError).toHaveBeenCalledExactlyOnceWith('Could not restore 1 picture from the Immich trash. It stays rejected.')
+		expect(toast.showError).toHaveBeenCalledExactlyOnceWith('Could not restore 1 photo from the Immich trash. It stays rejected.')
 		expect(toast.show).toHaveBeenCalledTimes(1)
 	})
 
@@ -76,8 +76,8 @@ describe('useTrashUndo', () => {
 		await takeUndo(toast)
 
 		expect(restored).not.toHaveBeenCalled()
-		expect(toast.showError).toHaveBeenCalledExactlyOnceWith('Could not restore 2 pictures from the Immich trash. They stay rejected.')
-		expect(error).toHaveBeenCalledWith('Could not restore the pictures from the Immich trash', { error: down })
+		expect(toast.showError).toHaveBeenCalledExactlyOnceWith('Could not restore 2 photos from the Immich trash. They stay rejected.')
+		expect(error).toHaveBeenCalledWith('Could not restore the photos from the Immich trash', { error: down })
 	})
 
 	// spec: IMMICH-004.33

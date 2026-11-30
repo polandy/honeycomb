@@ -225,9 +225,9 @@ test.describe('Write to Immich', () => {
 		await expect(dialog).toBeHidden()
 
 		const restore = page.waitForRequest((request) => request.url().endsWith('/api/v1/immich/family/write'))
-		await page.getByRole('status').filter({ hasText: 'Moved 1 picture to the Immich trash' }).getByRole('button', { name: 'Undo' }).click()
+		await page.getByRole('status').filter({ hasText: 'Moved 1 photo to the Immich trash' }).getByRole('button', { name: 'Undo' }).click()
 		expect((await restore).postDataJSON()).toEqual({ assets: [expect.objectContaining({ restore: true, unflag: true })] })
-		await expect(page.getByRole('status').filter({ hasText: 'Restored 1 picture from the Immich trash' })).toBeVisible()
+		await expect(page.getByRole('status').filter({ hasText: 'Restored 1 photo from the Immich trash' })).toBeVisible()
 		await expect(tile(page, 1)).toBeVisible()
 		await expect(tile(page, 1)).not.toHaveAccessibleName(/Rejected/)
 		await expect(tile(page, 1).locator('.photo-tile__mark')).toHaveCount(0)
