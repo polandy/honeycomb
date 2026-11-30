@@ -363,3 +363,9 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **When** the plan shows its note and the *Cancel* and *Write n changes* buttons
 - **Then** the note takes its own row above the buttons and both labels show in full, inside the
   dialog
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-11-30 | A trash write leaves the grid, and the write dialog's footer wraps (.35, .36, owner acceptance) |

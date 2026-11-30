@@ -277,3 +277,9 @@ never stores, shows or logs a key.
 - **Then** the connection to open is asked and, answering `ok`, the Immich source shows again;
   the source last chosen is kept in the browser, and any other state, an unknown value or a list
   without Immich leaves the page on Nextcloud (IMMICH-001.24)
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-11-30 | The source survives a reload (.30, owner acceptance) |
