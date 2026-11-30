@@ -151,8 +151,8 @@ Both routes take at most **100 assets** per request (`400` above it); the browse
 `null`. The write plan in the browser finds the conflicts (rating changed, shared album, already
 trashed, stack top) from it (ADR 0006); amended 2026-11-27, it first named the conflicts here.
 `write` takes the write plan's changes, `{"assets": [{"assetId", "immichRating", "trash"?,
-"restore"?, "archived"?, "favorite"?, "rating"?, "keptUpdatedAt"?}]}`, and answers `{"results": [{"assetId", "state":
-"written"|"failed", "error"?}]}` in the asked order; amended 2026-11-27, it first took the reject
+"restore"?, "archived"?, "favorite"?, "rating"?, "keptUpdatedAt"?}]}`, and answers
+`{"results": [{"assetId", "state": "written"|"failed", "error"?}]}` in the asked order; amended 2026-11-27, it first took the reject
 handling and a resolution per asset, which would have computed the plan a second time in PHP
 (ADR 0006). The server still reads each asset's saved decision from the table: it trashes only a
 saved reject and stores the decision's flag and rating plus `immichRating` as what it wrote.
