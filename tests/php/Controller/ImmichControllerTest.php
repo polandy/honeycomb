@@ -216,7 +216,6 @@ final class ImmichControllerTest extends TestCase {
 		$this->immichAnswers('POST /search/metadata', 200, ['assets' => ['items' => [$asset], 'nextCursor' => null]]);
 		$this->immichAnswers('GET /albums', 200, []);
 		$this->immichAnswers('GET /api-keys/me', 200, ['permissions' => ['asset.read']]);
-
 		$this->assertAnswer(Http::STATUS_OK, ['assets' => [[
 			'assetId' => self::ASSET, 'updatedAt' => '2026-11-21T20:33:35.789Z', 'rating' => 4, 'favorite' => true, 'trashed' => false,
 			'archived' => false, 'sharedAlbum' => null, 'stackSize' => null,

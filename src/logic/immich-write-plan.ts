@@ -101,10 +101,9 @@ export interface AdoptedRating {
 	readonly rating: number
 }
 
-/** What a write sends, what it leaves and what the dialog shows. */
+/** What a write sends, what it leaves and what the dialog shows; without `canDelete` the trash choice is disabled (IMMICH-004.12). */
 export interface WritePlan {
 	readonly rejectAs: RejectAs
-	/** Whether the key may trash; without it the trash choice is disabled (IMMICH-004.12). */
 	readonly canDelete: boolean
 	readonly counts: WriteCounts
 	readonly strips: WriteStrips
