@@ -22,6 +22,14 @@
 	padding-inline-start: max(calc(4 * var(--default-grid-baseline)), calc(var(--honeycomb-toggle-gutter) - max(0px, (100% - var(--page-title-width, 960px)) / 2)));
 }
 
+/* The page's own column, as wide as the title row of a `wide` page. */
+.page-column {
+	box-sizing: border-box;
+	width: min(var(--honeycomb-page-width), 100%);
+	margin-inline: auto;
+	padding: calc(4 * var(--default-grid-baseline));
+}
+
 .page-title-row--page-width {
 	--page-title-width: var(--honeycomb-page-width);
 }
