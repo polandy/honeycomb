@@ -10,7 +10,6 @@
 /* The title row is as tall as the toggle's row; the title steps aside only where the floating toggle does not fit in the margin. */
 .page-title-row {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	column-gap: calc(2.5 * var(--default-grid-baseline));
@@ -51,12 +50,14 @@
 
 .page-title-row__title {
 	margin: 0;
+	min-width: 0;
 	font-size: 16px;
 	overflow-wrap: anywhere;
 }
 
 .page-title-row__actions {
 	display: flex;
+	flex: none;
 	margin-inline-start: auto;
 }
 

@@ -31,8 +31,9 @@ for (const { path, title, column } of PAGES) {
 			})
 			const link = (await back.boundingBox())!
 			expect(link.x, 'Back to the cull right of the title').toBeGreaterThanOrEqual(heading.right)
-			expect(link.y, 'Back to the cull on the title line').toBeLessThanOrEqual(heading.top)
-			expect(link.y + link.height).toBeGreaterThanOrEqual(heading.bottom)
+			const centre = link.y + link.height / 2
+			expect(centre, 'Back to the cull on the title line').toBeGreaterThanOrEqual(heading.top)
+			expect(centre).toBeLessThanOrEqual(heading.bottom)
 
 			const rowBox = (await row.boundingBox())!
 			const columnBox = (await page.locator(column).boundingBox())!
