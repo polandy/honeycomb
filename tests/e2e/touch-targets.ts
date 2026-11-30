@@ -10,8 +10,6 @@ export const IPAD_MINI = {
 	landscape: { width: 1133, height: 744 },
 }
 const MIN_TARGET_PX = 44
-/** How far from a control's middle the hit test looks for the end of its hit area. */
-const PROBE_LIMIT_PX = 80
 
 const TARGETS = 'button, a[href], input, select, textarea, summary, [role=button], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=treeitem], [role=gridcell], [role=option], [role=slider], [tabindex="0"]'
 
@@ -23,7 +21,7 @@ export async function emulateIpad(page: Page, orientation: keyof typeof IPAD_MIN
 
 /** What is wrong with each control of `scope` that a finger could not use: too small, clipped or off screen. */
 export function touchTargetFaults(scope: Locator): Promise<string[]> {
-	return scope.evaluate((root, { targets, minimum, limit }) => {
+	return scope.evaluate((root, { targets, minimum }) => {
 		const faults: string[] = []
 		const visible = (element: Element) => {
 			const style = getComputedStyle(element)
@@ -32,7 +30,7 @@ export function touchTargetFaults(scope: Locator): Promise<string[]> {
 		// A tooltip bubble never takes a tap and an undo toast leaves on its own, so the hit test looks through both.
 		const topAt = (x: number, y: number) => document.elementsFromPoint(x, y).find((hit) => !hit.closest('.tip-bubble, .undo-toast')) ?? null
 		// The hit area, not the look, keeps the target (a control may draw smaller than it takes taps).
-		const hitExtent = (element: Element, dx: number, dy: number) => {
+		const hitExtent = (element: Element, dx: number, dy: number, limit: number) => {
 			const box = element.getBoundingClientRect()
 			const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
 			const owns = (hit: Element | null) => !!hit && element.contains(hit)
@@ -68,8 +66,13 @@ export function touchTargetFaults(scope: Locator): Promise<string[]> {
 			const name = `${element.tagName.toLowerCase()} "${(element.getAttribute('aria-label') ?? element.textContent ?? '').trim().slice(0, 40)}" ${Math.round(box.width)}×${Math.round(box.height)} at ${Math.round(box.left)},${Math.round(box.top)}`
 			const [centreX, centreY] = [box.left + box.width / 2, box.top + box.height / 2]
 			const reachable = centreX >= 0 && centreX < innerWidth && centreY >= 0 && centreY < innerHeight
-			const width = 1 + hitExtent(element, -1, 0) + hitExtent(element, 1, 0)
-			const height = 1 + hitExtent(element, 0, -1) + hitExtent(element, 0, 1)
+			// Each axis probes only until it reaches the minimum, so a large control costs no more than a small one.
+			const span = (dx: number, dy: number) => {
+				const before = hitExtent(element, -dx, -dy, minimum - 1)
+				return 1 + before + hitExtent(element, dx, dy, minimum - 1 - before)
+			}
+			const width = span(1, 0)
+			const height = span(0, 1)
 			if (!reachable) {
 				faults.push(`not reachable: ${name}`)
 			} else if (width < minimum || height < minimum) {
@@ -86,7 +89,7 @@ export function touchTargetFaults(scope: Locator): Promise<string[]> {
 			}
 		}
 		return faults
-	}, { targets: TARGETS, minimum: MIN_TARGET_PX, limit: PROBE_LIMIT_PX })
+	}, { targets: TARGETS, minimum: MIN_TARGET_PX })
 }
 
 /** Fails with the faults of `scope` on the screen `screen`. */
