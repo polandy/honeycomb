@@ -336,9 +336,10 @@ a reject goes to the Immich trash bin by default and can be restored.
   restore
 - **When** the user takes the toast's *Undo*
 - **Then** `write` receives each trashed asset with `restore` and `unflag`, in blocks of 100; the
-  restored ones are unflagged in the grid at once and after a reload, nothing is pending for them
-  and the toast says *Restored N photos from the Immich trash*; the one not restored stays
-  rejected and the error toast names it as not restored
+  restored rejects are unflagged in the grid at once and after a reload, a picture picked since
+  the trash keeps its pick, nothing is pending for them, and once every one is restored the toast
+  says *Restored N photos from the Immich trash*; the one not restored stays rejected and the
+  error toast says *Could not restore 1 photo from the Immich trash. It stays rejected.*
 
 ### IMMICH-004.34 – `unflag` on the server
 

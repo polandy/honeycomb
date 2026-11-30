@@ -50,4 +50,20 @@ describe('useImmichCull restoring from the trash', () => {
 		expect(cull.counts.value!.flags.rejected).toBe(rejected - 1)
 		expect(saves).toHaveLength(saved)
 	})
+	// spec: IMMICH-004.33
+	it('keeps a pick made since the trash, written as the server saved it, and not pending', async () => {
+		const { cull, assets, counts } = cullOn()
+		cull.open('andy-phone')
+		assets[0]!.answer(page(['a1']))
+		counts[0]!.answer(COUNTS)
+		await flushPromises()
+		const [first] = cull.pictures.value
+		cull.decide({ kind: 'flag', flag: 'picked' }, [first!])
+		cull.decide({ kind: 'rating', rating: 4 }, [first!])
+
+		cull.restored(new Map([['a1', { flag: 'unflagged', rating: 2, immichRating: 2 }]]))
+
+		expect(cull.decisionOf(first!)).toMatchObject({ flag: 'picked', rating: 4 })
+		expect(cull.pendingOf(first!)).toBe(false)
+	})
 })
