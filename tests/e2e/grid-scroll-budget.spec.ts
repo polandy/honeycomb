@@ -72,6 +72,8 @@ test('scrolls a grid of 2,000 photos through the rendered rows only, with a few 
 	await expect(grid.getByRole('gridcell', { name: new RegExp(`^${name(PHOTO_COUNT)},`) })).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: new RegExp(`^${name(1)},`) })).toHaveCount(0)
 	expect(mounted).toBeLessThan(MOUNTED_LIMIT)
+	expect(requested.size, 'the listener saw the scroll load images').toBeGreaterThan(0)
+	expect(peak).toBeGreaterThan(0)
 	expect(peak).toBeLessThanOrEqual(IMAGE_LOADS_IN_FLIGHT)
 
 	const gaps = frames.gaps.slice(1).sort((a, b) => a - b)
