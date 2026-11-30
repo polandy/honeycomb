@@ -234,7 +234,7 @@ final class ImmichClient {
 		}
 		$status = $response->getStatusCode();
 		return match (true) {
-			$status === 401 => throw $this->failure($connection, ImmichError::Refused, "$method $path refused the key"),
+			$status === 401, $status === 403 && $scope === self::ANY_SCOPE => throw $this->failure($connection, ImmichError::Refused, "$method $path refused the key"),
 			$status === 403 => throw $this->failure($connection, ImmichError::Scope, "$method $path needs the scope $scope", $scope),
 			$status >= 500 => throw $this->failure($connection, ImmichError::Unreachable, "$method $path answered $status"),
 			default => $response,

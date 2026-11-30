@@ -296,5 +296,5 @@ a reject goes to the Immich trash bin by default and can be restored.
 
 - **Given** a key with `asset.delete`, a key with `all` and a key without `asset.delete`
 - **When** `write/check` runs
-- **Then** it answers `canDelete` true, true and false, from Immich's `GET /api-keys/me`, and an
-  answer of it without a list of permissions is `502` `version`
+- **Then** it answers `canDelete` true, true and false, from Immich's `GET /api-keys/me`; an
+  answer of it without a list of permissions is `502` `version`, and its `403` is `502` `refused`
