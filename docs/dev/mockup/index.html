@@ -1588,12 +1588,12 @@ function renderToolbar(){
   const tb = $('toolbar');
   if (!S.folderPath || S.listing){ $('hKeys').innerHTML = ''; tb.innerHTML = `<div class="bar"><div class="crumbs"><button data-act="picker">${t('Choose a folder…')}</button></div></div>`; return; }
   const segs = S.folderPath.split('/').filter(Boolean), nRej = rejectedItems().length, nDec = decidedCount(), nTot = S.items.length, nSer = getBursts().groups.length, nFil = activeFilterCount();
-  let full = `<button data-act="picker" aria-label="${t('Change folder')}">${t('Home')}</button>` + segs.map((s, i) => `<span class="sep">/</span><button data-act="picker" data-path="/${esc(segs.slice(0, i + 1).join('/'))}">${esc(s)}</button>`).join('');
-  let short = `<button data-act="picker" aria-label="${t('Change folder')}" ${tip(t('Change folder'))}>${ic('home')}</button><span class="sep">/</span><button class="cur" data-act="path" aria-haspopup="menu" aria-label="${esc(t('Show the full path of {name}', {name:segs[segs.length - 1] || ''}))}">${esc(segs[segs.length - 1] || '')}</button>`;
+  let full = `<button data-act="home" aria-label="${t('Home')}">${t('Home')}</button>` + segs.map((s, i) => `<span class="sep">/</span><button data-act="picker" data-path="/${esc(segs.slice(0, i + 1).join('/'))}">${esc(s)}</button>`).join('');
+  let short = `<button data-act="home" aria-label="${t('Home')}" ${tip(t('Home'))}>${ic('home')}</button><span class="sep">/</span><button class="cur" data-act="path" aria-haspopup="menu" aria-label="${esc(t('Show the full path of {name}', {name:segs[segs.length - 1] || ''}))}">${esc(segs[segs.length - 1] || '')}</button>`;
   if (S.folderPath !== S.set.paths[0]){
     const nm = `<button class="cur" data-act="picker" aria-label="${esc(t('Change folders: {paths}', {paths:S.set.paths.join(', ')}))}" ${tip(S.set.paths.join(', '))}>${esc(setName(S.set))} · ${n('%n folder', '%n folders', S.set.folders.length)}</button>`;
-    full = `<button data-act="picker" aria-label="${t('Change folders')}">${t('Home')}</button><span class="sep">/</span>${nm}`;
-    short = `<button data-act="picker" aria-label="${t('Change folders')}" ${tip(t('Change folders'))}>${ic('home')}</button><span class="sep">/</span>${nm}`;
+    full = `<button data-act="home" aria-label="${t('Home')}">${t('Home')}</button><span class="sep">/</span>${nm}`;
+    short = `<button data-act="home" aria-label="${t('Home')}" ${tip(t('Home'))}>${ic('home')}</button><span class="sep">/</span>${nm}`;
   }
   const ib = (act, icon, label, n, extra = '', key = '') => `<button class="btn ghost ib" data-act="${act}" ${extra} aria-label="${esc(label)}${n ? ' (' + nf(n) + ')' : ''}" ${tip(label, key)}>${ic(icon)}<span class="lb">${esc(label)}</span>${n ? `<span class="badge-n" aria-hidden="true">${nf(n)}</span>` : ''}</button>`;
   tb.classList.toggle('selmode', S.selMode);
@@ -2740,6 +2740,7 @@ function onFrameResize(){
 /* ---------- actions (event delegation) ---------- */
 const A = {
   nav(){ S.navOpen = !S.navOpen; $('frame').dataset.nav = S.navOpen ? 'open' : 'closed'; if ($('frame').clientWidth >= 1000){ P0.navOpen = S.navOpen; savePrefs(); } },
+  home(){ location.href = 'folders/index.html' },
   picker(el){ const p = el.dataset.path; if (!S.navOpen || $('frame').clientWidth < 1000) { S.navOpen = $('frame').clientWidth >= 1000 ? S.navOpen : false; $('frame').dataset.nav = S.navOpen ? 'open' : 'closed'; }
     const cwd = p && TREE[p] ? p : S.set ? S.set.paths[0].split('/').slice(0, -1).join('/') || '/' : '/Photos/2026'; openDlg({type:'picker', cwd:p && TREE[p] ? p : cwd, sel:null}); },
   closeAll(){ if (S.loupe) closeLoupe(); closeDlg(); if ($('frame').clientWidth < 1000){ S.navOpen = false; $('frame').dataset.nav = 'closed'; } },
