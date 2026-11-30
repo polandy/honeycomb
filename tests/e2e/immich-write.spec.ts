@@ -105,6 +105,8 @@ test.describe('Write to Immich', () => {
 			await route.fulfill({ response: checked, json: { ...await checked.json() as object, canDelete: false } })
 		})
 		await openFamily(page)
+		await page.keyboard.press('ArrowRight')
+		await page.keyboard.press('ArrowLeft')
 		await expect(tile(page, 1)).toBeFocused()
 		await decide(page, 'x')
 		await page.getByRole('button', { name: 'Write to Immich' }).click()
