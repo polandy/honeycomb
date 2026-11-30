@@ -190,7 +190,7 @@ onMounted(async () => {
 				{{ t('honeycomb', 'Back to the cull') }}
 			</NcButton>
 		</template>
-		<div class="statistics-page" :data-settled="settled || undefined">
+		<div class="page-column statistics-page" :data-settled="settled || undefined">
 			<NcNoteCard v-if="failed" type="error">
 				{{ t('honeycomb', 'The statistics could not be loaded.') }}
 			</NcNoteCard>
@@ -255,10 +255,6 @@ onMounted(async () => {
 	display: flex;
 	flex-direction: column;
 	gap: calc(2 * var(--default-grid-baseline));
-	box-sizing: border-box;
-	width: min(var(--honeycomb-page-width), 100%);
-	margin-inline: auto;
-	padding: calc(4 * var(--default-grid-baseline));
 	container-type: inline-size;
 }
 
