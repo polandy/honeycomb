@@ -80,6 +80,16 @@ describe('writeRequests', () => {
 		expect(writeRequests(plan, checks(checked('done', { rating: -1, trashed: true }), checked('skipped')))).toEqual([{ assetId: 'done', immichRating: -1 }])
 	})
 
+	// spec: IMMICH-004.29
+	it('sends a rating kept from Immich with the updatedAt the check answered, done or with a change', () => {
+		const plan: WritePlan = { ...EMPTY_PLAN, changes: [{ assetId: 'favoured', favorite: true }], done: ['done'], adopted: [{ assetId: 'favoured', rating: 3 }, { assetId: 'done', rating: 0 }] }
+
+		expect(writeRequests(plan, checks(checked('favoured', { rating: 3, updatedAt: 'u1' }), checked('done', { rating: -1, updatedAt: 'u2' })))).toEqual([
+			{ assetId: 'favoured', favorite: true, immichRating: 3, keptUpdatedAt: 'u1' },
+			{ assetId: 'done', immichRating: -1, keptUpdatedAt: 'u2' },
+		])
+	})
+
 	// spec: IMMICH-004.24
 	it('sends Immich\'s rating 0 as none, the only form the write takes, as for an asset the check did not answer', () => {
 		expect(writeRequests({ ...EMPTY_PLAN, done: ['a1', 'a2'] }, checks(checked('a1', { rating: 0 })))).toEqual([{ assetId: 'a1', immichRating: null }, { assetId: 'a2', immichRating: null }])

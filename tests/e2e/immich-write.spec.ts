@@ -95,4 +95,31 @@ test.describe('Write to Immich', () => {
 		await expect(button).toBeDisabled()
 		await expect(pending).toHaveCount(0)
 	})
+
+	// spec: IMMICH-004.29
+	test('keeps the rating Immich changed since the decision, shows it on the tile and after a reload, and offers nothing more to write', async ({ page }) => {
+		await openFamily(page)
+		for (let step = 1; step < 7; step++) {
+			await page.keyboard.press('ArrowRight')
+		}
+		await expect(tile(page, 7)).toBeFocused()
+		await decide(page, '4')
+		await expect(tile(page, 7)).toHaveAccessibleName(/4 stars/)
+		const button = page.getByRole('button', { name: 'Write to Immich' })
+
+		await button.click()
+		const dialog = page.getByRole('dialog', { name: 'Write to Immich' })
+		await dialog.getByText('Keep Immich’s').click()
+		await dialog.getByRole('button', { name: 'Write 1 change' }).click()
+		await expect(dialog).toContainText('Written: 1')
+		await dialog.getByRole('button').filter({ hasText: 'Close' }).click()
+		await expect(dialog).toBeHidden()
+		await expect(tile(page, 7)).toHaveAccessibleName(/2 stars/)
+		await expect(button).toBeDisabled()
+
+		await page.reload()
+		await page.getByRole('button', { name: 'Immich', exact: true }).click()
+		await expect(tile(page, 7)).toHaveAccessibleName(/2 stars/)
+		await expect(button).toBeDisabled()
+	})
 })

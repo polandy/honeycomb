@@ -95,6 +95,12 @@ export interface WriteStrips {
 	readonly picks: string[]
 }
 
+/** A rating kept from Immich, as honeycomb saves it: −1 and none as no stars. */
+export interface AdoptedRating {
+	readonly assetId: string
+	readonly rating: number
+}
+
 /** What a write sends, what it leaves and what the dialog shows. */
 export interface WritePlan {
 	readonly rejectAs: RejectAs
@@ -109,7 +115,7 @@ export interface WritePlan {
 	/** Not answered by the check, so nothing is sent. */
 	readonly gone: string[]
 	/** Ratings kept from Immich, as honeycomb saves them. */
-	readonly adopted: { readonly assetId: string, readonly rating: number }[]
+	readonly adopted: AdoptedRating[]
 }
 
 /** How one asset's write ended; a failed one Immich refused names the server's error code. */

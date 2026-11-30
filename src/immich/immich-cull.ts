@@ -7,6 +7,7 @@ import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { Calendar, ImmichFilters, RequestFilters, TimeOption } from '../logic/immich-filters.ts'
 import type { ListingAnchor } from '../logic/immich-paging.ts'
+import type { AdoptedRating } from '../logic/immich-write-plan.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { PictureSource } from '../logic/picture-source.ts'
@@ -242,6 +243,15 @@ export function useImmichCull(context: ImmichCullContext) {
 		return source!.imageUrl(entries.get(fileId)!, size)
 	}
 
+	/** Shows the ratings kept from Immich on the loaded assets, already saved by the write (IMMICH-004.29). */
+	function adopt(ratings: readonly AdoptedRating[]) {
+		const loaded = ratings.flatMap(({ assetId, rating }) => {
+			const id = ids.get(assetId)
+			return id === undefined ? [] : [[id, { ...core.decisionOf(shown.get(id)!), rating }] as const]
+		})
+		core.put(new Map(loaded))
+	}
+
 	/** Moves the counts along the shown decisions and lets the filters see them (IMMICH-002.15). */
 	function moveCounts(moves: readonly DecisionMove[]) {
 		const start = counts.value
@@ -249,5 +259,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, undo: core.undo, redo: core.redo }
 }

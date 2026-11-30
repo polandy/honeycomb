@@ -45,6 +45,9 @@ a reject goes to the Immich trash bin by default and can be restored.
   saved decision is a reject. Once Immich does not answer or refuses the key, every asset not yet
   written fails with that error. For each written asset it stores the saved decision's flag and
   rating and Immich's rating as what was last written; a later save of the decision keeps them.
+  An asset whose rating is kept from Immich carries `keptUpdatedAt`, Immich's `updatedAt` as the
+  check answered it, and no `rating`: once written, honeycomb saves Immich's rating as the
+  decision's, −1 and none as no stars, with that `updatedAt` as the one the next check compares.
 - **The run in the browser:** the check asks `write/check` for the pending candidates only; a
   block that fails stops it, so nothing is written. The write sends the plan's changes and its done
   assets, a done one without a field so honeycomb stores it as written, each with the rating Immich
@@ -63,8 +66,9 @@ a reject goes to the Immich trash bin by default and can be restored.
   check shows that Immich does not answer and keeps *Write N changes* disabled. Ready, it shows the
   counts, the strips of a small write, the reject choice and each conflict with its thumbnail and
   choices; a choice plans the write again. *Write N changes* writes with the progress per block,
-  then the dialog shows the result with *Close*; the next open plans what is still pending. Saving
-  *Keep Immich’s* in honeycomb and the scope check come in later steps.
+  then the dialog shows the result with *Close*; the next open plans what is still pending. A
+  rating kept from Immich shows in the grid and the loupe once it is written, as no undo step. The
+  scope check comes in a later step.
 - **Results** per asset: written, skipped or failed. A failed asset keeps its decision and is
   offered again; the others are written. The result says *Written: N* or *Written: N · Failed:
   M*, a failed asset names its state, never Immich's text. After trashing, the toast *Moved N
@@ -276,3 +280,13 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **When** the dialog opens
 - **Then** the rejects, the rejects taken back and the picks each show a strip with the thumbnail
   of every checked asset they count, the ratings show none, and the larger write shows no strip
+
+### IMMICH-004.29 – *Keep Immich’s* saved in honeycomb
+
+- **Given** an asset rated in honeycomb whose rating changed in Immich, and the choice *Keep
+  Immich’s*
+- **When** the user writes and the asset is written
+- **Then** honeycomb's decision takes Immich's rating, −1 as no stars, and Immich's `updatedAt` of
+  the check, the grid shows it at once and after a reload, nothing is pending for it, and a failed
+  asset keeps honeycomb's rating; a body with `keptUpdatedAt` beside `rating`, or not a string of
+  1 to 32 characters, is `400` `request`

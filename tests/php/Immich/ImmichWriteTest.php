@@ -15,6 +15,7 @@ use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\WrittenState;
+use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -27,6 +28,8 @@ final class ImmichWriteTest extends TestCase {
 	private const string RATED = '00000000-0000-4000-8000-000000000003';
 	private const string PICK = '00000000-0000-4000-8000-000000000004';
 	private const string UNDECIDED = '00000000-0000-4000-8000-000000000005';
+	private const string KEPT_AT = '2026-11-29T10:00:00.000Z';
+	private const int NOW = 1_796_000_000;
 
 	private FakeImmichDecisionStore $decisions;
 
@@ -90,6 +93,34 @@ final class ImmichWriteTest extends TestCase {
 
 		$this->assertEquals(new WrittenState(Flag::Rejected, 4, -1), $this->written(self::RATED));
 		$this->assertNull($this->written(self::PICK));
+	}
+
+	// spec: IMMICH-004.29
+	public function testARatingKeptFromImmichIsSavedAsTheDecisionsWithImmichsUpdatedAt(): void {
+		$this->immichAnswers('PUT /assets/' . self::RESTORED, 400, ['message' => 'Not found or no asset.update access']);
+
+		$this->write()->write($this->connection(), [
+			['assetId' => self::PICK, 'immichRating' => 2, 'keptUpdatedAt' => self::KEPT_AT],
+			['assetId' => self::RATED, 'archived' => true, 'immichRating' => -1, 'keptUpdatedAt' => self::KEPT_AT],
+			['assetId' => self::RESTORED, 'archived' => false, 'immichRating' => 3, 'keptUpdatedAt' => self::KEPT_AT],
+		]);
+
+		$pick = $this->decisions->find('alice', 'alice-phone', [self::PICK])[self::PICK];
+		$this->assertSame([2, Flag::Picked, self::KEPT_AT], [$pick->rating, $pick->flag, $pick->assetUpdatedAt]);
+		$this->assertEquals(new WrittenState(Flag::Picked, 2, 2), $pick->written);
+		$this->assertSame(self::NOW, $this->decisions->rows['alice-phone/' . self::PICK]['updatedAt']);
+		$this->assertEquals(new WrittenState(Flag::Rejected, 0, -1), $this->written(self::RATED));
+		$restored = $this->decisions->find('alice', 'alice-phone', [self::RESTORED])[self::RESTORED];
+		$this->assertSame([2, '2026-11-21T20:33:35.789Z', null], [$restored->rating, $restored->assetUpdatedAt, $restored->written]);
+	}
+
+	// spec: IMMICH-004.29
+	public function testARatingKeptFromImmichAsNoneIsSavedAsNoStars(): void {
+		$this->write()->write($this->connection(), [['assetId' => self::RATED, 'immichRating' => null, 'keptUpdatedAt' => self::KEPT_AT]]);
+
+		$rated = $this->decisions->find('alice', 'alice-phone', [self::RATED])[self::RATED];
+		$this->assertSame([0, self::KEPT_AT], [$rated->rating, $rated->assetUpdatedAt]);
+		$this->assertEquals(new WrittenState(Flag::Rejected, 0, null), $rated->written);
 	}
 
 	// spec: IMMICH-004.10
@@ -201,6 +232,10 @@ final class ImmichWriteTest extends TestCase {
 			'a rating above 5' => [[['assetId' => self::RATED, 'rating' => 6, 'immichRating' => 6]]],
 			'a rating unlike Immichs' => [[['assetId' => self::RATED, 'rating' => 4, 'immichRating' => 3]]],
 			'a favourite that is no boolean' => [[['assetId' => self::PICK, 'favorite' => 1, 'immichRating' => 5]]],
+			'a kept rating beside a rating' => [[['assetId' => self::RATED, 'rating' => 4, 'immichRating' => 4, 'keptUpdatedAt' => self::KEPT_AT]]],
+			'a kept updatedAt that is empty' => [[['assetId' => self::PICK, 'immichRating' => 2, 'keptUpdatedAt' => '']]],
+			'a kept updatedAt too long' => [[['assetId' => self::PICK, 'immichRating' => 2, 'keptUpdatedAt' => str_repeat('1', 33)]]],
+			'a kept updatedAt that is no string' => [[['assetId' => self::PICK, 'immichRating' => 2, 'keptUpdatedAt' => 1]]],
 		];
 	}
 
@@ -242,7 +277,9 @@ final class ImmichWriteTest extends TestCase {
 	private function write(): ImmichWrite {
 		$files = new FakeLocalFiles();
 		$files->files['/keys/alice-phone.key'] = 'key';
-		return new ImmichWrite(new ImmichClient($this->immichClients(), $files, new FakeLogger()), $this->decisions);
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturn(self::NOW);
+		return new ImmichWrite(new ImmichClient($this->immichClients(), $files, new FakeLogger()), $this->decisions, $time);
 	}
 
 	private function connection(): Connection {

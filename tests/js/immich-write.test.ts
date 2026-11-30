@@ -2,14 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { ImmichWriteApi } from '../../src/immich/immich-write.ts'
+import type { Decision } from '../../src/logic/decision.ts'
 import type { CheckedAsset, WriteCandidate } from '../../src/logic/immich-write-plan.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { shallowRef } from 'vue'
 import { useImmichWrite } from '../../src/immich/immich-write.ts'
+import { UNDECIDED } from '../../src/logic/decision.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { fakeApi, FAMILY, NO_DECISIONS, PENDING } from './immich-write-fixtures.ts'
 import { candidate, checked } from './logic/immich-fixtures.ts'
+
+const CHANGED_AT = '2026-12-01T00:00:00.000Z'
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -130,6 +135,35 @@ describe('useImmichWrite', () => {
 		write.close()
 		void write.open()
 		expect(candidates).toHaveLength(3)
+	})
+
+	// spec: IMMICH-004.29
+	it('sends the ratings kept from Immich with their updatedAt, hands the written ones to the cull and counts them as written', async () => {
+		const server = fakeApi()
+		const decided = shallowRef<ReadonlyMap<string, Decision>>(new Map([['s1', { ...UNDECIDED, rating: 4 }]]))
+		const adopt = vi.fn()
+		const write = useImmichWrite(server.api, () => FAMILY, () => decided.value, adopt)
+		const opening = write.open()
+		server.candidates[0]!.answer(PENDING)
+		await flushPromises()
+		server.checks[0]!.answer([checked('r1'), checked('r2'), checked('p1', { rating: 1, updatedAt: CHANGED_AT }), checked('s1', { rating: -1, updatedAt: CHANGED_AT })])
+		await opening
+		write.chooseRating('p1', 'immich')
+		write.chooseRating('s1', 'immich')
+
+		const writing = write.write()
+		await flushPromises()
+		expect(server.writes[0]!.requests.filter((request) => request.keptUpdatedAt !== undefined)).toEqual([
+			{ assetId: 'p1', favorite: true, immichRating: 1, keptUpdatedAt: CHANGED_AT },
+			{ assetId: 's1', immichRating: -1, keptUpdatedAt: CHANGED_AT },
+		])
+		server.writes[0]!.answer(server.writes[0]!.requests.map(({ assetId }) => ({ assetId, state: assetId === 'p1' ? 'failed' : 'written' })))
+		await writing
+		expect(adopt).toHaveBeenCalledExactlyOnceWith([{ assetId: 's1', rating: 0 }])
+
+		server.candidates[1]!.answer([candidate('s1', {}, { flag: 'unflagged', rating: 0, immichRating: -1 })])
+		await flushPromises()
+		expect(write.pending.value).toBe(0)
 	})
 
 	// spec: IMMICH-004.26, IMMICH-004.10
