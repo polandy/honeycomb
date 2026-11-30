@@ -13,7 +13,8 @@ if [ $# -gt 0 ]; then
   files=$(gh pr diff "$1" --name-only)
   head_ref=$(gh pr view "$1" --json headRefName --jq .headRefName)
 else
-  title=$(git log --no-merges --reverse --format=%s "$base..HEAD" | head -n 1)
+  subjects=$(git log --no-merges --reverse --format=%s "$base..HEAD")
+  title=${subjects%%$'\n'*}
   body=$(git log --no-merges --format=%B "$base..HEAD")
   files=$(git diff --name-only "$base...HEAD")
   head_ref=$(git branch --show-current)

@@ -41,7 +41,7 @@ test.describe('Write to Immich', () => {
 		occ(['user:delete', ALICE.username])
 	})
 
-	// spec: IMMICH-004.25, IMMICH-004.26, IMMICH-004.27, IMMICH-004.28
+	// spec: IMMICH-004.1, IMMICH-004.25, IMMICH-004.26, IMMICH-004.27, IMMICH-004.28
 	test('counts the pending decisions on the button, checks, plans with the thumbnail strips and writes them, then offers nothing more to write', async ({ page }) => {
 		await openFamily(page)
 		const button = page.getByRole('button', { name: 'Write to Immich' })
@@ -86,6 +86,8 @@ test.describe('Write to Immich', () => {
 		const write = dialog.getByRole('button', { name: 'Write 5 changes' })
 		expect(await overlap(cancel, write)).toBe(false)
 		expect(await overlap(dialog.getByRole('radio', { name: 'Move to Immich trash' }), dialog.getByRole('radio', { name: 'Archive' }))).toBe(false)
+		await expect(dialog.getByRole('radio', { name: 'Move to Immich trash' })).toBeChecked()
+		await expect(dialog.getByRole('radio', { name: 'Move to Immich trash' })).toBeEnabled()
 
 		await write.click()
 		await expect(dialog).toContainText('Written: 5')
@@ -94,6 +96,30 @@ test.describe('Write to Immich', () => {
 		await expect(dialog).toBeHidden()
 		await expect(button).toBeDisabled()
 		await expect(pending).toHaveCount(0)
+	})
+
+	// spec: IMMICH-004.12
+	test('disables the trash choice for a key without asset.delete and archives the reject', async ({ page }) => {
+		await page.route('**/api/v1/immich/family/write/check', async (route) => {
+			const checked = await route.fetch()
+			await route.fulfill({ response: checked, json: { ...await checked.json() as object, canDelete: false } })
+		})
+		await openFamily(page)
+		await page.keyboard.press('ArrowRight')
+		await page.keyboard.press('ArrowLeft')
+		await expect(tile(page, 1)).toBeFocused()
+		await decide(page, 'x')
+		await page.getByRole('button', { name: 'Write to Immich' }).click()
+		const dialog = page.getByRole('dialog', { name: 'Write to Immich' })
+
+		await expect(dialog.getByRole('radio', { name: 'Move to Immich trash' })).toBeDisabled()
+		await expect(dialog.getByRole('radio', { name: 'Archive' })).toBeChecked()
+		await expect(dialog).toContainText('Your API key lacks asset.delete')
+		const sent = page.waitForRequest((request) => request.url().endsWith('/api/v1/immich/family/write'))
+		await dialog.getByRole('button', { name: 'Write 1 change' }).click()
+		expect((await sent).postDataJSON()).toEqual({ assets: [expect.objectContaining({ archived: true })] })
+		expect(JSON.stringify((await sent).postDataJSON())).not.toContain('trash')
+		await expect(dialog).toContainText('Written: 1')
 	})
 
 	// spec: IMMICH-004.29

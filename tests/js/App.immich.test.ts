@@ -187,7 +187,7 @@ describe('App: the Immich source', () => {
 	// spec: IMMICH-004.25, IMMICH-004.27
 	it('counts the opened connection\'s pending candidates on *Write to Immich* and checks them when it opens', async () => {
 		const asked: string[] = []
-		const immichWrite = { candidates: async (id: string) => (asked.push(id), [candidate('a1', { flag: 'rejected' })]), check: async () => [], write: async () => [], imageUrl: () => '' }
+		const immichWrite = { candidates: async (id: string) => (asked.push(id), [candidate('a1', { flag: 'rejected' })]), check: async () => ({ assets: [], canDelete: true }), write: async () => [], imageUrl: () => '' }
 		const { wrapper } = mountApp({ immich: immichOn({ kind: 'connections', connections: [PHONE] }).immich, immichWrite })
 		await flushPromises()
 		expect(asked).toEqual([])

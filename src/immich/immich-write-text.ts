@@ -90,6 +90,11 @@ export function restoresText(): string {
 	return t('honeycomb', 'Restored from the Immich trash or archive.')
 }
 
+/** Why the trash choice is disabled (IMMICH-004.12). */
+export function lacksDeleteText(): string {
+	return t('honeycomb', 'Your API key lacks asset.delete, so rejects go to the archive.')
+}
+
 /** What a rating does in Immich. */
 export function ratingsText(): string {
 	return t('honeycomb', 'Set as the Immich rating. No stars in honeycomb clears the Immich rating.')

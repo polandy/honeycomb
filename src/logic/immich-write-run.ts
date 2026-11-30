@@ -12,6 +12,12 @@ export interface WriteRequest extends AssetChange {
 	readonly keptUpdatedAt?: string
 }
 
+/** One block's answer of `write/check`: Immich's state of each held asset and whether the key may trash (IMMICH-004.18, .30). */
+export interface WriteCheck {
+	readonly assets: CheckedAsset[]
+	readonly canDelete: boolean
+}
+
 /** The write's result per asset and the error of the request that stopped it, if any. */
 export interface WriteRun {
 	readonly results: WriteResult[]

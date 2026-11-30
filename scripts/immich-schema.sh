@@ -6,7 +6,7 @@
 #          -H "Accept: application/vnd.github.raw" | scripts/immich-schema.sh > tests/fixtures/immich/openapi.json
 set -euo pipefail
 
-ROUTES='["/albums", "/assets", "/assets/{id}", "/assets/{id}/thumbnail", "/search/metadata", "/search/statistics", "/search/suggestions", "/server/version", "/trash/restore/assets", "/users/me"]'
+ROUTES='["/albums", "/api-keys/me", "/assets", "/assets/{id}", "/assets/{id}/thumbnail", "/search/metadata", "/search/statistics", "/search/suggestions", "/server/version", "/trash/restore/assets", "/users/me"]'
 
 upstream=$(cat)
 names=$(jq --argjson routes "$ROUTES" '

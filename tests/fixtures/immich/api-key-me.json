@@ -1,0 +1,7 @@
+{
+  "id": "3c1d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+  "name": "honeycomb",
+  "createdAt": "2026-11-01T10:00:00.000Z",
+  "updatedAt": "2026-11-01T10:00:00.000Z",
+  "permissions": ["asset.read", "asset.view", "asset.statistics", "asset.update", "asset.delete", "album.read", "user.read"]
+}

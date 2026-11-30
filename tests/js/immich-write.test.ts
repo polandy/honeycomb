@@ -137,6 +137,72 @@ describe('useImmichWrite', () => {
 		expect(candidates).toHaveLength(3)
 	})
 
+	// spec: IMMICH-004.12
+	it('archives the rejects with the trash disabled once a block of the check answers the key lacks asset.delete', async () => {
+		const server = fakeApi()
+		const write = useImmichWrite(server.api, () => FAMILY, NO_DECISIONS)
+		const many = Array.from({ length: 101 }, (_, index) => candidate(`r${index}`, { flag: 'rejected' }))
+		const opening = write.open()
+		server.candidates[0]!.answer(many)
+		await flushPromises()
+		server.checks[0]!.answer(many.slice(0, 100).map(({ assetId }) => checked(assetId)))
+		await flushPromises()
+		server.checks[1]!.answer([checked('r100')], false)
+		await opening
+
+		write.chooseRejectAs('trash')
+
+		expect(write.plan.value).toMatchObject({ rejectAs: 'archive', canDelete: false })
+		expect(write.plan.value?.changes[0]).toEqual({ assetId: 'r0', archived: true })
+	})
+
+	// spec: IMMICH-004.12
+	it('disables the trash on the next open once a trash met Immich\'s 403, on that connection only', async () => {
+		let current = FAMILY
+		const server = fakeApi()
+		const write = useImmichWrite(server.api, () => current, NO_DECISIONS)
+		const reopen = async () => {
+			write.close()
+			const opening = write.open()
+			server.candidates.at(-1)!.answer(PENDING)
+			await flushPromises()
+			server.checks.at(-1)!.answer(PENDING.map(({ assetId }) => checked(assetId)))
+			await opening
+		}
+		await reopen()
+		expect(write.plan.value?.canDelete).toBe(true)
+		const writing = write.write()
+		await flushPromises()
+		server.writes[0]!.answer(server.writes[0]!.requests.map(({ assetId }) => assetId === 'r1' ? { assetId, state: 'failed', error: 'scope' } : { assetId, state: 'written' }))
+		await writing
+		await flushPromises()
+
+		await reopen()
+		expect(write.plan.value).toMatchObject({ rejectAs: 'archive', canDelete: false })
+		current = { ...FAMILY, id: 'anna' }
+		await reopen()
+		expect(write.plan.value).toMatchObject({ rejectAs: 'trash', canDelete: true })
+	})
+
+	// spec: IMMICH-004.12
+	it('keeps the trash when only an update met Immich\'s 403', async () => {
+		const { write, writes: sent, candidates, checks } = await opened()
+		const writing = write.write()
+		await flushPromises()
+		sent[0]!.answer(sent[0]!.requests.map(({ assetId }) => assetId === 'p1' ? { assetId, state: 'failed', error: 'scope' } : { assetId, state: 'written' }))
+		await writing
+		await flushPromises()
+		write.close()
+
+		const opening = write.open()
+		candidates[2]!.answer(PENDING)
+		await flushPromises()
+		checks[1]!.answer(PENDING.map(({ assetId }) => checked(assetId)))
+		await opening
+
+		expect(write.plan.value).toMatchObject({ rejectAs: 'trash', canDelete: true })
+	})
+
 	// spec: IMMICH-004.29
 	it('sends the ratings kept from Immich with their updatedAt, hands the written ones to the cull and counts them as written', async () => {
 		const server = fakeApi()

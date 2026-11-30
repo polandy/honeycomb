@@ -99,6 +99,7 @@ final class ImmichContractTest extends TestCase {
 
 	public function testTheSearchOfTheWriteCheckFitsTheSchema(): void {
 		$this->immichAnswers('GET /albums', 200, $this->fixture('albums-of-asset.json'));
+		$this->immichAnswers('GET /api-keys/me', 200, $this->fixture('api-key-me.json'));
 
 		(new ImmichWriteCheck($this->client(), new ImmichSearchFilter()))->check($this->connection(), ['7e9a1c3d-5f7b-4d9e-8a1c-3d5f7b9e1a3c']);
 
@@ -133,6 +134,7 @@ final class ImmichContractTest extends TestCase {
 			'the account' => ['GET', '/users/me', 'me.json'],
 			'the camera models' => ['GET', '/search/suggestions', 'suggestions.json'],
 			'the albums of an asset' => ['GET', '/albums', 'albums-of-asset.json'],
+			'the key' => ['GET', '/api-keys/me', 'api-key-me.json'],
 		];
 	}
 
