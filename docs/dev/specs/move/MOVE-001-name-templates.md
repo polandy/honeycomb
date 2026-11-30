@@ -17,7 +17,7 @@ later specs.
 **Parsing** reads a template as in [`05-name-templates.md`](../../05-name-templates.md#syntax) and
 either accepts it or names the first problem and its column (from 1). Problems in the text
 (whitespace, a character outside `A–Z a–z 0–9 . _ -` and `/`, a brace outside a token, an unclosed
-or unknown token, a bad modifier, a bad date format, `{number:N}` outside 1–6) are found left to
+or unknown token, a bad modifier, a bad date format, `{number:N}` or `{seq:N}` outside 1–6) are found left to
 right before problems in the folder structure (a leading `/`, an empty folder, a folder named `.`
 or `..`, a last folder that does not end with `.{ext}` or has nothing before it). The problem is
 a code for the settings to word; the module has no user-visible text.
@@ -28,8 +28,12 @@ UTC offset, EXIF make and model) and its files (each file's extension as written
 stored, which is the camera's clock; without it, the modification time is shown in the given UTC
 offset. Token values are sanitised, then `:lower` or `:upper` applies. A value that is missing or
 empty after sanitising becomes `unknown`; that covers `{name}` too, whose base name may hold only
-characters that sanitising drops. A picture that uses `{number}` without trailing digits in its
-base name does not render.
+characters that sanitising drops. Rendering also takes the move's job code and the picture's
+*sequence*: its position among the move's pictures in view order, from 1, never stored. `{seq}`
+shows the sequence, `{seq:N}` zero-padded to at least N digits. A picture that uses `{number}`
+without trailing digits in its base name takes its sequence instead and is marked as such, so the
+move dialog can say so. The rendered picture also names its folders below the target, without a
+subfolder, and its new name split into the job code's parts and the rest.
 
 **Sidecar names.** A sidecar keeps the form it has, so digiKam and darktable still find it after
 the move: `<member>.xmp` (digiKam's and darktable's default) becomes `<new name>.NEF.xmp`, the
@@ -110,7 +114,8 @@ given existing paths. Paths are compared case-insensitively.
 - **Given** a picture and a template with `{number}` or `{number:N}`
 - **When** it renders
 - **Then** `{number}` shows the base name's trailing digits and `{number:N}` the last N of them,
-  zero-padded; a base name without trailing digits makes the picture fail to render
+  zero-padded; a base name without trailing digits takes the picture's sequence instead, cut or
+  padded the same way, and the picture is marked as numbered by its sequence
 
 ### MOVE-001.11 – Values are sanitised
 
@@ -163,6 +168,14 @@ given existing paths. Paths are compared case-insensitively.
 - **Then** they become `<new name>.NEF.xmp` and `<new name>.xmp`, the names digiKam reads with its
   *compatible file name* setting off and on
 
+### MOVE-001.18 – The sequence counts the move's pictures
+
+- **Given** a template with `{seq}`, `{seq:3}` or `{seq:7}`, and a move of several pictures
+- **When** they render
+- **Then** `{seq}` shows the picture's position in the move from 1 and `{seq:3}` zero-pads it to 3
+  digits without cutting a longer number; `{seq:7}` and `{seq:lower}` are refused as a number
+  problem at the token's `{`
+
 ## Out of scope
 
 The name template setting, its presets and preview: SETTINGS-001. The move, conflict choices (*Skip*,
@@ -175,3 +188,4 @@ separately from the listing in M7.2; LISTING-001 joins them today.
 |---|---|
 | 2026-11-10 | Created with the name template module (M7.1). |
 | 2026-11-28 | Sidecar names keep their digiKam or darktable form (MOVE-001.16, MOVE-001.17, ADR 0063). |
+| 2026-11-30 | `{seq:N}` counts the move; `{number}` without digits takes the sequence instead of blocking the photo (MOVE-001.10, MOVE-001.18, ADR 0064). |

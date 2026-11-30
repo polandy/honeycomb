@@ -33,7 +33,7 @@ every list in it.
 | Show file names | Off (GRID-004) |
 | Pin the filmstrip, pin the rating row | Off |
 | Vi keys | Off |
-| Name template for moved photos | *By day* (`docs/dev/05-name-templates.md` Default and presets) |
+| Name template for moved photos | *By day and job* (`docs/dev/05-name-templates.md` Default and presets) |
 | Favourite targets | None |
 | Recent job codes | None (MOVE-005) |
 | Keep statistics | On (STATS-001) |
@@ -58,7 +58,7 @@ because it acts on every user's photos: it removes the flag rows of files that n
 lie in a trash bin, like `occ honeycomb:cleanup` (DECISIONS-001.32), and says how many:
 `POST /apps/honeycomb/api/v1/cleanup` answers `{"removed": <n>}`, `403` for a non-admin.
 
-*Moving photos* holds the name template: three presets, a text field and a live preview that
+*Moving photos* holds the name template: five presets, a text field and a live preview that
 renders the template on five fixed sample pictures, chosen to show the template's edge cases (two
 cameras at the same second with the same original name, a phone, a sidecar, a file without EXIF).
 Below it, the favourite targets the move dialog starred, each with a ✕ to remove it.
@@ -180,7 +180,7 @@ Below it, the favourite targets the move dialog starred, each with a ✕ to remo
 ### SETTINGS-001.17 – Presets
 
 - **Given** the *Moving photos* section
-- **When** the user chooses *By day*, *By day, full date in the name* or *Keep names*
+- **When** the user chooses *By day and job*, *By job*, *By day*, *Job and number* or *Keep names*
 - **Then** the template becomes that preset's and is saved; the preset whose template is the
   current one is shown chosen, and none is when the template is the user's own
 
@@ -199,7 +199,7 @@ Below it, the favourite targets the move dialog starred, each with a ✕ to remo
 - **Then** the preview lists the 5 sample pictures with their files and camera (or *no EXIF*) and
   the new path of every file, suffixed as one move would; it marks a collision suffix, a time
   taken from the file, an unknown camera where the template uses `{camera}` or `{make}`, and a
-  picture `{number}` cannot name; below, how many samples get a suffix, or that all names are
+  picture whose `{number}` is its sequence because its name has no digits; below, how many samples get a suffix, or that all names are
   unique
 
 ### SETTINGS-001.20 – Favourite targets
@@ -213,7 +213,8 @@ Below it, the favourite targets the move dialog starred, each with a ✕ to remo
 
 - **Given** a name template set in the settings
 - **When** the user opens the move dialog and chooses a target
-- **Then** the move summary shows that template and names the files by it
+- **Then** the move dialog starts with that template and names the files by it; a template the user
+  chooses there and remembers becomes the setting (MOVE-004.25)
 
 ### SETTINGS-001.22 – Show the gesture guide again
 
@@ -360,3 +361,4 @@ Pairing itself: LISTING-002.
 | 2026-11-25 | .35 the root picker disables roots and their neighbours; the server refuses nested roots |
 | 2026-11-25 | .36 pickers offer, and the server accepts, only folders inside a library root |
 | 2026-11-28 | .2, .31 the recent job codes `moveJobCodes` as a fourth list (ADR 0063, MOVE-005) |
+| 2026-11-30 | .17 five presets, *By day and job* the default; .19 marks a sequence number; .21 the move dialog chooses the template per move (ADR 0064, MOVE-004) |

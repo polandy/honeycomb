@@ -110,15 +110,15 @@ describe('useMoveFlow: the summary', () => {
 		expect(moving.counts.value).toEqual({ files: 3, conflicts: 2 })
 	})
 
-	// spec: MOVE-004.15
-	it('leaves a picture it cannot name out of the plan', async () => {
+	// spec: MOVE-001.10
+	it('numbers a picture without digits by its place in the move', async () => {
 		const { moving, pair, sunset } = moveFlow(allMoved(), { template: '{number}.{ext}' })
 		moving.open([pair, sunset])
 		moving.choose('/Out')
 		await flushPromises()
 
-		expect(moving.named.value.map((named) => named.problem)).toEqual([null, 'no-number'])
-		expect(moving.counts.value.files).toBe(2)
+		expect(moving.named.value.map((named) => named.numberFallback)).toEqual([false, true])
+		expect(moving.plan.value!.flatMap((picture) => picture.files.map((file) => file.path))).toEqual(['/Out/1.JPG', '/Out/1.CR3', '/Out/2.JPG'])
 	})
 
 	// spec: MOVE-004.6
