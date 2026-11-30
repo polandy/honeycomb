@@ -76,8 +76,8 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **Scopes:** `asset.update` for rating, favourite and archive, `asset.delete` for the trash bin,
   `album.read` for the check's shared albums.
   Without `asset.delete`, as the check answers it or once a trash of the open connection met
-  Immich's `403`, the trash choice is disabled with *Your API key lacks `asset.delete`* and rejects
-  default to *Archive*.
+  Immich's `403`, the trash choice is disabled with the note *Your API key lacks asset.delete, so
+  rejects go to the archive.* and rejects default to *Archive*.
 - **Statistics:** a written decision counts in STATS-001 from this phase on.
 
 ## Acceptance criteria
@@ -159,8 +159,8 @@ a reject goes to the Immich trash bin by default and can be restored.
 
 - **Given** a key without `asset.delete`
 - **When** the dialog opens, or opens again after a trash write met Immich's `403`
-- **Then** the trash choice is disabled with *Your API key lacks `asset.delete`*, and rejects
-  default to *Archive*
+- **Then** the trash choice is disabled with the note *Your API key lacks asset.delete, so rejects
+  go to the archive.*, and rejects default to *Archive*
 
 ### IMMICH-004.13 – Immich down
 

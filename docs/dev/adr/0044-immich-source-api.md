@@ -149,8 +149,8 @@ Both routes take at most **100 assets** per request (`400` above it); the browse
 `{"assets": [{"assetId", "updatedAt", "rating", "favorite", "trashed", "archived", "sharedAlbum",
 "stackSize"}]}` for each asset Immich still holds; `sharedAlbum` is `{"name", "others"}` or
 `null`. Beside them it answers `"canDelete"`, whether the key holds `asset.delete`, from Immich's
-`GET /api-keys/me` (amended for the scope check). The write plan in the browser finds the conflicts (rating changed, shared album, already
-trashed, stack top) from it (ADR 0006); amended 2026-11-27, it first named the conflicts here.
+`GET /api-keys/me` (amended for the scope check). The write plan in the browser finds the conflicts
+(rating changed, shared album, already trashed, stack top) from it (ADR 0006); amended 2026-11-27, it first named the conflicts here.
 `write` takes the write plan's changes, `{"assets": [{"assetId", "immichRating", "trash"?,
 "restore"?, "archived"?, "favorite"?, "rating"?, "keptUpdatedAt"?}]}`, and answers `{"results":
 [{"assetId", "state": "written"|"failed", "error"?}]}` in the asked order; amended 2026-11-27, it

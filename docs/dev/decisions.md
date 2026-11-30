@@ -2384,3 +2384,7 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   rating (−1 and none as no stars) with it, as the browser holds no listing facets for an asset
   it did not load; the grid shows the kept rating as no undo step (IMMICH-004.29, #187,
   autonomous).
+- 2026-11-30: The scope `asset.delete` is read once per check from Immich's `GET /api-keys/me`
+  (`canDelete` in `write/check`), where ADR 0042 said a missing scope is never probed ahead:
+  the dialog has to disable the trash before the user chooses it, and a `403` on the trash
+  remains the fallback for the next open (IMMICH-004.12, .30, #187, autonomous).
