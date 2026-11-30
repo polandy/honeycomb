@@ -171,6 +171,14 @@ final class ImmichWriteCheckTest extends TestCase {
 		$this->assertFailsWith(ImmichError::Version, fn (): array => $this->check()->check($this->connection(), [self::SHARED]));
 	}
 
+	public function testAKeyRefusedItsOwnPermissionsIsRefusedWithoutAScope(): void {
+		$this->immichAnswers('GET /api-keys/me', 403, ['message' => 'Forbidden']);
+
+		$failure = $this->assertFailsWith(ImmichError::Refused, fn (): array => $this->check()->check($this->connection(), [self::SHARED]));
+
+		$this->assertNull($failure->scope);
+	}
+
 	/** @return array<string, array{array<string, mixed>}> */
 	public static function unfitAssets(): array {
 		return [
