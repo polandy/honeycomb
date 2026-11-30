@@ -165,12 +165,12 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		}
 	}
 
-	/** Takes in the assets the undo restored, unflagged and written so, and counts again (IMMICH-004.33). */
+	/** Takes in the rejects the undo restored unflagged, as the server saved them, and counts again (IMMICH-004.33, .34). */
 	function restored(states: ReadonlyMap<string, WrittenState>) {
 		const since = new Map(decidedSince.value)
 		for (const [assetId] of states) {
 			const decision = since.get(assetId)
-			if (decision !== undefined) {
+			if (decision?.flag === 'rejected') {
 				since.set(assetId, { ...decision, flag: 'unflagged' })
 			}
 		}

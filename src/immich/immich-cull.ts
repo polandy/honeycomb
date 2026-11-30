@@ -254,10 +254,17 @@ export function useImmichCull(context: ImmichCullContext) {
 		putLoaded(ratings.map(({ assetId, rating }) => [assetId, { rating }]))
 	}
 
-	/** Shows the assets the undo restored unflagged, already saved by the write, and takes in their written state (IMMICH-004.33). */
+	/** Shows the rejects the undo restored unflagged, as the server saved them, and takes in what it wrote for each loaded one (IMMICH-004.33, .34). */
 	function restored(states: ReadonlyMap<string, WrittenState>) {
-		putLoaded([...states.keys()].map((assetId) => [assetId, { flag: 'unflagged' }]))
-		wrote(states)
+		const written = new Map(states)
+		const rejects = [...states].flatMap(([assetId, state]) => {
+			const id = ids.get(assetId)
+			const { flag, rating } = id === undefined ? { flag: state.flag, rating: state.rating } : core.decisionOf(shown.get(id)!)
+			written.set(assetId, { ...state, flag: flag === 'rejected' ? 'unflagged' : flag, rating })
+			return flag === 'rejected' ? [[assetId, { flag: 'unflagged' }] as const] : []
+		})
+		putLoaded(rejects)
+		wrote(written)
 	}
 
 	/** Shows the changes on the loaded assets, with no save and no undo step. */
