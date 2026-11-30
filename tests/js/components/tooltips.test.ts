@@ -37,7 +37,7 @@ describe('the tooltips of the icon-only controls', () => {
 		})
 
 		expect(tips(wrapper)).toEqual([
-			['Change folders', null],
+			['Home', null],
 			['Filter', '\\'],
 			['Select', null],
 			['Review rejects', 'Ctrl+Backspace'],
