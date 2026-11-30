@@ -238,6 +238,25 @@ describe('useImmichWrite', () => {
 		expect(write.pending.value).toBe(0)
 	})
 
+	// spec: IMMICH-004.33
+	it('hands the assets it moved to the Immich trash to the cull, not the failed or archived ones', async () => {
+		const server = fakeApi()
+		const trashed = vi.fn()
+		const write = useImmichWrite(server.api, () => FAMILY, NO_DECISIONS, undefined, undefined, trashed)
+		const opening = write.open()
+		server.candidates[0]!.answer(PENDING)
+		await flushPromises()
+		server.checks[0]!.answer(PENDING.map(({ assetId }) => checked(assetId)))
+		await opening
+
+		const writing = write.write()
+		await flushPromises()
+		server.writes[0]!.answer(server.writes[0]!.requests.map(({ assetId }) => ({ assetId, state: assetId === 'r2' ? 'failed' : 'written' })))
+		await writing
+
+		expect(trashed).toHaveBeenCalledExactlyOnceWith(new Set(['r1']))
+	})
+
 	// spec: IMMICH-004.26, IMMICH-004.10
 	it('logs a failed block and shows its assets as failed', async () => {
 		const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
