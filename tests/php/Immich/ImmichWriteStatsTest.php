@@ -100,4 +100,47 @@ final class ImmichWriteStatsTest extends TestCase {
 
 		$this->assertSame([], $this->counted(self::NOW));
 	}
+
+	// spec: STATS-001.89
+	public function testARatingKeptFromImmichCountsNothing(): void {
+		$this->write()->write($this->connection(), [['assetId' => self::PICK, 'immichRating' => 2, 'keptUpdatedAt' => '2026-11-22T10:00:00.000Z']]);
+
+		$this->assertArrayNotHasKey('ratings_set', $this->counted(self::NOW));
+	}
+
+	// spec: STATS-001.89
+	public function testARestoreOfAnArchivedRejectTakesTheTrashCountBack(): void {
+		$write = $this->write();
+		$write->write($this->connection(), [['assetId' => self::RATED, 'archived' => true, 'rating' => 4, 'immichRating' => 4]]);
+
+		$this->stats->rows = ['alice' => [gmdate('Y-m-d', self::NOW) => ['trash_pictures' => 3]]];
+
+		$write->write($this->connection(), [['assetId' => self::RATED, 'restore' => true, 'unflag' => true, 'archived' => false, 'rating' => 4, 'immichRating' => 4]]);
+
+		$this->assertSame(2, $this->counted(self::NOW)['trash_pictures']);
+	}
+
+	// spec: STATS-001.89
+	public function testAPickChangedToARejectAfterItsWriteCountsNet(): void {
+		$write = $this->write();
+		$write->write($this->connection(), [['assetId' => self::PICK, 'favorite' => true, 'rating' => 5, 'immichRating' => 5]]);
+		$this->stats->rows = ['alice' => [gmdate('Y-m-d', self::NOW) => ['pictures_decided' => 1, 'pictures_picked' => 1]]];
+		$this->decide(self::PICK, Flag::Rejected, 5);
+
+		$write->write($this->connection(), [['assetId' => self::PICK, 'trash' => true, 'immichRating' => 5]]);
+
+		$this->assertSame(['pictures_decided' => 1, 'pictures_picked' => 0, 'pictures_rejected' => 1, 'trash_pictures' => 1, 'trash_files' => 1], $this->counted(self::NOW));
+	}
+
+	// spec: STATS-001.89
+	public function testARatingClearedAfterItsWriteCountsOneChange(): void {
+		$write = $this->write();
+		$write->write($this->connection(), [['assetId' => self::PICK, 'favorite' => true, 'rating' => 5, 'immichRating' => 5]]);
+		$this->stats->rows = [];
+		$this->decide(self::PICK, Flag::Picked, 0);
+
+		$write->write($this->connection(), [['assetId' => self::PICK, 'favorite' => true, 'rating' => null, 'immichRating' => null]]);
+
+		$this->assertSame(['ratings_set' => 1], $this->counted(self::NOW));
+	}
 }
