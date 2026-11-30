@@ -8,6 +8,9 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Immich;
 
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Immich\AssetChange;
+use OCA\Honeycomb\Immich\WrittenState;
+use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
 
 final class ImmichWriteStatsTest extends TestCase {
@@ -71,5 +74,30 @@ final class ImmichWriteStatsTest extends TestCase {
 		$write->write($this->connection(), [['assetId' => self::REJECT, 'restore' => true, 'unflag' => true, 'archived' => false, 'immichRating' => null]]);
 
 		$this->assertSame(['pictures_decided' => 0, 'pictures_rejected' => 0, 'trash_pictures' => 0, 'trash_files' => 0], $this->counted(self::NOW));
+	}
+
+	// spec: STATS-001.89
+	public function testAWriteWhereEveryAssetFailedCountsNothing(): void {
+		$this->write()->write($this->connection(), [['assetId' => self::FAILED, 'favorite' => true, 'rating' => 3, 'immichRating' => 3]]);
+
+		$this->assertSame([], $this->counted(self::NOW));
+	}
+
+	// spec: STATS-001.89
+	public function testAWriteOfAUserWhoIsGoneCountsNothing(): void {
+		$change = AssetChange::fromRequest(['assetId' => self::PICK, 'favorite' => true, 'rating' => 5, 'immichRating' => 5]);
+
+		$this->writeStats($this->createStub(ITimeFactory::class), self::NOW)->count('bob', [['change' => $change, 'before' => null, 'after' => new WrittenState(Flag::Picked, 5, 5)]]);
+
+		$this->assertSame([], $this->counted(self::NOW));
+	}
+
+	// spec: STATS-001.89
+	public function testARestoreOfAnAssetThatWasNotARejectTakesNothingBack(): void {
+		$change = AssetChange::fromRequest(['assetId' => self::PICK, 'restore' => true, 'immichRating' => 5]);
+
+		$this->writeStats($this->createStub(ITimeFactory::class), self::NOW)->count('alice', [['change' => $change, 'before' => new WrittenState(Flag::Picked, 5, 5), 'after' => new WrittenState(Flag::Picked, 5, 5)]]);
+
+		$this->assertSame([], $this->counted(self::NOW));
 	}
 }
