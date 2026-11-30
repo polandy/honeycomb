@@ -34,7 +34,7 @@ final class ImmichWriteStats implements WriteCounter {
 			$counts[] = new StatsCount(StatsMetric::PicturesPicked, ($after->flag === Flag::Picked ? 1 : 0) - ($was === Flag::Picked ? 1 : 0));
 			$counts[] = new StatsCount(StatsMetric::PicturesRejected, ($after->flag === Flag::Rejected ? 1 : 0) - ($was === Flag::Rejected ? 1 : 0));
 			$counts[] = new StatsCount(StatsMetric::RatingsSet, $change->keptUpdatedAt === null && $after->rating !== ($before?->rating ?? 0) ? 1 : 0);
-			$trashed = $change->trash ? 1 : ($change->restore && $was === Flag::Rejected ? -1 : 0);
+			$trashed = $change->trash ? 1 : 0;
 			$counts[] = new StatsCount(StatsMetric::TrashPictures, $trashed);
 			$counts[] = new StatsCount(StatsMetric::TrashFiles, $trashed);
 		}

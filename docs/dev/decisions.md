@@ -2396,6 +2396,6 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   remains the fallback for the next open (IMMICH-004.12, .30, #187, autonomous).
 - 2026-11-30: `Service\Stats` may depend on `Immich` (the `WriteCounter` interface its
   `ImmichWriteStats` implements), so the Immich write counts without `Immich` knowing the
-  statistics; a rating kept from Immich counts nothing, and a restore of a last-written reject
-  takes the trash back, as the written state does not record how the reject was written
-  (STATS-001.89, #490, autonomous).
+  statistics; a rating kept from Immich counts nothing, and a restore takes no trash count
+  back, as the written state does not record how a reject was written and a trashing that
+  happened stays counted (STATS-001.89, #490, autonomous).

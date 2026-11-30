@@ -861,8 +861,8 @@ Strings are English, translated per ADR 0007; the mockup lists them.
   unflagged and unrated): pictures decided, picked and rejected for the flag, *Ratings set* once
   for a rating changed in honeycomb (a rating kept from Immich counts nothing), *Pictures moved
   to the trash bin* and *Files moved to the trash bin* one each for an asset sent to the Immich
-  trash bin; a restore of an asset last written as a reject takes that trash back, whether the
-  reject went to the trash bin or was archived; bytes stay
+  trash bin, each a trashing that happened, so a restore takes none back (the flag counts follow
+  the restored reject, as the flag changes); bytes stay
   uncounted, as Immich's trash bin gives no size; the second write counts net, a failed asset and
   a decision saved but not written count nothing
 
