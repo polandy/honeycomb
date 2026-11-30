@@ -881,3 +881,4 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-11-27 | Redesign R6: the library progress as a ring with the decided share, folders and undecided photos beside it, a row per root, the forecast at the net pace and the RAW space in done folders (.42 reworded; .84, .85) |
 | 2026-11-27 | Redesign R7: a skeleton while loading (.86), the card *Nothing counted yet* with *Open Folders* (.23 reworded), the December banner that shows the year in review on demand (.25, .48 reworded) |
 | 2026-11-29 | The read bar fills with the element colours, which stand out from the page in light and dark (.87) |
+| 2026-11-30 | *Similarity* and *Orphaned sidecars* share the centred column, *Back to the cull* in the title row (.88; pages of their own) |
