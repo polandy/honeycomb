@@ -95,9 +95,9 @@ describe('ImmichWriteDialog', () => {
 	it('shows no strip for a write of more than 100', async () => {
 		const ids = Array.from({ length: WRITE_BLOCK + 1 }, (_, index) => `r${index}`)
 		const { checks, text } = await mountDialog(ids.map((id) => checked(id)), [...ids.map((id) => candidate(id, { flag: 'rejected' })), candidate('p1', { flag: 'picked' })])
-		checks[0]!.answer(ids.slice(0, WRITE_BLOCK).map((id) => checked(id)))
+		checks[0]!.answer({ assets: ids.slice(0, WRITE_BLOCK).map((id) => checked(id)), canDelete: true })
 		await flushPromises()
-		checks[1]!.answer([...ids.slice(WRITE_BLOCK).map((id) => checked(id)), checked('p1')])
+		checks[1]!.answer({ assets: [...ids.slice(WRITE_BLOCK).map((id) => checked(id)), checked('p1')], canDelete: true })
 		await flushPromises()
 
 		expect(text()).toContain(`${WRITE_BLOCK + 2} photos change.`)
@@ -203,7 +203,7 @@ describe('ImmichWriteDialog', () => {
 		const ids = Array.from({ length: WRITE_BLOCK + 1 }, (_, index) => `r${index}`)
 		const { checks, writes, text, button } = await mountDialog(ids.map((id) => checked(id)), ids.map((id) => candidate(id, { flag: 'rejected' })))
 		for (let block = 0; block < checks.length; block++) {
-			checks[block]!.answer(ids.slice(block * WRITE_BLOCK, (block + 1) * WRITE_BLOCK).map((id) => checked(id)))
+			checks[block]!.answer({ assets: ids.slice(block * WRITE_BLOCK, (block + 1) * WRITE_BLOCK).map((id) => checked(id)), canDelete: true })
 			await flushPromises()
 		}
 

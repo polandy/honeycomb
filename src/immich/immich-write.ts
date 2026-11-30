@@ -4,7 +4,7 @@ import type { Decision } from '../logic/decision.ts'
 import type { ImmichImageSize } from '../logic/immich-asset.ts'
 import type { ImmichConnection } from '../logic/immich-connections.ts'
 import type { AdoptedRating, CheckedAsset, RatingChoice, RejectAs, SharedChoice, WriteCandidate, WritePlan, WriteResult, WriteTally } from '../logic/immich-write-plan.ts'
-import type { WriteRequest } from '../logic/immich-write-run.ts'
+import type { WriteCheck, WriteRequest } from '../logic/immich-write-run.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { computed, shallowRef, watch } from 'vue'
@@ -17,7 +17,7 @@ import { logger } from '../shared/logger.ts'
 /** What *Write to Immich* asks of the server (IMMICH-004). */
 export interface ImmichWriteApi {
 	candidates: (connectionId: string) => Promise<WriteCandidate[]>
-	check: (connectionId: string, assetIds: readonly string[]) => Promise<CheckedAsset[]>
+	check: (connectionId: string, assetIds: readonly string[]) => Promise<WriteCheck>
 	write: (connectionId: string, requests: readonly WriteRequest[]) => Promise<WriteResult[]>
 	imageUrl: (connectionId: string, assetId: string, size: ImmichImageSize, version: string) => string
 }
@@ -32,6 +32,8 @@ export type WriteStep
 		| { readonly kind: 'finished', readonly tally: WriteTally }
 
 const CLOSED: WriteStep = { kind: 'closed' }
+// The error of a result whose request met Immich's 403, the key lacking the scope.
+const SCOPE_ERROR = 'scope'
 
 /** *Write to Immich* on the opened connection: the pending count, the check, the plan the dialog shows, the write and its result (IMMICH-004.25, .26, .27); `decided` is the cull's decisions by asset id, `adopt` shows the ratings kept from Immich once written (IMMICH-004.29). */
 export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>, adopt: (ratings: readonly AdoptedRating[]) => void = () => undefined) {
@@ -39,6 +41,9 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 	const candidates = shallowRef<readonly WriteCandidate[]>([])
 	const checks = shallowRef<ReadonlyMap<string, CheckedAsset>>(new Map())
 	const rejectAs = shallowRef<RejectAs>('trash')
+	const canDelete = shallowRef(true)
+	// The connections whose key met Immich's 403 on a trash, so the next open disables it (IMMICH-004.12).
+	const refused = new Set<string>()
 	const ratingChoices = shallowRef<ReadonlyMap<string, RatingChoice>>(new Map())
 	const sharedChoices = shallowRef<ReadonlyMap<string, SharedChoice>>(new Map())
 	const picksAsFavorites = computed(() => connection()?.picksAsFavorites ?? false)
@@ -53,7 +58,7 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 	const pending = computed(() => counted.value === null ? null : pendingCount(counted.value, decidedSince.value))
 
 	const plan = computed<WritePlan | null>(() => step.value.kind === 'ready'
-		? planWrite(candidates.value, checks.value, { rejectAs: rejectAs.value, picksAsFavorites: picksAsFavorites.value, canDelete: true }, { rating: ratingChoices.value, shared: sharedChoices.value })
+		? planWrite(candidates.value, checks.value, { rejectAs: rejectAs.value, picksAsFavorites: picksAsFavorites.value, canDelete: canDelete.value }, { rating: ratingChoices.value, shared: sharedChoices.value })
 		: null)
 
 	/** Opens the dialog and checks the pending candidates with Immich (IMMICH-004.23). */
@@ -70,8 +75,15 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		try {
 			const loaded = await api.candidates(id)
 			countLoaded(loaded, counts)
-			const answered = await checkPending(loaded, (assetIds) => api.check(id, assetIds), (progress) => mine === run && (step.value = { kind: 'checking', progress }))
+			let deletes = !refused.has(id)
+			const checkBlock = async (assetIds: readonly string[]) => {
+				const answer = await api.check(id, assetIds)
+				deletes &&= answer.canDelete
+				return answer.assets
+			}
+			const answered = await checkPending(loaded, checkBlock, (progress) => mine === run && (step.value = { kind: 'checking', progress }))
 			if (mine === run) {
+				canDelete.value = deletes
 				candidates.value = loaded
 				checks.value = answered
 				step.value = { kind: 'ready' }
@@ -100,8 +112,17 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		if (mine === run) {
 			step.value = { kind: 'finished', tally: writeTally(results) }
 		}
+		noteRefusedTrash(id, planned, results)
 		adoptWritten(planned.adopted, results)
 		fireAndLog(refreshPending(), 'Could not count the changes not written to Immich')
+	}
+
+	/** Remembers the connection when a trash met Immich's 403, the key lacking `asset.delete` (IMMICH-004.12). */
+	function noteRefusedTrash(id: string, planned: WritePlan, results: readonly WriteResult[]) {
+		const trashed = new Set(planned.changes.filter((change) => change.trash === true).map(({ assetId }) => assetId))
+		if (results.some(({ assetId, state, error }) => state === 'failed' && error === SCOPE_ERROR && trashed.has(assetId))) {
+			refused.add(id)
+		}
 	}
 
 	/** Takes the written ratings kept from Immich into the count's decisions and hands them to the cull (IMMICH-004.29). */

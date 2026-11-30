@@ -150,6 +150,14 @@ final class ImmichWriteCheckTest extends TestCase {
 		$this->assertSame($canDelete, $this->check()->check($this->connection(), [self::SHARED])['canDelete']);
 	}
 
+	// spec: IMMICH-004.30
+	public function testItAsksForTheKeysPermissionsWithTheKey(): void {
+		$this->check()->check($this->connection(), [self::SHARED]);
+
+		$asked = array_values(array_filter($this->immichRequests, static fn (array $request): bool => str_ends_with($request['url'], '/api/api-keys/me')));
+		$this->assertSame('key', ((array)($asked[0]['options']['headers'] ?? []))['x-api-key'] ?? null);
+	}
+
 	/** @return array<string, array{mixed}> */
 	public static function unfitKeys(): array {
 		return ['no permissions' => [['name' => 'honeycomb']], 'permissions as text' => [['permissions' => 'all']], 'a permission as number' => [['permissions' => [7]]]];

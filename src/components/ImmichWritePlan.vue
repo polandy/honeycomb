@@ -10,7 +10,7 @@ import { computed } from 'vue'
 import NcRadioGroup from '@nextcloud/vue/components/NcRadioGroup'
 import NcRadioGroupButton from '@nextcloud/vue/components/NcRadioGroupButton'
 import ImmichWriteStrip from './ImmichWriteStrip.vue'
-import { changesText, conflictText, countHeadings, picksText, ratingConflictChoices, ratingsText, rejectAsChoices, rejectAsText, restoresText, sharedConflictChoices } from '../immich/immich-write-text.ts'
+import { changesText, conflictText, countHeadings, lacksDeleteText, picksText, ratingConflictChoices, ratingsText, rejectAsChoices, rejectAsText, restoresText, sharedConflictChoices } from '../immich/immich-write-text.ts'
 import { WRITE_BLOCK } from '../logic/immich-write-plan.ts'
 
 const props = defineProps<{
@@ -48,8 +48,10 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 					v-for="choice in rejectAsChoices()"
 					:key="choice.value"
 					:value="choice.value"
-					:label="choice.label" />
+					:label="choice.label"
+					:disabled="choice.value === 'trash' && !props.plan.canDelete" />
 			</NcRadioGroup>
+			<p v-if="!props.plan.canDelete">{{ lacksDeleteText() }}</p>
 			<p>{{ rejectAsText(props.plan.rejectAs) }}</p>
 			<ImmichWriteStrip :assetIds="strips.rejects" :thumbnailUrl="props.thumbnailUrl" />
 		</section>

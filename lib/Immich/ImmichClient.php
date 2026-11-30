@@ -18,6 +18,8 @@ final class ImmichClient {
 	private const int TIMEOUT = 30;
 	private const string JSON = 'application/json';
 	private const string IMAGE = 'image/';
+	/** The scope of a route that takes the key whatever scopes it holds. */
+	private const string ANY_SCOPE = '';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
@@ -106,6 +108,20 @@ final class ImmichClient {
 	 */
 	public function update(Connection $connection, string $assetId, array $fields): void {
 		$this->change($connection, 'PUT', '/assets/' . rawurlencode($assetId), 'asset.update', $fields);
+	}
+
+	/**
+	 * The scopes the key holds, as Immich names them; `all` holds every scope.
+	 * @return list<string>
+	 */
+	public function permissions(Connection $connection): array {
+		/** @var mixed $permissions */
+		$permissions = $this->json($connection, 'GET', '/api-keys/me', self::ANY_SCOPE, [])['permissions'] ?? null;
+		if (!is_array($permissions) || !array_is_list($permissions) || array_filter($permissions, static fn (mixed $scope): bool => !is_string($scope)) !== []) {
+			throw $this->failure($connection, ImmichError::Version, 'the key answer does not fit');
+		}
+		/** @var list<string> $permissions */
+		return $permissions;
 	}
 
 	/** The name of the key's Immich account. */
