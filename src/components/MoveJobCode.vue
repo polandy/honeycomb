@@ -85,6 +85,7 @@ const job = props.flow.job
 
 .move-job__recent {
 	display: flex;
+	overflow-x: auto;
 	gap: calc(var(--default-grid-baseline) * 2);
 }
 
@@ -115,5 +116,12 @@ const job = props.flow.job
 
 .move-job__error {
 	color: var(--color-text-error, var(--color-error));
+}
+
+@media only screen and (max-width: 520px) {
+	.move-job__chip {
+		flex: none;
+		min-height: 44px;
+	}
 }
 </style>
