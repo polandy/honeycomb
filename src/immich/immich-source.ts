@@ -12,6 +12,9 @@ import { logger } from '../shared/logger.ts'
 /** Where the connection opened last stays (IMMICH-001.14). */
 export const IMMICH_CONNECTION_KEY = 'honeycomb.immichConnection'
 
+/** The source the page shows stays over a reload (IMMICH-001.22). */
+export const IMMICH_SOURCE_KEY = 'honeycomb.source'
+
 /** The source the page shows. */
 export type SourceKind = 'nextcloud' | 'immich'
 
@@ -40,6 +43,19 @@ export function useImmichSource(api: ImmichApi, storage: BrowserStorage) {
 		}
 	}
 
+	/** Shows Immich again when it was the source before a reload and its connection to open works; whether it asked that status (IMMICH-001.30). */
+	async function restore(): Promise<boolean> {
+		const id = openedConnection(connections.value, remembered.value)?.id
+		if (id === undefined || readStored(storage, IMMICH_SOURCE_KEY) !== 'immich' || availability.value === null || !offersImmich(availability.value)) {
+			return false
+		}
+		await check(id)
+		if (statuses.value[id]?.state === 'ok') {
+			choose('immich')
+		}
+		return true
+	}
+
 	/** Asks the connection's status again; only the newest answer counts, a failed request as unreachable. */
 	async function check(connectionId: string) {
 		const request = (asked.get(connectionId) ?? 0) + 1
@@ -60,6 +76,7 @@ export function useImmichSource(api: ImmichApi, storage: BrowserStorage) {
 	/** Shows the source; opening Immich asks the status of every connection. */
 	function choose(kind: SourceKind) {
 		source.value = kind
+		writeStored(storage, IMMICH_SOURCE_KEY, kind)
 		if (kind === 'immich') {
 			connections.value.forEach(({ id }) => fireAndLog(check(id), 'Could not check the Immich connection'))
 		}
@@ -81,6 +98,7 @@ export function useImmichSource(api: ImmichApi, storage: BrowserStorage) {
 		/** The connection's last status, null while it is asked. */
 		statusOf: (connectionId: string): ConnectionStatus | null => statuses.value[connectionId] ?? null,
 		load,
+		restore,
 		check,
 		choose,
 		open,

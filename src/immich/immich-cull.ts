@@ -269,6 +269,12 @@ export function useImmichCull(context: ImmichCullContext) {
 		writtenSince.value = new Map([...writtenSince.value, ...states])
 	}
 
+	/** Drops the assets moved to Immich's trash from the loaded pages and asks the counts again (IMMICH-004.33). */
+	function removeAssets(assetIds: ReadonlySet<string>) {
+		loaded.value = { ...loaded.value, entries: loaded.value.entries.filter(({ assetId }) => !assetIds.has(assetId)) }
+		fireAndLog(askCounts(), 'Could not ask the Immich counts')
+	}
+
 	/** Moves the counts along the shown decisions and lets the filters see them (IMMICH-002.15). */
 	function moveCounts(moves: readonly DecisionMove[]) {
 		const start = counts.value
@@ -276,5 +282,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, pendingOf, wrote, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, pendingOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
 }

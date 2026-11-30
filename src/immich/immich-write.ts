@@ -36,8 +36,8 @@ const CLOSED: WriteStep = { kind: 'closed' }
 // The error of a result whose request met Immich's 403, the key lacking the scope.
 const SCOPE_ERROR = 'scope'
 
-/** *Write to Immich* on the opened connection: the pending count, the check, the plan the dialog shows, the write and its result (IMMICH-004.25, .26, .27); `decided` is the cull's decisions by asset id, `adopt` shows the ratings kept from Immich once written (IMMICH-004.29), `wrote` hands over what was written (IMMICH-004.32). */
-export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>, adopt: (ratings: readonly AdoptedRating[]) => void = () => undefined, wrote: (written: ReadonlyMap<string, WrittenState>) => void = () => undefined) {
+/** *Write to Immich* on the opened connection: the pending count, the check, the plan the dialog shows, the write and its result (IMMICH-004.25, .26, .27); `decided` is the cull's decisions by asset id, `adopt` shows the ratings kept from Immich once written (IMMICH-004.29), `wrote` hands over what was written (IMMICH-004.32), `trashed` the assets now in Immich's trash (IMMICH-004.33). */
+export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>, adopt: (ratings: readonly AdoptedRating[]) => void = () => undefined, wrote: (written: ReadonlyMap<string, WrittenState>) => void = () => undefined, trashed: (assetIds: ReadonlySet<string>) => void = () => undefined) {
 	const step = shallowRef<WriteStep>(CLOSED)
 	const candidates = shallowRef<readonly WriteCandidate[]>([])
 	const checks = shallowRef<ReadonlyMap<string, CheckedAsset>>(new Map())
@@ -158,6 +158,10 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		}
 		if (states.size > 0) {
 			wrote(states)
+		}
+		const moved = new Set(planned.changes.filter((change) => change.trash === true && written.has(change.assetId)).map(({ assetId }) => assetId))
+		if (moved.size > 0) {
+			trashed(moved)
 		}
 	}
 

@@ -321,3 +321,17 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **Then** each entry carries `written`, `{flag, rating, immichRating}` or `null`; a pending asset's
   tile shows *●* labelled *Not written to Immich yet*, the others none, a decision that makes an
   asset pending or not shows or hides it at once, and a written asset loses it when the write ends
+
+### IMMICH-004.33 – A trashed photo leaves the grid
+
+- **Given** a rejected photo written with *Move to Immich trash*
+- **When** the write reports it written
+- **Then** its tile is gone from the grid and the counts are asked again; a photo whose write
+  failed, or that was archived, stays
+
+### IMMICH-004.34 – The dialog's footer reads whole
+
+- **Given** the dialog at a tablet width (about 1,000 px)
+- **When** the plan shows its note and the *Cancel* and *Write n changes* buttons
+- **Then** the note takes its own row above the buttons and both labels show in full, inside the
+  dialog

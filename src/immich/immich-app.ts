@@ -92,12 +92,14 @@ export function useImmichApp(context: ImmichAppContext) {
 		}
 	}
 	// The folder picker offers *I only use Immich* by the status of the connection to open (IMMICH-001.21).
-	fireAndLog(immich.load().then(() => {
-		checkOpened()
+	fireAndLog(immich.load().then(async () => {
+		if (!await immich.restore()) {
+			checkOpened()
+		}
 		resume.refresh()
 	}), 'Could not load the Immich connections')
 
-	const write = useImmichWrite(context.write, () => opened.value, () => cull.decidedAssets.value, cull.adopt, cull.wrote)
+	const write = useImmichWrite(context.write, () => opened.value, () => cull.decidedAssets.value, cull.adopt, cull.wrote, cull.removeAssets)
 	watch(() => (shown.value ? opened.value?.id : undefined), (id) => id !== undefined && fireAndLog(write.refreshPending(), 'Could not count the pending Immich changes'), { immediate: true })
 
 	return { immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, openConnection, checkOpened }
