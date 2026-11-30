@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { WriteResult, WrittenState } from '../../src/logic/immich-write-plan.ts'
 import type { WriteRequest } from '../../src/logic/immich-write-run.ts'
 import type { ToastAction } from '../../src/shared/toast.ts'

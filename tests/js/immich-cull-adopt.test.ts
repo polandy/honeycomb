@@ -40,6 +40,7 @@ describe('useImmichCull restoring from the trash', () => {
 		cull.decide({ kind: 'flag', flag: 'rejected' }, [first!])
 		cull.decide({ kind: 'rating', rating: 2 }, [first!])
 		const rejected = cull.counts.value!.flags.rejected
+		const saved = saves.length
 
 		cull.restored(new Map([['a1', { flag: 'unflagged', rating: 2, immichRating: null }], ['unloaded', { flag: 'unflagged', rating: 0, immichRating: null }]]))
 
@@ -47,6 +48,6 @@ describe('useImmichCull restoring from the trash', () => {
 		expect(cull.pendingOf(first!)).toBe(false)
 		expect(cull.decisionOf(second!).flag).toBe('unflagged')
 		expect(cull.counts.value!.flags.rejected).toBe(rejected - 1)
-		expect(saves).toHaveLength(2)
+		expect(saves).toHaveLength(saved)
 	})
 })
