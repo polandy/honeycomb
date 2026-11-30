@@ -104,7 +104,7 @@ Those answers are binding here; this ADR adds the shape and the rules.
    | file missing, unreadable or invalid | one error log line with the file's path and the first violation; every user sees the Immich source as unavailable because of the server configuration, without the path or the message |
    | key file missing, unreadable or empty | an error log line with the connection id and the key file path; the user sees the connection as unusable because of its key; other connections work |
    | Immich does not answer or refuses the key | the connection shows as unreachable or refused, decisions already made stay in honeycomb; other connections work |
-   | the key lacks a scope | detected from Immich's `403` on the call that needed it, never probed ahead; the connection shows what it cannot do (Phase 2: *Your API key lacks `asset.delete`*) |
+   | the key lacks a scope | detected from Immich's `403` on the call that needed it, except `asset.delete`, which the write check reads from `GET /api-keys/me` (decisions.md, 2026-11-30); the connection shows what it cannot do (Phase 2: *Your API key lacks `asset.delete`*) |
 
    The user texts and their place in the UI are the mockup's (ADR 0003); this table fixes the
    states, not the words.

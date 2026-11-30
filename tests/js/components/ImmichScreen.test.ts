@@ -81,7 +81,7 @@ describe('ImmichScreen', () => {
 	// spec: IMMICH-004.27
 	it('names the pending count on *Write to Immich*, disabled at 0 and with no number before the count', async () => {
 		const loads: ((rows: WriteCandidate[]) => void)[] = []
-		const write = useImmichWrite({ candidates: () => new Promise((answer) => loads.push(answer)), check: async () => [], write: async () => [], imageUrl: () => '' }, () => FAMILY, () => new Map())
+		const write = useImmichWrite({ candidates: () => new Promise((answer) => loads.push(answer)), check: async () => ({ assets: [], canDelete: true }), write: async () => [], imageUrl: () => '' }, () => FAMILY, () => new Map())
 		const { wrapper } = await mountScreen(write)
 		const button = () => wrapper.find('.immich-screen__write')
 		expect(button().text()).toBe('Write to Immich')

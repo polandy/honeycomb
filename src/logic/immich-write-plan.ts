@@ -101,9 +101,10 @@ export interface AdoptedRating {
 	readonly rating: number
 }
 
-/** What a write sends, what it leaves and what the dialog shows. */
+/** What a write sends, what it leaves and what the dialog shows; without `canDelete` the trash choice is disabled (IMMICH-004.12). */
 export interface WritePlan {
 	readonly rejectAs: RejectAs
+	readonly canDelete: boolean
 	readonly counts: WriteCounts
 	readonly strips: WriteStrips
 	readonly conflicts: WriteConflict[]
@@ -155,7 +156,7 @@ export function isPending({ decision, written }: WriteCandidate): boolean {
 /** The write of the pending candidates against Immich's answer to the check (IMMICH-004). */
 export function planWrite(candidates: readonly WriteCandidate[], checks: ReadonlyMap<string, CheckedAsset>, options: WriteOptions, choices: WriteChoices): WritePlan {
 	const rejectAs: RejectAs = options.rejectAs === 'trash' && !options.canDelete ? 'archive' : options.rejectAs
-	const plan: WritePlan = { rejectAs, counts: { assets: 0, rejects: 0, restores: 0, picks: 0, ratings: 0 }, strips: { rejects: [], restores: [], picks: [] }, conflicts: [], changes: [], done: [], skipped: [], gone: [], adopted: [] }
+	const plan: WritePlan = { rejectAs, canDelete: options.canDelete, counts: { assets: 0, rejects: 0, restores: 0, picks: 0, ratings: 0 }, strips: { rejects: [], restores: [], picks: [] }, conflicts: [], changes: [], done: [], skipped: [], gone: [], adopted: [] }
 	const counts = { ...plan.counts }
 	for (const candidate of candidates.filter(isPending)) {
 		const asset = checks.get(candidate.assetId)

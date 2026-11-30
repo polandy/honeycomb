@@ -36,6 +36,7 @@ final class ImmichWriteCheckTest extends TestCase {
 		$this->library = new FakeImmichLibrary();
 		$this->immichRoute('POST /search/metadata', fn (array $options): array => $this->library->search($options));
 		$this->immichRoute('GET /albums', fn (array $options): array => [200, $this->albumsOf($options), 'application/json']);
+		$this->immichRoute('GET /api-keys/me', fn (): array => [200, $this->fixture('api-key-me.json'), 'application/json']);
 		$this->held(self::TRASHED, ['isTrashed' => true, 'exifInfo' => ['rating' => 3]]);
 		$this->held(self::ARCHIVED, ['visibility' => 'archive', 'exifInfo' => null]);
 		$this->held(self::SHARED, ['isFavorite' => true, 'exifInfo' => ['rating' => -1]]);
@@ -58,7 +59,7 @@ final class ImmichWriteCheckTest extends TestCase {
 			$state(self::ARCHIVED, null, false, false, true, null, null),
 			$state(self::SHARED, -1, true, false, false, ['name' => 'Family summer', 'others' => 2], null),
 			$state(self::IN_STACK, null, false, false, false, null, null),
-		]], $answer);
+		], 'canDelete' => true], $answer);
 	}
 
 	// spec: IMMICH-004.18
@@ -75,13 +76,13 @@ final class ImmichWriteCheckTest extends TestCase {
 	public function testAnAnswerBeyondTheAskedAssetsAddsNothing(): void {
 		$this->immichAnswers('POST /search/metadata', 200, ['assets' => ['items' => [$this->library->assets[0]], 'nextCursor' => null]]);
 
-		$this->assertSame(['assets' => []], $this->check()->check($this->connection(), [self::GONE]));
+		$this->assertSame(['assets' => [], 'canDelete' => true], $this->check()->check($this->connection(), [self::GONE]));
 	}
 
 	public function testNoAssetHeldAsksForNoAlbum(): void {
-		$this->assertSame(['assets' => []], $this->check()->check($this->connection(), [self::GONE]));
+		$this->assertSame(['assets' => [], 'canDelete' => true], $this->check()->check($this->connection(), [self::GONE]));
 
-		$this->assertSame(['POST'], array_column($this->immichRequests, 'method'));
+		$this->assertSame(['/api/search/metadata', '/api/api-keys/me'], array_map(static fn (array $request): string => (string)parse_url($request['url'], PHP_URL_PATH), $this->immichRequests));
 	}
 
 	/** @return array<string, array{mixed}> */
@@ -129,6 +130,54 @@ final class ImmichWriteCheckTest extends TestCase {
 		$this->immichDown('POST /search/metadata');
 
 		$this->assertFailsWith(ImmichError::Unreachable, fn (): array => $this->check()->check($this->connection(), [self::SHARED]));
+	}
+
+	/** @return array<string, array{list<string>, bool}> */
+	public static function keys(): array {
+		return [
+			'with asset.delete' => [['asset.read', 'asset.delete'], true],
+			'with all' => [['all'], true],
+			'without asset.delete' => [['asset.read', 'asset.update', 'album.read'], false],
+		];
+	}
+
+	// spec: IMMICH-004.30
+	/** @param list<string> $permissions */
+	#[DataProvider('keys')]
+	public function testItAnswersWhetherTheKeyHoldsAssetDelete(array $permissions, bool $canDelete): void {
+		$this->immichAnswers('GET /api-keys/me', 200, ['permissions' => $permissions]);
+
+		$this->assertSame($canDelete, $this->check()->check($this->connection(), [self::SHARED])['canDelete']);
+	}
+
+	// spec: IMMICH-004.30
+	public function testItAsksForTheKeysPermissionsWithTheKey(): void {
+		$this->check()->check($this->connection(), [self::SHARED]);
+
+		$asked = array_values(array_filter($this->immichRequests, static fn (array $request): bool => str_ends_with($request['url'], '/api/api-keys/me')));
+		$this->assertSame('key', ((array)($asked[0]['options']['headers'] ?? []))['x-api-key'] ?? null);
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function unfitKeys(): array {
+		return ['no permissions' => [['name' => 'honeycomb']], 'permissions as text' => [['permissions' => 'all']], 'a permission as number' => [['permissions' => [7]]]];
+	}
+
+	// spec: IMMICH-004.30
+	#[DataProvider('unfitKeys')]
+	public function testAKeyAnswerThatDoesNotFitIsTheVersion(mixed $key): void {
+		$this->immichAnswers('GET /api-keys/me', 200, $key);
+
+		$this->assertFailsWith(ImmichError::Version, fn (): array => $this->check()->check($this->connection(), [self::SHARED]));
+	}
+
+	// spec: IMMICH-004.30
+	public function testAKeyRefusedItsOwnPermissionsIsRefusedWithoutAScope(): void {
+		$this->immichAnswers('GET /api-keys/me', 403, ['message' => 'Forbidden']);
+
+		$failure = $this->assertFailsWith(ImmichError::Refused, fn (): array => $this->check()->check($this->connection(), [self::SHARED]));
+
+		$this->assertNull($failure->scope);
 	}
 
 	/** @return array<string, array{array<string, mixed>}> */
@@ -180,8 +229,12 @@ final class ImmichWriteCheckTest extends TestCase {
 	private function albumsOf(array $options): string {
 		/** @var array{query?: array{assetId?: string}} $options */
 		$assetId = $options['query']['assetId'] ?? null;
+		return $assetId === self::SHARED ? $this->fixture('albums-of-asset.json') : '[]';
+	}
+
+	private function fixture(string $name): string {
 		/** @psalm-suppress ForbiddenCode Reads a test fixture, not a user file. */
-		return $assetId === self::SHARED ? (string)file_get_contents(self::FIXTURES . 'albums-of-asset.json') : '[]';
+		return (string)file_get_contents(self::FIXTURES . $name);
 	}
 
 	private function check(): ImmichWriteCheck {

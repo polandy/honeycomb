@@ -141,6 +141,7 @@ stubServe(FIXTURES . '/openapi.json', '/api', [
 	['get', '/search/suggestions', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/suggestions.json'))],
 	// The write: no upload is in an album, and every change of an upload is taken.
 	['get', '/albums', keyed(static fn (): StubAnswer => StubAnswer::json([]))],
+	['get', '/api-keys/me', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/api-key-me.json'))],
 	['delete', '/assets', keyed(static fn (): StubAnswer => new StubAnswer(204, 'application/json', ''))],
 	['post', '/trash/restore/assets', keyed(static fn (): StubAnswer => StubAnswer::json(['count' => count(stubBody()['ids'] ?? [])]))],
 	['put', '/assets/{id}', keyed(updated(...))],

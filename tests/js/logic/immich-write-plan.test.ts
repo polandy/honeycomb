@@ -170,7 +170,7 @@ describe('planWrite', () => {
 	it('archives the rejects instead of trashing them without asset.delete', () => {
 		const plan = planWrite([candidate('a', { flag: 'rejected' })], checks(checked('a', { sharedAlbum: { name: 'Family', others: 1 } })), { ...TRASH, canDelete: false }, NO_CHOICES)
 
-		expect(plan).toMatchObject({ rejectAs: 'archive', changes: [{ assetId: 'a', archived: true }], conflicts: [] })
+		expect(plan).toMatchObject({ rejectAs: 'archive', canDelete: false, changes: [{ assetId: 'a', archived: true }], conflicts: [] })
 	})
 
 	// spec: IMMICH-004.13
