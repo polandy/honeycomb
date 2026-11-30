@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Immich;
 
-/** One asset's change of a write, as the write plan made it, with the rating Immich holds afterwards and, for a rating kept from Immich, its `updatedAt` (IMMICH-004.19, .29). */
+/** One asset's change of a write, as the write plan made it, with the rating Immich holds afterwards, for a rating kept from Immich its `updatedAt`, and whether a restore unflags a reject (IMMICH-004.19, .29, .34). */
 final readonly class AssetChange {
-	private const array KEYS = ['assetId', 'immichRating', 'trash', 'restore', 'archived', 'favorite', 'rating', 'keptUpdatedAt'];
+	private const array KEYS = ['assetId', 'immichRating', 'trash', 'restore', 'archived', 'favorite', 'rating', 'keptUpdatedAt', 'unflag'];
 	private const array REQUIRED = ['assetId', 'immichRating'];
 	private const int MIN_RATING = -1;
 	private const int MAX_RATING = 5;
@@ -24,6 +24,7 @@ final readonly class AssetChange {
 		public array $fields,
 		public ?int $immichRating,
 		public ?string $keptUpdatedAt,
+		public bool $unflag,
 	) {
 	}
 
@@ -38,6 +39,7 @@ final readonly class AssetChange {
 		if (!is_string($assetId) || preg_match(AssetDecision::ASSET_ID, $assetId) !== 1 || !self::isRating($immichRating)
 			|| (array_key_exists('trash', $raw) && ($raw['trash'] !== true || count($raw) !== count(self::REQUIRED) + 1))
 			|| (array_key_exists('restore', $raw) && $raw['restore'] !== true)
+			|| (array_key_exists('unflag', $raw) && ($raw['unflag'] !== true || !array_key_exists('restore', $raw)))
 			|| (array_key_exists('rating', $raw) && $raw['rating'] !== $immichRating)
 			|| (array_key_exists('keptUpdatedAt', $raw) && (array_key_exists('rating', $raw) || !self::isTime($raw['keptUpdatedAt'])))) {
 			throw self::malformed();
@@ -45,7 +47,7 @@ final readonly class AssetChange {
 		/** @var ?string $kept checked a time above */
 		$kept = $raw['keptUpdatedAt'] ?? null;
 		/** @var ?int $immichRating */
-		return new self($assetId, isset($raw['trash']), isset($raw['restore']), self::fields($raw), $immichRating, $kept);
+		return new self($assetId, isset($raw['trash']), isset($raw['restore']), self::fields($raw), $immichRating, $kept, isset($raw['unflag']));
 	}
 
 	/**

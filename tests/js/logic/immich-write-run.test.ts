@@ -5,7 +5,7 @@ import type { WriteRequest } from '../../../src/logic/immich-write-run.ts'
 import type { SendProgress } from '../../../src/logic/request-chunks.ts'
 
 import { describe, expect, it, vi } from 'vitest'
-import { checkPending, runWrite, writeBlockOf, writeRequests, writeTally } from '../../../src/logic/immich-write-run.ts'
+import { checkPending, restoreRequests, runWrite, writeBlockOf, writeRequests, writeTally } from '../../../src/logic/immich-write-run.ts'
 import { candidate, checked } from './immich-fixtures.ts'
 
 const ids = (count: number) => Array.from({ length: count }, (_, index) => `a${index}`)
@@ -93,6 +93,18 @@ describe('writeRequests', () => {
 	// spec: IMMICH-004.24
 	it('sends Immich\'s rating 0 as none, the only form the write takes, as for an asset the check did not answer', () => {
 		expect(writeRequests({ ...EMPTY_PLAN, done: ['a1', 'a2'] }, checks(checked('a1', { rating: 0 })))).toEqual([{ assetId: 'a1', immichRating: null }, { assetId: 'a2', immichRating: null }])
+	})
+})
+
+describe('restoreRequests', () => {
+	// spec: IMMICH-004.33
+	it('restores and unflags each trashed asset with the rating Immich held after the trash', () => {
+		const trashed = new Map([['r1', { flag: 'rejected', rating: 0, immichRating: null }], ['r2', { flag: 'rejected', rating: 3, immichRating: 3 }]] as const)
+
+		expect(restoreRequests(trashed)).toEqual([
+			{ assetId: 'r1', restore: true, unflag: true, immichRating: null },
+			{ assetId: 'r2', restore: true, unflag: true, immichRating: 3 },
+		])
 	})
 })
 

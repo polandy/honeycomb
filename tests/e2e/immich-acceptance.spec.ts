@@ -59,7 +59,7 @@ test.describe('Immich acceptance', () => {
 		await expect(chip).toBeVisible()
 	})
 
-	// spec: IMMICH-004.34
+	// spec: IMMICH-004.36
 	test('shows the footer of Write to Immich whole on a tablet width', async ({ page }) => {
 		await openFamily(page)
 		await page.setViewportSize({ width: 1000, height: 800 })
@@ -82,7 +82,7 @@ test.describe('Immich acceptance', () => {
 		expect(h!.y + h!.height).toBeLessThanOrEqual(w!.y)
 	})
 
-	// spec: IMMICH-004.33
+	// spec: IMMICH-004.35
 	test('drops a rejected photo from the overview once it is written to the Immich trash', async ({ page }) => {
 		await openFamily(page)
 		await rejectNewest(page)

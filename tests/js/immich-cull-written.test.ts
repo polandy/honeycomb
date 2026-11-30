@@ -49,7 +49,7 @@ describe('useImmichCull pending assets', () => {
 		expect(cull.pictures.value.map(cull.pendingOf)).toEqual([true])
 	})
 
-	// spec: IMMICH-004.33
+	// spec: IMMICH-004.35
 	it('drops the assets moved to the Immich trash from the grid and asks the counts again', async () => {
 		const { cull, assets, counts } = cullOn()
 		cull.open('andy-phone')
