@@ -6,9 +6,10 @@ import type { SendProgress } from './request-chunks.ts'
 import { isPending, WRITE_BLOCK } from './immich-write-plan.ts'
 import { sendInChunks } from './request-chunks.ts'
 
-/** One asset's change as `write` takes it, with the rating Immich holds afterwards (IMMICH-004.19). */
+/** One asset's change as `write` takes it, with the rating Immich holds afterwards and, for a rating kept from Immich, its `updatedAt` (IMMICH-004.19, .29). */
 export interface WriteRequest extends AssetChange {
 	readonly immichRating: number | null
+	readonly keptUpdatedAt?: string
 }
 
 /** The write's result per asset and the error of the request that stopped it, if any. */
@@ -39,12 +40,14 @@ export async function checkPending(
 	return new Map(answers.flat().map((asset) => [asset.assetId, asset]))
 }
 
-/** The plan's changes and done assets as `write` takes them; skipped and gone assets send nothing (IMMICH-004.24). */
+/** The plan's changes and done assets as `write` takes them; skipped and gone assets send nothing (IMMICH-004.24, .29). */
 export function writeRequests(plan: WritePlan, checks: ReadonlyMap<string, CheckedAsset>): WriteRequest[] {
 	const held = (assetId: string) => checks.get(assetId)?.rating || null
+	const adopted = new Set(plan.adopted.map(({ assetId }) => assetId))
+	const kept = (assetId: string) => (adopted.has(assetId) ? { keptUpdatedAt: checks.get(assetId)!.updatedAt } : {})
 	return [
-		...plan.changes.map((change) => ({ ...change, immichRating: change.rating === undefined ? held(change.assetId) : change.rating })),
-		...plan.done.map((assetId) => ({ assetId, immichRating: held(assetId) })),
+		...plan.changes.map((change) => ({ ...change, immichRating: change.rating === undefined ? held(change.assetId) : change.rating, ...kept(change.assetId) })),
+		...plan.done.map((assetId) => ({ assetId, immichRating: held(assetId), ...kept(assetId) })),
 	]
 }
 

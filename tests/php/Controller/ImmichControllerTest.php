@@ -294,7 +294,7 @@ final class ImmichControllerTest extends TestCase {
 			),
 			new ImmichWriteCheck($client, $filter),
 			new ImmichWriteCandidates($this->decisions),
-			new ImmichWrite($client, $this->decisions),
+			new ImmichWrite($client, $this->decisions, $time),
 		);
 	}
 }

@@ -10,7 +10,7 @@ Add items with `/todo`.
 ## Milestones
 
 - [ ] Immich (M10, ADR 0041): owner: Phase 1 hand test on the test server with two real accounts and read-only keys (2026-11-19)
-- [ ] Immich (M10, ADR 0041): PR 13 Phase 2 (done: the write plan `src/logic/immich-write-plan.ts`, the check `POST write/check`, the write-back endpoint `POST write` and the stored written state, *Write to Immich* with its dialog: check, counts, reject choice, conflicts, write, result, the pending count on the button, the thumbnail strips of a small write): saving *Keep Immich's* in honeycomb, the scope check of `asset.delete`, the listing answering the written state, the scope `album.read` in `docs/user/admin/immich.md`, with the `updatedAt` conflict check, rejects as Immich trash bin by default, per-asset results, undo; Immich decisions enter the statistics (2026-11-19)
+- [ ] Immich (M10, ADR 0041): PR 13 Phase 2 (done: the write plan `src/logic/immich-write-plan.ts`, the check `POST write/check`, the write-back endpoint `POST write` and the stored written state, *Write to Immich* with its dialog: check, counts, reject choice, conflicts, write, result, the pending count on the button, the thumbnail strips of a small write, *Keep Immich's* saved in honeycomb with the `updatedAt` conflict check): the scope check of `asset.delete`, the listing answering the written state, the scope `album.read` in `docs/user/admin/immich.md`, rejects as Immich trash bin by default, per-asset results, undo; Immich decisions enter the statistics (2026-11-19)
 
 ## Later
 
