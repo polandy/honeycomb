@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { IMAGE_LOADS_IN_FLIGHT } from '../../src/logic/image-tiers.ts'
 import { cullFolder, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
+import { watchInFlight } from './in-flight.ts'
 
 const PHOTO_COUNT = 2000
 const UPLOADS_AT_ONCE = 20
@@ -12,7 +13,6 @@ const TEST_TIMEOUT_MS = 600_000
 const SCROLL_STEPS = 40
 /** A tenth of the folder: the rendered rows are the viewport and its overscan, never the folder. */
 const MOUNTED_LIMIT = PHOTO_COUNT / 10
-const IMAGES = '/api/v1/images/'
 
 const name = (number: number) => `IMG_${String(number).padStart(4, '0')}`
 
@@ -31,20 +31,7 @@ test('scrolls a grid of 2,000 photos through the rendered rows only, with a few 
 	const tiles = grid.getByRole('gridcell')
 	await expect(grid.getByRole('gridcell', { name: new RegExp(`^${name(1)},`) })).toBeVisible()
 
-	let inFlight = 0
-	let peak = 0
-	const requested = new Set<string>()
-	page.on('request', (request) => {
-		if (request.url().includes(IMAGES)) {
-			requested.add(request.url())
-			peak = Math.max(peak, ++inFlight)
-		}
-	})
-	const done = () => {
-		inFlight = Math.max(0, inFlight - 1)
-	}
-	page.on('requestfinished', done)
-	page.on('requestfailed', done)
+	const watch = await watchInFlight(page)
 
 	const top = await tiles.count()
 	const frames = await grid.evaluate(async (scroller, steps) => {
@@ -72,7 +59,9 @@ test('scrolls a grid of 2,000 photos through the rendered rows only, with a few 
 	await expect(grid.getByRole('gridcell', { name: new RegExp(`^${name(PHOTO_COUNT)},`) })).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: new RegExp(`^${name(1)},`) })).toHaveCount(0)
 	expect(mounted).toBeLessThan(MOUNTED_LIMIT)
-	expect(requested.size, 'the listener saw the scroll load images').toBeGreaterThan(0)
+	const peak = watch.peak()
+	const requested = watch.requested()
+	expect(requested, 'the listener saw the scroll load images').toBeGreaterThan(0)
 	expect(peak).toBeGreaterThan(0)
 	expect(peak).toBeLessThanOrEqual(IMAGE_LOADS_IN_FLIGHT)
 
@@ -80,7 +69,7 @@ test('scrolls a grid of 2,000 photos through the rendered rows only, with a few 
 	const results = {
 		'Tiles rendered at the top, most while scrolling': `${top}, ${mounted} of ${PHOTO_COUNT}`,
 		'Image loads in flight while scrolling, peak': `${peak} (limit ${IMAGE_LOADS_IN_FLIGHT})`,
-		'Distinct image requests while scrolling': `${requested.size}`,
+		'Distinct image requests while scrolling': `${requested}`,
 		'Frames while scrolling, median and slowest': `${gaps[Math.floor(gaps.length / 2)]!.toFixed(1)} ms, ${gaps.at(-1)!.toFixed(1)} ms (${gaps.length} frames)`,
 	}
 	for (const [type, description] of Object.entries(results)) {
