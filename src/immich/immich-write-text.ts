@@ -159,6 +159,21 @@ export function failedText(reason: FailureReason): string {
 	}
 }
 
+/** The toast after a write that trashed assets, offering *Undo* (IMMICH-004.33). */
+export function movedToTrashText(assets: number): string {
+	return n('honeycomb', 'Moved {count} photo to the Immich trash', 'Moved {count} photos to the Immich trash', assets, count(assets), PLAIN_TEXT)
+}
+
+/** The toast once the undo restored assets (IMMICH-004.33). */
+export function restoredText(assets: number): string {
+	return n('honeycomb', 'Restored {count} photo from the Immich trash', 'Restored {count} photos from the Immich trash', assets, count(assets), PLAIN_TEXT)
+}
+
+/** The error toast for the assets the undo did not restore (IMMICH-004.33). */
+export function notRestoredText(assets: number): string {
+	return n('honeycomb', 'Could not restore {count} photo from the Immich trash. It stays rejected.', 'Could not restore {count} photos from the Immich trash. They stay rejected.', assets, count(assets), PLAIN_TEXT)
+}
+
 /** What the dialog says while Immich does not answer (IMMICH-004.13). */
 export function downText(): string {
 	return t('honeycomb', 'Immich does not answer at the moment. Your decisions stay in honeycomb; write them when Immich is back.')

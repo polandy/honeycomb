@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AssetChange, CheckedAsset, WriteCandidate, WritePlan, WriteResult } from './immich-write-plan.ts'
+import type { AssetChange, CheckedAsset, WriteCandidate, WritePlan, WriteResult, WrittenState } from './immich-write-plan.ts'
 import type { SendProgress } from './request-chunks.ts'
 
 import { isPending, WRITE_BLOCK } from './immich-write-plan.ts'
 import { sendInChunks } from './request-chunks.ts'
 
-/** One asset's change as `write` takes it, with the rating Immich holds afterwards and, for a rating kept from Immich, its `updatedAt` (IMMICH-004.19, .29). */
+/** One asset's change as `write` takes it, with the rating Immich holds afterwards, for a rating kept from Immich its `updatedAt`, and whether a restore unflags a reject (IMMICH-004.19, .29, .34). */
 export interface WriteRequest extends AssetChange {
 	readonly immichRating: number | null
 	readonly keptUpdatedAt?: string
+	readonly unflag?: true
 }
 
 /** One block's answer of `write/check`: Immich's state of each held asset and whether the key may trash (IMMICH-004.18, .30). */
@@ -77,7 +78,29 @@ export function writeRequests(plan: WritePlan, checks: ReadonlyMap<string, Check
 	]
 }
 
-/** Writes the plan block by block; once a block's request fails, it and the unsent ones fail with its error code, or as unreachable without one (IMMICH-004.24, .31). */
+/** The restores that take a trash back, each unflagging its reject, with the rating Immich held after the trash (IMMICH-004.33). */
+export function restoreRequests(trashed: ReadonlyMap<string, WrittenState>): WriteRequest[] {
+	return [...trashed].map(([assetId, { immichRating }]) => ({ assetId, restore: true, unflag: true, immichRating }))
+}
+
+/** Sends the requests block by block; once a block's request fails, it and the unsent ones fail with its error code, or as unreachable without one (IMMICH-004.24, .31). */
+export async function sendWrites(
+	requests: readonly WriteRequest[],
+	write: (requests: readonly WriteRequest[]) => Promise<WriteResult[]>,
+	progress: (step: SendProgress) => void,
+	errorCode: (error: unknown) => string | null = () => null,
+): Promise<WriteRun> {
+	const { answers, unsent, failure } = await sendInChunks(
+		requests.map((request) => [request]),
+		async (block) => [await write(block.flat())],
+		(done) => progress({ done, total: requests.length }),
+		BLOCK_LIMITS,
+	)
+	const failed = unsent.flat().map(({ assetId }): WriteResult => ({ assetId, state: 'failed', error: errorCode(failure?.error) ?? 'unreachable' }))
+	return { results: [...answers.flat(), ...failed], failure }
+}
+
+/** Writes the plan block by block, its skipped assets as skipped (IMMICH-004.24, .31). */
 export async function runWrite(
 	plan: WritePlan,
 	checks: ReadonlyMap<string, CheckedAsset>,
@@ -85,19 +108,8 @@ export async function runWrite(
 	progress: (step: SendProgress) => void,
 	errorCode: (error: unknown) => string | null = () => null,
 ): Promise<WriteRun> {
-	const requests = writeRequests(plan, checks).map((request) => [request])
-	const { answers, unsent, failure } = await sendInChunks(
-		requests,
-		async (block) => [await write(block.flat())],
-		(done) => progress({ done, total: requests.length }),
-		BLOCK_LIMITS,
-	)
-	const results: WriteResult[] = [
-		...answers.flat(),
-		...unsent.flat().map(({ assetId }): WriteResult => ({ assetId, state: 'failed', error: errorCode(failure?.error) ?? 'unreachable' })),
-		...plan.skipped.map((assetId): WriteResult => ({ assetId, state: 'skipped' })),
-	]
-	return { results, failure }
+	const { results, failure } = await sendWrites(writeRequests(plan, checks), write, progress, errorCode)
+	return { results: [...results, ...plan.skipped.map((assetId): WriteResult => ({ assetId, state: 'skipped' }))], failure }
 }
 
 /** The block a progress step is in and how many there are, for *block 2 of 3* (IMMICH-004.25). */

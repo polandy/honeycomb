@@ -4,7 +4,7 @@
 - Date: 2026-11-20, amended 2026-11-20 by M10 PR 6 (the listing on Immich's v3 search filter)
   and by M10 PR 10 (`GET /connections` answers `[]` when not configured), and by M10 PR 13 step 6
   (`GET /connections` names `picksAsFavorites`, which the write plan needs), and by M10 PR 13
-  Phase 2 (`write` takes `keptUpdatedAt` for *Keep Immich’s*)
+  Phase 2 (`write` takes `keptUpdatedAt` for *Keep Immich’s*, and `unflag` for the undo of a trash)
 - Extends: [0041](0041-immich-as-an-external-picture-source.md),
   [0042](0042-declarative-immich-connections.md),
   [0043](0043-immich-decisions-per-connection-and-asset.md)
@@ -153,7 +153,7 @@ Both routes take at most **100 assets** per request (`400` above it); the browse
 (rating changed, shared album, already trashed, stack top) from it (ADR 0006); amended
 2026-11-27, it first named the conflicts here.
 `write` takes the write plan's changes, `{"assets": [{"assetId", "immichRating", "trash"?,
-"restore"?, "archived"?, "favorite"?, "rating"?, "keptUpdatedAt"?}]}`, and answers `{"results":
+"restore"?, "archived"?, "favorite"?, "rating"?, "keptUpdatedAt"?, "unflag"?}]}`, and answers `{"results":
 [{"assetId", "state": "written"|"failed", "error"?}]}` in the asked order; amended 2026-11-27, it
 first took the reject handling and a resolution per asset, which would have computed the plan a
 second time in PHP (ADR 0006). The server still reads each asset's saved decision from the table: it
@@ -161,7 +161,9 @@ trashes only a saved reject and stores the decision's flag and rating plus `immi
 wrote. An asset whose rating the user keeps from Immich carries `"keptUpdatedAt"`, Immich's
 `updatedAt` from the check, and no `rating`; once it is written the server saves Immich's rating as
 the decision's (−1 and none as no stars) with that `updatedAt`, as the browser holds no listing
-facets for an asset it did not load (amended for *Keep Immich’s*). `force:true` is never sent (ADR
+facets for an asset it did not load (amended for *Keep Immich’s*). A restore that carries
+`"unflag": true`, the undo of a trash, saves a saved reject unflagged once it is restored, for the
+same reason (amended for the undo). `force:true` is never sent (ADR
 0041). The write plan starts from `GET write/candidates?cursor=`, which answers the user's decisions
 on the connection from honeycomb's tables, without asking Immich, as `{"candidates": [{"assetId",
 "decision": {"rating", "colourLabel", "flag", "keepRaw"}, "written": {"flag", "rating",
