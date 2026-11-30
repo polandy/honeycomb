@@ -184,9 +184,10 @@ a reject goes to the Immich trash bin by default and can be restored.
 
 ### IMMICH-004.14 – Statistics
 
-- **Given** a write that trashed and rated assets
+- **Given** a write that trashed, picked and rated assets
 - **When** the statistics are read
-- **Then** they count the written results
+- **Then** they count the written results as STATS-001.89 says; a failed asset, a decision not
+  written and a decision saved in honeycomb count nothing
 
 ### IMMICH-004.15 – What is pending
 
