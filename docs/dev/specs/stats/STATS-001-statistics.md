@@ -843,6 +843,14 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **When** it draws the bar of the photos read so far
 - **Then** its picked and rejected parts each have at least 3:1 contrast against the page
 
+### STATS-001.88 – *Similarity* and *Orphaned sidecars* share the column
+
+- **Given** the *Similarity* page or the *Orphaned sidecars* page
+- **When** it renders at a content width of 1040 px or more, or less
+- **Then** its title row and its content share the one centred column of STATS-001.73, at most
+  1040 px; its text and controls start at the title's left edge, and *Back to the cull* stands at
+  the right end of the title row on the title's line, not on a line of its own
+
 ## History
 
 | Date | Change |
