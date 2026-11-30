@@ -23,6 +23,8 @@ const WARM_UP = '/api/v1/previews'
 const RENDER_JOB = 'OCA\\Honeycomb\\BackgroundJob\\RenderPhotoTiers'
 /** The preview files of one photo once its tiers are rendered: core's max preview and the three tiers, at least. */
 const RENDERED_PREVIEWS = 3
+/** Beyond occ's default of 500 jobs, which the grid scroll test's 2,000 queued render jobs fill. */
+const JOB_LIST_LIMIT = 100_000
 
 /** Starts timing at the next click until an `<img>` matching each selector is loaded and a frame has passed; the times by name. */
 function startTiming(page: Page, selectors: Record<string, string>) {
@@ -99,7 +101,7 @@ async function uploadPairs(page: Page, folder: string, photos: Awaited<ReturnTyp
 /** Runs the queued render jobs of the given files, as the server's cron would. */
 function runRenderJobs(fileIds: number[]): void {
 	// The list prints each job's argument as its JSON text.
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${RENDER_JOB}`, '--output=json'])) as { id: string, argument: string }[]
+	const jobs = JSON.parse(occ(['background-job:list', `--class=${RENDER_JOB}`, `--limit=${JOB_LIST_LIMIT}`, '--output=json'])) as { id: string, argument: string }[]
 	const ours = jobs.filter(({ argument }) => fileIds.includes((JSON.parse(argument) as { fileId: number }).fileId))
 	expect(ours).toHaveLength(fileIds.length)
 	for (const { id } of ours) {
