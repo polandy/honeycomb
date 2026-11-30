@@ -215,11 +215,12 @@ final class ImmichControllerTest extends TestCase {
 		$asset = ['id' => self::ASSET, 'updatedAt' => '2026-11-21T20:33:35.789Z', 'isFavorite' => true, 'isTrashed' => false, 'visibility' => 'timeline', 'stack' => null, 'exifInfo' => ['rating' => 4]];
 		$this->immichAnswers('POST /search/metadata', 200, ['assets' => ['items' => [$asset], 'nextCursor' => null]]);
 		$this->immichAnswers('GET /albums', 200, []);
+		$this->immichAnswers('GET /api-keys/me', 200, ['permissions' => ['asset.read']]);
 
 		$this->assertAnswer(Http::STATUS_OK, ['assets' => [[
 			'assetId' => self::ASSET, 'updatedAt' => '2026-11-21T20:33:35.789Z', 'rating' => 4, 'favorite' => true, 'trashed' => false,
 			'archived' => false, 'sharedAlbum' => null, 'stackSize' => null,
-		]]], $this->controller()->writeCheck('alice-phone', [self::ASSET]));
+		]], 'canDelete' => false], $this->controller()->writeCheck('alice-phone', [self::ASSET]));
 	}
 
 	// spec: IMMICH-004.18

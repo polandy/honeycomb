@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import type { ImmichWriteApi } from '../../../src/immich/immich-write.ts'
 import type { CheckedAsset, WriteCandidate, WriteResult } from '../../../src/logic/immich-write-plan.ts'
-import type { WriteRequest } from '../../../src/logic/immich-write-run.ts'
+import type { WriteCheck, WriteRequest } from '../../../src/logic/immich-write-run.ts'
 
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -23,8 +23,8 @@ const PENDING = [candidate('r1', { flag: 'rejected' }), candidate('top', { flag:
 const CHECKED = [checked('r1'), checked('top', { stackSize: 3 }), checked('p1'), checked('s1')]
 
 /** The dialog over a fake server whose check and write wait until the test answers them. */
-async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCandidate[] = PENDING) {
-	const checks: { answer: (rows: CheckedAsset[]) => void, fail: (error: Error) => void }[] = []
+async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCandidate[] = PENDING, canDelete = true) {
+	const checks: { answer: (rows: WriteCheck) => void, fail: (error: Error) => void }[] = []
 	const writes: { requests: readonly WriteRequest[], answer: (rows: WriteResult[]) => void }[] = []
 	const api: ImmichWriteApi = {
 		candidates: async () => pending,
@@ -37,7 +37,7 @@ async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCan
 	const opening = write.open()
 	await flushPromises()
 	const answer = async () => {
-		checks[0]!.answer(answered)
+		checks[0]!.answer({ assets: answered, canDelete })
 		await opening
 		await flushPromises()
 	}
@@ -49,7 +49,7 @@ async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCan
 describe('ImmichWriteDialog', () => {
 	// spec: IMMICH-004.25
 	it('is not shown while closed', () => {
-		const write = useImmichWrite({ candidates: async () => [], check: async () => [], write: async () => [], imageUrl: () => '' }, () => FAMILY, () => new Map())
+		const write = useImmichWrite({ candidates: async () => [], check: async () => ({ assets: [], canDelete: true }), write: async () => [], imageUrl: () => '' }, () => FAMILY, () => new Map())
 		mount(ImmichWriteDialog, { props: { write }, attachTo: document.body })
 
 		expect(document.body.textContent).not.toContain('Write to Immich')
@@ -111,6 +111,29 @@ describe('ImmichWriteDialog', () => {
 		await answer()
 
 		expect(document.body.querySelectorAll('.immich-write-strip img')).toHaveLength(WRITE_BLOCK)
+	})
+
+	// spec: IMMICH-004.12
+	it('disables the trash choice with the missing scope and archives the rejects without asset.delete', async () => {
+		const { answer, text } = await mountDialog(CHECKED, PENDING, false)
+		await answer()
+
+		const radio = (value: string) => [...document.body.querySelectorAll('input[type="radio"]')].find((input) => input.getAttribute('value') === value) as HTMLInputElement
+		expect(radio('trash').disabled).toBe(true)
+		expect(radio('archive').checked).toBe(true)
+		expect(text()).toContain('Your API key lacks asset.delete')
+		expect(text()).toContain('They leave the Immich timeline')
+	})
+
+	// spec: IMMICH-004.1
+	it('offers the trash, chosen, with a key that holds asset.delete', async () => {
+		const { answer, text } = await mountDialog()
+		await answer()
+
+		const trash = [...document.body.querySelectorAll('input[type="radio"]')].find((input) => input.getAttribute('value') === 'trash') as HTMLInputElement
+		expect(trash.disabled).toBe(false)
+		expect(trash.checked).toBe(true)
+		expect(text()).not.toContain('Your API key lacks')
 	})
 
 	// spec: IMMICH-004.25, IMMICH-004.3

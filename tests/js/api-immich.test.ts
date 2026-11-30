@@ -150,16 +150,22 @@ describe('immichWriteCandidates', () => {
 describe('immichWriteCheck', () => {
 	const asset = { assetId: 'a1', updatedAt: 'u', rating: null, favorite: false, trashed: false, archived: false, sharedAlbum: null, stackSize: null }
 
-	// spec: IMMICH-004.23
-	it('posts the block\'s asset ids and answers Immich\'s state of each', async () => {
-		vi.mocked(axios.post).mockReset().mockResolvedValueOnce({ data: { assets: [asset] } })
+	// spec: IMMICH-004.23, IMMICH-004.30
+	it('posts the block\'s asset ids and answers Immich\'s state of each and whether the key may trash', async () => {
+		vi.mocked(axios.post).mockReset().mockResolvedValueOnce({ data: { assets: [asset], canDelete: false } })
 
-		await expect(immichWriteCheck('andy-phone', ['a1', 'a2'])).resolves.toEqual([asset])
+		await expect(immichWriteCheck('andy-phone', ['a1', 'a2'])).resolves.toEqual({ assets: [asset], canDelete: false })
 		expect(axios.post).toHaveBeenCalledWith(`${BASE}/write/check`, { assetIds: ['a1', 'a2'] })
 	})
 
 	it('refuses an answer without an assets array', async () => {
-		vi.mocked(axios.post).mockReset().mockResolvedValueOnce({ data: { assets: {} } })
+		vi.mocked(axios.post).mockReset().mockResolvedValueOnce({ data: { assets: {}, canDelete: true } })
+
+		await expect(immichWriteCheck('andy-phone', ['a1'])).rejects.toThrow(ApiResponseError)
+	})
+
+	it('refuses an answer without canDelete', async () => {
+		vi.mocked(axios.post).mockReset().mockResolvedValueOnce({ data: { assets: [asset] } })
 
 		await expect(immichWriteCheck('andy-phone', ['a1'])).rejects.toThrow(ApiResponseError)
 	})

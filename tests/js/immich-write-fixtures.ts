@@ -17,11 +17,11 @@ export const PENDING = [candidate('r1', { flag: 'rejected' }), candidate('r2', {
 /** A fake server whose requests wait until the test answers them. */
 export function fakeApi() {
 	const candidates: { answer: (rows: WriteCandidate[]) => void, fail: (error: Error) => void }[] = []
-	const checks: { assetIds: readonly string[], answer: (rows: CheckedAsset[]) => void, fail: (error: Error) => void }[] = []
+	const checks: { assetIds: readonly string[], answer: (rows: CheckedAsset[], canDelete?: boolean) => void, fail: (error: Error) => void }[] = []
 	const writes: { requests: readonly WriteRequest[], answer: (rows: WriteResult[]) => void }[] = []
 	const api: ImmichWriteApi = {
 		candidates: () => new Promise((answer, fail) => candidates.push({ answer, fail })),
-		check: (_id, assetIds) => new Promise((answer, fail) => checks.push({ assetIds, answer, fail })),
+		check: (_id, assetIds) => new Promise((answer, fail) => checks.push({ assetIds, answer: (assets, canDelete = true) => answer({ assets, canDelete }), fail })),
 		write: (_id, requests) => new Promise((answer) => writes.push({ requests, answer })),
 		imageUrl: (id, assetId, size, version) => `/${id}/${assetId}/${size}?v=${version}`,
 	}
