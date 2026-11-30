@@ -27,6 +27,17 @@ describe('PhotoTile pills', () => {
 		expect(wrapper.find('.photo-tile__pills').exists()).toBe(false)
 		expect(wrapper.find('.photo-tile__pair').exists()).toBe(false)
 		expect(wrapper.attributes('aria-label')).toBe('IMG_0001, Photo')
+		expect(wrapper.find('.photo-tile__mark').exists()).toBe(false)
+	})
+
+	// spec: IMMICH-004.32
+	it('shows the source\'s mark at the top right with its text as the title', () => {
+		const wrapper = mountTile(SINGLE, { badges: { label: 'Photo, Not written to Immich yet', pills: [], mark: 'Not written to Immich yet' } })
+
+		const mark = wrapper.find('.photo-tile__mark')
+		expect(mark.text()).toBe('●')
+		expect(mark.attributes('title')).toBe('Not written to Immich yet')
+		expect(wrapper.attributes('aria-label')).toBe('IMG_0001, Photo, Not written to Immich yet')
 	})
 
 	it('keeps the pair badge and its label without the source\'s badges', () => {

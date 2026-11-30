@@ -130,7 +130,7 @@ describe('useImmichWrite', () => {
 		writes[0]!.answer(writes[0]!.requests.map(({ assetId }) => ({ assetId, state: assetId === 'p1' ? 'failed' : 'written' })))
 		await writing
 
-		expect(write.step.value).toEqual({ kind: 'finished', tally: { written: 3, skipped: 0, failed: 1, failedIds: ['p1'] } })
+		expect(write.step.value).toEqual({ kind: 'finished', tally: { written: 3, skipped: 0, failed: 1, failures: [{ assetId: 'p1', reason: 'refused' }] } })
 		expect(candidates).toHaveLength(2)
 		write.close()
 		void write.open()
@@ -203,12 +203,13 @@ describe('useImmichWrite', () => {
 		expect(write.plan.value).toMatchObject({ rejectAs: 'trash', canDelete: true })
 	})
 
-	// spec: IMMICH-004.29
+	// spec: IMMICH-004.29, IMMICH-004.32
 	it('sends the ratings kept from Immich with their updatedAt, hands the written ones to the cull and counts them as written', async () => {
 		const server = fakeApi()
 		const decided = shallowRef<ReadonlyMap<string, Decision>>(new Map([['s1', { ...UNDECIDED, rating: 4 }]]))
 		const adopt = vi.fn()
-		const write = useImmichWrite(server.api, () => FAMILY, () => decided.value, adopt)
+		const wrote = vi.fn()
+		const write = useImmichWrite(server.api, () => FAMILY, () => decided.value, adopt, wrote)
 		const opening = write.open()
 		server.candidates[0]!.answer(PENDING)
 		await flushPromises()
@@ -226,6 +227,11 @@ describe('useImmichWrite', () => {
 		server.writes[0]!.answer(server.writes[0]!.requests.map(({ assetId }) => ({ assetId, state: assetId === 'p1' ? 'failed' : 'written' })))
 		await writing
 		expect(adopt).toHaveBeenCalledExactlyOnceWith([{ assetId: 's1', rating: 0 }])
+		expect(wrote).toHaveBeenCalledExactlyOnceWith(new Map([
+			['r1', { flag: 'rejected', rating: 0, immichRating: null }],
+			['r2', { flag: 'rejected', rating: 3, immichRating: null }],
+			['s1', { flag: 'unflagged', rating: 0, immichRating: -1 }],
+		]))
 
 		server.candidates[1]!.answer([candidate('s1', {}, { flag: 'unflagged', rating: 0, immichRating: -1 })])
 		await flushPromises()
@@ -246,7 +252,7 @@ describe('useImmichWrite', () => {
 
 		await write.write()
 
-		expect(write.step.value).toEqual({ kind: 'finished', tally: { written: 0, skipped: 0, failed: 4, failedIds: ['r1', 'r2', 'p1', 's1'] } })
+		expect(write.step.value).toEqual({ kind: 'finished', tally: { written: 0, skipped: 0, failed: 4, failures: ['r1', 'r2', 'p1', 's1'].map((assetId) => ({ assetId, reason: 'unreachable' })) } })
 		expect(error).toHaveBeenCalledWith('Could not write every change to Immich', { error: new Error('refused') })
 	})
 

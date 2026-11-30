@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { blocksHint, changesText, checkingText, conflictText, countHeadings, picksText, rejectAsText, resultText, skippedText, writeButtonText, writingText } from '../../src/immich/immich-write-text.ts'
+import { blocksHint, changesText, checkingText, conflictText, countHeadings, failedText, picksText, rejectAsText, resultText, skippedText, writeButtonText, writingText } from '../../src/immich/immich-write-text.ts'
 
 describe('immich-write-text', () => {
 	// spec: IMMICH-004.25
@@ -18,9 +18,18 @@ describe('immich-write-text', () => {
 
 	// spec: IMMICH-004.26
 	it('names the failed only when one failed', () => {
-		expect(resultText({ written: 12, skipped: 0, failed: 0, failedIds: [] })).toBe('Written: 12')
-		expect(resultText({ written: 1238, skipped: 0, failed: 2, failedIds: ['a', 'b'] })).toBe('Written: 1,238 · Failed: 2')
+		expect(resultText({ written: 12, skipped: 0, failed: 0, failures: [] })).toBe('Written: 12')
+		expect(resultText({ written: 1238, skipped: 0, failed: 2, failures: [] })).toBe('Written: 1,238 · Failed: 2')
 		expect(skippedText(3)).toBe('Skipped, as you chose: 3')
+	})
+
+	// spec: IMMICH-004.31
+	it('names each reason a write failed, never Immich\'s text', () => {
+		expect(failedText('unreachable')).toBe('Immich did not answer. It keeps its decision in honeycomb and is offered again next time.')
+		expect(failedText('key')).toBe('Immich refused the API key. It keeps its decision in honeycomb and is offered again next time.')
+		expect(failedText('scope')).toBe('Your API key lacks the scope for this change. It keeps its decision in honeycomb and is offered again next time.')
+		expect(failedText('gone')).toBe('Immich no longer holds this photo. Its decision stays in honeycomb.')
+		expect(failedText('refused')).toBe('Immich refused this change. It keeps its decision in honeycomb and is offered again next time.')
 	})
 
 	// spec: IMMICH-004.25
