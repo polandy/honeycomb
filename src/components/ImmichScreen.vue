@@ -64,7 +64,6 @@ const emit = defineEmits<{
 
 const { list, counts, pictures, filters, choices, filtersChanged, connectionId } = props.cull
 const loupeIndex = ref<number | null>(null)
-// The filter bar shows until the user folds it away (IMMICH-002.38).
 const filtersOpen = ref(true)
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 const photoGrid = useTemplateRef<InstanceType<typeof PhotoGrid>>('photoGrid')

@@ -12,7 +12,7 @@ import { logger } from '../shared/logger.ts'
 /** Where the connection opened last stays (IMMICH-001.14). */
 export const IMMICH_CONNECTION_KEY = 'honeycomb.immichConnection'
 
-/** The source the page shows stays over a reload (IMMICH-001.22). */
+/** The source the page shows stays over a reload (IMMICH-001.30). */
 export const IMMICH_SOURCE_KEY = 'honeycomb.source'
 
 /** The source the page shows. */

@@ -30,6 +30,7 @@ import { isPending } from '../logic/immich-write-plan.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { immichPictureSource } from './immich-picture-source.ts'
+import { useWrittenSince } from './immich-written.ts'
 
 /** What the Immich cull is given: the server, the clock, the calendar, the toast and where the filters are kept. */
 export interface ImmichCullContext {
@@ -56,8 +57,7 @@ export function useImmichCull(context: ImmichCullContext) {
 	const periodOptions = shallowRef<readonly TimeOption[]>(timeOptions(now(), calendar))
 	const known = shallowRef<readonly (string | null)[]>([])
 	let held = false
-	// What the writes since the connection opened wrote, newer than the loaded entries' (IMMICH-004.32).
-	const writtenSince = shallowRef<ReadonlyMap<string, WrittenState>>(new Map())
+	const { writtenSince, wrote, forget: forgetWrites } = useWrittenSince()
 	// Grid ids and pictures stay the same for an asset while the connection is open, so tiles keep their place.
 	const ids = new Map<string, PictureId>()
 	const entries = new Map<PictureId, ImmichEntry>()
@@ -101,7 +101,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		entries.clear()
 		shown.clear()
 		held = false
-		writtenSince.value = new Map()
+		forgetWrites()
 		known.value = []
 		filters.value = readImmichFilters(stored, now(), calendar)
 		restart()
@@ -279,11 +279,6 @@ export function useImmichCull(context: ImmichCullContext) {
 	function pendingOf(picture: Picture<SourceEntry>): boolean {
 		const { assetId, written } = entries.get(imageMember(picture).fileId)!
 		return isPending({ decision: core.decisionOf(picture), written: writtenSince.value.get(assetId) ?? written })
-	}
-
-	/** Takes in what a write wrote, so its assets are no longer pending (IMMICH-004.32). */
-	function wrote(states: ReadonlyMap<string, WrittenState>) {
-		writtenSince.value = new Map([...writtenSince.value, ...states])
 	}
 
 	/** Drops the assets moved to Immich's trash from the loaded pages and asks the counts again (IMMICH-004.33). */
