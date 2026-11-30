@@ -36,8 +36,8 @@ const CLOSED: WriteStep = { kind: 'closed' }
 // The error of a result whose request met Immich's 403, the key lacking the scope.
 const SCOPE_ERROR = 'scope'
 
-/** *Write to Immich* on the opened connection: the pending count, the check, the plan the dialog shows, the write and its result (IMMICH-004.25, .26, .27); `decided` is the cull's decisions by asset id, `adopt` shows the ratings kept from Immich once written (IMMICH-004.29), `wrote` hands over what was written (IMMICH-004.32). */
-export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>, adopt: (ratings: readonly AdoptedRating[]) => void = () => undefined, wrote: (written: ReadonlyMap<string, WrittenState>) => void = () => undefined) {
+/** *Write to Immich* on the opened connection: the pending count, the check, the plan the dialog shows, the write and its result (IMMICH-004.25, .26, .27); `decided` is the cull's decisions by asset id, `adopt` shows the ratings kept from Immich once written (IMMICH-004.29), `wrote` hands over what was written (IMMICH-004.32), `trashed` what was moved to the Immich trash (IMMICH-004.33). */
+export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>, adopt: (ratings: readonly AdoptedRating[]) => void = () => undefined, wrote: (written: ReadonlyMap<string, WrittenState>) => void = () => undefined, trashed: (connectionId: string, states: ReadonlyMap<string, WrittenState>) => void = () => undefined) {
 	const step = shallowRef<WriteStep>(CLOSED)
 	const candidates = shallowRef<readonly WriteCandidate[]>([])
 	const checks = shallowRef<ReadonlyMap<string, CheckedAsset>>(new Map())
@@ -115,7 +115,7 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		}
 		noteRefusedTrash(id, planned, results)
 		adoptWritten(planned.adopted, results)
-		handWritten(planned, results)
+		handWritten(id, planned, results)
 		fireAndLog(refreshPending(), 'Could not count the changes not written to Immich')
 	}
 
@@ -145,8 +145,8 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		adopt(ratings)
 	}
 
-	/** Hands the cull the flag and rating written for each written asset and the rating Immich holds after (IMMICH-004.32). */
-	function handWritten(planned: WritePlan, results: readonly WriteResult[]) {
+	/** Hands the cull the flag and rating written for each written asset and the rating Immich holds after (IMMICH-004.32), and the undo the trashed ones (IMMICH-004.33). */
+	function handWritten(id: string, planned: WritePlan, results: readonly WriteResult[]) {
 		const written = new Set(results.filter(({ state }) => state === 'written').map(({ assetId }) => assetId))
 		const adopted = new Map(planned.adopted.map(({ assetId, rating }) => [assetId, rating]))
 		const immichRatings = new Map(writeRequests(planned, checks.value).map(({ assetId, immichRating }) => [assetId, immichRating]))
@@ -159,6 +159,23 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		if (states.size > 0) {
 			wrote(states)
 		}
+		const trashes = planned.changes.filter((change) => change.trash === true && states.has(change.assetId))
+		if (trashes.length > 0) {
+			trashed(id, new Map(trashes.map(({ assetId }) => [assetId, states.get(assetId)!])))
+		}
+	}
+
+	/** Takes in the assets the undo restored, unflagged and written so, and counts again (IMMICH-004.33). */
+	function restored(states: ReadonlyMap<string, WrittenState>) {
+		const since = new Map(decidedSince.value)
+		for (const [assetId] of states) {
+			const decision = since.get(assetId)
+			if (decision !== undefined) {
+				since.set(assetId, { ...decision, flag: 'unflagged' })
+			}
+		}
+		decidedSince.value = since
+		fireAndLog(refreshPending(), 'Could not count the changes not written to Immich')
 	}
 
 	/** Loads the candidates of the opened connection and counts the pending ones (IMMICH-004.27). */
@@ -221,7 +238,7 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		return api.imageUrl(connection()?.id ?? '', assetId, 'thumbnail', checks.value.get(assetId)?.updatedAt ?? '')
 	}
 
-	return { step, plan, pending, picksAsFavorites, ratingChoices, sharedChoices, open, write, close, chooseRejectAs, chooseRating, chooseShared, thumbnailUrl, refreshPending }
+	return { step, plan, pending, picksAsFavorites, ratingChoices, sharedChoices, open, write, close, chooseRejectAs, chooseRating, chooseShared, thumbnailUrl, refreshPending, restored }
 }
 
 /** The *Write to Immich* state the dialog shows. */

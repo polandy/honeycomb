@@ -251,11 +251,21 @@ export function useImmichCull(context: ImmichCullContext) {
 
 	/** Shows the ratings kept from Immich on the loaded assets, already saved by the write (IMMICH-004.29). */
 	function adopt(ratings: readonly AdoptedRating[]) {
-		const loaded = ratings.flatMap(({ assetId, rating }) => {
+		putLoaded(ratings.map(({ assetId, rating }) => [assetId, { rating }]))
+	}
+
+	/** Shows the assets the undo restored unflagged, already saved by the write, and takes in their written state (IMMICH-004.33). */
+	function restored(states: ReadonlyMap<string, WrittenState>) {
+		putLoaded([...states.keys()].map((assetId) => [assetId, { flag: 'unflagged' }]))
+		wrote(states)
+	}
+
+	/** Shows the changes on the loaded assets, with no save and no undo step. */
+	function putLoaded(changes: readonly (readonly [string, Partial<Decision>])[]) {
+		core.put(new Map(changes.flatMap(([assetId, change]) => {
 			const id = ids.get(assetId)
-			return id === undefined ? [] : [[id, { ...core.decisionOf(shown.get(id)!), rating }] as const]
-		})
-		core.put(new Map(loaded))
+			return id === undefined ? [] : [[id, { ...core.decisionOf(shown.get(id)!), ...change }] as const]
+		})))
 	}
 
 	/** Whether the picture's shown decision differs from what was last written to Immich (IMMICH-004.32). */
@@ -276,5 +286,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, pendingOf, wrote, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, wrote, undo: core.undo, redo: core.redo }
 }

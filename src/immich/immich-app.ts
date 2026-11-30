@@ -1,4 +1,5 @@
 import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
+import type { WrittenState } from '../logic/immich-write-plan.ts'
 import type { ViewStateApi } from '../settings/view-state.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -19,6 +20,7 @@ import { logger } from '../shared/logger.ts'
 import { useImmichCull } from './immich-cull.ts'
 import { useImmichResume } from './immich-resume.ts'
 import { useImmichSource } from './immich-source.ts'
+import { useTrashUndo } from './immich-trash-undo.ts'
 import { useImmichWrite } from './immich-write.ts'
 
 /** The seams the app's Immich side is built from. */
@@ -97,8 +99,17 @@ export function useImmichApp(context: ImmichAppContext) {
 		resume.refresh()
 	}), 'Could not load the Immich connections')
 
-	const write = useImmichWrite(context.write, () => opened.value, () => cull.decidedAssets.value, cull.adopt, cull.wrote)
+	const undo = useTrashUndo({ write: context.write.write, toast: context.toast, restored: showRestored })
+	const write = useImmichWrite(context.write, () => opened.value, () => cull.decidedAssets.value, cull.adopt, cull.wrote, undo.offer)
 	watch(() => (shown.value ? opened.value?.id : undefined), (id) => id !== undefined && fireAndLog(write.refreshPending(), 'Could not count the pending Immich changes'), { immediate: true })
+
+	/** Shows the assets the undo of a trash restored, only while their connection is open (IMMICH-004.33). */
+	function showRestored(id: string, states: ReadonlyMap<string, WrittenState>) {
+		if (opened.value?.id === id) {
+			cull.restored(states)
+			write.restored(states)
+		}
+	}
 
 	return { immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, openConnection, checkOpened }
 }

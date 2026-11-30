@@ -54,7 +54,7 @@ final class ImmichWrite {
 		foreach ($changes as $id => $change) {
 			$error = $progress->error($id);
 			if ($error === null) {
-				$decision = $change->keptUpdatedAt === null ? $decisions[$id] : $this->kept($decisions[$id], $change);
+				$decision = $this->unflagged($change->keptUpdatedAt === null ? $decisions[$id] : $this->kept($decisions[$id], $change), $change);
 				if ($decision !== $decisions[$id]) {
 					$kept[] = $decision;
 				}
@@ -67,6 +67,15 @@ final class ImmichWrite {
 		}
 		$this->store->markWritten($connection->user, $connection->id, $written);
 		return ['results' => $results];
+	}
+
+	/** The decision unflagged when the restore unflags a reject, the undo of a trash (IMMICH-004.34). */
+	private function unflagged(AssetDecision $decision, AssetChange $change): AssetDecision {
+		if (!$change->unflag || $decision->flag !== Flag::Rejected) {
+			return $decision;
+		}
+		return new AssetDecision($decision->assetId, $decision->rating, $decision->colourLabel, Flag::Unflagged, $decision->keepRaw,
+			$decision->takenAt, $decision->cameraModel, $decision->kind, $decision->assetUpdatedAt, $decision->written);
 	}
 
 	/** The decision with Immich's rating, −1 and none as no stars, and the `updatedAt` its check answered. */
