@@ -5,7 +5,7 @@ import type { SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '..
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { packRequests } from '../logic/request-chunks.ts'
+import { PACK_LIMITS, packRequests } from '../logic/request-chunks.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
 /** The most bytes handed to `String.fromCharCode` at once, well under the engines' argument limits. */
@@ -24,8 +24,8 @@ export async function lookupEmbeddedXmp(fileIds: readonly number[]): Promise<Emb
 }
 
 /** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order (ADR 0017). */
-export async function saveSidecars(items: readonly SidecarSaveItem[]): Promise<SidecarSaveAnswer[]> {
-	const answers = await inPacks(packRequests(items, ({ bytes }) => bytes.length), async (batch) => {
+export async function saveSidecars(items: readonly SidecarSaveItem[], limits = PACK_LIMITS): Promise<SidecarSaveAnswer[]> {
+	const answers = await inPacks(packRequests(items, ({ bytes }) => bytes.length, limits), async (batch) => {
 		const sidecars = batch.map(({ bytes, ...item }) => ({ ...item, content: toBase64(bytes) }))
 		return answersOf(await axios.put<unknown>(generateUrl(`${API}/sidecars`), { sidecars }), 'sidecars', batch.length)
 	})

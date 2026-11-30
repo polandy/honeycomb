@@ -14,7 +14,6 @@ Add items with `/todo`.
 
 ## Later
 
-- [ ] Slow test `tests/js/api.test.ts:274` (saveSidecars packs 12 MiB): it timed out at 5 s in a full verify run on a loaded host, as it base64-encodes a real 12 MiB under v8 coverage; give `src/api/sidecars.ts` a byte-limit seam, so the test packs a few KiB (2026-11-28)
 - [ ] Red e2e on #433 (CI run 45878288778, newest Nextcloud 35.0.3, desktop Chromium; the test's `@webkit` tag misled the first reading): `tests/e2e/move.spec.ts:10` saw the `POST /api/v1/move` unanswered after 5 s with no server log line; the trace shows it issued with no send or wait timing and nothing else in flight, and a move emits no write or metadata event; find why the request stalls (2026-11-26). Not reproduced in 55 local runs (move.spec alone and in CI order, on 35.0.3, also with the container at 0.4 CPU; the move takes 97-278 ms). The next red run names where it stalled through the `[request-start]`, `[request]` and `[slow-request]` lines (`docs/dev/02-workflow.md` §2.3) (2026-11-29)
 - [ ] Architecture review of 2026-11-24: rename the glue files in `src/` that share a name with a `src/logic` file (`cull.ts`, `series.ts`, `settings.ts` and 14 more) to `-flow` or `-run` (conventions §1) (2026-11-24)
 - [ ] Statistics chart on a phone (found with layout variant A task 5): a month's day ticks are cut to one character at 390 px (*15* shows *1*, *22* shows *2*), as each tick is clipped to its bar's width; let a tick overflow into the empty neighbours, as the UX mockup does, with an e2e that no tick is cut (2026-11-27)
