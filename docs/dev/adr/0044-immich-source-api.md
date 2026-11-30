@@ -151,20 +151,20 @@ Both routes take at most **100 assets** per request (`400` above it); the browse
 `null`. The write plan in the browser finds the conflicts (rating changed, shared album, already
 trashed, stack top) from it (ADR 0006); amended 2026-11-27, it first named the conflicts here.
 `write` takes the write plan's changes, `{"assets": [{"assetId", "immichRating", "trash"?,
-"restore"?, "archived"?, "favorite"?, "rating"?, "keptUpdatedAt"?}]}`, and answers
-`{"results": [{"assetId", "state": "written"|"failed", "error"?}]}` in the asked order; amended 2026-11-27, it first took the reject
-handling and a resolution per asset, which would have computed the plan a second time in PHP
-(ADR 0006). The server still reads each asset's saved decision from the table: it trashes only a
-saved reject and stores the decision's flag and rating plus `immichRating` as what it wrote.
-An asset whose rating the user keeps from Immich carries `"keptUpdatedAt"`, Immich's `updatedAt`
-from the check, and no `rating`; once it is written the server saves Immich's rating as the
-decision's (−1 and none as no stars) with that `updatedAt`, as the browser holds no listing facets
-for an asset it did not load (amended for *Keep Immich’s*).
-`force:true` is never sent (ADR 0041). The write plan starts from `GET write/candidates?cursor=`,
-which answers the user's decisions on the connection from honeycomb's tables, without asking
-Immich, as `{"candidates": [{"assetId", "decision": {"rating", "colourLabel", "flag", "keepRaw"},
-"written": {"flag", "rating", "immichRating"} | null, "decidedUpdatedAt"}], "nextCursor"}`, 500 per
-page in asset id order; the browser filters the pending ones (amended 2026-11-27).
+"restore"?, "archived"?, "favorite"?, "rating"?, "keptUpdatedAt"?}]}`, and answers `{"results":
+[{"assetId", "state": "written"|"failed", "error"?}]}` in the asked order; amended 2026-11-27, it
+first took the reject handling and a resolution per asset, which would have computed the plan a
+second time in PHP (ADR 0006). The server still reads each asset's saved decision from the table: it
+trashes only a saved reject and stores the decision's flag and rating plus `immichRating` as what it
+wrote. An asset whose rating the user keeps from Immich carries `"keptUpdatedAt"`, Immich's
+`updatedAt` from the check, and no `rating`; once it is written the server saves Immich's rating as
+the decision's (−1 and none as no stars) with that `updatedAt`, as the browser holds no listing
+facets for an asset it did not load (amended for *Keep Immich’s*). `force:true` is never sent (ADR
+0041). The write plan starts from `GET write/candidates?cursor=`, which answers the user's decisions
+on the connection from honeycomb's tables, without asking Immich, as `{"candidates": [{"assetId",
+"decision": {"rating", "colourLabel", "flag", "keepRaw"}, "written": {"flag", "rating",
+"immichRating"} | null, "decidedUpdatedAt"}], "nextCursor"}`, 500 per page in asset id order; the
+browser filters the pending ones (amended 2026-11-27).
 
 ### Resume position
 
