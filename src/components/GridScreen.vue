@@ -94,6 +94,7 @@ defineExpose({ grid, filterBar })
 			:selection="toolbarSelection"
 			:tasks="toolbarTasks"
 			@changeFolders="pickerOpen = true"
+			@home="home.back"
 			@back="home.back"
 			@update:tileSize="cull.setTileSize"
 			@update:groupByFolder="groupByFolder = $event"

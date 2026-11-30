@@ -30,6 +30,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	changeFolders: []
+	/** Show *Folders*, the start screen. */
+	home: []
 	/** Back to *Folders*, which opened the cull. */
 	back: []
 	'update:tileSize': [size: number]
@@ -94,9 +96,9 @@ const setName = computed(() => {
 			<NcButton
 				v-else
 				variant="tertiary"
-				:ariaLabel="t('honeycomb', 'Change folders')"
-				v-bind="tip(t('honeycomb', 'Change folders'))"
-				@click="emit('changeFolders')">
+				:ariaLabel="t('honeycomb', 'Home')"
+				v-bind="tip(t('honeycomb', 'Home'))"
+				@click="emit('home')">
 				<template #icon>
 					<AppIcon name="home" />
 				</template>

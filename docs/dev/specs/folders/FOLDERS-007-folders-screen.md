@@ -53,7 +53,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   subfolders* the same with subfolders, at its stored resume position as *Recent* does
   (DECISIONS-002.8), else at its start. The grid's toolbar then shows *Back to folders* in place of
   *Change folders*; it shows the list again with its level, filter, sort and scroll as they were and
-  reads the rows again. A cull opened from the folder picker or *Recent* keeps *Change folders*.
+  reads the rows again. A cull opened from the folder picker or *Recent* shows the house icon
+  *Home*, which shows *Folders*; the folder set's name beside it keeps *Change folders*.
 - **Navigation.** The navigation lists *Folders* first, then *Folder* (the folder picker) and the
   pages; *Recent* stays. *Folders* shows the list from any screen of the Nextcloud source.
 
@@ -158,11 +159,14 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **When** *Back to folders* is pressed
 - **Then** *Folders* shows with the same level, filter, sort and scroll and its rows read again
 
-### FOLDERS-007.15 – Change folders elsewhere
+### FOLDERS-007.15 – Home elsewhere
 
 - **Given** a cull opened from the folder picker or *Recent*
 - **When** the grid's toolbar shows
-- **Then** it offers *Change folders* as before, not *Back to folders*
+- **Then** it offers the house icon *Home*, not *Back to folders*, and the folder set's name still
+  opens the folder picker as *Change folders*
+- **When** *Home* is pressed
+- **Then** *Folders* shows and the folder picker stays closed
 
 ### FOLDERS-007.16 – The navigation
 
@@ -231,3 +235,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-11-25 | The chip counts follow FOLDERS-009.23 |
 | 2026-11-25 | Owner's phone review: aligned row actions, counts on one line, the bar's legend, a title row that stays, colours that stand out (FOLDERS-007.19–.22) |
 | 2026-11-29 | *Move folder…* in the row's menu (MOVE-005.12) |
+| 2026-11-30 | The grid toolbar's house icon is *Home* and shows *Folders* (FOLDERS-007.15) |
