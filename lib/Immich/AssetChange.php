@@ -42,9 +42,9 @@ final readonly class AssetChange {
 			|| (array_key_exists('keptUpdatedAt', $raw) && (array_key_exists('rating', $raw) || !self::isTime($raw['keptUpdatedAt'])))) {
 			throw self::malformed();
 		}
-		/** @var ?int $immichRating */
-		/** @var ?string $kept */
+		/** @var ?string $kept checked a time above */
 		$kept = $raw['keptUpdatedAt'] ?? null;
+		/** @var ?int $immichRating */
 		return new self($assetId, isset($raw['trash']), isset($raw['restore']), self::fields($raw), $immichRating, $kept);
 	}
 
