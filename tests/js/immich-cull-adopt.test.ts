@@ -27,3 +27,26 @@ describe('useImmichCull adopting ratings', () => {
 		expect(toast.show).not.toHaveBeenCalled()
 	})
 })
+
+describe('useImmichCull restoring from the trash', () => {
+	// spec: IMMICH-004.33
+	it('shows the restored assets unflagged and not pending with no save, and moves the counts', async () => {
+		const { cull, assets, counts, saves } = cullOn()
+		cull.open('andy-phone')
+		assets[0]!.answer(page(['a1', 'a2']))
+		counts[0]!.answer(COUNTS)
+		await flushPromises()
+		const [first, second] = cull.pictures.value
+		cull.decide({ kind: 'flag', flag: 'rejected' }, [first!])
+		cull.decide({ kind: 'rating', rating: 2 }, [first!])
+		const rejected = cull.counts.value!.flags.rejected
+
+		cull.restored(new Map([['a1', { flag: 'unflagged', rating: 2, immichRating: null }], ['unloaded', { flag: 'unflagged', rating: 0, immichRating: null }]]))
+
+		expect(cull.decisionOf(first!)).toMatchObject({ flag: 'unflagged', rating: 2 })
+		expect(cull.pendingOf(first!)).toBe(false)
+		expect(cull.decisionOf(second!).flag).toBe('unflagged')
+		expect(cull.counts.value!.flags.rejected).toBe(rejected - 1)
+		expect(saves).toHaveLength(2)
+	})
+})
