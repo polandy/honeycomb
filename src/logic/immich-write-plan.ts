@@ -126,14 +126,6 @@ export interface WriteResult {
 	readonly error?: string
 }
 
-/** The counts of a write's results and the failed assets, offered again next time (IMMICH-004.10). */
-export interface WriteTally {
-	readonly written: number
-	readonly skipped: number
-	readonly failed: number
-	readonly failedIds: string[]
-}
-
 const REJECTED_RATING = -1
 
 /** What a new reject became: its choice, the rating −1, or done as already in the trash bin. */
@@ -146,7 +138,7 @@ interface AssetOutcome {
 }
 
 /** Whether the asset's flag or rating differs from what was last written; colour label and *Keep RAW* are never written. */
-export function isPending({ decision, written }: WriteCandidate): boolean {
+export function isPending({ decision, written }: Pick<WriteCandidate, 'decision' | 'written'>): boolean {
 	if (written === null) {
 		return decision.flag !== 'unflagged' || decision.rating > 0
 	}
@@ -171,12 +163,6 @@ export function planWrite(candidates: readonly WriteCandidate[], checks: Readonl
 /** The items cut, in order, into requests of at most `WRITE_BLOCK`. */
 export function writeBlocks<T>(items: readonly T[]): T[][] {
 	return packRequests(items, () => 0, { items: WRITE_BLOCK, bytes: 0 })
-}
-
-/** The counts of the write's results and the ids of the failed assets. */
-export function writeTally(results: readonly WriteResult[]): WriteTally {
-	const of = (state: WriteResult['state']) => results.filter((result) => result.state === state)
-	return { written: of('written').length, skipped: of('skipped').length, failed: of('failed').length, failedIds: of('failed').map(({ assetId }) => assetId) }
 }
 
 /** Whether the candidate is rejected and was not written as a reject. */

@@ -1,11 +1,14 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { WrittenState } from '../../src/logic/immich-write-plan.ts'
+
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { COUNTS, cullOn } from './immich-cull-fixtures.ts'
 import { immichEntry } from './logic/immich-fixtures.ts'
 
-const WRITTEN_PICK = { flag: 'picked', rating: 2, immichRating: 2 } as const
+const WRITTEN_PICK: WrittenState = { flag: 'picked', rating: 2, immichRating: 2 }
 
 describe('useImmichCull pending assets', () => {
 	// spec: IMMICH-004.32
@@ -13,7 +16,7 @@ describe('useImmichCull pending assets', () => {
 		const { cull, assets, counts } = cullOn()
 		cull.open('andy-phone')
 		assets[0]!.answer({
-			entries: [immichEntry('written', { flag: 'picked', rating: 2, written: WRITTEN_PICK }), immichEntry('decided', { flag: 'rejected' }), immichEntry('undecided')],
+			entries: [immichEntry('written', { flag: 'picked', rating: 2, written: WRITTEN_PICK }), immichEntry('decided', { flag: 'picked' }), immichEntry('undecided')],
 			nextCursor: null,
 			previousCursor: null,
 		})
@@ -29,7 +32,7 @@ describe('useImmichCull pending assets', () => {
 		cull.decide({ kind: 'rating', rating: 2 }, [written!])
 		expect(pending()).toEqual([false, true, true])
 
-		cull.wrote(new Map([['decided', { flag: 'rejected', rating: 0, immichRating: null }], ['unloaded', WRITTEN_PICK]]))
+		cull.wrote(new Map<string, WrittenState>([['decided', { flag: 'picked', rating: 0, immichRating: null }], ['unloaded', WRITTEN_PICK]]))
 		expect(pending()).toEqual([false, false, true])
 		expect(cull.pendingOf(decided!)).toBe(false)
 	})
@@ -37,9 +40,9 @@ describe('useImmichCull pending assets', () => {
 	// spec: IMMICH-004.32
 	it('forgets the write\'s results when another connection opens', async () => {
 		const { cull, assets, counts } = cullOn()
-		cull.wrote(new Map([['decided', { flag: 'rejected', rating: 0, immichRating: null }]]))
+		cull.wrote(new Map<string, WrittenState>([['decided', { flag: 'picked', rating: 0, immichRating: null }]]))
 		cull.open('andy-phone')
-		assets[0]!.answer({ entries: [immichEntry('decided', { flag: 'rejected' })], nextCursor: null, previousCursor: null })
+		assets[0]!.answer({ entries: [immichEntry('decided', { flag: 'picked' })], nextCursor: null, previousCursor: null })
 		counts[0]!.answer(COUNTS)
 		await flushPromises()
 

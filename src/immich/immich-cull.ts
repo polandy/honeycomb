@@ -7,7 +7,8 @@ import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { Calendar, ImmichFilters, RequestFilters, TimeOption } from '../logic/immich-filters.ts'
 import type { ListingAnchor } from '../logic/immich-paging.ts'
-import type { AdoptedRating } from '../logic/immich-write-plan.ts'
+import type { AdoptedRating, WrittenState } from '../logic/immich-write-plan.ts'
+import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { PictureSource } from '../logic/picture-source.ts'
@@ -17,6 +18,7 @@ import type { ImmichCullApi, ImmichShape } from './immich-picture-source.ts'
 import { computed, readonly, ref, shallowRef } from 'vue'
 import { immichFailureState } from '../api/index.ts'
 import { useCullCore } from '../cull/cull-core.ts'
+import { imageMember } from '../logic/image-tiers.ts'
 import { assetDecision, assetPicture, decisionRow } from '../logic/immich-asset.ts'
 import { countsAfterDecision } from '../logic/immich-counts.ts'
 import { filterChoices, isDefaultImmichFilters } from '../logic/immich-filter-choices.ts'
@@ -24,6 +26,7 @@ import { readImmichFilters, storedImmichFilters } from '../logic/immich-filter-s
 import { countsRequest, defaultImmichFilters, requestFilters, timeOptions } from '../logic/immich-filters.ts'
 import { EMPTY_LIST, pageArrived, pageAsked, pageFailed, shownList, wantsNext, wantsPrevious } from '../logic/immich-paging.ts'
 import { resumeFilters } from '../logic/immich-position.ts'
+import { isPending } from '../logic/immich-write-plan.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { immichPictureSource } from './immich-picture-source.ts'
@@ -53,6 +56,8 @@ export function useImmichCull(context: ImmichCullContext) {
 	const periodOptions = shallowRef<readonly TimeOption[]>(timeOptions(now(), calendar))
 	const known = shallowRef<readonly (string | null)[]>([])
 	let held = false
+	// What the writes since the connection opened wrote, newer than the loaded entries' (IMMICH-004.32).
+	const writtenSince = shallowRef<ReadonlyMap<string, WrittenState>>(new Map())
 	// Grid ids and pictures stay the same for an asset while the connection is open, so tiles keep their place.
 	const ids = new Map<string, PictureId>()
 	const entries = new Map<PictureId, ImmichEntry>()
@@ -96,6 +101,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		entries.clear()
 		shown.clear()
 		held = false
+		writtenSince.value = new Map()
 		known.value = []
 		filters.value = readImmichFilters(stored, now(), calendar)
 		restart()
@@ -252,6 +258,17 @@ export function useImmichCull(context: ImmichCullContext) {
 		core.put(new Map(loaded))
 	}
 
+	/** Whether the picture's shown decision differs from what was last written to Immich (IMMICH-004.32). */
+	function pendingOf(picture: Picture<SourceEntry>): boolean {
+		const { assetId, written } = entries.get(imageMember(picture).fileId)!
+		return isPending({ decision: core.decisionOf(picture), written: writtenSince.value.get(assetId) ?? written })
+	}
+
+	/** Takes in what a write wrote, so its assets are no longer pending (IMMICH-004.32). */
+	function wrote(states: ReadonlyMap<string, WrittenState>) {
+		writtenSince.value = new Map([...writtenSince.value, ...states])
+	}
+
 	/** Moves the counts along the shown decisions and lets the filters see them (IMMICH-002.15). */
 	function moveCounts(moves: readonly DecisionMove[]) {
 		const start = counts.value
@@ -259,5 +276,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, pendingOf, wrote, undo: core.undo, redo: core.redo }
 }

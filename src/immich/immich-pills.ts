@@ -35,12 +35,14 @@ function kindText(pills: readonly AssetPill[]): string {
 	return t('honeycomb', 'Photo')
 }
 
-/** An Immich tile's pills and label: its kind and its stack (IMMICH-002.37). */
-export function immichBadges(picture: Picture<SourceEntry>): TileBadges {
+/** An Immich tile's pills, mark and label: its kind, its stack and whether it is pending (IMMICH-002.37, IMMICH-004.32). */
+export function immichBadges(picture: Picture<SourceEntry>, pending: boolean): TileBadges {
 	const pills = assetPills((imageMember(picture) as ImmichSourceEntry).asset)
 	const stack = pills.find((pill) => pill.kind === 'stack')
+	const mark = pending ? t('honeycomb', 'Not written to Immich yet') : null
 	return {
-		label: [kindText(pills), ...(stack === undefined ? [] : [n('honeycomb', 'Stack of {count} photo', 'Stack of {count} photos', stack.size, { count: formatNumber(stack.size) }, PLAIN_TEXT)])].join(', '),
+		label: [kindText(pills), ...(stack === undefined ? [] : [n('honeycomb', 'Stack of {count} photo', 'Stack of {count} photos', stack.size, { count: formatNumber(stack.size) }, PLAIN_TEXT)]), ...(mark === null ? [] : [mark])].join(', '),
 		pills: pills.map(tilePill),
+		mark,
 	}
 }
