@@ -29,17 +29,35 @@ export interface RenderedFile {
 	readonly duplicate?: string
 }
 
-/** The picture's files in input order, or why it cannot be named. */
-export type RenderedPicture
-	= | { readonly ok: true, readonly files: readonly RenderedFile[] }
-		| { readonly ok: false, readonly problem: 'no-number' }
+/** What one move gives every picture: the job code, and the picture's position in the move from 1. */
+export interface MoveValues {
+	readonly jobCode: string
+	readonly sequence: number
+}
+
+/** A run of the new name, and whether the job code rendered it. */
+export interface NameSegment {
+	readonly text: string
+	readonly job: boolean
+}
+
+/**
+ * The picture's files in input order, the folders below the target without a subfolder, the first
+ * file's name split at the job code, and whether `{number}` took the sequence.
+ */
+export interface RenderedPicture {
+	readonly files: readonly RenderedFile[]
+	readonly folder: string
+	readonly name: readonly NameSegment[]
+	readonly numberFallback: boolean
+}
 
 interface Values {
 	readonly facts: PictureFacts
 	readonly time: Date
 	readonly number: string
 	readonly extension: string
-	readonly jobCode: string
+	readonly move: MoveValues
 }
 
 const UNKNOWN = 'unknown'
@@ -48,30 +66,31 @@ const SECONDS_PER_MINUTE = 60
 const MS_PER_DAY = 86_400_000
 const TRAILING_DIGITS = /\d+$/
 
-/** Renders every file of a picture from the picture's one set of values and the move's job code (`docs/dev/05-name-templates.md`). */
-export function renderPicture(template: NameTemplate, facts: PictureFacts, files: readonly MemberFile[], jobCode: string): RenderedPicture {
-	const number = TRAILING_DIGITS.exec(facts.baseName)?.[0] ?? null
+/** Renders every file of a picture from the picture's one set of values and the move's (`docs/dev/05-name-templates.md`). */
+export function renderPicture(template: NameTemplate, facts: PictureFacts, files: readonly MemberFile[], move: MoveValues): RenderedPicture {
+	const digits = TRAILING_DIGITS.exec(facts.baseName)?.[0] ?? null
 	const parts = [...template.folders.flat(), ...template.name]
-	if (number === null && parts.some((part) => part.kind === 'number')) {
-		return { ok: false, problem: 'no-number' }
-	}
 	const seconds = facts.captureTime ?? facts.mtime + facts.mtimeOffsetMinutes * SECONDS_PER_MINUTE
 	const time = new Date(seconds * MS_PER_SECOND)
 	if (Number.isNaN(time.getTime())) {
 		throw new RangeError(`the time ${seconds} of ${facts.baseName} is outside the range of a date`)
 	}
+	const valuesOf = (extension: string): Values => ({ facts, time, number: digits ?? String(move.sequence), extension, move })
+	const folders = (values: Values) => template.folders.map((folder) => renderParts(folder, values))
+	const first = files[0]
 	return {
-		ok: true,
 		files: files.map((file) => {
-			const values = { facts, time, number: number ?? '', extension: file.extension, jobCode }
-			const folders = template.folders.map((folder) => renderParts(folder, values))
+			const values = valuesOf(file.extension)
 			return {
-				folder: [...folders, ...(file.subfolder === null ? [] : [file.subfolder])].join('/'),
+				folder: [...folders(values), ...(file.subfolder === null ? [] : [file.subfolder])].join('/'),
 				name: renderParts(template.name, values),
 				extension: cased(tokenValue(file.extension), template.extensionCase),
 				...(file.duplicate === undefined ? {} : { duplicate: file.duplicate }),
 			}
 		}),
+		folder: first === undefined ? '' : folders(valuesOf(first.extension)).join('/'),
+		name: first === undefined ? [] : nameSegments(template.name, valuesOf(first.extension)),
+		numberFallback: digits === null && parts.some((part) => part.kind === 'number'),
 	}
 }
 
@@ -86,8 +105,24 @@ function renderParts(parts: readonly TemplatePart[], values: Values): string {
 	return parts.map((part) => renderPart(part, values)).join('')
 }
 
+/** The parts rendered, adjacent runs of the same kind merged. */
+function nameSegments(parts: readonly TemplatePart[], values: Values): NameSegment[] {
+	const segments: NameSegment[] = []
+	for (const part of parts) {
+		const text = renderPart(part, values)
+		const job = part.kind === 'job'
+		const last = segments.at(-1)
+		if (last?.job === job) {
+			segments[segments.length - 1] = { text: last.text + text, job }
+		} else if (text !== '') {
+			segments.push({ text, job })
+		}
+	}
+	return segments
+}
+
 /** One part's text for one file. */
-function renderPart(part: TemplatePart, { facts, time, number, extension, jobCode }: Values): string {
+function renderPart(part: TemplatePart, { facts, time, number, extension, move }: Values): string {
 	switch (part.kind) {
 		case 'literal':
 			return part.text
@@ -95,6 +130,8 @@ function renderPart(part: TemplatePart, { facts, time, number, extension, jobCod
 			return formatDate(part.format, time)
 		case 'number':
 			return part.digits === null ? number : number.slice(-part.digits).padStart(part.digits, '0')
+		case 'seq':
+			return String(move.sequence).padStart(part.digits ?? 0, '0')
 		case 'name':
 			return cased(tokenValue(facts.baseName), part.letterCase)
 		case 'ext':
@@ -104,7 +141,7 @@ function renderPart(part: TemplatePart, { facts, time, number, extension, jobCod
 		case 'make':
 			return cased(tokenValue(facts.make), part.letterCase)
 		case 'job':
-			return cased(tokenValue(jobCode), part.letterCase)
+			return cased(tokenValue(move.jobCode), part.letterCase)
 	}
 }
 
