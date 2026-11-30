@@ -67,13 +67,13 @@ final class ImmichWriteStatsTest extends TestCase {
 	}
 
 	// spec: STATS-001.89
-	public function testARestoreOfAWrittenRejectTakesItsCountsBack(): void {
+	public function testARestoreOfAWrittenRejectTakesItsFlagCountsBackAndKeepsTheTrash(): void {
 		$write = $this->write();
 		$write->write($this->connection(), [['assetId' => self::REJECT, 'trash' => true, 'immichRating' => null]]);
 
 		$write->write($this->connection(), [['assetId' => self::REJECT, 'restore' => true, 'unflag' => true, 'archived' => false, 'immichRating' => null]]);
 
-		$this->assertSame(['pictures_decided' => 0, 'pictures_rejected' => 0, 'trash_pictures' => 0, 'trash_files' => 0], $this->counted(self::NOW));
+		$this->assertSame(['pictures_decided' => 0, 'pictures_rejected' => 0, 'trash_pictures' => 1, 'trash_files' => 1], $this->counted(self::NOW));
 	}
 
 	// spec: STATS-001.89
@@ -109,7 +109,7 @@ final class ImmichWriteStatsTest extends TestCase {
 	}
 
 	// spec: STATS-001.89
-	public function testARestoreOfAnArchivedRejectTakesTheTrashCountBack(): void {
+	public function testARestoreOfAnArchivedRejectTakesNoTrashCountBack(): void {
 		$write = $this->write();
 		$write->write($this->connection(), [['assetId' => self::RATED, 'archived' => true, 'rating' => 4, 'immichRating' => 4]]);
 
@@ -117,7 +117,7 @@ final class ImmichWriteStatsTest extends TestCase {
 
 		$write->write($this->connection(), [['assetId' => self::RATED, 'restore' => true, 'unflag' => true, 'archived' => false, 'rating' => 4, 'immichRating' => 4]]);
 
-		$this->assertSame(2, $this->counted(self::NOW)['trash_pictures']);
+		$this->assertSame(3, $this->counted(self::NOW)['trash_pictures']);
 	}
 
 	// spec: STATS-001.89
