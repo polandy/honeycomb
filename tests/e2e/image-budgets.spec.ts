@@ -9,6 +9,7 @@ import { budgetPhotos } from './budget-photos.ts'
 import { PLAN_BUDGET_MS } from './budgets.ts'
 import { openFolderPicker, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, MTIME, upload } from './files.ts'
+import { watchInFlight } from './in-flight.ts'
 import { occ, previewFiles } from './server.ts'
 
 const PHOTO_COUNT = 12
@@ -54,37 +55,6 @@ function startTiming(page: Page, selectors: Record<string, string>) {
 /** The times `startTiming` collected, by the names of its selectors. */
 const shown = <Name extends string>(page: Page) => page.evaluate(() => (window as unknown as { shown: Promise<Record<string, number>> }).shown) as Promise<Record<Name, number>>
 
-/** Watches the image requests of `page` by the browser's own clock; `peak()` is the most that were in flight at once. */
-async function watchInFlight(page: Page) {
-	const session = await page.context().newCDPSession(page)
-	await session.send('Network.enable')
-	const urls = new Map<string, string>()
-	const events: { time: number, change: 1 | -1 }[] = []
-	session.on('Network.requestWillBeSent', ({ requestId, request, timestamp }) => {
-		if (request.url.includes(IMAGES)) {
-			urls.set(requestId, request.url)
-			events.push({ time: timestamp, change: 1 })
-		}
-	})
-	const end = ({ requestId, timestamp }: { requestId: string, timestamp: number }) => {
-		if (urls.delete(requestId)) {
-			events.push({ time: timestamp, change: -1 })
-		}
-	}
-	session.on('Network.loadingFinished', end)
-	session.on('Network.loadingFailed', end)
-	return () => {
-		let open = 0
-		let peak = 0
-		// An end before a start at the same instant frees its slot first.
-		for (const { change } of events.sort((a, b) => a.time - b.time || a.change - b.change)) {
-			open += change
-			peak = Math.max(peak, open)
-		}
-		return peak
-	}
-}
-
 /** Uploads the photos into `folder` as IMG_0001 and on, each with its RAW; the file ids of the JPEGs. */
 async function uploadPairs(page: Page, folder: string, photos: Awaited<ReturnType<typeof budgetPhotos>>): Promise<number[]> {
 	const ids: number[] = []
@@ -114,10 +84,10 @@ async function openFolder(page: Page, folder: string) {
 	await page.goto('/index.php/apps/honeycomb/')
 	const picker = await openFolderPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	const peak = await watchInFlight(page)
+	const watch = await watchInFlight(page)
 	await startTiming(page, { small: '.photo-tile__image[src*="size=256"]', sharp: '.photo-tile__image[src*="size=1024"]' })
 	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
-	return { times: await shown<'small' | 'sharp'>(page), peak }
+	return { times: await shown<'small' | 'sharp'>(page), peak: watch.peak }
 }
 
 /** Milliseconds the server takes to answer the first request of a tier of a file nobody has opened. */
