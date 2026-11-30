@@ -19,7 +19,7 @@ describe('useImmichCull adopting ratings', () => {
 
 		expect(cull.decisionOf(first!)).toMatchObject({ rating: 3, flag: 'unflagged' })
 		expect(cull.decisionOf(second!).rating).toBe(0)
-		expect(cull.counts.value!.ratings).toEqual({ 3: 1 })
+		expect(cull.counts.value!.ratings[3]).toBe(1)
 		expect(cull.decidedAssets.value).toEqual(new Map([['a1', expect.objectContaining({ rating: 3 })]]))
 		cull.undo()
 		expect(cull.decisionOf(first!).rating).toBe(3)

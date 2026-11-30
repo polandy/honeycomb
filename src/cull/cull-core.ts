@@ -179,5 +179,12 @@ export function useCullCore<Row>(context: CullCoreContext<Row>) {
 		}
 	}
 
-	return { decided: steps.decided, open, clear, decisionOf: steps.decisionOf, common: steps.common, decide, undo, redo }
+	/** Shows the decisions with no step and no save, as the source already stored them, and tells their moves (IMMICH-004.29). */
+	function put(decisions: ReadonlyMap<PictureId, Decision>) {
+		const moves = [...decisions].map(([id, after]): DecisionMove => [steps.decided.value.get(id) ?? context.storedOf(id), after])
+		steps.put([...decisions].map(([id, decision]) => ({ fileId: id, ...decision })))
+		context.shown(moves)
+	}
+
+	return { decided: steps.decided, open, clear, put, decisionOf: steps.decisionOf, common: steps.common, decide, undo, redo }
 }

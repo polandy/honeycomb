@@ -3,7 +3,7 @@
 import type { Decision } from '../logic/decision.ts'
 import type { ImmichImageSize } from '../logic/immich-asset.ts'
 import type { ImmichConnection } from '../logic/immich-connections.ts'
-import type { CheckedAsset, RatingChoice, RejectAs, SharedChoice, WriteCandidate, WritePlan, WriteResult, WriteTally } from '../logic/immich-write-plan.ts'
+import type { AdoptedRating, CheckedAsset, RatingChoice, RejectAs, SharedChoice, WriteCandidate, WritePlan, WriteResult, WriteTally } from '../logic/immich-write-plan.ts'
 import type { WriteRequest } from '../logic/immich-write-run.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 
@@ -33,8 +33,8 @@ export type WriteStep
 
 const CLOSED: WriteStep = { kind: 'closed' }
 
-/** *Write to Immich* on the opened connection: the pending count, the check, the plan the dialog shows, the write and its result (IMMICH-004.25, .26, .27); `decided` is the cull's decisions by asset id. */
-export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>) {
+/** *Write to Immich* on the opened connection: the pending count, the check, the plan the dialog shows, the write and its result (IMMICH-004.25, .26, .27); `decided` is the cull's decisions by asset id, `adopt` shows the ratings kept from Immich once written (IMMICH-004.29). */
+export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>, adopt: (ratings: readonly AdoptedRating[]) => void = () => undefined) {
 	const step = shallowRef<WriteStep>(CLOSED)
 	const candidates = shallowRef<readonly WriteCandidate[]>([])
 	const checks = shallowRef<ReadonlyMap<string, CheckedAsset>>(new Map())
@@ -100,7 +100,26 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 		if (mine === run) {
 			step.value = { kind: 'finished', tally: writeTally(results) }
 		}
+		adoptWritten(planned.adopted, results)
 		fireAndLog(refreshPending(), 'Could not count the changes not written to Immich')
+	}
+
+	/** Takes the written ratings kept from Immich into the count's decisions and hands them to the cull (IMMICH-004.29). */
+	function adoptWritten(adopted: readonly AdoptedRating[], results: readonly WriteResult[]) {
+		const written = new Set(results.filter(({ state }) => state === 'written').map(({ assetId }) => assetId))
+		const ratings = adopted.filter(({ assetId }) => written.has(assetId))
+		if (ratings.length === 0) {
+			return
+		}
+		const since = new Map(decidedSince.value)
+		for (const { assetId, rating } of ratings) {
+			const decision = since.get(assetId)
+			if (decision !== undefined) {
+				since.set(assetId, { ...decision, rating })
+			}
+		}
+		decidedSince.value = since
+		adopt(ratings)
 	}
 
 	/** Loads the candidates of the opened connection and counts the pending ones (IMMICH-004.27). */
