@@ -43,6 +43,22 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
 			await expect(field).toHaveValue('Wedding')
 			const presets = dialog.getByRole('radiogroup', { name: 'Name template' })
 			await expect(presets.getByRole('radio', { name: 'By day and job' })).toHaveAttribute('aria-checked', 'true')
+			const job = dialog.locator('.move-template__job').first()
+			await expect(job).toHaveText('Wedding')
+			expect(await job.evaluate((node) => {
+				const probe = document.createElement('span')
+				probe.style.color = 'var(--color-primary-element)'
+				node.parentElement!.append(probe)
+				const primary = getComputedStyle(probe).color
+				probe.remove()
+				return getComputedStyle(node).color === primary
+			})).toBe(true)
+			if (screen === 'phone') {
+				const chips = await presets.getByRole('radio').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()))
+				expect(new Set(chips.map((chip) => chip.top)).size).toBe(1)
+				expect(Math.min(...chips.map((chip) => chip.height))).toBeGreaterThanOrEqual(44)
+				expect(await presets.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true)
+			}
 
 			await field.fill('')
 			await expect(dialog.getByText('Enter a job code', { exact: true })).toBeVisible()
