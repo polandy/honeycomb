@@ -81,7 +81,7 @@ describe('useMoveFlow: the name template per move', () => {
 describe('useMoveFlow: probing again', () => {
 	// spec: MOVE-004.28
 	it('probes the new folders when the job code changes and waits for the answer', async () => {
-		const { moving, pair, probed, settings } = moveFlow(allMoved(), { template: '{job}/{name}.{ext}' })
+		const { moving, pair, probed, settings } = moveFlow(allMoved(), { template: '{job}/{name}.{ext}', held: ['B/IMG_1.JPG'] })
 		settings.value = { ...settings.value, moveJobCodes: ['A'] }
 		moving.open([pair])
 		moving.choose('/Out')

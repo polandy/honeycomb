@@ -1,9 +1,26 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { TemplateProblem } from '../logic/name-template/parse.ts'
+import type { NameTemplatePreset } from '../logic/name-template/presets.ts'
 
 import { t } from '@nextcloud/l10n'
 import { PLAIN_TEXT } from '../shared/l10n.ts'
+
+/** The preset's name in the settings and the move dialog. */
+export function presetLabel(preset: NameTemplatePreset): string {
+	switch (preset) {
+		case 'by-day-and-job':
+			return t('honeycomb', 'By day and job')
+		case 'by-job':
+			return t('honeycomb', 'By job')
+		case 'by-day':
+			return t('honeycomb', 'By day')
+		case 'job-and-number':
+			return t('honeycomb', 'Job and number')
+		case 'keep-names':
+			return t('honeycomb', 'Keep names')
+	}
+}
 
 /** The problem of a template at its column (from 1), in the user's words. */
 export function templateProblemText(template: string, problem: TemplateProblem, column: number): string {
