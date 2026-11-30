@@ -47,17 +47,15 @@ test('scrolls a grid of 2,000 photos through the rendered rows only, with a few 
 	page.on('requestfailed', done)
 
 	const top = await tiles.count()
-	let mounted = top
 	const frames = await grid.evaluate(async (scroller, steps) => {
 		const gaps: number[] = []
 		let last = performance.now()
-		const tick = () => {
+		let ticking = requestAnimationFrame(function tick() {
 			const now = performance.now()
 			gaps.push(now - last)
 			last = now
-			requestAnimationFrame(tick)
-		}
-		requestAnimationFrame(tick)
+			ticking = requestAnimationFrame(tick)
+		})
 		const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 		const longest = { tiles: 0 }
 		const range = scroller.scrollHeight - scroller.clientHeight
@@ -66,9 +64,10 @@ test('scrolls a grid of 2,000 photos through the rendered rows only, with a few 
 			await frame()
 			longest.tiles = Math.max(longest.tiles, scroller.querySelectorAll('[role="gridcell"]').length)
 		}
+		cancelAnimationFrame(ticking)
 		return { gaps, mounted: longest.tiles }
 	}, SCROLL_STEPS)
-	mounted = Math.max(mounted, frames.mounted)
+	const mounted = Math.max(top, frames.mounted)
 
 	await expect(grid.getByRole('gridcell', { name: new RegExp(`^${name(PHOTO_COUNT)},`) })).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: new RegExp(`^${name(1)},`) })).toHaveCount(0)
