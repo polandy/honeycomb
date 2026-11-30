@@ -62,14 +62,19 @@ describe('GridToolbar', () => {
 		expect(wrapper.emitted('compareSeries')).toHaveLength(1)
 	})
 
-	it('opens the folder picker from Home and from the set name', async () => {
+	// spec: FOLDERS-007.15
+	it('opens the folders home from Home and the folder picker from the set name', async () => {
 		const wrapper = mountToolbar({ paths: ['/A', '/B'], subfolders: false })
 
-		await wrapper.find(`[aria-label="${MARK}Change folders"]`).trigger('click')
+		await wrapper.find(`[aria-label="${MARK}Home"]`).trigger('click')
+		expect(wrapper.emitted('home')).toEqual([[]])
+		expect(wrapper.emitted('changeFolders')).toBeUndefined()
+
 		await wrapper.find('.grid-toolbar__set').trigger('click')
 
 		expect(wrapper.find('.grid-toolbar__set').attributes('aria-label')).toBe(`${MARK}Change folders: /A, /B`)
-		expect(wrapper.emitted('changeFolders')).toEqual([[], []])
+		expect(wrapper.emitted('changeFolders')).toEqual([[]])
+		expect(wrapper.emitted('home')).toEqual([[]])
 	})
 
 	// spec: FOLDERS-007.14
@@ -78,7 +83,7 @@ describe('GridToolbar', () => {
 
 		await wrapper.find(`[aria-label="${MARK}Back to folders"]`).trigger('click')
 
-		expect(wrapper.find(`[aria-label="${MARK}Change folders"]`).exists()).toBe(false)
+		expect(wrapper.find(`[aria-label="${MARK}Home"]`).exists()).toBe(false)
 		expect(wrapper.emitted('back')).toEqual([[]])
 		expect(wrapper.emitted('changeFolders')).toBeUndefined()
 	})
