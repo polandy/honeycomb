@@ -36,7 +36,7 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
 			await putSettings(page, { moveJobCodes: ['Wedding'] })
 
 			await cullFolder(page, folder)
-			await page.getByRole('button', { name: 'More' }).click()
+			await page.getByRole('button', { name: 'More', exact: true }).click()
 			await page.getByRole('button', { name: /^Move all…/ }).click()
 			const dialog = page.getByRole('dialog', { name: 'Move 2 photos' })
 			const field = dialog.getByRole('textbox', { name: 'Job code' })
