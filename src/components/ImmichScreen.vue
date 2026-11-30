@@ -171,7 +171,6 @@ defineExpose({
 			<NcButton
 				variant="tertiary"
 				:ariaLabel="t('honeycomb', 'Filters')"
-				:aria-pressed="filtersOpen"
 				:aria-expanded="filtersOpen"
 				@click="filtersOpen = !filtersOpen">
 				<template #icon>
