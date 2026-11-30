@@ -37,13 +37,21 @@ async function checkDialog(page: Page, dialog: Locator, screen: string, open: ()
 	await closeByEscape(page, dialog)
 }
 
+/** Selects `name`'s tile in selection mode; the selection bar then acts on it alone. */
+async function selectOnly(page: Page, name: RegExp): Promise<void> {
+	await page.getByRole('button', { name: 'Select', exact: true }).click()
+	await page.getByRole('gridcell', { name }).click()
+	await expect(page.getByRole('button', { name: 'Move…', exact: true })).toBeEnabled()
+}
+
 for (const orientation of Object.keys(IPAD_MINI) as (keyof typeof IPAD_MINI)[]) {
+	const at = (screen: string) => `${screen}, ${orientation}`
+
 	// spec: GRID-001.19
-	test(`keeps every control a finger can reach at least 44 × 44 px, in iPad ${orientation}`, async ({ page }) => {
+	test(`keeps every control of the grid, its dialogs and the selection at least 44 × 44 px, in iPad ${orientation}`, async ({ page }) => {
 		await emulateIpad(page, orientation)
 		await cullPhotos(page)
 		const content = page.locator('#content')
-		const at = (screen: string) => `${screen}, ${orientation}`
 
 		await expectTouchTargets(content, at('grid'))
 
@@ -63,10 +71,16 @@ for (const orientation of Object.keys(IPAD_MINI) as (keyof typeof IPAD_MINI)[]) 
 		await page.getByRole('button', { name: 'More' }).click()
 		await checkDialog(page, page.getByRole('dialog', { name: 'Settings' }), at('settings'), () => page.getByRole('button', { name: 'Settings', exact: true }).click())
 
-		await page.getByRole('button', { name: 'Select', exact: true }).click()
-		await page.getByRole('gridcell', { name: /^IMG_0003/ }).click()
+		await selectOnly(page, /^IMG_0003/)
 		await expectTouchTargets(content, at('selection'))
 		await checkDialog(page, page.getByRole('dialog', { name: 'Move 1 photo' }), at('Move…'), () => page.getByRole('button', { name: 'Move…', exact: true }).click())
+	})
+
+	// spec: GRID-001.19
+	test(`keeps every control of the ⋯ menu, the reject review, the loupe and the series at least 44 × 44 px, in iPad ${orientation}`, async ({ page }) => {
+		await emulateIpad(page, orientation)
+		await cullPhotos(page)
+		await selectOnly(page, /^IMG_0003/)
 		await page.getByRole('button', { name: 'Reject', exact: true }).click()
 		await page.getByRole('button', { name: 'Done' }).click()
 
