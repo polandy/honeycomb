@@ -128,7 +128,7 @@ describe('App: the name template', () => {
 		await press('m')
 		await moveToOut(wrapper)
 
-		expect(flowOf(wrapper).templateText.value).toBe('Kept/{name:lower}.{ext}')
+		expect(flowOf(wrapper).template.text.value).toBe('Kept/{name:lower}.{ext}')
 		expect(sent[0]!.flat().map((file) => file.path)).toEqual(['/Out/Kept/img_2.JPG'])
 	})
 })

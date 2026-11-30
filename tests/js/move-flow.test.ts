@@ -121,12 +121,13 @@ describe('useMoveFlow: the summary', () => {
 		expect(moving.plan.value!.flatMap((picture) => picture.files.map((file) => file.path))).toEqual(['/Out/1.JPG', '/Out/1.CR3', '/Out/2.JPG'])
 	})
 
-	// spec: MOVE-004.6
-	it('refuses an invalid template', () => {
+	// spec: MOVE-004.26
+	it('names nothing with an invalid stored template and says its problem', () => {
 		const { moving, pair } = moveFlow(allMoved(), { template: '{nope}' })
 		moving.open([pair])
 
-		expect(() => moving.named.value).toThrow('{nope}')
+		expect(moving.named.value).toEqual([])
+		expect(moving.template.problem.value).toEqual({ problem: 'unknown-token', column: 1 })
 	})
 
 	// spec: MOVE-004.8

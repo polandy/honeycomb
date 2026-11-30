@@ -43,11 +43,12 @@ describe('renderPicture', () => {
 
 		expect(rendered.folder).toBe('2026/Zoo')
 		expect(rendered.name).toEqual([{ text: '2026_', job: false }, { text: 'zoo', job: true }, { text: '_1234', job: false }])
+		expect(rendered.path).toEqual([{ text: '2026/', job: false }, { text: 'Zoo', job: true }, { text: '/2026_', job: false }, { text: 'zoo', job: true }, { text: '_1234', job: false }])
 	})
 
 	// spec: MOVE-001.18
 	it('has no name parts for a picture without files', () => {
-		expect(renderPicture(templateOf('{job}_{name}.{ext}'), factsOf({}), [], { jobCode: 'Zoo', sequence: 1 })).toEqual({ files: [], folder: '', name: [], numberFallback: false })
+		expect(renderPicture(templateOf('{job}_{name}.{ext}'), factsOf({}), [], { jobCode: 'Zoo', sequence: 1 })).toEqual({ files: [], folder: '', name: [], path: [], numberFallback: false })
 	})
 
 	// spec: MOVE-001.13

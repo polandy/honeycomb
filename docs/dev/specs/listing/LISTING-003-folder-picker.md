@@ -65,8 +65,8 @@ expanded. Every folder above a ticked one shows a badge after its name, "*n* ins
 the ticked folders at any depth below it, whether it is expanded or collapsed, ticked itself or
 not, and before its subfolders were ever loaded; its own checkbox still shows only its own tick.
 A screen reader hears it as part of the folder, "*n* ticked folders inside"; the folder is not
-announced as half ticked. The one-folder tree of the move dialog (MOVE-004) marks the folders
-above the chosen one the same way. While *Include subfolders* is on, every shown folder below a
+announced as half ticked. The one-folder tree of the move dialog (MOVE-004.4) shows no such
+badge; it marks the chosen folder itself. While *Include subfolders* is on, every shown folder below a
 ticked one that is not ticked itself shows a dashed tick and "included" after its name, read out
 as "included with <the nearest ticked folder above>"; it is not selected and a tap ticks it.
 Hidden folders, and the folders inside them, stay without it, since the listing skips them.
@@ -217,9 +217,9 @@ that folder set and *Cancel* returns to it.
 ### LISTING-003.17 – Ticks below a folder
 
 - **Given** ticked folders inside a folder, expanded or collapsed, ticked itself or not
-- **When** the tree shows that folder, in the picker or in the move dialog
+- **When** the picker shows that folder
 - **Then** a badge after its name counts the ticked folders below it, "*n* inside", read out as
-  "*n* ticked folders inside" (or "chosen" for the one folder of the move dialog); its checkbox
+  "*n* ticked folders inside" (the move dialog's one-folder tree shows none, MOVE-004.4); its checkbox
   and selected state show only its own tick
 
 ### LISTING-003.18 – Folders included by *Include subfolders*
@@ -316,3 +316,4 @@ that folder set and *Cancel* returns to it.
 | 2026-11-21 | .8 a listing that does not answer within 30 s fails (E23/U7, ADR 0029) |
 | 2026-11-21 | .19/.20/.24 the counts follow the user's extension lists (owner, #187 M1) |
 | 2026-11-26 | .11 the first opening can be cancelled like every modal panel (owner, APP-001.23) |
+| 2026-11-30 | .17 the move dialog's one-folder tree shows no *inside* badge (owner, MOVE-004.4) |
