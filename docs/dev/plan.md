@@ -414,6 +414,10 @@ runner failed without a regression (1,056 ms against a 1,000 ms limit, 2026-11-2
 renders and the loupe's 4096 px tier, core's largest preview, which any rendered tier creates,
 leave no cause to assert. With `HONEYCOMB_BUDGET_PHOTOS` set, it uploads the pairs of that
 folder.
+`tests/e2e/grid-scroll-budget.spec.ts` measures the third budget: it scrolls a folder of 2,000
+JPEGs from the top to the end in 40 steps and asserts its causes, that the rendered tiles stay
+below a tenth of the folder and that at most six image loads are in flight (GRID-001.25). It
+reports the frame times of the scroll and the peak of loads, and asserts no wall-clock limit.
 
 **Measured on 2026-11-18** (local e2e container, Nextcloud 35, one host; 12 pairs of Fujifilm
 X-T2, 6000 × 4000 px, 9.4 MB JPEG and about 30 MB RAF each; the Series folder of the owner's real
@@ -427,7 +431,7 @@ test set; three runs agree within 10 %):
 | Server render of a tier, first request (1024 px / 4096 px) | — | about 1.0 s / 0.9 s |
 | Loupe's 4096 px tier after the background warm-up | — | 100–150 ms |
 | Image loads in flight in the grid | at most 6 | 6 |
-| Grid scroll at 2,000+ items | no jank | not measured |
+| Grid scroll at 2,000+ items, rendered tiles / loads in flight | no jank | 96 of 2,000 tiles / at most 4; frames 15 ms median, 44 ms slowest |
 
 The budget holds wherever a preview exists and misses by a factor of four where it has to be
 rendered first: one 24 MP preview costs about a second of server time, so the first tile waits
