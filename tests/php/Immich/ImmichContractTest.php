@@ -114,7 +114,7 @@ final class ImmichContractTest extends TestCase {
 		$this->immichAnswers('POST /trash/restore/assets', 200, ['count' => 1]);
 		$this->immichAnswers('PUT /assets/' . self::RESTORED, 200, ['id' => self::RESTORED]);
 
-		(new ImmichWrite($this->client(), $decisions))->write($this->connection(), [
+		(new ImmichWrite($this->client(), $decisions, $this->createStub(ITimeFactory::class)))->write($this->connection(), [
 			['assetId' => self::WRITTEN, 'trash' => true, 'immichRating' => null],
 			['assetId' => self::RESTORED, 'restore' => true, 'archived' => true, 'favorite' => false, 'rating' => -1, 'immichRating' => -1],
 		]);
