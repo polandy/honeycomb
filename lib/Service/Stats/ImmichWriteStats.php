@@ -9,9 +9,7 @@ namespace OCA\Honeycomb\Service\Stats;
 
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\StatsMetric;
-use OCA\Honeycomb\Immich\AssetChange;
 use OCA\Honeycomb\Immich\WriteCounter;
-use OCA\Honeycomb\Immich\WrittenState;
 use OCP\IUserManager;
 
 /** Counts what a write wrote to Immich: each asset's change against what was last written (STATS-001.89). */

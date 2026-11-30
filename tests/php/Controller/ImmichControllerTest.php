@@ -267,10 +267,8 @@ final class ImmichControllerTest extends TestCase {
 	}
 
 	private function controller(bool $loggedIn = true): ImmichController {
-		$user = $this->createStub(IUser::class);
-		$user->method('getUID')->willReturn('alice');
-		$session = $this->createStub(IUserSession::class);
-		$session->method('getUser')->willReturn($loggedIn ? $user : null);
+		$user = $this->createConfiguredStub(IUser::class, ['getUID' => 'alice']);
+		$session = $this->createConfiguredStub(IUserSession::class, ['getUser' => $loggedIn ? $user : null]);
 		$config = $this->createStub(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(fn (): string => $this->configured);
 		$time = $this->createStub(ITimeFactory::class);

@@ -7,8 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Immich;
 
-use OCA\Honeycomb\Service\Stats\ImmichWriteStats;
 use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCA\Honeycomb\Service\Stats\ImmichWriteStats;
 use OCA\Honeycomb\Service\Stats\StatsDay;
 use OCA\Honeycomb\Service\Stats\StatsService;
 use OCA\Honeycomb\Tests\Service\FakeStatsStore;
@@ -16,12 +16,13 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\MockObject\Stub;
 
 /** The write's statistics of Alice against an in-memory store. */
 trait FakesWriteStats {
 	private FakeStatsStore $stats;
 
-	private function writeStats(ITimeFactory $time, int $now): ImmichWriteStats {
+	private function writeStats(ITimeFactory&Stub $time, int $now): ImmichWriteStats {
 		$this->stats = new FakeStatsStore();
 		$time->method('getDateTime')->willReturnCallback(static fn (string $at = 'now', ?\DateTimeZone $zone = null): \DateTime => (new \DateTime('@' . $now))->setTimezone($zone ?? new \DateTimeZone('UTC')));
 		$config = $this->createStub(IUserConfig::class);
