@@ -35,8 +35,9 @@ a reject goes to the Immich trash bin by default and can be restored.
   alone. *Keep Immich’s* saves Immich's rating in honeycomb, Immich's −1 as no stars. The
   server's `write/check` answers only Immich's state of each asset it still holds (`updatedAt`,
   rating, favourite, trash bin, archive, the first shared album with the number of its other
-  members, the size of a stack it tops); the write plan in the browser finds the conflicts, and an
-  asset Immich no longer holds is left out.
+  members, the size of a stack it tops) and `canDelete`, whether the key holds `asset.delete`, by
+  Immich's `GET /api-keys/me` (`all` holds every scope); the write plan in the browser finds the
+  conflicts, and an asset Immich no longer holds is left out.
 - **The write:** the server's `write` takes the changes the write plan made, per asset the fields
   it sets in Immich and the rating Immich holds afterwards. It trashes the trashed ones in one
   `DELETE /assets` (`force:false`), restores the restored ones in one `POST /trash/restore/assets`,
@@ -67,16 +68,16 @@ a reject goes to the Immich trash bin by default and can be restored.
   counts, the strips of a small write, the reject choice and each conflict with its thumbnail and
   choices; a choice plans the write again. *Write N changes* writes with the progress per block,
   then the dialog shows the result with *Close*; the next open plans what is still pending. A
-  rating kept from Immich shows in the grid and the loupe once it is written, as no undo step. The
-  scope check comes in a later step.
+  rating kept from Immich shows in the grid and the loupe once it is written, as no undo step.
 - **Results** per asset: written, skipped or failed. A failed asset keeps its decision and is
   offered again; the others are written. The result says *Written: N* or *Written: N · Failed:
   M*, a failed asset names its state, never Immich's text. After trashing, the toast *Moved N
   pictures to the Immich trash* offers *Undo*, which restores them.
 - **Scopes:** `asset.update` for rating, favourite and archive, `asset.delete` for the trash bin,
   `album.read` for the check's shared albums.
-  Without `asset.delete` the trash choice is disabled with *Your API key lacks `asset.delete`*
-  and rejects default to *Archive*.
+  Without `asset.delete`, as the check answers it or once a trash of the open connection met
+  Immich's `403`, the trash choice is disabled with *Your API key lacks `asset.delete`* and rejects
+  default to *Archive*.
 - **Statistics:** a written decision counts in STATS-001 from this phase on.
 
 ## Acceptance criteria
@@ -157,7 +158,7 @@ a reject goes to the Immich trash bin by default and can be restored.
 ### IMMICH-004.12 – Without `asset.delete`
 
 - **Given** a key without `asset.delete`
-- **When** the dialog opens, or a trash write meets Immich's `403`
+- **When** the dialog opens, or opens again after a trash write met Immich's `403`
 - **Then** the trash choice is disabled with *Your API key lacks `asset.delete`*, and rejects
   default to *Archive*
 
@@ -290,3 +291,10 @@ a reject goes to the Immich trash bin by default and can be restored.
   the check, the grid shows it at once and after a reload, nothing is pending for it, and a failed
   asset keeps honeycomb's rating; a body with `keptUpdatedAt` beside `rating`, or not a string of
   1 to 32 characters, is `400` `request`
+
+### IMMICH-004.30 – The key's scopes in the check
+
+- **Given** a key with `asset.delete`, a key with `all` and a key without `asset.delete`
+- **When** `write/check` runs
+- **Then** it answers `canDelete` true, true and false, from Immich's `GET /api-keys/me`, and an
+  answer of it without a list of permissions is `502` `version`
