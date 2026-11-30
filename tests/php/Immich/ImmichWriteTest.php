@@ -114,6 +114,15 @@ final class ImmichWriteTest extends TestCase {
 		$this->assertSame([2, '2026-11-21T20:33:35.789Z', null], [$restored->rating, $restored->assetUpdatedAt, $restored->written]);
 	}
 
+	// spec: IMMICH-004.29
+	public function testARatingKeptFromImmichAsNoneIsSavedAsNoStars(): void {
+		$this->write()->write($this->connection(), [['assetId' => self::RATED, 'immichRating' => null, 'keptUpdatedAt' => self::KEPT_AT]]);
+
+		$rated = $this->decisions->find('alice', 'alice-phone', [self::RATED])[self::RATED];
+		$this->assertSame([0, self::KEPT_AT], [$rated->rating, $rated->assetUpdatedAt]);
+		$this->assertEquals(new WrittenState(Flag::Rejected, 0, null), $rated->written);
+	}
+
 	// spec: IMMICH-004.10
 	public function testARefusedUpdateFailsAloneAndTheOthersAreWritten(): void {
 		$this->immichAnswers('PUT /assets/' . self::RATED, 400, ['message' => 'Not found or no asset.update access']);
