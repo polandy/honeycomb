@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { RatingChoice, RejectAs, SharedChoice, WriteConflict, WriteTally } from '../logic/immich-write-plan.ts'
+import type { RatingChoice, RejectAs, SharedChoice, WriteConflict } from '../logic/immich-write-plan.ts'
+import type { FailureReason, WriteTally } from '../logic/immich-write-run.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { n, t } from '@nextcloud/l10n'
@@ -141,9 +142,21 @@ export function skippedText(skipped: number): string {
 	return t('honeycomb', 'Skipped, as you chose: {count}', count(skipped), undefined, PLAIN_TEXT)
 }
 
-/** What a failed asset says, never Immich's text (IMMICH-004.10). */
-export function failedText(): string {
-	return t('honeycomb', 'Immich refused this change. It keeps its decision in honeycomb and is offered again next time.')
+/** What a failed asset says by its reason, never Immich's text (IMMICH-004.10, .31). */
+export function failedText(reason: FailureReason): string {
+	const again = t('honeycomb', 'It keeps its decision in honeycomb and is offered again next time.')
+	switch (reason) {
+		case 'unreachable':
+			return `${t('honeycomb', 'Immich did not answer.')} ${again}`
+		case 'key':
+			return `${t('honeycomb', 'Immich refused the API key.')} ${again}`
+		case 'scope':
+			return `${t('honeycomb', 'Your API key lacks the scope for this change.')} ${again}`
+		case 'gone':
+			return t('honeycomb', 'Immich no longer holds this photo. Its decision stays in honeycomb.')
+		case 'refused':
+			return `${t('honeycomb', 'Immich refused this change.')} ${again}`
+	}
 }
 
 /** What the dialog says while Immich does not answer (IMMICH-004.13). */

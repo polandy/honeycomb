@@ -8,8 +8,10 @@ export interface TilePill {
 	readonly text: string
 }
 
-/** What a source without pairs shows on a tile in place of the pair badge, and its label (IMMICH-002.37). */
+/** What a source without pairs shows on a tile in place of the pair badge, its mark at the top right and its label (IMMICH-002.37, IMMICH-004.32). */
 export interface TileBadges {
 	readonly label: string
 	readonly pills: readonly TilePill[]
+	/** The mark's text, shown as its title; no mark without one. */
+	readonly mark?: string | null
 }

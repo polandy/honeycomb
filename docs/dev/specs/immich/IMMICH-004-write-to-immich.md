@@ -57,6 +57,10 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **The button:** *Write to Immich* names how many assets are pending, from the write candidates
   loaded when the connection opens and after a write, with the decisions made since; it is
   disabled at 0 and shows no number while the candidates cannot be loaded.
+- **The tile:** the listing answers each entry's `written`, as `write/candidates` does, from
+  honeycomb's tables alone; a pending asset shows the pill *●* at the tile's top right, labelled
+  *Not written to Immich yet*, judged by the decision shown now, and a written asset loses it once
+  the write ends.
 - **The dialog** names the counts of rejects, of rejects taken back, of picks and of ratings, the
   choice for rejects and the conflicts. With more than 100 affected assets it shows numbers and
   the conflicts only, never a thumbnail per asset; up to 100, the rejects, the rejects taken back
@@ -71,8 +75,10 @@ a reject goes to the Immich trash bin by default and can be restored.
   rating kept from Immich shows in the grid and the loupe once it is written, as no undo step.
 - **Results** per asset: written, skipped or failed. A failed asset keeps its decision and is
   offered again; the others are written. The result says *Written: N* or *Written: N · Failed:
-  M*, a failed asset names its state, never Immich's text. After trashing, the toast *Moved N
-  pictures to the Immich trash* offers *Undo*, which restores them.
+  M*, a failed asset names its state, never Immich's text: Immich did not answer (also when its
+  block's request failed), refused the key, the key lacks the scope, Immich no longer holds the
+  asset, or Immich refused the change. After trashing, the toast *Moved N pictures to the Immich
+  trash* offers *Undo*, which restores them.
 - **Scopes:** `asset.update` for rating, favourite and archive, `asset.delete` for the trash bin,
   `album.read` for the check's shared albums.
   Without `asset.delete`, as the check answers it or once a trash of the open connection met
@@ -298,3 +304,20 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **When** `write/check` runs
 - **Then** it answers `canDelete` true, true and false, from Immich's `GET /api-keys/me`; an
   answer of it without a list of permissions is `502` `version`, and its `403` is `502` `refused`
+
+### IMMICH-004.31 – Why an asset failed
+
+- **Given** assets that fail as Immich does not answer, refuses the key, the key lacks the scope,
+  the asset is gone or Immich refuses the change, and a block whose request fails
+- **When** the dialog shows the result
+- **Then** each failed asset shows its thumbnail beside the text of its state, the assets of the
+  failed block as Immich not answering, never Immich's text
+
+### IMMICH-004.32 – The pending pill on the tile
+
+- **Given** a written asset, a decided one never written and an undecided one, on a page with and
+  one without a decision filter
+- **When** the grid shows them, the user decides one, and a write ends
+- **Then** each entry carries `written`, `{flag, rating, immichRating}` or `null`; a pending asset's
+  tile shows *●* labelled *Not written to Immich yet*, the others none, a decision that makes an
+  asset pending or not shows or hides it at once, and a written asset loses it when the write ends

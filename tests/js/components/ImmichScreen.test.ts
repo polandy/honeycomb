@@ -177,14 +177,15 @@ describe('ImmichScreen', () => {
 		expect(wrapper.find('.immich-screen__footer').text()).not.toContain('Could not load more photos.')
 	})
 
-	// spec: IMMICH-002.37
-	it('gives the grid each asset\'s pills', async () => {
+	// spec: IMMICH-002.37, IMMICH-004.32
+	it('gives the grid each asset\'s pills and the pending mark', async () => {
 		const { wrapper, assets, cull } = await mountScreen()
-		assets[0]!.answer({ entries: [immichEntry('a1', { kind: 'live' })], nextCursor: null, previousCursor: null })
+		assets[0]!.answer({ entries: [immichEntry('a1', { kind: 'live' }), immichEntry('a2', { flag: 'picked' })], nextCursor: null, previousCursor: null })
 		await flushPromises()
 
 		const badgesOf = wrapper.findComponent(PhotoGrid).props('badgesOf') as (picture: unknown) => unknown
-		expect(badgesOf(cull.pictures.value[0])).toEqual({ label: 'Motion photo', pills: [{ icon: 'live', text: 'LIVE' }] })
+		expect(badgesOf(cull.pictures.value[0])).toEqual({ label: 'Motion photo', pills: [{ icon: 'live', text: 'LIVE' }], mark: null })
+		expect(badgesOf(cull.pictures.value[1])).toEqual({ label: 'Photo, Not written to Immich yet', pills: [], mark: 'Not written to Immich yet' })
 	})
 
 	// spec: IMMICH-002.9

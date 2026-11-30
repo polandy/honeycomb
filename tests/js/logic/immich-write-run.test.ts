@@ -5,7 +5,7 @@ import type { WriteRequest } from '../../../src/logic/immich-write-run.ts'
 import type { SendProgress } from '../../../src/logic/request-chunks.ts'
 
 import { describe, expect, it, vi } from 'vitest'
-import { checkPending, runWrite, writeBlockOf, writeRequests } from '../../../src/logic/immich-write-run.ts'
+import { checkPending, runWrite, writeBlockOf, writeRequests, writeTally } from '../../../src/logic/immich-write-run.ts'
 import { candidate, checked } from './immich-fixtures.ts'
 
 const ids = (count: number) => Array.from({ length: count }, (_, index) => `a${index}`)
@@ -126,21 +126,31 @@ describe('runWrite', () => {
 	})
 
 	// spec: IMMICH-004.24
-	it('fails the failed block\'s assets and every one not yet sent, and sends nothing more', async () => {
+	it('fails the failed block\'s assets and every one not yet sent with the request\'s error, and sends nothing more', async () => {
 		const changed = ids(250)
 		const down = new Error('unreachable')
 		const write = vi.fn((requests: readonly WriteRequest[]) => requests[0]!.assetId === 'a100' ? Promise.reject(down) : writesAll(requests))
 		const plan: WritePlan = { ...EMPTY_PLAN, changes: changed.map((assetId) => ({ assetId, archived: true })), skipped: ['s1'] }
 
-		const run = await runWrite(plan, checks(...changed.map((id) => checked(id))), write, () => {})
+		const run = await runWrite(plan, checks(...changed.map((id) => checked(id))), write, () => {}, (error) => (error === down ? 'key' : null))
 
 		expect(write).toHaveBeenCalledTimes(2)
 		expect(run.failure).toEqual({ error: down })
 		expect(run.results).toEqual([
 			...changed.slice(0, 100).map((assetId) => ({ assetId, state: 'written' })),
-			...changed.slice(100).map((assetId) => ({ assetId, state: 'failed' })),
+			...changed.slice(100).map((assetId) => ({ assetId, state: 'failed', error: 'key' })),
 			{ assetId: 's1', state: 'skipped' },
 		])
+	})
+
+	// spec: IMMICH-004.31
+	it('fails a block whose request has no error code as Immich not answering', async () => {
+		const write = vi.fn(() => Promise.reject(new Error('offline')))
+		const plan: WritePlan = { ...EMPTY_PLAN, changes: [{ assetId: 'a1', archived: true }] }
+
+		const run = await runWrite(plan, checks(checked('a1')), write, () => {}, () => null)
+
+		expect(run.results).toEqual([{ assetId: 'a1', state: 'failed', error: 'unreachable' }])
 	})
 
 	// spec: IMMICH-004.24
@@ -149,6 +159,41 @@ describe('runWrite', () => {
 
 		await expect(runWrite({ ...EMPTY_PLAN, skipped: ['s1'] }, checks(), write, () => {})).resolves.toEqual({ results: [{ assetId: 's1', state: 'skipped' }], failure: null })
 		expect(write).not.toHaveBeenCalled()
+	})
+})
+
+describe('writeTally', () => {
+	// spec: IMMICH-004.10, IMMICH-004.31
+	it('counts the written, skipped and failed assets and names why each failed', () => {
+		const tally = writeTally([
+			{ assetId: 'a', state: 'written' },
+			{ assetId: 'b', state: 'failed', error: 'unreachable' },
+			{ assetId: 'c', state: 'failed', error: 'refused' },
+			{ assetId: 'd', state: 'failed', error: 'key' },
+			{ assetId: 'e', state: 'failed', error: 'scope' },
+			{ assetId: 'f', state: 'failed', error: 'unknown-asset' },
+			{ assetId: 'g', state: 'failed', error: 'request' },
+			{ assetId: 'h', state: 'failed', error: 'version' },
+			{ assetId: 'i', state: 'failed' },
+			{ assetId: 'j', state: 'skipped' },
+		])
+
+		expect(tally).toEqual({
+			written: 1,
+			skipped: 1,
+			failed: 8,
+			failures: [
+				{ assetId: 'b', reason: 'unreachable' },
+				{ assetId: 'c', reason: 'key' },
+				{ assetId: 'd', reason: 'key' },
+				{ assetId: 'e', reason: 'scope' },
+				{ assetId: 'f', reason: 'gone' },
+				{ assetId: 'g', reason: 'refused' },
+				{ assetId: 'h', reason: 'refused' },
+				{ assetId: 'i', reason: 'refused' },
+			],
+		})
+		expect(writeTally([])).toEqual({ written: 0, skipped: 0, failed: 0, failures: [] })
 	})
 })
 

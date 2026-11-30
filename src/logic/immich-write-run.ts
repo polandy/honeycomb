@@ -18,6 +18,26 @@ export interface WriteCheck {
 	readonly canDelete: boolean
 }
 
+/** Why a failed asset was not written, as the dialog names it (IMMICH-004.31). */
+export type FailureReason = 'unreachable' | 'key' | 'scope' | 'gone' | 'refused'
+
+/** A failed asset and why it failed. */
+export interface WriteFailure {
+	readonly assetId: string
+	readonly reason: FailureReason
+}
+
+/** The counts of a write's results and the failed assets, offered again next time (IMMICH-004.10, .31). */
+export interface WriteTally {
+	readonly written: number
+	readonly skipped: number
+	readonly failed: number
+	readonly failures: WriteFailure[]
+}
+
+/** The reason of each server error code; any other code is Immich refusing the change. */
+const REASONS: Readonly<Record<string, FailureReason>> = { unreachable: 'unreachable', refused: 'key', key: 'key', scope: 'scope', 'unknown-asset': 'gone' }
+
 /** The write's result per asset and the error of the request that stopped it, if any. */
 export interface WriteRun {
 	readonly results: WriteResult[]
@@ -57,12 +77,13 @@ export function writeRequests(plan: WritePlan, checks: ReadonlyMap<string, Check
 	]
 }
 
-/** Writes the plan block by block; once a block's request fails, it and the unsent ones fail (IMMICH-004.24). */
+/** Writes the plan block by block; once a block's request fails, it and the unsent ones fail with its error code, or as unreachable without one (IMMICH-004.24, .31). */
 export async function runWrite(
 	plan: WritePlan,
 	checks: ReadonlyMap<string, CheckedAsset>,
 	write: (requests: readonly WriteRequest[]) => Promise<WriteResult[]>,
 	progress: (step: SendProgress) => void,
+	errorCode: (error: unknown) => string | null = () => null,
 ): Promise<WriteRun> {
 	const requests = writeRequests(plan, checks).map((request) => [request])
 	const { answers, unsent, failure } = await sendInChunks(
@@ -73,7 +94,7 @@ export async function runWrite(
 	)
 	const results: WriteResult[] = [
 		...answers.flat(),
-		...unsent.flat().map(({ assetId }): WriteResult => ({ assetId, state: 'failed' })),
+		...unsent.flat().map(({ assetId }): WriteResult => ({ assetId, state: 'failed', error: errorCode(failure?.error) ?? 'unreachable' })),
 		...plan.skipped.map((assetId): WriteResult => ({ assetId, state: 'skipped' })),
 	]
 	return { results, failure }
@@ -83,4 +104,11 @@ export async function runWrite(
 export function writeBlockOf({ done, total }: SendProgress): { readonly block: number, readonly blocks: number } {
 	const blocks = Math.max(1, Math.ceil(total / WRITE_BLOCK))
 	return { block: Math.min(blocks, Math.floor(done / WRITE_BLOCK) + 1), blocks }
+}
+
+/** The counts of the write's results and why each failed asset failed (IMMICH-004.10, .31). */
+export function writeTally(results: readonly WriteResult[]): WriteTally {
+	const of = (state: WriteResult['state']) => results.filter((result) => result.state === state)
+	const failures = of('failed').map(({ assetId, error }): WriteFailure => ({ assetId, reason: REASONS[error ?? ''] ?? 'refused' }))
+	return { written: of('written').length, skipped: of('skipped').length, failed: failures.length, failures }
 }
