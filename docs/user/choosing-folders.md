@@ -1,7 +1,7 @@
 # Choosing folders
 
 honeycomb culls a *folder set*: one or more folders you tick in the folder picker. It opens from
-*Folder* in the navigation and from *Change folders* in the grid's toolbar; the start screen is
+*Folder* in the navigation and by the folder set's name in the grid's toolbar; the start screen is
 *Folders* ([culling a shoot](culling.md)).
 
 ## The folder tree
