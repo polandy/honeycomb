@@ -9,5 +9,5 @@ import { isPending } from './immich-write-plan.ts'
 export function pendingCount(candidates: readonly WriteCandidate[], decidedSince: ReadonlyMap<string, Decision>): number {
 	const loaded = new Map(candidates.map((candidate) => [candidate.assetId, candidate]))
 	const decisions = new Map([...candidates.map(({ assetId, decision }): [string, Decision] => [assetId, decision]), ...decidedSince])
-	return [...decisions].filter(([assetId, decision]) => isPending({ assetId, decision, written: loaded.get(assetId)?.written ?? null, decidedUpdatedAt: '' })).length
+	return [...decisions].filter(([assetId, decision]) => isPending({ decision, written: loaded.get(assetId)?.written ?? null })).length
 }

@@ -203,7 +203,7 @@ defineExpose({
 				:fileNames="props.settings.showFileNames"
 				:tileSize="props.tileSize"
 				:decisionOf="props.cull.decisionOf"
-				:badgesOf="immichBadges"
+				:badgesOf="(picture) => immichBadges(picture, props.cull.pendingOf(picture))"
 				:imageUrl="props.cull.imageUrl"
 				:selecting="selecting"
 				:selection="selection.selection.value"

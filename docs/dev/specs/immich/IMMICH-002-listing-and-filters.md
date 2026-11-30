@@ -109,7 +109,8 @@ what is on screen is loaded, and every number comes from the server.
 - **When** they are listed
 - **Then** each is one entry with `assetId`, `name`, `takenAt`, `cameraModel`, `kind` (`photo`,
   `live`, `video`), `width`, `height`, `duration` (`null` for photos), `stackSize` (3 for the
-  stack, `null` otherwise), `updatedAt` and its decision (IMMICH-003)
+  stack, `null` otherwise), `updatedAt`, its decision (IMMICH-003) and `written`, what was last
+  written to Immich for it (IMMICH-004.32)
 
 ### IMMICH-002.5 – Malformed request
 

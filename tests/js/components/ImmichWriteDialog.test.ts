@@ -198,6 +198,29 @@ describe('ImmichWriteDialog', () => {
 		expect(document.body.textContent).not.toContain('Written:')
 	})
 
+	// spec: IMMICH-004.31
+	it('names why each asset failed beside its thumbnail', async () => {
+		const { writes, answer, button } = await mountDialog()
+		await answer()
+
+		button('Write 4 changes')!.click()
+		await flushPromises()
+		writes[0]!.answer([
+			{ assetId: 'r1', state: 'failed', error: 'scope' },
+			{ assetId: 'r2', state: 'failed', error: 'unknown-asset' },
+			{ assetId: 'p1', state: 'failed', error: 'unreachable' },
+			{ assetId: 's1', state: 'written' },
+		])
+		await flushPromises()
+
+		const rows = [...document.body.querySelectorAll('.immich-write__failed li')]
+		expect(rows.map((row) => [row.querySelector('img')?.getAttribute('src'), row.textContent?.trim()])).toEqual([
+			['/family/r1/thumbnail', 'Your API key lacks the scope for this change. It keeps its decision in honeycomb and is offered again next time.'],
+			['/family/r2/thumbnail', 'Immich no longer holds this photo. Its decision stays in honeycomb.'],
+			['/family/p1/thumbnail', 'Immich did not answer. It keeps its decision in honeycomb and is offered again next time.'],
+		])
+	})
+
 	// spec: IMMICH-004.26, IMMICH-004.6
 	it('names more than 100 failed by their number only, without a thumbnail each', async () => {
 		const ids = Array.from({ length: WRITE_BLOCK + 1 }, (_, index) => `r${index}`)

@@ -35,6 +35,7 @@ export function immichEntry(assetId: string, overrides: Partial<ImmichEntry> = {
 		stackSize: null,
 		updatedAt: '2026-11-20T12:00:00.000Z',
 		...UNDECIDED,
+		written: null,
 		...overrides,
 	}
 }

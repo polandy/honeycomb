@@ -123,6 +123,8 @@ const badge = computed(() => {
 	return props.decision.keepRaw ? { text: `${members.value.name} ✓`, single: false, keepRaw: true } : null
 })
 
+// The mark's glyph, a dot as in the mockup; its meaning is the title.
+const MARK = '●'
 const FLAG_NAMES = { picked: () => t('honeycomb', 'Picked'), rejected: () => t('honeycomb', 'Rejected'), unflagged: () => null }
 /** The decision as the label reads it; an undecided field says nothing. */
 const decisionLabel = computed(() => {
@@ -243,6 +245,11 @@ onBeforeUnmount(() => {
 			<TilePills v-if="props.badges !== null && props.badges.pills.length > 0" :pills="props.badges.pills" />
 			<span v-if="badge !== null" class="photo-tile__pair" :class="{ 'photo-tile__pair--single': badge.single, 'photo-tile__pair--keep-raw': badge.keepRaw }">{{ badge.text }}</span>
 			<span v-if="props.picture.ambiguous" class="photo-tile__ambiguous" aria-hidden="true">!</span>
+			<span
+				v-if="props.badges?.mark"
+				class="photo-tile__mark"
+				:title="props.badges.mark"
+				aria-hidden="true">{{ MARK }}</span>
 			<span v-if="props.readOnly" class="photo-tile__lock" aria-hidden="true"><AppIcon name="lock" /></span>
 			<button
 				v-if="seriesBadgeShown !== null"
