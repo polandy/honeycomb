@@ -10,9 +10,12 @@ export const ALICE = { username: 'alice', password: 'honeycomb-e2e-alice-passwor
 export const LISTING = '**/api/v1/immich/family/assets'
 /** The listing's page size, so the 101st upload is the second page's first. */
 export const PAGE_SIZE = 100
+/** A day after the stub library's newest upload, so the default month and the last 7 days hold all of it on any date. */
+export const STUB_TODAY = new Date(Date.UTC(2026, 10, 20, 12))
 
 /** Opens honeycomb as Alice on the Immich source, Family phones first, and waits for its first page. */
 export async function openFamily(page: Page): Promise<Locator> {
+	await page.clock.setFixedTime(STUB_TODAY)
 	await page.goto('/index.php/apps/honeycomb/')
 	await page.getByRole('button', { name: 'Immich', exact: true }).click()
 	const main = page.getByRole('main')

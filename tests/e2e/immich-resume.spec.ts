@@ -4,12 +4,11 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
+import { STUB_TODAY } from './immich-grid.ts'
 import { logIn, occ } from './server.ts'
 
 /** The user the e2e connections file gives two connections to the stub Immich (`tests/fixtures/immich/e2e/`). */
 const ALICE = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
-/** A day after the stub library's newest upload, so the default month holds all of it. */
-const TODAY = new Date(Date.UTC(2026, 10, 20, 12))
 
 function uploadName(n: number): string {
 	return `PXL_E2E_${String(n).padStart(4, '0')}`
@@ -38,8 +37,8 @@ test.describe('resuming an Immich connection', () => {
 	})
 
 	test.beforeEach(async ({ page }) => {
-		await page.clock.setFixedTime(TODAY)
 		await logIn(page, ALICE)
+		await page.clock.setFixedTime(STUB_TODAY)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)
 	})
