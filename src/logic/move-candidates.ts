@@ -3,7 +3,7 @@
 import type { ListingEntry } from './listing.ts'
 import type { MoveCandidate, PlannedPicture } from './move-plan.ts'
 import type { NameTemplate } from './name-template/parse.ts'
-import type { MemberFile, PictureFacts, RenderedFile } from './name-template/render.ts'
+import type { MemberFile, NameSegment, PictureFacts, RenderedFile } from './name-template/render.ts'
 import type { Picture } from './pairing.ts'
 
 import { filesOf } from './delete-summary.ts'
@@ -12,14 +12,13 @@ import { renderPicture } from './name-template/render.ts'
 /** The minutes east of UTC at a file time, the offset that turns it into local time. */
 export type MtimeOffset = (mtime: number) => number
 
-/** Why a picture cannot be named. */
-export type NamingProblem = Extract<ReturnType<typeof renderPicture>, { ok: false }>['problem']
-
-/** A picture of the move dialog and its candidate, or why it has none. */
+/** A picture of the move dialog, its candidate, its folders below the target, its new name split at the job code, and whether `{number}` took its sequence. */
 export interface NamedPicture {
 	readonly picture: Picture<ListingEntry>
-	readonly candidate: MoveCandidate | null
-	readonly problem: NamingProblem | null
+	readonly candidate: MoveCandidate
+	readonly folder: string
+	readonly name: readonly NameSegment[]
+	readonly numberFallback: boolean
 }
 
 const MS_PER_SECOND = 1000
@@ -56,13 +55,11 @@ export function memberFiles(picture: Picture<ListingEntry>): MemberFile[] {
 	})
 }
 
-/** Every picture with its files and where the template and the job code put them, or why it cannot be named. */
+/** Every picture with its files and where the template, the job code and its place in the move put them. */
 export function nameCandidates(pictures: readonly Picture<ListingEntry>[], template: NameTemplate, jobCode: string, offset: MtimeOffset = browserOffset): NamedPicture[] {
-	return pictures.map((picture) => {
-		const rendered = renderPicture(template, pictureFacts(picture, offset), memberFiles(picture), jobCode)
-		return rendered.ok
-			? { picture, candidate: { files: filesOf(picture), rendered: rendered.files }, problem: null }
-			: { picture, candidate: null, problem: rendered.problem }
+	return pictures.map((picture, index) => {
+		const { files, folder, name, numberFallback } = renderPicture(template, pictureFacts(picture, offset), memberFiles(picture), { jobCode, sequence: index + 1 })
+		return { picture, candidate: { files: filesOf(picture), rendered: files }, folder, name, numberFallback }
 	})
 }
 
