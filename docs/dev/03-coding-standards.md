@@ -76,8 +76,9 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   `tests/e2e/immich-grid.ts`), so the case passes on every date. A case that runs `occ` with its
   page still open, such as `user:delete` in an `afterEach`, first awaits the drain of
   `trackRequests` (`tests/e2e/server.ts`): a request the page still has running, such as a preview
-  render, holds SQLite's write lock, and `occ` fails with `database is locked`. Each run starts its
-  own container on `HONEYCOMB_E2E_PORT` (default 8180).
+  render, holds SQLite's write lock, and `occ` fails with `database is locked`. The drain notes the
+  requests it waits for as the case's `open requests` annotation, which a timed-out case's report
+  shows. Each run starts its own container on `HONEYCOMB_E2E_PORT` (default 8180).
   `scripts/verify.sh` runs both e2e runs and the `phpunit db` tests at once; the oldest-Nextcloud
   run takes `HONEYCOMB_E2E_OLDEST_PORT` (default the e2e port plus 1000); `scripts/verify.sh`
   moves each of the two to the next free port when it is busy
@@ -96,6 +97,8 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   four cases and takes the landscape size because the toolbar folds its *Review rejects* button
   into *More* below 900 px. A third project, `webkit-ipad-portrait` (iPad Pro 11 portrait,
   834 × 1194), runs the one case tagged `{ tag: IPAD_PORTRAIT }`: deleting the rejects from *More*.
+  All three wait for the setup project `webkit-start` (`tests/e2e/webkit.setup.ts`), which starts
+  WebKit once, so the cold first start of a CI job spends no case's 30 s budget.
   Chromium keeps every other case; iPad widths and touch stay emulated
   there. Add the tag to a case that exercises a Safari-specific API, never to a case only to widen
   the subset.

@@ -71,6 +71,12 @@ during a task becomes an issue as above.
   end stalled in Nextcloud, and the `[slow-request]` lines around it name what else ran. The id is
   Nextcloud's `reqId`, so a server error line, such as SQLite's `database is locked` after its 60 s
   busy wait, names its request.
+- A *Test timeout of 30000ms exceeded* names only the call that ran when the budget ran out, and the
+  budget also covers the hooks and the browser context of the case. Read the trace's step durations
+  before blaming that call: on PR #492 a WebKit case failed on a Close click that had run for 0.4 s,
+  after its first WebKit context of the job took 20.7 s. The `webkit-start` setup project therefore
+  starts WebKit once before the WebKit cases, and the drain of `trackRequests` notes the requests it
+  waits for as the case's `open requests` annotation.
 - Pairing and deleting cover their edge and failure cases (CLAUDE.md rules 1–2).
 - A test that proves a spec criterion carries `// spec: <ID>.<n>` on the line above it
   (`docs/dev/specs/README.md`).
