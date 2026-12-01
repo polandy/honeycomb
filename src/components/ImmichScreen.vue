@@ -13,7 +13,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { ViewStateStore } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
-import type { HotkeyHandlers } from '../shared/hotkeys.ts'
+import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
 

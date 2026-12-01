@@ -15,7 +15,7 @@ import { excludedBelow, excludedFrom, foldersToExpand, includedBy, ROOT, rowOrph
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, nameComparer, PLAIN_TEXT } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The ticked folder paths. */

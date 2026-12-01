@@ -18,10 +18,10 @@ import SharpestMark from './SharpestMark.vue'
 import { isDecided, isRejected } from '../logic/decision.ts'
 import { FILMSTRIP_TAB, FILMSTRIP_THUMB, filmstripFrames, filmstripLayout, filmstripLeft } from '../logic/filmstrip.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
-import { keyCap } from '../shared/hotkeys.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<SourceEntry>[]

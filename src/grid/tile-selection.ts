@@ -2,12 +2,12 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { Selection } from '../logic/selection.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Frame } from '../shared/auto-scroll.ts'
+import type { Frame } from '../shared/auto-scroll-run.ts'
 
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import { longPress } from '../logic/long-press.ts'
 import { addSelected, dragSelection, selectionAfterClick } from '../logic/selection.ts'
-import { autoScroll } from '../shared/auto-scroll.ts'
+import { autoScroll } from '../shared/auto-scroll-run.ts'
 
 /** The grid's selection state and where its changes go. */
 export interface TileSelectionState {

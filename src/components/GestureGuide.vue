@@ -11,7 +11,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import ModalPanel from './ModalPanel.vue'
 import { DEFAULT_SWIPES } from '../logic/loupe-gesture.ts'
-import { keyCap } from '../shared/hotkeys.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** What each swipe sets, from the settings. */

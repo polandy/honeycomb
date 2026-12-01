@@ -2,12 +2,12 @@ import type { ListingEntry } from '../../src/logic/listing.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { FreshCheckApi } from '../../src/shared/fresh-check.ts'
+import type { FreshCheckApi } from '../../src/shared/fresh-check-run.ts'
 
 import { describe, expect, it, vi } from 'vitest'
 import { folderListing } from '../../src/folders/folder-count.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
-import { freshCheck } from '../../src/shared/fresh-check.ts'
+import { freshCheck } from '../../src/shared/fresh-check-run.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { listingEntry, pictureOf, picturesOf } from './logic/listing-entries.ts'
 

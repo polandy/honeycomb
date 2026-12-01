@@ -18,7 +18,7 @@ import { templatePreview } from '../logic/name-template/preview.ts'
 import { numberFallbackText } from '../move/move-text.ts'
 import { presetLabel } from '../move/name-template-text.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	settings: Settings

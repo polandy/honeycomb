@@ -19,7 +19,7 @@ import AppIcon from './AppIcon.vue'
 import { captureTime } from '../logic/picture-order.ts'
 import { formatNumber, formatTime, PLAIN_TEXT } from '../shared/l10n.ts'
 import { useReportedMenu } from '../shared/reported-menu.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The shown series. */

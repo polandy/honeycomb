@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import type { Writability } from '../logic/writability.ts'
 import type { PhotoLoupeEmits, PhotoLoupeProps } from '../loupe/photo-loupe-props.ts'
-import type { HotkeyHandlers } from '../shared/hotkeys.ts'
+import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 
 import { t } from '@nextcloud/l10n'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
