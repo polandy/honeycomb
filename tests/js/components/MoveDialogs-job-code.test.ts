@@ -18,40 +18,53 @@ async function openOnPair(template: string, jobCodes: string[]) {
 const field = (wrapper: Awaited<ReturnType<typeof openOnPair>>['wrapper']) => wrapper.find<HTMLInputElement>('input[aria-label="Job code"]')
 
 describe('MoveDialogs: job code', () => {
-	// spec: MOVE-005.5
-	it('shows the Job code field, prefilled with the last job code, and the recent ones as buttons', async () => {
-		const { wrapper } = await openOnPair('{job}_{name}.{ext}', ['Last', 'Older'])
+	// spec: MOVE-005.5, MOVE-004.6
+	it('shows the Job code field, prefilled with the last job code, the recent ones as buttons and its parts marked in the new names', async () => {
+		const { wrapper } = await openOnPair('{job}/{job}_{name}.{ext}', ['Last', 'Older'])
 
 		expect(field(wrapper).element.value).toBe('Last')
 		expect(field(wrapper).attributes('maxlength')).toBe('40')
 		expect(wrapper.findAll('[aria-label="Recent job codes"] button').map((button) => [button.text(), button.attributes('aria-pressed')])).toEqual([['Last', 'true'], ['Older', 'false']])
-		expect(wrapper.text()).toContain('→ /Out/Last_IMG_1.JPG')
+		expect(wrapper.find('.move-job__hint').text()).toBe('In the names as Last')
+		expect(wrapper.find('.new-names__header').text()).toBe('/Out/Last1 photo · 2 files')
+		expect(wrapper.find('.new-name__new').text()).toBe('Last_IMG_1')
+		expect(wrapper.find('.new-name__job').text()).toBe('Last')
 		wrapper.unmount()
 	})
 
 	// spec: MOVE-005.5
-	it('shows no Job code field for a template without {job}', async () => {
-		const { wrapper } = await openOnPair('{name}.{ext}', ['Last'])
+	it('shows the Job code field for a template without {job} and adds {job} to the name', async () => {
+		const { wrapper, moving } = await openOnPair('{name}.{ext}', ['Last'])
 
-		expect(field(wrapper).exists()).toBe(false)
-		expect(wrapper.find('[aria-label="Recent job codes"]').exists()).toBe(false)
+		expect(field(wrapper).element.value).toBe('Last')
+		expect(wrapper.find('.move-job__hint').text()).toBe('The job code is not part of the names.')
+		await wrapper.find('.move-job__add').trigger('click')
+		await flushPromises()
+
+		expect(moving.template.text.value).toBe('{name}_{job}.{ext}')
+		expect(wrapper.find('.move-job__add').exists()).toBe(false)
+		expect(wrapper.find('.new-name__new').text()).toBe('IMG_1_Last')
 		wrapper.unmount()
 	})
 
 	// spec: MOVE-005.4, MOVE-005.6
 	it('renders what is typed live and blocks the move while it is empty after sanitising', async () => {
 		const { wrapper } = await openOnPair('{job}_{name}.{ext}', [])
-		expect(wrapper.text()).toContain('Enter a job code')
+		expect(wrapper.find('.move-job__error').text()).toBe('Enter a job code')
+		expect(wrapper.find('.move-template__job--missing').text()).toBe('{job}')
 		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
 
 		await field(wrapper).setValue('Hochzeit Müller')
+		await flushPromises()
 
-		expect(wrapper.text()).toContain('→ /Out/Hochzeit-Mueller_IMG_1.JPG')
-		expect(wrapper.text()).not.toContain('Enter a job code')
+		expect(wrapper.find('.move-job__hint').text()).toBe('In the names as Hochzeit-Mueller')
+		expect(wrapper.find('.new-name__new').text()).toBe('Hochzeit-Mueller_IMG_1')
+		expect(wrapper.find('.move-job__error').exists()).toBe(false)
+		expect(wrapper.find('.move-template__job--missing').exists()).toBe(false)
 		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
 
 		await field(wrapper).setValue(' ?! ')
-		expect(wrapper.text()).toContain('Enter a job code')
+		expect(wrapper.find('.move-job__error').text()).toBe('Enter a job code')
 		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
 		wrapper.unmount()
 	})

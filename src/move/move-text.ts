@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { NamingProblem } from '../logic/move-candidates.ts'
 import type { MoveFailure, MoveReport } from '../logic/move-report.ts'
 
 import { n, t } from '@nextcloud/l10n'
@@ -87,10 +86,7 @@ export function leavesStorageText(): string {
 	return t('honeycomb', 'is not moved: the target is outside its shared folder or storage')
 }
 
-/** Why the name template cannot name a picture. */
-export function namingProblemText(problem: NamingProblem): string {
-	switch (problem) {
-		case 'no-number':
-			return t('honeycomb', 'cannot be named: its file name does not end in digits for {number}', { number: '{number}' }, undefined, PLAIN_TEXT)
-	}
+/** Why a picture's `{number}` is its place in the move (MOVE-001.10). */
+export function numberFallbackText(): string {
+	return t('honeycomb', 'numbered by its place in the move: its file name does not end in digits')
 }

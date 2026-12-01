@@ -136,7 +136,8 @@ const IMMICH_HIDDEN_KEYS = immichHiddenKeys()
 
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
-provideCullContext({ cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: folderImageUrl(folderPictures) })
+const pictureUrl = folderImageUrl(folderPictures)
+provideCullContext({ cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl })
 
 /** The file the loupe shows, null while it is closed. */
 const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))
@@ -242,6 +243,7 @@ useHotkeys(() => {
 			:folderSet="folderSet"
 			:folders="folders"
 			:listFolders="listFolders"
+			:imageUrl="pictureUrl"
 			:container="loupe !== null ? '.photo-loupe' : undefined" />
 		<CullFinished v-if="cullFinished.numbers.value !== null" :numbers="cullFinished.numbers.value" v-bind="finishedCard" />
 		<SeriesCompareScreen ref="seriesScreen" />

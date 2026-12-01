@@ -26,6 +26,7 @@ test('moves the selection to a folder chosen by Browse… and brings it back by 
 	await page.getByRole('button', { name: 'Move…', exact: true }).click()
 
 	const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
+	await dialog.getByRole('textbox', { name: 'Job code' }).fill('Trip')
 	await dialog.getByRole('button', { name: 'Browse…' }).click()
 	const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
 	await browse.getByRole('treeitem', { name: target }).click()
@@ -71,6 +72,7 @@ test('moves the digiKam and darktable sidecars under the names those programs re
 		const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
 		await browse.getByRole('treeitem', { name: target }).click()
 		await browse.getByRole('button', { name: 'Choose' }).click()
+		await dialog.getByRole('button', { name: 'Files of IMG_0001' }).click()
 		const moved = ['R0001.jpg', 'R0001.NEF', 'R0001.NEF.xmp', 'R0001.xmp', 'R0001_01.NEF.xmp']
 		for (const name of moved) {
 			await expect(dialog.getByText(`→ /${target}/${name}`, { exact: true })).toBeVisible()
