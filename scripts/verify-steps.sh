@@ -87,6 +87,19 @@ e2e_labelled_containers() {
   docker ps --all --format "{{.ID}} {{.Label \"$E2E_OWNER_LABEL\"}}"
 }
 
+# Removes container <id> with its anonymous volumes; fails and names any volume that outlives it.
+e2e_remove_container() {
+  local id=$1 volumes volume left=0
+  volumes=$(docker inspect --format '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name}}{{end}}{{end}}' "$id") || return 1
+  docker rm --force --volumes "$id" >/dev/null || return 1
+  for volume in $volumes; do
+    docker volume inspect "$volume" >/dev/null 2>&1 || continue
+    echo "the e2e container $id left its volume $volume behind" >&2
+    left=1
+  done
+  return "$left"
+}
+
 # Removes the labelled containers on this host whose owner process is gone; others are left alone.
 e2e_reap_orphans() {
   local containers id owner host
@@ -95,19 +108,20 @@ e2e_reap_orphans() {
   while read -r id owner; do
     [ -n "$owner" ] && [ "${owner#*@}" = "$host" ] || continue
     $VERIFY_PROCESS_ALIVE "${owner%%@*}" && continue
-    docker rm --force "$id" >/dev/null || return 1
+    e2e_remove_container "$id" || return 1
     echo "removed the orphaned e2e container $id (owner $owner)"
   done <<<"$containers"
 }
 
-# Removes the containers this run owns.
+# Removes the containers this run owns with their volumes; fails when one is left behind.
 e2e_remove_own() {
-  local containers id owner
+  local containers id owner status=0
   containers=$(e2e_labelled_containers) || return 1
   while read -r id owner; do
     [ "$owner" = "$HONEYCOMB_E2E_OWNER" ] || continue
-    docker rm --force "$id" >/dev/null
+    e2e_remove_container "$id" || status=1
   done <<<"$containers"
+  return "$status"
 }
 
 # Removes this run's containers when the shell ends, by exit or by an aborting signal.

@@ -40,7 +40,7 @@ mkdir -p "$(dirname "$TEAM_FOLDERS")"
   fi
 ) 9>"$TEAM_FOLDERS.lock"
 
-docker rm --force "$CONTAINER" >/dev/null 2>&1 || true
+docker rm --force --volumes "$CONTAINER" >/dev/null 2>&1 || true
 KEEP=()
 [ "${HONEYCOMB_E2E_KEEP:-}" = 1 ] && KEEP=(--sig-proxy=false)
 exec docker run --rm "${KEEP[@]}" --name "$CONTAINER" -p "127.0.0.1:$1:80" --label "$(e2e_owner_label)" \
