@@ -38,7 +38,7 @@ import { folderImageUrl, folderPictureSource } from '../cull/folder-picture-sour
 import { useTagEntryTargets } from '../cull/tag-entry-targets.ts'
 import { useToastedDecisions } from '../cull/toasted-decisions.ts'
 import { useFoldersHome } from '../folders/folders-home.ts'
-import { useRecent } from '../folders/recent.ts'
+import { useRecent } from '../folders/recent-flow.ts'
 import { useResume } from '../folders/resume.ts'
 import { gridHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
