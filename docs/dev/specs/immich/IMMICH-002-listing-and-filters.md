@@ -366,7 +366,8 @@ what is on screen is loaded, and every number comes from the server.
   a badge, disabled at 0 pending, named with the count (*Write to Immich: 3*)
 - **When** the toolbar's own width is below 900 px
 - **Then** the count shortens to *N of M · K decided* and *Write to Immich* keeps its icon and
-  badge, its name in the tooltip and the accessible name
+  badge, its name in the tooltip and the accessible name; the row stays one row in any font, the
+  count ending in an ellipsis where it does not fit
 - **When** the toolbar's own width is below 600 px
 - **Then** the buttons take the first row, and the flag chips and the count the second
 

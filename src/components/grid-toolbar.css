@@ -113,20 +113,8 @@
 	container-type: inline-size;
 }
 
-/* Below 900 px the count shortens and its button keeps the icon. */
+/* Below 900 px the count shortens and its button keeps the icon; the count gives way before the row wraps. */
 @container (max-width: 899px) {
-	.immich-toolbar__count--long,
-	.immich-toolbar__write-label {
-		display: none;
-	}
-
-	.immich-toolbar__count--short {
-		display: inline;
-	}
-}
-
-/* Below 600 px the buttons take the first row, the chips and count the second. */
-@container (max-width: 599px) {
 	.grid-toolbar__lead {
 		flex-wrap: nowrap;
 	}
@@ -135,7 +123,23 @@
 		flex: none;
 	}
 
+	.immich-toolbar__count--long,
+	.immich-toolbar__write-label {
+		display: none;
+	}
+
+	.immich-toolbar__count--short {
+		display: inline;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+}
+
+/* Below 600 px the buttons take the first row, the chips and count the second. */
+@container (max-width: 599px) {
 	.immich-toolbar__count {
+		overflow: visible;
 		white-space: normal;
 	}
 
