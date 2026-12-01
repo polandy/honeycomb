@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Image;
 
 use OCA\Honeycomb\Service\Image\CorePreviewLock;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCP\Lock\ILockingProvider;
@@ -25,7 +26,7 @@ final class CorePreviewLockTest extends TestCase {
 	}
 
 	private function lock(FakeLockingProvider $locks, ?LoggerInterface $logger = null): CorePreviewLock {
-		return new CorePreviewLock($locks, $this->clock, $logger ?? $this->createStub(LoggerInterface::class));
+		return new CorePreviewLock($locks, new LockWait($this->clock), $logger ?? $this->createStub(LoggerInterface::class));
 	}
 
 	/** A render that fails. */

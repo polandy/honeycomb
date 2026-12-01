@@ -14,6 +14,7 @@ use OCA\Honeycomb\Domain\Store\FileRowCarryOver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Stats\StatsCount;
 use OCA\Honeycomb\Service\Stats\StatsService;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashResult;
@@ -34,12 +35,15 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Moves whole pictures to the paths the client rendered, within their storage: each checked whole, moved file by file
- * and moved back when one of its files fails (ADR 0018); a file is replaced into the trash bin, or for good once the user confirmed (ADR 0036, ADR 0048); every user's rows follow a new file id in one transaction (MOVE-002.10);
+ * and moved back when one of its files fails (ADR 0018), each step waiting while another request holds the file (MOVE-002.14); a file is replaced into the trash bin, or for good once the user confirmed (ADR 0036, ADR 0048); every user's rows follow a new file id in one transaction (MOVE-002.10);
  * the pictures moved whole are counted (STATS-001.31).
  *
  * @psalm-type Outcome = array{fileId: int, result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}
  */
 final class MoveService {
+	/** How long a step waits for a file another request holds, as the warm-up rendering its previews. */
+	private const int LOCK_WAIT_SECONDS = 10;
+
 	public function __construct(
 		private UserPhotos $photos,
 		private IAppManager $appManager,
@@ -47,6 +51,7 @@ final class MoveService {
 		private LoggerInterface $logger,
 		private StatsService $stats,
 		private TrashBinGuard $trashBin,
+		private LockWait $lockWait,
 	) {
 	}
 
@@ -144,13 +149,13 @@ final class MoveService {
 		}
 		if ($move->replace !== null) {
 			$fileId = $move->replace->getId();
-			$move->replace->delete();
+			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $move->replace->delete(...));
 			$replaced = true;
 			if ($move->replacesForGood) {
 				$this->logger->warning('A file was replaced permanently', ['fileId' => $fileId, 'user' => $userId]);
 			}
 		}
-		return $move->source->move($userFolder->getPath() . $move->path);
+		return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $move->source->move($userFolder->getPath() . $move->path));
 	}
 
 	private function subfolder(Folder $folder, string $name): Folder {
@@ -167,7 +172,7 @@ final class MoveService {
 			return true;
 		}
 		try {
-			$this->carryOver($node->getId(), $node->move($move->from));
+			$this->carryOver($node->getId(), $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $node->move($move->from)));
 			return true;
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException|AlreadyExistsException $e) {
 			$this->logger->warning('A moved file could not be moved back', ['fileId' => $node->getId(), 'exception' => $e]);
@@ -189,19 +194,17 @@ final class MoveService {
 		}
 	}
 
+	/** Why the file did not move, logged with the file id. */
 	private function failure(\Exception $e, File $source): MoveResult {
-		return match (true) {
+		$result = match (true) {
 			$e instanceof NotPermittedException => MoveResult::NotPermitted,
 			$e instanceof LockedException => MoveResult::Locked,
 			$e instanceof NotFoundException => MoveResult::NotFound,
 			$e instanceof AlreadyExistsException => MoveResult::Exists,
-			default => $this->failed($e, $source),
+			default => MoveResult::Failed,
 		};
-	}
-
-	private function failed(\Exception $e, File $source): MoveResult {
-		$this->logger->warning('A file could not be moved', ['fileId' => $source->getId(), 'exception' => $e]);
-		return MoveResult::Failed;
+		$this->logger->warning('A file could not be moved', ['fileId' => $source->getId(), 'result' => $result->value, 'exception' => $e]);
+		return $result;
 	}
 
 	/** @return array{result: MoveResult, replaced: bool, path: string, newFileId: int, etag: string} */

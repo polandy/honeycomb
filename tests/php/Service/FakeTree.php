@@ -20,6 +20,7 @@ use OCP\Files\NotPermittedException;
 use OCP\Files\Storage\IStorage;
 use OCP\IAppConfig;
 use OCP\IUser;
+use OCP\Lock\LockedException;
 
 /** An in-memory tree of alice's files under `/alice/files` that `OCP\Files` stubs read and change. */
 trait FakeTree {
@@ -44,6 +45,8 @@ trait FakeTree {
 
 	/** @var array<int, \Throwable> */
 	private array $deleteFailures = [];
+	/** @var array<int, int> file id → how many of its next moves or deletes meet another request's lock */
+	private array $heldLocks = [];
 	/** @var array<int, int> file id → the id it gets when it moves, as across storages */
 	private array $newIds = [];
 	/** @var list<int> file ids in the order they went to the trash bin */
@@ -159,6 +162,7 @@ trait FakeTree {
 		$storage->method('instanceOfStorage')->willReturnCallback(fn (string $class): bool => !isset($this->noTrashBin[$id]) && $class === 'OCA\\Files_Trashbin\\Storage');
 		$file->method('getStorage')->willReturn($storage);
 		$file->method('delete')->willReturnCallback(function () use ($id): void {
+			$this->treeLock($id);
 			if (isset($this->deleteFailures[$id])) {
 				throw $this->deleteFailures[$id];
 			}
@@ -166,6 +170,7 @@ trait FakeTree {
 			$this->trashed[] = $id;
 		});
 		$file->method('move')->willReturnCallback(function (string $target) use ($id): Node {
+			$this->treeLock($id);
 			if (isset($this->moveFailures[$id])) {
 				$failure = $this->moveFailures[$id];
 				unset($this->moveFailures[$id]);
@@ -183,6 +188,14 @@ trait FakeTree {
 			return $this->treeFile($newId);
 		});
 		return $file;
+	}
+
+	/** Throws as core's file locking does while another request holds the file. */
+	private function treeLock(int $id): void {
+		if (($this->heldLocks[$id] ?? 0) > 0) {
+			$this->heldLocks[$id]--;
+			throw new LockedException("file $id");
+		}
 	}
 
 	/** The mount of the deepest mount root on the path; the user's home is mounted at `/alice/`. */

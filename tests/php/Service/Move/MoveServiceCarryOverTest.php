@@ -17,6 +17,8 @@ use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Move\MoveService;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeDbException;
 use OCA\Honeycomb\Tests\Service\FakeFileRowCarryOver;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
@@ -55,7 +57,7 @@ final class MoveServiceCarryOverTest extends TestCase {
 	private function service(?FlagStore $flags = null, ?LoggerInterface $logger = null): MoveService {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
-		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores($flags ?? $this->flags, $this->hashes, $this->series, new FakeXmpCacheStore(), $this->quality, new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin());
+		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores($flags ?? $this->flags, $this->hashes, $this->series, new FakeXmpCacheStore(), $this->quality, new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin(), new LockWait(new FakeClock()));
 	}
 
 	private static function flag(int $fileId): FileFlag {

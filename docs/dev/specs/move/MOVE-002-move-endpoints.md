@@ -56,9 +56,9 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 | `notFound` | Vanished, foreign, a folder or not a type the listing lists |
 | `changed` | Another ETag than the listing's |
 | `notPermitted` | The user may not move it or create in the target folder |
-| `locked` | Locked by another process |
+| `locked` | Locked by another request for the whole wait of MOVE-002.14 |
 | `exists` | The target path is taken, and not by the file `replace` names with its ETag |
-| `failed` | Any other storage error (`OCP\Files`), logged as a warning |
+| `failed` | Any other storage error (`OCP\Files`) |
 | `skipped` | Not tried, because another file of the picture failed |
 | `movedBack` | Moved, then moved back because another file of the picture failed |
 | `otherStorage` | The target is on another storage than the file, see MOVE-002.11 |
@@ -96,7 +96,8 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **When** the client posts it
 - **Then** that file is reported as `notPermitted`, `locked`, `notFound`, `exists` or `failed`, the
   first file is moved back and reported `movedBack`, the rest are `skipped`; a file that cannot be
-  moved back stays `moved` at its new path, and storage errors are logged
+  moved back stays `moved` at its new path, and each file that failed is logged as a warning with
+  its file id and result
 
 ### MOVE-002.5 – Replace sends the target to the trash bin
 
@@ -172,6 +173,14 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   files move and report `replaced: true`, and each delete for good is logged as a warning with the
   file id and without its path; a `permanent` that is not a boolean is a `400`
 
+### MOVE-002.14 – A move waits for another request's lock
+
+- **Given** a file that another request reads, as the warm-up renders its previews, and so holds
+  under core's file lock
+- **When** the client posts its move, its move back, or a replace whose file is held
+- **Then** the move tries again every 50 ms for at most 10 s and the file moves once the lock is
+  free; a lock held for the whole wait reports `locked` and moves the picture back
+
 ## Out of scope
 
 The name template is MOVE-001; the move plan, conflict choices, report and undo are MOVE-003; the
@@ -190,3 +199,4 @@ over.
 | 2026-11-21 | A replace whose file the trash bin would not keep is refused (MOVE-002.5, ADR 0036). |
 | 2026-11-21 | A replace marked `permanent` deletes such a file for good (MOVE-002.13, ADR 0048). |
 | 2026-11-24 | Every user's rows follow a new file id, all in one transaction (MOVE-002.10, #187). |
+| 2026-12-01 | A move waits for another request's lock (MOVE-002.14); every failed file is logged (MOVE-002.4). |

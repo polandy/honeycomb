@@ -11,6 +11,8 @@ use OCA\Honeycomb\Domain\Store\FileRowStores;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Move\MoveService;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFileRowCarryOver;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
@@ -29,10 +31,17 @@ trait MoveFixture {
 	use StatsFixture;
 	use FakeTree;
 
+	private ?FakeClock $moveClock = null;
+
+	/** The clock the move's lock wait pauses on, recording each pause. */
+	private function moveClock(): FakeClock {
+		return $this->moveClock ??= new FakeClock();
+	}
+
 	private function service(bool $trashBin = true, ?LoggerInterface $logger = null, string $trashBinSize = '-1'): MoveService {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(static fn (string $app): bool => $app === 'files_trashbin' && $trashBin);
-		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin($trashBinSize));
+		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin($trashBinSize), new LockWait($this->moveClock()));
 	}
 
 	/** A RAW, its JPEG and the RAW's sidecar in `/In`, and a single JPEG. */

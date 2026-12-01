@@ -29,7 +29,7 @@ final class PackageDependencyTest extends TestCase {
 		'Service\\Image' => ['Domain', 'Service\\Files', 'Service\\Support'],
 		'Service\\Lifecycle' => ['Domain', 'AppInfo', 'Immich', 'Service\\Support'],
 		'Service\\Listing' => ['Domain', 'BackgroundJob', 'Service\\Files', 'Service\\Settings'],
-		'Service\\Move' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Trash'],
+		'Service\\Move' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support', 'Service\\Trash'],
 		'Service\\Quality' => ['Domain', 'Service\\Files', 'Service\\Support'],
 		'Service\\Series' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support'],
 		'Service\\Settings' => ['Domain', 'AppInfo', 'Immich'],
