@@ -54,10 +54,7 @@ function greyRow(rgba: Uint8ClampedArray, offset: number, width: number): Float6
 	return grey
 }
 
-/**
- * A measure of a `width` × `height` photo that takes its RGBA rows in bands, top to bottom, holding only two grey rows:
- * the variance of the 3×3 Laplacian per tile, the mean of the best tiles (SERIES-006.1–.3).
- */
+/** Measures a photo band by band with two grey rows: the mean of the best tiles' 3×3 Laplacian variance (SERIES-006.1–.3). */
 export function sharpnessMeter(width: number, height: number) {
 	if (width < MIN_SIDE || height < MIN_SIDE) {
 		throw new RangeError(`A photo of ${width} × ${height} pixels is too small to measure`)

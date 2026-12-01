@@ -47,10 +47,7 @@ export function parseLocalValue(value: string | null): boolean | null {
 	return value === 'true' || value === 'false' ? value === 'true' : null
 }
 
-/**
- * Per key the stored value wins and a local leftover is removed; a local value the server has
- * never stored applies and is written once; else the default. A key in `changed` is left alone.
- */
+/** Per key the stored value wins over a local leftover, a never-stored local value is written once, else the default; `changed` keys stay. */
 export function planViewState(stored: StoredViewState, local: StoredViewState, changed: ReadonlySet<ViewStateKey>): ViewStatePlan {
 	const plan: ViewStatePlan = { apply: {}, upload: {}, remove: [] }
 	for (const key of VIEW_STATE_KEYS.filter((each) => !changed.has(each))) {

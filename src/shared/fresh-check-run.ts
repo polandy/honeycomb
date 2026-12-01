@@ -38,10 +38,7 @@ async function settled<T>(request: () => Promise<T>, message: string): Promise<T
 	}
 }
 
-/**
- * Lists the pictures' folders again and keeps the pictures whose members are unchanged; the server checks the flags (ADR 0040).
- * Before *Remove RAWs*, a pair whose RAW alone has a sidecar first gets a JPEG sidecar seeded from it (DELETE-003.12).
- */
+/** Keeps the pictures whose members are unchanged on a fresh listing; *Remove RAWs* first seeds a JPEG sidecar from a RAW's (ADR 0040, DELETE-003.12). */
 export function freshCheck(api: FreshCheckApi, context: FreshCheckContext) {
 	return async (pictures: readonly Picture<ListingEntry>[], flow: DecisionFlow): Promise<FreshCheckResult> => {
 		if (pictures.length === 0) {

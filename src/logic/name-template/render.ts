@@ -41,10 +41,7 @@ export interface NameSegment {
 	readonly job: boolean
 }
 
-/**
- * The picture's files in input order, the folders below the target without a subfolder, the first
- * file's name and its folders-and-name path split at the job code, and whether `{number}` took the sequence.
- */
+/** The parts a render needs: files, target folders, the first file's name and path split at the job code, and whether `{number}` took the sequence. */
 export interface RenderedPicture {
 	readonly files: readonly RenderedFile[]
 	readonly folder: string
