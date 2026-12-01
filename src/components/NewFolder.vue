@@ -86,10 +86,18 @@ async function submit() {
 
 <template>
 	<div class="new-folder">
-		<button v-if="!open" type="button" class="new-folder__open" @click="fireAndLog(show(), 'Could not open the name field')">
+		<button
+			v-if="!open"
+			type="button"
+			class="new-folder__open"
+			@click="fireAndLog(show(), 'Could not open the name field')">
 			{{ t('honeycomb', 'New folder') }}
 		</button>
-		<div v-else class="new-folder__form" role="group" :aria-label="where">
+		<div
+			v-else
+			class="new-folder__form"
+			role="group"
+			:aria-label="where">
 			<label class="new-folder__label">
 				{{ where }}
 				<input
@@ -105,7 +113,11 @@ async function submit() {
 					@keydown.esc.stop.prevent="cancel">
 			</label>
 			<div class="new-folder__buttons">
-				<button type="button" class="new-folder__create" :disabled="problem !== null || busy" @click="fireAndLog(submit(), 'Could not create the folder')">
+				<button
+					type="button"
+					class="new-folder__create"
+					:disabled="problem !== null || busy"
+					@click="fireAndLog(submit(), 'Could not create the folder')">
 					{{ t('honeycomb', 'Create') }}
 				</button>
 				<button type="button" class="new-folder__cancel" @click="cancel">

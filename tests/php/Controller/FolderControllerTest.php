@@ -153,7 +153,9 @@ final class FolderControllerTest extends TestCase {
 		$response = $this->controller($root, $this->user())->create($parent, $name);
 
 		$this->assertSame($status, $response->getStatus());
-		$this->assertSame($code, json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR)['error']);
+		/** @var array{error: string} $body */
+		$body = json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR);
+		$this->assertSame($code, $body['error']);
 	}
 
 	// spec: MOVE-005.17

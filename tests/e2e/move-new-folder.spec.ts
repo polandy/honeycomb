@@ -67,7 +67,7 @@ for (const { name, size } of VIEWPORTS) {
 
 			await picker.getByRole('button', { name: 'Choose' }).click()
 			await dialog.getByRole('button', { name: 'Move 2 files' }).click()
-			await expect(page.getByRole('status').filter({ hasText: `Moved IMG_0001 to Wedding` })).toBeVisible()
+			await expect(page.getByRole('status').filter({ hasText: 'Moved IMG_0001 to Wedding' })).toBeVisible()
 			expect(await exists(page, `${out}/Wedding/IMG_0001.jpg`)).toBe(true)
 			expect(await exists(page, `${out}/Wedding/IMG_0001.NEF`)).toBe(true)
 		} finally {

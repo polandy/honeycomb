@@ -3,8 +3,8 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { FolderCreateError } from '../../../src/api/index.ts'
 import NewFolder from '../../../src/components/NewFolder.vue'
+import { FolderCreateError } from '../../../src/api/index.ts'
 
 type Create = (parent: string, name: string) => Promise<{ name: string, path: string }>
 
