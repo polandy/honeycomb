@@ -2379,6 +2379,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   it opens the grid at its start, not at a stored resume position, so the dialog stands over the
   grid as after *Move all*, and it is disabled for a read-only folder (MOVE-005.12, #187,
   autonomous).
+- 2026-11-29: The loupe title row wraps its controls to a second line and the picture's name
+  keeps at least 6em, rather than hiding buttons on a phone (LOUPE-001.29, #479, autonomous).
 - 2026-11-30: *Keep Immich’s* is saved by the server once the asset is written: `POST write`
   takes `keptUpdatedAt`, Immich's `updatedAt` from the check, and the server stores Immich's
   rating (−1 and none as no stars) with it, as the browser holds no listing facets for an asset

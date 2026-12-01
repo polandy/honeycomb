@@ -208,6 +208,7 @@ IMAGES-001.
 | 2026-11-25 | .19 a rejected photo between two photos of a series stays inside its frame, so a series is not shown as two (owner, iPad) |
 | 2026-11-26 | .26 the first-series hint names `Shift+P` for *Pick this, reject the rest* (owner, KEYS-001.13) |
 | 2026-11-28 | .12 e2e asserts that paging shows the neighbour's loaded image unchanged, not the 100 ms on a wall clock |
+| 2026-11-29 | .29 the title row wraps and keeps the picture's name visible on a phone |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -321,3 +322,10 @@ IMAGES-001.
 - **Then** the title row shows the short note *Embedded preview* after the name, because honeycomb
   culls with the preview the camera stored in the RAW, not a full development of it; fitted, or at a
   picture with a rendered member, no note shows
+
+### LOUPE-001.29 – The picture's name keeps room on a phone
+
+- **Given** the loupe shows a picture on a phone (390 or 427 px wide)
+- **When** the title row shows
+- **Then** the picture's name is visible, never squeezed to no width: the row wraps its buttons
+  to a second line before the name drops under a few characters
