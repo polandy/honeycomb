@@ -9,7 +9,7 @@ import type { ResumePosition } from '../logic/resume-position.ts'
 import type { ListedAccess } from '../logic/writability.ts'
 import type { LocationApi } from '../shared/browser-location.ts'
 
-import { useCullLocation } from '../cull/cull-location.ts'
+import { useCullLocation } from '../cull/cull-location-flow.ts'
 import { parseTarget } from '../logic/cull-location.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 

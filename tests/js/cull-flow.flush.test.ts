@@ -5,7 +5,7 @@ import type { SidecarWrites } from '../../src/cull/cull-seams.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { useCull } from '../../src/cull/cull.ts'
+import { useCull } from '../../src/cull/cull-flow.ts'
 import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
 import { useBundledSidecars } from '../../src/sidecars/sidecar-bundle.ts'
 import { useSidecarSync } from '../../src/sidecars/sidecar-sync.ts'

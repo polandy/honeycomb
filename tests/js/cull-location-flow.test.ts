@@ -3,7 +3,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, ref } from 'vue'
-import { useCullLocation } from '../../src/cull/cull-location.ts'
+import { useCullLocation } from '../../src/cull/cull-location-flow.ts'
 import { locationHash } from '../../src/logic/cull-location.ts'
 import { logger } from '../../src/shared/logger.ts'
 

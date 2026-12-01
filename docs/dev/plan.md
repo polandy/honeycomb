@@ -1100,7 +1100,7 @@ honeycomb/
 │   │                           in one tree, providing the screens their `CullContext`, ADR 0028),
 │   │                           its source opening, dialogs and the seams tests replace
 │   ├── shared/                 browser helpers without a domain: toast, hotkeys, logger, storage
-│   ├── cull/                   the cull's state as one composable (`cull.ts`); no Pinia, no store
+│   ├── cull/                   the cull's state as one composable (`cull-flow.ts`); no Pinia, no store
 │   ├── folders/, grid/, loupe/, series/, hashes/, move/, trash/, sidecars/, settings/,
 │   │   statistics/, immich/    one domain folder each; an entry point beside its page
 │   │                           (`hashes/similarity-main.ts`, ...); `eslint.config.mjs` lists which

@@ -16,7 +16,7 @@ import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { useToast } from '../shared/toast.ts'
 import type { useXmpExport } from '../sidecars/xmp-export.ts'
 import type { DeleteFlow } from '../trash/delete-flow.ts'
-import type { useCull } from './cull.ts'
+import type { useCull } from './cull-flow.ts'
 import type { useTagEntryTargets } from './tag-entry-targets.ts'
 import type { useToastedDecisions } from './toasted-decisions.ts'
 
