@@ -13,7 +13,7 @@ import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 
 import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, imageUrl, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes } from '../api/index.ts'
 import { saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
-import { browserHashWorkers } from '../hashes/hash-workers.ts'
+import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
 import { hashInWorkers } from '../hashes/visual-hashes.ts'
 import { lookupSeries, saveSeries } from '../series/series-api.ts'
