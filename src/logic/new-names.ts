@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/** Which photos the move summary lists (MOVE-004.27). */
+/** How many photos one page of New names lists (MOVE-005.10). */
+export const NEW_NAMES_PAGE = 200
+
+/** Which photos New names lists (MOVE-004.27). */
 export type NewNamesFilter = 'all' | 'conflicts' | 'not-moved'
 
 /** What the grouping reads of a photo: its target folder (null when it is not moved), its conflict, its skip and its file count. */
@@ -21,8 +24,8 @@ export interface NewNameGroup<R extends NewNameRow> {
 }
 
 const KEEPS: Readonly<Record<NewNamesFilter, (row: NewNameRow) => boolean>> = {
-	'all': () => true,
-	'conflicts': (row) => row.conflict,
+	all: () => true,
+	conflicts: (row) => row.conflict,
 	'not-moved': (row) => row.skipped || row.folder === null,
 }
 
@@ -49,8 +52,8 @@ export function newNameGroups<R extends NewNameRow>(rows: readonly R[], filter: 
 /** The photos each filter keeps. */
 export function newNameCounts(rows: readonly NewNameRow[]): Record<NewNamesFilter, number> {
 	return {
-		'all': rows.length,
-		'conflicts': rows.filter(KEEPS.conflicts).length,
+		all: rows.length,
+		conflicts: rows.filter(KEEPS.conflicts).length,
 		'not-moved': rows.filter(KEEPS['not-moved']).length,
 	}
 }

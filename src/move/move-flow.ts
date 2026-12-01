@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ListingEntry } from '../logic/listing.ts'
 import type { UnkeptReplace } from '../logic/move-permanent.ts'
-import type { ConflictChoice, ExistingFile, MoveRequestFile, PlannedPicture } from '../logic/move-plan.ts'
+import type { ConflictChoice, MoveRequestFile, PlannedPicture } from '../logic/move-plan.ts'
 import type { MoveReport } from '../logic/move-report.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
@@ -13,16 +13,17 @@ import { computed, ref, shallowRef, toRaw } from 'vue'
 import { TrashBinOffError } from '../api/index.ts'
 import { browserOffset, inViewOrder, moveCounts, nameCandidates } from '../logic/move-candidates.ts'
 import { mergeMoveReports, permanentPlan, unkeptReplaces } from '../logic/move-permanent.ts'
-import { existingFiles, leavesStorage, moveRequest, planMove, probeFolders, sourceFolders } from '../logic/move-plan.ts'
+import { moveRequest, planMove } from '../logic/move-plan.ts'
 import { moveReport, undoneEntries, undoRequest } from '../logic/move-report.ts'
 import { addRecent, targetChips, toggleFavourite as toggled } from '../logic/move-targets.ts'
-import { parseNameTemplate } from '../logic/name-template/parse.ts'
 import { sendInChunks } from '../logic/request-chunks.ts'
 import { followReplaced } from '../logic/trash-report.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { reloadAction } from '../shared/reload-action.ts'
 import { useJobCode } from './job-code.ts'
+import { useMoveTarget } from './move-target.ts'
+import { useMoveTemplate } from './move-template.ts'
 import { movedBackText, movedText, moveFailedText } from './move-text.ts'
 
 type Pictures = readonly Picture<ListingEntry>[]
@@ -32,33 +33,26 @@ export function useMoveFlow(context: MoveFlowContext) {
 	const pictures = shallowRef<Pictures | null>(null)
 	const latest = shallowRef<ReadonlyMap<Picture<ListingEntry>, Picture<ListingEntry>>>(new Map())
 	const browsing = ref(false)
-	const target = ref<string | null>(null)
-	const existing = shallowRef<ExistingFile[] | null>(null)
-	const leaving = shallowRef<ReadonlySet<Picture<ListingEntry>>>(new Set())
-	const choices = shallowRef<ReadonlyMap<Picture<ListingEntry>, ConflictChoice>>(new Map())
 	const report = shallowRef<MoveReport | null>(null)
 	const busy = ref(false)
 	const progress = shallowRef<SendProgress | null>(null)
 	const warning = shallowRef<UnkeptReplace[] | null>(null)
 	let pending: { done: MoveReport, plan: readonly PlannedPicture[], to: string, listing: unknown } | null = null
-	let probing = 0
 
-	const template = computed(() => {
-		const text = context.settings().moveTemplate
-		const parsed = parseNameTemplate(text)
-		if (!parsed.ok) {
-			throw new Error(`The name template ${text} is invalid: ${parsed.problem}`)
-		}
-		return { text, parsed: parsed.template }
-	})
-	const job = useJobCode(context.settings, () => template.value.parsed)
+	const template = useMoveTemplate(context.settings)
+	const job = useJobCode(context.settings, () => template.template.value)
 	const named = computed(() => {
 		const shown = pictures.value ?? []
-		const named = nameCandidates(shown.map((picture) => latest.value.get(picture) ?? picture), template.value.parsed, job.code.value, context.offset ?? browserOffset)
+		const parsed = template.template.value
+		if (parsed === null) {
+			return []
+		}
+		const named = nameCandidates(shown.map((picture) => latest.value.get(picture) ?? picture), parsed, job.code.value, context.offset ?? browserOffset)
 		return named.map((each, index) => ({ ...each, picture: shown[index]! }))
 	})
-	const nameable = computed(() => named.value.flatMap((each) => (each.candidate === null ? [] : [{ picture: each.picture, candidate: each.candidate }])))
-	const candidates = computed(() => nameable.value.filter((each) => !leaving.value.has(each.picture)))
+	const moving = useMoveTarget(context.probe, () => (job.ready.value ? named.value : []), fail)
+	const { target, existing, leaving, choices } = moving
+	const candidates = computed(() => named.value.filter((each) => !leaving.value.has(each.picture)))
 	const plan = computed(() => (target.value === null || existing.value === null
 		? null
 		: planMove(target.value, candidates.value.map((each) => each.candidate), existing.value, (index) => choices.value.get(candidates.value[index]!.picture) ?? 'suffix')))
@@ -68,6 +62,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		const all = new Set(conflicted.value.map((picture) => choices.value.get(picture) ?? 'suffix'))
 		return all.size === 1 ? [...all][0]! : null
 	})
+	const ready = computed(() => plan.value !== null && counts.value.files > 0 && job.ready.value && !moving.probing.value && !busy.value)
 	const chips = computed(() => targetChips(context.settings().moveFavourites, context.settings().moveRecent))
 	const favourite = computed(() => target.value !== null && context.settings().moveFavourites.includes(target.value))
 
@@ -78,10 +73,9 @@ export function useMoveFlow(context: MoveFlowContext) {
 		}
 		pictures.value = inViewOrder(chosen, context.view())
 		job.reset()
+		template.reset()
 		refresh()
-		target.value = null
-		existing.value = null
-		choices.value = new Map()
+		moving.reset()
 		browsing.value = false
 	}
 
@@ -100,29 +94,13 @@ export function useMoveFlow(context: MoveFlowContext) {
 	/** Closes the dialog. */
 	function close() {
 		pictures.value = null
-		probing++
+		moving.reset()
 	}
 
 	/** Makes the folder the target and probes the folders the move writes into. */
 	function choose(path: string) {
-		const probe = ++probing
-		target.value = path
-		existing.value = null
-		leaving.value = new Set()
-		choices.value = new Map()
 		browsing.value = false
-		const all = nameable.value
-		const moved = all.map((each) => each.candidate)
-		context.probe(probeFolders(path, moved), sourceFolders(moved)).then((answer) => {
-			if (probe === probing) {
-				const leaves = leavesStorage(path, moved, answer)
-				leaving.value = new Set(all.filter((_, index) => leaves[index]).map((each) => each.picture))
-				existing.value = existingFiles(answer.folders)
-			}
-		}, (error: unknown) => {
-			logger.error('Could not probe the move target folders', { error })
-			fail(error)
-		})
+		moving.choose(path)
 	}
 
 	/** Chooses the chip with the number key, if there is one. */
@@ -167,7 +145,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Sends the plan; warns first about a replace the trash bin would not keep (ADR 0048), else finishes. */
 	async function confirm() {
-		if (busy.value || plan.value === null || counts.value.files === 0 || !job.ready.value) {
+		if (!ready.value) {
 			return
 		}
 		busy.value = true
@@ -229,7 +207,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		pending = null
 		warning.value = null
 		if (done.moved.length > 0) {
-			context.updateSettings({ moveRecent: addRecent(context.settings().moveRecent, to), ...job.remembered() })
+			context.updateSettings({ moveRecent: addRecent(context.settings().moveRecent, to), ...job.remembered(), ...template.remembered() })
 		}
 		report.value = done.failed.length > 0 ? done : null
 		context.toast(movedText(done, to), done.moved.length > 0 ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(undo(done, listing), 'Could not undo the move') } : null)
@@ -267,7 +245,9 @@ export function useMoveFlow(context: MoveFlowContext) {
 		busy,
 		progress,
 		job,
-		templateText: computed(() => template.value.text),
+		template,
+		probing: moving.probing,
+		ready,
 		open,
 		openShown,
 		close,

@@ -3,7 +3,6 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { NameTemplatePreset } from '../logic/name-template/presets.ts'
 import type { PreviewRow } from '../logic/name-template/preview.ts'
 import type { Settings } from '../logic/settings.ts'
 
@@ -12,11 +11,12 @@ import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import AppIcon from './AppIcon.vue'
+import NameTemplateProblem from './NameTemplateProblem.vue'
 import { folderName, toggleFavourite } from '../logic/move-targets.ts'
 import { NAME_TEMPLATE_PRESETS, presetOf } from '../logic/name-template/presets.ts'
 import { templatePreview } from '../logic/name-template/preview.ts'
-import { namingProblemText } from '../move/move-text.ts'
-import { templateProblemText } from '../move/name-template-text.ts'
+import { numberFallbackText } from '../move/move-text.ts'
+import { presetLabel } from '../move/name-template-text.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip.ts'
 
@@ -29,16 +29,9 @@ const emit = defineEmits<{
 	update: [patch: Partial<Settings>]
 }>()
 
-const PRESET_LABELS: Record<NameTemplatePreset, string> = {
-	'by-day': t('honeycomb', 'By day'),
-	'by-day-full-date': t('honeycomb', 'By day, full date in the name'),
-	'keep-names': t('honeycomb', 'Keep names'),
-}
-
 const draft = ref<string | null>(null)
 const shown = computed(() => draft.value ?? props.settings.moveTemplate)
 const preview = computed(() => templatePreview(shown.value))
-const caret = computed(() => (preview.value.ok ? '' : `${' '.repeat(preview.value.column - 1)}^ ${templateProblemText(shown.value, preview.value.problem, preview.value.column)}`))
 
 watch(() => props.settings.moveTemplate, () => {
 	draft.value = null
@@ -61,12 +54,13 @@ function type(text: string) {
 /** The sample's original files, as `DSCF1234.JPG + .RAF`. */
 const originals = ({ sample }: PreviewRow) => `${sample.facts.baseName}.${sample.files.map((file) => file.extension).join(' + .')}`
 
-/** The notes on a preview row: a collision suffix, a file time, an unknown camera. */
+/** The notes on a preview row: a collision suffix, a file time, an unknown camera, `{number}` from the sequence. */
 function notes(row: PreviewRow): string[] {
 	return [
 		...(row.suffix === null ? [] : [t('honeycomb', 'collision: -{n} added', { n: row.suffix })]),
 		...(row.fileTime ? [t('honeycomb', 'no EXIF time: file time')] : []),
 		...(row.unknownCamera ? [t('honeycomb', 'no camera model: unknown')] : []),
+		...(row.numberFallback ? [numberFallbackText()] : []),
 	]
 }
 
@@ -92,7 +86,7 @@ function summary(collisions: number): string {
 				:value="preset"
 				:modelValue="presetOf(shown) ?? ''"
 				@update:modelValue="choose(template)">
-				{{ PRESET_LABELS[preset] }}
+				{{ presetLabel(preset) }}
 			</NcCheckboxRadioSwitch>
 		</fieldset>
 		<input
@@ -106,8 +100,7 @@ function summary(collisions: number): string {
 			:aria-label="t('honeycomb', 'Name template')"
 			@input="type(($event.target as HTMLInputElement).value)">
 		<template v-if="!preview.ok">
-			<pre class="move-settings__problem" role="alert">{{ shown }}
-{{ caret }}</pre>
+			<NameTemplateProblem :template="shown" :problem="preview.problem" :column="preview.column" />
 			<p class="move-settings__unsaved settings-text">
 				{{ t('honeycomb', 'Not saved: moving keeps using the last valid template.') }}
 			</p>
@@ -120,8 +113,7 @@ function summary(collisions: number): string {
 						<span v-if="row.sample.facts.model !== null" translate="no">{{ row.sample.facts.model }}</span>
 						<span v-else>{{ t('honeycomb', 'no EXIF') }}</span>
 					</span>
-					<code v-for="path in row.paths ?? []" :key="path" translate="no">{{ ` ${path}` }}</code>
-					<span v-if="row.paths === null" class="move-settings__bad">{{ ` ${namingProblemText('no-number')}` }}</span>
+					<code v-for="path in row.paths" :key="path" translate="no">{{ ` ${path}` }}</code>
 					<span v-for="note in notes(row)" :key="note" class="move-settings__note">{{ ` ${note}` }}</span>
 				</li>
 			</ul>
@@ -130,7 +122,7 @@ function summary(collisions: number): string {
 			</p>
 		</template>
 		<p class="move-settings__hint settings-text">
-			{{ t('honeycomb', 'Tokens: {tokens}; :lower and :upper on text tokens. Only letters, digits, . _ - and /, never spaces.', { tokens: '{date:%Y %m %d %j %H %M %S}, {camera}, {make}, {job}, {name}, {number:N}, {ext}' }, undefined, PLAIN_TEXT) }}
+			{{ t('honeycomb', 'Tokens: {tokens}; :lower and :upper on text tokens. Only letters, digits, . _ - and /, never spaces.', { tokens: '{date:%Y %m %d %j %H %M %S}, {camera}, {make}, {job}, {name}, {number:N}, {seq:N}, {ext}' }, undefined, PLAIN_TEXT) }}
 		</p>
 		<b class="settings-text">{{ t('honeycomb', 'Favourite folders') }}</b>
 		<div class="move-settings__favourites">
@@ -175,17 +167,6 @@ function summary(collisions: number): string {
 	font-family: var(--font-face-monospace, monospace);
 }
 
-.move-settings__problem {
-	overflow-x: auto;
-	margin: 0;
-	padding: calc(2 * var(--default-grid-baseline));
-	border-radius: var(--border-radius-element);
-	background: var(--color-warning);
-	color: var(--color-warning-text, var(--color-main-text));
-	font-family: var(--font-face-monospace, monospace);
-	white-space: pre;
-}
-
 .move-settings__unsaved,
 .move-settings__summary {
 	margin-block: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
@@ -221,10 +202,6 @@ function summary(collisions: number): string {
 
 .move-settings__sample {
 	color: var(--color-text-maxcontrast);
-}
-
-.move-settings__bad {
-	color: var(--color-text-error, var(--color-error));
 }
 
 .move-settings__note {

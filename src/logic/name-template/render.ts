@@ -43,12 +43,13 @@ export interface NameSegment {
 
 /**
  * The picture's files in input order, the folders below the target without a subfolder, the first
- * file's name split at the job code, and whether `{number}` took the sequence.
+ * file's name and its folders-and-name path split at the job code, and whether `{number}` took the sequence.
  */
 export interface RenderedPicture {
 	readonly files: readonly RenderedFile[]
 	readonly folder: string
 	readonly name: readonly NameSegment[]
+	readonly path: readonly NameSegment[]
 	readonly numberFallback: boolean
 }
 
@@ -65,6 +66,7 @@ const MS_PER_SECOND = 1000
 const SECONDS_PER_MINUTE = 60
 const MS_PER_DAY = 86_400_000
 const TRAILING_DIGITS = /\d+$/
+const SLASH: TemplatePart = { kind: 'literal', text: '/' }
 
 /** Renders every file of a picture from the picture's one set of values and the move's (`docs/dev/05-name-templates.md`). */
 export function renderPicture(template: NameTemplate, facts: PictureFacts, files: readonly MemberFile[], move: MoveValues): RenderedPicture {
@@ -90,6 +92,7 @@ export function renderPicture(template: NameTemplate, facts: PictureFacts, files
 		}),
 		folder: first === undefined ? '' : folders(valuesOf(first.extension)).join('/'),
 		name: first === undefined ? [] : nameSegments(template.name, valuesOf(first.extension)),
+		path: first === undefined ? [] : nameSegments([...template.folders.flatMap((folder) => [...folder, SLASH]), ...template.name], valuesOf(first.extension)),
 		numberFallback: digits === null && parts.some((part) => part.kind === 'number'),
 	}
 }

@@ -12,12 +12,13 @@ import { renderPicture } from './name-template/render.ts'
 /** The minutes east of UTC at a file time, the offset that turns it into local time. */
 export type MtimeOffset = (mtime: number) => number
 
-/** A picture of the move dialog, its candidate, its folders below the target, its new name split at the job code, and whether `{number}` took its sequence. */
+/** A picture of the move dialog, its candidate, its folders below the target, its new name and path split at the job code, and whether `{number}` took its sequence. */
 export interface NamedPicture {
 	readonly picture: Picture<ListingEntry>
 	readonly candidate: MoveCandidate
 	readonly folder: string
 	readonly name: readonly NameSegment[]
+	readonly path: readonly NameSegment[]
 	readonly numberFallback: boolean
 }
 
@@ -58,8 +59,8 @@ export function memberFiles(picture: Picture<ListingEntry>): MemberFile[] {
 /** Every picture with its files and where the template, the job code and its place in the move put them. */
 export function nameCandidates(pictures: readonly Picture<ListingEntry>[], template: NameTemplate, jobCode: string, offset: MtimeOffset = browserOffset): NamedPicture[] {
 	return pictures.map((picture, index) => {
-		const { files, folder, name, numberFallback } = renderPicture(template, pictureFacts(picture, offset), memberFiles(picture), { jobCode, sequence: index + 1 })
-		return { picture, candidate: { files: filesOf(picture), rendered: files }, folder, name, numberFallback }
+		const { files, folder, name, path, numberFallback } = renderPicture(template, pictureFacts(picture, offset), memberFiles(picture), { jobCode, sequence: index + 1 })
+		return { picture, candidate: { files: filesOf(picture), rendered: files }, folder, name, path, numberFallback }
 	})
 }
 
