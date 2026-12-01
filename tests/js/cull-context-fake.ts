@@ -27,11 +27,7 @@ export interface ContextCounts {
 	xmpToWrite?: number
 }
 
-/**
- * A cull context over a real cull opened on `entries` and a real selection; the flows around them
- * are fakes that record each call in `calls`. The loupe and the series compare (`flow`) open for
- * real; the compare's entry points in the context and what it hands back to the cull are recorded.
- */
+/** A cull context over a real cull and selection; loupe and compare open for real, the other flows are recording fakes. */
 export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES) {
 	const calls: ContextCall[] = []
 	const record = (name: string) => (...args: unknown[]) => {
