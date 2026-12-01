@@ -128,6 +128,54 @@ back, in requests of its own.
   folders*, and the move dialog opens on every picture of the folder, as *Move all* does; for a
   read-only folder *Move folder…* is disabled
 
+### MOVE-005.13 – New folder in the target folder picker
+
+- **Given** the *Choose the target folder* dialog with a folder highlighted
+- **When** the user taps *New folder*, types a name and presses `Enter` or taps *Create*
+- **Then** the folder is created below the highlighted folder, listed in the tree and chosen as the
+  *Target* at once, so the footer's *First photo lands in* and *New names* follow it; the name field
+  closes
+
+### MOVE-005.14 – New folder below the root, `Escape` cancels
+
+- **Given** the picker with no folder highlighted
+- **When** the user taps *New folder*, then presses `Escape` in the name field, then taps it again
+  and creates a folder
+- **Then** the first time creates nothing and closes the field; the second field says it creates
+  *in the root* and the folder is created at the top level
+
+### MOVE-005.15 – A bad name is told, not sent
+
+- **Given** the name field
+- **When** the name is empty, holds one of `/ \ : * ? " < > |` or a control character, is `.` or
+  `..`, starts with `.`, starts or ends with a space, or is longer than 255 characters
+- **Then** a message under the field names the problem, *Create* is disabled and no request is sent
+
+### MOVE-005.16 – A name taken, a missing parent, a read-only parent
+
+- **Given** a name the server refuses
+- **When** the folder already exists below the parent, the parent has vanished, or the user may not
+  write to the parent
+- **Then** the field stays open with the typed name and says *A folder with this name already
+  exists here*, *The folder is gone; reload the list* or *You may not create folders here*, and
+  nothing is chosen
+
+### MOVE-005.17 – The create-folder endpoint
+
+- **Given** `POST /api/v1/folders` with `{"parent": "/Photos", "name": "Wedding"}`
+- **When** the user may write to `/Photos`
+- **Then** it answers `201` with `{"folder": {"name": "Wedding", "path": "/Photos/Wedding"}}`; a
+  vanished or foreign parent answers `404` `folder-not-found`, an unreadable one `403`
+  `folder-not-readable`, a read-only one `403` `folder-not-writable`, an existing sibling `409`
+  `folder-exists`, an invalid name `400` `request` with the reason `bad-value`
+
+### MOVE-005.18 – New folder on a phone
+
+- **Given** the picker as a bottom sheet at 390 px
+- **When** the user taps *New folder*
+- **Then** the button, the name field and *Create* and *Cancel* are at least 44 px high and the
+  field is in view
+
 ## Out of scope
 
 Moving a folder with its subfolders, a move into another storage
@@ -143,3 +191,4 @@ Moving a folder with its subfolders, a move into another storage
 | 2026-11-29 | Step 4: .10 and .11 built; the last page's button names the fewer left (*Show 51 more*). |
 | 2026-11-29 | Step 5: .12 built; *Move folder…* in the row's ⋯ menu, without subfolders, from the grid's start. |
 | 2026-11-30 | .5, .6 the job code step is always shown, with *Add {job} to the name*; required only with `{job}` (ADR 0064). |
+| 2026-12-01 | .13–.18 *New folder* in the target folder picker (ADR 0065, #34). |

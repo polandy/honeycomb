@@ -11,6 +11,7 @@ use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\FolderController;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Folder\FolderCreator;
 use OCA\Honeycomb\Service\Folder\FolderService;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakePicturesBelow;
@@ -36,7 +37,7 @@ final class FolderControllerTest extends TestCase {
 		$request = $this->createStub(IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $params[$key] ?? $default);
 		$folders = new FolderService(new UserFolderResolver($root), new FakePicturesBelow(), $this->createStub(LoggerInterface::class));
-		return new FolderController(Application::APP_ID, $request, new ApiResponse($session), $folders);
+		return new FolderController(Application::APP_ID, $request, new ApiResponse($session), $folders, new FolderCreator(new UserFolderResolver($root)));
 	}
 
 	// spec: LISTING-003.1
@@ -109,6 +110,71 @@ final class FolderControllerTest extends TestCase {
 		$this->assertCount(1, $routes);
 		$this->assertSame(['verb' => 'GET', 'url' => '/api/v1/folders'], $routes[0]->getArguments());
 		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+		$this->assertCount(0, $method->getAttributes(NoCSRFRequired::class));
+	}
+
+	/** A writable `/Photos` that holds `$existing`. */
+	private function writablePhotos(array $existing = []): \OCP\Files\Folder {
+		$photos = $this->folder('/Photos');
+		$photos->method('isCreatable')->willReturn(true);
+		$photos->method('nodeExists')->willReturnCallback(static fn (string $name): bool => in_array($name, $existing, true));
+		$photos->method('newFolder')->willReturnCallback(fn (string $name): \OCP\Files\Folder => $this->folder("/Photos/$name"));
+		return $photos;
+	}
+
+	// spec: MOVE-005.17
+	public function testCreateAnswers201WithTheNewFolder(): void {
+		$response = $this->controller($this->rootWith(['/Photos' => $this->writablePhotos()]), $this->user())->create('/Photos', 'Wedding');
+
+		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
+		$this->assertSame(['folder' => ['name' => 'Wedding', 'path' => '/Photos/Wedding']], json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR));
+	}
+
+	/** @return array<string, array{string, string, int, string}> */
+	public static function refusals(): array {
+		return [
+			'taken' => ['/Photos', 'Taken', Http::STATUS_CONFLICT, 'folder-exists'],
+			'parent gone' => ['/Gone', 'New', Http::STATUS_NOT_FOUND, 'folder-not-found'],
+			'bad name' => ['/Photos', 'a/b', Http::STATUS_BAD_REQUEST, 'request'],
+			'read-only' => ['/ReadOnly', 'New', Http::STATUS_FORBIDDEN, 'folder-not-writable'],
+			'unreadable' => ['/Secret', 'New', Http::STATUS_FORBIDDEN, 'folder-not-readable'],
+		];
+	}
+
+	// spec: MOVE-005.17
+	#[\PHPUnit\Framework\Attributes\DataProvider('refusals')]
+	public function testCreateAnswersEachRefusalWithItsCode(string $parent, string $name, int $status, string $code): void {
+		$root = $this->rootWith([
+			'/Photos' => $this->writablePhotos(['Taken']),
+			'/ReadOnly' => $this->folder('/ReadOnly'),
+			'/Secret' => $this->folder('/Secret', false),
+		]);
+
+		$response = $this->controller($root, $this->user())->create($parent, $name);
+
+		$this->assertSame($status, $response->getStatus());
+		$this->assertSame($code, json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR)['error']);
+	}
+
+	// spec: MOVE-005.17
+	public function testCreateWithoutAUserCreatesNothing(): void {
+		$root = $this->createMock(IRootFolder::class);
+		$root->expects($this->never())->method('getUserFolder');
+
+		$response = $this->controller($root, null)->create('/Photos', 'Wedding');
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+	}
+
+	// spec: MOVE-005.17
+	public function testCreateIsARateLimitedPostRouteWithTheCsrfCheck(): void {
+		$method = new ReflectionMethod(FolderController::class, 'create');
+
+		$routes = $method->getAttributes(FrontpageRoute::class);
+		$this->assertCount(1, $routes);
+		$this->assertSame(['verb' => 'POST', 'url' => '/api/v1/folders'], $routes[0]->getArguments());
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+		$this->assertCount(1, $method->getAttributes(\OCP\AppFramework\Http\Attribute\UserRateLimit::class));
 		$this->assertCount(0, $method->getAttributes(NoCSRFRequired::class));
 	}
 }
