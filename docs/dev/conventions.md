@@ -22,7 +22,8 @@ is logged in [`decisions.md`](decisions.md).
   `Math.random()` in `src/logic/`; psalm forbids `time`, `date`, `rand`, `random_int` and friends
   in PHP (use `OCP\AppFramework\Utility\ITimeFactory`, `OCP\Security\ISecureRandom`).
 - **Glue beside logic:** a file in `src/` that wires a pure module of `src/logic/` to the DOM or
-  the network and would share its name takes a suffix, `-flow` or `-run`, so a name means one file.
+  the network and would share its name takes a suffix, `-flow` or `-run`, so a name means one file
+  (`tests/js/conventions/glue-names.test.ts`).
 - **Small units.** A function does one thing; a source file has at most 300 lines (`.php`, `.ts`,
   `.vue`, `.js`, `.sh`; `scripts/source-sizes.sh`), and it warns from 251 lines so the split is
   planned, not forced at the gate. Split along a seam: a pure helper, a child component, a
