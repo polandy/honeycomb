@@ -29,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 /** The client against the pinned Immich schema (ADR 0044): what it sends, and the answers it reads. */
 final class ImmichContractTest extends TestCase {
 	use FakeImmichServer;
+	use FakesWriteStats;
 
 	private const string FIXTURES = __DIR__ . '/../../fixtures/immich/';
 	private const string WRITTEN = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
@@ -115,7 +116,7 @@ final class ImmichContractTest extends TestCase {
 		$this->immichAnswers('POST /trash/restore/assets', 200, ['count' => 1]);
 		$this->immichAnswers('PUT /assets/' . self::RESTORED, 200, ['id' => self::RESTORED]);
 
-		(new ImmichWrite($this->client(), $decisions, $this->createStub(ITimeFactory::class)))->write($this->connection(), [
+		(new ImmichWrite($this->client(), $decisions, $time = $this->createStub(ITimeFactory::class), $this->writeStats($time, 1_795_000_000)))->write($this->connection(), [
 			['assetId' => self::WRITTEN, 'trash' => true, 'immichRating' => null],
 			['assetId' => self::RESTORED, 'restore' => true, 'archived' => true, 'favorite' => false, 'rating' => -1, 'immichRating' => -1],
 		]);

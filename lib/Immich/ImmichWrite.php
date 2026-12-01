@@ -20,6 +20,7 @@ final class ImmichWrite {
 		private ImmichClient $client,
 		private ImmichDecisionStore $store,
 		private ITimeFactory $time,
+		private WriteCounter $stats,
 	) {
 	}
 
@@ -50,6 +51,7 @@ final class ImmichWrite {
 		}
 		$kept = [];
 		$written = [];
+		$counted = [];
 		$results = [];
 		foreach ($changes as $id => $change) {
 			$error = $progress->error($id);
@@ -59,6 +61,7 @@ final class ImmichWrite {
 					$kept[] = $decision;
 				}
 				$written[$id] = new WrittenState($decision->flag, $decision->rating, $change->immichRating);
+				$counted[] = ['change' => $change, 'before' => $decisions[$id]->written, 'after' => $written[$id]];
 			}
 			$results[] = $error === null ? ['assetId' => $id, 'state' => 'written'] : ['assetId' => $id, 'state' => 'failed', 'error' => $error->value];
 		}
@@ -66,6 +69,7 @@ final class ImmichWrite {
 			$this->store->save($connection->user, $connection->id, $kept, $this->time->getTime());
 		}
 		$this->store->markWritten($connection->user, $connection->id, $written);
+		$this->stats->count($connection->user, $counted);
 		return ['results' => $results];
 	}
 
