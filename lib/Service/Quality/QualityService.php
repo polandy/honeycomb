@@ -28,8 +28,7 @@ final class QualityService {
 	}
 
 	/**
-	 * Stores the values in `$items` whose file the user reaches as a photo at that etag, repeated on a unique-key conflict
-	 * (SERIES-006.13); returns their file ids in request order.
+	 * Stores the values of photos the user reaches at that etag, repeated on a unique-key conflict (SERIES-006.13); returns their file ids.
 	 * @param array<array-key, mixed> $items
 	 * @return list<int>
 	 * @throws InvalidRequestException for a malformed item, a file id given twice or too many items

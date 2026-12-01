@@ -21,8 +21,7 @@ final class PictureTally {
 	}
 
 	/**
-	 * The pictures among the photo names, each as the keys of its members: a RAW and a rendered file of one
-	 * base name are one picture, any other photo file with a listed extension is one by itself.
+	 * The pictures among the photo names as their members' keys: a RAW and a rendered file of one base name are one picture.
 	 * @template K of array-key
 	 * @param array<K, string> $names
 	 * @return list<list<K>>

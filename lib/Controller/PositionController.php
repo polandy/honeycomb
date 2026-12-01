@@ -44,10 +44,7 @@ final class PositionController extends Controller {
 		});
 	}
 
-	/**
-	 * Stores where the user stands in the folder set (ADR 0012) and counts the active time since the last save (STATS-001.39);
-	 * with `immich`, where they stand in that connection, without active time (IMMICH-003.23).
-	 */
+	/** Stores where the user stands in the folder set or Immich connection, counting active time for folders only (ADR 0012, STATS-001.39, IMMICH-003.23). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/positions')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

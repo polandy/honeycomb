@@ -34,10 +34,7 @@ use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Moves whole pictures to the paths the client rendered, within their storage: each checked whole, moved file by file
- * and moved back when one of its files fails (ADR 0018), each step waiting while another request holds the file (MOVE-002.14); a file is replaced into the trash bin, or for good once the user confirmed (ADR 0036, ADR 0048); every user's rows follow a new file id in one transaction (MOVE-002.10);
- * the pictures moved whole are counted (STATS-001.31).
- *
+ * Moves whole pictures within their storage, moving a picture back when one file fails (ADR 0018, ADR 0036, ADR 0048, MOVE-002.10, .14, STATS-001.31).
  * @psalm-type Outcome = array{fileId: int, result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}
  */
 final class MoveService {

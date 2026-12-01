@@ -86,8 +86,7 @@ trait FileRowQueries {
 	}
 
 	/**
-	 * Saves `$rows` by file id: a file's existing row is updated in place, any other row inserted.
-	 * Updates first, so SQLite takes its write lock at once; `RetryOnConflict` repeats a save that met a row inserted meanwhile.
+	 * Upserts `$rows` by file id, updates first so SQLite takes its write lock at once; `RetryOnConflict` handles a racing insert.
 	 * @param non-empty-array<string, mixed> $columns each column's `IQueryBuilder::PARAM_*` type, with `file_id`
 	 * @param list<array<string, scalar|null>> $rows each row's value of every column
 	 */

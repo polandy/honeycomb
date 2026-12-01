@@ -43,8 +43,7 @@ final class ImmichSearchFilter {
 	}
 
 	/**
-	 * The uploads received up to the time that pass the filters: devices and kinds as the branches of one search.
-	 * With an anchor, only those up to its second, or from it on when `newer` (IMMICH-002.34).
+	 * The search for uploads received before the time that pass the filters, before or from the anchor's second (IMMICH-002.34).
 	 * @return array<string, mixed>
 	 */
 	public function of(ListingFilters $filters, int $receivedBefore, ?ListingAnchor $anchor = null, bool $newer = false): array {
