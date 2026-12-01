@@ -94,19 +94,27 @@ export function useImmichApp(context: ImmichAppContext) {
 		}
 	}
 	// The folder picker offers *I only use Immich* by the status of the connection to open (IMMICH-001.21).
-	fireAndLog(immich.load().then(() => {
-		checkOpened()
+	fireAndLog(immich.load().then(async () => {
+		if (!await immich.restore()) {
+			checkOpened()
+		}
 		resume.refresh()
 	}), 'Could not load the Immich connections')
 
 	const undo = useTrashUndo({ write: context.write.write, toast: context.toast, restored: showRestored })
-	const write = useImmichWrite(context.write, () => opened.value, () => cull.decidedAssets.value, cull.adopt, cull.wrote, undo.offer)
+	// A photo moved to the Immich trash leaves the grid, and the undo's restore lists it again (IMMICH-004.35).
+	const trashed = (id: string, states: ReadonlyMap<string, WrittenState>) => {
+		undo.offer(id, states)
+		cull.removeAssets(new Set(states.keys()))
+	}
+	const write = useImmichWrite(context.write, () => opened.value, () => cull.decidedAssets.value, cull.adopt, cull.wrote, trashed)
 	watch(() => (shown.value ? opened.value?.id : undefined), (id) => id !== undefined && fireAndLog(write.refreshPending(), 'Could not count the pending Immich changes'), { immediate: true })
 
 	/** Shows the assets the undo of a trash restored, only while their connection is open (IMMICH-004.33). */
 	function showRestored(id: string, states: ReadonlyMap<string, WrittenState>) {
 		if (opened.value?.id === id) {
 			cull.restored(states)
+			cull.setFilters(cull.filters.value)
 			write.restored(states)
 		}
 	}

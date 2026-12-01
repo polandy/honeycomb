@@ -30,6 +30,7 @@ import { isPending } from '../logic/immich-write-plan.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { immichPictureSource } from './immich-picture-source.ts'
+import { useWrittenSince } from './immich-written.ts'
 
 /** What the Immich cull is given: the server, the clock, the calendar, the toast and where the filters are kept. */
 export interface ImmichCullContext {
@@ -56,8 +57,7 @@ export function useImmichCull(context: ImmichCullContext) {
 	const periodOptions = shallowRef<readonly TimeOption[]>(timeOptions(now(), calendar))
 	const known = shallowRef<readonly (string | null)[]>([])
 	let held = false
-	// What the writes since the connection opened wrote, newer than the loaded entries' (IMMICH-004.32).
-	const writtenSince = shallowRef<ReadonlyMap<string, WrittenState>>(new Map())
+	const { writtenSince, wrote, forget: forgetWrites } = useWrittenSince()
 	// Grid ids and pictures stay the same for an asset while the connection is open, so tiles keep their place.
 	const ids = new Map<string, PictureId>()
 	const entries = new Map<PictureId, ImmichEntry>()
@@ -101,7 +101,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		entries.clear()
 		shown.clear()
 		held = false
-		writtenSince.value = new Map()
+		forgetWrites()
 		known.value = []
 		filters.value = readImmichFilters(stored, now(), calendar)
 		restart()
@@ -281,9 +281,10 @@ export function useImmichCull(context: ImmichCullContext) {
 		return isPending({ decision: core.decisionOf(picture), written: writtenSince.value.get(assetId) ?? written })
 	}
 
-	/** Takes in what a write wrote, so its assets are no longer pending (IMMICH-004.32). */
-	function wrote(states: ReadonlyMap<string, WrittenState>) {
-		writtenSince.value = new Map([...writtenSince.value, ...states])
+	/** Drops the assets moved to Immich's trash from the loaded pages and asks the counts again (IMMICH-004.33). */
+	function removeAssets(assetIds: ReadonlySet<string>) {
+		loaded.value = { ...loaded.value, entries: loaded.value.entries.filter(({ assetId }) => !assetIds.has(assetId)) }
+		fireAndLog(askCounts(), 'Could not ask the Immich counts')
 	}
 
 	/** Moves the counts along the shown decisions and lets the filters see them (IMMICH-002.15). */
@@ -293,5 +294,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, wrote, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
 }

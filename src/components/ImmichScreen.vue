@@ -64,6 +64,7 @@ const emit = defineEmits<{
 
 const { list, counts, pictures, filters, choices, filtersChanged, connectionId } = props.cull
 const loupeIndex = ref<number | null>(null)
+const filtersOpen = ref(true)
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 const photoGrid = useTemplateRef<InstanceType<typeof PhotoGrid>>('photoGrid')
 // A new listing ends selection mode, so a step never reaches assets no longer shown (IMMICH-003.28).
@@ -167,9 +168,19 @@ defineExpose({
 				@selectAll="selection.selectAll"
 				@selectNone="selection.selectNone"
 				@done="selection.setSelecting(false)" />
+			<NcButton
+				variant="tertiary"
+				:ariaLabel="t('honeycomb', 'Filters')"
+				:aria-expanded="filtersOpen"
+				@click="filtersOpen = !filtersOpen">
+				<template #icon>
+					<AppIcon name="filter" />
+				</template>
+			</NcButton>
 			<ImmichWriteButton v-if="props.write !== undefined" :pending="props.write.pending.value" @open="props.write.open()" />
 		</div>
 		<ImmichFilterBar
+			v-if="filtersOpen"
 			:filters="filters"
 			:choices="choices"
 			:changed="filtersChanged"
