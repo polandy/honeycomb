@@ -7,7 +7,7 @@ import type { HashImage, SaveVisualHashes } from '../hashes/visual-hashes.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
 import type { MoveApi } from '../move/move-flow-context.ts'
-import type { LookupSeries, SaveSeries } from '../series/stored-series.ts'
+import type { LookupSeries, SaveSeries } from '../series/stored-series-run.ts'
 import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 
