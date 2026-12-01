@@ -28,6 +28,23 @@ test('names the requests the drain waits for and ends once they are answered', a
 	await drained
 })
 
+// Chromium reports neither an answer nor a failure for a request of a document the page has left (folders.spec.ts:162).
+test('ends without waiting for a request of the document the page has left', async ({ page }) => {
+	const drain = trackRequests(page)
+	await page.goto('/status.php')
+	await page.route(`**${HELD}`, () => new Promise<void>(() => {}))
+	const sent = page.waitForEvent('request', (request) => request.url().endsWith(HELD))
+	await page.evaluate((url) => {
+		new Image().src = url
+	}, HELD)
+	await sent
+	await page.reload()
+
+	await drain()
+
+	expect(test.info().annotations.filter((annotation) => annotation.type === OPEN_REQUESTS)).toEqual([])
+})
+
 test('notes nothing when no request is open', async ({ page }) => {
 	const drain = trackRequests(page)
 	await page.goto('/status.php')
