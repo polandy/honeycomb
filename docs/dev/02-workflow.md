@@ -96,7 +96,10 @@ during a task becomes an issue as above.
   touches a container without the label, another host's or one whose owner still runs. A busy
   port is never waited for: verify.sh takes the next free port at once, up to 100 above, and
   prints `port <wanted> is busy, using <port>`. Its own containers go when it ends, also on
-  `Ctrl-C`, `SIGTERM` or a closed terminal.
+  `Ctrl-C`, `SIGTERM` or a closed terminal. Every removal takes the container's anonymous volumes
+  with it (`docker rm --volumes`; the Nextcloud image keeps about 1 GB in one), and a volume that
+  outlives its container fails the run with `the e2e container <id> left its volume <name> behind`.
+  The check looks only at the volumes of the run's own containers, never at other projects' ones.
 - CI never pulls the e2e Nextcloud image live: a stalled Docker Hub layer once ran a shard into
   Playwright's 300 s server timeout before any test ran. `scripts/e2e-image.sh` loads the pinned
   image from an Actions cache keyed by `scripts/nextcloud-images.sh`, tagged by its digest. On a
