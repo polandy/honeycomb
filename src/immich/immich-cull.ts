@@ -21,7 +21,7 @@ import { useCullCore } from '../cull/cull-core.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assetDecision, assetPicture, decisionRow } from '../logic/immich-asset.ts'
 import { countsAfterDecision } from '../logic/immich-counts.ts'
-import { filterChoices, isDefaultImmichFilters } from '../logic/immich-filter-choices.ts'
+import { changedImmichFilters, filterChoices } from '../logic/immich-filter-choices.ts'
 import { readImmichFilters, storedImmichFilters } from '../logic/immich-filter-storage.ts'
 import { countsRequest, defaultImmichFilters, requestFilters, timeOptions } from '../logic/immich-filters.ts'
 import { EMPTY_LIST, pageArrived, pageAsked, pageFailed, shownList, wantsNext, wantsPrevious } from '../logic/immich-paging.ts'
@@ -79,7 +79,8 @@ export function useImmichCull(context: ImmichCullContext) {
 	// The decisions made since the cull opened or its filters changed, by asset id, held or not (IMMICH-004.27).
 	const decidedAssets = computed(() => new Map([...core.decided.value].map(([id, decision]) => [entries.get(id)!.assetId, decision])))
 	const pictures = computed(() => list.value.entries.map(pictureOf))
-	const filtersChanged = computed(() => !isDefaultImmichFilters(filters.value, now(), calendar))
+	const activeFilters = computed(() => changedImmichFilters(filters.value, now(), calendar))
+	const filtersChanged = computed(() => activeFilters.value > 0)
 	const choices = computed(() => filterChoices(filters.value, counts.value, periodOptions.value, known.value, now(), calendar))
 
 	/** The picture of an entry, made once per asset. */
@@ -294,5 +295,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), filters, filtersChanged, activeFilters, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
 }

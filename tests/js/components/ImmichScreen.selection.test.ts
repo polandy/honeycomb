@@ -36,8 +36,8 @@ async function mountScreen() {
 	return { ...on, wrapper, keys, toggleFullscreen }
 }
 
-/** The button with the text, if shown. */
-const button = (wrapper: VueWrapper, text: string) => wrapper.findAll('button').find((each) => each.text() === text)
+/** The button with the text or the label, if shown. */
+const button = (wrapper: VueWrapper, text: string) => wrapper.findAll('button').find((each) => each.text() === text || each.attributes('aria-label') === text)
 
 describe('ImmichScreen grid keys and selection', () => {
 	// spec: IMMICH-003.25

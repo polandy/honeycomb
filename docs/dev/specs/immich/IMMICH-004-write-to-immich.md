@@ -58,7 +58,9 @@ a reject goes to the Immich trash bin by default and can be restored.
   request fails fails its assets and every one not yet sent, and nothing more is sent.
 - **The button:** *Write to Immich* names how many assets are pending, from the write candidates
   loaded when the connection opens and after a write, with the decisions made since; it is
-  disabled at 0 and shows no number while the candidates cannot be loaded.
+  disabled at 0 and shows no number while the candidates cannot be loaded; it is a toolbar button
+  with an upload icon, its label, and the count as a badge, and below 900 px only the icon and
+  badge (IMMICH-002.39).
 - **The tile:** the listing answers each entry's `written`, as `write/candidates` does, from
   honeycomb's tables alone; a pending asset shows the pill *●* at the tile's top right, labelled
   *Not written to Immich yet*, judged by the decision shown now, and a written asset loses it once
@@ -287,7 +289,7 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **When** its screen opens, the user decides an asset, the filters change, or a write ends
 - **Then** *Write to Immich* names the number of pending assets, counting each decision made since
   the candidates were loaded, is disabled at 0, and while the candidates cannot be loaded shows
-  no number and stays enabled
+  no number and stays enabled; the count is its badge and names the accessible name
 
 ### IMMICH-004.28 – The thumbnail strips of a small write
 
@@ -369,4 +371,5 @@ a reject goes to the Immich trash bin by default and can be restored.
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | *Write to Immich* is a toolbar button with an icon and a badge (.27, IMMICH-002.39) |
 | 2026-11-30 | A trash write leaves the grid, and the write dialog's footer wraps (.35, .36, owner acceptance) |

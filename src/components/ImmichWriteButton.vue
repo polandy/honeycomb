@@ -3,10 +3,11 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { n, t } from '@nextcloud/l10n'
-import { computed } from 'vue'
+import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import AppIcon from './AppIcon.vue'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** How many assets are pending; `null` while unknown (IMMICH-004.27). */
@@ -16,32 +17,21 @@ const props = defineProps<{
 const emit = defineEmits<{
 	open: []
 }>()
-
-const pendingText = computed(() => props.pending === null ? '' : n('honeycomb', '{count} change not written to Immich', '{count} changes not written to Immich', props.pending, { count: formatNumber(props.pending) }, PLAIN_TEXT))
 </script>
 
 <template>
-	<NcButton class="immich-screen__write" :disabled="props.pending === 0" @click="emit('open')">
-		<span class="immich-screen__write-label">{{ t('honeycomb', 'Write to Immich') }}</span>
-		<template v-if="props.pending">
-			<span class="immich-screen__pending" aria-hidden="true">{{ formatNumber(props.pending) }}</span>
-			<span class="hidden-visually">{{ pendingText }}</span>
+	<NcButton
+		variant="tertiary"
+		:ariaLabel="props.pending ? t('honeycomb', 'Write to Immich: {count}', { count: formatNumber(props.pending) }, undefined, PLAIN_TEXT) : t('honeycomb', 'Write to Immich')"
+		v-bind="tip(t('honeycomb', 'Write to Immich'))"
+		:disabled="props.pending === 0"
+		@click="emit('open')">
+		<template #icon>
+			<AppIcon name="upload" />
 		</template>
+		<span class="immich-toolbar__write-label">{{ t('honeycomb', 'Write to Immich') }}</span>
+		<span v-if="props.pending" class="grid-toolbar__badge grid-toolbar__badge--pressed" aria-hidden="true">{{ formatNumber(props.pending) }}</span>
 	</NcButton>
 </template>
 
-<style scoped>
-.immich-screen__write {
-	margin-inline-start: auto;
-}
-
-.immich-screen__pending {
-	margin-inline-start: var(--default-grid-baseline);
-	padding: 1px calc(2 * var(--default-grid-baseline));
-	border-radius: var(--border-radius-pill, 10px);
-	background: var(--color-main-text);
-	color: var(--color-main-background);
-	font-size: 12px;
-	font-weight: bold;
-}
-</style>
+<style scoped src="./grid-toolbar.css" />

@@ -44,15 +44,22 @@ export function filterChoices(filters: ImmichFilters, counts: ImmichCounts | nul
 	}
 }
 
-/** Whether every filter is at its default; the comparison counts only with a rating chosen. */
-export function isDefaultImmichFilters(filters: ImmichFilters, now: number, calendar: Calendar): boolean {
+/** How many filters differ from their default; the comparison counts only with a rating chosen. */
+export function changedImmichFilters(filters: ImmichFilters, now: number, calendar: Calendar): number {
 	const defaults = defaultImmichFilters(now, calendar)
-	return sameTimeOption(filters.time, defaults.time)
-		&& filters.devices.size === 0
-		&& filters.kinds.size === 0
-		&& sameSet(filters.flags, DEFAULT_FILTERS.flags)
-		&& filters.rating === null
-		&& filters.colourLabels.size === 0
+	return [
+		!sameTimeOption(filters.time, defaults.time),
+		filters.devices.size > 0,
+		filters.kinds.size > 0,
+		!sameSet(filters.flags, DEFAULT_FILTERS.flags),
+		filters.rating !== null,
+		filters.colourLabels.size > 0,
+	].filter(Boolean).length
+}
+
+/** Whether every filter is at its default. */
+export function isDefaultImmichFilters(filters: ImmichFilters, now: number, calendar: Calendar): boolean {
+	return changedImmichFilters(filters, now, calendar) === 0
 }
 
 /** Whether both sets hold the same values. */

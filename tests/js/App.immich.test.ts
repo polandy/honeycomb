@@ -194,9 +194,9 @@ describe('App: the Immich source', () => {
 		wrapper.findComponent(AppNavigation).vm.$emit('chooseSource', 'immich')
 		await flushPromises()
 		expect(asked).toEqual([PHONE.id])
-		expect(wrapper.find('.immich-screen__pending').text()).toBe('1')
+		expect(wrapper.find('.grid-toolbar__badge').text()).toBe('1')
 
-		await wrapper.find('.immich-screen__write').trigger('click')
+		await wrapper.find('button[data-tip="Write to Immich"]').trigger('click')
 		await flushPromises()
 
 		expect(asked).toEqual([PHONE.id, PHONE.id])

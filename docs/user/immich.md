@@ -22,6 +22,14 @@ The grid shows what the connected Immich account's timeline holds. If it lists p
 yours, the account has partner sharing turned on; ask your Nextcloud admin for an account without
 it ([connecting Immich](admin/immich.md#use-an-account-without-partner-sharing)).
 
+## The toolbar
+
+One row above the grid holds the flag chips, the count of photos, then three buttons: **Filter**
+(the funnel; its number is how many filters differ from their default), **Select** and **Write to
+Immich** (its number is how many changes are waiting; it is greyed out when none is). Below
+900 pixels of width (the toolbar's, not the window's) the count is shorter and **Write to Immich**
+shows only its icon and number; on a phone the buttons take the first row.
+
 ## Filters
 
 The filter bar above the grid narrows the uploads. Each chip shows how many uploads it would
