@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Runs a fresh Nextcloud with this checkout as the honeycomb app, in the foreground for Playwright.
 # Usage: scripts/e2e-server.sh <port> <admin user> <admin password>
+# Env: HONEYCOMB_E2E_NEXTCLOUD=oldest|newest; HONEYCOMB_E2E_IMAGE (CI) runs a tag from scripts/e2e-image.sh without pulling; HONEYCOMB_E2E_KEEP=1 keeps the container.
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -18,7 +19,7 @@ TEAM_FOLDERS="${XDG_CACHE_HOME:-$HOME/.cache}/honeycomb-e2e/groupfolders-$TEAM_F
 DOWNLOAD_ATTEMPTS=5
 CONNECT_SECONDS=20
 
-# Team folders is no bundled app: fetch the pinned release once under a lock shared by parallel runs (ADR 0030).
+# Team folders is no bundled app: fetch the pinned release once under a lock shared by parallel runs, check its sha256 every run (ADR 0030).
 mkdir -p "$(dirname "$TEAM_FOLDERS")"
 (
   flock 9

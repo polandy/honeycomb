@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Loads the pinned e2e Nextcloud image from an archive, creating it once, so CI never waits on a Docker Hub pull.
-# Usage: scripts/e2e-image.sh <archive>; prints the local tag for HONEYCOMB_E2E_IMAGE.
+# Usage: scripts/e2e-image.sh <archive>; prints the local tag for HONEYCOMB_E2E_IMAGE; HONEYCOMB_E2E_NEXTCLOUD picks oldest or newest.
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
