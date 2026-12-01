@@ -49,7 +49,7 @@ final class LockWaitTest extends TestCase {
 			(new LockWait($this->clock))->run(1, $this->heldFor(100));
 			$this->fail('The wait did not end');
 		} catch (LockedException $e) {
-			$this->assertSame('held 21', $e->getMessage());
+			$this->assertSame('"held 21" is locked', $e->getMessage());
 		}
 		$this->assertSame(array_fill(0, 20, 50), $this->clock->waits);
 	}

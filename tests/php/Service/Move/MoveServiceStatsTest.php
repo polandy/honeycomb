@@ -24,7 +24,7 @@ use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
-use OCP\Lock\LockedException;
+use OCP\Files\NotPermittedException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -56,7 +56,7 @@ final class MoveServiceStatsTest extends TestCase {
 	// spec: STATS-001.10, STATS-001.31
 	public function testCountsOnlyThePicturesWhoseFilesAllMoved(): void {
 		$service = $this->service();
-		$this->moveFailures[5] = new LockedException('C.JPG');
+		$this->moveFailures[5] = new NotPermittedException('C.JPG');
 
 		$service->move($this->treeUser(), self::request());
 

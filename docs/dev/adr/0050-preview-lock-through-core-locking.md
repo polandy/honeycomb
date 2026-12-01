@@ -1,7 +1,7 @@
 # 0050 – The preview lock through core's locking
 
 - Status: accepted
-- Date: 2026-11-22, retry amended 2026-11-27
+- Date: 2026-11-22, retry amended 2026-11-27, shared wait amended 2026-12-01
 - Replaces: the System V semaphore of 2026-11-20 in [`decisions.md`](../decisions.md) (IMAGES-001.18)
 
 ## Context
@@ -48,3 +48,5 @@ The options were:
   amendment of 2026-11-27 the lock tried again once a second, and the first sharp tile of a
   folder whose previews were rendered took over the 1000 ms budget on CI (IMAGES-001.12).
 - Tests drive `LockedException` and the clock through fakes; they never sleep.
+- Amendment of 2026-12-01: the 50 ms tries live in `LockWait`, which the move shares, as a move
+  meets the shared lock a preview render holds on the file (MOVE-002.14).
