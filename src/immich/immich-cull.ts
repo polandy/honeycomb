@@ -7,6 +7,8 @@ import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { Calendar, ImmichFilters, RequestFilters, TimeOption } from '../logic/immich-filters.ts'
 import type { ListingAnchor } from '../logic/immich-paging.ts'
+import type { AdoptedRating, WrittenState } from '../logic/immich-write-plan.ts'
+import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { PictureSource } from '../logic/picture-source.ts'
@@ -16,6 +18,7 @@ import type { ImmichCullApi, ImmichShape } from './immich-picture-source.ts'
 import { computed, readonly, ref, shallowRef } from 'vue'
 import { immichFailureState } from '../api/index.ts'
 import { useCullCore } from '../cull/cull-core.ts'
+import { imageMember } from '../logic/image-tiers.ts'
 import { assetDecision, assetPicture, decisionRow } from '../logic/immich-asset.ts'
 import { countsAfterDecision } from '../logic/immich-counts.ts'
 import { filterChoices, isDefaultImmichFilters } from '../logic/immich-filter-choices.ts'
@@ -23,9 +26,11 @@ import { readImmichFilters, storedImmichFilters } from '../logic/immich-filter-s
 import { countsRequest, defaultImmichFilters, requestFilters, timeOptions } from '../logic/immich-filters.ts'
 import { EMPTY_LIST, pageArrived, pageAsked, pageFailed, shownList, wantsNext, wantsPrevious } from '../logic/immich-paging.ts'
 import { resumeFilters } from '../logic/immich-position.ts'
+import { isPending } from '../logic/immich-write-plan.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { immichPictureSource } from './immich-picture-source.ts'
+import { useWrittenSince } from './immich-written.ts'
 
 /** What the Immich cull is given: the server, the clock, the calendar, the toast and where the filters are kept. */
 export interface ImmichCullContext {
@@ -52,6 +57,7 @@ export function useImmichCull(context: ImmichCullContext) {
 	const periodOptions = shallowRef<readonly TimeOption[]>(timeOptions(now(), calendar))
 	const known = shallowRef<readonly (string | null)[]>([])
 	let held = false
+	const { writtenSince, wrote, forget: forgetWrites } = useWrittenSince()
 	// Grid ids and pictures stay the same for an asset while the connection is open, so tiles keep their place.
 	const ids = new Map<string, PictureId>()
 	const entries = new Map<PictureId, ImmichEntry>()
@@ -95,6 +101,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		entries.clear()
 		shown.clear()
 		held = false
+		forgetWrites()
 		known.value = []
 		filters.value = readImmichFilters(stored, now(), calendar)
 		restart()
@@ -242,6 +249,44 @@ export function useImmichCull(context: ImmichCullContext) {
 		return source!.imageUrl(entries.get(fileId)!, size)
 	}
 
+	/** Shows the ratings kept from Immich on the loaded assets, already saved by the write (IMMICH-004.29). */
+	function adopt(ratings: readonly AdoptedRating[]) {
+		putLoaded(ratings.map(({ assetId, rating }) => [assetId, { rating }]))
+	}
+
+	/** Shows the rejects the undo restored unflagged, as the server saved them, and takes in what it wrote for each loaded one (IMMICH-004.33, .34). */
+	function restored(states: ReadonlyMap<string, WrittenState>) {
+		const written = new Map(states)
+		const rejects = [...states].flatMap(([assetId, state]) => {
+			const id = ids.get(assetId)
+			const { flag, rating } = id === undefined ? { flag: state.flag, rating: state.rating } : core.decisionOf(shown.get(id)!)
+			written.set(assetId, { ...state, flag: flag === 'rejected' ? 'unflagged' : flag, rating })
+			return flag === 'rejected' ? [[assetId, { flag: 'unflagged' }] as const] : []
+		})
+		putLoaded(rejects)
+		wrote(written)
+	}
+
+	/** Shows the changes on the loaded assets, with no save and no undo step. */
+	function putLoaded(changes: readonly (readonly [string, Partial<Decision>])[]) {
+		core.put(new Map(changes.flatMap(([assetId, change]) => {
+			const id = ids.get(assetId)
+			return id === undefined ? [] : [[id, { ...core.decisionOf(shown.get(id)!), ...change }] as const]
+		})))
+	}
+
+	/** Whether the picture's shown decision differs from what was last written to Immich (IMMICH-004.32). */
+	function pendingOf(picture: Picture<SourceEntry>): boolean {
+		const { assetId, written } = entries.get(imageMember(picture).fileId)!
+		return isPending({ decision: core.decisionOf(picture), written: writtenSince.value.get(assetId) ?? written })
+	}
+
+	/** Drops the assets moved to Immich's trash from the loaded pages and asks the counts again (IMMICH-004.33). */
+	function removeAssets(assetIds: ReadonlySet<string>) {
+		loaded.value = { ...loaded.value, entries: loaded.value.entries.filter(({ assetId }) => !assetIds.has(assetId)) }
+		fireAndLog(askCounts(), 'Could not ask the Immich counts')
+	}
+
 	/** Moves the counts along the shown decisions and lets the filters see them (IMMICH-002.15). */
 	function moveCounts(moves: readonly DecisionMove[]) {
 		const start = counts.value
@@ -249,5 +294,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), filters, filtersChanged, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
 }

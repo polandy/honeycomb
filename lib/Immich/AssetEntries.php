@@ -11,7 +11,7 @@ use OCA\Honeycomb\Domain\Flag;
 
 /**
  * Maps Immich's assets to listing entries; an asset of another shape is the version state (IMMICH-002.4, IMMICH-001.16).
- * @psalm-type Entry = array{assetId: string, name: string, takenAt: int, cameraModel: ?string, kind: string, width: ?int, height: ?int, duration: ?float, stackSize: ?int, updatedAt: string, rating: int, colourLabel: ?string, flag: string, keepRaw: bool}
+ * @psalm-type Entry = array{assetId: string, name: string, takenAt: int, cameraModel: ?string, kind: string, width: ?int, height: ?int, duration: ?float, stackSize: ?int, updatedAt: string, rating: int, colourLabel: ?string, flag: string, keepRaw: bool, written: ?array{flag: string, rating: int, immichRating: ?int}}
  */
 final class AssetEntries {
 	private const string DATE = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/';
@@ -41,6 +41,7 @@ final class AssetEntries {
 				$entry['colourLabel'] = $decision->colourLabel?->value;
 				$entry['flag'] = $decision->flag->value;
 				$entry['keepRaw'] = $decision->keepRaw;
+				$entry['written'] = $decision->written?->toArray();
 			}
 			$entries[] = $entry;
 		}
@@ -76,6 +77,7 @@ final class AssetEntries {
 			'colourLabel' => null,
 			'flag' => Flag::Unflagged->value,
 			'keepRaw' => false,
+			'written' => null,
 		];
 		if (!is_string($entry['assetId']) || !is_string($entry['name']) || !is_string($entry['updatedAt'])
 			|| ($model !== null && !is_string($model)) || ($duration !== null && !is_float($entry['duration']))

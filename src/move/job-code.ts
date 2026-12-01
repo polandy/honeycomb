@@ -5,14 +5,19 @@ import type { Settings } from '../logic/settings.ts'
 
 import { computed, readonly, ref } from 'vue'
 import { addJobCode, jobCodeReady, typedJobCode, usesJobCode } from '../logic/job-codes.ts'
+import { sanitiseValue } from '../logic/name-template/sanitise.ts'
 
-/** The move dialog's job code: asked when the template uses it, prefilled with the last one (MOVE-005). */
-export function useJobCode(settings: () => Settings, template: () => NameTemplate) {
+/** The move dialog's job code: always asked, required when the template uses it, prefilled with the last one (MOVE-005). */
+export function useJobCode(settings: () => Settings, template: () => NameTemplate | null) {
 	const code = ref('')
-	const needed = computed(() => usesJobCode(template()))
+	const needed = computed(() => {
+		const parsed = template()
+		return parsed !== null && usesJobCode(parsed)
+	})
 	return {
 		code: readonly(code),
 		needed,
+		sanitised: computed(() => sanitiseValue(code.value)),
 		ready: computed(() => !needed.value || jobCodeReady(code.value)),
 		recent: computed(() => settings().moveJobCodes),
 		/** Starts a move with the last job code. */

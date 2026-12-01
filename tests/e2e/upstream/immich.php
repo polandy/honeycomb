@@ -22,6 +22,10 @@ const THUMBNAIL = __DIR__ . '/../../fixtures/images/landscape-600x400.jpg';
 /** The search fixture's live photo, video and stack, which the second to fourth upload copy for the tile pills. */
 const KINDS_FROM = 1;
 const KINDS_TO = 3;
+/** The upload whose rating the write's check finds changed in Immich, as `PXL_E2E_0007`, with that rating and `updatedAt`. */
+const CHANGED_INDEX = 6;
+const CHANGED_RATING = 2;
+const CHANGED_AT = '2026-11-29T10:00:00.000Z';
 
 /**
  * The answer for a request with the stub's key, else Immich's 401.
@@ -37,6 +41,7 @@ function keyed(\Closure $answer): \Closure {
 /**
  * The page of the library at the request's cursor in the asked order: a search fixture's asset with the upload's id, name and time.
  * The cursor is the offset of the page's first upload; of the filter the stub honours only the capture time's bounds and the asked ids.
+ * The write's check, asked ids with stacks and no visibility, finds one upload's rating changed in Immich.
  */
 function searchPage(): StubAnswer {
 	$body = stubBody();
@@ -51,7 +56,8 @@ function searchPage(): StubAnswer {
 	if (($body['orderBy']['direction'] ?? 'desc') === 'asc') {
 		$indexes = array_reverse($indexes);
 	}
-	$items = array_map(static fn (int $index): array => upload($assets[$index >= KINDS_FROM && $index <= KINDS_TO ? $index : 0], $index), array_slice($indexes, $offset, $size));
+	$checked = $ids !== null && !isset($body['filter']['visibility']) && ($body['withStacked'] ?? false) === true;
+	$items = array_map(static fn (int $index): array => changed(upload($assets[$index >= KINDS_FROM && $index <= KINDS_TO ? $index : 0], $index), $checked && $index === CHANGED_INDEX), array_slice($indexes, $offset, $size));
 	$next = $offset + $size < count($indexes) ? (string)($offset + $size) : null;
 	return StubAnswer::json(['assets' => ['total' => count($items), 'count' => count($items), 'items' => $items, 'facets' => [], 'nextPage' => $next, 'nextCursor' => $next]]);
 }
@@ -97,6 +103,17 @@ function upload(array $photo, int $index): array {
 	]);
 }
 
+/**
+ * The upload, with its rating changed in Immich when asked.
+ * @param array<string, mixed> $asset
+ * @return array<string, mixed>
+ */
+function changed(array $asset, bool $changed): array {
+	/** @var array<string, mixed> $exif */
+	$exif = $asset['exifInfo'];
+	return $changed ? array_merge($asset, ['updatedAt' => CHANGED_AT, 'exifInfo' => array_merge($exif, ['rating' => CHANGED_RATING])]) : $asset;
+}
+
 /** The thumbnail fixture for an asset of the library, else Immich's 404. */
 function thumbnail(string $path): StubAnswer {
 	$index = sscanf(basename(dirname($path)), ASSET_ID);
@@ -124,6 +141,7 @@ stubServe(FIXTURES . '/openapi.json', '/api', [
 	['get', '/search/suggestions', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/suggestions.json'))],
 	// The write: no upload is in an album, and every change of an upload is taken.
 	['get', '/albums', keyed(static fn (): StubAnswer => StubAnswer::json([]))],
+	['get', '/api-keys/me', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/api-key-me.json'))],
 	['delete', '/assets', keyed(static fn (): StubAnswer => new StubAnswer(204, 'application/json', ''))],
 	['post', '/trash/restore/assets', keyed(static fn (): StubAnswer => StubAnswer::json(['count' => count(stubBody()['ids'] ?? [])]))],
 	['put', '/assets/{id}', keyed(updated(...))],

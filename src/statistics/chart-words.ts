@@ -87,6 +87,11 @@ export function barLabel(bar: PeriodBar, unit: BarUnit, chart: ChartMetric): str
 	}[chart]()
 }
 
+/** Whether only some bars carry a label: a month's days, labelled every seventh day (STATS-001.63). */
+export function sparseTicks(unit: BarUnit, kind: PeriodKind): boolean {
+	return unit === 'day' && kind !== 'week'
+}
+
 /** The label under a bar: the weekday, every seventh day of a month from the 1st, the month or the year. */
 export function barTick(bar: PeriodBar, unit: BarUnit, kind: PeriodKind): string {
 	const day = bar.range.from
@@ -96,7 +101,7 @@ export function barTick(bar: PeriodBar, unit: BarUnit, kind: PeriodKind): string
 	if (unit === 'month') {
 		return formatDay(day, { month: 'short' })
 	}
-	if (kind === 'week') {
+	if (!sparseTicks(unit, kind)) {
 		return formatDay(day, { weekday: 'short' })
 	}
 	const date = Number(day.slice(DAY_START))

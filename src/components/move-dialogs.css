@@ -1,0 +1,115 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+.move-dialog__to {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+.move-dialog__chip,
+.move-dialog__browse,
+.move-dialog__favourite {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	min-height: var(--default-clickable-area);
+	margin: 0;
+	padding: 0 calc(var(--default-grid-baseline) * 3);
+	border: 1px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-element, var(--border-radius-large));
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+}
+
+.move-dialog__chip[aria-pressed='true'],
+.move-dialog__favourite[aria-pressed='true'] {
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+}
+
+.move-dialog__chip small {
+	color: inherit;
+	opacity: 0.7;
+}
+
+.move-dialog__unkept small {
+	display: block;
+	color: var(--color-text-maxcontrast);
+}
+
+.move-dialog__hint {
+	color: var(--color-text-maxcontrast);
+}
+
+.move-dialog__target {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(var(--default-grid-baseline) * 2);
+	margin: calc(var(--default-grid-baseline) * 2) 0;
+}
+
+.move-dialog {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--default-grid-baseline) * 4);
+}
+
+.move-dialog__names {
+	min-width: 0;
+}
+
+.move-picker__footer {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--default-grid-baseline);
+	margin: 0;
+	padding: calc(var(--default-grid-baseline) * 2) 0;
+	border-top: 1px solid var(--color-border);
+	background: var(--color-main-background);
+	color: var(--color-text-maxcontrast);
+}
+
+.move-picker__crumbs {
+	color: var(--color-main-text);
+	font-weight: bold;
+}
+
+.move-picker__lands {
+	font-family: var(--font-face-monospace, monospace);
+	overflow-wrap: anywhere;
+}
+
+.new-names__empty {
+	color: var(--color-text-maxcontrast);
+}
+
+@media only screen and (min-width: 1000px) {
+	.move-dialog {
+		display: grid;
+		grid-template-columns: 330px minmax(0, 1fr);
+		max-height: 70vh;
+	}
+
+	.move-dialog__inputs,
+	.move-dialog__names {
+		overflow-y: auto;
+	}
+}
+
+@media only screen and (max-width: 520px) {
+	.move-dialog__to {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+
+	.move-dialog__chip,
+	.move-dialog__browse {
+		flex: none;
+		min-height: 44px;
+	}
+}

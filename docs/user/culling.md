@@ -20,8 +20,9 @@ the folders that hold your photos; add them as roots and press *Show folders*. L
 lists the folders below your roots worth culling, and *Cull* opens one; *Back to folders* returns
 to the list. To cull any other folders, the navigation's *Folder* opens the folder picker: tick one
 or more folders, with or without their subfolders ([choosing folders](choosing-folders.md)).
-*Change folders* opens it again, and **Recent** in the navigation lists your last folder sets
-with how many photos are decided.
+The folder set's name in the toolbar opens it again (*Change folders*), the house icon *Home*
+shows *Folders*, and **Recent** in the navigation lists your last folder sets with how many photos
+are decided.
 
 The navigation is on every honeycomb page. The button at its top left opens and closes it, and
 honeycomb remembers your choice in this browser; on a phone it slides in over the page.
@@ -121,11 +122,18 @@ bin.
 **⋯ → Move picks…** moves every picked photo, **⋯ → Move all…** every photo of the open folders, the
 hidden ones too, **Move…** in the action bar or `M` the selection. **Move folder…** in a folder's ⋯
 menu on *Folders* opens that folder, without its subfolders, and moves all of it the same way. Files
-that are not part of a photo and the folder itself stay where they are. Choose a target folder
-(favourites and recent folders come first, *Browse…* opens the picker), check the new names, which
-follow the name template in the [settings](settings.md#moving-photos), and decide what happens when
-a name is taken: *Add suffix*, *Skip* or *Replace*. A big move lists 200 photos at a time, *Show 200
-more* lists the next; the counts and *All conflicts:* cover every photo. Every file of a photo moves
+that are not part of a photo and the folder itself stay where they are. The move dialog has four
+steps. **To:** a target folder (favourites and recent folders come first, keys `1`–`9`, *Browse…*
+opens the picker, which shows where the first photo lands). **Job code:** the shoot's name, holding
+the last one you used, with your recent ones as buttons; it is needed only when the name template
+uses `{job}`, and *Add {job} to the name* puts it in. **Name template:** a preset (*By day and job*,
+*By job*, *By day*, *Job and number*, *Keep names*) or *Custom*, where token buttons insert at the
+cursor and three photos preview their names; with *Remember as my template for the next move* on,
+the template becomes your setting. **New names:** every photo under its target folder, with its new
+name; tap the arrow to see each file's path. *All*, *Conflicts* and *Not moved* filter the list.
+Decide what happens when a name is taken: *Add suffix*, *Skip* or *Replace*. A big move lists 200
+photos at a time, *Show 200 more* lists the next; the counts and *All conflicts:* cover every
+photo. Every file of a photo moves
 together, with its decision. The message after the move offers **Undo**, which moves the whole move
 back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move would take it out of
 its share or storage. *Replace* sends the old file to the Nextcloud trash bin; when the trash bin

@@ -18,7 +18,8 @@ final readonly class AssetDecision {
 	private const int MAX_RATING = 5;
 	/** The widths of their columns. */
 	private const int CAMERA_MODEL_LENGTH = 128;
-	private const int TIME_LENGTH = 32;
+	/** The longest Immich time honeycomb keeps. */
+	public const int TIME_LENGTH = 32;
 
 	public function __construct(
 		public string $assetId,

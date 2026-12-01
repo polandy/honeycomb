@@ -34,7 +34,8 @@ paths. The day is the calendar day in the user's Nextcloud time zone, UTC withou
 | Photos moved | `pictures_moved` | A move reports every file of a picture as moved |
 | Active time | `active_seconds` | Seconds of the cull with an input at most 2 minutes earlier |
 
-Only successful results count. A day's net counter never goes below zero. The server counts
+Only successful results count. A day's net counter never goes below zero. An Immich decision
+counts when *Write to Immich* writes it, not when it is saved (STATS-001.89). The server counts
 trash, deletes for good, *Remove RAWs*, sidecar saves, series done and moves in the request that
 acts, one sum per metric and request, with the sizes the server reads before it moves a file.
 *Space freed* is the bytes moved to the trash bin, deleted for good and of the RAW files removed;
@@ -607,7 +608,10 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **Then** *Decided* is preselected and stacks picked (filled, ✓) under rejected (hatched, ✕);
   *Space freed* stacks the bytes moved to the trash bin (filled), deleted for good (hatched) and
   of the RAW files removed (dotted); *Active time* shows the active time; each bar's height is its
-  share of the highest bar, the axis names the highest and its half, and the key names the parts
+  share of the highest bar, the axis names the highest and its half, and the key names the parts.
+  A day tick under a month's bar overflows into its empty neighbours, so at 390 px it is shown whole.
+  A label under every bar (a weekday, a month name or a year) stays inside its bar and never runs
+  into its neighbour's, also at 390 px.
 
 ### STATS-001.64 – A bar's numbers in the detail panel
 
@@ -843,6 +847,28 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **When** it draws the bar of the photos read so far
 - **Then** its picked and rejected parts each have at least 3:1 contrast against the page
 
+### STATS-001.88 – *Similarity* and *Orphaned sidecars* share the column
+
+- **Given** the *Similarity* page or the *Orphaned sidecars* page
+- **When** it renders at a content width of 1040 px or more, or less
+- **Then** its title row and its content share the one centred column of STATS-001.73, at most
+  1040 px; its text and controls start at the title's left edge, and *Back to the cull* stands at
+  the right end of the title row on the title's line, not on a line of its own
+
+### STATS-001.89 – A written Immich decision counts
+
+- **Given** Immich assets decided in honeycomb, a write that wrote some and failed one, and a
+  second write after the user changed a decision
+- **When** the statistics are read
+- **Then** each written asset adds its change against what was last written (never written is
+  unflagged and unrated): pictures decided, picked and rejected for the flag, *Ratings set* once
+  for a rating changed in honeycomb (a rating kept from Immich counts nothing), *Pictures moved
+  to the trash bin* and *Files moved to the trash bin* one each for an asset sent to the Immich
+  trash bin, each a trashing that happened, so a restore takes none back (the flag counts follow
+  the restored reject, as the flag changes); bytes stay
+  uncounted, as Immich's trash bin gives no size; the second write counts net, a failed asset and
+  a decision saved but not written count nothing
+
 ## History
 
 | Date | Change |
@@ -873,3 +899,5 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-11-27 | Redesign R6: the library progress as a ring with the decided share, folders and undecided photos beside it, a row per root, the forecast at the net pace and the RAW space in done folders (.42 reworded; .84, .85) |
 | 2026-11-27 | Redesign R7: a skeleton while loading (.86), the card *Nothing counted yet* with *Open Folders* (.23 reworded), the December banner that shows the year in review on demand (.25, .48 reworded) |
 | 2026-11-29 | The read bar fills with the element colours, which stand out from the page in light and dark (.87) |
+| 2026-11-30 | *Similarity* and *Orphaned sidecars* share the centred column, *Back to the cull* in the title row (.88; pages of their own) |
+| 2026-11-30 | A written Immich decision counts (.89; IMMICH-004.14, ADR 0043 Phase 2) |

@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import type { ImmichWriteApi } from '../../../src/immich/immich-write.ts'
 import type { CheckedAsset, WriteCandidate, WriteResult } from '../../../src/logic/immich-write-plan.ts'
-import type { WriteRequest } from '../../../src/logic/immich-write-run.ts'
+import type { WriteCheck, WriteRequest } from '../../../src/logic/immich-write-run.ts'
 
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -23,8 +23,8 @@ const PENDING = [candidate('r1', { flag: 'rejected' }), candidate('top', { flag:
 const CHECKED = [checked('r1'), checked('top', { stackSize: 3 }), checked('p1'), checked('s1')]
 
 /** The dialog over a fake server whose check and write wait until the test answers them. */
-async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCandidate[] = PENDING) {
-	const checks: { answer: (rows: CheckedAsset[]) => void, fail: (error: Error) => void }[] = []
+async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCandidate[] = PENDING, canDelete = true) {
+	const checks: { answer: (rows: WriteCheck) => void, fail: (error: Error) => void }[] = []
 	const writes: { requests: readonly WriteRequest[], answer: (rows: WriteResult[]) => void }[] = []
 	const api: ImmichWriteApi = {
 		candidates: async () => pending,
@@ -37,7 +37,7 @@ async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCan
 	const opening = write.open()
 	await flushPromises()
 	const answer = async () => {
-		checks[0]!.answer(answered)
+		checks[0]!.answer({ assets: answered, canDelete })
 		await opening
 		await flushPromises()
 	}
@@ -49,7 +49,7 @@ async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCan
 describe('ImmichWriteDialog', () => {
 	// spec: IMMICH-004.25
 	it('is not shown while closed', () => {
-		const write = useImmichWrite({ candidates: async () => [], check: async () => [], write: async () => [], imageUrl: () => '' }, () => FAMILY, () => new Map())
+		const write = useImmichWrite({ candidates: async () => [], check: async () => ({ assets: [], canDelete: true }), write: async () => [], imageUrl: () => '' }, () => FAMILY, () => new Map())
 		mount(ImmichWriteDialog, { props: { write }, attachTo: document.body })
 
 		expect(document.body.textContent).not.toContain('Write to Immich')
@@ -95,9 +95,9 @@ describe('ImmichWriteDialog', () => {
 	it('shows no strip for a write of more than 100', async () => {
 		const ids = Array.from({ length: WRITE_BLOCK + 1 }, (_, index) => `r${index}`)
 		const { checks, text } = await mountDialog(ids.map((id) => checked(id)), [...ids.map((id) => candidate(id, { flag: 'rejected' })), candidate('p1', { flag: 'picked' })])
-		checks[0]!.answer(ids.slice(0, WRITE_BLOCK).map((id) => checked(id)))
+		checks[0]!.answer({ assets: ids.slice(0, WRITE_BLOCK).map((id) => checked(id)), canDelete: true })
 		await flushPromises()
-		checks[1]!.answer([...ids.slice(WRITE_BLOCK).map((id) => checked(id)), checked('p1')])
+		checks[1]!.answer({ assets: [...ids.slice(WRITE_BLOCK).map((id) => checked(id)), checked('p1')], canDelete: true })
 		await flushPromises()
 
 		expect(text()).toContain(`${WRITE_BLOCK + 2} photos change.`)
@@ -111,6 +111,29 @@ describe('ImmichWriteDialog', () => {
 		await answer()
 
 		expect(document.body.querySelectorAll('.immich-write-strip img')).toHaveLength(WRITE_BLOCK)
+	})
+
+	// spec: IMMICH-004.12
+	it('disables the trash choice with the missing scope and archives the rejects without asset.delete', async () => {
+		const { answer, text } = await mountDialog(CHECKED, PENDING, false)
+		await answer()
+
+		const radio = (value: string) => [...document.body.querySelectorAll('input[type="radio"]')].find((input) => input.getAttribute('value') === value) as HTMLInputElement
+		expect(radio('trash').disabled).toBe(true)
+		expect(radio('archive').checked).toBe(true)
+		expect(text()).toContain('Your API key lacks asset.delete')
+		expect(text()).toContain('They leave the Immich timeline')
+	})
+
+	// spec: IMMICH-004.1
+	it('offers the trash, chosen, with a key that holds asset.delete', async () => {
+		const { answer, text } = await mountDialog()
+		await answer()
+
+		const trash = [...document.body.querySelectorAll('input[type="radio"]')].find((input) => input.getAttribute('value') === 'trash') as HTMLInputElement
+		expect(trash.disabled).toBe(false)
+		expect(trash.checked).toBe(true)
+		expect(text()).not.toContain('Your API key lacks')
 	})
 
 	// spec: IMMICH-004.25, IMMICH-004.3
@@ -175,12 +198,35 @@ describe('ImmichWriteDialog', () => {
 		expect(document.body.textContent).not.toContain('Written:')
 	})
 
+	// spec: IMMICH-004.31
+	it('names why each asset failed beside its thumbnail', async () => {
+		const { writes, answer, button } = await mountDialog()
+		await answer()
+
+		button('Write 4 changes')!.click()
+		await flushPromises()
+		writes[0]!.answer([
+			{ assetId: 'r1', state: 'failed', error: 'scope' },
+			{ assetId: 'r2', state: 'failed', error: 'unknown-asset' },
+			{ assetId: 'p1', state: 'failed', error: 'unreachable' },
+			{ assetId: 's1', state: 'written' },
+		])
+		await flushPromises()
+
+		const rows = [...document.body.querySelectorAll('.immich-write__failed li')]
+		expect(rows.map((row) => [row.querySelector('img')?.getAttribute('src'), row.textContent?.trim()])).toEqual([
+			['/family/r1/thumbnail', 'Your API key lacks the scope for this change. It keeps its decision in honeycomb and is offered again next time.'],
+			['/family/r2/thumbnail', 'Immich no longer holds this photo. Its decision stays in honeycomb.'],
+			['/family/p1/thumbnail', 'Immich did not answer. It keeps its decision in honeycomb and is offered again next time.'],
+		])
+	})
+
 	// spec: IMMICH-004.26, IMMICH-004.6
 	it('names more than 100 failed by their number only, without a thumbnail each', async () => {
 		const ids = Array.from({ length: WRITE_BLOCK + 1 }, (_, index) => `r${index}`)
 		const { checks, writes, text, button } = await mountDialog(ids.map((id) => checked(id)), ids.map((id) => candidate(id, { flag: 'rejected' })))
 		for (let block = 0; block < checks.length; block++) {
-			checks[block]!.answer(ids.slice(block * WRITE_BLOCK, (block + 1) * WRITE_BLOCK).map((id) => checked(id)))
+			checks[block]!.answer({ assets: ids.slice(block * WRITE_BLOCK, (block + 1) * WRITE_BLOCK).map((id) => checked(id)), canDelete: true })
 			await flushPromises()
 		}
 

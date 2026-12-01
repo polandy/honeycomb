@@ -8,9 +8,10 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Immich;
 
 use OCA\Honeycomb\Domain\Flag;
+use OCP\AppFramework\Utility\ITimeFactory;
 
 /**
- * Sends one block of the write plan's changes to Immich and stores what it wrote (IMMICH-004.19 to .21).
+ * Sends one block of the write plan's changes to Immich and stores what it wrote and the ratings kept from Immich (IMMICH-004.19 to .21, .29).
  * @psalm-type WriteResult = array{assetId: string, state: 'written'}|array{assetId: string, state: 'failed', error: string}
  */
 final class ImmichWrite {
@@ -18,6 +19,8 @@ final class ImmichWrite {
 	public function __construct(
 		private ImmichClient $client,
 		private ImmichDecisionStore $store,
+		private ITimeFactory $time,
+		private WriteCounter $stats,
 	) {
 	}
 
@@ -46,17 +49,43 @@ final class ImmichWrite {
 			$fields = $changes[$id]->fields;
 			$progress->call([$id], fn () => $this->client->update($connection, $id, $fields));
 		}
+		$kept = [];
 		$written = [];
+		$counted = [];
 		$results = [];
 		foreach ($changes as $id => $change) {
 			$error = $progress->error($id);
 			if ($error === null) {
-				$written[$id] = new WrittenState($decisions[$id]->flag, $decisions[$id]->rating, $change->immichRating);
+				$decision = $this->unflagged($change->keptUpdatedAt === null ? $decisions[$id] : $this->kept($decisions[$id], $change), $change);
+				if ($decision !== $decisions[$id]) {
+					$kept[] = $decision;
+				}
+				$written[$id] = new WrittenState($decision->flag, $decision->rating, $change->immichRating);
+				$counted[] = ['change' => $change, 'before' => $decisions[$id]->written, 'after' => $written[$id]];
 			}
 			$results[] = $error === null ? ['assetId' => $id, 'state' => 'written'] : ['assetId' => $id, 'state' => 'failed', 'error' => $error->value];
 		}
+		if ($kept !== []) {
+			$this->store->save($connection->user, $connection->id, $kept, $this->time->getTime());
+		}
 		$this->store->markWritten($connection->user, $connection->id, $written);
+		$this->stats->count($connection->user, $counted);
 		return ['results' => $results];
+	}
+
+	/** The decision unflagged when the restore unflags a reject, the undo of a trash (IMMICH-004.34). */
+	private function unflagged(AssetDecision $decision, AssetChange $change): AssetDecision {
+		if (!$change->unflag || $decision->flag !== Flag::Rejected) {
+			return $decision;
+		}
+		return new AssetDecision($decision->assetId, $decision->rating, $decision->colourLabel, Flag::Unflagged, $decision->keepRaw,
+			$decision->takenAt, $decision->cameraModel, $decision->kind, $decision->assetUpdatedAt, $decision->written);
+	}
+
+	/** The decision with Immich's rating, −1 and none as no stars, and the `updatedAt` its check answered. */
+	private function kept(AssetDecision $decision, AssetChange $change): AssetDecision {
+		return new AssetDecision($decision->assetId, max($change->immichRating ?? 0, 0), $decision->colourLabel, $decision->flag, $decision->keepRaw,
+			$decision->takenAt, $decision->cameraModel, $decision->kind, (string)$change->keptUpdatedAt, $decision->written);
 	}
 
 	/**

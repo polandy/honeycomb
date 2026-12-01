@@ -48,14 +48,16 @@ function choose(path: string) {
 </script>
 
 <template>
-	<PageLayout page="orphaned-sidecars" :seams="props.navigation">
-		<div class="orphaned-sidecars">
+	<PageLayout page="orphaned-sidecars" :seams="props.navigation" wide>
+		<template #actions>
 			<NcButton variant="tertiary" :href="cullUrl">
 				<template #icon>
 					<AppIcon name="back" />
 				</template>
 				{{ t('honeycomb', 'Back to the cull') }}
 			</NcButton>
+		</template>
+		<div class="page-column orphaned-sidecars">
 			<p>{{ t('honeycomb', 'Finds sidecars whose photo or video is no longer in their folder. Nothing moves until you confirm; the trash bin can restore them.') }}</p>
 			<FolderTree
 				:ticked="chosen === null ? [] : [chosen]"
@@ -128,8 +130,6 @@ function choose(path: string) {
 	display: flex;
 	flex-direction: column;
 	gap: calc(2 * var(--default-grid-baseline));
-	max-width: 640px;
-	padding: calc(4 * var(--default-grid-baseline));
 }
 
 .orphaned-sidecars__actions {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Page, Request } from '@playwright/test'
 
+import { test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 
 const DEFAULT_PORT = 8180
@@ -52,7 +53,16 @@ export async function logIn(page: Page, user: { username: string, password: stri
 	await page.waitForURL(/\/apps\//)
 }
 
-/** Tracks the page's requests; the returned function blocks new ones and resolves once every sent one is answered. */
+/** The annotation type under which a drain names the requests it waits for. */
+export const OPEN_REQUESTS = 'open requests'
+
+/** A request as `GET /path?query (resourceType)`. */
+function describeRequest(request: Request): string {
+	const url = new URL(request.url())
+	return `${request.method()} ${url.pathname}${url.search} (${request.resourceType()})`
+}
+
+/** Tracks the page's requests; the returned function names the open ones under `OPEN_REQUESTS`, blocks new ones and resolves once every sent one is answered. */
 export function trackRequests(page: Page): () => Promise<void> {
 	const open = new Set<Request>()
 	let drained = (): void => {}
@@ -66,6 +76,9 @@ export function trackRequests(page: Page): () => Promise<void> {
 	page.on('requestfinished', settle)
 	page.on('requestfailed', settle)
 	return async () => {
+		if (open.size > 0) {
+			test.info().annotations.push({ type: OPEN_REQUESTS, description: [...open].map(describeRequest).join(', ') })
+		}
 		await page.route('**', (route) => route.abort())
 		if (open.size > 0) {
 			await new Promise<void>((resolve) => {

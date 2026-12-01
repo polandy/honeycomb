@@ -6,7 +6,7 @@ import type { CountsRequest, ImmichCounts } from '../logic/immich-counts.ts'
 import type { AssetsRequest, Page } from '../logic/immich-paging.ts'
 import type { ImmichPositionSave } from '../logic/immich-position.ts'
 import type { CheckedAsset, WriteCandidate, WriteResult } from '../logic/immich-write-plan.ts'
-import type { WriteRequest } from '../logic/immich-write-run.ts'
+import type { WriteCheck, WriteRequest } from '../logic/immich-write-run.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -92,13 +92,13 @@ export async function immichWriteCandidates(connectionId: string): Promise<Write
 	return candidates
 }
 
-/** Immich's state of one block of at most 100 assets, for the write plan's conflicts (IMMICH-004.18). */
-export async function immichWriteCheck(connectionId: string, assetIds: readonly string[]): Promise<CheckedAsset[]> {
+/** Immich's state of one block of at most 100 assets, for the write plan's conflicts, and whether the key may trash (IMMICH-004.18, .30). */
+export async function immichWriteCheck(connectionId: string, assetIds: readonly string[]): Promise<WriteCheck> {
 	const { data } = await axios.post<unknown>(generateUrl(`${API}/immich/{connectionId}/write/check`, { connectionId }), { assetIds })
-	if (!isRecord(data) || !Array.isArray(data.assets)) {
-		throw new ApiResponseError('The Immich write check came without an assets array; check the server\'s version.')
+	if (!isRecord(data) || !Array.isArray(data.assets) || typeof data.canDelete !== 'boolean') {
+		throw new ApiResponseError('The Immich write check came without an assets array and canDelete; check the server\'s version.')
 	}
-	return data.assets as CheckedAsset[]
+	return { assets: data.assets as CheckedAsset[], canDelete: data.canDelete }
 }
 
 /** Sends one block of at most 100 changes and answers each asset's result (IMMICH-004.19). */

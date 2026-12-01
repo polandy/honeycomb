@@ -44,6 +44,7 @@ test('keeps pictures in an incoming share out of a move to the own files', async
 	await page.getByRole('button', { name: 'Move…', exact: true }).click()
 
 	const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
+	await dialog.getByRole('textbox', { name: 'Job code' }).fill('Share')
 	await dialog.getByRole('button', { name: 'Browse…' }).click()
 	const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
 	await browse.getByRole('treeitem', { name: target }).click()

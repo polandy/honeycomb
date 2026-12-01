@@ -7,6 +7,7 @@ import type { LibraryApi } from '../../src/folders/folders.ts'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
+import FolderPicker from '../../src/components/FolderPicker.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import MoveDialogs from '../../src/components/MoveDialogs.vue'
@@ -132,6 +133,21 @@ describe('App: Folders', () => {
 		await openCull(wrapper, TRIP)
 
 		expect(wrapper.findComponent(GridToolbar).props('folders')).toMatchObject({ set: TRIP, back: false })
+	})
+
+	// spec: FOLDERS-007.15
+	it('shows the list from the grid by the toolbar\'s Home on a cull from the folder picker', async () => {
+		const { wrapper } = openApp()
+		await flushPromises()
+		await cull(wrapper, NEW)
+		await openCull(wrapper, TRIP)
+		expect(listShown(wrapper)).toBe(false)
+
+		wrapper.findComponent(GridToolbar).vm.$emit('home')
+		await flushPromises()
+
+		expect(listShown(wrapper)).toBe(true)
+		expect(wrapper.findComponent(FolderPicker).exists()).toBe(false)
 	})
 
 	// spec: FOLDERS-007.16

@@ -29,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 /** The client against the pinned Immich schema (ADR 0044): what it sends, and the answers it reads. */
 final class ImmichContractTest extends TestCase {
 	use FakeImmichServer;
+	use FakesWriteStats;
 
 	private const string FIXTURES = __DIR__ . '/../../fixtures/immich/';
 	private const string WRITTEN = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
@@ -99,6 +100,7 @@ final class ImmichContractTest extends TestCase {
 
 	public function testTheSearchOfTheWriteCheckFitsTheSchema(): void {
 		$this->immichAnswers('GET /albums', 200, $this->fixture('albums-of-asset.json'));
+		$this->immichAnswers('GET /api-keys/me', 200, $this->fixture('api-key-me.json'));
 
 		(new ImmichWriteCheck($this->client(), new ImmichSearchFilter()))->check($this->connection(), ['7e9a1c3d-5f7b-4d9e-8a1c-3d5f7b9e1a3c']);
 
@@ -114,7 +116,7 @@ final class ImmichContractTest extends TestCase {
 		$this->immichAnswers('POST /trash/restore/assets', 200, ['count' => 1]);
 		$this->immichAnswers('PUT /assets/' . self::RESTORED, 200, ['id' => self::RESTORED]);
 
-		(new ImmichWrite($this->client(), $decisions))->write($this->connection(), [
+		(new ImmichWrite($this->client(), $decisions, $time = $this->createStub(ITimeFactory::class), $this->writeStats($time, 1_795_000_000)))->write($this->connection(), [
 			['assetId' => self::WRITTEN, 'trash' => true, 'immichRating' => null],
 			['assetId' => self::RESTORED, 'restore' => true, 'archived' => true, 'favorite' => false, 'rating' => -1, 'immichRating' => -1],
 		]);
@@ -133,6 +135,7 @@ final class ImmichContractTest extends TestCase {
 			'the account' => ['GET', '/users/me', 'me.json'],
 			'the camera models' => ['GET', '/search/suggestions', 'suggestions.json'],
 			'the albums of an asset' => ['GET', '/albums', 'albums-of-asset.json'],
+			'the key' => ['GET', '/api-keys/me', 'api-key-me.json'],
 		];
 	}
 

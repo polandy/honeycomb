@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Immich;
 
-/** One asset's change of a write, as the write plan made it, with the rating Immich holds afterwards (IMMICH-004.19). */
+/** One asset's change of a write, as the write plan made it, with the rating Immich holds afterwards, for a rating kept from Immich its `updatedAt`, and whether a restore unflags a reject (IMMICH-004.19, .29, .34). */
 final readonly class AssetChange {
-	private const array KEYS = ['assetId', 'immichRating', 'trash', 'restore', 'archived', 'favorite', 'rating'];
+	private const array KEYS = ['assetId', 'immichRating', 'trash', 'restore', 'archived', 'favorite', 'rating', 'keptUpdatedAt', 'unflag'];
 	private const array REQUIRED = ['assetId', 'immichRating'];
 	private const int MIN_RATING = -1;
 	private const int MAX_RATING = 5;
@@ -23,6 +23,8 @@ final readonly class AssetChange {
 		public bool $restore,
 		public array $fields,
 		public ?int $immichRating,
+		public ?string $keptUpdatedAt,
+		public bool $unflag,
 	) {
 	}
 
@@ -37,11 +39,15 @@ final readonly class AssetChange {
 		if (!is_string($assetId) || preg_match(AssetDecision::ASSET_ID, $assetId) !== 1 || !self::isRating($immichRating)
 			|| (array_key_exists('trash', $raw) && ($raw['trash'] !== true || count($raw) !== count(self::REQUIRED) + 1))
 			|| (array_key_exists('restore', $raw) && $raw['restore'] !== true)
-			|| (array_key_exists('rating', $raw) && $raw['rating'] !== $immichRating)) {
+			|| (array_key_exists('unflag', $raw) && ($raw['unflag'] !== true || !array_key_exists('restore', $raw)))
+			|| (array_key_exists('rating', $raw) && $raw['rating'] !== $immichRating)
+			|| (array_key_exists('keptUpdatedAt', $raw) && (array_key_exists('rating', $raw) || !self::isTime($raw['keptUpdatedAt'])))) {
 			throw self::malformed();
 		}
+		/** @var ?string $kept checked a time above */
+		$kept = $raw['keptUpdatedAt'] ?? null;
 		/** @var ?int $immichRating */
-		return new self($assetId, isset($raw['trash']), isset($raw['restore']), self::fields($raw), $immichRating);
+		return new self($assetId, isset($raw['trash']), isset($raw['restore']), self::fields($raw), $immichRating, $kept, isset($raw['unflag']));
 	}
 
 	/**
@@ -71,6 +77,11 @@ final readonly class AssetChange {
 	/** A rating Immich takes: −1 to 5 without 0, or null for none. */
 	private static function isRating(mixed $rating): bool {
 		return $rating === null || (is_int($rating) && $rating >= self::MIN_RATING && $rating <= self::MAX_RATING && $rating !== self::NO_RATING);
+	}
+
+	/** An Immich time of 1 to 32 characters. */
+	private static function isTime(mixed $time): bool {
+		return is_string($time) && $time !== '' && strlen($time) <= AssetDecision::TIME_LENGTH;
 	}
 
 	private static function malformed(): ImmichException {

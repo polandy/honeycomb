@@ -3,7 +3,7 @@
 import type { CheckedAsset, WriteChoices, WriteOptions, WrittenState } from '../../../src/logic/immich-write-plan.ts'
 
 import { describe, expect, it } from 'vitest'
-import { isPending, planWrite, WRITE_BLOCK, writeBlocks, writeTally } from '../../../src/logic/immich-write-plan.ts'
+import { isPending, planWrite, WRITE_BLOCK, writeBlocks } from '../../../src/logic/immich-write-plan.ts'
 import { candidate, checked } from './immich-fixtures.ts'
 
 const CHANGED_AT = '2026-11-21T08:30:00.000Z'
@@ -170,7 +170,7 @@ describe('planWrite', () => {
 	it('archives the rejects instead of trashing them without asset.delete', () => {
 		const plan = planWrite([candidate('a', { flag: 'rejected' })], checks(checked('a', { sharedAlbum: { name: 'Family', others: 1 } })), { ...TRASH, canDelete: false }, NO_CHOICES)
 
-		expect(plan).toMatchObject({ rejectAs: 'archive', changes: [{ assetId: 'a', archived: true }], conflicts: [] })
+		expect(plan).toMatchObject({ rejectAs: 'archive', canDelete: false, changes: [{ assetId: 'a', archived: true }], conflicts: [] })
 	})
 
 	// spec: IMMICH-004.13
@@ -210,15 +210,5 @@ describe('writeBlocks', () => {
 		expect(blocks.map((block) => block.length)).toEqual([100, 100, 50])
 		expect(blocks.flat()).toEqual(ids)
 		expect(writeBlocks([])).toEqual([])
-	})
-})
-
-describe('writeTally', () => {
-	// spec: IMMICH-004.10
-	it('counts the written, skipped and failed assets and names the failed ones', () => {
-		const tally = writeTally([{ assetId: 'a', state: 'written' }, { assetId: 'b', state: 'failed' }, { assetId: 'c', state: 'written' }, { assetId: 'd', state: 'skipped' }])
-
-		expect(tally).toEqual({ written: 2, skipped: 1, failed: 1, failedIds: ['b'] })
-		expect(writeTally([])).toEqual({ written: 0, skipped: 0, failed: 0, failedIds: [] })
 	})
 })

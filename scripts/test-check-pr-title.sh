@@ -27,7 +27,7 @@ expect fail ''
 
 # The local runner judges a branch's first commit subject with the same script.
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work" "$work.msg"' EXIT
 git -C "$work" init -q -b main
 git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty -m 'chore: base'
 git -C "$work" update-ref refs/remotes/origin/main HEAD
@@ -42,6 +42,14 @@ if ! (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
   echo "FAIL check-pr-message.sh rejected a conventional first commit"
   failed=1
 fi
+# A later commit's output beyond the pipe buffer must not end the first-subject read by SIGPIPE.
+printf 'chore: %0100000d\n' 0 >"$work.msg"
+git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty -F "$work.msg"
+if ! (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
+  echo "FAIL check-pr-message.sh failed on a branch whose log outgrows the pipe buffer"
+  failed=1
+fi
+git -C "$work" reset -q --hard HEAD~1
 
 # The trailer half: behaviour code without a spec or a Spec-Unchanged trailer fails, with the trailer it passes.
 mkdir -p "$work/src"

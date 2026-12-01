@@ -2381,3 +2381,23 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   autonomous).
 - 2026-11-29: The loupe title row wraps its controls to a second line and the picture's name
   keeps at least 6em, rather than hiding buttons on a phone (LOUPE-001.29, #479, autonomous).
+- 2026-11-30: *Keep Immich’s* is saved by the server once the asset is written: `POST write`
+  takes `keptUpdatedAt`, Immich's `updatedAt` from the check, and the server stores Immich's
+  rating (−1 and none as no stars) with it, as the browser holds no listing facets for an asset
+  it did not load; the grid shows the kept rating as no undo step (IMMICH-004.29, #187,
+  autonomous).
+- 2026-11-30: The undo of a trash is the *Undo* of the toast *Moved N photos to the Immich
+  trash* after the write: it restores the trashed assets in blocks of 100 without a new check, and
+  `POST write` takes `unflag` beside `restore`, so the server saves a restored reject unflagged
+  with its other fields, as the browser holds no listing facets for an asset it did not load; a
+  restored pick keeps its flag, and the grid shows the restores unflagged as no undo step
+  (IMMICH-004.33, .34, #187, autonomous).
+- 2026-11-30: The scope `asset.delete` is read once per check from Immich's `GET /api-keys/me`
+  (`canDelete` in `write/check`), where ADR 0042 said a missing scope is never probed ahead:
+  the dialog has to disable the trash before the user chooses it, and a `403` on the trash
+  remains the fallback for the next open (IMMICH-004.12, .30, #187, autonomous).
+- 2026-11-30: `Service\Stats` may depend on `Immich` (the `WriteCounter` interface its
+  `ImmichWriteStats` implements), so the Immich write counts without `Immich` knowing the
+  statistics; a rating kept from Immich counts nothing, and a restore takes no trash count
+  back, as the written state does not record how a reject was written and a trashing that
+  happened stays counted (STATS-001.89, #490, autonomous).
