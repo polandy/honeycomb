@@ -47,13 +47,13 @@ test.describe('Immich toolbar in one row', () => {
 		const toolbar = toolbarOf(page)
 		const write = toolbar.getByRole('button', { name: 'Write to Immich' })
 		await page.setViewportSize(SIZES.desktop)
-		expect(await rows(toolbar)).toHaveLength(1)
+		await expect.poll(() => rows(toolbar)).toHaveLength(1)
 		await expect(toolbar.locator('.immich-toolbar__count--long')).toHaveText('3,660 of 3,660 photos · 0 decided')
 		await expect(toolbar.locator('.immich-toolbar__count--short')).toBeHidden()
 		await expect(write).toContainText('Write to Immich')
 		await page.screenshot({ path: test.info().outputPath('immich-toolbar-1440.png') })
 		await page.setViewportSize(SIZES.tablet)
-		expect(await rows(toolbar)).toHaveLength(1)
+		await expect.poll(() => rows(toolbar)).toHaveLength(1)
 		await expect(toolbar.locator('.immich-toolbar__count--short')).toHaveText('3,660 of 3,660 · 0 decided')
 		await expect(write.getByText('Write to Immich')).toBeHidden()
 		await page.screenshot({ path: test.info().outputPath('immich-toolbar-1024.png') })
@@ -69,7 +69,7 @@ test.describe('Immich toolbar in one row', () => {
 		const write = toolbar.getByRole('button', { name: 'Write to Immich' })
 		await expect(write).toBeVisible()
 		await expect(write.getByText('Write to Immich')).toBeHidden()
-		expect(await rows(toolbar)).toHaveLength(1)
+		await expect.poll(() => rows(toolbar)).toHaveLength(1)
 	})
 
 	// spec: IMMICH-002.39
@@ -81,7 +81,7 @@ test.describe('Immich toolbar in one row', () => {
 		const count = toolbar.locator('.immich-toolbar__count--short')
 		const [filterBox, countBox] = [await filter.boundingBox(), await count.boundingBox()]
 		expect(filterBox!.y + filterBox!.height).toBeLessThanOrEqual(countBox!.y)
-		expect(await rows(toolbar)).toHaveLength(2)
+		await expect.poll(() => rows(toolbar)).toHaveLength(2)
 		await page.screenshot({ path: test.info().outputPath('immich-toolbar-390.png') })
 	})
 
