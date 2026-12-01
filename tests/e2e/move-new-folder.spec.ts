@@ -57,15 +57,17 @@ for (const { name, size } of VIEWPORTS) {
 			await expect(picker.getByText(/First photo lands in .*Wedding\/IMG_0001\.jpg/)).toBeVisible()
 			expect(await exists(page, `${out}/Wedding`)).toBe(true)
 
+			await picker.getByRole('treeitem', { name: out }).click()
 			await open.click()
-			await picker.getByRole('textbox', { name: 'New folder in Wedding' }).fill('Wedding')
-			await picker.getByRole('textbox', { name: 'New folder in Wedding' }).press('Enter')
+			await picker.getByRole('textbox', { name: `New folder in ${out}` }).fill('Wedding')
+			await picker.getByRole('textbox', { name: `New folder in ${out}` }).press('Enter')
 			await expect(picker.getByRole('alert')).toHaveText('A folder with this name already exists here.')
-			await picker.getByRole('button', { name: 'Cancel' }).click()
+			await picker.getByRole('group', { name: /^New folder in/ }).getByRole('button', { name: 'Cancel' }).click()
+			await picker.getByRole('treeitem', { name: 'Wedding' }).click()
 
 			await picker.getByRole('button', { name: 'Choose' }).click()
 			await dialog.getByRole('button', { name: 'Move 2 files' }).click()
-			await expect(page.getByRole('status').filter({ hasText: `Moved IMG_0001 to ${out}/Wedding` })).toBeVisible()
+			await expect(page.getByRole('status').filter({ hasText: `Moved IMG_0001 to Wedding` })).toBeVisible()
 			expect(await exists(page, `${out}/Wedding/IMG_0001.jpg`)).toBe(true)
 			expect(await exists(page, `${out}/Wedding/IMG_0001.NEF`)).toBe(true)
 		} finally {
