@@ -11,7 +11,7 @@ import { DECISION_FIELDS, UNDECIDED } from '../../src/logic/decision.ts'
 import { readXmp } from '../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../src/logic/xmp/serialize.ts'
 import { logger } from '../../src/shared/logger.ts'
-import { useSidecarSync } from '../../src/sidecars/sidecar-sync.ts'
+import { useSidecarSync } from '../../src/sidecars/sidecar-sync-run.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 import { CANONICAL_TIME, itemsOf, packetOf, seq, textOf } from './logic/xmp/xmp-builders.ts'
 

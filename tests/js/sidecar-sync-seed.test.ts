@@ -6,7 +6,7 @@ import type { SavedSidecar, SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveI
 import { describe, expect, it, vi } from 'vitest'
 import { readXmp } from '../../src/logic/xmp/parse.ts'
 import { logger } from '../../src/shared/logger.ts'
-import { useSidecarSync } from '../../src/sidecars/sidecar-sync.ts'
+import { useSidecarSync } from '../../src/sidecars/sidecar-sync-run.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 import { read, xmp } from './logic/sidecar-answers.ts'
 import { CANONICAL_TIME, key, textOf } from './logic/xmp/xmp-builders.ts'
