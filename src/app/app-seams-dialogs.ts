@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SettingsList, StoredSettings } from '../logic/settings.ts'
-import type { ViewStateApi } from '../settings/view-state.ts'
+import type { ViewStateApi } from '../settings/view-state-flow.ts'
 
 import { loadSettings as apiLoadSettings, saveSettings as apiSaveSettings, cleanUpOrphanedData, loadViewState, saveSettingsList, saveViewState } from '../api/index.ts'
 import { clearCache } from '../sidecars/xmp-cache-api.ts'

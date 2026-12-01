@@ -1,6 +1,6 @@
 import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { WrittenState } from '../logic/immich-write-plan.ts'
-import type { ViewStateApi } from '../settings/view-state.ts'
+import type { ViewStateApi } from '../settings/view-state-flow.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserStorage } from '../shared/browser-storage.ts'

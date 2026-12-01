@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ViewStateApi } from '../settings/view-state.ts'
+import type { ViewStateApi } from '../settings/view-state-flow.ts'
 
 import { computed, ref } from 'vue'
 import { hintYear, parseClosedYear, reviewYear } from '../logic/year-review.ts'

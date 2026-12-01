@@ -12,7 +12,7 @@ import type { Series } from '../logic/series.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { Tag } from '../logic/tag.ts'
 import type { Writability } from '../logic/writability.ts'
-import type { ViewStateStore } from '../settings/view-state.ts'
+import type { ViewStateStore } from '../settings/view-state-flow.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserStorage } from '../shared/browser-storage.ts'

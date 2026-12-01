@@ -27,7 +27,7 @@ import { sameDecision, UNDECIDED } from '../../src/logic/decision.ts'
 import { FAILED_STATUS, NO_IMMICH } from '../../src/logic/immich-connections.ts'
 import { DEFAULT_PAIRING_SETTINGS, memberIds, pairPictures } from '../../src/logic/pairing.ts'
 import { NO_ACCESS } from '../../src/logic/writability.ts'
-import { useViewState } from '../../src/settings/view-state.ts'
+import { useViewState } from '../../src/settings/view-state-flow.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 
 export const ENTRIES = [
