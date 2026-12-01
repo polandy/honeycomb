@@ -11,7 +11,8 @@ import { computed, nextTick, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { listFolders as apiListFolders } from '../api/index.ts'
 import { effectiveExclusions, isHiddenFolder } from '../logic/folder-set.ts'
-import { excludedBelow, excludedFrom, foldersToExpand, includedBy, ROOT, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../logic/folder-tree.ts'
+import { pictureCount } from '../folders/folder-tree-text.ts'
+import { excludedBelow, excludedFrom, foldersToExpand, includedBy, ROOT, rowOrphans, tickedBelow, treeKey, visibleRows } from '../logic/folder-tree.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, nameComparer, PLAIN_TEXT } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -130,23 +131,6 @@ function badges(folder: Folder) {
 	]
 }
 
-/** The picture count of a folder row, shown and spoken; null when it holds none or is unknown. */
-function pictureCount(folder: Folder, expanded: boolean) {
-	const files = rowPictures(folder, expanded)
-	if (files === null) {
-		return null
-	}
-	const vars = { count: formatNumber(files.count) }
-	return {
-		shown: files.approximate ? `~${vars.count}` : vars.count,
-		spoken: files.approximate
-			? n('honeycomb', 'about {count} photo with subfolders', 'about {count} photos with subfolders', files.count, vars, PLAIN_TEXT)
-			: files.below
-				? n('honeycomb', '{count} photo with subfolders', '{count} photos with subfolders', files.count, vars, PLAIN_TEXT)
-				: n('honeycomb', '{count} photo', '{count} photos', files.count, vars, PLAIN_TEXT),
-	}
-}
-
 /** The picture counts of the folders shown, by path. */
 const counts = computed(() => new Map(rows.value.flatMap((row) => {
 	const count = row.kind === 'folder' ? pictureCount(row.folder, row.expanded) : null
@@ -207,6 +191,18 @@ async function onKey(event: KeyboardEvent, folder: Folder) {
 		treeEl.value?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus()
 	}
 }
+
+/** Shows a folder just created in `parent`: lists `parent` again and opens it, though it had no subfolder. */
+async function reveal(parent: string) {
+	const above = branches.value.get(parent.slice(0, parent.lastIndexOf('/')))
+	if (parent !== ROOT && above?.state === 'loaded') {
+		setBranch(parent.slice(0, parent.lastIndexOf('/')), { state: 'loaded', folders: above.folders.map((each) => (each.path === parent ? { ...each, hasSubfolders: true } : each)) })
+	}
+	expanded.value = new Set(expanded.value).add(parent)
+	await load(parent)
+}
+
+defineExpose({ reveal })
 
 for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclusions(folderSet.value)])]) {
 	expand(path)

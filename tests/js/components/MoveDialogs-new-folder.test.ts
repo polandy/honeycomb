@@ -74,12 +74,12 @@ describe('MoveDialogs: new folder in the picker', () => {
 	// spec: MOVE-005.13
 	it('opens a folder that had no subfolder to show the new one', async () => {
 		const { wrapper } = await openPicker()
-		await row(wrapper, 'Trip').trigger('click')
+		await row(wrapper, 'Out').trigger('click')
 
 		await create(wrapper, 'Inner')
 
 		expect(row(wrapper, 'Inner').attributes('aria-level')).toBe('2')
-		expect(row(wrapper, 'Trip').attributes('aria-expanded')).toBe('true')
+		expect(row(wrapper, 'Out').attributes('aria-expanded')).toBe('true')
 		wrapper.unmount()
 	})
 
