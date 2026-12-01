@@ -17,10 +17,10 @@ later specs.
 **Parsing** reads a template as in [`05-name-templates.md`](../../05-name-templates.md#syntax) and
 either accepts it or names the first problem and its column (from 1). Problems in the text
 (whitespace, a character outside `A–Z a–z 0–9 . _ -` and `/`, a brace outside a token, an unclosed
-or unknown token, a bad modifier, a bad date format, `{number:N}` or `{seq:N}` outside 1–6) are found left to
-right before problems in the folder structure (a leading `/`, an empty folder, a folder named `.`
-or `..`, a last folder that does not end with `.{ext}` or has nothing before it). The problem is
-a code for the settings to word; the module has no user-visible text.
+or unknown token, a bad modifier, a bad date format, `{number:N}` or `{seq:N}` outside 1–6) are
+found left to right before problems in the folder structure (a leading `/`, an empty folder, a
+folder named `.` or `..`, a last folder that does not end with `.{ext}` or has nothing before
+it). The problem is a code for the settings to word; the module has no user-visible text.
 
 **Rendering** takes the picture's facts (base name, capture time, the modification time and its
 UTC offset, EXIF make and model) and its files (each file's extension as written, such as

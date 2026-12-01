@@ -66,9 +66,10 @@ the ticked folders at any depth below it, whether it is expanded or collapsed, t
 not, and before its subfolders were ever loaded; its own checkbox still shows only its own tick.
 A screen reader hears it as part of the folder, "*n* ticked folders inside"; the folder is not
 announced as half ticked. The one-folder tree of the move dialog (MOVE-004.4) shows no such
-badge; it marks the chosen folder itself. While *Include subfolders* is on, every shown folder below a
-ticked one that is not ticked itself shows a dashed tick and "included" after its name, read out
-as "included with <the nearest ticked folder above>"; it is not selected and a tap ticks it.
+badge; it marks the chosen folder itself. While *Include subfolders* is on, every shown folder
+below a ticked one that is not ticked itself shows a dashed tick and "included" after its name,
+read out as "included with <the nearest ticked folder above>"; it is not selected and a tap ticks
+it.
 Hidden folders, and the folders inside them, stay without it, since the listing skips them.
 Every folder with pictures shows their count last in its row, in the muted colour with digits
 of even width. A collapsed folder with subfolders counts the pictures in it and in all folders

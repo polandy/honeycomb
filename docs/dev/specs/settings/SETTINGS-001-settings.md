@@ -199,8 +199,8 @@ Below it, the favourite targets the move dialog starred, each with a ✕ to remo
 - **Then** the preview lists the 5 sample pictures with their files and camera (or *no EXIF*) and
   the new path of every file, suffixed as one move would; it marks a collision suffix, a time
   taken from the file, an unknown camera where the template uses `{camera}` or `{make}`, and a
-  picture whose `{number}` is its sequence because its name has no digits; below, how many samples get a suffix, or that all names are
-  unique
+  picture whose `{number}` is its sequence because its name has no digits; below, how many
+  samples get a suffix, or that all names are unique
 
 ### SETTINGS-001.20 – Favourite targets
 
