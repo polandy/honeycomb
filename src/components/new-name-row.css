@@ -55,7 +55,7 @@
 }
 
 .new-name__job {
-	color: var(--color-primary-element-text-dark, var(--color-primary-element));
+	color: var(--color-primary-element);
 	font-weight: bold;
 }
 

@@ -111,7 +111,7 @@ const example = computed(() => {
 }
 
 .move-template__job {
-	color: var(--color-primary-element-text-dark, var(--color-primary-element));
+	color: var(--color-primary-element);
 	font-weight: bold;
 }
 
@@ -124,5 +124,17 @@ const example = computed(() => {
 	align-items: center;
 	gap: calc(var(--default-grid-baseline) * 2);
 	min-height: var(--default-clickable-area);
+}
+
+@media only screen and (max-width: 520px) {
+	.move-template__chips {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+
+	.move-template__chip {
+		flex: none;
+		min-height: 44px;
+	}
 }
 </style>
