@@ -153,12 +153,14 @@ if [ "$inherit_got" != "$inherit_want" ]; then
 fi
 
 # Fakes: docker records its arguments and lists $DOCKER_CONTAINERS; each container mounts the volume
-# vol-<id>, which rm --volumes deletes unless DOCKER_KEEPS_VOLUMES; the others answer from a list.
+# vol-<id>, which rm --volumes deletes unless DOCKER_KEEPS_VOLUMES; gone1 vanished after the listing;
+# the others answer from a list.
 host=$(uname -n)
 mkdir "$work/bin"
 cat >"$work/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$DOCKER_LOG"
+[ "${*: -1}" = gone1 ] && exit 1
 case $1 in
   ps) cat "$DOCKER_CONTAINERS" ;;
   inspect) echo "vol-${*: -1}" ;;
@@ -211,6 +213,16 @@ left_got=$(DOCKER_LOG="$work/left.log" DOCKER_KEEPS_VOLUMES=1 bash -c 'source sc
 left_status=$?
 if [ "$left_status" -eq 0 ] || [ "$left_got" != "the e2e container mine1 left its volume vol-mine1 behind" ]; then
   echo "FAIL a volume left behind must fail the removal and be named; got status $left_status and '$left_got'"
+  failed=1
+fi
+
+# A container that vanished between the listing and its removal, as a --rm one does, left nothing behind.
+printf '%s\n' "gone1 43@$host" "mine1 43@$host" >"$work/vanished"
+volumes
+vanished_got=$(DOCKER_LOG="$work/vanished.log" DOCKER_CONTAINERS="$work/vanished" bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_remove_own' 2>&1)
+vanished_status=$?
+if [ "$vanished_status" -ne 0 ] || [ -n "$vanished_got" ] || grep -qx vol-mine1 "$work/volumes"; then
+  echo "FAIL a vanished container must not fail the removal of the others; got status $vanished_status and '$vanished_got'"
   failed=1
 fi
 
