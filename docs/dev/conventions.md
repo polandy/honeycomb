@@ -142,7 +142,7 @@ The procedure — test first as its own commit, layers, coverage gate — is
 | Gates of `eslint.config.mjs` themselves; no path in a log call (`src/`) | Vitest `tests/js/conventions/` | `TypeScript` job |
 | No path in a PHP log call (`lib/`) | PHPUnit `tests/php/Conventions/` | `PHP` job |
 | No English left with a stub catalogue (ADR 0007) | Vitest, `tests/js/l10n/marked-catalogue.ts` | `TypeScript` job |
-| Bundle builds; flows in a real Nextcloud | `vite build`, Playwright (`tests/e2e/`) | `Build and e2e` jobs, oldest and newest Nextcloud, 3 shards each |
+| Bundle builds; flows in a real Nextcloud | `vite build`, Playwright (`tests/e2e/`) | `Build and e2e` jobs, oldest and newest Nextcloud, 5 shards each |
 | `info.xml` declares only the Nextcloud versions e2e runs | `scripts/nextcloud-versions.sh` | `Convention gates` job |
 | PHP format (PSR-12 via `nextcloud/coding-standard`) | php-cs-fixer | `PHP` job |
 | PHP types, unused code, forbidden functions | psalm (`psalm.xml`) | `PHP` job |
