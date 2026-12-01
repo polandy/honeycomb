@@ -21,7 +21,10 @@ final class LockWaitTest extends TestCase {
 		$this->clock = new FakeClock();
 	}
 
-	/** An action that meets a held lock `$held` times, then returns its call count. */
+	/**
+	 * An action that meets a held lock `$held` times, then returns its call count.
+	 * @return \Closure(): int
+	 */
 	private function heldFor(int $held): \Closure {
 		return function () use ($held): int {
 			if (++$this->calls <= $held) {
