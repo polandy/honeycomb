@@ -205,7 +205,7 @@ jobs:
       matrix:
         nextcloud: [oldest, newest]
         # Each shard runs on its own runner, so it starts its own Nextcloud.
-        shard: [1/4, 2/4, 3/4, 4/4]
+        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
     env:
       HONEYCOMB_E2E_NEXTCLOUD: ${{ matrix.nextcloud }}
       HONEYCOMB_E2E_WEBKIT: '1'
