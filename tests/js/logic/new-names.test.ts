@@ -73,7 +73,7 @@ describe('newNameGroups', () => {
 describe('newNameCounts', () => {
 	// spec: MOVE-004.27
 	it('counts the photos of each filter', () => {
-		expect(newNameCounts(ROWS)).toEqual({ 'all': 5, 'conflicts': 2, 'not-moved': 2 })
-		expect(newNameCounts([])).toEqual({ 'all': 0, 'conflicts': 0, 'not-moved': 0 })
+		expect(newNameCounts(ROWS)).toEqual({ all: 5, conflicts: 2, 'not-moved': 2 })
+		expect(newNameCounts([])).toEqual({ all: 0, conflicts: 0, 'not-moved': 0 })
 	})
 })

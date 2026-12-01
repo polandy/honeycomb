@@ -44,7 +44,7 @@ describe('MoveDialogs: target', () => {
 	})
 
 	// spec: MOVE-004.4
-	it('browses for one folder, the open folder set\'s blocked', async () => {
+	it('browses for one folder with the breadcrumb and where the first photo lands, the open folder set\'s blocked', async () => {
 		const { wrapper, moving, pair } = mountDialogs()
 		moving.open([pair])
 		await flushPromises()
@@ -54,13 +54,19 @@ describe('MoveDialogs: target', () => {
 		const list = wrapper.findComponent(FolderTree)
 		expect(list.props()).toMatchObject({ single: true, blocked: ['/Trip'] })
 		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(wrapper.find('.move-picker__footer').text()).toBe('No folder chosen yet')
 
-		list.vm.$emit('toggle', '/Out')
+		list.vm.$emit('toggle', '/Out/2026')
 		await flushPromises()
+		expect(list.props('ticked')).toEqual(['/Out/2026'])
+		expect(wrapper.find('.move-picker__crumbs').text()).toBe('Out › 2026')
+		expect(wrapper.find('.move-picker__lands').text()).toBe('First photo lands in /Out/2026/IMG_1.JPG')
+		expect(confirmButton(wrapper).text()).toBe('Choose 2026')
+		expect(wrapper.findAll('[role="dialog"] button').map((button) => button.text())).not.toContain('New folder')
 		await wrapper.findComponent(ConfirmDialog).vm.$emit('confirm')
 		await flushPromises()
 
-		expect(moving.target.value).toBe('/Out')
+		expect(moving.target.value).toBe('/Out/2026')
 		wrapper.unmount()
 	})
 
@@ -82,9 +88,9 @@ describe('MoveDialogs: target', () => {
 	})
 })
 
-describe('MoveDialogs: summary', () => {
+describe('MoveDialogs: New names', () => {
 	// spec: MOVE-004.6, MOVE-004.8
-	it('counts photos, files and conflicts, shows the template and every new path, and moves on Enter', async () => {
+	it('groups the photos by target folder, shows old and new names, opens the files and moves on Enter', async () => {
 		const { wrapper, moving, pair, single, sent } = mountDialogs()
 		moving.open([pair, single])
 		await flushPromises()
@@ -92,13 +98,15 @@ describe('MoveDialogs: summary', () => {
 		moving.choose('/Out')
 		await flushPromises()
 
-		expect(wrapper.find('.delete-stats').text()).toBe('2photos3files0conflicts')
-		expect(wrapper.find('.move-summary__template').text()).toContain('{name}.{ext}')
-		expect(wrapper.findAll('.move-summary__file').map((row) => row.text())).toEqual([
-			'JPGTrip/IMG_1.JPG→ /Out/IMG_1.JPG1 kB',
-			'CR3Trip/IMG_1.CR3→ /Out/IMG_1.CR32 kB',
-			'JPGTrip/IMG_2.JPG→ /Out/IMG_2.JPG1 kB',
-		])
+		expect(wrapper.findAll('.new-names__header').map((header) => header.text())).toEqual(['/Out2 photos · 3 files'])
+		expect(wrapper.findAll('.new-name__old').map((name) => name.text())).toEqual(['IMG_1', 'IMG_2'])
+		expect(wrapper.findAll('.new-name__files').map((files) => files.text())).toEqual(['JPG · CR3 · 3 kB', 'JPG · 1 kB'])
+		expect(wrapper.findAll('.new-name__new').map((name) => name.text())).toEqual(['IMG_1', 'IMG_2'])
+		expect(wrapper.find('.new-name__file').exists()).toBe(false)
+
+		await wrapper.find('.new-name__toggle').trigger('click')
+		expect(wrapper.find('.new-name__toggle').attributes('aria-expanded')).toBe('true')
+		expect(wrapper.findAll('.new-name__file').map((row) => row.text())).toEqual(['Trip/IMG_1.JPG→ /Out/IMG_1.JPG', 'Trip/IMG_1.CR3→ /Out/IMG_1.CR3'])
 		expect(confirmButton(wrapper).text()).toBe('Move 3 files')
 
 		press('Enter')
@@ -109,27 +117,28 @@ describe('MoveDialogs: summary', () => {
 	})
 
 	// spec: MOVE-004.7, MOVE-004.8
-	it('sets one conflict and all, and says replaced files stay in the trash bin', async () => {
+	it('gives each conflict a warning bar and its own choice, strikes a skipped photo and sets all', async () => {
 		const { wrapper, moving, pair, single } = mountDialogs({ held: ['IMG_1.JPG', 'IMG_2.JPG'] })
 		moving.open([pair, single])
 		moving.choose('/Out')
 		await flushPromises()
 
-		expect(wrapper.findAll('.move-summary__conflict').map((row) => row.find('.move-summary__clash').text())).toEqual([
-			'IMG_1: a file with this name is already in Out',
-			'IMG_2: a file with this name is already in Out',
+		expect(wrapper.findAll('.new-name__clash').map((bar) => bar.text())).toEqual([
+			'a file with this name is already in Out',
+			'a file with this name is already in Out',
 		])
-		const groups = () => wrapper.findAll('[role="radiogroup"]')
+		const groups = () => wrapper.findAll('[role="radiogroup"]').filter((group) => group.classes('conflict-choice'))
 		expect(groups()).toHaveLength(3)
 		expect(groups()[1]!.findAll('[role="radio"]').map((radio) => [radio.text(), radio.attributes('aria-checked')])).toEqual([['Add suffix', 'true'], ['Skip', 'false'], ['Replace', 'false']])
 
 		await groups()[1]!.findAll('[role="radio"]')[1]!.trigger('click')
-		expect(wrapper.findAll('.move-summary__file')[0]!.text()).toContain('skipped')
+		expect(wrapper.findAll('.new-name').map((row) => row.classes('new-name--skipped'))).toEqual([true, false])
+		expect(wrapper.findAll('.new-name')[0]!.find('.new-name__tag').text()).toBe('skipped')
 		expect(confirmButton(wrapper).text()).toBe('Move 1 file')
 
 		await groups()[0]!.findAll('[role="radio"]')[2]!.trigger('click')
-		expect(wrapper.findAll('.move-summary__note-tag').map((tag) => tag.text())).toEqual(['replaces the existing file', 'replaces the existing file'])
-		expect(wrapper.find('.move-summary__note').text()).toContain('replaced files stay in the Nextcloud trash bin')
+		expect(wrapper.findAll('.new-name__tag').map((tag) => tag.text())).toEqual(['replaces the existing file', 'replaces the existing file'])
+		expect(wrapper.find('.new-names__note').text()).toContain('replaced files stay in the Nextcloud trash bin')
 
 		await groups()[0]!.findAll('[role="radio"]')[1]!.trigger('click')
 		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
@@ -137,27 +146,29 @@ describe('MoveDialogs: summary', () => {
 	})
 
 	// spec: MOVE-004.7
-	it('notes the suffix a conflict adds', async () => {
+	it('shows the suffix a conflict adds in the new name and as a note', async () => {
 		const { wrapper, moving, single } = mountDialogs({ held: ['IMG_2.JPG'] })
 		moving.open([single])
 		moving.choose('/Out')
 		await flushPromises()
 
-		expect(wrapper.findAll('[role="radiogroup"]')).toHaveLength(1)
-		expect(wrapper.find('.move-summary__note-tag').text()).toBe('-2 added')
+		expect(wrapper.find('.new-names__all').exists()).toBe(false)
+		expect(wrapper.find('.new-name__new').text()).toBe('IMG_2-2')
+		expect(wrapper.find('.new-name__suffix').text()).toBe('-2')
+		expect(wrapper.find('.new-name__tag').text()).toBe('-2 added')
 		wrapper.unmount()
 	})
 
-	// spec: MOVE-004.15
-	it('lists a picture it cannot name with the reason', async () => {
+	// spec: MOVE-001.10
+	it('notes a photo numbered by its place in the move', async () => {
 		const { wrapper, moving, pair, sunset } = mountDialogs({ template: '{number}.{ext}' })
 		moving.open([pair, sunset])
 		moving.choose('/Out')
 		await flushPromises()
 
-		expect(wrapper.find('.move-summary__unnamed').text()).toBe('sunset cannot be named: its file name does not end in digits for {number}')
-		expect(wrapper.find('.delete-stats').text()).toBe('1photo2files0conflicts')
-		expect(confirmButton(wrapper).text()).toBe('Move 2 files')
+		expect(wrapper.findAll('.new-name__new').map((name) => name.text())).toEqual(['1', '2'])
+		expect(wrapper.findAll('.new-name')[1]!.find('.new-name__tag').text()).toBe('numbered by its place in the move: its file name does not end in digits')
+		expect(confirmButton(wrapper).text()).toBe('Move 3 files')
 		wrapper.unmount()
 	})
 })
@@ -184,17 +195,18 @@ describe('MoveDialogs: progress', () => {
 
 describe('MoveDialogs: storages', () => {
 	// spec: MOVE-004.16
-	it('lists a picture that would leave its shared folder or storage, not moved', async () => {
+	it('lists a picture that would leave its shared folder or storage in the red Not moved group', async () => {
 		const { wrapper, moving, pair, single } = mountDialogs({ storages: { '/Trip': '/Trip' } })
 		moving.open([pair, single])
 		moving.choose('/Out')
 		await flushPromises()
 
-		expect(wrapper.findAll('.move-summary__unnamed').map((row) => row.text())).toEqual([
+		expect(wrapper.findAll('.new-names__group').map((group) => group.classes('new-names__group--not-moved'))).toEqual([true])
+		expect(wrapper.find('.new-names__header').text()).toBe('Not moved2 photos · 3 files')
+		expect(wrapper.findAll('.new-name__reason').map((row) => row.text())).toEqual([
 			'IMG_1 is not moved: the target is outside its shared folder or storage',
 			'IMG_2 is not moved: the target is outside its shared folder or storage',
 		])
-		expect(wrapper.find('.delete-stats').text()).toBe('0photos0files0conflicts')
 		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
 		wrapper.unmount()
 	})
