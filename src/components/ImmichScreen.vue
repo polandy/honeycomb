@@ -17,18 +17,17 @@ import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
 
-import { n, t } from '@nextcloud/l10n'
+import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import ActionBar from './ActionBar.vue'
 import AppIcon from './AppIcon.vue'
-import FlagFilter from './FlagFilter.vue'
 import ImmichFilterBar from './ImmichFilterBar.vue'
+import ImmichToolbar from './ImmichToolbar.vue'
 import ImmichWriteDialog from './ImmichWriteDialog.vue'
 import PhotoGrid from './PhotoGrid.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
-import ImmichToolbar from './ImmichToolbar.vue'
 import { gridCoreHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
 import { immichBadges } from '../immich/immich-pills-flow.ts'
@@ -38,7 +37,6 @@ import { keptIndex } from '../logic/loupe-pictures.ts'
 import { DECISIONS_ONLY } from '../logic/opened-source.ts'
 import { DEFAULT_TILE_SIZE } from '../logic/tile-size.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** The opened connection's cull. */
@@ -131,10 +129,9 @@ function decideShown(intent: DecisionIntent, picture: Picture<SourceEntry>) {
 	props.cull.decide(intent, [picture])
 }
 
-// The folder grid's keys, with the filter bar's but without the folder toolbar's other tasks (IMMICH-003.25).
+// The folder grid's keys, without the toolbar and filter bar this screen does not have (IMMICH-003.25).
 const gridKeys: HotkeyHandlers = {
 	...gridCoreHotkeys({ grid: () => photoGrid.value, view: () => pictures.value, selection, common: props.cull.common, decide: props.cull.decide, openLoupe, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) }),
-	'filter-bar': () => { filtersOpen.value = !filtersOpen.value },
 	'file-names': () => emit('updateSettings', { showFileNames: !props.settings.showFileNames }),
 }
 

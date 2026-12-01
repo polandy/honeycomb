@@ -356,18 +356,18 @@ what is on screen is loaded, and every number comes from the server.
 
 ### IMMICH-002.39 – One toolbar row
 
-- **Given** the Immich source on a tablet in portrait (1024 px) and on a desktop (1440 px), with
-  no filter changed and a connection with *Write to Immich*
+- **Given** the Immich source on a desktop (1440 px) and on a tablet in portrait (1024 px, where
+  the navigation leaves the toolbar 700 px), with a connection with *Write to Immich*
 - **When** the toolbar renders
 - **Then** it holds one row: the flag chips, the count, then *Filters*, *Select* and *Write to
   Immich*, the three buttons built from the folder grid's toolbar (same icons, pressed state and
   badges); the *Filters* badge counts the filters off their default, the *Select* badge the
   selected pictures, and *Write to Immich* has an upload icon, its label and the pending count as
   a badge, disabled at 0 pending, named with the count (*Write to Immich: 3*)
-- **When** the width is below 900 px
+- **When** the toolbar's own width is below 900 px
 - **Then** the count shortens to *N of M · K decided* and *Write to Immich* keeps its icon and
   badge, its name in the tooltip and the accessible name
-- **When** the width is below 600 px
+- **When** the toolbar's own width is below 600 px
 - **Then** the buttons take the first row, and the flag chips and the count the second
 
 ## History

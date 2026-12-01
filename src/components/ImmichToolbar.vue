@@ -3,9 +3,9 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { ImmichWrite } from '../immich/immich-write.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { ImmichCounts } from '../logic/immich-counts.ts'
-import type { ImmichWrite } from '../immich/immich-write.ts'
 
 import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
@@ -14,7 +14,6 @@ import AppIcon from './AppIcon.vue'
 import FlagFilter from './FlagFilter.vue'
 import ImmichWriteButton from './ImmichWriteButton.vue'
 import SelectionRow from './SelectionRow.vue'
-import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
@@ -70,7 +69,7 @@ const filtersLabel = computed(() => props.activeFilters > 0
 				<NcButton
 					variant="tertiary"
 					:ariaLabel="filtersLabel"
-					v-bind="tip(t('honeycomb', 'Filter'), keyCap('filter-bar'))"
+					v-bind="tip(t('honeycomb', 'Filter'))"
 					:aria-pressed="props.filtersOpen"
 					:aria-expanded="props.filtersOpen"
 					@click="emit('update:filtersOpen', !props.filtersOpen)">
