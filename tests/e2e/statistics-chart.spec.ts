@@ -199,21 +199,23 @@ test.describe('on a phone', () => {
 		expect(ticks.filter((tick) => tick.clipped), 'ticks cut to their bar').toEqual([])
 	})
 
-	// spec: STATS-001.63
-	test("keeps a year's month names apart at 390 px", async ({ page }) => {
-		await page.setViewportSize(PHONE)
-		await openStatistics(page, ANSWER, '#year=2026')
+	for (const { view, hash, count } of [{ view: "a year's month names", hash: '#year=2026', count: 12 }, { view: "a week's weekdays", hash: '#week=2026-10-05', count: 7 }]) {
+		// spec: STATS-001.63
+		test(`keeps ${view} apart at 390 px`, async ({ page }) => {
+			await page.setViewportSize(PHONE)
+			await openStatistics(page, ANSWER, hash)
 
-		// Every bar is labelled, so no label's text may run into its neighbour's.
-		const spans = await page.locator('.statistics-bars__label').evaluateAll((labels) => labels.map((label) => {
-			const range = document.createRange()
-			range.selectNodeContents(label)
-			const { left, right } = range.getBoundingClientRect()
-			return { left, right, clips: getComputedStyle(label).overflowX !== 'visible' }
-		}))
-		expect(spans.length).toBe(12)
-		expect(spans.filter((span) => !span.clips), 'labels not cut to their bar').toEqual([])
-		const overlaps = spans.slice(1).filter((span, index) => span.left < (spans[index]?.right ?? 0))
-		expect(overlaps, 'labels running into their neighbour').toEqual([])
-	})
+			// Every bar is labelled, so no label's text may run into its neighbour's.
+			const spans = await page.locator('.statistics-bars__label').evaluateAll((labels) => labels.map((label) => {
+				const range = document.createRange()
+				range.selectNodeContents(label)
+				const { left, right } = range.getBoundingClientRect()
+				return { left, right, clips: getComputedStyle(label).overflowX !== 'visible' }
+			}))
+			expect(spans.length).toBe(count)
+			expect(spans.filter((span) => !span.clips), 'labels not cut to their bar').toEqual([])
+			const overlaps = spans.slice(1).filter((span, index) => span.left < (spans[index]?.right ?? 0))
+			expect(overlaps, 'labels running into their neighbour').toEqual([])
+		})
+	}
 })
