@@ -2,14 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { ImmichWriteApi } from '../../src/immich/immich-write.ts'
+import type { Decision } from '../../src/logic/decision.ts'
 import type { CheckedAsset, WriteCandidate } from '../../src/logic/immich-write-plan.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { shallowRef } from 'vue'
 import { useImmichWrite } from '../../src/immich/immich-write.ts'
+import { UNDECIDED } from '../../src/logic/decision.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { fakeApi, FAMILY, NO_DECISIONS, PENDING } from './immich-write-fixtures.ts'
 import { candidate, checked } from './logic/immich-fixtures.ts'
+
+const CHANGED_AT = '2026-12-01T00:00:00.000Z'
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -125,11 +130,112 @@ describe('useImmichWrite', () => {
 		writes[0]!.answer(writes[0]!.requests.map(({ assetId }) => ({ assetId, state: assetId === 'p1' ? 'failed' : 'written' })))
 		await writing
 
-		expect(write.step.value).toEqual({ kind: 'finished', tally: { written: 3, skipped: 0, failed: 1, failedIds: ['p1'] } })
+		expect(write.step.value).toEqual({ kind: 'finished', tally: { written: 3, skipped: 0, failed: 1, failures: [{ assetId: 'p1', reason: 'refused' }] } })
 		expect(candidates).toHaveLength(2)
 		write.close()
 		void write.open()
 		expect(candidates).toHaveLength(3)
+	})
+
+	// spec: IMMICH-004.12
+	it('archives the rejects with the trash disabled once a block of the check answers the key lacks asset.delete', async () => {
+		const server = fakeApi()
+		const write = useImmichWrite(server.api, () => FAMILY, NO_DECISIONS)
+		const many = Array.from({ length: 101 }, (_, index) => candidate(`r${index}`, { flag: 'rejected' }))
+		const opening = write.open()
+		server.candidates[0]!.answer(many)
+		await flushPromises()
+		server.checks[0]!.answer(many.slice(0, 100).map(({ assetId }) => checked(assetId)))
+		await flushPromises()
+		server.checks[1]!.answer([checked('r100')], false)
+		await opening
+
+		write.chooseRejectAs('trash')
+
+		expect(write.plan.value).toMatchObject({ rejectAs: 'archive', canDelete: false })
+		expect(write.plan.value?.changes[0]).toEqual({ assetId: 'r0', archived: true })
+	})
+
+	// spec: IMMICH-004.12
+	it('disables the trash on the next open once a trash met Immich\'s 403, on that connection only', async () => {
+		let current = FAMILY
+		const server = fakeApi()
+		const write = useImmichWrite(server.api, () => current, NO_DECISIONS)
+		const reopen = async () => {
+			write.close()
+			const opening = write.open()
+			server.candidates.at(-1)!.answer(PENDING)
+			await flushPromises()
+			server.checks.at(-1)!.answer(PENDING.map(({ assetId }) => checked(assetId)))
+			await opening
+		}
+		await reopen()
+		expect(write.plan.value?.canDelete).toBe(true)
+		const writing = write.write()
+		await flushPromises()
+		server.writes[0]!.answer(server.writes[0]!.requests.map(({ assetId }) => assetId === 'r1' ? { assetId, state: 'failed', error: 'scope' } : { assetId, state: 'written' }))
+		await writing
+		await flushPromises()
+
+		await reopen()
+		expect(write.plan.value).toMatchObject({ rejectAs: 'archive', canDelete: false })
+		current = { ...FAMILY, id: 'anna' }
+		await reopen()
+		expect(write.plan.value).toMatchObject({ rejectAs: 'trash', canDelete: true })
+	})
+
+	// spec: IMMICH-004.12
+	it('keeps the trash when only an update met Immich\'s 403', async () => {
+		const { write, writes: sent, candidates, checks } = await opened()
+		const writing = write.write()
+		await flushPromises()
+		sent[0]!.answer(sent[0]!.requests.map(({ assetId }) => assetId === 'p1' ? { assetId, state: 'failed', error: 'scope' } : { assetId, state: 'written' }))
+		await writing
+		await flushPromises()
+		write.close()
+
+		const opening = write.open()
+		candidates[2]!.answer(PENDING)
+		await flushPromises()
+		checks[1]!.answer(PENDING.map(({ assetId }) => checked(assetId)))
+		await opening
+
+		expect(write.plan.value).toMatchObject({ rejectAs: 'trash', canDelete: true })
+	})
+
+	// spec: IMMICH-004.29, IMMICH-004.32
+	it('sends the ratings kept from Immich with their updatedAt, hands the written ones to the cull and counts them as written', async () => {
+		const server = fakeApi()
+		const decided = shallowRef<ReadonlyMap<string, Decision>>(new Map([['s1', { ...UNDECIDED, rating: 4 }]]))
+		const adopt = vi.fn()
+		const wrote = vi.fn()
+		const write = useImmichWrite(server.api, () => FAMILY, () => decided.value, adopt, wrote)
+		const opening = write.open()
+		server.candidates[0]!.answer(PENDING)
+		await flushPromises()
+		server.checks[0]!.answer([checked('r1'), checked('r2'), checked('p1', { rating: 1, updatedAt: CHANGED_AT }), checked('s1', { rating: -1, updatedAt: CHANGED_AT })])
+		await opening
+		write.chooseRating('p1', 'immich')
+		write.chooseRating('s1', 'immich')
+
+		const writing = write.write()
+		await flushPromises()
+		expect(server.writes[0]!.requests.filter((request) => request.keptUpdatedAt !== undefined)).toEqual([
+			{ assetId: 'p1', favorite: true, immichRating: 1, keptUpdatedAt: CHANGED_AT },
+			{ assetId: 's1', immichRating: -1, keptUpdatedAt: CHANGED_AT },
+		])
+		server.writes[0]!.answer(server.writes[0]!.requests.map(({ assetId }) => ({ assetId, state: assetId === 'p1' ? 'failed' : 'written' })))
+		await writing
+		expect(adopt).toHaveBeenCalledExactlyOnceWith([{ assetId: 's1', rating: 0 }])
+		expect(wrote).toHaveBeenCalledExactlyOnceWith(new Map([
+			['r1', { flag: 'rejected', rating: 0, immichRating: null }],
+			['r2', { flag: 'rejected', rating: 3, immichRating: null }],
+			['s1', { flag: 'unflagged', rating: 0, immichRating: -1 }],
+		]))
+
+		server.candidates[1]!.answer([candidate('s1', {}, { flag: 'unflagged', rating: 0, immichRating: -1 })])
+		await flushPromises()
+		expect(write.pending.value).toBe(0)
 	})
 
 	// spec: IMMICH-004.26, IMMICH-004.10
@@ -146,7 +252,7 @@ describe('useImmichWrite', () => {
 
 		await write.write()
 
-		expect(write.step.value).toEqual({ kind: 'finished', tally: { written: 0, skipped: 0, failed: 4, failedIds: ['r1', 'r2', 'p1', 's1'] } })
+		expect(write.step.value).toEqual({ kind: 'finished', tally: { written: 0, skipped: 0, failed: 4, failures: ['r1', 'r2', 'p1', 's1'].map((assetId) => ({ assetId, reason: 'unreachable' })) } })
 		expect(error).toHaveBeenCalledWith('Could not write every change to Immich', { error: new Error('refused') })
 	})
 

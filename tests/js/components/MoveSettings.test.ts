@@ -11,7 +11,8 @@ import { DEFAULT_SETTINGS } from '../../../src/logic/settings.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue, untranslatedText } from '../l10n/marked-catalogue.ts'
 
 const MARK = TRANSLATED_MARK
-const FULL_DATE = '{date:%Y}/{date:%Y-%m-%d}/{date:%Y%m%d-%H%M%S}_{camera}_{name}.{ext}'
+const BY_DAY = '{date:%Y}/{date:%Y-%m-%d}/{date:%H%M%S}_{camera}_{name}.{ext}'
+const BY_JOB = '{job}/{date:%Y%m%d}_{job}_{number}.{ext}'
 
 /** The section over the given settings, re-rendered with each update it emits. */
 function mountSection(settings: Partial<Settings> = {}) {
@@ -37,8 +38,8 @@ describe('MoveSettings', () => {
 	it('shows the template with its preset chosen, every string translated', () => {
 		const wrapper = mountSection()
 
-		expect(radios(wrapper).map((item) => plain(item.text()))).toEqual(['By day', 'By day, full date in the name', 'Keep names'])
-		expect(checked(wrapper)).toEqual(['By day'])
+		expect(radios(wrapper).map((item) => plain(item.text()))).toEqual(['By day and job', 'By job', 'By day', 'Job and number', 'Keep names'])
+		expect(checked(wrapper)).toEqual(['By day and job'])
 		expect((field(wrapper).element as HTMLInputElement).value).toBe(DEFAULT_NAME_TEMPLATE)
 		expect(untranslatedText(wrapper.element as Element)).toEqual([])
 	})
@@ -48,14 +49,14 @@ describe('MoveSettings', () => {
 		const wrapper = mountSection({ moveTemplate: '{name:lower}.{ext}' })
 		expect(checked(wrapper)).toEqual([])
 
-		await radioOf(wrapper, 'By day, full date in the name').find('input').setValue(true)
+		await radioOf(wrapper, 'By job').find('input').setValue(true)
 
-		expect(updates(wrapper)).toEqual([[{ moveTemplate: FULL_DATE }]])
+		expect(updates(wrapper)).toEqual([[{ moveTemplate: BY_JOB }]])
 	})
 
 	// spec: SETTINGS-001.19
 	it('previews the 5 sample pictures with their notes and says all names are unique', () => {
-		const wrapper = mountSection()
+		const wrapper = mountSection({ moveTemplate: BY_DAY })
 
 		expect(previewRows(wrapper)).toEqual([
 			'DSCF1234.JPG + .RAF · X-T5 2026/2026-11-09/143205_X-T5_DSCF1234.JPG 2026/2026-11-09/143205_X-T5_DSCF1234.RAF',
@@ -68,11 +69,11 @@ describe('MoveSettings', () => {
 	})
 
 	// spec: SETTINGS-001.19
-	it('marks a collision and a picture {number} cannot name, and counts the collisions', async () => {
+	it('marks a collision and a picture {number} numbers by its place, and counts the collisions', async () => {
 		const wrapper = mountSection({ moveTemplate: '{number}.{ext}' })
 
 		expect(previewRows(wrapper)[1]).toBe('DSCF1234.JPG + .RAF · X-H2 1234-2.JPG 1234-2.RAF collision: -2 added')
-		expect(previewRows(wrapper)[4]).toBe('Übersicht März.jpg · no EXIF cannot be named: its file name does not end in digits for {number}')
+		expect(previewRows(wrapper)[4]).toBe('Übersicht März.jpg · no EXIF 5.jpg numbered by its place in the move: its file name does not end in digits')
 		expect(plain(wrapper.find('.move-settings__summary').text())).toBe('1 of 5 sample photos collides with another one and gets a -2, -3 suffix. Add {camera} and the time to the name to keep names unique.')
 	})
 

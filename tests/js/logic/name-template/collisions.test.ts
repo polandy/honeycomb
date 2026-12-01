@@ -11,10 +11,7 @@ describe('collisionSuffixes', () => {
 	// spec: MOVE-001.14, MOVE-001.15
 	it.each(vectors.collisions)('$name', (vector) => {
 		const template = templateOf(vector.template)
-		const pictures = vector.pictures.map(({ picture, files }) => {
-			const rendered = renderPicture(template, factsOf(picture), filesOf(files), '')
-			return rendered.ok ? rendered.files : []
-		})
+		const pictures = vector.pictures.map(({ picture, files }, index) => renderPicture(template, factsOf(picture), filesOf(files), { jobCode: '', sequence: index + 1 }).files)
 
 		const suffixes = collisionSuffixes(pictures, vector.existing)
 

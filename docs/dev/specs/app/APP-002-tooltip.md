@@ -31,7 +31,7 @@ Controls with a tooltip:
 
 | Where | Controls (key) |
 |---|---|
-| Grid toolbar | *Change folders*, *Filter* (`\`), *Select*, *Review rejects* (Ctrl+Backspace), *Compare series* (`N`), *More* |
+| Grid toolbar | *Home*, *Filter* (`\`), *Select*, *Review rejects* (Ctrl+Backspace), *Compare series* (`N`), *More* |
 | Folder picker | *Expand {name}*, *Collapse {name}* |
 | Loupe and series viewer title row | *Close* (Esc), *Fit / 100 %* (`Z`), *Move this photo* (`M`), *Flag buttons* (`B`), *Info panel* (`I`), *Fullscreen*, *Filmstrip*, *Nextcloud navigation* |
 | Loupe and series viewer | *Previous* (`←`), *Next* (`→`) |

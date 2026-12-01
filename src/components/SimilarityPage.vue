@@ -108,14 +108,16 @@ function resume() {
 </script>
 
 <template>
-	<PageLayout page="similarity" :seams="props.navigation">
-		<div class="similarity-page">
+	<PageLayout page="similarity" :seams="props.navigation" wide>
+		<template #actions>
 			<NcButton variant="tertiary" :href="cullUrl">
 				<template #icon>
 					<AppIcon name="back" />
 				</template>
 				{{ t('honeycomb', 'Back to the cull') }}
 			</NcButton>
+		</template>
+		<div class="page-column similarity-page">
 			<p>{{ t('honeycomb', 'Compares every photo in a folder and its subfolders ahead of the cull, so series show at once on any device.') }}</p>
 			<FolderTree
 				:ticked="chosen === null ? [] : [chosen]"
@@ -191,8 +193,6 @@ function resume() {
 	display: flex;
 	flex-direction: column;
 	gap: calc(2 * var(--default-grid-baseline));
-	max-width: 640px;
-	padding: calc(4 * var(--default-grid-baseline));
 }
 
 .similarity-page__actions {

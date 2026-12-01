@@ -13,13 +13,14 @@ export interface SamplePicture {
 	readonly files: readonly MemberFile[]
 }
 
-/** A sample's new paths (null when `{number}` cannot name it), its collision suffix and which fallbacks it took. */
+/** A sample's new paths, its collision suffix and which fallbacks it took. */
 export interface PreviewRow {
 	readonly sample: SamplePicture
-	readonly paths: readonly string[] | null
+	readonly paths: readonly string[]
 	readonly suffix: number | null
 	readonly fileTime: boolean
 	readonly unknownCamera: boolean
+	readonly numberFallback: boolean
 }
 
 /** The samples as one move would name them, or the template's first problem. */
@@ -58,19 +59,18 @@ export function templatePreview(text: string): TemplatePreview {
 	}
 	const parts: TemplatePart[] = [...parsed.template.folders.flat(), ...parsed.template.name]
 	const uses = (kind: TemplatePart['kind']) => parts.some((part) => part.kind === kind)
-	const rendered = SAMPLE_PICTURES.map((each) => renderPicture(parsed.template, each.facts, each.files, SAMPLE_JOB_CODE))
-	const named = rendered.flatMap((each) => (each.ok ? [each.files] : []))
-	const suffixes = collisionSuffixes(named)
-	let next = 0
+	const rendered = SAMPLE_PICTURES.map((each, index) => renderPicture(parsed.template, each.facts, each.files, { jobCode: SAMPLE_JOB_CODE, sequence: index + 1 }))
+	const suffixes = collisionSuffixes(rendered.map((each) => each.files))
 	const rows = SAMPLE_PICTURES.map((each, index): PreviewRow => {
 		const picture = rendered[index]!
-		const suffix = picture.ok ? suffixes[next++]! : null
+		const suffix = suffixes[index]!
 		return {
 			sample: each,
-			paths: picture.ok ? picture.files.map((file) => renderedPath(file, suffix)) : null,
+			paths: picture.files.map((file) => renderedPath(file, suffix)),
 			suffix,
 			fileTime: each.facts.captureTime === null && uses('date'),
 			unknownCamera: (each.facts.model === null && uses('camera')) || (each.facts.make === null && uses('make')),
+			numberFallback: picture.numberFallback,
 		}
 	})
 	return { ok: true, rows, collisions: suffixes.filter((suffix) => suffix !== null).length }

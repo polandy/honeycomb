@@ -14,7 +14,7 @@ export type LetterCase = 'as-is' | 'lower' | 'upper'
 export type TemplatePart
 	= | { readonly kind: 'literal', readonly text: string }
 		| { readonly kind: 'date', readonly format: string }
-		| { readonly kind: 'number', readonly digits: number | null }
+		| { readonly kind: 'number' | 'seq', readonly digits: number | null }
 		| { readonly kind: 'name' | 'ext' | 'camera' | 'make' | 'job', readonly letterCase: LetterCase }
 
 /** A valid template: its folders, the file name before the final `.{ext}` and that extension's case. */
@@ -109,10 +109,11 @@ function parseToken(content: string, column: number): TemplatePart | Refusal {
 		case 'date':
 			return argument === null || argument === '' ? refuse('date-format', column) : parseDateFormat(argument, contentColumn + colon + 1)
 		case 'number':
+		case 'seq':
 			if (argument === null) {
-				return { kind: 'number', digits: null }
+				return { kind: name, digits: null }
 			}
-			return NUMBER_DIGITS.test(argument) ? { kind: 'number', digits: Number(argument) } : refuse('number-digits', column)
+			return NUMBER_DIGITS.test(argument) ? { kind: name, digits: Number(argument) } : refuse('number-digits', column)
 		case 'name':
 		case 'ext':
 		case 'camera':

@@ -95,9 +95,16 @@ export interface WriteStrips {
 	readonly picks: string[]
 }
 
-/** What a write sends, what it leaves and what the dialog shows. */
+/** A rating kept from Immich, as honeycomb saves it: −1 and none as no stars. */
+export interface AdoptedRating {
+	readonly assetId: string
+	readonly rating: number
+}
+
+/** What a write sends, what it leaves and what the dialog shows; without `canDelete` the trash choice is disabled (IMMICH-004.12). */
 export interface WritePlan {
 	readonly rejectAs: RejectAs
+	readonly canDelete: boolean
 	readonly counts: WriteCounts
 	readonly strips: WriteStrips
 	readonly conflicts: WriteConflict[]
@@ -109,7 +116,7 @@ export interface WritePlan {
 	/** Not answered by the check, so nothing is sent. */
 	readonly gone: string[]
 	/** Ratings kept from Immich, as honeycomb saves them. */
-	readonly adopted: { readonly assetId: string, readonly rating: number }[]
+	readonly adopted: AdoptedRating[]
 }
 
 /** How one asset's write ended; a failed one Immich refused names the server's error code. */
@@ -117,14 +124,6 @@ export interface WriteResult {
 	readonly assetId: string
 	readonly state: 'written' | 'skipped' | 'failed'
 	readonly error?: string
-}
-
-/** The counts of a write's results and the failed assets, offered again next time (IMMICH-004.10). */
-export interface WriteTally {
-	readonly written: number
-	readonly skipped: number
-	readonly failed: number
-	readonly failedIds: string[]
 }
 
 const REJECTED_RATING = -1
@@ -139,7 +138,7 @@ interface AssetOutcome {
 }
 
 /** Whether the asset's flag or rating differs from what was last written; colour label and *Keep RAW* are never written. */
-export function isPending({ decision, written }: WriteCandidate): boolean {
+export function isPending({ decision, written }: Pick<WriteCandidate, 'decision' | 'written'>): boolean {
 	if (written === null) {
 		return decision.flag !== 'unflagged' || decision.rating > 0
 	}
@@ -149,7 +148,7 @@ export function isPending({ decision, written }: WriteCandidate): boolean {
 /** The write of the pending candidates against Immich's answer to the check (IMMICH-004). */
 export function planWrite(candidates: readonly WriteCandidate[], checks: ReadonlyMap<string, CheckedAsset>, options: WriteOptions, choices: WriteChoices): WritePlan {
 	const rejectAs: RejectAs = options.rejectAs === 'trash' && !options.canDelete ? 'archive' : options.rejectAs
-	const plan: WritePlan = { rejectAs, counts: { assets: 0, rejects: 0, restores: 0, picks: 0, ratings: 0 }, strips: { rejects: [], restores: [], picks: [] }, conflicts: [], changes: [], done: [], skipped: [], gone: [], adopted: [] }
+	const plan: WritePlan = { rejectAs, canDelete: options.canDelete, counts: { assets: 0, rejects: 0, restores: 0, picks: 0, ratings: 0 }, strips: { rejects: [], restores: [], picks: [] }, conflicts: [], changes: [], done: [], skipped: [], gone: [], adopted: [] }
 	const counts = { ...plan.counts }
 	for (const candidate of candidates.filter(isPending)) {
 		const asset = checks.get(candidate.assetId)
@@ -164,12 +163,6 @@ export function planWrite(candidates: readonly WriteCandidate[], checks: Readonl
 /** The items cut, in order, into requests of at most `WRITE_BLOCK`. */
 export function writeBlocks<T>(items: readonly T[]): T[][] {
 	return packRequests(items, () => 0, { items: WRITE_BLOCK, bytes: 0 })
-}
-
-/** The counts of the write's results and the ids of the failed assets. */
-export function writeTally(results: readonly WriteResult[]): WriteTally {
-	const of = (state: WriteResult['state']) => results.filter((result) => result.state === state)
-	return { written: of('written').length, skipped: of('skipped').length, failed: of('failed').length, failedIds: of('failed').map(({ assetId }) => assetId) }
 }
 
 /** Whether the candidate is rejected and was not written as a reject. */

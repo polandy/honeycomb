@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 
 import { n, t } from '@nextcloud/l10n'
@@ -12,11 +13,16 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import FolderTree from './FolderTree.vue'
-import MoveSummary from './MoveSummary.vue'
+import MoveJobCode from './MoveJobCode.vue'
+import MoveNewNames from './MoveNewNames.vue'
+import MoveStep from './MoveStep.vue'
+import MoveTemplate from './MoveTemplate.vue'
 import TrashFileList from './TrashFileList.vue'
 import { listFolders as apiListFolders } from '../api/index.ts'
-import { MAX_JOB_CODE } from '../logic/job-codes.ts'
+import { imageUrl as apiImageUrl } from '../api/listing.ts'
+import { joinPath } from '../logic/move-plan.ts'
 import { folderName, parentName } from '../logic/move-targets.ts'
+import { renderedPath } from '../logic/name-template/render.ts'
 import { moveFailureReason } from '../move/move-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
@@ -26,10 +32,12 @@ const props = withDefaults(defineProps<{
 	flow: MoveFlow
 	folderSet: FolderSet
 	listFolders?: (path: string) => Promise<Folder[]>
+	imageUrl?: ImageUrlFor
 	/** Where the dialogs open, e.g. inside the loupe; the page body by default. */
 	container?: string | undefined
 }>(), {
 	listFolders: apiListFolders,
+	imageUrl: apiImageUrl,
 	container: undefined,
 })
 
@@ -39,6 +47,21 @@ const pictures = computed(() => flow.pictures.value?.length ?? 0)
 const confirmLabel = computed(() => (flow.plan.value === null
 	? t('honeycomb', 'Move')
 	: n('honeycomb', 'Move {count} file', 'Move {count} files', flow.counts.value.files, { count: formatNumber(flow.counts.value.files) }, PLAIN_TEXT)))
+const crumbs = computed(() => browsed.value?.split('/').filter((part) => part !== '').join(' › ') ?? '')
+const firstFile = computed(() => flow.named.value[0]?.candidate.rendered[0] ?? null)
+/** Why New names lists nothing yet, null once there is a plan. */
+const waiting = computed(() => {
+	if (flow.template.template.value === null) {
+		return t('honeycomb', 'Fix the name template to see the new names.')
+	}
+	if (flow.target.value === null) {
+		return t('honeycomb', 'Choose a folder to see the new names.')
+	}
+	if (!flow.job.ready.value) {
+		return t('honeycomb', 'Enter a job code to see the new names.')
+	}
+	return flow.plan.value === null ? t('honeycomb', 'Checking the target folder…') : null
+})
 const unkept = computed(() => flow.warning.value?.length ?? 0)
 const reportRows = computed(() => (flow.report.value?.failed ?? []).map(({ file, result }) => ({ file, reason: moveFailureReason(result) })))
 const reportStats = computed(() => {
@@ -78,7 +101,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 	<ConfirmDialog
 		v-if="flow.pictures.value !== null && flow.browsing.value"
 		:title="t('honeycomb', 'Choose the target folder')"
-		:confirmLabel="t('honeycomb', 'Choose')"
+		:confirmLabel="browsed === null ? t('honeycomb', 'Choose') : t('honeycomb', 'Choose {folder}', { folder: folderName(browsed) }, undefined, PLAIN_TEXT)"
 		:confirmDisabled="browsed === null"
 		:container="props.container"
 		back
@@ -92,81 +115,80 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 			single
 			:blocked="props.folderSet.paths"
 			@toggle="browsed = $event" />
+		<p class="move-picker__footer">
+			<template v-if="browsed === null">
+				{{ t('honeycomb', 'No folder chosen yet') }}
+			</template>
+			<template v-else>
+				<span class="move-picker__crumbs" translate="no">{{ crumbs }}</span>
+				<span v-if="firstFile !== null" class="move-picker__lands">{{ t('honeycomb', 'First photo lands in {path}', { path: joinPath(browsed, renderedPath(firstFile, null)) }, undefined, PLAIN_TEXT) }}</span>
+			</template>
+		</p>
 	</ConfirmDialog>
 	<ConfirmDialog
 		v-else-if="flow.pictures.value !== null"
 		:title="n('honeycomb', 'Move {count} photo', 'Move {count} photos', pictures, { count: formatNumber(pictures) }, PLAIN_TEXT)"
 		:confirmLabel="confirmLabel"
 		:progress="flow.progress.value"
-		:confirmDisabled="flow.plan.value === null || flow.counts.value.files === 0 || flow.busy.value || !flow.job.ready.value"
+		:confirmDisabled="!flow.ready.value"
 		:container="props.container"
 		cancel
 		wide
 		@cancel="flow.close()"
 		@confirm="flow.confirm()">
-		<template v-if="flow.job.needed.value">
-			<label class="move-dialog__job">
-				{{ t('honeycomb', 'Job code') }}
-				<input
-					type="text"
-					:maxlength="MAX_JOB_CODE"
-					autocomplete="off"
-					:value="flow.job.code.value"
-					:aria-label="t('honeycomb', 'Job code')"
-					@input="flow.job.type(($event.target as HTMLInputElement).value)">
-			</label>
-			<p v-if="!flow.job.ready.value" class="move-dialog__hint">
-				{{ t('honeycomb', 'Enter a job code') }}
-			</p>
-			<div
-				v-if="flow.job.recent.value.length > 0"
-				role="group"
-				class="move-dialog__to"
-				:aria-label="t('honeycomb', 'Recent job codes')">
-				<button
-					v-for="code in flow.job.recent.value"
-					:key="code"
-					type="button"
-					class="move-dialog__chip"
-					:aria-pressed="flow.job.code.value === code"
-					@click="flow.job.type(code)">
-					{{ code }}
-				</button>
+		<div class="move-dialog">
+			<div class="move-dialog__inputs">
+				<MoveStep :number="1" :title="t('honeycomb', 'To')">
+					<div class="move-dialog__to" role="group" :aria-label="t('honeycomb', 'To')">
+						<button
+							v-for="chip in flow.chips.value"
+							:key="chip.path"
+							type="button"
+							class="move-dialog__chip"
+							:aria-pressed="flow.target.value === chip.path"
+							@click="flow.choose(chip.path)">
+							<kbd>{{ chip.key }}</kbd>{{ chip.favourite ? '★ ' : '' }}{{ folderName(chip.path) }}<small>{{ parentName(chip.path) }}</small>
+						</button>
+						<button type="button" class="move-dialog__browse" @click="flow.browsing.value = true">
+							{{ t('honeycomb', 'Browse…') }}
+						</button>
+					</div>
+					<p v-if="flow.target.value === null" class="move-dialog__hint">
+						{{ t('honeycomb', 'Tap a folder or press 1–9. Favourites (★) first, then recent folders.') }}
+					</p>
+					<p v-else class="move-dialog__target">
+						{{ t('honeycomb', 'Moving to {target}', { target: flow.target.value }, undefined, PLAIN_TEXT) }}
+						<button
+							type="button"
+							class="move-dialog__favourite"
+							:aria-pressed="flow.favourite.value"
+							@click="flow.toggleFavourite()">
+							{{ flow.favourite.value ? t('honeycomb', '★ Favourite') : t('honeycomb', '☆ Add to favourites') }}
+						</button>
+					</p>
+				</MoveStep>
+				<MoveStep :number="2" :title="t('honeycomb', 'Job code')">
+					<MoveJobCode :flow="flow" />
+				</MoveStep>
+				<MoveStep :number="3" :title="t('honeycomb', 'Name template')">
+					<MoveTemplate :flow="flow" />
+				</MoveStep>
 			</div>
-		</template>
-		<section class="move-dialog__to" :aria-label="t('honeycomb', 'To')">
-			<button
-				v-for="chip in flow.chips.value"
-				:key="chip.path"
-				type="button"
-				class="move-dialog__chip"
-				:aria-pressed="flow.target.value === chip.path"
-				@click="flow.choose(chip.path)">
-				<kbd>{{ chip.key }}</kbd>{{ chip.favourite ? '★ ' : '' }}{{ folderName(chip.path) }}<small>{{ parentName(chip.path) }}</small>
-			</button>
-			<button type="button" class="move-dialog__browse" @click="flow.browsing.value = true">
-				{{ t('honeycomb', 'Browse…') }}
-			</button>
-		</section>
-		<p v-if="flow.target.value === null" class="move-dialog__hint">
-			{{ t('honeycomb', 'Tap a folder or press 1–9. Favourites (★) first, then recent folders.') }}
-		</p>
-		<p v-else class="move-dialog__target">
-			{{ t('honeycomb', 'Moving to {target}', { target: flow.target.value }, undefined, PLAIN_TEXT) }}
-			<button
-				type="button"
-				class="move-dialog__favourite"
-				:aria-pressed="flow.favourite.value"
-				@click="flow.toggleFavourite()">
-				{{ flow.favourite.value ? t('honeycomb', '★ Favourite') : t('honeycomb', '☆ Add to favourites') }}
-			</button>
-		</p>
-		<MoveSummary
-			v-if="flow.plan.value !== null"
-			:flow="flow"
-			:target="flow.target.value!"
-			:plan="flow.plan.value"
-			:folderSet="props.folderSet" />
+			<div class="move-dialog__names">
+				<MoveStep :number="4" :title="t('honeycomb', 'New names')">
+					<p v-if="waiting !== null" class="new-names__empty">
+						{{ waiting }}
+					</p>
+					<MoveNewNames
+						v-else
+						:flow="flow"
+						:target="flow.target.value!"
+						:plan="flow.plan.value!"
+						:folderSet="props.folderSet"
+						:imageUrl="props.imageUrl" />
+				</MoveStep>
+			</div>
+		</div>
 	</ConfirmDialog>
 	<ConfirmDialog
 		v-else-if="flow.warning.value !== null"
@@ -201,66 +223,4 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 	</ConfirmDialog>
 </template>
 
-<style scoped>
-.move-dialog__to {
-	display: flex;
-	flex-wrap: wrap;
-	gap: calc(var(--default-grid-baseline) * 2);
-}
-
-.move-dialog__chip,
-.move-dialog__browse,
-.move-dialog__favourite {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--default-grid-baseline);
-	min-height: var(--default-clickable-area);
-	margin: 0;
-	padding: 0 calc(var(--default-grid-baseline) * 3);
-	border: 1px solid var(--color-border-maxcontrast);
-	border-radius: var(--border-radius-element, var(--border-radius-large));
-	background: var(--color-main-background);
-	color: var(--color-main-text);
-}
-
-.move-dialog__chip[aria-pressed='true'],
-.move-dialog__favourite[aria-pressed='true'] {
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-}
-
-.move-dialog__chip small {
-	color: inherit;
-	opacity: 0.7;
-}
-
-.move-dialog__unkept small {
-	display: block;
-	color: var(--color-text-maxcontrast);
-}
-
-.move-dialog__job {
-	display: flex;
-	flex-direction: column;
-	gap: var(--default-grid-baseline);
-	margin-bottom: calc(var(--default-grid-baseline) * 2);
-}
-
-.move-dialog__job input {
-	width: 100%;
-	max-width: calc(var(--default-grid-baseline) * 100);
-	min-height: var(--default-clickable-area);
-}
-
-.move-dialog__hint {
-	color: var(--color-text-maxcontrast);
-}
-
-.move-dialog__target {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: calc(var(--default-grid-baseline) * 2);
-	margin: calc(var(--default-grid-baseline) * 2) 0;
-}
-</style>
+<style scoped src="./move-dialogs.css" />

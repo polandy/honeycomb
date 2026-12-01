@@ -17,6 +17,8 @@ final class ImmichWriteCheck {
 	/** At most this many assets per request (IMMICH-004.5). */
 	public const int BLOCK = 100;
 	private const string ARCHIVE = 'archive';
+	private const string DELETE = 'asset.delete';
+	private const string ALL = 'all';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
@@ -26,8 +28,8 @@ final class ImmichWriteCheck {
 	}
 
 	/**
-	 * Immich's state of each asked asset it still holds, in the asked order; one it no longer holds is left out.
-	 * @return array{assets: list<CheckedAsset>}
+	 * Immich's state of each asked asset it still holds, in the asked order, and whether the key may trash; an asset Immich no longer holds is left out.
+	 * @return array{assets: list<CheckedAsset>, canDelete: bool}
 	 */
 	public function check(Connection $connection, mixed $assetIds): array {
 		$ids = $this->assetIds($assetIds);
@@ -47,7 +49,8 @@ final class ImmichWriteCheck {
 				$assets[] = $this->checked($connection, $id, $held[$id]);
 			}
 		}
-		return ['assets' => $assets];
+		$permissions = $this->client->permissions($connection);
+		return ['assets' => $assets, 'canDelete' => in_array(self::DELETE, $permissions, true) || in_array(self::ALL, $permissions, true)];
 	}
 
 	/**

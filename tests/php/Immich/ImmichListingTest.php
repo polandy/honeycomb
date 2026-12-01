@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ImmichError;
+use OCA\Honeycomb\Immich\WrittenState;
 use PHPUnit\Framework\TestCase;
 
 final class ImmichListingTest extends TestCase {
@@ -78,7 +79,7 @@ final class ImmichListingTest extends TestCase {
 
 		$entries = $this->listing()->page($this->connection(), [], null, 100)['entries'];
 
-		$this->assertSame(['assetId' => 'photo', 'name' => 'PXL_photo.jpg', 'takenAt' => self::NOW - 10, 'cameraModel' => 'Pixel 9 Pro', 'kind' => 'photo', 'width' => 4080, 'height' => 3072, 'duration' => null, 'stackSize' => null, 'updatedAt' => '2026-11-19T08:00:00.000Z', 'rating' => 0, 'colourLabel' => null, 'flag' => 'unflagged', 'keepRaw' => false], $entries[0]);
+		$this->assertSame(['assetId' => 'photo', 'name' => 'PXL_photo.jpg', 'takenAt' => self::NOW - 10, 'cameraModel' => 'Pixel 9 Pro', 'kind' => 'photo', 'width' => 4080, 'height' => 3072, 'duration' => null, 'stackSize' => null, 'updatedAt' => '2026-11-19T08:00:00.000Z', 'rating' => 0, 'colourLabel' => null, 'flag' => 'unflagged', 'keepRaw' => false, 'written' => null], $entries[0]);
 		$this->assertSame(['live', null, null], [$entries[1]['kind'], $entries[1]['cameraModel'], $entries[1]['duration']]);
 		$this->assertSame(['video', 12.5], [$entries[2]['kind'], $entries[2]['duration']]);
 		$this->assertSame(['stack-primary', 3], [$entries[3]['assetId'], $entries[3]['stackSize']]);
@@ -131,6 +132,23 @@ final class ImmichListingTest extends TestCase {
 		$entry = $this->listing()->page($this->connection(), [], null, 100)['entries'][0];
 
 		$this->assertSame([3, 'red', 'picked', false], [$entry['rating'], $entry['colourLabel'], $entry['flag'], $entry['keepRaw']]);
+	}
+
+	// spec: IMMICH-004.32
+	public function testAnEntryCarriesWhatWasLastWrittenOnAPageWithAndWithoutADecisionFilter(): void {
+		foreach (range(1, 3) as $n) {
+			$this->library->add(self::id($n), self::NOW - 10 * $n);
+		}
+		$this->decide(1, Flag::Picked, 3);
+		$this->decide(2, Flag::Rejected);
+		$this->decisions->markWritten('alice', 'alice-phone', [self::id(1) => new WrittenState(Flag::Picked, 2, 4)]);
+		$written = ['flag' => 'picked', 'rating' => 2, 'immichRating' => 4];
+
+		$all = $this->listing()->page($this->connection(), [], null, 100)['entries'];
+		$decided = $this->listing()->page($this->connection(), ['flags' => ['picked', 'rejected']], null, 100)['entries'];
+
+		$this->assertSame([$written, null, null], array_column($all, 'written'));
+		$this->assertSame([$written, null], array_column($decided, 'written'));
 	}
 
 	// spec: IMMICH-002.22

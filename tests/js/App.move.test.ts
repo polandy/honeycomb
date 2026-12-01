@@ -25,7 +25,7 @@ import { allMoved } from './move-fixtures.ts'
 type Move = (request: MoveRequestFile[][]) => Promise<unknown>
 
 /** The app on the cull with the stored settings, its probe finding `/Out` empty and its move endpoint answering `move`. */
-async function openApp(decisions: StoredDecision[] = [], move: Move = allMoved(), probeTargets = async (folders: readonly string[], sources: readonly string[]): Promise<Probe> => ({ folders: folders.map((path) => ({ path, storage: '/', children: [] })), sources: sources.map((path) => ({ path, storage: '/' })) }), settings: object = {}) {
+async function openApp(decisions: StoredDecision[] = [], move: Move = allMoved(), probeTargets = async (folders: readonly string[], sources: readonly string[]): Promise<Probe> => ({ folders: folders.map((path) => ({ path, storage: '/', children: [] })), sources: sources.map((path) => ({ path, storage: '/' })) }), settings: object = { moveJobCodes: ['Trip'] }) {
 	const sent: MoveRequestFile[][][] = []
 	const movePictures = async (request: MoveRequestFile[][]) => {
 		sent.push(request)
@@ -128,7 +128,7 @@ describe('App: the name template', () => {
 		await press('m')
 		await moveToOut(wrapper)
 
-		expect(flowOf(wrapper).templateText.value).toBe('Kept/{name:lower}.{ext}')
+		expect(flowOf(wrapper).template.text.value).toBe('Kept/{name:lower}.{ext}')
 		expect(sent[0]!.flat().map((file) => file.path)).toEqual(['/Out/Kept/img_2.JPG'])
 	})
 })

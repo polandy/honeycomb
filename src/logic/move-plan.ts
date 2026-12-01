@@ -162,7 +162,7 @@ function freeSuffix(candidate: MoveCandidate, pathsAt: (suffix: number | null) =
 }
 
 /** A path below a folder of the user's files; the root is `/`. */
-function joinPath(folder: string, relative: string): string {
+export function joinPath(folder: string, relative: string): string {
 	const base = folder.replace(/\/+$/, '')
 	return relative === '' ? base || '/' : `${base}/${relative}`
 }

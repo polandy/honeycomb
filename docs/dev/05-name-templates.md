@@ -22,13 +22,14 @@ are written so Framehive can adopt them; what honeycomb adds or restricts is mar
 | `{date:<fmt>}` | Capture time. Codes `%Y` `%y` `%m` `%d` `%j` `%H` `%M` `%S`. A format may not contain `/`. *Restricts Framehive:* no `%%`. |
 | `{name}` | The original base name, e.g. `DSCF1234`. |
 | `{ext}` | Each file's own extension, e.g. `RAF`, `JPG`, `NEF.xmp`. |
-| `{number}`, `{number:N}` | The trailing digits of the original name; `N` (1–6) keeps the last N digits, zero-padded. A name without trailing digits is an error for that picture. |
+| `{number}`, `{number:N}` | The trailing digits of the original name; `N` (1–6) keeps the last N digits, zero-padded. A name without trailing digits takes the sequence instead, and the move dialog notes it (ADR 0064). |
+| `{seq}`, `{seq:N}` | The picture's position among the move's pictures in view order, from 1; `N` (1–6) pads to at least N digits. Counts one move only; nothing is stored (ADR 0064). |
 | `{camera}` | EXIF `Model`, e.g. `X-T5`. *Added; Framehive lacks it.* |
 | `{make}` | EXIF `Make`, e.g. `FUJIFILM`. *Added; Framehive lacks it.* |
 | `{job}` | The job code typed in the move dialog, e.g. `Hochzeit-Mueller` (MOVE-005). The settings preview shows `Job`. |
 
 `{name}`, `{ext}`, `{camera}`, `{make}` and `{job}` take `:lower` or `:upper`. Framehive's
-import-only tokens (`{imported}`, sequence tokens) are not offered.
+import-only tokens (`{imported}`, its stored sequence counters) are not offered.
 
 ## Values
 
@@ -60,10 +61,13 @@ Paths are compared case-insensitively.
 
 | Preset | Template | Example |
 |---|---|---|
-| By day (default) | `{date:%Y}/{date:%Y-%m-%d}/{date:%H%M%S}_{camera}_{name}.{ext}` | `2026/2026-11-09/143205_X-T5_DSCF1234.RAF` |
-| By day, full date in the name | `{date:%Y}/{date:%Y-%m-%d}/{date:%Y%m%d-%H%M%S}_{camera}_{name}.{ext}` | `2026/2026-11-09/20261109-143205_X-T5_DSCF1234.RAF` |
+| By day and job (default) | `{date:%Y}/{date:%Y-%m-%d}_{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number}.{ext}` | `2026/2026-11-09_Zoo/20261109-143205_Zoo_1234.RAF` |
+| By job | `{job}/{date:%Y%m%d}_{job}_{number}.{ext}` | `Zoo/20261109_Zoo_1234.RAF` |
+| By day | `{date:%Y}/{date:%Y-%m-%d}/{date:%H%M%S}_{camera}_{name}.{ext}` | `2026/2026-11-09/143205_X-T5_DSCF1234.RAF` |
+| Job and number | `{job}/{job}_{seq:3}_{number}.{ext}` | `Zoo/Zoo_007_1234.RAF` |
 | Keep names | `{name}.{ext}` | `DSCF1234.RAF` |
 
-The default is unique within its day folder: two cameras that fire in the same second differ in
-`{camera}`, and two bodies of the same model differ in `{name}`. A collision that still remains
-gets a suffix.
+The default keeps the job code and the camera's original number in the file name, so a file
+still names its shoot and can be found by its number after it leaves the folder (ADR 0064). Two
+cameras that fire in the same second with the same number collide; the second gets a suffix. The
+move dialog chooses the template per move and remembers it for the next one (MOVE-004.25).

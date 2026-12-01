@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { RatingChoice, RejectAs, SharedChoice, WriteConflict, WriteTally } from '../logic/immich-write-plan.ts'
+import type { RatingChoice, RejectAs, SharedChoice, WriteConflict } from '../logic/immich-write-plan.ts'
+import type { FailureReason, WriteTally } from '../logic/immich-write-run.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { n, t } from '@nextcloud/l10n'
@@ -90,6 +91,11 @@ export function restoresText(): string {
 	return t('honeycomb', 'Restored from the Immich trash or archive.')
 }
 
+/** Why the trash choice is disabled (IMMICH-004.12). */
+export function lacksDeleteText(): string {
+	return t('honeycomb', 'Your API key lacks asset.delete, so rejects go to the archive.')
+}
+
 /** What a rating does in Immich. */
 export function ratingsText(): string {
 	return t('honeycomb', 'Set as the Immich rating. No stars in honeycomb clears the Immich rating.')
@@ -136,9 +142,36 @@ export function skippedText(skipped: number): string {
 	return t('honeycomb', 'Skipped, as you chose: {count}', count(skipped), undefined, PLAIN_TEXT)
 }
 
-/** What a failed asset says, never Immich's text (IMMICH-004.10). */
-export function failedText(): string {
-	return t('honeycomb', 'Immich refused this change. It keeps its decision in honeycomb and is offered again next time.')
+/** What a failed asset says by its reason, never Immich's text (IMMICH-004.10, .31). */
+export function failedText(reason: FailureReason): string {
+	const again = t('honeycomb', 'It keeps its decision in honeycomb and is offered again next time.')
+	switch (reason) {
+		case 'unreachable':
+			return `${t('honeycomb', 'Immich did not answer.')} ${again}`
+		case 'key':
+			return `${t('honeycomb', 'Immich refused the API key.')} ${again}`
+		case 'scope':
+			return `${t('honeycomb', 'Your API key lacks the scope for this change.')} ${again}`
+		case 'gone':
+			return t('honeycomb', 'Immich no longer holds this photo. Its decision stays in honeycomb.')
+		case 'refused':
+			return `${t('honeycomb', 'Immich refused this change.')} ${again}`
+	}
+}
+
+/** The toast after a write that trashed assets, offering *Undo* (IMMICH-004.33). */
+export function movedToTrashText(assets: number): string {
+	return n('honeycomb', 'Moved {count} photo to the Immich trash', 'Moved {count} photos to the Immich trash', assets, count(assets), PLAIN_TEXT)
+}
+
+/** The toast once the undo restored assets (IMMICH-004.33). */
+export function restoredText(assets: number): string {
+	return n('honeycomb', 'Restored {count} photo from the Immich trash', 'Restored {count} photos from the Immich trash', assets, count(assets), PLAIN_TEXT)
+}
+
+/** The error toast for the assets the undo did not restore (IMMICH-004.33). */
+export function notRestoredText(assets: number): string {
+	return n('honeycomb', 'Could not restore {count} photo from the Immich trash. It stays rejected.', 'Could not restore {count} photos from the Immich trash. They stay rejected.', assets, count(assets), PLAIN_TEXT)
 }
 
 /** What the dialog says while Immich does not answer (IMMICH-004.13). */

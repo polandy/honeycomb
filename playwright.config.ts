@@ -10,11 +10,14 @@ const NEXTCLOUD_INSTALL_TIMEOUT_MS = 300_000
 // The device's own user agent names iOS 12, which Nextcloud redirects to its unsupported-browser page.
 const IPAD_USER_AGENT = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 // WebKit needs system libraries not every host has, so CI and opted-in hosts add its project.
+// Its first start in a job is cold and slow, so a setup project takes it before the cases.
+const WEBKIT_DEPENDENCIES = ['login', 'webkit-start']
 const WEBKIT_PROJECTS = process.env.HONEYCOMB_E2E_WEBKIT === '1'
 	? [
-			{ name: 'webkit', dependencies: ['login'], grep: new RegExp(WEBKIT), use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, storageState: ADMIN_STATE } },
-			{ name: 'webkit-ipad', dependencies: ['login'], grep: new RegExp(WEBKIT), use: { ...devices['iPad Pro 11 landscape'], userAgent: IPAD_USER_AGENT, storageState: ADMIN_STATE } },
-			{ name: 'webkit-ipad-portrait', dependencies: ['login'], grep: new RegExp(IPAD_PORTRAIT), use: { ...devices['iPad Pro 11'], userAgent: IPAD_USER_AGENT, storageState: ADMIN_STATE } },
+			{ name: 'webkit-start', testMatch: /webkit\.setup\.ts$/, use: { ...devices['Desktop Safari'] } },
+			{ name: 'webkit', dependencies: WEBKIT_DEPENDENCIES, grep: new RegExp(WEBKIT), use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, storageState: ADMIN_STATE } },
+			{ name: 'webkit-ipad', dependencies: WEBKIT_DEPENDENCIES, grep: new RegExp(WEBKIT), use: { ...devices['iPad Pro 11 landscape'], userAgent: IPAD_USER_AGENT, storageState: ADMIN_STATE } },
+			{ name: 'webkit-ipad-portrait', dependencies: WEBKIT_DEPENDENCIES, grep: new RegExp(IPAD_PORTRAIT), use: { ...devices['iPad Pro 11'], userAgent: IPAD_USER_AGENT, storageState: ADMIN_STATE } },
 		]
 	: []
 
@@ -31,7 +34,7 @@ export default defineConfig({
 		trace: 'retain-on-failure',
 	},
 	projects: [
-		{ name: 'login', testMatch: /\.setup\.ts$/ },
+		{ name: 'login', testMatch: /login\.setup\.ts$/ },
 		{
 			name: 'desktop',
 			dependencies: ['login'],

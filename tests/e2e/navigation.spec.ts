@@ -9,6 +9,8 @@ import { logIn, occ, trackRequests } from './server.ts'
 const PHONE = { name: 'phone', width: 390, height: 844 }
 const IPAD = { name: 'iPad', width: 1194, height: 834 }
 const IPAD_PORTRAIT = { name: 'iPad portrait', width: 834, height: 1194 }
+/** A day outside December and January, so the navigation shows no year-review hint on any date. */
+const NO_YEAR_REVIEW = new Date(2026, 5, 15, 12)
 
 /** Every route of the app, by the title its page shows. */
 const ROUTES = [
@@ -28,6 +30,7 @@ test.beforeEach(async ({ page }) => {
 	user = { username: `nav-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
+	await page.clock.setFixedTime(NO_YEAR_REVIEW)
 })
 
 test.afterEach(async () => {

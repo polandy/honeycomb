@@ -73,9 +73,11 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **target folder** | The Nextcloud folder pictures are moved into. |
 | **favourite target** | A target folder the user starred; offered first in the move dialog. |
 | **recent target** | One of the last 5 target folders, offered after the favourite targets. |
-| **move summary** | The list of every file and its new path, with conflicts, shown before a move. |
+| **move summary** | The list of every picture's new name and its files' new paths, grouped by target subfolder, with conflicts, shown before a move. The UI calls it *New names*, never "renamings". |
 | **conflict** | A new path that already exists in the target folder; resolved by suffix, skip or replace. |
 | **name template** | The pattern that builds a moved picture's path, e.g. `{date:%Y}/{name}.{ext}` (`docs/dev/05-name-templates.md`). |
+| **job code** | A short text naming the shoot, typed in the move dialog and rendered by `{job}` (MOVE-005). |
+| **sequence** | A picture's position among the pictures of one move, from 1, in view order; rendered by `{seq}` and never stored (MOVE-001.18). |
 | **delete summary** | The dialog that lists pictures, files, bytes freed and the trash-bin note before deleting. |
 | **remove RAWs summary** | The same dialog before *Remove RAWs*, which also says how many pictures were skipped and why. |
 | **skipped photo** | A photo a delete by decision leaves alone because its sidecars changed, cannot be read or do not agree, or, from M8 PR 8, because its members changed or the server finds its flag changed; listed in the delete report (ADR 0032, ADR 0040). |

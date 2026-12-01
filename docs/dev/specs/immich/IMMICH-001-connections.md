@@ -33,7 +33,8 @@ never stores, shows or logs a key.
   since Nextcloud's own header sits above it; *Immich* shows only while the user has a connection
   or the file is broken. Without the app config the Nextcloud source works as before; a broken
   file shows the Immich source as unavailable because of the server configuration. The Nextcloud
-  source keeps its cull while the Immich source is open, and the page opens on Nextcloud. While
+  source keeps its cull while the Immich source is open; the page opens on the source last chosen,
+  Nextcloud at the first visit (IMMICH-001.30). While
   *Immich* shows, the folder picker can be closed before a first cull, so Immich needs no folder.
 - **Only Immich:** without an open cull the folder picker's footer offers *I only use Immich*
   while the user has a connection (owner decision 2026-11-22). It works while the connection
@@ -268,3 +269,17 @@ never stores, shows or logs a key.
 - **When** it shows a working and a failed connection
 - **Then** the result's text has at least 4.5:1 contrast against its background, and its frame at
   least 3:1 against the dialog
+
+### IMMICH-001.30 – The source survives a reload
+
+- **Given** the user shows the Immich source and the connections list offers Immich
+- **When** the page reloads
+- **Then** the connection to open is asked and, answering `ok`, the Immich source shows again;
+  the source last chosen is kept in the browser, and any other state, an unknown value or a list
+  without Immich leaves the page on Nextcloud (IMMICH-001.24)
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-11-30 | The source survives a reload (.30, owner acceptance) |

@@ -240,6 +240,13 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **Then** the focused photo keeps the focus and the scroll position, or the photo that takes its
   place does; the wider listing starts at the top again
 
+### GRID-001.25 – A grid of 2,000 photos scrolls through the rendered rows only
+
+- **Given** a folder of 2,000 photos
+- **When** the grid scrolls from the top to the end
+- **Then** the rendered tiles stay below a tenth of the folder, the last photo shows and the first
+  is gone, and at most six image loads are in flight at any time
+
 ## History
 
 | Date | Change |
@@ -260,3 +267,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-11-21 | GRID-001.18: *Reduce series to the sharpest…* among the actions (SERIES-008) |
 | 2026-11-26 | GRID-001.24: the focus stays when photos only leave the grid (PR 10c) |
 | 2026-11-28 | GRID-001.18: *Move all…* in the *Files* group (MOVE-005) |
+| 2026-11-30 | GRID-001.25: an e2e measure of the scroll at 2,000 photos (plan.md Image delivery budgets) |

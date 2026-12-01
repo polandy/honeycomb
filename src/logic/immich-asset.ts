@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision } from './decision.ts'
+import type { WrittenState } from './immich-write-plan.ts'
 import type { SourceEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { PictureId } from './picture-id.ts'
@@ -28,6 +29,8 @@ export interface ImmichEntry extends Decision {
 	readonly stackSize: number | null
 	/** Immich's own, as a string; it names the preview's URL and the write's conflict check. */
 	readonly updatedAt: string
+	/** What was last written to Immich for it, `null` before the first write (IMMICH-004.32). */
+	readonly written: WrittenState | null
 }
 
 /** One row of the decision save (ADR 0043): the whole decision and the asset fields the table keeps. */

@@ -63,10 +63,10 @@ const progress = computed(() => {
 			<p v-if="step.tally.skipped > 0">
 				{{ skippedText(step.tally.skipped) }}
 			</p>
-			<ul v-if="step.tally.failedIds.length > 0 && step.tally.failedIds.length <= FAILED_THUMBNAILS" class="immich-write__failed">
-				<li v-for="assetId in step.tally.failedIds" :key="assetId">
-					<img class="immich-write__thumbnail" alt="" :src="props.write.thumbnailUrl(assetId)">
-					<span>{{ failedText() }}</span>
+			<ul v-if="step.tally.failures.length > 0 && step.tally.failures.length <= FAILED_THUMBNAILS" class="immich-write__failed">
+				<li v-for="failure in step.tally.failures" :key="failure.assetId">
+					<img class="immich-write__thumbnail" alt="" :src="props.write.thumbnailUrl(failure.assetId)">
+					<span>{{ failedText(failure.reason) }}</span>
 				</li>
 			</ul>
 		</div>

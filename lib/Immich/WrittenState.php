@@ -17,4 +17,12 @@ final readonly class WrittenState {
 		public ?int $immichRating,
 	) {
 	}
+
+	/**
+	 * Its shape in a listing entry and a write candidate (IMMICH-004.32).
+	 * @return array{flag: string, rating: int, immichRating: ?int}
+	 */
+	public function toArray(): array {
+		return ['flag' => $this->flag->value, 'rating' => $this->rating, 'immichRating' => $this->immichRating];
+	}
 }

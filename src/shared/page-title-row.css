@@ -10,7 +10,6 @@
 /* The title row is as tall as the toggle's row; the title steps aside only where the floating toggle does not fit in the margin. */
 .page-title-row {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	column-gap: calc(2.5 * var(--default-grid-baseline));
@@ -20,6 +19,14 @@
 	margin-inline: auto;
 	padding-inline: calc(4 * var(--default-grid-baseline));
 	padding-inline-start: max(calc(4 * var(--default-grid-baseline)), calc(var(--honeycomb-toggle-gutter) - max(0px, (100% - var(--page-title-width, 960px)) / 2)));
+}
+
+/* The page's own column, as wide as the title row of a `wide` page. */
+.page-column {
+	box-sizing: border-box;
+	width: min(var(--honeycomb-page-width), 100%);
+	margin-inline: auto;
+	padding: calc(4 * var(--default-grid-baseline));
 }
 
 .page-title-row--page-width {
@@ -43,12 +50,14 @@
 
 .page-title-row__title {
 	margin: 0;
+	min-width: 0;
 	font-size: 16px;
 	overflow-wrap: anywhere;
 }
 
 .page-title-row__actions {
 	display: flex;
+	flex: none;
 	margin-inline-start: auto;
 }
 

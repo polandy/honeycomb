@@ -22,13 +22,16 @@ screen opens the grid of that folder without its subfolders, from its start and 
 folders*, and then the same dialog as *Move all*; it is disabled for a read-only folder.
 
 **Job code.** The name template knows the token `{job}`, with `:lower` and `:upper` like the other
-text tokens. When the template uses it, the move dialog shows a *Job code* field above the move
-summary, prefilled with the last job code used. The value is sanitised like every token value
-(MOVE-001.11) and may hold at most 40 characters; the summary renders it live. While the
-sanitised value is empty the confirm button is disabled and the field says "Enter a job code".
-The settings' template preview renders `{job}` as `Job`. A move that moved a file stores its job
-code as typed first in the recent job codes (5 kept, the settings list `moveJobCodes`); the recent
-job codes stand as buttons below the field, and a tap puts one into it.
+text tokens. The move dialog always shows the *Job code* step (MOVE-004.24), prefilled with the
+last job code used, the recent job codes as chips below it (a tap puts one into the field), and a
+hint with the sanitised form the names will carry. The value is sanitised like every token value
+(MOVE-001.11) and may hold at most 40 characters; the new names render it live. When the
+template has no `{job}`, the hint says the code is not part of the names and offers *Add {job} to
+the name*, which puts `_{job}` before the template's final `.{ext}`. When the template uses
+`{job}` and the sanitised value is empty, the field says "Enter a job code", `{job}` shows red in
+the template's example, and the confirm button is disabled. The settings' template preview
+renders `{job}` as `Job`. A move that moved a file with `{job}` in its template stores its job code
+as typed first in the recent job codes (5 kept, the settings list `moveJobCodes`).
 
 **Sidecars, collisions, trash bin and undo** are those of every move: each sidecar moves with its
 picture under its own form (MOVE-001.16, MOVE-001.17), conflicts offer *Add suffix* · *Skip* ·
@@ -71,18 +74,20 @@ back, in requests of its own.
 - **Then** every file of the picture shows `Hochzeit-Mueller`, case-changed by its modifier; the
   settings' template preview shows `Job`
 
-### MOVE-005.5 – The job code field appears only when the template uses it
+### MOVE-005.5 – The job code field is always there
 
 - **Given** a template with or without `{job}`
 - **When** the move dialog opens
-- **Then** the *Job code* field is shown, prefilled with the last job code, only for the template
-  with `{job}`
+- **Then** the *Job code* field is shown, prefilled with the last job code, with the recent job
+  codes as chips and a hint with its sanitised form; without `{job}` the hint says the code is not
+  in the names and *Add {job} to the name* puts `_{job}` before the final `.{ext}`
 
 ### MOVE-005.6 – An empty job code blocks the move
 
 - **Given** a template with `{job}` and a job code that is empty after sanitising
 - **When** the dialog shows it
-- **Then** the confirm button is disabled and the field says "Enter a job code"
+- **Then** the confirm button is disabled, the field says "Enter a job code" and `{job}` shows red
+  in the template's example; without `{job}` in the template an empty job code blocks nothing
 
 ### MOVE-005.7 – A job code is at most 40 characters
 
@@ -137,3 +142,4 @@ Moving a folder with its subfolders, a move into another storage
 | 2026-11-28 | Step 3: .1, .2 and .9 built; *Move all…* stands below *Move picks…* in the More menu's *Files* group. |
 | 2026-11-29 | Step 4: .10 and .11 built; the last page's button names the fewer left (*Show 51 more*). |
 | 2026-11-29 | Step 5: .12 built; *Move folder…* in the row's ⋯ menu, without subfolders, from the grid's start. |
+| 2026-11-30 | .5, .6 the job code step is always shown, with *Add {job} to the name*; required only with `{job}` (ADR 0064). |

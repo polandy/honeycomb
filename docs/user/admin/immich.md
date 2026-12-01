@@ -57,9 +57,14 @@ Create one API key per account in Immich (*Account settings*, *API keys*). It ne
 | `asset.view` | Thumbnails and previews. |
 | `asset.statistics` | The number of uploads and the filter counts. Without it these show as unknown. |
 | `user.read` | Optional. Shows the account's name; without it honeycomb shows the label. |
+| `asset.update` | *Write to Immich*: ratings, favourites and the archive. |
+| `asset.delete` | *Write to Immich*: rejects to the Immich trash and back out of it. Without it, rejects go to the archive and the trash choice is disabled. |
+| `album.read` | *Write to Immich*: the check that finds a reject in a shared album. Without it, *Write to Immich* writes nothing. |
 
 A key without one of the first three works, but the grid reports the scope it lacks when it first
-needs it. Keys are read only; honeycomb does not change anything in Immich yet.
+needs it. Culling needs none of the last three: honeycomb changes Immich only when the user
+chooses *Write to Immich*, and never deletes an asset for good; a reject goes to the Immich
+trash, which Immich empties after its own retention time.
 
 ## Use an account without partner sharing
 

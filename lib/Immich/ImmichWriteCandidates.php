@@ -41,11 +41,10 @@ final class ImmichWriteCandidates {
 
 	/** @return Candidate */
 	private static function candidate(AssetDecision $decision): array {
-		$written = $decision->written;
 		return [
 			'assetId' => $decision->assetId,
 			'decision' => ['rating' => $decision->rating, 'colourLabel' => $decision->colourLabel?->value, 'flag' => $decision->flag->value, 'keepRaw' => $decision->keepRaw],
-			'written' => $written === null ? null : ['flag' => $written->flag->value, 'rating' => $written->rating, 'immichRating' => $written->immichRating],
+			'written' => $decision->written?->toArray(),
 			'decidedUpdatedAt' => $decision->assetUpdatedAt,
 		];
 	}

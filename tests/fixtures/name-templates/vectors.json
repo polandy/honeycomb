@@ -15,7 +15,11 @@
     "{date:%y%j}/{make:upper}-{camera:lower}_{number:4}.{ext:lower}",
     "{ext}/{name:upper}_{number}.{ext:upper}",
     "Trip_2026.v2/raw-files/{date:%H.%M.%S}.{ext}",
-    "{date:x}/..{name}.{ext}"
+    "{date:x}/..{name}.{ext}",
+    "{date:%Y}/{date:%Y-%m-%d}_{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number}.{ext}",
+    "{job}/{date:%Y%m%d}_{job}_{number}.{ext}",
+    "{job}/{job}_{seq:3}_{number}.{ext}",
+    "{seq}_{seq:6}.{ext}"
   ],
   "invalid": [
     { "name": "a space in a literal", "template": "2026/a b.{ext}", "problem": "whitespace", "column": 7 },
@@ -40,6 +44,9 @@
     { "name": "a number width of 7", "template": "{number:7}.{ext}", "problem": "number-digits", "column": 1 },
     { "name": "a zero-padded number width", "template": "{number:04}.{ext}", "problem": "number-digits", "column": 1 },
     { "name": "a number modifier", "template": "{number:upper}.{ext}", "problem": "number-digits", "column": 1 },
+    { "name": "a sequence width of 0", "template": "{seq:0}.{ext}", "problem": "number-digits", "column": 1 },
+    { "name": "a sequence width of 7", "template": "x{seq:7}.{ext}", "problem": "number-digits", "column": 2 },
+    { "name": "a sequence modifier", "template": "{seq:lower}.{ext}", "problem": "number-digits", "column": 1 },
     { "name": "a date without format", "template": "{date}/{name}.{ext}", "problem": "date-format", "column": 1 },
     { "name": "an empty date format", "template": "{date:}/{name}.{ext}", "problem": "date-format", "column": 1 },
     { "name": "a literal percent sign", "template": "x{date:%Y%%}/{name}.{ext}", "problem": "date-format", "column": 10 },
@@ -87,7 +94,10 @@
     { "name": "values empty after sanitising become unknown", "template": "{make:upper}_{camera}_{name}.{ext}", "picture": { "make": "  ", "model": "日本", "baseName": "写真" }, "files": ["JPG"], "paths": ["UNKNOWN_unknown_unknown.JPG"] },
     { "name": "the trailing digits", "template": "{number}.{ext}", "picture": { "baseName": "IMG_0007" }, "files": ["JPG"], "paths": ["0007.JPG"] },
     { "name": "the last N digits", "template": "{number:2}_{number:6}.{ext}", "picture": {}, "files": ["RAF"], "paths": ["34_001234.RAF"] },
-    { "name": "no trailing digits", "template": "{number}.{ext}", "picture": { "baseName": "IMG_7a" }, "files": ["JPG"], "fails": "no-number" },
+    { "name": "no trailing digits falls back to the sequence", "template": "{number}_{number:4}.{ext}", "picture": { "baseName": "IMG_7a" }, "sequence": 3, "files": ["JPG"], "paths": ["3_0003.JPG"], "numberFallback": true },
+    { "name": "the sequence of the picture in the move", "template": "{seq}_{seq:3}_{seq:1}.{ext}", "picture": {}, "sequence": 12, "files": ["RAF"], "paths": ["12_012_12.RAF"] },
+    { "name": "the by day and job preset", "template": "{date:%Y}/{date:%Y-%m-%d}_{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number}.{ext}", "picture": {}, "jobCode": "Hochzeit Müller", "files": ["RAF", "JPG"], "paths": ["2026/2026-11-09_Hochzeit-Mueller/20261109-143205_Hochzeit-Mueller_1234.RAF", "2026/2026-11-09_Hochzeit-Mueller/20261109-143205_Hochzeit-Mueller_1234.JPG"] },
+    { "name": "the job and number preset", "template": "{job}/{job}_{seq:3}_{number}.{ext}", "picture": {}, "jobCode": "Zoo", "sequence": 7, "files": ["RAF"], "paths": ["Zoo/Zoo_007_1234.RAF"] },
     { "name": "a sidecar keeps its suffix", "template": "{name}_{camera}.{ext}", "picture": { "baseName": "DSC_0815", "model": "Z 8" }, "files": ["NEF", "JPG", "NEF.xmp"], "paths": ["DSC_0815_Z-8.NEF", "DSC_0815_Z-8.JPG", "DSC_0815_Z-8.NEF.xmp"] },
     { "name": "separate subfolders under the rendered folders", "template": "{date:%Y}/{name}.{ext}", "picture": {}, "files": [{ "extension": "RAF", "subfolder": "RAW" }, { "extension": "JPG", "subfolder": "JPG" }], "paths": ["2026/RAW/DSCF1234.RAF", "2026/JPG/DSCF1234.JPG"] },
     { "name": "the extension in a folder", "template": "{ext}/{name}.{ext}", "picture": {}, "files": ["RAF", "JPG"], "paths": ["RAF/DSCF1234.RAF", "JPG/DSCF1234.JPG"] }
