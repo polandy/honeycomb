@@ -30,6 +30,7 @@ use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichServer;
 use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
+use OCA\Honeycomb\Tests\Immich\FakesWriteStats;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -49,6 +50,7 @@ use ReflectionMethod;
 
 final class ImmichControllerTest extends TestCase {
 	use FakeImmichServer;
+	use FakesWriteStats;
 
 	private const string FILE = '/run/secrets/honeycomb/connections.json';
 	private const string ASSET = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
@@ -265,10 +267,8 @@ final class ImmichControllerTest extends TestCase {
 	}
 
 	private function controller(bool $loggedIn = true): ImmichController {
-		$user = $this->createStub(IUser::class);
-		$user->method('getUID')->willReturn('alice');
-		$session = $this->createStub(IUserSession::class);
-		$session->method('getUser')->willReturn($loggedIn ? $user : null);
+		$user = $this->createConfiguredStub(IUser::class, ['getUID' => 'alice']);
+		$session = $this->createConfiguredStub(IUserSession::class, ['getUser' => $loggedIn ? $user : null]);
 		$config = $this->createStub(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(fn (): string => $this->configured);
 		$time = $this->createStub(ITimeFactory::class);
@@ -294,7 +294,7 @@ final class ImmichControllerTest extends TestCase {
 			),
 			new ImmichWriteCheck($client, $filter),
 			new ImmichWriteCandidates($this->decisions),
-			new ImmichWrite($client, $this->decisions, $time),
+			new ImmichWrite($client, $this->decisions, $time, $this->writeStats($time, 1_795_000_000)),
 		);
 	}
 }

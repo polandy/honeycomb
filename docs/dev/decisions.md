@@ -2394,3 +2394,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   (`canDelete` in `write/check`), where ADR 0042 said a missing scope is never probed ahead:
   the dialog has to disable the trash before the user chooses it, and a `403` on the trash
   remains the fallback for the next open (IMMICH-004.12, .30, #187, autonomous).
+- 2026-11-30: `Service\Stats` may depend on `Immich` (the `WriteCounter` interface its
+  `ImmichWriteStats` implements), so the Immich write counts without `Immich` knowing the
+  statistics; a rating kept from Immich counts nothing, and a restore takes no trash count
+  back, as the written state does not record how a reject was written and a trashing that
+  happened stays counted (STATS-001.89, #490, autonomous).
