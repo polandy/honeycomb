@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Packs the built app in the current directory into build/artifacts/honeycomb-<version>.tar.gz.
-# With HONEYCOMB_SIGNING_KEY and HONEYCOMB_SIGNING_CERT (file paths) it signs the code and the tarball.
+# Packs the built app into build/artifacts/honeycomb-<version>.tar.gz, signed when the signing key is set.
 set -euo pipefail
 
 APP_ID=honeycomb
