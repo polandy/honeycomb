@@ -87,11 +87,17 @@ e2e_labelled_containers() {
   docker ps --all --format "{{.ID}} {{.Label \"$E2E_OWNER_LABEL\"}}"
 }
 
+# Succeeds when container <id> no longer exists, as a --rm one may vanish between listing and removal.
+e2e_container_gone() { ! docker container inspect "$1" >/dev/null 2>&1; }
+
 # Removes container <id> with its anonymous volumes; fails and names any volume that outlives it.
 e2e_remove_container() {
   local id=$1 volumes volume left=0
-  volumes=$(docker inspect --format '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name}}{{end}}{{end}}' "$id") || return 1
-  docker rm --force --volumes "$id" >/dev/null || return 1
+  if ! volumes=$(docker inspect --format '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name}}{{end}}{{end}}' "$id" 2>/dev/null); then
+    e2e_container_gone "$id"
+    return
+  fi
+  docker rm --force --volumes "$id" >/dev/null || e2e_container_gone "$id" || return 1
   for volume in $volumes; do
     docker volume inspect "$volume" >/dev/null 2>&1 || continue
     echo "the e2e container $id left its volume $volume behind" >&2
