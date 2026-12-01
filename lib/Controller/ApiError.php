@@ -19,6 +19,8 @@ enum ApiError: string {
 	case FolderNotReadable = 'folder-not-readable';
 	case ImageNotReadable = 'image-not-readable';
 	case TrashBinDisabled = 'trash-bin-disabled';
+	case FolderNotWritable = 'folder-not-writable';
+	case FolderExists = 'folder-exists';
 
 	/**
 	 * The HTTP status the route answers with.
@@ -29,8 +31,8 @@ enum ApiError: string {
 			self::Unauthorized => Http::STATUS_UNAUTHORIZED,
 			self::Request => Http::STATUS_BAD_REQUEST,
 			self::FolderNotFound, self::ImageNotFound => Http::STATUS_NOT_FOUND,
-			self::FolderNotReadable, self::ImageNotReadable => Http::STATUS_FORBIDDEN,
-			self::TrashBinDisabled => Http::STATUS_CONFLICT,
+			self::FolderNotReadable, self::ImageNotReadable, self::FolderNotWritable => Http::STATUS_FORBIDDEN,
+			self::TrashBinDisabled, self::FolderExists => Http::STATUS_CONFLICT,
 		};
 	}
 

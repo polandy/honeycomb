@@ -8,10 +8,13 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Domain\PairingExtensions;
+use OCA\Honeycomb\Service\Folder\FolderCreator;
 use OCA\Honeycomb\Service\Folder\FolderService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
@@ -24,6 +27,7 @@ final class FolderController extends Controller {
 		IRequest $request,
 		private ApiResponse $api,
 		private FolderService $folderService,
+		private FolderCreator $folderCreator,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -36,5 +40,13 @@ final class FolderController extends Controller {
 			$extensions = PairingExtensions::fromRequest($this->request->getParam('rawExtensions'), $this->request->getParam('renderedExtensions'));
 			return new JSONResponse(['folders' => $this->folderService->children($user, $path, $extensions)]);
 		});
+	}
+
+	/** Creates the folder `name` below the folder at `parent` and answers its name and path (ADR 0065). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/folders')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function create(string $parent = '', string $name = ''): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['folder' => $this->folderCreator->create($user, $parent, $name)], Http::STATUS_CREATED));
 	}
 }

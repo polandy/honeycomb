@@ -9,8 +9,10 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Service\Files\FolderExistsException;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
+use OCA\Honeycomb\Service\Files\FolderNotWritableException;
 use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
@@ -28,6 +30,8 @@ final class ApiResponse {
 		FolderNotReadableException::class => ApiError::FolderNotReadable,
 		ImageNotReadableException::class => ApiError::ImageNotReadable,
 		TrashBinDisabledException::class => ApiError::TrashBinDisabled,
+		FolderNotWritableException::class => ApiError::FolderNotWritable,
+		FolderExistsException::class => ApiError::FolderExists,
 	];
 
 	public function __construct(

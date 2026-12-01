@@ -69,7 +69,7 @@ final class FolderCreatorTest extends TestCase {
 	public function testAParentTheUserMayNotWriteToIsRefused(): void {
 		$photos = $this->folder('/Photos');
 		$photos->method('isCreatable')->willReturn(false);
-		$photos->expects($this->never())->method('newFolder');
+		$photos->method('newFolder')->willReturnCallback(fn (): Folder => $this->fail('A folder was created in a read-only parent.'));
 		$this->expectException(FolderNotWritableException::class);
 
 		$this->creator($photos)->create($this->user(), '/Photos', 'Wedding');
@@ -124,8 +124,9 @@ final class FolderCreatorTest extends TestCase {
 	// spec: MOVE-005.15, MOVE-005.17
 	#[DataProvider('badNames')]
 	public function testABadNameIsRefusedWithoutCreating(string $name): void {
-		$photos = $this->photos();
-		$photos->expects($this->never())->method('newFolder');
+		$photos = $this->folder('/Photos');
+		$photos->method('isCreatable')->willReturn(true);
+		$photos->method('newFolder')->willReturnCallback(fn (): Folder => $this->fail('A folder with a bad name was created.'));
 
 		try {
 			$this->creator($photos)->create($this->user(), '/Photos', $name);
