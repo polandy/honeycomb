@@ -62,9 +62,10 @@ function describeRequest(request: Request): string {
 	return `${request.method()} ${url.pathname}${url.search} (${request.resourceType()})`
 }
 
-/** Tracks the page's requests; the returned function names the open ones under `OPEN_REQUESTS`, blocks new ones and resolves once every sent one is answered. */
+/** Tracks the page's requests; the returned function names the open ones under `OPEN_REQUESTS`, blocks new ones and resolves once every sent one of the current document is answered. */
 export function trackRequests(page: Page): () => Promise<void> {
 	const open = new Set<Request>()
+	let navigation: Request | undefined
 	let drained = (): void => {}
 	const settle = (request: Request): void => {
 		open.delete(request)
@@ -72,9 +73,27 @@ export function trackRequests(page: Page): () => Promise<void> {
 			drained()
 		}
 	}
-	page.on('request', (request) => open.add(request))
+	page.on('request', (request) => {
+		if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+			navigation = request
+		}
+		open.add(request)
+	})
 	page.on('requestfinished', settle)
 	page.on('requestfailed', settle)
+	// Chromium never settles a request of the document the page left, so a new document drops them, as Playwright's networkidle does.
+	page.on('framenavigated', (frame) => {
+		if (frame !== page.mainFrame() || navigation === undefined) {
+			return
+		}
+		const kept = navigation
+		navigation = undefined
+		for (const request of [...open]) {
+			if (request !== kept) {
+				settle(request)
+			}
+		}
+	})
 	return async () => {
 		if (open.size > 0) {
 			test.info().annotations.push({ type: OPEN_REQUESTS, description: [...open].map(describeRequest).join(', ') })
