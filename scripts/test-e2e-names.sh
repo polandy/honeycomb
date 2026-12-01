@@ -46,7 +46,7 @@ for port in 8180 8380; do
   PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-$port.log" XDG_CACHE_HOME="$work/cache" \
     HONEYCOMB_E2E_OWNER="7@test-host" scripts/e2e-server.sh "$port" admin secret
   removed=$(grep '^rm ' "$work/docker-$port.log")
-  check "removes-own-container-$port" "rm --force honeycomb-e2e-$port" "$removed"
+  check "removes-own-container-$port" "rm --force --volumes honeycomb-e2e-$port" "$removed"
   check "locks-cache-$port" 1 "$(grep -c '^9$' "$work/docker-$port.log")"
   check "starts-own-container-$port" 1 "$(grep -c -- "--name honeycomb-e2e-$port -p 127.0.0.1:$port:80" "$work/docker-$port.log")"
   check "labels-owner-$port" 1 "$(grep -c -- "--label honeycomb.e2e.owner=7@test-host" "$work/docker-$port.log")"

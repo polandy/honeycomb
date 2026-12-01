@@ -48,7 +48,7 @@ check mariadb-off-the-bridge 1 "$(calls '^run .*--network none ')"
 check mariadb-image-pinned 1 "$(calls "mariadb:.*@sha256:")"
 check mariadb-labelled 1 "$(calls '^run .*--label honeycomb.e2e.owner=7@test-host')"
 check mariadb-waits-healthy 1 "$(calls '^inspect')"
-check mariadb-removed 1 "$(calls '^rm --force honeycomb-db-8190')"
+check mariadb-removed 1 "$(calls '^rm --force --volumes honeycomb-db-8190')"
 
 postgres_args=$(run postgres)
 check postgres-host 1 "$(grep -c -- '-e POSTGRES_HOST=127.0.0.1 ' <<<"$postgres_args ")"
@@ -56,7 +56,7 @@ check postgres-network 1 "$(grep -c -- '--network container:honeycomb-db-8190' <
 check postgres-off-the-bridge 1 "$(calls '^run .*--network none ')"
 check postgres-database 1 "$(grep -c -- '-e POSTGRES_DB=nextcloud' <<<"$postgres_args")"
 check postgres-image-pinned 1 "$(calls "postgres:.*@sha256:")"
-check postgres-removed 1 "$(calls '^rm --force honeycomb-db-8190')"
+check postgres-removed 1 "$(calls '^rm --force --volumes honeycomb-db-8190')"
 
 check unknown-engine-fails 1 "$(PATH="$work/bin:$PATH" HONEYCOMB_DB=oracle bash -c 'source scripts/e2e-names.sh; source scripts/database.sh; database_start 8190' >/dev/null 2>&1 && echo 0 || echo 1)"
 
