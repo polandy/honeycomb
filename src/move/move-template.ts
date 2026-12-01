@@ -54,6 +54,3 @@ export function useMoveTemplate(settings: () => Settings) {
 		remembered: (): Partial<Settings> => (remember.value && parsed.value.ok && text.value !== settings().moveTemplate ? { moveTemplate: text.value } : {}),
 	}
 }
-
-/** The move dialog's name template. */
-export type MoveTemplate = ReturnType<typeof useMoveTemplate>
