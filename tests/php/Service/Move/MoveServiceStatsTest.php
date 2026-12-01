@@ -11,6 +11,8 @@ use OCA\Honeycomb\Domain\Store\FileRowStores;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Move\MoveService;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFileRowCarryOver;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
@@ -34,7 +36,7 @@ final class MoveServiceStatsTest extends TestCase {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
 		$this->addFiles([1 => '/In/A.RAF', 2 => '/In/A.JPG', 3 => '/In/B.JPG', 4 => '/In/C.RAF', 5 => '/In/C.JPG']);
-		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin());
+		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin(), new LockWait(new FakeClock()));
 	}
 
 	/** @return array{fileId: int, etag: string, path: string} */

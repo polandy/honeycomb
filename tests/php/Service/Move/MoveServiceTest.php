@@ -12,7 +12,6 @@ use OCP\Files\AlreadyExistsException;
 use OCP\Files\GenericFileException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
-use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -88,7 +87,6 @@ final class MoveServiceTest extends TestCase {
 	public static function moveFailures(): array {
 		return [
 			'no permission' => [new NotPermittedException(), 'notPermitted'],
-			'a lock' => [new LockedException('A.JPG'), 'locked'],
 			'vanished meanwhile' => [new NotFoundException(), 'notFound'],
 			'taken meanwhile' => [new AlreadyExistsException(), 'exists'],
 			'a storage error' => [new GenericFileException('disk full'), 'failed'],
@@ -97,11 +95,13 @@ final class MoveServiceTest extends TestCase {
 
 	// spec: MOVE-002.4
 	#[DataProvider('moveFailures')]
-	public function testAFailedMoveMovesThePictureBack(\Throwable $failure, string $result): void {
+	public function testAFailedMoveMovesThePictureBackAndIsLogged(\Throwable $failure, string $result): void {
 		$this->pair();
 		$this->moveFailures[2] = $failure;
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('A file could not be moved', ['fileId' => 2, 'result' => $result, 'exception' => $failure]);
 
-		$results = $this->service()->move($this->treeUser(), self::request());
+		$results = $this->service(logger: $logger)->move($this->treeUser(), self::request());
 
 		$this->assertSame([
 			[self::failedFile(3, 'skipped'), self::failedFile(1, 'movedBack'), self::failedFile(2, $result)],
@@ -111,31 +111,24 @@ final class MoveServiceTest extends TestCase {
 	}
 
 	// spec: MOVE-002.4
-	public function testAStorageErrorIsLogged(): void {
-		$this->pair();
-		$failure = new GenericFileException('disk full');
-		$this->moveFailures[3] = $failure;
-		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->once())->method('warning')->with($this->anything(), ['fileId' => 3, 'exception' => $failure]);
-
-		$this->service(logger: $logger)->move($this->treeUser(), [self::request()[0]]);
-	}
-
-	// spec: MOVE-002.4
 	public function testAFileThatCannotGoBackStaysMovedAndIsLogged(): void {
 		$this->pair();
 		$this->newIds[1] = 10;
 		$this->moveFailures[3] = new NotPermittedException();
-		$failure = new LockedException('X.RAF');
-		$this->moveFailures[10] = $failure;
+		$this->moveFailures[10] = new NotPermittedException('X.RAF');
+		$warnings = [];
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->once())->method('warning')->with($this->anything(), ['fileId' => 10, 'exception' => $failure]);
+		$logger->expects($this->exactly(2))->method('warning')->willReturnCallback(function (string $message, array $context) use (&$warnings): void {
+			$warnings[] = [$message, $context['fileId']];
+		});
 
 		$results = $this->service(logger: $logger)->move($this->treeUser(), [self::request()[0]]);
 
 		$this->assertSame([[self::failedFile(3, 'notPermitted'), self::moved(1, '/Out/2026/X.RAF', 10), self::failedFile(2, 'movedBack')]], self::results($results));
 		$this->assertSame(['/Out/2026/X.RAF', '/In/A.JPG'], [$this->files[10], $this->files[2]]);
+		$this->assertSame([['A file could not be moved', 3], ['A moved file could not be moved back', 10]], $warnings);
 	}
+
 	// spec: MOVE-002.8
 	public function testAMalformedRequestTouchesNothing(): void {
 		$this->pair();
