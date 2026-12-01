@@ -2405,3 +2405,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   their endpoint (ADR 0059), and `tests/js/conventions/glue-names.test.ts` checks every other
   `src/` folder. A file that runs on its own (workers, sync passes, timers, endpoint reads) takes
   `-run`, one the user drives takes `-flow` (#187, autonomous).
+- 2026-12-01: CI splits the e2e specs into 4 shards instead of 3. Shard 1/3 held the slow specs
+  (`a11y`, `folders`, the budget specs): about 13 min of tests on a fast runner and 19 min on a
+  slow one, whose `vite build` also took 1.6 times as long, so it hit the 20 min job limit with
+  every test green. A longer job limit was rejected (owner rule against flaky tests)
+  (#503, autonomous).
