@@ -85,7 +85,6 @@ export async function openLoupe(page: Page, keepGuide = false): Promise<Locator>
 	await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
 
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
-	// The name is squeezed to no width on a 427 px phone, so only the count proves the title row.
 	await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
 	await expect(loupe.getByText('1 of 2')).toBeVisible()
 	await expect(loupe.getByRole('img', { name: 'IMG_0001' })).toHaveJSProperty('complete', true)

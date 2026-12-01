@@ -6,8 +6,8 @@
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
-import { keyCap } from '../shared/hotkeys.ts'
-import { tip } from '../shared/tooltip.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** Secondary beside the active picture's primary one. */

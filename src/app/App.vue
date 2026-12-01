@@ -32,18 +32,18 @@ import ToastDetails from '../components/ToastDetails.vue'
 import UndoToast from '../components/UndoToast.vue'
 import { provideCullContext } from '../cull/cull-context.ts'
 import { useCullFinished } from '../cull/cull-finished.ts'
-import { useCull } from '../cull/cull.ts'
+import { useCull } from '../cull/cull-flow.ts'
 import { flagsNotSavedText } from '../cull/decision-text.ts'
 import { folderImageUrl, folderPictureSource } from '../cull/folder-picture-source.ts'
 import { useTagEntryTargets } from '../cull/tag-entry-targets.ts'
 import { useToastedDecisions } from '../cull/toasted-decisions.ts'
 import { useFoldersHome } from '../folders/folders-home.ts'
-import { useRecent } from '../folders/recent.ts'
+import { useRecent } from '../folders/recent-flow.ts'
 import { useResume } from '../folders/resume.ts'
 import { gridHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
 import { useImmichApp } from '../immich/immich-app.ts'
-import { useImmichOnly } from '../immich/immich-only.ts'
+import { useImmichOnly } from '../immich/immich-only-flow.ts'
 import { connectionLines } from '../immich/immich-text.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
@@ -53,15 +53,15 @@ import { useMoveFlow } from '../move/move-flow.ts'
 import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useRestOffer } from '../series/rest-offer.ts'
 import { useSeriesCompare } from '../series/series-compare.ts'
-import { useSettings } from '../settings/settings.ts'
-import { readOnce, useViewState } from '../settings/view-state.ts'
-import { freshCheck } from '../shared/fresh-check.ts'
-import { useHotkeys } from '../shared/hotkeys.ts'
+import { useSettings } from '../settings/settings-flow.ts'
+import { readOnce, useViewState } from '../settings/view-state-flow.ts'
+import { freshCheck } from '../shared/fresh-check-run.ts'
+import { useHotkeys } from '../shared/hotkeys-flow.ts'
 import { useToast } from '../shared/toast.ts'
 import { useBundledSidecars } from '../sidecars/sidecar-bundle.ts'
 import { useSidecarFlow } from '../sidecars/sidecar-flow.ts'
-import { useXmpExport } from '../sidecars/xmp-export.ts'
-import { useActiveTime } from '../statistics/active-time.ts'
+import { useXmpExport } from '../sidecars/xmp-export-flow.ts'
+import { useActiveTime } from '../statistics/active-time-run.ts'
 import { useYearReviewHint } from '../statistics/year-review-hint.ts'
 import { useDeleteFlow } from '../trash/delete-flow.ts'
 import { useAppDialogs } from './app-dialogs.ts'
@@ -136,7 +136,8 @@ const IMMICH_HIDDEN_KEYS = immichHiddenKeys()
 
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
-provideCullContext({ cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: folderImageUrl(folderPictures) })
+const pictureUrl = folderImageUrl(folderPictures)
+provideCullContext({ cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl })
 
 /** The file the loupe shows, null while it is closed. */
 const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))
@@ -242,6 +243,7 @@ useHotkeys(() => {
 			:folderSet="folderSet"
 			:folders="folders"
 			:listFolders="listFolders"
+			:imageUrl="pictureUrl"
 			:container="loupe !== null ? '.photo-loupe' : undefined" />
 		<CullFinished v-if="cullFinished.numbers.value !== null" :numbers="cullFinished.numbers.value" v-bind="finishedCard" />
 		<SeriesCompareScreen ref="seriesScreen" />

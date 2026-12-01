@@ -12,7 +12,7 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
-import type { HotkeyHandlers } from '../shared/hotkeys.ts'
+import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
 
@@ -33,11 +33,11 @@ import { FLAG_RAIL } from '../logic/panel-width.ts'
 import { useLoupeDecisions } from '../loupe/loupe-decisions.ts'
 import { decodeSource, usePrefetch } from '../loupe/loupe-prefetch.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
-import { keyCap } from '../shared/hotkeys.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { LOUPE_IDLE_MS, useIdle } from '../shared/idle.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The series without its rejected pictures. */

@@ -12,9 +12,9 @@ import AppIcon from './AppIcon.vue'
 import FlagButtonsToggle from './FlagButtonsToggle.vue'
 import SeriesHint from './SeriesHint.vue'
 import { useFullscreenState } from '../shared/fullscreen.ts'
-import { keyCap } from '../shared/hotkeys.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string
@@ -235,14 +235,15 @@ const SERIES_MARK = '⧉'
 
 .loupe-title-row {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--default-grid-baseline);
 	padding: var(--default-grid-baseline);
 }
 
 .loupe-title-row__name {
-	flex: 1;
-	min-width: 0;
+	flex: 1 1 8em;
+	min-width: 6em;
 	margin: 0;
 	overflow: hidden;
 	font-size: inherit;

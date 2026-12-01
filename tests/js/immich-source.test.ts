@@ -6,7 +6,8 @@ import type { ConnectionStatus, ImmichAvailability } from '../../src/logic/immic
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { IMMICH_CONNECTION_KEY, useImmichSource } from '../../src/immich/immich-source.ts'
+import { IMMICH_CONNECTION_KEY, IMMICH_SOURCE_KEY as SOURCE_KEY, useImmichSource } from '../../src/immich/immich-source.ts'
+import { FAILED_STATUS, NO_IMMICH } from '../../src/logic/immich-connections.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { fakeStorage } from './app-cull.ts'
 
@@ -124,5 +125,49 @@ describe('useImmichSource', () => {
 		immich.choose('nextcloud')
 
 		expect(immich.source.value).toBe('nextcloud')
+	})
+
+	// spec: IMMICH-001.30
+	it('keeps the chosen source and shows Immich again once the opened connection answers ok', async () => {
+		const stored: Record<string, string> = {}
+		sourceOn(async () => TWO, stored).immich.choose('immich')
+		expect(stored[SOURCE_KEY]).toBe('immich')
+
+		const reloaded = sourceOn(async () => TWO, stored)
+		await reloaded.immich.load()
+		const restoring = reloaded.immich.restore()
+		expect(reloaded.immich.source.value).toBe('nextcloud')
+		expect(reloaded.asked.map(({ id }) => id)).toEqual(['andy-phone'])
+		reloaded.asked[0]!.answer(OK)
+
+		expect(await restoring).toBe(true)
+		expect(reloaded.immich.source.value).toBe('immich')
+
+		reloaded.immich.choose('nextcloud')
+		expect(stored[SOURCE_KEY]).toBe('nextcloud')
+		const again = sourceOn(async () => TWO, stored)
+		await again.immich.load()
+		expect(await again.immich.restore()).toBe(false)
+		expect(again.immich.source.value).toBe('nextcloud')
+	})
+
+	// spec: IMMICH-001.30
+	it('stays on Nextcloud when the opened connection does not answer ok, Immich is not offered or the stored source is unknown', async () => {
+		const broken = sourceOn(async () => TWO, { [SOURCE_KEY]: 'immich' })
+		await broken.immich.load()
+		const restoring = broken.immich.restore()
+		broken.asked[0]!.answer({ ...FAILED_STATUS, state: 'refused' })
+		expect(await restoring).toBe(true)
+		expect(broken.immich.source.value).toBe('nextcloud')
+
+		const none = sourceOn(async () => NO_IMMICH, { [SOURCE_KEY]: 'immich' })
+		await none.immich.load()
+		expect(await none.immich.restore()).toBe(false)
+		expect(none.immich.source.value).toBe('nextcloud')
+
+		const odd = sourceOn(async () => TWO, { [SOURCE_KEY]: 'elsewhere' })
+		await odd.immich.load()
+		expect(await odd.immich.restore()).toBe(false)
+		expect(odd.asked).toHaveLength(0)
 	})
 })

@@ -11,9 +11,9 @@ import type { Flag } from '../logic/decision.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
-import type { ViewStateStore } from '../settings/view-state.ts'
+import type { ViewStateStore } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
-import type { HotkeyHandlers } from '../shared/hotkeys.ts'
+import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
 
@@ -32,7 +32,7 @@ import PhotoLoupe from './PhotoLoupe.vue'
 import SelectionRow from './SelectionRow.vue'
 import { gridCoreHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
-import { immichBadges } from '../immich/immich-pills.ts'
+import { immichBadges } from '../immich/immich-pills-flow.ts'
 import { pageFailedText } from '../immich/immich-text.ts'
 import { LOUPE_AHEAD, loupeCounter } from '../logic/immich-paging.ts'
 import { keptIndex } from '../logic/loupe-pictures.ts'
@@ -64,6 +64,7 @@ const emit = defineEmits<{
 
 const { list, counts, pictures, filters, choices, filtersChanged, connectionId } = props.cull
 const loupeIndex = ref<number | null>(null)
+const filtersOpen = ref(true)
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 const photoGrid = useTemplateRef<InstanceType<typeof PhotoGrid>>('photoGrid')
 // A new listing ends selection mode, so a step never reaches assets no longer shown (IMMICH-003.28).
@@ -167,9 +168,19 @@ defineExpose({
 				@selectAll="selection.selectAll"
 				@selectNone="selection.selectNone"
 				@done="selection.setSelecting(false)" />
+			<NcButton
+				variant="tertiary"
+				:ariaLabel="t('honeycomb', 'Filters')"
+				:aria-expanded="filtersOpen"
+				@click="filtersOpen = !filtersOpen">
+				<template #icon>
+					<AppIcon name="filter" />
+				</template>
+			</NcButton>
 			<ImmichWriteButton v-if="props.write !== undefined" :pending="props.write.pending.value" @open="props.write.open()" />
 		</div>
 		<ImmichFilterBar
+			v-if="filtersOpen"
 			:filters="filters"
 			:choices="choices"
 			:changed="filtersChanged"

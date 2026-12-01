@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { WorkerAnswer, WorkerRequest } from '../../src/hashes/hash-workers.ts'
+import type { WorkerAnswer, WorkerRequest } from '../../src/hashes/hash-workers-run.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'

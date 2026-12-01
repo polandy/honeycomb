@@ -802,8 +802,10 @@ and the loupe's title row, on the key `M` (dialog and summary: MOVE-004).
    is a rename, so file ids, shares, tags, comments and decisions are kept. A move to another
    storage (out of or into an incoming share, a group folder or external storage) is refused,
    since it would be copy and delete and take the files from their owner (MOVE-002.11).
-4. **Move summary.** Before anything moves, the dialog lists every file with its new path, and
-   counts pictures, files and conflicts. A conflict (the target name already exists) is resolved
+4. **New names.** The move dialog has four steps: *To*, *Job code*, *Name template* (a preset
+   or *Custom*, ADR 0064) and *New names*, which lists every picture by target subfolder with its
+   new name and, opened, each file's path. Filters show all, the conflicts or the pictures not
+   moved. A conflict (the target name already exists) is resolved
    per picture or for all at once: *Add suffix* (default), *Skip* or *Replace*. *Replace* sends
    the existing file to the trash bin; one the trash bin would not keep is replaced for good only
    after the permanent replace warning (ADR 0048).
@@ -817,18 +819,17 @@ and the loupe's title row, on the key `M` (dialog and summary: MOVE-004).
 
 **Name template.** The rules are in [`05-name-templates.md`](05-name-templates.md). They use
 Framehive's template language (ADR 0004), so Framehive can adopt the same default. The default
-is
+(ADR 0064) is
 
 ```text
-{date:%Y}/{date:%Y-%m-%d}/{date:%H%M%S}_{camera}_{name}.{ext}
-→ 2026/2026-11-09/143205_X-T5_DSCF1234.RAF
+{date:%Y}/{date:%Y-%m-%d}_{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number}.{ext}
+→ 2026/2026-11-09_Wedding/20261109-143205_Wedding_1234.RAF
 ```
 
-The day is in the folders, so the file name does not repeat it; time to the second, camera
-model and original name keep it unique within its day folder. The template is a per-user
-setting with a live preview on 5 sample pictures. The preset *By day, full date in the name*
-(`…/{date:%Y%m%d-%H%M%S}_{camera}_{name}.{ext}`) is for people who move files out of the
-folder structure later, so each name still carries its date. A third preset keeps the names.
+The job code names the shoot in the folder and in the file, so a file keeps it after it leaves
+the folder; the original number keeps it findable by the number the camera gave it. The template
+is chosen per move from five presets or typed, and saved as the setting unless the move dialog's
+*Remember* switch is off. `{seq:N}` counts the pictures of one move.
 
 **Follow-ups for Framehive** (not this repository): add the tokens `{camera}` and `{make}`
 (today an unknown token, IMPORT-001.10), the character rule (only `[A-Za-z0-9._-]`, no
@@ -875,7 +876,7 @@ takes its sizes from the pointer type ([Control sizes](#control-sizes)), not fro
 | `FlagButtonsToggle` (`flagBtnsToggle`) | the title-row icon button that shows or hides the large flag buttons ([Flag buttons and vi keys](#flag-buttons-and-vi-keys)) | loupe, series viewer | — |
 | `PickRestButton` (`pickRestBtn`) | *Pick this, reject the rest* | series compare bottom bar, series viewer, loupe on a series photo | `series` |
 | `UndoToast` (`toast`) | the change in words, *Undo*, an optional offer before it (*Reject the other N* after a plain *Pick* on a series photo); focus or a press holds it, letting go restarts its time (WCAG 2.2.1) | every undoable change | `undo`: entries and their text |
-| `ConfirmDialog` (`confirmDialog`) | title, body, footer with an optional further action · *Back* · *Cancel* · confirm, the focus on *Cancel* on request; a bottom sheet on a phone | delete summary, reject review, move summary, folder picker, delete report, permanent delete warning, Cull finished | — |
+| `ConfirmDialog` (`confirmDialog`) | title, body, footer with an optional further action · *Back* · *Cancel* · confirm, the focus on *Cancel* on request; a bottom sheet on a phone | delete summary, reject review, move dialog, folder picker, delete report, permanent delete warning, Cull finished | — |
 | `ModalPanel` | a modal panel on `NcDialog`: title, body, actions; closes by its close button, `Esc` and the backdrop unless locked; focus trap and return, `aria-modal`, page scroll lock; a bottom sheet on a phone except at `full` | `ConfirmDialog`, keyboard shortcuts, series compare, toast details, Immich connection, Write to Immich, sidecar report | `shared/scroll-lock` |
 | `PageTitleRow` | the page's title and an optional line of totals, as tall as the toolbar row and clear of the navigation toggle (APP-001.22) | library setup, folder list | — |
 | `AppLayout` | the one layout of every page: Nextcloud's content, the honeycomb navigation with its toggle and the page's content (APP-001.25) | the cull page, `PageLayout` | — |
@@ -1099,7 +1100,7 @@ honeycomb/
 │   │                           in one tree, providing the screens their `CullContext`, ADR 0028),
 │   │                           its source opening, dialogs and the seams tests replace
 │   ├── shared/                 browser helpers without a domain: toast, hotkeys, logger, storage
-│   ├── cull/                   the cull's state as one composable (`cull.ts`); no Pinia, no store
+│   ├── cull/                   the cull's state as one composable (`cull-flow.ts`); no Pinia, no store
 │   ├── folders/, grid/, loupe/, series/, hashes/, move/, trash/, sidecars/, settings/,
 │   │   statistics/, immich/    one domain folder each; an entry point beside its page
 │   │                           (`hashes/similarity-main.ts`, ...); `eslint.config.mjs` lists which

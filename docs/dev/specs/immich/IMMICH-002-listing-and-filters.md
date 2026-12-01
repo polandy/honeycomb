@@ -347,9 +347,17 @@ what is on screen is loaded, and every number comes from the server.
   none, each at the top left without a pair badge, and the tile's label names the kind and the
   stack
 
+### IMMICH-002.38 – Folding the filter bar
+
+- **Given** the Immich source with its filter bar shown
+- **When** the user presses *Filters* in the toolbar, and again
+- **Then** the bar hides and shows again, the button's `aria-expanded` following it; the filters
+  keep applying while the bar is folded
+
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-11-24 | The empty view offers *Clear filters*, hidden on the default filters (#380, owner) |
 | 2026-11-26 | Tile pills for live photos, videos and stacks; the failed page names the connection's state (.19, .37) |
+| 2026-11-30 | *Filters* folds the filter bar away (.38, owner acceptance) |

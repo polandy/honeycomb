@@ -11,7 +11,7 @@ import type { LockedPicture } from '../logic/writability.ts'
 import type { ToastAction } from '../shared/toast.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { CullStep } from './cull.ts'
+import type { CullStep } from './cull-flow.ts'
 
 import { t } from '@nextcloud/l10n'
 import { TOAST_MS } from '../shared/toast.ts'

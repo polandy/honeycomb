@@ -11,7 +11,7 @@ import { computed, ref } from 'vue'
 import { decidedText } from '../cull/decision-text.ts'
 import { folderSetName } from '../folders/recent-text.ts'
 import { formatNumber } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	items: readonly RecentFolderSet[]

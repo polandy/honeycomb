@@ -167,3 +167,28 @@
 		--folder-tree-target: 44px;
 	}
 }
+
+.folder-tree__radio {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: 50%;
+}
+
+.folder-tree__item--target .folder-tree__radio {
+	border: 6px solid var(--color-primary-element);
+}
+
+.folder-tree__item--target .folder-tree__name {
+	font-weight: bold;
+}
+
+.folder-tree__target {
+	flex: none;
+	padding: 0 calc(2 * var(--default-grid-baseline));
+	border-radius: var(--border-radius-pill);
+	background-color: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+	font-size: 0.85em;
+}

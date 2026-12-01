@@ -7,7 +7,7 @@
 ## Context
 
 A cull's source is a closed union, `OpenedSource = FolderSource | ImmichSource`
-(`src/logic/opened-source.ts`), and each kind has its own cull: `useCull` (`src/cull/cull.ts`)
+(`src/logic/opened-source.ts`), and each kind has its own cull: `useCull` (`src/cull/cull-flow.ts`)
 holds the
 whole listing client side and decides through flags, sidecars, tags and series; `useImmichCull`
 (`src/immich/immich-cull.ts`) pages the server's listing and keeps its own decided map, counts, undo

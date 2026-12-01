@@ -58,13 +58,13 @@ Changing a list pairs the open folders again at once; your decisions stay.
 ## Moving photos
 
 - **Name template:** how a moved photo is named, relative to the folder you move it to. All files
-  of a photo, sidecars included, get the same new name. Choose a preset (*By day*, *By day, full
-  date in the name*, *Keep names*) or type your own. A template is text and `{tokens}` such as
-  `{name}`, `{date:%Y-%m-%d}`, `{camera}` and `{ext}`, and `/` starts a new folder. A valid
-  template is saved as you type. An invalid one is marked where the problem is, and moving keeps
-  using the last valid template. With `{job}` in the template the move dialog asks for a *Job
-  code*: it holds the last one you used, and your five recent job codes stand as buttons below.
-  The preview shows `Job` in its place.
+  of a photo, sidecars included, get the same new name. Choose a preset (*By day and job*, *By
+  job*, *By day*, *Job and number*, *Keep names*) or type your own. A template is text and
+  `{tokens}` such as `{name}`, `{number}`, `{seq:3}`, `{date:%Y-%m-%d}`, `{camera}` and `{ext}`,
+  and `/` starts a new folder. A valid template is saved as you type. An invalid one is marked
+  where the problem is, and moving keeps using the last valid template. The move dialog offers
+  the same choice for each move and saves it here unless you turn *Remember* off. With `{job}` in
+  the template the move needs a *Job code*. The preview shows `Job` in its place.
 - **Preview:** five sample photos show the names the template gives. Notes mark a name that
   collides and gets a `-2` suffix, a photo without an EXIF time (its file time is used) and one
   without a camera model (`unknown`).

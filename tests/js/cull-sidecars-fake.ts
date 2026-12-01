@@ -13,7 +13,7 @@ import type { ListedAccess } from '../../src/logic/writability.ts'
 import type { XmpCacheRow } from '../../src/logic/xmp-cache.ts'
 
 import { shallowRef } from 'vue'
-import { useCull } from '../../src/cull/cull.ts'
+import { useCull } from '../../src/cull/cull-flow.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
 import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
 import { fakeFlags, fakeStorage, NO_SERIES, SAVED_SERIES } from './app-cull.ts'

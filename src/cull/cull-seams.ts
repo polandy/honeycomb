@@ -7,7 +7,7 @@ import type { CountsOf } from '../logic/sidecar-pass.ts'
 import type { SidecarFailure } from '../logic/sidecar-sync.ts'
 import type { Tag, TagChange } from '../logic/tag.ts'
 import type { XmpCacheRow } from '../logic/xmp-cache.ts'
-import type { LookupSeries, SaveSeries } from '../series/stored-series.ts'
+import type { LookupSeries, SaveSeries } from '../series/stored-series-run.ts'
 import type { WarmPreviews } from '../shared/preview-warmer.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later

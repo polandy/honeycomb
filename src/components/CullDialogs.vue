@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 import type { SidecarFlow } from '../sidecars/sidecar-flow.ts'
 import type { DeleteFlow } from '../trash/delete-flow.ts'
@@ -21,6 +22,7 @@ const props = defineProps<{
 	/** How many folders the cull shows. */
 	folders: number
 	listFolders: (path: string) => Promise<Folder[]>
+	imageUrl: ImageUrlFor
 	/** Where the dialogs open, e.g. inside the loupe; the page body by default. */
 	container?: string | undefined
 }>()
@@ -52,5 +54,6 @@ const deleting = props.deleting
 		:flow="props.moving"
 		:folderSet="props.folderSet"
 		:listFolders="props.listFolders"
+		:imageUrl="props.imageUrl"
 		:container="props.container" />
 </template>

@@ -48,4 +48,19 @@ describe('useImmichCull pending assets', () => {
 
 		expect(cull.pictures.value.map(cull.pendingOf)).toEqual([true])
 	})
+
+	// spec: IMMICH-004.35
+	it('drops the assets moved to the Immich trash from the grid and asks the counts again', async () => {
+		const { cull, assets, counts } = cullOn()
+		cull.open('andy-phone')
+		assets[0]!.answer({ entries: [immichEntry('kept'), immichEntry('trashed'), immichEntry('other')], nextCursor: null, previousCursor: null })
+		counts[0]!.answer(COUNTS)
+		await flushPromises()
+
+		cull.removeAssets(new Set(['trashed', 'unloaded']))
+		await flushPromises()
+
+		expect(cull.list.value.entries.map(({ assetId }) => assetId)).toEqual(['kept', 'other'])
+		expect(counts).toHaveLength(2)
+	})
 })

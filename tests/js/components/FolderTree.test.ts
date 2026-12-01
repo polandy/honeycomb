@@ -263,30 +263,3 @@ describe('FolderTree', () => {
 		expect(untranslatedText(wrapper.element as Element)).toEqual(['.hidden', 'Day 9', 'Day 10', 'Photos'])
 	})
 })
-
-describe('FolderTree: one folder', () => {
-	// spec: MOVE-004.4
-	it('offers one folder and refuses the blocked ones', async () => {
-		const folders = fakeFolders()
-		const wrapper = mount(FolderTree, { props: { ticked: [], listFolders: folders.listFolders, single: true, blocked: ['/Day 9'] } })
-		await folders.answer('')
-
-		expect(wrapper.find('[role="tree"]').attributes('aria-multiselectable')).toBe('false')
-		expect(item(wrapper, 'Day 9').attributes('aria-disabled')).toBe('true')
-		expect(item(wrapper, 'Day 9').text()).toContain('Open folder, cannot be the target')
-
-		await item(wrapper, 'Day 9').trigger('click')
-		await item(wrapper, 'Day 10').trigger('click')
-
-		expect(wrapper.emitted('toggle')).toEqual([['/Day 10']])
-	})
-
-	// spec: LISTING-003.17, MOVE-004.4
-	it('marks the folders above the chosen one', async () => {
-		const folders = fakeFolders()
-		const wrapper = mount(FolderTree, { props: { ticked: ['/Photos/2025'], listFolders: folders.listFolders, single: true } })
-		await folders.answer('')
-
-		expect(item(wrapper, 'Photos').find('.folder-tree__badge .hidden-visually').text()).toBe('1 chosen folder inside')
-	})
-})

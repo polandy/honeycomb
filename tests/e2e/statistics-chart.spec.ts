@@ -172,4 +172,50 @@ test.describe('on a phone', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width)
 		await page.screenshot({ path: testInfo.outputPath('statistics-chart-phone.png'), fullPage: true, animations: 'disabled' })
 	})
+
+	// spec: STATS-001.63
+	test("shows a month's day ticks whole at 390 px", async ({ page }) => {
+		await page.setViewportSize(PHONE)
+		await openStatistics(page, ANSWER, '#month=2026-10')
+
+		// A tick is cut when it or an ancestor clips its overflow; its text must also stay on the screen.
+		const ticks = await page.locator('.statistics-bars__label').evaluateAll((labels, width) => labels
+			.filter((label) => label.textContent)
+			.map((label) => {
+				const range = document.createRange()
+				range.selectNodeContents(label)
+				const text = range.getBoundingClientRect()
+				const clips = []
+				const plot = label.closest('.statistics-bars__plot')
+				for (let node: Element | null = label; node && node !== plot?.parentElement; node = node.parentElement) {
+					const { overflowX } = getComputedStyle(node)
+					if (overflowX !== 'visible') {
+						clips.push(node.className)
+					}
+				}
+				return { text: label.textContent, clipped: clips.length > 0 || text.left < 0 || text.right > width }
+			}), PHONE.width)
+		expect(ticks.map((tick) => tick.text)).toEqual(['1', '8', '15', '22', '29'])
+		expect(ticks.filter((tick) => tick.clipped), 'ticks cut to their bar').toEqual([])
+	})
+
+	for (const { view, hash, count } of [{ view: "a year's month names", hash: '#year=2026', count: 12 }, { view: "a week's weekdays", hash: '#week=2026-10-05', count: 7 }]) {
+		// spec: STATS-001.63
+		test(`keeps ${view} apart at 390 px`, async ({ page }) => {
+			await page.setViewportSize(PHONE)
+			await openStatistics(page, ANSWER, hash)
+
+			// Every bar is labelled, so no label's text may run into its neighbour's.
+			const spans = await page.locator('.statistics-bars__label').evaluateAll((labels) => labels.map((label) => {
+				const range = document.createRange()
+				range.selectNodeContents(label)
+				const { left, right } = range.getBoundingClientRect()
+				return { left, right, clips: getComputedStyle(label).overflowX !== 'visible' }
+			}))
+			expect(spans.length).toBe(count)
+			expect(spans.filter((span) => !span.clips), 'labels not cut to their bar').toEqual([])
+			const overlaps = spans.slice(1).filter((span, index) => span.left < (spans[index]?.right ?? 0))
+			expect(overlaps, 'labels running into their neighbour').toEqual([])
+		})
+	}
 })

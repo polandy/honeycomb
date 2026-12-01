@@ -4,7 +4,7 @@
 # Test for scripts/verify-steps.sh: result lines carry the duration, a failing step shows its output,
 # parallel steps run at once and still print in start order, the e2e slot is taken host-wide, steps
 # never inherit it, containers change only while it is held, busy ports are passed over and only
-# orphaned own containers are removed.
+# orphaned own containers are removed, each with its anonymous volumes.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -152,13 +152,21 @@ if [ "$inherit_got" != "$inherit_want" ]; then
   failed=1
 fi
 
-# Fakes: docker records its arguments and lists $DOCKER_CONTAINERS, the others answer from a list.
+# Fakes: docker records its arguments and lists $DOCKER_CONTAINERS; each container mounts the volume
+# vol-<id>, which rm --volumes deletes unless DOCKER_KEEPS_VOLUMES; gone1 vanished after the listing;
+# the others answer from a list.
 host=$(uname -n)
 mkdir "$work/bin"
 cat >"$work/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$DOCKER_LOG"
-if [ "$1" = ps ]; then cat "$DOCKER_CONTAINERS"; fi
+[ "${*: -1}" = gone1 ] && exit 1
+case $1 in
+  ps) cat "$DOCKER_CONTAINERS" ;;
+  inspect) echo "vol-${*: -1}" ;;
+  rm) if [[ " $* " == *" --volumes "* ]] && [ -z "${DOCKER_KEEPS_VOLUMES:-}" ]; then sed -i "/^vol-${*: -1}\$/d" "$DOCKER_VOLUMES"; fi ;;
+  volume) grep -qxF -- "${*: -1}" "$DOCKER_VOLUMES" ;;
+esac
 STUB
 cat >"$work/alive.sh" <<'STUB'
 #!/usr/bin/env bash
@@ -172,29 +180,51 @@ STUB
 chmod +x "$work/bin/docker" "$work/alive.sh" "$work/busy.sh"
 printf '%s\n' "dead1 41@$host" "live1 42@$host" "bare1 " "away1 41@elsewhere" "mine1 43@$host" >"$work/containers"
 printf '%s\n' 42 43 >"$work/alive"
-export PATH="$work/bin:$PATH" DOCKER_CONTAINERS="$work/containers" ALIVE_PIDS="$work/alive" \
+volumes() { sed 's/^\([^ ]*\).*/vol-\1/' "$work/containers" >"$work/volumes"; }
+export PATH="$work/bin:$PATH" DOCKER_CONTAINERS="$work/containers" DOCKER_VOLUMES="$work/volumes" ALIVE_PIDS="$work/alive" \
   VERIFY_PROCESS_ALIVE="$work/alive.sh" VERIFY_PORT_BUSY="$work/busy.sh" HONEYCOMB_E2E_OWNER="43@$host"
 removed() { grep '^rm ' "$work/$1.log"; }
 
 # Only a labelled container on this host whose owner is gone is removed; a live owner, another host
 # and a container without the label stay.
+volumes
 reap_got=$(DOCKER_LOG="$work/reap.log" bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_reap_orphans')
-if [ "$(removed reap)" != "rm --force dead1" ] || [ "$reap_got" != "removed the orphaned e2e container dead1 (owner 41@$host)" ]; then
+if [ "$(removed reap)" != "rm --force --volumes dead1" ] || grep -qx vol-dead1 "$work/volumes" || [ "$reap_got" != "removed the orphaned e2e container dead1 (owner 41@$host)" ]; then
   echo "FAIL only the orphan dead1 must be removed; got '$reap_got' and:"
   cat "$work/reap.log"
   failed=1
 fi
 
-# This run's own containers go at a normal end and on an abort alike.
+# This run's own containers go with their volumes at a normal end and on an abort alike.
 for end in "exit 0" "kill -TERM \$BASHPID"; do
   : >"$work/end.log"
+  volumes
   DOCKER_LOG="$work/end.log" bash -c "source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_remove_on_exit; $end"
-  if [ "$(removed end)" != "rm --force mine1" ]; then
+  if [ "$(removed end)" != "rm --force --volumes mine1" ] || grep -qx vol-mine1 "$work/volumes"; then
     echo "FAIL '$end' must remove only this run's container mine1; got:"
     cat "$work/end.log"
     failed=1
   fi
 done
+
+# A volume that outlives its container fails the removal and is named, so a leak never piles up unseen.
+volumes
+left_got=$(DOCKER_LOG="$work/left.log" DOCKER_KEEPS_VOLUMES=1 bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_remove_own' 2>&1)
+left_status=$?
+if [ "$left_status" -eq 0 ] || [ "$left_got" != "the e2e container mine1 left its volume vol-mine1 behind" ]; then
+  echo "FAIL a volume left behind must fail the removal and be named; got status $left_status and '$left_got'"
+  failed=1
+fi
+
+# A container that vanished between the listing and its removal, as a --rm one does, left nothing behind.
+printf '%s\n' "gone1 43@$host" "mine1 43@$host" >"$work/vanished"
+volumes
+vanished_got=$(DOCKER_LOG="$work/vanished.log" DOCKER_CONTAINERS="$work/vanished" bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_remove_own' 2>&1)
+vanished_status=$?
+if [ "$vanished_status" -ne 0 ] || [ -n "$vanished_got" ] || grep -qx vol-mine1 "$work/volumes"; then
+  echo "FAIL a vanished container must not fail the removal of the others; got status $vanished_status and '$vanished_got'"
+  failed=1
+fi
 
 # A busy port is passed over at once: each port is asked once, the next free one is taken, and the
 # two runs never share a port.

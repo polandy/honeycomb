@@ -12,7 +12,7 @@ import { UNDECIDED } from '../../src/logic/decision.ts'
 import { sidecarRow } from '../../src/logic/xmp-cache.ts'
 import { serializeXmp } from '../../src/logic/xmp/serialize.ts'
 import { logger } from '../../src/shared/logger.ts'
-import { useSidecarSync } from '../../src/sidecars/sidecar-sync.ts'
+import { useSidecarSync } from '../../src/sidecars/sidecar-sync-run.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 import { CANONICAL_TIME, packetOf, seq } from './logic/xmp/xmp-builders.ts'
 

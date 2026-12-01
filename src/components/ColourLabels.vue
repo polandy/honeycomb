@@ -11,7 +11,7 @@ import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { colourLabelKey } from '../logic/hotkeys.ts'
 import { PLAIN_TEXT } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The label, null for none, or undefined where a selection's labels differ. */

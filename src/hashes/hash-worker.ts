@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { WorkerAnswer, WorkerRequest } from './hash-workers.ts'
+import type { WorkerAnswer, WorkerRequest } from './hash-workers-run.ts'
 
 import { hashFetched } from './hash-drawing.ts'
 import { measureById } from './quality-measures.ts'

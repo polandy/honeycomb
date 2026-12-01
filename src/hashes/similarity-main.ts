@@ -9,7 +9,7 @@ import { waitSeconds } from '../logic/retry-after.ts'
 import { pairingSettings, parseSettings } from '../logic/settings.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { logger } from '../shared/logger.ts'
-import { browserHashWorkers } from './hash-workers.ts'
+import { browserHashWorkers } from './hash-workers-run.ts'
 import { measureInWorkers } from './quality-values.ts'
 import { hashInWorkers } from './visual-hashes.ts'
 

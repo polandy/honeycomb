@@ -61,5 +61,5 @@ database_start() {
 # Removes the database container of run <id>; a run on SQLite has none.
 database_stop() {
   [ "$(database_engine)" = sqlite ] && return 0
-  docker rm --force "$(database_container "$1")" >/dev/null 2>&1 || true
+  docker rm --force --volumes "$(database_container "$1")" >/dev/null 2>&1 || true
 }

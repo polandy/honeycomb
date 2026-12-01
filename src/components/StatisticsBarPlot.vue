@@ -8,7 +8,7 @@ import type { BarUnit, PeriodBar, PeriodKind } from '../logic/stats-period.ts'
 
 import { computed } from 'vue'
 import { barSegments, chartScale } from '../logic/stats-chart.ts'
-import { barLabel, barTick, formatChartValue } from '../statistics/chart-words.ts'
+import { barLabel, barTick, formatChartValue, sparseTicks } from '../statistics/chart-words.ts'
 
 /** `held` is the first day of the held bar, null for none. */
 const props = defineProps<{ bars: readonly PeriodBar[], kind: PeriodKind, unit: BarUnit, chart: ChartMetric, held: string | null }>()
@@ -19,6 +19,7 @@ const HALF = 2
 
 const scale = computed(() => chartScale(props.bars, props.chart))
 const axis = computed(() => [scale.value, scale.value / HALF].map((value) => formatChartValue(props.chart, value)))
+const sparse = computed(() => sparseTicks(props.unit, props.kind))
 
 /** Previews the bar under a mouse; a touch only taps. */
 function preview(event: PointerEvent, bar: PeriodBar) {
@@ -54,7 +55,7 @@ function preview(event: PointerEvent, bar: PeriodBar) {
 						:class="`statistics-bars__part--${segment.part}`"
 						:style="{ height: `${segment.percent}%` }" />
 				</button>
-				<span class="statistics-bars__label" aria-hidden="true">{{ barTick(bar, props.unit, props.kind) }}</span>
+				<span class="statistics-bars__label" :class="{ 'statistics-bars__label--sparse': sparse }" aria-hidden="true">{{ barTick(bar, props.unit, props.kind) }}</span>
 			</li>
 		</ul>
 	</div>
@@ -153,6 +154,14 @@ function preview(event: PointerEvent, bar: PeriodBar) {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	color: var(--color-text-maxcontrast);
+}
+
+/* A sparse day tick may overflow into its empty neighbours; centring spreads it to both sides. */
+.statistics-bars__label--sparse {
+	display: flex;
+	justify-content: center;
+	overflow: visible;
+	text-overflow: clip;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -350,3 +350,23 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **Then** a restored reject is saved unflagged with its rating, colour label and *Keep RAW*, and
   stored as written unflagged; the pick is restored and keeps its flag; `unflag` without
   `restore`, or not `true`, is `400` `request`
+
+### IMMICH-004.35 – A trashed photo leaves the grid
+
+- **Given** a rejected photo written with *Move to Immich trash*
+- **When** the write reports it written
+- **Then** its tile is gone from the grid and the counts are asked again; a photo whose write
+  failed, or that was archived, stays; the toast's *Undo* (IMMICH-004.33) lists the photo again
+
+### IMMICH-004.36 – The dialog's footer reads whole
+
+- **Given** the dialog at a tablet width (about 1,000 px)
+- **When** the plan shows its note and the *Cancel* and *Write n changes* buttons
+- **Then** the note takes its own row above the buttons and both labels show in full, inside the
+  dialog
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-11-30 | A trash write leaves the grid, and the write dialog's footer wraps (.35, .36, owner acceptance) |

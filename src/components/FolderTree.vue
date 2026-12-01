@@ -15,7 +15,7 @@ import { excludedBelow, excludedFrom, foldersToExpand, includedBy, ROOT, rowOrph
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, nameComparer, PLAIN_TEXT } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The ticked folder paths. */
@@ -111,17 +111,14 @@ const isDisabled = (folder: Folder) => isHiddenFolder(folder.name) || props.bloc
 function badges(folder: Folder) {
 	const ticked = tickedBelow(props.ticked, folder.path)
 	const excluded = excludedBelow(folderSet.value, folder.path)
-	const tickedVars = { count: formatNumber(ticked) }
 	const excludedVars = { count: formatNumber(excluded) }
 	return [
 		...(ticked === 0
 			? []
 			: [{
 					excluded: false,
-					shown: n('honeycomb', '{count} inside', '{count} inside', ticked, tickedVars, PLAIN_TEXT),
-					spoken: props.single
-						? n('honeycomb', '{count} chosen folder inside', '{count} chosen folders inside', ticked, tickedVars, PLAIN_TEXT)
-						: n('honeycomb', '{count} ticked folder inside', '{count} ticked folders inside', ticked, tickedVars, PLAIN_TEXT),
+					shown: n('honeycomb', '{count} inside', '{count} inside', ticked, { count: formatNumber(ticked) }, PLAIN_TEXT),
+					spoken: n('honeycomb', '{count} ticked folder inside', '{count} ticked folders inside', ticked, { count: formatNumber(ticked) }, PLAIN_TEXT),
 				}]),
 		...(excluded === 0
 			? []
@@ -228,6 +225,7 @@ for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclu
 				v-if="row.kind === 'folder'"
 				role="treeitem"
 				class="folder-tree__item"
+				:class="{ 'folder-tree__item--target': props.single && props.ticked.includes(row.folder.path) }"
 				:style="{ '--folder-tree-level': row.level - 1 }"
 				:tabindex="row.folder.path === tabStop ? 0 : -1"
 				:aria-level="row.level"
@@ -249,7 +247,9 @@ for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclu
 					<AppIcon name="chevronRight" />
 				</button>
 				<span v-else class="folder-tree__spacer" aria-hidden="true" />
+				<span v-if="props.single" class="folder-tree__radio" aria-hidden="true" />
 				<span
+					v-else
 					class="folder-tree__box"
 					:class="{ 'folder-tree__box--included': marks.get(row.folder.path)?.excluded === false, 'folder-tree__box--excluded': marks.get(row.folder.path)?.excluded }"
 					aria-hidden="true">
@@ -267,8 +267,9 @@ for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclu
 					<span aria-hidden="true">{{ marks.get(row.folder.path)?.excluded ? t('honeycomb', 'excluded') : t('honeycomb', 'included') }}</span>
 					<span class="hidden-visually">{{ marks.get(row.folder.path)?.spoken }}</span>
 				</span>
+				<span v-if="props.single && props.ticked.includes(row.folder.path)" class="folder-tree__target">{{ t('honeycomb', 'Target') }}</span>
 				<span
-					v-for="badge in badges(row.folder)"
+					v-for="badge in props.single ? [] : badges(row.folder)"
 					:key="String(badge.excluded)"
 					class="folder-tree__badge"
 					:class="{ 'folder-tree__badge--excluded': badge.excluded }">

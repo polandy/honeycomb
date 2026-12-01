@@ -6,7 +6,7 @@ import type { MoveFailure, MoveReport } from '../../src/logic/move-report.ts'
 import { describe, expect, it } from 'vitest'
 import { RequestTimeoutError, TrashBinOffError } from '../../src/api/index.ts'
 import { filesOf } from '../../src/logic/delete-summary.ts'
-import { movedBackText, movedText, moveFailedText, moveFailureReason, moveNote, namingProblemText } from '../../src/move/move-text.ts'
+import { movedBackText, movedText, moveFailedText, moveFailureReason, moveNote, numberFallbackText } from '../../src/move/move-text.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 
 const FAILURES: MoveFailure[] = ['notFound', 'changed', 'notPermitted', 'locked', 'exists', 'failed', 'skipped', 'movedBack', 'otherStorage', 'noTrashBin', 'tooLarge']
@@ -83,8 +83,8 @@ describe('move texts', () => {
 		expect(moveNote(true)).toBe('Moved on the server: shares, tags, comments and decisions stay with the files. Undo moves them back; replaced files stay in the Nextcloud trash bin.')
 	})
 
-	// spec: MOVE-004.15
-	it('says why a picture cannot be named', () => {
-		expect(namingProblemText('no-number')).toBe('cannot be named: its file name does not end in digits for {number}')
+	// spec: MOVE-001.10
+	it('says a picture is numbered by its place in the move', () => {
+		expect(numberFallbackText()).toBe('numbered by its place in the move: its file name does not end in digits')
 	})
 })

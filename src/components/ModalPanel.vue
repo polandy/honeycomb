@@ -74,6 +74,11 @@ function onEscape(event: KeyboardEvent) {
 	overscroll-behavior: contain;
 }
 
+/* A long note and the buttons stack instead of squeezing each other's text. */
+.modal-panel.modal-mask .dialog__actions {
+	flex-wrap: wrap;
+}
+
 @media only screen and (max-width: 520px) {
 	.modal-panel--sheet.modal-mask .modal-wrapper {
 		align-items: flex-end;
@@ -90,7 +95,6 @@ function onEscape(event: KeyboardEvent) {
 	}
 
 	.modal-panel--sheet.modal-mask .dialog__actions {
-		flex-wrap: wrap;
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 	}
 }

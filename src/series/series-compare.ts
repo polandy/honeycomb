@@ -6,7 +6,7 @@ import type { Settings } from '../logic/settings.ts'
 import type { SeriesStatus } from '../logic/stored-series.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { HotkeyHandlers } from '../shared/hotkeys.ts'
+import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { Toast } from '../shared/toast.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
