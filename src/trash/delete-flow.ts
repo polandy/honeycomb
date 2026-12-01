@@ -8,7 +8,7 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ChunkLimits, SendProgress } from '../logic/request-chunks.ts'
 import type { TrashBatch, TrashExpectation, TrashReport, TrashRequestFile, TrashResponseFile, UnkeptFile } from '../logic/trash-report.ts'
-import type { FreshCheckResult } from '../shared/fresh-check.ts'
+import type { FreshCheckResult } from '../shared/fresh-check-run.ts'
 import type { ToastAction } from '../shared/toast.ts'
 
 import { t } from '@nextcloud/l10n'

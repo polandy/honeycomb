@@ -12,7 +12,7 @@ import type { TrashExpectation, TrashReport } from '../logic/trash-report.ts'
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { finishesCull, sessionNumbers, sessionState, startSession, totalsOf, withDeleted, withInput, withSaved, withStep } from '../logic/cull-session.ts'
 import { positionFileId } from '../logic/resume-position.ts'
-import { ACTIVE_INPUTS } from '../statistics/active-time.ts'
+import { ACTIVE_INPUTS } from '../statistics/active-time-run.ts'
 
 /** What *Cull finished* reads from the cull. */
 export interface CullFinishedContext {

@@ -22,7 +22,7 @@ import StatisticsSettings from './StatisticsSettings.vue'
 import XmpSidecarSettings from './XmpSidecarSettings.vue'
 import { addExtension, DEFAULT_SUBFOLDERS, folderMode, removeExtension } from '../logic/settings.ts'
 import { extensionRefusalText, shown } from '../settings/settings-text.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	open: boolean

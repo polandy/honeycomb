@@ -8,7 +8,7 @@ import type { SeriesWrite } from '../../src/logic/series-edit.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useCull } from '../../src/cull/cull.ts'
+import { useCull } from '../../src/cull/cull-flow.ts'
 import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { fakeFlags, fakeStorage, NO_SERIES, NO_SIDECARS, NO_TAGS, SAVED_SERIES, SET, stored } from './app-cull.ts'

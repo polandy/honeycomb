@@ -12,9 +12,9 @@ import AppIcon from './AppIcon.vue'
 import FlagButtonsToggle from './FlagButtonsToggle.vue'
 import SeriesHint from './SeriesHint.vue'
 import { useFullscreenState } from '../shared/fullscreen.ts'
-import { keyCap } from '../shared/hotkeys.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string

@@ -16,9 +16,9 @@ import CullProgress from './CullProgress.vue'
 import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
 import SelectionRow from './SelectionRow.vue'
-import { keyCap } from '../shared/hotkeys.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	folders: ToolbarFolders

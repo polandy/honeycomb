@@ -7,7 +7,7 @@ import type { HotkeyIntent } from '../logic/hotkeys.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
-import type { HotkeyHandlers } from '../shared/hotkeys.ts'
+import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { useSelectionMode } from './selection-mode.ts'
 
 import { nextTick } from 'vue'

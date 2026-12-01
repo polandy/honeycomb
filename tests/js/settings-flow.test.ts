@@ -4,7 +4,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS, storedSettings } from '../../src/logic/settings.ts'
-import { useSettings } from '../../src/settings/settings.ts'
+import { useSettings } from '../../src/settings/settings-flow.ts'
 import { logger } from '../../src/shared/logger.ts'
 
 afterEach(() => {

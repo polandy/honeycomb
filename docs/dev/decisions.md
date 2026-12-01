@@ -2401,3 +2401,7 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   statistics; a rating kept from Immich counts nothing, and a restore takes no trash count
   back, as the written state does not record how a reject was written and a trashing that
   happened stays counted (STATS-001.89, #490, autonomous).
+- 2026-12-01: The glue renames of conventions §1 leave `src/api/` out: its clients are named after
+  their endpoint (ADR 0059), and `tests/js/conventions/glue-names.test.ts` checks every other
+  `src/` folder. A file that runs on its own (workers, sync passes, timers, endpoint reads) takes
+  `-run`, one the user drives takes `-flow` (#187, autonomous).

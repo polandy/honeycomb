@@ -7,7 +7,7 @@ import { t } from '@nextcloud/l10n'
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { placeUnderAnchor } from '../logic/anchored-card.ts'
-import { keyCap } from '../shared/hotkeys.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
 
 const props = defineProps<{

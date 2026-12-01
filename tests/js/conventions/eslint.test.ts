@@ -196,8 +196,8 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 	it.each([
 		['a domain folder on one it does not list', 'src/trash/example.ts', '../move/move-flow.ts'],
 		['a domain folder on the app shell', 'src/cull/example.ts', '../app/app-seams.ts'],
-		['the shared folder on a domain folder', 'src/shared/example.ts', '../cull/cull.ts'],
-		['the logic layer on a domain folder', LOGIC_FILE, '../cull/cull.ts'],
+		['the shared folder on a domain folder', 'src/shared/example.ts', '../cull/cull-flow.ts'],
+		['the logic layer on a domain folder', LOGIC_FILE, '../cull/cull-flow.ts'],
 	])('forbids %s', async (_name, file, specifier) => {
 		const code = `import { a } from '${specifier}'\n\n/** Reads it. */\nexport const read = (): unknown => a\n`
 

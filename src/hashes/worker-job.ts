@@ -1,7 +1,7 @@
 import type { Sharpness } from '../logic/sharpness.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { WorkerAnswer, WorkerRequest } from './hash-workers.ts'
+import type { WorkerAnswer, WorkerRequest } from './hash-workers-run.ts'
 
 /** What a worker does for a job: hash the URL, or run the quality measure its kind names (SERIES-006.22). */
 export interface JobRunners {

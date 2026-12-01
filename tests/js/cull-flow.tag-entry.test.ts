@@ -5,7 +5,7 @@ import type { StoredTags, Tag, TagChange } from '../../src/logic/tag.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useCull } from '../../src/cull/cull.ts'
+import { useCull } from '../../src/cull/cull-flow.ts'
 import { memberIds } from '../../src/logic/pairing.ts'
 import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
 import { sortedTags } from '../../src/logic/tag.ts'

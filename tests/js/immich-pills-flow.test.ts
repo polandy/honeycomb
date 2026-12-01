@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { immichBadges } from '../../src/immich/immich-pills.ts'
+import { immichBadges } from '../../src/immich/immich-pills-flow.ts'
 import { assetPicture } from '../../src/logic/immich-asset.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK as MARK, uninstallMarkedCatalogue } from './l10n/marked-catalogue.ts'
 import { immichEntry } from './logic/immich-fixtures.ts'

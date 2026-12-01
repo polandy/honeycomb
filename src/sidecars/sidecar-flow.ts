@@ -3,11 +3,11 @@
 import type { SavedSidecar, SidecarFailure } from '../logic/sidecar-sync.ts'
 import type { XmpTime } from '../logic/xmp/model.ts'
 import type { ToastAction } from '../shared/toast.ts'
-import type { SidecarApi } from './sidecar-sync.ts'
+import type { SidecarApi } from './sidecar-sync-run.ts'
 
 import { t } from '@nextcloud/l10n'
 import { computed, shallowRef } from 'vue'
-import { useSidecarSync } from './sidecar-sync.ts'
+import { useSidecarSync } from './sidecar-sync-run.ts'
 import { notWrittenText } from './sidecar-text.ts'
 
 /** The sidecar endpoints and the clock whose time a written sidecar records. */
