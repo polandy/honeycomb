@@ -16,6 +16,7 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Stats\StatsService;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -28,8 +29,11 @@ use OCP\IUser;
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
-/** Moves whole pictures into the trash bin: each checked whole, also against its flag rows, then trashed file by file (ADR 0013, ADR 0040), files of one name in different seconds (ADR 0037); a file marked permanent the trash bin would not keep is deleted for good (ADR 0036); what was deleted is counted (STATS-001). */
+/** Moves whole pictures into the trash bin: each checked whole, also against its flag rows, then trashed file by file, each waiting while another request holds it (DELETE-001.19; ADR 0013, ADR 0040), files of one name in different seconds (ADR 0037); a file marked permanent the trash bin would not keep is deleted for good (ADR 0036); what was deleted is counted (STATS-001). */
 final class TrashService {
+	/** How long a delete waits for a lock another request holds (DELETE-001.19). */
+	private const int LOCK_WAIT_SECONDS = 10;
+
 	public function __construct(
 		private UserPhotos $photos,
 		private IAppManager $appManager,
@@ -38,6 +42,7 @@ final class TrashService {
 		private FlagStore $flags,
 		private LoggerInterface $logger,
 		private StatsService $stats,
+		private LockWait $lockWait,
 	) {
 	}
 
@@ -185,7 +190,7 @@ final class TrashService {
 	private function deleteFile(IUser $user, File $file, TrashResult $done): TrashResult {
 		$fileId = $file->getId();
 		try {
-			$file->delete();
+			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $file->delete(...));
 			if ($done === TrashResult::Deleted) {
 				$this->logger->warning('A file was deleted permanently', ['fileId' => $fileId, 'user' => $user->getUID()]);
 			}

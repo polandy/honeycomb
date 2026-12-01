@@ -42,7 +42,7 @@ sent. `result` is one of:
 | `notPermitted` | The user may not delete it |
 | `noTrashBin` | Its storage has no trash bin, so deleting it would be for good |
 | `tooLarge` | It is at least as large as the trash bin size, so deleting it would be for good |
-| `locked` | Locked by another process |
+| `locked` | Locked by another request for the whole wait of DELETE-001.19 |
 | `failed` | Any other storage error (`OCP\Files`), logged as a warning |
 | `decisionChanged` | Its picture's rows no longer say what `expect` asked |
 | `skipped` | Not tried, because another file of the picture failed |
@@ -206,6 +206,15 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
 - **When** it arrives
 - **Then** the answer is `400` and nothing is trashed
 
+### DELETE-001.19 – A trash waits for another request's lock
+
+- **Given** a file that another request reads, as the warm-up renders its previews, and so holds
+  under core's file lock
+- **When** the client posts its picture
+- **Then** the delete tries again every 50 ms for at most 10 s and the file is trashed once the
+  lock is free; a lock held for the whole wait reports `locked`, and the picture's remaining files
+  are `skipped` (DELETE-001.3)
+
 ## Out of scope
 
 Choosing what to delete, the summary and the report: DELETE-002. Removing only RAWs: DELETE-003.
@@ -224,3 +233,4 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-11-18 | Files of one name are trashed in different seconds, so the trash bin keeps each (DELETE-001.13, ADR 0037) |
 | 2026-11-19 | ADR 0040: the trash endpoint checks `expect` against the flags and removes the rows of what it trashed (.8 withdrawn; .15–.18 gaps) |
 | 2026-11-19 | `expect` is checked per request and answers `decisionChanged`; the rows go with the files (DELETE-001.15–.18, ADR 0040 M8 PR 8) |
+| 2026-12-02 | A trash waits for another request's lock, as a move does (DELETE-001.19, MOVE-002.14) |
