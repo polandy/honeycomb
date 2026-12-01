@@ -62,20 +62,20 @@ describe('ImmichScreen', () => {
 	// spec: IMMICH-002.13
 	it('counts in the toolbar from the server, not from the loaded page', async () => {
 		const { wrapper, assets, counts } = await mountScreen()
-		expect(wrapper.find('.immich-screen__count').text()).toBe('Counting…')
+		expect(wrapper.find('.immich-toolbar__count--long').text()).toBe('Counting…')
 
 		assets[0]!.answer(page(1, 100, 'c2'))
 		counts[0]!(COUNTS)
 		await flushPromises()
 
-		expect(wrapper.find('.immich-screen__count').text()).toBe('3,412 of 3,660 photos · 248 decided')
+		expect(wrapper.find('.immich-toolbar__count--long').text()).toBe('3,412 of 3,660 photos · 248 decided')
 	})
 
 	// spec: IMMICH-004.25
 	it('shows *Write to Immich* only with a write to open', async () => {
 		const { wrapper } = await mountScreen()
 
-		expect(wrapper.find('.immich-screen__write').exists()).toBe(false)
+		expect(wrapper.find('button[data-tip="Write to Immich"]').exists()).toBe(false)
 	})
 
 	// spec: IMMICH-004.27
@@ -83,20 +83,20 @@ describe('ImmichScreen', () => {
 		const loads: ((rows: WriteCandidate[]) => void)[] = []
 		const write = useImmichWrite({ candidates: () => new Promise((answer) => loads.push(answer)), check: async () => ({ assets: [], canDelete: true }), write: async () => [], imageUrl: () => '' }, () => FAMILY, () => new Map())
 		const { wrapper } = await mountScreen(write)
-		const button = () => wrapper.find('.immich-screen__write')
-		expect(button().text()).toBe('Write to Immich')
+		const button = () => wrapper.find('button[data-tip="Write to Immich"]')
+		expect(button().attributes('aria-label')).toBe('Write to Immich')
 		expect(button().attributes('disabled')).toBeUndefined()
 
 		const counting = write.refreshPending()
 		loads[0]!(Array.from({ length: 1234 }, (_, at) => candidate(`r${at}`, { flag: 'rejected' })))
 		await counting
-		expect(button().find('.immich-screen__pending').text()).toBe('1,234')
-		expect(button().find('.hidden-visually').text()).toBe('1,234 changes not written to Immich')
+		expect(button().find('.grid-toolbar__badge').text()).toBe('1,234')
+		expect(button().attributes('aria-label')).toBe('Write to Immich: 1,234')
 
 		const empty = write.refreshPending()
 		loads[1]!([])
 		await empty
-		expect(button().find('.immich-screen__pending').exists()).toBe(false)
+		expect(button().find('.grid-toolbar__badge').exists()).toBe(false)
 		expect(button().attributes('disabled')).toBeDefined()
 	})
 

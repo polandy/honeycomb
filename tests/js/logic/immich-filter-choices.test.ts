@@ -3,7 +3,7 @@
 import type { ImmichCounts } from '../../../src/logic/immich-counts.ts'
 
 import { describe, expect, it } from 'vitest'
-import { deviceChoices, filterChoices, isDefaultImmichFilters, kindChoices } from '../../../src/logic/immich-filter-choices.ts'
+import { changedImmichFilters, deviceChoices, filterChoices, isDefaultImmichFilters, kindChoices } from '../../../src/logic/immich-filter-choices.ts'
 import { defaultImmichFilters, timeOptions } from '../../../src/logic/immich-filters.ts'
 import { NOW, UTC_CALENDAR } from './immich-fixtures.ts'
 
@@ -64,5 +64,16 @@ describe('isDefaultImmichFilters', () => {
 		expect(isDefaultImmichFilters({ ...DEFAULTS, flags: new Set(['picked']) }, NOW, UTC_CALENDAR)).toBe(false)
 		expect(isDefaultImmichFilters({ ...DEFAULTS, rating: 0 }, NOW, UTC_CALENDAR)).toBe(false)
 		expect(isDefaultImmichFilters({ ...DEFAULTS, colourLabels: new Set(['red']) }, NOW, UTC_CALENDAR)).toBe(false)
+	})
+})
+
+describe('changedImmichFilters', () => {
+	// spec: IMMICH-002.39
+	it('counts each filter off its default once, and none on the defaults', () => {
+		expect(changedImmichFilters(DEFAULTS, NOW, UTC_CALENDAR)).toBe(0)
+		expect(changedImmichFilters({ ...DEFAULTS, comparison: 'exactly' }, NOW, UTC_CALENDAR)).toBe(0)
+		expect(changedImmichFilters({ ...DEFAULTS, time: { kind: 'all' } }, NOW, UTC_CALENDAR)).toBe(1)
+		expect(changedImmichFilters({ ...DEFAULTS, devices: new Set(['a', null]), kinds: new Set(['video']), rating: 0 }, NOW, UTC_CALENDAR)).toBe(3)
+		expect(changedImmichFilters({ ...DEFAULTS, time: { kind: 'all' }, devices: new Set(['a']), kinds: new Set(['video']), flags: new Set(['picked']), rating: 3, colourLabels: new Set(['red']) }, NOW, UTC_CALENDAR)).toBe(6)
 	})
 })

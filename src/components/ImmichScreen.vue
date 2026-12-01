@@ -25,11 +25,10 @@ import ActionBar from './ActionBar.vue'
 import AppIcon from './AppIcon.vue'
 import FlagFilter from './FlagFilter.vue'
 import ImmichFilterBar from './ImmichFilterBar.vue'
-import ImmichWriteButton from './ImmichWriteButton.vue'
 import ImmichWriteDialog from './ImmichWriteDialog.vue'
 import PhotoGrid from './PhotoGrid.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
-import SelectionRow from './SelectionRow.vue'
+import ImmichToolbar from './ImmichToolbar.vue'
 import { gridCoreHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
 import { immichBadges } from '../immich/immich-pills-flow.ts'
@@ -62,7 +61,7 @@ const emit = defineEmits<{
 	toast: [toast: Toast]
 }>()
 
-const { list, counts, pictures, filters, choices, filtersChanged, connectionId } = props.cull
+const { list, counts, pictures, filters, choices, filtersChanged, activeFilters, connectionId } = props.cull
 const loupeIndex = ref<number | null>(null)
 const filtersOpen = ref(true)
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
@@ -71,14 +70,6 @@ const photoGrid = useTemplateRef<InstanceType<typeof PhotoGrid>>('photoGrid')
 const selection = useSelectionMode(() => pictures.value, () => [filters.value, connectionId.value])
 const { selecting, selected } = selection
 
-const countText = computed(() => {
-	if (counts.value === null) {
-		return t('honeycomb', 'Counting…')
-	}
-	const { matching, total, decided } = counts.value
-	const shown = n('honeycomb', '{matching} of {total} photo', '{matching} of {total} photos', total, { matching: formatNumber(matching), total: formatNumber(total) }, PLAIN_TEXT)
-	return `${shown} · ${n('honeycomb', '{count} decided', '{count} decided', decided, { count: formatNumber(decided) }, PLAIN_TEXT)}`
-})
 // The counts say 0, or the listing ended without an entry before they arrived (IMMICH-002.18).
 const empty = computed(() => counts.value?.matching === 0 || (list.value.started && list.value.entries.length === 0 && list.value.nextCursor === null && list.value.next === 'idle'))
 const counter = computed(() => loupeIndex.value === null ? null : loupeCounter(list.value, loupeIndex.value, counts.value?.matching ?? list.value.entries.length))
@@ -140,9 +131,10 @@ function decideShown(intent: DecisionIntent, picture: Picture<SourceEntry>) {
 	props.cull.decide(intent, [picture])
 }
 
-// The folder grid's keys, without the toolbar and filter bar this screen does not have (IMMICH-003.25).
+// The folder grid's keys, with the filter bar's but without the folder toolbar's other tasks (IMMICH-003.25).
 const gridKeys: HotkeyHandlers = {
 	...gridCoreHotkeys({ grid: () => photoGrid.value, view: () => pictures.value, selection, common: props.cull.common, decide: props.cull.decide, openLoupe, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) }),
+	'filter-bar': () => { filtersOpen.value = !filtersOpen.value },
 	'file-names': () => emit('updateSettings', { showFileNames: !props.settings.showFileNames }),
 }
 
@@ -155,30 +147,18 @@ defineExpose({
 
 <template>
 	<div class="immich-screen">
-		<div class="immich-screen__toolbar">
-			<FlagFilter :flags="filters.flags" :counts="counts?.flags ?? null" @update:flags="setFlags" />
-			<span class="immich-screen__count">{{ countText }}</span>
-			<NcButton variant="tertiary" :aria-pressed="selecting" @click="selection.setSelecting(!selecting)">
-				{{ t('honeycomb', 'Select') }}
-			</NcButton>
-			<SelectionRow
-				v-if="selecting"
-				:selected="selected.length"
-				:allLabel="t('honeycomb', 'Select all (loaded)')"
-				@selectAll="selection.selectAll"
-				@selectNone="selection.selectNone"
-				@done="selection.setSelecting(false)" />
-			<NcButton
-				variant="tertiary"
-				:ariaLabel="t('honeycomb', 'Filters')"
-				:aria-expanded="filtersOpen"
-				@click="filtersOpen = !filtersOpen">
-				<template #icon>
-					<AppIcon name="filter" />
-				</template>
-			</NcButton>
-			<ImmichWriteButton v-if="props.write !== undefined" :pending="props.write.pending.value" @open="props.write.open()" />
-		</div>
+		<ImmichToolbar
+			v-model:filtersOpen="filtersOpen"
+			:flags="filters.flags"
+			:counts="counts"
+			:activeFilters="activeFilters"
+			:selecting="selecting"
+			:selected="selected.length"
+			:write="props.write"
+			@update:flags="setFlags"
+			@update:selecting="selection.setSelecting"
+			@selectAll="selection.selectAll"
+			@selectNone="selection.selectNone" />
 		<ImmichFilterBar
 			v-if="filtersOpen"
 			:filters="filters"
@@ -269,19 +249,6 @@ defineExpose({
 	display: flex;
 	flex-direction: column;
 	height: 100%;
-}
-
-.immich-screen__toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: calc(2 * var(--default-grid-baseline));
-	padding: calc(2 * var(--default-grid-baseline));
-	padding-inline-start: var(--honeycomb-toggle-gutter);
-}
-
-.immich-screen__count {
-	color: var(--color-text-maxcontrast);
 }
 
 .immich-screen__grid {

@@ -354,6 +354,22 @@ what is on screen is loaded, and every number comes from the server.
 - **Then** the bar hides and shows again, the button's `aria-expanded` following it; the filters
   keep applying while the bar is folded
 
+### IMMICH-002.39 – One toolbar row
+
+- **Given** the Immich source on a tablet in portrait (1024 px) and on a desktop (1440 px), with
+  no filter changed and a connection with *Write to Immich*
+- **When** the toolbar renders
+- **Then** it holds one row: the flag chips, the count, then *Filters*, *Select* and *Write to
+  Immich*, the three buttons built from the folder grid's toolbar (same icons, pressed state and
+  badges); the *Filters* badge counts the filters off their default, the *Select* badge the
+  selected pictures, and *Write to Immich* has an upload icon, its label and the pending count as
+  a badge, disabled at 0 pending, named with the count (*Write to Immich: 3*)
+- **When** the width is below 900 px
+- **Then** the count shortens to *N of M · K decided* and *Write to Immich* keeps its icon and
+  badge, its name in the tooltip and the accessible name
+- **When** the width is below 600 px
+- **Then** the buttons take the first row, and the flag chips and the count the second
+
 ## History
 
 | Date | Change |
@@ -361,3 +377,4 @@ what is on screen is loaded, and every number comes from the server.
 | 2026-11-24 | The empty view offers *Clear filters*, hidden on the default filters (#380, owner) |
 | 2026-11-26 | Tile pills for live photos, videos and stacks; the failed page names the connection's state (.19, .37) |
 | 2026-11-30 | *Filters* folds the filter bar away (.38, owner acceptance) |
+| 2026-12-01 | The toolbar holds one row built from the folder grid's toolbar parts (.39, owner acceptance) |

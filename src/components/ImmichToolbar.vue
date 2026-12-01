@@ -1,0 +1,112 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { Flag } from '../logic/decision.ts'
+import type { ImmichCounts } from '../logic/immich-counts.ts'
+import type { ImmichWrite } from '../immich/immich-write.ts'
+
+import { n, t } from '@nextcloud/l10n'
+import { computed } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import AppIcon from './AppIcon.vue'
+import FlagFilter from './FlagFilter.vue'
+import ImmichWriteButton from './ImmichWriteButton.vue'
+import SelectionRow from './SelectionRow.vue'
+import { keyCap } from '../shared/hotkeys-flow.ts'
+import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
+
+const props = defineProps<{
+	flags: ReadonlySet<Flag>
+	/** The counts of the listing; `null` until they arrive. */
+	counts: ImmichCounts | null
+	activeFilters: number
+	filtersOpen: boolean
+	selecting: boolean
+	selected: number
+	/** *Write to Immich* on the opened connection; without it the button is not shown (IMMICH-004.25). */
+	write?: ImmichWrite | undefined
+}>()
+
+const emit = defineEmits<{
+	'update:flags': [flags: ReadonlySet<Flag>]
+	'update:filtersOpen': [open: boolean]
+	'update:selecting': [selecting: boolean]
+	selectAll: []
+	selectNone: []
+}>()
+
+const countText = computed(() => {
+	if (props.counts === null) {
+		return t('honeycomb', 'Counting…')
+	}
+	const { matching, total, decided } = props.counts
+	const shown = n('honeycomb', '{matching} of {total} photo', '{matching} of {total} photos', total, { matching: formatNumber(matching), total: formatNumber(total) }, PLAIN_TEXT)
+	return `${shown} · ${n('honeycomb', '{count} decided', '{count} decided', decided, { count: formatNumber(decided) }, PLAIN_TEXT)}`
+})
+const shortCountText = computed(() => {
+	if (props.counts === null) {
+		return t('honeycomb', 'Counting…')
+	}
+	const { matching, total, decided } = props.counts
+	return `${t('honeycomb', '{matching} of {total}', { matching: formatNumber(matching), total: formatNumber(total) }, undefined, PLAIN_TEXT)} · ${n('honeycomb', '{count} decided', '{count} decided', decided, { count: formatNumber(decided) }, PLAIN_TEXT)}`
+})
+const filtersLabel = computed(() => props.activeFilters > 0
+	? t('honeycomb', 'Filters ({count})', { count: formatNumber(props.activeFilters) })
+	: t('honeycomb', 'Filters'))
+</script>
+
+<template>
+	<div class="immich-toolbar">
+		<div class="grid-toolbar grid-toolbar--immich">
+			<div class="grid-toolbar__lead">
+				<FlagFilter :flags="props.flags" :counts="props.counts?.flags ?? null" @update:flags="emit('update:flags', $event)" />
+				<span class="immich-toolbar__count immich-toolbar__count--long">{{ countText }}</span>
+				<span class="immich-toolbar__count immich-toolbar__count--short">{{ shortCountText }}</span>
+			</div>
+			<div class="grid-toolbar__actions">
+				<NcButton
+					variant="tertiary"
+					:ariaLabel="filtersLabel"
+					v-bind="tip(t('honeycomb', 'Filter'), keyCap('filter-bar'))"
+					:aria-pressed="props.filtersOpen"
+					:aria-expanded="props.filtersOpen"
+					@click="emit('update:filtersOpen', !props.filtersOpen)">
+					<template #icon>
+						<AppIcon name="filter" />
+					</template>
+					<span
+						v-if="props.activeFilters > 0"
+						class="grid-toolbar__badge"
+						:class="{ 'grid-toolbar__badge--pressed': props.filtersOpen }"
+						aria-hidden="true">
+						{{ formatNumber(props.activeFilters) }}
+					</span>
+				</NcButton>
+				<NcButton
+					variant="tertiary"
+					:ariaLabel="props.selecting && props.selected > 0 ? t('honeycomb', 'Select: {count} selected', { count: formatNumber(props.selected) }) : t('honeycomb', 'Select')"
+					v-bind="tip(t('honeycomb', 'Select'))"
+					:aria-pressed="props.selecting"
+					@click="emit('update:selecting', !props.selecting)">
+					<template #icon>
+						<AppIcon name="select" />
+					</template>
+					<span v-if="props.selecting && props.selected > 0" class="grid-toolbar__badge grid-toolbar__badge--pressed" aria-hidden="true">{{ formatNumber(props.selected) }}</span>
+				</NcButton>
+				<ImmichWriteButton v-if="props.write !== undefined" :pending="props.write.pending.value" @open="props.write.open()" />
+			</div>
+			<SelectionRow
+				v-if="props.selecting"
+				:selected="props.selected"
+				:allLabel="t('honeycomb', 'Select all (loaded)')"
+				@selectAll="emit('selectAll')"
+				@selectNone="emit('selectNone')"
+				@done="emit('update:selecting', false)" />
+		</div>
+	</div>
+</template>
+
+<style scoped src="./grid-toolbar.css" />

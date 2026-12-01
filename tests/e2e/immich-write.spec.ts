@@ -45,7 +45,7 @@ test.describe('Write to Immich', () => {
 	test('counts the pending decisions on the button, checks, plans with the thumbnail strips and writes them, then offers nothing more to write', async ({ page }) => {
 		await openFamily(page)
 		const button = page.getByRole('button', { name: 'Write to Immich' })
-		const pending = button.locator('.immich-screen__pending')
+		const pending = button.locator('.grid-toolbar__badge')
 		await expect(button).toBeDisabled()
 		await expect(pending).toHaveCount(0)
 		await page.keyboard.press('ArrowRight')
@@ -61,7 +61,7 @@ test.describe('Write to Immich', () => {
 		await decide(page, '3')
 		await expect(pending).toHaveText('5')
 		await expect(pending).toBeVisible()
-		expect(await overlap(pending, button.locator('.immich-screen__write-label'))).toBe(false)
+		expect(await overlap(pending, button.locator('.immich-toolbar__write-label'))).toBe(false)
 		expect(await inside(pending, button)).toBe(true)
 
 		await button.click()
