@@ -228,4 +228,19 @@ describe('mergeTags', () => {
 	])('reads %s after the field before it', (field, node) => {
 		expect(sidecarTags({ prefixes: new Map(), properties: new Map([[field, node]]) })).toEqual(['Places/Lisbon'])
 	})
+
+	// spec: XMP-004.11
+	it('reads the first field in order that holds a tag, each field holding a different one', () => {
+		const fields: [string, ReturnType<typeof bag>, string][] = [
+			[xmpKey(NAMESPACE.digiKam, 'TagsList'), seq(['A/One']), 'A/One'],
+			[LAST_KEYWORD, bag(['B/Two']), 'B/Two'],
+			[xmpKey(NAMESPACE.lr, 'hierarchicalSubject'), bag(['C|Three']), 'C/Three'],
+			[CATALOG_SETS, bag(['D|Four']), 'D/Four'],
+			[xmpKey(NAMESPACE.dc, 'subject'), bag(['Five']), 'Five'],
+		]
+		fields.forEach(([, , expected], first) => {
+			const properties = new Map(fields.slice(first).map(([key, node]) => [key, node]))
+			expect(sidecarTags({ prefixes: new Map(), properties })).toEqual([expected])
+		})
+	})
 })
