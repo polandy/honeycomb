@@ -4,9 +4,13 @@
 	"license": "AGPL-3.0-or-later",
 	"type": "project",
 	"require": {
-		"php": ">=8.3 <8.6"
+		"php": ">=8.3 <8.6",
+		"ext-pdo": "*"
 	},
 	"require-dev": {
+		"ext-dom": "*",
+		"ext-filter": "*",
+		"ext-simplexml": "*",
 		"nextcloud/coding-standard": "1.5.0",
 		"nextcloud/ocp": "dev-stable35",
 		"phpunit/phpunit": "12.5.43",
