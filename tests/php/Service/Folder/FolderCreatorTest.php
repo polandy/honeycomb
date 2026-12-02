@@ -119,6 +119,10 @@ final class FolderCreatorTest extends TestCase {
 			'null byte' => ["a\0b"],
 			'leading space' => [' a'],
 			'trailing space' => ['a '],
+			'leading no-break space' => ["\u{00A0}a"],
+			'trailing ideographic space' => ["a\u{3000}"],
+			'trailing byte order mark' => ["a\u{FEFF}"],
+			'only a no-break space' => ["\u{00A0}"],
 			'too long' => [str_repeat('a', 256)],
 		];
 	}

@@ -19,6 +19,7 @@ describe('folderNameProblem', () => {
 	it.each([
 		[''],
 		['   '],
+		['\u00A0'],
 	])('calls %j empty', (name) => {
 		expect(folderNameProblem(name)).toBe('empty')
 	})
@@ -41,6 +42,9 @@ describe('folderNameProblem', () => {
 		['.hidden'],
 		[' a'],
 		['a '],
+		['\u00A0a'],
+		['a\u3000'],
+		['a\uFEFF'],
 		['a'.repeat(256)],
 	])('calls %j invalid', (name) => {
 		expect(folderNameProblem(name)).toBe('invalid')
