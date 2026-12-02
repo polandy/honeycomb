@@ -34,10 +34,7 @@ export function asRateLimited(error: unknown): unknown {
 	return field(response, 'status') === TOO_MANY_REQUESTS ? new RateLimitedError(retryAfterSeconds(field(field(response, 'headers'), 'retry-after'))) : error
 }
 
-/**
- * Sends with `send` until the server no longer limits it, waiting as long as each limited answer asks; `waiting` hears the
- * seconds and `null` when sent again, and a send no longer `wanted` fails on the limit or resolves `null` after the wait (ADR 0026).
- */
+/** Sends until the server no longer limits it, waiting as each answer asks; a send no longer `wanted` stops (ADR 0026). */
 export async function sendLimited<T>(send: () => Promise<T>, wait: (seconds: number) => Promise<void>, waiting: (seconds: number | null) => void = () => {}, wanted: () => boolean = () => true): Promise<T | null> {
 	for (;;) {
 		try {

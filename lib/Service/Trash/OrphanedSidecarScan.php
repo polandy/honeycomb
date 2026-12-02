@@ -58,8 +58,7 @@ final class OrphanedSidecarScan {
 	}
 
 	/**
-	 * Each folder from `$folder` down, depth first in name order, by its path relative to the chosen folder, with its count of files and its orphaned sidecars;
-	 * with a cursor, the folders up to it are skipped, its own files included.
+	 * Each folder from `$folder` down, depth first in name order, with its file count and orphaned sidecars, resuming after the cursor.
 	 * @param ?list<string> $after the cursor's segments below `$folder`, null when the folder is after the cursor
 	 * @return \Generator<string, array{int, list<File>}>
 	 */

@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sourced by verify.sh: step runs one command and prints its result line with the duration;
-# parallel_step starts one in the background and parallel_wait prints those lines in start order;
-# e2e_slot_take and e2e_slot_release bracket the Nextcloud containers with a host-wide lock.
-# The e2e_* container and port functions need scripts/e2e-names.sh sourced first.
-# VERIFY_CLOCK prints the current second, VERIFY_PROCESS_ALIVE checks a pid and VERIFY_PORT_BUSY a
-# port on localhost; tests replace them.
+# Sourced by verify.sh: timed steps, parallel steps printed in start order and the host-wide e2e slot; tests replace the VERIFY_* seams.
 
 VERIFY_CLOCK=${VERIFY_CLOCK:-"date +%s"}
 VERIFY_PROCESS_ALIVE=${VERIFY_PROCESS_ALIVE:-process_alive}

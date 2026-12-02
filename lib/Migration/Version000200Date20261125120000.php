@@ -14,8 +14,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * Adds to a schema from the first baseline what the baseline gained before 0.2.0, so a test server that ran it needs no
- * reinstall; on any other schema it changes nothing (ADR 0055).
+ * Brings a first-baseline schema up to the 0.2.0 baseline so a test server needs no reinstall (ADR 0055).
  * @psalm-suppress UnusedClass Nextcloud runs it by its name.
  */
 final class Version000200Date20261125120000 extends SimpleMigrationStep {
