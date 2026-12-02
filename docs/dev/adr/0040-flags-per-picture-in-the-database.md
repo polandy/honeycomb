@@ -84,12 +84,14 @@ written as `xmp:Rating` −1. A write of a rating, colour label or tag leaves th
    without UPDATE or CREATE. Ids are checked per folder, not per file (ADR 0038 batches). The last
    save wins. An undo is a new save of the earlier values.
 4. **Taking over**: `POST /apps/honeycomb/api/v1/flags/take-over` with the same body inserts a row
-   only for a file id that has none, and needs UPDATE and CREATE on the folder, like a save; it never changes a row. The client
+   only for a file id that has none, and needs UPDATE and CREATE on the folder, like a save; it never
+   changes a row. The client
    sends it for each listed photo without a row, with the flag and *Keep RAW* its sidecars and
    embedded XMP state (XMP-001.8, through the XMP cache), or *unflagged* without either. A
    picture counts as taken over once honeycomb has seen it (owner, question 3): a later change in
-   digiKam is not read any more. A reader may not take over: a take-over writes rows for everyone, so a folder
-   without UPDATE or CREATE answers `notPermitted` and the picture shows what its files state.
+   digiKam is not read any more. A reader may not take over: a take-over writes rows for
+   everyone, so a folder without UPDATE or CREATE answers `notPermitted` and the picture shows
+   what its files state.
 5. **Moving** to another storage, where a file gets a new id, carries its row to the new id
    (`MoveService::carryOver`).
 6. **Throw-away data** (owner, 2026-11-18). The rows are culling data, not an archive:
