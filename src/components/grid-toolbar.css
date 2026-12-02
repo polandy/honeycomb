@@ -78,6 +78,83 @@
 	}
 }
 
+/* The Immich toolbar: the count fills the row so the buttons sit at its end (IMMICH-002.39). */
+.grid-toolbar--immich {
+	padding-block: var(--default-grid-baseline);
+}
+
+.grid-toolbar__lead {
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
+	min-width: 0;
+}
+
+.grid-toolbar__actions {
+	display: flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	margin-inline-start: auto;
+}
+
+.immich-toolbar__count {
+	color: var(--color-text-maxcontrast);
+	white-space: nowrap;
+}
+
+.immich-toolbar__count--short {
+	display: none;
+}
+
+/* The folds follow the toolbar's own width, since the navigation takes some of a tablet's. */
+.immich-toolbar {
+	container-type: inline-size;
+}
+
+/* Below 900 px the count shortens and its button keeps the icon; the count gives way before the row wraps. */
+@container (max-width: 899px) {
+	.grid-toolbar__lead {
+		flex: 1 1 0;
+		flex-wrap: nowrap;
+	}
+
+	.grid-toolbar__lead > :first-child {
+		flex: none;
+	}
+
+	.immich-toolbar__count--long,
+	.immich-toolbar__write-label {
+		display: none;
+	}
+
+	.immich-toolbar__count--short {
+		display: inline;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+}
+
+/* Below 600 px the buttons take the first row, the chips and count the second. */
+@container (max-width: 599px) {
+	.grid-toolbar__lead {
+		flex-basis: 100%;
+	}
+
+	.immich-toolbar__count {
+		overflow: visible;
+		white-space: normal;
+	}
+
+	.grid-toolbar__actions {
+		order: -1;
+		width: 100%;
+		justify-content: flex-end;
+	}
+}
+
 @media (pointer: coarse) {
 	.grid-toolbar__set {
 		min-height: var(--default-clickable-area);

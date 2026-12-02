@@ -65,8 +65,7 @@ final class FolderDoneService {
 	}
 
 	/**
-	 * Marks each rateable folder of `$folders` that is not done, in one write, and counts each;
-	 * a read-only or done folder is skipped and keeps its status.
+	 * Marks the rateable folders of `$folders` done in one write; read-only and done folders keep their status.
 	 * @throws InvalidRequestException for a malformed body, before any lookup
 	 * @throws FolderNotFoundException when a folder is none of the user's own, and nothing is written
 	 * @throws FolderNotReadableException when the user may not read a folder, and nothing is written

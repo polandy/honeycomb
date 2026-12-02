@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Service\Trash;
 
 use OCP\Config\IUserConfig;
 use OCP\Files\File;
+use OCP\Files\Storage\IStorage;
 use OCP\IAppConfig;
 
 /** Tells whether Nextcloud's trash bin would keep a file instead of deleting it for good (ADR 0030). */
@@ -32,14 +33,19 @@ final class TrashBinGuard {
 	 */
 	public function refusal(string $userId, File $file): ?TrashResult {
 		$storage = $file->getStorage();
-		if (!$storage->instanceOfStorage(self::TRASH_BIN_STORAGE)) {
+		if (!$this->isStorage($storage, self::TRASH_BIN_STORAGE)) {
 			return TrashResult::NoTrashBin;
 		}
-		if ($storage->instanceOfStorage(self::TEAM_FOLDER_STORAGE)) {
+		if ($this->isStorage($storage, self::TEAM_FOLDER_STORAGE)) {
 			return null;
 		}
 		$limit = $this->sizeLimit($file->getOwner()?->getUID() ?? $userId) ?? $this->freeQuota($file);
 		return $limit === null || $file->getSize() < $limit ? null : TrashResult::TooLarge;
+	}
+
+	/** @param class-string<IStorage> $class */
+	private function isStorage(IStorage $storage, string $class): bool {
+		return $storage->instanceOfStorage($class);
 	}
 
 	/** The owner's trash bin size, else the server's, as `files_trashbin` reads them; null when it is -1, the free quota. */

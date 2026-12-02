@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Test for scripts/e2e-names.sh and e2e-server.sh: two ports share no name and no run removes the other's container.
-# Every container carries the owner label that lets verify.sh find its orphans, and only the e2e server joins
-# Docker's bridge, under verify.sh kept until verify.sh removes it.
+# Test for scripts/e2e-names.sh and e2e-server.sh: runs share no name, own containers are labelled, only the server joins the bridge.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 source scripts/e2e-names.sh

@@ -56,7 +56,7 @@ trait FakeSidecarFolder {
 		$file->method('getName')->willReturn($name);
 		$file->method('getPath')->willReturn(self::FOLDER . "/$name");
 		$file->method('getMimetype')->willReturn(str_ends_with($name, '.xmp') ? 'application/octet-stream' : 'image/jpeg');
-		$file->method('getEtag')->willReturnCallback(fn (): string => md5($this->disk[$name]));
+		$file->method('getEtag')->willReturnCallback(fn (): string => hash('xxh3', $this->disk[$name]));
 		$file->method('getSize')->willReturnCallback(fn (): int => strlen($this->disk[$name]));
 		$file->method('getMTime')->willReturnCallback(function () use ($name): int {
 			[$failure, $this->mtimeFailure] = [$this->mtimeFailure, null];
@@ -120,7 +120,7 @@ trait FakeSidecarFolder {
 	}
 
 	private function existing(string $content, ?string $etag = null, ?int $size = null): array {
-		return ['fileId' => 9, 'etag' => $etag ?? md5('old'), 'size' => $size ?? 3, 'content' => base64_encode($content)];
+		return ['fileId' => 9, 'etag' => $etag ?? hash('xxh3', 'old'), 'size' => $size ?? 3, 'content' => base64_encode($content)];
 	}
 
 	private function created(string $content, string $path = '/Photos/IMG_0002.JPG.xmp'): array {

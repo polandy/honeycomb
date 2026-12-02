@@ -20,10 +20,7 @@ use OCP\Files\Folder;
 use OCP\Files\Node;
 use OCP\IUser;
 
-/**
- * Pages through the user's own photos below a folder that have no visual hash of their current
- * etag and the client's method, walking the tree in name order from a path cursor (ADR 0025).
- */
+/** Pages, by a path cursor in name order, through the user's photos below a folder without a current visual hash (ADR 0025). */
 final class MissingVisualHashes {
 	/** Photos looked at per page; a page lists only those of them without a current hash. */
 	public const int PAGE_SIZE = 500;
@@ -70,7 +67,7 @@ final class MissingVisualHashes {
 		foreach ($photos as $relative => $photo) {
 			$fileId = $photo->getId();
 			$hash = $stored[$fileId] ?? null;
-			if ($hash?->etag !== $photo->getEtag() || $hash?->method !== $method) {
+			if (!$hash instanceof VisualHash || $hash->etag !== $photo->getEtag() || $hash->method !== $method) {
 				$pictures[] = ['fileId' => $fileId, 'etag' => $photo->getEtag(), 'mtime' => $photo->getMTime(), 'path' => $base . '/' . $relative];
 			}
 		}
@@ -78,8 +75,7 @@ final class MissingVisualHashes {
 	}
 
 	/**
-	 * The photos below `$folder` by path relative to the chosen folder, in name order, after the
-	 * cursor's segments; folders before the cursor are skipped without being listed.
+	 * The photos below `$folder` in name order after the cursor; folders before it are never listed.
 	 * @param list<string> $after
 	 * @return \Generator<string, File>
 	 */

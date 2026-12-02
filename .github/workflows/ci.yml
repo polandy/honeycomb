@@ -82,6 +82,7 @@ jobs:
       - run: scripts/test-check-pr-title.sh
       - run: scripts/test-nextcloud-versions.sh
       - run: scripts/test-e2e-image.sh
+      - run: scripts/test-ci-report.sh
       - run: scripts/test-request-log.sh
       - run: scripts/test-package.sh
       - run: scripts/test-verify-steps.sh
@@ -205,7 +206,7 @@ jobs:
       matrix:
         nextcloud: [oldest, newest]
         # Each shard runs on its own runner, so it starts its own Nextcloud.
-        shard: [1/3, 2/3, 3/3]
+        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
     env:
       HONEYCOMB_E2E_NEXTCLOUD: ${{ matrix.nextcloud }}
       HONEYCOMB_E2E_WEBKIT: '1'
@@ -238,10 +239,11 @@ jobs:
           key: playwright-webkit-${{ steps.webkit.outputs.needed == 'true' }}-${{ hashFiles('package-lock.json') }}
       # The runner image already has Chrome's system libraries; apt mirrors answering 503 failed the job.
       - run: npx playwright install chromium
-      # WebKit's system libraries are not on the runner image; the slow apt mirror stalled the job at 20 minutes.
+      # WebKit's system libraries are not on the runner image; a stalled apt mirror connection hung the job until its timeout.
       - if: steps.webkit.outputs.needed == 'true'
         run: |
           mkdir -p ~/webkit-apt
+          echo 'Acquire::http::Timeout "20"; Acquire::https::Timeout "20"; Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/99-ci-network
           find ~/webkit-apt -name '*.deb' -exec sudo cp -t /var/cache/apt/archives/ {} +
           npx playwright install --with-deps webkit
           find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t ~/webkit-apt/ {} +

@@ -40,7 +40,7 @@ final class SidecarWriterStatsTest extends TestCase {
 		$this->mtimes['IMG_0001.NEF.xmp'] = self::START_OF_DAY - 1;
 
 		foreach (['old' => 'a', 'a' => 'b', 'b' => 'c'] as $before => $after) {
-			$this->writer()->save($this->user(), [$this->existing($after, md5($before), strlen($before))]);
+			$this->writer()->save($this->user(), [$this->existing($after, hash('xxh3', $before), strlen($before))]);
 		}
 
 		$this->assertSame('c', $this->disk['IMG_0001.NEF.xmp']);
@@ -69,7 +69,7 @@ final class SidecarWriterStatsTest extends TestCase {
 		$this->mtimes['IMG_0001.NEF.xmp'] = self::START_OF_DAY - 1;
 
 		$this->writer()->save($this->user(), [['foreign' => true] + $this->existing('new')]);
-		$this->writer()->save($this->user(), [['foreign' => true] + $this->existing('newer', md5('new'), 3)]);
+		$this->writer()->save($this->user(), [['foreign' => true] + $this->existing('newer', hash('xxh3', 'new'), 3)]);
 
 		$this->assertSame(['sidecars_updated' => 1, 'sidecars_foreign' => 1], $this->counted());
 	}
@@ -103,7 +103,7 @@ final class SidecarWriterStatsTest extends TestCase {
 		$results = $this->writer()->save($this->user(), [$this->created('fresh')]);
 
 		$this->assertSame('fresh', $this->disk['IMG_0002.JPG.xmp']);
-		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => md5('fresh'), 'size' => 5, 'mtime' => self::$statsNow]], $results);
+		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => hash('xxh3', 'fresh'), 'size' => 5, 'mtime' => self::$statsNow]], $results);
 		$this->assertSame(['Could not count the statistics.'], $this->statsWarnings);
 	}
 }

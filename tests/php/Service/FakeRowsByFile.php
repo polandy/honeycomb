@@ -7,10 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service;
 
-/**
- * The `FileRowStore` part of a fake store with one row per file, `$rows[$fileId]`, whose row id is the file id;
- * the store declares `$rows` and `movedTo()`, the row moved to a new file id.
- */
+/** The `FileRowStore` part of a fake store with one row per file in `$rows`, its row id the file id; the store declares `$rows` and `movedTo()`. */
 trait FakeRowsByFile {
 	/** @var bool Whether every read of row ids fails, as a lost database connection would. */
 	public bool $readFails = false;

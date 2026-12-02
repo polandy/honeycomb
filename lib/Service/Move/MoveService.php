@@ -34,10 +34,7 @@ use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Moves whole pictures to the paths the client rendered, within their storage: each checked whole, moved file by file
- * and moved back when one of its files fails (ADR 0018), each step waiting while another request holds the file (MOVE-002.14); a file is replaced into the trash bin, or for good once the user confirmed (ADR 0036, ADR 0048); every user's rows follow a new file id in one transaction (MOVE-002.10);
- * the pictures moved whole are counted (STATS-001.31).
- *
+ * Moves whole pictures, each checked whole first, to the client's paths in their storage, back when one file fails; a replaced file goes to the trash bin or, once confirmed, for good (ADR 0018, ADR 0036, ADR 0048, MOVE-002.10, .14, STATS-001.31).
  * @psalm-type Outcome = array{fileId: int, result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}
  */
 final class MoveService {
@@ -80,7 +77,7 @@ final class MoveService {
 	 * @return list<Outcome>
 	 */
 	private function movePicture(string $userId, Folder $userFolder, array $picture): array {
-		$checked = array_map(fn (MoveFile $file): CheckedMove|MoveResult => $this->check($userId, $userFolder, $file), $picture);
+		$checked = array_map(fn (MoveFile $file): CheckedMove|MoveResult => $this->checkSafely($userId, $userFolder, $file), $picture);
 		$moves = array_filter($checked, static fn (CheckedMove|MoveResult $move): bool => $move instanceof CheckedMove);
 		if (count($moves) !== count($checked)) {
 			return array_map(static fn (MoveFile $file, CheckedMove|MoveResult $move): array => [
@@ -114,9 +111,11 @@ final class MoveService {
 				$outcomes = $this->rollBack($moved, $moves, $outcomes);
 				break;
 			} catch (\Throwable $e) {
-				// A bug must not strand the moved files, so they go back before it escapes.
-				$this->rollBack($moved, $moves, $outcomes);
-				throw $e;
+				// A bug must not strand the moved files or lose the report, so they go back and the file fails.
+				$this->logger->error('A file could not be moved', ['fileId' => $move->source->getId(), 'exception' => $e]);
+				$outcomes[$index] = ['result' => MoveResult::Failed, 'replaced' => $replaced];
+				$outcomes = $this->rollBack($moved, $moves, $outcomes);
+				break;
 			}
 		}
 		return array_values($outcomes);
@@ -144,7 +143,7 @@ final class MoveService {
 			return $move->source;
 		}
 		$folder = $userFolder;
-		foreach (self::segments(dirname($move->path)) as $name) {
+		foreach (MoveFolders::segments(dirname($move->path)) as $name) {
 			$folder = $this->subfolder($folder, $name);
 		}
 		if ($move->replace !== null) {
@@ -212,6 +211,18 @@ final class MoveService {
 		return ['result' => MoveResult::Moved, 'replaced' => $replaced, 'path' => $move->path, 'newFileId' => $node->getId(), 'etag' => $node->getEtag()];
 	}
 
+	/** Like `check()`, but a file that cannot be read is `Failed` instead of an error for the whole request. */
+	private function checkSafely(string $userId, Folder $userFolder, MoveFile $file): CheckedMove|MoveResult {
+		try {
+			return $this->check($userId, $userFolder, $file);
+		} catch (LockedException) {
+			return MoveResult::Locked;
+		} catch (\Throwable $e) {
+			$this->logger->warning('A file could not be checked for a move', ['fileId' => $file->fileId, 'exception' => $e]);
+			return MoveResult::Failed;
+		}
+	}
+
 	/** The move to make, or why the file may not move. */
 	private function check(string $userId, Folder $userFolder, MoveFile $file): CheckedMove|MoveResult {
 		$source = $this->photos->listed($userFolder, $file->fileId);
@@ -225,8 +236,8 @@ final class MoveService {
 			return MoveResult::NotPermitted;
 		}
 		try {
-			$target = $this->existing($userFolder, $file->path);
-			$parent = $this->deepestFolder($userFolder, dirname($file->path));
+			$target = MoveFolders::existing($userFolder, $file->path);
+			$parent = MoveFolders::deepestFolder($userFolder, dirname($file->path));
 		} catch (NotPermittedException) {
 			return MoveResult::NotPermitted;
 		}
@@ -258,39 +269,5 @@ final class MoveService {
 			return new CheckedMove($source, $file->path, $target, false, $refusal !== null);
 		}
 		return $refusal === TrashResult::TooLarge ? MoveResult::TooLarge : MoveResult::NoTrashBin;
-	}
-
-	/** @throws NotPermittedException */
-	private function existing(Folder $userFolder, string $path): ?Node {
-		try {
-			return $userFolder->get(ltrim($path, '/'));
-		} catch (NotFoundException) {
-			return null;
-		}
-	}
-
-	/**
-	 * The deepest existing folder on the path, or null when a file is in the way.
-	 * @throws NotPermittedException
-	 */
-	private function deepestFolder(Folder $userFolder, string $path): ?Folder {
-		$folder = $userFolder;
-		foreach (self::segments($path) as $name) {
-			try {
-				$node = $folder->get($name);
-			} catch (NotFoundException) {
-				return $folder;
-			}
-			if (!$node instanceof Folder) {
-				return null;
-			}
-			$folder = $node;
-		}
-		return $folder;
-	}
-
-	/** @return list<string> the folder names of an absolute path */
-	private static function segments(string $path): array {
-		return array_values(array_filter(explode('/', $path), static fn (string $name): bool => $name !== ''));
 	}
 }

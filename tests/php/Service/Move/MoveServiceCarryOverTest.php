@@ -160,25 +160,15 @@ final class MoveServiceCarryOverTest extends TestCase {
 		$this->assertSame(['alice' => [1 => $id, 20 => $id]], $this->series->rows);
 	}
 
-	public function testAnUnexpectedFailureWhileCarryingOverIsNotCaught(): void {
+	// spec: MOVE-002.4
+	public function testAnUnexpectedFailureWhileCarryingOverMovesThePictureBack(): void {
 		$this->addFolder('/Out');
 		$this->newIds[2] = 20;
 		$flags = $this->createStub(FlagStore::class);
 		$flags->method('carryOver')->willThrowException(new \LogicException('bug'));
-		$this->expectException(\LogicException::class);
 
-		$this->service($flags, $this->createStub(LoggerInterface::class))->move($this->treeUser(), self::request());
-	}
+		$results = $this->service($flags, $this->createStub(LoggerInterface::class))->move($this->treeUser(), self::request());
 
-	// spec: MOVE-002.4
-	public function testAnUnexpectedFailureStillMovesTheMovedFilesBackBeforeItEscapes(): void {
-		$this->moveFailures[2] = new \LogicException('bug');
-
-		try {
-			$this->service()->move($this->treeUser(), self::request());
-			$this->fail('The unexpected failure was swallowed');
-		} catch (\LogicException) {
-			$this->assertSame(['/In/A.RAF', '/In/A.JPG'], [$this->files[1], $this->files[2]]);
-		}
+		$this->assertSame(['movedBack', 'movedBack'], array_map(static fn (array $outcome): string => $outcome['result']->value, $results[0]));
 	}
 }

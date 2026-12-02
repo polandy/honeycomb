@@ -9,11 +9,7 @@ namespace OCA\Honeycomb\Service\Support;
 
 use OCP\DB\Exception as DbException;
 
-/**
- * Two saves of one file at once both find no row and the second insert hits the unique key,
- * or on MySQL deadlocks or times out on the other's locks; the save's transaction is rolled back,
- * so repeating it replaces the winner's row (last writer wins).
- */
+/** Repeats a rolled-back save that lost a race on the unique key or a MySQL lock; the repeat replaces the winner's row. */
 final class RetryOnConflict {
 	/** A save tries this often; each repeat follows a concurrent save of the same file committing first. */
 	private const int ATTEMPTS = 3;

@@ -5,7 +5,7 @@ import type { Picture } from './pairing.ts'
 
 import { memberIds } from './pairing.ts'
 
-/** Whether a stored series is still open or marked done (ADR 0027, #183). */
+/** Whether a stored series is still open or marked done (ADR 0027). */
 export type SeriesStatus = 'open' | 'done'
 
 /** A stored series as the lookup answers it: its members among the files asked for, and whether it has others (ADR 0027). */

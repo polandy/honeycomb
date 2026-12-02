@@ -40,6 +40,20 @@ folder, shared folders included. A folder with subfolders has an arrow before it
 When you reopen the picker from a cull, the folders above the ticked ones start expanded, so you
 see what you culled.
 
+## A new folder for a move
+
+The move dialog's *Browse…* has a **New folder** button above the tree. It creates a subfolder in
+the highlighted folder, or in your home folder when none is highlighted:
+
+1. Tap **New folder**, type a name and press Enter (or tap **Create**). Escape or **Cancel**
+   closes the field without creating anything.
+2. The folder is created in Nextcloud and chosen as the target at once, so the line "First photo
+   lands in …" and the new names follow.
+
+A name may not be empty, contain `/ \ : * ? " < > |`, start with a dot or a space, or end with a
+space, and a folder with that name must not exist there yet; the field says which of these is
+wrong. If you may not create folders there, or the parent folder is gone, you get a message too.
+
 ## Only Immich
 
 If you cull only in Immich, open the picker from **Folder** in the navigation and tap **I only use

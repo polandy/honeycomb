@@ -78,7 +78,10 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   `trackRequests` (`tests/e2e/server.ts`): a request the page still has running, such as a preview
   render, holds SQLite's write lock, and `occ` fails with `database is locked`. The drain notes the
   requests it waits for as the case's `open requests` annotation, which a timed-out case's report
-  shows. Each run starts its own container on `HONEYCOMB_E2E_PORT` (default 8180).
+  shows. It does not wait for the requests of a document the page has left (a reload or `goto`):
+  Chromium reports neither an answer nor a failure for them, so they drop out when the new document
+  commits, as Playwright's `networkidle` drops them. Each run starts its own container on
+  `HONEYCOMB_E2E_PORT` (default 8180).
   `scripts/verify.sh` runs both e2e runs and the `phpunit db` tests at once; the oldest-Nextcloud
   run takes `HONEYCOMB_E2E_OLDEST_PORT` (default the e2e port plus 1000); `scripts/verify.sh`
   moves each of the two to the next free port when it is busy

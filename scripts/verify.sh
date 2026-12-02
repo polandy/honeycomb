@@ -14,14 +14,13 @@ source scripts/e2e-names.sh
 source scripts/verify-steps.sh
 
 step ci-changes scripts/test-ci-changes.sh
-step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-package.sh && scripts/test-verify-steps.sh'
+step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-ci-report.sh && scripts/test-package.sh && scripts/test-verify-steps.sh'
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
 step words scripts/words.sh
 step specs scripts/specs.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
-# The branch's first commit subject and messages stand in for the title and description CI judges
-# (docs/dev/02-workflow.md §2.5).
+# The branch's commits stand in for the PR title and description CI judges (docs/dev/02-workflow.md §2.5).
 step "pull request message" scripts/check-pr-message.sh
 step markdownlint npx --yes "markdownlint-cli2@$MARKDOWNLINT_CLI2_VERSION"
 step reuse uvx --from "reuse==$REUSE_VERSION" reuse lint
@@ -39,8 +38,7 @@ parallel_wait
 # Alone, because its first lint builds the type-aware program, which starves beside eslint and vue-tsc.
 step "eslint conventions" npx vitest run tests/js/conventions/eslint.test.ts
 step build npx vite build
-# Each Nextcloud container has its own port and name (scripts/e2e-names.sh); one run per host at a time.
-# No container joins or leaves Docker's bridge while a run tests (docs/dev/02-workflow.md §2.4).
+# One e2e run per host, so no container joins or leaves Docker's bridge mid-test (docs/dev/02-workflow.md §2.4).
 e2e_slot_take || failed=1
 e2e_reap_orphans || failed=1
 e2e_remove_on_exit

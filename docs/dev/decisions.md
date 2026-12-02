@@ -2405,3 +2405,9 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   their endpoint (ADR 0059), and `tests/js/conventions/glue-names.test.ts` checks every other
   `src/` folder. A file that runs on its own (workers, sync passes, timers, endpoint reads) takes
   `-run`, one the user drives takes `-flow` (#187, autonomous).
+- 2026-12-01: CI's e2e job runs 5 shards per Nextcloud version, not 3: the newest shard 1/3 of the
+  #139 release run (46651898251) ran 158 of 162 tests, then the 20-minute job limit cancelled it;
+  the suite grew past what 3 shards fit, so the shard count rose and the limit stays (#187, orchestrator).
+- 2026-12-02: a tag write always deletes `acdsee:categories`, even when the tags are unchanged:
+  honeycomb has no equivalent of ACDSee's category tree, and a stale copy makes ACDSee show tags
+  honeycomb removed (#512, owner review X1).

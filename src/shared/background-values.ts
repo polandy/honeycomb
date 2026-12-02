@@ -31,11 +31,7 @@ export interface BackgroundJob<Value, Row extends { readonly fileId: number }> {
 	readonly computed?: () => void
 }
 
-/**
- * Computes the values `members` miss in the background, one at a time in their order once `ready`, and saves them in
- * batches; a limited save waits and is sent again, a failed one is logged and its values still count for this visit, and
- * a failed file version is not computed again in this visit (SERIES-003.12, .13, .27, SERIES-006.15–.18).
- */
+/** Computes the missing values of `members` in the background and saves them in batches; failures count for this visit only (SERIES-003.12, .13, .27, SERIES-006.15–.18). */
 export function useBackgroundValues<Value, Row extends { readonly fileId: number }>(job: BackgroundJob<Value, Row>, members: () => readonly ListingEntry[], ready: () => boolean = () => true) {
 	const values = shallowRef(new Map<string, Value>())
 	const failed = shallowRef(new Set<string>())

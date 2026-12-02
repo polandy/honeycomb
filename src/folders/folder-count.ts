@@ -44,10 +44,7 @@ export function folderListing(listEntries: ListEntries): FolderListing {
 	}
 }
 
-/**
- * The count of the folder set `set` holds as `pairing` pairs it, kept current as either changes.
- * Each folder is listed once per switch position and exclusions; a failed listing is asked again next time.
- */
+/** The count of the folder set, kept current; each folder is listed once per switch position and exclusions, a failed one again next time. */
 export function useFolderCount(set: Ref<FolderSet>, listEntries: ListEntries, pairing: () => PairingSettings) {
 	const cache = new Map<string, Promise<Listing>>()
 	const count = ref<FolderSetCount | null>(null)

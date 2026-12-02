@@ -1,4 +1,5 @@
 import type { StoredDecision } from '../logic/decision.ts'
+import type { Schedule } from '../logic/long-press.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { SidecarEtagItem } from '../logic/sidecar-etags.ts'
 import type { StatsCounts } from '../logic/stats-counts.ts'
@@ -6,13 +7,15 @@ import type { StatsCounts } from '../logic/stats-counts.ts'
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FlagApi, FlagItem } from './flags-api.ts'
 
+import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../logic/timed-request.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
 import { logger } from '../shared/logger.ts'
 
 /** The flag fields of a row, as the endpoints take them. */
 const itemOf = ({ fileId, flag, keepRaw }: StoredDecision): FlagItem => ({ fileId, flag, keepRaw })
 
 /** The cull's flag saves and sidecar ETag records, one at a time in order, and the take-over of pictures seen for the first time (XMP-003.34, .38, .45). */
-export function useCullFlags(api: FlagApi) {
+export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule) {
 	let queue: Promise<unknown> = Promise.resolve()
 	const etags = new Map<PictureId, string | null>()
 
@@ -64,9 +67,17 @@ export function useCullFlags(api: FlagApi) {
 		return etags
 	}
 
-	/** Waits for every save sent so far to answer (DELETE-002.28). */
+	/** Waits for every save sent so far to answer, and fails with `FlagsStillSavingError` when they take too long (DELETE-002.28, .31). */
 	async function flush() {
-		await queue
+		let cancel = () => {}
+		const tooLong = new Promise<never>((_, reject) => {
+			cancel = schedule(() => reject(new FlagsStillSavingError()), FLAG_FLUSH_TIMEOUT_MS)
+		})
+		try {
+			await Promise.race([queue, tooLong])
+		} finally {
+			cancel()
+		}
 	}
 
 	return { save, takeOver, record, knownEtags, flush }

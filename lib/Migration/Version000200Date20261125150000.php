@@ -13,8 +13,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * Drops the folder summaries with photos that a release before the previews wrote, so the next scan writes them with
- * their previews (FOLDERS-005.19); a summary stays fresh while its folder's etag holds, so nothing else rewrites them.
+ * Drops folder summaries written without previews; nothing else would rewrite them while the etag holds (FOLDERS-005.19).
  * @psalm-suppress UnusedClass Nextcloud runs it by its name.
  */
 final class Version000200Date20261125150000 extends SimpleMigrationStep {

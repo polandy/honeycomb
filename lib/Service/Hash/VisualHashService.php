@@ -28,8 +28,7 @@ final class VisualHashService {
 	}
 
 	/**
-	 * Stores the hashes in `$items` whose file the user reaches as a photo at that etag, repeated on a unique-key conflict
-	 * (SERIES-003.9); returns their file ids in request order.
+	 * Stores the hashes of photos the user reaches at that etag, repeated on a unique-key conflict (SERIES-003.9); returns their file ids.
 	 * @param array<array-key, mixed> $items
 	 * @return list<int>
 	 * @throws InvalidRequestException for a malformed item, a file id given twice or too many items

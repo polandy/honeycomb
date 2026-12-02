@@ -32,10 +32,7 @@ interface Job {
 	readonly settle: (answer: WorkerAnswer) => void
 }
 
-/**
- * A pool of at most `count` workers made by `create` when needed, each hashing or measuring one URL at a time; a crashed
- * worker fails its job and is ended (SERIES-004.5, .15, .16, SERIES-006.19).
- */
+/** A pool of at most `count` lazily made workers, one URL each; a crashed worker fails its job and ends (SERIES-004.5, .15, .16, SERIES-006.19). */
 export function createHashWorkers(count: number, create: () => HashWorker) {
 	const idle: HashWorker[] = []
 	const waiting: Job[] = []

@@ -62,7 +62,7 @@ describe('MoveDialogs: target', () => {
 		expect(wrapper.find('.move-picker__crumbs').text()).toBe('Out › 2026')
 		expect(wrapper.find('.move-picker__lands').text()).toBe('First photo lands in /Out/2026/IMG_1.JPG')
 		expect(confirmButton(wrapper).text()).toBe('Choose 2026')
-		expect(wrapper.findAll('[role="dialog"] button').map((button) => button.text())).not.toContain('New folder')
+		expect(wrapper.findAll('[role="dialog"] button').map((button) => button.text())).toContain('New folder')
 		await wrapper.findComponent(ConfirmDialog).vm.$emit('confirm')
 		await flushPromises()
 

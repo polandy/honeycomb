@@ -18,10 +18,7 @@ use OCP\Files\IMimeTypeLoader;
 use OCP\Files\Mount\IMountManager;
 use OCP\IDBConnection;
 
-/**
- * Counts the pictures and orphaned sidecars below a folder from the names in the file cache, with
- * one query per storage: the folder's own subtree plus each storage mounted below it (ADR 0011).
- */
+/** Counts the pictures and orphaned sidecars below a folder from the file cache, one query per storage (ADR 0011). */
 final class FileCachePictures implements PicturesBelow {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through the service alias. */
 	public function __construct(
@@ -84,8 +81,7 @@ final class FileCachePictures implements PicturesBelow {
 	}
 
 	/**
-	 * The pictures and orphaned sidecars below `$path` of `$storage`, told folder by folder and
-	 * leaving out every path with a hidden name.
+	 * The pictures and orphaned sidecars below `$path` of `$storage`, per folder, hidden paths left out.
 	 * @return array{pictures: int, orphans: int}
 	 */
 	private function tally(PairingExtensions $extensions, int $storage, string $path): array {

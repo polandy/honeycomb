@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Test for scripts/php-db-tests.sh: it runs the full PHP tests in the selected Nextcloud image and the
-# FileCacheLibrary canary in the other one, so every version CI covers runs the raw oc_filecache
-# queries; an unknown image fails before Docker runs.
+# Test for scripts/php-db-tests.sh: the full suite in the selected image, the canary in the other, an unknown image fails early.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -62,8 +60,7 @@ check oldest-two-images 2 "$(runs)"
 check oldest-full-suite 1 "$(arg "|PHPUNIT_ARGS=|" "$(line_for "$OLDEST_NEXTCLOUD_IMAGE")")"
 check oldest-canary-newest 1 "$(arg "|PHPUNIT_ARGS=--group canary|" "$(line_for "$NEWEST_NEXTCLOUD_IMAGE")")"
 
-# A server database (not SQLite) is started afresh for each image: a second Nextcloud on the database
-# the first installed would find another version's schema and fail.
+# A second Nextcloud would find the first one's schema, so each image gets a fresh server database.
 : >"$work/docker.log"
 HONEYCOMB_DB=postgres PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@test-host" \
   scripts/php-db-tests.sh >/dev/null 2>&1

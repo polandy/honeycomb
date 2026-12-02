@@ -269,6 +269,14 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **When** it draws the reject's tile
 - **Then** the tile's frame has at least 3:1 contrast against the dialog
 
+### DELETE-002.31 – Flag saves that do not answer
+
+- **Given** a flag save of the cull that does not answer
+- **When** the user confirms a delete or a move
+- **Then** a flag save is aborted after 30 s and its flags are taken back; the wait for the saves
+  ends after 30 s, nothing is sent, and a message says *Your flags are still saving, so nothing was
+  deleted. Try again in a moment.* (*moved* for a move)
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
