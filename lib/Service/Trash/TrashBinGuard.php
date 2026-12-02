@@ -43,12 +43,12 @@ final class TrashBinGuard {
 		return $limit === null || $file->getSize() < $limit ? null : TrashResult::TooLarge;
 	}
 
-	/** The owner's trash bin size, else the server's, as `files_trashbin` reads them; null when it is -1, the free quota. */
 	/** @param class-string<IStorage> $class */
 	private function isStorage(IStorage $storage, string $class): bool {
 		return $storage->instanceOfStorage($class);
 	}
 
+	/** The owner's trash bin size, else the server's, as `files_trashbin` reads them; null when it is -1, the free quota. */
 	private function sizeLimit(string $owner): ?float {
 		$own = $this->userConfig->getValueString($owner, self::TRASH_BIN_APP, self::SIZE_KEY, self::QUOTA_BASED);
 		if (is_numeric($own) && (float)$own > -1) {
