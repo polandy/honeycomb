@@ -12,6 +12,7 @@ use OCP\Files\AlreadyExistsException;
 use OCP\Files\GenericFileException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
+use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -164,5 +165,16 @@ final class MoveServiceTest extends TestCase {
 		} finally {
 			$this->assertSame([], $this->log);
 		}
+	}
+
+	// spec: MOVE-002.3
+	public function testAFileLockedWhileItIsCheckedIsLockedAndLeavesThePictureUntouched(): void {
+		$this->pair();
+		$this->etagFailures[2] = new LockedException('/In/A.JPG');
+
+		$results = self::results($this->service()->move($this->treeUser(), self::request()));
+
+		$this->assertSame(['skipped', 'skipped', 'locked'], array_column($results[0], 'result'));
+		$this->assertSame(['/In/A.RAF', '/In/A.JPG', '/In/A.RAF.xmp'], [$this->files[1], $this->files[2], $this->files[3]]);
 	}
 }

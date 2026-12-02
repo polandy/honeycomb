@@ -277,6 +277,7 @@ final class TrashServiceTest extends TestCase {
 	// spec: DELETE-001.20
 	public function testAFileThatCannotBeCheckedIsFailedAndSkipsItsPicture(): void {
 		$unreadable = $this->createStub(File::class);
+		$unreadable->method('getMimetype')->willReturn('image/jpeg');
 		$unreadable->method('getEtag')->willThrowException(new GenericFileException('storage'));
 		$nodes = [1 => $unreadable, 2 => $this->file(2, 'IMG_0001.JPG'), 3 => $this->file(3, 'IMG_0002.JPG')];
 
@@ -287,5 +288,18 @@ final class TrashServiceTest extends TestCase {
 			[['fileId' => 3, 'result' => 'trashed']],
 		], self::results($results));
 		$this->assertSame([3], $this->trashed);
+	}
+
+	// spec: DELETE-001.20
+	public function testAFileLockedWhileItIsCheckedIsLockedAndSkipsItsPicture(): void {
+		$locked = $this->createStub(File::class);
+		$locked->method('getMimetype')->willReturn('image/jpeg');
+		$locked->method('getEtag')->willThrowException(new LockedException('/alice/files/IMG_0001.JPG'));
+		$nodes = [1 => $locked, 2 => $this->file(2, 'IMG_0001.CR3', 'image/x-canon-cr3')];
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2)]);
+
+		$this->assertSame([[['fileId' => 1, 'result' => 'locked'], ['fileId' => 2, 'result' => 'skipped']]], self::results($results));
+		$this->assertSame([], $this->trashed);
 	}
 }
