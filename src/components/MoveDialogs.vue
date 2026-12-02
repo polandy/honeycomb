@@ -9,7 +9,7 @@ import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 
 import { n, t } from '@nextcloud/l10n'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import FolderTree from './FolderTree.vue'
@@ -17,8 +17,9 @@ import MoveJobCode from './MoveJobCode.vue'
 import MoveNewNames from './MoveNewNames.vue'
 import MoveStep from './MoveStep.vue'
 import MoveTemplate from './MoveTemplate.vue'
+import NewFolder from './NewFolder.vue'
 import TrashFileList from './TrashFileList.vue'
-import { listFolders as apiListFolders } from '../api/index.ts'
+import { createFolder as apiCreateFolder, listFolders as apiListFolders } from '../api/index.ts'
 import { imageUrl as apiImageUrl } from '../api/listing.ts'
 import { joinPath } from '../logic/move-plan.ts'
 import { folderName, parentName } from '../logic/move-targets.ts'
@@ -32,17 +33,20 @@ const props = withDefaults(defineProps<{
 	flow: MoveFlow
 	folderSet: FolderSet
 	listFolders?: (path: string) => Promise<Folder[]>
+	createFolder?: (parent: string, name: string) => Promise<{ name: string, path: string }>
 	imageUrl?: ImageUrlFor
 	/** Where the dialogs open, e.g. inside the loupe; the page body by default. */
 	container?: string | undefined
 }>(), {
 	listFolders: apiListFolders,
+	createFolder: apiCreateFolder,
 	imageUrl: apiImageUrl,
 	container: undefined,
 })
 
 const flow = props.flow
 const browsed = ref<string | null>(null)
+const tree = useTemplateRef('tree')
 const pictures = computed(() => flow.pictures.value?.length ?? 0)
 const confirmLabel = computed(() => (flow.plan.value === null
 	? t('honeycomb', 'Move')
@@ -71,6 +75,12 @@ const reportStats = computed(() => {
 		{ value: formatNumber(reportRows.value.length), label: t('honeycomb', 'failed') },
 	]
 })
+
+/** Lists the folder just created and chooses it as the target. */
+async function onCreated({ parent, path }: { parent: string, path: string }) {
+	await tree.value?.reveal(parent)
+	browsed.value = path
+}
 
 watch(flow.browsing, () => {
 	browsed.value = null
@@ -109,7 +119,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 		@back="flow.browsing.value = false"
 		@cancel="flow.close()"
 		@confirm="flow.choose(browsed!)">
+		<NewFolder :parent="browsed ?? ''" :create="props.createFolder" @created="fireAndLog(onCreated($event), 'Could not show the new folder')" />
 		<FolderTree
+			ref="tree"
 			:ticked="browsed === null ? [] : [browsed]"
 			:listFolders="props.listFolders"
 			single

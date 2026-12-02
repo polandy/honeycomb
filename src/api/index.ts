@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 export * from './core.ts'
+export * from './folder-create.ts'
 export * from './files.ts'
 export * from './immich.ts'
 export * from './library.ts'
