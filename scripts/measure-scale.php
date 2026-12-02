@@ -47,7 +47,7 @@ $run = match ($action) {
 		$count = Server::get(PicturesBelow::class)->count(Server::get(IRootFolder::class)->getUserFolder($userId)->get($argument), PairingExtensions::defaults());
 		return $count === null ? 'no count' : "{$count->pictures} pictures, {$count->orphans} orphaned sidecars";
 	},
-	// The single SQL COUNT of #244, for comparison: photo files, no pairing.
+	// A single SQL COUNT, for comparison: photo files, no pairing.
 	'count-below' => static function () use ($argument): string {
 		$query = Server::get(IDBConnection::class)->getQueryBuilder();
 		$query->select($query->func()->count('fileid'))->from('filecache')

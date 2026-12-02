@@ -12,8 +12,7 @@ use OCA\Honeycomb\Domain\Flag;
 /** Folds the decision rows of the files into the picked, rejected and done-but-unflagged pictures per folder (FOLDERS-005.9). */
 final class FolderDecisions {
 	/**
-	 * The members of a picture share a folder and a base name; the latest flag wins, the first member on a tie,
-	 * and the picture is in a done series when any member is.
+	 * The latest flag of a picture's members wins, the first member on a tie; it is in a done series when any member is.
 	 * @param list<array{parent: int, name: string, flag: ?string, updatedAt: ?int, doneSeries: bool}> $rows
 	 * @return array<int, array{picked: int, rejected: int, doneUnflagged: int}>
 	 */

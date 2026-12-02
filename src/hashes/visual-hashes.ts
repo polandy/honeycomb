@@ -41,10 +41,7 @@ export function hashInWorkers(workers: { readonly hash: (url: string) => Promise
 	return (member: Pick<ListingEntry, 'fileId' | 'mtime'>) => workers.hash(smallSource(member, urlFor))
 }
 
-/**
- * The visual hashes of the shown pictures: those the listing delivered, and the missing ones computed in the background one at
- * a time in tile order and saved to the server (SERIES-001.17, SERIES-003.12); a failed file version is not hashed again in this visit.
- */
+/** The visual hashes of the shown pictures, missing ones computed in tile order and saved; a failed version not again (SERIES-001.17, SERIES-003.12). */
 export function useVisualHashes(api: VisualHashApi, storage: BrowserStorage, pictures: () => readonly Picture<ListingEntry>[]) {
 	removeStored(storage, VISUAL_HASHES_KEY)
 	const published = shallowRef<ReadonlyMap<string, string>>(new Map())

@@ -98,7 +98,7 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
 			await expect(browse.getByText('Target', { exact: true })).toBeVisible()
 			await expect(browse.getByText(/inside/)).toHaveCount(0)
 			await expect(browse.locator('.move-picker__lands')).toHaveText(`First photo lands in /${target}/Wedding/Wedding_001_0001.jpg`)
-			await expect(browse.getByRole('button', { name: 'New folder' })).toHaveCount(0)
+			await expect(browse.getByRole('button', { name: 'New folder', exact: true })).toBeVisible()
 			await browse.getByRole('button', { name: `Choose ${target}` }).click()
 
 			await expect(dialog.locator('.new-names__header')).toHaveText([`/${target}/Wedding2 photos · 3 files`])
