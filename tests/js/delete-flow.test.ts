@@ -11,6 +11,7 @@ import { ref, shallowRef } from 'vue'
 import { RequestTimeoutError, TrashBinOffError } from '../../src/api/index.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
+import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { withoutFiles } from '../../src/logic/trash-report.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { useDeleteFlow } from '../../src/trash/delete-flow.ts'
@@ -110,6 +111,8 @@ describe('useDeleteFlow', () => {
 	it.each([
 		[new TrashBinOffError('off'), 'The Nextcloud trash bin is off, so nothing was deleted. honeycomb deletes only into the trash bin.'],
 		[new Error('Network Error'), 'Could not delete the photos; reload the folder to see what changed.'],
+		// spec: DELETE-002.31
+		[new FlagsStillSavingError(), 'Your flags are still saving, so nothing was deleted. Try again in a moment.'],
 		// spec: DELETE-002.29
 		[new RequestTimeoutError(90_000), 'The server did not answer within 90 s; reload the folder to see what was deleted.'],
 	])('changes nothing and says why when the request fails: %s', async (error, message) => {
