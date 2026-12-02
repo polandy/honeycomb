@@ -41,8 +41,9 @@ ADR 0054 moved the rows into `honeycomb_decisions`, the decision table that the 
   for a file whose folder lacks UPDATE or CREATE. Ids are resolved per folder, not per file
   (ADR 0038). The last save wins.
 - `POST /apps/honeycomb/api/v1/flags/take-over` with the same body inserts a row only where the
-  file id has none, needs READ only and never changes a row; it answers the inserted ids under
-  `saved` and an id that already has a row under `skipped` with `exists`. It reads the rows before
+  file id has none and never changes a row; it needs the same rights as a save: it answers the
+  inserted ids under `saved`, an id that already has a row under `skipped` with `exists` and a
+  file whose folder lacks UPDATE or CREATE with `notPermitted` (.27). It reads the rows before
   its transaction, so on SQLite it waits for another save instead of failing (.34).
 - A picture whose members' rows differ reads as the row with the latest `updatedAt` (Unix
   seconds); of rows saved in the same second the first member's wins, in the picture's member
@@ -206,10 +207,12 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
 
 ### DECISIONS-001.27 – Taking over inserts only
 
-- **Given** a file with a row, one without, and a user who may only read their folder
-- **When** the user takes over a state for both
+- **Given** a file with a row, one without, in a folder the user may write to, and a file in a
+  folder the user may only read
+- **When** the user takes over a state for all three
 - **Then** the file without a row gets it and is answered under `saved`; the row of the other is
-  unchanged and its id is answered under `skipped` with `exists`
+  unchanged and its id is answered under `skipped` with `exists`; the read-only file gets no row
+  and is answered under `skipped` with `notPermitted`
 
 ### DECISIONS-001.28 – Members that disagree
 

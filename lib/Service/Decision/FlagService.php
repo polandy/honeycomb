@@ -55,17 +55,21 @@ final class FlagService {
 	}
 
 	/**
-	 * Inserts the flags in `$items` of the photos the user reaches that have no row yet, so a reader may take a picture's XMP over.
+	 * Inserts the flags in `$items` of the photos in folders the user may write to that have no row yet, so a picture's XMP is taken over.
 	 * @param array<array-key, mixed> $items
 	 * @throws InvalidRequestException for a malformed item or a file id given twice, before any write
 	 * @throws \OCP\DB\Exception
 	 */
 	public function takeOver(IUser $user, array $items): FlagAnswer {
 		$flags = $this->parse($user, $items);
-		$reached = array_flip($this->photos->photos($user, array_keys($flags)));
-		$candidates = array_values(array_intersect_key($flags, $reached));
+		$rateable = $this->photos->rateable($user, array_keys($flags));
+		$candidates = array_values(array_filter($flags, static fn (FileFlag $flag): bool => $rateable[$flag->fileId] ?? false));
 		$inserted = $candidates === [] ? [] : RetryOnConflict::run(fn (): array => $this->store->takeOver($candidates));
-		return self::answer(array_keys($flags), $inserted, static fn (int $fileId): string => isset($reached[$fileId]) ? FlagAnswer::EXISTS : FlagAnswer::NOT_FOUND);
+		return self::answer(array_keys($flags), $inserted, static fn (int $fileId): string => match ($rateable[$fileId] ?? null) {
+			true => FlagAnswer::EXISTS,
+			false => FlagAnswer::NOT_PERMITTED,
+			null => FlagAnswer::NOT_FOUND,
+		});
 	}
 
 	/**
