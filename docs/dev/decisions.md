@@ -2417,4 +2417,6 @@ these changes; a changed line below is marked *(changed by the owner review)*.
 - 2026-12-02: the e2e Nextcloud container runs on the host network with Apache bound to
   `127.0.0.1:<port>` (`tests/e2e/nextcloud/apache/`), so no container joins or leaves Docker's
   bridge and the `net::ERR_NETWORK_CHANGED` flake of 2026-11-26 has no cause left; the e2e slot
-  is therefore per worktree, not per host, and worktrees run side by side (#516) (autonomous).
+  is therefore per worktree, not per host, and worktrees run side by side. The stub Immich inside
+  the container listens on the run's port plus 10000 instead of a fixed 2283, which on the host
+  network collides with a real Immich and with the parallel oldest run (#516) (autonomous).

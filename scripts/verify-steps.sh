@@ -138,13 +138,13 @@ e2e_remove_on_exit() {
   trap 'exit 143' TERM
 }
 
-# Prints the first port from $1 on that is free and not among the other arguments; never waits.
+# Prints the first port from $1 on that is free, with its stub port, and not among the other arguments; never waits.
 e2e_free_port() {
   local wanted=$1 port
   shift
   for ((port = wanted; port < wanted + E2E_PORT_SEARCH; port++)); do
     [[ " $* " == *" $port "* ]] && continue
-    if ! $VERIFY_PORT_BUSY "$port"; then
+    if ! $VERIFY_PORT_BUSY "$port" && ! $VERIFY_PORT_BUSY "$(e2e_stub_port "$port")"; then
       [ "$port" -eq "$wanted" ] || echo "port $wanted is busy, using $port" >&2
       echo "$port"
       return 0

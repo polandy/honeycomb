@@ -41,7 +41,7 @@ mkdir -p "$(dirname "$TEAM_FOLDERS")"
 docker rm --force --volumes "$CONTAINER" >/dev/null 2>&1 || true
 KEEP=()
 [ "${HONEYCOMB_E2E_KEEP:-}" = 1 ] && KEEP=(--sig-proxy=false)
-exec docker run --rm "${KEEP[@]}" --name "$CONTAINER" --network host -e HONEYCOMB_E2E_PORT="$1" --label "$(e2e_owner_label)" \
+exec docker run --rm "${KEEP[@]}" --name "$CONTAINER" --network host -e HONEYCOMB_E2E_PORT="$1" -e HONEYCOMB_E2E_STUB_PORT="$(e2e_stub_port "$1")" --label "$(e2e_owner_label)" \
   -e SQLITE_DATABASE=nextcloud -e NEXTCLOUD_ADMIN_USER="$2" -e NEXTCLOUD_ADMIN_PASSWORD="$3" \
   -v "$PWD:/var/www/html/custom_apps/honeycomb:ro" \
   -v "$TEAM_FOLDERS:/var/www/html/custom_apps/groupfolders:ro" \

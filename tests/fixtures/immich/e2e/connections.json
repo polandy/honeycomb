@@ -5,7 +5,7 @@
       "id": "family",
       "user": "alice",
       "label": "Family phones",
-      "url": "http://127.0.0.1:2283",
+      "url": "http://127.0.0.1:${HONEYCOMB_E2E_STUB_PORT}",
       "picksAsFavorites": true,
       "keyFile": "/var/www/html/custom_apps/honeycomb/tests/fixtures/immich/e2e/family-key.txt"
     },
@@ -13,7 +13,7 @@
       "id": "anna",
       "user": "alice",
       "label": "Anna's phone",
-      "url": "http://127.0.0.1:2283",
+      "url": "http://127.0.0.1:${HONEYCOMB_E2E_STUB_PORT}",
       "keyFile": "/var/www/html/custom_apps/honeycomb/tests/fixtures/immich/e2e/anna-key.txt"
     }
   ]
