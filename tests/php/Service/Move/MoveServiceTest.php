@@ -129,6 +129,31 @@ final class MoveServiceTest extends TestCase {
 		$this->assertSame([['A file could not be moved', 3], ['A moved file could not be moved back', 10]], $warnings);
 	}
 
+	// spec: MOVE-002.4
+	public function testAnUnexpectedFailureIsReportedAsFailedAfterTheMovedFilesGoBack(): void {
+		$this->pair();
+		$this->moveFailures[2] = new \LogicException('bug');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('A file could not be moved', ['fileId' => 2, 'exception' => $this->moveFailures[2]]);
+
+		$results = self::results($this->service(logger: $logger)->move($this->treeUser(), self::request()));
+
+		$this->assertSame(['skipped', 'movedBack', 'failed'], array_column($results[0], 'result'));
+		$this->assertSame(['/In/A.RAF', '/In/A.JPG'], [$this->files[1], $this->files[2]]);
+	}
+
+	// spec: MOVE-002.3
+	public function testAFileThatCannotBeCheckedIsFailedAndTheOtherPictureStillMoves(): void {
+		$this->pair();
+		$this->etagFailures[2] = new GenericFileException('storage');
+
+		$results = self::results($this->service()->move($this->treeUser(), self::request()));
+
+		$this->assertSame(['skipped', 'skipped', 'failed'], array_column($results[0], 'result'));
+		$this->assertSame('moved', $results[1][0]['result']);
+		$this->assertSame(['/In/A.RAF', '/In/A.JPG', '/In/A.RAF.xmp'], [$this->files[1], $this->files[2], $this->files[3]]);
+	}
+
 	// spec: MOVE-002.8
 	public function testAMalformedRequestTouchesNothing(): void {
 		$this->pair();

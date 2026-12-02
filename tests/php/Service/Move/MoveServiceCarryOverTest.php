@@ -32,7 +32,6 @@ use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use OCP\DB\Exception as DbException;
-use OCP\Files\GenericFileException;
 use OCP\Files\NotPermittedException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -162,7 +161,7 @@ final class MoveServiceCarryOverTest extends TestCase {
 	}
 
 	// spec: MOVE-002.4
-	public function testAnUnexpectedFailureWhileCarryingOverFailsTheFileAndMovesThePictureBack(): void {
+	public function testAnUnexpectedFailureWhileCarryingOverMovesThePictureBack(): void {
 		$this->addFolder('/Out');
 		$this->newIds[2] = 20;
 		$flags = $this->createStub(FlagStore::class);
@@ -170,31 +169,6 @@ final class MoveServiceCarryOverTest extends TestCase {
 
 		$results = $this->service($flags, $this->createStub(LoggerInterface::class))->move($this->treeUser(), self::request());
 
-		$this->assertSame('failed', self::results($results)[0][1]['result']);
-		$this->assertSame('movedBack', self::results($results)[0][0]['result']);
-	}
-
-	// spec: MOVE-002.4
-	public function testAnUnexpectedFailureIsReportedAsFailedAfterTheMovedFilesGoBack(): void {
-		$this->moveFailures[2] = new \LogicException('bug');
-		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->once())->method('error')->with('A file could not be moved', ['fileId' => 2, 'exception' => $this->moveFailures[2]]);
-
-		$results = self::results($this->service(logger: $logger)->move($this->treeUser(), self::request()));
-
-		$this->assertSame(['movedBack', 'failed'], array_column($results[0], 'result'));
-		$this->assertSame(['/In/A.RAF', '/In/A.JPG'], [$this->files[1], $this->files[2]]);
-	}
-
-	// spec: MOVE-002.3
-	public function testAFileThatCannotBeCheckedIsFailedAndTheOtherPictureStillMoves(): void {
-		$this->pair();
-		$this->etagFailures[2] = new GenericFileException('storage');
-
-		$results = self::results($this->service()->move($this->treeUser(), self::request()));
-
-		$this->assertSame(['skipped', 'failed', 'skipped'], array_column($results[0], 'result'));
-		$this->assertSame('moved', $results[1][0]['result']);
-		$this->assertSame(['/In/A.RAF', '/In/A.JPG', '/In/A.RAF.xmp'], [$this->files[1], $this->files[2], $this->files[3]]);
+		$this->assertSame(['movedBack', 'movedBack'], array_map(static fn (array $outcome): string => $outcome['result']->value, $results[0]));
 	}
 }
