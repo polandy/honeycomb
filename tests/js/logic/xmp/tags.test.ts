@@ -10,7 +10,9 @@ import { mergeTags, pictureTags, sidecarTags, tagWrite } from '../../../../src/l
 import { arrayKindOf, bag, CANONICAL_TIME, fixtureBytes, itemsOf, key, packetOf, seq, text } from './xmp-builders.ts'
 
 const TAG_FIELDS = ['digiKam:TagsList', 'lr:hierarchicalSubject', 'dc:subject'].map(key)
-const LAST_KEYWORD = xmpKey('http://ns.microsoft.com/photo/1.0/', 'LastKeywordXMP')
+const LAST_KEYWORD = xmpKey(NAMESPACE.microsoftPhoto, 'LastKeywordXMP')
+const CATALOG_SETS = xmpKey(NAMESPACE.mediapro, 'CatalogSets')
+const ACDSEE_CATEGORIES = xmpKey(NAMESPACE.acdsee, 'categories')
 
 /** A packet holding the given tags in all three fields, as honeycomb writes them. */
 function tagged(tags: readonly string[], keywords: readonly string[] = tags.map((tag) => tag.split('/').at(-1)!)): XmpPacket {
@@ -162,13 +164,56 @@ describe('mergeTags', () => {
 	})
 
 	// spec: XMP-004.10
-	it('leaves every other property alone, the Microsoft keyword field included', () => {
+	it('leaves every other property alone', () => {
 		const fixture = readXmp(fixtureBytes('digikam.xmp'))
-		const properties = new Map(fixture.properties).set(LAST_KEYWORD, bag(['Places/Lisbon']))
-		const sidecar = { properties, prefixes: fixture.prefixes }
-		const merged = mergeTags(sidecar, tagWrite([sidecar], { added: ['People/Anna'], removed: ['Places/Lisbon'] }))
-		expect(untouched(merged)).toEqual(untouched(sidecar))
-		expect(merged.prefixes).toBe(sidecar.prefixes)
+		const merged = mergeTags(fixture, tagWrite([fixture], { added: ['People/Anna'], removed: ['Places/Lisbon'] }))
+		expect(untouched(merged)).toEqual(untouched(fixture))
+		expect(merged.prefixes).toBe(fixture.prefixes)
 		expect(merged.properties.has(xmpKey(NAMESPACE.digiKam, 'TagsList'))).toBe(true)
+	})
+
+	// spec: XMP-004.11
+	it('keeps digiKam\'s own copies in step and drops the ACDSee one', () => {
+		const sidecar = {
+			...tagged(['Places/Lisbon']),
+			properties: new Map(tagged(['Places/Lisbon']).properties)
+				.set(LAST_KEYWORD, bag(['Places/Lisbon']))
+				.set(CATALOG_SETS, bag(['Places|Lisbon']))
+				.set(ACDSEE_CATEGORIES, text('<Categories><Category Assigned="1">Places</Category></Categories>')),
+		}
+		const merged = mergeTags(sidecar, tagWrite([sidecar], { added: ['People/Anna'], removed: ['Places/Lisbon'] }))
+		expect(itemsOf(merged, 'microsoftPhoto:LastKeywordXMP')).toEqual(['People/Anna'])
+		expect(itemsOf(merged, 'mediapro:CatalogSets')).toEqual(['People|Anna'])
+		expect(merged.properties.has(ACDSEE_CATEGORIES)).toBe(false)
+	})
+
+	// spec: XMP-004.11
+	it('removes digiKam\'s copies with the last keyword, so digiKam shows no tag', () => {
+		const sidecar = {
+			prefixes: new Map(),
+			properties: new Map(tagged(['Places/Lisbon']).properties)
+				.set(LAST_KEYWORD, bag(['Places/Lisbon']))
+				.set(CATALOG_SETS, bag(['Places|Lisbon']))
+				.set(ACDSEE_CATEGORIES, text('<Categories/>')),
+		}
+		const merged = mergeTags(sidecar, tagWrite([sidecar], { added: [], removed: ['Places/Lisbon'] }))
+		expect(sidecarTags(merged)).toEqual([])
+		expect([...merged.properties.keys()]).toEqual([])
+	})
+
+	// spec: XMP-004.11
+	it('adds no copy a sidecar does not have', () => {
+		const sidecar = tagged(['Places/Lisbon'])
+		const merged = mergeTags(sidecar, tagWrite([sidecar], { added: ['People/Anna'], removed: [] }))
+		expect(merged.properties.has(LAST_KEYWORD)).toBe(false)
+		expect(merged.properties.has(CATALOG_SETS)).toBe(false)
+	})
+
+	// spec: XMP-004.11
+	it.each([
+		[LAST_KEYWORD, bag(['Places/Lisbon'])],
+		[CATALOG_SETS, bag(['Places|Lisbon'])],
+	])('reads %s after the field before it', (field, node) => {
+		expect(sidecarTags({ prefixes: new Map(), properties: new Map([[field, node]]) })).toEqual(['Places/Lisbon'])
 	})
 })
