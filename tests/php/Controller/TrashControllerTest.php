@@ -12,6 +12,7 @@ use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\TrashController;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashService;
@@ -70,7 +71,7 @@ final class TrashControllerTest extends TestCase {
 		$appConfig->method('getValueString')->willReturnArgument(2);
 		$guard = new TrashBinGuard($userConfig, $appConfig);
 		$spacing = new TrashNameSpacing($this->createStub(ITimeFactory::class), new FakeClock());
-		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats());
+		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()));
 		return new TrashController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session), $trash);
 	}
 
