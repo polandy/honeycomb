@@ -41,7 +41,7 @@ final class ApiResponseTest extends TestCase {
 
 	// spec: APP-004.2
 	public function testWithoutAUserTheHandlerNeverRuns(): void {
-		$response = $this->api(null)->forUser(function (): Response {
+		$response = $this->api(null)->forUser(function (): never {
 			$this->fail('The handler ran without a user.');
 		});
 

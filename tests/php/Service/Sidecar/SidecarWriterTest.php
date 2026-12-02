@@ -29,7 +29,7 @@ final class SidecarWriterTest extends TestCase {
 
 		$this->assertSame(['put IMG_0001.NEF.xmp'], $this->events);
 		$this->assertSame(['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => 'new', 'IMG_0002.JPG' => 'jpeg'], $this->disk);
-		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => 9, 'etag' => md5('new'), 'size' => 3, 'mtime' => 1_700_000_001]], $results);
+		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => 9, 'etag' => hash('xxh3', 'new'), 'size' => 3, 'mtime' => 1_700_000_001]], $results);
 	}
 
 	// spec: XMP-002.4
@@ -38,7 +38,7 @@ final class SidecarWriterTest extends TestCase {
 
 		$this->assertSame(['write IMG_0002.JPG.xmp'], $this->events);
 		$this->assertSame(['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg', 'IMG_0002.JPG.xmp' => 'fresh'], $this->disk);
-		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => md5('fresh'), 'size' => 5, 'mtime' => 1_700_000_001]], $results);
+		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => hash('xxh3', 'fresh'), 'size' => 5, 'mtime' => 1_700_000_001]], $results);
 	}
 
 	// spec: XMP-002.5

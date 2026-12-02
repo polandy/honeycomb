@@ -134,7 +134,7 @@ final class FlagMapperTest extends DbTestCase {
 		$all = $this->flags->fileIdsAfter(0, 10);
 		$this->assertSame([7, 8, 9], array_values($all));
 
-		$this->assertSame(1, $this->flags->deleteRows([array_key_first($all)]));
+		$this->assertSame(1, $this->flags->deleteRows([array_keys($all)[0]]));
 		$this->assertSame([8, 9], array_keys($this->flags->find([7, 8, 9])));
 	}
 

@@ -94,7 +94,6 @@ final class ImmichListing {
 	 * @return list<Entry>
 	 */
 	private function decide(Connection $connection, ListingFilters $filters, array $items): array {
-		/** @var list<string> $assetIds */
 		$assetIds = array_values(array_filter(array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['id'] ?? null) : null, $items), is_string(...)));
 		$decisions = $assetIds === [] ? [] : $this->decisions->find($connection->user, $connection->id, $assetIds);
 		$entries = $this->entries->of($items, $decisions);

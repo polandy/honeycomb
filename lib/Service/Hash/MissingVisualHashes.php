@@ -67,7 +67,7 @@ final class MissingVisualHashes {
 		foreach ($photos as $relative => $photo) {
 			$fileId = $photo->getId();
 			$hash = $stored[$fileId] ?? null;
-			if ($hash?->etag !== $photo->getEtag() || $hash?->method !== $method) {
+			if (!$hash instanceof VisualHash || $hash->etag !== $photo->getEtag() || $hash->method !== $method) {
 				$pictures[] = ['fileId' => $fileId, 'etag' => $photo->getEtag(), 'mtime' => $photo->getMTime(), 'path' => $base . '/' . $relative];
 			}
 		}

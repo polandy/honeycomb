@@ -127,7 +127,7 @@ final class LibraryFolderBenchTest extends DbTestCase {
 		$insert->insert('filecache')->values([
 			'storage' => $insert->createNamedParameter($storage, IQueryBuilder::PARAM_INT),
 			'path' => $insert->createNamedParameter($path),
-			'path_hash' => $insert->createNamedParameter(md5($path)),
+			'path_hash' => $insert->createNamedParameter(hash('xxh3', $path)),
 			'parent' => $insert->createNamedParameter($parent, IQueryBuilder::PARAM_INT),
 			'name' => $insert->createNamedParameter(basename($path)),
 			'mimetype' => $insert->createNamedParameter($mimetype[0], IQueryBuilder::PARAM_INT),
@@ -135,7 +135,7 @@ final class LibraryFolderBenchTest extends DbTestCase {
 			'size' => $insert->createNamedParameter($size, IQueryBuilder::PARAM_INT),
 			'mtime' => $insert->createNamedParameter(self::MTIME, IQueryBuilder::PARAM_INT),
 			'storage_mtime' => $insert->createNamedParameter(self::MTIME, IQueryBuilder::PARAM_INT),
-			'etag' => $insert->createNamedParameter(md5($path . 'etag')),
+			'etag' => $insert->createNamedParameter(hash('xxh3', $path . 'etag')),
 			'permissions' => $insert->createNamedParameter(Constants::PERMISSION_ALL, IQueryBuilder::PARAM_INT),
 		])->executeStatement();
 		return $insert->getLastInsertId();

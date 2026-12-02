@@ -86,7 +86,7 @@ final class ConnectionsFileShape {
 	}
 
 	/**
-	 * @param array<string, mixed> $fields
+	 * @param array<array-key, mixed> $fields
 	 * @param list<string> $known
 	 */
 	private function checkKnown(array $fields, array $known, string $where): void {
