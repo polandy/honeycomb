@@ -11,7 +11,7 @@ namespace OCA\Honeycomb\Domain;
 final class FolderName {
 	private const int MAX_LENGTH = 255;
 	// The whitespace JavaScript's trim() strips, so both sides agree.
-	private const string EDGE_SPACE = '/^[\s\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]|[\s\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]$/u';
+	private const string EDGE_SPACE = '/^[\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]|[\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]$/u';
 
 	/**
 	 * `$name` itself.
