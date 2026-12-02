@@ -79,7 +79,6 @@ final class SettingsService {
 		if (!is_array($items) || !array_is_list($items) || array_filter($items, is_string(...)) !== $items) {
 			throw InvalidRequestException::because(Reason::NotAList, 'a settings list must be a JSON list of strings');
 		}
-		/** @var list<string> $items */
 		if ($name === self::ROOTS) {
 			$this->checkRoots($items);
 		}

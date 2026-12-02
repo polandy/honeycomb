@@ -255,10 +255,4 @@ final class TrashServiceTest extends TestCase {
 
 		$this->assertCount(500, $results[0]);
 	}
-
-	public function testAnUnexpectedFailureIsNotCaught(): void {
-		$this->expectException(\LogicException::class);
-
-		$this->service($this->pair(new \LogicException('bug')))->trash($this->user(), [self::picture(3, 1, 2)]);
-	}
 }

@@ -42,6 +42,8 @@ trait FakeTree {
 	private array $mounts = [];
 	/** @var array<int, \Throwable> file id → what its next move throws */
 	private array $moveFailures = [];
+	/** @var array<int, \Throwable> file id → what reading its ETag throws */
+	private array $etagFailures = [];
 
 	/** @var array<int, \Throwable> */
 	private array $deleteFailures = [];
@@ -145,7 +147,7 @@ trait FakeTree {
 		$file->method('getId')->willReturn($id);
 		$file->method('getName')->willReturn(basename($path));
 		$file->method('getPath')->willReturn(self::TREE_ROOT . $path);
-		$file->method('getEtag')->willReturn("etag-$id");
+		$file->method('getEtag')->willReturnCallback(fn (): string => isset($this->etagFailures[$id]) ? throw $this->etagFailures[$id] : "etag-$id");
 		$file->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
 		$file->method('getMimetype')->willReturn(match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
 			'jpg' => 'image/jpeg',

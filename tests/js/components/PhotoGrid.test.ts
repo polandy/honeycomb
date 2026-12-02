@@ -234,7 +234,7 @@ describe('PhotoGrid', () => {
 			await tile(wrapper, 2).trigger('keydown', { key: 'Enter' })
 			await tile(wrapper, 3).trigger('keydown', { key: ' ' })
 
-			const ids = (wrapper.emitted('update:selection') as [{ ids: Set<number> }][]).map(([selection]) => [...selection.ids])
+			const ids = (wrapper.emitted('update:selection') as [{ ids: ReadonlySet<number> }][]).map(([selection]) => [...selection.ids])
 			expect(ids).toEqual([[2], [3], [4]])
 			expect(wrapper.emitted('update:selecting')).toBeUndefined()
 		})

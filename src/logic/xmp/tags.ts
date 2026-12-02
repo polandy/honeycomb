@@ -15,9 +15,14 @@ export interface TagWrite {
 /** The tag fields honeycomb reads and writes (`docs/dev/07-tags.md` Reading). */
 const TAG_FIELD = {
 	tagsList: xmpKey(NAMESPACE.digiKam, 'TagsList'),
+	lastKeyword: xmpKey(NAMESPACE.microsoftPhoto, 'LastKeywordXMP'),
 	hierarchicalSubject: xmpKey(NAMESPACE.lr, 'hierarchicalSubject'),
+	catalogSets: xmpKey(NAMESPACE.mediapro, 'CatalogSets'),
 	subject: xmpKey(NAMESPACE.dc, 'subject'),
 } as const
+
+/** digiKam's ACDSee copy: ACDSee XML honeycomb cannot write, so a write removes it. */
+const ACDSEE_CATEGORIES = xmpKey(NAMESPACE.acdsee, 'categories')
 
 /** Stands for a separator a field cannot hold inside a name, as digiKam reads it. */
 const ESCAPED_SEPARATOR = '\\'
@@ -25,7 +30,9 @@ const ESCAPED_SEPARATOR = '\\'
 /** How each field splits an item into names; `dc:subject` holds one name per item. */
 const READ_ORDER: readonly { readonly key: string, readonly separator: string | null }[] = [
 	{ key: TAG_FIELD.tagsList, separator: TAG_SEPARATOR },
+	{ key: TAG_FIELD.lastKeyword, separator: TAG_SEPARATOR },
 	{ key: TAG_FIELD.hierarchicalSubject, separator: HIERARCHY_SEPARATOR },
+	{ key: TAG_FIELD.catalogSets, separator: HIERARCHY_SEPARATOR },
 	{ key: TAG_FIELD.subject, separator: null },
 ]
 
@@ -50,7 +57,7 @@ export function tagWrite(sources: readonly XmpPacket[], change: TagChange): TagW
 	return { tags: changedTags(pictureTags(sources), change), removed: change.removed }
 }
 
-/** Sets the three tag fields to the write and keeps every other property (`docs/dev/07-tags.md` Writing). */
+/** Sets the tag fields to the write, keeps digiKam's copies in step and every other property (`docs/dev/07-tags.md` Writing). */
 export function mergeTags(packet: XmpPacket, write: TagWrite): XmpPacket {
 	const properties = new Map(packet.properties)
 	const set = (key: string, node: XmpNode | null): void => {
@@ -62,7 +69,14 @@ export function mergeTags(packet: XmpPacket, write: TagWrite): XmpPacket {
 	}
 	const paths = write.tags.length === 0 ? null : write.tags
 	set(TAG_FIELD.tagsList, paths && arrayOf('Seq', paths))
-	set(TAG_FIELD.hierarchicalSubject, paths && arrayOf('Bag', paths.map((tag) => tag.replaceAll(TAG_SEPARATOR, HIERARCHY_SEPARATOR))))
+	const hierarchy = paths && paths.map((tag) => tag.replaceAll(TAG_SEPARATOR, HIERARCHY_SEPARATOR))
+	set(TAG_FIELD.hierarchicalSubject, hierarchy && arrayOf('Bag', hierarchy))
+	for (const [field, copy] of [[TAG_FIELD.lastKeyword, paths], [TAG_FIELD.catalogSets, hierarchy]] as const) {
+		if (properties.has(field)) {
+			set(field, copy && arrayOf('Bag', copy))
+		}
+	}
+	properties.delete(ACDSEE_CATEGORIES)
 	set(TAG_FIELD.subject, subjectOf(packet.properties.get(TAG_FIELD.subject), write))
 	return { properties, prefixes: packet.prefixes }
 }

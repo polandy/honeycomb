@@ -28,3 +28,9 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # vite 8 and typescript 7 break the peer ranges of @nextcloud/vite-config and typescript-eslint
+      - dependency-name: vite
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

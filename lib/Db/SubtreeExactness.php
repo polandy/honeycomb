@@ -17,7 +17,8 @@ final class SubtreeExactness {
 	/** Whether the count of the subtree at `$size` on `$storage` (null when unknown) may miss files. */
 	public static function mayMissFiles(int $size, ?IStorage $storage): bool {
 		/** @psalm-suppress ArgumentTypeCoercion the class may be absent, so it cannot be a typed constant */
-		return $size < 0 || $storage === null || $storage->instanceOfStorage(self::ACL_STORAGE);
+		$behindAcl = $storage?->instanceOfStorage(self::ACL_STORAGE) ?? true;
+		return $size < 0 || $behindAcl;
 	}
 
 	/** Whether a mount whose root has this file id is not scanned yet. */
