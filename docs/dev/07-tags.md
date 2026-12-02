@@ -79,9 +79,11 @@ database; honeycomb's ratings and flags already need *Read from sidecar* on (Q2)
 ## Reading
 
 From each sidecar honeycomb takes the tags of the **first** of these fields with a value, as a
-default digiKam does: `digiKam:TagsList` (`/`), `lr:hierarchicalSubject` (`|`, a `/` inside a
-name read as `\`, as digiKam does), `dc:subject` (each keyword a tag without parents). Fields 2,
-4, 5 and IPTC are not read; digiKam, darktable and Lightroom always write one of the three.
+default digiKam does: `digiKam:TagsList` (`/`), `MicrosoftPhoto:LastKeywordXMP` (`/`),
+`lr:hierarchicalSubject` (`|`, a `/` inside a name read as `\`, as digiKam does),
+`mediapro:CatalogSets` (`|`), `dc:subject` (each keyword a tag without parents). Field 5
+(`acdsee:categories`, ACDSee XML) and IPTC are not read; digiKam, darktable and Lightroom always
+write one of the fields read.
 
 **Several sources of one picture.** A pair has up to four: `IMG.NEF.xmp`, `IMG.JPG.xmp`,
 the shared `IMG.xmp` and the JPEG's embedded XMP (read only, D1). Ratings and flags take the most
@@ -95,7 +97,7 @@ from it would otherwise come back with the next write (`decisions.md`, 2026-11-1
 
 ## Writing
 
-honeycomb writes the three fields it reads and leaves the others alone:
+honeycomb writes `TagsList`, `hierarchicalSubject` and `dc:subject`, keeps digiKam's copies in step and leaves the others alone:
 
 | Property | Value |
 |---|---|
@@ -106,10 +108,13 @@ honeycomb writes the three fields it reads and leaves the others alone:
 - **Change, not snapshot.** A write applies honeycomb's change (added and removed tags) to the
   tags the sidecar holds at that moment, so a tag digiKam added since the listing survives. The
   saving rules of `06-xmp-interop.md` (ETag check, write in place) are unchanged.
-- **Empty.** With no tags left, `TagsList` and `hierarchicalSubject` are removed and
+- **Empty.** With no tags left, `TagsList`, `hierarchicalSubject` and digiKam's copies are removed and
   `dc:subject` keeps only the foreign keywords.
-- **Fields 2, 4, 5** (Microsoft, MediaPro, ACDSee) are left as they are. Because digiKam reads
-  `TagsList` first and honeycomb always writes it, a stale field 2 or 4 is never read by digiKam.
+- **Fields 2, 4, 5** (Microsoft, MediaPro, ACDSee) are digiKam's own copies of the tags and are
+  kept in step: `LastKeywordXMP` and `CatalogSets` are set to the same tags only when the sidecar
+  has them, and removed with the last tag; `acdsee:categories` is removed on every write when
+  present, as honeycomb cannot write ACDSee XML. A stale copy would show a removed tag again in
+  digiKam (review 2026-12-02 X1).
 - **Where:** every sidecar of the picture, by the sidecar rules of `06-xmp-interop.md`;
   the embedded XMP is never written (D1).
 - A darktable sidecar is written the same way: darktable reads `lr:hierarchicalSubject` and
