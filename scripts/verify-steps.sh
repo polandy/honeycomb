@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sourced by verify.sh: timed steps, parallel steps printed in start order and the host-wide e2e slot; tests replace the VERIFY_* seams.
+# Sourced by verify.sh: timed steps, parallel steps printed in start order and the per-worktree e2e slot; tests replace the VERIFY_* seams.
 
 VERIFY_CLOCK=${VERIFY_CLOCK:-"date +%s"}
 VERIFY_PROCESS_ALIVE=${VERIFY_PROCESS_ALIVE:-process_alive}
@@ -13,6 +13,7 @@ failed=0
 verify_start=$($VERIFY_CLOCK)
 parallel_pids=()
 parallel_logs=()
+skipped=()
 
 # Prints the result line, and the full output on failure; returns 1 when the command fails.
 run_step() {
@@ -56,9 +57,13 @@ parallel_wait() {
   parallel_logs=()
 }
 
-# Takes the host-wide e2e slot on fd 9 (HONEYCOMB_E2E_LOCK) and prints how long it waited when busy.
+# Prints the lock file of the current worktree's e2e slot.
+e2e_lock_path() { echo "${HONEYCOMB_E2E_LOCK:-/tmp/honeycomb-e2e-$(pwd | sha1sum | cut -c1-12).lock}"; }
+
+# Takes this worktree's e2e slot on fd 9 (HONEYCOMB_E2E_LOCK) and prints how long it waited when busy.
 e2e_slot_take() {
-  local lock=${HONEYCOMB_E2E_LOCK:-/tmp/honeycomb-e2e.lock} began
+  local lock began
+  lock=$(e2e_lock_path)
   exec 9>>"$lock" || return 1
   flock -n 9 && return 0
   echo "waiting for the e2e slot ($lock)"
@@ -156,7 +161,11 @@ e2e_ports_choose() {
   export HONEYCOMB_E2E_PORT HONEYCOMB_E2E_OLDEST_PORT
 }
 
-# Prints the total duration; the caller exits with $failed.
+# Records a stage the tier leaves to CI, so the end of the run names it.
+skip() { skipped+=("$1"); }
+
+# Prints the skipped stages and the total duration; the caller exits with $failed.
 verify_total() {
+  [ "${#skipped[@]}" -eq 0 ] || echo "skipped (CI runs them): $(printf '%s, ' "${skipped[@]}" | sed 's/, $//')"
   echo "total $(($($VERIFY_CLOCK) - verify_start))s"
 }

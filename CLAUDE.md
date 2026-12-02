@@ -9,8 +9,9 @@ only. **Don't grow it**: move detail into `docs/` and keep a pointer here.
 
 ## Commands
 
-- **Before finishing:** `scripts/verify.sh`. It mirrors CI, prints one line per step and the
-  failing step in full: convention gates (file size, pins, PR title and trailers), markdownlint,
+- **Before finishing and before every push:** `scripts/verify.sh` green (the tiered run: affected
+  tests locally, the full e2e matrix in CI; it lists what it skipped; `--full` runs everything).
+  It mirrors CI, prints one line per step and the failing step in full: convention gates (file size, pins, PR title and trailers), markdownlint,
   REUSE, php-cs-fixer, psalm, PHPUnit, eslint, vue-tsc, Vitest with coverage, the build and
   Playwright against a Nextcloud container (Docker). Without PHP it uses Docker.
 - Open work: `TODO.md`. `/todo` adds, `/next` plans, `/status` and `/review` check, skill

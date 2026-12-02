@@ -12,9 +12,14 @@ PSALM_THREADS=$(($(nproc) < PSALM_MAX_THREADS ? $(nproc) : PSALM_MAX_THREADS))
 
 source scripts/e2e-names.sh
 source scripts/verify-steps.sh
+source scripts/verify-tiers.sh
+
+# Tiered (default): only the tests the branch touches; --full or VERIFY_FULL=1 runs every stage CI runs.
+mode=$(verify_mode "${1:-}")
+verify_reuse "$mode" && exit 0
 
 step ci-changes scripts/test-ci-changes.sh
-step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-ci-report.sh && scripts/test-package.sh && scripts/test-verify-steps.sh'
+step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-ci-report.sh && scripts/test-package.sh && scripts/test-verify-steps.sh && scripts/test-verify-tiers.sh'
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
 step words scripts/words.sh
@@ -32,23 +37,39 @@ step "npm ci" npm ci
 step unused-exports scripts/unused-exports.sh
 parallel_step eslint npx eslint
 parallel_step vue-tsc npx vue-tsc
-parallel_step vitest npx vitest run --coverage --exclude tests/js/conventions/eslint.test.ts
+if [ "$mode" = full ]; then
+  parallel_step vitest npx vitest run --coverage --exclude tests/js/conventions/eslint.test.ts
+else
+  skip "vitest coverage"
+  parallel_step "vitest changed" npx vitest run --changed origin/main --passWithNoTests --exclude tests/js/conventions/eslint.test.ts
+fi
 parallel_step "xmp interop" scripts/xmp-interop.sh
 parallel_wait
 # Alone, because its first lint builds the type-aware program, which starves beside eslint and vue-tsc.
 step "eslint conventions" npx vitest run tests/js/conventions/eslint.test.ts
 step build npx vite build
-# One e2e run per host, so no container joins or leaves Docker's bridge mid-test (docs/dev/02-workflow.md §2.4).
+# One e2e run per worktree, so no container of this run joins or leaves Docker's bridge mid-test (docs/dev/02-workflow.md §2.4).
 e2e_slot_take || failed=1
 e2e_reap_orphans || failed=1
 e2e_remove_on_exit
 e2e_ports_choose || failed=1
-parallel_step "phpunit db" scripts/php-db-tests.sh
-parallel_step e2e env HONEYCOMB_E2E_KEEP=1 npx playwright test
-parallel_step "e2e oldest" env HONEYCOMB_E2E_KEEP=1 HONEYCOMB_E2E_NEXTCLOUD=oldest HONEYCOMB_E2E_PORT="$HONEYCOMB_E2E_OLDEST_PORT" npx playwright test
+e2e_args=(npx playwright test)
+if [ "$mode" = full ]; then
+  parallel_step "phpunit db" scripts/php-db-tests.sh
+else
+  skip "phpunit db"
+  skip "e2e oldest"
+  skip "e2e of untouched specs"
+  e2e_args+=(--only-changed=origin/main --pass-with-no-tests)
+fi
+parallel_step e2e env HONEYCOMB_E2E_KEEP=1 "${e2e_args[@]}"
+if [ "$mode" = full ]; then
+  parallel_step "e2e oldest" env HONEYCOMB_E2E_KEEP=1 HONEYCOMB_E2E_NEXTCLOUD=oldest HONEYCOMB_E2E_PORT="$HONEYCOMB_E2E_OLDEST_PORT" npx playwright test
+fi
 parallel_wait
 e2e_remove_own || failed=1
 e2e_slot_release
 
 verify_total
+[ "$failed" -ne 0 ] || verify_remember "$mode"
 exit $failed

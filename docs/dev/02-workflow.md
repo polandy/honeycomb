@@ -83,12 +83,21 @@ during a task becomes an issue as above.
 
 ## 2.4 Before opening
 
-- `scripts/verify.sh` is green locally. CI runs the same tools at the same versions. Each step line
+- `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
+  and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
+  Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
+  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. Its last lines name
+  what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
+  runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
+  the tiered run skips. A green run is recorded per tree hash (working tree plus the branch's
+  commit messages) in `<git-common-dir>/honeycomb-verify`; the same tree is not verified again, and
+  a full pass also covers the tiered run. `VERIFY_FORCE=1` runs it anyway. Each step line
   shows its duration in seconds and the last line the total (`scripts/verify-steps.sh`). Independent
   slow steps run in parallel and still print in a fixed order; any failing one turns the run red.
   The steps that start Nextcloud containers (phpunit db, e2e, e2e oldest) run
-  as one group under a host-wide `flock` on `HONEYCOMB_E2E_LOCK` (default
-  `/tmp/honeycomb-e2e.lock`), so parallel worktrees on one host take turns; a run that has to
+  as one group under a per-worktree `flock` on `HONEYCOMB_E2E_LOCK` (default
+  `/tmp/honeycomb-e2e-<hash of the worktree path>.lock`), so worktrees no longer queue behind
+  each other and only two runs in one worktree take turns; a run that has to
   wait prints `waiting for the e2e slot` and then how long it waited. Steps never inherit the
   lock, so a child an aborted run left behind cannot hold it. Each container carries the label
   `honeycomb.e2e.owner=<pid>@<host>` of the process that started it. Once it holds the slot,
