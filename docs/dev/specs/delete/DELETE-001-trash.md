@@ -215,6 +215,14 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
   lock is free; a lock held for the whole wait reports `locked`, and the picture's remaining files
   are `skipped` (DELETE-001.3)
 
+### DELETE-001.20 – One file's failure does not lose the report
+
+- **Given** a picture whose file raises an unexpected error while it is checked or deleted
+- **When** the client posts it with other pictures
+- **Then** that file is reported `failed` (when only checked: its picture's other files
+  `skipped`), the other pictures are trashed, the answer lists every file, and the rows of the
+  files already in the trash bin are removed
+
 ## Out of scope
 
 Choosing what to delete, the summary and the report: DELETE-002. Removing only RAWs: DELETE-003.
@@ -234,3 +242,4 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-11-19 | ADR 0040: the trash endpoint checks `expect` against the flags and removes the rows of what it trashed (.8 withdrawn; .15–.18 gaps) |
 | 2026-11-19 | `expect` is checked per request and answers `decisionChanged`; the rows go with the files (DELETE-001.15–.18, ADR 0040 M8 PR 8) |
 | 2026-12-02 | A trash waits for another request's lock, as a move does (DELETE-001.19, MOVE-002.14) |
+| 2026-12-02 | An unexpected error fails its file, not the request (DELETE-001.20, MOVE-002.4) |

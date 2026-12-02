@@ -97,7 +97,7 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** that file is reported as `notPermitted`, `locked`, `notFound`, `exists` or `failed`, the
   first file is moved back and reported `movedBack`, the rest are `skipped`; a file that cannot be
   moved back stays `moved` at its new path, and each file that failed is logged as a warning with
-  its file id and result
+  its file id and result; an unexpected error fails its file the same way instead of the request
 
 ### MOVE-002.5 – Replace sends the target to the trash bin
 
@@ -200,3 +200,4 @@ over.
 | 2026-11-21 | A replace marked `permanent` deletes such a file for good (MOVE-002.13, ADR 0048). |
 | 2026-11-24 | Every user's rows follow a new file id, all in one transaction (MOVE-002.10, #187). |
 | 2026-12-01 | A move waits for another request's lock (MOVE-002.14); every failed file is logged (MOVE-002.4). |
+| 2026-12-02 | An unexpected error fails its file, not the request (MOVE-002.3, .4) |

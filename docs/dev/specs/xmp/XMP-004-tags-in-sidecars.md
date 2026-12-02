@@ -17,7 +17,8 @@ pure: storing tags, the endpoints and the tag entry belong to later steps of `do
 name; text with an empty name or a `|` is not a tag. A tag's **leaf** is its last name.
 
 **Reading** takes the first of these fields that holds at least one tag: `digiKam:TagsList`
-(names split at `/`), `lr:hierarchicalSubject` (split at `|`), `dc:subject` (each keyword one tag
+(names split at `/`), `MicrosoftPhoto:LastKeywordXMP` (`/`), `lr:hierarchicalSubject` (split at
+`|`), `mediapro:CatalogSets` (`|`), `dc:subject` (each keyword one tag
 without parents). A character a field cannot hold in a name (`|` in `TagsList`, `/` in
 `hierarchicalSubject`, both in `dc:subject`) is read as `\`, as digiKam does; names are trimmed,
 empty names dropped, and an item without a name is skipped. A field that is a single text is read
@@ -32,7 +33,10 @@ that moment, and writes the same set to each sidecar:
 | `lr:hierarchicalSubject` | `rdf:Bag` of the paths with `\|` |
 | `dc:subject` | `rdf:Bag`: the keywords already there that are not only the leaf of a removed tag, each once, in their order, then the leaves of the tags not yet among them |
 
-With no tags left, `TagsList` and `hierarchicalSubject` are removed, and `dc:subject` keeps only
+digiKam keeps its own copies of the tags: `MicrosoftPhoto:LastKeywordXMP` (`rdf:Bag`, `/`) and
+`mediapro:CatalogSets` (`rdf:Bag`, `|`) are set to the same tags **only when the sidecar has them**,
+and `acdsee:categories` (ACDSee XML) is removed when present. With no tags left, `TagsList`,
+`hierarchicalSubject`, `LastKeywordXMP` and `CatalogSets` are removed, and `dc:subject` keeps only
 the foreign keywords or is removed when none is left. Every other property is kept.
 
 ## Acceptance criteria
@@ -106,9 +110,18 @@ the foreign keywords or is removed when none is left. Every other property is ke
 
 ### XMP-004.10 – Other properties survive
 
-- **Given** `digikam.xmp` with its decision and a `MicrosoftPhoto:LastKeywordXMP`
+- **Given** `digikam.xmp` with its decision
 - **When** a tag change is written
-- **Then** every property but the three tag fields is unchanged, field 2 included
+- **Then** every property but the tag fields is unchanged
+
+### XMP-004.11 – digiKam's own copies
+
+- **Given** a sidecar with `LastKeywordXMP`, `CatalogSets` and `acdsee:categories`, and one
+  without the first two; and sidecars with only `LastKeywordXMP` or only `CatalogSets`
+- **When** a tag is added and one removed, then the last tag is removed; and when each is read
+- **Then** the two copies follow the tags and `acdsee:categories` goes; after the last removal
+  none of them is left, so digiKam shows no tag; a sidecar without the copies gets none; each
+  copy is read when the fields before it hold no tag
 
 ## Out of scope
 
@@ -121,3 +134,4 @@ the foreign keywords or is removed when none is left. Every other property is ke
 | Date | Change |
 |---|---|
 | 2026-11-13 | Created and implemented with step 2 of `docs/dev/07-tags.md` |
+| 2026-12-02 | digiKam's copies `LastKeywordXMP`, `CatalogSets` and `acdsee:categories` (review X1) |
