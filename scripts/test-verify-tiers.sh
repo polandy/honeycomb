@@ -58,6 +58,9 @@ run 'verify_finish tiered 1'
 check "red run not recorded" "$(run 'verify_reuse tiered; echo $?')" 1
 run 'verify_finish tiered 0'
 check "green run recorded" "$(run 'verify_reuse tiered' | cut -c1-6)" reused
+# A moved base changes which tests --changed picks, so the record does not outlive it.
+git -C "$repo" branch -f main "$(git -C "$repo" commit-tree -m moved -p main "$(git -C "$repo" rev-parse 'main^{tree}')")"
+check "moved base" "$(run 'verify_reuse tiered; echo $?')" 1
 nogit="$work/nogit"
 mkdir "$nogit"
 check "unkeyable tree: no reuse" "$(cd "$nogit" && bash -c "source '$root/scripts/verify-tiers.sh'; verify_reuse tiered 2>/dev/null; echo \$?")" 1
