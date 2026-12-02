@@ -14,9 +14,9 @@ and one paging loop.
 
 - A failure of an `/apps/honeycomb/api/v1` route answers its HTTP status with the body
   `{"error": "<code>"}`. The codes: `unauthorized` (`401`), `request` (`400`), `folder-not-found`
-  and `image-not-found` (`404`), `folder-not-readable` and `image-not-readable` (`403`),
-  `trash-bin-disabled` (`409`). A route may add fields; the Immich routes keep their own codes
-  (IMMICH-001) and add `scope` to a `403`.
+  and `image-not-found` (`404`), `folder-not-readable`, `folder-not-writable` and
+  `image-not-readable` (`403`), `trash-bin-disabled` and `folder-exists` (`409`). A route may add
+  fields; the Immich routes keep their own codes (IMMICH-001) and add `scope` to a `403`.
 - A paginated route takes `cursor` and answers `nextCursor`, `null` after the last page. The
   client hands `nextCursor` back as `cursor` and never reads inside it. No `cursor` asks for the
   first page.

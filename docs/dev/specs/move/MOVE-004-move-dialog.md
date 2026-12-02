@@ -41,7 +41,7 @@ or *★ Favourite*, which adds or removes it from the favourite targets.
 *Target*, photo counts stand muted at the right, and a folder of the open folder set keeps its
 reason and cannot be chosen. A sticky footer shows the chosen folder's breadcrumb and "First photo
 lands in *{path}*", the first picture's full new path. Its buttons are *Back*, *Cancel* and
-"Choose *{folder}*"; it offers no *New folder*.
+"Choose *{folder}*"; a *New folder* button above the tree creates a folder (MOVE-005.13).
 
 **Job code.** MOVE-005.
 

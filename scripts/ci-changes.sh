@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Reads changed paths on stdin, prints markdown, php, ts and app as true|false for the CI jobs.
-# A path it does not know, and empty input, turn every group on so a job is never skipped by mistake.
+# Reads changed paths on stdin and prints which CI job groups run; an unknown path or empty input runs all.
 set -uo pipefail
 
 markdown=false php=false ts=false app=false

@@ -1,0 +1,55 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+.new-folder {
+	margin-block-end: calc(var(--default-grid-baseline) * 2);
+}
+
+.new-folder__form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+.new-folder__label {
+	display: flex;
+	flex: 1 1 12em;
+	flex-direction: column;
+	gap: var(--default-grid-baseline);
+	color: var(--color-text-maxcontrast);
+}
+
+.new-folder__buttons {
+	display: flex;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+.new-folder__field {
+	margin: 0;
+	min-height: max(var(--default-clickable-area), 44px);
+}
+
+.new-folder__open,
+.new-folder__create,
+.new-folder__cancel {
+	min-height: max(var(--default-clickable-area), 44px);
+	margin: 0;
+	padding: 0 calc(var(--default-grid-baseline) * 3);
+	border: 1px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-element, var(--border-radius-large));
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+}
+
+.new-folder__create:not(:disabled) {
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+}
+
+.new-folder__error {
+	flex-basis: 100%;
+	margin: 0;
+	color: var(--color-error-text);
+}

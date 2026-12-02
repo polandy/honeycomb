@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Runs the checks of the `Pull request message` workflow locally (docs/dev/02-workflow.md §2.5).
-# No argument: the branch's first commit subject stands in for the title and its commit messages for
-# the description. With a pull request number: that pull request's real title and description.
+# Runs the `Pull request message` checks locally, on a PR number or else the branch's commits (docs/dev/02-workflow.md §2.5).
 set -euo pipefail
 
 base=${BASE_REF:-origin/main}

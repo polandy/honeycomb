@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Test for scripts/database.sh: each engine gives Nextcloud its own settings, a labelled and removable database,
-# and no container joins Docker's bridge: Nextcloud shares the database's network namespace.
+# Test for scripts/database.sh: per-engine settings, a removable database and no container on Docker's bridge.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 

@@ -122,7 +122,7 @@
 	outline-offset: -3px;
 }
 
-/* The mockup's lock (M8 PR 2), below the ambiguous mark when both show. */
+/* The mockup's lock, below the ambiguous mark when both show. */
 .photo-tile__lock {
 	position: absolute;
 	top: 6px;

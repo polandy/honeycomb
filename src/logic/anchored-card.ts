@@ -13,11 +13,7 @@ export interface CardRoom {
 	margin: number
 }
 
-/**
- * Where a card of `card` px under the anchor goes in a box of `box` px: its end `overhang` past the
- * anchor's end, kept `margin` inside the box. `left` is from the anchor's start, `arrow` the
- * anchor's centre from the card's start.
- */
+/** Places a `card` px card under the anchor in a `box` px box; `left` is from the anchor's start, `arrow` from the card's start. */
 export function placeUnderAnchor(anchor: AnchorSpan, card: number, box: number, room: CardRoom): { left: number, arrow: number } {
 	const start = Math.max(room.margin, Math.min(anchor.left + anchor.width + room.overhang - card, box - room.margin - card))
 	return { left: start - anchor.left, arrow: anchor.left + anchor.width / 2 - start }

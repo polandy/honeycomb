@@ -15,8 +15,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * Adds the folder summaries' shot days and drops the summaries with photos written without them, so the next scan writes
- * them (ADR 0062, FOLDERS-005.23); a summary stays fresh while its folder's etag holds, so nothing else rewrites them.
+ * Adds the summaries' shot days and drops summaries without them; nothing else would rewrite them while the etag holds (ADR 0062, FOLDERS-005.23).
  * @psalm-suppress UnusedClass Nextcloud runs it by its name.
  */
 final class Version000200Date20261127120000 extends SimpleMigrationStep {

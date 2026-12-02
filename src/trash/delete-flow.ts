@@ -164,11 +164,7 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		].join(' · '), skipped.length > 0 ? reloadAction(context.reload) : null)
 	}
 
-	/**
-	 * Writes the waiting sidecars, plans the batch, sends it in chunks with the state the server checks, takes the files that went out of
-	 * the listing and the loupe, and warns about the files the trash bin would not keep or reports; counts from the planned batch. The
-	 * resend after the warning passes the first report: its unkept files go marked permanent and nothing warns again (ADR 0036).
-	 */
+	/** Writes waiting sidecars, sends the planned batch in chunks and warns about files the trash bin would not keep; a resend passes them permanent (ADR 0036). */
 	async function send(plan: Plan, done: Done, first: TrashReport | null = null) {
 		busy.value = true
 		try {

@@ -131,8 +131,7 @@ trait FakeFiles {
 	}
 
 	/**
-	 * The folder at `$path` with `$files` in folders below it, each listed in name order like the
-	 * file cache; every listing read is recorded in `$listed`.
+	 * The folder at `$path` with `$files` below it, listed in name order like the file cache, recording each listing in `$listed`.
 	 * @param list<File> $files
 	 * @param list<string> $unreadable folders the user may not read
 	 * @param array<string, string> $mountTypes folders on another mount, by path, e.g. `shared`

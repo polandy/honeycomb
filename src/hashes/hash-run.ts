@@ -45,10 +45,7 @@ export type HashRunStatus = 'idle' | 'running' | 'pausing' | 'paused' | 'done'
 /** Why a run paused by itself: a save or a page of missing hashes failed. */
 export type HashRunProblem = 'save' | 'page'
 
-/**
- * A run that hashes every missing picture below a folder, page by page, in the seams' workers and
- * saves the hashes in batches; it pauses and resumes, and never tries a failed picture twice (SERIES-004).
- */
+/** A pausable run that hashes the missing pictures below a folder in workers and saves them in batches, a failure never twice (SERIES-004). */
 export function useHashRun(seams: HashRunSeams) {
 	const saveBatch = seams.saveBatch ?? HASH_RUN_SAVE_BATCH
 	const status = ref<HashRunStatus>('idle')

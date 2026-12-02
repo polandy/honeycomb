@@ -33,9 +33,7 @@ final class FolderService {
 	}
 
 	/**
-	 * The direct child folders of the folder at `$path`, hidden ones included, unsorted, each with
-	 * the counts of its own pictures and orphaned sidecars and of those below it (null for a hidden or unlistable child),
-	 * pictures paired by `$extensions`.
+	 * The child folders of `$path`, hidden ones included, unsorted, with their own and below counts paired by `$extensions` (null for a hidden or unlistable child).
 	 * @return list<array{name: string, path: string, hasSubfolders: bool, pictures: ?int, picturesBelow: ?int, picturesBelowApproximate: bool, orphanedSidecars: ?int, orphanedSidecarsBelow: ?int}>
 	 * @throws FolderNotFoundException for a foreign, vanished or non-folder path
 	 * @throws FolderNotReadableException when the user may not read the folder
@@ -59,8 +57,7 @@ final class FolderService {
 	}
 
 	/**
-	 * Whether `$folder` holds a folder and how many pictures and orphaned sidecars of its own, from
-	 * one listing, and how many below it, from the file cache.
+	 * Whether `$folder` has a subfolder, its own counts from one listing and those below from the file cache.
 	 * @return array{hasSubfolders: bool, pictures: ?int, picturesBelow: ?int, picturesBelowApproximate: bool, orphanedSidecars: ?int, orphanedSidecarsBelow: ?int}
 	 */
 	private function contents(Folder $folder, PairingExtensions $extensions): array {

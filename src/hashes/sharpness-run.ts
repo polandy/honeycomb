@@ -29,10 +29,7 @@ function candidateMembers(entries: readonly ListingEntry[], settings: PairingSet
 	return seriesCandidates(pictures, (picture) => currentHash(imageMember(picture))).flat().map(imageMember)
 }
 
-/**
- * A pass that lists a folder tree, links its series candidates and measures the sharpness of their members without a
- * current value, as the cull measures them; it pauses and resumes, and a failed listing pauses it (SERIES-004.17–.21).
- */
+/** A pausable pass that measures the series candidates of a folder tree without a current sharpness (SERIES-004.17–.21). */
 export function useSharpnessRun(seams: SharpnessRunSeams) {
 	const status = ref<SharpnessRunStatus>('idle')
 	const problem = ref(false)

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sourced by scripts/php-db-tests.sh: the database of one Nextcloud container.
-# HONEYCOMB_DB picks the engine: sqlite (default), mariadb or postgres.
+# Sourced by scripts/php-db-tests.sh: the database of one Nextcloud container, by HONEYCOMB_DB.
 MARIADB_IMAGE=mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
 POSTGRES_IMAGE=postgres:17@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
 DATABASE_NAME=nextcloud
@@ -12,8 +11,7 @@ DATABASE_START_SECONDS=120
 database_engine() { echo "${HONEYCOMB_DB:-sqlite}"; }
 database_container() { echo "honeycomb-db-$1"; }
 
-# Runs the database container <id> until it reports healthy; DATABASE_COMMAND follows the image.
-# It joins no network: Nextcloud shares its namespace, so neither changes the host's addresses (docs/dev/02-workflow.md §2.4).
+# Runs database container <id> until healthy, on no network so the host's addresses stay (docs/dev/02-workflow.md §2.4).
 database_run() {
   local id=$1 image=$2 health=$3
   shift 3
