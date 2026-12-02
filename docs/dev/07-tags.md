@@ -97,7 +97,8 @@ from it would otherwise come back with the next write (`decisions.md`, 2026-11-1
 
 ## Writing
 
-honeycomb writes `TagsList`, `hierarchicalSubject` and `dc:subject`, keeps digiKam's copies in step and leaves the others alone:
+honeycomb writes `TagsList`, `hierarchicalSubject` and `dc:subject`, keeps digiKam's copies in
+step and leaves the others alone:
 
 | Property | Value |
 |---|---|
