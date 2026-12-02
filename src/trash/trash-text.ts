@@ -6,7 +6,7 @@ import type { TrashFailure, TrashReport, UnkeptFailure } from '../logic/trash-re
 
 import { n, t } from '@nextcloud/l10n'
 import { TrashBinOffError } from '../api/index.ts'
-import { RequestTimeoutError } from '../logic/timed-request.ts'
+import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
 import { formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
 
 /** Why a file stayed, in the user's words. */
@@ -114,6 +114,9 @@ export function skipReason(reason: SkipReason): string {
 export function deleteFailedText(error: unknown): string {
 	if (error instanceof TrashBinOffError) {
 		return t('honeycomb', 'The Nextcloud trash bin is off, so nothing was deleted. honeycomb deletes only into the trash bin.')
+	}
+	if (error instanceof FlagsStillSavingError) {
+		return t('honeycomb', 'Your flags are still saving, so nothing was deleted. Try again in a moment.')
 	}
 	return error instanceof RequestTimeoutError
 		? t('honeycomb', 'The server did not answer within {seconds} s; reload the folder to see what was deleted.', { seconds: error.seconds }, undefined, PLAIN_TEXT)

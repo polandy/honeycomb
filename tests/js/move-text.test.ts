@@ -6,6 +6,7 @@ import type { MoveFailure, MoveReport } from '../../src/logic/move-report.ts'
 import { describe, expect, it } from 'vitest'
 import { RequestTimeoutError, TrashBinOffError } from '../../src/api/index.ts'
 import { filesOf } from '../../src/logic/delete-summary.ts'
+import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { movedBackText, movedText, moveFailedText, moveFailureReason, moveNote, numberFallbackText } from '../../src/move/move-text.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 
@@ -61,6 +62,11 @@ describe('move texts', () => {
 	it('says the trash bin is off, or that the move failed', () => {
 		expect(moveFailedText(new TrashBinOffError('off'))).toContain('trash bin is off')
 		expect(moveFailedText(new Error('down'))).toBe('Could not move the photos; reload the folder to see what changed.')
+	})
+
+	// spec: DELETE-002.31
+	it('says the flags are still saving', () => {
+		expect(moveFailedText(new FlagsStillSavingError())).toBe('Your flags are still saving, so nothing was moved. Try again in a moment.')
 	})
 
 	// spec: APP-004.6
