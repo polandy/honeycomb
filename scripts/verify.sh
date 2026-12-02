@@ -71,5 +71,5 @@ e2e_remove_own || failed=1
 e2e_slot_release
 
 verify_total
-[ "$failed" -ne 0 ] || verify_remember "$mode"
+verify_finish "$mode" "$failed"
 exit $failed

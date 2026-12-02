@@ -123,7 +123,9 @@ during a task becomes an issue as above.
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
   The limit and the shard count stay: they change only from this measured runtime, never to
   cover a red test.
-- No container joins or leaves Docker's bridge network while Playwright tests: that adds or
+- No container of one verify.sh run joins or leaves Docker's bridge network while its Playwright
+  tests (the slot is per worktree, so another worktree's run can still change the bridge; the
+  owner accepted that risk, see `docs/dev/decisions.md` 2026-12-02): that adds or
   removes a host interface address, and Chromium then aborts its queued requests with
   `net::ERR_NETWORK_CHANGED`, so a page loads without its scripts. Only the e2e Nextcloud
   containers use the bridge, for their port. Under verify.sh (`HONEYCOMB_E2E_KEEP=1`) they

@@ -52,6 +52,17 @@ git -C "$repo" checkout -q -b feature
 git -C "$repo" commit -q --allow-empty -m "feat: x"
 check "new commit message" "$(run 'verify_reuse tiered; echo $?')" 1
 
+# A red run is never recorded, and a tree that cannot be keyed is neither reused nor recorded.
+git -C "$repo" commit -q --allow-empty -m "feat: y"
+run 'verify_finish tiered 1'
+check "red run not recorded" "$(run 'verify_reuse tiered; echo $?')" 1
+run 'verify_finish tiered 0'
+check "green run recorded" "$(run 'verify_reuse tiered' | cut -c1-6)" reused
+nogit="$work/nogit"
+mkdir "$nogit"
+check "unkeyable tree: no reuse" "$(cd "$nogit" && bash -c "source '$root/scripts/verify-tiers.sh'; verify_reuse tiered 2>/dev/null; echo \$?")" 1
+check "unkeyable tree: no record" "$(cd "$nogit" && bash -c "source '$root/scripts/verify-tiers.sh'; verify_finish tiered 0 2>/dev/null; echo \$?; ls -A")" "0"
+
 # Skipped stages are named at the end of the run.
 skipped_got=$(VERIFY_CLOCK="echo 0" bash -c 'source scripts/verify-steps.sh; skip "phpunit db"; skip "e2e oldest"; verify_total')
 check "skipped list" "$skipped_got" "skipped (CI runs them): phpunit db, e2e oldest

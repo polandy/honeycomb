@@ -47,3 +47,9 @@ verify_remember() {
   dir=$(verify_record_dir)
   mkdir -p "$dir" && : >"$dir/$key.$1"
 }
+
+# Records a green run of this tree in this tier, and nothing after a red one ($1 tier, $2 failed).
+verify_finish() {
+  [ "$2" -eq 0 ] || return 0
+  verify_remember "$1"
+}
