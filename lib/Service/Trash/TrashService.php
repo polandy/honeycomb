@@ -64,22 +64,27 @@ final class TrashService {
 		$rows = $expectation === null ? [] : $this->flags->find(array_merge(...array_map(static fn (array $picture): array => array_column($picture, 'fileId'), $pictures)));
 		$tally = new TrashTally($expectation === TrashExpectation::RawRemovable);
 		$results = [];
-		while (true) {
-			foreach ($pictures as $index => $picture) {
-				$result = $this->trashPicture($user, $userFolder, $picture, $expectation, $rows, $tally);
-				if ($result !== null) {
-					$results[$index] = $result;
-					unset($pictures[$index]);
+		try {
+			while (true) {
+				foreach ($pictures as $index => $picture) {
+					$result = $this->trashPicture($user, $userFolder, $picture, $expectation, $rows, $tally);
+					if ($result !== null) {
+						$results[$index] = $result;
+						unset($pictures[$index]);
+					}
 				}
+				if ($pictures === []) {
+					break;
+				}
+				$this->spacing->awaitNextSecond();
 			}
-			if ($pictures === []) {
-				ksort($results);
-				$this->removeRows(array_merge(...$results));
-				$this->stats->count($user, ...$tally->counts());
-				return array_values($results);
-			}
-			$this->spacing->awaitNextSecond();
+		} finally {
+			// Whatever escapes, the rows of the pictures already in the trash bin go with them.
+			$this->removeRows($results === [] ? [] : array_merge(...$results));
 		}
+		ksort($results);
+		$this->stats->count($user, ...$tally->counts());
+		return array_values($results);
 	}
 
 	/**
@@ -117,7 +122,7 @@ final class TrashService {
 	 * @return list<array{fileId: int, result: TrashResult}>|null
 	 */
 	private function trashPicture(IUser $user, Folder $userFolder, array $picture, ?TrashExpectation $expectation, array $rows, TrashTally $tally): ?array {
-		$checked = array_map(fn (array $file): array|TrashResult => $this->check($user, $userFolder, $file), $picture);
+		$checked = array_map(fn (array $file): array|TrashResult => $this->checkSafely($user, $userFolder, $file), $picture);
 		/** @var list<array{File, TrashResult}> $files */
 		$files = array_filter($checked, is_array(...));
 		if (count($files) !== count($checked)) {
@@ -203,6 +208,26 @@ final class TrashService {
 			return TrashResult::NotFound;
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException $e) {
 			$this->logger->warning('A file could not be moved to the trash bin', ['fileId' => $fileId, 'exception' => $e]);
+			return TrashResult::Failed;
+		} catch (\Throwable $e) {
+			// One file's failure must not lose the results of the others.
+			$this->logger->error('A file could not be moved to the trash bin', ['fileId' => $fileId, 'exception' => $e]);
+			return TrashResult::Failed;
+		}
+	}
+
+	/**
+	 * Like `check()`, but a file that cannot be read is `Failed` instead of an error for the whole request.
+	 * @param array{fileId: int, etag: string, permanent: bool} $file
+	 * @return array{File, TrashResult}|TrashResult
+	 */
+	private function checkSafely(IUser $user, Folder $userFolder, array $file): array|TrashResult {
+		try {
+			return $this->check($user, $userFolder, $file);
+		} catch (LockedException) {
+			return TrashResult::Locked;
+		} catch (\Throwable $e) {
+			$this->logger->warning('A file could not be checked for the trash bin', ['fileId' => $file['fileId'], 'exception' => $e]);
 			return TrashResult::Failed;
 		}
 	}
