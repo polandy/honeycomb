@@ -34,10 +34,7 @@ export function measureInWorkers(workers: { readonly measure: (measureId: string
 	return (member: Pick<ListingEntry, 'fileId' | 'mtime'>) => workers.measure(SHARPNESS.id, tierSource(member, LOUPE_TIER, urlFor))
 }
 
-/**
- * The quality values of `members`: those the listing delivered by the current method, and the missing ones measured in the
- * background once `ready`, one at a time in their order, and saved to the server (SERIES-006.15–.18).
- */
+/** The quality values of `members`, the missing ones measured in the background once `ready` and saved (SERIES-006.15–.18). */
 export function useQualityValues(api: QualityApi, members: () => readonly ListingEntry[], ready: () => boolean) {
 	const measured = useBackgroundValues<Sharpness, StoredQualityValue>({
 		compute: api.measureImage,

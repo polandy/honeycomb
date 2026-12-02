@@ -31,8 +31,7 @@ final class ListingService {
 	}
 
 	/**
-	 * Entries of the folder at `$path` in the user's files, with `$subfolders` of every folder below
-	 * except hidden and `$excluded` ones, at most the entry limit.
+	 * Entries of the folder at `$path` and, with `$subfolders`, of every folder below but hidden and excluded ones, up to the entry limit.
 	 * @param list<string> $excluded user-relative folder paths
 	 * @throws FolderNotFoundException for a foreign, vanished or non-folder path
 	 * @throws FolderNotReadableException when the user may not read the folder
@@ -102,8 +101,7 @@ final class ListingService {
 	}
 
 	/**
-	 * The files of `$folder` and of every folder below it, depth first, one listing per folder;
-	 * hidden, excluded folders and those the user may not read are never opened.
+	 * The files of `$folder` and below, depth first; hidden, excluded and unreadable folders are never opened.
 	 * @param array<string, int> $excluded user-relative folder paths as keys
 	 * @return \Generator<Node>
 	 */

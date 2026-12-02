@@ -38,11 +38,7 @@ function keyed(\Closure $answer): \Closure {
 		: StubAnswer::json(['message' => 'Invalid API key', 'statusCode' => 401, 'error' => 'Unauthorized'], 401);
 }
 
-/**
- * The page of the library at the request's cursor in the asked order: a search fixture's asset with the upload's id, name and time.
- * The cursor is the offset of the page's first upload; of the filter the stub honours only the capture time's bounds and the asked ids.
- * The write's check, asked ids with stacks and no visibility, finds one upload's rating changed in Immich.
- */
+/** The stub's library page at the offset cursor, honouring only the capture time bounds and asked ids; the write check finds one rating changed. */
 function searchPage(): StubAnswer {
 	$body = stubBody();
 	$offset = (int)($body['cursor'] ?? 0);

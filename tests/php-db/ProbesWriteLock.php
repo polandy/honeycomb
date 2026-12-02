@@ -12,10 +12,7 @@ use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\Server;
 
-/**
- * A transaction that reads before it writes fails at once on SQLite with "database is locked" when
- * another save commits in between; this probes whether its first statement took the write lock.
- */
+/** Probes whether a transaction's first statement took SQLite's write lock, else a read-then-write fails with "database is locked". */
 trait ProbesWriteLock {
 	/** Whether a second connection found the write lock taken when the transaction asked for its second statement or committed. */
 	private ?bool $lockedAfterFirstStatement = null;

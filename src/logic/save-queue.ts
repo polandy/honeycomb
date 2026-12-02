@@ -31,12 +31,7 @@ interface Failed<Row> {
 	unsaved: readonly Row[]
 }
 
-/**
- * Sends saves one at a time; rows given meanwhile go in the next save together, the newest per key
- * (DECISIONS-001.14). A failed save is answered once nothing is in flight or waiting, newest first, so
- * putting each back in turn restores what the server holds (DECISIONS-001.15). With `wait`, a save the
- * server limits waits the seconds it asks for and is sent again.
- */
+/** Sends saves one at a time, coalescing rows newest per key; failures answer newest first so putting them back restores the server (DECISIONS-001.14, .15). */
 export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void>, { key, wait }: SaveQueueOptions<Row, Key>): (rows: readonly Row[]) => Promise<SaveResult<Row>> {
 	let sending = false
 	let waiting: Waiting<Row>[] = []

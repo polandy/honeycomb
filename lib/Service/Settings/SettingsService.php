@@ -16,10 +16,7 @@ use OCP\Config\IUserConfig;
 use OCP\IUser;
 use stdClass;
 
-/**
- * Keeps each user's settings as one JSON object and the lists that change on their own each under its
- * own key; the client checks every field (ADR 0014, ADR 0051).
- */
+/** Keeps each user's settings as one JSON object, self-changing lists each under its own key; the client checks fields (ADR 0014, ADR 0051). */
 final class SettingsService {
 	/** The largest encoded settings object, or list, that is stored. */
 	public const int MAX_BYTES = 8192;

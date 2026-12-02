@@ -16,9 +16,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * `occ honeycomb:cleanup`: removes the flags of files deleted for good or lying in a trash bin (ADR 0040);
- * with `--all` it empties every honeycomb table, `--dry-run` only counting (DECISIONS-001.35);
- * `--all --drop` removes the tables and the app's rows of the shared tables (DECISIONS-001.38, ADR 0053).
+ * `occ honeycomb:cleanup`: removes the flags of files gone for good or in a trash bin (ADR 0040, DECISIONS-001.35, .38, ADR 0053).
  * @psalm-suppress UnusedClass Nextcloud registers it from `info.xml`.
  */
 final class Cleanup extends Command {

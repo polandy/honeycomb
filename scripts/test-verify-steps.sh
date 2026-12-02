@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Test for scripts/verify-steps.sh: result lines carry the duration, a failing step shows its output,
-# parallel steps run at once and still print in start order, the e2e slot is taken host-wide, steps
-# never inherit it, containers change only while it is held, busy ports are passed over and only
-# orphaned own containers are removed, each with its anonymous volumes.
+# Test for scripts/verify-steps.sh: result lines, parallel order, the host-wide e2e slot, ports and orphan removal.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -152,9 +149,7 @@ if [ "$inherit_got" != "$inherit_want" ]; then
   failed=1
 fi
 
-# Fakes: docker records its arguments and lists $DOCKER_CONTAINERS; each container mounts the volume
-# vol-<id>, which rm --volumes deletes unless DOCKER_KEEPS_VOLUMES; gone1 vanished after the listing;
-# the others answer from a list.
+# Fakes: docker logs its arguments and lists $DOCKER_CONTAINERS; gone1 vanishes after the listing.
 host=$(uname -n)
 mkdir "$work/bin"
 cat >"$work/bin/docker" <<'STUB'
@@ -185,8 +180,7 @@ export PATH="$work/bin:$PATH" DOCKER_CONTAINERS="$work/containers" DOCKER_VOLUME
   VERIFY_PROCESS_ALIVE="$work/alive.sh" VERIFY_PORT_BUSY="$work/busy.sh" HONEYCOMB_E2E_OWNER="43@$host"
 removed() { grep '^rm ' "$work/$1.log"; }
 
-# Only a labelled container on this host whose owner is gone is removed; a live owner, another host
-# and a container without the label stay.
+# Only a labelled container on this host whose owner is gone is removed.
 volumes
 reap_got=$(DOCKER_LOG="$work/reap.log" bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_reap_orphans')
 if [ "$(removed reap)" != "rm --force --volumes dead1" ] || grep -qx vol-dead1 "$work/volumes" || [ "$reap_got" != "removed the orphaned e2e container dead1 (owner 41@$host)" ]; then
@@ -226,8 +220,7 @@ if [ "$vanished_status" -ne 0 ] || [ -n "$vanished_got" ] || grep -qx vol-mine1 
   failed=1
 fi
 
-# A busy port is passed over at once: each port is asked once, the next free one is taken, and the
-# two runs never share a port.
+# A busy port is passed over at once, and two runs never share a port.
 choose() {
   : >"$work/checks"
   printf '%s\n' "$@" >"$work/busy-ports"

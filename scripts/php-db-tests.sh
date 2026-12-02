@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Runs the tests of tests/php-db inside a fresh Nextcloud, with this checkout as the app.
-# HONEYCOMB_DB picks the database: sqlite (default), mariadb or postgres (scripts/database.sh).
-# HONEYCOMB_DB_NEXTCLOUD picks the image the full suite runs in: newest (default) or oldest.
-# The FileCacheLibrary canary (ADR 0049) then runs in the other image too, so every Nextcloud
-# version CI covers runs its raw oc_filecache queries.
-# Arguments go to PHPUnit, e.g. `--group bench` for the measurements phpunit-db.xml leaves out.
+# Runs tests/php-db in a fresh Nextcloud (HONEYCOMB_DB, HONEYCOMB_DB_NEXTCLOUD), the canary in the other image too (ADR 0049); arguments go to PHPUnit.
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -22,8 +17,7 @@ esac
 
 run_id=$$
 trap 'database_stop "$run_id"' EXIT
-# Runs PHPUnit in a fresh container of IMAGE, on a fresh database, with the given arguments.
-# A shared server database would hold the schema of the image that installed it first.
+# Runs PHPUnit in a fresh container of IMAGE on a fresh database, which a second Nextcloud version could not share.
 run_phpunit() {
   local image=$1 status=0
   shift
