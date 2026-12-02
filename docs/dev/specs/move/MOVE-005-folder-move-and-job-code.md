@@ -148,7 +148,8 @@ back, in requests of its own.
 
 - **Given** the name field
 - **When** the name is empty, holds one of `/ \ : * ? " < > |` or a control character, is `.` or
-  `..`, starts with `.`, starts or ends with whitespace (a no-break space included), or is longer than 255 characters
+  `..`, starts with `.`, starts or ends with whitespace (a no-break space included), or is longer
+  than 255 characters
 - **Then** a message under the field names the problem, *Create* is disabled and no request is sent
 
 ### MOVE-005.16 – A name taken, a missing parent, a read-only parent
