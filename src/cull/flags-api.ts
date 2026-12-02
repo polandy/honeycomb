@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Flag } from '../logic/decision.ts'
+import type { Schedule } from '../logic/long-press.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { SidecarEtagItem } from '../logic/sidecar-etags.ts'
 import type { StatsCounts } from '../logic/stats-counts.ts'
@@ -8,6 +9,8 @@ import type { StatsCounts } from '../logic/stats-counts.ts'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { API, ApiResponseError, isRecord } from '../api/index.ts'
+import { FLAG_SAVE_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
 
 /** The state of one file in `honeycomb_decisions` (DECISIONS-001). */
 export interface FlagItem {
@@ -36,18 +39,18 @@ export interface FlagApi {
 }
 
 /** Saves whole states of the files; the server skips those the user may not set (DECISIONS-001.23, .24). */
-export async function saveFlags(items: readonly FlagItem[]): Promise<FlagAnswer> {
-	return items.length === 0 ? { saved: [], skipped: [] } : answerOf((await axios.put<unknown>(generateUrl(`${API}/flags`), { flags: items })).data)
+export async function saveFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
+	return items.length === 0 ? { saved: [], skipped: [] } : answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags`), { flags: items }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data)
 }
 
 /** Stores the states of the files that have no row yet (DECISIONS-001.27). */
-export async function takeOverFlags(items: readonly FlagItem[]): Promise<FlagAnswer> {
-	return items.length === 0 ? { saved: [], skipped: [] } : answerOf((await axios.post<unknown>(generateUrl(`${API}/flags/take-over`), { flags: items })).data)
+export async function takeOverFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
+	return items.length === 0 ? { saved: [], skipped: [] } : answerOf((await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/flags/take-over`), { flags: items }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data)
 }
 
 /** Records the ETags of the members' sidecars on their rows (DECISIONS-001.40). */
-export async function saveSidecarEtags(etags: readonly SidecarEtagItem[]): Promise<FlagAnswer> {
-	return etags.length === 0 ? { saved: [], skipped: [] } : answerOf((await axios.put<unknown>(generateUrl(`${API}/flags/sidecar-etags`), { etags })).data)
+export async function saveSidecarEtags(etags: readonly SidecarEtagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
+	return etags.length === 0 ? { saved: [], skipped: [] } : answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags/sidecar-etags`), { etags }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data)
 }
 
 /** The answer of a save or take-over, or an error when it has another shape. */

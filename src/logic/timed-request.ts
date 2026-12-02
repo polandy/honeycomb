@@ -6,6 +6,10 @@ import type { Schedule } from './long-press.ts'
 export const LISTING_TIMEOUT_MS = 30_000
 /** How long one move or trash request may take: three times the slowest measured one (ADR 0029). */
 export const CHUNK_TIMEOUT_MS = 90_000
+/** How long one flag save of the cull may take. */
+export const FLAG_SAVE_TIMEOUT_MS = 30_000
+/** How long a delete or move waits for the flag saves in flight before it says they are still saving. */
+export const FLAG_FLUSH_TIMEOUT_MS = 30_000
 const MS_PER_SECOND = 1000
 
 /** Thrown when the server did not answer a request in time; the request was aborted. */
@@ -16,6 +20,13 @@ export class RequestTimeoutError extends Error {
 	constructor(ms: number) {
 		super(`The server did not answer within ${ms / MS_PER_SECOND} s.`)
 		this.seconds = ms / MS_PER_SECOND
+	}
+}
+
+/** Thrown when the flag saves in flight did not answer in time, so a delete or move did not start. */
+export class FlagsStillSavingError extends Error {
+	constructor() {
+		super('The flag saves did not answer in time.')
 	}
 }
 

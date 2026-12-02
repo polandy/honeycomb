@@ -4,12 +4,19 @@ import axios from '@nextcloud/axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiResponseError } from '../../src/api/index.ts'
 import { saveFlags, saveSidecarEtags, takeOverFlags } from '../../src/cull/flags-api.ts'
+import { RequestTimeoutError } from '../../src/logic/timed-request.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), put: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url: string) => `/index.php${url}` }))
 
 const ITEMS = [{ fileId: 3, flag: 'picked', keepRaw: true }] as const
 const ANSWER = { saved: [3], skipped: [{ fileId: 4, reason: 'notPermitted' }] }
+
+let fire = () => {}
+function schedule(run: () => void) {
+	fire = run
+	return () => {}
+}
 
 beforeEach(() => {
 	vi.clearAllMocks()
@@ -21,7 +28,7 @@ describe('saveFlags', () => {
 		vi.mocked(axios.put).mockResolvedValue({ data: ANSWER })
 
 		await expect(saveFlags(ITEMS)).resolves.toEqual(ANSWER)
-		expect(axios.put).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/flags', { flags: ITEMS })
+		expect(axios.put).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/flags', { flags: ITEMS }, { signal: expect.any(AbortSignal) })
 	})
 
 	// spec: XMP-003.38
@@ -44,7 +51,7 @@ describe('takeOverFlags', () => {
 		vi.mocked(axios.post).mockResolvedValue({ data: ANSWER })
 
 		await expect(takeOverFlags(ITEMS)).resolves.toEqual(ANSWER)
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/flags/take-over', { flags: ITEMS })
+		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/flags/take-over', { flags: ITEMS }, { signal: expect.any(AbortSignal) })
 	})
 
 	// spec: XMP-003.34
@@ -61,7 +68,7 @@ describe('saveSidecarEtags', () => {
 		vi.mocked(axios.put).mockResolvedValue({ data: ANSWER })
 
 		await expect(saveSidecarEtags(etags)).resolves.toEqual(ANSWER)
-		expect(axios.put).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/flags/sidecar-etags', { etags })
+		expect(axios.put).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/flags/sidecar-etags', { etags }, { signal: expect.any(AbortSignal) })
 	})
 
 	// spec: XMP-003.45
@@ -71,5 +78,26 @@ describe('saveSidecarEtags', () => {
 
 		vi.mocked(axios.put).mockResolvedValue({ data: 'oops' })
 		await expect(saveSidecarEtags([{ fileId: 3, sidecarEtag: 'e2' }])).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('a request that does not answer', () => {
+	// spec: DELETE-002.31
+	it.each([
+		['saveFlags', () => saveFlags(ITEMS, schedule), axios.put],
+		['takeOverFlags', () => takeOverFlags(ITEMS, schedule), axios.post],
+		['saveSidecarEtags', () => saveSidecarEtags([{ fileId: 3, sidecarEtag: 'a' }], schedule), axios.put],
+	])('%s aborts after 30 s with a RequestTimeoutError', async (_name, call, method) => {
+		let signal: { aborted?: boolean } | undefined
+		vi.mocked(method).mockImplementation((_url, _body, config) => {
+			signal = config?.signal ?? undefined
+			return new Promise(() => {})
+		})
+
+		const result = call()
+		fire()
+
+		await expect(result).rejects.toThrow(new RequestTimeoutError(30_000))
+		expect(signal?.aborted).toBe(true)
 	})
 })

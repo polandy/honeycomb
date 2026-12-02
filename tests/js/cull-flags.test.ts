@@ -6,6 +6,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCullFlags } from '../../src/cull/cull-flags.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
+import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
 
 vi.mock('../../src/shared/logger.ts', () => ({ logger: { warn: vi.fn(), error: vi.fn() } }))
@@ -80,6 +81,44 @@ describe('useCullFlags', () => {
 
 		expect(flushed).toBe(true)
 		await expect(useCullFlags(api).flush()).resolves.toBeUndefined()
+	})
+
+	// spec: DELETE-002.31
+	it('fails the flush with FlagsStillSavingError when a save does not answer in time, and the later save still goes out when it does', async () => {
+		const { api, sent, answers } = pendingApi()
+		let expire = () => {}
+		const cancel = vi.fn()
+		const delays: number[] = []
+		const flags = useCullFlags(api, (run, ms) => {
+			expire = run
+			delays.push(ms)
+			return cancel
+		})
+		void flags.save([row(1)])
+		void flags.save([row(2)])
+		const flushed = flags.flush()
+		await flushPromises()
+
+		expire()
+
+		await expect(flushed).rejects.toThrow(FlagsStillSavingError)
+		expect(delays).toEqual([FLAG_FLUSH_TIMEOUT_MS])
+		expect(FLAG_FLUSH_TIMEOUT_MS).toBe(30_000)
+		expect(cancel).toHaveBeenCalledOnce()
+		expect(sent).toHaveLength(1)
+		answers[0]!(SAVED)
+		await flushPromises()
+		expect(sent).toHaveLength(2)
+	})
+
+	// spec: DELETE-002.31
+	it('cancels the limit of a flush that finishes in time', async () => {
+		const cancel = vi.fn()
+		const flags = useCullFlags(pendingApi().api, () => cancel)
+
+		await flags.flush()
+
+		expect(cancel).toHaveBeenCalledOnce()
 	})
 
 	// spec: XMP-008.17
