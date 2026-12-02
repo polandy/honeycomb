@@ -150,4 +150,20 @@ final class FolderCreatorTest extends TestCase {
 
 		$this->assertSame(str_repeat('ä', 255), $created['name']);
 	}
+
+	// spec: MOVE-005.15
+	#[DataProvider('spacesTheBrowserKeeps')]
+	public function testASpaceJavaScriptDoesNotTrimIsAccepted(string $name): void {
+		$created = $this->creator($this->photos())->create($this->user(), '/Photos', $name);
+
+		$this->assertSame($name, $created['name']);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function spacesTheBrowserKeeps(): array {
+		return [
+			'trailing next line' => ["a\u{0085}"],
+			'leading mongolian vowel separator' => ["\u{180E}a"],
+		];
+	}
 }

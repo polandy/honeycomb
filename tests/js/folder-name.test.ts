@@ -11,6 +11,8 @@ describe('folderNameProblem', () => {
 		['a.b'],
 		['2.10'],
 		['a'.repeat(255)],
+		['a\u0085'],
+		['\u180Ea'],
 	])('accepts %s', (name) => {
 		expect(folderNameProblem(name)).toBeNull()
 	})
