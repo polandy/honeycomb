@@ -211,6 +211,18 @@ describe('mergeTags', () => {
 
 	// spec: XMP-004.11
 	it.each([
+		[LAST_KEYWORD, bag(['Places/Lisbon']), 'microsoftPhoto:LastKeywordXMP', ['People/Anna'], CATALOG_SETS],
+		[CATALOG_SETS, bag(['Places|Lisbon']), 'mediapro:CatalogSets', ['People|Anna'], LAST_KEYWORD],
+	])('keeps a sidecar with only %s in step and adds no other copy', (field, node, name, expected, other) => {
+		const base = tagged(['Places/Lisbon'])
+		const sidecar = { ...base, properties: new Map(base.properties).set(field, node) }
+		const merged = mergeTags(sidecar, tagWrite([sidecar], { added: ['People/Anna'], removed: ['Places/Lisbon'] }))
+		expect(itemsOf(merged, name)).toEqual(expected)
+		expect(merged.properties.has(other)).toBe(false)
+	})
+
+	// spec: XMP-004.11
+	it.each([
 		[LAST_KEYWORD, bag(['Places/Lisbon'])],
 		[CATALOG_SETS, bag(['Places|Lisbon'])],
 	])('reads %s after the field before it', (field, node) => {
