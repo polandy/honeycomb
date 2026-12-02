@@ -6,7 +6,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCullFlags } from '../../src/cull/cull-flags.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
-import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
+import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
 
 vi.mock('../../src/shared/logger.ts', () => ({ logger: { warn: vi.fn(), error: vi.fn() } }))
@@ -88,8 +88,10 @@ describe('useCullFlags', () => {
 		const { api, sent, answers } = pendingApi()
 		let expire = () => {}
 		const cancel = vi.fn()
-		const flags = useCullFlags(api, (run) => {
+		const delays: number[] = []
+		const flags = useCullFlags(api, (run, ms) => {
 			expire = run
+			delays.push(ms)
 			return cancel
 		})
 		void flags.save([row(1)])
@@ -100,6 +102,8 @@ describe('useCullFlags', () => {
 		expire()
 
 		await expect(flushed).rejects.toThrow(FlagsStillSavingError)
+		expect(delays).toEqual([FLAG_FLUSH_TIMEOUT_MS])
+		expect(FLAG_FLUSH_TIMEOUT_MS).toBe(30_000)
 		expect(cancel).toHaveBeenCalledOnce()
 		expect(sent).toHaveLength(1)
 		answers[0]!(SAVED)
