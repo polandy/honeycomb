@@ -106,6 +106,14 @@ during a task becomes an issue as above.
   miss it pulls once, saves the archive and loads it back, so the server starts from what the
   cache holds; `scripts/e2e-server.sh` runs that tag with `--pull never`
   (`scripts/test-e2e-image.sh`). Local runs keep pulling the pinned image.
+- `scripts/ci-report.sh [runs]` labels the red runs of the last CI runs by the root cause of the
+  first failed step (`environment`, `dependency-install`, `e2e-test`, `code`) and prints the
+  runtime of green e2e jobs per shard count. Over the last 100 runs (2026-12-02): 12 red, none
+  from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
+  dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards: median 7.8 min,
+  p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
+  The limit and the shard count stay: they change only from this measured runtime, never to
+  cover a red test.
 - No container joins or leaves Docker's bridge network while Playwright tests: that adds or
   removes a host interface address, and Chromium then aborts its queued requests with
   `net::ERR_NETWORK_CHANGED`, so a page loads without its scripts. Only the e2e Nextcloud

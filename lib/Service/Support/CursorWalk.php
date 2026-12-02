@@ -35,7 +35,7 @@ final class CursorWalk {
 					$afterId = 0;
 					break;
 				}
-				$afterId = (int)array_key_last($rows);
+				$afterId = array_key_last($rows);
 			}
 		} finally {
 			$config->setValueInt(Application::APP_ID, $cursorKey, $afterId, lazy: true);
