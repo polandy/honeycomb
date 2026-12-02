@@ -220,7 +220,7 @@ if [ "$vanished_status" -ne 0 ] || [ -n "$vanished_got" ] || grep -qx vol-mine1 
   failed=1
 fi
 
-# A busy port is passed over at once, and two runs never share a port.
+# A busy port, or one whose stub port is busy, is passed over at once, and two runs never share a port.
 choose() {
   : >"$work/checks"
   printf '%s\n' "$@" >"$work/busy-ports"
@@ -240,9 +240,11 @@ expect_ports() {
     failed=1
   fi
 }
-expect_ports "8180 9180" "8180 9180"
-expect_ports "8182 9182" "8180 8181 8182 9182" 8180 8181
-expect_ports "8190 9190" "$(seq -s' ' 8180 8190) 9190" $(seq 8180 8189)
+expect_ports "8180 9180" "8180 18180 9180 19180"
+expect_ports "8182 9182" "8180 8181 8182 18182 9182 19182" 8180 8181
+expect_ports "8181 9181" "8180 18180 8181 18181 9181 19181" 18180
+expect_ports "8180 9181" "8180 18180 9180 19180 9181 19181" 19180
+expect_ports "8190 9190" "$(seq -s' ' 8180 8190) 18190 9190 19190" $(seq 8180 8189)
 if choose $(seq 8180 8279) >/dev/null; then
   echo "FAIL no free port in the search range must fail the choice"
   failed=1

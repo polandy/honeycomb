@@ -21,6 +21,8 @@ check e2e-port-from-env 8380 "$(HONEYCOMB_E2E_PORT=8380 e2e_port)"
 check e2e-oldest-default-port 9180 "$(env -u HONEYCOMB_E2E_PORT -u HONEYCOMB_E2E_OLDEST_PORT bash -c "source scripts/e2e-names.sh; e2e_oldest_port")"
 check e2e-oldest-port-follows-e2e-port 9380 "$(HONEYCOMB_E2E_PORT=8380 e2e_oldest_port)"
 check e2e-oldest-port-from-env 8381 "$(HONEYCOMB_E2E_PORT=8380 HONEYCOMB_E2E_OLDEST_PORT=8381 e2e_oldest_port)"
+check e2e-stub-port 18180 "$(e2e_stub_port 8180)"
+check e2e-stub-port-oldest 19180 "$(e2e_stub_port 9180)"
 check e2e-names-differ no "$([ "$(e2e_container 8180)" = "$(e2e_container 8380)" ] && echo yes || echo no)"
 
 # Stubs stand in for the network and Docker; docker only records its arguments.
@@ -46,7 +48,7 @@ for port in 8180 8380; do
   removed=$(grep '^rm ' "$work/docker-$port.log")
   check "removes-own-container-$port" "rm --force --volumes honeycomb-e2e-$port" "$removed"
   check "locks-cache-$port" 1 "$(grep -c '^9$' "$work/docker-$port.log")"
-  check "starts-own-container-$port" 1 "$(grep -c -- "--name honeycomb-e2e-$port --network host -e HONEYCOMB_E2E_PORT=$port " "$work/docker-$port.log")"
+  check "starts-own-container-$port" 1 "$(grep -c -- "--name honeycomb-e2e-$port --network host -e HONEYCOMB_E2E_PORT=$port -e HONEYCOMB_E2E_STUB_PORT=$((port + 10000)) " "$work/docker-$port.log")"
   check "publishes-no-port-$port" 0 "$(grep -c -- " -p " "$work/docker-$port.log")"
   check "mounts-apache-port-$port" 1 "$(grep -c -- "-v $PWD/tests/e2e/nextcloud/apache/ports.conf:/etc/apache2/ports.conf:ro -v $PWD/tests/e2e/nextcloud/apache/000-default.conf:/etc/apache2/sites-available/000-default.conf:ro" "$work/docker-$port.log")"
   check "labels-owner-$port" 1 "$(grep -c -- "--label honeycomb.e2e.owner=7@test-host" "$work/docker-$port.log")"
@@ -79,5 +81,19 @@ done
 # On the host network Apache binds this run's loopback port only, never port 80 or another interface.
 check apache-listens-on-loopback-port 'Listen 127.0.0.1:${HONEYCOMB_E2E_PORT}' "$(grep '^Listen' tests/e2e/nextcloud/apache/ports.conf)"
 check apache-vhost-on-port '<VirtualHost *:${HONEYCOMB_E2E_PORT}>' "$(grep '^<VirtualHost' tests/e2e/nextcloud/apache/000-default.conf)"
+
+# On the host network the Immich stub listens on the run's own port, and the connections file names that port.
+printf '#!/bin/sh\necho "$(basename "$0") $*" >>"$DOCKER_LOG"\n' >"$work/bin/php"
+cp "$work/bin/php" "$work/bin/setsid"
+chmod +x "$work/bin/php" "$work/bin/setsid"
+hook=tests/e2e/nextcloud/post-installation/upstream-stubs.sh
+PATH="$work/bin:$PATH" DOCKER_LOG="$work/hook.log" HONEYCOMB_E2E_APP="$PWD" HONEYCOMB_E2E_STUB_PORT=18181 \
+  HONEYCOMB_E2E_CONNECTIONS_FILE="$work/connections.json" sh "$hook"
+check stub-listens-on-run-port 1 "$(grep -c -- "^setsid php -q -S 127.0.0.1:18181 $PWD/tests/e2e/upstream/immich.php$" "$work/hook.log")"
+check connections-file-names-stub-port 2 "$(grep -c '"url": "http://127.0.0.1:18181"' "$work/connections.json")"
+check connections-file-fully-substituted 0 "$(grep -c '\${' "$work/connections.json")"
+check occ-names-generated-file 1 "$(grep -c -- "^php /var/www/html/occ config:app:set honeycomb connections_file --value=$work/connections.json$" "$work/hook.log")"
+check hook-needs-stub-port no "$(PATH="$work/bin:$PATH" DOCKER_LOG="$work/hook-noport.log" HONEYCOMB_E2E_APP="$PWD" \
+  HONEYCOMB_E2E_CONNECTIONS_FILE="$work/connections-noport.json" sh "$hook" 2>/dev/null && echo yes || echo no)"
 
 exit $failed
