@@ -2413,6 +2413,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   honeycomb removed (#512, owner review X1).
 - 2026-12-02: a local `scripts/verify.sh` runs only the tests the branch touches and skips the
   coverage gate, `phpunit db` and the oldest-Nextcloud e2e (CI stays the gate and runs them all;
-  `--full` runs everything locally); the e2e slot is per worktree, not per host, so worktrees no
-  longer queue, and a `net::ERR_NETWORK_CHANGED` from another worktree's containers is an accepted
-  risk until observed (#516, owner decision).
+  `--full` runs everything locally) (#516, owner decision).
+- 2026-12-02: the e2e Nextcloud container runs on the host network with Apache bound to
+  `127.0.0.1:<port>` (`tests/e2e/nextcloud/apache/`), so no container joins or leaves Docker's
+  bridge and the `net::ERR_NETWORK_CHANGED` flake of 2026-11-26 has no cause left; the e2e slot
+  is therefore per worktree, not per host, and worktrees run side by side (#516) (autonomous).

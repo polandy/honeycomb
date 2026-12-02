@@ -96,8 +96,8 @@ during a task becomes an issue as above.
   slow steps run in parallel and still print in a fixed order; any failing one turns the run red.
   The steps that start Nextcloud containers (phpunit db, e2e, e2e oldest) run
   as one group under a per-worktree `flock` on `HONEYCOMB_E2E_LOCK` (default
-  `/tmp/honeycomb-e2e-<hash of the worktree path>.lock`), so worktrees no longer queue behind
-  each other and only two runs in one worktree take turns; a run that has to
+  `/tmp/honeycomb-e2e-<hash of the worktree path>.lock`), so worktrees run side by side and
+  only two runs in one worktree take turns; a run that has to
   wait prints `waiting for the e2e slot` and then how long it waited. Steps never inherit the
   lock, so a child an aborted run left behind cannot hold it. Each container carries the label
   `honeycomb.e2e.owner=<pid>@<host>` of the process that started it. Once it holds the slot,
@@ -123,16 +123,16 @@ during a task becomes an issue as above.
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
   The limit and the shard count stay: they change only from this measured runtime, never to
   cover a red test.
-- No container of one verify.sh run joins or leaves Docker's bridge network while its Playwright
-  tests (the slot is per worktree, so another worktree's run can still change the bridge; the
-  owner accepted that risk, see `docs/dev/decisions.md` 2026-12-02): that adds or
-  removes a host interface address, and Chromium then aborts its queued requests with
-  `net::ERR_NETWORK_CHANGED`, so a page loads without its scripts. Only the e2e Nextcloud
-  containers use the bridge, for their port. Under verify.sh (`HONEYCOMB_E2E_KEEP=1`) they
-  outlive Playwright, and verify.sh removes both after both runs, before it releases the slot.
-  `scripts/php.sh` runs on the host network, the xmp interop and phpunit db containers on none,
-  and a MariaDB or PostgreSQL container on none with Nextcloud in its namespace
-  (`scripts/test-e2e-names.sh`, `scripts/test-database.sh`).
+- No container joins or leaves Docker's bridge network, in any worktree: that adds or removes a
+  host interface address, and Chromium then aborts its queued requests with
+  `net::ERR_NETWORK_CHANGED`, so a page loads without its scripts. The e2e Nextcloud containers
+  run on the host network with Apache bound to `127.0.0.1:<port>` only
+  (`tests/e2e/nextcloud/apache/ports.conf` and `000-default.conf`, mounted over the image's), so
+  parallel worktrees need no host-wide slot. `scripts/php.sh` runs on the host network, the xmp
+  interop and phpunit db containers on none, and a MariaDB or PostgreSQL container on none with
+  Nextcloud in its namespace (`scripts/test-e2e-names.sh`, `scripts/test-database.sh`). Under
+  verify.sh (`HONEYCOMB_E2E_KEEP=1`) the e2e containers outlive Playwright, and verify.sh removes
+  both, with their volumes, after both runs, before it releases the slot.
 - Docs that the change touches and the `TODO.md` line it finishes are part of the same pull
   request. So is the spec in `docs/dev/specs/` for any behaviour change (ADR 0015). `CHANGELOG.md`
   is written by release-please.

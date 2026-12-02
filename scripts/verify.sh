@@ -48,7 +48,7 @@ parallel_wait
 # Alone, because its first lint builds the type-aware program, which starves beside eslint and vue-tsc.
 step "eslint conventions" npx vitest run tests/js/conventions/eslint.test.ts
 step build npx vite build
-# One e2e run per worktree, so no container of this run joins or leaves Docker's bridge mid-test (docs/dev/02-workflow.md §2.4).
+# One e2e run per worktree; no container joins Docker's bridge, so worktrees run side by side (docs/dev/02-workflow.md §2.4).
 e2e_slot_take || failed=1
 e2e_reap_orphans || failed=1
 e2e_remove_on_exit

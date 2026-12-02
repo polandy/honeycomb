@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Runs a fresh Nextcloud with this checkout as the honeycomb app, in the foreground for Playwright.
+# It runs on the host network, Apache bound to 127.0.0.1:<port>, so no container joins Docker's bridge (docs/dev/02-workflow.md §2.4).
 # Usage: scripts/e2e-server.sh <port> <admin user> <admin password>
 # Env: HONEYCOMB_E2E_NEXTCLOUD=oldest|newest; HONEYCOMB_E2E_IMAGE (CI) runs a tag from scripts/e2e-image.sh without pulling; HONEYCOMB_E2E_KEEP=1 keeps the container.
 set -euo pipefail
@@ -40,10 +41,12 @@ mkdir -p "$(dirname "$TEAM_FOLDERS")"
 docker rm --force --volumes "$CONTAINER" >/dev/null 2>&1 || true
 KEEP=()
 [ "${HONEYCOMB_E2E_KEEP:-}" = 1 ] && KEEP=(--sig-proxy=false)
-exec docker run --rm "${KEEP[@]}" --name "$CONTAINER" -p "127.0.0.1:$1:80" --label "$(e2e_owner_label)" \
+exec docker run --rm "${KEEP[@]}" --name "$CONTAINER" --network host -e HONEYCOMB_E2E_PORT="$1" --label "$(e2e_owner_label)" \
   -e SQLITE_DATABASE=nextcloud -e NEXTCLOUD_ADMIN_USER="$2" -e NEXTCLOUD_ADMIN_PASSWORD="$3" \
   -v "$PWD:/var/www/html/custom_apps/honeycomb:ro" \
   -v "$TEAM_FOLDERS:/var/www/html/custom_apps/groupfolders:ro" \
   -v "$PWD/tests/e2e/nextcloud/post-installation:/docker-entrypoint-hooks.d/post-installation:ro" \
   -v "$PWD/tests/e2e/nextcloud/apache/request-timing.conf:/etc/apache2/conf-enabled/honeycomb-request-timing.conf:ro" \
+  -v "$PWD/tests/e2e/nextcloud/apache/ports.conf:/etc/apache2/ports.conf:ro" \
+  -v "$PWD/tests/e2e/nextcloud/apache/000-default.conf:/etc/apache2/sites-available/000-default.conf:ro" \
   "${NEXTCLOUD[@]}"
