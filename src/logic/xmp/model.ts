@@ -13,6 +13,9 @@ export const NAMESPACE = {
 	lr: 'http://ns.adobe.com/lightroom/1.0/',
 	darktable: 'http://darktable.sf.net/',
 	digiKam: 'http://www.digikam.org/ns/1.0/',
+	microsoftPhoto: 'http://ns.microsoft.com/photo/1.0/',
+	mediapro: 'http://ns.iview-multimedia.com/mediapro/1.0/',
+	acdsee: 'http://ns.acdsee.com/iptc/1.0/',
 	honeycomb: 'https://github.com/polandy/honeycomb/xmp/1.0/',
 } as const
 
@@ -45,7 +48,7 @@ export const PREFERRED_PREFIXES: ReadonlyMap<string, string> = new Map([
 	['http://www.metadataworkinggroup.com/schemas/collections/', 'mwg-coll'],
 	[NAMESPACE.darktable, 'darktable'],
 	[NAMESPACE.digiKam, 'digiKam'],
-	['http://ns.microsoft.com/photo/1.0/', 'MicrosoftPhoto'],
+	[NAMESPACE.microsoftPhoto, 'MicrosoftPhoto'],
 	['https://polandy.github.io/framehive/ns/1.0/', 'framehive'],
 	[NAMESPACE.honeycomb, 'honeycomb'],
 ])
