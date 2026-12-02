@@ -198,9 +198,9 @@ final class FlagServiceTest extends TestCase {
 	}
 
 	// spec: DECISIONS-001.27
-	public function testATakeOverInsertsOnlyWhereNoRowIsAndAReaderMayTakeOver(): void {
+	public function testATakeOverInsertsOnlyWhereNoRowIsAndTheFolderIsWritable(): void {
 		$this->store->rows[7] = new FileFlag(7, Flag::Rejected, false, 100);
-		$service = $this->service([7 => ['/Shared', Constants::PERMISSION_READ], 8 => ['/Shared', Constants::PERMISSION_READ]]);
+		$service = $this->service([7 => ['/Photos', self::RATEABLE], 8 => ['/Photos', self::RATEABLE]]);
 
 		$answer = $service->takeOver($this->user(), [self::item(7, 'picked', true), self::item(8, 'unflagged'), self::item(9)]);
 
@@ -209,6 +209,17 @@ final class FlagServiceTest extends TestCase {
 			['fileId' => 7, 'reason' => 'exists'],
 			['fileId' => 9, 'reason' => 'notFound'],
 		]], $answer->jsonSerialize());
+	}
+
+	// spec: DECISIONS-001.27
+	public function testATakeOverOfAReadOnlyShareWritesNothing(): void {
+		$service = $this->service([7 => ['/Shared', Constants::PERMISSION_READ]]);
+
+		$answer = $service->takeOver($this->user(), [self::item(7, 'rejected')]);
+
+		$this->assertSame([], $this->store->rows);
+		$this->assertSame(0, $this->store->writeCalls);
+		$this->assertSame(['saved' => [], 'skipped' => [['fileId' => 7, 'reason' => 'notPermitted']]], $answer->jsonSerialize());
 	}
 
 	// spec: DECISIONS-001.29
