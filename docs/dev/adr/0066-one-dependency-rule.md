@@ -1,0 +1,30 @@
+# 0066 – One dependency rule
+
+- Status: accepted
+- Date: 2026-12-03
+- Extends: [0001](0001-record-architecture-decisions.md)
+
+## Context
+
+Dependabot already opens monthly pull requests for Actions, composer and npm, but each Action came as
+its own pull request, every one needed a hand merge, and nothing linted the workflows themselves.
+
+## Decision
+
+- **Grouped updates.** Each ecosystem (`github-actions`, `composer`, `npm`) gets one pull request per
+  run for its patch and minor updates, after a seven-day cooldown for a fresh release.
+- **Patch and minor merge themselves.** `dependabot-auto-merge.yml` turns on squash auto-merge for a
+  Dependabot pull request that is not a major update; GitHub merges it once every required check is
+  green.
+- **A major update is a task of its own.** Dependabot opens it separately; it is not auto-merged and
+  goes on `TODO.md` as one narrow task.
+- **Workflows are linted.** `scripts/workflow-lint.sh` runs actionlint and zizmor (offline) in
+  `scripts/verify.sh` and in the `workflow lint` CI job. Actions stay pinned by commit SHA
+  (`scripts/pins.sh`).
+
+## Consequences
+
+- Routine dependency churn costs no attention; a breaking change always gets a review.
+- The auto-merge relies on branch protection requiring the CI checks; without it a pull request
+  would merge unchecked.
+- The two linters are pinned tools fetched with `uvx`, bumped by hand.

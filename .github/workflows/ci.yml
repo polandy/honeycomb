@@ -55,6 +55,17 @@ jobs:
         with:
           globs: "**/*.md"
 
+  workflows:
+    name: workflow lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - run: scripts/workflow-lint.sh
+
   reuse:
     name: REUSE lint
     runs-on: ubuntu-24.04
@@ -275,7 +286,7 @@ jobs:
 
   gate:
     name: CI gate
-    needs: [changes, markdown, reuse, conventions, php, php-db, typescript, xmp-interop, e2e]
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-db, typescript, xmp-interop, e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

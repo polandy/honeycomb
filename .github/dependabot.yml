@@ -1,33 +1,46 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Keeps the SHA-pinned Actions and the composer and npm dev dependencies current.
+# Keeps the SHA-pinned Actions and the composer and npm dev dependencies current, one grouped pull request per ecosystem.
+# Patch and minor groups merge themselves on green CI (dependabot-auto-merge.yml); a major update waits for a task of its own (ADR 0066).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: composer
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: build
     groups:
       composer:
         patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: build
     groups:
       npm:
         patterns: ["*"]
+        update-types: [minor, patch]
     ignore:
       # vite 8 and typescript 7 break the peer ranges of @nextcloud/vite-config and typescript-eslint
       - dependency-name: vite
