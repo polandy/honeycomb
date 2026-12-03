@@ -25,11 +25,11 @@ verify_key() {
   { echo "$tree"; git rev-parse "${VERIFY_BASE:-origin/main}" 2>/dev/null; git log --format=%B "${VERIFY_BASE:-origin/main}..HEAD" 2>/dev/null; } | sha1sum | cut -d' ' -f1
 }
 
-# Succeeds and says so when this tree already passed in this tier or in the full one.
+# Succeeds and says so when tree key $2 already passed in tier $1 or in the full one.
 verify_reuse() {
-  local mode=$1 key dir tier
+  local mode=$1 key=$2 dir tier
   [ "${VERIFY_FORCE:-}" = 1 ] && return 1
-  key=$(verify_key) || return 1
+  [ -n "$key" ] || return 1
   dir=$(verify_record_dir)
   for tier in full "$mode"; do
     if [ -e "$dir/$key.$tier" ]; then
@@ -40,16 +40,10 @@ verify_reuse() {
   return 1
 }
 
-# Records a green run of this tree in this tier.
-verify_remember() {
-  local key dir
-  key=$(verify_key) || return 0
-  dir=$(verify_record_dir)
-  mkdir -p "$dir" && : >"$dir/$key.$1"
-}
-
-# Records a green run of this tree in this tier, and nothing after a red one ($1 tier, $2 failed).
+# Records a green run of tree key $3, taken before the first step, in tier $1; nothing after a red one ($2 failed) or without a key.
 verify_finish() {
-  [ "$2" -eq 0 ] || return 0
-  verify_remember "$1"
+  local dir
+  [ "$2" -eq 0 ] && [ -n "$3" ] || return 0
+  dir=$(verify_record_dir)
+  mkdir -p "$dir" && : >"$dir/$3.$1"
 }

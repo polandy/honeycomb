@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sourced by verify.sh: timed steps, parallel steps printed in start order and the per-worktree e2e slot; tests replace the VERIFY_* seams.
+# Sourced by verify.sh: timed steps, parallel steps in start order, the per-worktree e2e slot and the host-wide ports lock; tests replace the VERIFY_* seams.
 
 VERIFY_CLOCK=${VERIFY_CLOCK:-"date +%s"}
 VERIFY_PROCESS_ALIVE=${VERIFY_PROCESS_ALIVE:-process_alive}
 VERIFY_PORT_BUSY=${VERIFY_PORT_BUSY:-port_busy}
+VERIFY_PORT_ANSWERS=${VERIFY_PORT_ANSWERS:-port_answers}
+VERIFY_POLL=${VERIFY_POLL:-"sleep 1"}
 # The ports after the wanted one that a busy port may move to.
 E2E_PORT_SEARCH=100
 export HONEYCOMB_E2E_OWNER=${HONEYCOMB_E2E_OWNER:-$$@$(uname -n)}
@@ -82,6 +84,8 @@ process_alive() { ps -p "$1" >/dev/null 2>&1; }
 
 port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
+port_answers() { curl -sf -o /dev/null "http://127.0.0.1:$1/status.php"; }
+
 # Prints "<id> <owner>" per container on the host; the owner is empty without the label.
 e2e_labelled_containers() {
   docker ps --all --format "{{.ID}} {{.Label \"$E2E_OWNER_LABEL\"}}"
@@ -142,7 +146,8 @@ e2e_remove_on_exit() {
 e2e_free_port() {
   local wanted=$1 port
   shift
-  for ((port = wanted; port < wanted + E2E_PORT_SEARCH; port++)); do
+  e2e_port_valid "$wanted" || return 1
+  for ((port = wanted; port < wanted + E2E_PORT_SEARCH && port <= E2E_MAX_PORT; port++)); do
     [[ " $* " == *" $port "* ]] && continue
     if ! $VERIFY_PORT_BUSY "$port" && ! $VERIFY_PORT_BUSY "$(e2e_stub_port "$port")"; then
       [ "$port" -eq "$wanted" ] || echo "port $wanted is busy, using $port" >&2
@@ -154,11 +159,47 @@ e2e_free_port() {
   return 1
 }
 
-# Exports a free port each for the e2e and the oldest-Nextcloud e2e.
+# Prints the lock file every worktree on this host chooses its ports under.
+e2e_ports_lock_path() { echo "${HONEYCOMB_E2E_PORTS_LOCK:-/tmp/honeycomb-e2e-ports.lock}"; }
+
+# Takes the host-wide ports lock on fd 8 and prints how long it waited when busy.
+e2e_ports_lock() {
+  local lock began
+  lock=$(e2e_ports_lock_path)
+  exec 8>>"$lock" || return 1
+  flock -n 8 && return 0
+  echo "waiting for the ports lock ($lock)"
+  began=$($VERIFY_CLOCK)
+  flock 8 || return 1
+  echo "got the ports lock after $(($($VERIFY_CLOCK) - began))s"
+}
+
+# Holds fd 8 until every port answers or process $1 is gone; Apache listens only after the install, so a probe alone cannot reserve a port.
+e2e_ports_hold() {
+  local parent=$1 port
+  shift
+  for port in "$@"; do
+    until $VERIFY_PORT_ANSWERS "$port"; do
+      $VERIFY_PROCESS_ALIVE "$parent" || return 0
+      $VERIFY_POLL
+    done
+  done
+}
+
+# Exports a free port for the e2e and, in the full tier ($1), one for the oldest-Nextcloud e2e; the ports lock is held until they answer.
 e2e_ports_choose() {
-  HONEYCOMB_E2E_PORT=$(e2e_free_port "$(e2e_port)") || return 1
-  HONEYCOMB_E2E_OLDEST_PORT=$(e2e_free_port "$(e2e_oldest_port)" "$HONEYCOMB_E2E_PORT") || return 1
-  export HONEYCOMB_E2E_PORT HONEYCOMB_E2E_OLDEST_PORT
+  local ports
+  e2e_ports_lock || return 1
+  HONEYCOMB_E2E_PORT=$(e2e_free_port "$(e2e_port)") || { exec 8>&-; return 1; }
+  export HONEYCOMB_E2E_PORT
+  ports=("$HONEYCOMB_E2E_PORT")
+  if [ "$1" = full ]; then
+    HONEYCOMB_E2E_OLDEST_PORT=$(e2e_free_port "$(e2e_oldest_port)" "$HONEYCOMB_E2E_PORT") || { exec 8>&-; return 1; }
+    export HONEYCOMB_E2E_OLDEST_PORT
+    ports+=("$HONEYCOMB_E2E_OLDEST_PORT")
+  fi
+  e2e_ports_hold $$ "${ports[@]}" </dev/null >/dev/null 2>&1 &
+  exec 8>&-
 }
 
 # Records a stage the tier leaves to CI, so the end of the run names it.

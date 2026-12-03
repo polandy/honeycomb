@@ -16,10 +16,12 @@ source scripts/verify-tiers.sh
 
 # Tiered (default): only the tests the branch touches; --full or VERIFY_FULL=1 runs every stage CI runs.
 mode=$(verify_mode "${1:-}")
-verify_reuse "$mode" && exit 0
+# Keyed before the first step: an edit made during the run is not recorded as verified.
+key=$(verify_key) || key=
+verify_reuse "$mode" "$key" && exit 0
 
 step ci-changes scripts/test-ci-changes.sh
-step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-ci-report.sh && scripts/test-package.sh && scripts/test-verify-steps.sh && scripts/test-verify-tiers.sh'
+step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-ci-report.sh && scripts/test-package.sh && scripts/test-verify-steps.sh && scripts/test-verify-ports.sh && scripts/test-verify-tiers.sh'
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
 step words scripts/words.sh
@@ -52,7 +54,7 @@ step build npx vite build
 e2e_slot_take || failed=1
 e2e_reap_orphans || failed=1
 e2e_remove_on_exit
-e2e_ports_choose || failed=1
+e2e_ports_choose "$mode" || failed=1
 e2e_args=(npx playwright test)
 if [ "$mode" = full ]; then
   parallel_step "phpunit db" scripts/php-db-tests.sh
@@ -71,5 +73,5 @@ e2e_remove_own || failed=1
 e2e_slot_release
 
 verify_total
-verify_finish "$mode" "$failed"
+verify_finish "$mode" "$failed" "$key"
 exit $failed

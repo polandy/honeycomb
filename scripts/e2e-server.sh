@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.." || exit 1
 
 source scripts/nextcloud-images.sh
 source scripts/e2e-names.sh
+e2e_port_valid "$1" || exit 1
 NEXTCLOUD_ARGS=$(e2e_server_image "${HONEYCOMB_E2E_NEXTCLOUD:-newest}")
 read -ra NEXTCLOUD <<<"$NEXTCLOUD_ARGS"
 CONTAINER=$(e2e_container "$1")
@@ -38,6 +39,12 @@ mkdir -p "$(dirname "$TEAM_FOLDERS")"
   fi
 ) 9>"$TEAM_FOLDERS.lock"
 
+# The port's container belongs to another run while its owner runs; it answers only after its install, so a port probe cannot tell.
+OWNER=$(e2e_container_owner "$CONTAINER")
+if e2e_owner_alive "$OWNER"; then
+  echo "$CONTAINER belongs to the running process $OWNER; choose another HONEYCOMB_E2E_PORT" >&2
+  exit 1
+fi
 docker rm --force --volumes "$CONTAINER" >/dev/null 2>&1 || true
 KEEP=()
 [ "${HONEYCOMB_E2E_KEEP:-}" = 1 ] && KEEP=(--sig-proxy=false)
