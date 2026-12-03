@@ -27,7 +27,7 @@ function openApp() {
 	const library: LibraryApi & FolderDoneApi = {
 		listLibraryFolders: async (root) => {
 			reads.push(root)
-			return { folders: [row({ path: '/Photos/Trip' })], nextCursor: null, scanning: null }
+			return { folders: [row({ path: '/Photos/Trip' })], nextCursor: null, withoutPhotos: 0, scanning: null }
 		},
 		checkLibraryRoot: async () => undefined,
 		scanLibrary: async () => ({ done: 0, total: 0 }),

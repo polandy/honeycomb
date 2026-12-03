@@ -42,11 +42,12 @@ describe('folderProgress', () => {
 	})
 
 	// spec: FOLDERS-003.7
-	it('counts the folders without photos, which the list shows no card for', () => {
-		const rows = [row({ path: '/Photos/a' }), row({ path: '/Photos/b', photos: 0, undecided: 0, picked: 0, rejected: 0 }), row({ root: '/Archive', path: '/Archive/c', photos: 0, undecided: 0, picked: 0, rejected: 0 })]
-		const progress = folderProgress(rows, ['/Photos', '/Archive'], NOV_END)
-		expect(progress.total).toMatchObject({ folders: 3, withoutPhotos: 2 })
-		expect(progress.perRoot.map((entry) => entry.progress.withoutPhotos)).toEqual([1, 1])
+	it('takes the folders without photos from the server per root and adds them to the folder count', () => {
+		const rows = [row({ path: '/Photos/a' }), row({ root: '/Archive', path: '/Archive/c' })]
+		const progress = folderProgress(rows, ['/Photos', '/Archive'], NOV_END, { '/Photos': 1, '/Archive': 2 })
+		expect(progress.total).toMatchObject({ folders: 5, withoutPhotos: 3 })
+		expect(progress.perRoot.map((entry) => [entry.progress.folders, entry.progress.withoutPhotos])).toEqual([[2, 1], [3, 2]])
+		expect(folderProgress(rows, ['/Photos', '/Archive'], NOV_END).total).toMatchObject({ folders: 2, withoutPhotos: 0 })
 	})
 
 	// spec: FOLDERS-003.5

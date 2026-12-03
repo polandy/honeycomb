@@ -77,7 +77,7 @@ const empty = computed(() => (filter.value === 'all'
 const counts = computed(() => filterCounts(flat.value))
 /** The root of the shown level for the progress card; null for the whole library, also of one root. */
 const root = computed(() => (tree.value.length > 1 ? level.value?.root ?? null : null))
-const library = computed(() => folderProgress(rows.value, props.roots, new Date(props.now() * 1000)))
+const library = computed(() => folderProgress(rows.value, props.roots, new Date(props.now() * 1000), props.folders.withoutPhotos.value))
 const progress = computed(() => (root.value === null ? library.value.total : library.value.perRoot.find((each) => each.root === root.value)!.progress))
 /** One bar per root only for the whole library of several roots (FOLDERS-007.9). */
 const perRoot = computed(() => (root.value === null && props.roots.length > 1 ? library.value.perRoot : []))

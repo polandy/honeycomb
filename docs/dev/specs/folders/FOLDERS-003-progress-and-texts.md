@@ -54,9 +54,9 @@ everywhere: picked or rejected, over all photos of the folder.
 
 ### FOLDERS-003.7 – Folders without photos
 
-- **Given** rows, some of them without photos
+- **Given** rows and, per root, the server's count of folders without photos (FOLDERS-005.25)
 - **When** the progress is built, in total and per root
-- **Then** it counts those rows as `withoutPhotos`, and they stay in `folders`, so the summary line
+- **Then** it takes that count as `withoutPhotos` and adds it to `folders`, so the summary line
   and the note of FOLDERS-007.23 agree
 
 ### FOLDERS-003.6 – The texts

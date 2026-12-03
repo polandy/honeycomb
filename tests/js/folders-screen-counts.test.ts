@@ -45,12 +45,10 @@ describe('FoldersScreen chip counts', () => {
 
 	// spec: FOLDERS-007.23
 	it('notes the folders without photos, which have no card, and leaves the note out without them', async () => {
-		const empty = row({ fileId: 30, path: '/Photos/Empty', photos: 0, undecided: 0, ...decided })
-		const wrapper = mountScreen(fakeList([...ROWS, empty, { ...empty, fileId: 31, path: '/Photos/Empty 2' }]))
+		const wrapper = mountScreen(fakeList(ROWS, 'ready', null, { '/Photos': 2 }))
 		await showAll(wrapper)
 
-		expect(wrapper.find('.folders-screen__without-photos').text()).toBe(`${MARK}2 ${MARK}folders without photos`)
-		expect(wrapper.text()).not.toContain('Empty 2')
+		expect(wrapper.find('.folders-screen__without-photos').text()).toBe(`${MARK}${MARK}2 folders without photos`)
 		expect(mountScreen(fakeList(ROWS)).find('.folders-screen__without-photos').exists()).toBe(false)
 	})
 })

@@ -16,8 +16,8 @@ const B = row({ fileId: 2, root: '/Photos', path: '/Photos/b' })
 const C = row({ fileId: 3, root: '/Phone', path: '/Phone/c' })
 
 /** A page of the folders with no further page and nothing to scan. */
-function page(folders: LibraryPage['folders'], nextCursor: number | null = null, scanning: LibraryScanning | null = null): LibraryPage {
-	return { folders, nextCursor, scanning }
+function page(folders: LibraryPage['folders'], nextCursor: number | null = null, scanning: LibraryScanning | null = null, withoutPhotos = 0): LibraryPage {
+	return { folders, nextCursor, withoutPhotos, scanning }
 }
 
 /** A library API over the pages of each root by `after`, recording every call. */
@@ -65,6 +65,15 @@ describe('useFolders', () => {
 		expect(calls).toEqual([])
 		expect(folders.state.value).toBe('idle')
 		expect(folders.rows.value).toEqual([])
+	})
+
+	// spec: FOLDERS-007.23
+	it('keeps the count of folders without photos per root', async () => {
+		const { api } = fakeLibrary({ '/Photos': { 0: page([A], null, null, 2) }, '/Phone': { 0: page([C]) } })
+		const { folders } = mountFolders(api, ['/Photos', '/Phone'])
+		await flushPromises()
+
+		expect(folders.withoutPhotos.value).toEqual({ '/Photos': 2, '/Phone': 0 })
 	})
 
 	// spec: FOLDERS-007.1, FOLDERS-007.6

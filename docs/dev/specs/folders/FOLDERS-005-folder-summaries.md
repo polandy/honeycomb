@@ -40,10 +40,12 @@ done status writes, the ranking and the screen follow in their own specs.
   - It is **fresh** while it was taken from the folder's current etag. A stale summary is listed
     with its stored values until a scan replaces it.
 - `GET /apps/honeycomb/api/v1/library/folders?root=<path>&cursor=<fileId>&limit=<n>` answers
-  `{"folders": [...], "nextCursor": <fileId>|null, "scanning": {"done": d, "total": t}|null}`.
+  `{"folders": [...], "nextCursor": <fileId>|null, "withoutPhotos": n, "scanning": {"done": d, "total": t}|null}`.
   - `folders`: the library folders below `root` that have a summary with at least one photo, in
     file id order, those with a file id above `cursor` (default 0), at most `limit` (1 to 200,
     default 200). `nextCursor` is the last listed file id when more follow, else `null`.
+  - `withoutPhotos`: how many library folders below `root` have a summary without a photo, the
+    same on every page (FOLDERS-005.25, ADR 0067); a folder not yet summarised is not counted.
   - Each row: `fileId`, `root` and `path` (paths in the user's files, `/` first), `photos`,
     `bytes`, `rawBytes`, `bursts`, `oldest`, `newest`, `lastActivity`, `picked`, `rejected`,
     `undecided`, `previews` and `shotDays` (the summary's), `permissions` (the folder's Nextcloud permission
@@ -224,6 +226,12 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Then** the first summary is gone, so the next scan writes it with its RAW's preview; the other
   two stay
 
+### FOLDERS-005.25 – Folders without photos are counted
+
+- **Given** summaries of two folders without photos and a folder without a summary yet
+- **When** the user lists any page
+- **Then** `withoutPhotos` is 2 on every page, and those folders are not listed
+
 ### FOLDERS-005.20 – Only the library roots are listed and scanned
 
 - **Given** the library roots `/Photos`, and the folders `/Photos-old` and `/Photos/2024`
@@ -257,3 +265,4 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-11-26 | Only the library roots are listed and scanned; the candidate root check (FOLDERS-005.20, .21). |
 | 2026-11-27 | The summary's shot days, for *Photos added* on the statistics page (FOLDERS-005.22, .23; ADR 0062). |
 | 2026-11-28 | A RAW-only picture stands for its folder by its RAW (FOLDERS-005.18); RAW-only summaries are scanned again (FOLDERS-005.24). |
+| 2026-12-03 | `withoutPhotos` in the list answer (FOLDERS-005.25, ADR 0067; review 2026-12-02 U2). |

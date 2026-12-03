@@ -26,25 +26,25 @@ export interface LibraryProgress {
 	readonly perRoot: readonly { readonly root: string, readonly progress: FolderProgress }[]
 }
 
-/** The progress of the rows below `roots`, in total and per root; `now` sets the month. */
-export function folderProgress(rows: readonly FolderRow[], roots: readonly string[], now: Date): LibraryProgress {
+/** The progress of the rows below `roots`, in total and per root; `now` sets the month, `empty` the folders without photos per root. */
+export function folderProgress(rows: readonly FolderRow[], roots: readonly string[], now: Date, empty: Readonly<Record<string, number>> = {}): LibraryProgress {
 	const below = rows.filter((row) => roots.includes(row.root))
 	return {
-		total: progressOf(below, now),
-		perRoot: roots.map((root) => ({ root, progress: progressOf(below.filter((row) => row.root === root), now) })),
+		total: progressOf(below, now, roots.reduce((count, root) => count + (empty[root] ?? 0), 0)),
+		perRoot: roots.map((root) => ({ root, progress: progressOf(below.filter((row) => row.root === root), now, empty[root] ?? 0) })),
 	}
 }
 
-/** The progress of one set of rows. */
-function progressOf(rows: readonly FolderRow[], now: Date): FolderProgress {
+/** The progress of one set of rows and the folders without photos beside them. */
+function progressOf(rows: readonly FolderRow[], now: Date, withoutPhotos: number): FolderProgress {
 	const done = rows.filter((row) => row.done !== null)
 	const photos = sum(rows, (row) => row.photos)
 	const donePhotos = sum(done, (row) => row.photos)
 	const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth()) / 1000
 	const nextMonthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1) / 1000
 	return {
-		folders: rows.length,
-		withoutPhotos: rows.filter((row) => row.photos === 0).length,
+		folders: rows.length + withoutPhotos,
+		withoutPhotos,
 		photos,
 		doneFolders: done.length,
 		donePhotos,
