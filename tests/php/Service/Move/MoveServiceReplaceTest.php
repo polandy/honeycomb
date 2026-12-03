@@ -60,6 +60,44 @@ final class MoveServiceReplaceTest extends TestCase {
 		$this->assertSame([9], $this->trashed);
 	}
 
+	// spec: MOVE-002.15
+	public function testASourceThatCannotBePlacedLeavesTheFileToReplaceInPlace(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG']);
+		$this->moveFailures[4] = new NotPermittedException();
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(['/In/B.JPG', '/Out/B.JPG'], [$this->files[4], $this->files[8]]);
+	}
+
+	// spec: MOVE-002.15
+	public function testASourceIsPlacedUnderATemporaryNameBeforeTheReplacedFileGoesToTheTrashBin(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG']);
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::moved(4, '/Out/B.JPG', replaced: true)]], self::results($results));
+		$this->assertSame(['move 4 /Out/.honeycomb-4', 'move 4 /Out/B.JPG'], $this->log);
+		$this->assertSame([8], $this->trashed);
+	}
+
+	// spec: MOVE-002.15
+	public function testAReplacedFileThatCannotBeTrashedSendsTheSourceBack(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG']);
+		$this->deleteFailures[8] = new NotPermittedException();
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
+		$this->assertSame(['move 4 /Out/.honeycomb-4', 'move 4 /In/B.JPG'], $this->log);
+		$this->assertSame(['/In/B.JPG', '/Out/B.JPG'], [$this->files[4], $this->files[8]]);
+	}
+
 	// spec: MOVE-002.5
 	public function testAReplaceTheTrashBinWouldNotKeepLeavesThePictureUntouched(): void {
 		$this->pair();

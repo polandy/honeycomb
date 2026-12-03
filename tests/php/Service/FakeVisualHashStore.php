@@ -44,8 +44,13 @@ final class FakeVisualHashStore implements VisualHashStore {
 		}
 	}
 
+	#[\Override]
+	public function forgetUser(string $userId): void {
+		$this->rows = array_map(static fn (VisualHash $row): VisualHash => $row->updatedBy === $userId ? new VisualHash($row->fileId, $row->etag, $row->method, $row->hash) : $row, $this->rows);
+	}
+
 	/** The row moved to `$fileId`. */
 	private static function movedTo(VisualHash $row, int $fileId): VisualHash {
-		return new VisualHash($fileId, $row->etag, $row->method, $row->hash);
+		return new VisualHash($fileId, $row->etag, $row->method, $row->hash, $row->updatedBy);
 	}
 }

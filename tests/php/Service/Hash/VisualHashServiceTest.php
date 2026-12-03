@@ -15,6 +15,7 @@ use OCA\Honeycomb\Service\Hash\VisualHashService;
 use OCA\Honeycomb\Tests\Service\FakeFileIdSearch;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
+use OCP\Constants;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -60,7 +61,7 @@ final class VisualHashServiceTest extends TestCase {
 		$saved = $service->save($this->user(), [self::item(8), self::item(7, method: 2)]);
 
 		$this->assertSame([8, 7], $saved);
-		$this->assertEquals([8 => new VisualHash(8, 'etag-8', 1, self::HASH), 7 => new VisualHash(7, 'etag-7', 2, self::HASH)], $this->store->rows);
+		$this->assertEquals([8 => new VisualHash(8, 'etag-8', 1, self::HASH, 'alice'), 7 => new VisualHash(7, 'etag-7', 2, self::HASH, 'alice')], $this->store->rows);
 	}
 
 	// spec: SERIES-003.4
@@ -81,6 +82,17 @@ final class VisualHashServiceTest extends TestCase {
 
 		$this->assertSame([], $saved);
 		$this->assertSame([], $this->store->rows);
+	}
+
+	// spec: SERIES-003.31
+	public function testSkipsAPhotoInAFolderTheUserCannotWriteTo(): void {
+		$readOnly = $this->folder('/P', permissions: Constants::PERMISSION_READ);
+		$service = $this->service($this->file(7, '/P/A.JPG', parent: $readOnly), $this->file(8, '/Q/B.JPG'));
+
+		$saved = $service->save($this->user(), [self::item(7), self::item(8)]);
+
+		$this->assertSame([8], $saved);
+		$this->assertSame([8], array_keys($this->store->rows));
 	}
 
 	/** @return array<string, array{array<array-key, mixed>}> */

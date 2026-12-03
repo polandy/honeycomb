@@ -61,7 +61,7 @@ final class RenderPhotoTiersTest extends TestCase {
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(static fn (string $userId): ?IUser => $userId === 'alice' ? $alice : null);
 		$logger ??= $this->createStub(LoggerInterface::class);
-		$images = new ImageService(new UserPhotos(new UserFolderResolver($root)), $preview, $logger, new FakePreviewLock());
+		$images = new ImageService(new UserPhotos(new UserFolderResolver($root)), $preview, $logger, new FakePreviewLock(), $this->createStub(ITimeFactory::class));
 		return new RenderPhotoTiers($this->createStub(ITimeFactory::class), $users, $images, $logger, $this->runs());
 	}
 

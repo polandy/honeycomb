@@ -150,7 +150,7 @@ it flags, moves, deletes and writes nothing.
   a file of a user who is deleted
 - **When** the daily clean-up runs, the move is done and the user is deleted
 - **Then** the first value is gone, the second is stored under the new file id with its etag, and
-  the third stays while its file exists
+  the third stays while its file exists, with an empty `updated_by`
 
 ### SERIES-006.15 – Only series members without a value are measured
 
@@ -209,6 +209,13 @@ it flags, moves, deletes and writes nothing.
   sharpness is `sharpness`, method 1, shown in the `loupe-info` slot; a worker job names a measure
   by its `id`, and an unknown `id` fails the job; behaviour is otherwise unchanged
 
+### SERIES-006.23 – Only a user who may write saves a value
+
+- **Given** a photo in a folder where the user may not update and create (a read-only share)
+- **When** the user saves its value
+- **Then** the item is not stored and missing from `saved`; a stored value notes the user in
+  `updated_by` (ADR 0046)
+
 ## Out of scope
 
 - The *Sharpest* mark, the rank in the info panel and the zoom onto the focus tile: SERIES-007.
@@ -222,5 +229,6 @@ it flags, moves, deletes and writes nothing.
 |---|---|
 | 2026-11-20 | Written with the sharpness measure, its table and endpoint (owner decisions, ADR 0046) |
 | 2026-11-20 | Out of scope: the mark, the rank and the zoom moved to SERIES-007 (M11 PR 3) |
+| 2026-12-04 | Only a user with write permission saves a value, and the row notes who (SERIES-006.23, review 2026-12-02 B6) |
 | 2026-11-24 | Quality measures registered by id, method, measure, label and slot (SERIES-006.22) |
 | 2026-11-28 | The similarity page measures the series members of a folder tree too (SERIES-004.17) |

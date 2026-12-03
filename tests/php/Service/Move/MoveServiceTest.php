@@ -112,6 +112,27 @@ final class MoveServiceTest extends TestCase {
 	}
 
 	// spec: MOVE-002.4
+	public function testAFailedMoveRemovesTheFoldersItCreatedLastFirst(): void {
+		$this->pair();
+		$this->moveFailures[2] = new NotPermittedException();
+
+		$this->service()->move($this->treeUser(), [self::request()[0]]);
+
+		$this->assertSame(['mkdir /Out', 'mkdir /Out/2026', 'move 1 /Out/2026/X.RAF', 'move 1 /In/A.RAF', 'rmdir /Out/2026', 'rmdir /Out'], $this->log);
+	}
+
+	// spec: MOVE-002.4
+	public function testAFailedMoveKeepsAFolderThatExistedBefore(): void {
+		$this->pair();
+		$this->addFolder('/Out');
+		$this->moveFailures[2] = new NotPermittedException();
+
+		$this->service()->move($this->treeUser(), [self::request()[0]]);
+
+		$this->assertSame(['mkdir /Out/2026', 'move 1 /Out/2026/X.RAF', 'move 1 /In/A.RAF', 'rmdir /Out/2026'], $this->log);
+	}
+
+	// spec: MOVE-002.4
 	public function testAFileThatCannotGoBackStaysMovedAndIsLogged(): void {
 		$this->pair();
 		$this->newIds[1] = 10;
@@ -128,6 +149,7 @@ final class MoveServiceTest extends TestCase {
 		$this->assertSame([[self::failedFile(3, 'notPermitted'), self::moved(1, '/Out/2026/X.RAF', 10), self::failedFile(2, 'movedBack')]], self::results($results));
 		$this->assertSame(['/Out/2026/X.RAF', '/In/A.JPG'], [$this->files[10], $this->files[2]]);
 		$this->assertSame([['A file could not be moved', 3], ['A moved file could not be moved back', 10]], $warnings);
+		$this->assertSame([], array_filter($this->log, static fn (string $entry): bool => str_starts_with($entry, 'rmdir')));
 	}
 
 	// spec: MOVE-002.4

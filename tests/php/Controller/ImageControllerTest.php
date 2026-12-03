@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Controller;
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\ImageController;
+use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Image\ImageService;
@@ -18,7 +19,9 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\Response;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -55,6 +58,7 @@ final class ImageControllerTest extends TestCase {
 			$preview ?? $this->previewOf('image/jpeg'),
 			$this->createStub(LoggerInterface::class),
 			new FakePreviewLock(),
+			$this->createStub(ITimeFactory::class),
 		);
 		return new ImageController(Application::APP_ID, $request, new ApiResponse($session), $images, $this->folderSource(images: $images));
 	}
@@ -238,5 +242,13 @@ final class ImageControllerTest extends TestCase {
 		$this->assertSame(['verb' => 'POST', 'url' => '/api/v1/previews'], $routes[0]->getArguments());
 		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
 		$this->assertCount(0, $method->getAttributes(NoCSRFRequired::class));
+	}
+
+	// spec: IMAGES-001.21
+	public function testWarmIsRateLimitedAsAWrite(): void {
+		$limits = (new \ReflectionMethod(ImageController::class, 'warm'))->getAttributes(UserRateLimit::class);
+
+		$this->assertCount(1, $limits);
+		$this->assertSame(['limit' => WriteRateLimit::LIMIT, 'period' => WriteRateLimit::PERIOD_SECONDS], $limits[0]->getArguments());
 	}
 }
