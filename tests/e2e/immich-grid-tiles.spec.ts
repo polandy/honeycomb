@@ -71,6 +71,7 @@ test.describe('the tiles and the failed page of an Immich grid', () => {
 
 		await main.getByRole('button', { name: 'Try again' }).click()
 		await expect(footer).toBeHidden()
+		await expect(tile(page, 2 * PAGE_SIZE + 1)).toBeAttached()
 		await page.mouse.wheel(0, 1_000_000)
 		await expect(tile(page, 2 * PAGE_SIZE + 1)).toBeVisible()
 		expect(cursors[3]).toBe(cursors[2])
