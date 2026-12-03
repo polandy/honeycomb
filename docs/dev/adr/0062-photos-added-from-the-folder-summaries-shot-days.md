@@ -31,9 +31,8 @@ The options were (owner, 2026-11-27):
   without one), like the counters' days (ADR 0039).
 - **API.** Each folder row of `GET /api/v1/library/folders` carries `shotDays`, a list of
   `{day, photos}`. `/api/v1/stats` is unchanged; the page sums the rows in `src/logic/stats-added.ts`.
-- **Migration.** `Version000200Date20261127120000` adds the column where it is missing and drops
-  the summaries with photos and no shot days, so the next scan writes them (as for the previews,
-  FOLDERS-005.19).
+- **Migration.** The baseline creates the column; ADR 0055 squashed the migration that added
+  it to 0.2.0 installs.
 
 ## Consequences
 
