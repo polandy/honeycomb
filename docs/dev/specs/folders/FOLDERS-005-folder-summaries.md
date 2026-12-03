@@ -192,7 +192,7 @@ done status writes, the ranking and the screen follow in their own specs.
   JPEG, IMAGES-001) and the pair's is its JPEG; a folder of two has its first and last; a folder
   without photos has `[]`
 
-### FOLDERS-005.19 – Summaries from before the previews
+### FOLDERS-005.19 – Summaries from before the previews (removed)
 
 - **Given** a summary of a folder with photos and one of a folder without, both written before the
   summary had `previews`, and a summary with previews
@@ -208,7 +208,7 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Then** `shotDays` is `[{"day": "2026-11-20", "photos": 1}, {"day": "2026-11-24", "photos": 2}]`,
   the pair counted once by its earliest member's capture time
 
-### FOLDERS-005.23 – Summaries from before the shot days
+### FOLDERS-005.23 – Summaries from before the shot days (removed)
 
 - **Given** a summary of a folder with photos and one of a folder without, both written before the
   summary had `shotDays`, and a summary with shot days
@@ -216,7 +216,7 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Then** the first summary is gone, so the next scan writes it with its shot days; the other two
   stay
 
-### FOLDERS-005.24 – Summaries from before a RAW-only picture had a preview
+### FOLDERS-005.24 – Summaries from before a RAW-only picture had a preview (removed)
 
 - **Given** a summary of a folder with photos and no previews (a RAW-only folder), one of a folder
   without photos, and a summary with previews
@@ -257,3 +257,4 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-11-26 | Only the library roots are listed and scanned; the candidate root check (FOLDERS-005.20, .21). |
 | 2026-11-27 | The summary's shot days, for *Photos added* on the statistics page (FOLDERS-005.22, .23; ADR 0062). |
 | 2026-11-28 | A RAW-only picture stands for its folder by its RAW (FOLDERS-005.18); RAW-only summaries are scanned again (FOLDERS-005.24). |
+| 2026-12-03 | The migrations behind FOLDERS-005.19, .23 and .24 are squashed into the baseline (ADR 0055), so those criteria are removed. |

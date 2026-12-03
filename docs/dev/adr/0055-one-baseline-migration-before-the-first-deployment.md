@@ -44,6 +44,9 @@ can still be replaced (architecture report 2026-11-22, A1).
 
 ## Amendment 2026-11-24: the baseline before 0.2.0
 
+Superseded on 2026-12-03 (below): the migrations and the test this amendment names are deleted,
+the baseline creates everything they added, and the fixture is now `honeycomb-0.2.0.json`.
+
 The architecture and data model review of 2026-11-24 found gaps the baseline can still close
 before 0.2.0 is released; the owner approved them. Until that release the baseline may change;
 an instance that already ran it (a test server) reinstalls as above. Amended 2026-11-25: nc-test
@@ -51,10 +54,11 @@ ran the first form on PostgreSQL and lost every flag and visual hash save, so
 `Version000200Date20261125120000` adds what this amendment lists to that form, each change only
 where it is missing, and a schema from the baseline today stays as it is. Making
 `honeycomb_positions.file_id` nullable and widening `asset_id` are in-place changes, which every
-supported database makes without losing a value. `SchemaRepairTest` builds the first form from
-`tests/fixtures/schema/honeycomb-first-baseline.json` and checks the migrations bring it to the
-fixture on SQLite, MariaDB and PostgreSQL. `Version000200Date20261125150000` then drops the
-folder summaries with photos the first form wrote without `previews`, so the next scan rewrites them.
+supported database makes without losing a value. `SchemaRepairTest` built the first form from
+`tests/fixtures/schema/honeycomb-first-baseline.json` (since renamed `honeycomb-0.2.0.json`) and
+checked the migrations bring it to the fixture on SQLite, MariaDB and PostgreSQL.
+`Version000200Date20261125150000` then drops the folder summaries with photos the first form wrote
+without `previews`, so the next scan rewrites them.
 `Version000200Date20261127120000` adds `shot_days` and drops the summaries without it (ADR 0062).
 `Version000200Date20261128120000` drops the summaries with photos and no previews, so RAW-only
 folders are scanned again (FOLDERS-005.24).
@@ -112,6 +116,24 @@ rules (CLAUDE.md names them in one line).
   pairs, comma separated, of the pictures that stand for the folder on *Folders* (FOLDERS-005.18).
   The scan fills it from the files it reads anyway, so the list needs no further read; null is
   none. Added to the baseline because 0.2.0 is not released.
+
+## Amendment 2026-12-03: the repair migrations are squashed
+
+The five migrations the amendments above added (`Version000200Date20261125120000`, `…125150000`,
+`…127120000`, `…127180000` and `…128120000`) repaired the first forms of the baseline; three
+added only what the baseline already creates, `…127120000` and `…127180000` also added the four
+columns 0.2.0 shipped with (`honeycomb_folder_summary.shot_days` and the three `written_*` columns
+of `honeycomb_immich_assets`). The owner decided to squash them although 0.2.0 is released: they
+are deleted and the baseline `Version000200Date20261123200000` keeps its class name and gains
+those four columns, so a fresh install has the schema of 0.2.0. An instance of 0.2.0 has the
+columns and the baseline recorded as run, so it runs nothing; its `oc_migrations` rows of the
+deleted classes are never read. A Git checkout that ran only the first form of the baseline is not
+repaired any more and reinstalls with `occ honeycomb:cleanup`.
+`SchemaUpgradeTest` replaces `SchemaRepairTest`: it builds the schema of 0.2.0 from the frozen
+`tests/fixtures/schema/honeycomb-0.2.0.json`, records the six migrations 0.2.0 ran, runs the
+migrations and checks the schema equals that of a fresh install, on every database. This is the
+last squash; from now on a published migration is never changed or deleted, and each release that
+changes the schema adds its fixture beside this one.
 
 ## Consequences
 
