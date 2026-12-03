@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Lints the workflows and the Dependabot config: actionlint for syntax, zizmor for security.
+# Lints the workflows with actionlint (syntax) and zizmor (security); zizmor also audits dependabot.yml.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 

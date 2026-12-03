@@ -286,7 +286,7 @@ jobs:
 
   gate:
     name: CI gate
-    needs: [changes, markdown, reuse, conventions, php, php-db, typescript, xmp-interop, e2e]
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-db, typescript, xmp-interop, e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
