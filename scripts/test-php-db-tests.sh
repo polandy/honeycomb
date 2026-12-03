@@ -86,7 +86,7 @@ check failed-run-stops 1 "$(runs)"
 
 # HONEYCOMB_DB_IMAGE runs only the canary, in that one image.
 : >"$work/docker.log"
-HONEYCOMB_DB_IMAGE=nextcloud:next-test PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@test-host" \
+env HONEYCOMB_DB_IMAGE=nextcloud:next-test PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@test-host" \
   scripts/php-db-tests.sh >/dev/null 2>&1
 check override-one-run 1 "$(runs)"
 check override-canary-only 1 "$(arg "|PHPUNIT_ARGS=--group canary|" "$(line_for "nextcloud:next-test")")"
