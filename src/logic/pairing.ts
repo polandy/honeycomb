@@ -4,6 +4,7 @@ import type { FileName } from './file-name.ts'
 import type { PictureId } from './picture-id.ts'
 import type { SidecarOwner } from './sidecars.ts'
 
+import defaultExtensions from '../../lib/Domain/pairing-extensions.json' with { type: 'json' }
 import { parseFileName, splitFolder } from './file-name.ts'
 import { SIDECAR_EXTENSION, sidecarOwnerFinder } from './sidecars.ts'
 
@@ -19,10 +20,10 @@ export interface PairingSettings {
 	readonly folderMode: FolderMode
 }
 
-/** The requirements' RAW list, Q15's rendered list and the same folder mode. */
+/** The extension lists of `lib/Domain/pairing-extensions.json`, shared with PHP, and the same folder mode. */
 export const DEFAULT_PAIRING_SETTINGS: PairingSettings = {
-	rawExtensions: ['nef', 'cr2', 'cr3', 'arw', 'raf', 'orf', 'rw2', 'dng', 'pef', 'srw'],
-	renderedExtensions: ['jpg', 'jpeg', 'heic', 'heif', 'hif'],
+	rawExtensions: defaultExtensions.raw,
+	renderedExtensions: defaultExtensions.rendered,
 	folderMode: { kind: 'same-folder' },
 }
 

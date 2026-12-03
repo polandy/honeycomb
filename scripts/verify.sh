@@ -21,12 +21,13 @@ key=$(verify_key) || key=
 verify_reuse "$mode" "$key" && exit 0
 
 step ci-changes scripts/test-ci-changes.sh
-step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-ci-report.sh && scripts/test-package.sh && scripts/test-verify-steps.sh && scripts/test-verify-ports.sh && scripts/test-verify-tiers.sh'
+step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-ci-report.sh && scripts/test-package.sh && scripts/test-release-version.sh && scripts/test-verify-steps.sh && scripts/test-verify-ports.sh && scripts/test-verify-tiers.sh'
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
 step words scripts/words.sh
 step specs scripts/specs.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
+step "release version" scripts/release-version.sh
 # The branch's commits stand in for the PR title and description CI judges (docs/dev/02-workflow.md §2.5).
 step "pull request message" scripts/check-pr-message.sh
 step markdownlint npx --yes "markdownlint-cli2@$MARKDOWNLINT_CLI2_VERSION"
@@ -58,7 +59,9 @@ e2e_remove_on_exit
 if [ "$mode" = full ]; then
   parallel_step "phpunit db" scripts/php-db-tests.sh
   e2e_steps full
+  parallel_step "package install" sh -c 'scripts/package.sh && scripts/package-install.sh build/artifacts/*.tar.gz'
 else
+  skip "package install"
   skip "phpunit db"
   skip "e2e oldest"
   skip "e2e of untouched specs"
