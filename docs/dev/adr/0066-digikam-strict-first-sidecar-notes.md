@@ -8,7 +8,8 @@
 
 With digiKam's defaults it writes into the JPEG and ignores sidecars, so after honeycomb's first
 sidecar write the two stop seeing each other's changes. `xmp:Rating` −1 counts as rejected, but
-digiKam shows no label for it. The owner decided: digiKam compatibility first (review 2026-12-02, X2, X3).
+digiKam shows no label for it. The owner decided: digiKam compatibility first (review 2026-12-02,
+X2, X3).
 
 ## Decision
 
@@ -17,8 +18,10 @@ digiKam shows no label for it. The owner decided: digiKam compatibility first (r
 - **Warn, never decide:** a JPEG newer than all its sidecars is read for its embedded XMP; when it
   states another decision, the info panel warns. The embedded XMP neither decides nor adds tags.
 - **Rating −1 is marked:** a reject from `xmp:Rating` −1 alone, without `darktable:xmp_version`,
-  keeps rating −1 in the cache row (no migration, `XMP_READER` 2) and is listed apart in the delete summary.
+  keeps rating −1 in the cache row (no migration, `XMP_READER` 2) and is listed apart in the delete
+  summary.
 
 ## Consequences
 
-Cache rows of the old reader are read again once. A new view-state key joins the set mirrored in PHP and TypeScript.
+Cache rows of the old reader are read again once. A new view-state key joins the set mirrored in PHP
+and TypeScript.

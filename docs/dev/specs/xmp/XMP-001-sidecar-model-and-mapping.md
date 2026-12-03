@@ -91,7 +91,8 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 - **Given** a packet whose only reject is `xmp:Rating` −1
 - **When** it has no `darktable:xmp_version`
 - **Then** it still rejects, but its row keeps rating −1 as the marker *derived from the rating*
-  (digiKam shows no label for it, XMP-006, DELETE-002.32); with `darktable:xmp_version` it is darktable's own reject
+  (digiKam shows no label for it, XMP-006, DELETE-002.32); with `darktable:xmp_version` it is
+  darktable's own reject
 
 ### XMP-001.9 – Rating
 

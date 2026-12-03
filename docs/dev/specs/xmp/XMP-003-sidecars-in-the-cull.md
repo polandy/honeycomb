@@ -464,11 +464,13 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Given** a user who has not seen the note and a sidecar write that was saved
 - **When** the write answers
 - **Then** a dialog says that digiKam by default writes into the JPEG and ignores sidecars, and
-  names the two switches (*Settings › Metadata › Sidecars*: read from sidecar files, write to sidecar files); closing it stores `xmp_setup_seen`, and it never shows again, on any device
+  names the two switches (*Settings › Metadata › Sidecars*: read from sidecar files, write to
+  sidecar files); closing it stores `xmp_setup_seen`, and it never shows again, on any device
 
 ### XMP-003.51 – A JPEG newer than its sidecar that states another decision
 
-- **Given** a JPEG modified after every sidecar of its picture, whose embedded XMP states another decision than the winning sidecar
+- **Given** a JPEG modified after every sidecar of its picture, whose embedded XMP states another
+  decision than the winning sidecar
 - **When** the info panel shows the picture
 - **Then** a warning says *digiKam writes into the file, not the sidecar* and where to switch it
   on; the embedded XMP only warns, it never decides nor adds tags; an equal decision, an older

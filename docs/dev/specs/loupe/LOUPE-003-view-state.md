@@ -15,7 +15,8 @@ every device and browser.
 
 The view state is five booleans and one year per user behind `GET` and
 `PUT /apps/honeycomb/api/v1/view-state`: `info_panel_open`, `gesture_guide_seen`,
-`series_hint_seen`, `reject_hint_seen`, `xmp_setup_seen` (XMP-003.50) and `year_review_hint_closed`, the year (1970 to 9999)
+`series_hint_seen`, `reject_hint_seen`, `xmp_setup_seen` (XMP-003.50) and `year_review_hint_closed`,
+the year (1970 to 9999)
 whose year-in-review hint the user closed (STATS-001.26), each `null` while it was never
 stored. `immich_filters` keeps the Immich filters per connection (IMMICH-002.32), an object of
 connection ids, `null` while never stored. A write names only the keys it changes, and for
