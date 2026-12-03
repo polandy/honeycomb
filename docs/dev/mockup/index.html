@@ -1057,6 +1057,16 @@ const DE = {
   'Flag buttons hidden, and no swipe decides: the flag at the top shows them': 'Markierungsknöpfe ausgeblendet, und keine Wischgeste entscheidet: die Fahne oben zeigt sie wieder',
   'Flag buttons hidden · swipe to decide, the flag at the top shows them': 'Markierungsknöpfe ausgeblendet · per Wischen entscheiden, die Fahne oben zeigt sie wieder',
   'Keyboard': 'Tastatur', 'Vi keys': 'Vi-Tasten',
+  'digiKam needs two settings': 'digiKam braucht zwei Einstellungen',
+  'honeycomb has written its first XMP sidecar. digiKam only sees the changes of honeycomb, and honeycomb only sees the changes of digiKam, with both of these switched on in digiKam (Settings › Configure digiKam › Metadata › Sidecars):': 'honeycomb hat seine erste XMP-Sidecar-Datei geschrieben. digiKam sieht die Änderungen von honeycomb, und honeycomb sieht die Änderungen von digiKam, nur wenn beides in digiKam eingeschaltet ist (Einstellungen › digiKam einrichten › Metadaten › Sidecars):',
+  'Read from sidecar files': 'Aus Sidecar-Dateien lesen',
+  'Write to XMP sidecar only (not into the photo)': 'Nur in XMP-Sidecar-Datei schreiben (nicht ins Foto)',
+  'By default digiKam writes into the JPEG and ignores sidecars. This note appears once.': 'Standardmäßig schreibt digiKam ins JPEG und ignoriert Sidecar-Dateien. Dieser Hinweis erscheint nur einmal.',
+  'Got it': 'Verstanden',
+  'digiKam writes into the file, not the sidecar': 'digiKam schreibt in die Datei, nicht in die Sidecar-Datei',
+  'The JPEG is newer than its sidecar and states another decision. digiKam probably wrote into the file. Switch on its sidecar settings (Settings › Metadata › Sidecars) so both see each other.': 'Das JPEG ist neuer als seine Sidecar-Datei und nennt eine andere Entscheidung. digiKam hat wohl ins Foto geschrieben. Schalte seine Sidecar-Einstellungen ein (Einstellungen › Metadaten › Sidecars), damit beide einander sehen.',
+  'Derived from rating -1': 'Abgeleitet aus Bewertung -1',
+  'Rejected only because the sidecar says rating -1. digiKam shows no reject for it, so check these before you delete.': 'Nur abgelehnt, weil die Sidecar-Datei die Bewertung -1 nennt. digiKam zeigt dafür keine Ablehnung, also prüfe sie vor dem Löschen.',
   'XMP sidecars': 'XMP-Sidecars', 'Write picks, rejects and Keep RAW to XMP sidecars': 'Picks, Rejects und RAW behalten in XMP-Sidecars schreiben',
   'digiKam sees them at once, and a pick or reject changed in digiKam is taken over on the next visit. Stars, colour labels and tags are written either way.': 'digiKam sieht sie sofort, und ein in digiKam geänderter Pick oder Reject wird beim nächsten Besuch übernommen. Sterne, Farbmarkierungen und Tags werden immer geschrieben.',
   'h j k l switch photos, g g and Shift + G go to the first and last, / opens the filters. g no longer opens the grid: Esc does.': 'h j k l wechseln das Foto, g g und Umschalt + G springen zum ersten und letzten, / öffnet die Filter. g öffnet dann nicht mehr das Raster, sondern Esc.',
@@ -1476,6 +1486,7 @@ function change(ids, key, value, opts = {}){
   else desc = value ? t('Labelled {name} {label}', {name:one, label:labelName(value)}) : t('Removed label from {name}', {name:one});
   const adv = key === 'flag' && value !== 'none' && ids.length === 1 && !S.loupe && S.settings.autoAdvance ? nextUndecided(ids[0]) : null;
   pushUndo(desc, changes);
+  if ((key === 'flag' || key === 'keepRaw') && S.settings.writeFlagsToXmp && !S.xmpSetupSeen){ S.xmpSetupSeen = true; openDlg({type:'xmpSetup'}); }
   toast(desc + (gate.failed ? ' · ' + failNote(gate.failed) : ''), true);
   if (adv){ setFocus(adv); const el = tileEls.get(adv); if (el){ el.focus(); el.scrollIntoView({block:'nearest'}); } }
   return true;
@@ -1906,7 +1917,7 @@ function dlgShell(title, body, foot, wide, canClose = true){
 function renderDlg(){
   const d = S.dlg, root = $('dlgRoot'); if (!d){ root.replaceChildren(); return; }
   const old = root.querySelector('.dlg-b'), top = old ? old.scrollTop : 0;
-  const map = {picker:dlgPicker, del:dlgDelete, settings:dlgSettings, keys:dlgKeys, report:dlgReport, review:dlgReview, rawrm:dlgRawRm, burst:dlgBurst, move:dlgMove, xmpReport:dlgXmpReport, tags:dlgTags};
+  const map = {picker:dlgPicker, del:dlgDelete, settings:dlgSettings, keys:dlgKeys, report:dlgReport, review:dlgReview, rawrm:dlgRawRm, burst:dlgBurst, move:dlgMove, xmpReport:dlgXmpReport, tags:dlgTags, xmpSetup:dlgXmpSetup};
   root.innerHTML = map[d.type](d);
   const nb = root.querySelector('.dlg-b'); if (nb) nb.scrollTop = top;
   if (d.refocus){ const i = root.querySelector(d.refocus); i && i.focus(); d.refocus = null; }
@@ -2170,12 +2181,22 @@ function svUp(e){
   SV.lastTap = e.timeStamp;
   const el = $('serie'); if (el.classList.contains('idle')) serieWake(); else { clearTimeout(SV.timer); el.classList.add('idle'); tipHideIn(el); }
 }
+const jpgNewerThanSidecar = it => !!it.xmp && !it.xmp.shared && it.id.endsWith('0');
+const ratingMinusOneReject = it => it.flag === 'reject' && it.id.endsWith('3');
+function dlgXmpSetup(){
+  return confirmDialog(t('digiKam needs two settings'),
+    `<p style="margin-top:0">${t('honeycomb has written its first XMP sidecar. digiKam only sees the changes of honeycomb, and honeycomb only sees the changes of digiKam, with both of these switched on in digiKam (Settings › Configure digiKam › Metadata › Sidecars):')}</p>
+    <ol><li>${t('Read from sidecar files')}</li><li>${t('Write to XMP sidecar only (not into the photo)')}</li></ol>
+    <p style="margin:0;color:var(--muted);font-size:13px">${t('By default digiKam writes into the JPEG and ignores sidecars. This note appears once.')}</p>`,
+    {cancel:null, confirm:{act:'closeDlg', label:t('Got it')}});
+}
 function dlgDelete(d){
   const its = d.ids.map(i => S.byId.get(i)).filter(Boolean), files = its.flatMap(filesOf);
   const pairs = its.filter(i => pairType(i) === 'pair').length, singles = its.length - pairs, total = files.reduce((a, f) => a + f.size, 0);
   return confirmDialog(n('Delete %n photo', 'Delete %n photos', its.length),
     `<div class="sumrow"><div class="stat"><b>${nf(its.length)}</b>${n('photo', 'photos', its.length)}</div><div class="stat"><b>${nf(files.length)}</b>${n('file', 'files', files.length)}</div><div class="stat"><b>${fmtSize(total)}</b>${t('freed')}</div></div>
     <p style="margin:0 0 10px;color:var(--muted);font-size:13px">${n('%n pair', '%n pairs', pairs)} · ${n('%n single', '%n singles', singles)}. ${t('Every photo goes with all of its files, sidecars included.')}${multiFolder() ? ' ' + t('From {folders}.', {folders:[...new Set(its.map(i => i.folder))].map(p => `${esc(folderName(p))} (${nf(its.filter(i => i.folder === p).length)})`).join(', ')}) : ''}</p>
+    ${its.some(ratingMinusOneReject) ? `<div class="note warn" role="status" style="margin:0 0 10px;align-items:flex-start"><span><b>${t('Derived from rating -1')}</b> · ${nf(its.filter(ratingMinusOneReject).length)}<br>${t('Rejected only because the sidecar says rating -1. digiKam shows no reject for it, so check these before you delete.')}<br><i>${its.filter(ratingMinusOneReject).map(i => esc(stem(i))).join(', ')}</i></span></div>` : ''}
     <div class="fl-list" tabindex="0" aria-label="${esc(t('Files that will be deleted'))}">${files.map(f => `<div><span class="k">${f.kind}</span><span class="n"><i>${esc(f.dir.replace('/Photos/', '…/'))}</i>${esc(f.name)}</span><span>${fmtSize(f.size)}</span></div>`).join('')}</div>
     <div class="note">${ic('trash')}<span>${t('Files move to the Nextcloud trash bin and can be restored from there until it empties itself: after its retention time, or sooner when space runs short. Keep a backup of photos you cannot afford to lose.')}</span></div>`,
     {back:d.from === 'review' ? {act:'reviewBack', label:t('Back to review')} : null, cancel:t('Cancel'), confirm:{act:'delConfirm', label:n('Move %n file to trash', 'Move %n files to trash', files.length), icon:'trash', kind:'danger'}});
@@ -2558,7 +2579,7 @@ function renderLoupeChrome(){
   $('lCtrl').innerHTML = actionBar(it, 'loupe', {big:true, dis:roDis, tail:`<div class="grp"><button class="sq" data-act="tags" data-for="loupe" ${roDis} aria-label="${t('Tags')}" ${tip(t('Tags'), HOTKEY.tags)} style="padding:0 12px">${ic('tag')}</button></div>`}); syncFlagBtns();
   $('lZoomBtn').textContent = L.z.s > 1.02 ? Math.round(L.z.s * fitSize(it)[0] * (devicePixelRatio || 1) / it.nativeW * 100) + '%' : t('Fit');
   const ip = $('infoPanel'); ip.hidden = $('infoDiv').hidden = !P0.infoOpen; $('lInfoBtn').setAttribute('aria-pressed', P0.infoOpen);
-  ip.innerHTML = (ro ? `<div class="note warn" role="status" style="margin-bottom:12px">${esc(t(READ_ONLY))}</div>` : '') + `<h4>${t('File')}</h4><dl><dt>${t('Name')}</dt><dd>${esc(stem(it))}</dd><dt>${t('Folder')}</dt><dd ${tip(it.folder)}>${esc(folderName(it.folder))}</dd>${it.jpg ? `<dt>JPEG</dt><dd>${fmtSize(it.jpg.size)}</dd>` : ''}${it.raw ? `<dt>RAW</dt><dd>${esc(it.raw.name.split('.').pop())} · ${fmtSize(it.raw.size)}</dd>` : ''}<dt>${t('Sidecars')}</dt><dd>${it.xmp ? esc(it.xmp.name) : '—'}</dd><dt>${t('Size')}</dt><dd>${t('{px} px wide', {px:nf(it.nativeW)})}</dd><dt>${t('Captured')}</dt><dd>${it.exifTime != null ? esc(fmtWhen(it.exifTime)) : esc(t('Modified {date} (no capture time)', {date:fmtWhen(it.mtime)}))}</dd></dl>
+  ip.innerHTML = (jpgNewerThanSidecar(it) ? `<div class="note warn" role="status" style="margin-bottom:12px;align-items:flex-start"><span><b>${t('digiKam writes into the file, not the sidecar')}</b><br>${t('The JPEG is newer than its sidecar and states another decision. digiKam probably wrote into the file. Switch on its sidecar settings (Settings › Metadata › Sidecars) so both see each other.')}</span></div>` : '') + (ro ? `<div class="note warn" role="status" style="margin-bottom:12px">${esc(t(READ_ONLY))}</div>` : '') + `<h4>${t('File')}</h4><dl><dt>${t('Name')}</dt><dd>${esc(stem(it))}</dd><dt>${t('Folder')}</dt><dd ${tip(it.folder)}>${esc(folderName(it.folder))}</dd>${it.jpg ? `<dt>JPEG</dt><dd>${fmtSize(it.jpg.size)}</dd>` : ''}${it.raw ? `<dt>RAW</dt><dd>${esc(it.raw.name.split('.').pop())} · ${fmtSize(it.raw.size)}</dd>` : ''}<dt>${t('Sidecars')}</dt><dd>${it.xmp ? esc(it.xmp.name) : '—'}</dd><dt>${t('Size')}</dt><dd>${t('{px} px wide', {px:nf(it.nativeW)})}</dd><dt>${t('Captured')}</dt><dd>${it.exifTime != null ? esc(fmtWhen(it.exifTime)) : esc(t('Modified {date} (no capture time)', {date:fmtWhen(it.mtime)}))}</dd></dl>
     <h4 style="margin-top:16px">${t('Decision')}</h4><dl><dt>${t('Rating')}</dt><dd>${it.rating ? nf(it.rating) + ' ★' : '—'}</dd><dt>${t('Label')}</dt><dd>${it.label ? esc(labelName(it.label)) : '—'}</dd><dt>${t('Flag')}</dt><dd>${esc(t(FLAG_TXT[it.flag]))}</dd></dl>
     <h4 style="margin-top:16px">${t('Tags')}</h4><dl><dt>${t('Tags')}</dt><dd>${it.tags.length ? [...it.tags].sort().map(esc).join('<br>') : '—'}</dd>${it.tags.length ? `<dt>${t('Written to')}</dt><dd>${esc(tagTargets(it))}</dd>` : ''}</dl>
     <h4 style="margin-top:16px">${t('Gestures')}</h4><p class="gest" id="lGest"></p>`;
