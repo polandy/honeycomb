@@ -26,6 +26,7 @@ final class TrashBinGuardContractTest extends DbTestCase {
 	private const string SIZE_KEY = 'trashbin_size';
 
 	private IUserManager $users;
+	private static int $usersMade = 0;
 	private string $uid = '';
 
 	#[\Override]
@@ -33,7 +34,7 @@ final class TrashBinGuardContractTest extends DbTestCase {
 		parent::setUp();
 		$this->users = Server::get(IUserManager::class);
 		// A user per test: Nextcloud keeps the mounts of a deleted user for the rest of the process.
-		$this->uid = self::USER . '-' . substr(md5($this->name()), 0, 8);
+		$this->uid = self::USER . '-' . ++self::$usersMade;
 		$this->users->get($this->uid)?->delete();
 		$this->users->createUser($this->uid, self::PASSWORD);
 	}
