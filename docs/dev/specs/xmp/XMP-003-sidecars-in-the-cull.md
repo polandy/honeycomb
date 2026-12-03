@@ -465,7 +465,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the write answers
 - **Then** a dialog says that digiKam by default writes into the JPEG and ignores sidecars, and
   names the two switches (*Settings › Metadata › Sidecars*: read from sidecar files, write to
-  sidecar files); closing it stores `xmp_setup_seen`, and it never shows again, on any device
+  sidecar files); closing it stores `xmp_setup_seen`, and it never shows again, on any device;
+  while the loupe is open, the note and the sidecar failure report open over it
 
 ### XMP-003.51 – A JPEG newer than its sidecar that states another decision
 

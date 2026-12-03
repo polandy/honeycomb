@@ -78,4 +78,27 @@ describe('SidecarDialogs', () => {
 
 		expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
 	})
+
+	// spec: XMP-003.50
+	it('opens the note and the report in the given container, the body without one', async () => {
+		const flow = useSidecarFlow({
+			lookupSidecars: async (fileIds) => fileIds.map(() => ({ result: 'read', bytes: BYTES, etag: 'e', size: BYTES.length, mtime: 1 })),
+			lookupXmpCache: async () => [],
+			saveXmpCache: async () => undefined,
+			lookupEmbeddedXmp: async (fileIds) => fileIds.map(() => ({ result: 'none' })),
+			saveSidecars: async (items) => items.map((): SidecarSaveAnswer => ({ result: 'notPermitted' })),
+			now: () => CANONICAL_TIME,
+		}, () => undefined, (_message, action) => action?.run?.())
+		const mountIn = (container?: string) => mount(SidecarDialogs, { props: { flow, folderSet: { paths: ['/Trip'], subfolders: true }, container }, global: { stubs: { NcDialog: DialogStub } } })
+		const inLoupe = mountIn('.photo-loupe')
+		const inBody = mountIn()
+
+		flow.noteSaved([{ picture: PICTURE, path: '/Trip/A/IMG_1.JPG.xmp', created: true, fileId: 2, etag: 's' }], { seen: () => false, dismiss: () => undefined })
+		await flow.sync.write([PICTURE], rated)
+		await flushPromises()
+
+		const containers = (wrapper: ReturnType<typeof mountIn>) => wrapper.findAll('[role="dialog"]').map((dialog) => [dialog.attributes('name'), dialog.attributes('data-container')])
+		expect(containers(inLoupe)).toEqual([['digiKam needs two settings', '.photo-loupe'], ['Some sidecars could not be written', '.photo-loupe']])
+		expect(containers(inBody)).toEqual([['digiKam needs two settings', 'body'], ['Some sidecars could not be written', 'body']])
+	})
 })

@@ -7,6 +7,7 @@ import { defineComponent, h } from 'vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SidecarDialogs from '../../src/components/SidecarDialogs.vue'
 import { mountApp, openCull, shownNames } from './app-cull.ts'
 
 /** The app on a cull whose grid records what it is asked to reveal. */
@@ -107,5 +108,16 @@ describe('App: the loupe', () => {
 		await flushPromises()
 
 		expect(wrapper.findComponent(PhotoGrid).props('selecting')).toBe(true)
+	})
+
+	// spec: XMP-003.50
+	it('opens the sidecar dialogs over the loupe while it is open, at the body otherwise', async () => {
+		const { wrapper } = await openApp()
+		expect(wrapper.findComponent(SidecarDialogs).props('container')).toBeUndefined()
+
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+
+		expect(wrapper.findComponent(SidecarDialogs).props('container')).toBe('.photo-loupe')
 	})
 })
