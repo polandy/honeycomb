@@ -30,6 +30,7 @@ step "nextcloud versions" scripts/nextcloud-versions.sh
 # The branch's commits stand in for the PR title and description CI judges (docs/dev/02-workflow.md §2.5).
 step "pull request message" scripts/check-pr-message.sh
 step markdownlint npx --yes "markdownlint-cli2@$MARKDOWNLINT_CLI2_VERSION"
+step "workflow lint" scripts/workflow-lint.sh
 step reuse uvx --from "reuse==$REUSE_VERSION" reuse lint
 step "composer install" scripts/php.sh composer install --no-interaction --no-progress
 step php-cs-fixer scripts/php.sh vendor/bin/php-cs-fixer fix --dry-run --diff
