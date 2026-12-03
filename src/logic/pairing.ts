@@ -4,9 +4,9 @@ import type { FileName } from './file-name.ts'
 import type { PictureId } from './picture-id.ts'
 import type { SidecarOwner } from './sidecars.ts'
 
+import defaultExtensions from '../../lib/Domain/pairing-extensions.json' with { type: 'json' }
 import { parseFileName, splitFolder } from './file-name.ts'
 import { SIDECAR_EXTENSION, sidecarOwnerFinder } from './sidecars.ts'
-import defaultExtensions from '../../lib/Domain/pairing-extensions.json' with { type: 'json' }
 
 /** Where a picture's RAW and rendered members sit (Q16). */
 export type FolderMode

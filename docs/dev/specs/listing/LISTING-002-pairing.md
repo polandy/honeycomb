@@ -21,7 +21,8 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 
 - A file is a RAW or rendered member by its extension, compared ignoring case. Defaults: RAW
   `nef, cr2, cr3, arw, raf, orf, rw2, dng, pef, srw`; rendered `jpg, jpeg, heic, heif, hif`. A
-  sidecar ends in `.xmp`. Other files are not part of any picture.
+  sidecar ends in `.xmp`. Other files, and files without a base name such as `.JPG`, are not part
+  of any picture.
 - The base name runs up to the last dot and is compared ignoring case; a picture shows it as
   written on its RAW member, else on its rendered member.
 - Members pair only within one folder. One RAW and one rendered member of a base name form a
