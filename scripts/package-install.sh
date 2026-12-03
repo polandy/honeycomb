@@ -23,10 +23,11 @@ trap 'docker rm --force --volumes "$container" >/dev/null 2>&1 || true' EXIT
 
 # occ status reports installed only once the entrypoint's install has finished.
 for _ in $(seq "$INSTALL_ATTEMPTS"); do
-  occ status 2>/dev/null | grep -q 'installed: true' && break
+  status=$(occ status 2>/dev/null) && grep -q 'installed: true' <<<"$status" && break
   sleep 2
 done
-occ status | grep -q 'installed: true' || {
+status=$(occ status || true)
+grep -q 'installed: true' <<<"$status" || {
   echo "Nextcloud did not finish installing." >&2
   docker logs "$container" >&2
   exit 1
@@ -34,13 +35,15 @@ occ status | grep -q 'installed: true' || {
 
 docker exec -i -u www-data "$container" tar -xzf - -C /var/www/html/custom_apps <"$tarball"
 occ app:enable honeycomb
-occ app:list | grep -q '^  - honeycomb:' || {
+apps=$(occ app:list)
+grep -q '^  - honeycomb:' <<<"$apps" || {
   echo "honeycomb is not in the enabled apps." >&2
   exit 1
 }
 # Listing the commands info.xml registers loads their classes from the tarball.
-occ list honeycomb --raw | grep -q '^honeycomb:' || {
+commands=$(occ list honeycomb --raw)
+grep -q '^honeycomb:' <<<"$commands" || {
   echo "The package registers no honeycomb occ command." >&2
   exit 1
 }
-echo "$tarball installs and enables on $(occ status | sed -n 's/^  - version: //p')."
+echo "$tarball installs and enables on $(sed -n 's/^  - version: //p' <<<"$status")."
