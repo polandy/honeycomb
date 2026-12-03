@@ -135,7 +135,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 - **Given** the toolbar button *Resume* (*Continue where you left off*)
 - **When** the user opens a photo, decides or scrolls the grid, or presses the button
-- **Then** the button goes; *Resume* in the More menu stays; the offer is never a toast, so it cannot cover a dialog or a control
+- **Then** the button goes; *Resume* in the More menu stays
+- **And** the offer is never a toast, so it cannot cover a dialog or a control
 
 ### DECISIONS-002.15 – A ticked folder inside another
 
