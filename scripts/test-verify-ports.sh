@@ -87,7 +87,7 @@ fi
 
 # Apache answers only after the install, so the ports lock is held from the choice until every chosen
 # Nextcloud answers; a second chooser waits, then takes other ports. The hold ends when the chooser dies.
-mkfifo "$work/poll-in" "$work/poll-out" "$work/chooser-a" "$work/chooser-a.out"
+mkfifo "$work/poll-in" "$work/poll-out" "$work/chooser-a" "$work/chooser-a.out" "$work/chooser-b.out"
 : >"$work/busy-ports"
 export BUSY_PORTS="$work/busy-ports" PORT_CHECKS="$work/checks"
 timeout 60 bash -c 'echo $$ >>"$ALIVE_PIDS"; source scripts/e2e-names.sh; source scripts/verify-steps.sh
@@ -102,13 +102,18 @@ echo 0 >"$work/ticks"
 VERIFY_CLOCK="$work/step-clock.sh $work/ticks" timeout 60 bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh
   e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"; wait' >"$work/chooser-b.out" 2>/dev/null &
 chooser_b=$!
+# The tick comes only once the second chooser has found the lock busy, and the holder is polling.
+exec 5<"$work/chooser-b.out"
+read -r waiting_got <&5
 read -r polled <"$work/poll-out"
 printf '%s\n' 8180 18180 9180 19180 >"$work/busy-ports"
 printf '%s\n' 8180 9180 >"$work/answering"
 echo tick >"$work/poll-in"
-wait "$chooser_b"
 hold_got="$hold_got
-$(cat "$work/chooser-b.out")"
+$waiting_got
+$(cat <&5)"
+exec 5<&-
+wait "$chooser_b"
 echo >&7
 exec 7>&- 6<&-
 wait "$chooser_a"
@@ -126,11 +131,44 @@ if ! flock -w 10 "$HONEYCOMB_E2E_PORTS_LOCK" true; then
   failed=1
 fi
 
-# verify.sh chooses the ports under the slot and before the e2e steps, which need them.
+# The e2e steps run on the chosen ports: both matrices in the full tier, the one e2e in the tiered one;
+# without a free port no step starts and the stage fails instead of expanding an unset port.
+mkdir "$work/bin"
+printf '#!/usr/bin/env bash\necho "$HONEYCOMB_E2E_PORT ${HONEYCOMB_E2E_NEXTCLOUD:-} $*" >>"$NPX_LOG"\n' >"$work/bin/npx"
+chmod +x "$work/bin/npx"
+printf '%s\n' 8180 9180 >"$work/answering"
+steps() {
+  : >"$work/npx.log"
+  printf '%s\n' "$1" >"$work/busy-ports"
+  shift
+  PATH="$work/bin:$PATH" NPX_LOG="$work/npx.log" VERIFY_CLOCK="echo 0" timeout 30 env -u HONEYCOMB_E2E_PORT \
+    -u HONEYCOMB_E2E_OLDEST_PORT bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh
+      e2e_steps "$@"; parallel_wait; wait; echo "failed=$failed"' _ "$@" 2>/dev/null
+}
+expect_steps() {
+  local want_out=$1 want_npx=$2 got
+  shift 2
+  got=$(steps "$@")
+  if [ "$got" != "$want_out" ] || [ "$(cat "$work/npx.log")" != "$want_npx" ]; then
+    echo "FAIL e2e_steps $2 with $(wc -l <"$work/busy-ports") busy ports must print '$want_out' and run '$want_npx'; got '$got' and:"
+    cat "$work/npx.log"
+    failed=1
+  fi
+}
+expect_steps "ok   e2e (0s)
+ok   e2e oldest (0s)
+failed=0" "8180  playwright test
+9180 oldest playwright test" "" full
+expect_steps "ok   e2e (0s)
+failed=0" "8180  playwright test --only-changed=origin/main" "" tiered --only-changed=origin/main
+expect_steps "FAIL e2e (no free port)
+failed=1" "" "$(seq 8180 8279)" full
+
+# verify.sh runs the e2e steps under the slot, after the other steps of the tier.
 line_of() { grep -n -m1 -- "^$1" scripts/verify.sh | cut -d: -f1; }
-take=$(line_of e2e_slot_take) choose=$(line_of 'e2e_ports_choose "$mode"') e2e=$(line_of 'parallel_step e2e ')
-if ! [ -n "$take" ] || ! [ -n "$choose" ] || ! [ -n "$e2e" ] || [ "$take" -gt "$choose" ] || [ "$choose" -gt "$e2e" ]; then
-  echo "FAIL verify.sh must choose the ports for the tier after taking the slot and before the e2e: $take $choose $e2e"
+take=$(line_of e2e_slot_take) e2e=$(line_of 'e2e_steps "$mode"') release=$(line_of e2e_slot_release)
+if ! [ -n "$take" ] || ! [ -n "$e2e" ] || ! [ -n "$release" ] || [ "$take" -gt "$e2e" ] || [ "$e2e" -gt "$release" ]; then
+  echo "FAIL verify.sh must run the e2e steps for the tier between taking and releasing the slot: $take $e2e $release"
   failed=1
 fi
 

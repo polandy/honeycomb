@@ -58,14 +58,16 @@ run 'verify_finish tiered 1 "$(verify_key)"'
 check "red run not recorded" "$(run 'verify_reuse tiered "$(verify_key)"; echo $?')" 1
 run 'verify_finish tiered 0 "$(verify_key)"'
 check "green run recorded" "$(run 'verify_reuse tiered "$(verify_key)"' | cut -c1-6)" reused
-# The key is taken before the first step: a tree edited during the run is not recorded as green.
+check "green run recorded silently" "$(run 'verify_finish tiered 0 "$(verify_key)"')" ""
+# The key is taken before the first step; a tree edited during the run was not what the later steps
+# tested, so neither the edited tree nor the one the run started from is recorded.
 git -C "$repo" commit -q --allow-empty -m "feat: z"
 key=$(run 'verify_key')
 echo three >>"$repo/a"
-run "verify_finish tiered 0 $key"
+check "edit during the run is named" "$(run "verify_finish tiered 0 $key")" "not recorded: the tree changed during the run"
 check "tree edited during the run" "$(run 'verify_reuse tiered "$(verify_key)"; echo $?')" 1
 sed -i '$d' "$repo/a"
-check "tree the run started from" "$(run 'verify_reuse tiered "$(verify_key)"' | cut -c1-6)" reused
+check "tree the run started from" "$(run 'verify_reuse tiered "$(verify_key)"; echo $?')" 1
 check "no key, no record" "$(run 'verify_finish tiered 0 ""; echo $?; ls -A "$(verify_record_dir)" | grep -c "^\.tiered$"')" "0
 0"
 key_line=$(grep -n -m1 '^key=$(verify_key)' scripts/verify.sh | cut -d: -f1)
