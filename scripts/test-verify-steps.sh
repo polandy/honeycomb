@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Test for scripts/verify-steps.sh: result lines, parallel order, the host-wide e2e slot, ports and orphan removal.
+# Test for scripts/verify-steps.sh: result lines, parallel order, the e2e slot, the ports lock, ports and orphan removal.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -221,13 +221,14 @@ if [ "$vanished_status" -ne 0 ] || [ -n "$vanished_got" ] || grep -qx vol-mine1 
 fi
 
 # A busy port, or one whose stub port is busy, is passed over at once, and two runs never share a port.
+export HONEYCOMB_E2E_PORTS_LOCK="$work/ports.lock"
 choose() {
   : >"$work/checks"
   printf '%s\n' "$@" >"$work/busy-ports"
   PORT_CHECKS="$work/checks" BUSY_PORTS="$work/busy-ports" timeout 30 env -u HONEYCOMB_E2E_PORT \
     -u HONEYCOMB_E2E_OLDEST_PORT bash -c 'source scripts/e2e-names.sh
       source scripts/verify-steps.sh
-      e2e_ports_choose 2>/dev/null || exit 1
+      e2e_ports_choose full 2>/dev/null || exit 1
       echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"'
 }
 expect_ports() {
@@ -247,6 +248,69 @@ expect_ports "8180 9181" "8180 18180 9180 19180 9181 19181" 19180
 expect_ports "8190 9190" "$(seq -s' ' 8180 8190) 18190 9190 19190" $(seq 8180 8189)
 if choose $(seq 8180 8279) >/dev/null; then
   echo "FAIL no free port in the search range must fail the choice"
+  failed=1
+fi
+range_got=$(bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_free_port 55536' 2>&1)
+if [ $? -eq 0 ] || [[ $range_got != *55535* ]]; then
+  echo "FAIL a port whose stub port passes 65535 must fail the choice and name the last valid port; got '$range_got'"
+  failed=1
+fi
+tiered_got=$(PORT_CHECKS="$work/checks" BUSY_PORTS=/dev/null timeout 30 env -u HONEYCOMB_E2E_PORT -u HONEYCOMB_E2E_OLDEST_PORT \
+  bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh; e2e_ports_choose tiered; echo "$HONEYCOMB_E2E_PORT ${HONEYCOMB_E2E_OLDEST_PORT:-none}"')
+if [ "$tiered_got" != "8180 none" ]; then
+  echo "FAIL the tiered run chooses the e2e port only; got '$tiered_got'"
+  failed=1
+fi
+
+# Apache answers only after the install, so the ports lock is held from the choice until every chosen
+# Nextcloud answers; a second chooser waits, then takes other ports. The hold ends when the chooser dies.
+cat >"$work/answers.sh" <<'STUB'
+#!/usr/bin/env bash
+grep -qxF -- "$1" "$ANSWERING_PORTS"
+STUB
+cat >"$work/poll.sh" <<'STUB'
+#!/usr/bin/env bash
+read -r <"$POLL_FIFO"
+STUB
+chmod +x "$work/answers.sh" "$work/poll.sh"
+mkfifo "$work/poll" "$work/chooser-a"
+: >"$work/answering"
+: >"$work/busy-ports"
+export VERIFY_PORT_ANSWERS="$work/answers.sh" VERIFY_POLL="$work/poll.sh" ANSWERING_PORTS="$work/answering" \
+  POLL_FIFO="$work/poll" BUSY_PORTS="$work/busy-ports" PORT_CHECKS="$work/checks"
+mkfifo "$work/chooser-a.out"
+timeout 60 bash -c 'echo $$ >>"$ALIVE_PIDS"; source scripts/e2e-names.sh; source scripts/verify-steps.sh
+  e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"; read -r <"$1"' _ "$work/chooser-a" \
+  >"$work/chooser-a.out" &
+chooser_a=$!
+exec 6<"$work/chooser-a.out"
+read -r hold_got <&6
+exec 7>"$work/chooser-a"
+flock -n "$HONEYCOMB_E2E_PORTS_LOCK" true && hold_got="$hold_got, lock free before the ports answer"
+echo 0 >"$work/ticks"
+VERIFY_CLOCK="$work/step-clock.sh $work/ticks" timeout 60 bash -c 'source scripts/e2e-names.sh; source scripts/verify-steps.sh
+  e2e_ports_choose full; echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"' >"$work/chooser-b.out" 2>/dev/null &
+chooser_b=$!
+printf '%s\n' 8180 18180 9180 19180 >"$work/busy-ports"
+printf '%s\n' 8180 9180 >"$work/answering"
+echo tick >"$work/poll"
+wait "$chooser_b"
+hold_got="$hold_got
+$(cat "$work/chooser-b.out")"
+echo >&7
+exec 7>&- 6<&-
+wait "$chooser_a"
+hold_want="8180 9180
+waiting for the ports lock ($HONEYCOMB_E2E_PORTS_LOCK)
+got the ports lock after 4s
+8181 9181"
+if [ "$hold_got" != "$hold_want" ]; then
+  echo "FAIL two choosers must take turns and different ports while the first Nextcloud is silent; got:"
+  echo "$hold_got"
+  failed=1
+fi
+if ! flock -w 10 "$HONEYCOMB_E2E_PORTS_LOCK" true; then
+  echo "FAIL the ports lock must be released once the chooser is gone"
   failed=1
 fi
 

@@ -30,6 +30,7 @@ mkdir "$work/bin" "$work/cache"
 cat >"$work/bin/docker" <<'STUB'
 #!/bin/sh
 echo "$*" >>"$DOCKER_LOG"
+[ "$1" = inspect ] && echo "${DOCKER_OWNER:-}"
 STUB
 cat >"$work/bin/curl" <<'STUB'
 #!/bin/sh
@@ -65,6 +66,31 @@ PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-own.log" XDG_CACHE_HOME="$work/c
   env -u HONEYCOMB_E2E_OWNER bash -c 'echo "pid $$" >>"$DOCKER_LOG"; exec scripts/e2e-server.sh 8480 admin secret'
 own_pid=$(sed -n 's/^pid //p' "$work/docker-own.log")
 check labels-own-process 1 "$(grep -c -- "--label honeycomb.e2e.owner=$own_pid@$(uname -n)" "$work/docker-own.log")"
+
+# A container whose owner still runs on this host keeps its port: the server refuses instead of removing it.
+dead=$(bash -c 'echo $$')
+while ps -p "$dead" >/dev/null 2>&1; do dead=$(bash -c 'echo $$'); done
+host=$(uname -n)
+refused_got=$(PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-refused.log" XDG_CACHE_HOME="$work/cache" \
+  DOCKER_OWNER="$$@$host" HONEYCOMB_E2E_OWNER="7@test-host" scripts/e2e-server.sh 8180 admin secret 2>&1)
+check refuses-live-owner no "$([ $? -eq 0 ] && echo yes || echo no)"
+check names-live-owner "honeycomb-e2e-8180 belongs to the running process $$@$host; choose another HONEYCOMB_E2E_PORT" "$refused_got"
+check leaves-live-owner-container 0 "$(grep -c '^rm \|^run ' "$work/docker-refused.log")"
+for owner in "$dead@$host" "$$@elsewhere" "$$@$host"; do
+  PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-owner.log" XDG_CACHE_HOME="$work/cache" DOCKER_OWNER="$owner" \
+    HONEYCOMB_E2E_OWNER="$$@$host" scripts/e2e-server.sh 8180 admin secret
+  check "replaces-container-of-$owner" "rm --force --volumes honeycomb-e2e-8180" "$(grep '^rm ' "$work/docker-owner.log")"
+  rm "$work/docker-owner.log"
+done
+
+# The stub port is the run's port plus 10000, so a port it cannot follow is refused before anything starts.
+for port in 55536 abc 80; do
+  invalid_got=$(PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-invalid.log" XDG_CACHE_HOME="$work/cache" \
+    scripts/e2e-server.sh "$port" admin secret 2>&1)
+  check "refuses-port-$port" no "$([ $? -eq 0 ] && echo yes || echo no)"
+  check "names-valid-ports-$port" "port $port is not a number from 1024 to 55535 (its stub port must fit in 65535)" "$invalid_got"
+  check "starts-nothing-for-port-$port" no "$([ -e "$work/docker-invalid.log" ] && echo yes || echo no)"
+done
 
 # Every script that starts a Nextcloud container labels it with its owner.
 for script in e2e-server php-db-tests database; do
