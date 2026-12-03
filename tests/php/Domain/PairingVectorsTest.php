@@ -16,9 +16,24 @@ use PHPUnit\Framework\TestCase;
 final class PairingVectorsTest extends TestCase {
 	private const string VECTORS = __DIR__ . '/../../fixtures/pairing/vectors.json';
 
-	/** @return array<string, array{array<string, mixed>}> */
+	private const string SHARED = __DIR__ . '/../../../lib/Domain/pairing-extensions.json';
+
+	/** @return array<string, mixed> the decoded JSON file */
+	private static function json(string $file): array {
+		/** @psalm-suppress ForbiddenCode Reads a test fixture, not a user file. */
+		$json = (string)file_get_contents($file);
+		/** @var array<string, mixed> $decoded */
+		$decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+		return $decoded;
+	}
+
+	/**
+	 * @return array<string, array{array{name: string, files: list<string>, pictures: list<array{raw: ?string, rendered: ?string}>, settings: array<string, mixed>}}>
+	 * @psalm-suppress PossiblyUnusedMethod PHPUnit calls the data provider.
+	 */
 	public static function cases(): array {
-		$vectors = json_decode(file_get_contents(self::VECTORS) ?: '', true, flags: JSON_THROW_ON_ERROR);
+		/** @var array{cases: list<array{name: string, files: list<string>, pictures: list<array{raw: ?string, rendered: ?string}>, settings?: array<string, mixed>}>} $vectors */
+		$vectors = self::json(self::VECTORS);
 		$cases = [];
 		foreach ($vectors['cases'] as $case) {
 			$cases[$case['name']] = [$case + ['settings' => []]];
@@ -26,7 +41,7 @@ final class PairingVectorsTest extends TestCase {
 		return $cases;
 	}
 
-	/** @param array{files: list<string>, pictures: list<array{raw: ?string, rendered: ?string}>, settings: array<string, mixed>} $case */
+	/** @param array{name: string, files: list<string>, pictures: list<array{raw: ?string, rendered: ?string}>, settings: array<string, mixed>} $case */
 	#[DataProvider('cases')]
 	// spec: LISTING-002.1
 	public function testCountsAndGroupsAsTheVectorSays(array $case): void {
@@ -56,8 +71,11 @@ final class PairingVectorsTest extends TestCase {
 
 	// spec: LISTING-002.8
 	public function testTheDefaultListsAreTheVectorsDefaults(): void {
-		$defaults = json_decode(file_get_contents(self::VECTORS) ?: '', true, flags: JSON_THROW_ON_ERROR)['defaults'];
-		$shared = json_decode(file_get_contents(__DIR__ . '/../../../lib/Domain/pairing-extensions.json') ?: '', true, flags: JSON_THROW_ON_ERROR);
+		/** @var array{defaults: array{rawExtensions: list<string>, renderedExtensions: list<string>}} $vectors */
+		$vectors = self::json(self::VECTORS);
+		$defaults = $vectors['defaults'];
+		/** @var array{raw: list<string>, rendered: list<string>} $shared */
+		$shared = self::json(self::SHARED);
 
 		$this->assertSame($defaults['rawExtensions'], $shared['raw']);
 		$this->assertSame($defaults['renderedExtensions'], $shared['rendered']);

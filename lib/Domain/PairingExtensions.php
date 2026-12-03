@@ -46,8 +46,11 @@ final readonly class PairingExtensions {
 
 	/** @return array{raw: list<string>, rendered: list<string>} */
 	private static function defaultLists(): array {
-		/** @var array{raw: list<string>, rendered: list<string>} */
-		return json_decode(file_get_contents(self::DEFAULTS_FILE) ?: '', true, flags: JSON_THROW_ON_ERROR);
+		/** @psalm-suppress ForbiddenCode Reads the app's own list, not a user file. */
+		$json = (string)file_get_contents(self::DEFAULTS_FILE);
+		/** @var array{raw: list<string>, rendered: list<string>} $lists */
+		$lists = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+		return $lists;
 	}
 
 	/** Whether a file of this extension is a RAW or a rendered member, or null for neither. */
