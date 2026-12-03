@@ -13,6 +13,8 @@ final class StubAnswer {
 		public readonly int $status,
 		public readonly string $type,
 		public readonly string $body,
+		/** @var array<string, string> */
+		public readonly array $headers = [],
 	) {
 	}
 
@@ -76,6 +78,9 @@ function stubBody(): array {
 function stubSend(StubAnswer $answer): void {
 	http_response_code($answer->status);
 	header('Content-Type: ' . $answer->type);
+	foreach ($answer->headers as $name => $value) {
+		header("$name: $value");
+	}
 	echo $answer->body;
 }
 
