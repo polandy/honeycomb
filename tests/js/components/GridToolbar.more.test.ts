@@ -110,7 +110,7 @@ describe('GridToolbar More menu', () => {
 
 		expect(button(mountToolbar(set, 1, { resumeName: 'IMG_9' })).exists()).toBe(false)
 		expect(button(wrapper).text()).toBe(`${MARK}Resume`)
-		expect(button(wrapper).attributes('aria-label')).toBe('Continue where you left off')
+		expect(button(wrapper).attributes('aria-label')).toBe(`${MARK}Continue where you left off`)
 		await button(wrapper).trigger('click')
 		expect(wrapper.emitted('resume')).toHaveLength(1)
 	})
