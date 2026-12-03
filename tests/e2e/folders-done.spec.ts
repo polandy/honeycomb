@@ -10,6 +10,7 @@ import { expectTouchTargets } from './touch-targets.ts'
 // The *Mark done* toast's lifetime (src/folders/folder-done.ts), a little under and a little over.
 const BEFORE_UNDO_MS = 7500
 const PAST_UNDO_MS = 1000
+const PAUSE_AHEAD_MS = 1000
 const ROOT = '/Library'
 const DONE = { by: 'e2e', at: 1_800_000_000, photos: 3 }
 
@@ -59,6 +60,9 @@ test.afterEach(async ({ page }) => {
 test('marks a complete folder done with a toast that offers Undo for 8 s', async ({ page }, testInfo) => {
 	const writes = await stubLibrary(page)
 	const list = await openList(page)
+	// A running clock lets a loaded host spend the toast's 8 s before Undo is clicked; paused, only runFor moves it.
+	const pageNow = await page.evaluate(() => performance.timeOrigin + performance.now())
+	await page.clock.pauseAt(pageNow + PAUSE_AHEAD_MS)
 	const grown = list.getByRole('article', { name: 'Grown' })
 	await expect(grown).toContainText('2 new')
 	await expect(grown.getByRole('button', { name: 'Cull new in Grown' })).toBeVisible()

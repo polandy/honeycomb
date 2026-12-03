@@ -141,7 +141,9 @@ Below it, the favourite targets the move dialog starred, each with a ✕ to remo
 - **When** the user changes one
 - **Then** it applies at once, the whole object with `version: 1` and without the lists is saved,
   or only the whole list when a list changed, and it is still set after a reload; a change made
-  before the stored settings arrive is saved over them with their other values
+  before the stored settings arrive is saved over them with their other values; saves go out one
+  at a time and each sends what the settings hold when its turn comes, so the newest value is
+  stored last
 
 ### SETTINGS-001.12 – Saving or reading fails
 
@@ -362,3 +364,4 @@ Pairing itself: LISTING-002.
 | 2026-11-25 | .36 pickers offer, and the server accepts, only folders inside a library root |
 | 2026-11-28 | .2, .31 the recent job codes `moveJobCodes` as a fourth list (ADR 0063, MOVE-005) |
 | 2026-11-30 | .17 five presets, *By day and job* the default; .19 marks a sequence number; .21 the move dialog chooses the template per move (ADR 0064, MOVE-004) |
+| 2026-12-03 | .11 saves are serialised, the newest value last (ADR 0058) |
