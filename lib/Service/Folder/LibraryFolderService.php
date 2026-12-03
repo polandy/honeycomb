@@ -68,7 +68,7 @@ final class LibraryFolderService {
 
 	/**
 	 * One page, by file id, of the folders below `$root` that have a summary with photos.
-	 * @return array{folders: list<array<string, mixed>>, nextCursor: ?int, scanning: ?array{done: int, total: int}}
+	 * @return array{folders: list<array<string, mixed>>, nextCursor: ?int, withoutPhotos: int, scanning: ?array{done: int, total: int}}
 	 * @throws InvalidRequestException for a root outside the user's own storage, or a malformed page
 	 * @throws FolderNotReadableException when the user may not read the root
 	 */

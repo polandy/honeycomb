@@ -40,7 +40,8 @@ done status writes, the ranking and the screen follow in their own specs.
   - It is **fresh** while it was taken from the folder's current etag. A stale summary is listed
     with its stored values until a scan replaces it.
 - `GET /apps/honeycomb/api/v1/library/folders?root=<path>&cursor=<fileId>&limit=<n>` answers
-  `{"folders": [...], "nextCursor": <fileId>|null, "withoutPhotos": n, "scanning": {"done": d, "total": t}|null}`.
+  `{"folders": [...], "nextCursor": <fileId>|null, "withoutPhotos": n,
+  "scanning": {"done": d, "total": t}|null}`.
   - `folders`: the library folders below `root` that have a summary with at least one photo, in
     file id order, those with a file id above `cursor` (default 0), at most `limit` (1 to 200,
     default 200). `nextCursor` is the last listed file id when more follow, else `null`.

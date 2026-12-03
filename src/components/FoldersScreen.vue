@@ -22,8 +22,9 @@ import FolderMenu from './FolderMenu.vue'
 import FolderSplitLegend from './FolderSplitLegend.vue'
 import FoldersProgress from './FoldersProgress.vue'
 import FoldersUpdating from './FoldersUpdating.vue'
+import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
 import PageTitleRow from './PageTitleRow.vue'
-import { progressSummary, progressTitle, withoutPhotosText, yearHeadingText } from '../folders/folders-text.ts'
+import { progressSummary, progressTitle, yearHeadingText } from '../folders/folders-text.ts'
 import { breadcrumb, buildHierarchy } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts } from '../logic/folder-list.ts'
@@ -81,7 +82,6 @@ const library = computed(() => folderProgress(rows.value, props.roots, new Date(
 const progress = computed(() => (root.value === null ? library.value.total : library.value.perRoot.find((each) => each.root === root.value)!.progress))
 /** One bar per root only for the whole library of several roots (FOLDERS-007.9). */
 const perRoot = computed(() => (root.value === null && props.roots.length > 1 ? library.value.perRoot : []))
-const updating = computed(() => props.folders.updating.value)
 const levelList = useTemplateRef<InstanceType<typeof FolderLevelList>>('levelList')
 
 /** The list stays mounted under a cull; its scroll comes back with it (FOLDERS-007.14). */
@@ -157,7 +157,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:roots="props.roots.length"
 				:progress="progress"
 				:perRoot="perRoot" />
-			<FoldersUpdating v-if="updating !== null" :updating="updating" />
+			<FoldersUpdating v-if="props.folders.updating.value !== null" :updating="props.folders.updating.value" />
 			<div class="folders-screen__header">
 				<FolderBreadcrumb :crumbs="crumbs" :library="tree.length > 1" @open="open" />
 				<NcCheckboxRadioSwitch
@@ -227,9 +227,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 					</template>
 				</section>
 			</template>
-			<p v-if="props.folders.state.value === 'ready' && progress.withoutPhotos > 0" class="folders-screen__without-photos">
-				{{ withoutPhotosText(progress.withoutPhotos) }}
-			</p>
+			<FoldersWithoutPhotos :count="progress.withoutPhotos" />
 		</div>
 		<FolderMenu
 			v-if="menuRow !== null"
@@ -265,11 +263,6 @@ function cull(row: FolderRow, subfolders: boolean) {
 	align-items: center;
 	justify-content: space-between;
 	gap: calc(2 * var(--default-grid-baseline));
-}
-
-.folders-screen__without-photos {
-	margin: 0;
-	color: var(--color-text-maxcontrast);
 }
 
 .folders-screen__state {
