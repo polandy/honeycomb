@@ -144,6 +144,8 @@ The procedure — test first as its own commit, layers, coverage gate — is
 | No English left with a stub catalogue (ADR 0007) | Vitest, `tests/js/l10n/marked-catalogue.ts` | `TypeScript` job |
 | Bundle builds; flows in a real Nextcloud | `vite build`, Playwright (`tests/e2e/`) | `Build and e2e` jobs, oldest and newest Nextcloud, 5 shards each |
 | `info.xml` declares only the Nextcloud versions e2e runs | `scripts/nextcloud-versions.sh` | `Convention gates` job |
+| `info.xml` and `package.json` carry the release manifest's version, never a hand-bumped one | `scripts/release-version.sh` | `Convention gates` job |
+| The release tarball unpacks into a clean Nextcloud and the app enables | `scripts/package-install.sh` | `Release tarball installs` job |
 | PHP format (PSR-12 via `nextcloud/coding-standard`) | php-cs-fixer | `PHP` job |
 | PHP types, unused code, forbidden functions | psalm (`psalm.xml`) | `PHP` job |
 | File size, pins | `scripts/source-sizes.sh`, `scripts/pins.sh` | `Convention gates` job |
