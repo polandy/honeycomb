@@ -9,11 +9,8 @@ namespace OCA\Honeycomb\Domain;
 
 /** The RAW and rendered extension lists of the user's pairing settings (LISTING-002), lower case. */
 final readonly class PairingExtensions {
-	/** The default RAW extensions of the pairing settings. */
-	private const array RAW_EXTENSIONS = ['nef', 'cr2', 'cr3', 'arw', 'raf', 'orf', 'rw2', 'dng', 'pef', 'srw'];
-
-	/** The default rendered extensions of the pairing settings. */
-	private const array RENDERED_EXTENSIONS = ['jpg', 'jpeg', 'heic', 'heif', 'hif'];
+	/** The default lists, one file read by `src/logic/pairing.ts` too (ADR 0006). */
+	private const string DEFAULTS_FILE = __DIR__ . '/pairing-extensions.json';
 
 	/** An extension of letters and digits only, as the settings accept it. */
 	private const string EXTENSION = '/^[\p{L}\p{N}]+$/u';
@@ -36,14 +33,24 @@ final readonly class PairingExtensions {
 	 * @throws InvalidRequestException for an empty list, an invalid extension or one in both lists
 	 */
 	public static function fromRequest(mixed $raw, mixed $rendered): self {
-		$roles = array_fill_keys(self::listed($raw ?? self::RAW_EXTENSIONS), 'raw');
-		foreach (self::listed($rendered ?? self::RENDERED_EXTENSIONS) as $extension) {
+		$defaults = self::defaultLists();
+		$roles = array_fill_keys(self::listed($raw ?? $defaults['raw']), 'raw');
+		foreach (self::listed($rendered ?? $defaults['rendered']) as $extension) {
 			if (isset($roles[$extension])) {
 				throw InvalidRequestException::because(Reason::Conflict, "the extension $extension is in both lists");
 			}
 			$roles[$extension] = 'rendered';
 		}
 		return new self($roles);
+	}
+
+	/** @return array{raw: list<string>, rendered: list<string>} */
+	private static function defaultLists(): array {
+		/** @psalm-suppress ForbiddenCode Reads the app's own list, not a user file. */
+		$json = (string)file_get_contents(self::DEFAULTS_FILE);
+		/** @var array{raw: list<string>, rendered: list<string>} $lists */
+		$lists = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+		return $lists;
 	}
 
 	/** Whether a file of this extension is a RAW or a rendered member, or null for neither. */
