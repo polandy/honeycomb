@@ -61,7 +61,8 @@ test('marks a complete folder done with a toast that offers Undo for 8 s', async
 	const writes = await stubLibrary(page)
 	const list = await openList(page)
 	// A running clock lets a loaded host spend the toast's 8 s before Undo is clicked; paused, only runFor moves it.
-	await page.clock.pauseAt(new Date(Date.now() + PAUSE_AHEAD_MS))
+	const pageNow = await page.evaluate(() => performance.timeOrigin + performance.now())
+	await page.clock.pauseAt(pageNow + PAUSE_AHEAD_MS)
 	const grown = list.getByRole('article', { name: 'Grown' })
 	await expect(grown).toContainText('2 new')
 	await expect(grown.getByRole('button', { name: 'Cull new in Grown' })).toBeVisible()
