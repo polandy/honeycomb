@@ -7,34 +7,69 @@ import type { StatsCounts } from '../logic/stats-counts.ts'
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FlagApi, FlagItem } from './flags-api.ts'
 
+import { waitSeconds } from '../logic/retry-after.ts'
+import { byFileId, saveQueue } from '../logic/save-queue.ts'
+import { summedCounts } from '../logic/stats-counts.ts'
 import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 
 /** The flag fields of a row, as the endpoints take them. */
 const itemOf = ({ fileId, flag, keepRaw }: StoredDecision): FlagItem => ({ fileId, flag, keepRaw })
 
-/** The cull's flag saves and sidecar ETag records, one at a time in order, and the take-over of pictures seen for the first time (XMP-003.34, .38, .45). */
+/** The cull's flag saves and sidecar ETag records, and the take-over of pictures seen for the first time (XMP-003.34, .38, .45). */
 export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule) {
-	let queue: Promise<unknown> = Promise.resolve()
 	const etags = new Map<PictureId, string | null>()
+	// What the saves not yet sent count, summed per file so a coalesced save loses none.
+	const counted = new Map<PictureId, StatsCounts>()
+	const sentItems = new WeakMap<readonly FlagItem[], FlagItem[]>()
+	const skippedIds = new Set<PictureId>()
+	const outstanding = new Set<Promise<unknown>>()
+	let etagTail: Promise<unknown> = Promise.resolve()
 
-	/** Saves the rows' flags, each with its counts by file id, after the saves before; answers the file ids not saved, every one when the save fails (XMP-008.17, STATS-001). */
-	function save(rows: readonly StoredDecision[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlySet<PictureId>> {
+	/** The rows with the counts they carry, taken from what waits; the same items again when a limited save is sent again. */
+	function itemsOf(rows: readonly FlagItem[]): FlagItem[] {
+		const known = sentItems.get(rows)
+		if (known !== undefined) {
+			return known
+		}
 		const items = rows.map((row) => {
-			const own = counts.get(row.fileId)
-			return own === undefined ? itemOf(row) : { ...itemOf(row), counts: own }
+			const own = counted.get(row.fileId)
+			counted.delete(row.fileId)
+			return own === undefined ? row : { ...row, counts: own }
 		})
-		const saved = queue.then(() => api.save(items)).then(({ skipped }) => {
-			if (skipped.length > 0) {
-				logger.warn('The server did not save some flags; they are taken back', { skipped })
+		sentItems.set(rows, items)
+		return items
+	}
+
+	const queue = saveQueue<FlagItem, PictureId>(async (rows) => {
+		const { skipped } = await api.save(itemsOf(rows))
+		rows.forEach(({ fileId }) => skippedIds.delete(fileId))
+		skipped.forEach(({ fileId }) => skippedIds.add(fileId))
+		if (skipped.length > 0) {
+			logger.warn('The server did not save some flags; they are taken back', { skipped })
+		}
+	}, { key: byFileId, wait: waitSeconds(schedule) })
+
+	/** Saves the rows' flags, each with its counts by file id, one save at a time with the saves queued meanwhile coalesced; answers the file ids not saved, those no later save stored when the save fails (XMP-008.17, STATS-001). */
+	function save(rows: readonly StoredDecision[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlySet<PictureId>> {
+		const items = rows.map(itemOf)
+		items.forEach(({ fileId }) => {
+			const own = counts.get(fileId)
+			if (own !== undefined) {
+				counted.set(fileId, summedCounts(counted.get(fileId) ?? {}, own))
 			}
-			return new Set(skipped.map(({ fileId }) => fileId))
-		}, (error: unknown) => {
-			logger.error('Could not save the flags; they are taken back', { error })
-			return new Set(items.map(({ fileId }) => fileId))
 		})
-		queue = saved
+		const saved = queue(items).then((result) => {
+			if (result.ok) {
+				return new Set(items.filter(({ fileId }) => skippedIds.has(fileId)).map(({ fileId }) => fileId))
+			}
+			logger.error('Could not save the flags; they are taken back', { error: result.error })
+			return new Set(result.unsaved.map(({ fileId }) => fileId))
+		})
+		outstanding.add(saved)
+		fireAndLog(saved.finally(() => outstanding.delete(saved)), 'Could not save the flags')
 		return saved
 	}
 
@@ -55,7 +90,7 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 			return
 		}
 		items.forEach(({ fileId, sidecarEtag }) => etags.set(fileId, sidecarEtag))
-		queue = queue.then(() => api.saveSidecarEtags(items)).then(({ skipped }) => {
+		etagTail = Promise.all([etagTail, ...outstanding]).then(() => api.saveSidecarEtags(items)).then(({ skipped }) => {
 			if (skipped.length > 0) {
 				logger.warn('The server did not record some sidecar ETags', { skipped })
 			}
@@ -74,7 +109,7 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 			cancel = schedule(() => reject(new FlagsStillSavingError()), FLAG_FLUSH_TIMEOUT_MS)
 		})
 		try {
-			await Promise.race([queue, tooLong])
+			await Promise.race([Promise.all([etagTail, ...outstanding]), tooLong])
 		} finally {
 			cancel()
 		}

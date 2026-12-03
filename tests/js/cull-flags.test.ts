@@ -6,6 +6,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCullFlags } from '../../src/cull/cull-flags.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
+import { RateLimitedError } from '../../src/logic/retry-after.ts'
 import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
 
@@ -142,13 +143,67 @@ describe('useCullFlags', () => {
 		await flushPromises()
 
 		answers[0]!(new Error('offline'))
-		await expect(failed).resolves.toEqual(new Set([1, 2]))
-		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', expect.anything())
-
 		await flushPromises()
 		answers[1]!(SAVED)
+
+		await expect(failed).resolves.toEqual(new Set([1, 2]))
 		await expect(next).resolves.toEqual(new Set())
+		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', expect.anything())
 		expect(sent).toHaveLength(2)
+	})
+
+	// spec: XMP-008.17
+	it('answers only the ids no later save stored when a save fails', async () => {
+		const { api, answers } = pendingApi()
+		const flags = useCullFlags(api)
+		const failed = flags.save([row(1), row(2)])
+		const next = flags.save([row(2)])
+		await flushPromises()
+
+		answers[0]!(new Error('offline'))
+		await flushPromises()
+		answers[1]!(SAVED)
+
+		await expect(failed).resolves.toEqual(new Set([1]))
+		await expect(next).resolves.toEqual(new Set())
+	})
+
+	// spec: XMP-008.17
+	it('coalesces the saves queued meanwhile into one, the newest per file, and sums their counts', async () => {
+		const { api, sent, answers } = pendingApi()
+		const flags = useCullFlags(api)
+		void flags.save([row(1)])
+		const second = flags.save([{ ...row(2), flag: 'rejected' }], new Map([[2, { pictures_decided: 1, pictures_rejected: 1 }]]))
+		const third = flags.save([{ ...row(2), flag: 'unflagged' }], new Map([[2, { pictures_decided: -1, pictures_rejected: -1, pictures_picked: 1 }]]))
+		await flushPromises()
+		answers[0]!(SAVED)
+		await flushPromises()
+		answers[1]!(SAVED)
+
+		await Promise.all([second, third])
+		expect(sent).toEqual([[{ fileId: 1, flag: 'picked', keepRaw: false }], [{ fileId: 2, flag: 'unflagged', keepRaw: false, counts: { pictures_picked: 1 } }]])
+	})
+
+	// spec: XMP-008.17
+	it('waits as a limited save asks and sends it again with the same counts', async () => {
+		const { api, sent, answers } = pendingApi()
+		const delays: number[] = []
+		const flags = useCullFlags(api, (run, ms) => {
+			delays.push(ms)
+			run()
+			return () => {}
+		})
+		const saved = flags.save([row(1)], new Map([[1, { pictures_decided: 1 }]]))
+		await flushPromises()
+		answers[0]!(new RateLimitedError(7))
+		await flushPromises()
+		answers[1]!(SAVED)
+
+		await expect(saved).resolves.toEqual(new Set())
+		expect(delays).toEqual([7000])
+		expect(sent).toHaveLength(2)
+		expect(sent[1]).toEqual(sent[0])
+		expect(sent[1]![0]!.counts).toEqual({ pictures_decided: 1 })
 	})
 
 	// spec: XMP-003.34

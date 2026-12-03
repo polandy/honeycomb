@@ -89,6 +89,8 @@ describe('useSettings', () => {
 		update({ moveRecent: ['/B', '/A'] })
 		update({ libraryRoots: ['/Photos'], viKeys: true })
 
+		await flushPromises()
+
 		expect(settings.value).toMatchObject({ moveRecent: ['/B', '/A'], libraryRoots: ['/Photos'], viKeys: true })
 		expect(savedLists).toEqual([['moveRecent', ['/B', '/A']], ['libraryRoots', ['/Photos']]])
 		expect(saved).toEqual([storedSettings({ ...DEFAULT_SETTINGS, moveRecent: ['/B', '/A'], libraryRoots: ['/Photos'], viKeys: true })])
@@ -163,5 +165,25 @@ describe('useSettings', () => {
 		expect(toasts).toEqual(['Could not save the settings; they apply until you reload.', 'Could not save the settings; they apply until you reload.'])
 		update({ moveRecent: ['/A'] })
 		expect(toasts).toHaveLength(3)
+	})
+
+	// spec: SETTINGS-001.11
+	it('sends one save at a time and the newest settings last', async () => {
+		const gates: (() => void)[] = []
+		const { update, saved } = settingsOn(async () => ({}), () => new Promise<void>((resolve) => gates.push(resolve)))
+		await flushPromises()
+
+		update({ viKeys: true })
+		update({ showSingles: false })
+		update({ viKeys: false })
+		await flushPromises()
+		expect(saved).toHaveLength(1)
+
+		gates[0]!()
+		await flushPromises()
+		gates[1]!()
+		await flushPromises()
+
+		expect(saved).toEqual([storedSettings({ ...DEFAULT_SETTINGS, viKeys: true }), storedSettings({ ...DEFAULT_SETTINGS, viKeys: false, showSingles: false })])
 	})
 })

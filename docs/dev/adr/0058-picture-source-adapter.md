@@ -68,3 +68,24 @@ ETags stay on `FlagService`, as no other source has them. Step 1's re-exports fr
 
 - A new source is an adapter and its capabilities, not a new cull.
 - `OpenedSource` stays the value naming a source; the adapter is what acts on it.
+
+## Result
+
+Review of 2026-12-02 (A6): the decision steps were one core, saving was not. The folder cull kept its
+own promise chain for flag saves, so it neither coalesced rows nor waited out a `429`. It now sends
+its flag saves through the same `saveQueue` as `useCullCore` (`src/cull/cull-flags.ts`): one save at
+a time, rows queued meanwhile coalesced to the newest per file, a limited save waits and is sent
+again. The counts of a save (STATS-001) are summed per file before they go out, so coalescing loses
+none.
+
+Deliberately different:
+
+- **Roll back.** The Immich core puts back whole rows (`useCullCore`); the folder cull takes back
+  field by field (`useCullWrites`), as a flag save has a second layer, the sidecar write.
+- **Sidecars** stay the second layer after the flag save, with their own ETag record
+  (`record`), ordered behind the flag saves still outstanding.
+- **Flush.** Delete and Move wait for the flag saves to answer (`flush`, DELETE-002.28), which an
+  Immich cull has no use for.
+- **Skipped ids.** The folder save answers the ids the server skips; the Immich save fails whole.
+- Settings (review F5) use the same queue, one key per list and one for the object, each save sending
+  what the settings hold when its turn comes (`src/settings/settings-flow.ts`).

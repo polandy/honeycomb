@@ -4,6 +4,7 @@ import axios from '@nextcloud/axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiResponseError } from '../../src/api/index.ts'
 import { saveFlags, saveSidecarEtags, takeOverFlags } from '../../src/cull/flags-api.ts'
+import { RateLimitedError } from '../../src/logic/retry-after.ts'
 import { RequestTimeoutError } from '../../src/logic/timed-request.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), put: vi.fn() } }))
@@ -35,6 +36,13 @@ describe('saveFlags', () => {
 	it('sends nothing for no flags', async () => {
 		await expect(saveFlags([])).resolves.toEqual({ saved: [], skipped: [] })
 		expect(axios.put).not.toHaveBeenCalled()
+	})
+
+	// spec: XMP-008.17
+	it('rejects a 429 with the seconds the server asks to wait', async () => {
+		vi.mocked(axios.put).mockRejectedValue({ response: { status: 429, headers: { 'retry-after': '7' } } })
+
+		await expect(saveFlags(ITEMS)).rejects.toEqual(new RateLimitedError(7))
 	})
 
 	// spec: XMP-008.17

@@ -9,6 +9,7 @@ import type { StatsCounts } from '../logic/stats-counts.ts'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { API, ApiResponseError, isRecord } from '../api/index.ts'
+import { asRateLimited } from '../logic/retry-after.ts'
 import { FLAG_SAVE_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 
@@ -40,7 +41,11 @@ export interface FlagApi {
 
 /** Saves whole states of the files; the server skips those the user may not set (DECISIONS-001.23, .24). */
 export async function saveFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
-	return items.length === 0 ? { saved: [], skipped: [] } : answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags`), { flags: items }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data)
+	return items.length === 0
+		? { saved: [], skipped: [] }
+		: answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags`), { flags: items }, { signal }).catch((error: unknown) => {
+				throw asRateLimited(error)
+			}), FLAG_SAVE_TIMEOUT_MS, schedule)).data)
 }
 
 /** Stores the states of the files that have no row yet (DECISIONS-001.27). */

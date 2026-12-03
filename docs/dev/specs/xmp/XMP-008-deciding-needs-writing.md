@@ -139,7 +139,9 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 - **When** the answer comes
 - **Then** both pictures get back their earlier flag and the failure is logged and shown in a
   toast; a flag on a picture whose sidecar is locked is saved, and an id the server skips is taken
-  back alone
+  back alone; flag saves go out one at a time, those queued meanwhile as one save with the newest
+  state per file and the counts summed, a rate-limited save waits as the server asks and is sent
+  again, and a failed save takes back only the files no later save stored
 
 ## Out of scope
 
@@ -157,3 +159,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-11-19 | M8 PR 4: no `legacy` state, so the order of reasons has one entry (.11 removed, .14) |
 | 2026-11-19 | M8 PR 6: failed writes taken back, the toast of XMP-003.13 names the reason (.13, .15–.17 implemented) |
 | 2026-11-19 | The toast of a partly locked step opens its details in a dialog; all locked is an error toast (.14; APP-001.13, .14) |
+| 2026-12-03 | .17 flag saves go through the shared save queue: coalesced, rate-limited ones wait (ADR 0058) |
