@@ -5,7 +5,6 @@ import type { FolderSet } from '../../src/logic/folder-set.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
 import type { ResumePosition } from '../../src/logic/resume-position.ts'
-import type { ToastAction } from '../../src/shared/toast.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -38,7 +37,6 @@ function resumeOn(positions: () => Promise<unknown>, save: () => Promise<void> =
 	const saved: ResumePosition[] = []
 	const seconds: number[] = []
 	let active = 0
-	const toasts: { message: string, action: ToastAction | null, closed: boolean }[] = []
 	const opened: number[] = []
 	const folderSet = ref<FolderSet | null>(SET)
 	const pictures = shallowRef<Picture<ListingEntry>[]>([first, second, third])
@@ -65,12 +63,8 @@ function resumeOn(positions: () => Promise<unknown>, save: () => Promise<void> =
 			active = 0
 			return taken
 		},
-	}, (message, action) => {
-		const toast = { message, action, closed: false }
-		toasts.push(toast)
-		return () => (toast.closed = true)
 	})
-	return { ...resume, saved, seconds, act: (more: number) => (active += more), toasts, opened, folderSet, pictures, view, progress, shown }
+	return { ...resume, saved, seconds, act: (more: number) => (active += more), opened, folderSet, pictures, view, progress, shown }
 }
 
 describe('useResume', () => {
@@ -81,9 +75,9 @@ describe('useResume', () => {
 		flow.offer()
 		await flushPromises()
 
-		expect(flow.toasts.map((toast) => [toast.message, toast.action?.label, toast.closed])).toEqual([['Continue where you left off', 'Resume', false]])
+		expect(flow.offered.value).toBe(true)
 		expect(flow.resumeName.value).toBe('B')
-		flow.toasts[0]!.action!.run()
+		flow.resume()
 		expect(flow.opened).toEqual([1])
 	})
 
@@ -93,15 +87,32 @@ describe('useResume', () => {
 		flow.offer()
 		await flushPromises()
 
+		expect(flow.offered.value).toBe(true)
 		flow.shown.value = first
 		await flushPromises()
-		expect(flow.toasts.map((toast) => toast.closed)).toEqual([true])
+		expect(flow.offered.value).toBe(false)
 
 		flow.shown.value = null
 		flow.offer()
 		await flushPromises()
+		expect(flow.offered.value).toBe(true)
 		flow.dismiss()
-		expect(flow.toasts.map((toast) => toast.closed)).toEqual([true, true])
+		expect(flow.offered.value).toBe(false)
+	})
+
+	// spec: DECISIONS-002.14
+	it('closes the offer when the user decides, and keeps it for a progress that only reloads', async () => {
+		const flow = resumeOn(async () => [stored(3)])
+		flow.offer()
+		await flushPromises()
+
+		flow.progress.value = { decided: 0, total: 4 }
+		await flushPromises()
+		expect(flow.offered.value).toBe(true)
+
+		flow.progress.value = { decided: 1, total: 4 }
+		await flushPromises()
+		expect(flow.offered.value).toBe(false)
 	})
 
 	// spec: DECISIONS-002.7
@@ -130,7 +141,7 @@ describe('useResume', () => {
 			flow.offer()
 			await flushPromises()
 
-			expect(flow.toasts).toEqual([])
+			expect(flow.offered.value).toBe(false)
 			expect(flow.resumeName.value).toBeNull()
 			flow.resume()
 			expect(flow.opened).toEqual([])
@@ -155,7 +166,7 @@ describe('useResume', () => {
 		await nextTick()
 		answer([stored(3)])
 		await flushPromises()
-		expect(flow.toasts).toEqual([])
+		expect(flow.offered.value).toBe(false)
 		expect(flow.resumeName.value).toBe('C')
 
 		flow.offer()
@@ -163,7 +174,7 @@ describe('useResume', () => {
 		flow.offer()
 		stale([stored(3)])
 		await flushPromises()
-		expect(flow.toasts).toEqual([])
+		expect(flow.offered.value).toBe(false)
 	})
 
 	it('does not send the same position again when only the progress object is renewed', async () => {
@@ -235,7 +246,7 @@ describe('useResume', () => {
 		flow.shown.value = second
 		await flushPromises()
 
-		expect(flow.toasts).toEqual([])
+		expect(flow.offered.value).toBe(false)
 		expect(flow.saved.map((position) => position.fileId)).toEqual([1, 3])
 		expect(logged.mock.calls.map(([message]) => message)).toEqual(['Could not read the resume positions.', 'Could not save the resume position.', 'Could not save the resume position.'])
 	})
@@ -251,7 +262,7 @@ describe('useResume', () => {
 	})
 
 	// spec: DECISIONS-002.8
-	it('opens the loupe at a position from Recent without the toast, and drops an offer in flight', async () => {
+	it('opens the loupe at a position from Recent without the offer, and drops an offer in flight', async () => {
 		let answer = (_positions: unknown) => {}
 		const flow = resumeOn(() => new Promise((resolve) => (answer = resolve)))
 		flow.offer()
@@ -261,7 +272,7 @@ describe('useResume', () => {
 		await flushPromises()
 
 		expect(flow.opened).toEqual([1])
-		expect(flow.toasts).toEqual([])
+		expect(flow.offered.value).toBe(false)
 		expect(flow.resumeName.value).toBe('B')
 	})
 

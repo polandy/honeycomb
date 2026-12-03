@@ -9,12 +9,13 @@ import GridToolbar from '../../../src/components/GridToolbar.vue'
 import { PopoverStub } from './stubs.ts'
 
 /** A cull that shows the toolbar with nothing to review, compare or move. */
-const CULL: { flags: ReadonlySet<Flag>, decided: number, total: number, filtered: boolean, activeFilters: number, filtersOpen: boolean, sortOrder: SortOrder, selecting: boolean, selected: number, rejected: number, series: number, reducible: number, rawRemovable: number, movable: number, allMovable: number, clearable: number, xmpToWrite: number, resumeName: string | null } = {
+const CULL: { flags: ReadonlySet<Flag>, decided: number, total: number, filtered: boolean, activeFilters: number, filtersOpen: boolean, sortOrder: SortOrder, selecting: boolean, selected: number, rejected: number, series: number, reducible: number, rawRemovable: number, movable: number, allMovable: number, clearable: number, xmpToWrite: number, resumeName: string | null, resumeOffered: boolean } = {
 	movable: 0,
 	allMovable: 0,
 	clearable: 0,
 	xmpToWrite: 0,
 	resumeName: null,
+	resumeOffered: false,
 	selecting: false,
 	rejected: 0,
 	series: 0,
