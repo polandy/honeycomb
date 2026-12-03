@@ -224,7 +224,7 @@ fi
 line_of() { grep -n -m1 -- "^$1" scripts/verify.sh | cut -d: -f1; }
 take=$(line_of e2e_slot_take) reap=$(line_of e2e_reap_orphans) remove=$(line_of e2e_remove_own) release=$(line_of e2e_slot_release)
 if ! [ -n "$take" ] || ! [ -n "$reap" ] || ! [ -n "$remove" ] || ! [ -n "$release" ] ||
-  [ "$take" -gt "$reap" ] || [ "$remove" -gt "$release" ] || [ "$(line_of 'e2e_steps "$mode"')" -gt "$remove" ]; then
+  [ "$take" -gt "$reap" ] || [ "$remove" -gt "$release" ] || [ "$(line_of ' *e2e_steps ')" -gt "$remove" ]; then
   echo "FAIL verify.sh must take the slot, reap, run the e2e, remove its own containers, then release: $take $reap $remove $release"
   failed=1
 fi

@@ -133,6 +133,7 @@ fi
 
 # The e2e steps run on the chosen ports: both matrices in the full tier, the one e2e in the tiered one;
 # without a free port no step starts and the stage fails instead of expanding an unset port.
+# The two matrices run in parallel, so their log is compared sorted.
 mkdir "$work/bin"
 printf '#!/usr/bin/env bash\necho "$HONEYCOMB_E2E_PORT ${HONEYCOMB_E2E_NEXTCLOUD:-} $*" >>"$NPX_LOG"\n' >"$work/bin/npx"
 chmod +x "$work/bin/npx"
@@ -149,7 +150,7 @@ expect_steps() {
   local want_out=$1 want_npx=$2 got
   shift 2
   got=$(steps "$@")
-  if [ "$got" != "$want_out" ] || [ "$(cat "$work/npx.log")" != "$want_npx" ]; then
+  if [ "$got" != "$want_out" ] || [ "$(sort "$work/npx.log")" != "$want_npx" ]; then
     echo "FAIL e2e_steps $2 with $(wc -l <"$work/busy-ports") busy ports must print '$want_out' and run '$want_npx'; got '$got' and:"
     cat "$work/npx.log"
     failed=1
@@ -166,7 +167,7 @@ failed=1" "" "$(seq 8180 8279)" full
 
 # verify.sh runs the e2e steps under the slot, after the other steps of the tier.
 line_of() { grep -n -m1 -- "^$1" scripts/verify.sh | cut -d: -f1; }
-take=$(line_of e2e_slot_take) e2e=$(line_of 'e2e_steps "$mode"') release=$(line_of e2e_slot_release)
+take=$(line_of e2e_slot_take) e2e=$(line_of ' *e2e_steps ') release=$(line_of e2e_slot_release)
 if ! [ -n "$take" ] || ! [ -n "$e2e" ] || ! [ -n "$release" ] || [ "$take" -gt "$e2e" ] || [ "$e2e" -gt "$release" ]; then
   echo "FAIL verify.sh must run the e2e steps for the tier between taking and releasing the slot: $take $e2e $release"
   failed=1

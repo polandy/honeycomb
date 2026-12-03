@@ -54,16 +54,15 @@ step build npx vite build
 e2e_slot_take || failed=1
 e2e_reap_orphans || failed=1
 e2e_remove_on_exit
-e2e_args=()
 if [ "$mode" = full ]; then
   parallel_step "phpunit db" scripts/php-db-tests.sh
+  e2e_steps full
 else
   skip "phpunit db"
   skip "e2e oldest"
   skip "e2e of untouched specs"
-  e2e_args+=(--only-changed=origin/main --pass-with-no-tests)
+  e2e_steps tiered --only-changed=origin/main --pass-with-no-tests
 fi
-e2e_steps "$mode" "${e2e_args[@]}"
 parallel_wait
 e2e_remove_own || failed=1
 e2e_slot_release
