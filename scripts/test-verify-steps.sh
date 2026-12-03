@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Test for scripts/verify-steps.sh: result lines, parallel order, the host-wide e2e slot, ports and orphan removal.
+# Test for scripts/verify-steps.sh: result lines, parallel order, the e2e slot and orphan removal; ports: test-verify-ports.sh.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -220,39 +220,11 @@ if [ "$vanished_status" -ne 0 ] || [ -n "$vanished_got" ] || grep -qx vol-mine1 
   failed=1
 fi
 
-# A busy port is passed over at once, and two runs never share a port.
-choose() {
-  : >"$work/checks"
-  printf '%s\n' "$@" >"$work/busy-ports"
-  PORT_CHECKS="$work/checks" BUSY_PORTS="$work/busy-ports" timeout 30 env -u HONEYCOMB_E2E_PORT \
-    -u HONEYCOMB_E2E_OLDEST_PORT bash -c 'source scripts/e2e-names.sh
-      source scripts/verify-steps.sh
-      e2e_ports_choose 2>/dev/null || exit 1
-      echo "$HONEYCOMB_E2E_PORT $HONEYCOMB_E2E_OLDEST_PORT"'
-}
-expect_ports() {
-  local want=$1 checks=$2 got
-  shift 2
-  got=$(choose "$@")
-  if [ "$got" != "$want" ] || [ "$(paste -sd' ' "$work/checks")" != "$checks" ]; then
-    echo "FAIL busy ports $* must give '$want' after checking '$checks'; got '$got' after:"
-    paste -sd' ' "$work/checks"
-    failed=1
-  fi
-}
-expect_ports "8180 9180" "8180 9180"
-expect_ports "8182 9182" "8180 8181 8182 9182" 8180 8181
-expect_ports "8190 9190" "$(seq -s' ' 8180 8190) 9190" $(seq 8180 8189)
-if choose $(seq 8180 8279) >/dev/null; then
-  echo "FAIL no free port in the search range must fail the choice"
-  failed=1
-fi
-
 # verify.sh reaps and removes containers only while it holds the slot, so no other run's bridge changes.
 line_of() { grep -n -m1 -- "^$1" scripts/verify.sh | cut -d: -f1; }
 take=$(line_of e2e_slot_take) reap=$(line_of e2e_reap_orphans) remove=$(line_of e2e_remove_own) release=$(line_of e2e_slot_release)
 if ! [ -n "$take" ] || ! [ -n "$reap" ] || ! [ -n "$remove" ] || ! [ -n "$release" ] ||
-  [ "$take" -gt "$reap" ] || [ "$remove" -gt "$release" ] || [ "$(line_of 'parallel_step e2e ')" -gt "$remove" ]; then
+  [ "$take" -gt "$reap" ] || [ "$remove" -gt "$release" ] || [ "$(line_of ' *e2e_steps ')" -gt "$remove" ]; then
   echo "FAIL verify.sh must take the slot, reap, run the e2e, remove its own containers, then release: $take $reap $remove $release"
   failed=1
 fi

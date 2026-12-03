@@ -65,7 +65,7 @@ test('opens the statistics page from the navigation and says nothing is counted 
 	await cullFolder(page, folder)
 	occ(['honeycomb:stats:reset', ADMIN.username, '--force'])
 
-	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Statistics' }).click()
+	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Statistics', exact: true }).click()
 
 	await expect(page).toHaveURL(/\/apps\/honeycomb\/statistics$/)
 	await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible()

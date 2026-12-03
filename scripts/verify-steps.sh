@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sourced by verify.sh: timed steps, parallel steps printed in start order and the host-wide e2e slot; tests replace the VERIFY_* seams.
+# Sourced by verify.sh: timed steps, parallel steps in start order, the per-worktree e2e slot and the host-wide ports lock; tests replace the VERIFY_* seams.
 
 VERIFY_CLOCK=${VERIFY_CLOCK:-"date +%s"}
 VERIFY_PROCESS_ALIVE=${VERIFY_PROCESS_ALIVE:-process_alive}
 VERIFY_PORT_BUSY=${VERIFY_PORT_BUSY:-port_busy}
+VERIFY_PORT_ANSWERS=${VERIFY_PORT_ANSWERS:-port_answers}
+VERIFY_POLL=${VERIFY_POLL:-"sleep 1"}
 # The ports after the wanted one that a busy port may move to.
 E2E_PORT_SEARCH=100
 export HONEYCOMB_E2E_OWNER=${HONEYCOMB_E2E_OWNER:-$$@$(uname -n)}
@@ -13,6 +15,7 @@ failed=0
 verify_start=$($VERIFY_CLOCK)
 parallel_pids=()
 parallel_logs=()
+skipped=()
 
 # Prints the result line, and the full output on failure; returns 1 when the command fails.
 run_step() {
@@ -56,9 +59,13 @@ parallel_wait() {
   parallel_logs=()
 }
 
-# Takes the host-wide e2e slot on fd 9 (HONEYCOMB_E2E_LOCK) and prints how long it waited when busy.
+# Prints the lock file of the current worktree's e2e slot.
+e2e_lock_path() { echo "${HONEYCOMB_E2E_LOCK:-/tmp/honeycomb-e2e-$(pwd | sha1sum | cut -c1-12).lock}"; }
+
+# Takes this worktree's e2e slot on fd 9 (HONEYCOMB_E2E_LOCK) and prints how long it waited when busy.
 e2e_slot_take() {
-  local lock=${HONEYCOMB_E2E_LOCK:-/tmp/honeycomb-e2e.lock} began
+  local lock began
+  lock=$(e2e_lock_path)
   exec 9>>"$lock" || return 1
   flock -n 9 && return 0
   echo "waiting for the e2e slot ($lock)"
@@ -76,6 +83,8 @@ e2e_slot_release() {
 process_alive() { ps -p "$1" >/dev/null 2>&1; }
 
 port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+port_answers() { curl -sf -o /dev/null "http://127.0.0.1:$1/status.php"; }
 
 # Prints "<id> <owner>" per container on the host; the owner is empty without the label.
 e2e_labelled_containers() {
@@ -133,13 +142,14 @@ e2e_remove_on_exit() {
   trap 'exit 143' TERM
 }
 
-# Prints the first port from $1 on that is free and not among the other arguments; never waits.
+# Prints the first port from $1 on that is free, with its stub port, and not among the other arguments; never waits.
 e2e_free_port() {
   local wanted=$1 port
   shift
-  for ((port = wanted; port < wanted + E2E_PORT_SEARCH; port++)); do
+  e2e_port_valid "$wanted" || return 1
+  for ((port = wanted; port < wanted + E2E_PORT_SEARCH && port <= E2E_MAX_PORT; port++)); do
     [[ " $* " == *" $port "* ]] && continue
-    if ! $VERIFY_PORT_BUSY "$port"; then
+    if ! $VERIFY_PORT_BUSY "$port" && ! $VERIFY_PORT_BUSY "$(e2e_stub_port "$port")"; then
       [ "$port" -eq "$wanted" ] || echo "port $wanted is busy, using $port" >&2
       echo "$port"
       return 0
@@ -149,14 +159,68 @@ e2e_free_port() {
   return 1
 }
 
-# Exports a free port each for the e2e and the oldest-Nextcloud e2e.
-e2e_ports_choose() {
-  HONEYCOMB_E2E_PORT=$(e2e_free_port "$(e2e_port)") || return 1
-  HONEYCOMB_E2E_OLDEST_PORT=$(e2e_free_port "$(e2e_oldest_port)" "$HONEYCOMB_E2E_PORT") || return 1
-  export HONEYCOMB_E2E_PORT HONEYCOMB_E2E_OLDEST_PORT
+# Prints the lock file every worktree on this host chooses its ports under.
+e2e_ports_lock_path() { echo "${HONEYCOMB_E2E_PORTS_LOCK:-/tmp/honeycomb-e2e-ports.lock}"; }
+
+# Takes the host-wide ports lock on fd 8 and prints how long it waited when busy.
+e2e_ports_lock() {
+  local lock began
+  lock=$(e2e_ports_lock_path)
+  exec 8>>"$lock" || return 1
+  flock -n 8 && return 0
+  echo "waiting for the ports lock ($lock)"
+  began=$($VERIFY_CLOCK)
+  flock 8 || return 1
+  echo "got the ports lock after $(($($VERIFY_CLOCK) - began))s"
 }
 
-# Prints the total duration; the caller exits with $failed.
+# Holds fd 8 until every port answers or process $1 is gone; Apache listens only after the install, so a probe alone cannot reserve a port.
+e2e_ports_hold() {
+  local parent=$1 port
+  shift
+  for port in "$@"; do
+    until $VERIFY_PORT_ANSWERS "$port"; do
+      $VERIFY_PROCESS_ALIVE "$parent" || return 0
+      $VERIFY_POLL
+    done
+  done
+}
+
+# Exports a free port for the e2e and, in the full tier ($1), one for the oldest-Nextcloud e2e; the ports lock is held until they answer.
+e2e_ports_choose() {
+  local ports
+  e2e_ports_lock || return 1
+  HONEYCOMB_E2E_PORT=$(e2e_free_port "$(e2e_port)") || { exec 8>&-; return 1; }
+  export HONEYCOMB_E2E_PORT
+  ports=("$HONEYCOMB_E2E_PORT")
+  if [ "$1" = full ]; then
+    HONEYCOMB_E2E_OLDEST_PORT=$(e2e_free_port "$(e2e_oldest_port)" "$HONEYCOMB_E2E_PORT") || { exec 8>&-; return 1; }
+    export HONEYCOMB_E2E_OLDEST_PORT
+    ports+=("$HONEYCOMB_E2E_OLDEST_PORT")
+  fi
+  e2e_ports_hold $$ "${ports[@]}" </dev/null >/dev/null 2>&1 &
+  exec 8>&-
+}
+
+# Records a stage the tier leaves to CI, so the end of the run names it.
+skip() { skipped+=("$1"); }
+
+# Prints the skipped stages and the total duration; the caller exits with $failed.
 verify_total() {
+  [ "${#skipped[@]}" -eq 0 ] || echo "skipped (CI runs them): $(printf '%s, ' "${skipped[@]}" | sed 's/, $//')"
   echo "total $(($($VERIFY_CLOCK) - verify_start))s"
+}
+
+# Runs the Playwright matrix of tier $1 with the remaining arguments on freshly chosen ports; without a free port no Nextcloud starts and the stage fails.
+e2e_steps() {
+  local mode=$1
+  shift
+  if ! e2e_ports_choose "$mode"; then
+    echo "FAIL e2e (no free port)"
+    failed=1
+    return 0
+  fi
+  parallel_step e2e env HONEYCOMB_E2E_KEEP=1 npx playwright test "$@"
+  [ "$mode" = full ] || return 0
+  parallel_step "e2e oldest" env HONEYCOMB_E2E_KEEP=1 HONEYCOMB_E2E_NEXTCLOUD=oldest HONEYCOMB_E2E_PORT="$HONEYCOMB_E2E_OLDEST_PORT" npx playwright test
 }

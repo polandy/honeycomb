@@ -47,7 +47,7 @@ function overlap(a: { x: number, y: number, width: number, height: number }, b: 
 
 /** The navigation's rendered box, checked to lie inside the viewport with its entries drawn. */
 async function shownNavigation(page: Page, viewport: { width: number }): Promise<{ x: number, width: number }> {
-	const statistics = navigationOf(page).getByRole('link', { name: 'Statistics' })
+	const statistics = navigationOf(page).getByRole('link', { name: 'Statistics', exact: true })
 	await expect(statistics).toBeInViewport()
 	const box = (await page.locator('.app-navigation').boundingBox())!
 	expect(box.x).toBeGreaterThanOrEqual(0)
@@ -60,7 +60,7 @@ async function shownNavigation(page: Page, viewport: { width: number }): Promise
 async function expandAndCollapse(page: Page, viewport: { width: number }, title: Locator) {
 	const toggle = page.locator('.app-navigation-toggle')
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-	await expect(navigationOf(page).getByRole('link', { name: 'Statistics' })).not.toBeInViewport()
+	await expect(navigationOf(page).getByRole('link', { name: 'Statistics', exact: true })).not.toBeInViewport()
 	expect(overlap((await toggle.boundingBox())!, (await title.boundingBox())!)).toBe(false)
 
 	await toggle.click()
@@ -72,7 +72,7 @@ async function expandAndCollapse(page: Page, viewport: { width: number }, title:
 
 	await toggle.click()
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-	await expect(navigationOf(page).getByRole('link', { name: 'Statistics' })).not.toBeInViewport()
+	await expect(navigationOf(page).getByRole('link', { name: 'Statistics', exact: true })).not.toBeInViewport()
 }
 
 // spec: APP-001.25

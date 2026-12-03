@@ -2411,3 +2411,16 @@ these changes; a changed line below is marked *(changed by the owner review)*.
 - 2026-12-02: a tag write always deletes `acdsee:categories`, even when the tags are unchanged:
   honeycomb has no equivalent of ACDSee's category tree, and a stale copy makes ACDSee show tags
   honeycomb removed (#512, owner review X1).
+- 2026-12-02: a local `scripts/verify.sh` runs only the tests the branch touches and skips the
+  coverage gate, `phpunit db` and the oldest-Nextcloud e2e (CI stays the gate and runs them all;
+  `--full` runs everything locally) (#516, owner decision).
+- 2026-12-03: the e2e Nextcloud container runs on the host network with Apache bound to
+  `127.0.0.1:<port>` (`tests/e2e/nextcloud/apache/`), so no honeycomb container joins or leaves
+  Docker's bridge and honeycomb's own containers no longer cause the `net::ERR_NETWORK_CHANGED`
+  flake of 2026-11-26 (another project's container on the host still can); the e2e slot is
+  therefore per worktree, not per host, and worktrees run side by side. Only the port choice is
+  host-wide: a lock held until the chosen Nextclouds answer, since Apache listens tens of seconds
+  after the container starts and a probe alone would let two worktrees pick the same port; and
+  `scripts/e2e-server.sh` refuses to remove a container whose owner still runs. The stub Immich
+  inside the container listens on the run's port plus 10000 instead of a fixed 2283, which on the
+  host network collides with a real Immich and with the parallel oldest run (#516) (autonomous).
