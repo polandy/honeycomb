@@ -60,9 +60,9 @@ everything with `occ honeycomb:cleanup --all --drop` and install honeycomb fresh
 
 Each release names the Nextcloud versions it runs on in `appinfo/info.xml`, today Nextcloud 35
 only. After the first release honeycomb supports two Nextcloud majors: the current one (N) and the next (N+1), once its
-nightly check passes. Its tests run on the first release of that range and a recent one, and a nightly
-check runs on the next major before it is listed. When Nextcloud updates to a
-major the installed honeycomb does not list, Nextcloud disables honeycomb; the saved data stays in its
+nightly check passes. Its tests run on the first release of that range and a recent one, and a
+nightly check runs on the next major before it is listed. When Nextcloud updates to a major the
+installed honeycomb does not list, Nextcloud disables honeycomb; the saved data stays in its
 tables and is used again once a honeycomb release for that major is installed.
 
 ## Downgrade not supported
