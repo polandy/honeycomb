@@ -107,7 +107,15 @@ during a task becomes an issue as above.
   verify.sh removes the labelled containers on its host whose owner process is gone; it never
   touches a container without the label, another host's or one whose owner still runs. A busy
   port, or one whose stub port is busy, is never waited for: verify.sh takes the next free port
-  at once, up to 100 above, and prints `port <wanted> is busy, using <port>`. Its own containers
+  at once, up to 100 above, and prints `port <wanted> is busy, using <port>`. Apache listens
+  only once Nextcloud is installed, tens of seconds after the container starts, so a port probe
+  alone cannot reserve a port: the choice runs under one host-wide `flock` on
+  `HONEYCOMB_E2E_PORTS_LOCK` (default `/tmp/honeycomb-e2e-ports.lock`), which a helper process
+  holds until every chosen Nextcloud answers `/status.php` or the run is gone; a second worktree
+  prints `waiting for the ports lock` and then takes other ports. Independently,
+  `scripts/e2e-server.sh` never removes a container of its port whose owner still runs on the
+  host; it stops with `<container> belongs to the running process <pid>@<host>` instead. A port
+  is valid from 1024 to 55535, so that its stub port fits in 65535. Its own containers
   go when it ends, also on `Ctrl-C`, `SIGTERM` or a closed terminal. Every removal takes the
   container's anonymous volumes with it (`docker rm --volumes`; the Nextcloud image keeps about
   1 GB in one), and a volume that outlives its container fails the run with
@@ -127,12 +135,14 @@ during a task becomes an issue as above.
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
   The limit and the shard count stay: they change only from this measured runtime, never to
   cover a red test.
-- No container joins or leaves Docker's bridge network, in any worktree: that adds or removes a
-  host interface address, and Chromium then aborts its queued requests with
+- No honeycomb container joins or leaves Docker's bridge network, in any worktree: that adds or
+  removes a host interface address, and Chromium then aborts its queued requests with
   `net::ERR_NETWORK_CHANGED`, so a page loads without its scripts. The e2e Nextcloud containers
   run on the host network with Apache bound to `127.0.0.1:<port>` only
   (`tests/e2e/nextcloud/apache/ports.conf` and `000-default.conf`, mounted over the image's) and
-  the stub Immich on the run's stub port, so parallel worktrees need no host-wide slot.
+  the stub Immich on the run's stub port, so parallel worktrees share no network and need no
+  host-wide e2e slot, only the short ports lock above. Another project's container on the same
+  host can still change the bridge; honeycomb's own containers no longer do.
   `scripts/php.sh` runs on the host network, the xmp interop and phpunit db containers on none,
   and a MariaDB or PostgreSQL container on none with Nextcloud in its namespace
   (`scripts/test-e2e-names.sh`, `scripts/test-database.sh`). Under verify.sh
