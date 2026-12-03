@@ -219,5 +219,8 @@ release-please opens a release pull request from the Conventional Commits on `ma
 1.0, and a breaking change bumps the minor (`bump-minor-pre-major`). The first release is 0.1.0
 (`initial-version`; release-please defaults to 1.0.0 when no release exists).
 `appinfo/info.xml` and `package.json` are extra files in `release-please-config.json`, so their
-versions move with the release; a PHPUnit test keeps the two equal. The release's tarball, its
+versions move with the release; never bump them by hand: `scripts/release-version.sh` fails unless both
+equal `.release-please-manifest.json`. The `Release tarball installs` CI job packs the tarball,
+unpacks it into a clean Nextcloud and enables the app, so a file missing from the package fails
+the pull request, not the release. The release's tarball, its
 signatures and the App Store upload: [`releasing.md`](releasing.md).

@@ -10,9 +10,11 @@ import type { MoveFlow } from '../move/move-flow.ts'
 import type { SidecarFlow } from '../sidecars/sidecar-flow.ts'
 import type { DeleteFlow } from '../trash/delete-flow.ts'
 
+import { computed } from 'vue'
 import DeleteDialogs from './DeleteDialogs.vue'
 import MoveDialogs from './MoveDialogs.vue'
 import SidecarDialogs from './SidecarDialogs.vue'
+import { pictureState } from '../logic/xmp-cache.ts'
 
 const props = defineProps<{
 	deleting: DeleteFlow
@@ -28,6 +30,7 @@ const props = defineProps<{
 }>()
 
 const deleting = props.deleting
+const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summary' ? deleting.dialog.value.pictures.filter((picture) => pictureState(picture, props.sidecars.sync.rows.value).ratingOnlyReject) : []))
 </script>
 
 <template>
@@ -35,6 +38,7 @@ const deleting = props.deleting
 		:dialog="deleting.dialog.value"
 		:rejected="deleting.rejected.value"
 		:rawRemoval="deleting.rawRemoval.value"
+		:ratingOnlyRejects="ratingOnlyRejects"
 		:folderSet="props.folderSet"
 		:folders="props.folders"
 		:busy="deleting.busy.value"
@@ -49,7 +53,8 @@ const deleting = props.deleting
 		@retry="deleting.retry" />
 	<SidecarDialogs
 		:flow="props.sidecars"
-		:folderSet="props.folderSet" />
+		:folderSet="props.folderSet"
+		:container="props.container" />
 	<MoveDialogs
 		:flow="props.moving"
 		:folderSet="props.folderSet"

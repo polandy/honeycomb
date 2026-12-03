@@ -57,3 +57,35 @@ describe('useSidecarFlow: writing through', () => {
 		expect(flow.report.value?.map(({ path, reason }) => [path, reason])).toEqual([['/P/IMG_1.JPG.xmp', result]])
 	})
 })
+
+describe('useSidecarFlow: the digiKam setup note', () => {
+	const saved = [{ picture: PICTURE, path: '/P/IMG_1.JPG.xmp', created: true, fileId: 1001, etag: 's' }]
+	const hint = (seen: boolean) => ({ seen: vi.fn(() => seen), dismiss: vi.fn() })
+
+	// spec: XMP-003.50
+	it('opens once at the first saved sidecar, and counts it as seen', () => {
+		const { flow } = flowWith()
+		const unseen = hint(false)
+
+		flow.noteSaved(saved, unseen)
+
+		expect(flow.setup.value).toBe(true)
+		expect(unseen.dismiss).toHaveBeenCalledTimes(1)
+		flow.closeSetup()
+		expect(flow.setup.value).toBe(false)
+	})
+
+	// spec: XMP-003.50
+	it.each([
+		['the note was seen', saved, true],
+		['no sidecar was saved', [], false],
+	])('stays closed when %s', (_, savedSidecars, seen) => {
+		const { flow } = flowWith()
+		const shown = hint(seen)
+
+		flow.noteSaved(savedSidecars, shown)
+
+		expect(flow.setup.value).toBe(false)
+		expect(shown.dismiss).not.toHaveBeenCalled()
+	})
+})

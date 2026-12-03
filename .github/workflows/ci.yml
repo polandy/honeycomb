@@ -96,12 +96,14 @@ jobs:
       - run: scripts/test-ci-report.sh
       - run: scripts/test-request-log.sh
       - run: scripts/test-package.sh
+      - run: scripts/test-release-version.sh
       - run: scripts/test-verify-steps.sh
       - run: scripts/source-sizes.sh
       - run: scripts/pins.sh
       - run: scripts/words.sh
       - run: scripts/specs.sh
       - run: scripts/nextcloud-versions.sh
+      - run: scripts/release-version.sh
 
   php:
     name: PHP ${{ matrix.php }}
@@ -284,9 +286,28 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  package-install:
+    name: Release tarball installs into a clean Nextcloud
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: scripts/package.sh
+      - run: scripts/package-install.sh build/artifacts/*.tar.gz
+
   gate:
     name: CI gate
-    needs: [changes, markdown, workflows, reuse, conventions, php, php-db, typescript, xmp-interop, e2e]
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-db, typescript, xmp-interop, e2e, package-install]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

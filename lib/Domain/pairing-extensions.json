@@ -1,0 +1,4 @@
+{
+  "raw": ["nef", "cr2", "cr3", "arw", "raf", "orf", "rw2", "dng", "pef", "srw"],
+  "rendered": ["jpg", "jpeg", "heic", "heif", "hif"]
+}

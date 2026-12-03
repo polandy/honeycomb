@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { test as setup } from '@playwright/test'
 import { ADMIN, ADMIN_STATE } from './admin.ts'
-import { E2E_SETTINGS, putSettings } from './cull.ts'
+import { dismissXmpSetup, E2E_SETTINGS, putSettings } from './cull.ts'
 import { logIn } from './server.ts'
 
 setup('logs in as the admin', async ({ page }) => {
 	await logIn(page, ADMIN)
 	await putSettings(page, E2E_SETTINGS)
+	await dismissXmpSetup(page)
 
 	await page.context().storageState({ path: ADMIN_STATE })
 })
