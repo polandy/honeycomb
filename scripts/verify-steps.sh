@@ -210,3 +210,17 @@ verify_total() {
   [ "${#skipped[@]}" -eq 0 ] || echo "skipped (CI runs them): $(printf '%s, ' "${skipped[@]}" | sed 's/, $//')"
   echo "total $(($($VERIFY_CLOCK) - verify_start))s"
 }
+
+# Runs the Playwright matrix of tier $1 with the remaining arguments on freshly chosen ports; without a free port no Nextcloud starts and the stage fails.
+e2e_steps() {
+  local mode=$1
+  shift
+  if ! e2e_ports_choose "$mode"; then
+    echo "FAIL e2e (no free port)"
+    failed=1
+    return 0
+  fi
+  parallel_step e2e env HONEYCOMB_E2E_KEEP=1 npx playwright test "$@"
+  [ "$mode" = full ] || return 0
+  parallel_step "e2e oldest" env HONEYCOMB_E2E_KEEP=1 HONEYCOMB_E2E_NEXTCLOUD=oldest HONEYCOMB_E2E_PORT="$HONEYCOMB_E2E_OLDEST_PORT" npx playwright test
+}

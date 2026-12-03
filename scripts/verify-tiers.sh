@@ -40,10 +40,11 @@ verify_reuse() {
   return 1
 }
 
-# Records a green run of tree key $3, taken before the first step, in tier $1; nothing after a red one ($2 failed) or without a key.
+# Records a green run in tier $1 under key $3, taken before the first step, unless the tree changed since; nothing after a red one ($2 failed) or without a key.
 verify_finish() {
   local dir
   [ "$2" -eq 0 ] && [ -n "$3" ] || return 0
+  [ "$(verify_key)" = "$3" ] || { echo "not recorded: the tree changed during the run"; return 0; }
   dir=$(verify_record_dir)
   mkdir -p "$dir" && : >"$dir/$3.$1"
 }

@@ -54,8 +54,7 @@ step build npx vite build
 e2e_slot_take || failed=1
 e2e_reap_orphans || failed=1
 e2e_remove_on_exit
-e2e_ports_choose "$mode" || failed=1
-e2e_args=(npx playwright test)
+e2e_args=()
 if [ "$mode" = full ]; then
   parallel_step "phpunit db" scripts/php-db-tests.sh
 else
@@ -64,10 +63,7 @@ else
   skip "e2e of untouched specs"
   e2e_args+=(--only-changed=origin/main --pass-with-no-tests)
 fi
-parallel_step e2e env HONEYCOMB_E2E_KEEP=1 "${e2e_args[@]}"
-if [ "$mode" = full ]; then
-  parallel_step "e2e oldest" env HONEYCOMB_E2E_KEEP=1 HONEYCOMB_E2E_NEXTCLOUD=oldest HONEYCOMB_E2E_PORT="$HONEYCOMB_E2E_OLDEST_PORT" npx playwright test
-fi
+e2e_steps "$mode" "${e2e_args[@]}"
 parallel_wait
 e2e_remove_own || failed=1
 e2e_slot_release

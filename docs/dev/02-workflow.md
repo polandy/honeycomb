@@ -93,7 +93,9 @@ during a task becomes an issue as above.
   runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
   the tiered run skips. A green run is recorded per tree hash (working tree, the `origin/main` it
   compares with and the branch's commit messages) in `<git-common-dir>/honeycomb-verify`; the same
-  tree is not verified again, and a full pass also covers the tiered run. `VERIFY_FORCE=1` runs it
+  tree is not verified again, and a full pass also covers the tiered run. The hash is taken before
+  the first step and checked again at the end: a tree edited during the run is not recorded
+  (`not recorded: the tree changed during the run`). `VERIFY_FORCE=1` runs it
   anyway. Each step line shows its duration in seconds and the last line the total
   (`scripts/verify-steps.sh`). Independent slow steps run in parallel and still print in a fixed
   order; any failing one turns the run red.
