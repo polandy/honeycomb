@@ -53,7 +53,8 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 		@retry="deleting.retry" />
 	<SidecarDialogs
 		:flow="props.sidecars"
-		:folderSet="props.folderSet" />
+		:folderSet="props.folderSet"
+		:container="props.container" />
 	<MoveDialogs
 		:flow="props.moving"
 		:folderSet="props.folderSet"
