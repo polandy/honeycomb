@@ -350,12 +350,12 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the cull opens again
 - **Then** the pair shows four stars and rejected, and no take-over is sent for it
 
-### XMP-003.36 – A reader takes over too
+### XMP-003.36 – A reader does not take over
 
 - **Given** a read-only picture without rows whose sidecar states picked
 - **When** the cull opens
-- **Then** it shows picked and is taken over as *picked*; a failed take-over is logged and the
-  picture shows what its sources state
+- **Then** it shows picked, but the take-over answers `notPermitted` and stores no row; the
+  picture keeps showing what its sources state
 
 ### XMP-003.37 – A rating, colour label or tag leaves the flag fields alone
 
