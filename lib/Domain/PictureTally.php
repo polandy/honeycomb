@@ -30,8 +30,9 @@ final class PictureTally {
 		$byBase = [];
 		foreach ($names as $key => $name) {
 			$role = $extensions->roleOf(pathinfo($name, PATHINFO_EXTENSION));
-			if ($role !== null) {
-				$byBase[strtolower(pathinfo($name, PATHINFO_FILENAME))][$role][] = $key;
+			$base = strtolower(pathinfo($name, PATHINFO_FILENAME));
+			if ($role !== null && $base !== '') {
+				$byBase[$base][$role][] = $key;
 			}
 		}
 		$pictures = [];

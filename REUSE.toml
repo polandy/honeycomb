@@ -23,6 +23,7 @@ path = [
     ".claude/agents/**",
     "docs/**",
     "tests/fixtures/**",
+    "lib/Domain/pairing-extensions.json",
     ".tx/config",
     ".l10nignore",
     "l10n/**",

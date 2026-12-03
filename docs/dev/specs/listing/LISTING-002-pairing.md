@@ -14,11 +14,15 @@ or a single, each with its sidecars. Every later step culls pictures, never file
 
 Pairing is pure TypeScript (`src/logic/pairing.ts`) on the entries of LISTING-001 and the
 pairing settings (SETTINGS-001). The test vectors in `tests/fixtures/pairing/vectors.json` are
-shared with framehive.
+shared with framehive and run by PHPUnit too
+(`tests/php/Domain/PairingVectorsTest.php`). The default extension lists live in
+`lib/Domain/pairing-extensions.json`, read by both the TypeScript and the PHP pairing; the PHP
+counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 
 - A file is a RAW or rendered member by its extension, compared ignoring case. Defaults: RAW
   `nef, cr2, cr3, arw, raf, orf, rw2, dng, pef, srw`; rendered `jpg, jpeg, heic, heif, hif`. A
-  sidecar ends in `.xmp`. Other files are not part of any picture.
+  sidecar ends in `.xmp`. Other files, and files without a base name such as `.JPG`, are not part
+  of any picture.
 - The base name runs up to the last dot and is compared ignoring case; a picture shows it as
   written on its RAW member, else on its rendered member.
 - Members pair only within one folder. One RAW and one rendered member of a base name form a
@@ -120,3 +124,4 @@ shared with framehive.
 | Date | Change |
 |---|---|
 | 2026-11-10 | Written from the merged code of #38 (ADR 0015) |
+| 2026-12-02 | Extension lists in one JSON file, vectors also run by PHPUnit (ADR 0006) |
