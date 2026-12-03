@@ -21,7 +21,13 @@ final readonly class VisualHash {
 		public string $etag,
 		public int $method,
 		public string $hash,
+		public ?string $updatedBy = null,
 	) {
+	}
+
+	/** The hash noted as saved by `$uid`. */
+	public function by(string $uid): self {
+		return new self($this->fileId, $this->etag, $this->method, $this->hash, $uid);
 	}
 
 	/**

@@ -10,10 +10,12 @@ namespace OCA\Honeycomb\Service\Lifecycle;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
 use OCA\Honeycomb\Domain\Store\PositionStore;
+use OCA\Honeycomb\Domain\Store\QualityStore;
 use OCA\Honeycomb\Domain\Store\SeriesStore;
 use OCA\Honeycomb\Domain\Store\StatsStore;
 use OCA\Honeycomb\Domain\Store\TagStore;
 use OCA\Honeycomb\Domain\Store\UserRowStore;
+use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\Store\XmpCacheStore;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 
@@ -29,11 +31,13 @@ final readonly class UserRowStores {
 		private ImmichDecisionStore $immichDecisions,
 		private FolderDoneStore $folderDone,
 		private FlagStore $flags,
+		private VisualHashStore $hashes,
+		private QualityStore $quality,
 	) {
 	}
 
 	/** @return list<UserRowStore> */
 	public function all(): array {
-		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags];
+		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality];
 	}
 }
