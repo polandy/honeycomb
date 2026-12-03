@@ -24,6 +24,7 @@ export interface ContextCounts {
 	rejected: Picture<ListingEntry>[]
 	rawRemovable: number
 	resumeName: string | null
+	resumeOffered?: boolean
 	xmpToWrite?: number
 }
 
@@ -52,6 +53,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 	const flow = useSeriesCompare<Picture<ListingEntry>>({ series: () => cull.series.value, decisionOf: cull.decisionOf, decide: record('compareDecide'), pickRest: record('comparePickRest'), removeFromSeries: record('compareRemove'), dissolve: record('compareDissolve'), everySeries: () => cull.everySeries.value, merge: record('compareMerge'), markSeries: record('compareMarkSeries'), settings: () => DEFAULT_SETTINGS, updateSettings: record('updateSettings'), toast: (shown) => record('toast')(shown.message, shown.action), holdHashes: () => undefined })
 	const context: CullContext = {
 		cull,
+		staleSidecarOf: () => false,
 		selection: useSelectionMode(() => cull.view.value, cull.pictures),
 		decide: record('decide'),
 		editSeries: record('editSeries'),
@@ -63,7 +65,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 		xmpExport: { count: computed(() => counts.value.xmpToWrite ?? 0), run: async () => record('writeXmp')() },
 		deleting: { rejected: computed(() => counts.value.rejected), rawRemovable: computed(() => counts.value.rawRemovable), review: record('review'), removeRaws: record('removeRaws'), summarise: record('summarise'), allDecided: record('allDecided') },
 		moving: { open: record('move'), openShown: record('moveShown') },
-		resume: { resumeName: computed(() => counts.value.resumeName), resume: record('resume'), dismiss: record('dismissResume') },
+		resume: { resumeName: computed(() => counts.value.resumeName), offered: computed(() => counts.value.resumeOffered ?? false), resume: record('resume'), dismiss: record('dismissResume') },
 		seriesCompare: { ...flow, start: record('compareSeries'), startOn: record('compareSeriesOn'), pickRestAndLand: record('pickRestAndLand') },
 		unsaved: shallowRef(null),
 		tagEntry: { open: (chosen) => {

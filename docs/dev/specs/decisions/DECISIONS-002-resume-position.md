@@ -93,7 +93,7 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 - **Given** a cull on one device
 - **When** the user moves through it and later opens the same folder set on another device
-- **Then** the position was saved and the app offers to continue there
+- **Then** the position was saved and the toolbar offers *Resume* to continue there
 
 ### DECISIONS-002.8 – Recent
 
@@ -133,9 +133,10 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 ### DECISIONS-002.14 – The offer gets out of the way
 
-- **Given** the toast *Continue where you left off*
-- **When** the user opens a photo, decides or scrolls the grid
-- **Then** the toast closes; *Resume* in the More menu stays
+- **Given** the toolbar button *Resume* (*Continue where you left off*)
+- **When** the user opens a photo, decides or scrolls the grid, or presses the button
+- **Then** the button goes; *Resume* in the More menu stays
+- **And** the offer is never a toast, so it cannot cover a dialog or a control
 
 ### DECISIONS-002.15 – A ticked folder inside another
 
@@ -201,3 +202,4 @@ The progress of the open cull (GRID-002).
 | 2026-11-20 | A browser reload keeps folder and picture; *Reload folder* on the stale-state messages (DECISIONS-002.17, .18) |
 | 2026-11-21 | The address of a reload carries a format version; an unknown one is ignored (DECISIONS-002.17, #187 H7) |
 | 2026-11-21 | A listing that fails or does not answer within 30 s offers *Try again* (DECISIONS-002.19, E23/U7) |
+| 2026-12-03 | The offer is a toolbar button instead of a toast (DECISIONS-002.7, .14, review U1) |

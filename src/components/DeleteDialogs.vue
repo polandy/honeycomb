@@ -22,6 +22,8 @@ const props = defineProps<{
 	rejected: readonly Picture<ListingEntry>[]
 	/** What *Remove RAWs* does while its summary is open. */
 	rawRemoval: RawRemoval | null
+	/** The rejects of the review that only a sidecar's `xmp:Rating` -1 rejects. */
+	ratingOnlyRejects?: readonly Picture<ListingEntry>[] | undefined
 	folderSet: FolderSet
 	/** How many folders the cull shows. */
 	folders: number
@@ -58,6 +60,7 @@ const emit = defineEmits<{
 		:pictures="props.dialog.pictures"
 		:folderSet="props.folderSet"
 		:fromReview="props.dialog.fromReview"
+		:ratingOnlyRejects="props.dialog.fromReview ? props.ratingOnlyRejects : []"
 		:busy="props.busy"
 		:progress="props.progress"
 		:container="props.container"

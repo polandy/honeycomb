@@ -6,16 +6,12 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, RAW, upload } from './files.ts'
-import { executeMigration, logIn, occ, sql, trackRequests } from './server.ts'
-
-/** The migration that drops the summaries an older release wrote without previews. */
-const PREVIEWS_REPAIR = '000200Date20261125150000'
+import { logIn, occ, trackRequests } from './server.ts'
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
 
 let user = { username: '', password: '' }
 let drainRequests = async (): Promise<void> => {}
-let photoIds: number[] = []
 
 test.beforeEach(async ({ page }) => {
 	drainRequests = trackRequests(page)
@@ -27,11 +23,9 @@ test.beforeEach(async ({ page }) => {
 	await createFolder(page, 'Library', user.username)
 	await createFolder(page, 'Library/Photos', user.username)
 	await createFolder(page, 'Library/Raws', user.username)
-	photoIds = [
-		await upload(page, 'Library/Photos/IMG_0001.jpg', JPEG, user.username),
-		await upload(page, 'Library/Photos/IMG_0002.jpg', JPEG, user.username),
-		await upload(page, 'Library/Raws/IMG_0003.NEF', RAW, user.username),
-	]
+	await upload(page, 'Library/Photos/IMG_0001.jpg', JPEG, user.username)
+	await upload(page, 'Library/Photos/IMG_0002.jpg', JPEG, user.username)
+	await upload(page, 'Library/Raws/IMG_0003.NEF', RAW, user.username)
 	await putSettings(page, { libraryRoots: ['/Library'] })
 })
 
@@ -56,19 +50,12 @@ async function expectLoadedCover(article: Locator) {
 	await expect(article.locator('.folder-cover__icon')).toHaveCount(0)
 }
 
-// spec: FOLDERS-007.18, FOLDERS-005.18, FOLDERS-005.19
-test('shows the cover thumbnails of a folder, a RAW-only one by its embedded JPEG, also after an update from a summary without previews', async ({ page }) => {
+// spec: FOLDERS-007.18, FOLDERS-005.18
+test('shows the cover thumbnails of a folder, a RAW-only one by its embedded JPEG', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await page.emulateMedia({ colorScheme: 'dark' })
 	await page.goto('/index.php/apps/honeycomb/')
 
 	await expectLoadedCover(await row(page, 'Photos'))
 	await expectLoadedCover(await row(page, 'Raws'))
-
-	const placeholders = photoIds.map(() => '?').join(', ')
-	sql(`UPDATE *PREFIX*honeycomb_folder_summary SET previews = NULL WHERE file_id IN (SELECT parent FROM *PREFIX*filecache WHERE fileid IN (${placeholders}))`, photoIds)
-	executeMigration(PREVIEWS_REPAIR)
-	await page.reload()
-
-	await expectLoadedCover(await row(page, 'Photos'))
 })

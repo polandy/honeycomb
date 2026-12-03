@@ -49,11 +49,10 @@ and honeycomb's rows in `oc_migrations`, so the update creates the tables empty.
 the `reinstall` value; on 0.2.0 or later the value drops nothing. After a failed update Nextcloud
 keeps the maintenance mode on; turn it off with `occ maintenance:mode --off`.
 
-A test server that ran a Git checkout of the first form of the baseline, from 2026-11-23, keeps its
-data: the update adds the columns and indexes the baseline gained before 0.2.0, and drops the folder
-summaries it wrote without preview thumbnails, so the next folder scan writes them again. A schema
-of any other checkout cannot use the `reinstall` value, since it is already at 0.2.0. Drop
-everything with `occ honeycomb:cleanup --all --drop` and install honeycomb fresh with
+An instance of the release 0.2.0 updates as usual: the migrations after 0.2.0 only add to its
+schema. A Git checkout between 2026-11-23 and the release 0.2.0 no longer has the migrations that
+repaired its first form of the baseline, and cannot use the `reinstall` value, since it is already at
+0.2.0. Drop everything with `occ honeycomb:cleanup --all --drop` and install honeycomb fresh with
 `occ app:enable honeycomb`.
 
 ## Supported Nextcloud versions

@@ -52,6 +52,7 @@ const toolbarTasks = computed<ToolbarTasks>(() => ({
 	movable: movable.value.length,
 	allMovable: pictures.value.length,
 	resumeName: resume.resumeName.value,
+	resumeOffered: resume.offered.value,
 }))
 
 /** The plan the reduction dialog reviews, fixed when it opens; null while it is closed (SERIES-008.3). */

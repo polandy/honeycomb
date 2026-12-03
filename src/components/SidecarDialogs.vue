@@ -17,6 +17,8 @@ import { sidecarFailureReason } from '../sidecars/sidecar-text.ts'
 const props = defineProps<{
 	flow: SidecarFlow
 	folderSet: FolderSet
+	/** Where the dialogs open: the loupe while it is open, the body otherwise. */
+	container?: string | undefined
 }>()
 
 const report = computed(() => props.flow.report.value)
@@ -30,8 +32,30 @@ function shownPath(path: string): string {
 
 <template>
 	<ModalPanel
+		v-if="props.flow.setup.value"
+		:title="t('honeycomb', 'digiKam needs two settings')"
+		:container="props.container"
+		@close="props.flow.closeSetup">
+		<p>
+			{{ t('honeycomb', 'honeycomb has written its first XMP sidecar. digiKam only sees the changes of honeycomb, and honeycomb only sees the changes of digiKam, with both of these switched on in digiKam (Settings › Configure digiKam › Metadata › Sidecars):') }}
+		</p>
+		<ol>
+			<li>{{ t('honeycomb', 'Read from sidecar files') }}</li>
+			<li>{{ t('honeycomb', 'Write to XMP sidecar only (not into the photo)') }}</li>
+		</ol>
+		<p class="sidecar-dialogs__reason">
+			{{ t('honeycomb', 'By default digiKam writes into the JPEG and ignores sidecars. This note appears once.') }}
+		</p>
+		<template #actions>
+			<NcButton variant="primary" @click="props.flow.closeSetup">
+				{{ t('honeycomb', 'Got it') }}
+			</NcButton>
+		</template>
+	</ModalPanel>
+	<ModalPanel
 		v-if="report !== null"
 		:title="t('honeycomb', 'Some sidecars could not be written')"
+		:container="props.container"
 		@close="props.flow.close">
 		<ul class="sidecar-dialogs__list">
 			<li v-for="failure in report" :key="failure.path">

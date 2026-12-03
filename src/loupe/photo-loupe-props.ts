@@ -40,6 +40,8 @@ export interface PhotoLoupeProps {
 	/** The picture's tags for the info panel (TAGS-004.8). */
 	tagsOf?: (picture: Picture<SourceEntry>) => readonly Tag[]
 	writabilityOf?: (picture: Picture<SourceEntry>) => Writability
+	/** Whether the picture's sidecar is stale next to its newer JPEG, for the info panel's warning (XMP-003.51). */
+	staleSidecarOf?: (picture: Picture<SourceEntry>) => boolean
 	/** The picture whose sidecar save waits, shown as a ring in the title row (LOUPE-001.27). */
 	unsaved?: Picture<SourceEntry> | null
 	storage: BrowserStorage

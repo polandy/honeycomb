@@ -1,4 +1,4 @@
-# 0067 – The folder list answers how many folders hold no photos
+# 0068 – The folder list answers how many folders hold no photos
 
 - Status: accepted
 - Date: 2026-12-03
