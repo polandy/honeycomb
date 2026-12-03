@@ -1,4 +1,4 @@
-# 0066 – digiKam first: setup note, stale-sidecar warning and rating −1
+# 0067 – digiKam first: setup note, stale-sidecar warning and rating −1
 
 - Status: accepted
 - Date: 2026-12-02

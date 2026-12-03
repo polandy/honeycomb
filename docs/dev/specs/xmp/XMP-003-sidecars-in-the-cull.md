@@ -505,5 +505,5 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-11-19 | M8 PR 5: `honeycomb_decisions` dropped, no stored row is read (.2 removed) |
 | 2026-11-19 | M8 PR 6: flags from the listing, taken over once, saved to the database; a failed write is taken back, so the report has no retry (.13 changed, .1, .6, .15, .21, .23 removed, .34–.38 implemented) |
 | 2026-11-19 | M8 PR 7: *Write picks/rejects to XMP* (.39–.42 implemented) |
-| 2026-12-02 | Review X2: the digiKam setup note and the stale-sidecar warning (.50, .51, ADR 0066) |
+| 2026-12-02 | Review X2: the digiKam setup note and the stale-sidecar warning (.50, .51, ADR 0067) |
 | 2026-11-24 | ADR 0056: flags written through by default and synced by the sidecar's ETag (.35, .38 with the setting off; .43–.49) |
