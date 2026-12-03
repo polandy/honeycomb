@@ -20,25 +20,28 @@ use PHPUnit\Framework\Attributes\Group;
 /** TrashBinGuard mirrors `files_trashbin` rules; this runs it against the real app of each Nextcloud image, nightly against the next major (ADR 0067). */
 #[Group('canary')]
 final class TrashBinGuardContractTest extends DbTestCase {
-	private const string USER = 'honeycomb-trash-contract';
+	private const string USER = 'hc-trash-contract';
 	private const string PASSWORD = 'honeycomb-trash-Passw0rd-long!';
 	private const string TRASH_BIN_APP = 'files_trashbin';
 	private const string SIZE_KEY = 'trashbin_size';
 
 	private IUserManager $users;
+	private string $uid = '';
 
 	#[\Override]
 	protected function setUp(): void {
 		parent::setUp();
 		$this->users = Server::get(IUserManager::class);
-		$this->users->get(self::USER)?->delete();
-		$this->users->createUser(self::USER, self::PASSWORD);
+		// A user per test: Nextcloud keeps the mounts of a deleted user for the rest of the process.
+		$this->uid = self::USER . '-' . substr(md5($this->name()), 0, 8);
+		$this->users->get($this->uid)?->delete();
+		$this->users->createUser($this->uid, self::PASSWORD);
 	}
 
 	#[\Override]
 	protected function tearDown(): void {
 		Server::get(IAppConfig::class)->deleteKey(self::TRASH_BIN_APP, self::SIZE_KEY);
-		$this->users->get(self::USER)?->delete();
+		$this->users->get($this->uid)?->delete();
 		parent::tearDown();
 	}
 
@@ -47,7 +50,7 @@ final class TrashBinGuardContractTest extends DbTestCase {
 	}
 
 	private function file(): File {
-		$file = Server::get(IRootFolder::class)->getUserFolder(self::USER)->newFile('contract.jpg', 'twelve bytes');
+		$file = Server::get(IRootFolder::class)->getUserFolder($this->uid)->newFile('contract.jpg', 'twelve bytes');
 		$this->assertInstanceOf(File::class, $file);
 		return $file;
 	}
@@ -57,11 +60,11 @@ final class TrashBinGuardContractTest extends DbTestCase {
 	}
 
 	public function testAHomeFileIsOnAStorageTheTrashBinWraps(): void {
-		$this->assertNull($this->guard()->refusal(self::USER, $this->file()));
+		$this->assertNull($this->guard()->refusal($this->uid, $this->file()));
 	}
 
 	public function testAServerTrashBinSizeSmallerThanTheFileIsReadAsTheSameKeyFilesTrashbinWrites(): void {
 		Server::get(IAppConfig::class)->setValueString(self::TRASH_BIN_APP, self::SIZE_KEY, '1');
-		$this->assertSame(TrashResult::TooLarge, $this->guard()->refusal(self::USER, $this->file()));
+		$this->assertSame(TrashResult::TooLarge, $this->guard()->refusal($this->uid, $this->file()));
 	}
 }
