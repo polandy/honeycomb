@@ -16,7 +16,7 @@ export interface SidecarBytes {
 	readonly bytes: Uint8Array
 }
 
-/** What one sidecar states, each value `null` where it states nothing; Keep RAW without the pair rule (ADR 0032). */
+/** What one sidecar states, each value `null` where it states nothing; Keep RAW without the pair rule (ADR 0032). A rating of −1 marks a reject derived only from `xmp:Rating` −1. */
 export interface SidecarValues {
 	readonly rating: number | null
 	readonly flag: Flag | null
@@ -44,17 +44,23 @@ export function sidecarDecision(packet: XmpPacket, isPair: boolean): Decision {
 /** What one sidecar states, each value from its first valid source, `null` where none is valid. */
 export function sidecarValues(packet: XmpPacket): SidecarValues {
 	const keepRaw = simpleText(packet, PROPERTY.keepRaw)
+	const flag = readFlag(packet)
 	return {
-		rating: readRating(packet),
-		flag: readFlag(packet),
+		rating: flag.ratingOnly ? REJECTED_RATING : readRating(packet),
+		flag: flag.flag,
 		colourLabel: readColourLabel(packet),
 		keepRaw: keepRaw === undefined ? null : keepRaw.trim().toLowerCase() === XMP_TRUE.toLowerCase(),
 	}
 }
 
+/** Whether the values reject only through `xmp:Rating` −1, which digiKam shows as no label (ADR 0032). */
+export function isRatingOnlyReject(values: SidecarValues): boolean {
+	return values.rating === REJECTED_RATING
+}
+
 /** The decision the values make, what they leave out undecided, Keep RAW only for a pair. */
 export function decisionOfValues(values: SidecarValues, isPair: boolean): Decision {
-	return { rating: values.rating ?? 0, colourLabel: values.colourLabel, flag: values.flag ?? 'unflagged', keepRaw: isPair && values.keepRaw === true }
+	return { rating: Math.max(values.rating ?? 0, 0), colourLabel: values.colourLabel, flag: values.flag ?? 'unflagged', keepRaw: isPair && values.keepRaw === true }
 }
 
 /** The newest readable sidecar decides as a whole, a tie goes to the RAW member's; disagreements and refusals are reported. */
@@ -90,8 +96,18 @@ function readRating(packet: XmpPacket): number | null {
 	return rating !== null && rating >= 0 && rating <= MAX_RATING ? Math.floor(rating) : null
 }
 
-/** PickLabel, then pick (0 skipped), then good, then rating −1, else none. */
-function readFlag(packet: XmpPacket): Flag | null {
+/** PickLabel, then pick (0 skipped), then good, then rating −1, else none; `ratingOnly` when a packet without `darktable:xmp_version` rejects by rating −1 alone. */
+function readFlag(packet: XmpPacket): { flag: Flag | null, ratingOnly: boolean } {
+	const flag = flagOfPicks(packet)
+	if (flag !== null) {
+		return { flag, ratingOnly: false }
+	}
+	const rejected = realOf(simpleText(packet, PROPERTY.rating)) === REJECTED_RATING
+	return { flag: rejected ? 'rejected' : null, ratingOnly: rejected && !packet.properties.has(PROPERTY.darktableVersion) }
+}
+
+/** The flag of PickLabel, pick or good, whichever is valid first. */
+function flagOfPicks(packet: XmpPacket): Flag | null {
 	const pickLabel = integerOf(simpleText(packet, PROPERTY.pickLabel))
 	if (pickLabel !== null && pickLabel >= PICK_LABEL.none && pickLabel <= MAX_PICK_LABEL) {
 		return pickLabel === PICK_LABEL.accepted ? 'picked' : (pickLabel === PICK_LABEL.rejected ? 'rejected' : 'unflagged')
@@ -104,7 +120,7 @@ function readFlag(packet: XmpPacket): Flag | null {
 	if (good === 'true' || good === 'false') {
 		return good === 'true' ? 'picked' : 'rejected'
 	}
-	return realOf(simpleText(packet, PROPERTY.rating)) === REJECTED_RATING ? 'rejected' : null
+	return null
 }
 
 /** ColorLabel, then a known `xmp:Label` text in exact case, then the lowest darktable index, else none. */

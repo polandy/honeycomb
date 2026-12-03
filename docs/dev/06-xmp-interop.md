@@ -163,7 +163,7 @@ UTF-8, has a `<!DOCTYPE>`, or gives one property two values (CORE-009.11–.15).
 
 | Value | Order |
 |---|---|
-| flag | `digiKam:PickLabel` 0–3 (2 pending → *unflagged*) · `xmpDM:pick` 1/−1 (0 is skipped, as in digiKam) · `xmpDM:good` `True`/`False` · `xmp:Rating` −1 → *rejected* · else *unflagged* |
+| flag | `digiKam:PickLabel` 0–3 (2 pending → *unflagged*) · `xmpDM:pick` 1/−1 (0 is skipped, as in digiKam) · `xmpDM:good` `True`/`False` · `xmp:Rating` −1 → *rejected* (marked *derived from the rating* without `darktable:xmp_version`, as digiKam shows no label for it) · else *unflagged* |
 | rating | `xmp:Rating` 0–5, a real rounded down; −1 or out of range → 0 |
 | colour label | `digiKam:ColorLabel` 0–9 · `xmp:Label` (digiKam's ten texts, exact case; `NoColor` → none) · `darktable:colorlabels` → the lowest index · else none |
 | *Keep RAW* | `honeycomb:KeepRaw` `True` (any case) → marked · else not marked; ignored for a single |

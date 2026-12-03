@@ -4,7 +4,7 @@ import type { InjectionKey, Ref } from 'vue'
 import type { useResume } from '../folders/resume.ts'
 import type { useSelectionMode } from '../grid/selection-mode.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
-import type { ListingEntry } from '../logic/listing.ts'
+import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { useLoupeOpening } from '../loupe/loupe-opening.ts'
@@ -38,6 +38,8 @@ export interface CullContext {
 	readonly resume: Pick<ReturnType<typeof useResume>, 'resumeName' | 'resume' | 'dismiss'>
 	/** Whole, as the series compare screen binds nearly all of it. */
 	readonly seriesCompare: SeriesCompareFlow<Picture<ListingEntry>>
+	/** Whether the picture's sidecar states a decision its newer JPEG contradicts (XMP-003.51). */
+	staleSidecarOf(picture: Picture<SourceEntry>): boolean
 	/** The picture whose sidecar writes still wait (XMP-003.28). */
 	readonly unsaved: Readonly<Ref<Picture<ListingEntry> | null>>
 	readonly tagEntry: Pick<ReturnType<typeof useTagEntryTargets>, 'open'>

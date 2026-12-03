@@ -95,7 +95,7 @@ describe('useViewState', () => {
 
 	// spec: LOUPE-003.5, LOUPE-003.9
 	it('counts the first-reject hint as seen until the answer, and dismissing it writes only its key', async () => {
-		const { rejectHintSeen, dismissRejectHint, saved } = viewStateOn(async () => ({ info_panel_open: true, gesture_guide_seen: true, reject_hint_seen: null }))
+		const { rejectHintSeen, dismissRejectHint, saved } = viewStateOn(async () => ({ info_panel_open: true, gesture_guide_seen: true, reject_hint_seen: null, xmp_setup_seen: null }))
 		expect(rejectHintSeen.value).toBe(true)
 
 		await flushPromises()
@@ -104,6 +104,19 @@ describe('useViewState', () => {
 
 		expect(rejectHintSeen.value).toBe(true)
 		expect(saved).toEqual([{ reject_hint_seen: true }])
+	})
+
+	// spec: LOUPE-003.9
+	it('counts the digiKam setup note as seen until the answer, and dismissing it writes only its key', async () => {
+		const { xmpSetupSeen, dismissXmpSetup, saved } = viewStateOn(async () => ({ info_panel_open: true, gesture_guide_seen: true, reject_hint_seen: true, xmp_setup_seen: null }))
+		expect(xmpSetupSeen.value).toBe(true)
+
+		await flushPromises()
+		expect(xmpSetupSeen.value).toBe(false)
+		dismissXmpSetup()
+
+		expect(xmpSetupSeen.value).toBe(true)
+		expect(saved).toEqual([{ xmp_setup_seen: true }])
 	})
 
 	// spec: LOUPE-003.6
