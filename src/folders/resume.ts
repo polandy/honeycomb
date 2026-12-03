@@ -74,6 +74,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	/** Reads the stored position of the folder set just opened and offers it while the user has not moved on. */
 	function offer() {
 		const opened = ++opening
+		dismiss()
 		fileId.value = null
 		tracking = false
 		sent = ''
@@ -91,6 +92,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	/** Opens the loupe at the file of the folder set just opened from *Recent*, without the offer (DECISIONS-002.8). */
 	function resumeAt(stored: number) {
 		opening++
+		dismiss()
 		tracking = false
 		sent = ''
 		fileId.value = pictureHolding(cull.pictures(), stored) === null ? null : stored
