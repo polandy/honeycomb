@@ -49,8 +49,16 @@ async function pickFromNavigation(page: Page): Promise<{ picker: Locator, opened
 	return { picker, opened }
 }
 
+/** Stores the digiKam setup note as seen, so it does not cover the first sidecar write (XMP-003.50); the view state is the admin's, shared by every test. */
+async function dismissXmpSetup(page: Page): Promise<void> {
+	const stored = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', { data: { viewState: { xmp_setup_seen: true } }, headers: await apiHeaders(page) })
+	expect(stored.status(), await stored.text()).toBe(200)
+}
+
 /** Opens the app and culls `folder` from the folder picker, the navigation left as the app started it. */
 export async function cullFolder(page: Page, folder: string): Promise<void> {
+	await page.goto('/index.php/apps/honeycomb/')
+	await dismissXmpSetup(page)
 	await page.goto('/index.php/apps/honeycomb/')
 	const { picker, opened } = await pickFromNavigation(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
