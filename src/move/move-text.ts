@@ -5,7 +5,7 @@ import type { MoveFailure, MoveReport } from '../logic/move-report.ts'
 import { n, t } from '@nextcloud/l10n'
 import { errorReasonOf, TrashBinOffError } from '../api/index.ts'
 import { folderName } from '../logic/move-targets.ts'
-import { RequestTimeoutError } from '../logic/timed-request.ts'
+import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
 
 /** Why a file did not move, in the user's words. */
@@ -68,6 +68,9 @@ export function moveFailedText(error: unknown): string {
 			return t('honeycomb', 'Could not move the photos: a target path is not valid. Nothing moved.')
 		case 'conflict':
 			return t('honeycomb', 'Could not move the photos: a file is both moved and replaced. Nothing moved.')
+	}
+	if (error instanceof FlagsStillSavingError) {
+		return t('honeycomb', 'Your flags are still saving, so nothing was moved. Try again in a moment.')
 	}
 	return error instanceof RequestTimeoutError
 		? t('honeycomb', 'The server did not answer within {seconds} s; reload the folder to see what moved.', { seconds: error.seconds }, undefined, PLAIN_TEXT)

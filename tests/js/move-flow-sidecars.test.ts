@@ -6,6 +6,7 @@ import type { Picture } from '../../src/logic/pairing.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 import { allMoved, moveFlow } from './move-fixtures.ts'
 
@@ -52,5 +53,23 @@ describe('useMoveFlow: honeycomb\'s own sidecar saves', () => {
 			[30, 'created-30', '/Out/IMG_1-2.JPG.xmp'],
 		]))
 		expect(sent[0]![0]).toHaveLength(4)
+	})
+
+	// spec: DELETE-002.31
+	it('sends nothing and says the flags are still saving when the wait for the writes runs out', async () => {
+		const { moving, pair, sent, errors } = moveFlow(allMoved(), {
+			flush: async () => {
+				throw new FlagsStillSavingError()
+			},
+		})
+		moving.open([pair])
+		moving.choose('/Out')
+		await flushPromises()
+
+		await moving.confirm()
+
+		expect(sent).toEqual([])
+		expect(errors).toEqual(['Your flags are still saving, so nothing was moved. Try again in a moment.'])
+		expect(moving.busy.value).toBe(false)
 	})
 })
