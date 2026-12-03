@@ -64,6 +64,14 @@ describe('staleSources', () => {
 
 		expect(staleSources(sources, rows).map(({ entry }) => entry.fileId)).toEqual([14, 15, 17])
 	})
+
+	// spec: XMP-006.7
+	it('reads again the rows of reader 1, which held a rating of -1 without its reject', () => {
+		const sources = xmpCacheSources([pictureOf(listingEntry(4, '/P/C.JPG'), listingEntry(14, '/P/C.JPG.xmp'))])
+
+		expect(staleSources(sources, byId(row(14, { rating: -1, reader: 1 }))).map(({ entry }) => entry.fileId)).toEqual([14])
+		expect(sidecarRow(14, 'etag-14', bytesOf({ 'xmp:Rating': '-1' }))).toMatchObject({ reader: XMP_READER, flag: 'rejected' })
+	})
 })
 
 describe('sidecarRow', () => {
