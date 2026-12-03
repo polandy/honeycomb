@@ -35,7 +35,7 @@ export interface CullContext {
 	readonly editSeries: ReturnType<typeof useToastedDecisions>['editSelection']
 	readonly deleting: Pick<DeleteFlow, 'rejected' | 'rawRemovable' | 'review' | 'removeRaws' | 'summarise' | 'allDecided'>
 	readonly moving: Pick<MoveFlow, 'open' | 'openShown'>
-	readonly resume: Pick<ReturnType<typeof useResume>, 'resumeName' | 'resume' | 'dismiss'>
+	readonly resume: Pick<ReturnType<typeof useResume>, 'resumeName' | 'offered' | 'resume' | 'dismiss'>
 	/** Whole, as the series compare screen binds nearly all of it. */
 	readonly seriesCompare: SeriesCompareFlow<Picture<ListingEntry>>
 	/** Whether the picture's sidecar states a decision its newer JPEG contradicts (XMP-003.51). */
