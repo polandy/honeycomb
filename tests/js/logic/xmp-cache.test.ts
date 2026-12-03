@@ -46,6 +46,16 @@ describe('xmpCacheSources', () => {
 	})
 })
 
+describe('xmpCacheSources: a JPEG newer than its sidecar', () => {
+	// spec: XMP-003.51
+	it('names the JPEG whose embedded XMP is to be compared, only while it is newer than every sidecar', () => {
+		const newer = pictureOf(listingEntry(4, '/P/C.JPG', { mtime: 300 }), listingEntry(14, '/P/C.JPG.xmp', { mtime: 100 }))
+		const older = pictureOf(listingEntry(5, '/P/D.JPG', { mtime: 100 }), listingEntry(15, '/P/D.JPG.xmp', { mtime: 100 }))
+
+		expect(xmpCacheSources([newer, older]).map(({ kind, entry }) => [kind, entry.fileId])).toEqual([['sidecar', 14], ['embedded', 4], ['sidecar', 15]])
+	})
+})
+
 describe('staleSources', () => {
 	// spec: XMP-006.7
 	it('keeps the sources without a row, with another ETag or read by an older reader', () => {
@@ -102,17 +112,42 @@ describe('pictureState', () => {
 	it('is undecided without a row read, and warns about the refused and disagreeing sidecars', () => {
 		const both = pictureOf(NEF, JPG, listingEntry(11, '/P/IMG_0001.NEF.xmp', { mtime: 200 }), JPEG_SIDECAR)
 
-		expect(pictureState(PAIR, new Map())).toEqual({ decision: UNDECIDED, tags: [], warnings: [] })
+		expect(pictureState(PAIR, new Map())).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false })
 		expect(pictureState(both, byId(row(11, { rating: 3 }), row(12, { state: 'refused', reason: 'malformed' }))).warnings).toEqual([{ fileId: 12, reason: 'malformed' }])
 		expect(pictureState(both, byId(row(11, { rating: 3 }), row(12, { rating: 1 }))).warnings).toEqual([{ fileId: 12, reason: 'disagrees' }])
+	})
+
+	// spec: XMP-003.51
+	it('flags a sidecar whose decision the newer JPEG\'s embedded decision contradicts, and none that agrees, is older or has no row', () => {
+		const newerJpeg = pictureOf(listingEntry(2, '/P/IMG_0001.JPG', { mtime: 300 }), JPEG_SIDECAR)
+		const embedded = (values: Partial<XmpCacheRow>) => row(2, { kind: 'embedded', ...values })
+
+		const stale = pictureState(newerJpeg, byId(embedded({ flag: 'rejected' }), row(12, { flag: 'picked' })))
+		expect(stale.staleSidecar).toBe(true)
+		expect(stale.decision.flag).toBe('picked')
+		expect(pictureState(newerJpeg, byId(embedded({ rating: 2 }), row(12, { rating: 2 }))).staleSidecar).toBe(false)
+		expect(pictureState(newerJpeg, byId(embedded({ state: 'none' }), row(12, { rating: 2 }))).staleSidecar).toBe(false)
+		expect(pictureState(newerJpeg, byId(row(12, { rating: 2 }))).staleSidecar).toBe(false)
+		expect(pictureState(pictureOf(JPG, JPEG_SIDECAR), byId(embedded({ rating: 2 }), row(12, { rating: 3 }))).staleSidecar).toBe(false)
+	})
+
+	// spec: XMP-001.8, DELETE-002.32
+	it('flags a reject that only the winning sidecar\'s rating -1 states', () => {
+		const both = pictureOf(NEF, JPG, listingEntry(11, '/P/IMG_0001.NEF.xmp', { mtime: 200 }), JPEG_SIDECAR)
+		const derived = row(11, { rating: -1, flag: 'rejected' })
+
+		expect(pictureState(PAIR, byId(derived))).toMatchObject({ decision: { ...UNDECIDED, flag: 'rejected' }, ratingOnlyReject: true })
+		expect(pictureState(PAIR, byId(row(11, { flag: 'rejected' }))).ratingOnlyReject).toBe(false)
+		expect(pictureState(both, byId(derived, row(12, { flag: 'rejected' }))).ratingOnlyReject).toBe(true)
+		expect(pictureState(both, byId(row(11, { flag: 'rejected' }), row(12, { rating: -1, flag: 'rejected' }))).ratingOnlyReject).toBe(false)
 	})
 
 	// spec: TAGS-002.2, TAGS-002.15, XMP-003.22
 	it('unites the tags of the sidecars and the embedded XMP, the embedded XMP deciding at the JPEG\'s time', () => {
 		const rows = byId(row(11, { rating: 1, tags: ['Places/Lisbon'] }), row(2, { kind: 'embedded', rating: 4, tags: ['People/Anna'] }), row(3, { kind: 'embedded', state: 'none' }))
 
-		expect(pictureState(PAIR, rows)).toEqual({ decision: { ...UNDECIDED, rating: 1 }, tags: ['People/Anna', 'Places/Lisbon'], warnings: [{ fileId: 2, reason: 'disagrees' }] })
-		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, tags: [], warnings: [] })
+		expect(pictureState(PAIR, rows)).toEqual({ decision: { ...UNDECIDED, rating: 1 }, tags: ['People/Anna', 'Places/Lisbon'], warnings: [{ fileId: 2, reason: 'disagrees' }], ratingOnlyReject: false, staleSidecar: false })
+		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false })
 	})
 
 	// spec: TAGS-002.17

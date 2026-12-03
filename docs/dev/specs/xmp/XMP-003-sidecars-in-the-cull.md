@@ -459,6 +459,21 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the cull opens
 - **Then** none is taken over or written, and each shows its row
 
+### XMP-003.50 – The digiKam setup note at the first sidecar write
+
+- **Given** a user who has not seen the note and a sidecar write that was saved
+- **When** the write answers
+- **Then** a dialog says that digiKam by default writes into the JPEG and ignores sidecars, and
+  names the two switches (*Settings › Metadata › Sidecars*: read from sidecar files, write to sidecar files); closing it stores `xmp_setup_seen`, and it never shows again, on any device
+
+### XMP-003.51 – A JPEG newer than its sidecar that states another decision
+
+- **Given** a JPEG modified after every sidecar of its picture, whose embedded XMP states another decision than the winning sidecar
+- **When** the info panel shows the picture
+- **Then** a warning says *digiKam writes into the file, not the sidecar* and where to switch it
+  on; the embedded XMP only warns, it never decides nor adds tags; an equal decision, an older
+  JPEG or an unread embedded packet shows nothing
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -488,4 +503,5 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-11-19 | M8 PR 5: `honeycomb_decisions` dropped, no stored row is read (.2 removed) |
 | 2026-11-19 | M8 PR 6: flags from the listing, taken over once, saved to the database; a failed write is taken back, so the report has no retry (.13 changed, .1, .6, .15, .21, .23 removed, .34–.38 implemented) |
 | 2026-11-19 | M8 PR 7: *Write picks/rejects to XMP* (.39–.42 implemented) |
+| 2026-12-02 | Review X2: the digiKam setup note and the stale-sidecar warning (.50, .51, ADR 0066) |
 | 2026-11-24 | ADR 0056: flags written through by default and synced by the sidecar's ETag (.35, .38 with the setting off; .43–.49) |

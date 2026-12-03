@@ -88,6 +88,10 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 - **When** the flag is read
 - **Then** the first valid source in the order PickLabel, pick (0 skipped), good, rating −1 decides;
   PickLabel 2 (pending) gives *unflagged*; none gives *unflagged*
+- **Given** a packet whose only reject is `xmp:Rating` −1
+- **When** it has no `darktable:xmp_version`
+- **Then** it still rejects, but its row keeps rating −1 as the marker *derived from the rating*
+  (digiKam shows no label for it, XMP-006, DELETE-002.32); with `darktable:xmp_version` it is darktable's own reject
 
 ### XMP-001.9 – Rating
 

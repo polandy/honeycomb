@@ -15,7 +15,7 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 
 - A row is `fileId`, `kind` (`sidecar` or `embedded`), `etag` (of the bytes read), `reader` (the
   version of the reading rules), `state` (`read`, `refused`, `none`), `reason` (only for
-  `refused`), `rating` 0–5, `flag` (`picked`, `rejected`, `unflagged`), `colourLabel` (one of nine),
+  `refused`), `rating` −1 to 5 (−1: a reject derived only from `xmp:Rating` −1, XMP-001.8), `flag` (`picked`, `rejected`, `unflagged`), `colourLabel` (one of nine),
   `keepRaw` and `tags` (a list of tag paths). Each value is `null` when the source says nothing.
   One row per user and file id.
 - `POST /apps/honeycomb/api/v1/xmp-cache/lookup` with `{"fileIds": [...]}` answers

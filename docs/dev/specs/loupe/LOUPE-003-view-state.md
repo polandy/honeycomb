@@ -13,9 +13,9 @@ every device and browser.
 
 ## Behaviour
 
-The view state is four booleans and one year per user behind `GET` and
+The view state is five booleans and one year per user behind `GET` and
 `PUT /apps/honeycomb/api/v1/view-state`: `info_panel_open`, `gesture_guide_seen`,
-`series_hint_seen`, `reject_hint_seen` and `year_review_hint_closed`, the year (1970 to 9999)
+`series_hint_seen`, `reject_hint_seen`, `xmp_setup_seen` (XMP-003.50) and `year_review_hint_closed`, the year (1970 to 9999)
 whose year-in-review hint the user closed (STATS-001.26), each `null` while it was never
 stored. `immich_filters` keeps the Immich filters per connection (IMMICH-002.32), an object of
 connection ids, `null` while never stored. A write names only the keys it changes, and for
@@ -112,6 +112,7 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 | 2026-11-10 | Written and implemented from the owner review of 2026-11-10 (ADR 0019) |
 | 2026-11-14 | `series_hint_seen` for the first-series hint (series concept step 11) |
 | 2026-11-20 | `year_review_hint_closed` for the year-in-review hint (STATS-001.26, .48) |
+| 2026-12-02 | `xmp_setup_seen` for the digiKam setup note (XMP-003.50) |
 | 2026-11-24 | `reject_hint_seen` for the first-reject hint (LOUPE-003.9) |
 | 2026-11-22 | The four keys are snake_case, like every other stored key (no read of the old names: no production install yet) |
 

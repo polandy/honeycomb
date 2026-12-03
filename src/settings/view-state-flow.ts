@@ -75,6 +75,9 @@ export function useViewState(api: ViewStateApi, storage: BrowserStorage) {
 		/** Seen until the view state is read, so the first reject never says it twice. */
 		rejectHintSeen: computed(() => !loaded.value || state.value.reject_hint_seen),
 		dismissRejectHint: () => change({ reject_hint_seen: true }),
+		/** Seen until the view state is read, so the digiKam setup note never shows twice. */
+		xmpSetupSeen: computed(() => !loaded.value || state.value.xmp_setup_seen),
+		dismissXmpSetup: () => change({ xmp_setup_seen: true }),
 	}
 }
 

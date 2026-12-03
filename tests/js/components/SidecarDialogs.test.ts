@@ -52,4 +52,30 @@ describe('SidecarDialogs', () => {
 		expect(saves).toHaveLength(1)
 		expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
 	})
+
+	// spec: XMP-003.50
+	it('explains the two digiKam switches once, with Got it to close', async () => {
+		const flow = useSidecarFlow({
+			lookupSidecars: async () => [],
+			lookupXmpCache: async () => [],
+			saveXmpCache: async () => undefined,
+			lookupEmbeddedXmp: async () => [],
+			saveSidecars: async () => [],
+			now: () => CANONICAL_TIME,
+		}, () => undefined, () => undefined)
+		const wrapper = mount(SidecarDialogs, { props: { flow, folderSet: { paths: ['/Trip'], subfolders: true } }, global: { stubs: { NcDialog: DialogStub } } })
+		expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+		flow.noteSaved([{ picture: PICTURE, path: '/Trip/A/IMG_1.JPG.xmp', created: true, fileId: 2, etag: 's' }], { seen: () => false, dismiss: () => undefined })
+		await flushPromises()
+
+		const note = wrapper.find('[role="dialog"][name="digiKam needs two settings"]')
+		expect(note.findAll('li').map((item) => item.text())).toEqual(['Read from sidecar files', 'Write to XMP sidecar only (not into the photo)'])
+		expect(note.text()).toContain('Settings › Configure digiKam › Metadata › Sidecars')
+		expect(note.findAll('button').map((button) => button.text())).toEqual(['Got it'])
+		await note.find('button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+	})
 })
