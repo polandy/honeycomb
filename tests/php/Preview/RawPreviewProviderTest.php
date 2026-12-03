@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Preview;
 use OCA\Honeycomb\Preview\EmbeddedJpeg;
 use OCA\Honeycomb\Preview\JpegDecoder;
 use OCA\Honeycomb\Preview\RawPreviewProvider;
+use OCA\Honeycomb\Tests\Service\MemoryStream;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\NotPermittedException;
@@ -31,7 +32,8 @@ final class RawPreviewProviderTest extends TestCase {
 
 	private function raw(string $content): File {
 		$file = $this->createStub(File::class);
-		$file->method('getContent')->willReturn($content);
+		$file->method('getSize')->willReturn(strlen($content));
+		$file->method('fopen')->willReturnCallback(static fn () => MemoryStream::of($content));
 		return $file;
 	}
 
@@ -92,11 +94,42 @@ final class RawPreviewProviderTest extends TestCase {
 	// spec: IMAGES-001.7
 	public function testHasNoThumbnailWhenTheRawCannotBeRead(): void {
 		$locked = $this->createStub(File::class);
-		$locked->method('getContent')->willThrowException(new LockedException('/alice/files/IMG_0001.NEF'));
+		$locked->method('getSize')->willReturn(1000);
+		$locked->method('fopen')->willThrowException(new LockedException('/alice/files/IMG_0001.NEF'));
 		$forbidden = $this->createStub(File::class);
-		$forbidden->method('getContent')->willThrowException(new NotPermittedException());
+		$forbidden->method('getSize')->willReturn(1000);
+		$forbidden->method('fopen')->willThrowException(new NotPermittedException());
 
 		$this->assertNull($this->provider($this->createStub(IImage::class))->getThumbnail($locked, 256, 256));
 		$this->assertNull($this->provider($this->createStub(IImage::class))->getThumbnail($forbidden, 256, 256));
+	}
+
+	// spec: IMAGES-001.7
+	public function testHasNoThumbnailWhenTheFileIsTooLargeToRead(): void {
+		$file = $this->createMock(File::class);
+		$file->method('getSize')->willReturn(RawPreviewProvider::MAX_FILE_BYTES + 1);
+		$file->expects($this->never())->method('fopen');
+
+		$this->assertNull($this->provider($this->createStub(IImage::class))->getThumbnail($file, 256, 256));
+	}
+
+	// spec: IMAGES-001.7
+	public function testHasNoThumbnailWhenTheStreamCannotBeOpened(): void {
+		$file = $this->createStub(File::class);
+		$file->method('getSize')->willReturn(1000);
+		$file->method('fopen')->willReturn(false);
+
+		$this->assertNull($this->provider($this->createStub(IImage::class))->getThumbnail($file, 256, 256));
+	}
+
+	// spec: IMAGES-001.6
+	public function testReadsOnlyTheHeadOfALargeFile(): void {
+		$head = "II*\0" . self::JPEG;
+		$bigger = str_replace('scan', 'a longer scan', self::JPEG);
+		$content = $head . str_repeat("\0", RawPreviewProvider::HEAD_BYTES) . $bigger;
+		$thumbnail = $this->createStub(IImage::class);
+
+		$this->assertSame($thumbnail, $this->provider($thumbnail, $decodedBytes)->getThumbnail($this->raw($content), 256, 256));
+		$this->assertSame(self::JPEG, $decodedBytes);
 	}
 }
