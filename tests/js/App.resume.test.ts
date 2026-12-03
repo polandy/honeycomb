@@ -29,13 +29,15 @@ async function openApp(stored: unknown[]) {
 
 describe('App: the resume position', () => {
 	// spec: DECISIONS-002.7
-	it('offers to continue at the picture stored on another device, from the toast and the More menu', async () => {
+	it('offers to continue at the picture stored on another device, from the toolbar and the More menu', async () => {
 		const { wrapper } = await openApp([{ folderSet: { paths: ['/Trip'], subfolders: true }, fileId: 4, decided: 0, total: 3, updatedAt: 1 }])
 		const at = shownNames(wrapper).indexOf('IMG_9')
 
-		expect(wrapper.findComponent(UndoToast).text()).toContain('Continue where you left off')
+		expect(wrapper.findComponent(UndoToast).exists()).toBe(false)
+		expect(toolbarProps(wrapper).resumeOffered).toBe(true)
 		expect(toolbarProps(wrapper).resumeName).toBe('IMG_9')
-		await wrapper.findComponent(UndoToast).find('button').trigger('click')
+		wrapper.findComponent(GridToolbar).vm.$emit('resume')
+		await flushPromises()
 		expect(wrapper.findComponent(PhotoLoupe).props('index')).toBe(at)
 
 		wrapper.findComponent(PhotoLoupe).vm.$emit('close')
@@ -48,7 +50,7 @@ describe('App: the resume position', () => {
 	// spec: DECISIONS-002.7
 	it('saves the picture the loupe shows with the progress of the cull', async () => {
 		const { wrapper, saved } = await openApp([])
-		expect(wrapper.findComponent(UndoToast).exists()).toBe(false)
+		expect(toolbarProps(wrapper).resumeOffered).toBe(false)
 
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', shownNames(wrapper).indexOf('IMG_10'))
 		await flushPromises()
@@ -57,25 +59,25 @@ describe('App: the resume position', () => {
 	})
 	// spec: DECISIONS-002.14
 	it('closes the offer when the user opens a photo, decides or scrolls the grid', async () => {
-		const offered = [{ folderSet: { paths: ['/Trip'], subfolders: true }, fileId: 4, decided: 0, total: 3, updatedAt: 1 }]
-		const toastText = (wrapper: Awaited<ReturnType<typeof openApp>>['wrapper']) => wrapper.findComponent(UndoToast).exists() ? wrapper.findComponent(UndoToast).text() : ''
+		const stored = [{ folderSet: { paths: ['/Trip'], subfolders: true }, fileId: 4, decided: 0, total: 3, updatedAt: 1 }]
+		const offered = (wrapper: Awaited<ReturnType<typeof openApp>>['wrapper']) => toolbarProps(wrapper).resumeOffered
 
-		const opening = (await openApp(offered)).wrapper
+		const opening = (await openApp(stored)).wrapper
 		opening.findComponent(PhotoGrid).vm.$emit('open', shownNames(opening).indexOf('IMG_10'))
 		await flushPromises()
-		expect(toastText(opening)).not.toContain('Continue where you left off')
+		expect(offered(opening)).toBe(false)
 
-		const deciding = (await openApp(offered)).wrapper
+		const deciding = (await openApp(stored)).wrapper
 		deciding.findComponent(GridToolbar).vm.$emit('update:selecting', true)
 		deciding.findComponent(PhotoGrid).vm.$emit('update:selection', { ids: new Set([1]), anchor: 1 })
 		await flushPromises()
 		deciding.findComponent(ActionBar).vm.$emit('decide', { kind: 'flag', flag: 'picked' })
 		await flushPromises()
-		expect(toastText(deciding)).not.toContain('Continue where you left off')
+		expect(offered(deciding)).toBe(false)
 
-		const scrolling = (await openApp(offered)).wrapper
+		const scrolling = (await openApp(stored)).wrapper
 		scrolling.findComponent(PhotoGrid).vm.$emit('scroll')
 		await flushPromises()
-		expect(toastText(scrolling)).toBe('')
+		expect(offered(scrolling)).toBe(false)
 	})
 })

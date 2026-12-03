@@ -115,6 +115,18 @@ const setName = computed(() => {
 		<FlagFilter :flags="props.view.flags" @update:flags="emit('update:flags', $event)" />
 		<CullProgress v-bind="props.progress" />
 		<NcButton
+			v-if="props.tasks.resumeOffered"
+			data-resume-offer
+			variant="secondary"
+			:ariaLabel="t('honeycomb', 'Continue where you left off')"
+			v-bind="tip(t('honeycomb', 'Continue where you left off'))"
+			@click="emit('resume')">
+			<template #icon>
+				<AppIcon name="resume" />
+			</template>
+			{{ t('honeycomb', 'Resume') }}
+		</NcButton>
+		<NcButton
 			variant="tertiary"
 			:ariaLabel="filtersLabel"
 			v-bind="tip(t('honeycomb', 'Filter'), keyCap('filter-bar'))"

@@ -26,10 +26,15 @@ test('saves where the loupe stands and offers to continue there after a fresh st
 	await saved
 
 	await cullFolder(page, folder)
-	const toast = page.getByRole('status').filter({ hasText: 'Continue where you left off' })
-	await toast.getByRole('button', { name: 'Resume' }).click()
+	await expect(page.getByRole('status').filter({ hasText: 'Continue where you left off' })).toHaveCount(0)
+	const offer = page.getByRole('button', { name: 'Continue where you left off' })
+	await expect(offer).toBeVisible()
+	await offer.click()
 	await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 	await expect(loupe.getByText('2 of 3')).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(loupe).toBeHidden()
+	await expect(offer).toHaveCount(0)
 })
 
 // spec: DECISIONS-002.17

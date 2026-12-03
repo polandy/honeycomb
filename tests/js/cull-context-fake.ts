@@ -24,6 +24,7 @@ export interface ContextCounts {
 	rejected: Picture<ListingEntry>[]
 	rawRemovable: number
 	resumeName: string | null
+	resumeOffered?: boolean
 	xmpToWrite?: number
 }
 
@@ -64,7 +65,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 		xmpExport: { count: computed(() => counts.value.xmpToWrite ?? 0), run: async () => record('writeXmp')() },
 		deleting: { rejected: computed(() => counts.value.rejected), rawRemovable: computed(() => counts.value.rawRemovable), review: record('review'), removeRaws: record('removeRaws'), summarise: record('summarise'), allDecided: record('allDecided') },
 		moving: { open: record('move'), openShown: record('moveShown') },
-		resume: { resumeName: computed(() => counts.value.resumeName), resume: record('resume'), dismiss: record('dismissResume') },
+		resume: { resumeName: computed(() => counts.value.resumeName), offered: computed(() => counts.value.resumeOffered ?? false), resume: record('resume'), dismiss: record('dismissResume') },
 		seriesCompare: { ...flow, start: record('compareSeries'), startOn: record('compareSeriesOn'), pickRestAndLand: record('pickRestAndLand') },
 		unsaved: shallowRef(null),
 		tagEntry: { open: (chosen) => {

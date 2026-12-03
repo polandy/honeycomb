@@ -102,6 +102,19 @@ describe('GridToolbar More menu', () => {
 		expect(wrapper.emitted('resume')).toHaveLength(1)
 	})
 
+	// spec: DECISIONS-002.7
+	it('shows a Resume button next to the progress only while the offer is open', async () => {
+		const set = { paths: ['/Trip'], subfolders: false }
+		const button = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.find('[data-resume-offer]')
+		const wrapper = mountToolbar(set, 1, { resumeName: 'IMG_9', resumeOffered: true })
+
+		expect(button(mountToolbar(set, 1, { resumeName: 'IMG_9' })).exists()).toBe(false)
+		expect(button(wrapper).text()).toBe(`${MARK}Resume`)
+		expect(button(wrapper).attributes('aria-label')).toBe(`${MARK}Continue where you left off`)
+		await button(wrapper).trigger('click')
+		expect(wrapper.emitted('resume')).toHaveLength(1)
+	})
+
 	// spec: MOVE-004.2
 	it('moves the picks, or the filtered photos while a filter is on, from the More menu with their count, held at 0', async () => {
 		const set = { paths: ['/Trip'], subfolders: false }

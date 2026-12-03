@@ -4,9 +4,7 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
-import type { ToastAction } from '../shared/toast.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref, watch } from 'vue'
 import { parsePositions, pictureHolding, positionFileId, positionOf, resumeIndex } from '../logic/resume-position.ts'
 import { saveQueue } from '../logic/save-queue.ts'
@@ -35,9 +33,9 @@ export interface ResumeCull {
 }
 
 /** Saves where the user stands in the open cull and offers to continue at the stored position (DECISIONS-002.7). */
-export function useResume(api: ResumeApi, cull: ResumeCull, toast: (message: string, action: ToastAction) => () => void) {
+export function useResume(api: ResumeApi, cull: ResumeCull) {
 	const fileId = ref<number | null>(null)
-	let closeOffer = () => {}
+	const offered = ref(false)
 	let tracking = false
 	let opening = 0
 	let sent = ''
@@ -58,10 +56,12 @@ export function useResume(api: ResumeApi, cull: ResumeCull, toast: (message: str
 	watch(() => {
 		const shown = cull.shown()
 		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total] as const
-	}, ([shownId, folderSet, decided, total]) => {
+	}, ([shownId, folderSet, decided, total], previous) => {
 		if (shownId !== null) {
 			fileId.value = shownId
 			tracking = true
+		}
+		if (shownId !== null || (previous !== undefined && decided !== previous[2])) {
 			dismiss()
 		}
 		const position = tracking && folderSet !== null && fileId.value !== null ? { folderSet, fileId: fileId.value, decided, total } : null
@@ -74,6 +74,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull, toast: (message: str
 	/** Reads the stored position of the folder set just opened and offers it while the user has not moved on. */
 	function offer() {
 		const opened = ++opening
+		dismiss()
 		fileId.value = null
 		tracking = false
 		sent = ''
@@ -84,29 +85,30 @@ export function useResume(api: ResumeApi, cull: ResumeCull, toast: (message: str
 				return
 			}
 			fileId.value = position.fileId
-			closeOffer = toast(t('honeycomb', 'Continue where you left off'), { label: t('honeycomb', 'Resume'), run: resume })
+			offered.value = true
 		}).catch((error: unknown) => logger.error('Could not read the resume positions.', { error }))
 	}
 
 	/** Opens the loupe at the file of the folder set just opened from *Recent*, without the offer (DECISIONS-002.8). */
 	function resumeAt(stored: number) {
 		opening++
+		dismiss()
 		tracking = false
 		sent = ''
 		fileId.value = pictureHolding(cull.pictures(), stored) === null ? null : stored
 		resume()
 	}
 
-	/** Closes the offer's toast, if it is still shown (DECISIONS-002.14). */
+	/** Takes the offer's toolbar button away (DECISIONS-002.14). */
 	function dismiss() {
-		closeOffer()
-		closeOffer = () => {}
+		offered.value = false
 	}
 
 	const picture = computed(() => (fileId.value === null ? null : pictureHolding(cull.pictures(), fileId.value)))
 
 	/** Opens the loupe at the stored picture (DECISIONS-002.9). */
 	function resume() {
+		dismiss()
 		const index = picture.value === null ? -1 : resumeIndex(cull.view(), picture.value, cull.decidedOf)
 		if (index >= 0) {
 			cull.openLoupe(index)
@@ -116,6 +118,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull, toast: (message: str
 	return {
 		dismiss,
 		offer,
+		/** Whether the toolbar shows *Resume* for the stored position. */
+		offered,
 		resume,
 		resumeAt,
 		/** The base name of the picture *Resume* opens, null when there is none. */

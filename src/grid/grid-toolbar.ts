@@ -60,4 +60,6 @@ export interface ToolbarTasks {
 	readonly allMovable: number
 	/** The base name of the picture *Resume* opens the loupe at, null when there is none. */
 	readonly resumeName: string | null
+	/** Whether the toolbar shows *Resume* for that picture (DECISIONS-002.14). */
+	readonly resumeOffered: boolean
 }
