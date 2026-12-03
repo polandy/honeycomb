@@ -47,7 +47,9 @@ function stateChange(\Closure $change): array {
  * @return array<string, mixed>
  */
 function stateRead(): array {
-	return stateChange(static fn (array $state): array => $state);
+	$stored = is_file(stateFile()) ? json_decode((string)file_get_contents(stateFile()), true) : null;
+	/** @var array<string, mixed> */
+	return is_array($stored) ? $stored : [];
 }
 
 /**

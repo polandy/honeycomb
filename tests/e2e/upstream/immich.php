@@ -67,10 +67,19 @@ function searchPage(): StubAnswer {
 function matching(mixed $filter, array $state): array {
 	$filter = is_array($filter) ? $filter : [];
 	$ids = askedIds($filter['or'] ?? []);
-	return array_values(array_filter(range(0, LIBRARY_SIZE - 1), static fn (int $index): bool => takenWithin($filter['takenAt'] ?? [], NEWEST_TAKEN - $index * SECONDS_PER_UPLOAD)
-		&& ($ids === null || in_array(sprintf(ASSET_ID, $index), $ids, true))
-		&& (!is_array($filter['trashedAt'] ?? null) || !array_key_exists('eq', $filter['trashedAt']) || $filter['trashedAt']['eq'] !== null || !stateHas($state, 'trashed', $index))
-		&& (!isset($filter['visibility']['eq']) || $filter['visibility']['eq'] === visibilityOf($state, $index))));
+	$bounds = takenBounds($filter['takenAt'] ?? []);
+	$trashedHidden = is_array($filter['trashedAt'] ?? null) && array_key_exists('eq', $filter['trashedAt']) && $filter['trashedAt']['eq'] === null;
+	$visibility = $filter['visibility']['eq'] ?? null;
+	$indexes = [];
+	for ($index = 0; $index < LIBRARY_SIZE; $index++) {
+		if (takenWithin($bounds, NEWEST_TAKEN - $index * SECONDS_PER_UPLOAD)
+			&& ($ids === null || in_array(sprintf(ASSET_ID, $index), $ids, true))
+			&& !($trashedHidden && stateHas($state, 'trashed', $index))
+			&& ($visibility === null || $visibility === visibilityOf($state, $index))) {
+			$indexes[] = $index;
+		}
+	}
+	return $indexes;
 }
 
 /**
@@ -109,12 +118,21 @@ function askedIds(mixed $branches): ?array {
 }
 
 /**
- * Whether the capture time passes the filter's `gte`, `lt` and `lte` bounds.
+ * The capture time bounds `gte`, `lt` and `lte` of the filter as Unix seconds, null when absent.
  * @param mixed $bounds
+ * @return array{gte: ?int, lt: ?int, lte: ?int}
  */
-function takenWithin(mixed $bounds, int $taken): bool {
+function takenBounds(mixed $bounds): array {
 	$bound = static fn (string $key): ?int => is_array($bounds) && is_string($bounds[$key] ?? null) ? (int)strtotime($bounds[$key]) : null;
-	return !(($bound('gte') ?? $taken) > $taken || ($bound('lt') ?? $taken + 1) <= $taken || ($bound('lte') ?? $taken) < $taken);
+	return ['gte' => $bound('gte'), 'lt' => $bound('lt'), 'lte' => $bound('lte')];
+}
+
+/**
+ * Whether the capture time passes the bounds.
+ * @param array{gte: ?int, lt: ?int, lte: ?int} $bounds
+ */
+function takenWithin(array $bounds, int $taken): bool {
+	return !(($bounds['gte'] ?? $taken) > $taken || ($bounds['lt'] ?? $taken + 1) <= $taken || ($bounds['lte'] ?? $taken) < $taken);
 }
 
 /**

@@ -40,7 +40,8 @@ test.describe('Immich acceptance', () => {
 		await resetViewState(page)
 	})
 
-	test.afterEach(() => {
+	test.afterEach(async () => {
+		await resetStub()
 		occ(['user:delete', ALICE.username])
 	})
 

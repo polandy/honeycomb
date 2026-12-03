@@ -39,7 +39,8 @@ test.describe('Write to Immich', () => {
 		await resetViewState(page)
 	})
 
-	test.afterEach(() => {
+	test.afterEach(async () => {
+		await resetStub()
 		occ(['user:delete', ALICE.username])
 	})
 
