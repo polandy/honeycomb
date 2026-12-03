@@ -43,6 +43,13 @@ final class XmpCacheRowTest extends TestCase {
 	}
 
 	// spec: XMP-006.1
+	public function testKeepsRatingMinusOneAsTheMarkerOfARejectDerivedFromTheRating(): void {
+		$row = XmpCacheRow::fromRequest(self::item(['rating' => -1]));
+
+		$this->assertSame(-1, $row->rating);
+	}
+
+	// spec: XMP-006.1
 	public function testWritesTheWireFormBack(): void {
 		$item = self::item(['tags' => ['Holiday', 'People/Anna']]);
 
@@ -78,7 +85,7 @@ final class XmpCacheRowTest extends TestCase {
 			'reason without refusal' => [self::item(['reason' => 'malformed'])],
 			'malformed reason' => [self::item(['state' => 'refused', 'reason' => 'Not UTF-8!'])],
 			'rating six' => [self::item(['rating' => 6])],
-			'rating below zero' => [self::item(['rating' => -1])],
+			'rating below the reject marker' => [self::item(['rating' => -2])],
 			'unknown flag' => [self::item(['flag' => 'maybe'])],
 			'unknown colour label' => [self::item(['colourLabel' => 'pink'])],
 			'keep raw a number' => [self::item(['keepRaw' => 1])],

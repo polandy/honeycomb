@@ -10,6 +10,7 @@ import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import TrashFileList from './TrashFileList.vue'
@@ -22,6 +23,8 @@ const props = defineProps<{
 	/** The pictures to delete, each with all of its files. */
 	pictures: readonly Picture<ListingEntry>[]
 	folderSet: FolderSet
+	/** The pictures among them that are rejected only through `xmp:Rating` -1, which digiKam shows as no label. */
+	ratingOnlyRejects?: readonly Picture<ListingEntry>[] | undefined
 	/** Whether the summary was opened from the reject review, which *Back to review* returns to. */
 	fromReview: boolean
 	/** Whether a delete runs. */
@@ -37,6 +40,7 @@ const emit = defineEmits<{
 }>()
 
 const summary = computed(() => deleteSummary(props.pictures))
+const derived = computed(() => props.ratingOnlyRejects ?? [])
 const rows = computed(() => props.pictures.flatMap(filesOf).map((file) => ({ file })))
 const stats = computed(() => [
 	{ value: formatNumber(summary.value.pictures), label: n('honeycomb', 'photo', 'photos', summary.value.pictures) },
@@ -74,6 +78,13 @@ const scope = computed(() => {
 		@cancel="emit('cancel')"
 		@confirm="emit('confirm')">
 		<DeleteStats :stats="stats" />
+		<NcNoteCard v-if="derived.length > 0" type="warning" class="delete-summary__derived">
+			<strong>{{ t('honeycomb', 'Derived from rating -1') }} · {{ formatNumber(derived.length) }}</strong>
+			<br>
+			{{ t('honeycomb', 'Rejected only because the sidecar says rating -1. digiKam shows no reject for it, so check these before you delete.') }}
+			<br>
+			<em>{{ derived.map(({ baseName }) => baseName).join(', ') }}</em>
+		</NcNoteCard>
 		<p>{{ scope }}</p>
 		<TrashFileList :rows="rows" :folderSet="props.folderSet" :label="t('honeycomb', 'Files that will be deleted')" />
 		<p class="delete-summary__note">

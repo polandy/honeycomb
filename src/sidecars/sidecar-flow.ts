@@ -6,7 +6,7 @@ import type { ToastAction } from '../shared/toast.ts'
 import type { SidecarApi } from './sidecar-sync-run.ts'
 
 import { t } from '@nextcloud/l10n'
-import { computed, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { useSidecarSync } from './sidecar-sync-run.ts'
 import { notWrittenText } from './sidecar-text.ts'
 
@@ -25,6 +25,7 @@ export function browserNow(): XmpTime {
 export function useSidecarFlow(api: SidecarFlowApi, toast: (message: string, action?: ToastAction | null) => void, error: (message: string, action?: ToastAction | null) => void) {
 	const report = shallowRef<SidecarFailure[] | null>(null)
 	const open = computed(() => report.value !== null)
+	const setup = ref(false)
 	let savedListener = (_saved: SavedSidecar[]) => {}
 	const sync = useSidecarSync(api, api.now, (failed) => {
 		toastFailed(notWrittenText(failed.map(({ reason }) => reason)), failed)
@@ -33,6 +34,19 @@ export function useSidecarFlow(api: SidecarFlowApi, toast: (message: string, act
 	/** Hears each save's written sidecars, from then on. */
 	function onSaved(listener: (saved: SavedSidecar[]) => void) {
 		savedListener = listener
+	}
+
+	/** Opens the digiKam setup note at the first saved sidecar, once for the user. */
+	function noteSaved(saved: readonly SavedSidecar[], hint: { seen: () => boolean, dismiss: () => void }) {
+		if (saved.length > 0 && !hint.seen()) {
+			setup.value = true
+			hint.dismiss()
+		}
+	}
+
+	/** Closes the digiKam setup note. */
+	function closeSetup() {
+		setup.value = false
 	}
 
 	/** Shows the error with *Details*, which reports the failures. */
@@ -50,7 +64,7 @@ export function useSidecarFlow(api: SidecarFlowApi, toast: (message: string, act
 		report.value = null
 	}
 
-	return { sync, report, open, close, toast, toastFailed, onSaved }
+	return { sync, report, open, close, setup, noteSaved, closeSetup, toast, toastFailed, onSaved }
 }
 
 /** The sidecar flow of the app. */

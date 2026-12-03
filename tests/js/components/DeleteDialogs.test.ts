@@ -63,6 +63,17 @@ describe('RejectReview', () => {
 describe('DeleteSummary', () => {
 	const summary = (props: Record<string, unknown>) => mount(DeleteSummary, { props: { pictures: [PAIR!, SINGLE!], folderSet: SET, folders: 2, busy: false, fromReview: false, ...props }, global })
 
+	// spec: DELETE-002.32
+	it('lists the photos rejected only through rating -1 apart, with their names, and none when there are none', () => {
+		const listed = summary({ ratingOnlyRejects: [PAIR!] })
+
+		expect(listed.find('.delete-summary__derived').text()).toContain('Derived from rating -1 · 1')
+		expect(listed.find('.delete-summary__derived').text()).toContain('IMG_1')
+		expect(listed.find('.delete-summary__derived').text()).not.toContain('IMG_2')
+		expect(summary({}).find('.delete-summary__derived').exists()).toBe(false)
+		expect(summary({ ratingOnlyRejects: [] }).find('.delete-summary__derived').exists()).toBe(false)
+	})
+
 	// spec: DELETE-002.6
 	it('shows photos, files, bytes, pairs and singles, the folders, every file and the trash-bin note', () => {
 		const wrapper = summary({})

@@ -137,6 +137,10 @@ final class Version000200Date20261123200000 extends SimpleMigrationStep {
 			'camera_model' => [Types::STRING, ['notnull' => false, 'length' => self::CAMERA_MODEL_LENGTH]],
 			'kind' => [Types::STRING, self::WORD],
 			'asset_updated_at' => [Types::STRING, ['notnull' => true, 'length' => self::TIME_LENGTH]],
+			// What Write to Immich last wrote for the asset, null while nothing was written (IMMICH-004.21).
+			'written_flag' => [Types::STRING, self::OPTIONAL_WORD],
+			'written_rating' => [Types::SMALLINT, self::NULL],
+			'written_immich_rating' => [Types::SMALLINT, self::NULL],
 		], unique: [['connection_id', 'asset_id']], index: [['connection_id', 'taken_at'], ['user_id']]);
 		self::create($schema, 'honeycomb_quality', [
 			'file_id' => [Types::BIGINT, self::NOT_NULL],
@@ -156,6 +160,8 @@ final class Version000200Date20261123200000 extends SimpleMigrationStep {
 			'newest' => [Types::BIGINT, self::NULL],
 			'last_activity' => [Types::BIGINT, self::NULL],
 			'previews' => [Types::STRING, self::OPTIONAL_PREVIEWS],
+			// Text, as a folder's days may pass the 4000 characters of a string (ADR 0062).
+			'shot_days' => [Types::TEXT, self::NULL],
 			'scanned_at' => [Types::BIGINT, self::NOT_NULL],
 		], unique: [['file_id']]);
 		// user_id is null once the user who marked the folder done is deleted.

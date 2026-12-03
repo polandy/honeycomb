@@ -51,7 +51,9 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 					:label="choice.label"
 					:disabled="choice.value === 'trash' && !props.plan.canDelete" />
 			</NcRadioGroup>
-			<p v-if="!props.plan.canDelete">{{ lacksDeleteText() }}</p>
+			<p v-if="!props.plan.canDelete">
+				{{ lacksDeleteText() }}
+			</p>
 			<p>{{ rejectAsText(props.plan.rejectAs) }}</p>
 			<ImmichWriteStrip :assetIds="strips.rejects" :thumbnailUrl="props.thumbnailUrl" />
 		</section>

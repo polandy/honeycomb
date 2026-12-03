@@ -11,6 +11,8 @@ namespace OCA\Honeycomb\Domain;
 final readonly class XmpCacheRow implements \JsonSerializable {
 	/** The highest rating XMP gives. */
 	public const int MAX_RATING = 5;
+	/** Marks a reject that only `xmp:Rating` -1 states, digiKam shows no label for it. */
+	public const int RATING_ONLY_REJECT = -1;
 	/** A refusal reason as the client names it, such as `not-utf-8`; the width of its column. */
 	private const string REASON_PATTERN = '/^[a-z0-9-]{1,32}$/';
 	/** Every field of a row, all required. */
@@ -54,8 +56,8 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 		}
 		$state = self::caseOf(XmpReadState::class, $item['state'], "state of file $fileId");
 		$rating = $item['rating'];
-		if ($rating !== null && (!is_int($rating) || $rating < 0 || $rating > self::MAX_RATING)) {
-			throw InvalidRequestException::because(Reason::BadValue, "rating of file $fileId must be 0 to " . self::MAX_RATING . ' or null');
+		if ($rating !== null && (!is_int($rating) || $rating < self::RATING_ONLY_REJECT || $rating > self::MAX_RATING)) {
+			throw InvalidRequestException::because(Reason::BadValue, 'rating of file ' . $fileId . ' must be ' . self::RATING_ONLY_REJECT . ' to ' . self::MAX_RATING . ' or null');
 		}
 		$keepRaw = $item['keepRaw'];
 		if ($keepRaw !== null && !is_bool($keepRaw)) {

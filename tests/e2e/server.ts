@@ -45,11 +45,6 @@ export function sql(statement: string, params: (number | string)[] = []): void {
 	nextcloudPhp('\\OCP\\Server::get(\\OCP\\IDBConnection::class)->executeStatement($argv[1], json_decode($argv[2]));', [statement, JSON.stringify(params)])
 }
 
-/** Runs the app's migration step `version` again, as an update to the release that brings it would. */
-export function executeMigration(version: string): void {
-	nextcloudPhp('(new \\OC\\DB\\MigrationService("honeycomb", \\OCP\\Server::get(\\OC\\DB\\Connection::class)))->executeStep($argv[1]);', [version])
-}
-
 /** Logs `user` in through the login form. */
 export async function logIn(page: Page, user: { username: string, password: string }): Promise<void> {
 	await page.goto('/index.php/login')

@@ -32,6 +32,13 @@ export function embeddedXmpSource(picture: Picture<ListingEntry>, known: Readonl
 	return sidecarTargets(picture).created.includes(path) && !known.has(path) ? jpeg : null
 }
 
+/** The JPEG of a picture with sidecars that is newer than all of them, whose embedded XMP is compared with them: digiKam may have written into it (XMP-003.51). */
+export function newerJpeg(picture: Picture<ListingEntry>): ListingEntry | null {
+	const jpeg = picture.rendered
+	const sidecars = sidecarTargets(picture).existing
+	return jpeg?.mime === JPEG_MIME && sidecars.length > 0 && sidecars.every(({ mtime }) => jpeg.mtime > mtime) ? jpeg : null
+}
+
 /** The path of the sidecar that replaces the JPEG's embedded XMP once it exists. */
 export function embeddedSidecarPath(jpeg: ListingEntry): string {
 	return `${jpeg.path}.${SIDECAR_EXTENSION}`

@@ -13,6 +13,7 @@ import type { LockReason, Writability } from '../logic/writability.ts'
 
 import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { colourLabelName } from '../cull/colour-labels.ts'
 import { measureById } from '../hashes/quality-measures.ts'
 import { folderLabel } from '../logic/cull.ts'
@@ -33,11 +34,14 @@ const props = withDefaults(defineProps<{
 	tags?: readonly Tag[]
 	/** Whether the picture's decisions and tags are written to its sidecars, or why not (TAGS-004.9, XMP-008). */
 	writability?: Writability
+	/** Whether the picture's sidecar is older than its JPEG and states another decision (XMP-003.51). */
+	staleSidecar?: boolean
 	/** The picture's rank by sharpness within its series, without a section while null (SERIES-007.5). */
 	sharpness?: SharpnessPlace | null
 }>(), {
 	tags: () => [],
 	writability: 'writable',
+	staleSidecar: false,
 	sharpness: null,
 })
 
@@ -131,6 +135,9 @@ const writtenTo = computed(() => {
 
 <template>
 	<aside class="loupe-info" :aria-label="t('honeycomb', 'Photo info')">
+		<NcNoteCard v-if="props.staleSidecar" type="warning" :heading="t('honeycomb', 'digiKam writes into the file, not the sidecar')">
+			{{ t('honeycomb', 'The JPEG is newer than its sidecar and states another decision. digiKam probably wrote into the file. Switch on its sidecar settings (Settings › Metadata › Sidecars) so both see each other.') }}
+		</NcNoteCard>
 		<h3>{{ t('honeycomb', 'File') }}</h3>
 		<dl>
 			<template v-for="row in rows" :key="row.term">
