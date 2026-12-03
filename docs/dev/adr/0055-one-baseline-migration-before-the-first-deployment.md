@@ -116,12 +116,15 @@ rules (CLAUDE.md names them in one line).
 ## Amendment 2026-12-03: the repair migrations are squashed
 
 The five migrations the amendments above added (`Version000200Date20261125120000`, `…125150000`,
-`…127120000`, `…127180000` and `…128120000`) only repaired the first forms of the baseline, and
-each added columns the baseline already creates. The owner decided to squash them although 0.2.0 is
-released: they are deleted and the baseline `Version000200Date20261123200000` stays, byte for byte
-as 0.2.0 shipped it, so an instance of 0.2.0 keeps it recorded as run and runs nothing; its
-`oc_migrations` rows of the deleted classes are never read. A Git checkout that ran only the first
-form of the baseline is not repaired any more and reinstalls with `occ honeycomb:cleanup`.
+`…127120000`, `…127180000` and `…128120000`) repaired the first forms of the baseline; three
+added only what the baseline already creates, `…127120000` and `…127180000` also added the four
+columns 0.2.0 shipped with (`honeycomb_folder_summary.shot_days` and the three `written_*` columns
+of `honeycomb_immich_assets`). The owner decided to squash them although 0.2.0 is released: they
+are deleted and the baseline `Version000200Date20261123200000` keeps its class name and gains
+those four columns, so a fresh install has the schema of 0.2.0. An instance of 0.2.0 has the
+columns and the baseline recorded as run, so it runs nothing; its `oc_migrations` rows of the
+deleted classes are never read. A Git checkout that ran only the first form of the baseline is not
+repaired any more and reinstalls with `occ honeycomb:cleanup`.
 `SchemaUpgradeTest` replaces `SchemaRepairTest`: it builds the schema of 0.2.0 from the frozen
 `tests/fixtures/schema/honeycomb-0.2.0.json`, records the six migrations 0.2.0 ran, runs the
 migrations and checks the schema equals that of a fresh install, on every database. This is the

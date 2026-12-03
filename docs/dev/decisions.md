@@ -2425,6 +2425,7 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   inside the container listens on the run's port plus 10000 instead of a fixed 2283, which on the
   host network collides with a real Immich and with the parallel oldest run (#516) (autonomous).
 - 2026-12-03: The five repair migrations after the 0.2.0 baseline are squashed away although 0.2.0
-  is released: the baseline stays as shipped, so 0.2.0 instances run nothing, and
-  `SchemaUpgradeTest` proves the upgrade from 0.2.0 ends in a fresh install's schema (ADR 0055,
-  owner, review 2026-12-02 A3).
+  is released: the baseline keeps its class name and gains the four columns two of them added
+  (`shot_days`, `written_*`), so a fresh install has the schema of 0.2.0 and 0.2.0 instances run
+  nothing; `SchemaUpgradeTest` proves the upgrade from 0.2.0 ends in a fresh install's schema
+  (ADR 0055, owner, review 2026-12-02 A3).
