@@ -101,6 +101,26 @@ describe('useResume', () => {
 	})
 
 	// spec: DECISIONS-002.14
+	it('takes the offer away when another folder set is opened without a stored position', async () => {
+		let answer: unknown[] = [stored(3)]
+		const flow = resumeOn(async () => answer)
+		flow.offer()
+		await flushPromises()
+		expect(flow.offered.value).toBe(true)
+
+		answer = []
+		flow.offer()
+		await flushPromises()
+		expect(flow.offered.value).toBe(false)
+
+		answer = [stored(3)]
+		flow.offer()
+		await flushPromises()
+		flow.resumeAt(3)
+		expect(flow.offered.value).toBe(false)
+	})
+
+	// spec: DECISIONS-002.14
 	it('closes the offer when the user decides, and keeps it for a progress that only reloads', async () => {
 		const flow = resumeOn(async () => [stored(3)])
 		flow.offer()
