@@ -7,6 +7,8 @@ import { percent } from './folder-row.ts'
 /** How far a set of folders has come (ADR 0049, P1). */
 export interface FolderProgress {
 	readonly folders: number
+	/** Folders that hold no photos; the list shows no card for them. */
+	readonly withoutPhotos: number
 	readonly photos: number
 	readonly doneFolders: number
 	readonly donePhotos: number
@@ -42,6 +44,7 @@ function progressOf(rows: readonly FolderRow[], now: Date): FolderProgress {
 	const nextMonthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1) / 1000
 	return {
 		folders: rows.length,
+		withoutPhotos: rows.filter((row) => row.photos === 0).length,
 		photos,
 		doneFolders: done.length,
 		donePhotos,

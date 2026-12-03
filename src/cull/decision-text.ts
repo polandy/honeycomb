@@ -93,9 +93,14 @@ export function flagsNotSavedText(photos: number): string {
 	return n('honeycomb', 'Could not save the flag of {count} photo; it is back as it was', 'Could not save the flags of {count} photos; they are back as they were', photos, { count: formatNumber(photos) })
 }
 
-/** The progress over the photos the filters show, while they hide some: "4 / 20 shown decided" (GRID-002.7). */
-export function shownDecidedText(decided: number, total: number): string {
-	return n('honeycomb', '{decided} / {total} shown decided', '{decided} / {total} shown decided', total, { decided: formatNumber(decided), total: formatNumber(total) })
+/** The photos the filters show, while they hide some: "22 shown" (GRID-002.7). */
+export function shownText(shown: number): string {
+	return t('honeycomb', '{count} shown', { count: formatNumber(shown) })
+}
+
+/** The toolbar's progress: "4 / 24 decided", with "· 22 shown" while the filters hide photos (GRID-002.7). */
+export function cullProgressText(decided: number, total: number, shown: number | null): string {
+	return shown === null ? decidedText(decided, total) : `${decidedText(decided, total)} · ${shownText(shown)}`
 }
 
 /** The progress of a cull: "1,200 / 1,840 decided". */

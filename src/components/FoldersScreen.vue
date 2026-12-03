@@ -23,7 +23,7 @@ import FolderSplitLegend from './FolderSplitLegend.vue'
 import FoldersProgress from './FoldersProgress.vue'
 import FoldersUpdating from './FoldersUpdating.vue'
 import PageTitleRow from './PageTitleRow.vue'
-import { progressSummary, progressTitle, yearHeadingText } from '../folders/folders-text.ts'
+import { progressSummary, progressTitle, withoutPhotosText, yearHeadingText } from '../folders/folders-text.ts'
 import { breadcrumb, buildHierarchy } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts } from '../logic/folder-list.ts'
@@ -227,6 +227,9 @@ function cull(row: FolderRow, subfolders: boolean) {
 					</template>
 				</section>
 			</template>
+			<p v-if="props.folders.state.value === 'ready' && progress.withoutPhotos > 0" class="folders-screen__without-photos">
+				{{ withoutPhotosText(progress.withoutPhotos) }}
+			</p>
 		</div>
 		<FolderMenu
 			v-if="menuRow !== null"
@@ -262,6 +265,11 @@ function cull(row: FolderRow, subfolders: boolean) {
 	align-items: center;
 	justify-content: space-between;
 	gap: calc(2 * var(--default-grid-baseline));
+}
+
+.folders-screen__without-photos {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
 }
 
 .folders-screen__state {

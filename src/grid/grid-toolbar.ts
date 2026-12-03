@@ -27,12 +27,12 @@ export interface ToolbarView {
 	readonly activeFilters: number
 }
 
-/** How far the shown photos are decided. */
+/** How far the cull is decided. */
 export interface ToolbarProgress {
 	readonly decided: number
 	readonly total: number
-	/** Whether the filters hide photos of the cull. */
-	readonly filtered: boolean
+	/** The photos the grid shows while the filters hide some of the cull, else null. */
+	readonly shown: number | null
 }
 
 /** Selection mode and how many pictures it holds. */
