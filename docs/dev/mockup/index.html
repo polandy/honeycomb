@@ -763,6 +763,7 @@ const DE = {
   'Navigation': 'Navigation',
   'Cull': 'Aussortieren',
   'Settings': 'Einstellungen',
+  '{shown} shown': '{shown} angezeigt',
   '{done} / %n decided': ['{done} / %n entschieden', '{done} / %n entschieden'],
   'Choose a folder…': 'Ordner wählen …',
   'Change folder': 'Ordner wechseln',
@@ -1609,7 +1610,7 @@ function renderToolbar(){
   const ib = (act, icon, label, n, extra = '', key = '') => `<button class="btn ghost ib" data-act="${act}" ${extra} aria-label="${esc(label)}${n ? ' (' + nf(n) + ')' : ''}" ${tip(label, key)}>${ic(icon)}<span class="lb">${esc(label)}</span>${n ? `<span class="badge-n" aria-hidden="true">${nf(n)}</span>` : ''}</button>`;
   tb.classList.toggle('selmode', S.selMode);
   const keys = `<div class="fchips" role="group" aria-label="${t('Flag filter')}">${FLAGS.map(f => `<button class="chip fc ${f.v}" data-act="fFlag" data-v="${f.v}" aria-pressed="${S.filters.flags.has(f.v)}" aria-label="${esc(flagName(f.v))}" ${tip(flagName(f.v))}>${ic(f.icon)}<span class="sl">${esc(flagName(f.v))}</span></button>`).join('')}</div>
-      <span class="count" aria-live="polite">${n('{done} / %n<span class="lb"> decided</span>', '{done} / %n<span class="lb"> decided</span>', nTot, {done:nf(nDec)})}</span>
+      <span class="count" aria-live="polite">${n('{done} / %n<span class="lb"> decided</span>', '{done} / %n<span class="lb"> decided</span>', nTot, {done:nf(nDec)})}${S.view.length < nTot ? `<span class="lb"> · ${t('{shown} shown', {shown:nf(S.view.length)})}</span>` : ''}</span>
       ${ib('delRejected', 'review', t('Review rejects'), nRej, nRej ? '' : 'disabled', HOTKEY.reviewRejects)}
       <button class="btn ghost ib" data-act="more" aria-haspopup="menu" aria-label="${t('More')}" ${tip(t('More'))}>${ic('more')}</button>
       <div class="prog" role="progressbar" aria-label="${t('Decided')}" aria-valuemin="0" aria-valuemax="${nTot}" aria-valuenow="${nDec}"><i style="width:${nTot ? Math.round(100 * nDec / nTot) : 0}%"></i></div>`;

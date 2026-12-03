@@ -41,6 +41,14 @@ describe('folderProgress', () => {
 		expect(folderProgress(rows, ['/Photos'], NOV_END).total.decidedPercent).toBe(30)
 	})
 
+	// spec: FOLDERS-003.7
+	it('counts the folders without photos, which the list shows no card for', () => {
+		const rows = [row({ path: '/Photos/a' }), row({ path: '/Photos/b', photos: 0, undecided: 0, picked: 0, rejected: 0 }), row({ root: '/Archive', path: '/Archive/c', photos: 0, undecided: 0, picked: 0, rejected: 0 })]
+		const progress = folderProgress(rows, ['/Photos', '/Archive'], NOV_END)
+		expect(progress.total).toMatchObject({ folders: 3, withoutPhotos: 2 })
+		expect(progress.perRoot.map((entry) => entry.progress.withoutPhotos)).toEqual([1, 1])
+	})
+
 	// spec: FOLDERS-003.5
 	it('is 0 % for no rows and for rows without photos', () => {
 		const empty = row({ photos: 0, undecided: 0, picked: 0, rejected: 0, bytes: 0 })

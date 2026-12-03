@@ -14,7 +14,9 @@ Counts how far the library has come, in total and per root, and words what the *
 Only rows below a library root count. The *progress* of a set of rows has: the photos in done
 folders as a share of all photos (the headline, rounded to whole percent), the folders done of all
 folders, the folders marked done in the current calendar month (UTC, from an injected clock), and
-the share of decided photos (picked and rejected) of all photos. With no photos every share is 0.
+the share of decided photos (picked and rejected) of all photos, and the folders without photos,
+which the list shows no card for. With no photos every share is 0. *Decided* is one definition
+everywhere: picked or rejected, over all photos of the folder.
 
 ## Acceptance criteria
 
@@ -50,6 +52,13 @@ the share of decided photos (picked and rejected) of all photos. With no photos 
 - **When** the progress is built
 - **Then** every share is 0 % and nothing divides by zero
 
+### FOLDERS-003.7 – Folders without photos
+
+- **Given** rows, some of them without photos
+- **When** the progress is built, in total and per root
+- **Then** it counts those rows as `withoutPhotos`, and they stay in `folders`, so the summary line
+  and the note of FOLDERS-007.23 agree
+
 ### FOLDERS-003.6 – The texts
 
 - **Given** the filters, sorts, a progress and rows
@@ -68,3 +77,4 @@ Rendering and the statistics page: the *Folders* screen and STATS-001.
 | Date | Change |
 |---|---|
 | 2026-11-22 | Written with M12 PR 4 |
+| 2026-12-03 | Folders without photos are counted (review 2026-12-02 U2) |

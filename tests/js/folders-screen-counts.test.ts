@@ -42,4 +42,15 @@ describe('FoldersScreen chip counts', () => {
 		await wrapper.find(`[aria-label="${MARK}Open 2024"]`).trigger('click')
 		expect([count(wrapper, 'Suggested'), count(wrapper, 'New photos'), count(wrapper, 'All')]).toEqual([4, 1, 6])
 	})
+
+	// spec: FOLDERS-007.23
+	it('notes the folders without photos, which have no card, and leaves the note out without them', async () => {
+		const empty = row({ fileId: 30, path: '/Photos/Empty', photos: 0, undecided: 0, ...decided })
+		const wrapper = mountScreen(fakeList([...ROWS, empty, { ...empty, fileId: 31, path: '/Photos/Empty 2' }]))
+		await showAll(wrapper)
+
+		expect(wrapper.find('.folders-screen__without-photos').text()).toBe(`${MARK}2 ${MARK}folders without photos`)
+		expect(wrapper.text()).not.toContain('Empty 2')
+		expect(mountScreen(fakeList(ROWS)).find('.folders-screen__without-photos').exists()).toBe(false)
+	})
 })

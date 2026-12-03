@@ -92,6 +92,17 @@ test('says how many folders it updates while the server summarises them', async 
 	await expect(page.locator('.folders-screen').getByRole('article')).toHaveCount(FOLDERS.length)
 })
 
+// spec: FOLDERS-007.23
+test('notes the folder without photos instead of listing a card for it', async ({ page }) => {
+	await createFolder(page, 'Library/Empty', user.username)
+	const list = await openList(page)
+
+	await expect(list.locator('.page-title-row')).toContainText(`${FOLDERS.length + 1} folders · ${FOLDERS.length} photos`)
+	await expect(list.getByRole('article')).toHaveCount(FOLDERS.length)
+	await expect(list.locator('.folders-screen__without-photos')).toHaveText('1 folder without photos')
+	await expect(list.getByRole('article', { name: 'Empty' })).toHaveCount(0)
+})
+
 // spec: FOLDERS-007.9, FOLDERS-007.11, FOLDERS-007.12, FOLDERS-007.17
 test('lists the folders with the library\'s progress, accessible and touch-sized', async ({ page }) => {
 	await emulateIpad(page, 'landscape')

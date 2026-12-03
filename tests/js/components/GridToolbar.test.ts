@@ -99,10 +99,10 @@ describe('GridToolbar', () => {
 	})
 
 	// spec: GRID-002.7
-	it('names the shown photos as the progress scope while the filters hide photos', () => {
-		const wrapper = mountToolbar({ paths: ['/A'], subfolders: false }, 1, { decided: 4, total: 20, filtered: true })
+	it('keeps the folder's progress and suffixes the shown photos while the filters hide photos', () => {
+		const wrapper = mountToolbar({ paths: ['/A'], subfolders: false }, 1, { decided: 4, total: 24, shown: 22 })
 
-		expect(wrapper.find('.cull-progress__count').text()).toContain(`${MARK}4 / 20 shown decided`)
+		expect(wrapper.find('.cull-progress__count').text()).toContain(`${MARK}4 / 24 decided · ${MARK}22 shown`)
 	})
 
 	// spec: SERIES-003.18

@@ -14,7 +14,7 @@ describe('CullProgress', () => {
 
 	// spec: GRID-002.7
 	it('shows how many photos are decided as text and as a progress bar', () => {
-		const wrapper = mount(CullProgress, { props: { decided: 1840, total: 2000, filtered: false } })
+		const wrapper = mount(CullProgress, { props: { decided: 1840, total: 2000, shown: null } })
 		const bar = wrapper.find('[role="progressbar"]')
 
 		expect(wrapper.text()).toContain(`${MARK}1,840 / 2,000 decided`)
@@ -24,7 +24,7 @@ describe('CullProgress', () => {
 
 	// spec: GRID-002.7
 	it('shows an empty progress bar for a cull without photos', () => {
-		const wrapper = mount(CullProgress, { props: { decided: 0, total: 0, filtered: false } })
+		const wrapper = mount(CullProgress, { props: { decided: 0, total: 0, shown: null } })
 
 		expect(wrapper.find('.progress-bar__done').attributes('style')).toContain('width: 0%')
 	})

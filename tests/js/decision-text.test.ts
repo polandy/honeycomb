@@ -3,7 +3,7 @@
 import type { DecisionChange } from '../../src/logic/decision-change.ts'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { changeText, decidedText, flagsNotSavedText, redoneText, shownDecidedText, undoneText } from '../../src/cull/decision-text.ts'
+import { changeText, decidedText, flagsNotSavedText, redoneText, shownText, undoneText } from '../../src/cull/decision-text.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from './l10n/marked-catalogue.ts'
 
 const escapeMark = TRANSLATED_MARK.replace(/[[\]]/g, '\\$&')
@@ -64,10 +64,10 @@ describe('decidedText', () => {
 	})
 })
 
-describe('shownDecidedText', () => {
+describe('shownText', () => {
 	// spec: GRID-002.7
-	it('names the shown photos as the scope: "x / y shown decided"', () => {
-		expect(shownDecidedText(4, 1820)).toBe('4 / 1,820 shown decided')
+	it('words the photos the filters show as "n shown"', () => {
+		expect(shownText(1820)).toBe('1,820 shown')
 	})
 })
 
