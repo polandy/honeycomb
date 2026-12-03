@@ -15,8 +15,8 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   the DI container, no static state, no `\OC\` (private) classes — only `OCP\`.
 - Files only through `OCP\Files\IRootFolder` and the user's folder (`CLAUDE.md` rule 1); deleting
   with `Node::delete()`, which moves to the trash bin when the `files_trashbin` app is enabled.
-- The backend stays thin (ADR 0006): list, move, trash, write XMP bytes, store per-user data,
-  serve previews. Every path or file id from the client is rechecked — owned by the user, still
+- The backend stays thin (ADR 0006, amended 2026-12-02 for what the server may compute): list,
+  move, trash, write XMP bytes, store per-user data, serve previews, count pictures and progress. Every path or file id from the client is rechecked — owned by the user, still
   exists, unchanged since the client read it — before anything is touched.
 - Database access through `QBMapper`/`Entity` and migrations in `lib/Migration/`.
 - A new table of rows per file id is a `FileRowStore`, registered in `FileRowStores`; one of rows

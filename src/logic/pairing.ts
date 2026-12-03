@@ -6,6 +6,7 @@ import type { SidecarOwner } from './sidecars.ts'
 
 import { parseFileName, splitFolder } from './file-name.ts'
 import { SIDECAR_EXTENSION, sidecarOwnerFinder } from './sidecars.ts'
+import defaultExtensions from '../../lib/Domain/pairing-extensions.json' with { type: 'json' }
 
 /** Where a picture's RAW and rendered members sit (Q16). */
 export type FolderMode
@@ -19,10 +20,10 @@ export interface PairingSettings {
 	readonly folderMode: FolderMode
 }
 
-/** The requirements' RAW list, Q15's rendered list and the same folder mode. */
+/** The extension lists of `lib/Domain/pairing-extensions.json`, shared with PHP, and the same folder mode. */
 export const DEFAULT_PAIRING_SETTINGS: PairingSettings = {
-	rawExtensions: ['nef', 'cr2', 'cr3', 'arw', 'raf', 'orf', 'rw2', 'dng', 'pef', 'srw'],
-	renderedExtensions: ['jpg', 'jpeg', 'heic', 'heif', 'hif'],
+	rawExtensions: defaultExtensions.raw,
+	renderedExtensions: defaultExtensions.rendered,
 	folderMode: { kind: 'same-folder' },
 }
 

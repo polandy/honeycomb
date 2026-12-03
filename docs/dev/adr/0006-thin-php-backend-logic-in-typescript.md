@@ -46,3 +46,28 @@ No test sleeps or waits on time.
 - The brief's PHPUnit pairing tests become Vitest tests on the same cases. M5 needs a
   TypeScript XML library instead of the PHP one named in ADR 0005.
 - Rejected: an ExApp — a second runtime and container to install, for no gain in the rules.
+
+## Amendment 2026-12-02: what the server may decide
+
+The backend has outgrown "as thin as possible" (review 2026-12-02 A1; the owner decided it is
+fine for the server to compute pairs and progress, from one source). The rule is now: the client
+owns what the user sees and changes with every decision; the server may decide, and compute from
+the file cache, what a screen needs without loading every entry. The server may:
+
+- **Count pictures and orphaned sidecars** per folder for the folder picker, with the pairing
+  rules of LISTING-002 but **per physical folder**: it does not apply the *Separate subfolders*
+  folder mode, so such subfolders count apart (LISTING-003).
+- **Summarise a folder**: photos, bytes, bursts, shot days and previews (FOLDERS-005), and the
+  progress and done status of a folder (FOLDERS-003, FOLDERS-006).
+- **Hold derived per-file data** it stores: series links (ADR 0027), RAW header values and
+  visual hashes.
+- **Validate** every request: paths, extension lists, expected versions.
+
+It does not decide the pairs of the grid, filters, sort, undo or name templates; those stay pure
+TypeScript. Pairing exists in two implementations, so they share one source:
+
+- The default extension lists live in `lib/Domain/pairing-extensions.json`, read by
+  `PairingExtensions` (PHP) and `src/logic/pairing.ts`.
+- `tests/fixtures/pairing/vectors.json` runs in Vitest (`tests/js/logic/pairing.test.ts`) and in
+  PHPUnit (`tests/php/Domain/PairingVectorsTest.php`). PHP checks every vector per folder; for
+  *Separate subfolders* vectors it checks only that the folders count apart.
