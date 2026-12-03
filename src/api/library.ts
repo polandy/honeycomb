@@ -17,6 +17,8 @@ export interface LibraryScanning {
 export interface LibraryPage {
 	readonly folders: FolderRow[]
 	readonly nextCursor: number | null
+	/** The summarised folders below the root that hold no photo (FOLDERS-005.25). */
+	readonly withoutPhotos: number
 	readonly scanning: LibraryScanning | null
 }
 
@@ -36,10 +38,10 @@ const ROW_TIMES = ['oldest', 'newest', 'lastActivity'] as const
 export async function listLibraryFolders(root: string, cursor = 0, limit?: number): Promise<LibraryPage> {
 	const params = limit === undefined ? { root, cursor } : { root, cursor, limit }
 	const { data } = await axios.get<unknown>(generateUrl(`${API}/library/folders`), { params })
-	if (!isRecord(data) || !Array.isArray(data.folders) || !data.folders.every(isFolderRow) || !(data.nextCursor === null || typeof data.nextCursor === 'number') || !(data.scanning === null || isScanning(data.scanning))) {
-		throw new ApiResponseError('The library folders came without a folders array, nextCursor and scanning state; check the server\'s version.')
+	if (!isRecord(data) || !Array.isArray(data.folders) || !data.folders.every(isFolderRow) || !(data.nextCursor === null || typeof data.nextCursor === 'number') || typeof data.withoutPhotos !== 'number' || !(data.scanning === null || isScanning(data.scanning))) {
+		throw new ApiResponseError('The library folders came without a folders array, nextCursor, withoutPhotos and scanning state; check the server\'s version.')
 	}
-	return { folders: data.folders, nextCursor: data.nextCursor, scanning: data.scanning }
+	return { folders: data.folders, nextCursor: data.nextCursor, withoutPhotos: data.withoutPhotos, scanning: data.scanning }
 }
 
 /** Every folder below `root`, read page by page; the statistics read what is summarised so far. */

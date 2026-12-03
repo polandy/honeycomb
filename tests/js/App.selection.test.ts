@@ -75,7 +75,7 @@ describe('App: selection mode and bulk decisions', () => {
 
 		expect(shownNames(wrapper)).toEqual(['IMG_2'])
 		expect(selectedIds(wrapper)).toEqual([])
-		expect(toolbarProps(wrapper)).toMatchObject({ decided: 0, total: 1 })
+		expect(toolbarProps(wrapper)).toMatchObject({ decided: 2, total: 3, shown: 1 })
 	})
 
 	// spec: GRID-003.10

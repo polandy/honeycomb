@@ -92,12 +92,23 @@ test('says how many folders it updates while the server summarises them', async 
 	await expect(page.locator('.folders-screen').getByRole('article')).toHaveCount(FOLDERS.length)
 })
 
+// spec: FOLDERS-007.23
+test('notes the folders without photos, the library root and an empty one, instead of listing a card', async ({ page }) => {
+	await createFolder(page, 'Library/Empty', user.username)
+	const list = await openList(page)
+
+	await expect(list.locator('.page-title-row')).toContainText(`${FOLDERS.length + 2} folders · ${FOLDERS.length} photos`)
+	await expect(list.getByRole('article')).toHaveCount(FOLDERS.length)
+	await expect(list.locator('.folders-screen__without-photos')).toHaveText('2 folders without photos')
+	await expect(list.getByRole('article', { name: 'Empty' })).toHaveCount(0)
+})
+
 // spec: FOLDERS-007.9, FOLDERS-007.11, FOLDERS-007.12, FOLDERS-007.17
 test('lists the folders with the library\'s progress, accessible and touch-sized', async ({ page }) => {
 	await emulateIpad(page, 'landscape')
 	const list = await openList(page)
 
-	await expect(list.locator('.page-title-row')).toContainText(`1 root · ${FOLDERS.length} folders · ${FOLDERS.length} photos`)
+	await expect(list.locator('.page-title-row')).toContainText(`1 root · ${FOLDERS.length + 1} folders · ${FOLDERS.length} photos`)
 	await expect(list.getByRole('article', { name: 'Alps' }).getByRole('button', { name: 'Cull Alps' })).toBeVisible()
 	for (const scheme of SCHEMES) {
 		await page.emulateMedia({ colorScheme: scheme })

@@ -66,6 +66,11 @@ export function foldersText(count: number): string {
 	return n('honeycomb', '{count} folder', '{count} folders', count, { count: formatNumber(count) })
 }
 
+/** "2 folders without photos", the note under the list (FOLDERS-007.23). */
+export function withoutPhotosText(count: number): string {
+	return n('honeycomb', '{count} folder without photos', '{count} folders without photos', count, { count: formatNumber(count) })
+}
+
 /** "Marked 4 folders done · 1 read-only skipped", the toast of *Mark all done* (FOLDERS-009.11). */
 export function markedAllText(marked: number, readOnly: number): string {
 	const text = n('honeycomb', 'Marked {count} folder done', 'Marked {count} folders done', marked, { count: formatNumber(marked) })

@@ -68,7 +68,7 @@ final class LibraryFolderService {
 
 	/**
 	 * One page, by file id, of the folders below `$root` that have a summary with photos.
-	 * @return array{folders: list<array<string, mixed>>, nextCursor: ?int, scanning: ?array{done: int, total: int}}
+	 * @return array{folders: list<array<string, mixed>>, nextCursor: ?int, withoutPhotos: int, scanning: ?array{done: int, total: int}}
 	 * @throws InvalidRequestException for a root outside the user's own storage, or a malformed page
 	 * @throws FolderNotReadableException when the user may not read the root
 	 */
@@ -91,6 +91,7 @@ final class LibraryFolderService {
 		return [
 			'folders' => array_map(fn (LibraryFolder $folder): array => self::row($rootPath, $folder, $summaries[$folder->fileId], $decisions[$folder->fileId] ?? null, $done[$folder->fileId] ?? null), $page),
 			'nextCursor' => count($listed) > $pageSize ? $listed[$pageSize - 1]->fileId : null,
+			'withoutPhotos' => count(array_filter($folders, static fn (LibraryFolder $folder): bool => isset($summaries[$folder->fileId]) && $summaries[$folder->fileId]->photos === 0)),
 			'scanning' => $fresh === count($folders) ? null : ['done' => $fresh, 'total' => count($folders)],
 		];
 	}

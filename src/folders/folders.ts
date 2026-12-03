@@ -23,6 +23,8 @@ export interface FolderList {
 	readonly state: Ref<'idle' | 'loading' | 'ready' | 'failed'>
 	/** The summarised and all folders of the roots still scanning; null while none is. */
 	readonly updating: Readonly<Ref<LibraryScanning | null>>
+	/** Per library root, how many of its folders hold no photo and so have no row. */
+	readonly withoutPhotos: Readonly<Ref<Readonly<Record<string, number>>>>
 	/** False while a cull opened from anywhere hides the list. */
 	readonly shown: Readonly<Ref<boolean>>
 	refresh(): Promise<void>
@@ -45,12 +47,13 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 	const rows = shallowRef<readonly FolderRow[]>([])
 	const state = ref<FolderList['state']['value']>('idle')
 	const updating = ref<LibraryScanning | null>(null)
+	const withoutPhotos = ref<Readonly<Record<string, number>>>({})
 	const shown = ref(true)
 	const fromList = ref(false)
 	let reads = 0
 
 	/** Every page of one root's folders, and how far its summaries are. */
-	async function readRoot(root: string): Promise<{ rows: FolderRow[], scanning: LibraryScanning | null }> {
+	async function readRoot(root: string): Promise<{ rows: FolderRow[], withoutPhotos: number, scanning: LibraryScanning | null }> {
 		const first = await api.listLibraryFolders(root, 0)
 		const read = [...first.folders]
 		for (let next = first.nextCursor; next !== null;) {
@@ -58,7 +61,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 			read.push(...page.folders)
 			next = page.nextCursor
 		}
-		return { rows: read, scanning: first.scanning }
+		return { rows: read, withoutPhotos: first.withoutPhotos, scanning: first.scanning }
 	}
 
 	/** Reads the rows of every root, then summarises the stale roots one after another. */
@@ -68,6 +71,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 		updating.value = null
 		if (roots.length === 0) {
 			rows.value = []
+			withoutPhotos.value = {}
 			state.value = 'idle'
 			return
 		}
@@ -88,12 +92,18 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 			return
 		}
 		const byRoot = new Map(roots.map((root, index) => [root, read[index]!.rows]))
-		const show = () => (rows.value = roots.flatMap((root) => byRoot.get(root)!))
+		const empty = new Map(roots.map((root, index) => [root, read[index]!.withoutPhotos]))
+		const show = () => {
+			rows.value = roots.flatMap((root) => byRoot.get(root)!)
+			withoutPhotos.value = Object.fromEntries(empty)
+		}
 		show()
 		state.value = 'ready'
 		const scanning = new Map(roots.flatMap((root, index) => (read[index]!.scanning === null ? [] : [[root, read[index]!.scanning!] as const])))
 		await scan(scanning, generation, async (root) => {
-			byRoot.set(root, (await readRoot(root)).rows)
+			const again = await readRoot(root)
+			byRoot.set(root, again.rows)
+			empty.set(root, again.withoutPhotos)
 			show()
 		})
 	}
@@ -169,5 +179,5 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 
 	watch(() => JSON.stringify(options.roots()), () => fireAndLog(refresh(), 'Could not refresh the folders'), { immediate: true })
 
-	return { rows, state, updating, shown, fromList, refresh, show, leave, check, setDone }
+	return { rows, state, updating, withoutPhotos, shown, fromList, refresh, show, leave, check, setDone }
 }

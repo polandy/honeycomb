@@ -91,7 +91,6 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Whether the picture counts as decided, an unflagged one in a done series too (SERIES-005.14). */
 	const decidedOf = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	const cullProgress = computed(() => progress(pictures.value, decidedOf))
-	const shownProgress = computed(() => progress(view.value, decidedOf))
 	const empty = computed(() => emptyReason(filters.value, pictures.value.length))
 	const seriesState = useSeries(api, storage, () => pictures.value, decisionOf, () => storedSeries.rows.value)
 	const warmer = usePreviewWarmer(api.warmPreviews, storage)
@@ -240,7 +239,6 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		grouped,
 		view,
 		progress: cullProgress,
-		shownProgress,
 		filters,
 		activeFilters: options.activeFilters,
 		empty,
