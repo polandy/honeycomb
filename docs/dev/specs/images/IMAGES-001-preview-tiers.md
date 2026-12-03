@@ -34,7 +34,8 @@ the largest complete JPEG embedded in the file.
 `POST /apps/honeycomb/api/v1/previews` with `{"fileIds": [...]}` (at most 16 integers),
 with the CSRF token, renders all three tiers of at most 16 files before it answers `200` and
 skips what it cannot render. The route is rate limited like the write routes and stops starting
-files once 20 s have passed (IMAGES-001.21); a file it did not reach renders when a tile asks for it. The client sends it after listing a folder set, in display order, in
+files once 20 s have passed (IMAGES-001.21); a file it did not reach renders when a tile asks for it.
+The client sends it after listing a folder set, in display order, in
 chunks of 4 files with at most 4 requests in flight; a failed request is logged and the grid
 stays. Nothing waits for cron. The browser skips files it warmed at their current `mtime`, and
 opening another folder set stops the running warm-up.

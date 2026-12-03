@@ -47,7 +47,8 @@ Shared like the flags: see ADR 0040, *Who shares what*.
   delivered only while that etag is the file's current etag. Both tables are `FileRowStore`s:
   the daily sweep removes the rows of files deleted for good, a move that gives a file a new id
   carries its row over, deleting a user leaves rows of files that still exist.
-- **Who may save:** every user who reaches the file as a photo, as before (amended 2026-12-04: and may write to it); a save replaces the
+- **Who may save:** every user who reaches the file as a photo, as before (amended 2026-12-04:
+  and may write to it); a save replaces the
   row. A value is a measurement, never a decision, so a wrong one can move a mark or a series
   boundary but never flag, move or delete a picture.
 - **`honeycomb_hashes`** loses `user_id`; its unique key becomes `file_id`. The migration drops
