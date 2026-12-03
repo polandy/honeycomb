@@ -19,6 +19,11 @@ The `package and publish` job of `.github/workflows/release-please.yml` then:
 
 Until the secrets exist, releases are unsigned tarballs on GitHub only.
 
+Every pull request that touches the app also runs `scripts/package-install.sh` in CI: it unpacks
+the tarball into a clean Nextcloud and enables the app, so the release path is exercised before
+the release. Never bump `appinfo/info.xml` by hand; the release pull request does, and
+`scripts/release-version.sh` guards it.
+
 ## One-time steps for the owner
 
 The certificate is personal to the app's owner, so only the owner can do these steps. Nothing
