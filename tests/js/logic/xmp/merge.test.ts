@@ -71,14 +71,14 @@ describe('mergeDecision', () => {
 
 	// spec: XMP-001.14
 	it.each([
-		['green', true, ['2']],
-		['magenta', true, ['4']],
-		['green', false, ['3', '0']],
-		['orange', true, undefined],
-		[null, true, undefined],
-	] as const)('writes %s (changed: %s) to a darktable sidecar without xmp:Label', (colourLabel, colourLabelChanged, colorlabels) => {
+		['green', true, ['2'], '4'],
+		['magenta', true, ['4'], '6'],
+		['green', false, ['3', '0'], '4'],
+		['orange', true, undefined, '2'],
+		[null, true, undefined, '0'],
+	] as const)('writes %s (changed: %s) to a darktable sidecar without xmp:Label', (colourLabel, colourLabelChanged, colorlabels, digikam) => {
 		const merged = mergeDecision(fixture('darktable.xmp'), decided({ colourLabel }), { isPair: false, colourLabelChanged })
-		expect(textOf(merged, 'digiKam:ColorLabel')).toBeDefined()
+		expect(textOf(merged, 'digiKam:ColorLabel')).toBe(digikam)
 		expect(itemsOf(merged, 'darktable:colorlabels')).toEqual(colorlabels)
 		expect(textOf(merged, 'xmp:Label')).toBeUndefined()
 	})

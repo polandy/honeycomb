@@ -389,10 +389,19 @@ what is on screen is loaded, and every number comes from the server.
 - **Then** it is answered from the cache with the decisions still read fresh; another filter,
   connection or user asks Immich again, and a failed ask is never kept
 
+### IMMICH-002.41 – Only a small raster image is proxied
+
+- **Given** Immich answers a preview with a type other than JPEG, WebP, PNG, AVIF or GIF (also
+  with parameters or in capitals), or with a body over 10 MB
+- **When** its preview is asked
+- **Then** the answer is `502` `version` and nothing is passed on; an allowed image is answered with
+  its bare type and `X-Content-Type-Options: nosniff`
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-04 | The preview proxy passes five raster types up to 10 MB with `nosniff` (.41, review 2026-12-02 I6) |
 | 2026-12-04 | Counts cached for five seconds (.40, review 2026-12-02 I4) |
 | 2026-11-24 | The empty view offers *Clear filters*, hidden on the default filters (#380, owner) |
 | 2026-11-26 | Tile pills for live photos, videos and stacks; the failed page names the connection's state (.19, .37) |

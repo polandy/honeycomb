@@ -84,7 +84,7 @@ describe('LoupeInfo', () => {
 			Flag: 'Picked',
 			'Keep RAW': 'yes',
 		})
-		expect(infoRows(wrapper).Captured).toBeTruthy()
+		expect(infoRows(wrapper).Captured).toMatch(/^Nov 1[45], 2023, \d{1,2}:\d{2} [AP]M$/)
 		expect(wrapper.text()).not.toContain('Preloading')
 	})
 

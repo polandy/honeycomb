@@ -96,7 +96,7 @@ describe('PhotoLoupe', () => {
 	// spec: KEYS-001.9
 	it('is the screen its keys belong to', async () => {
 		const { root } = await mountLoupe()
-		expect(root.attributes('data-hotkeys-screen')).toBeDefined()
+		expect(root.attributes('data-hotkeys-screen')).toBe('')
 	})
 
 	// spec: LOUPE-001.10

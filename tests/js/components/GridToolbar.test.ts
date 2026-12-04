@@ -30,7 +30,7 @@ describe('GridToolbar', () => {
 		const wrapper = mountToolbar(set, 1, { rejected: 12 })
 		const button = wrapper.find('[aria-label*="Review rejects"]')
 
-		expect(none.attributes('disabled')).toBeDefined()
+		expect(none.attributes('disabled')).toBe('')
 		expect(none.find('.grid-toolbar__badge').exists()).toBe(false)
 		expect(button.attributes('data-tip')!.replaceAll(MARK, '')).toBe('Review rejects')
 		expect(button.attributes('data-tip-key')).toBe('Ctrl+Backspace')
@@ -52,7 +52,7 @@ describe('GridToolbar', () => {
 		const wrapper = mountToolbar(set, 1, { series: 3 })
 		const button = wrapper.find('[aria-label*="Compare series"]')
 
-		expect(none.attributes('disabled')).toBeDefined()
+		expect(none.attributes('disabled')).toBe('')
 		expect(none.find('.grid-toolbar__badge').exists()).toBe(false)
 		expect(button.attributes('aria-label')!.replaceAll(MARK, '')).toBe('Compare series: 3')
 		expect(button.attributes('data-tip')!.replaceAll(MARK, '')).toBe('Compare series')

@@ -46,7 +46,7 @@ describe('FilterBar', () => {
 		const wrapper = mountBar()
 
 		expect(chip(wrapper, 'Any').attributes('aria-pressed')).toBe('true')
-		expect(comparison(wrapper).attributes('disabled')).toBeDefined()
+		expect(comparison(wrapper).attributes('disabled')).toBe('')
 		expect(comparison(wrapper).text()).toBe('≥')
 		expect(comparison(wrapper).attributes('aria-label')).toBe(`${MARK}Rating comparison: pick a star count first`)
 		// spec: APP-002.9
@@ -150,7 +150,7 @@ describe('FilterBar', () => {
 
 	// spec: GRID-002.6
 	it('resets every group, the flag filter to its default, and is disabled while none is active', async () => {
-		expect(chip(mountBar({}), 'Clear filters').attributes('disabled')).toBeDefined()
+		expect(chip(mountBar({}), 'Clear filters').attributes('disabled')).toBe('')
 		const wrapper = mountBar({ rating: 3, flags: new Set(['picked']) })
 
 		await chip(wrapper, 'Clear filters').trigger('click')

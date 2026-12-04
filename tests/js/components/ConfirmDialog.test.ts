@@ -72,7 +72,7 @@ describe('ConfirmDialog', () => {
 	})
 
 	it('disables the confirm button on request', () => {
-		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('disabled')).toBeDefined()
+		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('disabled')).toBe('')
 	})
 
 	// spec: DELETE-002.13, MOVE-004.17

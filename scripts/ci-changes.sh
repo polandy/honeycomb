@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Reads changed paths on stdin and prints which CI job groups run; an unknown path or empty input runs all.
+# Reads changed paths on stdin and prints which CI job groups run (scripts: the gate tests); an unknown path or empty input runs all.
 set -uo pipefail
 
-markdown=false php=false ts=false app=false
-all() { markdown=true php=true ts=true app=true; }
+markdown=false php=false ts=false app=false scripts=false
+all() { markdown=true php=true ts=true app=true scripts=true; }
 
 seen=false
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   seen=true
+  case $path in scripts/* | .github/workflows/ci.yml | .github/actions/*) scripts=true ;; esac
   case $path in
     *.md | .markdownlint*) markdown=true ;;
     .github/workflows/ci.yml | .github/actions/* | scripts/verify.sh | scripts/ci-changes*) all ;;
@@ -30,3 +31,4 @@ echo "markdown=$markdown"
 echo "php=$php"
 echo "ts=$ts"
 echo "app=$app"
+echo "scripts=$scripts"
