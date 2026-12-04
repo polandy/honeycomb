@@ -42,6 +42,7 @@ const emit = defineEmits<{
 	close: []
 	confirm: []
 	retry: []
+	reload: []
 }>()
 </script>
 
@@ -95,5 +96,6 @@ const emit = defineEmits<{
 		:progress="props.progress"
 		:container="props.container"
 		@close="emit('close')"
-		@retry="emit('retry')" />
+		@retry="emit('retry')"
+		@reload="emit('reload')" />
 </template>

@@ -36,6 +36,52 @@ describe('useCull: a read-only picture', () => {
 })
 
 describe('useCull: a failed write is taken back', () => {
+	// spec: XMP-008.18
+	it('saves the same flag of the same photos again on Try again, as an ordinary decision with its undo', async () => {
+		const { cull, flags, picture, open, tryAgain } = cullWith({ stored: [stored(1, 'rejected')] })
+		await open(SET, ENTRIES)
+		await flushPromises()
+		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const save = flags.api.save
+		flags.api.save = async () => {
+			throw new Error('500')
+		}
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_2'), picture('IMG_9')])
+		await flushPromises()
+		flags.api.save = save
+		flags.saves.length = 0
+
+		tryAgain[0]!()
+		await flushPromises()
+
+		expect([cull.decisionOf(picture('IMG_2')).flag, cull.decisionOf(picture('IMG_9')).flag]).toEqual(['picked', 'picked'])
+		expect(flags.saves.flat().map(({ fileId, flag }) => [fileId, flag])).toEqual([[1, 'picked'], [4, 'picked']])
+		cull.undo()
+		expect([cull.decisionOf(picture('IMG_2')).flag, cull.decisionOf(picture('IMG_9')).flag]).toEqual(['rejected', 'unflagged'])
+	})
+
+	// spec: XMP-008.18
+	it('leaves a photo alone on Try again when its flag changed since the take-back', async () => {
+		const { cull, flags, picture, open, tryAgain } = cullWith()
+		await open(SET, ENTRIES)
+		await flushPromises()
+		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const save = flags.api.save
+		flags.api.save = async () => {
+			throw new Error('500')
+		}
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_2'), picture('IMG_9')])
+		await flushPromises()
+		flags.api.save = save
+		cull.decide({ kind: 'flag', flag: 'rejected' }, [picture('IMG_9')])
+		await flushPromises()
+
+		tryAgain[0]!()
+		await flushPromises()
+
+		expect([cull.decisionOf(picture('IMG_2')).flag, cull.decisionOf(picture('IMG_9')).flag]).toEqual(['picked', 'rejected'])
+	})
+
 	// spec: XMP-008.15, XMP-008.16
 	it.each<[SidecarFailureReason]>([['locked'], ['notPermitted'], ['changed'], ['failed'], ['not-xmp'], ['noSpace']])('gives back the earlier rating of the picture whose sidecar answers %s, and keeps the others', async (reason) => {
 		const failing: Record<string, SidecarFailureReason> = {}

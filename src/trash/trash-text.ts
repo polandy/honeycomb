@@ -25,6 +25,10 @@ export function failureReason(result: TrashFailure): string {
 			return t('honeycomb', 'File is locked (another process is writing to it)')
 		case 'skipped':
 			return t('honeycomb', 'Not tried, because another file of this photo failed')
+		case 'noAnswer':
+			return t('honeycomb', 'No answer in time: it may have run on the server')
+		case 'notSent':
+			return t('honeycomb', 'Not sent: an earlier request failed')
 		default:
 			return t('honeycomb', 'Could not move the file to the trash bin')
 	}
@@ -58,11 +62,24 @@ const filesText = (count: number) => n('honeycomb', '{count} file', '{count} fil
 /** "%n photo" with the count formatted. */
 const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} photos', count, { count: formatNumber(count) }, PLAIN_TEXT)
 
-/** "Moved 3 files to trash · 1 failed", when files of a delete failed. */
+/** The files of a report that failed, and those never sent. */
+export function failedAndUnsent(failed: readonly { readonly result: TrashFailure }[]) {
+	const unsent = failed.filter(({ result }) => result === 'notSent').length
+	return { failed: failed.length - unsent, unsent }
+}
+
+/** "Moved 3 files to trash · 1 failed · 2 not sent", when files of a delete failed or were not sent. */
 function partlyText(report: TrashReport): string {
 	const moved = report.trashed.length
-	const failed = n('honeycomb', '{count} failed', '{count} failed', report.failed.length, { count: formatNumber(report.failed.length) }, PLAIN_TEXT)
-	return `${n('honeycomb', 'Moved {count} file to trash', 'Moved {count} files to trash', moved, { count: formatNumber(moved) }, PLAIN_TEXT)} · ${failed}`
+	const { failed, unsent } = failedAndUnsent(report.failed)
+	const parts = [n('honeycomb', 'Moved {count} file to trash', 'Moved {count} files to trash', moved, { count: formatNumber(moved) }, PLAIN_TEXT)]
+	if (failed > 0) {
+		parts.push(n('honeycomb', '{count} failed', '{count} failed', failed, { count: formatNumber(failed) }, PLAIN_TEXT))
+	}
+	if (unsent > 0) {
+		parts.push(n('honeycomb', '{count} not sent', '{count} not sent', unsent, { count: formatNumber(unsent) }, PLAIN_TEXT))
+	}
+	return parts.join(' · ')
 }
 
 /** The photos, files and bytes a delete moved, as the toasts name them. */

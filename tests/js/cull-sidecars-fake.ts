@@ -39,6 +39,7 @@ export function cullWith(options: { stored?: StoredDecision[], etags?: Record<nu
 	const settings = shallowRef<Settings>({ ...DEFAULT_SETTINGS, writeFlagsToXmp: options.writeFlags ?? false })
 	const flags = fakeFlags(options.stored, options.etags)
 	const notSaved: number[] = []
+	const tryAgain: (() => void)[] = []
 	const failures = (pictures: readonly Picture<ListingEntry>[]): SidecarFailure[] => pictures.flatMap((picture) => {
 		const reason = options.failing?.[picture.baseName]
 		return reason === undefined ? [] : [{ path: `${picture.folder}/${picture.baseName}.xmp`, picture, reason }]
@@ -77,8 +78,11 @@ export function cullWith(options: { stored?: StoredDecision[], etags?: Record<nu
 		lookupSeries: NO_SERIES,
 		saveSeries: SAVED_SERIES,
 		tags: { loadTagList: async () => [] },
-	}, fakeStorage(), () => settings.value, sidecars, (photos) => notSaved.push(photos))
+	}, fakeStorage(), () => settings.value, sidecars, (photos, again) => {
+		notSaved.push(photos)
+		tryAgain.push(again)
+	})
 	const picture = (name: string): Picture<ListingEntry> => cull.pictures.value.find((each) => each.baseName === name)!
 	const open = (set: FolderSet, entries: readonly ListingEntry[], listed?: ListedAccess) => cull.open(set, flags.listed(entries), listed)
-	return { cull, reads, writes, writePaths, settings, picture, tagWrites, flags, open, notSaved, counted }
+	return { cull, reads, writes, writePaths, settings, picture, tagWrites, flags, open, notSaved, tryAgain, counted }
 }

@@ -284,6 +284,23 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** it lists them apart under *Derived from rating −1*, since digiKam shows no label for
   them; without such photos, or for a summary not opened from the review, there is no list
 
+### DELETE-002.33 – A partial failure tells done, failed and not sent
+
+- **Given** a delete whose first requests were answered
+- **When** a later request fails, or does not answer within 90 s
+- **Then** the files of the request that failed are listed as failed, those of the requests never
+  sent as *Not sent: an earlier request failed*, and after a timeout the failed ones say *No
+  answer in time: it may have run on the server*; the report counts moved, failed and not sent
+  files apart, the toast too (*Moved 2 files to trash · 1 failed · 1 not sent*), and after a
+  timeout the report's main action is *Reload folder* (the toast offers it too) instead of *Try
+  failed files again*, with a note that the failed files may already be in the trash bin
+
+### DELETE-002.34 – Closing the window mid-run asks first
+
+- **Given** a delete (or a move, MOVE-004.29) that is sending requests or checking the photos
+- **When** the user closes or reloads the window
+- **Then** the browser asks before it leaves, and asks no more once the run is over
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -294,6 +311,7 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 |---|---|
 | 2026-11-10 | Written from the merged M4.2 (#52) |
 | 2026-11-10 | DELETE-002.12 proven by a Vitest test |
+| 2026-12-04 | Review 2026-12-02 F3: a request's files that did not answer or were never sent are told apart; *Reload folder* after a timeout; a leave guard during the run (.33, .34) |
 | 2026-11-15 | Requests in chunks with progress (DELETE-002.13, DELETE-002.14, ADR 0029) |
 | 2026-11-15 | The trash-bin note names the retention and space risk and advises a backup; `noTrashBin` has its reason (DELETE-002.6, DELETE-002.9) |
 | 2026-11-15 | Deleting by decision checks the sidecars afresh and reports the skipped photos (DELETE-002.15, DELETE-002.16, ADR 0032 PR 8) |
