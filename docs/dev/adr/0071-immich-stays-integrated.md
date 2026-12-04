@@ -19,7 +19,8 @@ additional data source of honeycomb, the same cull over more pictures.
 2. **One decision table for the cull.** The decision of an Immich asset stays a `Decision` of
    `src/logic/decision.ts`; the Nextcloud sidecar and the Immich table (ADR 0043) are two storage
    shapes behind one shape. A new field of `Decision` is added for both sources or the spec says
-   why not; the shared logic never branches on the source.
+   why not. Review checks this; no test or gate does. The shared logic never branches on the
+   source.
 3. **The cull core is source-neutral.** Grid, loupe, filters, keys, selection, undo and the
    decision logic work on `PictureId` and the source's capabilities (ADR 0041). A source adds
    data and switches capabilities off; it never forks a screen.
