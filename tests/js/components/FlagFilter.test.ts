@@ -22,6 +22,17 @@ describe('FlagFilter', () => {
 		expect(wrapper.find('.flag-filter__count').exists()).toBe(false)
 	})
 
+	// spec: GRID-002.13
+	it('marks only the compact filter, whose count and name the width swaps', async () => {
+		const wrapper = mountFilter([])
+		expect(wrapper.find('.flag-filter').classes()).not.toContain('flag-filter--compact')
+
+		await wrapper.setProps({ compact: true, counts: { picked: 1, unflagged: 2, rejected: 3 } })
+		expect(wrapper.find('.flag-filter').classes()).toContain('flag-filter--compact')
+		expect(wrapper.findAll('.flag-filter__count').map((count) => count.text())).toEqual(['1', '2', '3'])
+		expect(wrapper.findAll('.flag-filter__label').map((label) => label.text())).toEqual(['Picked', 'Unflagged', 'Rejected'])
+	})
+
 	// spec: GRID-002.2, GRID-001.17
 	it('shows a labelled filter with a chip per flag, pressed as the flags are, without a filter icon', () => {
 		const wrapper = mountFilter(['picked', 'unflagged'])

@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<{
 	flags: ReadonlySet<Flag>
 	/** The server's count per flag, shown on the chips; none while counting or for a folder source (IMMICH-002.13). */
 	counts?: Readonly<Record<Flag, number>> | null
-	/** Below 1024 px the chips show icon and count, from 1024 px icon and name (GRID-002.13); else icons only below 600 px. */
+	/** Below 1024 px the chips show icon and count, from 1024 px icon and name (GRID-002.13) */
 	compact?: boolean
 }>(), { counts: null, compact: false })
 

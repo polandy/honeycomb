@@ -98,8 +98,8 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   in the iPad Pro 11 landscape profile (touch on, 1194 × 834). The subset is one case each for the
   grid, the loupe, delete and move: the flows where Safari differs (pointer events, layout of the
   stage, dialogs, `fetch` and cookies) and a failure costs photos. The iPad profile runs the same
-  four cases and takes the landscape size because the toolbar folds its *Review rejects* button
-  into *More* below 900 px. A third project, `webkit-ipad-portrait` (iPad Pro 11 portrait,
+  four cases and takes the landscape size because the toolbar's full labels and the desktop layout
+  show from 1000 px. A third project, `webkit-ipad-portrait` (iPad Pro 11 portrait,
   834 × 1194), runs the one case tagged `{ tag: IPAD_PORTRAIT }`: deleting the rejects from *More*.
   All three wait for the setup project `webkit-start` (`tests/e2e/webkit.setup.ts`), which starts
   WebKit once, so the cold first start of a CI job spends no case's 30 s budget.
