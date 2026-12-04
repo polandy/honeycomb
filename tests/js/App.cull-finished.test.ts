@@ -119,9 +119,9 @@ describe('App: Cull finished', () => {
 		expect(card(wrapper).exists()).toBe(false)
 	})
 
-	// spec: STATS-001.20, STATS-001.33
-	it('opens when a delete from the reject review ends, with the photos moved and before and after', async () => {
-		const { wrapper } = await openApp([stored(2, 'rejected'), stored(3, 'rejected')])
+	// spec: STATS-001.20, STATS-001.33, STATS-001.90
+	it('opens when a delete from the reject review ends with nothing undecided, counting the whole session', async () => {
+		const { wrapper } = await openApp([stored(1, 'picked'), stored(2, 'rejected'), stored(3, 'rejected'), stored(4, 'picked')])
 		wrapper.findComponent(GridToolbar).vm.$emit('reviewRejects')
 		await flushPromises()
 		wrapper.findComponent(RejectReview).vm.$emit('confirm')
@@ -132,9 +132,25 @@ describe('App: Cull finished', () => {
 		await flushPromises()
 
 		const text = card(wrapper).text()
+		expect(text).toContain('1 photo decided')
+		expect(text).toMatch(/1\s*rejected/)
 		expect(text).toContain('Before 3 photos · 10 kB → after 2 · 5 kB')
 		expect(text).toMatch(/1\s*Moved to the trash bin/)
 		expect(text).toContain('5 kB freed')
+	})
+
+	// spec: STATS-001.90
+	it('does not open after a delete while a photo is undecided', async () => {
+		const { wrapper } = await openApp([stored(2, 'rejected'), stored(3, 'rejected')])
+		wrapper.findComponent(GridToolbar).vm.$emit('reviewRejects')
+		await flushPromises()
+		wrapper.findComponent(RejectReview).vm.$emit('confirm')
+		await flushPromises()
+
+		wrapper.findComponent(DeleteSummary).vm.$emit('confirm')
+		await flushPromises()
+
+		expect(card(wrapper).exists()).toBe(false)
 	})
 
 	// spec: STATS-001.33
