@@ -1,7 +1,17 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { hashProgress, progressStep } from '../../../src/logic/hash-progress.ts'
+import { hashProgress, hashProgressOf, progressStep } from '../../../src/logic/hash-progress.ts'
+
+describe('hashProgressOf', () => {
+	// spec: SERIES-003.18
+	it('settles the phase from the counts as the states do', () => {
+		expect(hashProgressOf({ hashed: 2, failed: 1, total: 4 }, false)).toEqual(hashProgress(['hashed', 'pending', 'failed', 'hashed'], false))
+		expect(hashProgressOf({ hashed: 1, failed: 1, total: 2 }, false)).toEqual({ phase: 'failed', hashed: 1, failed: 1, total: 2 })
+		expect(hashProgressOf({ hashed: 1, failed: 0, total: 1 }, true).phase).toBe('failed')
+		expect(hashProgressOf({ hashed: 0, failed: 0, total: 0 }, false)).toEqual({ phase: 'done', hashed: 0, failed: 0, total: 0 })
+	})
+})
 
 describe('hashProgress', () => {
 	// spec: SERIES-003.18

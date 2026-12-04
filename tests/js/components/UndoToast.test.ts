@@ -13,9 +13,11 @@ describe('UndoToast', () => {
 	it('reports the focus entering and leaving it, not moving between its own parts', async () => {
 		const wrapper = mountToast({ label: 'Undo' })
 
-		await wrapper.trigger('focusin')
-		await wrapper.trigger('focusout', { relatedTarget: wrapper.find('button').element })
-		await wrapper.trigger('focusout', { relatedTarget: null })
+		const region = wrapper.find('[role="status"]')
+
+		await region.trigger('focusin')
+		await region.trigger('focusout', { relatedTarget: wrapper.find('button').element })
+		await region.trigger('focusout', { relatedTarget: null })
 
 		expect(wrapper.emitted('focus')).toEqual([[true], [false]])
 	})
@@ -24,9 +26,11 @@ describe('UndoToast', () => {
 	it('reports a press on it until the pointer is lifted or cancelled anywhere', async () => {
 		const wrapper = mountToast({ label: 'Undo' })
 
-		await wrapper.trigger('pointerdown')
+		const region = wrapper.find('[role="status"]')
+
+		await region.trigger('pointerdown')
 		window.dispatchEvent(new Event('pointerup'))
-		await wrapper.trigger('pointerdown')
+		await region.trigger('pointerdown')
 		window.dispatchEvent(new Event('pointercancel'))
 		window.dispatchEvent(new Event('pointerup'))
 
@@ -37,7 +41,7 @@ describe('UndoToast', () => {
 	it('stops listening for the release when it goes away', async () => {
 		const presses: boolean[] = []
 		const wrapper = mount(UndoToast, { props: { toast: { message: 'Rejected IMG_1', action: null }, onPress: (down: boolean) => presses.push(down) } })
-		await wrapper.trigger('pointerdown')
+		await wrapper.find('[role="status"]').trigger('pointerdown')
 
 		wrapper.unmount()
 		window.dispatchEvent(new Event('pointerup'))
@@ -59,11 +63,11 @@ describe('UndoToast', () => {
 	it('is an alert when it reports an error and a status otherwise, each with a Close button', async () => {
 		const error = mount(UndoToast, { props: { toast: { message: 'Could not clear the cache.', action: null, kind: 'error' } } })
 
-		expect(error.attributes('role')).toBe('alert')
+		expect(error.find('[role="alert"] .undo-toast__row').text()).toBe('Could not clear the cache.')
 		await error.find('.undo-toast__close').trigger('click')
 		expect(error.emitted('close')).toHaveLength(1)
 		expect(error.find('.undo-toast__close').attributes('aria-label')).toBe('Close')
-		expect(mountToast(null).attributes('role')).toBe('status')
+		expect(mountToast(null).find('[role="status"] .undo-toast__row').exists()).toBe(true)
 		const success = mountToast({ label: 'Undo' })
 		await success.find('.undo-toast__close').trigger('click')
 		expect(success.emitted('close')).toHaveLength(1)
@@ -72,7 +76,7 @@ describe('UndoToast', () => {
 	it('says the change, a dot and its action as a status', async () => {
 		const wrapper = mountToast({ label: 'Undo' })
 
-		expect(wrapper.attributes('role')).toBe('status')
+		expect(wrapper.find('[role="status"]').text()).toBe('Rejected IMG_1·Undo')
 		expect(wrapper.text()).toBe('Rejected IMG_1·Undo')
 		await wrapper.find('button').trigger('click')
 		expect(wrapper.emitted('act')).toHaveLength(1)
@@ -90,8 +94,8 @@ describe('UndoToast', () => {
 
 	// spec: LOUPE-002.8
 	it('sits at the bottom, or at the top where the loupe keeps its controls at the bottom', () => {
-		expect(mountToast(null).classes()).not.toContain('undo-toast--top')
-		expect(mountToast(null, true).classes()).toContain('undo-toast--top')
+		expect(mountToast(null).find('[role="status"]').classes()).not.toContain('undo-toast--top')
+		expect(mountToast(null, true).find('[role="status"]').classes()).toContain('undo-toast--top')
 	})
 
 	// spec: LOUPE-002.16
@@ -152,5 +156,23 @@ describe('UndoToast', () => {
 		it('renders its own text through the catalogue; the message and label come translated', () => {
 			expect(untranslatedText(mountToast({ label: 'Undo' }).element as Element)).toEqual(['Rejected IMG_1', 'Undo'])
 		})
+	})
+
+	// spec: APP-001.13
+	it('keeps its status and alert regions in the page and only changes their text', async () => {
+		const wrapper = mount(UndoToast, { props: { toast: null } })
+		const status = wrapper.find('[role="status"]').element
+		const alert = wrapper.find('[role="alert"]').element
+		expect([status.textContent?.trim(), alert.textContent?.trim()]).toEqual(['', ''])
+
+		await wrapper.setProps({ toast: { message: 'Rejected IMG_1', action: null } })
+		expect([status.textContent?.trim(), alert.textContent?.trim()]).toEqual(['Rejected IMG_1', ''])
+
+		await wrapper.setProps({ toast: { message: 'Could not move the photos', action: null, kind: 'error' } })
+		expect([status.textContent?.trim(), alert.textContent?.trim()]).toEqual(['', 'Could not move the photos'])
+
+		await wrapper.setProps({ toast: null })
+		expect([wrapper.find('[role="status"]').element, wrapper.find('[role="alert"]').element]).toEqual([status, alert])
+		expect([status.textContent?.trim(), alert.textContent?.trim()]).toEqual(['', ''])
 	})
 })

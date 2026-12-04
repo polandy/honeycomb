@@ -44,4 +44,21 @@ describe('useCull: tags', () => {
 		expect(reads.at(-1)).toEqual(['IMG_10'])
 		expect(cull.tags.tagsOf(cull.pictures.value.find((each) => each.baseName === 'IMG_10')!)).toEqual(['Anna'])
 	})
+
+	// spec: TAGS-002.2
+	it('shows the tags a sidecar read answers although a file was deleted meanwhile', async () => {
+		let answer = () => {}
+		const takenOver = new Promise<Map<string, never>>((resolve) => {
+			answer = () => resolve(new Map())
+		})
+		const { cull, picture } = cullWith({ takenOver, tagsTakenOver: new Map([['IMG_10', ['Anna']]]) })
+		cull.open(SET, ENTRIES)
+		await flushPromises()
+
+		cull.removeFiles(new Set([1]))
+		answer()
+		await flushPromises()
+
+		expect(cull.tags.tagsOf(picture('IMG_10'))).toEqual(['Anna'])
+	})
 })

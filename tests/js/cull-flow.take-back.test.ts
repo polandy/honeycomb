@@ -165,3 +165,22 @@ describe('useCull: Clear picks/rejects', () => {
 		expect(cull.decisionOf(picture('IMG_9'))).toMatchObject({ flag: 'picked', keepRaw: false })
 	})
 })
+
+describe('useCull: undo after a delete', () => {
+	// spec: KEYS-001.10
+	it('skips the steps whose pictures are all gone and takes back the one before', async () => {
+		const { cull, picture, open } = cullWith()
+		await open(SET, ENTRIES)
+		await flushPromises()
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_9')])
+		cull.decide({ kind: 'flag', flag: 'rejected' }, [picture('IMG_2')])
+		cull.removeFiles(new Set([1]))
+		await flushPromises()
+
+		const undone = cull.undo()
+
+		expect(undone?.names).toEqual(['IMG_9'])
+		expect(cull.decisionOf(picture('IMG_9')).flag).toBe('unflagged')
+		expect(cull.undo()).toBeNull()
+	})
+})

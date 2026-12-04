@@ -8,11 +8,13 @@ import { usePrefetch } from '../../src/loupe/loupe-prefetch.ts'
 function fakeDecoder() {
 	const loads = new Map<string, { resolve: () => void, reject: (error: Error) => void }>()
 	const started: string[] = []
-	const decode = (src: string) => new Promise<void>((resolve, reject) => {
+	const signals = new Map<string, AbortSignal | undefined>()
+	const decode = (src: string, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
 		started.push(src)
+		signals.set(src, signal)
 		loads.set(src, { resolve, reject })
 	})
-	return { decode, started, settle: (src: string) => loads.get(src)!.resolve(), fail: (src: string) => loads.get(src)!.reject(new Error('404')) }
+	return { decode, started, aborted: (src: string) => signals.get(src)?.aborted, settle: (src: string) => loads.get(src)!.resolve(), fail: (src: string) => loads.get(src)!.reject(new Error('404')) }
 }
 
 describe('usePrefetch', () => {
@@ -56,6 +58,18 @@ describe('usePrefetch', () => {
 
 		expect(started).toEqual(['a', 'b', 'full', 'c', 'a'])
 		expect(prefetcher.ready.has('a')).toBe(false)
+	})
+
+	// spec: LOUPE-001.12
+	it('cancels the loads of the sources that left the window and not the ones that stay', () => {
+		const { decode, aborted } = fakeDecoder()
+		const prefetcher = usePrefetch(decode)
+		prefetcher.prefetch(['a', 'b', 'c'], ['full'])
+		prefetcher.load('full').catch(() => undefined)
+
+		prefetcher.prefetch(['b'], ['full'])
+
+		expect(['a', 'b', 'c', 'full'].map(aborted)).toEqual([true, false, true, false])
 	})
 
 	// spec: LOUPE-001.12

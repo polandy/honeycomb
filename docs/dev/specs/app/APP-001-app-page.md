@@ -138,9 +138,10 @@ stays the same.
 - **Given** a toast that reports a failure, such as *Could not save the settings*, *Could not
   clear the cache.*, *Could not move the photos* or *Not changed: read only*
 - **When** the user looks away and back, however long it takes
-- **Then** the toast is still there, announced by a screen reader at once (`role="alert"`), with a
-  *Close* button; another toast replaces it; a toast that reports success keeps its timer and
-  stays a polite status (`role="status"`)
+- **Then** the toast is still there, announced by a screen reader at once, with a *Close* button;
+  another toast replaces it; a toast that reports success keeps its timer and is announced
+  politely; both are announced through two live regions that stay in the page (`role="alert"` and
+  `role="status"`) and only change their text
 
 ### APP-001.14 – A toast's details open in a dialog
 

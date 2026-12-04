@@ -53,6 +53,31 @@ describe('hotkeyListener', () => {
 	})
 
 	// spec: KEYS-001.8
+	it('lets only the arrows and the zoom keys repeat while a key is held', () => {
+		const decide = vi.fn()
+		const next = vi.fn()
+		const zoomIn = vi.fn()
+		const close = vi.fn()
+		const listener = hotkeyListener(() => ({ decide, next, 'zoom-in': zoomIn, close }), () => false)
+		expect(press(listener, 'ArrowRight', { repeat: true })).toBe(true)
+		expect(press(listener, '=', { repeat: true, ctrlKey: true })).toBe(true)
+		expect(press(listener, 'p', { repeat: true })).toBe(true)
+		expect(press(listener, 'Escape', { repeat: true })).toBe(true)
+		expect(next).toHaveBeenCalledOnce()
+		expect(zoomIn).toHaveBeenCalledOnce()
+		expect(decide).not.toHaveBeenCalled()
+		expect(close).not.toHaveBeenCalled()
+	})
+
+	// spec: KEYS-001.8
+	it('ignores keys of an input method composition', () => {
+		const decide = vi.fn()
+		const listener = hotkeyListener(() => ({ decide }), () => false)
+		expect(press(listener, 'p', { isComposing: true })).toBe(false)
+		expect(decide).not.toHaveBeenCalled()
+	})
+
+	// spec: KEYS-001.8
 	it('leaves Tab and Space to a focused control, but acts on them on the body or the screen', () => {
 		const header = vi.fn()
 		const listener = hotkeyListener(() => ({ header, zoom: header }), () => false)
