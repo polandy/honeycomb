@@ -43,6 +43,8 @@ export type Picture<T> = Members<T> & {
 	readonly baseName: string
 	readonly sidecars: readonly T[]
 	readonly ambiguous: boolean
+	/** The folder names its sidecars after the base name (`IMG.xmp`), not the member file (`IMG.NEF.xmp`); absent means the latter. */
+	readonly sharedSidecars?: boolean
 }
 
 /** Thrown when the extension lists make a file's role undefined. */
@@ -91,13 +93,31 @@ export function pairPictures<T extends PairingEntry>(entries: readonly T[], sett
 	const drafts = [...groups.values()].flatMap(draftsOf)
 	const sidecarsOf: T[][] = drafts.map(() => [])
 	const ownerOf = sidecarOwnerFinder(drafts.map(asSidecarOwner))
+	const schemes = new Map<string, { shared: number, named: number }>()
 	for (const sidecar of sidecars) {
 		const owner = ownerOf(sidecar.file)
 		if (owner !== undefined) {
 			sidecarsOf[owner]!.push(sidecar.entry)
+			countScheme(schemes, drafts[owner]!, sidecar.file)
 		}
 	}
-	return drafts.map((draft, index) => picture(draft, sidecarsOf[index]!))
+	return drafts.map((draft, index) => {
+		const scheme = schemes.get(draft.members[0]!.file.folder)
+		return picture(draft, sidecarsOf[index]!, scheme !== undefined && scheme.shared > 0 && scheme.named === 0)
+	})
+}
+
+/** Counts a folder's sidecars named after a member file (`IMG.NEF.xmp`) and after the base name (`IMG.xmp`); darktable's duplicates say nothing. */
+function countScheme<T>(schemes: Map<string, { shared: number, named: number }>, owner: Draft<T>, sidecar: FileName): void {
+	const folder = owner.members[0]!.file.folder
+	const count = schemes.get(folder) ?? { shared: 0, named: 0 }
+	const base = sidecar.baseName.toLowerCase()
+	if (owner.members.some((member) => member.file.name.toLowerCase() === base)) {
+		count.named++
+	} else if (base === owner.members[0]!.file.baseName.toLowerCase()) {
+		count.shared++
+	}
+	schemes.set(folder, count)
 }
 
 /** One draft for a pair or a single; every member alone when a role has more than one (Q14). */
@@ -120,11 +140,11 @@ function asSidecarOwner<T>({ members, ambiguous }: Draft<T>): SidecarOwner {
 }
 
 /** The picture of a draft, named after its RAW member when it has one. */
-function picture<T>({ members, ambiguous }: Draft<T>, sidecars: readonly T[]): Picture<T> {
+function picture<T>({ members, ambiguous }: Draft<T>, sidecars: readonly T[], sharedSidecars: boolean): Picture<T> {
 	const raw = members.find((member) => member.role === 'raw')
 	const rendered = members.find((member) => member.role === 'rendered')
 	const named = raw ?? rendered!
-	const common = { folder: named.file.folder, baseName: named.file.baseName, sidecars, ambiguous }
+	const common = { folder: named.file.folder, baseName: named.file.baseName, sidecars, ambiguous, ...(sharedSidecars ? { sharedSidecars } : {}) }
 	if (raw === undefined) {
 		return { ...common, raw: null, rendered: rendered!.entry }
 	}

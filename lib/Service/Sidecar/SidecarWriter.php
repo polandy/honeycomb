@@ -115,12 +115,8 @@ final class SidecarWriter {
 
 	/** @return array{Folder, string, null}|SidecarResult */
 	private function checkNew(Folder $userFolder, string $path): array|SidecarResult {
-		try {
-			$image = $userFolder->get(substr($path, 0, -strlen('.xmp')));
-		} catch (NotFoundException) {
-			return SidecarResult::NotFound;
-		}
-		if (!$image instanceof File || !PhotoFiles::isListedType($image) || PhotoFiles::isSidecar($image)) {
+		$image = $this->imageOf($userFolder, $path);
+		if ($image === null) {
 			return SidecarResult::NotFound;
 		}
 		$folder = $image->getParent();
@@ -129,6 +125,37 @@ final class SidecarWriter {
 			return SidecarResult::Changed;
 		}
 		return $folder->isCreatable() ? [$folder, $name, null] : SidecarResult::NotPermitted;
+	}
+
+	/** The image a new sidecar's path belongs to: `IMG.NEF.xmp` names it with its extension, `IMG.xmp` shares its base name (XMP-002.4). */
+	private function imageOf(Folder $userFolder, string $path): ?File {
+		$withoutExtension = substr($path, 0, -strlen('.xmp'));
+		try {
+			$image = $userFolder->get($withoutExtension);
+		} catch (NotFoundException) {
+			return $this->imageSharingBaseName($userFolder, $withoutExtension);
+		}
+		return $image instanceof File && PhotoFiles::isListedType($image) && !PhotoFiles::isSidecar($image) ? $image : null;
+	}
+
+	/** The first listed image of the folder whose base name is the path's file name, in no particular order. */
+	private function imageSharingBaseName(Folder $userFolder, string $withoutExtension): ?File {
+		try {
+			$folder = $userFolder->get(dirname($withoutExtension));
+		} catch (NotFoundException) {
+			return null;
+		}
+		if (!$folder instanceof Folder) {
+			return null;
+		}
+		$base = strtolower(basename($withoutExtension));
+		foreach ($folder->getDirectoryListing() as $node) {
+			if ($node instanceof File && strtolower(pathinfo($node->getName(), PATHINFO_FILENAME)) === $base
+				&& PhotoFiles::isListedType($node) && !PhotoFiles::isSidecar($node)) {
+				return $node;
+			}
+		}
+		return null;
 	}
 
 	/** Whether the bytes fit the folder's free space, less the sidecar they replace; an unknown or unlimited space fits (XMP-002.12). */

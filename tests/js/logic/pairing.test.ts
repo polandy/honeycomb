@@ -27,6 +27,22 @@ function asVector(picture: Picture<Entry>) {
 	}
 }
 
+describe('pairPictures naming scheme', () => {
+	const schemeOf = (paths: readonly string[]) => pairPictures(entries(paths), VECTOR_DEFAULTS).map((picture) => picture.sharedSidecars ?? false)
+
+	// spec: XMP-003.52
+	it.each([
+		['shared sidecars only', ['a/IMG_1.NEF', 'a/IMG_1.xmp', 'a/IMG_2.NEF'], [true, true]],
+		['member-named sidecars only', ['a/IMG_1.NEF', 'a/IMG_1.NEF.xmp', 'a/IMG_2.NEF'], [false, false]],
+		['both kinds, so no scheme', ['a/IMG_1.NEF', 'a/IMG_1.xmp', 'a/IMG_2.NEF', 'a/IMG_2.NEF.xmp'], [false, false]],
+		['no sidecar', ['a/IMG_1.NEF', 'a/IMG_2.NEF'], [false, false]],
+		['darktable duplicates only', ['a/IMG_1.NEF', 'a/IMG_1_01.NEF.xmp'], [false]],
+		['another folder with shared sidecars', ['a/IMG_1.NEF', 'b/IMG_1.NEF', 'b/IMG_1.xmp'], [false, true]],
+	])('%s', (_, paths, expectedSchemes) => {
+		expect(schemeOf(paths)).toEqual(expectedSchemes)
+	})
+})
+
 describe('pairPictures on the shared vectors', () => {
 	// spec: LISTING-002.1, LISTING-002.2, LISTING-002.3, LISTING-002.4, LISTING-002.5, LISTING-002.6, LISTING-002.7, LISTING-002.9
 	it.each(vectors.cases)('$name', (vector) => {

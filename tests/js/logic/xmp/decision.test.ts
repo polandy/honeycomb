@@ -4,10 +4,14 @@ import type { SidecarBytes } from '../../../../src/logic/xmp/decision.ts'
 
 import { describe, expect, it } from 'vitest'
 import { isRatingOnlyReject, pictureSidecarDecision, sidecarDecision, sidecarValues } from '../../../../src/logic/xmp/decision.ts'
+import { writeSidecar } from '../../../../src/logic/xmp/merge.ts'
 import { XmpError } from '../../../../src/logic/xmp/model.ts'
 import { readXmp } from '../../../../src/logic/xmp/parse.ts'
+import { serializeXmp } from '../../../../src/logic/xmp/serialize.ts'
 import expected from '../../../fixtures/xmp/expected.json' with { type: 'json' }
-import { fixtureBytes, packetOf, seq } from './xmp-builders.ts'
+import { CANONICAL_TIME, fixtureBytes, packetOf, seq } from './xmp-builders.ts'
+
+const URGENCY = 'photoshop:Urgency'
 
 const DECIDED = Object.entries(expected).flatMap(([name, value]) => ('error' in value ? [] : [[name, value] as const]))
 
@@ -23,8 +27,11 @@ describe('sidecarDecision', () => {
 	})
 
 	// spec: XMP-001.7
-	it('refuses conflict.xmp with its expected error', () => {
-		expect(() => readXmp(fixtureBytes('conflict.xmp'))).toThrow(expected['conflict.xmp'].error)
+	it('reads conflict.xmp with the first value, and refuses writing it with its expected error', () => {
+		const packet = readXmp(fixtureBytes('conflict.xmp'))
+		expect(sidecarDecision(packet, false).rating).toBe(2)
+		expect(() => serializeXmp(packet, CANONICAL_TIME)).toThrow(expected['conflict.xmp'].error)
+		expect(() => writeSidecar(fixtureBytes('conflict.xmp'), { rating: 5 }, false, CANONICAL_TIME)).toThrow(expected['conflict.xmp'].error)
 	})
 
 	// spec: XMP-001.8
@@ -102,7 +109,7 @@ describe('sidecarDecision', () => {
 		expect(decisionOf({ 'xmp:Label': label, 'darktable:colorlabels': seq(['3']) }).colourLabel).toBe(colourLabel)
 	})
 
-	// spec: XMP-001.10
+	// spec: XMP-001.10, XMP-001.29
 	it.each([
 		['ColorLabel 5 before Label Red', { 'digiKam:ColorLabel': '5', 'xmp:Label': 'Red' }, 'blue'],
 		['ColorLabel 0 before Label Red', { 'digiKam:ColorLabel': '0', 'xmp:Label': 'Red' }, null],
@@ -113,6 +120,14 @@ describe('sidecarDecision', () => {
 		['darktable 4', { 'darktable:colorlabels': seq(['4']) }, 'magenta'],
 		['darktable indexes out of range', { 'darktable:colorlabels': seq(['9', 'x']) }, null],
 		['darktable labels that are no array', { 'darktable:colorlabels': '2' }, null],
+		['photoshop:Urgency 4 as the last step', { [URGENCY]: '4' }, 'green'],
+		['photoshop:Urgency 1 after darktable none', { [URGENCY]: '1', 'darktable:colorlabels': seq(['9']) }, 'red'],
+		['darktable 3 before photoshop:Urgency 4', { [URGENCY]: '4', 'darktable:colorlabels': seq(['3']) }, 'blue'],
+		['xmp:Label Red before photoshop:Urgency 4', { [URGENCY]: '4', 'xmp:Label': 'Red' }, 'red'],
+		['photoshop:Urgency 8', { [URGENCY]: '8' }, 'black'],
+		['photoshop:Urgency 0, no urgency', { [URGENCY]: '0' }, null],
+		['photoshop:Urgency 9, out of IPTC range', { [URGENCY]: '9' }, null],
+		['photoshop:Urgency that is no number', { [URGENCY]: 'high' }, null],
 		['nothing', {}, null],
 	])('reads the colour label from %s', (_, properties, colourLabel) => {
 		expect(decisionOf(properties).colourLabel).toBe(colourLabel)
@@ -164,7 +179,7 @@ describe('pictureSidecarDecision', () => {
 	it('reports a refused sidecar and skips it even when it is the newest', () => {
 		const result = pictureSidecarDecision([
 			sidecar('IMG_0001.NEF.xmp', 100, true, threeStars),
-			sidecar('IMG_0001.JPG.xmp', 300, false, fixtureBytes('conflict.xmp')),
+			sidecar('IMG_0001.JPG.xmp', 300, false, fixtureBytes('refused/unclosed.xmp')),
 		], true)
 		expect(result.winner?.name).toBe('IMG_0001.NEF.xmp')
 		expect(result.refused).toHaveLength(1)
