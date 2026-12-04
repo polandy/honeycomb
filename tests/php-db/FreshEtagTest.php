@@ -1,0 +1,69 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\DbTests;
+
+use OCA\Honeycomb\Service\Trash\FreshEtag;
+use OCP\Files\File;
+use OCP\Files\IRootFolder;
+use OCP\IUserManager;
+use OCP\Server;
+
+/** The rescan against the file cache of a real Nextcloud, which the stubs of tests/php cannot show. */
+final class FreshEtagTest extends DbTestCase {
+	private const string USER = 'honeycomb-fresh-etag';
+	private const string PASSWORD = 'honeycomb-fresh-etag-Passw0rd-long!';
+
+	private static int $tests = 0;
+
+	private IUserManager $users;
+
+	/** New per test: a user's mounts are set up once per process. */
+	private string $uid;
+
+	#[\Override]
+	protected function setUp(): void {
+		parent::setUp();
+		$this->users = Server::get(IUserManager::class);
+		$this->uid = self::USER . '-' . ++self::$tests;
+		$this->users->get($this->uid)?->delete();
+		$this->users->createUser($this->uid, self::PASSWORD);
+	}
+
+	#[\Override]
+	protected function tearDown(): void {
+		$this->users->get($this->uid)?->delete();
+		parent::tearDown();
+	}
+
+	// spec: DELETE-001.21
+	public function testSeesAnEditTheFileCacheMissed(): void {
+		$file = $this->photo();
+		$cached = $file->getEtag();
+
+		$file->getStorage()->file_put_contents($file->getInternalPath(), 'edited behind the cache');
+
+		$fresh = (new FreshEtag())->of($file);
+		$this->assertNotSame('', $fresh);
+		$this->assertNotSame($cached, $fresh);
+	}
+
+	// spec: DELETE-001.21
+	public function testIsEmptyWhenTheRescanFindsNoFileAnymore(): void {
+		$file = $this->photo();
+
+		$file->getStorage()->unlink($file->getInternalPath());
+
+		$this->assertSame('', (new FreshEtag())->of($file));
+	}
+
+	private function photo(): File {
+		$file = Server::get(IRootFolder::class)->getUserFolder($this->uid)->newFile('IMG_0001.JPG', 'jpeg');
+		$this->assertInstanceOf(File::class, $file);
+		return $file;
+	}
+}

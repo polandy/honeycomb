@@ -24,13 +24,15 @@ use Psr\Log\LoggerInterface;
 final class FolderServiceTest extends TestCase {
 	use FakeFiles;
 
+	private int $lastFileId = 1;
+
 	private function service(IRootFolder $root, PicturesBelow $below = new FakePicturesBelow(), ?LoggerInterface $logger = null): FolderService {
 		return new FolderService(new UserFolderResolver($root), $below, $logger ?? $this->createStub(LoggerInterface::class));
 	}
 
 	/** A folder at `$path` whose listing holds `$children`, filtered to folders on request. */
 	private function folderWith(string $path, array $children = []): Folder {
-		$folder = $this->folder($path);
+		$folder = $this->folder($path, fileId: ++$this->lastFileId);
 		$folder->method('getDirectoryListing')->willReturnCallback(
 			static fn (?string $mime = null): array => $mime === FileInfo::MIMETYPE_FOLDER
 				? array_values(array_filter($children, static fn (object $node): bool => $node instanceof Folder))
@@ -225,6 +227,17 @@ final class FolderServiceTest extends TestCase {
 
 		$this->assertSame([true], array_column($folders, 'hasSubfolders'));
 		$this->assertSame([null], $filters);
+	}
+
+	// spec: LISTING-003.20
+	public function testAsksTheFileIndexOnceForAllChildren(): void {
+		$photos = $this->folderWith('/Photos', [$this->folderWith('/Photos/2024'), $this->folderWith('/Photos/2025'), $this->folderWith('/Photos/.cache')]);
+		$below = new FakePicturesBelow([self::USER_ROOT . '/Photos/2024' => 3, self::USER_ROOT . '/Photos/2025' => 4]);
+
+		$folders = $this->service($this->rootWith(['/Photos' => $photos]), $below)->children($this->user(), 'Photos', PairingExtensions::defaults());
+
+		$this->assertSame([3, 4, null], array_column($folders, 'picturesBelow'));
+		$this->assertSame(1, $below->reads);
 	}
 
 	// spec: LISTING-003.2

@@ -216,4 +216,18 @@ final class FlagMapperTest extends DbTestCase {
 		$trashed->move($home->getPath() . '/Photos/b.jpg');
 		$this->assertEqualsCanonicalizing([$kept->getId(), $trashed->getId()], $lookup->outsideTrashBin([$kept->getId(), $trashed->getId(), $gone]));
 	}
+
+	// spec: DECISIONS-001.32
+	public function testAFileInATeamFolderTrashBinIsNotOutsideIt(): void {
+		$home = Server::get(IRootFolder::class)->getUserFolder(self::USER);
+		$kept = $home->newFolder('Photos')->newFile('a.jpg', 'x');
+		$trashed = $home->newFolder('Other')->newFile('b.jpg', 'x');
+		$userRoot = Server::get(IRootFolder::class)->get('/' . self::USER);
+		assert($userRoot instanceof Folder);
+		$teamTrash = $userRoot->newFolder('__groupfolders/trash/1');
+
+		$trashed = $trashed->move($teamTrash->getPath() . '/b.jpg.d1800000000');
+
+		$this->assertSame([$kept->getId()], (new FileCacheLookup($this->db))->outsideTrashBin([$kept->getId(), $trashed->getId()]));
+	}
 }

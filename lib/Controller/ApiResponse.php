@@ -18,12 +18,18 @@ use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
+use OCP\Files\GenericFileException;
+use OCP\Files\InvalidPathException;
+use OCP\Files\NotPermittedException;
+use OCP\Files\StorageNotAvailableException;
 use OCP\IUser;
 use OCP\IUserSession;
+use OCP\Lock\LockedException;
+use Psr\Log\LoggerInterface;
 
 /** Runs a route for the logged-in user and answers each known service failure, and an Immich failure with its code (IMMICH-001), with its status. */
 final class ApiResponse {
-	/** The error of each service failure; any other exception is a server error. */
+	/** The error of each service or storage failure; any other exception is a server error. */
 	private const array ERRORS = [
 		FolderNotFoundException::class => ApiError::FolderNotFound,
 		ImageNotFoundException::class => ApiError::ImageNotFound,
@@ -32,10 +38,16 @@ final class ApiResponse {
 		TrashBinDisabledException::class => ApiError::TrashBinDisabled,
 		FolderNotWritableException::class => ApiError::FolderNotWritable,
 		FolderExistsException::class => ApiError::FolderExists,
+		GenericFileException::class => ApiError::Storage,
+		InvalidPathException::class => ApiError::Storage,
+		StorageNotAvailableException::class => ApiError::Storage,
+		NotPermittedException::class => ApiError::Storage,
+		LockedException::class => ApiError::Storage,
 	];
 
 	public function __construct(
 		private IUserSession $userSession,
+		private LoggerInterface $logger,
 	) {
 	}
 
@@ -71,6 +83,9 @@ final class ApiResponse {
 	private function errorOf(\Exception $failure): ApiError {
 		foreach (self::ERRORS as $class => $error) {
 			if ($failure instanceof $class) {
+				if ($error === ApiError::Storage) {
+					$this->logger->error('A route failed in the storage', ['exception' => $failure]);
+				}
 				return $error;
 			}
 		}

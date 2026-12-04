@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
 
@@ -23,10 +24,10 @@ final class TrashNameSpacingTest extends TestCase {
 		$this->clock = new FakeClock();
 	}
 
-	private function spacing(): TrashNameSpacing {
+	private function spacing(?FakeLocks $locks = null): TrashNameSpacing {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
-		return new TrashNameSpacing($time, $this->clock);
+		return new TrashNameSpacing($time, $this->clock, $locks ?? new FakeLocks());
 	}
 
 	/**
@@ -49,11 +50,11 @@ final class TrashNameSpacingTest extends TestCase {
 		$spacing = $this->spacing();
 
 		$this->assertTrue($spacing->clear(['IMG_0001.JPG']));
-		$this->assertSame('first', $spacing->trash('IMG_0001.JPG', $this->trash('first')));
-		$this->assertSame('other', $spacing->trash('IMG_0002.JPG', $this->trash('other')));
+		$this->assertSame('first', $spacing->trash('alice', 'IMG_0001.JPG', $this->trash('first')));
+		$this->assertSame('other', $spacing->trash('alice', 'IMG_0002.JPG', $this->trash('other')));
 		$this->assertFalse($spacing->clear(['IMG_0002.JPG', 'IMG_0001.JPG']));
 		$this->assertTrue($spacing->clear(['IMG_0003.JPG']));
-		$this->assertSame('second', $spacing->trash('IMG_0001.JPG', $this->trash('second')));
+		$this->assertSame('second', $spacing->trash('alice', 'IMG_0001.JPG', $this->trash('second')));
 
 		$this->assertSame(['first' => 100, 'other' => 100, 'second' => 101], $this->ranAt);
 		$this->assertSame([101], $this->clock->pauses);
@@ -63,8 +64,8 @@ final class TrashNameSpacingTest extends TestCase {
 	public function testADeleteThatCrossesASecondKeepsTheNameUntilTheSecondAfter(): void {
 		$spacing = $this->spacing();
 
-		$spacing->trash('IMG_0001.JPG', $this->trash('first', seconds: 1));
-		$spacing->trash('IMG_0001.JPG', $this->trash('second'));
+		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('first', seconds: 1));
+		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('second'));
 
 		$this->assertSame(['first' => 100, 'second' => 102], $this->ranAt);
 		$this->assertSame([102], $this->clock->pauses);
@@ -76,7 +77,7 @@ final class TrashNameSpacingTest extends TestCase {
 
 		$failure = null;
 		try {
-			$spacing->trash('IMG_0001.JPG', $this->trash('failed', failure: new \RuntimeException('storage')));
+			$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('failed', failure: new \RuntimeException('storage')));
 		} catch (\RuntimeException $e) {
 			$failure = $e->getMessage();
 		}
@@ -88,11 +89,31 @@ final class TrashNameSpacingTest extends TestCase {
 	// spec: DELETE-001.13
 	public function testAwaitingTheNextSecondClearsEveryName(): void {
 		$spacing = $this->spacing();
-		$spacing->trash('IMG_0001.JPG', $this->trash('first'));
+		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('first'));
 
 		$spacing->awaitNextSecond();
 
 		$this->assertTrue($spacing->clear(['IMG_0001.JPG']));
 		$this->assertSame(101, $this->clock->now);
+	}
+
+	// spec: DELETE-001.22
+	public function testAnotherRequestsFileOfTheNameInTheSameSecondWaitsForTheNext(): void {
+		$spacing = $this->spacing(new FakeLocks(['honeycomb/trash/alice/IMG_0001.JPG/100']));
+
+		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+
+		$this->assertSame(['mine' => 101], $this->ranAt);
+		$this->assertSame([101], $this->clock->pauses);
+	}
+
+	// spec: DELETE-001.22
+	public function testAnotherUsersFileOfTheNameDoesNotWait(): void {
+		$spacing = $this->spacing(new FakeLocks(['honeycomb/trash/bob/IMG_0001.JPG/100']));
+
+		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+
+		$this->assertSame(['mine' => 100], $this->ranAt);
+		$this->assertSame([], $this->clock->pauses);
 	}
 }

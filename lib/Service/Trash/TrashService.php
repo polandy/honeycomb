@@ -43,6 +43,7 @@ final class TrashService {
 		private LoggerInterface $logger,
 		private StatsService $stats,
 		private LockWait $lockWait,
+		private FreshEtag $freshEtag,
 	) {
 	}
 
@@ -171,7 +172,7 @@ final class TrashService {
 		$results = array_fill_keys(array_keys($files), TrashResult::Skipped);
 		foreach (array_diff_key($files, $sidecars) + $sidecars as $index => [$file, $done]) {
 			$results[$index] = $done === TrashResult::Trashed
-				? $this->spacing->trash($file->getName(), fn (): TrashResult => $this->deleteFile($user, $file, $done))
+				? $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->deleteFile($user, $file, $done))
 				: $this->deleteFile($user, $file, $done);
 			if ($results[$index] !== $done) {
 				break;
@@ -252,7 +253,10 @@ final class TrashService {
 		if ($refusal === null) {
 			return [$node, TrashResult::Trashed];
 		}
-		return $file['permanent'] ? [$node, TrashResult::Deleted] : $refusal;
+		if (!$file['permanent']) {
+			return $refusal;
+		}
+		return $this->freshEtag->of($node) === $file['etag'] ? [$node, TrashResult::Deleted] : TrashResult::Changed;
 	}
 
 	/**

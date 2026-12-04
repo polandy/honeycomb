@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\OrphanedSidecarRule;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\GenericFileException;
@@ -26,12 +27,16 @@ use Psr\Log\LoggerInterface;
 
 /** Moves confirmed orphaned sidecars into the trash bin, each checked again, never deleted for good (XMP-009, ADR 0047). */
 final class OrphanedSidecarTrash {
+	/** How long a delete waits for a lock another request holds, as a trash does (DELETE-001.19). */
+	private const int LOCK_WAIT_SECONDS = 10;
+
 	public function __construct(
 		private UserPhotos $photos,
 		private IAppManager $appManager,
 		private TrashBinGuard $trashBinGuard,
 		private TrashNameSpacing $spacing,
 		private LoggerInterface $logger,
+		private LockWait $lockWait,
 	) {
 	}
 
@@ -53,7 +58,7 @@ final class OrphanedSidecarTrash {
 			$file = $this->photos->sidecar($userFolder, $sidecar['fileId']);
 			$result = $file === null ? TrashResult::NotFound : $this->check($user, $file, $sidecar['etag']);
 			if ($file !== null && $result === TrashResult::Trashed) {
-				$result = $this->spacing->trash($file->getName(), fn (): TrashResult => $this->delete($file));
+				$result = $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->delete($file));
 			}
 			$results[] = ['fileId' => $sidecar['fileId'], 'result' => $result];
 		}
@@ -84,7 +89,7 @@ final class OrphanedSidecarTrash {
 	private function delete(File $file): TrashResult {
 		$fileId = $file->getId();
 		try {
-			$file->delete();
+			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $file->delete(...));
 			return TrashResult::Trashed;
 		} catch (NotPermittedException) {
 			return TrashResult::NotPermitted;

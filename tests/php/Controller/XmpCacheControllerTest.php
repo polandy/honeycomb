@@ -35,6 +35,7 @@ use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class XmpCacheControllerTest extends TestCase {
@@ -59,7 +60,7 @@ final class XmpCacheControllerTest extends TestCase {
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$service = new XmpCacheService($this->store, new FakeTagStore(), new UserPhotos(new UserFolderResolver($root)));
-		return new XmpCacheController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session), $service, new CacheClear($this->store, $this->visualHashes, new FakeQualityStore()));
+		return new XmpCacheController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $service, new CacheClear($this->store, $this->visualHashes, new FakeQualityStore()));
 	}
 
 	// spec: XMP-006.1

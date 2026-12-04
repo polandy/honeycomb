@@ -122,6 +122,22 @@ final class TrashServiceTest extends TestCase {
 		$this->assertSame([1, 2, 3, 4], $this->trashed);
 	}
 
+	// spec: DELETE-001.21
+	public function testAFileMarkedPermanentIsDeletedOnlyWhileARescanStillFindsItsEtag(): void {
+		$nodes = [
+			1 => $this->file(1, 'IMG_0001.JPG', trashBin: false, freshEtag: 'edited'),
+			2 => $this->file(2, 'IMG_0002.JPG', trashBin: false),
+		];
+
+		$results = $this->service($nodes)->trash($this->user(), [
+			[['fileId' => 1, 'etag' => 'etag-1', 'permanent' => true]],
+			[['fileId' => 2, 'etag' => 'etag-2', 'permanent' => true]],
+		]);
+
+		$this->assertSame([[['fileId' => 1, 'result' => 'changed']], [['fileId' => 2, 'result' => 'deleted']]], self::results($results));
+		$this->assertSame([2], $this->trashed);
+	}
+
 	// spec: DELETE-001.14
 	public function testEveryFileDeletedForGoodIsLoggedWithItsIdAndTheUserButNoPath(): void {
 		$nodes = [

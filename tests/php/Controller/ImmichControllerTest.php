@@ -283,7 +283,7 @@ final class ImmichControllerTest extends TestCase {
 		return new ImmichController(
 			'honeycomb',
 			$this->createStub(IRequest::class),
-			new ApiResponse($session),
+			new ApiResponse($session, new \Psr\Log\NullLogger()),
 			new Connections($config, $this->files, new ConnectionsFileShape(), $logger),
 			new ImmichStatus($client, $filter),
 			new ImmichPictureSource(
