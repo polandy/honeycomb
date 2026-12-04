@@ -126,6 +126,9 @@ Same as Framehive (CORE-009 "Sidecar names", LIBRARY-001 "Metadata"):
 - **Reading** looks for both, extension `xmp` in any case (CORE-009.20). digiKam reads exactly
   one: the name its *compatible file name* setting gives, with no fallback to the other
   (`metaengine_fileio.cpp:42–59`, `collectionscanner_scan.cpp:716–733`).
+- **New sidecars follow the folder's naming:** where the folder's sidecars all are shared
+  (`IMG_0001.xmp`) and none is `<member file>.xmp`, honeycomb creates one shared `<base>.xmp` next
+  to the RAW (or the only member); otherwise `<member file>.xmp` (XMP-003.52).
 - **Writing** goes to every rateable picture, without a setting (ADR 0040, XMP-008). It goes to every
   sidecar of the picture that exists, so none is left stale. When
   a member has none, honeycomb creates `<member file>.xmp` (CORE-009.21, `original_with_extension`,
@@ -172,7 +175,7 @@ The order is digiKam's for flags and colour labels, so where digiKam has a pick 
 never shows a picture as rejected that digiKam does not, which matters before "delete
 rejected". `xmp:Rating` −1 is added at the end for darktable, which digiKam reads as no rating. An
 `xmp:Label` text honeycomb does not know (a custom Lightroom label set) is skipped like an absent
-one. *Added:* digiKam would fall through to `photoshop:Urgency`, which honeycomb ignores.
+one. `photoshop:Urgency` 1–8 is read last, as digiKam's index (1 red … 8 black); 0 and 9 are none (XMP-001.29).
 
 **Several darktable labels.** honeycomb has one colour label per picture, so it takes the lowest
 darktable index (red, yellow, green, blue, purple), which does not depend on the order darktable
@@ -207,7 +210,7 @@ Camera Raw settings and unknown namespaces (CORE-009.3, .23).
 | `xmp:Label` | always, except in a darktable sidecar that lacks it | digiKam's text (`Purple` for magenta); removed for none |
 | `darktable:colorlabels` | only in a darktable sidecar, only when the colour label changed | a `rdf:Seq` with the one darktable index; removed for none and for orange, gray, black and white |
 | `honeycomb:KeepRaw` | always, for a pair; from M8 PR 6 as `digiKam:PickLabel` | `True` when marked *Keep RAW*; removed when not marked |
-| tags | not yet on a change; the module is ready (XMP-004) | `digiKam:TagsList`, `lr:hierarchicalSubject`, `dc:subject` ([`07-tags.md`](07-tags.md)) |
+| tags | with a tag change, to every sidecar of the picture (XMP-004) | `digiKam:TagsList`, `lr:hierarchicalSubject`, `dc:subject` ([`07-tags.md`](07-tags.md)) |
 
 A rating, colour label or tag write leaves the three flag fields and `honeycomb:KeepRaw` as the
 sidecar holds them. A flag or *Keep RAW* step writes those four with the setting *Write picks,
@@ -235,6 +238,18 @@ because digiKam is the target of M5; darktable's only where darktable already wr
   fields the change does not touch keep each sidecar's own value. A new sidecar reads as what the
   picture's sources state; the JPEG's new sidecar reads as its embedded XMP, while that has a
   packet. A new sidecar gets the decision fields also from a tag change.
+
+**Topology.** The supported setup is one Nextcloud with the files synced by the desktop client:
+the conflict check relies on the filecache ETag and size, which Nextcloud updates when a file
+changes through any of its entry points, but not for a file changed on external storage behind
+its back until the next scan. honeycomb does not lock the node across the check and the write
+(`OCP\Files` offers no lock handle, and `putContent` locks only its own write), so a change in
+that window is overwritten, and the replaced bytes stay as a version. It also compares no hash of
+the bytes read, which would cost a second read of every sidecar.
+
+**Reading is tolerant.** A property that two `rdf:Description` give different values reads as
+its first value, for display; the packet then refuses writing with the conflict, so no value is
+lost (XMP-001.6). XML nested deeper than 64 levels is refused as not XMP (XMP-001.27).
 
 **Serializing and saving** follow CORE-009 "Writing" and "Saving", so honeycomb and Framehive write
 the same bytes for the same model: Framehive's canonical form (CORE-009.4, .5), preferred prefixes
@@ -267,7 +282,7 @@ Synthetic sidecars written from the sources above, not exported from the program
 | `darktable-label-precedence.xmp` | `xmp:Label` beats `darktable:colorlabels` | 2 | unflagged | green |
 | `lightroom.xmp` | elements form, `xmpDM:pick` −1, `crs:` settings | 4 | rejected | yellow |
 | `lightroom-no-flag.xmp` | real rating 2.5, custom label text | 2 | unflagged | none |
-| `conflict.xmp` | two `rdf:Description` with ratings 2 and 4 | refused | | |
+| `conflict.xmp` | two `rdf:Description` with ratings 2 and 4 | 2, the first value; writing is refused | | |
 | `corpus/lightroom-classic.xmp` | Lightroom Classic: `<?xpacket?>` with padding, `crs:` settings, `crs:Look` struct, `xmpMM:History` | 3 | unflagged | red |
 | `corpus/capture-one.xmp` | Capture One: IPTC contact struct as `rdf:parseType="Resource"`, a two-language `dc:description` | 5 | unflagged | green |
 | `corpus/on1.xmp` | ON1 Photo RAW: elements form, `dc:title`, `lr:hierarchicalSubject` | 2 | unflagged | blue |
@@ -277,17 +292,15 @@ Synthetic sidecars written from the sources above, not exported from the program
 The corpus under `corpus/` is synthetic too, written after each program's documented fields;
 XMP-001.22 writes three decisions in turn into each and checks that every property honeycomb does
 not write keeps its value and qualifiers. The bytes still change: honeycomb writes its canonical
-form, without the wrapper, padding, `x:xmptk` or comments, which is why a replace needs file
-versions.
+form, without padding or comments (the wrapper and `x:xmptk` stay), which is why a replace needs
+file versions.
 
-**Canonical form, a decision (2026-11-20):** honeycomb writes no `<?xpacket?>` wrapper and no
-padding, also into a sidecar that had them. The wrapper and padding let a program edit a packet
-embedded in another file in place; a sidecar is a file of its own. ExifTool and Exiv2 read the form
-back (below), and digiKam reads through Exiv2. The cost is a rewritten file and a
-larger diff in file versions and sync on the first write into a foreign sidecar. Keeping a foreign
-wrapper would make the bytes depend on the file read and leave honeycomb and Framehive writing
-different bytes for one model (CORE-009.4). Lightroom reading it is unverified, like its sidecar
-name.
+**Canonical form, a decision (2026-12-04, review X5; replaces 2026-11-20):** honeycomb writes a
+sidecar in the canonical form, without padding or comments, but keeps the `<?xpacket?>` begin and
+end instructions and the `x:xmptk` toolkit of the file it read, so a program that expects the
+wrapper still finds it; a new sidecar has neither. The bytes of a foreign sidecar so depend on
+the file read, and honeycomb and Framehive may write different bytes for one model (CORE-009.4)
+only where the file had a wrapper. Lightroom reading it is unverified, like its sidecar name.
 
 **Read back with real tools.** The fixtures are synthetic, so `tests/interop/` writes sidecars with
 honeycomb's writer and reads them back with `exiftool -j -G1 -n -XMP:all` and `exiv2 -pa`

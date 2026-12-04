@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Node, ParseError } from '@xmldom/xmldom'
-import type { XmlPosition, XmpPacket } from './model.ts'
+import type { XmlPosition, XmpPacket, XmpWrapper } from './model.ts'
 import type { XmlElement, XmlName } from './rdf.ts'
 
 import { DOMParser, Element, Text } from '@xmldom/xmldom'
@@ -12,12 +12,17 @@ import { packetOf } from './rdf.ts'
 const XMLNS = 'http://www.w3.org/2000/xmlns/'
 
 const DOCTYPE = /<!DOCTYPE/i
+const XPACKET_BEGIN = /^\s*(<\?xpacket begin=[^?]*\?>)/
+const XPACKET_END = /(<\?xpacket end=[^?]*\?>)\s*$/
+
+/** The deepest element nesting read; deeper is refused before it can exhaust the stack. */
+export const MAX_XML_DEPTH = 64
 
 /** Reads a sidecar's bytes into the XMP data model, or throws an `XmpError` saying why not (ADR 0016). */
 export function readXmp(bytes: Uint8Array): XmpPacket {
 	const source = decoded(bytes)
 	refuseDoctype(source)
-	return packetOf(elementOf(parsed(source)))
+	return packetOf(elementOf(parsed(source), 1), xpacketOf(source))
 }
 
 /** The sidecar's packet, or null when it is refused; any other error is thrown. */
@@ -30,6 +35,13 @@ export function readableXmp(bytes: Uint8Array): XmpPacket | null {
 		}
 		return null
 	}
+}
+
+/** The begin and end instructions of an XMP packet wrapper, or null unless the file has both. */
+function xpacketOf(source: string): XmpWrapper['xpacket'] {
+	const begin = XPACKET_BEGIN.exec(source)?.[1]
+	const end = XPACKET_END.exec(source)?.[1]
+	return begin !== undefined && end !== undefined ? { begin, end } : null
 }
 
 /** The text of UTF-8 bytes without a byte order mark. */
@@ -83,12 +95,15 @@ function locatorPosition(locator: { lineNumber?: number, columnNumber?: number }
 }
 
 /** Our own tree of an xmldom element, so only this module knows the library. */
-function elementOf(element: Element): XmlElement {
+function elementOf(element: Element, depth: number): XmlElement {
+	if (depth > MAX_XML_DEPTH) {
+		throw new XmpError('not-xmp', `the sidecar nests elements deeper than ${MAX_XML_DEPTH} levels`)
+	}
 	const children: XmlElement[] = []
 	let text = ''
 	for (const node of Array.from(element.childNodes as Iterable<Node>)) {
 		if (node instanceof Element) {
-			children.push(elementOf(node))
+			children.push(elementOf(node, depth + 1))
 		} else if (node instanceof Text) {
 			text += node.data
 		}
