@@ -40,6 +40,8 @@ use Psr\Log\LoggerInterface;
 final class MoveService {
 	/** How long a step waits for a file another request holds, as the warm-up rendering its previews. */
 	private const int LOCK_WAIT_SECONDS = 10;
+	/** The hidden name a file waits under in its target folder while the file it replaces goes to the trash bin, plus its id. */
+	private const string TEMP_PREFIX = '/.honeycomb-';
 
 	public function __construct(
 		private UserPhotos $photos,
@@ -91,7 +93,7 @@ final class MoveService {
 	}
 
 	/**
-	 * Moves the members, then the sidecars; at the first failure the moved files go back, last first.
+	 * Moves the members, then the sidecars; at the first failure the moved files go back, last first, and the folders the move created are removed.
 	 * @param array<int, CheckedMove> $moves
 	 * @return list<array{result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}> in the order of `$moves`
 	 */
@@ -100,21 +102,22 @@ final class MoveService {
 		$outcomes = array_fill_keys(array_keys($moves), ['result' => MoveResult::Skipped, 'replaced' => false]);
 		/** @var array<int, Node> $moved */
 		$moved = [];
+		$created = new CreatedFolders($this->logger);
 		foreach (array_diff_key($moves, $sidecars) + $sidecars as $index => $move) {
 			$replaced = false;
 			try {
-				$moved[$index] = $this->moveFile($userId, $userFolder, $move, $replaced);
+				$moved[$index] = $this->moveFile($userId, $userFolder, $move, $replaced, $created);
 				$this->carryOver($move->source->getId(), $moved[$index]);
 				$outcomes[$index] = self::moved($move, $moved[$index], $replaced);
 			} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|AlreadyExistsException|DbException|NotPermittedException|LockedException|NotFoundException $e) {
 				$outcomes[$index] = ['result' => $this->failure($e, $move->source), 'replaced' => $replaced];
-				$outcomes = $this->rollBack($moved, $moves, $outcomes);
+				$outcomes = $this->rollBack($moved, $moves, $outcomes, $created);
 				break;
 			} catch (\Throwable $e) {
 				// A bug must not strand the moved files or lose the report, so they go back and the file fails.
 				$this->logger->error('A file could not be moved', ['fileId' => $move->source->getId(), 'exception' => $e]);
 				$outcomes[$index] = ['result' => MoveResult::Failed, 'replaced' => $replaced];
-				$outcomes = $this->rollBack($moved, $moves, $outcomes);
+				$outcomes = $this->rollBack($moved, $moves, $outcomes, $created);
 				break;
 			}
 		}
@@ -127,51 +130,59 @@ final class MoveService {
 	 * @param array<int, array{result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}> $outcomes
 	 * @return array<int, array{result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}>
 	 */
-	private function rollBack(array $moved, array $moves, array $outcomes): array {
+	private function rollBack(array $moved, array $moves, array $outcomes, CreatedFolders $created): array {
 		foreach (array_reverse($moved, true) as $back => $node) {
 			$outcomes[$back] = $this->moveBack($node, $moves[$back]) ? ['result' => MoveResult::MovedBack, 'replaced' => $outcomes[$back]['replaced']] : $outcomes[$back];
 		}
+		$created->removeEmpty();
 		return $outcomes;
 	}
 
 	/**
-	 * Creates the missing folders, trashes the file to replace, or deletes it for good logged without its path, and moves the file into its place.
+	 * Creates the missing folders, noted in `$created`, and moves the file into its place; a file to replace is trashed in between (MOVE-002.15).
 	 * @param-out bool $replaced
 	 */
-	private function moveFile(string $userId, Folder $userFolder, CheckedMove $move, bool &$replaced): Node {
+	private function moveFile(string $userId, Folder $userFolder, CheckedMove $move, bool &$replaced, CreatedFolders $created): Node {
 		if ($move->stays) {
 			return $move->source;
 		}
-		$folder = $userFolder;
-		foreach (MoveFolders::segments(dirname($move->path)) as $name) {
-			$folder = $this->subfolder($folder, $name);
+		$folder = $created->ensure($userFolder, dirname($move->path));
+		$target = $userFolder->getPath() . $move->path;
+		if ($move->replace === null) {
+			return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $move->source->move($target));
 		}
-		if ($move->replace !== null) {
-			$fileId = $move->replace->getId();
-			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $move->replace->delete(...));
-			$replaced = true;
-			if ($move->replacesForGood) {
-				$this->logger->warning('A file was replaced permanently', ['fileId' => $fileId, 'user' => $userId]);
-			}
-		}
-		return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $move->source->move($userFolder->getPath() . $move->path));
-	}
-
-	private function subfolder(Folder $folder, string $name): Folder {
+		$temp = $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $move->source->move($folder->getPath() . self::TEMP_PREFIX . $move->source->getId()));
 		try {
-			$node = $folder->get($name);
-		} catch (NotFoundException) {
-			return $folder->newFolder($name);
+			$this->replaceTarget($userId, $move->replace, $move->replacesForGood, $replaced);
+			return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $temp->move($target));
+		} catch (\Throwable $e) {
+			if (!$this->moveBack($temp, $move, $move->source->getId())) {
+				$this->logger->warning('A file stays under its temporary name', ['fileId' => $temp->getId(), 'sourceFileId' => $move->source->getId()]);
+			}
+			throw $e;
 		}
-		return $node instanceof Folder ? $node : throw new AlreadyExistsException("$name is not a folder");
 	}
 
-	private function moveBack(Node $node, CheckedMove $move): bool {
+	/**
+	 * Trashes the file to replace, or deletes it for good logged without its path.
+	 * @param-out bool $replaced
+	 */
+	private function replaceTarget(string $userId, File $replace, bool $forGood, bool &$replaced): void {
+		$fileId = $replace->getId();
+		$this->lockWait->run(self::LOCK_WAIT_SECONDS, $replace->delete(...));
+		$replaced = true;
+		if ($forGood) {
+			$this->logger->warning('A file was replaced permanently', ['fileId' => $fileId, 'user' => $userId]);
+		}
+	}
+
+	/** @param ?int $rowsAt the file id the rows are under when it is not the node's, as for a file waiting under its temporary name */
+	private function moveBack(Node $node, CheckedMove $move, ?int $rowsAt = null): bool {
 		if ($move->stays) {
 			return true;
 		}
 		try {
-			$this->carryOver($node->getId(), $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $node->move($move->from)));
+			$this->carryOver($rowsAt ?? $node->getId(), $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $node->move($move->from)));
 			return true;
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException|AlreadyExistsException $e) {
 			$this->logger->warning('A moved file could not be moved back', ['fileId' => $node->getId(), 'exception' => $e]);

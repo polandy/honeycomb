@@ -14,6 +14,7 @@ use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Image\ImageService;
 use OCA\Honeycomb\Tests\Service\FakePreviewLock;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -43,7 +44,7 @@ final class ImageServiceTest extends TestCase {
 	}
 
 	/** @param array<int, Node> $nodes alice's nodes by file id */
-	private function service(array $nodes, ?IPreview $preview = null, ?LoggerInterface $logger = null, ?FakePreviewLock $lock = null): ImageService {
+	private function service(array $nodes, ?IPreview $preview = null, ?LoggerInterface $logger = null, ?FakePreviewLock $lock = null, ?ITimeFactory $time = null): ImageService {
 		$userFolder = $this->createStub(Folder::class);
 		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $nodes[$id] ?? null);
 		$root = $this->createStub(IRootFolder::class);
@@ -53,6 +54,7 @@ final class ImageServiceTest extends TestCase {
 			$preview ?? $this->createStub(IPreview::class),
 			$logger ?? $this->createStub(LoggerInterface::class),
 			$lock ?? new FakePreviewLock(),
+			$time ?? $this->createStub(ITimeFactory::class),
 		);
 	}
 
@@ -207,6 +209,25 @@ final class ImageServiceTest extends TestCase {
 
 		$tiers = array_map(static fn (int $size): array => ['width' => $size, 'height' => $size, 'crop' => false, 'mode' => IPreview::MODE_FILL], [256, 1024, 4096]);
 		$this->assertSame([1 => $tiers, 4 => $tiers], $warmed);
+	}
+
+	// spec: IMAGES-001.21
+	public function testAWarmRequestStopsStartingFilesOnceItsTimeBudgetIsSpent(): void {
+		$warmed = [];
+		$preview = $this->createStub(IPreview::class);
+		$preview->method('generatePreviews')->willReturnCallback(function (File $file) use (&$warmed): ISimpleFile {
+			$warmed[] = $file->getId();
+			return $this->createStub(ISimpleFile::class);
+		});
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturnOnConsecutiveCalls(100, 100, 100 + ImageService::WARM_BUDGET_SECONDS, 100 + ImageService::WARM_BUDGET_SECONDS + 1);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->stringContains('time budget'));
+
+		$nodes = [1 => $this->image(1), 2 => $this->image(2), 3 => $this->image(3)];
+		$this->service($nodes, $preview, logger: $logger, time: $time)->warm($this->user(), [1, 2, 3]);
+
+		$this->assertSame([1], $warmed);
 	}
 
 	/** @return array<string, array{array<mixed>}> */

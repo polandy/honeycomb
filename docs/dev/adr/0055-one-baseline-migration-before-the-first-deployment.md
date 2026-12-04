@@ -64,6 +64,11 @@ without `previews`, so the next scan rewrites them.
 folders are scanned again (FOLDERS-005.24).
 `Version000200Date20261127180000` adds the written state to `honeycomb_immich_assets` (ADR 0044).
 
+Amended 2026-12-04: the first migration after the baseline, `Version000201Date20261204120000`,
+adds `updated_by` to `honeycomb_hashes` and `honeycomb_quality` where it is missing (ADR 0046).
+`SchemaUpgradeTest` brings the 0.2.0 schema to the fixture with it; release-please bumps `info.xml`
+at the release that ships it.
+
 - **`honeycomb_decisions.updated_by`** (`string(64)`, null) notes who saved or took a row over
   last, for information like `honeycomb_folder_done.user_id`: nothing reads it to decide, and
   deleting the user empties it and keeps the row.

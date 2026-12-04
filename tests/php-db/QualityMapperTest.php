@@ -40,6 +40,16 @@ final class QualityMapperTest extends DbTestCase {
 		$this->assertEquals([7 => self::row(7, 'etag-new'), 8 => self::row(8)], $this->quality->find([7, 8, 9]));
 	}
 
+	// spec: SERIES-006.23
+	public function testKeepsWhoSavedTheRowAndEmptiesItWhenThatUserIsForgotten(): void {
+		$this->quality->replace([new QualityValue(7, 'e7', 1, 1.5, 3, 'alice'), new QualityValue(8, 'e8', 1, 1.5, 3, 'bob')]);
+		$this->assertSame(['alice', 'bob'], array_column(array_map(static fn (QualityValue $v): array => ['by' => $v->updatedBy], $this->quality->find([7, 8])), 'by'));
+
+		$this->quality->forgetUser('alice');
+
+		$this->assertEquals([7 => new QualityValue(7, 'e7', 1, 1.5, 3), 8 => new QualityValue(8, 'e8', 1, 1.5, 3, 'bob')], $this->quality->find([7, 8]));
+	}
+
 	public function testASaveUpdatesTheRowInPlaceAndInsertsTheNewOnes(): void {
 		$this->save([7, 8]);
 		$before = $this->rowIds('honeycomb_quality');

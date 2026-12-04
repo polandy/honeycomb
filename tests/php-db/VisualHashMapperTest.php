@@ -67,6 +67,16 @@ final class VisualHashMapperTest extends DbTestCase {
 		$this->assertEquals([20 => self::row(20, 'etag-7')], $this->hashes->find([7, 20]));
 	}
 
+	// spec: SERIES-003.31
+	public function testKeepsWhoSavedTheRowAndEmptiesItWhenThatUserIsForgotten(): void {
+		$this->hashes->replace([new VisualHash(7, 'e7', 1, '00ff00ff00ff00ff', 'alice'), new VisualHash(8, 'e8', 1, '00ff00ff00ff00ff', 'bob')]);
+		$this->assertSame(['alice', 'bob'], array_values(array_map(static fn (VisualHash $h): ?string => $h->updatedBy, $this->hashes->find([7, 8]))));
+
+		$this->hashes->forgetUser('alice');
+
+		$this->assertEquals([7 => new VisualHash(7, 'e7', 1, '00ff00ff00ff00ff'), 8 => new VisualHash(8, 'e8', 1, '00ff00ff00ff00ff', 'bob')], $this->hashes->find([7, 8]));
+	}
+
 	public function testPagesAndDeletesTheRowsByRowId(): void {
 		$this->save([7, 8, 9]);
 		$all = $this->hashes->fileIdsAfter(0, 10);

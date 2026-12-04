@@ -44,8 +44,13 @@ final class FakeQualityStore implements QualityStore {
 		}
 	}
 
+	#[\Override]
+	public function forgetUser(string $userId): void {
+		$this->rows = array_map(static fn (QualityValue $row): QualityValue => $row->updatedBy === $userId ? new QualityValue($row->fileId, $row->etag, $row->method, $row->sharpness, $row->focusTile) : $row, $this->rows);
+	}
+
 	/** The row moved to `$fileId`. */
 	private static function movedTo(QualityValue $row, int $fileId): QualityValue {
-		return new QualityValue($fileId, $row->etag, $row->method, $row->sharpness, $row->focusTile);
+		return new QualityValue($fileId, $row->etag, $row->method, $row->sharpness, $row->focusTile, $row->updatedBy);
 	}
 }

@@ -249,7 +249,7 @@ server keeps the hashes the browser computed and hands them out with the listing
 
 - **Given** a user who saved hashes of files that still exist
 - **When** the user is deleted
-- **Then** the hashes stay
+- **Then** the hashes stay, with an empty `updated_by`
 
 ### SERIES-003.30 – A hash of another method counts as missing
 
@@ -257,6 +257,13 @@ server keeps the hashes the browser computed and hands them out with the listing
 - **When** the cull opens
 - **Then** the member is hashed again and saved with the browser's method, and the listed hash
   does not count for its series
+
+### SERIES-003.31 – Only a user who may write saves a hash
+
+- **Given** a photo in a folder where the user may not update and create (a read-only share)
+- **When** the user saves its hash
+- **Then** the item is not stored and missing from `saved`; a stored hash notes the user in
+  `updated_by` (ADR 0046)
 
 ## Out of scope
 
@@ -274,4 +281,5 @@ server keeps the hashes the browser computed and hands them out with the listing
 | 2026-11-14 | The similarity moves from the toolbar to a strip over the grid; a series that may still change has a dashed badge (owner decision #181) |
 | 2026-11-15 | The cull hashes in the similarity page's workers, and a limited save waits (review R12 b) |
 | 2026-11-20 | One hash per file for every user; .8 and .11 removed for .28 and .29 (ADR 0046) |
+| 2026-12-04 | Only a user with write permission saves a hash, and the row notes who (.31, review 2026-12-02 B6) |
 | 2026-11-24 | A hash carries its method; another method counts as missing (.30, ADR 0055) |

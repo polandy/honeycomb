@@ -53,7 +53,7 @@ trait FakeTree {
 	private array $newIds = [];
 	/** @var list<int> file ids in the order they went to the trash bin */
 	private array $trashed = [];
-	/** @var list<string> in the order they happened: `move <id> <path>` and `mkdir <path>` */
+	/** @var list<string> in the order they happened: `move <id> <path>`, `mkdir <path>` and `rmdir <path>` */
 	private array $log = [];
 
 	private function treeUser(): IUser {
@@ -137,6 +137,10 @@ trait FakeTree {
 			$this->folders[$new] = 2000 + count($this->folders);
 			$this->log[] = "mkdir $new";
 			return $this->treeFolder($new);
+		});
+		$folder->method('delete')->willReturnCallback(function () use ($path): void {
+			unset($this->folders[$path]);
+			$this->log[] = "rmdir $path";
 		});
 		return $folder;
 	}

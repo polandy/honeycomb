@@ -40,7 +40,7 @@ trait FolderSourceFixture {
 		$logger = $this->createStub(LoggerInterface::class);
 		return new FolderPictureSource(
 			$listing ?? new ListingService(new UserFolderResolver($root), new EntryFactory($this->createStub(IFilesMetadataManager::class), new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), new RawHeaderBackfill($this->createStub(IFilesMetadataManager::class), $this->createStub(IJobList::class), new SettingsService($this->createStub(IUserConfig::class)))),
-			$images ?? new ImageService(new UserPhotos(new UserFolderResolver($root)), $this->createStub(IPreview::class), $logger, new FakePreviewLock()),
+			$images ?? new ImageService(new UserPhotos(new UserFolderResolver($root)), $this->createStub(IPreview::class), $logger, new FakePreviewLock(), $this->createStub(ITimeFactory::class)),
 			$flags ?? new FlagService(new FakeFlagStore(), new UserPhotos(new UserFolderResolver($root)), $time, new StatsService(new FakeStatsStore(), new StatsDay($config, $time), new SettingsService($config), $logger)),
 		);
 	}
