@@ -63,6 +63,17 @@ export function useMoveFlow(context: MoveFlowContext) {
 		return all.size === 1 ? [...all][0]! : null
 	})
 	const ready = computed(() => plan.value !== null && counts.value.files > 0 && job.ready.value && !moving.probing.value && !busy.value)
+	/** The step the move still lacks, in the order of the dialog, null when none. */
+	const missing = computed<'target' | 'job' | 'template' | null>(() => {
+		if (target.value === null) {
+			return 'target'
+		}
+		if (!job.ready.value) {
+			return 'job'
+		}
+		return template.template.value === null ? 'template' : null
+	})
+	const attempted = ref(false)
 	const chips = computed(() => targetChips(context.settings().moveFavourites, context.settings().moveRecent))
 	const favourite = computed(() => target.value !== null && context.settings().moveFavourites.includes(target.value))
 
@@ -73,6 +84,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		}
 		pictures.value = inViewOrder(chosen, context.view())
 		job.reset()
+		attempted.value = false
 		template.reset()
 		refresh()
 		moving.reset()
@@ -145,6 +157,10 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Sends the plan; warns first about a replace the trash bin would not keep (ADR 0048), else finishes. */
 	async function confirm() {
+		if (missing.value !== null) {
+			attempted.value = true
+			job.ask()
+		}
 		if (!ready.value) {
 			return
 		}
@@ -248,6 +264,8 @@ export function useMoveFlow(context: MoveFlowContext) {
 		template,
 		probing: moving.probing,
 		ready,
+		missing,
+		attempted,
 		open,
 		openShown,
 		close,
