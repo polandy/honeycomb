@@ -16,7 +16,6 @@ import type { TagChange } from '../logic/tag.ts'
 import type { DecisionStep, PickRestStep, ReductionStep, SeriesStep, TagStep, UndoStep } from '../logic/undo.ts'
 import type { ListedAccess } from '../logic/writability.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
-import type { RowStep } from './cull-core.ts'
 import type { CullApi, SidecarWrites } from './cull-seams.ts'
 import type { FlagTakenBack } from './cull-writes.ts'
 
@@ -49,6 +48,7 @@ import { logger } from '../shared/logger.ts'
 import { usePreviewWarmer } from '../shared/preview-warmer.ts'
 import { useCullAccess } from './cull-access.ts'
 import { useCullSteps } from './cull-core.ts'
+import { stepGone } from './cull-gone.ts'
 import { syncFlags } from './cull-flag-sync.ts'
 import { useCullFlags } from './cull-flags.ts'
 import { useCullTags } from './cull-tags.ts'
@@ -79,14 +79,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		effects: (step, back) => (step.kind === 'tags'
 			? changeTags(step.pictures, back ? inverseChange(step.change) : step.change, back ? -1 : 1)
 			: fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
-		gone: stepGone,
+		gone: (step) => stepGone(step, new Set(entries.value.map((entry) => entry.fileId))),
 	})
-	/** Whether none of the step's files is in the listing any more. */
-	function stepGone(step: RowStep | TagStep<Picture<ListingEntry>> | SeriesStep) {
-		const fileIds = step.kind === 'tags' ? step.pictures.flatMap(memberIds) : step.after.map(({ fileId }) => fileId)
-		const live = new Set(entries.value.map((entry) => entry.fileId))
-		return fileIds.length > 0 && !fileIds.some((fileId) => live.has(fileId))
-	}
 
 	/** Whether a step on the picture is saved and written through (XMP-008.12). */
 	const writesThrough = (picture: Picture<ListingEntry>) => access.writabilityOf(picture) === 'writable'

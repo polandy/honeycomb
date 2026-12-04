@@ -64,7 +64,7 @@ describe('App: a failed write is taken back', () => {
 		await openCull(wrapper)
 		await press('ArrowRight')
 		await press('p')
-		expect(toast(wrapper).props('toast').action?.label).toBe('Try again')
+		expect(toast(wrapper).props('toast')!.action?.label).toBe('Try again')
 		failing = false
 
 		toast(wrapper).vm.$emit('act')
