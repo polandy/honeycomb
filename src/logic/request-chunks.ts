@@ -88,6 +88,12 @@ export function stoppedResults<R>(sent: ChunkedAnswer<{ readonly fileId: number 
 /** How many items and bytes one sidecar request carries at most (ADR 0032). */
 export const PACK_LIMITS = { items: 1000, bytes: 8 * 1024 * 1024 }
 
+/** A save's packs stay small so several fit the `keepalive` quota (XMP-003.53). */
+export const SAVE_PACK_LIMITS = { items: 1000, bytes: 24 * 1024 }
+
+/** The body bytes all in-flight `keepalive` requests of a page may hold together is 64 KiB; one save stays under it (XMP-003.53). */
+export const KEEPALIVE_QUOTA = 60 * 1024
+
 /** The items cut, in order, into requests within the limits; an item over the bytes goes alone. */
 export function packRequests<T>(items: readonly T[], sizeOf: (item: T) => number, limits = PACK_LIMITS): T[][] {
 	const packs: T[][] = []

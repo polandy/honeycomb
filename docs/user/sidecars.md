@@ -62,6 +62,10 @@ scan of the folder.
 - **Before deleting.** Deleting reads each rejected photo's sidecars afresh and leaves a photo
   alone when they no longer say rejected ([deleting photos](deleting.md)).
 
+- **When you close the tab.** A photo's last steps wait two seconds before they are written; closing
+  or hiding the tab writes them at once, in small requests the browser finishes after the tab has
+  gone. Nothing writes sidecars while no tab is open.
+
 ## When a sidecar cannot be written
 
 A failed write names its reason, for example *Could not write 2 sidecars. You may not change this
