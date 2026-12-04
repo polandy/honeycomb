@@ -47,7 +47,8 @@ Shared like the flags: see ADR 0040, *Who shares what*.
   delivered only while that etag is the file's current etag. Both tables are `FileRowStore`s:
   the daily sweep removes the rows of files deleted for good, a move that gives a file a new id
   carries its row over, deleting a user leaves rows of files that still exist.
-- **Who may save:** every user who reaches the file as a photo, as before; a save replaces the
+- **Who may save:** every user who reaches the file as a photo, as before (amended 2026-12-04:
+  and may write to it); a save replaces the
   row. A value is a measurement, never a decision, so a wrong one can move a mark or a series
   boundary but never flag, move or delete a picture.
 - **`honeycomb_hashes`** loses `user_id`; its unique key becomes `file_id`. The migration drops
@@ -113,6 +114,21 @@ mark and the hints is the mockup [`mockup/quality/index.html`](../mockup/quality
   tile's bottom right, and as the filter group *Hints* with the chip *Shake risk*.
 - **Never** in a sidecar, never a reason for a flag, never sent to Immich.
 
+## Amendment 2026-12-04: the trust model of a shared value
+
+A hash or a sharpness value comes from the browser and the server cannot recompute it (ADR 0006),
+and one row serves every user of the file. Review 2026-12-02 (B6) found that any user who could
+read a shared file could replace the row for all of them. The rule is now:
+
+- **Who may save:** only a user who may change the file's folder, the right the flags need
+  (update and create), so a read-only share never writes. The harm of a wrong value by a user
+  with write permission stays what it was: a misplaced mark or series boundary, never a flag, move
+  or delete. The server checks the etag, the ranges and the right, not the measurement.
+- **`updated_by`** (`string(64)`, null) on `honeycomb_hashes` and `honeycomb_quality` notes who
+  saved the row last, for information like `honeycomb_decisions.updated_by`: nothing reads it to
+  decide, and deleting the user empties it and keeps the row. Existing rows have none.
+- The migration `Version000201Date20261204120000` adds the column to both tables.
+
 ## Consequences
 
 - A folder hashed or measured by one user is not hashed or measured again for another user who
@@ -121,6 +137,6 @@ mark and the hints is the mockup [`mockup/quality/index.html`](../mockup/quality
 - A series member's first measurement loads its 4096 px preview, about 1.2 MB, and renders it on
   the server when it was not rendered before; a folder of 2,000 series photos loads about 2.4 GB
   once.
-- A user who can read a shared file can save a wrong value for every user of it; the harm stops
-  at a misplaced mark.
+- A user who may write to a shared file can save a wrong value for every user of it; the harm stops
+  at a misplaced mark, and `updated_by` names who (amendment 2026-12-04).
 - The listing answer grows by up to 60 characters per series member.

@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Service\Move;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCP\Files\NotPermittedException;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /** A move that replaces a file at its target, with and without the trash bin. */
 final class MoveServiceReplaceTest extends TestCase {
@@ -58,6 +59,64 @@ final class MoveServiceReplaceTest extends TestCase {
 
 		$this->assertSame([[self::failedFile(3, 'skipped'), self::failedFile(1, 'movedBack', replaced: true), self::failedFile(2, 'notPermitted')]], self::results($results));
 		$this->assertSame([9], $this->trashed);
+	}
+
+	// spec: MOVE-002.15
+	public function testASourceThatCannotBePlacedLeavesTheFileToReplaceInPlace(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG']);
+		$this->moveFailures[4] = new NotPermittedException();
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(['/In/B.JPG', '/Out/B.JPG'], [$this->files[4], $this->files[8]]);
+	}
+
+	// spec: MOVE-002.15
+	public function testASourceIsPlacedUnderATemporaryNameBeforeTheReplacedFileGoesToTheTrashBin(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG']);
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::moved(4, '/Out/B.JPG', replaced: true)]], self::results($results));
+		$this->assertSame(['move 4 /Out/.honeycomb-4', 'move 4 /Out/B.JPG'], $this->log);
+		$this->assertSame([8], $this->trashed);
+	}
+
+	// spec: MOVE-002.15
+	public function testAReplacedFileThatCannotBeTrashedSendsTheSourceBack(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG']);
+		$this->deleteFailures[8] = new NotPermittedException();
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
+		$this->assertSame(['move 4 /Out/.honeycomb-4', 'move 4 /In/B.JPG'], $this->log);
+		$this->assertSame(['/In/B.JPG', '/Out/B.JPG'], [$this->files[4], $this->files[8]]);
+	}
+
+	// spec: MOVE-002.15
+	public function testASourceThatCannotGoBackFromItsTemporaryNameIsLoggedWithItsIds(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG']);
+		$this->newIds[4] = 14;
+		$this->deleteFailures[8] = new NotPermittedException();
+		$this->moveFailures[14] = new NotPermittedException('back');
+		$warnings = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(function (string $message, array $context) use (&$warnings): void {
+			$warnings[] = [$message, $context['fileId'] ?? null, $context['sourceFileId'] ?? null];
+		});
+
+		$results = $this->service(logger: $logger)->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
+		$this->assertSame('/Out/.honeycomb-4', $this->files[14]);
+		$this->assertSame([['A moved file could not be moved back', 14, null], ['A file stays under its temporary name', 14, 4], ['A file could not be moved', 4, null]], $warnings);
 	}
 
 	// spec: MOVE-002.5

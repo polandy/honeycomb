@@ -20,7 +20,13 @@ final readonly class QualityValue {
 		public int $method,
 		public float $sharpness,
 		public int $focusTile,
+		public ?string $updatedBy = null,
 	) {
+	}
+
+	/** The value noted as saved by `$uid`. */
+	public function by(string $uid): self {
+		return new self($this->fileId, $this->etag, $this->method, $this->sharpness, $this->focusTile, $uid);
 	}
 
 	/**

@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Service\Image;
 use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\NotFoundException;
 use OCP\Files\SimpleFS\ISimpleFile;
@@ -27,12 +28,15 @@ final class ImageService {
 	private const array BROWSER_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 	/** The most files one warm-up request renders, so it ends within the PHP time limit. */
 	public const int WARM_LIMIT = 16;
+	/** Seconds after which a warm-up request starts no further file, so one request cannot hold a worker for 16 lock waits. */
+	public const int WARM_BUDGET_SECONDS = 20;
 
 	public function __construct(
 		private UserPhotos $photos,
 		private IPreview $preview,
 		private LoggerInterface $logger,
 		private PreviewLock $lock,
+		private ITimeFactory $time,
 	) {
 	}
 
@@ -80,7 +84,7 @@ final class ImageService {
 	}
 
 	/**
-	 * Renders every tier of the user's files into the preview cache, skipping what it cannot render.
+	 * Renders every tier of the user's files into the preview cache, skipping what it cannot render and starting no file once the time budget is spent (IMAGES-001.21).
 	 * @param array<array-key, mixed> $fileIds
 	 * @throws InvalidRequestException for a malformed request; nothing is rendered
 	 */
@@ -90,7 +94,12 @@ final class ImageService {
 			static fn (int $tier): array => ['width' => $tier, 'height' => $tier, 'crop' => false, 'mode' => IPreview::MODE_FILL],
 			self::TIERS,
 		);
+		$started = $this->time->getTime();
 		foreach ($fileIds as $fileId) {
+			if ($this->time->getTime() - $started >= self::WARM_BUDGET_SECONDS) {
+				$this->logger->warning('The warm-up stopped at its time budget', ['fileId' => $fileId, 'seconds' => self::WARM_BUDGET_SECONDS]);
+				break;
+			}
 			try {
 				$this->lock->whileRendering($fileId, fn (): ISimpleFile => $this->preview->generatePreviews($this->find($user, $fileId), $specifications));
 			} catch (ImageNotFoundException|ImageNotReadableException|NotFoundException|\InvalidArgumentException $e) {

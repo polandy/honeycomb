@@ -56,9 +56,9 @@ final class ForgetDeletedUserTest extends TestCase {
 		$this->positions = new FakePositionStore();
 		$this->tags = new FakeTagStore();
 		$this->hashes = new FakeVisualHashStore();
-		$this->hashes->replace([new VisualHash(7, 'etag-7', 1, '0000000000000007')]);
+		$this->hashes->replace([new VisualHash(7, 'etag-7', 1, '0000000000000007', 'alice')]);
 		$this->quality = new FakeQualityStore();
-		$this->quality->replace([new QualityValue(7, 'etag-7', 1, 3.0, 0)]);
+		$this->quality->replace([new QualityValue(7, 'etag-7', 1, 3.0, 0, 'alice')]);
 		$this->series = new FakeSeriesStore();
 		$this->xmpCache = new FakeXmpCacheStore();
 		$this->stats = new FakeStatsStore();
@@ -77,7 +77,7 @@ final class ForgetDeletedUserTest extends TestCase {
 	}
 
 	private function registry(): UserRowStores {
-		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags);
+		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality);
 	}
 
 	private function deleted(string $userId): UserDeletedEvent {
@@ -95,8 +95,8 @@ final class ForgetDeletedUserTest extends TestCase {
 		$this->assertCount(1, $this->positions->all('bob'));
 		$this->assertSame([], $this->tags->tagList('alice'));
 		$this->assertSame(['Anna'], $this->tags->tagList('bob'));
-		$this->assertCount(1, $this->hashes->find([7]));
-		$this->assertCount(1, $this->quality->find([7]));
+		$this->assertEquals([7 => new VisualHash(7, 'etag-7', 1, '0000000000000007')], $this->hashes->find([7]));
+		$this->assertEquals([7 => new QualityValue(7, 'etag-7', 1, 3.0, 0)], $this->quality->find([7]));
 		$this->assertArrayNotHasKey('alice', $this->series->rows);
 		$this->assertSame([], $this->xmpCache->find('alice', [9]));
 		$this->assertCount(1, $this->xmpCache->find('bob', [9]));

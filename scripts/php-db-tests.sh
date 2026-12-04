@@ -9,6 +9,8 @@ source scripts/nextcloud-images.sh
 source scripts/e2e-names.sh
 source scripts/database.sh
 
+# HONEYCOMB_DB_IMAGE names one other image (the nightly next-major job, ADR 0070): only the canary runs, in that image.
+override=${HONEYCOMB_DB_IMAGE:-}
 SELECTED=${HONEYCOMB_DB_NEXTCLOUD:-newest}
 case "$SELECTED" in
   oldest | newest) ;;
@@ -28,6 +30,11 @@ run_phpunit() {
   database_stop "$run_id"
   return $status
 }
+
+if [ -n "$override" ]; then
+  run_phpunit "$override" --group canary
+  exit $?
+fi
 
 run_phpunit "$(e2e_nextcloud_image "$SELECTED")" "$@"
 
