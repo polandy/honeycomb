@@ -13,10 +13,14 @@ import { dismissesToast } from '../shared/toast.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
-	toast: Toast
+	/** The toast to show, null while there is none; its two live regions stay in the page. */
+	toast: Toast | null
 	/** Whether it sits at the top, clear of the loupe's controls at the bottom. */
 	top?: boolean
 }>()
+
+/** The roles of the two regions, polite for a status and assertive for an error; each only changes its text. */
+const LIVE_REGIONS = ['status', 'alert'] as const
 
 const emit = defineEmits<{
 	act: []
@@ -70,13 +74,17 @@ onBeforeUnmount(() => {
 
 <template>
 	<div
+		v-for="live in LIVE_REGIONS"
+		:key="live"
 		class="undo-toast"
-		:class="{ 'undo-toast--top': props.top }"
-		:role="props.toast.kind === 'error' ? 'alert' : 'status'"
+		:class="{ 'undo-toast--top': props.top, 'undo-toast--shown': props.toast !== null && (props.toast.kind === 'error') === (live === 'alert') }"
+		:role="live"
 		@focusin="emit('focus', true)"
 		@focusout="onFocusOut"
 		@pointerdown="onPointerDown">
-		<div class="undo-toast__row">
+		<div
+			v-if="props.toast !== null && (props.toast.kind === 'error') === (live === 'alert')"
+			class="undo-toast__row">
 			<span>{{ props.toast.message }}</span>
 			<span v-if="props.toast.action !== null || props.toast.offer || props.toast.details" aria-hidden="true">·</span>
 			<!-- mousedown would move the focus out of the loupe and its keys -->
@@ -128,8 +136,11 @@ onBeforeUnmount(() => {
 	justify-content: center;
 	width: fit-content;
 	max-width: 92%;
-	min-height: 48px;
 	margin-inline: auto;
+}
+
+.undo-toast--shown {
+	min-height: 48px;
 	padding: var(--default-grid-baseline) calc(1.5 * var(--default-grid-baseline)) var(--default-grid-baseline) calc(4 * var(--default-grid-baseline));
 	border-radius: var(--border-radius-large);
 	background: var(--color-main-text);

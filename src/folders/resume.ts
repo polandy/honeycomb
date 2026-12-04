@@ -30,6 +30,8 @@ export interface ResumeCull {
 	readonly openLoupe: (index: number) => void
 	/** The whole active seconds since the last take (STATS-001.39). */
 	readonly takeActiveSeconds: () => number
+	/** Books the seconds back that a failed save did not carry. */
+	readonly giveBackActiveSeconds: (seconds: number) => void
 }
 
 /** Saves where the user stands in the open cull and offers to continue at the stored position (DECISIONS-002.7). */
@@ -41,13 +43,24 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	let sent = ''
 	// One key: only the latest position is worth sending.
 	const queue = saveQueue<ResumePosition, null>(async (positions) => {
-		await Promise.all(positions.map((position) => api.savePosition(position, cull.takeActiveSeconds())))
+		await Promise.all(positions.map(async (position) => {
+			const seconds = cull.takeActiveSeconds()
+			try {
+				await api.savePosition(position, seconds)
+			} catch (error) {
+				cull.giveBackActiveSeconds(seconds)
+				throw error
+			}
+		}))
 	}, { key: () => null })
 
 	/** Sends the position, or keeps it as the latest to send once the save in flight settles. */
 	function save(position: ResumePosition) {
 		fireAndLog(queue([position]).then((result) => {
 			if (!result.ok) {
+				if (sent === JSON.stringify(position)) {
+					sent = ''
+				}
 				logger.error('Could not save the resume position.', { error: result.error })
 			}
 		}), 'Could not save the resume position')

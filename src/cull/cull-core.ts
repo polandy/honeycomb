@@ -44,6 +44,8 @@ export interface CullStepsContext<Other> {
 	readonly write: (write: CullWrite) => void
 	/** Puts a step of another kind into effect, or takes it back when `back`. */
 	readonly effects: (step: Other, back: boolean) => void
+	/** Whether a step has nothing left to change, its pictures all deleted; undo and redo pass over it. */
+	readonly gone?: (step: RowStep | Other) => boolean
 }
 
 const ROW_KINDS: ReadonlySet<string> = new Set<RowStep['kind']>(['decision', 'pickRest', 'reduction'])
@@ -54,7 +56,7 @@ const isRowStep = <Other extends DescribedStep>(step: RowStep | Other): step is 
 /** The decisions of every cull: shown at once by file id, kept by the source, undone as steps of any kind (ADR 0058). */
 export function useCullSteps<Other extends DescribedStep = never>(context: CullStepsContext<Other>) {
 	const decided = shallowRef<ReadonlyMap<PictureId, Decision>>(new Map())
-	const history = useCullHistory<RowStep | Other>((step, back) => (isRowStep(step) ? show(step, back) : context.effects(step, back)))
+	const history = useCullHistory<RowStep | Other>((step, back) => (isRowStep(step) ? show(step, back) : context.effects(step, back)), context.gone)
 
 	/** Shows the rows a step wrote, or replaced when `back`, and hands them to the source. */
 	function show(step: RowStep, back: boolean) {
