@@ -353,7 +353,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Given** *Write picks, rejects and Keep RAW to XMP sidecars* off, and a pair taken over as
   *rejected*, whose sidecar another program then changes to four stars and picked
 - **When** the cull opens again
-- **Then** the pair shows four stars and picked, as .49 says
+- **Then** the pair shows four stars and picked, as .49 says; a row without a changed sidecar
+  still holds (the tests of .35 below)
 
 ### XMP-003.36 – A reader does not take over
 

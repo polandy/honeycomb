@@ -60,7 +60,7 @@ describe('flagSync', () => {
 		expect(result.plan.paths.get(pair)).toEqual(new Set(['/P/IMG_0001.JPG.xmp']))
 	})
 
-	// spec: XMP-003.49
+	// spec: XMP-003.35, XMP-003.49
 	it('with the setting off takes over a changed sidecar and writes nothing', () => {
 		const changed = jpeg(1, 'rejected', 'old')
 		const unchanged = jpeg(2, 'picked', 'etag-102')
