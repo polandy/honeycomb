@@ -149,6 +149,7 @@ function pickActive() {
 <template>
 	<ModalPanel
 		class="series-compare-dialog"
+		data-hotkeys-screen
 		:title="title"
 		size="full"
 		:container="props.container"
