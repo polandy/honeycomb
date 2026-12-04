@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { openFolderPicker } from './cull.ts'
+import { STUB_TODAY } from './immich-grid.ts'
 import { logIn, occ } from './server.ts'
 
 /** The user the e2e connections file gives two connections to the stub Immich (`tests/fixtures/immich/e2e/`). */
@@ -26,6 +27,7 @@ test.describe('as a user who only uses Immich', () => {
 	// spec: IMMICH-001.23
 	// spec: IMMICH-001.24
 	test('opens Immich without the start screen once chosen, and Nextcloud again when the connection fails', async ({ page }) => {
+		await page.clock.setFixedTime(STUB_TODAY)
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		const picker = await openFolderPicker(page)
