@@ -42,8 +42,8 @@ describe('LibrarySetup', () => {
 		expect(wrapper.find('h2').text()).toBe(`${MARK}Where is your library?`)
 		expect(wrapper.findComponent(FolderTree).props()).toMatchObject({ ticked: [], single: true })
 		expect(wrapper.text()).toContain(`${MARK}No root chosen yet.`)
-		expect(button(wrapper, 'Add as root').attributes('disabled')).toBeDefined()
-		expect(button(wrapper, 'Show folders').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Add as root').attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Show folders').attributes('disabled')).toBe('')
 		expect(untranslatedText(wrapper.element)).toEqual([])
 	})
 
@@ -73,7 +73,7 @@ describe('LibrarySetup', () => {
 
 		await button(wrapper, 'Remove /Photos').trigger('click')
 		expect(roots(wrapper)).toEqual([])
-		expect(button(wrapper, 'Show folders').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Show folders').attributes('disabled')).toBe('')
 	})
 
 	// spec: FOLDERS-007.3

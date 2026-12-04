@@ -20,7 +20,7 @@ describe('GridToolbar More menu', () => {
 		const wrapper = mountToolbar(set, 1, { series: 4 })
 
 		expect(wrapper.find('[aria-label*="Compare series"]').classes()).toContain('grid-toolbar__wide')
-		expect(item(mountToolbar(set)).attributes('disabled')).toBeDefined()
+		expect(item(mountToolbar(set)).attributes('disabled')).toBe('')
 		expect(item(wrapper).text().replaceAll(MARK, '')).toBe('Compare series 4')
 		await item(wrapper).trigger('click')
 		expect(wrapper.emitted('compareSeries')).toHaveLength(1)
@@ -32,7 +32,7 @@ describe('GridToolbar More menu', () => {
 		const item = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.findAll('.grid-more-menu button').find((button) => button.text().includes('Reduce series to the sharpest'))!
 		const wrapper = mountToolbar(set, 1, { reducible: 3 })
 
-		expect(item(mountToolbar(set)).attributes('disabled')).toBeDefined()
+		expect(item(mountToolbar(set)).attributes('disabled')).toBe('')
 		expect(item(wrapper).text().replaceAll(MARK, '')).toBe('Reduce series to the sharpest… 3')
 		await item(wrapper).trigger('click')
 		expect(wrapper.emitted('reduceSeries')).toHaveLength(1)
@@ -44,7 +44,7 @@ describe('GridToolbar More menu', () => {
 		const item = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.findAll('.grid-more-menu button').find((button) => button.text().includes('Clear picks/rejects'))!
 		const wrapper = mountToolbar(set, 1, { clearable: 10 })
 
-		expect(item(mountToolbar(set)).attributes('disabled')).toBeDefined()
+		expect(item(mountToolbar(set)).attributes('disabled')).toBe('')
 		expect(item(wrapper).text().replaceAll(MARK, '')).toBe('Clear picks/rejects 10')
 		await item(wrapper).trigger('click')
 		expect(wrapper.emitted('clearFlags')).toHaveLength(1)
@@ -56,7 +56,7 @@ describe('GridToolbar More menu', () => {
 		const item = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.findAll('.grid-more-menu button').find((button) => button.text().includes('Write picks/rejects to XMP'))!
 		const wrapper = mountToolbar(set, 1, { xmpToWrite: 211 })
 
-		expect(item(mountToolbar(set)).attributes('disabled')).toBeDefined()
+		expect(item(mountToolbar(set)).attributes('disabled')).toBe('')
 		expect(item(wrapper).text().replaceAll(MARK, '')).toBe('Write picks/rejects to XMP 211')
 		await item(wrapper).trigger('click')
 		expect(wrapper.emitted('writeXmp')).toHaveLength(1)
@@ -69,7 +69,7 @@ describe('GridToolbar More menu', () => {
 		const wrapper = mountToolbar(set, 1, { rejected: 4 })
 
 		expect(wrapper.find('[aria-label*="Review rejects"]').classes()).toContain('grid-toolbar__wide')
-		expect(item(mountToolbar(set)).attributes('disabled')).toBeDefined()
+		expect(item(mountToolbar(set)).attributes('disabled')).toBe('')
 		expect(item(wrapper).classes()).not.toContain('grid-more-menu__narrow')
 		expect(item(wrapper).text().replaceAll(MARK, '')).toBe('Review rejects 4Ctrl+Backspace')
 		expect(item(wrapper).findComponent(AppIcon).props('name')).toBe('review')
@@ -84,7 +84,7 @@ describe('GridToolbar More menu', () => {
 		const none = item(mountToolbar(set))
 		const wrapper = mountToolbar(set, 1, { rawRemovable: 88 })
 
-		expect(none.attributes('disabled')).toBeDefined()
+		expect(none.attributes('disabled')).toBe('')
 		expect(item(wrapper).text().replaceAll(MARK, '')).toBe('Remove RAWs… 88')
 		await item(wrapper).trigger('click')
 		expect(wrapper.emitted('removeRaws')).toHaveLength(1)
@@ -121,7 +121,7 @@ describe('GridToolbar More menu', () => {
 		const item = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.findAll('button').find((button) => button.text().replaceAll(MARK, '').startsWith('Move'))!
 		const filtered = mountToolbar(set, 1, { movable: 5, activeFilters: 1 })
 
-		expect(item(mountToolbar(set)).attributes('disabled')).toBeDefined()
+		expect(item(mountToolbar(set)).attributes('disabled')).toBe('')
 		expect(item(mountToolbar(set, 1, { movable: 3 })).text().replaceAll(MARK, '')).toBe('Move picks… 3')
 		expect(item(filtered).text().replaceAll(MARK, '')).toBe('Move filtered… 5')
 		await item(filtered).trigger('click')
@@ -134,7 +134,7 @@ describe('GridToolbar More menu', () => {
 		const item = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.findAll('button').find((button) => button.text().replaceAll(MARK, '').startsWith('Move all'))!
 		const filtered = mountToolbar(set, 1, { allMovable: 12, movable: 5, activeFilters: 1 })
 
-		expect(item(mountToolbar(set)).attributes('disabled')).toBeDefined()
+		expect(item(mountToolbar(set)).attributes('disabled')).toBe('')
 		expect(item(mountToolbar(set)).text().replaceAll(MARK, '')).toBe('Move all… 0')
 		expect(item(filtered).text().replaceAll(MARK, '')).toBe('Move all… 12')
 		await item(filtered).trigger('click')

@@ -91,7 +91,7 @@ describe('SimilarityPage', () => {
 	it('starts once a folder is chosen', async () => {
 		const { fake } = seams()
 		const wrapper = mountPage(fake)
-		expect(button(wrapper, 'Start')!.attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Start')!.attributes('disabled')).toBe('')
 
 		await startIn(wrapper)
 
@@ -129,10 +129,10 @@ describe('SimilarityPage', () => {
 
 		await button(wrapper, 'Pause')!.trigger('click')
 		await flushPromises()
-		expect(button(wrapper, 'Resume')).toBeDefined()
+		expect(button(wrapper, 'Resume')?.text()).toBe('Resume')
 
 		await button(wrapper, 'Resume')!.trigger('click')
-		expect(button(wrapper, 'Pause')).toBeDefined()
+		expect(button(wrapper, 'Pause')?.text()).toBe('Pause')
 	})
 
 	// spec: SERIES-004.9
@@ -145,7 +145,7 @@ describe('SimilarityPage', () => {
 		await startIn(wrapper)
 
 		expect(wrapper.text()).toContain('Could not save the visual hashes. Resume to try again.')
-		expect(button(wrapper, 'Resume')).toBeDefined()
+		expect(button(wrapper, 'Resume')?.text()).toBe('Resume')
 	})
 
 	// spec: SERIES-004.14
@@ -158,7 +158,7 @@ describe('SimilarityPage', () => {
 		await startIn(wrapper)
 
 		expect(wrapper.text()).toContain('The server asked for a break: the hashes are saved again in 60 s.')
-		expect(button(wrapper, 'Pause')).toBeDefined()
+		expect(button(wrapper, 'Pause')?.text()).toBe('Pause')
 	})
 
 	// spec: SERIES-004.12
@@ -214,7 +214,7 @@ describe('SimilarityPage', () => {
 
 		expect(sharpnessCounts(wrapper)).toBe('To measure2Measured2Failed0Left0')
 		expect(wrapper.text()).toContain('Done: every photo of a series in this folder has its sharpness.')
-		expect(button(wrapper, 'Start')).toBeDefined()
+		expect(button(wrapper, 'Start')?.text()).toBe('Start')
 	})
 
 	// spec: SERIES-004.19
@@ -230,7 +230,7 @@ describe('SimilarityPage', () => {
 		await button(wrapper, 'Resume')!.trigger('click')
 		await flushPromises()
 		expect(measures).toHaveLength(2)
-		expect(button(wrapper, 'Pause')).toBeDefined()
+		expect(button(wrapper, 'Pause')?.text()).toBe('Pause')
 	})
 
 	// spec: SERIES-004.20

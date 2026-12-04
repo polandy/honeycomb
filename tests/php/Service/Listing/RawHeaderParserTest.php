@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Service\Listing;
 
 use OCA\Honeycomb\Service\Listing\RawHeaderParser;
 use OCA\Honeycomb\Service\Listing\TiffFields;
+use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -22,9 +23,8 @@ final class RawHeaderParserTest extends TestCase {
 		return (new RawHeaderParser(new TiffFields()))->fields($bytes);
 	}
 
-	/** @psalm-suppress ForbiddenCode Reads a test fixture, not a user file. */
 	private static function fixture(string $name): string {
-		return (string)file_get_contents(self::FIXTURES . $name);
+		return Fixture::read(self::FIXTURES . $name);
 	}
 
 	/** @return array<string, array{string, array<string, string>}> each fixture cut from a camera's file and its header values */

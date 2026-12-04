@@ -33,7 +33,7 @@ describe('SeriesCompare', () => {
 	it('marks its dialog as a hotkey screen, so the modal-dialog guard of the key listener leaves its keys alone', () => {
 		const dialog = mountCompare().find('[role="dialog"]')
 
-		expect(dialog.attributes('data-hotkeys-screen')).toBeDefined()
+		expect(dialog.attributes('data-hotkeys-screen')).toBe('')
 	})
 
 	// spec: SERIES-001.7

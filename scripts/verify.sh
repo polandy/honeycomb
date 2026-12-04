@@ -20,8 +20,12 @@ mode=$(verify_mode "${1:-}")
 key=$(verify_key) || key=
 verify_reuse "$mode" "$key" && exit 0
 
-step ci-changes scripts/test-ci-changes.sh
-step "gate tests" sh -c 'scripts/test-e2e-names.sh && scripts/test-request-log.sh && scripts/test-database.sh && scripts/test-php-db-tests.sh && scripts/test-source-sizes.sh && scripts/test-pins.sh && scripts/test-e2e-shards.sh && scripts/test-words.sh && scripts/test-specs.sh && scripts/test-spec-trailers.sh && scripts/test-check-pr-title.sh && scripts/test-nextcloud-versions.sh && scripts/test-e2e-image.sh && scripts/test-ci-report.sh && scripts/test-package.sh && scripts/test-release-version.sh && scripts/test-verify-steps.sh && scripts/test-verify-ports.sh && scripts/test-verify-tiers.sh'
+# The gate tests only prove scripts/**; CI's changed-paths job makes the same call.
+if [ "$mode" = full ] || { { git diff --name-only "${VERIFY_BASE:-origin/main}"; git ls-files -o --exclude-standard; } | scripts/ci-changes.sh | grep -qx scripts=true; }; then
+  step "gate tests" scripts/gate-tests.sh
+else
+  skip "gate tests"
+fi
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
 step "e2e shards" scripts/e2e-shards.sh check
