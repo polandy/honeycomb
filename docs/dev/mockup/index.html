@@ -1725,7 +1725,7 @@ function tileInner(it){
   ${it.ambiguous ? `<span class="amb" ${tip(t('Ambiguous name: {count} files are called {name}, ignoring case, so none is paired', {count:nf(it.ambiguous), name:it.base}))}>!</span>` : ''}<span class="burst" hidden></span>${isRO(it) ? `<span class="lock" role="img" aria-label="${esc(t('Read only'))}" ${tip(t(READ_ONLY))}>${ic('lock')}</span>` : ''}<span class="chk" ${tip(t('Selected'))}>${ic('check')}</span><span class="rejx" aria-hidden="true" ${tip(flagName('reject'))}>${ic('flagX')}</span><div class="ov"><span class="stars" aria-hidden="true"></span><span class="dotc" hidden></span><span class="tgn" hidden>${ic('tag')}<b></b></span><span class="flw"></span></div>`;
 }
 function tileLabel(it){
-  const bits = [stem(it), pairLabel(it)]; if (it.rating) bits.push(n('%n star', '%n stars', it.rating)); if (it.label) bits.push(t('{name} label', {name:labelName(it.label)})); if (it.flag !== 'none') bits.push(flagName(it.flag).toLowerCase()); if (it.keepRaw) bits.push(t('Keep RAW')); if (isRO(it)) bits.push(t('Read only')); if (it.tags.length) bits.push(n('%n tag', '%n tags', it.tags.length)); if (it.ambiguous) bits.push(t('ambiguous name'));
+  const bits = [stem(it)]; if (pairType(it) !== 'pair') bits.push(pairLabel(it)); if (it.rating) bits.push(n('%n star', '%n stars', it.rating)); if (it.label) bits.push(t('{name} label', {name:labelName(it.label)})); if (it.flag !== 'none') bits.push(flagName(it.flag).toLowerCase()); if (it.keepRaw) bits.push(t('Keep RAW')); if (isRO(it)) bits.push(t('Read only')); if (it.tags.length) bits.push(n('%n tag', '%n tags', it.tags.length)); if (it.ambiguous) bits.push(t('ambiguous name'));
   return bits.join(', ');
 }
 function updateTile(id){

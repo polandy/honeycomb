@@ -4,7 +4,7 @@ import type { SessionState } from '../../../src/logic/cull-session.ts'
 
 import { describe, expect, it } from 'vitest'
 import { IDLE_LIMIT_MS } from '../../../src/logic/active-time.ts'
-import { finishesCull, pictureBytes, sessionNumbers, sessionState, startSession, totalsOf, withDeleted, withInput, withSaved, withStep } from '../../../src/logic/cull-session.ts'
+import { finishesCull, pictureBytes, sessionNumbers, sessionState, startSession, totalsOf, withDeleted, withInput, withKnown, withSaved, withStep } from '../../../src/logic/cull-session.ts'
 import { listingEntry, picturesOf } from './listing-entries.ts'
 
 const states = (entries: Record<number, SessionState>) => new Map(Object.entries(entries).map(([key, state]) => [Number(key), state]))
@@ -51,6 +51,15 @@ describe('withStep', () => {
 	it('keeps a picture a step took out of the listing at its last state', () => {
 		const session = withStep(SESSION, states({ 1: 'undecided' }), states({ 1: 'rejected' }))
 		expect(sessionNumbers(withStep(session, states({ 2: 'undecided' }), states({})), AFTER, 0)).toMatchObject({ decided: 1, rejected: 1 })
+	})
+})
+
+describe('withKnown', () => {
+	// spec: STATS-001.32
+	it('counts a deleted picture decided before the session, and keeps a state the session already holds', () => {
+		const stepped = withStep(SESSION, states({ 1: 'undecided' }), states({ 1: 'picked' }))
+		const session = withKnown(stepped, states({ 1: 'rejected', 2: 'rejected', 3: 'undecided' }))
+		expect(sessionNumbers(session, AFTER, 0)).toMatchObject({ decided: 2, picked: 1, rejected: 1 })
 	})
 })
 

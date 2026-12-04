@@ -28,7 +28,7 @@ for (const { name, size } of VIEWPORTS) {
 		try {
 			await cullFolder(page, folder)
 			await page.getByRole('button', { name: 'Select', exact: true }).click()
-			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' }).click()
+			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: 'IMG_0001' }).click()
 			await page.getByRole('button', { name: 'Move…', exact: true }).click()
 			const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
 			await dialog.getByRole('button', { name: 'Browse…' }).click()

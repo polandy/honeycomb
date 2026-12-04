@@ -58,6 +58,7 @@ test('reduces the series to its sharp photo from the More menu after the review'
 	await dialog.getByRole('button', { name: 'Pick 1, reject 1' }).click()
 
 	await expect(dialog).toBeHidden()
-	await expect(page.getByRole('gridcell')).toHaveCount(1)
-	await expect(page.getByRole('gridcell')).toHaveAttribute('aria-label', /IMG_0002.*Picked/)
+	await expect(page.getByRole('gridcell')).toHaveCount(2)
+	await expect(page.getByRole('gridcell', { name: /^IMG_0001.*Rejected/ })).toBeVisible()
+	await expect(page.getByRole('gridcell', { name: /^IMG_0002.*Picked/ })).toBeVisible()
 })

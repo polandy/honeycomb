@@ -85,9 +85,11 @@ back, in requests of its own.
 ### MOVE-005.6 – An empty job code blocks the move
 
 - **Given** a template with `{job}` and a job code that is empty after sanitising
-- **When** the dialog shows it
-- **Then** the confirm button is disabled, the field says "Enter a job code" and `{job}` shows red
-  in the template's example; without `{job}` in the template an empty job code blocks nothing
+- **When** the dialog opens, then the user leaves the field or presses *Move*
+- **Then** at first the dialog says nothing about it; after the field loses focus or *Move* is
+  pressed the field says "Enter a job code" and `{job}` shows red in the template's example, and
+  *Move* sends nothing and names the step (MOVE-004.30); the example's name wraps to two lines;
+  without `{job}` in the template an empty job code blocks nothing
 
 ### MOVE-005.7 – A job code is at most 40 characters
 
@@ -193,3 +195,4 @@ Moving a folder with its subfolders, a move into another storage
 | 2026-11-29 | Step 5: .12 built; *Move folder…* in the row's ⋯ menu, without subfolders, from the grid's start. |
 | 2026-11-30 | .5, .6 the job code step is always shown, with *Add {job} to the name*; required only with `{job}` (ADR 0064). |
 | 2026-12-01 | .13–.18 *New folder* in the target folder picker (ADR 0065, #34). |
+| 2026-12-04 | Review 2026-12-02 U6: .6 the error shows on blur or *Move*, not before any input |

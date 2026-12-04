@@ -43,6 +43,10 @@
 	color: var(--color-text-maxcontrast);
 }
 
+.move-dialog__missing {
+	color: var(--color-error-text);
+}
+
 .move-dialog__target {
 	display: flex;
 	flex-wrap: wrap;

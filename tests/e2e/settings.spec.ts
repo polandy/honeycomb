@@ -38,7 +38,7 @@ test('turns Show singles off in the settings and keeps it after a reload', async
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
 	await page.reload()
 	await cullFolder(page, folder)
-	await expect(grid.getByRole('gridcell', { name: /^IMG_0001, JPG\+NEF/ })).toBeVisible()
+	await expect(grid.getByRole('gridcell', { name: /^IMG_0001/ })).toBeVisible()
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
 })
 

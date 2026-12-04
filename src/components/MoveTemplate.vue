@@ -28,7 +28,6 @@ const example = computed(() => {
 	return {
 		segments: first.path.map((segment) => ({ ...segment, text: segment.job && missing ? JOB_TOKEN : segment.text })),
 		extension: `.${first.candidate.rendered[0]?.extension ?? ''}`,
-		missing,
 	}
 })
 </script>
@@ -59,7 +58,7 @@ const example = computed(() => {
 			<span
 				v-for="(segment, index) in example.segments"
 				:key="index"
-				:class="{ 'move-template__job': segment.job, 'move-template__job--missing': segment.job && example.missing }">{{ segment.text }}</span>{{ example.extension }}
+				:class="{ 'move-template__job': segment.job, 'move-template__job--missing': segment.job && props.flow.job.missing.value }">{{ segment.text }}</span>{{ example.extension }}
 		</p>
 		<MoveTemplateEditor v-if="template.chosen.value === 'custom'" :flow="props.flow" />
 		<label class="move-template__remember">
@@ -103,11 +102,14 @@ const example = computed(() => {
 
 .move-template__example {
 	margin: 0;
+	display: -webkit-box;
 	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow-wrap: anywhere;
 	color: var(--color-text-maxcontrast);
 	font-family: var(--font-face-monospace, monospace);
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .move-template__job {

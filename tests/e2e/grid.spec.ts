@@ -33,7 +33,7 @@ test('culls a ticked folder in a grid of pairs and singles', { tag: WEBKIT }, as
 
 	await expect(picker).toBeHidden()
 	const grid = page.getByRole('grid', { name: 'Photos' })
-	await expect(grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' })).toBeVisible()
+	await expect(grid.getByRole('gridcell', { name: 'IMG_0001' })).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' })).toBeVisible()
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
 	await expect(grid.locator('.skeleton-tile')).toHaveCount(0)
@@ -157,7 +157,7 @@ test('rates and rejects selected photos and keeps the decisions over a reload', 
 
 	const grid = await cull()
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
-	await grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' }).click()
+	await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
 	await grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' }).click()
 	await expect(page.getByText('2 selected')).toBeVisible()
 	await page.getByRole('button', { name: 'Rate 3 stars' }).click()
@@ -167,12 +167,12 @@ test('rates and rejects selected photos and keeps the decisions over a reload', 
 	// The flag is saved to the database, so the reload lists the rejection (XMP-003.37).
 	const rejected = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags') && response.request().method() === 'PUT' && response.request().postDataJSON().flags.some((row: { flag: string }) => row.flag === 'rejected') && response.ok())
 	await page.getByRole('button', { name: 'Reject', exact: true }).click()
-	await expect(grid.getByRole('gridcell')).toHaveCount(1)
+	await expect(grid.getByRole('gridcell')).toHaveCount(2)
 	await rejected
 
 	await page.reload()
 	const again = await cull()
-	await expect(again.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF, 3 stars, Keep RAW' })).toBeVisible()
+	await expect(again.getByRole('gridcell', { name: 'IMG_0001, 3 stars, Keep RAW' })).toBeVisible()
 	await expect(again.getByRole('gridcell')).toHaveCount(1)
 })
 
@@ -194,7 +194,7 @@ test('colours a toolbar count badge only while its button is pressed', async ({ 
 	await grid.getByRole('gridcell', { name: /^IMG_0001/ }).click()
 	await page.getByRole('button', { name: 'Reject', exact: true }).click()
 	await grid.getByRole('gridcell', { name: /^IMG_0002/ }).click()
-	await expect(page.getByText('1 selected')).toBeVisible()
+	await expect(page.getByText('2 selected')).toBeVisible()
 	const primary = await page.evaluate(() => {
 		const probe = document.body.appendChild(document.createElement('div'))
 		probe.style.background = 'var(--color-primary-element)'
