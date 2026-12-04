@@ -11,6 +11,7 @@ use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -24,12 +25,14 @@ final class ImmichClientTest extends TestCase {
 
 	private FakeLocalFiles $files;
 	private FakeLogger $logger;
+	private FakeClock $clock;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->files = new FakeLocalFiles();
 		$this->files->files[self::KEY_FILE] = '  ' . self::KEY . "\n";
 		$this->logger = new FakeLogger();
+		$this->clock = new FakeClock();
 		$this->immichAnswers('POST /search/metadata', 200, ['albums' => [], 'assets' => ['count' => 0, 'facets' => [], 'items' => [], 'nextCursor' => null, 'nextPage' => null, 'total' => 0]]);
 	}
 
@@ -121,7 +124,7 @@ final class ImmichClientTest extends TestCase {
 	public static function failedAnswers(): array {
 		return [
 			'no answer in time' => [static fn (self $test) => $test->immichDown('POST /search/metadata'), ImmichError::Unreachable],
-			'a server error' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 503), ImmichError::Unreachable],
+			'a server error' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 500), ImmichError::Unreachable],
 			'the key refused' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 401), ImmichError::Refused],
 			'a bad request' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 400, ['message' => 'filter.foo should not exist']), ImmichError::Version],
 			'a redirect' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 302), ImmichError::Version],
@@ -189,8 +192,65 @@ final class ImmichClientTest extends TestCase {
 		}
 	}
 
+	/** @return array<string, array{int}> */
+	public static function busyStatuses(): array {
+		return ['rate limited' => [429], 'unavailable' => [503]];
+	}
+
+	// spec: IMMICH-001.31
+	#[DataProvider('busyStatuses')]
+	public function testABusyImmichIsAskedAgainAfterAShortPauseAndTheThirdAnswerCounts(int $status): void {
+		$answers = [$status, $status, 200];
+		$this->immichRoute('POST /search/metadata', static function () use (&$answers): array {
+			return [(int)array_shift($answers), '{"assets":{"items":[],"nextCursor":null}}', 'application/json'];
+		});
+
+		$this->assertSame(['items' => [], 'nextCursor' => null], $this->client()->search($this->connection(), []));
+		$this->assertCount(3, $this->immichRequests);
+		$this->assertSame([500, 1_000], $this->clock->waits);
+	}
+
+	// spec: IMMICH-001.31
+	#[DataProvider('busyStatuses')]
+	public function testAnImmichBusyThroughEveryTryIsBusyAfterThreeCalls(int $status): void {
+		$this->immichAnswers('POST /search/metadata', $status, ['message' => 'ThrottlerException: Too Many Requests']);
+
+		$this->assertFailsWith(ImmichError::Busy, fn () => $this->client()->search($this->connection(), []));
+		$this->assertCount(3, $this->immichRequests);
+		$this->assertSame([500, 1_000], $this->clock->waits);
+	}
+
+	// spec: IMMICH-001.31
+	public function testAnotherServerFailureIsUnreachableAtOnceWithoutAPause(): void {
+		$this->immichAnswers('POST /search/metadata', 500);
+
+		$this->assertFailsWith(ImmichError::Unreachable, fn () => $this->client()->search($this->connection(), []));
+		$this->assertCount(1, $this->immichRequests);
+		$this->assertSame([], $this->clock->waits);
+	}
+
+	// spec: IMMICH-001.31
+	public function testABadRequestOnAnUpdateIsRejectedAndOnAnUnknownAssetIsUnknown(): void {
+		$this->immichAnswers('PUT /assets/' . self::ASSET, 400, ['message' => ['rating must not be less than -1']]);
+		$this->assertFailsWith(ImmichError::Rejected, fn () => $this->client()->update($this->connection(), self::ASSET, ['rating' => 9]));
+
+		$this->immichAnswers('PUT /assets/' . self::ASSET, 404, ['message' => 'Not found']);
+		$this->assertFailsWith(ImmichError::UnknownAsset, fn () => $this->client()->update($this->connection(), self::ASSET, ['rating' => 4]));
+
+		$this->immichAnswers('DELETE /assets', 400, ['message' => 'Not found or no asset.delete access']);
+		$this->assertFailsWith(ImmichError::UnknownAsset, fn () => $this->client()->trash($this->connection(), [self::ASSET]));
+	}
+
+	// spec: IMMICH-001.31
+	public function testTheSharedAlbumsAreOneCallWithTheSharedFilter(): void {
+		$this->immichAnswers('GET /albums', 200, []);
+
+		$this->assertSame([], $this->client()->sharedAlbums($this->connection()));
+		$this->assertSame(['shared' => 'true'], $this->immichRequests[0]['options']['query']);
+	}
+
 	private function client(): ImmichClient {
-		return new ImmichClient($this->immichClients(), $this->files, $this->logger);
+		return new ImmichClient($this->immichClients(), $this->files, $this->logger, $this->clock);
 	}
 
 	private function connection(): Connection {
