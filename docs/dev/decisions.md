@@ -2436,3 +2436,7 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   only with nothing undecided, a rejected photo stays dimmed until the folder set opens again,
   the move dialog names a missing step on blur or *Move*, flag buttons keep green, red and
   neutral with labels from 1200 px, and a pair's accessible name leaves its extensions out.
+- 2026-12-04: A flag changed in digiKam is taken over on a visit with the setting off too; only the
+  write-back to sidecars stays tied to the setting. No delete or rename listeners: the file id
+  survives a rename and the daily sweep handles deletions (`docs/dev/state-matrix.md`, review
+  2026-12-02 A5, owner decision 4).

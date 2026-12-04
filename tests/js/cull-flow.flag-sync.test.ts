@@ -118,13 +118,24 @@ describe('useCull: syncing the flags with the sidecars on a visit', () => {
 		expect(writes.map((write) => write.map(({ name, decision, fields }) => [name, decision.flag, fields]))).toEqual([[['IMG_2', 'picked', ['flag', 'keepRaw']]]])
 	})
 
+	// spec: XMP-003.35, XMP-003.49
+	it('takes over a flag changed in digiKam with the setting off, and writes no sidecar', async () => {
+		const { cull, writes, flags, open, picture } = cullWith({ writeFlags: false, stored: [stored(1, 'rejected')], etags: { 1: 'e1' }, takenOver: Promise.resolve(new Map([['IMG_2', PICKED]])), rows: [sidecarRow('e2', 'picked')] })
+
+		open(SET, withSidecar('e2'))
+		await flushPromises()
+
+		expect(cull.decisionOf(picture('IMG_2')).flag).toBe('picked')
+		expect(flags.saves).toEqual([[{ fileId: 1, flag: 'picked', keepRaw: false }]])
+		expect(writes).toEqual([])
+	})
+
 	// spec: XMP-003.49
 	it.each([
 		['read-only', { listed: access({ '/Trip/B': 1 }) }],
 		['refused', { state: 'refused' as const }],
-		['off', { off: true }],
-	])('neither takes over nor writes a %s picture', async (_case, { listed, state, off }: { listed?: ReturnType<typeof access>, state?: 'refused', off?: boolean }) => {
-		const { cull, writes, flags, open, picture } = cullWith({ writeFlags: off !== true, stored: [stored(1, 'rejected')], etags: { 1: 'e1' }, takenOver: Promise.resolve(new Map([['IMG_2', PICKED]])), rows: [sidecarRow('e2', 'picked', state)] })
+	])('neither takes over nor writes a %s picture', async (_case, { listed, state }: { listed?: ReturnType<typeof access>, state?: 'refused' }) => {
+		const { cull, writes, flags, open, picture } = cullWith({ writeFlags: true, stored: [stored(1, 'rejected')], etags: { 1: 'e1' }, takenOver: Promise.resolve(new Map([['IMG_2', PICKED]])), rows: [sidecarRow('e2', 'picked', state)] })
 
 		open(SET, withSidecar('e2'), listed)
 		await flushPromises()
