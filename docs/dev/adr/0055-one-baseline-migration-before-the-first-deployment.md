@@ -94,7 +94,9 @@ Once 0.2.0 is released the baseline is frozen, and every schema or data change f
 rules (CLAUDE.md names them in one line).
 
 - **A published migration is never changed or deleted.** Every change is a new migration class
-  and a `info.xml` version bump; the schema fixture and `SchemaTest` change with it.
+  (the release pull request bumps `info.xml`, `scripts/release-version.sh` forbids a hand bump,
+  and Nextcloud runs the step at that version change); the schema fixture and `SchemaTest`
+  change with it.
 - **Idempotent:** a migration checks `hasTable`, `hasColumn` and `hasIndex` before it adds, so a
   run that stopped half way can run again.
 - **Data moves with the `QueryBuilder`** in `preSchemaChange` or `postSchemaChange`, never with
@@ -139,6 +141,14 @@ repaired any more and reinstalls with `occ honeycomb:cleanup`.
 migrations and checks the schema equals that of a fresh install, on every database. This is the
 last squash; from now on a published migration is never changed or deleted, and each release that
 changes the schema adds its fixture beside this one.
+
+## Amendment 2026-12-04: the Immich hidden mark, the second migration after 0.2.0
+
+`Version000202Date20261204130000` adds `honeycomb_immich_assets.hidden` (`boolean`, null, default
+false): true while Immich holds the asset in its trash bin or archive, set by *Write to Immich* and
+by a listing that finds the asset held but not visible. The counts leave hidden rows out of the
+flag, rating and label groups (IMMICH-002.13). `info.xml` keeps release-please's version; the
+fixture `honeycomb.json` gains the column and `honeycomb-0.2.0.json` stays frozen.
 
 ## Consequences
 

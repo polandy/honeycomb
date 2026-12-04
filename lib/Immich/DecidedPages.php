@@ -51,6 +51,7 @@ final class DecidedPages {
 		}));
 		$entries = $this->entries->of($items, $decisions);
 		$found = array_map(static fn (array $item): mixed => $item['id'], $items);
+		$this->store->markHidden($connection->user, $connection->id, array_fill_keys(array_map(strval(...), $found), false));
 		$this->removeDeleted($connection, array_values(array_diff($assetIds, $found)));
 		$order = array_flip($assetIds);
 		usort($entries, static fn (array $a, array $b): int => $order[$a['assetId']] <=> $order[$b['assetId']]);
@@ -60,7 +61,7 @@ final class DecidedPages {
 	}
 
 	/**
-	 * Deletes the rows of the assets Immich no longer holds at all.
+	 * Deletes the rows of the assets Immich no longer holds at all, and marks those it holds but does not show as hidden.
 	 * @param list<string> $missing assets the upload library's visible set did not return
 	 */
 	private function removeDeleted(Connection $connection, array $missing): void {
@@ -70,6 +71,10 @@ final class DecidedPages {
 		$held = $this->client->search($connection, ['filter' => $this->filter->heldByIds($missing), 'size' => count($missing)])['items'];
 		$heldIds = array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['id'] ?? null) : null, $held);
 		$deleted = array_values(array_diff($missing, $heldIds));
+		$hidden = array_values(array_intersect($missing, $heldIds));
+		if ($hidden !== []) {
+			$this->store->markHidden($connection->user, $connection->id, array_fill_keys($hidden, true));
+		}
 		if ($deleted !== []) {
 			$this->store->remove($connection->user, $connection->id, $deleted);
 		}
