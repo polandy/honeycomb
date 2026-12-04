@@ -116,7 +116,7 @@ that fails without it.
 If the pull request touches `src/components/`, `src/views/` or another Vue file:
 
 - **The mockup is the UX spec.** The change matches `docs/dev/mockup/` as signed off (ADR 0003) and
-  `docs/dev/plan.md`. A UI decision neither of them makes is logged in `docs/dev/decisions.md` with
+  `docs/dev/plan.md`. A UI decision neither of them makes is logged in the spec's history table with
   its reason, or, when the owner must make it, has an answered `needs-owner` issue. The UI ships
   with the feature; "UI in a follow-up" is a blocker.
 - **Shared components and words**: built from the shared components, glossary words and order,

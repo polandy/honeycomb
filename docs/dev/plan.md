@@ -720,7 +720,7 @@ against it. `Ctrl` on Windows and Linux is `⌘` on a Mac.
   Mac. Adobe's server refused direct downloads (HTTP 403), so the check ran on search excerpts of
   those pages; keys marked *not confirmed* did not appear in them and need a look at Lightroom's own
   list (`Ctrl+/` in the Library module); M3.3 built them as this table says
-  (`docs/dev/decisions.md`, 2026-11-10).
+  (the frozen `docs/dev/decisions.md`, 2026-11-10).
 
 Where the work lands: M3.3, with the mockup (`KEYS` in `docs/dev/mockup/index.html`) as the reference.
 
