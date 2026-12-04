@@ -87,6 +87,7 @@ jobs:
       - run: scripts/test-ci-changes.sh
       - run: scripts/test-source-sizes.sh
       - run: scripts/test-pins.sh
+      - run: scripts/test-e2e-shards.sh
       - run: scripts/test-words.sh
       - run: scripts/test-specs.sh
       - run: scripts/test-spec-trailers.sh
@@ -100,6 +101,7 @@ jobs:
       - run: scripts/test-verify-steps.sh
       - run: scripts/source-sizes.sh
       - run: scripts/pins.sh
+      - run: scripts/e2e-shards.sh check
       - run: scripts/words.sh
       - run: scripts/specs.sh
       - run: scripts/nextcloud-versions.sh
@@ -218,7 +220,7 @@ jobs:
       fail-fast: false
       matrix:
         nextcloud: [oldest, newest]
-        # Each shard runs on its own runner, so it starts its own Nextcloud.
+        # Each shard runs on its own runner, so it starts its own Nextcloud; tests/e2e/shards.txt says which specs it runs.
         shard: [1/5, 2/5, 3/5, 4/5, 5/5]
     env:
       HONEYCOMB_E2E_NEXTCLOUD: ${{ matrix.nextcloud }}
@@ -241,7 +243,7 @@ jobs:
       - run: npx vite build
       - id: webkit
         run: |
-          tests=$(npx playwright test --list --shard=${{ matrix.shard }})
+          tests=$(npx playwright test --list $(scripts/e2e-shards.sh files ${{ matrix.shard }}))
           if grep -q '\[webkit\]' <<< "$tests"; then echo "needed=true" >> "$GITHUB_OUTPUT"; fi
       # The runner user cannot write apt's archive directory, so the cache holds a copy of it.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -276,7 +278,7 @@ jobs:
         with:
           path: ~/nextcloud-image
           key: ${{ steps.image-cache.outputs.cache-primary-key }}
-      - run: npx playwright test --shard=${{ matrix.shard }}
+      - run: npx playwright test $(scripts/e2e-shards.sh files ${{ matrix.shard }})
         env:
           HONEYCOMB_E2E_IMAGE: ${{ steps.image.outputs.tag }}
       - if: failure()
