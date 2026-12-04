@@ -140,7 +140,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 		$this->assertSame(1, $this->sweep()->sweep());
 		$this->assertSame([], $this->store->rows);
-		$this->assertArrayNotHasKey('alice', $this->positions->rows);
+		$this->assertSame([], $this->positions->rows['alice']);
 
 		$this->decide('alice', 'alice-phone');
 		$this->sweep()->sweep();
@@ -150,7 +150,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 	// spec: IMMICH-003.29
 	public function testAConnectionWhoseUrlChangedLosesItsRows(): void {
 		$this->sweep()->sweep();
-		$this->files->files[self::PATH] = str_replace('immich-server', 'other-server', (string)$this->files->files[self::PATH]);
+		$this->files->files[self::PATH] = str_replace('immich-server', 'other-server', $this->files->files[self::PATH]);
 
 		$this->assertSame(1, $this->sweep()->sweep());
 		$this->assertSame([], $this->store->rows);
@@ -170,8 +170,8 @@ final class ImmichConnectionSweepTest extends TestCase {
 	}
 
 	private function keyOfLastRequest(): string {
-		$request = $this->immichRequests[array_key_last($this->immichRequests)];
-		return (string)($request['options']['headers']['x-api-key'] ?? '');
+		$request = end($this->immichRequests);
+		return $request === false ? '' : (string)($request['options']['headers']['x-api-key'] ?? '');
 	}
 
 	private function sweep(): ImmichConnectionSweep {

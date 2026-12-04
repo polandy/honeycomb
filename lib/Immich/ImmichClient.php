@@ -138,13 +138,14 @@ final class ImmichClient {
 		return $permissions;
 	}
 
-	/**
-	 * The id and name of the key's Immich account.
-	 * @return array{id: string, name: string}
-	 */
+	/** @return array{id: string, name: string} the key's Immich account */
 	public function account(Connection $connection): array {
 		$answer = $this->json($connection, 'GET', '/users/me', 'user.read', []);
-		return is_string($answer['id'] ?? null) && is_string($answer['name'] ?? null) && $answer['id'] !== '' ? ['id' => $answer['id'], 'name' => $answer['name']] : throw $this->failure($connection, ImmichError::Version, 'the account answer does not fit');
+		/** @var mixed $id */
+		$id = $answer['id'] ?? null;
+		/** @var mixed $name */
+		$name = $answer['name'] ?? null;
+		return is_string($id) && $id !== '' && is_string($name) ? ['id' => $id, 'name' => $name] : throw $this->failure($connection, ImmichError::Version, 'the account answer does not fit');
 	}
 
 	/**
