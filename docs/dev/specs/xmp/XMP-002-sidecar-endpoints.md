@@ -77,7 +77,8 @@ changes only its own fields and keeps the rest of the sidecar (`06-xmp-interop.m
 - **Given** an image `/Photos/IMG_0001.NEF` without `/Photos/IMG_0001.NEF.xmp`
 - **When** the client saves bytes to the path `/Photos/IMG_0001.NEF.xmp`
 - **Then** the sidecar is created with the bytes, no other file is written, and the answer is
-  `saved` with its new file id
+  `saved` with its new file id; the path `/Photos/IMG_0001.xmp` creates a shared sidecar beside
+  the image sharing that base name, and `notFound` where none does
 
 ### XMP-002.5 – A sidecar changed since it was read is not overwritten
 

@@ -12,16 +12,20 @@ export interface SidecarTargets<T> {
 	readonly created: readonly string[]
 }
 
-/** Every sidecar of the picture but darktable's duplicates; `<member file>.xmp` for each member without one, unless a shared one exists (`docs/dev/06-xmp-interop.md` Sidecar names). */
+/** Every sidecar of the picture but darktable's duplicates; one is created, in the folder's naming, for each member without one: `<member file>.xmp`, or one shared `<base>.xmp` where the folder's sidecars are shared, unless a shared one exists (`docs/dev/06-xmp-interop.md` Sidecar names). */
 export function sidecarTargets<T extends PairingEntry>(picture: Picture<T>): SidecarTargets<T> {
 	const members = pictureMembers(picture)
 	const names = members.map((member) => parseFileName(member.path).name)
 	const sidecars = picture.sidecars.map((entry) => ({ entry, file: parseFileName(entry.path) }))
 	const existing = sidecars.filter(({ file }) => !names.some((name) => isDuplicateSidecar(file, name)) || names.some((name) => isMemberSidecar(file, name)))
 	const shared = existing.some(({ file }) => file.baseName.toLowerCase() === picture.baseName.toLowerCase())
+	const first = parseFileName(members[0]!.path)
+	const sharedPath = `${first.folder}/${first.baseName}.${SIDECAR_EXTENSION}`
 	const created = shared
 		? []
-		: members.filter((_, index) => !existing.some(({ file }) => isMemberSidecar(file, names[index] as string)))
-				.map((member) => `${member.path}.${SIDECAR_EXTENSION}`)
+		: picture.sharedSidecars === true
+			? [sharedPath]
+			: members.filter((_, index) => !existing.some(({ file }) => isMemberSidecar(file, names[index] as string)))
+					.map((member) => `${member.path}.${SIDECAR_EXTENSION}`)
 	return { existing: existing.map(({ entry }) => entry), created }
 }

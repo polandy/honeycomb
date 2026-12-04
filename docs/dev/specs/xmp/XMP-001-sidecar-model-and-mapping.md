@@ -18,8 +18,9 @@ when a sidecar is read or written belong to later specs.
 **Reading** parses a sidecar into the XMP data model of ISO 16684-1 (simple values, structs,
 arrays, qualifiers, language alternatives), each property keyed by namespace URI and name. Every
 RDF form gives the same model. A sidecar is refused, with the reason and, for malformed XML, the
-line and column, when it is not UTF-8, not well-formed, has a `<!DOCTYPE>` or gives one property
-two different values.
+line and column, when it is not UTF-8, not well-formed, has a `<!DOCTYPE>` or nests elements deeper
+than 64 levels. A property given two different values reads as its first, and the packet cannot
+be written.
 
 **One sidecar → one decision** takes each value from the first valid source, in the order of
 [`06-xmp-interop.md`](../../06-xmp-interop.md#reading). **Several sidecars of one picture:** the
@@ -69,11 +70,12 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 - **When** each is read
 - **Then** it is refused as not UTF-8
 
-### XMP-001.6 – Conflicting values are refused
+### XMP-001.6 – Conflicting values read as the first and refuse writing
 
 - **Given** `conflict.xmp`, whose two `rdf:Description` elements give `xmp:Rating` 2 and 4
-- **When** it is read
-- **Then** it is refused naming `xmp:Rating`
+- **When** it is read, and then merged or serialized
+- **Then** the rating reads 2 and the conflict names `xmp:Rating`; writing is refused with
+  `conflicting values for xmp:Rating`, so the second value is never dropped
 
 ### XMP-001.7 – The test vectors give their decisions
 
@@ -106,7 +108,8 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
   lower-case or unknown text, and `darktable:colorlabels` with one or several indexes
 - **When** the colour label is read
 - **Then** `digiKam:ColorLabel` wins, then a known `xmp:Label` text in exact case (`Purple` is
-  magenta, `NoColor` is none), then the lowest darktable index; an unknown text is skipped
+  magenta, `NoColor` is none), then the lowest darktable index, then `photoshop:Urgency` 1 to 8
+  as digiKam's index (XMP-001.29); an unknown text is skipped
 
 ### XMP-001.11 – Keep RAW is read for a pair only
 
@@ -227,14 +230,36 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 
 - **Given** the fixtures with foreign properties and the corpus
 - **When** honeycomb writes a decision into each and the tools read it before and after
-- **Then** each tool reads every property honeycomb does not write with the same value; only
-  `x:xmptk` is gone
+- **Then** each tool reads every property honeycomb does not write with the same value; nothing is
+  gone
+
+### XMP-001.27 – Deep nesting is refused
+
+- **Given** a sidecar whose elements nest 65 levels deep, and one 20 000 levels deep
+- **When** each is read
+- **Then** each is refused as not XMP naming the limit of 64 levels, never as a stack overflow;
+  64 levels are still read
+
+### XMP-001.28 – The xpacket wrapper and the toolkit are kept
+
+- **Given** a sidecar with `<?xpacket begin… ?>`, `<?xpacket end… ?>` and `x:xmptk`, and one
+  without
+- **When** each is merged and written
+- **Then** the first keeps both instructions and the toolkit, the second gets none
+
+### XMP-001.29 – `photoshop:Urgency` is the last colour label source
+
+- **Given** sidecars with `photoshop:Urgency` 0, 1, 4, 8, 9 and a word, alone and beside
+  `digiKam:ColorLabel`, `xmp:Label` or darktable's labels
+- **When** the colour label is read
+- **Then** 1 to 8 give red to black (digiKam's index) only when no other source gives one; 0, 9
+  and a word give none
 
 ## Out of scope
 
 - Fetching the sidecars, the backend's checked save, when sidecars are read on listing and written
   on a decision, and *Write decisions to sidecars…* in shared folders: `TODO.md` M5.2 and M5.3.
-- Tags: XMP-004. `photoshop:Urgency`, embedded XMP in JPEG or DNG.
+- Tags: XMP-004. Embedded XMP in JPEG or DNG.
 
 ## History
 
@@ -244,3 +269,4 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 | 2026-11-15 | Corpus of foreign sidecars (XMP-001.22) |
 | 2026-11-15 | Deltas on each sidecar's own decision, a reject never as `xmp:Rating` −1 (ADR 0032; .13, .23, .24) |
 | 2026-11-20 | Read back with ExifTool and Exiv2 (.25, .26; `scripts/xmp-interop.sh`) |
+| 2026-12-04 | Review X5: tolerant read of two values (.6), depth limit (.27), xpacket and toolkit kept (.28), `photoshop:Urgency` (.29) |

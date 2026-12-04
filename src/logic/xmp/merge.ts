@@ -49,7 +49,7 @@ export function mergeDecision(packet: XmpPacket, decision: Decision, context: Me
 	if (context.isPair) {
 		set(PROPERTY.keepRaw, decision.keepRaw ? XMP_TRUE : undefined)
 	}
-	return { properties, prefixes: packet.prefixes }
+	return { ...packet, properties }
 }
 
 /** Applies the delta to the decision the sidecar states and sets honeycomb's properties to the result (ADR 0032). */
