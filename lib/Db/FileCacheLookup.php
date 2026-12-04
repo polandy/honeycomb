@@ -15,8 +15,8 @@ use OCP\IDBConnection;
 final class FileCacheLookup implements ExistingFiles {
 	/** Oracle takes at most 1,000 values in an `IN` list. */
 	private const int IN_CHUNK = 1_000;
-	/** Where the files app's trash bin keeps a user's deleted files, in their home storage. */
-	private const string TRASH_BIN_PREFIX = 'files_trashbin/';
+	/** Where the trash bin of the files app and of Team folders keeps deleted files, in the storage they came from. */
+	private const array TRASH_BIN_PREFIXES = ['files_trashbin/', '__groupfolders/trash/'];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through the service alias. */
 	public function __construct(
@@ -49,12 +49,21 @@ final class FileCacheLookup implements ExistingFiles {
 				->where($query->expr()->in('fileid', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
 			$result = $query->executeQuery();
 			while (($row = $result->fetch()) !== false) {
-				if (!$outsideTrashBin || !str_starts_with((string)$row['path'], self::TRASH_BIN_PREFIX)) {
+				if (!$outsideTrashBin || !self::inTrashBin((string)$row['path'])) {
 					$found[] = (int)$row['fileid'];
 				}
 			}
 			$result->closeCursor();
 		}
 		return $found;
+	}
+
+	private static function inTrashBin(string $path): bool {
+		foreach (self::TRASH_BIN_PREFIXES as $prefix) {
+			if (str_starts_with($path, $prefix)) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

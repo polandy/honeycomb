@@ -223,6 +223,22 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
   `skipped`), the other pictures are trashed, the answer lists every file, and the rows of the
   files already in the trash bin are removed
 
+### DELETE-001.21 – A delete for good rescans the file first
+
+- **Given** a file sent with `"permanent": true` that the trash bin would not keep, and one
+  changed on its storage since the listing, which the file cache has not seen yet
+- **When** the client posts them
+- **Then** each file is rescanned from its storage before it is deleted: the changed one reports
+  `changed` and stays, the other reports `deleted`; the flag never skips the ETag check
+
+### DELETE-001.22 – Requests do not overwrite each other's trash copies
+
+- **Given** two requests that trash files of one name, e.g. `IMG_0001.jpg` of two folders, in the
+  same second
+- **When** both run
+- **Then** the later one waits for the next second, so both files stay in the trash bin and can
+  be restored; the same name of another user does not wait (ADR 0037)
+
 ## Out of scope
 
 Choosing what to delete, the summary and the report: DELETE-002. Removing only RAWs: DELETE-003.
@@ -243,3 +259,5 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-11-19 | `expect` is checked per request and answers `decisionChanged`; the rows go with the files (DELETE-001.15–.18, ADR 0040 M8 PR 8) |
 | 2026-12-02 | A trash waits for another request's lock, as a move does (DELETE-001.19, MOVE-002.14) |
 | 2026-12-02 | An unexpected error fails its file, not the request (DELETE-001.20, MOVE-002.4) |
+| 2026-12-04 | A delete for good rescans the file and checks its ETag again (DELETE-001.21, review 2026-12-02 B7) |
+| 2026-12-04 | A lock per user, name and second keeps parallel requests apart (DELETE-001.22, review 2026-12-02 B7) |

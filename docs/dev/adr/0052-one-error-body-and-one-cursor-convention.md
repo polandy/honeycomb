@@ -39,5 +39,7 @@ Immich listing. The API is internal to the app, so it needs no compatibility pat
 ## Consequences
 
 - One error type for the browser; new failures add a code in `ApiError`.
+- A storage failure that escapes a route answers `{"error": "storage"}` with `500`
+  instead of Nextcloud's HTML error page (APP-004.7).
 - Specs that said "empty body" say `{"error": <code>}`.
 - No version bump: the app and its browser code ship together.

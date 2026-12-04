@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Service\Sidecar;
 
 use OCA\Honeycomb\Service\Sidecar\SidecarResult;
 use OCA\Honeycomb\Tests\Service\FakeSidecarFolder;
+use OCP\Files\AlreadyExistsException;
 use OCP\Files\GenericFileException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
@@ -113,6 +114,7 @@ final class SidecarWriterTest extends TestCase {
 			'storage error while replacing' => ['putContent', new GenericFileException('disk'), SidecarResult::Failed],
 			'not permitted while creating' => ['newFile', new NotPermittedException('quota'), SidecarResult::NotPermitted],
 			'locked while creating' => ['newFile', new LockedException('IMG_0002.JPG.xmp'), SidecarResult::Locked],
+			'already created meanwhile' => ['newFile', new AlreadyExistsException('IMG_0002.JPG.xmp'), SidecarResult::Changed],
 			'storage error while creating' => ['newFile', new GenericFileException('disk'), SidecarResult::Failed],
 		];
 	}

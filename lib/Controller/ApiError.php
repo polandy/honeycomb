@@ -21,10 +21,11 @@ enum ApiError: string {
 	case TrashBinDisabled = 'trash-bin-disabled';
 	case FolderNotWritable = 'folder-not-writable';
 	case FolderExists = 'folder-exists';
+	case Storage = 'storage';
 
 	/**
 	 * The HTTP status the route answers with.
-	 * @return 400|401|403|404|409
+	 * @return 400|401|403|404|409|500
 	 */
 	public function status(): int {
 		return match ($this) {
@@ -33,6 +34,7 @@ enum ApiError: string {
 			self::FolderNotFound, self::ImageNotFound => Http::STATUS_NOT_FOUND,
 			self::FolderNotReadable, self::ImageNotReadable, self::FolderNotWritable => Http::STATUS_FORBIDDEN,
 			self::TrashBinDisabled, self::FolderExists => Http::STATUS_CONFLICT,
+			self::Storage => Http::STATUS_INTERNAL_SERVER_ERROR,
 		};
 	}
 

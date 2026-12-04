@@ -29,6 +29,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class SidecarControllerTest extends TestCase {
@@ -52,7 +53,7 @@ final class SidecarControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$logger = $this->createStub(LoggerInterface::class);
-		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats()));
+		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats()));
 	}
 
 	// spec: XMP-002.1

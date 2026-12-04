@@ -9,6 +9,8 @@ namespace OCA\Honeycomb\Service\Trash;
 
 use OCA\Honeycomb\Service\Support\Pause;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
 
 /** Keeps files of one name out of one trash bin second, since Nextcloud overwrites the earlier copy (ADR 0037). */
 final class TrashNameSpacing {
@@ -18,6 +20,7 @@ final class TrashNameSpacing {
 	public function __construct(
 		private ITimeFactory $time,
 		private Pause $pause,
+		private ILockingProvider $locks,
 	) {
 	}
 
@@ -41,19 +44,29 @@ final class TrashNameSpacing {
 	}
 
 	/**
-	 * Runs `$trash` for a file named `$name` once the name is clear, and keeps the name until the second after it.
+	 * Runs `$trash` for `$user`'s file named `$name` once the name is clear in this request and in every other, and keeps the name until the second after it.
 	 * @template T
 	 * @param callable(): T $trash
 	 * @return T
 	 */
-	public function trash(string $name, callable $trash): mixed {
-		while (!$this->clear([$name])) {
+	public function trash(string $user, string $name, callable $trash): mixed {
+		while (!$this->clear([$name]) || !$this->claim($user, $name)) {
 			$this->awaitNextSecond();
 		}
 		try {
 			return $trash();
 		} finally {
 			$this->lastSecond[$name] = $this->time->getTime();
+		}
+	}
+
+	/** Takes the name for the current second from every other request; the lock is never released, its key names the second. */
+	private function claim(string $user, string $name): bool {
+		try {
+			$this->locks->acquireLock(sprintf('honeycomb/trash/%s/%s/%d', $user, $name, $this->time->getTime()), ILockingProvider::LOCK_EXCLUSIVE);
+			return true;
+		} catch (LockedException) {
+			return false;
 		}
 	}
 }

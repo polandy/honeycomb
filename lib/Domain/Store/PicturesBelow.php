@@ -18,4 +18,12 @@ interface PicturesBelow {
 	 * @throws \OCP\DB\Exception when the database fails
 	 */
 	public function count(Folder $folder, PairingExtensions $extensions): ?PictureCount;
+
+	/**
+	 * The counts of `$children` of `$parent` by file id from one read for all of them; a child the file cache does not know has none.
+	 * @param list<Folder> $children
+	 * @return array<int, PictureCount>
+	 * @throws \OCP\DB\Exception when the database fails
+	 */
+	public function countEach(Folder $parent, array $children, PairingExtensions $extensions): array;
 }

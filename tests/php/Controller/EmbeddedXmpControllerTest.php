@@ -28,6 +28,7 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class EmbeddedXmpControllerTest extends TestCase {
@@ -45,7 +46,7 @@ final class EmbeddedXmpControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$reader = new EmbeddedXmpReader(new UserPhotos(new UserFolderResolver($root)), new JpegXmp(), $this->createStub(LoggerInterface::class));
-		return new EmbeddedXmpController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session), $reader);
+		return new EmbeddedXmpController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $reader);
 	}
 
 	// spec: XMP-005.1
