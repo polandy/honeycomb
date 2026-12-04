@@ -23,9 +23,11 @@ additional data source of honeycomb, the same cull over more pictures.
 3. **The cull core is source-neutral.** Grid, loupe, filters, keys, selection, undo and the
    decision logic work on `PictureId` and the source's capabilities (ADR 0041). A source adds
    data and switches capabilities off; it never forks a screen.
-4. **Immich code stays in its own places.** Its PHP, logic modules and components live in the
-   `immich` domain folders; the shared core imports nothing from them. The fence is the package
-   rules of `docs/dev/03-coding-standards.md`, not a new package.
+4. **Immich code is kept apart.** In PHP the `Immich` package is fenced by the package rules of
+   `docs/dev/03-coding-standards.md` (ADR 0059). In the frontend the components live in
+   `src/immich/` and the logic modules are flat `immich-*.ts` files in `src/logic/`. The shared
+   core must not import them; the one known exception is `src/logic/view-state.ts`, which imports
+   `StoredImmichFilters`. The frontend rule is a target that no gate enforces yet.
 
 ## Consequences
 
