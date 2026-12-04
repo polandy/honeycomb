@@ -72,7 +72,7 @@ describe('PhotoGrid failed previews', () => {
 		await tile.trigger('click', { shiftKey: true })
 
 		expect(loader.started.length).toBe(requested)
-		expect(wrapper.emitted('update:selection')).toBeDefined()
+		expect(wrapper.emitted('update:selection')).toHaveLength(1)
 	})
 
 	// spec: GRID-001.23
@@ -86,6 +86,6 @@ describe('PhotoGrid failed previews', () => {
 		await wrapper.find('[data-index="0"]').trigger('click')
 
 		expect(loader.started.length).toBe(requested)
-		expect(wrapper.emitted('update:selection')).toBeDefined()
+		expect(wrapper.emitted('update:selection')).toHaveLength(1)
 	})
 })

@@ -132,7 +132,7 @@ final class ImmichController extends Controller {
 	public function image(string $connectionId, string $assetId, string $size): Response {
 		return $this->api->forUser(function (IUser $user) use ($connectionId, $assetId, $size): Response {
 			$image = $this->source->image($this->connections->find($user->getUID(), $connectionId), ['assetId' => $assetId, 'size' => $size]);
-			return new DataDisplayResponse($image['body'], Http::STATUS_OK, ['Content-Type' => $image['type'], 'Cache-Control' => self::IMMUTABLE]);
+			return new DataDisplayResponse($image['body'], Http::STATUS_OK, ['Content-Type' => $image['type'], 'Cache-Control' => self::IMMUTABLE, 'X-Content-Type-Options' => 'nosniff']);
 		});
 	}
 }

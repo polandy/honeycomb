@@ -204,7 +204,7 @@ describe('SettingsDialog', () => {
 	it('keeps the last extension of a list', () => {
 		const wrapper = mountDialog({ renderedExtensions: ['jpg'] })
 
-		expect(wrapper.find(`button[aria-label="${MARK}Remove JPG"]`).attributes('disabled')).toBeDefined()
+		expect(wrapper.find(`button[aria-label="${MARK}Remove JPG"]`).attributes('disabled')).toBe('')
 	})
 
 	// spec: SETTINGS-001.8

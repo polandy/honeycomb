@@ -17,8 +17,8 @@ describe('StatisticsPage periods', () => {
 		const wrapper = mountPage({ firstDay: '2026-10-01' })
 		await flushPromises()
 
-		expect(step(wrapper, 'Next period').attributes('disabled')).toBeDefined()
-		expect(chip(wrapper, 'Today').attributes('disabled')).toBeDefined()
+		expect(step(wrapper, 'Next period').attributes('disabled')).toBe('')
+		expect(chip(wrapper, 'Today').attributes('disabled')).toBe('')
 
 		await step(wrapper, 'Previous period').trigger('click')
 
@@ -29,7 +29,7 @@ describe('StatisticsPage periods', () => {
 		expect(wrapper.findAll('.statistics-hero__split i')).toHaveLength(0)
 		expect(wrapper.find('.statistics-bars__empty').text()).toBe('Nothing counted in this period.')
 		expect(wrapper.find('.statistics-bars__chart').exists()).toBe(false)
-		expect(step(wrapper, 'Previous period').attributes('disabled')).toBeDefined()
+		expect(step(wrapper, 'Previous period').attributes('disabled')).toBe('')
 		expect(step(wrapper, 'Next period').attributes('disabled')).toBeUndefined()
 
 		await chip(wrapper, 'Today').trigger('click')

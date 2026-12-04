@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Immich;
 
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
+use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\TestCase;
 
 /** Immich 3.4.2's own answers to a search by ids, recorded from a real server, against the fake library (IMMICH-003.12). */
@@ -78,9 +79,8 @@ final class ImmichSearchHoldsTest extends TestCase {
 
 	/** @return list<array<string, mixed>> */
 	private function items(string $name): array {
-		/** @psalm-suppress ForbiddenCode Reads a test fixture, not a user file. */
 		/** @var array{assets: array{items: list<array<string, mixed>>}} $answer */
-		$answer = json_decode((string)file_get_contents(self::FIXTURES . $name), true, 512, JSON_THROW_ON_ERROR);
+		$answer = json_decode(Fixture::read(self::FIXTURES . $name), true, 512, JSON_THROW_ON_ERROR);
 		return $answer['assets']['items'];
 	}
 }

@@ -56,7 +56,7 @@ describe('MoveDialogs: new folder in the picker', () => {
 		expect(row(wrapper, 'Out').find('.folder-tree__target').exists()).toBe(false)
 		expect(wrapper.find('.move-picker__crumbs').text()).toBe('Out › Wedding')
 		expect(wrapper.find('.move-picker__lands').text()).toContain('/Out/Wedding/')
-		expect(wrapper.findAll('button').find((each) => each.text() === 'Choose Wedding')).toBeDefined()
+		expect(wrapper.findAll('button').find((each) => each.text() === 'Choose Wedding')?.text()).toBe('Choose Wedding')
 		wrapper.unmount()
 	})
 

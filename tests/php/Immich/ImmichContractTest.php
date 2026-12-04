@@ -21,6 +21,7 @@ use OCA\Honeycomb\Immich\ImmichStatus;
 use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
 use OCA\Honeycomb\Immich\ListingCursors;
+use OCA\Honeycomb\Tests\Fixture;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ICrypto;
@@ -160,8 +161,7 @@ final class ImmichContractTest extends TestCase {
 	}
 
 	private function fixture(string $name): mixed {
-		/** @psalm-suppress ForbiddenCode Reads a test fixture, not a user file. */
-		return json_decode((string)file_get_contents(self::FIXTURES . $name), true, 512, JSON_THROW_ON_ERROR);
+		return json_decode(Fixture::read(self::FIXTURES . $name), true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	private function client(): ImmichClient {
