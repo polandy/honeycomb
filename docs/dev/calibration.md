@@ -44,4 +44,4 @@ A photo it cannot decode is listed last as `not measured` with the reason.
 When the ranks disagree with your choice, change the measure in `src/logic/sharpness.ts` and
 raise `SHARPNESS_METHOD`: a stored value of another method counts as missing, so every series is
 measured again and no migration is needed (ADR 0046). Record the result in
-`docs/dev/decisions.md`.
+the spec's history table.

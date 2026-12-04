@@ -1,14 +1,17 @@
 # Decisions
 
-Smaller decisions made during implementation, one dated line each; larger ones become an
-[ADR](adr/).
+A frozen log of the smaller decisions made until 2026-12-04, one dated line each. It is history,
+not a rulebook: a line may be out of date, and where it differs from an [ADR](adr/README.md) or a
+spec, the ADR or spec governs. Nothing is added here any more; a new decision goes into an ADR,
+the spec it changes (its history table) and the PR description.
 
 ## Owner review 2026-11-10
 
 The owner reviewed the autonomous decisions of 2026-11-10 below and confirmed all of them, except
 these changes; a changed line below is marked *(changed by the owner review)*.
 
-- 2026-11-10: XMP sidecars are written as soon as any attribute is set on a photo (flag, rating,
+- 2026-11-10: *(flag part superseded by ADR 0040 and 0056: a flag is written by default, with a
+  setting to opt out)* XMP sidecars are written as soon as any attribute is set on a photo (flag, rating,
   colour label, *Keep RAW*), a member without one gets a new `<file>.xmp`, and a photo no step
   touched gets none (XMP-003.15). The shared-folder rule Q20 stays.
 - 2026-11-10: Public links, mail shares and external storage mounted for several users make a

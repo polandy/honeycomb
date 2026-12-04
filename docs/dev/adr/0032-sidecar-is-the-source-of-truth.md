@@ -1,12 +1,14 @@
 # 0032 – The XMP sidecar is the source of truth; the database holds only a cache
 
-- Status: accepted, superseded in part by [0040](0040-flags-per-picture-in-the-database.md):
-  *Truth* holds for rating, colour label and tags only; *Writability* 1, 2, 4, 6, 7, 8,
-  *Deleting by decision* and *App state and migration* 2, 3 are replaced; amended by
-  [0056](0056-flags-written-to-xmp-by-default.md): a flag changed in a sidecar is taken over again
+- Status: accepted
 - Date: 2026-11-15
-- Supersedes: [0005](0005-decisions-in-database-and-xmp-sidecars.md),
-  [0012](0012-decision-storage.md)
+- Superseded in part by: [0040](0040-flags-per-picture-in-the-database.md): *Truth* holds for
+  rating, colour label and tags only; *Writability* 1, 2, 4, 6, 7, 8, *Deleting by decision* and
+  *App state and migration* 2, 3 are replaced
+- Amended by: [0056](0056-flags-written-to-xmp-by-default.md), a flag changed in a sidecar is
+  taken over again
+- Supersedes: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
+  [0012](superseded/0012-decision-storage.md)
 - Amends: [0017](0017-sidecar-endpoints.md), [0022](0022-tag-storage.md),
   [0023](0023-embedded-xmp-endpoint.md)
 

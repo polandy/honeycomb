@@ -2,7 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-14
-- Supersedes: [0021](0021-series-by-capture-time-and-visual-hash.md)
+- Supersedes: [0021](superseded/0021-series-by-capture-time-and-visual-hash.md)
+- Amended by: [0055](0055-one-baseline-migration-before-the-first-deployment.md), the table has no `user_id`
 - Extended by: [0025](0025-missing-visual-hashes-by-path-cursor.md), hashing a folder tree in bulk;
   [0026](0026-rate-limit-of-the-visual-hash-saves.md), the rate limit of the saves;
   [0027](0027-series-stored-on-the-server.md), stored series
@@ -34,10 +35,10 @@ The options for delivering the stored hashes:
   most 10 of 64 bits, else when they lie at most 3 s apart; a series ends 60 s after its first
   shot. Only pictures with a shot of the same camera within 30 s are hashed, one at a time in the
   background; while the series compare is open new hashes are held back.
-- **Table** `honeycomb_hashes`: `user_id`, `file_id` (unique together as
-  `honeycomb_hashes_user_file`), `etag` (the file's etag when the hash was taken) and `hash` (16
+- **Table** `honeycomb_hashes`: `file_id` (unique,
+  one row per file for every user), `etag` (the file's etag when the hash was taken) and `hash` (16
   lower-case hex digits), all not null. The etag alone marks the version: it changes whenever the
-  file's content does, so the mtime adds nothing. A save deletes the user's rows of its file ids,
+  file's content does, so the mtime adds nothing. A save deletes the rows of its file ids,
   sorted, and inserts the new ones in one transaction, repeated on a unique key conflict.
 - **Delivery:** each listing entry carries `visualHash`, the stored hash when its etag equals the
   file's current etag, else `null` (one query per 1,000 entries, beside the metadata).
