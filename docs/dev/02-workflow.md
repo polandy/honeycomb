@@ -134,6 +134,15 @@ during a task becomes an issue as above.
   miss it pulls once, saves the archive and loads it back, so the server starts from what the
   cache holds; `scripts/e2e-server.sh` runs that tag with `--pull never`
   (`scripts/test-e2e-image.sh`). Local runs keep pulling the pinned image.
+- The e2e shards are balanced by measured duration, not by file count: `tests/e2e/shards.txt`
+  lists `<shard> <seconds> <spec file>` and CI runs `npx playwright test` on the files of its
+  shard (`scripts/e2e-shards.sh files <n>`). `scripts/e2e-shards.sh check` fails when a spec
+  file is in no shard, in two, or listed but gone, so a new spec needs the list regenerated:
+  `scripts/e2e-shards.sh generate <CI job log>...` reads Playwright's list-reporter durations
+  from the logs of green e2e jobs (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs
+  --allow-escape-sequences`), averages them per file and deals the files longest first onto the
+  lightest of five shards; a file without a timing gets the mean. Regenerate when the shards
+  drift apart (`scripts/ci-report.sh` shows the runtimes).
 - `scripts/ci-report.sh [runs]` labels the red runs of the last CI runs by the root cause of the
   first failed step (`environment`, `dependency-install`, `e2e-test`, `code`) and prints the
   runtime of green e2e jobs per shard count. Over the last 100 runs (2026-12-02): 12 red, none
