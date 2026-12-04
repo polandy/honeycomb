@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { CHUNK_LIMITS, PACK_LIMITS, packRequests, requestChunks, sendInChunks } from '../../../src/logic/request-chunks.ts'
+import { CHUNK_LIMITS, PACK_LIMITS, packRequests, requestChunks, SAVE_PACK_LIMITS, sendInChunks } from '../../../src/logic/request-chunks.ts'
 
 const LIMITS = { pictures: 2, files: 4 }
 const answer = async (chunk: readonly (readonly number[])[]) => chunk.map((files) => files.map((file) => `done-${file}`))
@@ -79,5 +79,11 @@ describe('packRequests', () => {
 	it('keeps the server\'s 1,000 sidecars and 8 MiB by default', () => {
 		expect(PACK_LIMITS).toEqual({ items: 1000, bytes: 8 * 1024 * 1024 })
 		expect(packRequests(Array.from({ length: 1001 }, () => 0), size).map((pack) => pack.length)).toEqual([1000, 1])
+	})
+
+	// spec: XMP-003.52
+	it('keeps a save pack far under the 64 KiB a keepalive body may carry', () => {
+		expect(SAVE_PACK_LIMITS).toEqual({ items: 1000, bytes: 24 * 1024 })
+		expect((SAVE_PACK_LIMITS.bytes * 4) / 3).toBeLessThan(64 * 1024)
 	})
 })

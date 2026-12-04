@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, imageUrl, listEntries, listFolders, loadSettings, lookupEmbeddedXmp, lookupSidecars, saveSettings, saveSettingsList, saveSidecars, TrashBinOffError, trashPictures } from '../../src/api/index.ts'
+import { ApiResponseError, imageUrl, listEntries, listFolders, loadSettings, lookupEmbeddedXmp, lookupSidecars, saveSettings, saveSettingsList, TrashBinOffError, trashPictures } from '../../src/api/index.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({
@@ -239,43 +239,5 @@ describe('lookupEmbeddedXmp', () => {
 		expect(await lookupEmbeddedXmp([9, 10])).toEqual([{ result: 'read', bytes: bytesOf('<x/>') }, { result: 'none' }])
 		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/embedded-xmp/lookup', { fileIds: [9, 10] })
 		await expect(lookupEmbeddedXmp([1])).rejects.toThrow(ApiResponseError)
-	})
-})
-
-describe('saveSidecars', () => {
-	// spec: XMP-003.7
-	it('sends existing sidecars with ETag and size and new ones by path, in base64', async () => {
-		const large = new Uint8Array(70000).map((_, index) => index % 256)
-		vi.mocked(axios.put).mockResolvedValue({ data: { sidecars: [{ result: 'saved', fileId: 9, etag: 'n', size: 3, mtime: 5 }, { result: 'changed' }] } })
-
-		const answers = await saveSidecars([{ fileId: 9, etag: 'e', size: 2, bytes: bytesOf('ab\u00e9') }, { path: '/P/A.JPG.xmp', bytes: large }])
-
-		expect(answers).toEqual([{ result: 'saved', fileId: 9, etag: 'n', size: 3, mtime: 5 }, { result: 'changed' }])
-		const [url, body] = vi.mocked(axios.put).mock.calls[0]!
-		const [existing, created] = (body as { sidecars: Record<string, unknown>[] }).sidecars
-		expect(url).toBe('/index.php/apps/honeycomb/api/v1/sidecars')
-		expect(existing).toEqual({ fileId: 9, etag: 'e', size: 2, content: 'YWLDqQ==' })
-		expect(created!.path).toBe('/P/A.JPG.xmp')
-		expect(Uint8Array.from(atob(created!.content as string), (char) => char.charCodeAt(0))).toEqual(large)
-	})
-
-	it('saves in requests of at most 1,000 sidecars and rejects a short answer', async () => {
-		vi.mocked(axios.put).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { sidecars: unknown[] }).sidecars.map(() => ({ result: 'failed' })) } }))
-		const items = Array.from({ length: 1001 }, (_, index) => ({ path: `/P/${index}.xmp`, bytes: new Uint8Array() }))
-
-		expect(await saveSidecars(items)).toHaveLength(1001)
-		expect(await saveSidecars([])).toEqual([])
-		expect(axios.put).toHaveBeenCalledTimes(2)
-		vi.mocked(axios.put).mockResolvedValue({ data: { sidecars: [] } })
-		await expect(saveSidecars(items.slice(0, 1))).rejects.toThrow(ApiResponseError)
-	})
-
-	// spec: XMP-003.32
-	it('packs the sidecars by their content into requests within the byte limit', async () => {
-		vi.mocked(axios.put).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { sidecars: unknown[] }).sidecars.map(() => ({ result: 'failed' })) } }))
-		const items = [5, 4, 3].map((kibibytes, index) => ({ path: `/P/${index}.xmp`, bytes: new Uint8Array(kibibytes * 1024) }))
-
-		expect(await saveSidecars(items, { items: 1000, bytes: 8 * 1024 })).toHaveLength(3)
-		expect(vi.mocked(axios.put).mock.calls.map(([, body]) => (body as { sidecars: { path: string }[] }).sidecars.map(({ path }) => path))).toEqual([['/P/0.xmp'], ['/P/1.xmp', '/P/2.xmp']])
 	})
 })

@@ -63,6 +63,10 @@ done status writes, the ranking and the screen follow in their own specs.
   folders below `root` without a fresh summary, in path order, stores their summaries and
   answers `{"scanning": {"done": d, "total": t}}` counted after the scan. A user may scan at most
   600 times a minute (ADR 0031).
+- A background job keeps the summaries fresh without an open tab (ADR 0049): every hour it queues
+  one scan job per library root of each user, and a job scans up to 10 batches of its root, then
+  queues itself again while folders stay stale. The `POST` above is the *scan now* of the open
+  screen; the two never store different summaries.
 - `root` is a path in the user's files: `400` when it is no folder there, leaves the user's files
   or lies on a share, group folder or external storage (mount type other than the home
   storage's); `403` when the user may not read it. `400` for a `cursor` that is no integer of at
@@ -249,6 +253,21 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Then** it answers `204` for a folder of the user's own storage, whatever the roots, and `400` or
   `403` as FOLDERS-005.13 for any other; it returns no folder
 
+### FOLDERS-005.26 – The library roots are queued for a scan every hour
+
+- **Given** alice with the library roots `/Photos` and `/Family`, bob with none, and a scan job of
+  alice for `/Photos` already queued
+- **When** the hourly job runs
+- **Then** a scan job for `/Family` of alice is queued, none for `/Photos` and none for bob
+
+### FOLDERS-005.27 – A scan job summarises without a tab and continues while folders are stale
+
+- **Given** 120 folders below `/Photos` without a fresh summary
+- **When** the scan job of alice for `/Photos` runs, and then runs again
+- **Then** the first run stores all 120 summaries (up to 10 batches of 50, in path order) and queues
+  no further job; with 600 stale folders the first run stores 500 and queues itself once; a root that
+  is gone or unreadable is logged and queues nothing
+
 ## Out of scope
 
 - Marking a folder done and reopening it (FOLDERS-006).
@@ -268,3 +287,4 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-11-28 | A RAW-only picture stands for its folder by its RAW (FOLDERS-005.18); RAW-only summaries are scanned again (FOLDERS-005.24). |
 | 2026-12-03 | The migrations behind FOLDERS-005.19, .23 and .24 are squashed into the baseline (ADR 0055), so those criteria are removed. |
 | 2026-12-03 | `withoutPhotos` in the list answer (FOLDERS-005.25, ADR 0068; review 2026-12-02 U2). |
+| 2026-12-04 | The scan runs as a background job too (FOLDERS-005.26, .27; review 2026-12-02 A2). |
