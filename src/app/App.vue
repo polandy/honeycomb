@@ -33,7 +33,7 @@ import UndoToast from '../components/UndoToast.vue'
 import { provideCullContext } from '../cull/cull-context.ts'
 import { useCullFinished } from '../cull/cull-finished.ts'
 import { useCull } from '../cull/cull-flow.ts'
-import { flagsNotSavedText } from '../cull/decision-text.ts'
+import { flagsNotSavedText, flagsTryAgain } from '../cull/decision-text.ts'
 import { folderImageUrl, folderPictureSource } from '../cull/folder-picture-source.ts'
 import { useTagEntryTargets } from '../cull/tag-entry-targets.ts'
 import { useToastedDecisions } from '../cull/toasted-decisions.ts'
@@ -59,6 +59,7 @@ import { useSettings } from '../settings/settings-flow.ts'
 import { readOnce, useViewState } from '../settings/view-state-flow.ts'
 import { freshCheck } from '../shared/fresh-check-run.ts'
 import { useHotkeys } from '../shared/hotkeys-flow.ts'
+import { useLeaveGuard } from '../shared/leave-guard.ts'
 import { useToast } from '../shared/toast.ts'
 import { useBundledSidecars } from '../sidecars/sidecar-bundle.ts'
 import { useSidecarFlow } from '../sidecars/sidecar-flow.ts'
@@ -83,7 +84,7 @@ const { settingsOpen, shortcutsOpen, connectionOpen, toggleShortcuts } = dialogs
 const sidecarFlow = useSidecarFlow(props.sidecars, toast.show, toast.showError)
 const sidecars = useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide)
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: (items) => props.flags.save(items) })
-const cull = useCull({ hashImage: props.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, wait: waitSeconds(props.schedule), warmPreviews: props.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos) => toast.showError(flagsNotSavedText(photos)))
+const cull = useCull({ hashImage: props.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, wait: waitSeconds(props.schedule), warmPreviews: props.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos, tryAgain) => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
 const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')
 const grid = computed(() => gridScreen.value?.grid ?? null)
@@ -130,6 +131,7 @@ const moving = useMoveFlow({ view: () => view.value, settings: () => settings.va
 const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value }, toast.showError)
 const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
+useLeaveGuard(() => deleting.busy.value || moving.busy.value)
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value) })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 recent.refresh()
@@ -138,7 +140,6 @@ watch(pickerOpen, (open) => open && recent.refresh())
 const { immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast })
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
 const IMMICH_HIDDEN_KEYS = immichHiddenKeys()
-
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
 const pictureUrl = folderImageUrl(folderPictures)

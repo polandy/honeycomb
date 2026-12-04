@@ -320,6 +320,15 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** the new target folders are probed, the confirm button waits for the answer, and the
   conflicts follow the new folders
 
+### MOVE-004.29 – A partial failure tells failed from not sent; a running move guards the window
+
+- **Given** a move whose first requests were answered
+- **When** a later request fails or does not answer
+- **Then** the report lists the files of that request as failed (*No answer in time: it may have
+  moved on the server* after a timeout) and those of the later requests as *Not sent: an earlier
+  request failed*, the toast counts them apart, and closing or reloading the window while the move
+  runs asks first (DELETE-002.34)
+
 ## Out of scope
 
 The name template setting, its presets and the favourite targets list in the settings:
@@ -340,3 +349,4 @@ SETTINGS-001. The endpoints: MOVE-002. The plan, conflicts, report and undo requ
 | 2026-11-21 | Such a replace asks in the permanent replace warning first (MOVE-004.21–23, ADR 0048). |
 | 2026-11-21 | Measured: a full 500-file chunk takes 15–17 s, under half of its 90 s timeout; the timeouts stay (MOVE-004.20, ADR 0029). |
 | 2026-11-30 | One dialog in four steps with a name template per move and *New names* grouped by folder; the folder picker shows its target and where the first photo lands (MOVE-004.24–28, .15 removed: `{number}` falls back to the sequence, ADR 0064). |
+| 2026-12-04 | Review 2026-12-02 F3: *Not sent* and *No answer in time* tell the files of a stopped request apart, a leave guard runs during the move (.29) |

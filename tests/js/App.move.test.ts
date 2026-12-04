@@ -200,3 +200,30 @@ describe('App: the move', () => {
 		expect(toastButtons(wrapper)).not.toContain('Reload folder')
 	})
 })
+
+describe('App: leaving while a move runs', () => {
+	// spec: MOVE-004.29
+	it('asks before the window closes while the request is out, and not before or after', async () => {
+		let release = () => {}
+		const { wrapper } = await openApp([], (request) => new Promise((resolve) => {
+			release = () => void allMoved()(request).then(resolve)
+		}))
+		const leave = () => {
+			const event = new Event('beforeunload', { cancelable: true })
+			window.dispatchEvent(event)
+			return event.defaultPrevented
+		}
+		await press('m')
+		flowOf(wrapper).choose('/Out')
+		await flushPromises()
+		expect(leave()).toBe(false)
+
+		const done = flowOf(wrapper).confirm()
+		await flushPromises()
+		expect(leave()).toBe(true)
+		release()
+		await done
+
+		expect(leave()).toBe(false)
+	})
+})

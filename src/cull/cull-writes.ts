@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Decision, DecisionField, StoredDecision } from '../logic/decision.ts'
+import type { Decision, DecisionField, Flag, StoredDecision } from '../logic/decision.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
@@ -24,8 +24,15 @@ export interface CullWriteState {
 	readonly writesThrough: (picture: Picture<ListingEntry>) => boolean
 	/** Whether the flag fields are written through to the sidecars too (XMP-003.43). */
 	readonly writeFlags: () => boolean
-	/** Hears how many photos got their flag back. */
-	readonly onFlagsNotSaved: (photos: number) => void
+	/** Hears which photos got their flag back, and the flag each had been given. */
+	readonly onFlagsNotSaved: (taken: readonly FlagTakenBack[]) => void
+}
+
+/** A photo whose flag save failed: the flag it is back to and the one it was given. */
+export interface FlagTakenBack {
+	readonly picture: Picture<ListingEntry>
+	readonly from: Flag
+	readonly to: Flag
 }
 
 /** The Nextcloud-only writes of a step's rows: flags to the flag table, the other fields to the sidecars. */
@@ -47,7 +54,7 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 				const back = written.filter((picture) => memberIds(picture).some((fileId) => notSaved.has(fileId)))
 				if (back.length > 0) {
 					takeBack(rowsOf(writtenRows, back), before, flagFields)
-					state.onFlagsNotSaved(back.length)
+					state.onFlagsNotSaved(back.map((picture) => ({ picture, from: pictureDecision(picture, before).flag, to: pictureDecision(picture, after).flag })))
 				}
 			}), 'Could not save the flags')
 		}

@@ -9,6 +9,7 @@ import type { FreshCheck } from '../../src/trash/delete-flow.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { RequestTimeoutError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { allTrashed, flow, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
 
@@ -76,9 +77,43 @@ describe('useDeleteFlow: requests in chunks', () => {
 		expect(sent).toHaveLength(2)
 		expect(pictures.value).toEqual([SINGLE, OTHER])
 		const dialog = deleting.dialog.value
-		expect(dialog?.kind === 'report' && dialog.report.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'failed'], [5, 'failed']])
-		expect(toasts).toEqual(['Moved 2 files to trash · 2 failed'])
+		expect(dialog?.kind === 'report' && dialog.report.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'failed'], [5, 'notSent']])
+		expect(toasts).toEqual(['Moved 2 files to trash · 1 failed · 1 not sent'])
 		expect(error).toHaveBeenCalledWith('Stopped the delete after a failed request', expect.objectContaining({ error: expect.any(Error) }))
 		expect(deleting.progress.value).toBeNull()
+	})
+
+	// spec: DELETE-002.33
+	it('reports the files of a request that timed out as no answer, offers to reload the folder and reloads on it', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const answers = [allTrashed, () => Promise.reject(new RequestTimeoutError(90_000))]
+		const { deleting, sent, toasts, actions, reloads } = flow((request) => answers.shift()!(request), ONE_PICTURE)
+
+		deleting.summarise([PAIR!, SINGLE!, OTHER!])
+		await deleting.confirm()
+
+		const dialog = deleting.dialog.value
+		expect(sent).toHaveLength(2)
+		expect(dialog?.kind === 'report' && dialog.report.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'noAnswer'], [5, 'notSent']])
+		expect(toasts).toEqual(['Moved 2 files to trash · 1 failed · 1 not sent'])
+		expect(actions).toEqual(['Reload folder'])
+
+		deleting.reload()
+
+		expect(reloads).toHaveLength(1)
+		expect(deleting.dialog.value).toBeNull()
+	})
+
+	// spec: DELETE-002.33
+	it('sends a retry of the not-sent files like any failed ones', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const answers = [allTrashed, () => Promise.reject(new Error('Gateway Timeout')), allTrashed]
+		const { deleting, sent } = flow((request) => answers.shift()!(request), ONE_PICTURE)
+		deleting.summarise([PAIR!, SINGLE!, OTHER!])
+		await deleting.confirm()
+
+		await deleting.retry()
+
+		expect(sent.slice(2).flat(2).map(({ fileId }) => fileId)).toEqual([4, 5])
 	})
 })

@@ -56,6 +56,23 @@ describe('App: a failed write is taken back', () => {
 		error.mockRestore()
 	})
 
+	// spec: XMP-008.18, APP-001.13
+	it('offers Try again in the error toast, which saves the flag again', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		let failing = true
+		const { wrapper } = mountApp({ flags: { save: async () => (failing ? Promise.reject(new Error('500')) : { saved: [], skipped: [] }), takeOver: async () => ({ saved: [], skipped: [] }) } })
+		await openCull(wrapper)
+		await press('ArrowRight')
+		await press('p')
+		expect(toast(wrapper).props('toast').action?.label).toBe('Try again')
+		failing = false
+
+		toast(wrapper).vm.$emit('act')
+		await flushPromises()
+
+		expect(decidedFlags(wrapper)).toEqual(['1 picked'])
+	})
+
 	// spec: XMP-008.15, APP-001.13
 	it('gives back the rating of the picture whose sidecar is locked and names the reason', async () => {
 		const { wrapper } = mountApp({ sidecars: {

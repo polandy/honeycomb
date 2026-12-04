@@ -32,6 +32,8 @@ export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashR
 	const flags = new Map([[PAIR, 'rejected'], [OTHER, 'rejected']])
 	const toasts: string[] = []
 	const errors: string[] = []
+	const actions: (string | null)[] = []
+	const reloads: number[] = []
 	const decided: unknown[] = []
 	const sent: { fileId: number }[][][] = []
 	const expectations: (string | null)[] = []
@@ -56,12 +58,16 @@ export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashR
 			return replaced
 		},
 		loupe,
-		toast: (message) => toasts.push(message),
+		toast: (message, action) => {
+			toasts.push(message)
+			actions.push(action?.label ?? null)
+		},
+		reload: () => reloads.push(1),
 		error: (message) => errors.push(message),
 		chunks,
 		onDeleted: (report, expect) => deletes.push([report, expect]),
 	})
-	return { deleting, pictures, toasts, errors, decided, sent, expectations, loupe, deletes }
+	return { deleting, pictures, toasts, actions, reloads, errors, decided, sent, expectations, loupe, deletes }
 }
 
 export const allTrashed = async (request: { fileId: number }[][]) => request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' })))

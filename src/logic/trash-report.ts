@@ -9,7 +9,10 @@ import { filesOf } from './delete-summary.ts'
 import { pairPictures } from './pairing.ts'
 
 /** Why the trash endpoint left a file where it was (ADR 0013). */
-export type TrashFailure = 'notFound' | 'changed' | 'notPermitted' | 'noTrashBin' | 'tooLarge' | 'locked' | 'failed' | 'skipped' | 'decisionChanged'
+export type ServerTrashFailure = 'notFound' | 'changed' | 'notPermitted' | 'noTrashBin' | 'tooLarge' | 'locked' | 'failed' | 'skipped' | 'decisionChanged'
+
+/** Why a file stayed: the server's reason, or that its request did not answer in time (it may have run) or was never sent. */
+export type TrashFailure = ServerTrashFailure | 'noAnswer' | 'notSent'
 
 /** The state the server checks a picture's rows against before deleting it (ADR 0040). */
 export type TrashExpectation = 'rejected' | 'rawRemovable'
@@ -19,6 +22,9 @@ export type UnkeptFailure = 'noTrashBin' | 'tooLarge'
 
 /** The files of each picture to send, a picture per list. */
 export type TrashBatch = readonly (readonly PictureFile[])[]
+
+/** The reasons a delete names for a file its request left without an answer. */
+export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed' } as const
 
 /** One file of the trash request, with the ETag from the listing; `permanent` once the user confirmed deleting it for good. */
 export interface TrashRequestFile {
@@ -54,7 +60,7 @@ export interface TrashReport {
 	readonly bytes: number
 }
 
-const FAILURES: ReadonlySet<string> = new Set<TrashFailure>(['notFound', 'changed', 'notPermitted', 'noTrashBin', 'tooLarge', 'locked', 'failed', 'skipped', 'decisionChanged'])
+const FAILURES: ReadonlySet<string> = new Set<ServerTrashFailure>(['notFound', 'changed', 'notPermitted', 'noTrashBin', 'tooLarge', 'locked', 'failed', 'skipped', 'decisionChanged'])
 
 const UNKEPT: ReadonlySet<TrashFailure> = new Set<UnkeptFailure>(['noTrashBin', 'tooLarge'])
 
@@ -70,20 +76,21 @@ export function trashRequest(batch: TrashBatch, permanent: ReadonlySet<number> =
 		: { fileId: entry.fileId, etag: entry.etag })))
 }
 
-/** The report of a response; a file it leaves out or answers with an unknown result counts as failed. */
-export function trashReport(batch: TrashBatch, response: readonly (readonly TrashResponseFile[])[]): TrashReport {
+/** The report of a response; a file it leaves out counts as `missing` says, else failed, and so does one it answers with an unknown result. */
+export function trashReport(batch: TrashBatch, response: readonly (readonly TrashResponseFile[])[], missing: ReadonlyMap<PictureId, TrashFailure> = new Map()): TrashReport {
 	const results = new Map(response.flat().map((file) => [file.fileId, file.result]))
 	const trashed: PictureFile[] = []
 	const deleted: PictureFile[] = []
 	const failed: FailedFile[] = []
 	for (const file of batch.flat()) {
-		const result = results.get(file.entry.fileId) ?? 'failed'
+		const answered = results.get(file.entry.fileId)
+		const result = answered ?? missing.get(file.entry.fileId) ?? 'failed'
 		if (result === 'trashed') {
 			trashed.push(file)
 		} else if (result === 'deleted') {
 			deleted.push(file)
 		} else {
-			failed.push({ file, result: FAILURES.has(result) ? result as TrashFailure : 'failed' })
+			failed.push({ file, result: answered === undefined ? result as TrashFailure : FAILURES.has(result) ? result as TrashFailure : 'failed' })
 		}
 	}
 	const gone = [...trashed, ...deleted]

@@ -24,12 +24,13 @@ import { xmp } from './logic/sidecar-answers.ts'
 const REJECTED = [stored(1, 'rejected'), stored(2, 'rejected'), stored(3, 'rejected')]
 
 /** The app on a cull with IMG_2 and IMG_10 rejected in their JPEGs, so the grid shows IMG_9; a fresh listing answers the same files and the trash endpoint trashes every file. */
-async function openApp(decisions: StoredDecision[] = REJECTED) {
+async function openApp(decisions: StoredDecision[] = REJECTED, held: Promise<void> = Promise.resolve()) {
 	const sent: TrashRequestFile[][][] = []
 	const expectations: (string | null)[] = []
 	const trashPictures = async (request: TrashRequestFile[][], expect: string | null = null) => {
 		sent.push(request)
 		expectations.push(expect)
+		await held
 		return request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' })))
 	}
 	const flags = new Map(decisions.map(({ fileId, flag }) => [fileId, flag]))
@@ -228,5 +229,30 @@ describe('App: removing RAWs', () => {
 		await press('z', { ctrlKey: true })
 		expect(toolbarProps(raws.wrapper).rawRemovable).toBe(0)
 		expect(shownNames(raws.wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
+	})
+})
+
+describe('App: leaving while a delete runs', () => {
+	// spec: DELETE-002.34
+	it('asks before the window closes while the request is out, and not before or after', async () => {
+		let release = () => {}
+		const { wrapper } = await openApp([], new Promise<void>((resolve) => {
+			release = resolve
+		}))
+		const leave = () => {
+			const event = new Event('beforeunload', { cancelable: true })
+			window.dispatchEvent(event)
+			return event.defaultPrevented
+		}
+		await press('Delete')
+		expect(leave()).toBe(false)
+
+		summaryOf(wrapper).vm.$emit('confirm')
+		await flushPromises()
+		expect(leave()).toBe(true)
+		release()
+		await flushPromises()
+
+		expect(leave()).toBe(false)
 	})
 })
