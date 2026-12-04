@@ -223,6 +223,29 @@ final class ListingServiceTest extends TestCase {
 	}
 
 	// spec: LISTING-001.6
+	public function testTheCutKeepsTheEarliestCaptureTimesWhateverTheStorageOrder(): void {
+		$folder = $this->folder('/Photos');
+		$folder->method('getDirectoryListing')->willReturn([
+			$this->file(1, '/Photos/a_2024.jpg'),
+			$this->file(2, '/Photos/b_2019.jpg'),
+			$this->file(3, '/Photos/c_nodate.jpg'),
+			$this->file(4, '/Photos/d_2021.jpg'),
+			$this->file(5, '/Photos/e_2019.jpg'),
+		]);
+		$metadata = [
+			1 => $this->metadata(['photos-original_date_time' => 1_700_000_000]),
+			2 => $this->metadata(['photos-original_date_time' => 1_550_000_000]),
+			4 => $this->metadata(['photos-original_date_time' => 1_620_000_000]),
+			5 => $this->metadata(['photos-original_date_time' => 1_550_000_000]),
+		];
+
+		$listing = $this->service($this->rootWith(['/Photos' => $folder]), $metadata, 3)->list($this->user(), 'Photos', false);
+
+		$this->assertSame([2, 4, 5], array_column($this->entriesOf($listing), 'fileId'));
+		$this->assertTrue($listing->jsonSerialize()['truncated']);
+	}
+
+	// spec: LISTING-001.6
 	public function testAFolderExactlyAtTheLimitIsComplete(): void {
 		$folder = $this->folder('/Photos');
 		$folder->method('getDirectoryListing')->willReturn([$this->file(1, '/Photos/a.jpg'), $this->file(2, '/Photos/b.jpg')]);
