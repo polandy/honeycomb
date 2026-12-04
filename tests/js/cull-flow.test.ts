@@ -233,10 +233,10 @@ describe('useCull: settings', () => {
 	})
 
 	// spec: GRID-002.7
-	it('counts the progress shown over the filtered pictures and the saved progress over all', async () => {
+	it('counts the progress over all pictures of the cull, whatever the filters show', async () => {
 		const { cull } = await openedCull([stored(1, 'rejected'), stored(4, 'picked')])
 
-		expect(cull.shownProgress.value).toEqual({ decided: 1, total: cull.view.value.length })
-		expect(cull.progress.value.total).toBeGreaterThan(cull.shownProgress.value.total)
+		expect(cull.progress.value).toEqual({ decided: 2, total: cull.pictures.value.length })
+		expect(cull.progress.value.total).toBeGreaterThan(cull.view.value.length)
 	})
 })

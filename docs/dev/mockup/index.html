@@ -422,6 +422,7 @@ main{overflow:hidden}
 .ib{min-width:var(--hit);padding:0 10px;position:relative;justify-content:center}
 .ib.ghost{border-color:transparent}
 .ib .lb{display:none}
+.resume-offer{gap:6px;border-color:var(--honey);color:var(--honey-ink,inherit);font-weight:600}.resume-offer svg{width:16px;height:16px;fill:currentColor;stroke:none}
 .ib .badge-n{position:absolute;top:1px;right:1px;min-width:18px;height:18px;font-size:11px;padding:0 4px;border-radius:9px}
 .ib[aria-pressed="true"] .badge-n{background:var(--honey);color:var(--on-honey)}
 .slim{position:relative;display:flex;align-items:center;gap:4px;min-height:var(--hit);padding-bottom:10px}
@@ -763,6 +764,7 @@ const DE = {
   'Navigation': 'Navigation',
   'Cull': 'Aussortieren',
   'Settings': 'Einstellungen',
+  '{shown} shown': '{shown} angezeigt',
   '{done} / %n decided': ['{done} / %n entschieden', '{done} / %n entschieden'],
   'Choose a folder…': 'Ordner wählen …',
   'Change folder': 'Ordner wechseln',
@@ -1107,7 +1109,7 @@ const IC = {
   menu:'M4 6h16M4 12h16M4 18h16', undo:'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo:'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
   close:'M6 6l12 12M18 6 6 18', lock:'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z', check:'M5 12l5 5 9-10', trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   settings:'M4 7h10M18 7h2M4 17h2M10 17h10M16 7m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
-  folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', chevR:'M9 6l6 6-6 6', chevL:'M15 6l-6 6 6 6', chevD:'M6 9l6 6 6-6',
+  resume:'M7 5v14l12-7z', folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', chevR:'M9 6l6 6-6 6', chevL:'M15 6l-6 6 6 6', chevD:'M6 9l6 6 6-6',
   filter:'M3 5h18l-7 8v6l-4-2v-4z', tag:'M3 12V4h8l10 10-8 8zM7.5 8.5h.01', select:'M4 4h16v16H4zM8 12l3 3 5-6', film:'M3 6h18v12H3zM8 6v12M16 6v12', sort:'M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3',
   help:'M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18v.5', grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', up:'M6 15l6-6 6 6', down:'M6 9l6 6 6-6',
   flag:'M5 3v18M5 4h11l-2 4 2 4H5', flagPick:'M5 3v18M5 4h11l-2 4 2 4H5z', flagX:'M5 3v18M5 4h11l-2 4 2 4H5M8 6l3 4M11 6l-3 4', flagCross:'M5 3v18M5 4h11l-2 4 2 4H5M8 6l3 4M11 6l-3 4M3 20 21 4', move:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 13h7M13 10l3 3-3 3',
@@ -1472,6 +1474,7 @@ function decideBurst(pickId, others){
 const FLAG_TXT = {pick:'Picked', reject:'Rejected', none:'Unflagged'};
 const flagName = v => t(FLAG_TXT[v]);
 function change(ids, key, value, opts = {}){
+  closeResumeToast();
   const changes = [], all = ids.map(i => S.byId.get(i)).filter(Boolean), open = all.filter(i => !isRO(i));
   if (all.length && !open.length){ toast(t(READ_ONLY)); return false; }
   const gate = key === 'rating' || key === 'label' ? xmpGate(open.filter(i => i[key] !== value)) : {ok:open, failed:null};
@@ -1561,8 +1564,8 @@ function toast(msg, withUndo, extra){
   el.innerHTML = `<span>${esc(msg)}</span>` + (withUndo ? `<span aria-hidden="true">·</span>` : '') + (withUndo ? `<button data-act="undo">${t('Undo')}</button>` : '') + (extra ? `<button data-act="${extra.act}">${esc(extra.label)}</button>` : '');
   $('toasts').replaceChildren(el); toastStart(el); toastHold(el);
 }
-// UX review M4: the resume offer gets out of the way once the user moves on; a decision's toast replaces it anyway
-const closeResumeToast = () => $('toasts').querySelector('[data-act="resume"]')?.closest('.toast').remove();
+// UX review U1 (was M4): the resume offer is a toolbar button, never a toast, and goes once the user moves on
+const closeResumeToast = () => { if (S.resumeOffer){ S.resumeOffer = false; renderToolbar(); } };
 let gridTop = 0; // the grid's own scroll position, so its own scroll to the top keeps the offer
 // WCAG 2.2.1: focus or a press holds the toast; letting go restarts its full time (UX review L4)
 function toastHold(el){
@@ -1609,12 +1612,13 @@ function renderToolbar(){
   const ib = (act, icon, label, n, extra = '', key = '') => `<button class="btn ghost ib" data-act="${act}" ${extra} aria-label="${esc(label)}${n ? ' (' + nf(n) + ')' : ''}" ${tip(label, key)}>${ic(icon)}<span class="lb">${esc(label)}</span>${n ? `<span class="badge-n" aria-hidden="true">${nf(n)}</span>` : ''}</button>`;
   tb.classList.toggle('selmode', S.selMode);
   const keys = `<div class="fchips" role="group" aria-label="${t('Flag filter')}">${FLAGS.map(f => `<button class="chip fc ${f.v}" data-act="fFlag" data-v="${f.v}" aria-pressed="${S.filters.flags.has(f.v)}" aria-label="${esc(flagName(f.v))}" ${tip(flagName(f.v))}>${ic(f.icon)}<span class="sl">${esc(flagName(f.v))}</span></button>`).join('')}</div>
-      <span class="count" aria-live="polite">${n('{done} / %n<span class="lb"> decided</span>', '{done} / %n<span class="lb"> decided</span>', nTot, {done:nf(nDec)})}</span>
+      <span class="count" aria-live="polite">${n('{done} / %n<span class="lb"> decided</span>', '{done} / %n<span class="lb"> decided</span>', nTot, {done:nf(nDec)})}${S.view.length < nTot ? `<span class="lb"> · ${t('{shown} shown', {shown:nf(S.view.length)})}</span>` : ''}</span>
       ${ib('delRejected', 'review', t('Review rejects'), nRej, nRej ? '' : 'disabled', HOTKEY.reviewRejects)}
       <button class="btn ghost ib" data-act="more" aria-haspopup="menu" aria-label="${t('More')}" ${tip(t('More'))}>${ic('more')}</button>
       <div class="prog" role="progressbar" aria-label="${t('Decided')}" aria-valuemin="0" aria-valuemax="${nTot}" aria-valuenow="${nDec}"><i style="width:${nTot ? Math.round(100 * nDec / nTot) : 0}%"></i></div>`;
   $('hKeys').innerHTML = keys;
   tb.innerHTML = `<div class="tb-top"><div class="bar"><div class="crumbs full" role="navigation" aria-label="${t('Breadcrumb')}">${full}</div><div class="crumbs short" role="navigation" aria-label="${t('Breadcrumb')}">${short}</div>
+    ${S.resumeOffer ? `<button class="btn ib resume-offer" data-act="resume" aria-label="${esc(t('Continue where you left off'))}" ${tip(t('Continue where you left off'))}>${ic('resume')}<span>${t('Resume')}</span></button>` : ''}
     ${ib('selmode', 'select', t('Select'), S.selMode ? S.sel.size : 0, `aria-pressed="${S.selMode}"`)}
     ${ib('burst', 'compare', t('Compare series'), nSer, nSer ? '' : 'disabled', HOTKEY.compare)}
     ${ib('filters', 'filter', t('Filters'), nFil, `aria-pressed="${!!S.filtersOpen}" aria-expanded="${!!S.filtersOpen}"`, HOTKEY.filters)}</div></div>
@@ -2977,8 +2981,8 @@ function loadSet(paths, sub, listed){
   S.sort = folders.length > 1 ? 'time' : 'name';
   S.sel.clear(); S.selMode = false; S.filters = DEF_FILTERS(); S.focusId = null; S.undo = []; S.redo = [];
   closeDlg(); $('gridWrap').scrollTop = gridTop = 0; resetBar(); refreshView(); renderHeader();
-  if (S.server.resume[path] && S.byId.has(S.server.resume[path])) toast(t('Continue where you left off'), false, {act:'resume', label:t('Resume')});
-  else if (big.length) toast(n('Mockup: the %n photo of {folders} is not generated', 'Mockup: the %n photos of {folders} are not generated', big.reduce((a, p) => a + FOLDERS[p].big, 0), {folders:big.map(p => p.split('/').pop()).join(', ')}));
+  S.resumeOffer = !!(S.server.resume[path] && S.byId.has(S.server.resume[path])); renderToolbar();
+  if (!S.resumeOffer && big.length) toast(n('Mockup: the %n photo of {folders} is not generated', 'Mockup: the %n photos of {folders} are not generated', big.reduce((a, p) => a + FOLDERS[p].big, 0), {folders:big.map(p => p.split('/').pop()).join(', ')}));
 }
 /* ---------- resizable panels ---------- */
 function bindDivider(el, {get, set, min, max, sign}){

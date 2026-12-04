@@ -9,17 +9,17 @@ import type { Tag } from './tag.ts'
 import type { SidecarValues } from './xmp/decision.ts'
 
 import { sameDecision, UNDECIDED } from './decision.ts'
-import { embeddedXmpSource } from './embedded-xmp.ts'
+import { embeddedXmpSource, newerJpeg } from './embedded-xmp.ts'
 import { isPair, isRawSidecar } from './sidecar-sync.ts'
 import { sortedTags, storableTags } from './tag.ts'
-import { decisionOfValues, isNewer, sidecarValues } from './xmp/decision.ts'
+import { decisionOfValues, isNewer, isRatingOnlyReject, sidecarValues } from './xmp/decision.ts'
 import { XmpError } from './xmp/model.ts'
 import { readXmp } from './xmp/parse.ts'
 import { pictureTags } from './xmp/tags.ts'
 import { sidecarTargets } from './xmp/targets.ts'
 
 /** The version of the reading rules; a row read by another version is read again (ADR 0032). */
-export const XMP_READER = 1
+export const XMP_READER = 2
 
 /** Whether a row holds a sidecar or a JPEG's embedded XMP. */
 export type XmpCacheKind = 'sidecar' | 'embedded'
@@ -53,6 +53,10 @@ export interface PictureXmpState {
 	readonly decision: Decision
 	readonly tags: Tag[]
 	readonly warnings: { readonly fileId: number, readonly reason: string }[]
+	/** Whether the decision rejects only through a sidecar's `xmp:Rating` -1. */
+	readonly ratingOnlyReject: boolean
+	/** Whether a newer JPEG's embedded decision contradicts a sidecar, which digiKam did not write (XMP-003.51). */
+	readonly staleSidecar: boolean
 }
 
 type Rows = ReadonlyMap<number, XmpCacheRow>
@@ -64,7 +68,7 @@ const NOTHING_STATED: SidecarValues = { rating: null, flag: null, colourLabel: n
 export function xmpCacheSources(pictures: readonly Picture<ListingEntry>[]): XmpCacheSource[] {
 	const sources = new Map<number, XmpCacheSource>()
 	for (const picture of pictures) {
-		const jpeg = embeddedXmpSource(picture)
+		const jpeg = embeddedXmpSource(picture) ?? newerJpeg(picture)
 		for (const source of [...sidecarTargets(picture).existing.map((entry) => ({ kind: 'sidecar' as const, entry })), ...(jpeg === null ? [] : [{ kind: 'embedded' as const, entry: jpeg }])]) {
 			if (!sources.has(source.entry.fileId)) {
 				sources.set(source.entry.fileId, source)
@@ -114,7 +118,10 @@ export function pictureState(picture: Picture<ListingEntry>, rows: Rows): Pictur
 	const decision = best === null ? UNDECIDED : decisionOfValues(best.row, pair)
 	warnings.push(...read.filter(({ row }) => !sameDecision(decisionOfValues(row, pair), decision)).map(({ fileId }) => ({ fileId, reason: 'disagrees' })))
 	const tags = jpeg !== null && !rows.has(jpeg.fileId) ? [] : sortedTags(read.flatMap(({ row }) => row.tags ?? []))
-	return { decision, tags, warnings }
+	const probe = newerJpeg(picture)
+	const probed = probe === null ? undefined : rows.get(probe.fileId)
+	const staleSidecar = probed?.state === 'read' && best !== null && !sameDecision(decisionOfValues(probed, pair), decision)
+	return { decision, tags, warnings, ratingOnlyReject: best !== null && decision.flag === 'rejected' && isRatingOnlyReject(best.row), staleSidecar }
 }
 
 /** The row of a source's bytes: what it states, or refused with the reason. */

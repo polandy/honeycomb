@@ -31,6 +31,7 @@ const PATHS = {
 	minus: 'M5 12h14',
 	more: 'M5 12h.01M12 12h.01M19 12h.01',
 	pin: 'M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v7',
+	resume: 'M7 5v14l12-7z',
 	review: 'M3 6l1.5 1.5L7 5M3 13l1.5 1.5L7 12M3 20l1.5 1.5L7 19M11 6h10M11 13h10M11 20h10',
 	server: 'M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01',
 	plus: 'M12 5v14M5 12h14',

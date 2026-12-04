@@ -37,3 +37,13 @@ describe('LoupeInfo shake risk', () => {
 		expect(none).not.toContain('Hints')
 	})
 })
+
+describe('LoupeInfo stale sidecar', () => {
+	const mountInfo = (staleSidecar: boolean) => mount(LoupeInfo, { props: { picture: pictureOf(listingEntry(1, '/P/IMG_1.JPG')), folderSet: { paths: ['/P'], subfolders: true }, decision: UNDECIDED, staleSidecar } })
+
+	// spec: XMP-003.51
+	it('warns that digiKam writes into the file only for a stale sidecar', () => {
+		expect(mountInfo(true).text()).toContain('digiKam writes into the file, not the sidecar')
+		expect(mountInfo(false).text()).not.toContain('digiKam')
+	})
+})

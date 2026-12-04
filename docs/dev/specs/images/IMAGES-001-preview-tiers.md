@@ -88,11 +88,12 @@ core's own previews do.
 - **Given** a RAW file with one or more embedded JPEGs
 - **When** its preview is rendered
 - **Then** the largest complete JPEG is taken, not an EXIF thumbnail or the sensor data, and
-  scaled to the tier
+  scaled to the tier; only the first 32 MiB of the file are read, as a stream
 
 ### IMAGES-001.7 – A RAW without a usable JPEG has no preview
 
-- **Given** a RAW without a complete JPEG, whose JPEG does not decode, or that cannot be read
+- **Given** a RAW without a complete JPEG, whose JPEG does not decode, that cannot be read, or
+  that is larger than 512 MiB
 - **When** its preview is asked for
 - **Then** there is none and the image endpoint answers `404`
 
@@ -203,4 +204,5 @@ core's own previews do.
 | 2026-11-22 | The lock is core's file locking, not a System V semaphore, and waits at most 30 s (IMAGES-001.19, IMAGES-001.20, ADR 0050) |
 | 2026-11-27 | A render waiting for the lock tries again every 50 ms, not once a second: the warm-up holds the files in the grid's order, so a tile waited up to a second (IMAGES-001.19, ADR 0050) |
 | 2026-11-28 | IMAGES-001.12 e2e asserts that opening renders no preview, not a wall-clock limit; the times are reported |
+| 2026-12-03 | A RAW is read as a stream, its first 32 MiB only, and one over 512 MiB has no preview (review 2026-12-02 B4) |
 | 2026-11-14 | A new folder set stops the warm-up; warmed files are skipped by `fileId` and `mtime` (ADR 0010, amended 2026-11-14) |

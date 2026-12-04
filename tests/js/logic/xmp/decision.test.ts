@@ -3,7 +3,7 @@
 import type { SidecarBytes } from '../../../../src/logic/xmp/decision.ts'
 
 import { describe, expect, it } from 'vitest'
-import { pictureSidecarDecision, sidecarDecision } from '../../../../src/logic/xmp/decision.ts'
+import { isRatingOnlyReject, pictureSidecarDecision, sidecarDecision, sidecarValues } from '../../../../src/logic/xmp/decision.ts'
 import { XmpError } from '../../../../src/logic/xmp/model.ts'
 import { readXmp } from '../../../../src/logic/xmp/parse.ts'
 import expected from '../../../fixtures/xmp/expected.json' with { type: 'json' }
@@ -46,6 +46,27 @@ describe('sidecarDecision', () => {
 		['a PickLabel that is an array', { 'digiKam:PickLabel': seq(['3']) }, 'unflagged'],
 	])('reads the flag from %s', (_, properties, flag) => {
 		expect(decisionOf(properties).flag).toBe(flag)
+	})
+
+	// spec: XMP-001.8
+	it.each([
+		['rating -1 alone', { 'xmp:Rating': '-1' }, true],
+		['rating -1 as -1.0', { 'xmp:Rating': '-1.0' }, true],
+		['rating -1 with darktable:xmp_version', { 'xmp:Rating': '-1', 'darktable:xmp_version': '5' }, false],
+		['rating -1 after PickLabel 1', { 'xmp:Rating': '-1', 'digiKam:PickLabel': '1' }, false],
+		['rating -1 after pick -1', { 'xmp:Rating': '-1', 'xmpDM:pick': '-1' }, false],
+		['rating -1 after PickLabel 3', { 'xmp:Rating': '-1', 'digiKam:PickLabel': '3' }, false],
+		['rating 3', { 'xmp:Rating': '3' }, false],
+		['nothing', {}, false],
+	])('marks %s as rejected only through the rating: %s', (_, properties, only) => {
+		const values = sidecarValues(packetOf(properties))
+		expect(isRatingOnlyReject(values)).toBe(only)
+		expect(values.rating === -1).toBe(only)
+	})
+
+	// spec: XMP-001.8
+	it('keeps a rating-only reject rejected and unrated in the decision', () => {
+		expect(decisionOf({ 'xmp:Rating': '-1' })).toMatchObject({ flag: 'rejected', rating: 0 })
 	})
 
 	// spec: XMP-001.9

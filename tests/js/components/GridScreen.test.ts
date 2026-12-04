@@ -25,15 +25,15 @@ async function mountScreen(prepare: (context: Awaited<ReturnType<typeof fakeCull
 describe('GridScreen', () => {
 	it('shows the cull to the toolbar in groups', async () => {
 		const { wrapper } = await mountScreen(({ context, counts }) => {
-			counts.value = { rejected: [context.cull.pictures.value[0]!], rawRemovable: 1, resumeName: 'IMG_9', xmpToWrite: 5 }
+			counts.value = { rejected: [context.cull.pictures.value[0]!], rawRemovable: 1, resumeName: 'IMG_9', resumeOffered: true, xmpToWrite: 5 }
 		})
 
 		expect(wrapper.findComponent(GridToolbar).props()).toEqual({
 			folders: { set: SET, count: 2, back: false },
 			view: { tileSize: expect.any(Number), groupByFolder: false, fileNames: false, sortOrder: 'capture-time', flags: new Set(['picked', 'unflagged']), filtersOpen: false, activeFilters: 0 },
-			progress: { decided: 0, total: 3, filtered: false },
+			progress: { decided: 0, total: 3, shown: null },
 			selection: { selecting: false, selected: 0 },
-			tasks: { rejected: 1, series: 0, reducible: 0, rawRemovable: 1, movable: 0, allMovable: 3, clearable: 0, xmpToWrite: 5, resumeName: 'IMG_9' },
+			tasks: { rejected: 1, series: 0, reducible: 0, rawRemovable: 1, movable: 0, allMovable: 3, clearable: 0, xmpToWrite: 5, resumeName: 'IMG_9', resumeOffered: true },
 		})
 	})
 

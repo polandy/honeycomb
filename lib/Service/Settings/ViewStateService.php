@@ -17,7 +17,7 @@ use OCP\IUser;
 /** Keeps each user's view state as one bool per key, one year and the Immich filters per connection, null while never stored (ADR 0019). */
 final class ViewStateService {
 	/** The keys of the view state. */
-	public const array KEYS = ['info_panel_open', 'gesture_guide_seen', 'series_hint_seen', 'reject_hint_seen'];
+	public const array KEYS = ['info_panel_open', 'gesture_guide_seen', 'series_hint_seen', 'reject_hint_seen', 'xmp_setup_seen'];
 
 	/** The key that holds a year instead of a boolean. */
 	public const string YEAR_KEY = 'year_review_hint_closed';

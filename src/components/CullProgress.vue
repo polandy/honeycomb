@@ -6,16 +6,16 @@
 import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import ProgressBar from './ProgressBar.vue'
-import { decidedText, shownDecidedText } from '../cull/decision-text.ts'
+import { cullProgressText } from '../cull/decision-text.ts'
 
 const props = defineProps<{
 	decided: number
 	total: number
-	/** Whether the filters hide photos of the cull, so the count is of the shown ones. */
-	filtered: boolean
+	/** The photos the grid shows while the filters hide some, else null. */
+	shown: number | null
 }>()
 
-const progressText = computed(() => (props.filtered ? shownDecidedText : decidedText)(props.decided, props.total))
+const progressText = computed(() => cullProgressText(props.decided, props.total, props.shown))
 </script>
 
 <template>

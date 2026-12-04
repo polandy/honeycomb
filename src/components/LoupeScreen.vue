@@ -13,7 +13,7 @@ import PhotoLoupe from './PhotoLoupe.vue'
 import { useCullContext } from '../cull/cull-context.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 
-const { cull, decide, deleting, moving, seriesCompare, unsaved, tagEntry, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl } = useCullContext()
+const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, tagEntry, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl } = useCullContext()
 const { folderSet } = cull
 const { shown } = loupe
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
@@ -51,6 +51,7 @@ defineExpose({ loupe: photoLoupe })
 		:qualityOf="cull.qualityOf"
 		:tagsOf="cull.tags.tagsOf"
 		:writabilityOf="cull.writabilityOf"
+		:staleSidecarOf="staleSidecarOf"
 		:unsaved="unsaved"
 		:storage="storage"
 		:viewState="viewState"

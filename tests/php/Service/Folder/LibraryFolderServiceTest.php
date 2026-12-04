@@ -197,6 +197,17 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->assertSame([[13], null], [array_column($second['folders'], 'fileId'), $second['nextCursor']]);
 	}
 
+	// spec: FOLDERS-005.25
+	public function testItCountsTheSummarisedFoldersWithoutPhotosOnEveryPage(): void {
+		$this->files->folders = [$this->libraryFolder(10, ''), $this->libraryFolder(11, '/a'), $this->libraryFolder(12, '/b'), $this->libraryFolder(13, '/c')];
+		$this->summaries->rows = [10 => $this->summary(10), 11 => $this->summary(11, photos: 0), 12 => $this->summary(12, photos: 0)];
+
+		$first = $this->service()->list($this->user(), '/Photos', '', '1');
+		$later = $this->service()->list($this->user(), '/Photos', '10', '1');
+
+		$this->assertSame([2, 2], [$first['withoutPhotos'], $later['withoutPhotos']], 'folder 13 has no summary yet and is not counted');
+	}
+
 	// spec: FOLDERS-005.8, FOLDERS-005.10, FOLDERS-005.11
 	public function testARowCarriesItsSummaryPermissionsAndDoneStatus(): void {
 		$this->files->folders = [$this->libraryFolder(10, ''), $this->libraryFolder(11, '/2024', permissions: Constants::PERMISSION_READ)];

@@ -45,12 +45,12 @@ describe('App: decisions, flag filter, filters and sort', () => {
 		await openCull(wrapper)
 
 		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9'])
-		expect(toolbarProps(wrapper)).toMatchObject({ decided: 1, total: 2, filtered: true })
+		expect(toolbarProps(wrapper)).toMatchObject({ decided: 2, total: 3, shown: 2 })
 
 		wrapper.findComponent(GridToolbar).vm.$emit('update:flags', new Set())
 		await flushPromises()
 		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
-		expect(toolbarProps(wrapper)).toMatchObject({ decided: 2, total: 3, filtered: false })
+		expect(toolbarProps(wrapper)).toMatchObject({ decided: 2, total: 3, shown: null })
 	})
 
 	it('opens the filter bar from the toolbar and shows what passes its filters', async () => {
