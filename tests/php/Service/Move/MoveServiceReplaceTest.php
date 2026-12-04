@@ -116,7 +116,7 @@ final class MoveServiceReplaceTest extends TestCase {
 
 		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
 		$this->assertSame('/Out/.honeycomb-4', $this->files[14]);
-		$this->assertSame([['A moved file could not be moved back', 14, null], ['A file stays under its temporary name', 14, 4]], $warnings);
+		$this->assertSame([['A moved file could not be moved back', 14, null], ['A file stays under its temporary name', 14, 4], ['A file could not be moved', 4, null]], $warnings);
 	}
 
 	// spec: MOVE-002.5
