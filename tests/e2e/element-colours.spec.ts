@@ -43,6 +43,7 @@ for (const scheme of SCHEMES) {
 			await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
 			await cullFolder(page, folder)
 			await page.getByRole('gridcell').click()
+			await page.getByRole('dialog', { name: 'Loupe' }).getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
 			await page.keyboard.press('x')
 			await page.keyboard.press('Control+Backspace')
 			const review = page.getByRole('dialog', { name: 'Review rejects' })
