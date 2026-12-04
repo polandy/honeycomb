@@ -50,6 +50,14 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame([SidecarResult::Saved, SidecarResult::NotFound], $this->resultsOf($results));
 	}
 
+	// spec: XMP-002.4
+	public function testASharedSidecarMatchesTheBaseNameIgnoringCaseAndOnlyInItsOwnFolder(): void {
+		$results = $this->writer()->save($this->user(), [$this->created('lower', '/Photos/img_0001.xmp'), $this->created('deep', '/Photos/Sub/IMG_0001.xmp')]);
+
+		$this->assertSame(['write img_0001.xmp'], $this->events);
+		$this->assertSame([SidecarResult::Saved, SidecarResult::NotFound], $this->resultsOf($results));
+	}
+
 	// spec: XMP-002.5
 	public function testASidecarChangedSinceItWasReadIsNotOverwritten(): void {
 		$results = [

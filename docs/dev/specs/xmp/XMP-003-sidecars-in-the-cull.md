@@ -484,6 +484,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** a decision creates a sidecar for a picture without one
 - **Then** the first creates one shared `<base>.xmp` beside the RAW, the others `<member file>.xmp`
   for each member; the backend saves either path beside the image it names
+- **Gap:** a new shared sidecar is not seeded from the JPEG's embedded XMP, which a new member
+  sidecar of the JPEG is (`TODO.md`)
 
 ## Out of scope
 

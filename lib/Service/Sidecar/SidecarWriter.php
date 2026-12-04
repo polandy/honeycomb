@@ -137,7 +137,7 @@ final class SidecarWriter {
 		return $image instanceof File && PhotoFiles::isListedType($image) && !PhotoFiles::isSidecar($image) ? $image : null;
 	}
 
-	/** The first listed image of the folder whose base name is the path's file name, RAW first as the folder lists. */
+	/** The first listed image of the folder whose base name is the path's file name, in no particular order. */
 	private function imageSharingBaseName(Folder $userFolder, string $withoutExtension): ?File {
 		try {
 			$folder = $userFolder->get(dirname($withoutExtension));
