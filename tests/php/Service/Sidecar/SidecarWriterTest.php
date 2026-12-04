@@ -41,6 +41,15 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => hash('xxh3', 'fresh'), 'size' => 5, 'mtime' => 1_700_000_001]], $results);
 	}
 
+	// spec: XMP-002.4
+	public function testCreatesASharedSidecarNamedAfterTheBaseNameBesideItsImage(): void {
+		$results = $this->writer()->save($this->user(), [$this->created('fresh', '/Photos/IMG_0002.xmp'), $this->created('lost', '/Photos/IMG_0009.xmp')]);
+
+		$this->assertSame(['write IMG_0002.xmp'], $this->events);
+		$this->assertSame('fresh', $this->disk['IMG_0002.xmp']);
+		$this->assertSame([SidecarResult::Saved, SidecarResult::NotFound], $this->resultsOf($results));
+	}
+
 	// spec: XMP-002.5
 	public function testASidecarChangedSinceItWasReadIsNotOverwritten(): void {
 		$results = [

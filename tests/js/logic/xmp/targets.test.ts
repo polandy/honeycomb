@@ -28,6 +28,13 @@ function targets(picture: Picture<Entry>) {
 }
 
 describe('sidecarTargets', () => {
+	// spec: XMP-003.52
+	it('creates one shared sidecar named after the base name where the folder shares its sidecars', () => {
+		expect(targets({ ...pair(), sharedSidecars: true }).created).toEqual(['photos/IMG_0001.xmp'])
+		expect(targets({ ...pair('IMG_0001.xmp'), sharedSidecars: true })).toEqual({ existing: ['photos/IMG_0001.xmp'], created: [] })
+		expect(targets({ ...pair(), sharedSidecars: false }).created).toEqual(['photos/IMG_0001.NEF.xmp', 'photos/IMG_0001.JPG.xmp'])
+	})
+
 	// spec: XMP-001.20
 	it.each([
 		['the RAW member\'s sidecar only', pair('IMG_0001.NEF.xmp'), ['photos/IMG_0001.NEF.xmp'], ['photos/IMG_0001.JPG.xmp']],

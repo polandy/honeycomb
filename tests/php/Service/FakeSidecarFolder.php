@@ -107,7 +107,11 @@ trait FakeSidecarFolder {
 			$this->disk[$nodeNamed] ??= $this->disk['IMG_0001.NEF.xmp'];
 			return $this->node($nodeNamed, $folder);
 		});
+		$folder->method('getDirectoryListing')->willReturnCallback(fn (): array => array_map(fn (string $name): Node => $this->node($name, $folder), array_keys($this->disk)));
 		$userFolder->method('get')->willReturnCallback(function (string $path) use ($folder): Node {
+			if ($path === '/Photos') {
+				return $folder;
+			}
 			$name = substr($path, strlen('/Photos/'));
 			if (dirname($path) !== '/Photos' || !isset($this->disk[$name])) {
 				throw new NotFoundException($path);
