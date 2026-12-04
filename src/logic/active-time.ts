@@ -31,6 +31,11 @@ export function takenSeconds(time: ActiveTime): { readonly seconds: number, read
 	return { seconds, rest: { ...time, ms: time.ms - seconds * SECOND_MS } }
 }
 
+/** The active time with whole seconds booked back. */
+export function withSecondsBack(time: ActiveTime, seconds: number): ActiveTime {
+	return { ...time, ms: time.ms + seconds * SECOND_MS }
+}
+
 /** The pictures a minute of the active time, from one active minute on, else null. */
 export function picturesPerMinute(pictures: number, activeMs: number): number | null {
 	return activeMs < MINUTE_MS ? null : pictures / (activeMs / MINUTE_MS)

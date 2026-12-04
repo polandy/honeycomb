@@ -1,6 +1,7 @@
-import type { ListingEntry } from '../../src/logic/listing.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { ListingEntry } from '../../src/logic/listing.ts'
 // @vitest-environment happy-dom
 import type { FreshCheckApi } from '../../src/shared/fresh-check-run.ts'
 

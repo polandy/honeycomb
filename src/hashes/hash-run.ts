@@ -5,7 +5,7 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { StoredVisualHash } from '../logic/visual-hash.ts'
 
 import { computed, ref, shallowRef, triggerRef } from 'vue'
-import { hashProgress } from '../logic/hash-progress.ts'
+import { hashProgressOf } from '../logic/hash-progress.ts'
 import { sendLimited } from '../logic/retry-after.ts'
 import { VISUAL_HASH_METHOD } from '../logic/visual-hash.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -57,17 +57,27 @@ export function useHashRun(seams: HashRunSeams) {
 	let folder = ''
 	let cursor = ''
 	let queue: MissingPicture[] = []
+	let next = 0
 	let unsaved: StoredVisualHash[] = []
 	let hashing = 0
 	let loading = false
 	let saving = false
 
-	const progress = computed(() => hashProgress([...states.value.values()].map((each) => each.state), problem.value === 'save'))
+	const counts = ref({ hashed: 0, failed: 0, total: 0 })
+	const progress = computed(() => hashProgressOf(counts.value, problem.value === 'save'))
 	const failedPaths = computed(() => [...states.value.values()].filter((each) => each.state === 'failed').map((each) => each.picture.path))
 
 	/** Sets the state of one picture and lets the progress know. */
 	function mark(fileId: PictureId, state: HashState) {
-		states.value.get(fileId)!.state = state
+		const picture = states.value.get(fileId)!
+		if (picture.state !== 'pending') {
+			counts.value[picture.state]--
+		}
+		picture.state = state
+		if (state !== 'pending') {
+			counts.value[state]++
+		}
+		counts.value = { ...counts.value }
 		triggerRef(states)
 	}
 
@@ -77,8 +87,8 @@ export function useHashRun(seams: HashRunSeams) {
 			if (!loading && !listed.value) {
 				fireAndLog(loadPage(run), 'Could not load a page of pictures to hash')
 			}
-			while (hashing < seams.workers && queue.length > 0) {
-				fireAndLog(hashOne(run, queue.shift()!), 'Could not hash a picture')
+			while (hashing < seams.workers && next < queue.length) {
+				fireAndLog(hashOne(run, queue[next++]!), 'Could not hash a picture')
 			}
 			if (unsaved.length >= saveBatch && !saving) {
 				fireAndLog(save(run), 'Could not save the visual hashes')
@@ -88,7 +98,7 @@ export function useHashRun(seams: HashRunSeams) {
 		if (!idle || !['running', 'pausing'].includes(status.value)) {
 			return
 		}
-		const finished = status.value === 'running' && !loading && listed.value && queue.length === 0
+		const finished = status.value === 'running' && !loading && listed.value && next >= queue.length
 		if (unsaved.length > 0 && problem.value !== 'save' && (finished || status.value === 'pausing')) {
 			fireAndLog(save(run), 'Could not save the visual hashes')
 		} else if (status.value === 'pausing') {
@@ -107,6 +117,7 @@ export function useHashRun(seams: HashRunSeams) {
 				return
 			}
 			page.pictures.forEach((picture) => states.value.set(picture.fileId, { picture, state: 'pending' }))
+			counts.value = { ...counts.value, total: states.value.size }
 			triggerRef(states)
 			queue.push(...page.pictures)
 			cursor = page.nextCursor ?? cursor
@@ -180,6 +191,7 @@ export function useHashRun(seams: HashRunSeams) {
 		folder = path
 		cursor = ''
 		queue = []
+		next = 0
 		unsaved = []
 		hashing = 0
 		loading = false
@@ -188,6 +200,7 @@ export function useHashRun(seams: HashRunSeams) {
 		waiting.value = null
 		listed.value = false
 		states.value = new Map()
+		counts.value = { hashed: 0, failed: 0, total: 0 }
 		status.value = 'running'
 		pump()
 	}

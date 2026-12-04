@@ -1,6 +1,7 @@
-import type { Sharpness } from '../logic/sharpness.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Sharpness } from '../logic/sharpness.ts'
 import type { FetchedHashSeams } from './hash-drawing.ts'
 
 import { sharpnessMeter } from '../logic/sharpness.ts'

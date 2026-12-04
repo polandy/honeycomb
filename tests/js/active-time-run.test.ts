@@ -25,4 +25,15 @@ describe('useActiveTime', () => {
 		window.dispatchEvent(new PointerEvent('pointerdown'))
 		expect(active.take()).toBe(0)
 	})
+
+	// spec: STATS-001.39
+	it('takes back seconds a failed save did not carry', () => {
+		const scope = effectScope()
+		const active = scope.run(() => useActiveTime(() => 0))!
+
+		active.giveBack(42)
+
+		expect(active.take()).toBe(42)
+		scope.stop()
+	})
 })

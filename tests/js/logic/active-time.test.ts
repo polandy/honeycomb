@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { IDLE_LIMIT_MS, NO_ACTIVE_TIME, picturesPerMinute, takenSeconds, withActiveInput } from '../../../src/logic/active-time.ts'
+import { IDLE_LIMIT_MS, NO_ACTIVE_TIME, picturesPerMinute, takenSeconds, withActiveInput, withSecondsBack } from '../../../src/logic/active-time.ts'
 
 const MINUTE = 60_000
 
@@ -31,6 +31,16 @@ describe('takenSeconds', () => {
 		expect(first.seconds).toBe(90)
 		expect(second.seconds).toBe(1)
 		expect(takenSeconds(second.rest).seconds).toBe(0)
+	})
+})
+
+describe('withSecondsBack', () => {
+	// spec: STATS-001.39
+	it('adds the seconds to the measured time and keeps the last input', () => {
+		const time = withSecondsBack({ ms: 1500, lastInput: 7 }, 42)
+
+		expect(time).toEqual({ ms: 43_500, lastInput: 7 })
+		expect(takenSeconds(time).seconds).toBe(43)
 	})
 })
 

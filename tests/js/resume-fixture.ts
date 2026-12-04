@@ -55,6 +55,9 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 			active = 0
 			return taken
 		},
+		giveBackActiveSeconds: (more) => {
+			active += more
+		},
 	})
 	return { ...resume, saved, seconds, act: (more: number) => (active += more), opened, folderSet, pictures, view, progress, shown }
 }

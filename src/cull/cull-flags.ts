@@ -1,10 +1,11 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { StoredDecision } from '../logic/decision.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { SidecarEtagItem } from '../logic/sidecar-etags.ts'
 import type { StatsCounts } from '../logic/stats-counts.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FlagApi, FlagItem } from './flags-api.ts'
 
 import { waitSeconds } from '../logic/retry-after.ts'

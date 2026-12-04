@@ -45,7 +45,7 @@ describe('App: Recent', () => {
 
 		expect(listed).toEqual(['/Trip +'])
 		expect(wrapper.findComponent(PhotoLoupe).props('index')).toBe(shownNames(wrapper).indexOf('IMG_9'))
-		expect(wrapper.findComponent(UndoToast).exists()).toBe(false)
+		expect(wrapper.findComponent(UndoToast).props('toast')).toBeNull()
 		expect(wrapper.findComponent(AppNavigation).props('items')![0]!.current).toBe(true)
 	})
 

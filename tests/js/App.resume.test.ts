@@ -33,7 +33,7 @@ describe('App: the resume position', () => {
 		const { wrapper } = await openApp([{ folderSet: { paths: ['/Trip'], subfolders: true }, fileId: 4, decided: 0, total: 3, updatedAt: 1 }])
 		const at = shownNames(wrapper).indexOf('IMG_9')
 
-		expect(wrapper.findComponent(UndoToast).exists()).toBe(false)
+		expect(wrapper.findComponent(UndoToast).props('toast')).toBeNull()
 		expect(toolbarProps(wrapper).resumeOffered).toBe(true)
 		expect(toolbarProps(wrapper).resumeName).toBe('IMG_9')
 		wrapper.findComponent(GridToolbar).vm.$emit('resume')

@@ -12,14 +12,17 @@ export interface HashProgress {
 	readonly total: number
 }
 
-/** The progress of the given hash states; a failed save counts once none is pending (SERIES-003.18–.20). */
+/** The progress of hash states counted already; a failed save counts once none is pending (SERIES-003.18–.20). */
+export function hashProgressOf({ hashed, failed, total }: Pick<HashProgress, 'hashed' | 'failed' | 'total'>, saveFailed: boolean): HashProgress {
+	const pending = total - hashed - failed
+	const phase = pending > 0 ? 'running' : failed > 0 || saveFailed ? 'failed' : 'done'
+	return { phase, hashed, failed, total }
+}
+
+/** The progress of the given hash states. */
 export function hashProgress(states: readonly HashState[], saveFailed: boolean): HashProgress {
 	const count = (state: HashState) => states.filter((each) => each === state).length
-	const hashed = count('hashed')
-	const failed = count('failed')
-	const pending = states.length - hashed - failed
-	const phase = pending > 0 ? 'running' : failed > 0 || saveFailed ? 'failed' : 'done'
-	return { phase, hashed, failed, total: states.length }
+	return hashProgressOf({ hashed: count('hashed'), failed: count('failed'), total: states.length }, saveFailed)
 }
 
 /** How many percent of the hashable pictures are hashed, rounded down to a step of 10 %, for screen readers (SERIES-003.24). */

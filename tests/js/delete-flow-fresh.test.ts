@@ -1,7 +1,8 @@
-import type { ListingEntry } from '../../src/logic/listing.ts'
-import type { Picture } from '../../src/logic/pairing.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { ListingEntry } from '../../src/logic/listing.ts'
+import type { Picture } from '../../src/logic/pairing.ts'
 // @vitest-environment happy-dom
 import type { FreshCheck } from '../../src/trash/delete-flow.ts'
 

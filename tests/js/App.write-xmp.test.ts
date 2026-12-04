@@ -21,7 +21,7 @@ describe('App: Write picks/rejects to XMP with the flags kept out of the sidecar
 		await flushPromises()
 
 		expect(sidecarSaves.flat()).toHaveLength(before)
-		expect(wrapper.findComponent(UndoToast).props('toast').message).toBe(`${before} XMP files written`)
+		expect(wrapper.findComponent(UndoToast).props('toast')!.message).toBe(`${before} XMP files written`)
 		expect(toolbarProps(wrapper).xmpToWrite).toBe(0)
 	})
 })

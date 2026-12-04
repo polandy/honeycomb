@@ -5,7 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { logger } from '../../src/shared/logger.ts'
-import { first, pending, resumeOn, second, third } from './resume-fixture.ts'
+import { first, pending, resumeOn, second, SET, third } from './resume-fixture.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -64,6 +64,46 @@ describe('useResume saving', () => {
 		await flushPromises()
 
 		expect(flow.seconds).toEqual([90, 25])
+	})
+
+	// spec: STATS-001.39
+	it('books the active seconds back when the save fails, so the next save carries them', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const saves = [pending(), pending()]
+		const queue = [...saves]
+		const flow = resumeOn(async () => [], () => queue.shift()!.promise)
+		flow.offer()
+		await flushPromises()
+
+		flow.act(90)
+		flow.shown.value = first
+		await nextTick()
+		saves[0]!.settle(true)
+		await flushPromises()
+		flow.act(10)
+		flow.shown.value = second
+		await flushPromises()
+
+		expect(flow.seconds).toEqual([90, 100])
+	})
+
+	// spec: DECISIONS-002.7
+	it('sends a position again that a failed save did not store', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const saves = [pending(), pending()]
+		const queue = [...saves]
+		const flow = resumeOn(async () => [], () => queue.shift()!.promise)
+		flow.offer()
+		await flushPromises()
+
+		flow.shown.value = first
+		await nextTick()
+		saves[0]!.settle(true)
+		await flushPromises()
+		flow.folderSet.value = { ...SET }
+		await flushPromises()
+
+		expect(flow.saved.map((position) => position.fileId)).toEqual([1, 1])
 	})
 
 	// spec: DECISIONS-002.11

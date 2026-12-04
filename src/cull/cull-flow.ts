@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, StoredDecision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
@@ -12,8 +15,6 @@ import type { CountSign } from '../logic/stats-counts.ts'
 import type { TagChange } from '../logic/tag.ts'
 import type { DecisionStep, PickRestStep, ReductionStep, SeriesStep, TagStep, UndoStep } from '../logic/undo.ts'
 import type { ListedAccess } from '../logic/writability.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { CullApi, SidecarWrites } from './cull-seams.ts'
 import type { FlagTakenBack } from './cull-writes.ts'
@@ -49,6 +50,7 @@ import { useCullAccess } from './cull-access.ts'
 import { useCullSteps } from './cull-core.ts'
 import { syncFlags } from './cull-flag-sync.ts'
 import { useCullFlags } from './cull-flags.ts'
+import { stepGone } from './cull-gone.ts'
 import { useCullTags } from './cull-tags.ts'
 import { useCullWrites } from './cull-writes.ts'
 
@@ -77,7 +79,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		effects: (step, back) => (step.kind === 'tags'
 			? changeTags(step.pictures, back ? inverseChange(step.change) : step.change, back ? -1 : 1)
 			: fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
+		gone: (step) => stepGone(step, new Set(entries.value.map((entry) => entry.fileId))),
 	})
+
 	/** Whether a step on the picture is saved and written through (XMP-008.12). */
 	const writesThrough = (picture: Picture<ListingEntry>) => access.writabilityOf(picture) === 'writable'
 	const tags = useCullTags(api.tags, sidecars.writeTags, writesThrough)
@@ -128,15 +132,18 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 
 	/** Shows the sidecars' values of the pictures no read or step has set yet, with the listing's flag, takes over those without a row and syncs the others' flags (XMP-003.3, .34–.36, .46–.49, TAGS-002.2). */
 	function readPictures(read: readonly Picture<ListingEntry>[]) {
-		const shown = paired.value
+		const pairedBy = pairingKey.value
 		const cull = opening
 		sidecars.read(read).then((fromSidecars) => {
-			if (opening !== cull || paired.value !== shown) {
+			if (opening !== cull || pairingKey.value !== pairedBy) {
 				return
 			}
-			tags.fromSidecars(fromSidecars.tagged)
+			const live = new Set(entries.value.map((entry) => entry.fileId))
+			const kept = read.filter((picture) => memberIds(picture).every((fileId) => live.has(fileId)))
+			const keptSet = new Set(kept)
+			tags.fromSidecars(fromSidecars.tagged.filter(({ picture }) => keptSet.has(picture)))
 			const stated = new Map(fromSidecars.decided.map(({ picture, decision }) => [picture, decision]))
-			const fresh = read.filter((picture) => !memberIds(picture).some((fileId) => settled.has(fileId)))
+			const fresh = kept.filter((picture) => !memberIds(picture).some((fileId) => settled.has(fileId)))
 			const rows = fresh.flatMap((picture) => memberIds(picture).map((fileId) => ({ fileId, ...readDecision(pictureFlag(picture), stated.get(picture) ?? UNDECIDED) })))
 			steps.put(rows)
 			settle(rows)

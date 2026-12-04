@@ -31,7 +31,7 @@ describe('App: Clear picks/rejects with the flags kept out of the sidecars', () 
 		await flushPromises()
 
 		expect(decidedFlags(wrapper)).toEqual([])
-		expect(toast(wrapper).props('toast').message).toBe('2 photos reset')
+		expect(toast(wrapper).props('toast')!.message).toBe('2 photos reset')
 		expect(sidecarSaves).toEqual([])
 		toast(wrapper).vm.$emit('act')
 		await flushPromises()
@@ -50,8 +50,8 @@ describe('App: a failed write is taken back', () => {
 		await press('p')
 
 		expect(decidedFlags(wrapper)).toEqual([])
-		expect(toast(wrapper).props('toast').message).toBe('Could not save the flag of 1 photo; it is back as it was')
-		expect(toast(wrapper).props('toast').kind).toBe('error')
+		expect(toast(wrapper).props('toast')!.message).toBe('Could not save the flag of 1 photo; it is back as it was')
+		expect(toast(wrapper).props('toast')!.kind).toBe('error')
 		expect(error).toHaveBeenCalledOnce()
 		error.mockRestore()
 	})
@@ -64,7 +64,7 @@ describe('App: a failed write is taken back', () => {
 		await openCull(wrapper)
 		await press('ArrowRight')
 		await press('p')
-		expect(toast(wrapper).props('toast').action?.label).toBe('Try again')
+		expect(toast(wrapper).props('toast')!.action?.label).toBe('Try again')
 		failing = false
 
 		toast(wrapper).vm.$emit('act')
@@ -89,8 +89,8 @@ describe('App: a failed write is taken back', () => {
 		await press('3')
 
 		expect(decidedRows(wrapper).map(({ fileId, rating }) => [fileId, rating])).toEqual([[2, 3], [3, 3], [4, 3]])
-		expect(toast(wrapper).props('toast').message).toMatch(/^Could not write 1 sidecar\./)
-		expect(toast(wrapper).props('toast').kind).toBe('error')
+		expect(toast(wrapper).props('toast')!.message).toMatch(/^Could not write 1 sidecar\./)
+		expect(toast(wrapper).props('toast')!.kind).toBe('error')
 		expect(toast(wrapper).text()).toContain('The sidecar is locked (another process is writing to it)')
 	})
 })

@@ -4,8 +4,8 @@ import type { UndoHistory } from '../logic/undo.ts'
 
 import { NO_HISTORY, recordStep, redoStep, undoStep } from '../logic/undo.ts'
 
-/** The cull's undo history; `apply` puts a step into effect, or takes it back when `back`. */
-export function useCullHistory<E>(apply: (entry: E, back: boolean) => void) {
+/** The cull's undo history; `apply` puts a step into effect, or takes it back when `back`; undo and redo pass over a step `gone` says has nothing left to change. */
+export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone: (entry: E) => boolean = () => false) {
 	let history: UndoHistory<E> = NO_HISTORY
 
 	/** Forgets every step. */
@@ -24,7 +24,11 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void) {
 
 	/** Takes back the latest step and returns it, or null when there is none. */
 	function undo(): E | null {
-		const step = undoStep(history)
+		let step = undoStep(history)
+		while (step !== null && gone(step.entry)) {
+			history = step.history
+			step = undoStep(history)
+		}
 		if (step === null) {
 			return null
 		}
@@ -35,7 +39,11 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void) {
 
 	/** Puts the latest undone step into effect again and returns it, or null when there is none. */
 	function redo(): E | null {
-		const step = redoStep(history)
+		let step = redoStep(history)
+		while (step !== null && gone(step.entry)) {
+			history = step.history
+			step = redoStep(history)
+		}
 		if (step === null) {
 			return null
 		}

@@ -1,6 +1,7 @@
-import type { ConnectionStatus, ImmichAvailability } from '../logic/immich-connections.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { ConnectionStatus, ImmichAvailability } from '../logic/immich-connections.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 
 import { computed, ref } from 'vue'

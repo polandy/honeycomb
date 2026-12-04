@@ -104,12 +104,7 @@ export function createHashWorkers(count: number, create: () => HashWorker) {
 		return answer.measured
 	}
 
-	/** Ends every started worker. */
-	function terminate() {
-		[...idle, ...busy.keys()].forEach((worker) => worker.terminate())
-	}
-
-	return { hash, measure, terminate, size: count }
+	return { hash, measure, size: count }
 }
 
 /** The page's pool of hash workers, as many as its cores allow (SERIES-004.6). */

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { getCurrentScope, onScopeDispose } from 'vue'
-import { NO_ACTIVE_TIME, takenSeconds, withActiveInput } from '../logic/active-time.ts'
+import { NO_ACTIVE_TIME, takenSeconds, withActiveInput, withSecondsBack } from '../logic/active-time.ts'
 
 /** The inputs that count towards active time (glossary: active time). */
 export const ACTIVE_INPUTS = ['pointerdown', 'keydown', 'wheel'] as const
@@ -24,5 +24,10 @@ export function useActiveTime(now: () => number) {
 		return taken.seconds
 	}
 
-	return { take }
+	/** Books whole seconds back that a failed save did not carry. */
+	function giveBack(seconds: number) {
+		time = withSecondsBack(time, seconds)
+	}
+
+	return { take, giveBack }
 }

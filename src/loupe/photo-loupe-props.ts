@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { QualityOf } from '../hashes/quality-of.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
@@ -13,8 +16,6 @@ import type { Settings } from '../logic/settings.ts'
 import type { Tag } from '../logic/tag.ts'
 import type { Writability } from '../logic/writability.ts'
 import type { ViewStateStore } from '../settings/view-state-flow.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
