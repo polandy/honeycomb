@@ -14,6 +14,9 @@ tick one folder in the tree and press *Add as root*, repeat for more, then press
   choose a folder in it.
 - Once you have roots, the folder pickers of *Open folder*, the similarity scan and the orphaned
   sidecar scan offer only folders inside them; the rest shows *Outside your library roots*.
+- The folder summaries behind *Folders* are refreshed by the server every hour, whether or not a
+  tab is open, so a changed folder shows up without visiting the page; opening *Folders* also
+  scans at once. Visual hashes are not part of that: they still need an open tab.
 - Shared folders, group folders and external storage cannot be roots. They are not listed yet.
 - Change the roots later in **Settings → Library**: add one the same way, or remove one with
   its ✕ button. Removing a root only takes its folders off the list; it deletes nothing.

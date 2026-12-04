@@ -5,7 +5,7 @@ import type { SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '..
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { PACK_LIMITS, packRequests } from '../logic/request-chunks.ts'
+import { packRequests, SAVE_PACK_LIMITS } from '../logic/request-chunks.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
 /** The most bytes handed to `String.fromCharCode` at once, well under the engines' argument limits. */
@@ -23,13 +23,26 @@ export async function lookupEmbeddedXmp(fileIds: readonly number[]): Promise<Emb
 	return answers.map((answer) => (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string) } : { result: answer.result }) as EmbeddedXmpAnswer)
 }
 
-/** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order (ADR 0017). */
-export async function saveSidecars(items: readonly SidecarSaveItem[], limits = PACK_LIMITS): Promise<SidecarSaveAnswer[]> {
-	const answers = await inPacks(packRequests(items, ({ bytes }) => bytes.length, limits), async (batch) => {
-		const sidecars = batch.map(({ bytes, ...item }) => ({ ...item, content: toBase64(bytes) }))
-		return answersOf(await axios.put<unknown>(generateUrl(`${API}/sidecars`), { sidecars }), 'sidecars', batch.length)
+/** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order; the packs are `keepalive` requests sent together, so a hiding page still sends them (ADR 0017, XMP-003.52). */
+export async function saveSidecars(items: readonly SidecarSaveItem[], limits = SAVE_PACK_LIMITS): Promise<SidecarSaveAnswer[]> {
+	const packs = packRequests(items, ({ bytes }) => bytes.length, limits)
+	const answers = await Promise.all(packs.map((batch) => saveKeepalive(batch)))
+	return answers.flat() as SidecarSaveAnswer[]
+}
+
+/** One pack as a `keepalive` PUT, which axios cannot send, with the request token Nextcloud names on the page's head. */
+async function saveKeepalive(batch: readonly SidecarSaveItem[]): Promise<Record<string, unknown>[]> {
+	const sidecars = batch.map(({ bytes, ...item }) => ({ ...item, content: toBase64(bytes) }))
+	const response = await fetch(generateUrl(`${API}/sidecars`), {
+		method: 'PUT',
+		keepalive: true,
+		headers: { 'Content-Type': 'application/json', requesttoken: document.head.dataset.requesttoken ?? '' },
+		body: JSON.stringify({ sidecars }),
 	})
-	return answers as SidecarSaveAnswer[]
+	if (!response.ok) {
+		throw new ApiResponseError(`The sidecars were refused with status ${response.status}.`)
+	}
+	return answersOf({ data: await response.json() }, 'sidecars', batch.length)
 }
 
 /** The packs sent one after another, their answers joined. */

@@ -69,6 +69,9 @@ export async function sendInChunks<F, R>(
 /** How many items and bytes one sidecar request carries at most (ADR 0032). */
 export const PACK_LIMITS = { items: 1000, bytes: 8 * 1024 * 1024 }
 
+/** A save's packs stay small: a `keepalive` request body is capped at 64 KiB (base64 and JSON included) and the packs go out together (XMP-003.52). */
+export const SAVE_PACK_LIMITS = { items: 1000, bytes: 24 * 1024 }
+
 /** The items cut, in order, into requests within the limits; an item over the bytes goes alone. */
 export function packRequests<T>(items: readonly T[], sizeOf: (item: T) => number, limits = PACK_LIMITS): T[][] {
 	const packs: T[][] = []

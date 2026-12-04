@@ -12,6 +12,7 @@ users and Nextcloud admins, [`dev/`](dev/README.md) for everyone who builds hone
 | [`dev/04-glossary.md`](dev/04-glossary.md) | The words we use for pairs, flags, labels and actions, and the UI conventions |
 | [`dev/05-name-templates.md`](dev/05-name-templates.md) | Name templates for moved pictures: syntax, tokens, sanitising, collisions |
 | [`dev/06-xmp-interop.md`](dev/06-xmp-interop.md) | XMP sidecars: digiKam, darktable and Lightroom fields, precedence, write rules, test vectors |
+| [`dev/xmp-server-catch-up.md`](dev/xmp-server-catch-up.md) | Evaluation: a server-side sidecar catch-up, PHP port or Node (not built) |
 | [`dev/07-tags.md`](dev/07-tags.md) | Tags like digiKam's (concept): XMP fields, tag entry, bulk tagging, tag filter, decisions |
 | [`user/`](user/) | Documentation for users, e.g. [culling a shoot](user/culling.md), [sidecars](user/sidecars.md), [shared folders](user/shared-folders.md), [ratings, flags and colours in other programs](user/ratings-flags-colours.md), [tags](user/tags.md), [keyboard shortcuts](user/keyboard-shortcuts.md), [settings](user/settings.md), [similarity](user/similarity.md) |
 | [`user/admin/`](user/admin/) | Documentation for Nextcloud admins: [apps and commands](user/admin/apps-and-commands.md), [updating](user/admin/updating.md), the one-time reinstall for early installs, [release notes](user/admin/release-notes.md), file locking, [removing](user/admin/removing.md) |
