@@ -140,7 +140,7 @@ describe('FoldersScreen levels', () => {
 		await open(wrapper, 'Iceland')
 
 		expect(wrapper.find('.folder-level-card').text()).not.toContain('directly in it')
-		expect(wrapper.find('.folder-level-card button').attributes('disabled')).toBeDefined()
+		expect(wrapper.find('.folder-level-card button').attributes('disabled')).toBe('')
 	})
 
 	// spec: FOLDERS-009.9

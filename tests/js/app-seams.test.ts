@@ -25,7 +25,7 @@ describe('APP_SEAMS', () => {
 	})
 
 	it('reads the browser: its address, storage and clocks', () => {
-		expect(APP_SEAMS.location()).toBeDefined()
+		expect(Object.keys(APP_SEAMS.location())).toEqual(['read', 'write'])
 		expect(APP_SEAMS.storage()).toBe(window.localStorage)
 		expect(APP_SEAMS.clock()).toBeGreaterThanOrEqual(0)
 		vi.useFakeTimers()

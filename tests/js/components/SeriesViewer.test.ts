@@ -87,7 +87,7 @@ describe('SeriesViewer', () => {
 		const { wrapper, root, decoded } = await mountViewer()
 
 		expect(plain(root.attributes('aria-label'))).toBe('Series viewer')
-		expect(root.attributes('data-hotkeys-screen')).toBeDefined()
+		expect(root.attributes('data-hotkeys-screen')).toBe('')
 		expect(wrapper.find('h2').text()).toBe('IMG_2')
 		expect(plain(wrapper.find('.series-viewer__place').text())).toBe('Series 2 of 3 · photo 2 of 3')
 		expect(plain(label(wrapper, 'Back to the series').text())).toBe('Back to the series')

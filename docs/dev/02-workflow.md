@@ -62,7 +62,7 @@ during a task becomes an issue as above.
     honeycomb makes against a throwaway Immich of the pinned release; the nightly workflow runs it,
     allowed to fail and reporting its result in the job summary. It never takes a URL or a key.
 - Coverage gate in CI: logic modules (`src/logic/`) at least 95 % lines and 90 % branches; Vue
-  components and the glue modules (`src/<folder>/*.ts`) in every file at least 70 % lines and 70 % branches
+  components and the glue modules (`src/<folder>/*.ts`) in every file at least 75 % lines and 75 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not
   lower any of them.
 - Test vectors shared with Framehive (pairing, XMP, name templates) are data files under
@@ -93,7 +93,9 @@ during a task becomes an issue as above.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
-  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. Its last lines name
+  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. The tests of the
+  scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
+  run only when the branch touches `scripts/**`, the CI workflow or its actions. Its last lines name
   what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
   runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
   the tiered run skips. A green run is recorded per tree hash (working tree, the `origin/main` it

@@ -113,7 +113,7 @@ describe('MoveDialogs: name template', () => {
 		expect(wrapper.find('[role="alert"]').text()).toBe('{name} .{ext}\n      ^ Whitespace is not allowed; use - or _')
 		expect(wrapper.find('.move-template__preview').exists()).toBe(false)
 		expect(wrapper.find('.new-names__empty').text()).toBe('Fix the name template to see the new names.')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
 		wrapper.unmount()
 	})
 })

@@ -21,8 +21,8 @@ export default defineConfig({
 			reporter: ['text', 'lcov'],
 			thresholds: {
 				'src/logic/**/*.ts': { lines: 95, branches: 90 },
-				'src/{app,cull,folders,grid,hashes,immich,loupe,move,series,settings,shared,sidecars,statistics,trash}/*.ts': { lines: 70, branches: 70, perFile: true },
-				'src/**/*.vue': { lines: 70, branches: 70, perFile: true },
+				'src/{app,cull,folders,grid,hashes,immich,loupe,move,series,settings,shared,sidecars,statistics,trash}/*.ts': { lines: 75, branches: 75, perFile: true },
+				'src/**/*.vue': { lines: 75, branches: 75, perFile: true },
 			},
 		},
 	},
