@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { addLibraryRoot, isInsideRoots, normalizeRoot, removeLibraryRoot, validateLibraryRoots } from '../../../src/logic/library-roots.ts'
+import { addLibraryRoot, isInsideRoots, libraryFolders, normalizeRoot, removeLibraryRoot, validateLibraryRoots } from '../../../src/logic/library-roots.ts'
 
 describe('normalizeRoot', () => {
 	// spec: FOLDERS-004.1
@@ -85,5 +85,21 @@ describe('isInsideRoots', () => {
 	it('takes every folder while no root is set', () => {
 		expect(isInsideRoots([], '/Anything')).toBe(true)
 		expect(isInsideRoots([], '/')).toBe(true)
+	})
+})
+
+describe('libraryFolders', () => {
+	const folder = (path: string) => ({ name: path.split('/').pop()!, path, hasSubfolders: true, pictures: null, picturesBelow: null, picturesBelowApproximate: false, orphanedSidecars: null, orphanedSidecarsBelow: null })
+	const paths = (roots: string[], folders: string[]) => libraryFolders(roots, folders.map(folder)).map((each) => each.path)
+
+	// spec: SETTINGS-001.37
+	it('keeps the folders in a root and the ones above a root, and drops the rest', () => {
+		expect(paths(['/Photos', '/Archive/2020'], ['/Photos', '/Photos/Italy', '/Archive', '/Docs', '/Photos2', '/Archive/2019', '/Archive/2020'])).toEqual(['/Photos', '/Photos/Italy', '/Archive', '/Archive/2020'])
+	})
+
+	// spec: SETTINGS-001.37
+	it('keeps every folder while no root is set', () => {
+		expect(paths([], ['/Docs', '/Photos'])).toEqual(['/Docs', '/Photos'])
+		expect(paths(['/Photos'], [])).toEqual([])
 	})
 })

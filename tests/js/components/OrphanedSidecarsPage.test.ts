@@ -123,15 +123,28 @@ describe('OrphanedSidecarsPage', () => {
 		expect(wrapper.text()).toContain('Could not look for orphaned sidecars. Try again.')
 	})
 
-	// spec: SETTINGS-001.36
-	it('offers only folders inside a library root, and every folder while none is set', () => {
-		const note = (wrapper: ReturnType<typeof mountPage>) => wrapper.findComponent(FolderTree).props('disabledNote') as (path: string) => string | null
-		const limited = note(mountPage(undefined, ['/Photos']))
+	// spec: SETTINGS-001.37
+	it('lists only the folders of the library roots and every folder while none is set', async () => {
+		const folders = ['/Photos', '/Docs'].map((path) => ({ name: path.slice(1), path, hasSubfolders: false, pictures: null, picturesBelow: null, picturesBelowApproximate: false, orphanedSidecars: null, orphanedSidecarsBelow: null }))
+		const listed = async (roots: string[]) => {
+			const wrapper = mount(OrphanedSidecarsPage, { props: { seams: seams(), listFolders: async () => folders, roots, navigation: fakePageNavigation().seams } })
+			return (await wrapper.findComponent(FolderTree).props('listFolders')!('/')).map((each: { path: string }) => each.path)
+		}
 
-		expect(limited('/Photos/2025')).toBeNull()
-		expect(limited('/Docs')).toContain('Outside your library roots')
-		expect(note(mountPage())('/Docs')).toBeNull()
+		expect(await listed(['/Photos'])).toEqual(['/Photos'])
+		expect(await listed([])).toEqual(['/Photos', '/Docs'])
 		expect(button(mountPage(undefined, ['/Photos']), 'Whole library')!.attributes('disabled')).toBeDefined()
 		expect(button(mountPage(), 'Whole library')!.attributes('disabled')).toBeUndefined()
+	})
+
+	// spec: SETTINGS-001.37
+	it('chooses the one library root at once, so the scan starts, and names it', () => {
+		const wrapper = mountPage(undefined, ['/Photos'])
+
+		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Photos'])
+		expect(wrapper.text()).toContain('Folder: /Photos')
+		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBeUndefined()
+		expect(button(mountPage(undefined, ['/Photos', '/Archive']), 'Find orphaned sidecars')!.attributes('disabled')).toBeDefined()
+		expect(button(mountPage(), 'Find orphaned sidecars')!.attributes('disabled')).toBeDefined()
 	})
 })
