@@ -269,6 +269,11 @@
 	border-radius: 50%;
 }
 
+/* A rejected tile is dimmed, and its mark and name stay legible (GRID-001.26). */
+.photo-tile--rejected .photo-tile__photo {
+	opacity: 0.4;
+}
+
 /* A tile whose preview failed is dimmed, and its glyph and name stay legible (GRID-001.23). */
 .photo-tile--failed .photo-tile__photo {
 	opacity: 0.6;

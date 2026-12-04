@@ -59,7 +59,7 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **Given** a decision key other than `P` is pressed with `Shift`, or `Caps Lock` is on
 - **When** the decision is made
 - **Then** the view goes to the next picture, unless the decision already moved it or, in the
-  grid, the picture left the view; on the last picture it stays
+  grid, the picture left the view (a rejected picture stays, GRID-002.14); on the last picture it stays
 
 ### KEYS-001.5 – Keys in the grid
 
