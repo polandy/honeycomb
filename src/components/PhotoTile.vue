@@ -145,7 +145,7 @@ const seriesBadgeShown = computed(() => seriesBadge(props.series))
 
 const label = computed(() => [
 	props.picture.baseName,
-	props.badges?.label ?? members.value.name,
+	...(props.badges !== null ? [props.badges.label] : members.value.single ? [members.value.name] : []),
 	...(props.picture.ambiguous ? [t('honeycomb', 'ambiguous name')] : []),
 	...seriesText.value,
 	...decisionLabel.value,

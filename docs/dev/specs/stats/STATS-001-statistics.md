@@ -53,8 +53,8 @@ count nothing.
 
 **Cull finished** is a card over the grid: a bottom sheet on a phone, a dialog from the iPad width
 on. It opens once when a decision of the user leaves no undecided picture in the folder set, and
-when a delete from the reject review ends with none undecided (after the delete report, if one opens); it waits while
-the loupe, the series compare or a delete dialog is open. It shows this session only, computed in
+when a delete from the reject review ends with none undecided (after the delete report, if one
+opens); it waits while the loupe, the series compare or a delete dialog is open. It shows this session only, computed in
 the browser and never sent: the pictures the user decided (a picture changed by a decision, undo
 or redo and decided now, or deleted since) split into picked, unflagged and rejected; the pictures
 moved to the trash bin and deleted for good by the session's deletes, *Remove RAWs* left out, with

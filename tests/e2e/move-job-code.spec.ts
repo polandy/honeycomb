@@ -32,7 +32,7 @@ test('names the moved files with the job code typed in the move dialog and offer
 		await cullFolder(page, folder)
 		const grid = page.getByRole('grid', { name: 'Photos' })
 		await page.getByRole('button', { name: 'Select', exact: true }).click()
-		await grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' }).click()
+		await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
 		await page.getByRole('button', { name: 'Move…', exact: true }).click()
 
 		const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
@@ -49,8 +49,11 @@ test('names the moved files with the job code typed in the move dialog and offer
 		await expect(dialog.getByText(`→ /${target}/Old-shoot_0001.jpg`, { exact: true })).toBeVisible()
 
 		await field.fill('')
+		await expect(dialog.getByText('Enter a job code', { exact: true })).toBeHidden()
+		await field.blur()
 		await expect(dialog.getByText('Enter a job code', { exact: true })).toBeVisible()
-		await expect(dialog.getByRole('button', { name: /^Move/ }).last()).toBeDisabled()
+		await dialog.getByRole('button', { name: /^Move/ }).last().click()
+		await expect(dialog.getByText('Enter a job code first.')).toBeVisible()
 		await field.pressSequentially(`Hochzeit Müller ${'x'.repeat(30)}`)
 		await expect(field).toHaveValue(`Hochzeit Müller ${'x'.repeat(24)}`)
 		await field.fill('Hochzeit Müller')

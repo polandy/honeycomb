@@ -40,7 +40,7 @@ test('keeps pictures in an incoming share out of a move to the own files', async
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
-	await grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' }).click()
+	await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
 	await page.getByRole('button', { name: 'Move…', exact: true }).click()
 
 	const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })

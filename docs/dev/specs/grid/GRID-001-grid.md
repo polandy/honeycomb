@@ -29,7 +29,7 @@ a glance, at any size, without waiting for a sharp image of every tile.
   tells screen readers *Loading photos…*.
 - A complete pair carries no badge; a single carries a highlighted one (`JPG only`, `NEF only`).
   A pair marked *Keep RAW* shows both extensions with a check (`JPG+CR3 ✓`). The tile's
-  accessible name still says `JPG+CR3`. A picture with an ambiguous name shows `!`.
+  accessible name leaves a pair's extensions out. A picture with an ambiguous name shows `!`.
 - Rating (once rated), colour label, flag and *Keep RAW* are always visible on a tile; an
   undecided tile shows none of them.
 - The tile size is stepless from 90 to 340 px, 160 px by default. Ctrl + wheel, a two-finger
@@ -76,8 +76,8 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 - **Given** a pair, a rendered-only and a RAW-only picture
 - **When** their tiles render
-- **Then** the pair shows no badge, and its accessible name still names both extensions
-  (`JPG+NEF`); each single shows its extension and "only", highlighted (`JPG only`, `NEF only`);
+- **Then** the pair shows no badge, and its accessible name leaves the extensions out;
+  each single shows its extension and "only", highlighted (`JPG only`, `NEF only`);
   a pair marked *Keep RAW* shows both extensions with a check (`JPG+NEF ✓`)
 
 ### GRID-001.5 – Ambiguous name
@@ -280,3 +280,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-11-28 | GRID-001.18: *Move all…* in the *Files* group (MOVE-005) |
 | 2026-11-30 | GRID-001.25: an e2e measure of the scroll at 2,000 photos (plan.md Image delivery budgets) |
 | 2026-12-04 | A rejected photo is dimmed (.26; review 2026-12-02 U5) |
+| 2026-12-04 | A pair's accessible name leaves its extensions out (.4; review 2026-12-02 U8) |

@@ -155,6 +155,14 @@ write is reported (XMP-003.13).
   only*, *Move* and *Delete* are not; with the rateable one added they are enabled again, and a
   step changes that one alone (XMP-008.14)
 
+### GRID-003.17 – Flag buttons keep their colour and gain a label on a wide screen
+
+- **Given** the action bar's flag buttons
+- **When** they render
+- **Then** *Pick* is green, *Reject* red and *Unflag* neutral, pressed or not, besides the icon's
+  shape; each button carries its text label from a viewport of 1200 px; with a coarse pointer
+  every button is at least 44 × 44 px (GRID-001.19)
+
 ## Out of scope
 
 Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
@@ -172,3 +180,4 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-11-19 | ADR 0040: a selection of read-only pictures greys the controls (.16 gap) |
 | 2026-11-19 | M8 PR 6: a read-only selection greys the controls (.16 implemented) |
 | 2026-12-04 | A rejected picture stays in the selection (.8; review 2026-12-02 U5) |
+| 2026-12-04 | Review 2026-12-02 U8: flag button colours and labels from 1200 px (.17) |

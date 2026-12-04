@@ -32,7 +32,7 @@ describe('FlagButtons', () => {
 		expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(['Pick', 'Unflag', 'Reject'])
 	})
 
-	// spec: GRID-003.16
+	// spec: GRID-003.17
 	it('carries a text label in the small size that the stylesheet shows from 1200 px', () => {
 		const wrapper = mount(FlagButtons, { props: { flag: undefined } })
 		const labels = wrapper.findAll('.flag-buttons__label')
@@ -41,7 +41,7 @@ describe('FlagButtons', () => {
 		expect(labels.every((label) => label.classes().includes('flag-buttons__label--wide'))).toBe(true)
 	})
 
-	// spec: GRID-003.16
+	// spec: GRID-003.17
 	it('shows the large size\'s label at every width', () => {
 		const wrapper = mount(FlagButtons, { props: { flag: undefined, size: 'large' } })
 

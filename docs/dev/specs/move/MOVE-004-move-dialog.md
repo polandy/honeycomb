@@ -70,9 +70,9 @@ struck through. Notes per picture: the suffix added, "replaces the existing file
 "numbered by its place in the move" when its name has no digits for `{number}` (MOVE-001.10). A
 note says the move keeps shares, tags, comments and decisions on the same storage and that *Undo*
 moves the files back; with a *Replace*, that replaced files stay in the Nextcloud trash bin. The
-confirm button says "Move *N* files", follows the skip choices, and is disabled without a target,
-at 0 files, while a probe runs, with an invalid template or with a job code the template needs
-and lacks; `Enter` confirms.
+confirm button says "Move *N* files", follows the skip choices, and is disabled at 0 files and
+while a probe runs; without a target, with an invalid template or with a job code the template
+needs and lacks it stays enabled and pressing it names the step (.30); `Enter` confirms.
 
 **Moving.** Confirming sends the plan's request. The files that moved leave the listing, the
 selection and the loupe; the target becomes the first recent target (5 kept). The toast says
@@ -304,7 +304,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   and types an invalid template
 - **Then** the token goes in at the caret, or before `.{ext}` when the caret is after it; the preview
   shows the first three photos with every file's new path; the invalid template shows the caret
-  line and the problem, and the confirm button is disabled
+  line and the problem, and pressing the confirm button says *Fix the name template first.* (.30)
 
 ### MOVE-004.27 – Filter chips
 
@@ -329,6 +329,16 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   request failed*, the toast counts them apart, and closing or reloading the window while the move
   runs asks first (DELETE-002.34)
 
+### MOVE-004.30 – Move names the step that is missing
+
+- **Given** the move dialog without a target folder, with an invalid template, or with a job code
+  the template needs and lacks
+- **When** the user presses *Move* (before that the dialog says nothing about it)
+- **Then** nothing is sent and a line says *Choose a folder first.*, *Fix the name template first.*
+  or *Enter a job code first.*, the first missing step in the dialog's order; the job code field
+  also shows its error (MOVE-005.6). The button is disabled only at 0 files and while a probe runs
+  (owner decision, review 2026-12-02 U6)
+
 ## Out of scope
 
 The name template setting, its presets and the favourite targets list in the settings:
@@ -350,3 +360,4 @@ SETTINGS-001. The endpoints: MOVE-002. The plan, conflicts, report and undo requ
 | 2026-11-21 | Measured: a full 500-file chunk takes 15–17 s, under half of its 90 s timeout; the timeouts stay (MOVE-004.20, ADR 0029). |
 | 2026-11-30 | One dialog in four steps with a name template per move and *New names* grouped by folder; the folder picker shows its target and where the first photo lands (MOVE-004.24–28, .15 removed: `{number}` falls back to the sequence, ADR 0064). |
 | 2026-12-04 | Review 2026-12-02 F3: *Not sent* and *No answer in time* tell the files of a stopped request apart, a leave guard runs during the move (.29) |
+| 2026-12-04 | Review 2026-12-02 U6: *Move* stays enabled and names the missing step (.30) |
