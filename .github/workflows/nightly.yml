@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Reads written sidecars back with ExifTool and Exiv2 as Debian ships them today, so a tool update shows up.
+# Reads written sidecars back with ExifTool and Exiv2 as Debian ships them today, so a tool update shows up, and checks the Immich calls against a throwaway Immich.
 name: Nightly
 
 on:
@@ -27,3 +27,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: scripts/xmp-interop.sh
+  immich-contract:
+    name: Immich contract against a throwaway Immich
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Allowed to fail: a new Immich release is reported, never a blocker.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/immich-contract.sh | tee "$GITHUB_STEP_SUMMARY"

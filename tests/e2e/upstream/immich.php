@@ -8,6 +8,7 @@ declare(strict_types=1);
 // The stub Immich: the routes honeycomb calls, answered by the fixtures its contract tests check against the pinned schema.
 
 require __DIR__ . '/stub.php';
+require __DIR__ . '/immich-state.php';
 
 const FIXTURES = __DIR__ . '/../../fixtures/immich';
 /** The one key the stub takes, from `e2e/family-key.txt`; it refuses every other key as Immich does. */
@@ -34,11 +35,11 @@ const CHANGED_AT = '2026-11-29T10:00:00.000Z';
  */
 function keyed(\Closure $answer): \Closure {
 	return static fn (array $headers, string $path): StubAnswer => ($headers['x-api-key'] ?? '') === KEY
-		? $answer($path)
+		? stateError(stateRead()) ?? $answer($path)
 		: StubAnswer::json(['message' => 'Invalid API key', 'statusCode' => 401, 'error' => 'Unauthorized'], 401);
 }
 
-/** The stub's library page at the offset cursor, honouring only the capture time bounds and asked ids; the write check finds one rating changed. */
+/** The stub's library page at the offset cursor, honouring the capture time bounds, asked ids, `visibility` and `trashedAt`, and what was trashed, archived or favourited; the write check finds one rating changed. */
 function searchPage(): StubAnswer {
 	$body = stubBody();
 	$offset = (int)($body['cursor'] ?? 0);
@@ -46,16 +47,64 @@ function searchPage(): StubAnswer {
 	/** @var array{assets: array{items: list<array<string, mixed>>}} $fixture */
 	$fixture = json_decode((string)file_get_contents(FIXTURES . '/search-page.json'), true, 512, JSON_THROW_ON_ERROR);
 	$assets = $fixture['assets']['items'];
-	$ids = askedIds($body['filter']['or'] ?? []);
-	$indexes = array_values(array_filter(range(0, LIBRARY_SIZE - 1), static fn (int $index): bool => takenWithin($body['filter']['takenAt'] ?? [], NEWEST_TAKEN - $index * SECONDS_PER_UPLOAD)
-		&& ($ids === null || in_array(sprintf(ASSET_ID, $index), $ids, true))));
+	$state = stateRead();
+	$indexes = matching($body['filter'] ?? [], $state);
 	if (($body['orderBy']['direction'] ?? 'desc') === 'asc') {
 		$indexes = array_reverse($indexes);
 	}
-	$checked = $ids !== null && !isset($body['filter']['visibility']) && ($body['withStacked'] ?? false) === true;
-	$items = array_map(static fn (int $index): array => changed(upload($assets[$index >= KINDS_FROM && $index <= KINDS_TO ? $index : 0], $index), $checked && $index === CHANGED_INDEX), array_slice($indexes, $offset, $size));
+	$checked = askedIds($body['filter']['or'] ?? []) !== null && !isset($body['filter']['visibility']) && ($body['withStacked'] ?? false) === true;
+	$items = array_map(static fn (int $index): array => withState(changed(upload($assets[$index >= KINDS_FROM && $index <= KINDS_TO ? $index : 0], $index), $checked && $index === CHANGED_INDEX), $index, $state), array_slice($indexes, $offset, $size));
 	$next = $offset + $size < count($indexes) ? (string)($offset + $size) : null;
 	return StubAnswer::json(['assets' => ['total' => count($items), 'count' => count($items), 'items' => $items, 'facets' => [], 'nextPage' => $next, 'nextCursor' => $next]]);
+}
+
+/**
+ * The library's upload indexes the filter matches, newest first.
+ * @param mixed $filter
+ * @param array<string, mixed> $state
+ * @return list<int>
+ */
+function matching(mixed $filter, array $state): array {
+	$filter = is_array($filter) ? $filter : [];
+	$ids = askedIds($filter['or'] ?? []);
+	$bounds = takenBounds($filter['takenAt'] ?? []);
+	$trashedHidden = is_array($filter['trashedAt'] ?? null) && array_key_exists('eq', $filter['trashedAt']) && $filter['trashedAt']['eq'] === null;
+	$visibility = $filter['visibility']['eq'] ?? null;
+	$indexes = [];
+	for ($index = 0; $index < LIBRARY_SIZE; $index++) {
+		if (takenWithin($bounds, NEWEST_TAKEN - $index * SECONDS_PER_UPLOAD)
+			&& ($ids === null || in_array(sprintf(ASSET_ID, $index), $ids, true))
+			&& !($trashedHidden && stateHas($state, 'trashed', $index))
+			&& ($visibility === null || $visibility === visibilityOf($state, $index))) {
+			$indexes[] = $index;
+		}
+	}
+	return $indexes;
+}
+
+/**
+ * Immich's visibility of the upload.
+ * @param array<string, mixed> $state
+ */
+function visibilityOf(array $state, int $index): string {
+	return stateHas($state, 'archived', $index) ? 'archive' : 'timeline';
+}
+
+/**
+ * The upload with what was trashed, archived or favourited in Immich.
+ * @param array<string, mixed> $asset
+ * @param array<string, mixed> $state
+ * @return array<string, mixed>
+ */
+function withState(array $asset, int $index, array $state): array {
+	$trashed = stateHas($state, 'trashed', $index);
+	return array_merge($asset, [
+		'isTrashed' => $trashed,
+		'deletedAt' => $trashed ? CHANGED_AT : null,
+		'isFavorite' => stateHas($state, 'favourite', $index),
+		'visibility' => visibilityOf($state, $index),
+		'isArchived' => stateHas($state, 'archived', $index),
+	]);
 }
 
 /**
@@ -69,12 +118,21 @@ function askedIds(mixed $branches): ?array {
 }
 
 /**
- * Whether the capture time passes the filter's `gte`, `lt` and `lte` bounds.
+ * The capture time bounds `gte`, `lt` and `lte` of the filter as Unix seconds, null when absent.
  * @param mixed $bounds
+ * @return array{gte: ?int, lt: ?int, lte: ?int}
  */
-function takenWithin(mixed $bounds, int $taken): bool {
+function takenBounds(mixed $bounds): array {
 	$bound = static fn (string $key): ?int => is_array($bounds) && is_string($bounds[$key] ?? null) ? (int)strtotime($bounds[$key]) : null;
-	return !(($bound('gte') ?? $taken) > $taken || ($bound('lt') ?? $taken + 1) <= $taken || ($bound('lte') ?? $taken) < $taken);
+	return ['gte' => $bound('gte'), 'lt' => $bound('lt'), 'lte' => $bound('lte')];
+}
+
+/**
+ * Whether the capture time passes the bounds.
+ * @param array{gte: ?int, lt: ?int, lte: ?int} $bounds
+ */
+function takenWithin(array $bounds, int $taken): bool {
+	return !(($bounds['gte'] ?? $taken) > $taken || ($bounds['lt'] ?? $taken + 1) <= $taken || ($bounds['lte'] ?? $taken) < $taken);
 }
 
 /**
@@ -123,22 +181,56 @@ function updated(string $path): StubAnswer {
 	$index = sscanf(basename($path), ASSET_ID);
 	/** @var array{assets: array{items: list<array<string, mixed>>}} $fixture */
 	$fixture = json_decode((string)file_get_contents(FIXTURES . '/search-page.json'), true, 512, JSON_THROW_ON_ERROR);
-	return isset($index[0]) && $index[0] < LIBRARY_SIZE
-		? StubAnswer::json(upload($fixture['assets']['items'][0], $index[0]))
-		: StubAnswer::json(['message' => 'Not found or no asset.update access', 'statusCode' => 400, 'error' => 'Bad Request'], 400);
+	if (isset($index[0]) && $index[0] < LIBRARY_SIZE) {
+		$body = stubBody();
+		stateChange(static function (array $state) use ($body, $index): array {
+			if (isset($body['isFavorite'])) {
+				$state = stateSet($state, 'favourite', $index[0], $body['isFavorite'] === true);
+			}
+			if (isset($body['visibility'])) {
+				$state = stateSet($state, 'archived', $index[0], $body['visibility'] === 'archive');
+			}
+			return $state;
+		});
+		return StubAnswer::json(withState(upload($fixture['assets']['items'][0], $index[0]), $index[0], stateRead()));
+	}
+	return StubAnswer::json(['message' => 'Not found or no asset.update access', 'statusCode' => 400, 'error' => 'Bad Request'], 400);
 }
 
-stubServe(FIXTURES . '/openapi.json', '/api', [
+/** The asked ids moved to Immich's trash, or restored from it, as Immich answers; an id the library lacks is Immich's 400. */
+function trash(bool $trashed): StubAnswer {
+	$indexes = array_map(static fn (mixed $id): ?int => is_string($id) ? (sscanf($id, ASSET_ID)[0] ?? null) : null, (array)(stubBody()['ids'] ?? []));
+	if (in_array(null, $indexes, true) || max([-1, ...$indexes]) >= LIBRARY_SIZE) {
+		return StubAnswer::json(['message' => 'Not found or no asset.delete access', 'statusCode' => 400, 'error' => 'Bad Request'], 400);
+	}
+	stateChange(static function (array $state) use ($indexes, $trashed): array {
+		foreach ($indexes as $index) {
+			$state = stateSet($state, 'trashed', (int)$index, $trashed);
+		}
+		return $state;
+	});
+	return $trashed ? new StubAnswer(204, 'application/json', '') : StubAnswer::json(['count' => count($indexes)]);
+}
+
+/** The albums holding the asked asset: the fixture's album for an upload the control route put in one, else none. */
+function albumsOfAsset(): StubAnswer {
+	$index = sscanf((string)($_GET['assetId'] ?? ''), ASSET_ID)[0] ?? null;
+	return $index !== null && in_array($index, (array)(stateRead()['albums'] ?? []), true)
+		? StubAnswer::jsonFile(FIXTURES . '/albums-of-asset.json')
+		: StubAnswer::json([]);
+}
+
+stateControl() || stubServe(FIXTURES . '/openapi.json', '/api', [
 	['get', '/server/version', static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/version.json')],
 	['get', '/users/me', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/me.json'))],
 	['post', '/search/metadata', keyed(static fn (): StubAnswer => searchPage())],
 	['get', '/assets/{id}/thumbnail', keyed(thumbnail(...))],
-	['post', '/search/statistics', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/statistics.json'))],
+	['post', '/search/statistics', keyed(static fn (): StubAnswer => StubAnswer::json(['total' => count(matching(stubBody()['filter'] ?? [], stateRead()))]))],
 	['get', '/search/suggestions', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/suggestions.json'))],
-	// The write: no upload is in an album, and every change of an upload is taken.
-	['get', '/albums', keyed(static fn (): StubAnswer => StubAnswer::json([]))],
+	// The write: an upload is in an album only when the control route says so; the other changes are kept.
+	['get', '/albums', keyed(albumsOfAsset(...))],
 	['get', '/api-keys/me', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/api-key-me.json'))],
-	['delete', '/assets', keyed(static fn (): StubAnswer => new StubAnswer(204, 'application/json', ''))],
-	['post', '/trash/restore/assets', keyed(static fn (): StubAnswer => StubAnswer::json(['count' => count(stubBody()['ids'] ?? [])]))],
+	['delete', '/assets', keyed(static fn (): StubAnswer => trash(true))],
+	['post', '/trash/restore/assets', keyed(static fn (): StubAnswer => trash(false))],
 	['put', '/assets/{id}', keyed(updated(...))],
 ]);
