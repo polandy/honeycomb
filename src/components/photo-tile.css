@@ -270,7 +270,7 @@
 }
 
 /* A rejected tile is dimmed, and its mark and name stay legible (GRID-001.26). */
-.photo-tile--rejected .photo-tile__photo {
+.photo-tile--rejected .photo-tile__image {
 	opacity: 0.4;
 }
 

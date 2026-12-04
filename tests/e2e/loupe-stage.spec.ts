@@ -38,7 +38,7 @@ async function openRotatedPair(page: Page) {
 	await upload(page, `${folder}/_MG_1032.jpg`, withCaptureTime(JPEG, '2026:11:10 12:00:02'))
 
 	await cullFolder(page, folder)
-	await page.getByRole('gridcell', { name: /^_MG_1031, JPG\+CR2/ }).click()
+	await page.getByRole('gridcell', { name: /^_MG_1031/ }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	const guide = loupe.getByRole('dialog', { name: 'How to cull' })
 	await guide.getByRole('button', { name: 'Got it' }).click()
