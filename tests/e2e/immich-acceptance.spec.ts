@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
+import { resetStub } from './immich-stub.ts'
 import { logIn, occ } from './server.ts'
 
 /** Whether the first element's box lies within the second's. */
@@ -32,13 +33,15 @@ test.describe('Immich acceptance', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
 	test.beforeEach(async ({ page }) => {
+		await resetStub()
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)
 	})
 
-	test.afterEach(() => {
+	test.afterEach(async () => {
+		await resetStub()
 		occ(['user:delete', ALICE.username])
 	})
 

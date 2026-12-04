@@ -9,7 +9,7 @@ source scripts/nextcloud-images.sh
 source scripts/e2e-names.sh
 source scripts/database.sh
 
-# HONEYCOMB_DB_IMAGE names one other image (the nightly next-major job, ADR 0069): only the canary runs, in that image.
+# HONEYCOMB_DB_IMAGE names one other image (the nightly next-major job, ADR 0070): only the canary runs, in that image.
 override=${HONEYCOMB_DB_IMAGE:-}
 SELECTED=${HONEYCOMB_DB_NEXTCLOUD:-newest}
 case "$SELECTED" in

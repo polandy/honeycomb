@@ -1,4 +1,4 @@
-# 0069 – A nightly canary on the next Nextcloud major and the support window
+# 0070 – A nightly canary on the next Nextcloud major and the support window
 
 - Status: accepted
 - Date: 2026-12-03

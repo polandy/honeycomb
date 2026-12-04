@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { apiHeaders } from './files.ts'
+import { STUB_TODAY } from './immich-grid.ts'
 import { logIn, occ, STUB_URL } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1/immich'
@@ -35,6 +36,7 @@ test.describe('as a user with two Immich connections', () => {
 	})
 
 	test.beforeEach(async ({ page }) => {
+		await page.clock.setFixedTime(STUB_TODAY)
 		await logIn(page, ALICE)
 	})
 

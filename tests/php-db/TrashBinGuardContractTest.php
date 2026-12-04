@@ -17,7 +17,7 @@ use OCP\IUserManager;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
-/** TrashBinGuard mirrors `files_trashbin` rules; this runs it against the real app of each Nextcloud image, nightly against the next major (ADR 0069). */
+/** TrashBinGuard mirrors `files_trashbin` rules; this runs it against the real app of each Nextcloud image, nightly against the next major (ADR 0070). */
 #[Group('canary')]
 final class TrashBinGuardContractTest extends DbTestCase {
 	private const string USER = 'hc-trash-contract';

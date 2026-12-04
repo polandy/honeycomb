@@ -55,7 +55,12 @@ during a task becomes an issue as above.
     real service and of a parallel run; the hook writes the connections file with that port
     from `tests/fixtures/immich/e2e/connections.json`. The stub Immich takes one key and refuses
     every other one; its library is 3,660 uploads built from the search fixture's photo, paged by
-    an offset cursor and unfiltered.
+    an offset cursor. It remembers what was trashed, archived or favourited, and
+    `tests/e2e/immich-stub.ts` resets it, puts uploads in an album and switches its error mode
+    (429, 5xx); a spec that writes resets it first (ADR 0069).
+  - **The Immich contract run** (`scripts/immich-contract.sh`, Docker) checks the calls
+    honeycomb makes against a throwaway Immich of the pinned release; the nightly workflow runs it,
+    allowed to fail and reporting its result in the job summary. It never takes a URL or a key.
 - Coverage gate in CI: logic modules (`src/logic/`) at least 95 % lines and 90 % branches; Vue
   components and the glue modules (`src/<folder>/*.ts`) in every file at least 70 % lines and 70 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not
