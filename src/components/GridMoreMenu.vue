@@ -234,8 +234,8 @@ const emit = defineEmits<{
 	border-top: 1px solid var(--color-border);
 }
 
-/* From 900 px the toolbar shows these itself (GridToolbar). */
-@media (min-width: 900px) {
+/* From 600 px the toolbar shows these itself (GridToolbar). */
+@media (min-width: 600px) {
 	.grid-more-menu__narrow {
 		display: none;
 	}

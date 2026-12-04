@@ -8,6 +8,7 @@ import { cullFolder } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 
 const PHONE = { width: 390, height: 844 }
+const TABLET_PORTRAIT = { width: 820, height: 1180 }
 const DESKTOP = { width: 1280, height: 800 }
 /** Controls whose centres lie closer than this share a row. */
 const ROW_TOLERANCE_PX = 12
@@ -59,6 +60,31 @@ test('keeps Review rejects and Compare series in the toolbar on a desktop, and R
 	await expect(page.getByRole('button', { name: 'Remove RAWs… 0' })).toBeVisible()
 	await expect(page.getByRole('button', { name: /^Review rejects 0/ })).toBeDisabled()
 	await expect(page.getByRole('button', { name: /^Compare series \d/ })).toBeHidden()
+})
+
+// spec: GRID-001.17, GRID-002.13
+test('keeps one row at tablet portrait width, with the flag chips as icon and count and both tasks in the bar', async ({ page }, testInfo) => {
+	await page.setViewportSize(TABLET_PORTRAIT)
+	await cullTwo(page)
+
+	expect(await toolbarRows(page)).toBe(1)
+	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Compare series' })).toBeVisible()
+	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged', exact: true })
+	await expect(unflagged.locator('.flag-filter__label')).toBeHidden()
+	await expect(unflagged.locator('.flag-filter__count')).toHaveText('2')
+	await expect(page.locator('.flag-filter').getByRole('button', { name: 'Picked', exact: true }).locator('.flag-filter__count')).toHaveText('0')
+	await page.screenshot({ path: testInfo.outputPath('grid-tablet-portrait.png'), animations: 'disabled' })
+})
+
+// spec: GRID-002.13
+test('keeps the flag chips with their names and no counts on a desktop', async ({ page }) => {
+	await page.setViewportSize(DESKTOP)
+	await cullTwo(page)
+
+	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged', exact: true })
+	await expect(unflagged.locator('.flag-filter__label')).toBeVisible()
+	await expect(unflagged.locator('.flag-filter__count')).toBeHidden()
 })
 
 // spec: GRID-001.18

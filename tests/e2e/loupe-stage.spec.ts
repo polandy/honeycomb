@@ -178,6 +178,28 @@ test('opens the info panel as a bottom sheet over the action bar on a phone', as
 	await page.screenshot({ path: testInfo.outputPath('loupe-info-phone.png') })
 })
 
+// spec: LOUPE-001.21
+test('opens the info panel as a bottom sheet in tablet portrait and keeps the side panel in landscape', async ({ page }, testInfo) => {
+	const portrait = { width: 820, height: 1180 }
+	await page.setViewportSize(portrait)
+	const loupe = await openRotatedPair(page)
+	await page.keyboard.press('i')
+	const sheet = loupe.getByRole('complementary', { name: 'Photo info' })
+	await expect(sheet).toBeVisible()
+	const box = (await sheet.boundingBox())!
+	expect(box.x).toBe(0)
+	expect(box.width).toBe(portrait.width)
+	expect(box.y + box.height).toBe(portrait.height)
+	expect(box.height).toBeLessThanOrEqual(portrait.height * 0.45)
+	await expect(loupe.getByRole('separator', { name: 'Resize info panel' })).toBeHidden()
+	expect((await loupe.locator('.loupe-stage').boundingBox())!.width).toBe(portrait.width)
+	await page.screenshot({ path: testInfo.outputPath('loupe-info-tablet-portrait.png') })
+
+	await page.setViewportSize({ width: portrait.height, height: portrait.width })
+	await expect(loupe.getByRole('separator', { name: 'Resize info panel' })).toBeVisible()
+	expect((await sheet.boundingBox())!.width).toBeLessThan(portrait.height / 2)
+})
+
 // spec: LOUPE-001.23
 test('lays the info panel out in 32 px rows with left-aligned muted labels', async ({ page }, testInfo) => {
 	await page.setViewportSize(IPAD_LANDSCAPE)

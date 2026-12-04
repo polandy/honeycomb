@@ -41,11 +41,11 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - Above 20,000 pictures the grid shows the first 20,000 by capture time.
 - The toolbar's count badges (*Filters*, *Select*, *Review rejects*, *Compare series*) are
   neutral; a badge takes the primary colour only while its button is pressed.
-- The toolbar stays slim: one filter icon, the one of *Filters*. Below 900 px window width
+- The toolbar stays slim: one filter icon, the one of *Filters*. Below 600 px window width
   *Review rejects* and *Compare series* leave the toolbar; the ⋯ menu shows *Compare series*
-  then, and *Review rejects* at every width, with their counts, and below 600 px the flag chips
-  show their icons only, so the toolbar takes at most two rows on a phone; selection mode adds its
-  own row.
+  then, and *Review rejects* at every width, with their counts, and the flag chips show their
+  icons and counts only, so the toolbar takes at most two rows on a phone and one row on a tablet
+  in portrait (GRID-002.13); selection mode adds its own row.
 - The ⋯ menu holds view options (thumbnail size, *Group by folder*, sort) above one separator and
   actions below it. Choosing an action closes the menu; changing a view option keeps it open.
 
@@ -202,13 +202,17 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
   tile's bottom edge, and the stars are white, the same in both themes; a tile without a mark has
   no shade
 
-### GRID-001.17 – The toolbar takes at most two rows on a phone
+### GRID-001.17 – The toolbar takes at most two rows on a phone and one on a tablet
 
 - **Given** an open cull
-- **When** the window is narrower than 900 px
+- **When** the window is narrower than 600 px
 - **Then** *Review rejects* and *Compare series* are not in the toolbar but in the ⋯ menu, with
   their counts and held while there is nothing to review or compare; no filter icon stands before
   the flag chips; and on a phone (390 px) the toolbar outside selection mode takes at most two rows
+- **When** the window is 600 px or wider but narrower than 1024 px, such as an iPad in portrait
+  (820 px)
+- **Then** *Review rejects* and *Compare series* stay in the toolbar and the toolbar outside
+  selection mode takes one row
 
 ### GRID-001.18 – The ⋯ menu groups its entries under headings
 
@@ -258,6 +262,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-11-13 | GRID-001.17: slim toolbar, *Review rejects* and *Compare series* in the ⋯ menu below 900 px (UX review M1) |
 | 2026-11-13 | GRID-001.4: no badge on a complete pair, singles and *Keep RAW* keep theirs (UX review M3) |
 | 2026-11-15 | GRID-001.17: *Review rejects* stays in the ⋯ menu from 900 px too (owner, DELETE-002.19) |
+| 2026-12-04 | GRID-001.17: a tablet in portrait keeps *Review rejects* and *Compare series* in one toolbar row; they leave below 600 px (review 2026-12-02 D6) |
 | 2026-11-13 | GRID-001.18: a separator between view options and actions in the ⋯ menu; an action closes it (UX review M7) |
 | 2026-11-18 | GRID-001.19: an e2e check of the 44 px touch targets in the real app on iPad viewports |
 | 2026-11-19 | ADR 0040: the lock on read-only tiles, *Write picks/rejects to XMP* with its count, *Clear picks/rejects* (.20–.22 gaps) |

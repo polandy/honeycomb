@@ -121,6 +121,15 @@ how far the cull is; the sort orders the pictures by file name or capture time.
 - **Then** each uses the same icon everywhere: a filled flag, a flag with an X and an outline flag;
   each button keeps its label
 
+### GRID-002.13 – The chips show icon and count below 1024 px
+
+- **Given** an open cull
+- **When** the window is narrower than 1024 px
+- **Then** each flag chip shows its icon and the number of pictures of that flag in the cull,
+  whatever the filters hide; its name stays in its label and tooltip
+- **When** the window is 1024 px or wider
+- **Then** the chips show icon and name, without a count
+
 ## Out of scope
 
 The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
@@ -132,4 +141,5 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 | 2026-11-10 | Written from the merged M2.5 (#43) |
 | 2026-11-11 | The scope control becomes a combinable flag filter (owner) |
 | 2026-11-24 | Empty folders offer *Change folders* and a *File types* hint (#380, owner) |
+| 2026-12-04 | GRID-002.13: icon and count chips below 1024 px (review 2026-12-02 D6) |
 | 2026-12-03 | The toolbar keeps the cull's progress and suffixes "· n shown" (review 2026-12-02 U2) |
