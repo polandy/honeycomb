@@ -242,8 +242,11 @@ jobs:
         run: npm ci
       - run: npx vite build
       - id: webkit
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
-          tests=$(npx playwright test --list $(scripts/e2e-shards.sh files ${{ matrix.shard }}))
+          mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
+          tests=$(npx playwright test --list "${specs[@]}")
           if grep -q '\[webkit\]' <<< "$tests"; then echo "needed=true" >> "$GITHUB_OUTPUT"; fi
       # The runner user cannot write apt's archive directory, so the cache holds a copy of it.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -278,8 +281,11 @@ jobs:
         with:
           path: ~/nextcloud-image
           key: ${{ steps.image-cache.outputs.cache-primary-key }}
-      - run: npx playwright test $(scripts/e2e-shards.sh files ${{ matrix.shard }})
+      - run: |
+          mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
+          npx playwright test "${specs[@]}"
         env:
+          SHARD: ${{ matrix.shard }}
           HONEYCOMB_E2E_IMAGE: ${{ steps.image.outputs.tag }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
