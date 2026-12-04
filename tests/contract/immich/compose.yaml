@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# A throwaway Immich of the pinned schema's release for the nightly contract run; it holds no real data (ADR 0067).
+# A throwaway Immich of the pinned schema's release for the nightly contract run; it holds no real data (ADR 0069).
 name: honeycomb-immich-contract
 services:
   immich:

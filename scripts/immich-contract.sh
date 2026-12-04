@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Starts a throwaway Immich (tests/contract/immich), uploads one photo and checks the calls honeycomb makes against it: trash, restore, archive, favourite, statistics.
-# It never takes a URL or a key: a production Immich cannot be reached from here (ADR 0067).
+# It never takes a URL or a key: a production Immich cannot be reached from here (ADR 0069).
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 

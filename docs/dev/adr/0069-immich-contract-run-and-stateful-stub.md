@@ -1,4 +1,4 @@
-# 0067 – A stateful Immich stub and a nightly contract run
+# 0069 – A stateful Immich stub and a nightly contract run
 
 - Status: accepted
 - Date: 2026-12-03
@@ -17,10 +17,10 @@ stub itself was never checked against a real Immich.
   favourite uploads in a locked JSON file in the container's temp directory. Search honours
   `trashedAt` and `visibility`, statistics count the same filter, and the read-back fields
   (`isTrashed`, `isFavorite`, `visibility`) follow the writes.
-- **The stub has a control route.** `/__stub/state` (outside the pinned schema, loopback only) reads
+- **The stub has a control route.** `/__stub/state` (outside the pinned schema) reads
   the state, resets it, puts uploads in an album and switches the error mode: `429` with
-  `Retry-After`, `5xx`, or `slow` (longer than the client's timeout). An e2e spec resets it
-  before it writes.
+  `Retry-After` or `5xx`. The route checks no address: the stub only listens on 127.0.0.1. An
+  e2e spec resets it before it writes.
 - **A nightly contract run.** `scripts/immich-contract.sh` starts a throwaway Immich of the pinned
   schema's release from `tests/contract/immich/compose.yaml` (images pinned by digest, bound to
   loopback, volumes removed after), uploads one photo and checks trash, restore, archive,

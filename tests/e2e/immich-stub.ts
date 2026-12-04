@@ -3,7 +3,7 @@
 import { STUB_URL } from './server.ts'
 
 /** The error modes of the stub Immich; `null` answers normally. */
-export type StubError = '429' | '5xx' | 'slow' | null
+export type StubError = '429' | '5xx' | null
 
 /** What the stub Immich remembers; each list holds upload indexes. */
 export interface StubState {

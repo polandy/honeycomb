@@ -7,10 +7,8 @@ declare(strict_types=1);
 
 // The stub Immich's memory across requests: what was trashed, archived or favourited, and the error it answers with.
 
-/** The stub's answers while an error mode is on: Immich's rate limit, a server failure, or a late answer. */
-const ERROR_MODES = ['429', '5xx', 'slow'];
-/** How long the `slow` mode waits, longer than the client's 30 s timeout. */
-const SLOW_SECONDS = 35;
+/** The stub's answers while an error mode is on: Immich's rate limit or a server failure. */
+const ERROR_MODES = ['429', '5xx'];
 const RETRY_AFTER_SECONDS = 1;
 
 /**
@@ -79,10 +77,6 @@ function stateError(array $state): ?StubAnswer {
 	return match ($state['error'] ?? null) {
 		'429' => new StubAnswer(429, 'application/json', json_encode(['message' => 'ThrottlerException: Too Many Requests', 'statusCode' => 429, 'error' => 'Too Many Requests'], JSON_THROW_ON_ERROR), ['Retry-After' => (string)RETRY_AFTER_SECONDS]),
 		'5xx' => StubAnswer::json(['message' => 'Internal server error', 'statusCode' => 500, 'error' => 'Internal Server Error'], 500),
-		'slow' => (static function (): ?StubAnswer {
-			sleep(SLOW_SECONDS);
-			return null;
-		})(),
 		default => null,
 	};
 }

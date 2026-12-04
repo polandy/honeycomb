@@ -86,6 +86,14 @@ test.describe('The stub Immich', () => {
 		expect(await total()).toBe(3660)
 	})
 
+	test('refuses an error mode it does not know and keeps answering normally', async () => {
+		const response = await fetch(`${STUB_URL}/__stub/state`, { method: 'POST', body: JSON.stringify({ error: 'slow' }) })
+		expect(response.status).toBe(400)
+		expect(await response.json()).toEqual({ message: 'Unknown error mode' })
+		expect(await stubState()).toEqual({})
+		expect(await total()).toBe(3660)
+	})
+
 	test('forgets its writes on reset', async () => {
 		await immich('DELETE', '/assets', { ids: [FIRST], force: false })
 		await resetStub()
