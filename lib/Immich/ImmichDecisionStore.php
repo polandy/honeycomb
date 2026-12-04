@@ -29,6 +29,12 @@ interface ImmichDecisionStore extends UserRowStore {
 	public function markWritten(string $userId, string $connectionId, array $written): void;
 
 	/**
+	 * Marks those of the user's assets that have a row as held in Immich's trash bin or archive, or as back in the timeline; a later save keeps it.
+	 * @param array<string, bool> $hidden by asset id
+	 */
+	public function markHidden(string $userId, string $connectionId, array $hidden): void;
+
+	/**
 	 * The user's decisions on those of the assets that have a row, with what was last written for them.
 	 * @param list<string> $assetIds
 	 * @return array<string, AssetDecision> by asset id
@@ -49,7 +55,7 @@ interface ImmichDecisionStore extends UserRowStore {
 	public function page(string $userId, string $connectionId, ListingFilters $filters, ?array $after, int $limit): array;
 
 	/**
-	 * The user's rows under the time, device and kind filters, counted by flag, rating and colour label.
+	 * The user's rows of visible assets under the time, device and kind filters, counted by flag, rating and colour label.
 	 * @return list<DecisionGroup>
 	 */
 	public function groups(string $userId, string $connectionId, ListingFilters $filters): array;

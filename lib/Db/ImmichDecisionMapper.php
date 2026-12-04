@@ -10,7 +10,6 @@ namespace OCA\Honeycomb\Db;
 use OCA\Honeycomb\Domain\ColourLabel;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Immich\AssetDecision;
-use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ListingFilters;
 use OCA\Honeycomb\Immich\WrittenState;
@@ -22,10 +21,8 @@ use OCP\IDBConnection;
 final class ImmichDecisionMapper implements ImmichDecisionStore {
 	use TTransactional;
 	use UserRowQueries;
+	use ImmichDecisionQueries;
 
-	private const string DECISIONS = 'honeycomb_decisions';
-	private const string ASSETS = 'honeycomb_immich_assets';
-	private const string SOURCE = 'immich';
 	/** Keeps an `IN` list within every database's limit. */
 	private const int IN_CHUNK = 1_000;
 	private const array DECISION_COLUMNS = [
@@ -51,6 +48,7 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 		'written_flag' => IQueryBuilder::PARAM_STR,
 		'written_rating' => IQueryBuilder::PARAM_INT,
 		'written_immich_rating' => IQueryBuilder::PARAM_INT,
+		'hidden' => IQueryBuilder::PARAM_BOOL,
 	];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -64,10 +62,12 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 	public function save(string $userId, string $connectionId, array $decisions, int $updatedAt): void {
 		$this->atomic(function () use ($userId, $connectionId, $decisions, $updatedAt): void {
 			$written = [];
+			$hidden = [];
 			foreach (array_chunk(array_map(static fn (AssetDecision $decision): string => $decision->assetId, $decisions), self::IN_CHUNK) as $chunk) {
 				// A write before the first read, so SQLite takes its write lock rather than failing to upgrade a read lock.
 				$this->deleteChunk(self::DECISIONS, $connectionId, $chunk);
 				$written += $this->writtenOf($connectionId, $chunk);
+				$hidden += $this->hiddenOf($connectionId, $chunk);
 				$this->deleteChunk(self::ASSETS, $connectionId, $chunk);
 			}
 			$this->insertRows(new InsertStatements(self::DECISIONS, self::DECISION_COLUMNS), array_map(static fn (AssetDecision $decision): array => [
@@ -93,6 +93,7 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 				'written_flag' => ($written[$decision->assetId] ?? null)?->flag->value,
 				'written_rating' => ($written[$decision->assetId] ?? null)?->rating,
 				'written_immich_rating' => ($written[$decision->assetId] ?? null)?->immichRating,
+				'hidden' => isset($hidden[$decision->assetId]),
 			], $decisions));
 		}, $this->db);
 	}
@@ -111,6 +112,25 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 					->andWhere($expr->eq('asset_id', $query->createNamedParameter($assetId)))
 					->andWhere($expr->eq('user_id', $query->createNamedParameter($userId)))
 					->executeStatement();
+			}
+		}, $this->db);
+	}
+
+	#[\Override]
+	public function markHidden(string $userId, string $connectionId, array $hidden): void {
+		$this->atomic(function () use ($userId, $connectionId, $hidden): void {
+			foreach ([true, false] as $isHidden) {
+				$ids = array_map(strval(...), array_keys(array_filter($hidden, static fn (bool $value): bool => $value === $isHidden)));
+				foreach (array_chunk($ids, self::IN_CHUNK) as $chunk) {
+					$query = $this->db->getQueryBuilder();
+					$expr = $query->expr();
+					$query->update(self::ASSETS)
+						->set('hidden', $query->createNamedParameter($isHidden, IQueryBuilder::PARAM_BOOL))
+						->where($expr->eq('connection_id', $query->createNamedParameter($connectionId)))
+						->andWhere($expr->eq('user_id', $query->createNamedParameter($userId)))
+						->andWhere($expr->in('asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)))
+						->executeStatement();
+				}
 			}
 		}, $this->db);
 	}
@@ -151,6 +171,7 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 	#[\Override]
 	public function groups(string $userId, string $connectionId, ListingFilters $filters): array {
 		$query = $this->joined($userId, $connectionId);
+		$query->andWhere($query->expr()->orX($query->expr()->isNull('a.hidden'), $query->expr()->eq('a.hidden', $query->createNamedParameter(false, IQueryBuilder::PARAM_BOOL))));
 		$query->select('d.flag', 'd.rating', 'd.colour_label')->selectAlias($query->func()->count('*'), 'count')->groupBy('d.flag', 'd.rating', 'd.colour_label');
 		ImmichListingQuery::whereFacets($query, $filters);
 		return array_map(static fn (array $row): array => [
@@ -221,6 +242,20 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 	}
 
 	/**
+	 * Those of the assets whose row under the connection is marked hidden, as keys.
+	 * @param list<string> $assetIds
+	 * @return array<string, true>
+	 */
+	private function hiddenOf(string $connectionId, array $assetIds): array {
+		$query = $this->db->getQueryBuilder();
+		$query->select('asset_id')->from(self::ASSETS)
+			->where($query->expr()->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($query->expr()->eq('hidden', $query->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)));
+		return array_fill_keys(array_map(static fn (array $row): string => (string)$row['asset_id'], $this->rows($query)), true);
+	}
+
+	/**
 	 * Deletes the connection's rows of those assets from the table.
 	 * @param list<string> $assetIds
 	 */
@@ -237,55 +272,5 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 			$query->andWhere($query->expr()->eq('source', $query->createNamedParameter(self::SOURCE)));
 		}
 		return $query;
-	}
-
-	/** The user's decisions under the connection with their facets. */
-	private function owned(string $userId, string $connectionId): IQueryBuilder {
-		return $this->joined($userId, $connectionId)->select('d.asset_id', 'd.flag', 'd.keep_raw', 'd.rating', 'd.colour_label', 'a.taken_at', 'a.camera_model', 'a.kind', 'a.asset_updated_at', 'a.written_flag', 'a.written_rating', 'a.written_immich_rating');
-	}
-
-	/** A query of the user's decisions under the connection, `d`, joined to their facets, `a`. */
-	private function joined(string $userId, string $connectionId): IQueryBuilder {
-		$query = $this->db->getQueryBuilder();
-		$expr = $query->expr();
-		$query->from(self::DECISIONS, 'd')
-			->innerJoin('d', self::ASSETS, 'a', $expr->andX($expr->eq('a.connection_id', 'd.connection_id'), $expr->eq('a.asset_id', 'd.asset_id')))
-			->where($expr->eq('d.source', $query->createNamedParameter(self::SOURCE)))
-			->andWhere($expr->eq('d.connection_id', $query->createNamedParameter($connectionId)))
-			->andWhere($expr->eq('d.user_id', $query->createNamedParameter($userId)));
-		return $query;
-	}
-
-	/** @return list<array<string, mixed>> */
-	private function rows(IQueryBuilder $query): array {
-		$result = $query->executeQuery();
-		$rows = $result->fetchAll();
-		$result->closeCursor();
-		return $rows;
-	}
-
-	/** @param array<string, mixed> $row */
-	private static function fromRow(array $row): AssetDecision {
-		return new AssetDecision(
-			(string)$row['asset_id'],
-			(int)$row['rating'],
-			$row['colour_label'] === null ? null : ColourLabel::from((string)$row['colour_label']),
-			Flag::from((string)$row['flag']),
-			(bool)$row['keep_raw'],
-			(int)$row['taken_at'],
-			$row['camera_model'] === null ? null : (string)$row['camera_model'],
-			AssetKind::from((string)$row['kind']),
-			(string)$row['asset_updated_at'],
-			$row['written_flag'] === null ? null : self::writtenFromRow($row),
-		);
-	}
-
-	/** @param array<string, mixed> $row with a written flag */
-	private static function writtenFromRow(array $row): WrittenState {
-		return new WrittenState(
-			Flag::from((string)$row['written_flag']),
-			(int)$row['written_rating'],
-			$row['written_immich_rating'] === null ? null : (int)$row['written_immich_rating'],
-		);
 	}
 }

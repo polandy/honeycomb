@@ -57,6 +57,23 @@ final class FakeImmichLibrary {
 	}
 
 	/**
+	 * Answers Immich's bulk delete as it does without `force`: the assets stay, in its trash bin.
+	 * @param array<string, mixed> $options
+	 * @return array{int, string, string}
+	 */
+	public function trash(array $options): array {
+		/** @var array{ids: list<string>} $body */
+		$body = json_decode((string)$options['body'], true, 512, JSON_THROW_ON_ERROR);
+		foreach ($this->assets as &$asset) {
+			if (in_array($asset['id'], $body['ids'], true)) {
+				$asset['isTrashed'] = true;
+				$asset['trashedAt'] = $this->date(0);
+			}
+		}
+		return [204, '', 'application/json'];
+	}
+
+	/**
 	 * Answers a statistics request's options as Immich does.
 	 * @param array<string, mixed> $options
 	 * @return array{int, string, string}
