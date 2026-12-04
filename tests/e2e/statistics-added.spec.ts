@@ -40,7 +40,7 @@ const intake = (page: Page) => page.locator('.statistics-bars__intake')
 /** Opens November 2026 of the statistics page with the library folders above. */
 async function openWithLibrary(page: Page): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/')
-	await page.route('**/apps/honeycomb/api/v1/library/folders*', (route) => route.fulfill({ json: { folders: FOLDERS, nextCursor: null, scanning: null } }))
+	await page.route('**/apps/honeycomb/api/v1/library/folders*', (route) => route.fulfill({ json: { folders: FOLDERS, nextCursor: null, withoutPhotos: 0, scanning: null } }))
 	await putSettings(page, { ...E2E_SETTINGS, libraryRoots: ['/Photos'] })
 	await openStatistics(page, ANSWER)
 }

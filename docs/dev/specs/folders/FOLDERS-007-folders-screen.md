@@ -212,6 +212,13 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **Then** the title row stays at the top above the content, and the navigation toggle never
   covers a visible crumb of the breadcrumb
 
+### FOLDERS-007.23 – Folders without photos
+
+- **Given** a level with folders that hold no photos
+- **When** the list shows
+- **Then** they get no card, and a note below the list says "2 folders without photos" (singular
+  for one); the folder count of the summary still includes them; no note without such folders
+
 ### FOLDERS-007.22 – Colours that stand out
 
 - **Given** the list, light and dark
@@ -236,3 +243,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-11-25 | Owner's phone review: aligned row actions, counts on one line, the bar's legend, a title row that stays, colours that stand out (FOLDERS-007.19–.22) |
 | 2026-11-29 | *Move folder…* in the row's menu (MOVE-005.12) |
 | 2026-11-30 | The grid toolbar's house icon is *Home* and shows *Folders* (FOLDERS-007.15) |
+| 2026-12-03 | The note of folders without photos (FOLDERS-007.23, review 2026-12-02 U2) |

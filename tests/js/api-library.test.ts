@@ -13,16 +13,16 @@ const ROW = row({ fileId: 7, root: '/Photos', path: '/Photos/2019' })
 describe('listLibraryFolders', () => {
 	// spec: FOLDERS-007.6
 	it('asks one page of a root after a folder and answers it', async () => {
-		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [ROW], nextCursor: 7, scanning: { done: 1, total: 2 } } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [ROW], nextCursor: 7, withoutPhotos: 0, scanning: { done: 1, total: 2 } } })
 
-		await expect(listLibraryFolders('/Photos', 3)).resolves.toEqual({ folders: [ROW], nextCursor: 7, scanning: { done: 1, total: 2 } })
+		await expect(listLibraryFolders('/Photos', 3)).resolves.toEqual({ folders: [ROW], nextCursor: 7, withoutPhotos: 0, scanning: { done: 1, total: 2 } })
 		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/library/folders', { params: { root: '/Photos', cursor: 3 } })
 	})
 
 	// spec: FOLDERS-007.18
 	it('keeps a row\'s previews', async () => {
 		const previewed = row({ fileId: 8, previews: [{ fileId: 3, mtime: 9 }] })
-		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [previewed], nextCursor: null, scanning: null } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [previewed], nextCursor: null, withoutPhotos: 0, scanning: null } })
 
 		await expect(listLibraryFolders('/Photos')).resolves.toMatchObject({ folders: [{ previews: [{ fileId: 3, mtime: 9 }] }] })
 	})
@@ -30,21 +30,21 @@ describe('listLibraryFolders', () => {
 	// spec: FOLDERS-005.22
 	it('keeps a row\'s shot days', async () => {
 		const shot = row({ fileId: 8, shotDays: [{ day: '2026-11-24', photos: 2 }] })
-		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [shot], nextCursor: null, scanning: null } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [shot], nextCursor: null, withoutPhotos: 0, scanning: null } })
 
 		await expect(listLibraryFolders('/Photos')).resolves.toMatchObject({ folders: [{ shotDays: [{ day: '2026-11-24', photos: 2 }] }] })
 	})
 
 	// spec: FOLDERS-007.4
 	it('asks a page of the given size', async () => {
-		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [], nextCursor: null, scanning: null } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [], nextCursor: null, withoutPhotos: 0, scanning: null } })
 
-		await expect(listLibraryFolders('/Photos', 0, 1)).resolves.toEqual({ folders: [], nextCursor: null, scanning: null })
+		await expect(listLibraryFolders('/Photos', 0, 1)).resolves.toEqual({ folders: [], nextCursor: null, withoutPhotos: 0, scanning: null })
 		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/library/folders', { params: { root: '/Photos', cursor: 0, limit: 1 } })
 	})
 
 	it('refuses a page of the wrong shape', async () => {
-		for (const data of [null, { folders: {}, nextCursor: null, scanning: null }, { folders: [{ fileId: '7' }], nextCursor: null, scanning: null }, { folders: [{ ...ROW, previews: undefined }], nextCursor: null, scanning: null }, { folders: [{ ...ROW, previews: [{ fileId: 1 }] }], nextCursor: null, scanning: null }, { folders: [{ ...ROW, shotDays: undefined }], nextCursor: null, scanning: null }, { folders: [{ ...ROW, shotDays: [{ day: '2026-11-24' }] }], nextCursor: null, scanning: null }, { folders: [{ ...ROW, shotDays: [{ day: 20261124, photos: 1 }] }], nextCursor: null, scanning: null }, { folders: [], nextCursor: '7', scanning: null }, { folders: [], nextCursor: null, scanning: { done: 1 } }]) {
+		for (const data of [null, { folders: {}, nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ fileId: '7' }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, previews: undefined }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, previews: [{ fileId: 1 }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: undefined }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: [{ day: '2026-11-24' }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: [{ day: 20261124, photos: 1 }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [], nextCursor: '7', scanning: null }, { folders: [], nextCursor: null, withoutPhotos: 0, scanning: { done: 1 } }]) {
 			vi.mocked(axios.get).mockResolvedValue({ data })
 			await expect(listLibraryFolders('/Photos')).rejects.toThrow(ApiResponseError)
 		}
@@ -56,8 +56,8 @@ describe('listAllLibraryFolders', () => {
 	it('reads every page of a root', async () => {
 		const other = row({ fileId: 8, path: '/Photos/2020' })
 		vi.mocked(axios.get)
-			.mockResolvedValueOnce({ data: { folders: [ROW], nextCursor: 7, scanning: null } })
-			.mockResolvedValueOnce({ data: { folders: [other], nextCursor: null, scanning: null } })
+			.mockResolvedValueOnce({ data: { folders: [ROW], nextCursor: 7, withoutPhotos: 0, scanning: null } })
+			.mockResolvedValueOnce({ data: { folders: [other], nextCursor: null, withoutPhotos: 0, scanning: null } })
 
 		await expect(listAllLibraryFolders('/Photos')).resolves.toEqual([ROW, other])
 		expect(vi.mocked(axios.get).mock.calls.slice(-2).map(([, config]) => config)).toEqual([{ params: { root: '/Photos', cursor: 0 } }, { params: { root: '/Photos', cursor: 7 } }])

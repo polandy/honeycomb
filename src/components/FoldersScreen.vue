@@ -22,6 +22,7 @@ import FolderMenu from './FolderMenu.vue'
 import FolderSplitLegend from './FolderSplitLegend.vue'
 import FoldersProgress from './FoldersProgress.vue'
 import FoldersUpdating from './FoldersUpdating.vue'
+import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { progressSummary, progressTitle, yearHeadingText } from '../folders/folders-text.ts'
 import { breadcrumb, buildHierarchy } from '../logic/folder-hierarchy.ts'
@@ -77,11 +78,10 @@ const empty = computed(() => (filter.value === 'all'
 const counts = computed(() => filterCounts(flat.value))
 /** The root of the shown level for the progress card; null for the whole library, also of one root. */
 const root = computed(() => (tree.value.length > 1 ? level.value?.root ?? null : null))
-const library = computed(() => folderProgress(rows.value, props.roots, new Date(props.now() * 1000)))
+const library = computed(() => folderProgress(rows.value, props.roots, new Date(props.now() * 1000), props.folders.withoutPhotos.value))
 const progress = computed(() => (root.value === null ? library.value.total : library.value.perRoot.find((each) => each.root === root.value)!.progress))
 /** One bar per root only for the whole library of several roots (FOLDERS-007.9). */
 const perRoot = computed(() => (root.value === null && props.roots.length > 1 ? library.value.perRoot : []))
-const updating = computed(() => props.folders.updating.value)
 const levelList = useTemplateRef<InstanceType<typeof FolderLevelList>>('levelList')
 
 /** The list stays mounted under a cull; its scroll comes back with it (FOLDERS-007.14). */
@@ -157,7 +157,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:roots="props.roots.length"
 				:progress="progress"
 				:perRoot="perRoot" />
-			<FoldersUpdating v-if="updating !== null" :updating="updating" />
+			<FoldersUpdating v-if="props.folders.updating.value !== null" :updating="props.folders.updating.value" />
 			<div class="folders-screen__header">
 				<FolderBreadcrumb :crumbs="crumbs" :library="tree.length > 1" @open="open" />
 				<NcCheckboxRadioSwitch
@@ -227,6 +227,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 					</template>
 				</section>
 			</template>
+			<FoldersWithoutPhotos :count="progress.withoutPhotos" />
 		</div>
 		<FolderMenu
 			v-if="menuRow !== null"

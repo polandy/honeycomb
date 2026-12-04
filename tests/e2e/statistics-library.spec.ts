@@ -53,7 +53,7 @@ async function openWithLibrary(page: Page, folders: readonly object[] | null): P
 	await page.goto('/index.php/apps/honeycomb/')
 	await page.route('**/apps/honeycomb/api/v1/library/folders*', (route) => (folders === null
 		? route.fulfill({ status: SERVER_ERROR, json: { error: 'down' } })
-		: route.fulfill({ json: { folders, nextCursor: null, scanning: null } })))
+		: route.fulfill({ json: { folders, nextCursor: null, withoutPhotos: 0, scanning: null } })))
 	await putSettings(page, { ...E2E_SETTINGS, libraryRoots: ['/Photos'] })
 	await openStatistics(page, ANSWER)
 }

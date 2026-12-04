@@ -46,7 +46,7 @@ const FOLDERS = [
 /** Opens the stubbed level the way the owner did: the root, then the level's row. */
 async function openLevel(page: Page): Promise<Locator> {
 	await page.route(`**/apps/honeycomb/api/v1/images/${COVER.fileId}?**`, (route) => route.fulfill({ contentType: 'image/jpeg', body: JPEG }))
-	await page.route('**/apps/honeycomb/api/v1/library/folders?**', (route) => route.fulfill({ json: { folders: FOLDERS, nextCursor: null, scanning: null } }))
+	await page.route('**/apps/honeycomb/api/v1/library/folders?**', (route) => route.fulfill({ json: { folders: FOLDERS, nextCursor: null, withoutPhotos: 0, scanning: null } }))
 	await page.goto('/index.php/apps/honeycomb/')
 	// The settings write needs the page's request token; the reload reads the roots.
 	await putSettings(page, { libraryRoots: [ROOT] })
