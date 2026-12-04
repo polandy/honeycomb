@@ -12,24 +12,43 @@ use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\Connections;
 use OCA\Honeycomb\Immich\ConnectionsFileShape;
+use OCA\Honeycomb\Immich\ImmichClient;
+use OCA\Honeycomb\Immich\ImmichConnectionFingerprints;
 use OCA\Honeycomb\Immich\ImmichConnectionSweep;
 use OCA\Honeycomb\Immich\ImmichPosition;
-use OCP\IAppConfig;
+use OCA\Honeycomb\Immich\ImmichSearchFilter;
+use OCA\Honeycomb\Immich\ImmichVanishedAssets;
+use OCA\Honeycomb\Tests\Service\AppConfigStub;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ImmichConnectionSweepTest extends TestCase {
+	use AppConfigStub;
+	use FakeImmichServer;
+
 	private const string PATH = '/run/secrets/honeycomb/connections.json';
 	private const string ASSET = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+	private const string OTHER = '1a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+	private const string GONE = '2a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 
 	private FakeLocalFiles $files;
 	private FakeImmichDecisionStore $store;
 	private FakeImmichPositionStore $positions;
+	private FakeImmichLibrary $library;
 	private string $configured = self::PATH;
+	private string $account = 'account-1';
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->files = new FakeLocalFiles();
+		$this->library = new FakeImmichLibrary();
+		$this->library->add(self::ASSET, 1_795_000_000);
+		$this->immichRoute('POST /search/metadata', fn (array $options): array => $this->library->search($options));
+		$this->immichRoute('GET /users/me', fn (): array => [200, json_encode(['id' => $this->account, 'name' => 'Alice'], JSON_THROW_ON_ERROR), 'application/json']);
+		foreach (['alice-phone', 'alice-removed', 'handed-over'] as $id) {
+			$this->files->files["/run/secrets/honeycomb/$id.key"] = 'key';
+		}
 		$this->files->files[self::PATH] = json_encode(['version' => 1, 'connections' => [
 			$this->entry('alice-phone', 'alice'),
 			$this->entry('handed-over', 'bob'),
@@ -81,14 +100,95 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->assertCount(3, $this->positions->rows['alice']);
 	}
 
-	private function sweep(): ImmichConnectionSweep {
-		$config = $this->createStub(IAppConfig::class);
-		$config->method('getValueString')->willReturnCallback(fn (string $app, string $key): string => $app === 'honeycomb' && $key === 'connections_file' ? $this->configured : '');
-		return new ImmichConnectionSweep(new Connections($config, $this->files, new ConnectionsFileShape(), new FakeLogger()), $this->store, $this->positions);
+	// spec: IMMICH-003.12
+	public function testTheRowOfAnAssetImmichNoLongerHoldsIsRemovedButTrashedAndArchivedOnesStay(): void {
+		$this->library->add(self::OTHER, 1_795_000_001, 0, ['trashedAt' => '2026-11-19T09:00:00.000Z']);
+		$this->decide('alice', 'alice-phone', self::OTHER);
+		$this->decide('alice', 'alice-phone', self::GONE);
+
+		$this->assertSame(3, $this->sweep()->sweep());
+
+		$this->assertSame(['alice-phone/' . self::ASSET, 'alice-phone/' . self::OTHER], array_keys($this->store->rows));
 	}
 
-	private function decide(string $userId, string $connectionId): void {
-		$this->store->decide($userId, $connectionId, new AssetDecision(self::ASSET, 1, null, Flag::Picked, false, 1_795_000_000, null, AssetKind::Photo, 'x'));
+	// spec: IMMICH-003.12
+	public function testAnImmichThatCannotBeReachedKeepsItsRowsAndTheOthersAreStillChecked(): void {
+		$this->decide('alice', 'alice-phone', self::GONE);
+		$this->decide('bob', 'handed-over', self::GONE);
+		$this->files->files['/run/secrets/honeycomb/alice-phone.key'] = 'down';
+		$this->immichRoute('POST /search/metadata', fn (array $options): array => $this->keyOfLastRequest() === 'down' ? [500, '{}', 'application/json'] : $this->library->search($options));
+
+		$this->sweep()->sweep();
+
+		$this->assertArrayHasKey('alice-phone/' . self::GONE, $this->store->rows);
+		$this->assertArrayNotHasKey('handed-over/' . self::GONE, $this->store->rows);
+	}
+
+	// spec: IMMICH-003.29
+	public function testAnUnchangedConnectionAndAFirstSightKeepTheirRows(): void {
+		$this->sweep()->sweep();
+		$this->sweep()->sweep();
+
+		$this->assertSame(['alice-phone/' . self::ASSET], array_keys($this->store->rows));
+		$this->assertSame(['alice-phone'], array_keys($this->positions->rows['alice']));
+	}
+
+	// spec: IMMICH-003.29
+	public function testAConnectionWhoseAccountChangedLosesItsRowsAndPositionAndKeepsTheNewAccount(): void {
+		$this->sweep()->sweep();
+		$this->account = 'account-2';
+
+		$this->assertSame(1, $this->sweep()->sweep());
+		$this->assertSame([], $this->store->rows);
+		$this->assertArrayNotHasKey('alice', $this->positions->rows);
+
+		$this->decide('alice', 'alice-phone');
+		$this->sweep()->sweep();
+		$this->assertSame(['alice-phone/' . self::ASSET], array_keys($this->store->rows));
+	}
+
+	// spec: IMMICH-003.29
+	public function testAConnectionWhoseUrlChangedLosesItsRows(): void {
+		$this->sweep()->sweep();
+		$this->files->files[self::PATH] = str_replace('immich-server', 'other-server', (string)$this->files->files[self::PATH]);
+
+		$this->assertSame(1, $this->sweep()->sweep());
+		$this->assertSame([], $this->store->rows);
+	}
+
+	// spec: IMMICH-003.29
+	public function testAnAccountImmichCannotNameKeepsTheRowsAndTheOldFingerprint(): void {
+		$this->sweep()->sweep();
+		$this->immichRoute('GET /users/me', static fn (): array => [403, '{}', 'application/json']);
+		$this->account = 'account-2';
+
+		$this->sweep()->sweep();
+		$this->assertCount(1, $this->store->rows);
+
+		$this->immichRoute('GET /users/me', fn (): array => [200, json_encode(['id' => $this->account, 'name' => 'Alice'], JSON_THROW_ON_ERROR), 'application/json']);
+		$this->assertSame(1, $this->sweep()->sweep());
+	}
+
+	private function keyOfLastRequest(): string {
+		$request = $this->immichRequests[array_key_last($this->immichRequests)];
+		return (string)($request['options']['headers']['x-api-key'] ?? '');
+	}
+
+	private function sweep(): ImmichConnectionSweep {
+		$config = $this->appConfigStub();
+		$config->setValueString('honeycomb', 'connections_file', $this->configured);
+		$client = new ImmichClient($this->immichClients(), $this->files, new FakeLogger(), new FakeClock());
+		return new ImmichConnectionSweep(
+			new Connections($config, $this->files, new ConnectionsFileShape(), new FakeLogger()),
+			$this->store,
+			$this->positions,
+			new ImmichConnectionFingerprints($config, $client),
+			new ImmichVanishedAssets($client, new ImmichSearchFilter(), $this->store),
+		);
+	}
+
+	private function decide(string $userId, string $connectionId, string $assetId = self::ASSET): void {
+		$this->store->decide($userId, $connectionId, new AssetDecision($assetId, 1, null, Flag::Picked, false, 1_795_000_000, null, AssetKind::Photo, 'x'));
 	}
 
 	/** @return array<string, string> */

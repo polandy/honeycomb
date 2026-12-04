@@ -20,14 +20,20 @@ use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\Connections;
 use OCA\Honeycomb\Immich\ConnectionsFileShape;
+use OCA\Honeycomb\Immich\ImmichClient;
+use OCA\Honeycomb\Immich\ImmichConnectionFingerprints;
 use OCA\Honeycomb\Immich\ImmichConnectionSweep;
+use OCA\Honeycomb\Immich\ImmichSearchFilter;
+use OCA\Honeycomb\Immich\ImmichVanishedAssets;
 use OCA\Honeycomb\Service\Lifecycle\BackgroundJobName;
 use OCA\Honeycomb\Service\Lifecycle\EmptySeriesSweep;
 use OCA\Honeycomb\Service\Lifecycle\JobRuns;
 use OCA\Honeycomb\Service\Lifecycle\VanishedFileSweep;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Immich\FakeImmichPositionStore;
+use OCA\Honeycomb\Tests\Immich\FakeImmichServer;
 use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCA\Honeycomb\Tests\Service\AppConfigStub;
@@ -47,6 +53,7 @@ use Psr\Log\LoggerInterface;
 
 final class SweepVanishedRowsTest extends TestCase {
 	use AppConfigStub;
+	use FakeImmichServer;
 
 	private const int DAY = 86_400;
 
@@ -73,7 +80,10 @@ final class SweepVanishedRowsTest extends TestCase {
 		$files->files['/connections.json'] = json_encode(['version' => 1, 'connections' => [['id' => 'alice-phone', 'user' => 'alice', 'label' => 'Phone', 'url' => 'http://immich-server:2283', 'keyFile' => '/keys/alice-phone.key']]], JSON_THROW_ON_ERROR);
 		$config = $this->createStub(IAppConfig::class);
 		$config->method('getValueString')->willReturn($configured ? '/connections.json' : '');
-		return new ImmichConnectionSweep(new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger()), $store ?? new FakeImmichDecisionStore(), new FakeImmichPositionStore());
+		$store ??= new FakeImmichDecisionStore();
+		// An Immich that answers nothing: no fingerprint and no asset is known gone.
+		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
+		return new ImmichConnectionSweep(new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger()), $store, new FakeImmichPositionStore(), new ImmichConnectionFingerprints($this->appConfigStub(), $client), new ImmichVanishedAssets($client, new ImmichSearchFilter(), $store));
 	}
 
 	private function runs(): JobRuns {
