@@ -29,6 +29,13 @@ describe('SeriesCompare', () => {
 	beforeEach(installMarkedCatalogue)
 	afterEach(uninstallMarkedCatalogue)
 
+	// spec: KEYS-001.8
+	it('marks its dialog as a hotkey screen, so the modal-dialog guard of the key listener leaves its keys alone', () => {
+		const dialog = mountCompare().find('[role="dialog"]')
+
+		expect(dialog.attributes('data-hotkeys-screen')).toBeDefined()
+	})
+
 	// spec: SERIES-001.7
 	it('shows the series as a full-screen grid of cards with name, stars, flag and flag buttons, the active one framed', () => {
 		const wrapper = mountCompare()

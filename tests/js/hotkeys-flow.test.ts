@@ -68,6 +68,25 @@ describe('hotkeyListener', () => {
 		screen.remove()
 	})
 
+	// spec: KEYS-001.8
+	it('ignores keys while a modal dialog such as the toast Details is open, but not on a screen that is itself modal', () => {
+		const decide = vi.fn()
+		const listener = hotkeyListener(() => ({ decide }), () => false)
+		const screen = document.createElement('div')
+		screen.setAttribute('aria-modal', 'true')
+		screen.dataset.hotkeysScreen = ''
+		document.body.append(screen)
+		expect(press(listener, 'p')).toBe(true)
+		const details = document.createElement('div')
+		details.setAttribute('aria-modal', 'true')
+		document.body.append(details)
+		expect(press(listener, 'p')).toBe(false)
+		expect(decide).toHaveBeenCalledOnce()
+		details.remove()
+		expect(press(listener, 'p')).toBe(true)
+		screen.remove()
+	})
+
 	// spec: KEYS-001.7
 	it('keeps a waiting g of the vi keys from one key to the next', () => {
 		const first = vi.fn()
