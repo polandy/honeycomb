@@ -150,9 +150,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 			const unlisted = fresh.filter((picture) => pictureFlag(picture) === null)
 			const unlistedIds = new Set(unlisted.flatMap(memberIds))
 			flags.takeOver(rows.filter(({ fileId }) => unlistedIds.has(fileId)), new Map(unlisted.flatMap((picture) => [...readEtags(picture, fromSidecars.rows)])))
-			if (settings().writeFlagsToXmp) {
-				syncFlags(fresh, fromSidecars, flags, sidecars, { decisions: steps, writesThrough })
-			}
+			syncFlags(fresh, fromSidecars, flags, sidecars, { decisions: steps, writesThrough, writeBack: settings().writeFlagsToXmp })
 		}).catch((error: unknown) => logger.error('Could not read the sidecars; the photos show the listing\'s flags', { error }))
 	}
 

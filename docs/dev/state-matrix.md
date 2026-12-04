@@ -1,0 +1,42 @@
+# State matrix: where each value lives
+
+Review 2026-12-02 A5, owner decision 4. Which store is the truth for each value, where copies
+exist, and what repairs them when they drift. The specs hold the details; this page is the map.
+
+| Value | Truth | Copy | Who repairs |
+|---|---|---|---|
+| Rating, colour label, keywords (tags) | The member's XMP sidecar (ADR 0032) | XMP cache row per sidecar file id and ETag (XMP-006); the browser's loaded rows | The cull's read: a changed ETag is read again (XMP-006.7); a failed write is taken back (XMP-003.13) |
+| Flag and *Keep RAW* | The `honeycomb_decisions` file row per file id, shared by every user (ADR 0040, 0054) | The sidecar fields, written by default (ADR 0056); `sidecar_etag` records which sidecar version honeycomb knew | A visit: a sidecar whose ETag differs from the recorded one is taken over into the row, with the setting on or off (XMP-003.47, .49); with it on, honeycomb's row is written to a sidecar that did not change (.48) |
+| Immich decisions | `honeycomb_decisions` asset rows per user and asset (ADR 0043, 0054) | None | Nothing needs to: the Immich server is no sidecar owner; a vanished asset is dropped on the next read |
+| Series, their files | `honeycomb_series`, `honeycomb_series_files` per user (SERIES-005) | Visual hashes (`honeycomb_hashes`) the series are computed from | The user edits; the daily sweep drops rows of files deleted for good |
+| Resume positions | `honeycomb_positions` per user, 20 newest (DECISIONS-002) | None | Pruned on write |
+| XMP cache | The sidecar files themselves | `honeycomb_xmp_cache` per user-independent file id and ETag | Re-read by ETag; the daily sweep drops rows of vanished files |
+| Quality values, folder summaries, done marks, statistics | Derived from the files or the user's own acts (ADR 0046, 0049) | The tables of those names | Recomputed by their jobs; the sweep and `occ honeycomb:cleanup` drop orphans |
+
+Three rules follow:
+
+1. **A sidecar and a row never both win silently.** When they differ, the ETag decides who
+   changed: a changed sidecar wins (digiKam first), an unchanged one is overwritten by the row
+   (ADR 0056).
+2. **Per-user state is the user's.** Positions, series and Immich decisions are never shared; the
+   flag row is shared by design (ADR 0040).
+3. **Rows keyed by file id outlive the file until swept.** The file id is stable across a rename
+   or move inside a storage, so those need no repair; a deletion leaves rows until the sweep.
+
+## File delete and rename listeners: evaluated, not built
+
+`lib/AppInfo/Application.php` registers `NodeWrittenEvent`, `UserDeletedEvent` and the metadata
+events, and none for `NodeDeletedEvent` or `NodeRenamedEvent`.
+
+- **Rename and move:** the file id survives, so every row stays valid. Honeycomb's own move
+  carries rows to a new id when the target storage changes (MOVE-002). A listener would have
+  nothing to repair. A renamed sidecar changes the member-to-sidecar link, which the next listing
+  and read already resolve by name.
+- **Delete:** a listener would fire once for a deleted folder, not for each file below it, and
+  not at all for changes made outside Nextcloud until `files:scan` runs. It would still need the
+  daily sweep as a backstop, and it adds a database write to every delete in every request.
+  Rows of a deleted file are harmless meanwhile: nothing lists a file id that the file cache no
+  longer has (DECISIONS-001 *Clean-up*).
+- **Decision:** build none. The sweep (`SweepVanishedRows`, `occ honeycomb:cleanup`) stays the
+  only repair for deletions. Revisit if a feature reads rows of a file id without listing the
+  file first.

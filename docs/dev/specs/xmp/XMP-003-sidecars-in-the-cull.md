@@ -12,8 +12,8 @@ Brings the sidecars into the cull. Rating, colour label and tags are read from t
 sidecars and written to them at once, so digiKam, darktable and Lightroom see them. The flag and
 *Keep RAW* live in the database (DECISIONS-001): a picture honeycomb sees for the first time takes
 over the flag its sidecars state, and by default the flags are written to the sidecars too and a
-flag changed in digiKam is taken over at the next visit (ADR 0056); with that setting off,
-*Write picks/rejects to XMP* writes them when the user asks (ADR 0040).
+flag changed in digiKam is taken over at the next visit (ADR 0056), also with that setting off,
+when *Write picks/rejects to XMP* writes them only when the user asks (ADR 0040).
 
 ## Behaviour
 
@@ -33,16 +33,17 @@ below, and the client sends them for every member to the take-over endpoint (DEC
 one request per read, as *unflagged* when no source states one, also for a read-only picture; a
 failed take-over is logged as a warning and the picture shows what its sources state. Each item
 carries the ETag of its member's sidecar (`<member file>.xmp`, else the shared `<base>.xmp`), so
-the row knows which sidecar it came from. With the setting off its row holds from then on, and a
-later change in another program is not read (.35).
+the row knows which sidecar it came from. A later change in another program is taken over at the
+next visit by its ETag, with the setting off too (.49).
 **Syncing (ADR 0056).** Each member row holds the ETag of its sidecar as honeycomb last knew it:
 every sidecar save records the new ETag for the members whose sidecar it is, with the setting on
-or off (.45). With the setting on, a visit compares each rateable picture with rows with each read
+or off (.45). A visit compares each rateable picture with rows with each read
 sidecar, as the export does: where they agree, it records the ETags that differ (.46); where they
 differ and a member's sidecar has another ETag than its row's non-null one, the picture takes over
 what its sidecars state by the rules of *Reading*, saves it as rows without an undo step and
-without counting it, and writes it to the sidecars that still differ (.47); where they differ and no
-sidecar changed, or none is known, it writes the row's state to the sidecars that differ (.48). A
+without counting it, and with the setting on writes it to the sidecars that still differ (.47); where they differ and no
+sidecar changed, or none is known, it writes the row's state to the sidecars that differ, with the
+setting on (.48). A
 picture with a refused sidecar, or one not read, and a read-only picture are not synced (.49).
 Rating, colour label and tags are not taken over: they are always read from the sidecars.
 ***Write picks/rejects to XMP* (M8 PR 7):** the grid's ⋯ entry, shown with the number of sidecars
@@ -347,12 +348,12 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Then** the pair shows three stars and rejected and is taken over as *rejected*, the JPEG as
   *unflagged*, in one take-over request; nothing is written to a sidecar
 
-### XMP-003.35 – With the setting off, after taking over the row holds
+### XMP-003.35 – With the setting off, a changed sidecar's flag is taken over (changed)
 
 - **Given** *Write picks, rejects and Keep RAW to XMP sidecars* off, and a pair taken over as
   *rejected*, whose sidecar another program then changes to four stars and picked
 - **When** the cull opens again
-- **Then** the pair shows four stars and rejected, and no take-over is sent for it
+- **Then** the pair shows four stars and picked, as .49 says
 
 ### XMP-003.36 – A reader does not take over
 
@@ -456,12 +457,17 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the cull opens
 - **Then** both stay as their rows say and both sidecars get their rows' flag fields
 
-### XMP-003.49 – Read-only, refused and off are not synced
+### XMP-003.49 – Read-only and refused are not synced; off takes over only
 
 - **Given** a read-only picture, a picture with a refused sidecar, each with a row that differs
-  from a changed sidecar, and the same with the setting off
+  from a changed sidecar
 - **When** the cull opens
 - **Then** none is taken over or written, and each shows its row
+- **Given** the setting off, and a picture whose row says *rejected* with the ETag `e1`, whose
+  sidecar is now listed with `e2` and states picked
+- **When** the cull opens
+- **Then** the picture shows picked, its row is saved without an undo step, and no sidecar is
+  saved
 
 ### XMP-003.50 – The digiKam setup note at the first sidecar write
 
@@ -506,7 +512,7 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
-  it, by its new ETag (XMP-006.7), and with the setting on takes a changed flag over (.47).
+  it, by its new ETag (XMP-006.7), and takes a changed flag over (.47, .49).
 - The *Storage* setting of the mockup (database, sidecars or both); the sidecars hold the decisions
   (ADR 0032).
 
@@ -536,3 +542,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-11-24 | ADR 0056: flags written through by default and synced by the sidecar's ETag (.35, .38 with the setting off; .43–.49) |
 | 2026-12-04 | Review X5: a new sidecar follows the folder's naming (.52) |
 | 2026-12-04 | Saves go as `keepalive` fetches in packs of 24 KiB, sent together (.53, .32 changed; review 2026-12-02 F4). |
+| 2026-12-04 | Review A5: a changed sidecar's flag is taken over with the setting off too (.35, .49) |

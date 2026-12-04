@@ -23,6 +23,8 @@ export interface FlagSyncInput {
 	readonly stated: (picture: Picture<ListingEntry>) => Decision
 	readonly knownEtags: ReadonlyMap<PictureId, string | null>
 	readonly known: ReadonlyMap<string, { readonly fileId: PictureId }>
+	/** Whether the row is written to the sidecars that differ (the setting); off, only a changed sidecar is taken over. */
+	readonly writeBack: boolean
 }
 
 /** What the sync does: the pictures it takes over, the ETags it records and the sidecars it writes (ADR 0056). */
@@ -61,5 +63,6 @@ export function flagSync(pictures: readonly Picture<ListingEntry>[], input: Flag
 		finals.set(picture, decision)
 		etags.push(...members.flatMap(({ member, entry, stored, row }) => (entry !== undefined && row !== undefined && entry.etag !== stored && !differs(row, decision, pair) ? [{ fileId: member.fileId, sidecarEtag: entry.etag }] : [])))
 	}
-	return { takenOver, etags, plan: exportPlan([...finals.keys()], (picture) => finals.get(picture)!, input.rows, input.known) }
+	const plan = input.writeBack ? exportPlan([...finals.keys()], (picture) => finals.get(picture)!, input.rows, input.known) : { pictures: [], paths: new Map(), files: 0 }
+	return { takenOver, etags, plan }
 }

@@ -2432,3 +2432,7 @@ these changes; a changed line below is marked *(changed by the owner review)*.
 - 2026-12-04: A sidecar that had `<?xpacket?>` and `x:xmptk` keeps both on a write, padding stays
   dropped; a new sidecar gets neither, so the other program's file is not reshaped (review X5,
   replaces 2026-11-20). Easy to redo: `serializeXmp`.
+- 2026-12-04: A flag changed in digiKam is taken over on a visit with the setting off too; only the
+  write-back to sidecars stays tied to the setting. No delete or rename listeners: the file id
+  survives a rename and the daily sweep handles deletions (`docs/dev/state-matrix.md`, review
+  2026-12-02 A5, owner decision 4).
