@@ -1,5 +1,15 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { watch } from 'vue'
 
-/** Asks before the window closes while `active` is true (DELETE-002.34). */
-export function useLeaveGuard(_active: () => boolean, _target: EventTarget = window) {}
+/** Asks before the window closes or reloads while `active` is true, so a delete or move is not cut off between its requests (DELETE-002.34). */
+export function useLeaveGuard(active: () => boolean, target: EventTarget = window) {
+	const ask = (event: Event) => event.preventDefault()
+	watch(active, (on) => {
+		if (on) {
+			target.addEventListener('beforeunload', ask)
+		} else {
+			target.removeEventListener('beforeunload', ask)
+		}
+	}, { immediate: true, flush: 'sync' })
+}

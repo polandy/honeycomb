@@ -15,7 +15,7 @@ import DeleteStats from './DeleteStats.vue'
 import TrashFileList from './TrashFileList.vue'
 import { filesOf } from '../logic/delete-summary.ts'
 import { formatNumber } from '../shared/l10n.ts'
-import { failureReason, runningText, skipReason } from '../trash/trash-text.ts'
+import { failedAndUnsent, failureReason, runningText, skipReason } from '../trash/trash-text.ts'
 
 const props = defineProps<{
 	report: TrashReport
@@ -31,15 +31,19 @@ const props = defineProps<{
 const emit = defineEmits<{
 	close: []
 	retry: []
+	reload: []
 }>()
 
 const rows = computed(() => props.report.failed.map(({ file, result }) => ({ file, reason: failureReason(result) })))
 const skippedRows = computed(() => props.skipped.flatMap(({ picture, reason }) => filesOf(picture).slice(0, 1).map((file) => ({ file, reason: skipReason(reason) }))))
 const failed = computed(() => props.report.failed.length > 0)
+const timedOut = computed(() => props.report.failed.some(({ result }) => result === 'noAnswer'))
+const counts = computed(() => failedAndUnsent(props.report.failed))
 const stats = computed(() => [
 	{ value: formatNumber(props.report.trashed.length), label: n('honeycomb', 'file moved to trash', 'files moved to trash', props.report.trashed.length) },
 	...(props.report.deleted.length > 0 ? [{ value: formatNumber(props.report.deleted.length), label: n('honeycomb', 'file deleted permanently', 'files deleted permanently', props.report.deleted.length) }] : []),
-	{ value: formatNumber(props.report.failed.length), label: t('honeycomb', 'failed') },
+	{ value: formatNumber(counts.value.failed), label: t('honeycomb', 'failed') },
+	...(counts.value.unsent > 0 ? [{ value: formatNumber(counts.value.unsent), label: t('honeycomb', 'not sent') }] : []),
 	...(props.skipped.length > 0 ? [{ value: formatNumber(props.skipped.length), label: n('honeycomb', 'photo skipped', 'photos skipped', props.skipped.length) }] : []),
 ])
 </script>
@@ -47,20 +51,23 @@ const stats = computed(() => [
 <template>
 	<ConfirmDialog
 		:title="failed ? t('honeycomb', 'Deletion finished with errors') : t('honeycomb', 'Some photos were skipped')"
-		:confirmLabel="props.busy ? runningText(props.progress) : t('honeycomb', 'Try failed files again')"
+		:confirmLabel="props.busy ? runningText(props.progress) : timedOut ? t('honeycomb', 'Reload folder') : t('honeycomb', 'Try failed files again')"
 		:progress="props.progress"
 		:confirmDisabled="props.busy || !failed"
 		:cancelLabel="t('honeycomb', 'Close')"
 		cancel
 		wide
 		@cancel="emit('close')"
-		@confirm="emit('retry')">
+		@confirm="timedOut ? emit('reload') : emit('retry')">
 		<DeleteStats :stats="stats" />
 		<TrashFileList
 			v-if="failed"
 			:rows="rows"
 			:folderSet="props.folderSet"
 			:label="t('honeycomb', 'Files that failed')" />
+		<p v-if="timedOut">
+			{{ t('honeycomb', 'The server did not answer in time. The files marked failed may already be in the trash bin: reload the folder to see what is left.') }}
+		</p>
 		<p v-if="failed">
 			{{ t('honeycomb', 'The failed files stay in the grid (the item now shows as a single). Everything else is in the Nextcloud trash bin and can be restored from there.') }}
 		</p>

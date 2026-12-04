@@ -14,9 +14,9 @@ import { TrashBinOffError } from '../api/index.ts'
 import { browserOffset, inViewOrder, moveCounts, nameCandidates } from '../logic/move-candidates.ts'
 import { mergeMoveReports, permanentPlan, unkeptReplaces } from '../logic/move-permanent.ts'
 import { moveRequest, planMove } from '../logic/move-plan.ts'
-import { moveReport, undoneEntries, undoRequest } from '../logic/move-report.ts'
+import { MOVE_STOPS, moveReport, undoneEntries, undoRequest } from '../logic/move-report.ts'
 import { addRecent, targetChips, toggleFavourite as toggled } from '../logic/move-targets.ts'
-import { sendInChunks } from '../logic/request-chunks.ts'
+import { sendInChunks, stoppedResults } from '../logic/request-chunks.ts'
 import { followReplaced } from '../logic/trash-report.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
@@ -133,10 +133,10 @@ export function useMoveFlow(context: MoveFlowContext) {
 	async function sendPlan(planned: readonly PlannedPicture[], permanent?: ReadonlySet<number>) {
 		const sent = planned.filter((picture) => picture.sent).map((picture) => picture.files.map(({ file }) => file))
 		const request = moveRequest(planned, permanent)
-		const { answers } = await send(request, 'move', (count) => {
+		const answered = await send(request, 'move', (count) => {
 			progress.value = { done: count, total: request.length }
 		})
-		const done = moveReport(sent, answers)
+		const done = moveReport(sent, answered.answers, stoppedResults(answered, MOVE_STOPS))
 		const replaced = context.removeFiles(new Set(done.moved.filter((file) => file.path !== file.from).map((file) => file.file.entry.fileId)))
 		const loupe = toRaw(context.loupe.value)
 		context.loupe.value = loupe === null ? null : followReplaced(loupe.pictures, loupe.index, replaced)
@@ -217,12 +217,12 @@ export function useMoveFlow(context: MoveFlowContext) {
 	async function undo(done: MoveReport, listing: unknown) {
 		try {
 			await context.flush()
-			const { answers, unsent } = await send(undoRequest(done), 'undo')
+			const { answers, unanswered, unsent } = await send(undoRequest(done), 'undo')
 			const { entries, failed } = undoneEntries(done, answers)
 			if (context.listing?.() === listing) {
 				context.restoreFiles(entries)
 			}
-			context.toast(movedBackText(entries.length, failed + unsent.flat().length))
+			context.toast(movedBackText(entries.length, failed + [...unanswered, ...unsent].flat().length))
 		} catch (error) {
 			logger.error('Could not move the photos back', { error })
 			context.error(moveFailedText(error))
