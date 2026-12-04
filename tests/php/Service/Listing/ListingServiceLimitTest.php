@@ -1,0 +1,80 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\Service\Listing;
+
+use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Listing\EntryFactory;
+use OCA\Honeycomb\Service\Listing\ListingService;
+use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use OCA\Honeycomb\Tests\Service\FakeQualityStore;
+use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
+use OCP\Files\File;
+use OCP\Files\IRootFolder;
+use OCP\FilesMetadata\IFilesMetadataManager;
+use PHPUnit\Framework\TestCase;
+
+final class ListingServiceLimitTest extends TestCase {
+	use FakeFiles;
+
+	private function service(IRootFolder $root, array $metadata, int $entryLimit): ListingService {
+		$manager = $this->createStub(IFilesMetadataManager::class);
+		$manager->method('getMetadataForFiles')->willReturnCallback(
+			static fn (array $ids): array => array_intersect_key($metadata, array_flip($ids)),
+		);
+		return new ListingService(new UserFolderResolver($root), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill(), $entryLimit);
+	}
+
+	// spec: LISTING-001.6
+	public function testStopsAtTheEntryLimitAndSaysSo(): void {
+		$folder = $this->folder('/Photos');
+		$folder->method('getDirectoryListing')->willReturn(array_map(
+			fn (int $id): File => $this->file($id, "/Photos/IMG_$id.JPG"),
+			[1, 2, 3],
+		));
+
+		$listing = $this->service($this->rootWith(['/Photos' => $folder]), [], 2)->list($this->user(), 'Photos', false);
+
+		$this->assertSame([1, 2], array_column($this->entriesOf($listing), 'fileId'));
+		$this->assertTrue($listing->jsonSerialize()['truncated']);
+	}
+
+	// spec: LISTING-001.6
+	public function testTheCutKeepsTheEarliestCaptureTimesWhateverTheStorageOrder(): void {
+		$folder = $this->folder('/Photos');
+		$folder->method('getDirectoryListing')->willReturn([
+			$this->file(1, '/Photos/a_2024.jpg'),
+			$this->file(2, '/Photos/b_2019.jpg'),
+			$this->file(3, '/Photos/c_nodate.jpg'),
+			$this->file(4, '/Photos/d_2021.jpg'),
+			$this->file(5, '/Photos/e_2019.jpg'),
+		]);
+		$metadata = [
+			1 => $this->metadata(['photos-original_date_time' => 1_700_000_000]),
+			2 => $this->metadata(['photos-original_date_time' => 1_550_000_000]),
+			4 => $this->metadata(['photos-original_date_time' => 1_620_000_000]),
+			5 => $this->metadata(['photos-original_date_time' => 1_550_000_000]),
+		];
+
+		$listing = $this->service($this->rootWith(['/Photos' => $folder]), $metadata, 3)->list($this->user(), 'Photos', false);
+
+		$this->assertSame([2, 4, 5], array_column($this->entriesOf($listing), 'fileId'));
+		$this->assertTrue($listing->jsonSerialize()['truncated']);
+	}
+
+	// spec: LISTING-001.6
+	public function testAFolderExactlyAtTheLimitIsComplete(): void {
+		$folder = $this->folder('/Photos');
+		$folder->method('getDirectoryListing')->willReturn([$this->file(1, '/Photos/a.jpg'), $this->file(2, '/Photos/b.jpg')]);
+
+		$listing = $this->service($this->rootWith(['/Photos' => $folder]), [], 2)->list($this->user(), 'Photos', false);
+
+		$this->assertCount(2, $this->entriesOf($listing));
+		$this->assertFalse($listing->jsonSerialize()['truncated']);
+	}
+}
