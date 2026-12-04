@@ -114,7 +114,7 @@ test('frames a series in one across its rejected photo, and pick-rest and its un
 	const rejected = await page.request.put(`${API}/flags`, { data: { flags: [{ fileId: ids.get('IMG_0003'), flag: 'rejected', keepRaw: false }] }, headers: await apiHeaders(page) })
 	expect(rejected.status(), await rejected.text()).toBe(200)
 	await cullFolder(page, folder)
-	await page.locator('.flag-filter').getByRole('button', { name: 'Rejected', exact: true }).click()
+	await page.locator('.flag-filter').getByRole('button', { name: 'Rejected' }).click()
 	await expect(page.getByRole('gridcell', { name: 'IMG_0003, JPG only' })).toBeVisible()
 	await page.getByRole('gridcell', { name: 'IMG_0002, JPG only' }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })

@@ -93,7 +93,7 @@ describe('GridToolbar', () => {
 		const wrapper = mountToolbar({ paths: ['/A'], subfolders: false }, 1, { flags: new Set(['rejected']) })
 
 		expect(wrapper.findComponent(FlagFilter).props('flags')).toEqual(new Set(['rejected']))
-		await wrapper.find(`.flag-filter [aria-label="${MARK}Picked"]`).trigger('click')
+		await wrapper.find(`.flag-filter [aria-label^="${MARK}Picked"]`).trigger('click')
 
 		expect(wrapper.emitted('update:flags')).toEqual([[new Set(['rejected', 'picked'])]])
 	})
