@@ -21,6 +21,7 @@ use OCA\Honeycomb\Immich\ImmichStatus;
 use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
 use OCA\Honeycomb\Immich\ListingCursors;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ICrypto;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -166,7 +167,7 @@ final class ImmichContractTest extends TestCase {
 	private function client(): ImmichClient {
 		$files = new FakeLocalFiles();
 		$files->files['/keys/alice-phone.key'] = 'key';
-		return new ImmichClient($this->immichClients(), $files, new FakeLogger());
+		return new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
 	}
 
 	private function listing(FakeImmichDecisionStore $decisions = new FakeImmichDecisionStore()): ImmichListing {
@@ -177,7 +178,7 @@ final class ImmichContractTest extends TestCase {
 	}
 
 	private function counts(): ImmichCounts {
-		return new ImmichCounts($this->client(), new ImmichSearchFilter(), new FakeImmichDecisionStore(), $this->time());
+		return new ImmichCounts($this->client(), new ImmichSearchFilter(), new FakeImmichDecisionStore(), $this->time(), new FakeCacheFactory());
 	}
 
 	private function time(): ITimeFactory {

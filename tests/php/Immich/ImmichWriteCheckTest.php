@@ -12,6 +12,7 @@ use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -225,9 +226,31 @@ final class ImmichWriteCheckTest extends TestCase {
 		]);
 	}
 
+	// spec: IMMICH-004.37
+	public function testWithoutASharedAlbumOneCallSparesEveryAssetsAlbumQuery(): void {
+		$this->immichAnswers('GET /albums', 200, []);
+
+		$answer = $this->check()->check($this->connection(), [self::TRASHED, self::ARCHIVED, self::SHARED]);
+
+		$this->assertSame([null, null, null], array_column($answer['assets'], 'sharedAlbum'));
+		$albums = array_values(array_filter($this->immichRequests, static fn (array $request): bool => str_ends_with($request['url'], '/albums')));
+		$this->assertSame([['shared' => 'true']], array_map(static fn (array $request): mixed => $request['options']['query'] ?? null, $albums));
+	}
+
+	// spec: IMMICH-004.37
+	public function testWithASharedAlbumEachAssetsAlbumsAreAskedAfterTheOneCall(): void {
+		$this->check()->check($this->connection(), [self::TRASHED, self::SHARED]);
+
+		$albums = array_values(array_filter($this->immichRequests, static fn (array $request): bool => str_ends_with($request['url'], '/albums')));
+		$this->assertSame([['shared' => 'true'], ['assetId' => self::TRASHED], ['assetId' => self::SHARED]], array_map(static fn (array $request): mixed => $request['options']['query'] ?? null, $albums));
+	}
+
 	/** The fixture's albums, one of them shared, for the shared asset; none for the others. */
 	private function albumsOf(array $options): string {
-		/** @var array{query?: array{assetId?: string}} $options */
+		/** @var array{query?: array{assetId?: string, shared?: string}} $options */
+		if (isset($options['query']['shared'])) {
+			return $this->fixture('albums-of-asset.json');
+		}
 		$assetId = $options['query']['assetId'] ?? null;
 		return $assetId === self::SHARED ? $this->fixture('albums-of-asset.json') : '[]';
 	}
@@ -240,7 +263,7 @@ final class ImmichWriteCheckTest extends TestCase {
 	private function check(): ImmichWriteCheck {
 		$files = new FakeLocalFiles();
 		$files->files['/keys/alice-phone.key'] = 'key';
-		return new ImmichWriteCheck(new ImmichClient($this->immichClients(), $files, new FakeLogger()), new ImmichSearchFilter());
+		return new ImmichWriteCheck(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), new ImmichSearchFilter());
 	}
 
 	private function connection(): Connection {

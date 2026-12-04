@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\ImmichController;
+use OCA\Honeycomb\Controller\ReadRateLimit;
 use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Immich\AssetEntries;
 use OCA\Honeycomb\Immich\Connections;
@@ -26,11 +27,13 @@ use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\ImmichWriteCandidates;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
 use OCA\Honeycomb\Immich\ListingCursors;
+use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichServer;
 use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCA\Honeycomb\Tests\Immich\FakesWriteStats;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -93,11 +96,13 @@ final class ImmichControllerTest extends TestCase {
 		], $routes);
 	}
 
-	public function testOnlyTheSaveAndTheWriteAreRateLimitedAsAWrite(): void {
-		$limits = array_map(static fn (string $method): array => array_map(static fn (\ReflectionAttribute $limit): array => $limit->getArguments(), (new ReflectionMethod(ImmichController::class, $method))->getAttributes(UserRateLimit::class)), ['decisions', 'write', 'counts', 'assets', 'writeCheck', 'writeCandidates']);
+	public function testEveryRouteThatCallsImmichOrSavesIsRateLimited(): void {
+		$limits = array_map(static fn (string $method): array => array_map(static fn (\ReflectionAttribute $limit): array => $limit->getArguments(), (new ReflectionMethod(ImmichController::class, $method))->getAttributes(UserRateLimit::class)), ['decisions', 'write', 'counts', 'assets', 'writeCheck', 'image', 'writeCandidates', 'status', 'connections']);
 
 		$limit = [['limit' => WriteRateLimit::LIMIT, 'period' => WriteRateLimit::PERIOD_SECONDS]];
-		$this->assertSame([$limit, $limit, [], [], [], []], $limits);
+		$image = [['limit' => ReadRateLimit::IMAGE_LIMIT, 'period' => ReadRateLimit::PERIOD_SECONDS]];
+		$read = [['limit' => ReadRateLimit::LIMIT, 'period' => ReadRateLimit::PERIOD_SECONDS]];
+		$this->assertSame([$limit, $limit, $read, $read, $read, $image, [], [], []], $limits);
 	}
 
 	public function testWithoutAUserEveryRouteIsUnauthorised(): void {
@@ -276,7 +281,7 @@ final class ImmichControllerTest extends TestCase {
 		$crypto = $this->createStub(ICrypto::class);
 		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret'));
 		$logger = new FakeLogger();
-		$client = new ImmichClient($this->immichClients(), $this->files, $logger);
+		$client = new ImmichClient($this->immichClients(), $this->files, $logger, new FakeClock());
 		$filter = new ImmichSearchFilter();
 		$cursors = new ListingCursors($crypto);
 		$entries = new AssetEntries();
@@ -288,7 +293,7 @@ final class ImmichControllerTest extends TestCase {
 			new ImmichStatus($client, $filter),
 			new ImmichPictureSource(
 				new ImmichListing($client, $filter, $cursors, $entries, $time, $this->decisions, new DecidedPages($client, $filter, $cursors, $entries, $this->decisions)),
-				new ImmichCounts($client, $filter, $this->decisions, $time),
+				new ImmichCounts($client, $filter, $this->decisions, $time, new FakeCacheFactory()),
 				new ImmichImages($client),
 				new ImmichDecisions($this->decisions, $time),
 			),

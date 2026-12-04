@@ -124,9 +124,99 @@ final class ImmichWriteTest extends TestCase {
 		]);
 
 		$this->assertSame(['results' => [
-			['assetId' => self::RATED, 'state' => 'failed', 'error' => 'unknown-asset'],
+			['assetId' => self::RATED, 'state' => 'failed', 'error' => 'rejected'],
 			['assetId' => self::PICK, 'state' => 'written'],
 		]], $answer);
+	}
+
+	// spec: IMMICH-004.35
+	public function testEachSuccessIsStoredBeforeTheNextCallIsSent(): void {
+		$stored = null;
+		$this->immichRoute('PUT /assets/' . self::PICK, function () use (&$stored): array {
+			$stored = $this->written(self::RATED);
+			return [500, '', 'application/json'];
+		});
+
+		$answer = $this->write()->write($this->connection(), [
+			['assetId' => self::RATED, 'rating' => 4, 'immichRating' => 4],
+			['assetId' => self::PICK, 'favorite' => true, 'immichRating' => 5],
+		]);
+
+		$this->assertEquals(new WrittenState(Flag::Rejected, 4, 4), $stored);
+		$this->assertEquals(new WrittenState(Flag::Rejected, 4, 4), $this->written(self::RATED));
+		$this->assertNull($this->written(self::PICK));
+		$this->assertSame('failed', $answer['results'][1]['state']);
+	}
+
+	// spec: IMMICH-004.35
+	public function testAnExhaustedTimeBudgetFailsTheRestAsBusyWithoutAnotherCall(): void {
+		$this->immichRoute('PUT /assets/' . self::RATED, function (): array {
+			$this->now += 60;
+			return [200, '{}', 'application/json'];
+		});
+
+		$answer = $this->write()->write($this->connection(), [
+			['assetId' => self::RATED, 'rating' => 4, 'immichRating' => 4],
+			['assetId' => self::PICK, 'favorite' => true, 'immichRating' => 5],
+		]);
+
+		$this->assertSame(['results' => [
+			['assetId' => self::RATED, 'state' => 'written'],
+			['assetId' => self::PICK, 'state' => 'failed', 'error' => 'busy'],
+		]], $answer);
+		$this->assertNull($this->lastImmichBody('PUT /assets/' . self::PICK));
+		$this->assertNull($this->written(self::PICK));
+	}
+
+	// spec: IMMICH-004.35
+	public function testOnceImmichIsBusyTheAssetsLeftFailAsBusyWithoutAnotherCall(): void {
+		$this->immichAnswers('PUT /assets/' . self::RATED, 429, ['message' => 'Too Many Requests']);
+
+		$answer = $this->write()->write($this->connection(), [
+			['assetId' => self::RATED, 'rating' => 4, 'immichRating' => 4],
+			['assetId' => self::PICK, 'favorite' => true, 'immichRating' => 5],
+		]);
+
+		$this->assertSame(['busy', 'busy'], array_column($answer['results'], 'error'));
+		$this->assertNull($this->lastImmichBody('PUT /assets/' . self::PICK));
+	}
+
+	/** @return array<string, array{array<string, mixed>}> */
+	public static function contradictions(): array {
+		return [
+			'a favourite off for a pick' => [['assetId' => self::PICK, 'favorite' => false, 'immichRating' => 5]],
+			'a favourite on for a reject' => [['assetId' => self::RATED, 'favorite' => true, 'immichRating' => 4]],
+			'an archive for an unflagged asset' => [['assetId' => self::RESTORED, 'archived' => true, 'immichRating' => 2]],
+			'no archive for a reject' => [['assetId' => self::RATED, 'archived' => false, 'immichRating' => 4]],
+			'a rating unlike the decisions' => [['assetId' => self::RATED, 'rating' => 3, 'immichRating' => 3]],
+			'no rating for a rated pick' => [['assetId' => self::PICK, 'rating' => null, 'immichRating' => null]],
+			'the rejected rating for a pick' => [['assetId' => self::PICK, 'rating' => -1, 'immichRating' => -1]],
+			'a restore of a reject without the unflag' => [['assetId' => self::RATED, 'restore' => true, 'immichRating' => 4]],
+		];
+	}
+
+	// spec: IMMICH-004.36
+	/** @param array<string, mixed> $change */
+	#[DataProvider('contradictions')]
+	public function testAFieldThatContradictsTheSavedDecisionFailsAsARequestAndSendsNothing(array $change): void {
+		$answer = $this->write()->write($this->connection(), [$change]);
+
+		$this->assertSame(['results' => [['assetId' => $change['assetId'], 'state' => 'failed', 'error' => 'request']]], $answer);
+		$this->assertSame([], $this->immichRequests);
+	}
+
+	// spec: IMMICH-004.36
+	public function testTheRejectedRatingOfARejectAndNoRatingOfAnUnratedAssetAreAccepted(): void {
+		$this->decide(self::UNDECIDED, Flag::Unflagged, 0);
+		$this->immichAnswers('PUT /assets/' . self::UNDECIDED, 200, []);
+		$this->immichAnswers('PUT /assets/' . self::REJECT, 200, []);
+
+		$answer = $this->write()->write($this->connection(), [
+			['assetId' => self::REJECT, 'rating' => -1, 'immichRating' => -1],
+			['assetId' => self::UNDECIDED, 'rating' => null, 'immichRating' => null],
+		]);
+
+		$this->assertSame(['written', 'written'], array_column($answer['results'], 'state'));
 	}
 
 	// spec: IMMICH-004.10
