@@ -112,6 +112,6 @@ describe('SeriesMenu', () => {
 	it('is disabled without a selection', () => {
 		const { wrapper } = mountMenu([])
 
-		expect(wrapper.findComponent(ActionsStub).attributes('disabled')).toBeDefined()
+		expect(wrapper.findComponent(ActionsStub).attributes('disabled')).toBe('true')
 	})
 })

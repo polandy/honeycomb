@@ -34,7 +34,7 @@ describe('PhotoTile series badge', () => {
 		expect(badge.attributes('aria-label')!.replaceAll(MARK, '')).toBe('Series of 3 – compare')
 		expect(badge.attributes('tabindex')).toBe('-1')
 		expect(badge.classes()).not.toContain('photo-tile__series--settled')
-		expect(wrapper.attributes('data-tip-hover-only')).toBeDefined()
+		expect(wrapper.attributes('data-tip-hover-only')).toBe('')
 		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3, Series, photo 1 of 3')
 		expect(mountTile(PAIR).find('.photo-tile__series').exists()).toBe(false)
 		expect(mountTile(PAIR).attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3')

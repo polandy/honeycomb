@@ -75,7 +75,7 @@ describe('ImmichFilterBar', () => {
 			{ text: 'Any', pressed: 'true' },
 			...['0★', '1★', '2★', '3★', '4★', '5★'].map((text) => ({ text, pressed: 'false' })),
 		])
-		expect(group(wrapper, 'Rating').find('.filter-bar__comparison').attributes('disabled')).toBeDefined()
+		expect(group(wrapper, 'Rating').find('.filter-bar__comparison').attributes('disabled')).toBe('')
 	})
 
 	// spec: IMMICH-002.36

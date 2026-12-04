@@ -89,7 +89,7 @@ describe('NewFolder', () => {
 		await open(wrapper, name)
 
 		expect(wrapper.find('[role="alert"]').text()).toBe(message)
-		expect(button(wrapper, 'Create').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Create').attributes('disabled')).toBe('')
 		await field(wrapper).trigger('keydown', { key: 'Enter' })
 		await flushPromises()
 		expect(spy).not.toHaveBeenCalled()

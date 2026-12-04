@@ -40,7 +40,7 @@ describe('OrphanedSidecarsPage', () => {
 	it('lists the orphans of a chosen folder by folder with count and size, and the total', async () => {
 		const fake = seams()
 		const wrapper = mountPage(fake)
-		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBe('')
 
 		await scanIn(wrapper)
 
@@ -72,7 +72,7 @@ describe('OrphanedSidecarsPage', () => {
 		const wrapper = mountPage(fake)
 
 		await scanIn(wrapper)
-		expect(button(wrapper, 'Move 3 sidecars to trash')).toBeDefined()
+		expect(button(wrapper, 'Move 3 sidecars to trash')?.text()).toBe('Move 3 sidecars to trash')
 		await scanIn(wrapper)
 		await wrapper.findComponent(FolderTree).vm.$emit('toggle', '/Other')
 		await flushPromises()
@@ -131,7 +131,7 @@ describe('OrphanedSidecarsPage', () => {
 		expect(limited('/Photos/2025')).toBeNull()
 		expect(limited('/Docs')).toContain('Outside your library roots')
 		expect(note(mountPage())('/Docs')).toBeNull()
-		expect(button(mountPage(undefined, ['/Photos']), 'Whole library')!.attributes('disabled')).toBeDefined()
+		expect(button(mountPage(undefined, ['/Photos']), 'Whole library')!.attributes('disabled')).toBe('')
 		expect(button(mountPage(), 'Whole library')!.attributes('disabled')).toBeUndefined()
 	})
 })

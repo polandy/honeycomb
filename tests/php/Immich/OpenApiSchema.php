@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Immich;
 
+use OCA\Honeycomb\Tests\Fixture;
+
 /** Checks request and answer bodies against the pinned Immich schema (ADR 0044), for the keywords it uses. */
 final class OpenApiSchema {
 	private const string FILE = __DIR__ . '/../../fixtures/immich/openapi.json';
@@ -183,8 +185,7 @@ final class OpenApiSchema {
 		return $components['schemas'][substr($ref, strlen(self::REF_PREFIX))] ?? throw new \LogicException("No schema $ref");
 	}
 
-	/** @psalm-suppress ForbiddenCode Reads the pinned schema fixture, not a user file. */
 	private function readFixture(string $path): string {
-		return (string)file_get_contents($path);
+		return Fixture::read($path);
 	}
 }

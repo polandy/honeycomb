@@ -52,7 +52,7 @@ describe('MoveDialogs: job code', () => {
 		const { wrapper } = await openOnPair('{job}_{name}.{ext}', [])
 		expect(wrapper.find('.move-job__error').text()).toBe('Enter a job code')
 		expect(wrapper.find('.move-template__job--missing').text()).toBe('{job}')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
 
 		await field(wrapper).setValue('Hochzeit Müller')
 		await flushPromises()
@@ -65,7 +65,7 @@ describe('MoveDialogs: job code', () => {
 
 		await field(wrapper).setValue(' ?! ')
 		expect(wrapper.find('.move-job__error').text()).toBe('Enter a job code')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
 		wrapper.unmount()
 	})
 

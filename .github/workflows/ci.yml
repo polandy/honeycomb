@@ -27,6 +27,7 @@ jobs:
       php: ${{ steps.groups.outputs.php }}
       ts: ${{ steps.groups.outputs.ts }}
       app: ${{ steps.groups.outputs.app }}
+      scripts: ${{ steps.groups.outputs.scripts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,27 +79,15 @@ jobs:
 
   conventions:
     name: Convention gates
+    needs: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: scripts/test-ci-changes.sh
-      - run: scripts/test-source-sizes.sh
-      - run: scripts/test-pins.sh
-      - run: scripts/test-e2e-shards.sh
-      - run: scripts/test-words.sh
-      - run: scripts/test-specs.sh
-      - run: scripts/test-spec-trailers.sh
-      - run: scripts/test-check-pr-title.sh
-      - run: scripts/test-nextcloud-versions.sh
-      - run: scripts/test-e2e-image.sh
-      - run: scripts/test-ci-report.sh
-      - run: scripts/test-request-log.sh
-      - run: scripts/test-package.sh
-      - run: scripts/test-release-version.sh
-      - run: scripts/test-verify-steps.sh
+      - if: needs.changes.outputs.scripts == 'true'
+        run: scripts/gate-tests.sh
       - run: scripts/source-sizes.sh
       - run: scripts/pins.sh
       - run: scripts/e2e-shards.sh check
