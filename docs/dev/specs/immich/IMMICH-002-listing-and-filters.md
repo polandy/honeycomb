@@ -171,6 +171,11 @@ what is on screen is loaded, and every number comes from the server.
 - **When** the toolbar renders
 - **Then** it shows the server's numbers (*N of 3,660 pictures · 248 decided*), not the loaded
   page's, and the flag chips carry the server's flag counts
+- **Given** 100 uploads of which 30 rejects were written back, so Immich holds them in its trash
+  bin, and 10 picks
+- **When** the toolbar renders
+- **Then** it shows 70 pictures, 10 picked, 0 rejected and 60 undecided; the rows of trashed and
+  archived assets count in no flag, rating or label group, and no number goes below 0
 
 ### IMMICH-002.14 – Filter numbers
 

@@ -17,6 +17,8 @@ use OCA\Honeycomb\Tests\Service\FakeDbException;
 final class FakeImmichDecisionStore implements ImmichDecisionStore {
 	/** @var array<string, array{user: string, connection: string, decision: AssetDecision, updatedAt: int}> */
 	public array $rows = [];
+	/** @var array<string, true> the keys of the rows marked hidden */
+	public array $hidden = [];
 	public bool $keepOnlyFails = false;
 
 	/** Saves the decision as the user's under the connection, as the save endpoint would. */
@@ -39,6 +41,16 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 			$key = "$connectionId/$assetId";
 			if (($this->rows[$key]['user'] ?? null) === $userId) {
 				$this->rows[$key]['decision'] = self::withWritten($this->rows[$key]['decision'], $state);
+			}
+		}
+	}
+
+	#[\Override]
+	public function markHidden(string $userId, string $connectionId, array $hidden): void {
+		foreach ($hidden as $assetId => $isHidden) {
+			$key = "$connectionId/$assetId";
+			if (($this->rows[$key]['user'] ?? null) === $userId) {
+				$this->hidden = array_diff_key($this->hidden, [$key => true]) + ($isHidden ? [$key => true] : []);
 			}
 		}
 	}
@@ -73,6 +85,9 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 	public function groups(string $userId, string $connectionId, ListingFilters $filters): array {
 		$groups = [];
 		foreach ($this->facets($userId, $connectionId, $filters) as $row) {
+			if (isset($this->hidden["$connectionId/{$row->assetId}"])) {
+				continue;
+			}
 			$key = "{$row->flag->value}/{$row->rating}/{$row->colourLabel?->value}";
 			$groups[$key] ??= ['flag' => $row->flag, 'rating' => $row->rating, 'colourLabel' => $row->colourLabel, 'count' => 0];
 			$groups[$key]['count']++;
@@ -84,7 +99,7 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 	public function remove(string $userId, string $connectionId, array $assetIds): void {
 		foreach ($assetIds as $assetId) {
 			if (($this->rows["$connectionId/$assetId"]['user'] ?? null) === $userId) {
-				unset($this->rows["$connectionId/$assetId"]);
+				unset($this->rows["$connectionId/$assetId"], $this->hidden["$connectionId/$assetId"]);
 			}
 		}
 	}
