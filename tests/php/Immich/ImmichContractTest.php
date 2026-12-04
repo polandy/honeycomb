@@ -21,6 +21,7 @@ use OCA\Honeycomb\Immich\ImmichStatus;
 use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
 use OCA\Honeycomb\Immich\ListingCursors;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ICrypto;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -118,7 +119,7 @@ final class ImmichContractTest extends TestCase {
 
 		(new ImmichWrite($this->client(), $decisions, $time = $this->createStub(ITimeFactory::class), $this->writeStats($time, 1_795_000_000)))->write($this->connection(), [
 			['assetId' => self::WRITTEN, 'trash' => true, 'immichRating' => null],
-			['assetId' => self::RESTORED, 'restore' => true, 'archived' => true, 'favorite' => false, 'rating' => -1, 'immichRating' => -1],
+			['assetId' => self::RESTORED, 'restore' => true, 'unflag' => true, 'archived' => true, 'favorite' => false, 'rating' => -1, 'immichRating' => -1],
 		]);
 
 		$this->assertSame([], $this->schema->requestViolations('DELETE', '/assets', $this->lastImmichBody('DELETE /assets')));
@@ -166,7 +167,7 @@ final class ImmichContractTest extends TestCase {
 	private function client(): ImmichClient {
 		$files = new FakeLocalFiles();
 		$files->files['/keys/alice-phone.key'] = 'key';
-		return new ImmichClient($this->immichClients(), $files, new FakeLogger());
+		return new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
 	}
 
 	private function listing(FakeImmichDecisionStore $decisions = new FakeImmichDecisionStore()): ImmichListing {
@@ -177,7 +178,7 @@ final class ImmichContractTest extends TestCase {
 	}
 
 	private function counts(): ImmichCounts {
-		return new ImmichCounts($this->client(), new ImmichSearchFilter(), new FakeImmichDecisionStore(), $this->time());
+		return new ImmichCounts($this->client(), new ImmichSearchFilter(), new FakeImmichDecisionStore(), $this->time(), new FakeCacheFactory());
 	}
 
 	private function time(): ITimeFactory {

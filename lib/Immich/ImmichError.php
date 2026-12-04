@@ -21,16 +21,19 @@ enum ImmichError: string {
 	case Scope = 'scope';
 	case Version = 'version';
 	case Request = 'request';
+	case Busy = 'busy';
+	case Rejected = 'rejected';
 
 	/**
 	 * The HTTP status the route answers with.
-	 * @return 400|403|404|502|503
+	 * @return 400|403|404|429|502|503
 	 */
 	public function status(): int {
 		return match ($this) {
 			self::NotConfigured, self::UnknownConnection, self::UnknownAsset => Http::STATUS_NOT_FOUND,
 			self::ConnectionsFile => Http::STATUS_SERVICE_UNAVAILABLE,
-			self::Key, self::Unreachable, self::Refused, self::Version => Http::STATUS_BAD_GATEWAY,
+			self::Key, self::Unreachable, self::Refused, self::Version, self::Rejected => Http::STATUS_BAD_GATEWAY,
+			self::Busy => Http::STATUS_TOO_MANY_REQUESTS,
 			self::Scope => Http::STATUS_FORBIDDEN,
 			self::Request => Http::STATUS_BAD_REQUEST,
 		};

@@ -16,6 +16,7 @@ use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichCounts;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +31,7 @@ final class ImmichCountsTest extends TestCase {
 	private const array PERIODS = [['takenAfter' => self::NOW - self::MONTH, 'takenBefore' => null], ['takenAfter' => null, 'takenBefore' => self::NOW - self::MONTH]];
 
 	private FakeImmichDecisionStore $decisions;
+	private FakeCacheFactory $cache;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -42,6 +44,7 @@ final class ImmichCountsTest extends TestCase {
 		$this->immichRoute('POST /search/statistics', static fn (array $options): array => $library->statistics($options));
 		$this->immichAnswers('GET /search/suggestions', 200, ['Pixel 9 Pro', 'Pixel 7', 'Canon EOS R5']);
 		$this->decisions = new FakeImmichDecisionStore();
+		$this->cache = new FakeCacheFactory();
 		$this->decide(1, Flag::Picked, 4, ColourLabel::Red, AssetKind::Photo, self::NOW - self::MONTH - 10 * 86_400);
 		$this->decide(2, Flag::Rejected, 0, null, AssetKind::Live, self::NOW - self::HOUR);
 		$this->decide(4, Flag::Unflagged, 2, null, AssetKind::Photo, self::NOW - 3 * self::HOUR, 'Pixel 7');
@@ -62,10 +65,53 @@ final class ImmichCountsTest extends TestCase {
 		$this->assertSame([['type' => 'camera-model']], array_map(static fn (array $request): mixed => $request['options']['query'] ?? null, $suggestions));
 	}
 
+	// spec: IMMICH-002.40
+	public function testTheSameFiltersAskImmichOnceWithinTheCacheLifetimeButTheDecisionsAreCurrent(): void {
+		$first = $this->counts(['kinds' => ['photo']], self::PERIODS);
+		$asked = count($this->immichRequests);
+		$this->decide(5, Flag::Picked, 0, null, AssetKind::Photo, self::NOW - 4 * self::HOUR, null);
+
+		$second = $this->counts(['kinds' => ['photo']], self::PERIODS);
+
+		$this->assertGreaterThan(0, $asked);
+		$this->assertCount($asked, $this->immichRequests);
+		$this->assertSame($first['total'], $second['total']);
+		$this->assertSame($first['devices'], $second['devices']);
+		$this->assertSame($first['flags']['picked'] + 1, $second['flags']['picked']);
+		$this->assertSame([5], array_values(array_unique($this->cache->lifetimes)));
+	}
+
+	// spec: IMMICH-002.40
+	public function testOtherFiltersAnotherConnectionOrUserAskImmichAgain(): void {
+		$this->counts([], []);
+		$asked = count($this->immichRequests);
+
+		$this->counts(['kinds' => ['photo']], []);
+		$this->assertGreaterThan($asked, count($this->immichRequests));
+
+		$asked = count($this->immichRequests);
+		(new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))
+			->of(new Connection('alice-tablet', 'alice', 'Tablet', 'http://immich-server:2283', '/keys/alice-phone.key', false), [], []);
+		$this->assertGreaterThan($asked, count($this->immichRequests));
+
+		$asked = count($this->immichRequests);
+		(new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))
+			->of(new Connection('alice-phone', 'bob', 'Phone', 'http://immich-server:2283', '/keys/alice-phone.key', false), [], []);
+		$this->assertGreaterThan($asked, count($this->immichRequests));
+	}
+
+	// spec: IMMICH-002.40
+	public function testAFailedCallIsNotCached(): void {
+		$this->immichDown('POST /search/statistics');
+		$this->assertFailsWith(ImmichError::Unreachable, fn () => $this->counts([], []));
+
+		$this->assertSame([], $this->cache->values);
+	}
+
 	public function testTheRatingsAndColourLabelsAreObjectsOnTheWire(): void {
 		$this->decisions->rows = [];
 
-		$json = json_encode((new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time()))->of($this->connection(), [], []), JSON_THROW_ON_ERROR);
+		$json = json_encode((new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))->of($this->connection(), [], []), JSON_THROW_ON_ERROR);
 
 		$this->assertStringContainsString('"ratings":{"0":5,', $json);
 		$this->assertStringContainsString('"colourLabels":{}', $json);
@@ -128,7 +174,7 @@ final class ImmichCountsTest extends TestCase {
 	// spec: IMMICH-002.25
 	#[DataProvider('malformed')]
 	public function testAMalformedRequestAsksNoImmich(array $filters, array $periods): void {
-		$this->assertFailsWith(ImmichError::Request, fn () => (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time()))->of($this->connection(), $filters, $periods));
+		$this->assertFailsWith(ImmichError::Request, fn () => (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))->of($this->connection(), $filters, $periods));
 		$this->assertSame([], $this->immichRequests);
 	}
 
@@ -146,7 +192,7 @@ final class ImmichCountsTest extends TestCase {
 	 * @return array{total: int, matching: int, flags: array<string, int>, devices: list<array{model: ?string, count: int}>, kinds: array<string, int>, periods: list<int>, ...<string, mixed>}
 	 */
 	private function counts(array $filters, array $periods): array {
-		$counts = (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time()))->of($this->connection(), $filters, $periods);
+		$counts = (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $this->time(), $this->cache))->of($this->connection(), $filters, $periods);
 		/** @var array{total: int, matching: int, flags: array<string, int>, devices: list<array{model: ?string, count: int}>, kinds: array<string, int>, periods: list<int>, ...<string, mixed>} */
 		return json_decode(json_encode($counts, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
 	}
@@ -158,7 +204,7 @@ final class ImmichCountsTest extends TestCase {
 	private function client(): ImmichClient {
 		$files = new FakeLocalFiles();
 		$files->files['/keys/alice-phone.key'] = 'key';
-		return new ImmichClient($this->immichClients(), $files, new FakeLogger());
+		return new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
 	}
 
 	private function time(): ITimeFactory {
