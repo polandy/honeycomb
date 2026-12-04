@@ -79,6 +79,16 @@ final class FolderTallyTest extends TestCase {
 		$this->assertSame([], FolderTally::of([], PairingExtensions::defaults())['shotDays']);
 	}
 
+	// spec: FOLDERS-005.24
+	public function testAZeroCaptureDateCountsLikeNoCaptureTime(): void {
+		$files = [self::photo('a.jpg', mtime: self::at('2026-11-22T12:00:00Z'), captureTime: -62_169_984_000), self::photo('b.jpg', mtime: self::at('2026-11-23T12:00:00Z'), captureTime: self::at('2008-01-10T10:00:00Z'))];
+
+		$tally = FolderTally::of($files, PairingExtensions::defaults());
+
+		$this->assertSame(['2008-01-10' => 1, '2026-11-22' => 1], $tally['shotDays']);
+		$this->assertSame(self::at('2008-01-10T10:00:00Z'), $tally['oldest']);
+	}
+
 	private static function at(string $time): int {
 		return (new \DateTimeImmutable($time))->getTimestamp();
 	}

@@ -10,6 +10,8 @@ namespace OCA\Honeycomb\DbTests;
 use OCA\Honeycomb\Db\FolderSummaryMapper;
 use OCA\Honeycomb\Domain\FolderSummary;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use PHPUnit\Framework\MockObject\MockObject;
+use Psr\Log\LoggerInterface;
 
 /** The folder summaries table, one row per folder whoever scanned it. */
 final class FolderSummaryMapperTest extends DbTestCase {
@@ -17,11 +19,13 @@ final class FolderSummaryMapperTest extends DbTestCase {
 	private const int BEYOND_CHUNK = 2_500;
 
 	private FolderSummaryMapper $summaries;
+	private LoggerInterface&MockObject $logger;
 
 	#[\Override]
 	protected function setUp(): void {
 		parent::setUp();
-		$this->summaries = new FolderSummaryMapper($this->db);
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->summaries = new FolderSummaryMapper($this->db, $this->logger);
 	}
 
 	private const array PREVIEWS = [['fileId' => 1_234_567_890, 'mtime' => 1_700_000_001], ['fileId' => 5, 'mtime' => 1_700_000_002], ['fileId' => 99, 'mtime' => 3]];
@@ -57,19 +61,22 @@ final class FolderSummaryMapperTest extends DbTestCase {
 	}
 
 	// spec: FOLDERS-005.22
-	public function testAFolderWithoutShotDaysComesBackEmptyAndACorruptValueFailsLoud(): void {
-		$this->summaries->replace([new FolderSummary(7, 'etag-7', 0, 0, 0, 0, null, null, null, 5), self::row(8)]);
+	public function testAFolderWithoutShotDaysComesBackEmpty(): void {
+		$this->summaries->replace([new FolderSummary(7, 'etag-7', 0, 0, 0, 0, null, null, null, 5)]);
 		$this->assertSame([], $this->summaries->find([7])[7]->shotDays);
+	}
 
+	// spec: FOLDERS-005.24
+	public function testABadStoredShotDayIsDroppedAndLoggedOnceWithTheOthersKept(): void {
+		$this->summaries->replace([self::row(8)]);
 		$update = $this->db->getQueryBuilder();
 		$update->update('honeycomb_folder_summary')
-			->set('shot_days', $update->createNamedParameter('2026-11-20:1,2026-11:3'))
+			->set('shot_days', $update->createNamedParameter('-0001-11-30:1,2008-01-10:67,2026-11:3'))
 			->where($update->expr()->eq('file_id', $update->createNamedParameter(8, IQueryBuilder::PARAM_INT)))
 			->executeStatement();
 
-		$this->expectException(\UnexpectedValueException::class);
-		$this->expectExceptionMessage('Malformed folder shot days: 2026-11-20:1,2026-11:3');
-		$this->summaries->find([8]);
+		$this->logger->expects($this->once())->method('warning');
+		$this->assertSame(['2008-01-10' => 67], $this->summaries->find([8])[8]->shotDays);
 	}
 
 	public function testFindsAndReplacesMoreFoldersThanOneInListTakes(): void {
