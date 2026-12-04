@@ -156,7 +156,9 @@ final class MoveService {
 			$this->replaceTarget($userId, $move->replace, $move->replacesForGood, $replaced);
 			return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $temp->move($target));
 		} catch (\Throwable $e) {
-			$this->moveBack($temp, $move, $move->source->getId());
+			if (!$this->moveBack($temp, $move, $move->source->getId())) {
+				$this->logger->warning('A file stays under its temporary name', ['fileId' => $temp->getId(), 'path' => $temp->getPath()]);
+			}
 			throw $e;
 		}
 	}

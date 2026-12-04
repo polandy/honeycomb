@@ -96,6 +96,19 @@ final class MoveServiceCarryOverTest extends TestCase {
 		$this->assertEquals([11 => self::flag(11)], $this->flags->rows);
 	}
 
+	// spec: MOVE-002.15
+	public function testAFlagFollowsAFileSentBackFromItsTemporaryNameToANewFileId(): void {
+		$this->addFiles([4 => '/In/B.JPG', 8 => '/Out/B.JPG']);
+		$this->newIds = [4 => 14, 14 => 15];
+		$this->deleteFailures[8] = new NotPermittedException();
+		$this->flags->rows = [4 => self::flag(4)];
+
+		$this->service()->move($this->treeUser(), [[['fileId' => 4, 'etag' => 'etag-4', 'path' => '/Out/B.JPG', 'replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame('/In/B.JPG', $this->files[15]);
+		$this->assertEquals([15 => self::flag(15)], $this->flags->rows);
+	}
+
 	// spec: MOVE-002.10
 	public function testAFlagThatCannotBeCarriedOverIsLoggedAndTheFileStaysMoved(): void {
 		$this->addFolder('/Out');
