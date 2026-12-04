@@ -50,7 +50,7 @@ test('reviews the rejects, rescues one and moves the rest to the Nextcloud trash
 		await grid.getByRole('gridcell', { name }).click()
 	}
 	await page.getByRole('button', { name: 'Reject', exact: true }).click()
-	await expect(grid).toBeHidden()
+	await expect(page.getByRole('dialog', { name: 'Cull finished' })).toBeVisible()
 	await page.getByRole('dialog', { name: 'Cull finished' }).getByRole('button', { name: 'Close' }).click()
 	await page.getByRole('button', { name: 'Done' }).click()
 

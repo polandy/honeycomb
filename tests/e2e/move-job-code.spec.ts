@@ -53,7 +53,7 @@ test('names the moved files with the job code typed in the move dialog and offer
 		await field.blur()
 		await expect(dialog.getByText('Enter a job code', { exact: true })).toBeVisible()
 		await dialog.getByRole('button', { name: /^Move/ }).last().click()
-		await expect(dialog.getByText('Enter a job code first.')).toBeVisible()
+		await expect(dialog.locator('.move-dialog__missing')).toBeVisible()
 		await field.pressSequentially(`Hochzeit Müller ${'x'.repeat(30)}`)
 		await expect(field).toHaveValue(`Hochzeit Müller ${'x'.repeat(24)}`)
 		await field.fill('Hochzeit Müller')
