@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { CHUNK_LIMITS, PACK_LIMITS, packRequests, requestChunks, sendInChunks } from '../../../src/logic/request-chunks.ts'
+import { CHUNK_LIMITS, PACK_LIMITS, packRequests, requestChunks, sendInChunks, stoppedResults } from '../../../src/logic/request-chunks.ts'
+import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'
 
 const LIMITS = { pictures: 2, files: 4 }
 const answer = async (chunk: readonly (readonly number[])[]) => chunk.map((files) => files.map((file) => `done-${file}`))
@@ -42,11 +43,11 @@ describe('sendInChunks', () => {
 
 		expect(sent).toEqual([[[1, 2], [3]], [[4]]])
 		expect(progress).toEqual([0, 2, 3])
-		expect(result).toEqual({ answers: [['done-1', 'done-2'], ['done-3'], ['done-4']], unsent: [], failure: null })
+		expect(result).toEqual({ answers: [['done-1', 'done-2'], ['done-3'], ['done-4']], unanswered: [], unsent: [], failure: null })
 	})
 
 	// spec: DELETE-002.14, MOVE-004.18
-	it('stops at the first failed request and returns what was answered and the whole pictures not sent', async () => {
+	it('stops at the first failed request and returns what was answered, the pictures of the failed request and the whole pictures not sent', async () => {
 		const error = new Error('timeout')
 		let calls = 0
 
@@ -59,7 +60,45 @@ describe('sendInChunks', () => {
 		}, () => undefined, LIMITS)
 
 		expect(calls).toBe(2)
-		expect(result).toEqual({ answers: [['done-1', 'done-2'], ['done-3']], unsent: [[4, 5], [6]], failure: { error } })
+		expect(result).toEqual({ answers: [['done-1', 'done-2'], ['done-3']], unanswered: [[4, 5], [6]], unsent: [], failure: { error } })
+	})
+})
+
+describe('sendInChunks: a stop in the middle', () => {
+	// spec: DELETE-002.33, MOVE-004.29
+	it('tells the pictures of the failed request from those of the requests after it', async () => {
+		const error = new Error('timeout')
+		let calls = 0
+
+		const result = await sendInChunks([[1], [2], [3], [4]], async (chunk) => {
+			calls++
+			if (calls === 2) {
+				throw error
+			}
+			return answer(chunk)
+		}, () => undefined, { pictures: 1, files: 4 })
+
+		expect(result).toEqual({ answers: [['done-1']], unanswered: [[2]], unsent: [[3], [4]], failure: { error } })
+	})
+})
+
+describe('stoppedResults', () => {
+	const file = (fileId: number) => ({ fileId })
+	const REASONS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed' } as const
+
+	// spec: DELETE-002.33, MOVE-004.29
+	it('maps the files of the failed request to the no-answer result after a timeout and those after it to not sent', () => {
+		const stopped = { answers: [], unanswered: [[file(1), file(2)]], unsent: [[file(3)]], failure: { error: new RequestTimeoutError(90_000) } }
+
+		expect([...stoppedResults(stopped, REASONS)]).toEqual([[1, 'noAnswer'], [2, 'noAnswer'], [3, 'notSent']])
+	})
+
+	// spec: DELETE-002.33, MOVE-004.29
+	it('maps the files of a request that failed otherwise to the failed result, and nothing when nothing stopped', () => {
+		const stopped = { answers: [], unanswered: [[file(1)]], unsent: [[file(3)]], failure: { error: new Error('Gateway Timeout') } }
+
+		expect([...stoppedResults(stopped, REASONS)]).toEqual([[1, 'failed'], [3, 'notSent']])
+		expect(stoppedResults({ answers: [], unanswered: [], unsent: [], failure: null }, REASONS).size).toBe(0)
 	})
 })
 
