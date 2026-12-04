@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { Decision } from '../../src/logic/decision.ts'
+
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { ENTRIES, SET } from './app-cull.ts'
@@ -49,7 +50,7 @@ describe('useCull: tags', () => {
 	// spec: TAGS-002.2
 	it('shows the tags a sidecar read answers although a file was deleted meanwhile', async () => {
 		let answer = () => {}
-		const takenOver = new Promise<Map<string, never>>((resolve) => {
+		const takenOver = new Promise<Map<string, Decision>>((resolve) => {
 			answer = () => resolve(new Map())
 		})
 		const { cull, picture } = cullWith({ takenOver, tagsTakenOver: new Map([['IMG_10', ['Anna']]]) })
