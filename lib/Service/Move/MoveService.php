@@ -157,7 +157,7 @@ final class MoveService {
 			return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $temp->move($target));
 		} catch (\Throwable $e) {
 			if (!$this->moveBack($temp, $move, $move->source->getId())) {
-				$this->logger->warning('A file stays under its temporary name', ['fileId' => $temp->getId(), 'path' => $temp->getPath()]);
+				$this->logger->warning('A file stays under its temporary name', ['fileId' => $temp->getId(), 'sourceFileId' => $move->source->getId()]);
 			}
 			throw $e;
 		}

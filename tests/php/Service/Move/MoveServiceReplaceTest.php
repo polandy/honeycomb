@@ -100,7 +100,7 @@ final class MoveServiceReplaceTest extends TestCase {
 	}
 
 	// spec: MOVE-002.15
-	public function testASourceThatCannotGoBackFromItsTemporaryNameIsLoggedWithThatName(): void {
+	public function testASourceThatCannotGoBackFromItsTemporaryNameIsLoggedWithItsIds(): void {
 		$this->pair();
 		$this->addFiles([8 => '/Out/B.JPG']);
 		$this->newIds[4] = 14;
@@ -109,14 +109,14 @@ final class MoveServiceReplaceTest extends TestCase {
 		$warnings = [];
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context) use (&$warnings): void {
-			$warnings[] = [$message, $context['fileId'] ?? null, $context['path'] ?? null];
+			$warnings[] = [$message, $context['fileId'] ?? null, $context['sourceFileId'] ?? null];
 		});
 
 		$results = $this->service(logger: $logger)->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
 
 		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
 		$this->assertSame('/Out/.honeycomb-4', $this->files[14]);
-		$this->assertSame([['A moved file could not be moved back', 14, null], ['A file stays under its temporary name', 14, '/Out/.honeycomb-4']], $warnings);
+		$this->assertSame([['A moved file could not be moved back', 14, null], ['A file stays under its temporary name', 14, 4]], $warnings);
 	}
 
 	// spec: MOVE-002.5

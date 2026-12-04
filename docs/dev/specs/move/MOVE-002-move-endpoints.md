@@ -190,7 +190,9 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   `.honeycomb-<file id>` in the target folder, the file to replace goes to the trash bin, then the
   file takes its name; a file that cannot be placed leaves the other in place, a file to replace
   that cannot be trashed sends the file back; at the first failure the folders the move created,
-  deepest first, are removed when they are empty; a file that cannot go back keeps its temporary name, logged with that path, and
+  deepest first, are removed when they are empty;
+  a file that cannot go back keeps its temporary name `.honeycomb-<id before the move>`,
+  logged with both ids, and
   its rows follow it to the id it has when it is back
 
 ## Out of scope
