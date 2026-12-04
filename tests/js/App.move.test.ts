@@ -147,7 +147,7 @@ describe('App: the move', () => {
 		expect(toastText(wrapper)).toContain('Moved IMG_2 to Out')
 
 		await press('z', { ctrlKey: true })
-		expect(decidedRows(wrapper)).toEqual([])
+		expect(decidedRows(wrapper).map((row) => row.flag)).toEqual(['picked'])
 		expect(shownNames(wrapper)).toEqual(['IMG_9', 'IMG_10'])
 	})
 

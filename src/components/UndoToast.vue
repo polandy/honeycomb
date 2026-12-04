@@ -19,9 +19,6 @@ const props = defineProps<{
 	top?: boolean
 }>()
 
-/** The roles of the two regions, polite for a status and assertive for an error; each only changes its text. */
-const LIVE_REGIONS = ['status', 'alert'] as const
-
 const emit = defineEmits<{
 	act: []
 	/** The offer before the action was pressed. */
@@ -35,6 +32,9 @@ const emit = defineEmits<{
 	/** Whether a pointer is pressed on it. */
 	press: [down: boolean]
 }>()
+
+/** The roles of the two regions, polite for a status and assertive for an error; each only changes its text. */
+const LIVE_REGIONS = ['status', 'alert'] as const
 
 /** Moving between its own parts keeps the focus inside. */
 function onFocusOut(event: FocusEvent) {

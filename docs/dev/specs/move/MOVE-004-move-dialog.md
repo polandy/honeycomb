@@ -181,7 +181,8 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Given** a move that succeeded
 - **When** the user taps *Undo* in its toast
 - **Then** the undo request sends the moved files back, they reappear in the grid with their
-  decisions, and a toast says so; `Ctrl+Z` after a move undoes the latest decision instead
+  decisions, and a toast says so; `Ctrl+Z` after a move undoes the latest decision of a photo
+  still in the grid and skips those of the moved ones
 
 ### MOVE-004.12 – Failed files are reported
 

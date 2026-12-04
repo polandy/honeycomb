@@ -343,8 +343,8 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 
 - **Given** a cull with 90 seconds of input since the last position save
 - **When** the next position save is sent
-- **Then** it carries 90 active seconds and the one after it starts again from 0; a save that fails books
-  its seconds back, so the next save carries them
+- **Then** it carries 90 active seconds and the one after it starts again from 0; a save that
+  fails books its seconds back, so the next save carries them
 
 ### STATS-001.21 – The page shows a calendar period
 

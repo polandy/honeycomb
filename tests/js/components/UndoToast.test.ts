@@ -123,7 +123,7 @@ describe('UndoToast', () => {
 	describe('swipe', () => {
 		/** A pointer pressed on the toast at (x, y) and released at (x + dx, y + dy) on the page. */
 		async function swipe(wrapper: ReturnType<typeof mountToast>, dx: number, dy: number, pointerType = 'touch') {
-			await wrapper.trigger('pointerdown', { clientX: 100, clientY: 200, pointerType })
+			await wrapper.find('[role="status"]').trigger('pointerdown', { clientX: 100, clientY: 200, pointerType })
 			window.dispatchEvent(new PointerEvent('pointerup', { clientX: 100 + dx, clientY: 200 + dy, pointerType }))
 		}
 

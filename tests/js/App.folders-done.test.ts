@@ -84,7 +84,7 @@ describe('App: the done status', () => {
 		expect(writes).toEqual(['PUT 7 3'])
 		expect(home(wrapper).shown.value).toBe(true)
 		expect(home(wrapper).rows.value[0]?.done).toEqual(DONE)
-		expect(wrapper.findComponent(UndoToast).props('toast').message).toBe('Marked Trip done')
+		expect(wrapper.findComponent(UndoToast).props('toast')!.message).toBe('Marked Trip done')
 	})
 
 	// spec: FOLDERS-008.8
