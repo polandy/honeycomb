@@ -89,8 +89,9 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 ### KEYS-001.8 – Keys that are not the app's
 
 - **Given** a key event
-- **When** it is typed into a field, already handled, has a modifier the map does not name, is a
-  lone modifier, or is `Tab` or `Space` on a focused control
+- **When** it is typed into a field, a modal dialog (an `aria-modal` element that is not a screen
+  with `data-hotkeys-screen`, e.g. a toast's *Details*) is open, already handled, has a modifier
+  the map does not name, is a lone modifier, or is `Tab` or `Space` on a focused control
 - **Then** the app does nothing and leaves the default; it prevents the default only for a key
   it handled
 
