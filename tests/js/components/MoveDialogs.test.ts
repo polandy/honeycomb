@@ -94,7 +94,7 @@ describe('MoveDialogs: New names', () => {
 		const { wrapper, moving, pair, single, sent } = mountDialogs()
 		moving.open([pair, single])
 		await flushPromises()
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
 		moving.choose('/Out')
 		await flushPromises()
 
