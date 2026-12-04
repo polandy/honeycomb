@@ -65,7 +65,7 @@ final class ImmichCountsTest extends TestCase {
 		$this->assertSame([['type' => 'camera-model']], array_map(static fn (array $request): mixed => $request['options']['query'] ?? null, $suggestions));
 	}
 
-	// spec: IMMICH-002.38
+	// spec: IMMICH-002.40
 	public function testTheSameFiltersAskImmichOnceWithinTheCacheLifetimeButTheDecisionsAreCurrent(): void {
 		$first = $this->counts(['kinds' => ['photo']], self::PERIODS);
 		$asked = count($this->immichRequests);
@@ -81,7 +81,7 @@ final class ImmichCountsTest extends TestCase {
 		$this->assertSame([5], array_values(array_unique($this->cache->lifetimes)));
 	}
 
-	// spec: IMMICH-002.38
+	// spec: IMMICH-002.40
 	public function testOtherFiltersAnotherConnectionOrUserAskImmichAgain(): void {
 		$this->counts([], []);
 		$asked = count($this->immichRequests);
@@ -100,7 +100,7 @@ final class ImmichCountsTest extends TestCase {
 		$this->assertGreaterThan($asked, count($this->immichRequests));
 	}
 
-	// spec: IMMICH-002.38
+	// spec: IMMICH-002.40
 	public function testAFailedCallIsNotCached(): void {
 		$this->immichDown('POST /search/statistics');
 		$this->assertFailsWith(ImmichError::Unreachable, fn () => $this->counts([], []));

@@ -371,10 +371,18 @@ what is on screen is loaded, and every number comes from the server.
 - **When** the toolbar's own width is below 600 px
 - **Then** the buttons take the first row, and the flag chips and the count the second
 
+### IMMICH-002.40 – Counts are kept a few seconds
+
+- **Given** the counts and the camera models asked twice within five seconds
+- **When** the second ask has the same user, connection and filters
+- **Then** it is answered from the cache with the decisions still read fresh; another filter,
+  connection or user asks Immich again, and a failed ask is never kept
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-04 | Counts cached for five seconds (.40, review 2026-12-02 I4) |
 | 2026-11-24 | The empty view offers *Clear filters*, hidden on the default filters (#380, owner) |
 | 2026-11-26 | Tile pills for live photos, videos and stacks; the failed page names the connection's state (.19, .37) |
 | 2026-11-30 | *Filters* folds the filter bar away (.38, owner acceptance) |

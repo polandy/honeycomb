@@ -11,10 +11,13 @@ use OCA\Honeycomb\Domain\Flag;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /**
- * Sends one block of the write plan's changes to Immich and stores what it wrote and the ratings kept from Immich (IMMICH-004.19 to .21, .29).
+ * Sends one block of the write plan's changes to Immich and stores what it wrote and the ratings kept from Immich (IMMICH-004.19 to .21, .29, .38, .39).
  * @psalm-type WriteResult = array{assetId: string, state: 'written'}|array{assetId: string, state: 'failed', error: string}
  */
 final class ImmichWrite {
+	/** The seconds a request sends calls, so it ends before PHP's time limit. */
+	private const int TIME_BUDGET_SECONDS = 20;
+
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
 		private ImmichClient $client,
@@ -25,67 +28,57 @@ final class ImmichWrite {
 	}
 
 	/**
-	 * Trashes, restores and updates the assets, and answers each one's result in the asked order.
+	 * Trashes, restores and updates the assets, and answers each one's result in the asked order; the time budget gone, the assets left fail as busy.
 	 * @return array{results: list<WriteResult>}
 	 */
 	public function write(Connection $connection, mixed $assets): array {
 		$changes = $this->changes($assets);
 		$decisions = $this->store->find($connection->user, $connection->id, array_keys($changes));
+		$deadline = $this->time->getTime() + self::TIME_BUDGET_SECONDS;
 		$progress = new WriteProgress();
 		foreach ($changes as $id => $change) {
-			$flag = ($decisions[$id] ?? null)?->flag;
-			if ($flag === null) {
+			$decision = $decisions[$id] ?? null;
+			if ($decision === null) {
 				$progress->fail($id, ImmichError::UnknownAsset);
-			} elseif ($change->trash && $flag !== Flag::Rejected) {
+			} elseif (($change->trash && $decision->flag !== Flag::Rejected) || $change->contradicts($decision->flag, $decision->rating)) {
 				$progress->fail($id, ImmichError::Request);
 			}
 		}
-		$this->inBulk($progress, $this->pending($changes, $progress, static fn (AssetChange $change): bool => $change->trash),
+		$settlement = new WriteSettlement($connection, $this->store, $this->time, $this->stats, $changes, $decisions);
+		foreach ($changes as $id => $change) {
+			if (!$progress->hasFailed($id)) {
+				$settlement->expect($id, (int)$change->trash + (int)$change->restore + (int)($change->fields !== []));
+			}
+		}
+		/**
+		 * @param non-empty-list<string> $ids
+		 * @param callable(): void $call
+		 */
+		$attempt = function (array $ids, callable $call) use ($progress, $settlement, $deadline): bool {
+			if ($this->time->getTime() >= $deadline) {
+				$progress->halt(ImmichError::Busy);
+			}
+			$went = $progress->call($ids, $call);
+			if ($went) {
+				$settlement->done($ids);
+			}
+			return $went;
+		};
+		$this->inBulk($progress, $attempt, $this->pending($changes, $progress, static fn (AssetChange $change): bool => $change->trash),
 			fn (array $ids) => $this->client->trash($connection, $ids));
-		$this->inBulk($progress, $this->pending($changes, $progress, static fn (AssetChange $change): bool => $change->restore),
+		$this->inBulk($progress, $attempt, $this->pending($changes, $progress, static fn (AssetChange $change): bool => $change->restore),
 			fn (array $ids) => $this->client->restore($connection, $ids));
 		foreach ($this->pending($changes, $progress, static fn (AssetChange $change): bool => $change->fields !== []) as $id) {
 			/** @var non-empty-array<string, bool|int|string|null> $fields the filter keeps only changes with fields */
 			$fields = $changes[$id]->fields;
-			$progress->call([$id], fn () => $this->client->update($connection, $id, $fields));
+			$attempt([$id], fn () => $this->client->update($connection, $id, $fields));
 		}
-		$kept = [];
-		$written = [];
-		$counted = [];
 		$results = [];
-		foreach ($changes as $id => $change) {
+		foreach (array_keys($changes) as $id) {
 			$error = $progress->error($id);
-			if ($error === null) {
-				$decision = $this->unflagged($change->keptUpdatedAt === null ? $decisions[$id] : $this->kept($decisions[$id], $change), $change);
-				if ($decision !== $decisions[$id]) {
-					$kept[] = $decision;
-				}
-				$written[$id] = new WrittenState($decision->flag, $decision->rating, $change->immichRating);
-				$counted[] = ['change' => $change, 'before' => $decisions[$id]->written, 'after' => $written[$id]];
-			}
 			$results[] = $error === null ? ['assetId' => $id, 'state' => 'written'] : ['assetId' => $id, 'state' => 'failed', 'error' => $error->value];
 		}
-		if ($kept !== []) {
-			$this->store->save($connection->user, $connection->id, $kept, $this->time->getTime());
-		}
-		$this->store->markWritten($connection->user, $connection->id, $written);
-		$this->stats->count($connection->user, $counted);
 		return ['results' => $results];
-	}
-
-	/** The decision unflagged when the restore unflags a reject, the undo of a trash (IMMICH-004.34). */
-	private function unflagged(AssetDecision $decision, AssetChange $change): AssetDecision {
-		if (!$change->unflag || $decision->flag !== Flag::Rejected) {
-			return $decision;
-		}
-		return new AssetDecision($decision->assetId, $decision->rating, $decision->colourLabel, Flag::Unflagged, $decision->keepRaw,
-			$decision->takenAt, $decision->cameraModel, $decision->kind, $decision->assetUpdatedAt, $decision->written);
-	}
-
-	/** The decision with Immich's rating, −1 and none as no stars, and the `updatedAt` its check answered. */
-	private function kept(AssetDecision $decision, AssetChange $change): AssetDecision {
-		return new AssetDecision($decision->assetId, max($change->immichRating ?? 0, 0), $decision->colourLabel, $decision->flag, $decision->keepRaw,
-			$decision->takenAt, $decision->cameraModel, $decision->kind, (string)$change->keptUpdatedAt, $decision->written);
 	}
 
 	/**
@@ -121,16 +114,17 @@ final class ImmichWrite {
 
 	/**
 	 * One bulk call for the assets; when Immich refuses an asset of it, the call is repeated per asset (IMMICH-004.10).
+	 * @param callable(non-empty-list<string>, callable(): void): bool $attempt
 	 * @param list<string> $ids
 	 * @param callable(non-empty-list<string>): void $call
 	 */
-	private function inBulk(WriteProgress $progress, array $ids, callable $call): void {
-		if ($ids === [] || $progress->call($ids, static fn () => $call($ids))
+	private function inBulk(WriteProgress $progress, callable $attempt, array $ids, callable $call): void {
+		if ($ids === [] || $attempt($ids, static fn () => $call($ids))
 			|| count($ids) === 1 || $progress->error($ids[0]) !== ImmichError::UnknownAsset) {
 			return;
 		}
 		foreach ($ids as $id) {
-			$progress->call([$id], static fn () => $call([$id]));
+			$attempt([$id], static fn () => $call([$id]));
 		}
 	}
 }

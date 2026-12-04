@@ -31,7 +31,10 @@ final class FakeCacheFactory implements ICacheFactory {
 	#[\Override]
 	public function createLocal(string $prefix = ''): ICache {
 		return new class($this, $prefix) implements ICache {
-			public function __construct(private FakeCacheFactory $factory, private string $prefix) {
+			public function __construct(
+				private FakeCacheFactory $factory,
+				private string $prefix,
+			) {
 			}
 
 			#[\Override]

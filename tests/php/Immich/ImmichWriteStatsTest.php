@@ -50,7 +50,7 @@ final class ImmichWriteStatsTest extends TestCase {
 
 		$this->assertSame([
 			'pictures_decided' => 3, 'pictures_picked' => 1, 'pictures_rejected' => 2, 'ratings_set' => 2,
-			'trash_pictures' => 1, 'trash_files' => 1,
+			'trash_files' => 1, 'trash_pictures' => 1,
 		], $this->counted(self::NOW));
 	}
 
@@ -73,7 +73,7 @@ final class ImmichWriteStatsTest extends TestCase {
 
 		$write->write($this->connection(), [['assetId' => self::REJECT, 'restore' => true, 'unflag' => true, 'archived' => false, 'immichRating' => null]]);
 
-		$this->assertSame(['pictures_decided' => 0, 'pictures_rejected' => 0, 'trash_pictures' => 1, 'trash_files' => 1], $this->counted(self::NOW));
+		$this->assertSame(['pictures_decided' => 0, 'pictures_rejected' => 0, 'trash_files' => 1, 'trash_pictures' => 1], $this->counted(self::NOW));
 	}
 
 	// spec: STATS-001.89
@@ -129,7 +129,7 @@ final class ImmichWriteStatsTest extends TestCase {
 
 		$write->write($this->connection(), [['assetId' => self::PICK, 'trash' => true, 'immichRating' => 5]]);
 
-		$this->assertSame(['pictures_decided' => 1, 'pictures_picked' => 0, 'pictures_rejected' => 1, 'trash_pictures' => 1, 'trash_files' => 1], $this->counted(self::NOW));
+		$this->assertSame(['pictures_decided' => 1, 'pictures_picked' => 0, 'pictures_rejected' => 1, 'trash_files' => 1, 'trash_pictures' => 1], $this->counted(self::NOW));
 	}
 
 	// spec: STATS-001.89

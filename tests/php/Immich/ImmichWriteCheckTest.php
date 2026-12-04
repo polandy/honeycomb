@@ -226,7 +226,7 @@ final class ImmichWriteCheckTest extends TestCase {
 		]);
 	}
 
-	// spec: IMMICH-004.37
+	// spec: IMMICH-004.40
 	public function testWithoutASharedAlbumOneCallSparesEveryAssetsAlbumQuery(): void {
 		$this->immichAnswers('GET /albums', 200, []);
 
@@ -237,7 +237,7 @@ final class ImmichWriteCheckTest extends TestCase {
 		$this->assertSame([['shared' => 'true']], array_map(static fn (array $request): mixed => $request['options']['query'] ?? null, $albums));
 	}
 
-	// spec: IMMICH-004.37
+	// spec: IMMICH-004.40
 	public function testWithASharedAlbumEachAssetsAlbumsAreAskedAfterTheOneCall(): void {
 		$this->check()->check($this->connection(), [self::TRASHED, self::SHARED]);
 

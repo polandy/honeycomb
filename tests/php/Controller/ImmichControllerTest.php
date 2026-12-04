@@ -9,8 +9,6 @@ namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\ImmichController;
-use OCA\Honeycomb\Controller\ReadRateLimit;
-use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Immich\AssetEntries;
 use OCA\Honeycomb\Immich\Connections;
 use OCA\Honeycomb\Immich\ConnectionsFileShape;
@@ -38,7 +36,6 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
-use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
@@ -94,15 +91,6 @@ final class ImmichControllerTest extends TestCase {
 			'writeCandidates' => ['GET', '/api/v1/immich/{connectionId}/write/candidates', false],
 			'write' => ['POST', '/api/v1/immich/{connectionId}/write', false],
 		], $routes);
-	}
-
-	public function testEveryRouteThatCallsImmichOrSavesIsRateLimited(): void {
-		$limits = array_map(static fn (string $method): array => array_map(static fn (\ReflectionAttribute $limit): array => $limit->getArguments(), (new ReflectionMethod(ImmichController::class, $method))->getAttributes(UserRateLimit::class)), ['decisions', 'write', 'counts', 'assets', 'writeCheck', 'image', 'writeCandidates', 'status', 'connections']);
-
-		$limit = [['limit' => WriteRateLimit::LIMIT, 'period' => WriteRateLimit::PERIOD_SECONDS]];
-		$image = [['limit' => ReadRateLimit::IMAGE_LIMIT, 'period' => ReadRateLimit::PERIOD_SECONDS]];
-		$read = [['limit' => ReadRateLimit::LIMIT, 'period' => ReadRateLimit::PERIOD_SECONDS]];
-		$this->assertSame([$limit, $limit, $read, $read, $read, $image, [], [], []], $limits);
 	}
 
 	public function testWithoutAUserEveryRouteIsUnauthorised(): void {

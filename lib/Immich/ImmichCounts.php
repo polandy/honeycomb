@@ -9,6 +9,8 @@ namespace OCA\Honeycomb\Immich;
 
 use OCA\Honeycomb\Domain\Flag;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\ICache;
+use OCP\ICacheFactory;
 
 /**
  * The toolbar's, flag chips' and filter options' numbers: Immich's statistics with the decision table's groups (IMMICH-002.13, ADR 0044).
@@ -20,6 +22,11 @@ final class ImmichCounts {
 	public const int MAX_PERIODS = 50;
 	private const array PERIOD_KEYS = ['takenAfter', 'takenBefore'];
 	private const int MAX_RATING = 5;
+	/** Seconds Immich's numbers are kept per user, connection and filter (IMMICH-002.40). */
+	private const int CACHE_SECONDS = 5;
+	private const string CACHE_PREFIX = 'honeycomb-immich-counts';
+
+	private ICache $cache;
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
@@ -27,7 +34,9 @@ final class ImmichCounts {
 		private ImmichSearchFilter $filter,
 		private ImmichDecisionStore $store,
 		private ITimeFactory $time,
+		ICacheFactory $caches,
 	) {
+		$this->cache = $caches->createLocal(self::CACHE_PREFIX);
 	}
 
 	/**
@@ -79,7 +88,7 @@ final class ImmichCounts {
 	 * @return list<array{model: ?string, count: int}>
 	 */
 	private function devices(Connection $connection, ListingFilters $filters, int $now): array {
-		$options = array_values(array_unique([...$this->client->cameraModels($connection), ...array_filter($filters->devices, is_string(...))]));
+		$options = array_values(array_unique([...$this->cached($connection, 'models', [], fn (): array => $this->client->cameraModels($connection)), ...array_filter($filters->devices, is_string(...))]));
 		$devices = [];
 		foreach ([...$options, null] as $model) {
 			$count = $this->total($connection, $filters->with(['devices' => [$model]]), $now);
@@ -100,7 +109,28 @@ final class ImmichCounts {
 	}
 
 	private function total(Connection $connection, ListingFilters $filters, int $now): int {
-		return $this->client->statistics($connection, $this->filter->of($filters, $now));
+		$filter = $this->filter->of($filters, $now);
+		return $this->cached($connection, 'total', $filter, fn (): int => $this->client->statistics($connection, $filter));
+	}
+
+	/**
+	 * Immich's answer from the cache, else asked and kept for a few seconds; a failure is never kept.
+	 * @template T of int|list<string>
+	 * @param array<array-key, mixed> $request
+	 * @param \Closure(): T $ask
+	 * @return T
+	 */
+	private function cached(Connection $connection, string $what, array $request, \Closure $ask): int|array {
+		$key = hash('sha256', json_encode([$connection->user, $connection->id, $what, $request], JSON_THROW_ON_ERROR));
+		/** @var mixed $kept */
+		$kept = $this->cache->get($key);
+		if (is_int($kept) || is_array($kept)) {
+			/** @var T $kept */
+			return $kept;
+		}
+		$answer = $ask();
+		$this->cache->set($key, $answer, self::CACHE_SECONDS);
+		return $answer;
 	}
 
 	/**

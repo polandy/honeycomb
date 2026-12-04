@@ -124,7 +124,7 @@ final class ImmichClientTest extends TestCase {
 	public static function failedAnswers(): array {
 		return [
 			'no answer in time' => [static fn (self $test) => $test->immichDown('POST /search/metadata'), ImmichError::Unreachable],
-			'a server error' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 503), ImmichError::Unreachable],
+			'a server error' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 500), ImmichError::Unreachable],
 			'the key refused' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 401), ImmichError::Refused],
 			'a bad request' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 400, ['message' => 'filter.foo should not exist']), ImmichError::Version],
 			'a redirect' => [static fn (self $test) => $test->immichAnswers('POST /search/metadata', 302), ImmichError::Version],
@@ -201,7 +201,9 @@ final class ImmichClientTest extends TestCase {
 	#[DataProvider('busyStatuses')]
 	public function testABusyImmichIsAskedAgainAfterAShortPauseAndTheThirdAnswerCounts(int $status): void {
 		$answers = [$status, $status, 200];
-		$this->immichRoute('POST /search/metadata', static fn (): array => [array_shift($answers), '{"assets":{"items":[],"nextCursor":null}}', 'application/json']);
+		$this->immichRoute('POST /search/metadata', static function () use (&$answers): array {
+			return [(int)array_shift($answers), '{"assets":{"items":[],"nextCursor":null}}', 'application/json'];
+		});
 
 		$this->assertSame(['items' => [], 'nextCursor' => null], $this->client()->search($this->connection(), []));
 		$this->assertCount(3, $this->immichRequests);

@@ -119,7 +119,7 @@ final class ImmichContractTest extends TestCase {
 
 		(new ImmichWrite($this->client(), $decisions, $time = $this->createStub(ITimeFactory::class), $this->writeStats($time, 1_795_000_000)))->write($this->connection(), [
 			['assetId' => self::WRITTEN, 'trash' => true, 'immichRating' => null],
-			['assetId' => self::RESTORED, 'restore' => true, 'archived' => true, 'favorite' => false, 'rating' => -1, 'immichRating' => -1],
+			['assetId' => self::RESTORED, 'restore' => true, 'unflag' => true, 'archived' => true, 'favorite' => false, 'rating' => -1, 'immichRating' => -1],
 		]);
 
 		$this->assertSame([], $this->schema->requestViolations('DELETE', '/assets', $this->lastImmichBody('DELETE /assets')));
