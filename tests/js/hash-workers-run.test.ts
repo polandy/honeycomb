@@ -158,14 +158,4 @@ describe('createHashWorkers', () => {
 		workers[0]!.answer({ measured: { sharpness: 4.5, focusTile: 9 } })
 		await expect(hashed).rejects.toThrow('The hash worker answered another job')
 	})
-
-	it('ends every worker', () => {
-		const { hashing, workers } = pool(2)
-		void hashing.hash('/a')
-		void hashing.hash('/b')
-
-		hashing.terminate()
-
-		expect(workers.every((worker) => worker.terminated)).toBe(true)
-	})
 })

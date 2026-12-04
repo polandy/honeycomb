@@ -1,7 +1,8 @@
-import type { Schedule } from '../logic/long-press.ts'
-import type { Selection } from '../logic/selection.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Schedule } from '../logic/long-press.ts'
+import type { Selection } from '../logic/selection.ts'
 import type { Frame } from '../shared/auto-scroll-run.ts'
 
 import { computed, onBeforeUnmount, shallowRef } from 'vue'

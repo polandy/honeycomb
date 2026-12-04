@@ -1,6 +1,7 @@
-import type { ListingEntry } from '../logic/listing.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { ListingEntry } from '../logic/listing.ts'
 import type { BrowserStorage } from './browser-storage.ts'
 
 import { PICTURE_CAP } from '../logic/picture-order.ts'

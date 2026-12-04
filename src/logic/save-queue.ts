@@ -1,7 +1,8 @@
-import type { PictureId } from './picture-id.ts'
-
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { PictureId } from './picture-id.ts'
+
 import { RateLimitedError } from './retry-after.ts'
 
 /** How a queued save ended; `unsaved` are its rows that no later save stored. */

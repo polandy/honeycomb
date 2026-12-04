@@ -1,11 +1,12 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { HotkeyIntent } from '../logic/hotkeys.ts'
 import type { Series } from '../logic/series.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { SeriesStatus } from '../logic/stored-series.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { Toast } from '../shared/toast.ts'
 

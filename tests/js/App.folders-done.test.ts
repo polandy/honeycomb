@@ -1,7 +1,8 @@
-import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
-import type { LibraryApi } from '../../src/folders/folders.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
+import type { LibraryApi } from '../../src/folders/folders.ts'
 // @vitest-environment happy-dom
 import type { FolderRow } from '../../src/logic/folder-row.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
@@ -83,7 +84,7 @@ describe('App: the done status', () => {
 		expect(writes).toEqual(['PUT 7 3'])
 		expect(home(wrapper).shown.value).toBe(true)
 		expect(home(wrapper).rows.value[0]?.done).toEqual(DONE)
-		expect(wrapper.findComponent(UndoToast).props('toast').message).toBe('Marked Trip done')
+		expect(wrapper.findComponent(UndoToast).props('toast')!.message).toBe('Marked Trip done')
 	})
 
 	// spec: FOLDERS-008.8

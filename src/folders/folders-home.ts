@@ -1,8 +1,9 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { Filters } from '../logic/picture-filter.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderDoneApi, FolderDoneOptions } from './folder-done.ts'
 import type { FoldersOptions, LibraryApi } from './folders.ts'
 

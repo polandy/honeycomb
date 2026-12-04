@@ -24,7 +24,7 @@ async function openLoupe() {
 	return { ...mounted, scheduler, loupe, picture: loupe.props('pictures')[loupe.props('index')]! }
 }
 
-const toastText = (wrapper: AppWrapper) => wrapper.findComponent(UndoToast).exists() ? wrapper.findComponent(UndoToast).text() : null
+const toastText = (wrapper: AppWrapper) => wrapper.findComponent(UndoToast).text() || null
 
 enableAutoUnmount(afterEach)
 
@@ -39,7 +39,7 @@ describe('App: the undo toast', () => {
 		loupe.vm.$emit('decide', { kind: 'flag', flag: 'rejected' }, picture)
 		await flushPromises()
 		expect(toastText(wrapper)).toBe('Rejected IMG_10·Undo')
-		expect(wrapper.findComponent(UndoToast).element.parentElement).toBe(document.body)
+		expect(document.body.querySelector('[role="status"]')?.parentElement).toBe(document.body)
 		expect(wrapper.findComponent(UndoToast).props('top')).toBe(true)
 
 		await wrapper.findComponent(UndoToast).find('button').trigger('click')

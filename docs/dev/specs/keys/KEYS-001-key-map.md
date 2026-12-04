@@ -91,9 +91,11 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **Given** a key event
 - **When** it is typed into a field, a modal dialog (an `aria-modal` element that is not a screen
   with `data-hotkeys-screen`, e.g. a toast's *Details*) is open, already handled, has a modifier
-  the map does not name, is a lone modifier, or is `Tab` or `Space` on a focused control
+  the map does not name, is a lone modifier, is part of an input method composition, is
+  `Tab` or `Space` on a focused control, or is the repeat of a held key other than an arrow or a
+  zoom key (`Ctrl+=`, `Ctrl+-`)
 - **Then** the app does nothing and leaves the default; it prevents the default only for a key
-  it handled
+  it handled, and a held key it does not repeat runs once
 
 ### KEYS-001.9 – The open screen owns the keys
 
@@ -107,7 +109,8 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **Given** decisions were made
 - **When** the user presses `Ctrl+Z` or `Ctrl+Shift+Z`
 - **Then** the latest step is undone or redone, stored on the server, and the toast says so;
-  with nothing to undo or redo nothing happens
+  with nothing to undo or redo nothing happens; a step whose pictures were all deleted since is
+  skipped
 
 ### KEYS-001.11 – Undo history
 

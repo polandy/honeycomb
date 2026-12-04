@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
@@ -9,8 +12,6 @@ import type { TagChange } from '../logic/tag.ts'
 import type { DescribedStep } from '../logic/undo.ts'
 import type { LockedPicture } from '../logic/writability.ts'
 import type { ToastAction } from '../shared/toast.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CullStep } from './cull-flow.ts'
 
 import { t } from '@nextcloud/l10n'

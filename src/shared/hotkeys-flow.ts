@@ -19,11 +19,14 @@ const onScreen = (target: EventTarget | null) => !(target instanceof HTMLElement
 /** Whether a dialog that is not a hotkey screen is open and so owns the keys. */
 const dialogOpen = () => document.querySelector('[aria-modal="true"]:not([data-hotkeys-screen])') !== null
 
+/** The commands a held key repeats: moving between photos and zooming. */
+const REPEATING: ReadonlySet<string> = new Set<HotkeyCommand>(['previous', 'next', 'up', 'down', 'zoom-in', 'zoom-out'])
+
 /** The keydown listener that resolves a key through the key map and runs the handler the screen supplies. */
 export function hotkeyListener(handlers: () => HotkeyHandlers | null, vi: () => boolean) {
 	let pendingG = false
 	return (event: KeyboardEvent) => {
-		if (event.defaultPrevented || dialogOpen() || typing(event.target) || ((event.key === 'Tab' || event.key === ' ') && !onScreen(event.target))) {
+		if (event.defaultPrevented || event.isComposing || dialogOpen() || typing(event.target) || ((event.key === 'Tab' || event.key === ' ') && !onScreen(event.target))) {
 			return
 		}
 		const resolved = hotkey({ key: event.key, code: event.code, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, shiftKey: event.shiftKey, capsLock: event.getModifierState('CapsLock') }, { vi: vi(), pendingG })
@@ -31,6 +34,10 @@ export function hotkeyListener(handlers: () => HotkeyHandlers | null, vi: () => 
 		const action = resolved.action
 		const screen = handlers()
 		if (action === null || screen === null) {
+			return
+		}
+		if (event.repeat && !REPEATING.has(action.kind)) {
+			event.preventDefault()
 			return
 		}
 		const handler = action.kind === 'decide' ? screen.decide?.bind(null, action.intent, action.advance) : screen[action.kind]

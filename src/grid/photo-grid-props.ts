@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { TileBadges } from '../components/tile-badges.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
@@ -9,8 +12,6 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { Selection } from '../logic/selection.ts'
 import type { Series } from '../logic/series.ts'
 import type { Tag } from '../logic/tag.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Frame } from '../shared/auto-scroll-run.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 

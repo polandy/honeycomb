@@ -1,7 +1,8 @@
-import type { Filters } from '../logic/picture-filter.ts'
-import type { SortOrder } from '../logic/picture-order.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Filters } from '../logic/picture-filter.ts'
+import type { SortOrder } from '../logic/picture-order.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 
 import { computed, ref, shallowRef } from 'vue'

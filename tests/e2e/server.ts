@@ -22,7 +22,7 @@ export const RESULTS_DIR = PORT === DEFAULT_PORT ? 'test-results' : `test-result
 /** The container `scripts/e2e-server.sh` names after the port. */
 const CONTAINER = `honeycomb-e2e-${PORT}`
 
-/** Runs `occ` in the e2e container as the web server user and returns its output. */
+/** Runs `occ` in the e2e container as the web server user and returns its output; a failure names the exit code, stdout and stderr. */
 export function occ(args: string[], env: Record<string, string> = {}): string {
 	const envArgs = Object.entries(env).flatMap(([name, value]) => ['-e', `${name}=${value}`])
 	const result = spawnSync('docker', ['exec', ...envArgs, '-u', 'www-data', CONTAINER, 'php', 'occ', ...args], { encoding: 'utf8' })
