@@ -10,6 +10,7 @@ export const NAMESPACE = {
 	xmp: 'http://ns.adobe.com/xap/1.0/',
 	xmpMM: 'http://ns.adobe.com/xap/1.0/mm/',
 	xmpDM: 'http://ns.adobe.com/xmp/1.0/DynamicMedia/',
+	photoshop: 'http://ns.adobe.com/photoshop/1.0/',
 	lr: 'http://ns.adobe.com/lightroom/1.0/',
 	darktable: 'http://darktable.sf.net/',
 	digiKam: 'http://www.digikam.org/ns/1.0/',
@@ -33,7 +34,7 @@ export const PREFERRED_PREFIXES: ReadonlyMap<string, string> = new Map([
 	['http://ns.adobe.com/xap/1.0/sType/ResourceRef#', 'stRef'],
 	['http://ns.adobe.com/xap/1.0/sType/Dimensions#', 'stDim'],
 	['http://ns.adobe.com/xmp/sType/Area#', 'stArea'],
-	['http://ns.adobe.com/photoshop/1.0/', 'photoshop'],
+	[NAMESPACE.photoshop, 'photoshop'],
 	['http://ns.adobe.com/tiff/1.0/', 'tiff'],
 	['http://ns.adobe.com/exif/1.0/', 'exif'],
 	['http://cipa.jp/exif/1.0/', 'exifEX'],
@@ -72,10 +73,18 @@ export interface XmpNode {
 /** Properties, struct fields or qualifiers by `xmpKey`, in no order. */
 export type XmpFields = ReadonlyMap<string, XmpNode>
 
-/** A sidecar's properties and the prefix the file gave each namespace. */
+/** The packet wrapper a file had, kept on write: the `<?xpacket?>` instructions and the `x:xmptk` toolkit. */
+export interface XmpWrapper {
+	readonly xpacket: { readonly begin: string, readonly end: string } | null
+	readonly toolkit: string | null
+}
+
+/** A sidecar's properties and the prefix the file gave each namespace; `conflicts` names the properties the file gave two values, of which only the first is kept, so the packet is not written. */
 export interface XmpPacket {
 	readonly properties: XmpFields
 	readonly prefixes: ReadonlyMap<string, string>
+	readonly conflicts?: readonly string[]
+	readonly wrapper?: XmpWrapper
 }
 
 /** A moment and the local UTC offset to write it in, injected instead of a clock. */

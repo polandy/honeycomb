@@ -20,6 +20,16 @@ describe('serializeXmp', () => {
 		expect(serializeXmp(readXmp(fixtureBytes('canonical.xmp')), CANONICAL_TIME)).toEqual(fixtureBytes('canonical.xmp'))
 	})
 
+	// spec: XMP-001.28
+	it('keeps the xpacket wrapper and x:xmptk of the file it read through a merge, and adds none to a new one', () => {
+		const original = `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="XMP Core 6.0"><rdf:RDF xmlns:rdf="${NAMESPACE.rdf}"><rdf:Description xmlns:xmp="${NAMESPACE.xmp}" xmp:Rating="3"/></rdf:RDF></x:xmpmeta>\n<?xpacket end="w"?>`
+		const written = serialized(readXmp(new TextEncoder().encode(original)), CANONICAL_TIME)
+		expect(written.startsWith('<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="XMP Core 6.0">')).toBe(true)
+		expect(written.endsWith('</x:xmpmeta>\n<?xpacket end="w"?>\n')).toBe(true)
+		expect(readXmp(new TextEncoder().encode(written)).wrapper).toEqual(readXmp(new TextEncoder().encode(original)).wrapper)
+		expect(serialized(packetOf({}), CANONICAL_TIME)).not.toMatch(/xpacket|xmptk/)
+	})
+
 	// spec: XMP-001.17
 	it('keeps xmp:CreatorTool and adds neither xmp:ModifyDate nor xmpMM:History', () => {
 		const written = readXmp(serializeXmp(packetOf({ 'xmp:CreatorTool': 'darktable' }), CANONICAL_TIME))

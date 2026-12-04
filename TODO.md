@@ -14,6 +14,7 @@ Add items with `/todo`.
 
 ## Later
 
+- [ ] XMP-003.52 (gap): in a folder with shared sidecars (`IMG.xmp`) a new sidecar is not seeded from the JPEG's embedded XMP, because `created` no longer holds `IMG.jpg.xmp`; seed the shared sidecar from it (2026-12-04)
 - [ ] Red e2e on #433 (CI run 45878288778, newest Nextcloud 35.0.3, desktop Chromium; the test's `@webkit` tag misled the first reading): `tests/e2e/move.spec.ts:10` saw the `POST /api/v1/move` unanswered after 5 s with no server log line; the trace shows it issued with no send or wait timing and nothing else in flight, and a move emits no write or metadata event; find why the request stalls (2026-11-26). Not reproduced in 55 local runs (move.spec alone and in CI order, on 35.0.3, also with the container at 0.4 CPU; the move takes 97-278 ms). The next red run names where it stalled through the `[request-start]`, `[request]` and `[slow-request]` lines (`docs/dev/02-workflow.md` §2.3) (2026-11-29)
 - [ ] Folders phase 2 (M12, ADR 0049): shares, group folders and external storage as library roots, with a done status that survives the owner's permissions; the walker of ADR 0025 and the roots check of FOLDERS-005 list only the home storage today (2026-11-22)
 - [ ] Folders phase 2 (M12, ADR 0049): Immich albums as folders in the list, with their own summaries and done status (ADR 0041 keeps them out of phase 1) (2026-11-22)

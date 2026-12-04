@@ -1594,8 +1594,8 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   seconds when a position save is sent; the server caps it at the time since the folder set's
   previous position save, or since the start of the user's day. A cull that only uses the grid
   sends it with its next position save. Easy to redo: `useActiveTime`, `PositionService`.
-- 2026-11-20: honeycomb writes sidecars without `<?xpacket?>` and padding, also into a sidecar
-  that had them (ARC-3); ExifTool and Exiv2 read that form back. Easy to redo: `serializeXmp`.
+- 2026-11-20 (superseded 2026-12-04): honeycomb writes sidecars without `<?xpacket?>` and padding,
+  also into a sidecar that had them (ARC-3); ExifTool and Exiv2 read that form back. Easy to redo: `serializeXmp`.
 - 2026-11-20: The ExifTool and Exiv2 read-back runs in its own small container
   (`scripts/xmp-interop.sh`) on every TypeScript change and nightly, not in the e2e container, so
   it needs no Nextcloud. Easy to redo: `tests/interop/`.
@@ -2429,3 +2429,6 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   (`shot_days`, `written_*`), so a fresh install has the schema of 0.2.0 and 0.2.0 instances run
   nothing; `SchemaUpgradeTest` proves the upgrade from 0.2.0 ends in a fresh install's schema
   (ADR 0055, owner, review 2026-12-02 A3).
+- 2026-12-04: A sidecar that had `<?xpacket?>` and `x:xmptk` keeps both on a write, padding stays
+  dropped; a new sidecar gets neither, so the other program's file is not reshaped (review X5,
+  replaces 2026-11-20). Easy to redo: `serializeXmp`.
