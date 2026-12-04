@@ -5,6 +5,7 @@ import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 
 import { isRejected } from './decision.ts'
+import { badgeExtension } from './pair-badge.ts'
 
 /** What a file is to its picture. */
 export type FileRole = 'rendered' | 'raw' | 'sidecar'
@@ -39,6 +40,16 @@ export function filesOf(picture: Picture<ListingEntry>): PictureFile[] {
 		...members.flatMap(([role, entry]) => (entry === null ? [] : [{ entry, role, picture }])),
 		...picture.sidecars.map((entry) => ({ entry, role: 'sidecar' as const, picture })),
 	]
+}
+
+/** The kinds of a picture's files, each once and counted past one: "JPG + NEF + 2 XMP". */
+export function fileKinds(picture: Picture<ListingEntry>): string {
+	const counts = new Map<string, number>()
+	for (const file of filesOf(picture)) {
+		const kind = badgeExtension(file.entry)
+		counts.set(kind, (counts.get(kind) ?? 0) + 1)
+	}
+	return [...counts].map(([kind, count]) => (count > 1 ? `${count} ${kind}` : kind)).join(' + ')
 }
 
 /** The rejected pictures, in their order. */

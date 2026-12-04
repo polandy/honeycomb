@@ -267,7 +267,8 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 
 - **Given** the *Review rejects* dialog with a reject, light and dark
 - **When** it draws the reject's tile
-- **Then** the tile's frame has at least 3:1 contrast against the dialog
+- **Then** every tile has the same neutral frame, focused or not, with at least 3:1 contrast
+  against the dialog; a tile carries no colour of its own, the dialog says they are rejects
 
 ### DELETE-002.31 – Flag saves that do not answer
 
@@ -301,6 +302,20 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **When** the user closes or reloads the window
 - **Then** the browser asks before it leaves, and asks no more once the run is over
 
+### DELETE-002.35 – A tile says why and names its files once
+
+- **Given** a reject whose files are a JPEG, a NEF and two XMP sidecars
+- **When** the review draws its tile
+- **Then** the caption reads *Rejected · JPG + NEF + 2 XMP*: each kind once, with a count where
+  there is more than one; a single JPEG reads *Rejected · JPG*
+
+### DELETE-002.36 – The destructive button reads as enabled
+
+- **Given** *Continue: delete N* or the summary's *Delete N photos*, enabled
+- **When** the dialog draws it
+- **Then** it has the solid error colour with the text colour of a primary button, never the
+  pale tint of a disabled one; only a disabled button is pale
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -329,3 +344,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-11-21 | Measured: a full 500-file chunk takes 15–17 s, under half of its 90 s timeout; the timeouts stay (DELETE-002.29, ADR 0029). |
 | 2026-12-02 | Review X3: rejects derived from rating −1 are listed apart (.32) |
 | 2026-11-29 | A reject tile frames in the element error colour, 3:1 against the dialog (.30) |
+| 2026-12-04 | Neutral tile frame, reason and kind counts on a tile, solid destructive button (.30, .35, .36; review 2026-12-02 D8) |

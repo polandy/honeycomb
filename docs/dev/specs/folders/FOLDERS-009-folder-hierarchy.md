@@ -35,8 +35,8 @@ folders; a parent's state is derived.
   photos opens `subfolders: false` whatever the switch: the photos are the same, and its resume
   position and *Mark done* on *Cull finished* (FOLDERS-008.8) stay.
 - **Level card.** Below the header, on every level but the *Library*: the level's name, its photos
-  with subfolders and directly in it, its open photos and *Cull this level*, which opens the level
-  as *Cull* does with the switch's scope and reads *Cull this level (with subfolders)* while the
+  with subfolders and directly in it, its open photos and *Cull the photos of this folder*, which opens the level
+  as *Cull* does with the switch's scope and reads *Cull the photos of this folder (with subfolders)* while the
   switch is on.
 - **Photos directly in ⟨folder⟩.** A level with photos of its own and subfolders also lists a
   separate row of that name, whatever the switch says. It shows the folder's own numbers and
@@ -225,7 +225,7 @@ folders; a parent's state is derived.
 - **Given** a level whose subtree holds 20,001 photos, and one that holds 20,000
 - **When** its level card shows
 - **Then** the first says *A large subtree: loading it takes a while.* and the second does not;
-  *Cull this level* is enabled on both
+  *Cull the photos of this folder* is enabled on both
 
 ### FOLDERS-009.22 – The hierarchy is the start
 
@@ -233,7 +233,7 @@ folders; a parent's state is derived.
 - **When** *Folders* opens, and later the user picks *Suggested* in `Iceland` and opens `2024` by
   the breadcrumb
 - **Then** the first chip *All* is chosen and `2024` is one row of 3 photos in 3 folders, not its
-  day folders flat; the level card of `2024` reads *Cull this level (with subfolders)*; after the
+  day folders flat; the level card of `2024` reads *Cull the photos of this folder (with subfolders)*; after the
   breadcrumb *All* is chosen again and `Iceland` is a row
 
 ### FOLDERS-009.23 – The counts of the chips

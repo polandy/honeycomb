@@ -54,7 +54,7 @@ const texts = computed(() => progressTexts(props.progress))
 				<span class="folders-progress__root-name" translate="no">{{ each.root }}</span>
 				<ProgressBar
 					class="folders-progress__bar"
-					:label="t('honeycomb', '{root}: {percent} % of photos in done folders', { root: each.root, percent: each.progress.donePercent }, undefined, PLAIN_TEXT)"
+					:label="t('honeycomb', '{root}: {percent} % of the photos are in done folders', { root: each.root, percent: each.progress.donePercent }, undefined, PLAIN_TEXT)"
 					:value="each.progress.donePhotos"
 					:max="each.progress.photos" />
 				<span class="folders-progress__percent">{{ t('honeycomb', '{percent} %', { percent: each.progress.donePercent }) }}</span>
