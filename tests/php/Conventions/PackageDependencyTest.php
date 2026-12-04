@@ -20,7 +20,7 @@ final class PackageDependencyTest extends TestCase {
 	private const ALLOWED = [
 		'Domain' => [],
 		'Db' => ['Domain', 'Immich', 'BackgroundJob'],
-		'Immich' => ['Domain', 'AppInfo'],
+		'Immich' => ['Domain', 'AppInfo', 'Service\\Support'],
 		'Service\\App' => ['Domain', 'AppInfo'],
 		'Service\\Decision' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support'],
 		'Service\\Files' => ['Domain'],

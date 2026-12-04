@@ -26,9 +26,10 @@ never stores, shows or logs a key.
 - **Not configured:** the connections route answers an empty list, so a page without Immich asks
   nothing that fails; the other Immich routes answer `404` `not-configured`.
 - **Errors** carry a code, never a path, a key or Immich's text: `not-configured` (`404`),
-  `connections-file` (`503`), `key`, `unreachable`, `refused`, `version` (`502`) and `scope`
-  (`403`, naming the scope). A broken file is one log line with the first violation;
-  a broken key file one log line with the connection id. A log line never holds a path.
+  `connections-file` (`503`), `key`, `unreachable`, `refused`, `version`, `rejected` (`502`),
+  `busy` (`429`) and `scope` (`403`, naming the scope). A broken file is one log line with the
+  first violation; a broken key file one log line with the connection id. A log line never holds
+  a path.
 - **Source switcher:** *Nextcloud* and *Immich* at the top of the navigation, the app's header,
   since Nextcloud's own header sits above it; *Immich* shows only while the user has a connection
   or the file is broken. Without the app config the Nextcloud source works as before; a broken
@@ -278,8 +279,17 @@ never stores, shows or logs a key.
   the source last chosen is kept in the browser, and any other state, an unknown value or a list
   without Immich leaves the page on Nextcloud (IMMICH-001.24)
 
+### IMMICH-001.31 – Busy and rejected
+
+- **Given** Immich answering `429` or `503`, or `400` to an update
+- **When** the client calls it
+- **Then** it asks again after 0.5 s and 1 s; a third `429` or `503` is `429` `busy` (an
+  answer of `500` or more stays `unreachable`, never asked again), a `400` to an update is `502`
+  `rejected`, a `404` to an update and a `400` to a trash or restore stay `unknown-asset`
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-04 | Errors `busy` and `rejected`, a short bounded retry (.31, review 2026-12-02 I2) |
 | 2026-11-30 | The source survives a reload (.30, owner acceptance) |

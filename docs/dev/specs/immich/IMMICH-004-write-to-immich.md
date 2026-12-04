@@ -319,7 +319,7 @@ a reject goes to the Immich trash bin by default and can be restored.
 ### IMMICH-004.31 – Why an asset failed
 
 - **Given** assets that fail as Immich does not answer, refuses the key, the key lacks the scope,
-  the asset is gone or Immich refuses the change, and a block whose request fails
+  the asset is gone, Immich is busy or refuses the change, and a block whose request fails
 - **When** the dialog shows the result
 - **Then** each failed asset shows its thumbnail beside the text of its state, the assets of the
   failed block as Immich not answering, never Immich's text
@@ -367,9 +367,38 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **Then** the note takes its own row above the buttons and both labels show in full, inside the
   dialog
 
+### IMMICH-004.38 – A write is stored per success
+
+- **Given** a block with several calls to Immich
+- **When** a call succeeds
+- **Then** its decisions are stored and its written state is saved before the next call, so a
+  failure or a timeout later loses nothing already done
+
+### IMMICH-004.39 – The time budget and the stored decision
+
+- **Given** a block whose calls pass 20 s, and fields or a trash that contradict the stored
+  decision (a reject only trashes; a rating field must fit the flag and rating)
+- **When** the block is written
+- **Then** the assets not yet sent fail as `busy` and are offered again; a contradicting or
+  undecided asset fails as `request` or `unknown-asset` with no call to Immich
+
+### IMMICH-004.40 – Albums asked once per block
+
+- **Given** a check block of assets, with and without a shared album in Immich
+- **When** `write/check` runs
+- **Then** it asks `GET /albums?shared=true` once, and asks the albums of each asset only when
+  that list is not empty
+
+### IMMICH-004.41 – Every route that asks Immich is rate limited
+
+- **Given** the assets, counts, check and image routes
+- **When** a user calls one more than 600 times a minute (the image route 6,000)
+- **Then** Nextcloud answers `429`; the write routes keep their limit
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-04 | Write stored per success within a time budget, albums once, rate limits (.38 to .41, review 2026-12-02 I3, I4) |
 | 2026-12-01 | *Write to Immich* is a toolbar button with an icon and a badge (.27, IMMICH-002.39) |
 | 2026-11-30 | A trash write leaves the grid, and the write dialog's footer wraps (.35, .36, owner acceptance) |

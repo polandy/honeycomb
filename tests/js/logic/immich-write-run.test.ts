@@ -188,12 +188,14 @@ describe('writeTally', () => {
 			{ assetId: 'h', state: 'failed', error: 'version' },
 			{ assetId: 'i', state: 'failed' },
 			{ assetId: 'j', state: 'skipped' },
+			{ assetId: 'k', state: 'failed', error: 'busy' },
+			{ assetId: 'l', state: 'failed', error: 'rejected' },
 		])
 
 		expect(tally).toEqual({
 			written: 1,
 			skipped: 1,
-			failed: 8,
+			failed: 10,
 			failures: [
 				{ assetId: 'b', reason: 'unreachable' },
 				{ assetId: 'c', reason: 'key' },
@@ -203,6 +205,8 @@ describe('writeTally', () => {
 				{ assetId: 'g', reason: 'refused' },
 				{ assetId: 'h', reason: 'refused' },
 				{ assetId: 'i', reason: 'refused' },
+				{ assetId: 'k', reason: 'busy' },
+				{ assetId: 'l', reason: 'refused' },
 			],
 		})
 		expect(writeTally([])).toEqual({ written: 0, skipped: 0, failed: 0, failures: [] })

@@ -20,7 +20,7 @@ export interface WriteCheck {
 }
 
 /** Why a failed asset was not written, as the dialog names it (IMMICH-004.31). */
-export type FailureReason = 'unreachable' | 'key' | 'scope' | 'gone' | 'refused'
+export type FailureReason = 'unreachable' | 'key' | 'scope' | 'busy' | 'gone' | 'refused'
 
 /** A failed asset and why it failed. */
 export interface WriteFailure {
@@ -37,7 +37,7 @@ export interface WriteTally {
 }
 
 /** The reason of each server error code; any other code is Immich refusing the change. */
-const REASONS: Readonly<Record<string, FailureReason>> = { unreachable: 'unreachable', refused: 'key', key: 'key', scope: 'scope', 'unknown-asset': 'gone' }
+const REASONS: Readonly<Record<string, FailureReason>> = { unreachable: 'unreachable', busy: 'busy', refused: 'key', key: 'key', scope: 'scope', 'unknown-asset': 'gone', rejected: 'refused' }
 
 /** The write's result per asset and the error of the request that stopped it, if any. */
 export interface WriteRun {

@@ -9,8 +9,8 @@ namespace OCA\Honeycomb\Immich;
 
 /** The failed assets of one running write; after a final failure every call left fails with it. */
 final class WriteProgress {
-	/** After these no call gets through: Immich does not answer or refuses the key. */
-	private const array FINAL = [ImmichError::Unreachable, ImmichError::Refused, ImmichError::Key];
+	/** After these no call gets through: Immich does not answer, is busy or refuses the key. */
+	private const array FINAL = [ImmichError::Unreachable, ImmichError::Refused, ImmichError::Key, ImmichError::Busy];
 
 	/** @var array<string, ImmichError> */
 	private array $failed = [];
@@ -19,6 +19,11 @@ final class WriteProgress {
 	/** Fails the asset before any call, so none is sent for it. */
 	public function fail(string $assetId, ImmichError $error): void {
 		$this->failed[$assetId] = $error;
+	}
+
+	/** Fails every call still to come with the error, as after a final failure. */
+	public function halt(ImmichError $error): void {
+		$this->stopped ??= $error;
 	}
 
 	/** Whether the asset has failed. */
