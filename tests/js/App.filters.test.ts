@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 
-import { flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import FilterBar from '../../src/components/FilterBar.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
@@ -13,6 +13,8 @@ import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } fro
 import { listingEntry } from './logic/listing-entries.ts'
 
 const MARK = TRANSLATED_MARK
+
+enableAutoUnmount(afterEach)
 
 describe('App: decisions, flag filter, filters and sort', () => {
 	beforeEach(installMarkedCatalogue)
@@ -51,6 +53,22 @@ describe('App: decisions, flag filter, filters and sort', () => {
 		await flushPromises()
 		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
 		expect(toolbarProps(wrapper)).toMatchObject({ decided: 2, total: 3, shown: null })
+	})
+
+	// spec: GRID-002.14
+	it('keeps a photo the user rejected in place, until the folder set opens again', async () => {
+		const { wrapper, grid } = mountApp()
+		await openCull(wrapper)
+		grid.focused = shownNames(wrapper).indexOf('IMG_9')
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }))
+		await flushPromises()
+		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
+		const shown = wrapper.findComponent(PhotoGrid)
+		expect(shown.props('decisionOf')!(shown.props('pictures').find((picture) => picture.baseName === 'IMG_9')!).flag).toBe('rejected')
+
+		await openCull(wrapper)
+		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_10'])
 	})
 
 	it('opens the filter bar from the toolbar and shows what passes its filters', async () => {

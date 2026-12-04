@@ -23,7 +23,7 @@ test('shows the file names from the More menu, hides them by Shift+J and shows t
 	await cullFolder(page, folder)
 
 	const grid = page.getByRole('grid', { name: 'Photos' })
-	const tile = grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' })
+	const tile = grid.getByRole('gridcell', { name: 'IMG_0001' })
 	await expect(tile).toBeVisible()
 	await expect(grid.locator('.photo-tile__name')).toHaveCount(0)
 

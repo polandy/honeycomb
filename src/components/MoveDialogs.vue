@@ -53,6 +53,13 @@ const confirmLabel = computed(() => (flow.plan.value === null
 	: n('honeycomb', 'Move {count} file', 'Move {count} files', flow.counts.value.files, { count: formatNumber(flow.counts.value.files) }, PLAIN_TEXT)))
 const crumbs = computed(() => browsed.value?.split('/').filter((part) => part !== '').join(' › ') ?? '')
 const firstFile = computed(() => flow.named.value[0]?.candidate.rendered[0] ?? null)
+/** What the move still lacks, said after Move was pressed. */
+const MISSING_TEXT = {
+	template: () => t('honeycomb', 'Fix the name template first.'),
+	target: () => t('honeycomb', 'Choose a folder first.'),
+	job: () => t('honeycomb', 'Enter a job code first.'),
+}
+const missingText = computed(() => (props.flow.attempted.value && props.flow.missing.value !== null ? MISSING_TEXT[props.flow.missing.value]() : null))
 /** Why New names lists nothing yet, null once there is a plan. */
 const waiting = computed(() => {
 	if (flow.template.template.value === null) {
@@ -142,7 +149,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 		:title="n('honeycomb', 'Move {count} photo', 'Move {count} photos', pictures, { count: formatNumber(pictures) }, PLAIN_TEXT)"
 		:confirmLabel="confirmLabel"
 		:progress="flow.progress.value"
-		:confirmDisabled="!flow.ready.value"
+		:confirmDisabled="!flow.ready.value && flow.missing.value === null"
 		:container="props.container"
 		cancel
 		wide
@@ -186,6 +193,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 					<MoveTemplate :flow="flow" />
 				</MoveStep>
 			</div>
+			<p v-if="missingText !== null" class="move-dialog__missing" role="alert">
+				{{ missingText }}
+			</p>
 			<div class="move-dialog__names">
 				<MoveStep :number="4" :title="t('honeycomb', 'New names')">
 					<p v-if="waiting !== null" class="new-names__empty">

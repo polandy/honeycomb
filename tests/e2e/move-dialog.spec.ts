@@ -77,9 +77,12 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
 			}
 
 			await field.fill('')
+			await expect(dialog.getByText('Enter a job code', { exact: true })).toBeHidden()
+			await field.blur()
 			await expect(dialog.getByText('Enter a job code', { exact: true })).toBeVisible()
 			await expect(dialog.locator('.move-template__job--missing').first()).toHaveText('{job}')
-			await expect(dialog.getByRole('button', { name: /^Move/ }).last()).toBeDisabled()
+			await dialog.getByRole('button', { name: /^Move/ }).last().click()
+			await expect(dialog.locator('.move-dialog__missing')).toBeVisible()
 			await recent.getByRole('button', { name: 'Wedding' }).click()
 			await expect(field).toHaveValue('Wedding')
 

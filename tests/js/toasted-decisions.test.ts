@@ -5,7 +5,7 @@ import type { CullStep } from '../../src/cull/cull-flow.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { REJECT_HINT_MS, useToastedDecisions } from '../../src/cull/toasted-decisions.ts'
 
-const HINT = 'Rejected photos are hidden; show them with the Rejected chip.'
+const HINT = 'Rejected photos are hidden; show them with the Rejected filter.'
 
 const rejected = { kind: 'decision', names: ['IMG_0001'], change: { flag: 'rejected' } } as unknown as CullStep
 const picked = { kind: 'decision', names: ['IMG_0001'], change: { flag: 'picked' } } as unknown as CullStep

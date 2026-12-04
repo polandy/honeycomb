@@ -92,9 +92,10 @@ export function matchesDecision(decision: Decision, filters: DecisionFilters): b
 		&& chosen(filters.flags, decision.flag)
 }
 
-/** The pictures that pass the filters, in their given order. */
-export function filterPictures<P extends Picture<SourceEntry>>(pictures: readonly P[], decisionOf: (picture: P) => Decision, tagsOf: (picture: P) => readonly Tag[], filters: Filters): P[] {
-	return pictures.filter((picture) => matchesFilters(picture, decisionOf(picture), tagsOf(picture), filters))
+/** The pictures that pass the filters, in their given order; a `kept` picture passes as if *Rejected* were pressed. */
+export function filterPictures<P extends Picture<SourceEntry>>(pictures: readonly P[], decisionOf: (picture: P) => Decision, tagsOf: (picture: P) => readonly Tag[], filters: Filters, kept: (picture: P) => boolean = () => false): P[] {
+	const withRejected = { ...filters, flags: new Set<Flag>([...filters.flags, 'rejected']) }
+	return pictures.filter((picture) => matchesFilters(picture, decisionOf(picture), tagsOf(picture), kept(picture) ? withRejected : filters))
 }
 
 /** The "x of y decided" progress over the given pictures. */
@@ -145,6 +146,6 @@ function chosen<T>(chips: ReadonlySet<T>, value: T): boolean {
 }
 
 /** Whether the flag filter is the default one. */
-function isDefaultFlags(flags: ReadonlySet<Flag>): boolean {
+export function isDefaultFlags(flags: ReadonlySet<Flag>): boolean {
 	return flags.size === DEFAULT_FILTERS.flags.size && [...flags].every((flag) => DEFAULT_FILTERS.flags.has(flag))
 }

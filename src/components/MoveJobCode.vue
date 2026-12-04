@@ -20,14 +20,15 @@ const job = props.flow.job
 	<div class="move-job">
 		<input
 			class="move-job__field"
-			:class="{ 'move-job__field--missing': !job.ready.value }"
+			:class="{ 'move-job__field--missing': job.missing.value }"
 			type="text"
 			:maxlength="MAX_JOB_CODE"
 			autocomplete="off"
 			spellcheck="false"
 			:value="job.code.value"
 			:aria-label="t('honeycomb', 'Job code')"
-			:aria-invalid="!job.ready.value"
+			:aria-invalid="job.missing.value"
+			@blur="job.ask()"
 			@input="job.type(($event.target as HTMLInputElement).value)">
 		<div
 			v-if="job.recent.value.length > 0"
@@ -45,13 +46,13 @@ const job = props.flow.job
 				{{ code }}
 			</button>
 		</div>
-		<p v-if="!job.ready.value" class="move-job__error" role="alert">
+		<p v-if="job.missing.value" class="move-job__error" role="alert">
 			{{ t('honeycomb', 'Enter a job code') }}
 		</p>
-		<p v-else-if="job.needed.value" class="move-job__hint">
+		<p v-else-if="job.ready.value && job.needed.value" class="move-job__hint">
 			{{ t('honeycomb', 'In the names as {code}', { code: job.sanitised.value }, undefined, PLAIN_TEXT) }}
 		</p>
-		<template v-else>
+		<template v-else-if="job.ready.value">
 			<p class="move-job__hint">
 				{{ t('honeycomb', 'The job code is not part of the names.') }}
 			</p>

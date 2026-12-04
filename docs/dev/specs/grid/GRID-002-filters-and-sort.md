@@ -134,6 +134,14 @@ how far the cull is; the sort orders the pictures by file name or capture time.
 
 The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 
+### GRID-002.14 – A photo the user rejects stays in place
+
+- **Given** the default flag filter and a shown picture
+- **When** the user rejects it
+- **Then** it stays in its place, dimmed (GRID-001.26), until another folder set opens or the page
+  reloads; after that the default filter hides it, and the first reject's toast says "Rejected
+  photos are hidden; show them with the Rejected filter." (LOUPE-003.9)
+
 ## History
 
 | Date | Change |
@@ -143,3 +151,4 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 | 2026-11-24 | Empty folders offer *Change folders* and a *File types* hint (#380, owner) |
 | 2026-12-04 | GRID-002.13: icon and count chips below 1024 px (review 2026-12-02 D6) |
 | 2026-12-03 | The toolbar keeps the cull's progress and suffixes "· n photos shown" (review 2026-12-02 U2) |
+| 2026-12-04 | A rejected photo stays dimmed in place until the folder set changes (.14; review 2026-12-02 U5) |

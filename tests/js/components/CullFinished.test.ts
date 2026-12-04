@@ -11,6 +11,7 @@ const NUMBERS = {
 	picked: 2,
 	unflagged: 0,
 	rejected: 1,
+	undecided: 0,
 	trashed: 1,
 	deleted: 0,
 	freedBytes: 1024,
@@ -53,6 +54,26 @@ describe('CullFinished', () => {
 		const wrapper = mount(CullFinished, { props: { numbers: NUMBERS }, attachTo: document.body })
 
 		expect([...document.body.querySelectorAll('button')].map((each) => each.textContent?.trim())).not.toContain('Mark folder done')
+		wrapper.unmount()
+	})
+
+	// spec: STATS-001.91
+	it('makes Mark folder done the primary button when every photo is decided', () => {
+		const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true }, attachTo: document.body })
+
+		const buttons = [...document.body.querySelectorAll('button')]
+		expect(buttons.find((each) => each.textContent?.trim() === 'Mark folder done')?.className).toContain('button-vue--primary')
+		expect(buttons.find((each) => each.textContent?.trim() === 'Close')?.className).not.toContain('button-vue--primary')
+		wrapper.unmount()
+	})
+
+	// spec: STATS-001.91
+	it('offers Close as the primary button and no Mark folder done while a photo is undecided', () => {
+		const wrapper = mount(CullFinished, { props: { numbers: { ...NUMBERS, undecided: 2 }, markable: true }, attachTo: document.body })
+
+		const buttons = [...document.body.querySelectorAll('button')]
+		expect(buttons.map((each) => each.textContent?.trim())).not.toContain('Mark folder done')
+		expect(buttons.find((each) => each.textContent?.trim() === 'Close')?.className).toContain('button-vue--primary')
 		wrapper.unmount()
 	})
 })

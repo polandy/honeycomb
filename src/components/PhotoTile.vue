@@ -145,7 +145,7 @@ const seriesBadgeShown = computed(() => seriesBadge(props.series))
 
 const label = computed(() => [
 	props.picture.baseName,
-	props.badges?.label ?? members.value.name,
+	...(props.badges !== null ? [props.badges.label] : members.value.single ? [members.value.name] : []),
 	...(props.picture.ambiguous ? [t('honeycomb', 'ambiguous name')] : []),
 	...seriesText.value,
 	...decisionLabel.value,
@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
 <template>
 	<div
 		class="photo-tile"
-		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'skeleton-tile': waiting }"
+		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'photo-tile--rejected': props.decision.flag === 'rejected', 'skeleton-tile': waiting }"
 		:aria-label="label"
 		data-tip-hover-only
 		:aria-selected="props.selecting ? props.selected : undefined">

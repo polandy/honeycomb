@@ -10,7 +10,7 @@ import type { SavedSidecar } from '../logic/sidecar-sync.ts'
 import type { TrashExpectation, TrashReport } from '../logic/trash-report.ts'
 
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
-import { finishesCull, sessionNumbers, sessionState, startSession, totalsOf, withDeleted, withInput, withSaved, withStep } from '../logic/cull-session.ts'
+import { finishesCull, sessionNumbers, sessionState, startSession, totalsOf, withDeleted, withInput, withKnown, withSaved, withStep } from '../logic/cull-session.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { ACTIVE_INPUTS } from '../statistics/active-time-run.ts'
 
@@ -68,7 +68,8 @@ export function useCullFinished(context: CullFinishedContext) {
 			return
 		}
 		const files = [...report.trashed.map((file) => ({ file, permanent: false })), ...report.deleted.map((file) => ({ file, permanent: true }))]
-		session = withDeleted(started, files.map(({ file, permanent }) => ({ picture: positionFileId(file.picture), bytes: file.entry.size, permanent })))
+		const known = new Map(files.map(({ file }) => [positionFileId(file.picture), sessionState(context.decisionOf(file.picture).flag, context.decidedOf(file.picture))]))
+		session = withDeleted(withKnown(started, known), files.map(({ file, permanent }) => ({ picture: positionFileId(file.picture), bytes: file.entry.size, permanent })))
 		pending ||= expect === 'rejected'
 		show()
 	}
@@ -85,11 +86,12 @@ export function useCullFinished(context: CullFinishedContext) {
 		session = started === null ? null : withInput(started, context.now())
 	}
 
-	/** Opens the card when it waits and nothing it waits for is open. */
+	/** Opens the card when it waits, nothing it waits for is open and no picture is undecided. */
 	function show() {
-		if (pending && session !== null && !blocked()) {
+		const undecided = context.pictures().filter((picture) => !context.decidedOf(picture)).length
+		if (pending && session !== null && !blocked() && undecided === 0) {
 			pending = false
-			numbers.value = sessionNumbers(session, totalsOf(context.pictures()), context.now())
+			numbers.value = sessionNumbers(session, totalsOf(context.pictures()), context.now(), undecided)
 		}
 	}
 
