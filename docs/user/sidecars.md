@@ -11,7 +11,7 @@ and a pick or reject you change in digiKam shows in honeycomb the next time you 
 Turn off *Write picks, rejects and Keep RAW to XMP sidecars* in
 [settings](settings.md#xmp-sidecars) to keep them in honeycomb alone; they then reach the sidecars
 only when you choose *Write picks/rejects to XMP* in the ⋯ menu, whose entry shows how many sidecars
-differ, and a photo honeycomb sees for the first time takes over the flag its sidecars state, once.
+differ, and a pick or reject changed in digiKam is still taken over when you open the folder.
 
 ## When honeycomb writes
 
@@ -56,9 +56,9 @@ scan of the folder.
   remembers which version of each sidecar it last wrote or read. If digiKam changed the pick,
   reject or *Keep RAW* since, honeycomb takes it over and writes it to the photo's other sidecars;
   if not, it writes its own decision to the sidecars that differ. So when both changed, digiKam's
-  wins. With *Write picks, rejects and Keep RAW to XMP sidecars* off, a photo you already decided
-  keeps honeycomb's decision and a later change on the desktop does not show in the grid. Photos
-  in folders you may only read are left as they are.
+  wins. With *Write picks, rejects and Keep RAW to XMP sidecars* off, honeycomb still takes over a
+  change made on the desktop, but writes nothing to the sidecars; where nothing changed it keeps
+  its own decision. Photos in folders you may only read are left as they are.
 - **Before deleting.** Deleting reads each rejected photo's sidecars afresh and leaves a photo
   alone when they no longer say rejected ([deleting photos](deleting.md)).
 
