@@ -13,6 +13,7 @@ use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichCounts;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
 
@@ -62,16 +63,18 @@ final class ImmichCountsWrittenBackTest extends TestCase {
 	}
 
 	// spec: IMMICH-002.13
-	public function testAnArchivedAssetCountsInNoGroupAndARestoreBringsItBack(): void {
+	public function testAnArchivedAssetCountsInNoGroupAndAnUnflaggingRestoreBringsItBack(): void {
 		$this->immichAnswers('PUT /assets/' . self::id(1), 200, ['id' => self::id(1)]);
 		$this->immichAnswers('POST /trash/restore/assets', 200, ['count' => 1]);
 		$this->write()->write($this->connection(), [['assetId' => self::id(1), 'archived' => true, 'immichRating' => null]]);
 
 		$this->assertSame(29, $this->counts()['flags']['rejected']);
 
-		$this->write()->write($this->connection(), [['assetId' => self::id(1), 'restore' => true, 'archived' => false, 'immichRating' => null]]);
+		$this->write()->write($this->connection(), [['assetId' => self::id(1), 'restore' => true, 'unflag' => true, 'archived' => false, 'immichRating' => null]]);
 
-		$this->assertSame(30, $this->counts()['flags']['rejected']);
+		$counts = $this->counts();
+
+		$this->assertSame([29, 61], [$counts['flags']['rejected'], $counts['flags']['unflagged']]);
 	}
 
 	// spec: IMMICH-002.13
@@ -109,7 +112,7 @@ final class ImmichCountsWrittenBackTest extends TestCase {
 		$files->files['/keys/alice-phone.key'] = 'key';
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		$counts = (new ImmichCounts(new ImmichClient($this->immichClients(), $files, new FakeLogger()), new ImmichSearchFilter(), $this->decisions, $time))->of($this->connection(), [], []);
+		$counts = (new ImmichCounts(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), new ImmichSearchFilter(), $this->decisions, $time, new FakeCacheFactory()))->of($this->connection(), [], []);
 		/** @var array{total: int, undecided: int, decided: int, flags: array<string, int>, ratings: array<int, int>, ...<string, mixed>} */
 		return json_decode(json_encode($counts, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
 	}

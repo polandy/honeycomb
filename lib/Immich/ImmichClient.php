@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Immich;
 
+use OCA\Honeycomb\Service\Support\Pause;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use Psr\Log\LoggerInterface;
@@ -20,12 +21,17 @@ final class ImmichClient {
 	private const string IMAGE = 'image/';
 	/** The scope of a route that takes the key whatever scopes it holds. */
 	private const string ANY_SCOPE = '';
+	/** Immich's rate limit and its overload. */
+	private const array BUSY = [429, 503];
+	/** The pauses before each repeat of a call Immich answered busy, in milliseconds. */
+	private const array RETRY_PAUSES = [500, 1_000];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
 		private IClientService $clients,
 		private LocalFiles $files,
 		private LoggerInterface $logger,
+		private Pause $pause,
 	) {
 	}
 
@@ -83,6 +89,15 @@ final class ImmichClient {
 	 */
 	public function albums(Connection $connection, string $assetId): array {
 		$albums = $this->json($connection, 'GET', '/albums', 'album.read', ['query' => ['assetId' => $assetId]]);
+		return array_is_list($albums) ? $albums : throw $this->failure($connection, ImmichError::Version, 'the albums answer does not fit');
+	}
+
+	/**
+	 * Whether the key's account has albums shared with or by it; the albums themselves are asked per asset.
+	 * @return list<mixed>
+	 */
+	public function sharedAlbums(Connection $connection): array {
+		$albums = $this->json($connection, 'GET', '/albums', 'album.read', ['query' => ['shared' => 'true']]);
 		return array_is_list($albums) ? $albums : throw $this->failure($connection, ImmichError::Version, 'the albums answer does not fit');
 	}
 
@@ -163,11 +178,14 @@ final class ImmichClient {
 	}
 
 	/**
-	 * Sends a change; an asset Immich does not hold or lets the key change is an unknown asset.
+	 * Sends a change; an asset Immich does not hold or lets the key change is an unknown asset, a body it rejects on an update is a rejected change.
 	 * @param non-empty-array<string, mixed> $body
 	 */
 	private function change(Connection $connection, string $method, string $path, string $scope, array $body): void {
 		$status = $this->send($connection, $method, $path, $scope, self::jsonBody($body))->getStatusCode();
+		if ($status === 400 && $method === 'PUT') {
+			throw $this->failure($connection, ImmichError::Rejected, "$method $path answered $status");
+		}
 		if ($status === 400 || $status === 404) {
 			throw $this->failure($connection, ImmichError::UnknownAsset, "$method $path answered $status");
 		}
@@ -211,7 +229,7 @@ final class ImmichClient {
 	}
 
 	/**
-	 * Sends the request with the key when the route has a scope; a refused key, a missing scope or a server failure throws.
+	 * Sends the request with the key when the route has a scope; a busy Immich is asked again after short pauses, then a refused key, a missing scope or a server failure throws.
 	 * @param array<string, mixed> $options
 	 */
 	private function send(Connection $connection, string $method, string $path, ?string $scope, array $options): IResponse {
@@ -221,9 +239,27 @@ final class ImmichClient {
 		}
 		$options = [...$options, 'headers' => $headers, 'connect_timeout' => self::CONNECT_TIMEOUT, 'timeout' => self::TIMEOUT, 'http_errors' => false, 'allow_redirects' => false, 'nextcloud' => ['allow_local_address' => true]];
 		$url = rtrim($connection->url, '/') . self::API . $path;
+		foreach (self::RETRY_PAUSES as $pause) {
+			$response = $this->dispatch($connection, $method, $path, $url, $options);
+			if (!in_array($response->getStatusCode(), self::BUSY, true)) {
+				return $this->checked($connection, $method, $path, $scope, $response);
+			}
+			$this->pause->forMilliseconds($pause);
+		}
+		$response = $this->dispatch($connection, $method, $path, $url, $options);
+		return in_array($response->getStatusCode(), self::BUSY, true)
+			? throw $this->failure($connection, ImmichError::Busy, "$method $path answered " . $response->getStatusCode() . ' after ' . (count(self::RETRY_PAUSES) + 1) . ' calls')
+			: $this->checked($connection, $method, $path, $scope, $response);
+	}
+
+	/**
+	 * One call of the HTTP client; a transport failure is Immich not answering.
+	 * @param array<string, mixed> $options
+	 */
+	private function dispatch(Connection $connection, string $method, string $path, string $url, array $options): IResponse {
 		try {
 			$client = $this->clients->newClient();
-			$response = match ($method) {
+			return match ($method) {
 				'POST' => $client->post($url, $options),
 				'PUT' => $client->put($url, $options),
 				'DELETE' => $client->delete($url, $options),
@@ -232,6 +268,10 @@ final class ImmichClient {
 		} catch (\Exception $failure) {
 			throw $this->failure($connection, ImmichError::Unreachable, "$method $path failed: " . $failure->getMessage());
 		}
+	}
+
+	/** The answer, or the failure of a refused key, a missing scope or a server failure. */
+	private function checked(Connection $connection, string $method, string $path, ?string $scope, IResponse $response): IResponse {
 		$status = $response->getStatusCode();
 		return match (true) {
 			$status === 401, $status === 403 && $scope === self::ANY_SCOPE => throw $this->failure($connection, ImmichError::Refused, "$method $path refused the key"),

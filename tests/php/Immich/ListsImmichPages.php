@@ -14,6 +14,7 @@ use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichListing;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ListingCursors;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ICrypto;
 
@@ -31,7 +32,7 @@ trait ListsImmichPages {
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 		$crypto = $this->createStub(ICrypto::class);
 		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret'));
-		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger());
+		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
 		$filter = new ImmichSearchFilter();
 		$cursors = new ListingCursors($crypto);
 		$entries = new AssetEntries();

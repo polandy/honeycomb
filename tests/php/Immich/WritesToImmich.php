@@ -14,6 +14,7 @@ use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\WrittenState;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /** A write of Alice's phone connection against the fake Immich server and decision store. */
@@ -24,6 +25,8 @@ trait WritesToImmich {
 	private const int NOW = 1_796_000_000;
 
 	private FakeImmichDecisionStore $decisions;
+	/** The clock of the write, in seconds; a test moves it on. */
+	private int $now = self::NOW;
 
 	private function decide(string $assetId, Flag $flag, int $rating): void {
 		$this->decisions->decide('alice', 'alice-phone', new AssetDecision($assetId, $rating, null, $flag, false, 1_795_000_000, null, AssetKind::Photo, '2026-11-21T20:33:35.789Z'));
@@ -37,8 +40,8 @@ trait WritesToImmich {
 		$files = new FakeLocalFiles();
 		$files->files['/keys/alice-phone.key'] = 'key';
 		$time = $this->createStub(ITimeFactory::class);
-		$time->method('getTime')->willReturn(self::NOW);
-		return new ImmichWrite(new ImmichClient($this->immichClients(), $files, new FakeLogger()), $this->decisions, $time, $this->writeStats($time, self::NOW));
+		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
+		return new ImmichWrite(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), $this->decisions, $time, $this->writeStats($time, self::NOW));
 	}
 
 	private function connection(): Connection {

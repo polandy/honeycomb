@@ -148,6 +148,8 @@ export function failedText(reason: FailureReason): string {
 	switch (reason) {
 		case 'unreachable':
 			return `${t('honeycomb', 'Immich did not answer.')} ${again}`
+		case 'busy':
+			return `${t('honeycomb', 'Immich is busy right now.')} ${again}`
 		case 'key':
 			return `${t('honeycomb', 'Immich refused the API key.')} ${again}`
 		case 'scope':

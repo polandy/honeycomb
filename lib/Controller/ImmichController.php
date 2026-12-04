@@ -67,6 +67,7 @@ final class ImmichController extends Controller {
 
 	/** One page of the connection's uploads that pass the filters (IMMICH-002.1), from an asset on `from` (IMMICH-002.34). */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/assets')]
 	public function assets(string $connectionId, array $filters = [], ?string $cursor = null, int $size = self::PAGE_SIZE, ?array $from = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
@@ -86,6 +87,7 @@ final class ImmichController extends Controller {
 
 	/** The server's numbers for the toolbar, the flag chips and each filter option (IMMICH-002.13). */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/counts')]
 	public function counts(string $connectionId, array $filters = [], array $periods = []): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
@@ -95,6 +97,7 @@ final class ImmichController extends Controller {
 
 	/** Immich's state of the assets a write affects, reloaded for its conflicts (IMMICH-004.18). */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/write/check')]
 	public function writeCheck(string $connectionId, mixed $assetIds = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
@@ -124,6 +127,7 @@ final class ImmichController extends Controller {
 	/** Immich's thumbnail or preview of the asset, immutable for a year (IMMICH-002.16). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
+	#[UserRateLimit(limit: ReadRateLimit::IMAGE_LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/assets/{assetId}/image')]
 	public function image(string $connectionId, string $assetId, string $size): Response {
 		return $this->api->forUser(function (IUser $user) use ($connectionId, $assetId, $size): Response {

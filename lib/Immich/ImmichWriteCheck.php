@@ -44,9 +44,10 @@ final class ImmichWriteCheck {
 			}
 		}
 		$assets = [];
+		$anyShared = $held !== [] && $this->client->sharedAlbums($connection) !== [];
 		foreach ($ids as $id) {
 			if (isset($held[$id])) {
-				$assets[] = $this->checked($connection, $id, $held[$id]);
+				$assets[] = $this->checked($connection, $id, $held[$id], $anyShared);
 			}
 		}
 		$permissions = $this->client->permissions($connection);
@@ -71,7 +72,7 @@ final class ImmichWriteCheck {
 	 * @param array<array-key, mixed> $asset
 	 * @return CheckedAsset
 	 */
-	private function checked(Connection $connection, string $assetId, array $asset): array {
+	private function checked(Connection $connection, string $assetId, array $asset, bool $anyShared): array {
 		/** @var mixed $exif */
 		$exif = $asset['exifInfo'] ?? null;
 		/** @var mixed $rating */
@@ -90,7 +91,7 @@ final class ImmichWriteCheck {
 			'favorite' => $favorite,
 			'trashed' => $trashed,
 			'archived' => $visibility === self::ARCHIVE,
-			'sharedAlbum' => $this->sharedAlbum($this->client->albums($connection, $assetId)),
+			'sharedAlbum' => $anyShared ? $this->sharedAlbum($this->client->albums($connection, $assetId)) : null,
 			'stackSize' => $this->stackSize($assetId, $asset['stack'] ?? null),
 		];
 	}

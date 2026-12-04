@@ -28,6 +28,7 @@ describe('immich-write-text', () => {
 		expect(failedText('unreachable')).toBe('Immich did not answer. It keeps its decision in honeycomb and is offered again next time.')
 		expect(failedText('key')).toBe('Immich refused the API key. It keeps its decision in honeycomb and is offered again next time.')
 		expect(failedText('scope')).toBe('Your API key lacks the scope for this change. It keeps its decision in honeycomb and is offered again next time.')
+		expect(failedText('busy')).toBe('Immich is busy right now. It keeps its decision in honeycomb and is offered again next time.')
 		expect(failedText('gone')).toBe('Immich no longer holds this photo. Its decision stays in honeycomb.')
 		expect(failedText('refused')).toBe('Immich refused this change. It keeps its decision in honeycomb and is offered again next time.')
 	})

@@ -36,6 +36,8 @@ trait FakesWriteStats {
 
 	/** @return array<string, int> Alice's counters of the day of the write, by metric */
 	private function counted(int $now): array {
-		return $this->stats->rows['alice'][gmdate('Y-m-d', $now)] ?? [];
+		$counted = $this->stats->rows['alice'][gmdate('Y-m-d', $now)] ?? [];
+		ksort($counted);
+		return $counted;
 	}
 }

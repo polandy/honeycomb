@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Immich;
 
+use OCA\Honeycomb\Domain\Flag;
+
 /** One asset's change of a write, as the write plan made it, with the rating Immich holds afterwards, for a rating kept from Immich its `updatedAt`, and whether a restore unflags a reject (IMMICH-004.19, .29, .34). */
 final readonly class AssetChange {
 	private const array KEYS = ['assetId', 'immichRating', 'trash', 'restore', 'archived', 'favorite', 'rating', 'keptUpdatedAt', 'unflag'];
@@ -15,6 +17,7 @@ final readonly class AssetChange {
 	private const int MAX_RATING = 5;
 	/** Immich 3 takes no rating 0; none is null. */
 	private const int NO_RATING = 0;
+	private const string ARCHIVE = 'archive';
 
 	/** @param array<string, bool|int|string|null> $fields the `PUT /assets/{id}` body, empty when nothing is set */
 	private function __construct(
@@ -50,6 +53,19 @@ final readonly class AssetChange {
 		return new self($assetId, isset($raw['trash']), isset($raw['restore']), self::fields($raw), $immichRating, $kept, isset($raw['unflag']));
 	}
 
+	/** Whether a field or the restore says what the saved decision does not: a favourite for a pick only, an archive for a reject only (an unflagging restore may un-archive it), a rating of the decision's or −1 for a reject (IMMICH-004.39). */
+	public function contradicts(Flag $flag, int $rating): bool {
+		$archive = $this->fields['visibility'] ?? null;
+		return (($this->fields['isFavorite'] ?? null) === ($flag !== Flag::Picked))
+			|| ($archive !== null && !$this->unflag && ($archive === self::ARCHIVE) !== ($flag === Flag::Rejected))
+			|| (array_key_exists('rating', $this->fields) && !self::ratingFits($this->fields['rating'], $flag, $rating))
+			|| ($this->restore && !$this->unflag && $flag === Flag::Rejected);
+	}
+
+	private static function ratingFits(mixed $field, Flag $flag, int $rating): bool {
+		return $field === ($rating === self::NO_RATING ? null : $rating) || ($field === self::MIN_RATING && $flag === Flag::Rejected);
+	}
+
 	/**
 	 * The Immich fields of the change.
 	 * @param array<array-key, mixed> $raw
@@ -63,7 +79,7 @@ final readonly class AssetChange {
 				if (!is_bool($value)) {
 					throw self::malformed();
 				}
-				$fields[$field] = $key === 'archived' ? ($value ? 'archive' : 'timeline') : $value;
+				$fields[$field] = $key === 'archived' ? ($value ? self::ARCHIVE : 'timeline') : $value;
 			}
 		}
 		if (array_key_exists('rating', $raw)) {

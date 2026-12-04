@@ -11,6 +11,7 @@ use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ImmichStatus;
+use OCA\Honeycomb\Tests\Service\FakeClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -110,7 +111,7 @@ final class ImmichStatusTest extends TestCase {
 
 	/** @return array{state: string, account: ?string, version: ?string, total: ?int} */
 	private function statusOf(Connection $connection): array {
-		return (new ImmichStatus(new ImmichClient($this->immichClients(), $this->files, new FakeLogger()), new ImmichSearchFilter()))->of($connection);
+		return (new ImmichStatus(new ImmichClient($this->immichClients(), $this->files, new FakeLogger(), new FakeClock()), new ImmichSearchFilter()))->of($connection);
 	}
 
 	private function connection(string $key): Connection {
