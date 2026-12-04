@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Stats\StatsCount;
 use OCA\Honeycomb\Service\Stats\StatsService;
+use OCP\Files\AlreadyExistsException;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
@@ -72,7 +73,7 @@ final class SidecarWriter {
 			array_push($written, ...array_map(static fn (?int $mtime): array => ['mtime' => $mtime, 'foreign' => $foreign], $previous));
 			array_push($counts, ...$sidecar->counts);
 			return ['result' => SidecarResult::Saved, 'fileId' => $saved->getId(), 'etag' => $saved->getEtag(), 'size' => $saved->getSize(), 'mtime' => $saved->getMTime()];
-		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotEnoughSpaceException|NotPermittedException|LockedException|NotFoundException $e) {
+		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotEnoughSpaceException|NotPermittedException|LockedException|NotFoundException|AlreadyExistsException $e) {
 			return ['result' => $this->resultOf($e, $existing?->getId())];
 		}
 	}
@@ -148,6 +149,7 @@ final class SidecarWriter {
 			$e instanceof NotPermittedException => SidecarResult::NotPermitted,
 			$e instanceof LockedException => SidecarResult::Locked,
 			$e instanceof NotFoundException => SidecarResult::NotFound,
+			$e instanceof AlreadyExistsException => SidecarResult::Changed,
 			default => $this->failed($e, $fileId),
 		};
 	}

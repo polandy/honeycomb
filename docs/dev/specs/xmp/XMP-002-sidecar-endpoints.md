@@ -90,11 +90,12 @@ changes only its own fields and keeps the rest of the sidecar (`06-xmp-interop.m
 
 - **Given** a vanished existing sidecar, an id of an image, a new path whose image is missing, a
   sidecar the user may not update, a new sidecar in a folder that does not allow creating files,
-  and a refusal, a lock, a vanished file and a storage error while writing
+  and a refusal, a lock, a vanished file, a sidecar created by another request meanwhile and a
+  storage error while writing
 - **When** the client saves them with a valid sidecar
 - **Then** they answer `notFound`, `notFound`, `notFound`, `notPermitted`, `notPermitted`,
-  `notPermitted`, `locked`, `notFound` and `failed`, no other file is written, the storage error is
-  logged with the sidecar's file id, never its path, and the valid sidecar is `saved`
+  `notPermitted`, `locked`, `notFound`, `changed` and `failed`, no other file is written, the
+  storage error is logged with the sidecar's file id, never its path, and the valid sidecar is `saved`
 
 ### XMP-002.7 – A malformed request touches nothing
 
@@ -162,3 +163,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-11-19 | M8 PR 3: no `noVersions`, `noSpace` by free space or error (.10 removed; .11, .12 implemented) |
 | 2026-11-20 | Every save path tested against a real Nextcloud (.13) |
 | 2026-11-20 | The storage error is logged without the path (E18/B25, owner) |
+| 2026-12-04 | A sidecar created by another request meanwhile answers `changed` (XMP-002.6, review 2026-12-02 B7) |

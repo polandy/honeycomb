@@ -69,9 +69,18 @@ and one paging loop.
 - **Then** `errorReasonOf` gives the reason, `null` for an answer without one, and a move that fails
   with `bad-path` or `conflict` says so instead of the general text
 
+### APP-004.7 – A storage failure answers its code
+
+- **Given** a route whose storage fails with a generic file error, an invalid path, an
+  unavailable storage, a refusal or a lock
+- **When** it answers
+- **Then** the body is `{"error": "storage"}` with status `500`, the failure is logged, and its
+  text never reaches the browser; any other exception stays a server error
+
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-11-22 | Created from ADR 0052. |
 | 2026-11-24 | A `400` names its reason (ADR 0057). |
+| 2026-12-04 | A storage failure answers `{"error": "storage"}` (APP-004.7, review 2026-12-02 B7) |

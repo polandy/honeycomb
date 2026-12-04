@@ -242,8 +242,8 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
 
 ### DECISIONS-001.32 – Cleaning up orphaned data
 
-- **Given** flag rows of a file that no longer exists, of a file in a trash bin and of a file in
-  place
+- **Given** flag rows of a file that no longer exists, of a file in a trash bin, also a Team
+  folder's, and of a file in place
 - **When** an admin runs `occ honeycomb:cleanup`
 - **Then** the first two rows are gone, the third stays, and the command prints how many it
   removed; run again it removes none
@@ -384,3 +384,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-11-24 | A row notes who decided last in `updated_by` (.37, ADR 0055) |
 | 2026-11-24 | `sidecar_etag`: the listing, the take-over and the ETag endpoint carry it, a save keeps it (.40–.42, ADR 0056) |
 | 2026-11-24 | `occ honeycomb:cleanup --all --drop` removes the tables and the app's rows (.38), an opt-in repair step reinstalls an instance from before 0.2.0 (.39, ADR 0053) |
+| 2026-12-04 | The clean-up also removes the rows of files in a Team folder's trash bin (DECISIONS-001.32, review 2026-12-02 B7) |

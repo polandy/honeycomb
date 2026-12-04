@@ -41,7 +41,9 @@ The options:
 
 - A bulk delete keeps every file of one name in the trash bin, each restorable to its folder.
 - A request with many files of one name takes up to a second longer per extra such file.
-- Not covered: a file of the same name trashed in the same second by another request, in Files,
-  or by the replace of a move (MOVE-002). This needs two requests within one second that each
-  trash that name; looking into the trash bin can be added behind `TrashNameSpacing` later.
+- Another request: before each delete `TrashNameSpacing` takes a lock named by user, file name
+  and second (`ILockingProvider`, never released) and pauses for the next second while another
+  request holds it (amended 2026-12-04, review 2026-12-02 B7).
+- Not covered: a file of the same name trashed in the same second in Files, or by the replace of
+  a move (MOVE-002); looking into the trash bin can be added behind `TrashNameSpacing` later.
 - An upstream fix (a free name instead of the unlink) would let `TrashNameSpacing` go.
