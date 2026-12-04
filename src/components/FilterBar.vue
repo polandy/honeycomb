@@ -35,15 +35,10 @@ const emit = defineEmits<{
 }>()
 
 /** The filter groups that select several chips by value. */
-type ChipGroup = 'colourLabels' | 'flags' | 'pairings' | 'keepRaw' | 'folders' | 'hints'
+type ChipGroup = 'colourLabels' | 'pairings' | 'keepRaw' | 'folders' | 'hints'
 
 const textGroups = computed(() => {
 	const groups: { group: ChipGroup, label: string, chips: { value: string, label: string }[] }[] = [
-		{ group: 'flags', label: t('honeycomb', 'Flag'), chips: [
-			{ value: 'picked', label: t('honeycomb', 'Picked') },
-			{ value: 'rejected', label: t('honeycomb', 'Rejected') },
-			{ value: 'unflagged', label: t('honeycomb', 'Unflagged') },
-		] },
 		{ group: 'pairings', label: t('honeycomb', 'Pairing'), chips: [
 			{ value: 'pair', label: t('honeycomb', 'Pairs') },
 			{ value: 'rendered-only', label: t('honeycomb', 'JPEG only') },
@@ -124,7 +119,7 @@ function toggle(group: ChipGroup, value: string) {
 			<span class="filter-bar__count">
 				{{ t('honeycomb', '{shown} of {total}', { shown: formatNumber(props.shown), total: formatNumber(props.total) }) }}
 			</span>
-			<NcButton :disabled="activeFilterCount(props.filters) === 0" @click="emit('update:filters', DEFAULT_FILTERS)">
+			<NcButton variant="tertiary" :disabled="activeFilterCount(props.filters) === 0" @click="emit('update:filters', DEFAULT_FILTERS)">
 				{{ t('honeycomb', 'Clear filters') }}
 			</NcButton>
 		</div>
