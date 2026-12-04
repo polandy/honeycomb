@@ -16,6 +16,7 @@ import type { ListedAccess } from '../logic/writability.ts'
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { CullApi, SidecarWrites } from './cull-seams.ts'
+import type { FlagTakenBack } from './cull-writes.ts'
 
 import { computed, shallowRef, watch } from 'vue'
 import { sharpnessBy } from '../hashes/quality-of.ts'
@@ -54,8 +55,8 @@ import { useCullWrites } from './cull-writes.ts'
 /** A step of the cull's undo history. */
 export type CullStep = UndoStep<Picture<ListingEntry>>
 
-/** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back. */
-export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number) => void = () => undefined) {
+/** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back, and a function that saves the same flags again. */
+export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void) => void = () => undefined) {
 	const compareNames = nameComparer()
 	const source = shallowRef<OpenedSource | null>(null)
 	const folderSet = computed(() => folderSetOf(source.value))
@@ -80,7 +81,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Whether a step on the picture is saved and written through (XMP-008.12). */
 	const writesThrough = (picture: Picture<ListingEntry>) => access.writabilityOf(picture) === 'writable'
 	const tags = useCullTags(api.tags, sidecars.writeTags, writesThrough)
-	const writes = useCullWrites(flags, sidecars, { decisions: steps, pictures: () => paired.value, writesThrough, writeFlags: () => settings().writeFlagsToXmp, onFlagsNotSaved })
+	const writes = useCullWrites(flags, sidecars, { decisions: steps, pictures: () => paired.value, writesThrough, writeFlags: () => settings().writeFlagsToXmp, onFlagsNotSaved: (taken) => onFlagsNotSaved(taken.length, () => tryAgain(taken)) })
 	const folderPaths = computed(() => pictureFolders(pictures.value, compareNames))
 	const folders = computed(() => folderPaths.value.length)
 	const options = useViewOptions(storage, () => folders.value)
@@ -164,6 +165,16 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Decides the writable pictures, keeps the step for undo and returns it, or null when nothing changes or all are locked (XMP-008.9). */
 	function decide(intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[]): DecisionStep | null {
 		return access.gate(listedPictures(chosen), (writable) => steps.record(undoEntry(decided(writable), resolveChange(intent, decided(writable)))))
+	}
+
+	/** Gives the photos the flag their failed save had, as ordinary decisions, but not a photo whose flag changed since it was taken back (XMP-008.18). */
+	function tryAgain(taken: readonly FlagTakenBack[]) {
+		for (const flag of new Set(taken.map(({ to }) => to))) {
+			const pictures = taken.filter((each) => each.to === flag && decisionOf(each.picture).flag === each.from).map(({ picture }) => picture)
+			if (pictures.length > 0) {
+				decide({ kind: 'flag', flag }, pictures)
+			}
+		}
 	}
 
 	/** Picks one picture and rejects the rest as one undo step (SERIES-001.9), or null when nothing changes. */

@@ -90,13 +90,13 @@ export async function sendWrites(
 	progress: (step: SendProgress) => void,
 	errorCode: (error: unknown) => string | null = () => null,
 ): Promise<WriteRun> {
-	const { answers, unsent, failure } = await sendInChunks(
+	const { answers, unanswered, unsent, failure } = await sendInChunks(
 		requests.map((request) => [request]),
 		async (block) => [await write(block.flat())],
 		(done) => progress({ done, total: requests.length }),
 		BLOCK_LIMITS,
 	)
-	const failed = unsent.flat().map(({ assetId }): WriteResult => ({ assetId, state: 'failed', error: errorCode(failure?.error) ?? 'unreachable' }))
+	const failed = [...unanswered, ...unsent].flat().map(({ assetId }): WriteResult => ({ assetId, state: 'failed', error: errorCode(failure?.error) ?? 'unreachable' }))
 	return { results: [...answers.flat(), ...failed], failure }
 }
 

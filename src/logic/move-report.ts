@@ -6,7 +6,10 @@ import type { MoveRequestFile } from './move-plan.ts'
 import type { PictureId } from './picture-id.ts'
 
 /** Why the move endpoint left a file where it was, or put it back (ADR 0018). */
-export type MoveFailure = 'notFound' | 'changed' | 'notPermitted' | 'locked' | 'exists' | 'failed' | 'skipped' | 'movedBack' | 'otherStorage' | 'noTrashBin' | 'tooLarge'
+export type MoveFailure = 'noAnswer' | 'notSent' | 'notFound' | 'changed' | 'notPermitted' | 'locked' | 'exists' | 'failed' | 'skipped' | 'movedBack' | 'otherStorage' | 'noTrashBin' | 'tooLarge'
+
+/** The reasons a move names for a file its request left without an answer. */
+export const MOVE_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed' } as const
 
 /** One file of the move response; `result` is checked here. */
 export interface MoveResponseFile {
@@ -41,10 +44,10 @@ export interface MoveReport {
 	readonly replaced: number
 }
 
-const FAILURES: ReadonlySet<string> = new Set<MoveFailure>(['notFound', 'changed', 'notPermitted', 'locked', 'exists', 'failed', 'skipped', 'movedBack', 'otherStorage', 'noTrashBin', 'tooLarge'])
+const FAILURES: ReadonlySet<string> = new Set<Exclude<MoveFailure, 'noAnswer' | 'notSent'>>(['notFound', 'changed', 'notPermitted', 'locked', 'exists', 'failed', 'skipped', 'movedBack', 'otherStorage', 'noTrashBin', 'tooLarge'])
 
-/** The report of a response; a file it leaves out, answers with an unknown result or moves without its new place counts as failed. */
-export function moveReport(sent: readonly (readonly PictureFile[])[], response: readonly (readonly MoveResponseFile[])[]): MoveReport {
+/** The report of a response; a file it leaves out counts as `missing` says, else failed, and so does one it answers with an unknown result or moves without its new place. */
+export function moveReport(sent: readonly (readonly PictureFile[])[], response: readonly (readonly MoveResponseFile[])[], missing: ReadonlyMap<PictureId, MoveFailure> = new Map()): MoveReport {
 	const answers = new Map(response.flat().map((answer) => [answer.fileId, answer]))
 	const moved: MovedFile[] = []
 	const failed: FailedMove[] = []
@@ -60,7 +63,7 @@ export function moveReport(sent: readonly (readonly PictureFile[])[], response: 
 				continue
 			}
 			whole = false
-			failed.push({ file, result: answer !== undefined && FAILURES.has(answer.result) ? answer.result as MoveFailure : 'failed' })
+			failed.push({ file, result: answer === undefined ? missing.get(file.entry.fileId) ?? 'failed' : FAILURES.has(answer.result) ? answer.result as MoveFailure : 'failed' })
 		}
 		pictures += whole ? 1 : 0
 	}

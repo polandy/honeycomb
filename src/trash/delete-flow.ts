@@ -16,8 +16,8 @@ import { computed, ref, shallowRef, toRaw } from 'vue'
 import { TrashBinOffError } from '../api/index.ts'
 import { rejectedPictures } from '../logic/delete-summary.ts'
 import { rawBatch, rawRemoval } from '../logic/raw-removal.ts'
-import { sendInChunks } from '../logic/request-chunks.ts'
-import { decisionChanges, followReplaced, mergeReports, permanentBatch, retryBatch, trashReport, trashRequest, unkeptFiles, wholePictures } from '../logic/trash-report.ts'
+import { sendInChunks, stoppedResults } from '../logic/request-chunks.ts'
+import { decisionChanges, followReplaced, mergeReports, permanentBatch, retryBatch, TRASH_STOPS, trashReport, trashRequest, unkeptFiles, wholePictures } from '../logic/trash-report.ts'
 import { logger } from '../shared/logger.ts'
 import { reloadAction } from '../shared/reload-action.ts'
 import { deletedPermanentlyText, deletedText, deleteFailedText, removedRawsText, skippedText } from './trash-text.ts'
@@ -161,7 +161,7 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 			...(sentAny ? [done(report)] : []),
 			...(report.deleted.length > 0 ? [deletedPermanentlyText(report.deleted.length)] : []),
 			...(skipped.length > 0 ? [skippedText(skipped.length)] : []),
-		].join(' · '), skipped.length > 0 ? reloadAction(context.reload) : null)
+		].join(' · '), skipped.length > 0 || report.failed.some(({ result }) => result === 'noAnswer') ? reloadAction(context.reload) : null)
 	}
 
 	/** Writes waiting sidecars, sends the planned batch in chunks and warns about files the trash bin would not keep; a resend passes them permanent (ADR 0036). */
@@ -173,14 +173,14 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 			const { batch, expect } = plannedSend
 			const permanent = new Set(first === null ? [] : unkeptFiles(first).map(({ file }) => file.entry.fileId))
 			const onProgress = (count: number) => (progress.value = { done: count, total: batch.length })
-			const sent = batch.length === 0 ? { answers: [], failure: null } : await sendInChunks(trashRequest(batch, permanent), (pictures) => context.trash(pictures, expect), onProgress, context.chunks)
+			const sent = batch.length === 0 ? { answers: [], unanswered: [], unsent: [], failure: null } : await sendInChunks(trashRequest(batch, permanent), (pictures) => context.trash(pictures, expect), onProgress, context.chunks)
 			if (sent.failure !== null && sent.answers.length === 0) {
 				throw sent.failure.error
 			}
 			if (sent.failure !== null) {
 				logger.error('Stopped the delete after a failed request', { error: sent.failure.error })
 			}
-			const { report: answered, skipped } = withChanges(trashReport(batch, sent.answers), plannedSend.skipped, expect)
+			const { report: answered, skipped } = withChanges(trashReport(batch, sent.answers, stoppedResults(sent, TRASH_STOPS)), plannedSend.skipped, expect)
 			takeOut(answered)
 			context.onDeleted?.(answered, expect)
 			const report = first === null ? answered : mergeReports(first, answered)
@@ -226,6 +226,12 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		return send(planned(retryBatch(open.report), open.expect), (report) => deletedText(report, true))
 	}
 
+	/** Closes the report and reloads the folder, the way on after a request that did not answer. */
+	function reload() {
+		dialog.value = null
+		context.reload?.()
+	}
+
 	/** Closes the open step; the warning before deleting for good goes on to the report and the toast, nothing more sent. */
 	function close() {
 		const open = dialog.value
@@ -261,6 +267,7 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		rescue,
 		confirm,
 		retry,
+		reload,
 		allDecided,
 	}
 }

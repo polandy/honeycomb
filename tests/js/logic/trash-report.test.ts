@@ -78,6 +78,21 @@ describe('trashReport', () => {
 		expect(report.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[1, 'failed'], [3, 'failed']])
 	})
 
+	// spec: DELETE-002.33
+	it('reports a file of a request that did not answer or was never sent with the reason it is given, not as failed', () => {
+		const missing = new Map<number, 'noAnswer' | 'notSent'>([[1, 'noAnswer'], [3, 'noAnswer'], [4, 'notSent']])
+		const report = trashReport(wholePictures([PAIR, SINGLE]), results([[2, 'trashed']]), missing)
+
+		expect(report.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[1, 'noAnswer'], [3, 'noAnswer'], [4, 'notSent']])
+	})
+
+	// spec: DELETE-002.33
+	it('ignores a not-sent or no-answer result the server sends, since only the client knows it', () => {
+		const report = trashReport(wholePictures([SINGLE]), results([[4, 'notSent']]))
+
+		expect(report.failed.map(({ result }) => result)).toEqual(['failed'])
+	})
+
 	// spec: DELETE-002.21
 	it('counts the files deleted permanently apart, and their pictures and bytes as gone', () => {
 		const report = trashReport(wholePictures([PAIR, SINGLE]), results([[2, 'trashed'], [1, 'deleted'], [3, 'trashed']], [[4, 'deleted']]))
