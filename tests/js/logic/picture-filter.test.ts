@@ -12,6 +12,7 @@ import {
 	DEFAULT_FILTERS,
 	emptyReason,
 	filterPictures,
+	flagCounts,
 	matchesFilters,
 	nextComparison,
 	pairingKind,
@@ -206,6 +207,20 @@ describe('progress', () => {
 	// spec: SERIES-005.14
 	it('counts what the given test counts as decided', () => {
 		expect(progress([pair, jpegOnly, rawOnly], (picture) => picture !== rawOnly)).toEqual({ decided: 2, total: 3 })
+	})
+})
+
+describe('flagCounts', () => {
+	// spec: GRID-002.13
+	it('counts the pictures of each flag, however the filters stand', () => {
+		const decisions = new Map([[pair, decision({ flag: 'rejected' })], [jpegOnly, decision({ flag: 'picked' })], [rawOnly, decision({ flag: 'rejected' })]])
+
+		expect(flagCounts([pair, jpegOnly, rawOnly], (picture) => decisions.get(picture)!)).toEqual({ picked: 1, unflagged: 0, rejected: 2 })
+	})
+
+	// spec: GRID-002.13
+	it('is zero for each flag of no pictures', () => {
+		expect(flagCounts([], () => UNDECIDED)).toEqual({ picked: 0, unflagged: 0, rejected: 0 })
 	})
 })
 

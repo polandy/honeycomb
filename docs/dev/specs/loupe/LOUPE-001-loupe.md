@@ -192,6 +192,7 @@ IMAGES-001.
 | 2026-11-10 | The info panel's open state and the dismissed gesture guide moved to the server (LOUPE-003) |
 | 2026-11-10 | LOUPE-001.17 closed by a guard test; the loupe has no transition |
 | 2026-11-12 | .21 the info panel is a bottom sheet at 520 px and below (UX H4) |
+| 2026-12-04 | .21 the bottom sheet in portrait too, so the panel never takes a third of a tablet's width (review 2026-12-02 D6) |
 | 2026-11-12 | .20 a pinned filmstrip also keeps the title row above the photo (UX H5) |
 | 2026-11-12 | .13 the filmstrip shows what fits; .19 its Lightroom-like look, .20 pinned filmstrip and rating row |
 | 2026-11-13 | .24 the gesture guide orders keys and gestures by pointer type (UX M8) |
@@ -251,12 +252,14 @@ IMAGES-001.
   fits the space between the two; one not pinned floats over the photo and idles as before; one
   photo stays in view (LOUPE-001.18), and the chrome-free mode still hides both
 
-### LOUPE-001.21 – Info panel as a bottom sheet on a phone
+### LOUPE-001.21 – Info panel as a bottom sheet on a phone and a tablet in portrait
 
-- **Given** the loupe is open and the viewport is 520 px wide or narrower
+- **Given** the loupe is open and the viewport is 520 px wide or narrower, or in portrait
+  (taller than wide), such as an iPad at 820 × 1180
 - **When** the info panel is open
 - **Then** it shows as a bottom sheet over the action bar at the full width, without the divider,
-  and the photo keeps the full width
+  and the photo keeps the full width; it is at most 45 % of the height and scrolls beyond; in
+  landscape wider than 520 px the side panel stays
 
 ### LOUPE-001.22 – A hidden picture leaves the loupe
 

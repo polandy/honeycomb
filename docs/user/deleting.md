@@ -13,7 +13,7 @@ not readable) does it come back without its pick, reject or *Keep RAW*.
 ## Delete every rejected photo
 
 Reject the photos you do not want (`X`), then open the ⋯ menu and choose **Review rejects**, or
-press `Ctrl+Backspace` (`⌘+Backspace` on a Mac). From 900 px window width the toolbar has the same
+press `Ctrl+Backspace` (`⌘+Backspace` on a Mac). From 600 px window width the toolbar has the same
 command as a trash icon with the number of rejects. It works like Lightroom's *Delete Rejected
 Photos* and takes every rejected photo of the folders you cull, even the ones the filter hides.
 

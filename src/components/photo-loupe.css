@@ -83,7 +83,7 @@
 	}
 }
 
-@media (max-width: 520px) {
+@media (max-width: 520px), (orientation: portrait) {
 	.photo-loupe {
 		--photo-loupe-panel: 0px !important;
 	}
@@ -98,7 +98,7 @@
 		inset-inline: 0;
 		bottom: 0;
 		width: auto !important;
-		max-height: 60%;
+		max-height: 45%;
 		border-radius: var(--border-radius-large) var(--border-radius-large) 0 0;
 		box-shadow: 0 -2px 12px var(--color-box-shadow);
 	}

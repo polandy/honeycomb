@@ -37,7 +37,7 @@ export function mountToolbar(folderSet: FolderSet, folders = 1, cull: Partial<ty
 	return mount(GridToolbar, {
 		props: {
 			folders: { set: folderSet, count: folders, back },
-			view: { tileSize: 150.4, groupByFolder: false, fileNames: false, sortOrder, flags, filtersOpen, activeFilters },
+			view: { tileSize: 150.4, groupByFolder: false, fileNames: false, sortOrder, flags, flagCounts: { picked: 0, unflagged: 0, rejected: 0 }, filtersOpen, activeFilters },
 			progress: { decided, total, shown },
 			selection: { selecting, selected },
 			tasks,
