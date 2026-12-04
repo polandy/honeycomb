@@ -15,6 +15,8 @@ use OCP\FilesMetadata\Model\IFilesMetadata;
 final class CaptureTimes {
 	/** The key the Photos app's metadata provider writes the capture time under. */
 	public const string KEY = 'photos-original_date_time';
+	/** The first of January 1800, before any photograph; an earlier time is a zero date, not a capture. */
+	public const int EARLIEST = -5_364_662_400;
 	/** File ids per metadata request. */
 	private const int BATCH = 1_000;
 
@@ -41,12 +43,22 @@ final class CaptureTimes {
 		return $times;
 	}
 
-	/** The capture time in `$metadata`, Photos' first, else the RAW header's (ADR 0061). */
+	/** The capture time in `$metadata`, Photos' first, else the RAW header's (ADR 0061); a zero date counts as none. */
 	public static function from(?IFilesMetadata $metadata): ?int {
 		try {
-			return $metadata?->getInt(self::KEY);
+			$photos = $metadata?->getInt(self::KEY);
 		} catch (FilesMetadataException) {
-			return RawExif::in($metadata)['DateTimeOriginal'] ?? null;
+			$photos = null;
 		}
+		if (self::real($photos)) {
+			return $photos;
+		}
+		$header = RawExif::in($metadata)['DateTimeOriginal'] ?? null;
+		return self::real($header) ? $header : null;
+	}
+
+	/** @psalm-assert-if-true int $time */
+	public static function real(?int $time): bool {
+		return $time !== null && $time >= self::EARLIEST;
 	}
 }
