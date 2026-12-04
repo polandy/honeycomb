@@ -18,7 +18,7 @@ Every behaviour change is reflected in its doc **in the same pull request**, nev
 | Something a user does or sees differently | `docs/user/`, and `README.md` if it is on the front page |
 | Tools, test layers, procedure | `docs/dev/conventions.md`, `docs/dev/03-coding-standards.md`, `docs/dev/02-workflow.md`, `CLAUDE.md` |
 | An architectural choice | a new ADR in `docs/dev/adr/` |
-| A smaller decision taken on the way | one dated line in `docs/dev/decisions.md` |
+| A smaller decision taken on the way | the spec it changes (history table) and the PR description; `docs/dev/decisions.md` is frozen |
 | A finished item | its line deleted from `TODO.md` |
 
 - Check the reverse too: no doc still describes behaviour the pull request removed or changed. A
@@ -32,9 +32,9 @@ Every behaviour change is reflected in its doc **in the same pull request**, nev
 - An architectural choice — storage format, new dependency, new table, public API shape — needs an
   ADR (CLAUDE.md rule 6) with its options and the reason for the one taken. Its decision section
   matches what the code does.
-- A smaller tradeoff the author decided alone (the owner's overnight rule) is one dated line in
-  `docs/dev/decisions.md` and in the PR body. Additive fields, a route following an existing pattern
-  and mechanical refactors need neither.
+- A smaller tradeoff the author decided alone (the owner's overnight rule) is named in the PR body
+  and the spec's history table (`docs/dev/decisions.md` is frozen). Additive fields, a route
+  following an existing pattern and mechanical refactors need neither.
 - A pull request that contradicts an ADR or a logged decision changes it explicitly, or changes
   itself.
 

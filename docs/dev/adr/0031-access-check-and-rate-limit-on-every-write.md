@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-15
-- Extends: [0012](0012-decision-storage.md), [0022](0022-tag-storage.md), [0026](0026-rate-limit-of-the-visual-hash-saves.md)
+- Extends: [0012](superseded/0012-decision-storage.md), [0022](0022-tag-storage.md), [0026](0026-rate-limit-of-the-visual-hash-saves.md)
 
 ## Context
 

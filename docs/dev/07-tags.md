@@ -48,10 +48,10 @@ digiKam at `cfd1ed79` (2026-11-11), paths under `core/`. Anything not checked th
 | 6 | `dc:subject` | leaf name only | – | `rdf:Bag` |
 | 7 | IPTC `Keywords` | leaf name only | – | – |
 
-On writing it fills **every** field of this list from the item's tags, each replaced whole:
-`dc:subject` and IPTC get the leaf names, the others the full path with their separator. A
-keyword that is in `dc:subject` but not a tag is dropped. A tag path written is only the assigned
-tag (`Places/Italy/Dolomites`), never its parents as separate entries.
+On writing, honeycomb sets fields 1, 3 and 6 from the item's tags and keeps fields 2, 4 and 5 in
+step (see *Writing*); IPTC `Keywords` is never written. `dc:subject` gets the leaf names and keeps
+foreign keywords (D9), the others the full path with their separator. A tag path written is only
+the assigned tag (`Places/Italy/Dolomites`), never its parents as separate entries.
 
 **Where.** digiKam's *Metadata Writing Mode* is one of *write to file only* (the default),
 *sidecar only*, *sidecar and file*, or *sidecar only for read-only files*. Sidecars are read only
