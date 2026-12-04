@@ -176,6 +176,12 @@ what is on screen is loaded, and every number comes from the server.
 - **When** the toolbar renders
 - **Then** it shows 70 pictures, 10 picked, 0 rejected and 60 undecided; the rows of trashed and
   archived assets count in no flag, rating or label group, and no number goes below 0
+- **Given** a rejected asset that Immich holds in its trash bin or archive, though honeycomb never
+  wrote it
+- **When** a listing finds the asset held but not shown, and later, after the user restored it in
+  Immich, shows it again
+- **Then** the first listing marks its row hidden and the second clears the mark; a deleted asset's
+  row is removed, not marked; the counts follow the mark only once a listing has seen the change
 
 ### IMMICH-002.14 – Filter numbers
 
