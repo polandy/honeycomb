@@ -193,7 +193,7 @@ final class ImmichListingTest extends TestCase {
 	}
 
 	// spec: IMMICH-003.12
-	public function testADecidedAssetDeletedInImmichLosesItsRowWhenAFilterAsksForIt(): void {
+	public function testADecidedAssetDeletedInImmichIsLeftOutButKeepsItsRowInTheRead(): void {
 		$this->library->add(self::id(1), self::NOW - 60);
 		$this->decide(1, Flag::Picked);
 		$this->decide(3, Flag::Picked);
@@ -201,7 +201,7 @@ final class ImmichListingTest extends TestCase {
 		$entries = $this->listing()->page($this->connection(), ['flags' => ['picked']], null, 100)['entries'];
 
 		$this->assertSame([self::id(1)], array_column($entries, 'assetId'));
-		$this->assertSame(['alice-phone/' . self::id(1)], array_keys($this->decisions->rows));
+		$this->assertSame(['alice-phone/' . self::id(1), 'alice-phone/' . self::id(3)], array_keys($this->decisions->rows));
 	}
 
 	// spec: IMMICH-003.12
@@ -220,7 +220,7 @@ final class ImmichListingTest extends TestCase {
 	}
 
 	// spec: IMMICH-002.13
-	public function testAnAssetHeldButNotShownIsMarkedHiddenAndOneThatIsGoneIsRemoved(): void {
+	public function testAnAssetHeldButNotShownIsMarkedHiddenAndOneThatIsGoneIsLeftAlone(): void {
 		$this->library->add(self::id(1), self::NOW - 60);
 		$this->library->add(self::id(2), self::NOW - 120, 0, ['trashedAt' => '2026-11-19T09:00:00.000Z']);
 		$this->library->add(self::id(3), self::NOW - 180, 0, ['visibility' => 'archive']);
@@ -231,7 +231,7 @@ final class ImmichListingTest extends TestCase {
 		$this->listing()->page($this->connection(), ['flags' => ['picked']], null, 100);
 
 		$this->assertSame(['alice-phone/' . self::id(2) => true, 'alice-phone/' . self::id(3) => true], $this->decisions->hidden);
-		$this->assertArrayNotHasKey('alice-phone/' . self::id(4), $this->decisions->rows);
+		$this->assertArrayHasKey('alice-phone/' . self::id(4), $this->decisions->rows);
 	}
 
 	// spec: IMMICH-002.13

@@ -138,9 +138,9 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **Given** a picked asset that Immich reports as deleted, and another that is only in Immich's
   trash bin or archived
 - **When** the user filters to *Picked* only
-- **Then** neither shows; the deleted asset's row is deleted in the same request and the counts no
-  longer hold it; the trashed or archived asset keeps its row, so restoring it in Immich brings
-  its decision back
+- **Then** neither shows; a read request deletes no row, the daily sweep deletes the deleted asset's
+  row, so the counts no longer hold it; the trashed or archived asset keeps its row, so restoring it
+  in Immich brings its decision back; an Immich the sweep cannot reach keeps every row
 - **Note** Measured against Immich 3.4.2: a search by ids without `trashedAt` and `visibility`
   filters answers live, trashed and archived assets; an asset deleted for good is absent from it
   (measured by hand, not recorded). The fixtures `search-held-by-ids.json` and
@@ -254,3 +254,11 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **Given** selection mode with assets selected
 - **When** the user changes a filter, or presses `Esc` or *Done*
 - **Then** selection mode ends with nothing selected
+
+### IMMICH-003.29 – A connection that now points elsewhere
+
+- **Given** rows and a position of a connection whose URL or whose key's Immich account is not the
+  one they were stored under
+- **When** the daily sweep runs
+- **Then** they are removed and the new URL and account are remembered; a connection seen for the
+  first time, an unchanged one and one Immich cannot answer for keep theirs
