@@ -150,7 +150,7 @@ final class ImmichClientTest extends TestCase {
 		return [
 			'the listing' => ['POST /search/metadata', static fn (ImmichClient $client, Connection $connection) => $client->search($connection, []), 'asset.read'],
 			'the number' => ['POST /search/statistics', static fn (ImmichClient $client, Connection $connection) => $client->statistics($connection, []), 'asset.statistics'],
-			'the account' => ['GET /users/me', static fn (ImmichClient $client, Connection $connection) => $client->userName($connection), 'user.read'],
+			'the account' => ['GET /users/me', static fn (ImmichClient $client, Connection $connection) => $client->account($connection), 'user.read'],
 			'a preview' => ['GET /assets/' . self::ASSET . '/thumbnail', static fn (ImmichClient $client, Connection $connection) => $client->thumbnail($connection, self::ASSET, 'thumbnail'), 'asset.view'],
 		];
 	}
@@ -170,7 +170,7 @@ final class ImmichClientTest extends TestCase {
 		$this->immichAnswers('GET /users/me', 200, ['id' => 'u', 'name' => 'Alice', 'email' => 'a@example.org']);
 		$this->immichAnswers('POST /search/statistics', 200, ['total' => 3660]);
 
-		$this->assertSame('Alice', $this->client()->userName($this->connection()));
+		$this->assertSame(['id' => 'u', 'name' => 'Alice'], $this->client()->account($this->connection()));
 		$this->assertSame(3660, $this->client()->statistics($this->connection(), ['type' => ['eq' => 'IMAGE']]));
 		$this->assertSame(['filter' => ['type' => ['eq' => 'IMAGE']]], $this->lastImmichBody('POST /search/statistics'));
 	}
@@ -181,6 +181,42 @@ final class ImmichClientTest extends TestCase {
 		$image = $this->client()->thumbnail($this->connection(), self::ASSET, 'preview');
 
 		$this->assertSame(['body' => 'webp of {"size":"preview"}', 'type' => 'image/webp'], $image);
+	}
+
+	/** @return array<string, array{string, string}> */
+	public static function proxiedTypes(): array {
+		return ['jpeg' => ['image/jpeg', 'image/jpeg'], 'png in capitals' => ['IMAGE/PNG', 'image/png'], 'avif with a parameter' => ['image/avif; q=1', 'image/avif'], 'gif' => ['image/gif', 'image/gif'], 'webp' => ['image/webp', 'image/webp']];
+	}
+
+	// spec: IMMICH-002.41
+	#[DataProvider('proxiedTypes')]
+	public function testAnAllowedRasterTypeIsPassedOnBare(string $sent, string $passed): void {
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, 'bytes', $sent]);
+
+		$this->assertSame(['body' => 'bytes', 'type' => $passed], $this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail'));
+	}
+
+	/** @return array<string, array{string}> */
+	public static function refusedTypes(): array {
+		return ['svg' => ['image/svg+xml'], 'html' => ['text/html'], 'none' => [''], 'a lookalike' => ['image/jpegx']];
+	}
+
+	// spec: IMMICH-002.41
+	#[DataProvider('refusedTypes')]
+	public function testAnotherTypeIsNotPassedOn(string $type): void {
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, '<svg/>', $type]);
+
+		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail'));
+	}
+
+	// spec: IMMICH-002.41
+	public function testABodyOverTenMegabytesIsNotPassedOnButTenExactlyIs(): void {
+		$limit = 10 * 1024 * 1024;
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, str_repeat('x', $limit), 'image/png']);
+		$this->assertSame($limit, strlen($this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail')['body']));
+
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, str_repeat('x', $limit + 1), 'image/png']);
+		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail'));
 	}
 
 	// spec: IMMICH-002.20

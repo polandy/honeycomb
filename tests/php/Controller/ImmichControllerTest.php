@@ -174,7 +174,7 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->assets('alice-phone', [], null, 10, ['assetId' => 'not-an-id', 'takenAt' => 1]));
 	}
 
-	// spec: IMMICH-002.16
+	// spec: IMMICH-002.16, IMMICH-002.41
 	public function testAPreviewIsImmichsImageCachedForAYear(): void {
 		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (array $options): array => [200, 'webp-' . json_encode($options['query'] ?? null, JSON_THROW_ON_ERROR), 'image/webp']);
 
@@ -184,7 +184,7 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertSame('webp-{"size":"thumbnail"}', $answer->getData());
 		/** @var array<string, string> $headers */
 		$headers = (new \ReflectionProperty(Response::class, 'headers'))->getValue($answer);
-		$this->assertSame(['image/webp', 'private, max-age=31536000, immutable'], [$headers['Content-Type'], $headers['Cache-Control']]);
+		$this->assertSame(['image/webp', 'private, max-age=31536000, immutable', 'nosniff'], [$headers['Content-Type'], $headers['Cache-Control'], $headers['X-Content-Type-Options']]);
 	}
 
 	// spec: IMMICH-001.9
