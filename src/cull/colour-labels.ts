@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ColourLabel } from '../logic/decision.ts'
 
-import { t } from '@nextcloud/l10n'
+import { t } from '../shared/l10n.ts'
 
 /** The swatch colour of each label, the mockup's palette; a label's colour is data, not a theme colour. */
 export const COLOUR_LABEL_SWATCHES: Record<ColourLabel, string> = {

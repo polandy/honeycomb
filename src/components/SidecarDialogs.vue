@@ -6,12 +6,12 @@
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { SidecarFlow } from '../sidecars/sidecar-flow.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import { folderLabel } from '../logic/cull.ts'
 import { splitFolder } from '../logic/file-name.ts'
+import { t } from '../shared/l10n.ts'
 import { sidecarFailureReason } from '../sidecars/sidecar-text.ts'
 
 const props = defineProps<{

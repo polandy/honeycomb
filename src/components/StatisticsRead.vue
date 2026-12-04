@@ -5,10 +5,9 @@
 <script setup lang="ts">
 import type { ReadPictures } from '../logic/statistics.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { readShares } from '../logic/statistics.ts'
-import { formatPercent, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatPercent, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{ read: ReadPictures }>()
 

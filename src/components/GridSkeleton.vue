@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The tile's edge in CSS pixels. */

@@ -6,9 +6,8 @@ import type { Series } from '../logic/series.ts'
 import type { ToastAction } from '../shared/toast.ts'
 import type { CompareLanding, SeriesCompareFlow } from './series-compare.ts'
 
-import { n } from '@nextcloud/l10n'
 import { isOpen, isPicked } from '../logic/decision.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT } from '../shared/l10n.ts'
 
 /** What the undo toast's *Reject the other N* reads and runs through. */
 export interface RestOfferContext<P extends object> {

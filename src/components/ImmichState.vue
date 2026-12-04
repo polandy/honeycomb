@@ -5,12 +5,12 @@
 <script setup lang="ts">
 import type { ConnectionStatus, ImmichConnection } from '../logic/immich-connections.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import AppIcon from './AppIcon.vue'
 import { connectionFacts, connectionLine, stateHelp } from '../immich/immich-text.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The opened connection, none with a broken connections file. */

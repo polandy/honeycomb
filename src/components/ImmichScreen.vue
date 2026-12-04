@@ -17,7 +17,6 @@ import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -37,6 +36,7 @@ import { keptIndex } from '../logic/loupe-pictures.ts'
 import { DECISIONS_ONLY } from '../logic/opened-source.ts'
 import { DEFAULT_TILE_SIZE } from '../logic/tile-size.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** The opened connection's cull. */

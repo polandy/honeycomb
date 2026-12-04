@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { OrphanedSidecarSkip } from '../logic/orphaned-sidecars.ts'
 
-import { n, t } from '@nextcloud/l10n'
-import { formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { unkeptReason } from './trash-text.ts'
 
 /** "3 orphaned sidecars, 4 kB", the total above the list (XMP-009.11). */

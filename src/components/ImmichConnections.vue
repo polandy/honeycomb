@@ -5,11 +5,11 @@
 <script setup lang="ts">
 import type { ConnectionLine } from '../immich/immich-text.ts'
 
-import { t } from '@nextcloud/l10n'
 import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCaption'
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcListItem from '@nextcloud/vue/components/NcListItem'
 import AppIcon from './AppIcon.vue'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	connections: readonly ConnectionLine[]

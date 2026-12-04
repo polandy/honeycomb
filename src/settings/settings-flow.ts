@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Settings, SettingsList, StoredSettings } from '../logic/settings.ts'
 
-import { t } from '@nextcloud/l10n'
 import { ref, shallowRef } from 'vue'
 import { saveQueue } from '../logic/save-queue.ts'
 import { DEFAULT_SETTINGS, parseSettings, splitChange, storedSettings } from '../logic/settings.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 /** The server seams of the settings (ADR 0014, ADR 0051). */

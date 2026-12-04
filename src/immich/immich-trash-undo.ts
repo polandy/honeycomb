@@ -4,10 +4,10 @@ import type { WrittenState } from '../logic/immich-write-plan.ts'
 import type { useToast } from '../shared/toast.ts'
 import type { ImmichWriteApi } from './immich-write.ts'
 
-import { t } from '@nextcloud/l10n'
 import { errorCodeOf } from '../api/core.ts'
 import { restoreRequests, sendWrites } from '../logic/immich-write-run.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { movedToTrashText, notRestoredText, restoredText } from './immich-write-text.ts'
 

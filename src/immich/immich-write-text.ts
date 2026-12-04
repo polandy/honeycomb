@@ -4,10 +4,9 @@ import type { RatingChoice, RejectAs, SharedChoice, WriteConflict } from '../log
 import type { FailureReason, WriteTally } from '../logic/immich-write-run.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { WRITE_BLOCK } from '../logic/immich-write-plan.ts'
 import { writeBlockOf } from '../logic/immich-write-run.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const count = (value: number) => ({ count: formatNumber(value) })
 

@@ -6,11 +6,10 @@
 import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import { decidedText } from '../cull/decision-text.ts'
 import { folderSetName } from '../folders/recent-text.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, n, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{

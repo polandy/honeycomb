@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { IconName } from '../components/AppIcon.vue'
 
-import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
+import { t } from '../shared/l10n.ts'
 
 /** The pages of their own next to the cull. */
 export type Page = 'similarity' | 'statistics' | 'orphaned-sidecars'

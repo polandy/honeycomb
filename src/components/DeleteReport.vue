@@ -8,13 +8,12 @@ import type { SkippedPicture } from '../logic/fresh-check.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { TrashReport } from '../logic/trash-report.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import TrashFileList from './TrashFileList.vue'
 import { filesOf } from '../logic/delete-summary.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, n, t } from '../shared/l10n.ts'
 import { failedAndUnsent, failureReason, runningText, skipReason } from '../trash/trash-text.ts'
 
 const props = defineProps<{

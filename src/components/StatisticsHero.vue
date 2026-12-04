@@ -5,10 +5,9 @@
 <script setup lang="ts">
 import type { Overview } from '../logic/stats-overview.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, useId } from 'vue'
 import { changeDirection } from '../logic/stats-overview.ts'
-import { formatNumber, formatPercent, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, formatPercent, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	overview: Overview

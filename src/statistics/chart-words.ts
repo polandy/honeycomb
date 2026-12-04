@@ -4,9 +4,8 @@ import type { PeriodIntake } from '../logic/stats-added.ts'
 import type { BarDetail, ChartMetric, ChartPart, DrillTarget } from '../logic/stats-chart.ts'
 import type { BarUnit, PeriodBar, PeriodKind } from '../logic/stats-period.ts'
 
-import { t } from '@nextcloud/l10n'
 import { barDetail, barTotal, partValue } from '../logic/stats-chart.ts'
-import { formatDay, formatDuration, formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatDay, formatDuration, formatFileSize, formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const SECOND_MS = 1000
 const YEAR_LENGTH = 'YYYY'.length

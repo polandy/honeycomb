@@ -10,7 +10,6 @@ import type { Picture } from '../logic/pairing.ts'
 import type { RawRemoval } from '../logic/raw-removal.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
@@ -18,7 +17,7 @@ import PictureThumbs from './PictureThumbs.vue'
 import TrashFileList from './TrashFileList.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { rawFilesOf } from '../logic/raw-removal.ts'
-import { formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { runningText, trashBinNote } from '../trash/trash-text.ts'
 
 const props = withDefaults(defineProps<{

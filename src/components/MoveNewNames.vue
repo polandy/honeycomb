@@ -9,14 +9,13 @@ import type { PlannedPicture } from '../logic/move-plan.ts'
 import type { NewNamesFilter } from '../logic/new-names.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import ConflictChoiceGroup from './ConflictChoiceGroup.vue'
 import NewNameRow from './NewNameRow.vue'
 import { joinPath } from '../logic/move-plan.ts'
 import { NEW_NAMES_PAGE, newNameCounts, newNameGroups } from '../logic/new-names.ts'
 import { moveNote } from '../move/move-text.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	flow: MoveFlow

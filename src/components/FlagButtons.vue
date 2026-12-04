@@ -5,10 +5,10 @@
 <script setup lang="ts">
 import type { Flag } from '../logic/decision.ts'
 
-import { t } from '@nextcloud/l10n'
 import AppIcon from './AppIcon.vue'
 import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
+import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{

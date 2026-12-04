@@ -8,10 +8,10 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SelectionEdit, SeriesOffer } from '../logic/series-menu.ts'
 
-import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ActionBar from './ActionBar.vue'
 import SeriesMenu from './SeriesMenu.vue'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** What the selected pictures share. */

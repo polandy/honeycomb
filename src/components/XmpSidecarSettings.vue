@@ -5,8 +5,8 @@
 <script setup lang="ts">
 import type { Settings } from '../logic/settings.ts'
 
-import { t } from '@nextcloud/l10n'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import { t } from '../shared/l10n.ts'
 
 defineProps<{
 	settings: Settings

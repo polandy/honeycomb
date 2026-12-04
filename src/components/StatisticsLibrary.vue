@@ -5,11 +5,10 @@
 <script setup lang="ts">
 import type { LibraryCard } from '../logic/stats-library.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ProgressBar from './ProgressBar.vue'
-import { formatFileSize, formatNumber, formatPercent, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { forecastNote, forecastText } from '../statistics/library-words.ts'
 
 const props = defineProps<{
