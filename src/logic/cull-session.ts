@@ -50,6 +50,8 @@ export interface SessionNumbers {
 	readonly picked: number
 	readonly unflagged: number
 	readonly rejected: number
+	/** Pictures of the folder set still undecided when the card opens. */
+	readonly undecided: number
 	readonly trashed: number
 	readonly deleted: number
 	readonly freedBytes: number
@@ -98,6 +100,17 @@ export function finishesCull(before: ReadonlyMap<PictureId, SessionState>, after
 	return [...before.values()].includes('undecided') && ![...after.values()].includes('undecided')
 }
 
+/** The session with the states of pictures a delete took out, where the session holds none yet: a picture decided before the session counts. */
+export function withKnown(session: CullSession, known: ReadonlyMap<PictureId, SessionState>): CullSession {
+	const changed = new Map(session.changed)
+	known.forEach((state, key) => {
+		if (!changed.has(key)) {
+			changed.set(key, state)
+		}
+	})
+	return { ...session, changed }
+}
+
 /** The session with a delete's files; a picture with a file deleted for good counts as deleted for good. */
 export function withDeleted(session: CullSession, files: readonly SessionDelete[]): CullSession {
 	const removed = new Map(session.removed)
@@ -117,8 +130,8 @@ export function withInput(session: CullSession, at: number): CullSession {
 	return { ...session, activeMs: session.activeMs + sinceLastInput(session.lastInput, at), lastInput: at }
 }
 
-/** The numbers of the session read at `at` ms, with the folder set's totals now. */
-export function sessionNumbers(session: CullSession, after: SessionTotals, at: number): SessionNumbers {
+/** The numbers of the session read at `at` ms, with the folder set's totals and undecided pictures now. */
+export function sessionNumbers(session: CullSession, after: SessionTotals, at: number, undecided = 0): SessionNumbers {
 	const states = [...session.changed.values()]
 	const count = (state: SessionState) => states.filter((each) => each === state).length
 	const decided = states.length - count('undecided')
@@ -130,6 +143,7 @@ export function sessionNumbers(session: CullSession, after: SessionTotals, at: n
 		picked: count('picked'),
 		unflagged: count('unflagged'),
 		rejected: count('rejected'),
+		undecided,
 		trashed: session.removed.size - deleted,
 		deleted,
 		freedBytes: session.freedBytes,

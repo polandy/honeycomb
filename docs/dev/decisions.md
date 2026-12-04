@@ -2435,6 +2435,10 @@ these changes; a changed line below is marked *(changed by the owner review)*.
 - 2026-12-04: A sidecar that had `<?xpacket?>` and `x:xmptk` keeps both on a write, padding stays
   dropped; a new sidecar gets neither, so the other program's file is not reshaped (review X5,
   replaces 2026-11-20). Easy to redo: `serializeXmp`.
+- 2026-12-04: Review 2026-12-02 U4, U5, U6, U8 design approved by the owner: *Cull finished* opens
+  only with nothing undecided, a rejected photo stays dimmed until the folder set opens again,
+  the move dialog names a missing step on blur or *Move*, flag buttons keep green, red and
+  neutral with labels from 1200 px, and a pair's accessible name leaves its extensions out.
 - 2026-12-04: A flag changed in digiKam is taken over on a visit with the setting off too; only the
   write-back to sidecars stays tied to the setting. No delete or rename listeners: the file id
   survives a rename and the daily sweep handles deletions (`docs/dev/state-matrix.md`, review

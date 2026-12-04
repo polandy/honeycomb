@@ -101,7 +101,7 @@ describe('MoveDialogs: name template', () => {
 	})
 
 	// spec: MOVE-004.26
-	it('shows an invalid template with a caret under its problem and disables the move', async () => {
+	it('shows an invalid template with a caret under its problem and names it when Move is pressed', async () => {
 		const { wrapper, moving } = await openOnTwo()
 		await presetOf(wrapper, 'Custom').trigger('click')
 		moving.choose('/Out')
@@ -113,7 +113,9 @@ describe('MoveDialogs: name template', () => {
 		expect(wrapper.find('[role="alert"]').text()).toBe('{name} .{ext}\n      ^ Whitespace is not allowed; use - or _')
 		expect(wrapper.find('.move-template__preview').exists()).toBe(false)
 		expect(wrapper.find('.new-names__empty').text()).toBe('Fix the name template to see the new names.')
-		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
+		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
+		await confirmButton(wrapper).trigger('click')
+		expect(wrapper.find('.move-dialog__missing').text()).toBe('Fix the name template first.')
 		wrapper.unmount()
 	})
 })

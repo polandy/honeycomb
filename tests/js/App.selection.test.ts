@@ -65,7 +65,7 @@ describe('App: selection mode and bulk decisions', () => {
 	})
 
 	// spec: GRID-003.8
-	it('drops a rejected picture from the view and from the selection', async () => {
+	it('keeps a rejected picture in the view and the selection until the next folder set opens', async () => {
 		const { wrapper } = mountApp()
 		await openCull(wrapper)
 		await select(wrapper, [2, 4])
@@ -73,9 +73,9 @@ describe('App: selection mode and bulk decisions', () => {
 		wrapper.findComponent(ActionBar).vm.$emit('decide', { kind: 'flag', flag: 'rejected' })
 		await flushPromises()
 
-		expect(shownNames(wrapper)).toEqual(['IMG_2'])
-		expect(selectedIds(wrapper)).toEqual([])
-		expect(toolbarProps(wrapper)).toMatchObject({ decided: 2, total: 3, shown: 1 })
+		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
+		expect(selectedIds(wrapper)).toEqual([2, 4])
+		expect(toolbarProps(wrapper)).toMatchObject({ decided: 2, total: 3 })
 	})
 
 	// spec: GRID-003.10

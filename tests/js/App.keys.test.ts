@@ -65,7 +65,7 @@ describe('App: keys on the grid', () => {
 	})
 
 	// spec: KEYS-001.4
-	it('moves the focus on after Shift and a decision, unless the photo left the view', async () => {
+	it('moves the focus on after Shift and a decision, also past a photo it rejected', async () => {
 		const { wrapper, grid } = await openApp()
 		await press('U', { shiftKey: true })
 		expect(grid.steps).toEqual(['next'])
@@ -73,9 +73,9 @@ describe('App: keys on the grid', () => {
 		grid.focused = 1
 		await press('X', { shiftKey: true })
 
-		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_10'])
-		expect(grid.steps).toEqual(['next'])
-		expect(grid.revealed).toEqual([1])
+		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
+		expect(grid.steps).toEqual(['next', 'next'])
+		expect(grid.revealed).toEqual([])
 	})
 
 	// spec: KEYS-001.6

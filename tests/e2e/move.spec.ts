@@ -22,7 +22,7 @@ test('moves the selection to a folder chosen by Browse… and brings it back by 
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
-	await grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' }).click()
+	await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
 	await page.getByRole('button', { name: 'Move…', exact: true }).click()
 
 	const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
@@ -43,7 +43,7 @@ test('moves the selection to a folder chosen by Browse… and brings it back by 
 	await toast.getByRole('button', { name: 'Undo' }).click()
 	await expect(page.getByRole('status').filter({ hasText: 'Moved 2 files back' })).toBeVisible()
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
-	await expect(grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' })).toBeVisible()
+	await expect(grid.getByRole('gridcell', { name: 'IMG_0001' })).toBeVisible()
 })
 
 // spec: MOVE-001.16, MOVE-001.17
@@ -64,7 +64,7 @@ test('moves the digiKam and darktable sidecars under the names those programs re
 		await cullFolder(page, folder)
 		const grid = page.getByRole('grid', { name: 'Photos' })
 		await page.getByRole('button', { name: 'Select', exact: true }).click()
-		await grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' }).click()
+		await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
 		await page.getByRole('button', { name: 'Move…', exact: true }).click()
 
 		const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })

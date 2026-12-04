@@ -29,7 +29,7 @@ export interface RejectHint {
 }
 
 /** The hint of the first reject. */
-const REJECT_HINT_TEXT = () => t('honeycomb', 'Rejected photos are hidden; show them with the Rejected chip.')
+const REJECT_HINT_TEXT = () => t('honeycomb', 'Rejected photos are hidden; show them with the Rejected filter.')
 
 /** Whether a step rejected pictures. */
 function rejects(step: CullStep): boolean {

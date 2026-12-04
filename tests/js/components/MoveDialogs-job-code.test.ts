@@ -47,12 +47,9 @@ describe('MoveDialogs: job code', () => {
 		wrapper.unmount()
 	})
 
-	// spec: MOVE-005.4, MOVE-005.6
-	it('renders what is typed live and blocks the move while it is empty after sanitising', async () => {
+	// spec: MOVE-005.4
+	it('renders what is typed live', async () => {
 		const { wrapper } = await openOnPair('{job}_{name}.{ext}', [])
-		expect(wrapper.find('.move-job__error').text()).toBe('Enter a job code')
-		expect(wrapper.find('.move-template__job--missing').text()).toBe('{job}')
-		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
 
 		await field(wrapper).setValue('Hochzeit Müller')
 		await flushPromises()
@@ -62,11 +59,63 @@ describe('MoveDialogs: job code', () => {
 		expect(wrapper.find('.move-job__error').exists()).toBe(false)
 		expect(wrapper.find('.move-template__job--missing').exists()).toBe(false)
 		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
+		wrapper.unmount()
+	})
+
+	// spec: MOVE-005.6
+	it('says nothing about a missing job code before the user left the field or pressed Move', async () => {
+		const { wrapper } = await openOnPair('{job}_{name}.{ext}', [])
+
+		expect(wrapper.find('.move-job__error').exists()).toBe(false)
+		expect(wrapper.find('.move-template__job--missing').exists()).toBe(false)
+		expect(field(wrapper).attributes('aria-invalid')).toBe('false')
+		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
+		wrapper.unmount()
+	})
+
+	// spec: MOVE-005.6
+	it('asks for the job code when the user leaves the empty field, and again when it is empty after sanitising', async () => {
+		const { wrapper } = await openOnPair('{job}_{name}.{ext}', [])
+
+		await field(wrapper).trigger('blur')
+
+		expect(wrapper.find('.move-job__error').text()).toBe('Enter a job code')
+		expect(wrapper.find('.move-template__job--missing').text()).toBe('{job}')
+		expect(field(wrapper).attributes('aria-invalid')).toBe('true')
+
+		await field(wrapper).setValue('Hochzeit')
+		expect(wrapper.find('.move-job__error').exists()).toBe(false)
 
 		await field(wrapper).setValue(' ?! ')
 		expect(wrapper.find('.move-job__error').text()).toBe('Enter a job code')
-		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
 		wrapper.unmount()
+	})
+
+	// spec: MOVE-005.6
+	it('does not send on Move without a job code and names the missing step', async () => {
+		const { wrapper, sent } = await openOnPair('{job}_{name}.{ext}', [])
+
+		await confirmButton(wrapper).trigger('click')
+		await flushPromises()
+
+		expect(sent).toEqual([])
+		expect(wrapper.find('.move-job__error').text()).toBe('Enter a job code')
+		expect(wrapper.find('.move-dialog__missing').text()).toBe('Enter a job code first.')
+		wrapper.unmount()
+	})
+
+	// spec: MOVE-005.6, MOVE-004.30
+	it('names the missing target folder on Move before the job code', async () => {
+		const mounted = mountDialogs({ template: '{job}_{name}.{ext}' })
+		mounted.moving.open([mounted.pair])
+		await flushPromises()
+
+		await confirmButton(mounted.wrapper).trigger('click')
+		await flushPromises()
+
+		expect(mounted.sent).toEqual([])
+		expect(mounted.wrapper.find('.move-dialog__missing').text()).toBe('Choose a folder first.')
+		mounted.wrapper.unmount()
 	})
 
 	// spec: MOVE-005.8
