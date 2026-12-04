@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+# Also runs the database canary on the next Nextcloud major (ADR 0070).
 # Reads written sidecars back with ExifTool and Exiv2 as Debian ships them today, so a tool update shows up, and checks the Immich calls against a throwaway Immich.
 name: Nightly
 
@@ -27,6 +28,38 @@ jobs:
           cache: npm
       - run: npm ci
       - run: scripts/xmp-interop.sh
+
+  next-nextcloud:
+    name: Canary on the next Nextcloud major
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the next major image
+        id: image
+        run: |
+          max=$(sed -nE 's/.*max-version="([0-9]+)".*/\1/p' appinfo/info.xml)
+          image="nextcloud:$((max + 1))-apache"
+          if docker manifest inspect "$image" >/dev/null 2>&1; then
+            echo "image=$image" >> "$GITHUB_OUTPUT"
+            echo "Canary on \`$image\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No \`$image\` yet; nothing to check." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Canary tests
+        if: steps.image.outputs.image
+        env:
+          HONEYCOMB_DB_IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          if scripts/php-db-tests.sh; then
+            echo "Passed on \`$HONEYCOMB_DB_IMAGE\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "FAILED on \`$HONEYCOMB_DB_IMAGE\`: a raw filecache query or TrashBinGuard no longer fits." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
   immich-contract:
     name: Immich contract against a throwaway Immich
     runs-on: ubuntu-24.04
