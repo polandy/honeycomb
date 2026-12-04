@@ -21,20 +21,26 @@ const progressText = computed(() => cullProgressText(props.decided, props.total,
 <template>
 	<div class="cull-progress">
 		<span class="cull-progress__count" aria-live="polite">{{ progressText }}</span>
-		<ProgressBar :label="t('honeycomb', 'Decided')" :value="props.decided" :max="props.total" />
+		<ProgressBar class="cull-progress__bar" :label="t('honeycomb', 'Decided')" :value="props.decided" :max="props.total" />
 	</div>
 </template>
 
 <style scoped>
 .cull-progress {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: center;
 	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
 }
 
 .cull-progress__count {
+	white-space: nowrap;
 	font-weight: bold;
 	font-variant-numeric: tabular-nums;
+}
+
+.cull-progress__bar {
+	flex: 0 1 80px;
+	min-width: 16px;
 }
 </style>
