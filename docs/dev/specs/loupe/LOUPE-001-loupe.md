@@ -258,7 +258,8 @@ IMAGES-001.
   (taller than wide), such as an iPad at 820 × 1180
 - **When** the info panel is open
 - **Then** it shows as a bottom sheet over the action bar at the full width, without the divider,
-  and the photo keeps the full width; in landscape wider than 520 px the side panel stays
+  and the photo keeps the full width; it is at most 45 % of the height and scrolls beyond; in
+  landscape wider than 520 px the side panel stays
 
 ### LOUPE-001.22 – A hidden picture leaves the loupe
 

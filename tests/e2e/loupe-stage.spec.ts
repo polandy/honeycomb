@@ -190,7 +190,7 @@ test('opens the info panel as a bottom sheet in tablet portrait and keeps the si
 	expect(box.x).toBe(0)
 	expect(box.width).toBe(portrait.width)
 	expect(box.y + box.height).toBe(portrait.height)
-	expect(box.height).toBeLessThanOrEqual(portrait.height * 0.6)
+	expect(box.height).toBeLessThanOrEqual(portrait.height * 0.45)
 	await expect(loupe.getByRole('separator', { name: 'Resize info panel' })).toBeHidden()
 	expect((await loupe.locator('.loupe-stage').boundingBox())!.width).toBe(portrait.width)
 	await page.screenshot({ path: testInfo.outputPath('loupe-info-tablet-portrait.png') })
