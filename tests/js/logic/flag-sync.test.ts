@@ -26,8 +26,8 @@ function jpeg(fileId: number, flag: 'picked' | 'rejected' | 'unflagged', stored:
 	return etag === null ? pictureOf(member) : pictureOf(member, listingEntry(fileId + 100, `/P/IMG_${fileId}.JPG.xmp`, { etag }))
 }
 
-function sync(pictures: Picture<ListingEntry>[], rows: Map<number, XmpCacheRow>, stated = new Map<Picture<ListingEntry>, Decision>(), knownEtags = new Map<number, string | null>()) {
-	return flagSync(pictures, { rows, stated: (picture) => stated.get(picture) ?? UNDECIDED, knownEtags, known: new Map() })
+function sync(pictures: Picture<ListingEntry>[], rows: Map<number, XmpCacheRow>, stated = new Map<Picture<ListingEntry>, Decision>(), knownEtags = new Map<number, string | null>(), writeBack = true) {
+	return flagSync(pictures, { rows, stated: (picture) => stated.get(picture) ?? UNDECIDED, knownEtags, known: new Map(), writeBack })
 }
 
 describe('flagSync', () => {
@@ -58,6 +58,19 @@ describe('flagSync', () => {
 		expect(result.etags).toEqual([{ fileId: 1, sidecarEtag: 'e2' }])
 		expect(result.plan.pictures).toEqual([pair])
 		expect(result.plan.paths.get(pair)).toEqual(new Set(['/P/IMG_0001.JPG.xmp']))
+	})
+
+	// spec: XMP-003.49
+	it('with the setting off takes over a changed sidecar and writes nothing', () => {
+		const changed = jpeg(1, 'rejected', 'old')
+		const unchanged = jpeg(2, 'picked', 'etag-102')
+		const stated = new Map([[changed, PICKED], [unchanged, { ...UNDECIDED, flag: 'rejected' as const }]])
+
+		const result = sync([changed, unchanged], byId(row(101, 'etag-101', { flag: 'picked' }), row(102, 'etag-102', { flag: 'rejected' })), stated, new Map(), false)
+
+		expect(result.takenOver).toEqual([{ picture: changed, flag: { flag: 'picked', keepRaw: false } }])
+		expect(result.etags).toEqual([{ fileId: 1, sidecarEtag: 'etag-101' }])
+		expect(result.plan).toEqual({ pictures: [], paths: new Map(), files: 0 })
 	})
 
 	// spec: XMP-003.47
