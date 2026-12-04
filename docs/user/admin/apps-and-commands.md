@@ -46,6 +46,11 @@ Database migrations run with Nextcloud's own `occ app:update` or `occ upgrade`
 `occ honeycomb:jobs` shows whether the jobs ran and the class of their last error;
 the Nextcloud log has the details.
 
+An hourly background job queues a scan of each user's library roots, so the folder summaries of
+*Folders* stay current without an open tab; each scan job summarises up to 500 folders and queues
+itself again while more are stale. The visual hashes and sharpness values are still computed in the
+browser, only while a tab is open.
+
 A daily background job removes honeycomb's rows of files that were deleted for good. Deleting a
 user removes all of their honeycomb data at once. Nextcloud's background jobs must run (cron is
 recommended). The picks and rejects of files in a trash bin stay until an admin runs

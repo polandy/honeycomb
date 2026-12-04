@@ -30,6 +30,7 @@
 	</dependencies>
 	<background-jobs>
 		<job>OCA\Honeycomb\BackgroundJob\SweepVanishedRows</job>
+		<job>OCA\Honeycomb\BackgroundJob\QueueLibraryScans</job>
 	</background-jobs>
 	<repair-steps>
 		<pre-migration>

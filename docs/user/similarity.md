@@ -11,6 +11,10 @@ can compute it ahead of the cull, once, so series show at once on every device.
 3. Press **Start**. The page shows how many photos it found, how many are done, how many failed and
    how many are left. *Found* ends in `+` while the page is still looking for more.
 
+The similarity is computed in your browser, so it only advances while a honeycomb tab is open;
+nothing computes it in the background. (The folder summaries of *Folders* are different: the
+server refreshes them every hour, with or without a tab.)
+
 Only your own photos count: shared folders, group folders and external storage are skipped. Photos
 whose similarity is already known are skipped too, so a second run is quick.
 

@@ -96,8 +96,12 @@ every write in flight, before they send their first request. A step undone while
 the sidecars as they state, so no sidecar is saved for it (XMP-003.17).
 
 **Requests.** The client packs sidecar lookups into requests of at most 1,000 file ids and 8 MiB by
-the sizes the listing states, and saves into requests of at most 1,000 sidecars and 8 MiB of
-content; one sidecar over 8 MiB goes alone. The server keeps no byte budget of its own.
+the sizes the listing states, and saves into requests of at most 1,000 sidecars and 24 KiB of
+content; one sidecar over 24 KiB goes alone. A save is a `fetch`, and the packs of one save are sent
+together. The browser caps the bodies of all in-flight `keepalive` requests together at 64 KiB,
+so the packs are `keepalive` in order while their bodies (base64 and JSON included) total at
+most 60 KiB; the rest, and any pack alone over that, are normal requests (XMP-003.53).
+The server keeps no byte budget of its own.
 
 **Shared folders.** A picture in a shared folder is decided and written like any other rateable
 picture, without asking (ADR 0040).
@@ -323,8 +327,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 - **Given** sidecars to look up or save
 - **When** the requests are sent
-- **Then** each carries at most 1,000 sidecars and 8 MiB, by the listed size for a lookup and the
-  content for a save, cut in the order given; one sidecar over 8 MiB goes alone
+- **Then** each carries at most 1,000 sidecars and 8 MiB, a save 24 KiB, by the listed size for a
+  lookup and the content for a save, cut in the order given; one sidecar over its limit goes alone
 
 ### XMP-003.33 – Every refusal is named in its own words
 
@@ -487,6 +491,18 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Gap:** a new shared sidecar is not seeded from the JPEG's embedded XMP, which a new member
   sidecar of the JPEG is (`TODO.md`)
 
+### XMP-003.53 – A save survives the page hiding
+
+- **Given** a picture with waiting writes and sidecars of 20 KiB and 10 KiB
+- **When** the page hides and the writes are saved
+- **Then** each save request is a `fetch` with `keepalive`, the `requesttoken` header and a JSON body
+  of its own pack (the two sidecars in two requests), all started before the first answer
+- **Given** five sidecars of 20 KiB, or one of 60 KiB
+- **When** they are saved
+- **Then** only the first two packs are `keepalive`, their bodies together within 64 KiB, and the
+  others normal requests started with them; the 60 KiB one is a normal request; a rejected `fetch`
+  is an `ApiResponseError`
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -519,3 +535,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-02 | Review X2: the digiKam setup note and the stale-sidecar warning (.50, .51, ADR 0067) |
 | 2026-11-24 | ADR 0056: flags written through by default and synced by the sidecar's ETag (.35, .38 with the setting off; .43–.49) |
 | 2026-12-04 | Review X5: a new sidecar follows the folder's naming (.52) |
+| 2026-12-04 | Saves go as `keepalive` fetches in packs of 24 KiB, sent together (.53, .32 changed; review 2026-12-02 F4). |
