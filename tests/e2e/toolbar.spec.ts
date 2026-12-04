@@ -68,6 +68,7 @@ test('keeps one row at tablet portrait width, with the flag chips as icon and co
 	await cullTwo(page)
 
 	expect(await toolbarRows(page)).toBe(1)
+	await expect(page.locator('.cull-progress__bar')).toBeHidden()
 	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Compare series' })).toBeVisible()
 	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged', exact: true })

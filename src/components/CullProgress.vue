@@ -47,4 +47,11 @@ const progressText = computed(() => cullProgressText(props.decided, props.total,
 	flex: 0 1 80px;
 	min-width: 16px;
 }
+
+/* The counter alone carries the progress where the toolbar has no room for its bar. */
+@media (max-width: 899px) {
+	.cull-progress__bar {
+		display: none;
+	}
+}
 </style>
