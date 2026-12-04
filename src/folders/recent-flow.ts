@@ -11,12 +11,12 @@ import type { ToastAction } from '../shared/toast.ts'
 import type { FolderListing } from './folder-count.ts'
 import type { ResumeApi } from './resume.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref, shallowRef } from 'vue'
 import { folderSetKey } from '../logic/folder-set.ts'
 import { recentFolderSets, withPosition } from '../logic/recent.ts'
 import { parsePositions, positionOf } from '../logic/resume-position.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { notOpenedText } from './recent-text.ts'
 

@@ -9,7 +9,6 @@ import type { FolderFilter, FolderSort } from '../logic/folder-list.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
@@ -29,7 +28,7 @@ import { breadcrumb, buildHierarchy } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	folders: FolderList

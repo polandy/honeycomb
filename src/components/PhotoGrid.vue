@@ -6,7 +6,6 @@
 import type { PhotoGridEmits, PhotoGridProps } from '../grid/photo-grid-props.ts'
 import type { FocusMove } from '../logic/grid-layout.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useSlots, useTemplateRef, watch } from 'vue'
 import PhotoTile from './PhotoTile.vue'
 import SeriesBrackets from './SeriesBrackets.vue'
@@ -27,7 +26,7 @@ import { decodeSource } from '../loupe/loupe-prefetch.ts'
 import { useGridSeries } from '../series/grid-series.ts'
 import { browserFrame } from '../shared/auto-scroll-run.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 

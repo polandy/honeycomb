@@ -8,7 +8,6 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -16,7 +15,7 @@ import DeleteStats from './DeleteStats.vue'
 import PictureThumbs from './PictureThumbs.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { reductionCounts, withoutSeries } from '../logic/series-reduction.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** The series the reduction would decide when the dialog opened. */

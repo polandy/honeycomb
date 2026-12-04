@@ -5,13 +5,13 @@
 <script setup lang="ts">
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
 
-import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import { batchMarks, scopeSums, subtreeState } from '../logic/folder-hierarchy.ts'
+import { t } from '../shared/l10n.ts'
 
 /** The ⋯ menu of a row with subfolders: *Cull*, *Mark all done*, *Reopen all* (FOLDERS-008.13). */
 const props = defineProps<{ node: FolderNode, label: string, includeSubfolders: boolean }>()

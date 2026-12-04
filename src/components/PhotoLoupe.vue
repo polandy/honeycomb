@@ -7,7 +7,6 @@ import type { Writability } from '../logic/writability.ts'
 import type { PhotoLoupeEmits, PhotoLoupeProps } from '../loupe/photo-loupe-props.ts'
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ActionBar from './ActionBar.vue'
 import GestureGuide from './GestureGuide.vue'
@@ -32,6 +31,7 @@ import { useSeriesHint } from '../series/series-hint.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { LOUPE_IDLE_MS, useIdle } from '../shared/idle.ts'
+import { t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 
 const props = withDefaults(defineProps<PhotoLoupeProps>(), {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ExtensionRefusal } from '../logic/settings.ts'
 
-import { t } from '@nextcloud/l10n'
+import { t } from '../shared/l10n.ts'
 
 /** An extension as the chips show it. */
 export const shown = (extension: string) => extension.toUpperCase()

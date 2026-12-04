@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import type { ConflictChoice } from '../logic/move-plan.ts'
 
-import { t } from '@nextcloud/l10n'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The chosen way, or null when the conflicts it sets differ. */

@@ -5,13 +5,12 @@
 <script setup lang="ts">
 import type { Period, PeriodBounds, PeriodKind, Step } from '../logic/stats-period.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { yearOf } from '../logic/days.ts'
 import { canStep, holdsToday, stepAnchor } from '../logic/stats-period.ts'
-import { formatDay, formatDayRange, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatDay, formatDayRange, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{ period: Period, bounds: PeriodBounds }>()
 /** `kind` picks a granularity; `anchor` a day to show, null for today. */

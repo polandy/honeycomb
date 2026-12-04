@@ -7,7 +7,6 @@ import type { FolderNode, LevelRow } from '../logic/folder-hierarchy.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, shallowRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
@@ -15,7 +14,7 @@ import FolderListRow from './FolderListRow.vue'
 import FolderSubtreeMenu from './FolderSubtreeMenu.vue'
 import FolderSubtreeRow from './FolderSubtreeRow.vue'
 import { cullSet, opensLevel, singleRow } from '../logic/folder-level.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The rows of *All* on a level: *Photos directly in* first, then each subfolder or chain (FOLDERS-009). */
 const props = defineProps<{

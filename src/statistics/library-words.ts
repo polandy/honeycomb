@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Forecast } from '../logic/stats-library.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { FORECAST_DAYS } from '../logic/stats-library.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The forecast's figure: how long the rest takes, or that the backlog grows (STATS-001.84). */
 export function forecastText(forecast: Forecast): string {

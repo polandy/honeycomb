@@ -5,8 +5,8 @@ import type { XmpTime } from '../logic/xmp/model.ts'
 import type { ToastAction } from '../shared/toast.ts'
 import type { SidecarApi } from './sidecar-sync-run.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref, shallowRef } from 'vue'
+import { t } from '../shared/l10n.ts'
 import { useSidecarSync } from './sidecar-sync-run.ts'
 import { notWrittenText } from './sidecar-text.ts'
 

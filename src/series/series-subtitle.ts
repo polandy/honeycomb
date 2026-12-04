@@ -4,9 +4,8 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
 
-import { t } from '@nextcloud/l10n'
 import { captureTime } from '../logic/picture-order.ts'
-import { formatTime, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatTime, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The compare's subtitle: the first and last capture time, then whether the series is edited by hand and has members in other folders (SERIES-005.17, .18). */
 export function seriesSubtitle(series: Series<Picture<ListingEntry>>): string {

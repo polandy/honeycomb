@@ -5,10 +5,9 @@
 <script setup lang="ts">
 import type { YearReview } from '../logic/year-review.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { formatDay, formatDuration, formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatDay, formatDuration, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{ review: YearReview }>()
 const emit = defineEmits<{ open: [] }>()

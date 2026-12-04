@@ -7,14 +7,13 @@ import type { ImmichWrite } from '../immich/immich-write.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { ImmichCounts } from '../logic/immich-counts.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FlagFilter from './FlagFilter.vue'
 import ImmichWriteButton from './ImmichWriteButton.vue'
 import SelectionRow from './SelectionRow.vue'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{

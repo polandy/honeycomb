@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SidecarFailureReason } from '../logic/sidecar-sync.ts'
 
-import { n, t } from '@nextcloud/l10n'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Why a sidecar was not written, in the user's words. */
 export function sidecarFailureReason(reason: SidecarFailureReason): string {

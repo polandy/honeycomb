@@ -3,13 +3,12 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref } from 'vue'
 import { createFolder as apiCreateFolder, FolderCreateError } from '../api/index.ts'
 import { folderNameProblem } from '../logic/folder-name.ts'
 import { folderName } from '../logic/move-targets.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 const props = withDefaults(defineProps<{

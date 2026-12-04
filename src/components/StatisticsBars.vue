@@ -7,13 +7,13 @@ import type { PeriodIntake } from '../logic/stats-added.ts'
 import type { ChartMetric, DrillTarget } from '../logic/stats-chart.ts'
 import type { BarUnit, PeriodBar, PeriodKind } from '../logic/stats-period.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import StatisticsBarDetail from './StatisticsBarDetail.vue'
 import StatisticsBarPlot from './StatisticsBarPlot.vue'
 import StatisticsBarTable from './StatisticsBarTable.vue'
 import { CHART_METRICS, chartParts } from '../logic/stats-chart.ts'
+import { t } from '../shared/l10n.ts'
 import { chartHeading, chartSwitchLabel, intakeLine, partLabel } from '../statistics/chart-words.ts'
 
 /** `counted` is whether the period has a counter or photos added; `intake` its intake line, null for none (STATS-001.83). */

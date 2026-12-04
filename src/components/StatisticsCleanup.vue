@@ -5,9 +5,8 @@
 <script setup lang="ts">
 import type { CleanUp, CleanUpPart } from '../logic/stats-work.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
-import { formatFileSize, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{ cleanUp: CleanUp }>()
 

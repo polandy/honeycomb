@@ -8,7 +8,6 @@ import type { HashRunSeams } from '../hashes/hash-run.ts'
 import type { SharpnessRunSeams } from '../hashes/sharpness-run.ts'
 import type { PageNavigationSeams } from './PageLayout.vue'
 
-import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -20,6 +19,7 @@ import ProgressBar from './ProgressBar.vue'
 import { outsideRootsNote } from '../folders/folders-text.ts'
 import { useHashRun } from '../hashes/hash-run.ts'
 import { useSharpnessRun } from '../hashes/sharpness-run.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	seams: HashRunSeams

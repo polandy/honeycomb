@@ -3,12 +3,11 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { placeUnderAnchor } from '../logic/anchored-card.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The series' count. */

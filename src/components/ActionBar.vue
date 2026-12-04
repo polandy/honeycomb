@@ -5,12 +5,12 @@
 <script setup lang="ts">
 import type { CommonDecision, DecisionIntent } from '../logic/decision-change.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import ColourLabels from './ColourLabels.vue'
 import FlagButtons from './FlagButtons.vue'
 import StarRating from './StarRating.vue'
+import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** What the pictures the bar acts on share. */

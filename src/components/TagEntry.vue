@@ -5,13 +5,12 @@
 <script setup lang="ts">
 import type { Tag, TagChange } from '../logic/tag.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import ModalPanel from './ModalPanel.vue'
 import { cycleMatch, knownTag, tagChips, tagMatches, typedTag } from '../logic/tag-entry.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** The tags of each picture the entry changes. */

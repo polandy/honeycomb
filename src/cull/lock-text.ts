@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { LockedPicture, LockReason } from '../logic/writability.ts'
 
-import { n, t } from '@nextcloud/l10n'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Why a photo was not changed, after a count or a name (XMP-008.14). */
 const LOCK_REASON: Readonly<Record<LockReason, () => string>> = {
