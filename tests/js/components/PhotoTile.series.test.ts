@@ -35,9 +35,9 @@ describe('PhotoTile series badge', () => {
 		expect(badge.attributes('tabindex')).toBe('-1')
 		expect(badge.classes()).not.toContain('photo-tile__series--settled')
 		expect(wrapper.attributes('data-tip-hover-only')).toBeDefined()
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3, Series, photo 1 of 3')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, Series, photo 1 of 3')
 		expect(mountTile(PAIR).find('.photo-tile__series').exists()).toBe(false)
-		expect(mountTile(PAIR).attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3')
+		expect(mountTile(PAIR).attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001')
 	})
 
 	// spec: SERIES-005.17
@@ -48,9 +48,9 @@ describe('PhotoTile series badge', () => {
 			return [wrapper.find('.photo-tile__series').text(), icon.exists() ? icon.props('name') : null, wrapper.attributes('aria-label')!.replaceAll(MARK, '')]
 		}
 
-		expect(mark('open')).toEqual(['⧉ 3', 'pin', 'IMG_0001, JPG+CR3, Series, photo 1 of 3, Series edited by hand'])
-		expect(mark('done')).toEqual(['⧉ 3', 'check', 'IMG_0001, JPG+CR3, Series, photo 1 of 3, Series done'])
-		expect(mark(null)).toEqual(['⧉ 3', null, 'IMG_0001, JPG+CR3, Series, photo 1 of 3'])
+		expect(mark('open')).toEqual(['⧉ 3', 'pin', 'IMG_0001, Series, photo 1 of 3, Series edited by hand'])
+		expect(mark('done')).toEqual(['⧉ 3', 'check', 'IMG_0001, Series, photo 1 of 3, Series done'])
+		expect(mark(null)).toEqual(['⧉ 3', null, 'IMG_0001, Series, photo 1 of 3'])
 	})
 
 	// spec: SERIES-002.10
@@ -59,7 +59,7 @@ describe('PhotoTile series badge', () => {
 		const inside = mountTile(PAIR, { series: { position: 2, size: 5, run: null } })
 
 		expect(inside.find('.photo-tile__series').exists()).toBe(false)
-		expect(inside.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3, Series, photo 2 of 5')
+		expect(inside.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, Series, photo 2 of 5')
 	})
 
 	// spec: SERIES-002.10
@@ -86,7 +86,7 @@ describe('PhotoTile series badge', () => {
 		const badge = wrapper.find('.photo-tile__series')
 
 		expect(badge.classes()).toContain('photo-tile__series--open')
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3, Series, photo 1 of 3, Series may still change')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, Series, photo 1 of 3, Series may still change')
 		expect(mountTile(PAIR, { series: { position: 1, size: 3, run: 3 } }).find('.photo-tile__series').classes()).not.toContain('photo-tile__series--open')
 	})
 })
