@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { SCHEMES } from './a11y.ts'
 import { contrast, style, surface } from './contrast.ts'
-import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
+import { cullFolder, E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { logIn, occ } from './server.ts'
 import { openStatistics } from './statistics.ts'
@@ -38,6 +38,7 @@ for (const scheme of SCHEMES) {
 		// spec: DELETE-002.30
 		test('frames a reject in a colour that stands out from the dialog', async ({ page }) => {
 			await page.goto('/index.php/apps/honeycomb/')
+			await resetViewState(page)
 			const folder = `Frame ${randomUUID().slice(0, 8)}`
 			await createFolder(page, folder)
 			await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
