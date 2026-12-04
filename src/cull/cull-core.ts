@@ -104,7 +104,9 @@ export function useCullSteps<Other extends DescribedStep = never>(context: CullS
 		return history.record(undoEntry(now, resolveChange(intent, now)))
 	}
 
-	return { decided: computed(() => decided.value), stepped, open, clear, put, decisionOf, common, decide, record: history.record, undo: history.undo, redo: history.redo }
+	/** Whether a user step wrote the picture's decision, not a read from a sidecar. */
+	const isStepped = (picture: Picture<SourceEntry>) => stepped.value.has(imageMember(picture).fileId)
+	return { decided: computed(() => decided.value), isStepped, open, clear, put, decisionOf, common, decide, record: history.record, undo: history.undo, redo: history.redo }
 }
 
 /** The decisions shown, as the folder cull's writes read and take them back. */

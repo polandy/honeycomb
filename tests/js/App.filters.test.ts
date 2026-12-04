@@ -64,7 +64,8 @@ describe('App: decisions, flag filter, filters and sort', () => {
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }))
 		await flushPromises()
 		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
-		expect(wrapper.findComponent(PhotoGrid).props('decisionOf')(wrapper.findComponent(PhotoGrid).props('pictures').find((picture) => picture.baseName === 'IMG_9')!).flag).toBe('rejected')
+		const shown = wrapper.findComponent(PhotoGrid)
+		expect(shown.props('decisionOf')!(shown.props('pictures').find((picture) => picture.baseName === 'IMG_9')!).flag).toBe('rejected')
 
 		await openCull(wrapper)
 		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_10'])

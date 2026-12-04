@@ -24,7 +24,6 @@ import { sharpnessBy } from '../hashes/quality-of.ts'
 import { prepareCull, warmMembers } from '../logic/cull.ts'
 import { resolveChange } from '../logic/decision-change.ts'
 import { countsAsDecided, UNDECIDED } from '../logic/decision.ts'
-import { imageMember } from '../logic/image-tiers.ts'
 import { listedPictures } from '../logic/listing.ts'
 import { folderSetOf, folderSource } from '../logic/opened-source.ts'
 import { memberIds } from '../logic/pairing.ts'
@@ -93,9 +92,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const { filters, sortOrder, grouped } = options
 	const decisionOf = steps.decisionOf
 	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value)
-	/** Whether the picture is one the user rejected here, which the default flag filter keeps in place until the folder set changes (GRID-002.14). */
-	const lingers = (picture: Picture<SourceEntry>) => decisionOf(picture).flag === 'rejected' && steps.stepped.value.has(imageMember(picture).fileId) && isDefaultFlags(filters.value.flags)
-	const view = computed(() => sortPictures(filterPictures(pictures.value, decisionOf, tags.tagsOf, filters.value, lingers), sortOrder.value, compareNames, grouped.value))
+	/** A photo the user rejected here stays under the default flag filter until the folder set changes (GRID-002.14). */
+	const view = computed(() => sortPictures(filterPictures(pictures.value, decisionOf, tags.tagsOf, filters.value, (picture) => decisionOf(picture).flag === 'rejected' && steps.isStepped(picture) && isDefaultFlags(filters.value.flags)), sortOrder.value, compareNames, grouped.value))
 	/** Whether the picture counts as decided, an unflagged one in a done series too (SERIES-005.14). */
 	const decidedOf = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	const cullProgress = computed(() => progress(pictures.value, decidedOf))
