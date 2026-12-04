@@ -91,12 +91,12 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 /* Pick is green and Reject red before they are pressed, Unflag stays neutral; the icon's shape says it too. */
 .flag-buttons__button--picked {
 	border-color: var(--honeycomb-pick-fill);
-	color: var(--honeycomb-pick-fill);
+	color: var(--color-success-text, var(--honeycomb-pick-fill));
 }
 
 .flag-buttons__button--rejected {
 	border-color: var(--honeycomb-reject-fill);
-	color: var(--honeycomb-reject-fill);
+	color: var(--color-error-text, var(--honeycomb-reject-fill));
 }
 
 .flag-buttons__button--picked[aria-pressed='true'] {
