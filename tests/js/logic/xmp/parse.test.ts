@@ -4,9 +4,8 @@ import type { XmpNode } from '../../../../src/logic/xmp/model.ts'
 
 import { describe, expect, it } from 'vitest'
 import { NAMESPACE, XmpError, xmpKey } from '../../../../src/logic/xmp/model.ts'
-import { readableXmp, readXmp } from '../../../../src/logic/xmp/parse.ts'
-import expected from '../../../fixtures/xmp/expected.json' with { type: 'json' }
-import { fixtureBytes, fixtureText, key, text } from './xmp-builders.ts'
+import { MAX_XML_DEPTH, readableXmp, readXmp } from '../../../../src/logic/xmp/parse.ts'
+import { fixtureBytes, fixtureText, key, text, textOf } from './xmp-builders.ts'
 
 const IPTC = 'http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/'
 const ACME = 'https://acme.example/ns/1.0/'
@@ -87,10 +86,13 @@ describe('readXmp', () => {
 		['an array', '<acme:V><rdf:Seq><rdf:li>1</rdf:li></rdf:Seq></acme:V>', '<acme:V><rdf:Seq><rdf:li>2</rdf:li></rdf:Seq></acme:V>'],
 		['an array kind', '<acme:V><rdf:Seq/></acme:V>', '<acme:V><rdf:Bag/></acme:V>'],
 		['a value kind', '<acme:V>1</acme:V>', '<acme:V rdf:resource="a:1"/>'],
-	])('accepts %s given twice and refuses two different ones', (_, value, other) => {
+	])('accepts %s given twice and reads the first of two different ones, naming the conflict', (_, value, other) => {
 		const twice = (second: string) => utf8(`<rdf:RDF xmlns:rdf="${NAMESPACE.rdf}"><rdf:Description xmlns:acme="${ACME}">${value}</rdf:Description><rdf:Description xmlns:acme="${ACME}">${second}</rdf:Description></rdf:RDF>`)
 		expect(readXmp(twice(value)).properties.size).toBe(1)
-		expect(refusal(twice(other)).reason).toBe('conflict')
+		expect(readXmp(twice(value)).conflicts).toEqual([])
+		const conflicting = readXmp(twice(other))
+		expect(conflicting.conflicts).toEqual(['acme:V'])
+		expect(conflicting.properties).toEqual(readXmp(twice(value)).properties)
 	})
 
 	// spec: XMP-001.3
@@ -122,10 +124,27 @@ describe('readXmp', () => {
 	})
 
 	// spec: XMP-001.6
-	it('refuses two different values of one property naming it', () => {
-		const error = refusal(fixtureBytes('conflict.xmp'))
-		expect(error.reason).toBe('conflict')
-		expect(error.message).toBe(expected['conflict.xmp'].error)
+	it('reads two different values of one property tolerantly, the first, and names it', () => {
+		const packet = readXmp(fixtureBytes('conflict.xmp'))
+		expect(packet.conflicts).toEqual(['xmp:Rating'])
+		expect(textOf(packet, 'xmp:Rating')).toBe('2')
+	})
+
+	// spec: XMP-001.27
+	it('refuses elements nested deeper than 64 levels as not XMP instead of overflowing the stack', () => {
+		const nested = (depth: number) => utf8(`<x:xmpmeta xmlns:x="adobe:ns:meta/">${'<x:a>'.repeat(depth - 1)}${'</x:a>'.repeat(depth - 1)}</x:xmpmeta>`)
+		expect(() => readXmp(nested(MAX_XML_DEPTH))).toThrow(/must hold exactly one rdf:RDF/)
+		const error = refusal(nested(MAX_XML_DEPTH + 1))
+		expect(error.reason).toBe('not-xmp')
+		expect(error.message).toBe(`the sidecar nests elements deeper than ${MAX_XML_DEPTH} levels`)
+		expect(refusal(nested(20_000)).message).toBe(error.message)
+	})
+
+	// spec: XMP-001.28
+	it('reads the xpacket wrapper and the x:xmptk toolkit, and nothing when the file has neither', () => {
+		const wrapped = readXmp(utf8(`<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="XMP Core 6.0"><rdf:RDF xmlns:rdf="${NAMESPACE.rdf}"/></x:xmpmeta>\n<?xpacket end="w"?>`))
+		expect(wrapped.wrapper).toEqual({ xpacket: { begin: '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>', end: '<?xpacket end="w"?>' }, toolkit: 'XMP Core 6.0' })
+		expect(readXmp(described('')).wrapper).toEqual({ xpacket: null, toolkit: null })
 	})
 
 	it.each([

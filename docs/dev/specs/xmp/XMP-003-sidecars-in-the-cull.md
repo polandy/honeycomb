@@ -477,6 +477,16 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   on; the embedded XMP only warns, it never decides nor adds tags; an equal decision, an older
   JPEG or an unread embedded packet shows nothing
 
+### XMP-003.52 – A new sidecar follows the folder's naming
+
+- **Given** a folder whose sidecars all are shared (`IMG_0001.xmp`), one whose are `<member
+  file>.xmp`, and one with both or none
+- **When** a decision creates a sidecar for a picture without one
+- **Then** the first creates one shared `<base>.xmp` beside the RAW, the others `<member file>.xmp`
+  for each member; the backend saves either path beside the image it names
+- **Gap:** a new shared sidecar is not seeded from the JPEG's embedded XMP, which a new member
+  sidecar of the JPEG is (`TODO.md`)
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -508,3 +518,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-11-19 | M8 PR 7: *Write picks/rejects to XMP* (.39–.42 implemented) |
 | 2026-12-02 | Review X2: the digiKam setup note and the stale-sidecar warning (.50, .51, ADR 0067) |
 | 2026-11-24 | ADR 0056: flags written through by default and synced by the sidecar's ETag (.35, .38 with the setting off; .43–.49) |
+| 2026-12-04 | Review X5: a new sidecar follows the folder's naming (.52) |
