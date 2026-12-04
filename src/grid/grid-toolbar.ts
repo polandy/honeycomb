@@ -22,6 +22,8 @@ export interface ToolbarView {
 	readonly sortOrder: SortOrder
 	/** The pressed flags of the flag filter. */
 	readonly flags: ReadonlySet<Flag>
+	/** The pictures of each flag in the cull, whatever the filters hide (GRID-002.13). */
+	readonly flagCounts: Readonly<Record<Flag, number>>
 	readonly filtersOpen: boolean
 	/** How many filter groups have a choice, each chosen tag counting as one. */
 	readonly activeFilters: number
