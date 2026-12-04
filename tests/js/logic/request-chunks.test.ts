@@ -81,7 +81,7 @@ describe('packRequests', () => {
 		expect(packRequests(Array.from({ length: 1001 }, () => 0), size).map((pack) => pack.length)).toEqual([1000, 1])
 	})
 
-	// spec: XMP-003.52
+	// spec: XMP-003.53
 	it('keeps a save pack far under the 64 KiB a keepalive body may carry', () => {
 		expect(SAVE_PACK_LIMITS).toEqual({ items: 1000, bytes: 24 * 1024 })
 		expect((SAVE_PACK_LIMITS.bytes * 4) / 3).toBeLessThan(64 * 1024)

@@ -99,7 +99,7 @@ the sidecars as they state, so no sidecar is saved for it (XMP-003.17).
 the sizes the listing states, and saves into requests of at most 1,000 sidecars and 24 KiB of
 content; one sidecar over 24 KiB goes alone. A save is a `fetch` with `keepalive`, whose body the
 browser caps at 64 KiB, and the packs of one save are sent together, so a page that hides still
-sends them all (XMP-003.52). The server keeps no byte budget of its own.
+sends them all (XMP-003.53). The server keeps no byte budget of its own.
 
 **Shared folders.** A picture in a shared folder is decided and written like any other rateable
 picture, without asking (ADR 0040).
@@ -479,7 +479,17 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   on; the embedded XMP only warns, it never decides nor adds tags; an equal decision, an older
   JPEG or an unread embedded packet shows nothing
 
-### XMP-003.52 – A save survives the page hiding
+### XMP-003.52 – A new sidecar follows the folder's naming
+
+- **Given** a folder whose sidecars all are shared (`IMG_0001.xmp`), one whose are `<member
+  file>.xmp`, and one with both or none
+- **When** a decision creates a sidecar for a picture without one
+- **Then** the first creates one shared `<base>.xmp` beside the RAW, the others `<member file>.xmp`
+  for each member; the backend saves either path beside the image it names
+- **Gap:** a new shared sidecar is not seeded from the JPEG's embedded XMP, which a new member
+  sidecar of the JPEG is (`TODO.md`)
+
+### XMP-003.53 – A save survives the page hiding
 
 - **Given** a picture with waiting writes and sidecars of 20 KiB and 10 KiB
 - **When** the page hides and the writes are saved
@@ -517,4 +527,5 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-11-19 | M8 PR 7: *Write picks/rejects to XMP* (.39–.42 implemented) |
 | 2026-12-02 | Review X2: the digiKam setup note and the stale-sidecar warning (.50, .51, ADR 0067) |
 | 2026-11-24 | ADR 0056: flags written through by default and synced by the sidecar's ETag (.35, .38 with the setting off; .43–.49) |
-| 2026-12-04 | Saves go as `keepalive` fetches in packs of 24 KiB, sent together (.52, .32 changed; review 2026-12-02 F4). |
+| 2026-12-04 | Review X5: a new sidecar follows the folder's naming (.52) |
+| 2026-12-04 | Saves go as `keepalive` fetches in packs of 24 KiB, sent together (.53, .32 changed; review 2026-12-02 F4). |

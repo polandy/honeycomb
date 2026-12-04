@@ -23,7 +23,7 @@ export async function lookupEmbeddedXmp(fileIds: readonly number[]): Promise<Emb
 	return answers.map((answer) => (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string) } : { result: answer.result }) as EmbeddedXmpAnswer)
 }
 
-/** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order; the packs are `keepalive` requests sent together, so a hiding page still sends them (ADR 0017, XMP-003.52). */
+/** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order; the packs are `keepalive` requests sent together, so a hiding page still sends them (ADR 0017, XMP-003.53). */
 export async function saveSidecars(items: readonly SidecarSaveItem[], limits = SAVE_PACK_LIMITS): Promise<SidecarSaveAnswer[]> {
 	const packs = packRequests(items, ({ bytes }) => bytes.length, limits)
 	const answers = await Promise.all(packs.map((batch) => saveKeepalive(batch)))

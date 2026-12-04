@@ -33,6 +33,7 @@ export interface PictureSidecarDecision {
 
 const MAX_RATING = 5
 const REJECTED_RATING = -1
+const MAX_URGENCY = 8
 const MAX_PICK_LABEL = PICK_LABEL.accepted
 const PICK = { accepted: 1, rejected: -1 } as const
 
@@ -123,7 +124,7 @@ function flagOfPicks(packet: XmpPacket): Flag | null {
 	return null
 }
 
-/** ColorLabel, then a known `xmp:Label` text in exact case, then the lowest darktable index, else none. */
+/** ColorLabel, then a known `xmp:Label` text in exact case, then the lowest darktable index, then `photoshop:Urgency` 1–8 as digiKam's index, else none. */
 function readColourLabel(packet: XmpPacket): ColourLabel | null {
 	const index = integerOf(simpleText(packet, PROPERTY.colorLabel))
 	if (index !== null && index >= 0 && index <= COLOUR_LABELS.length) {
@@ -134,7 +135,13 @@ function readColourLabel(packet: XmpPacket): ColourLabel | null {
 	if (labelIndex >= 0) {
 		return indexedLabel(labelIndex)
 	}
-	return lowestDarktableLabel(packet)
+	return lowestDarktableLabel(packet) ?? urgencyLabel(packet)
+}
+
+/** The colour label of `photoshop:Urgency`, which digiKam reads as its index; only 1 to 8 are an IPTC urgency. */
+function urgencyLabel(packet: XmpPacket): ColourLabel | null {
+	const urgency = integerOf(simpleText(packet, PROPERTY.urgency))
+	return urgency !== null && urgency >= 1 && urgency <= MAX_URGENCY ? indexedLabel(urgency) : null
 }
 
 /** The colour label of digiKam's index, 0 being none. */

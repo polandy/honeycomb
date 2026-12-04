@@ -3,7 +3,7 @@
 import type { XmpFields, XmpNode, XmpPacket, XmpTime, XmpValue } from './model.ts'
 
 import { PROPERTY } from './fields.ts'
-import { NAMESPACE, PREFERRED_PREFIXES, textNode, xmpKey, xmpName } from './model.ts'
+import { NAMESPACE, PREFERRED_PREFIXES, textNode, XmpError, xmpKey, xmpName } from './model.ts'
 
 /** A start tag; `End` closes the latest open one, and a start directly followed by it is written empty. */
 type XmlEvent
@@ -21,12 +21,16 @@ const END: XmlEvent = { kind: 'end' }
 
 /** Writes a packet in Framehive's canonical form with `xmp:MetadataDate` at the given time (CORE-009 "Writing"). */
 export function serializeXmp(packet: XmpPacket, time: XmpTime): Uint8Array {
+	if (packet.conflicts !== undefined && packet.conflicts.length > 0) {
+		throw new XmpError('conflict', `conflicting values for ${[...new Set(packet.conflicts)].join(', ')}`)
+	}
 	const properties = new Map(packet.properties).set(PROPERTY.metadataDate, textNode(xmpDate(time)))
 	const prefixes = choosePrefixes(properties, packet.prefixes)
+	const { xpacket = null, toolkit = null } = packet.wrapper ?? {}
 	const declarations = [...prefixes].map(([namespace, prefix]) => [`xmlns:${prefix}`, namespace] as const)
 		.sort(([left], [right]) => compare(left, right))
 	const events: XmlEvent[] = [
-		start('x:xmpmeta', [['xmlns:x', NAMESPACE.x]]),
+		start('x:xmpmeta', [['xmlns:x', NAMESPACE.x], ...(toolkit === null ? [] : [['x:xmptk', toolkit] as const])]),
 		indent(1),
 		start('rdf:RDF', [['xmlns:rdf', NAMESPACE.rdf]]),
 		indent(2),
@@ -34,7 +38,8 @@ export function serializeXmp(packet: XmpPacket, time: XmpTime): Uint8Array {
 	]
 	writeFields(events, properties, 3, prefixes)
 	events.push(END, indent(1), END, indent(0), END)
-	return new TextEncoder().encode(`${written(events)}\n`)
+	const body = written(events)
+	return new TextEncoder().encode(xpacket === null ? `${body}\n` : `${xpacket.begin}\n${body}\n${xpacket.end}\n`)
 }
 
 /** An XMP date with seconds and offset, such as `2026-11-08T14:03:12+01:00`. */

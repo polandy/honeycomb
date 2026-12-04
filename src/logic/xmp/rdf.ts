@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ArrayKind, XmpFields, XmpNode, XmpPacket } from './model.ts'
+import type { ArrayKind, XmpFields, XmpNode, XmpPacket, XmpWrapper } from './model.ts'
 
 import { NAMESPACE, textNode, XmpError, xmpKey } from './model.ts'
 
@@ -21,6 +21,12 @@ export interface XmlElement {
 
 type Fields = Map<string, XmpNode>
 
+/** What a read collects beside the properties: the file's prefixes and the properties it gave two values. */
+interface ReadingContext {
+	readonly prefixes: Map<string, string>
+	readonly conflicts: string[]
+}
+
 const ARRAY_KINDS: readonly string[] = ['Bag', 'Seq', 'Alt'] satisfies ArrayKind[]
 const META_ROOTS = ['xmpmeta', 'xapmeta']
 const IGNORED_RDF_ATTRIBUTES = ['about', 'ID', 'nodeID']
@@ -28,19 +34,20 @@ const PROPERTY_RDF_ATTRIBUTES = ['parseType', 'resource', 'value', 'ID', 'nodeID
 const RDF_VALUE = xmpKey(NAMESPACE.rdf, 'value')
 const LANGUAGE = xmpKey(NAMESPACE.xml, 'lang')
 
-/** Reads every RDF form of ISO 16684-1 into one model (CORE-009 "Reading"). */
-export function packetOf(root: XmlElement): XmpPacket {
+/** Reads every RDF form of ISO 16684-1 into one model (CORE-009 "Reading"); the packet wrapper's `xpacket` is the one the file had. */
+export function packetOf(root: XmlElement, xpacket: XmpWrapper['xpacket']): XmpPacket {
 	const rdf = rdfElement(root)
-	const prefixes = new Map<string, string>()
+	const context: ReadingContext = { prefixes: new Map(), conflicts: [] }
 	const properties: Fields = new Map()
 	for (const description of rdf.children) {
 		if (!isRdf(description, 'Description')) {
 			throw unexpected(description, 'in rdf:RDF')
 		}
-		readDescription(description, properties, true, prefixes)
+		readDescription(description, properties, true, context)
 	}
 	noText(rdf)
-	return { properties, prefixes }
+	const toolkit = root.attributes.find(({ name }) => name.namespace === NAMESPACE.x && name.local === 'xmptk')?.value ?? null
+	return { properties, prefixes: context.prefixes, conflicts: context.conflicts, wrapper: { xpacket, toolkit } }
 }
 
 /** The `rdf:RDF` element of an `x:xmpmeta` or bare root. */
@@ -59,7 +66,7 @@ function rdfElement(root: XmlElement): XmlElement {
 }
 
 /** Reads the properties of an `rdf:Description` from its attributes and children. */
-function readDescription(description: XmlElement, fields: Fields, topLevel: boolean, prefixes: Map<string, string>): void {
+function readDescription(description: XmlElement, fields: Fields, topLevel: boolean, context: ReadingContext): void {
 	for (const { name, value } of description.attributes) {
 		if ((name.namespace === NAMESPACE.rdf && IGNORED_RDF_ATTRIBUTES.includes(name.local)) || name.namespace === NAMESPACE.xml) {
 			continue
@@ -67,31 +74,31 @@ function readDescription(description: XmlElement, fields: Fields, topLevel: bool
 		if (name.namespace === NAMESPACE.rdf && (topLevel || name.local !== 'value')) {
 			throw notXmp(`unexpected attribute ${qualified(name)}`)
 		}
-		insert(fields, name, textNode(value), prefixes)
+		insert(fields, name, textNode(value), context)
 	}
-	readChildren(description, fields, topLevel, prefixes)
+	readChildren(description, fields, topLevel, context)
 }
 
 /** Reads the child elements of a description or resource as properties. */
-function readChildren(parent: XmlElement, fields: Fields, topLevel: boolean, prefixes: Map<string, string>): void {
+function readChildren(parent: XmlElement, fields: Fields, topLevel: boolean, context: ReadingContext): void {
 	for (const child of parent.children) {
 		if (child.name.namespace === NAMESPACE.rdf && (topLevel || child.name.local !== 'value')) {
 			throw unexpected(child, 'as a property')
 		}
-		insert(fields, child.name, readProperty(child, prefixes), prefixes)
+		insert(fields, child.name, readProperty(child, context), context)
 	}
 	noText(parent)
 }
 
 /** Reads a property element with its `xml:lang`. */
-function readProperty(element: XmlElement, prefixes: Map<string, string>): XmpNode {
-	const node = readValue(element, prefixes)
+function readProperty(element: XmlElement, context: ReadingContext): XmpNode {
+	const node = readValue(element, context)
 	const language = element.attributes.find(({ name }) => name.namespace === NAMESPACE.xml && name.local === 'lang')
 	return language ? { value: node.value, qualifiers: new Map([...node.qualifiers, [LANGUAGE, textNode(language.value)]]) } : node
 }
 
 /** Reads the value of a property element in any of its forms. */
-function readValue(element: XmlElement, prefixes: Map<string, string>): XmpNode {
+function readValue(element: XmlElement, context: ReadingContext): XmpNode {
 	const unknown = element.attributes.find(({ name }) => name.namespace === NAMESPACE.rdf && !PROPERTY_RDF_ATTRIBUTES.includes(name.local))
 	if (unknown) {
 		throw notXmp(`unexpected attribute ${qualified(unknown.name)} on ${qualified(element.name)}`)
@@ -106,12 +113,12 @@ function readValue(element: XmlElement, prefixes: Map<string, string>): XmpNode 
 			throw unexpectedContent(element)
 		}
 		const fields: Fields = new Map()
-		readChildren(element, fields, false, prefixes)
+		readChildren(element, fields, false, context)
 		return resource(fields)
 	}
 	const fields: Fields = new Map()
 	for (const { name, value } of fieldAttributes) {
-		insert(fields, name, textNode(value), prefixes)
+		insert(fields, name, textNode(value), context)
 	}
 	const uri = rdfAttribute(element, 'resource')
 	if (uri !== undefined || fields.size > 0) {
@@ -127,14 +134,14 @@ function readValue(element: XmlElement, prefixes: Map<string, string>): XmpNode 
 	if (others.length > 0 || hasText(element)) {
 		throw unexpectedContent(element)
 	}
-	return readNested(element, child, prefixes)
+	return readNested(element, child, context)
 }
 
 /** Reads a nested `rdf:Description` or an array. */
-function readNested(parent: XmlElement, child: XmlElement, prefixes: Map<string, string>): XmpNode {
+function readNested(parent: XmlElement, child: XmlElement, context: ReadingContext): XmpNode {
 	if (isRdf(child, 'Description')) {
 		const fields: Fields = new Map()
-		readDescription(child, fields, false, prefixes)
+		readDescription(child, fields, false, context)
 		return resource(fields)
 	}
 	if (child.name.namespace !== NAMESPACE.rdf || !ARRAY_KINDS.includes(child.name.local)) {
@@ -144,26 +151,27 @@ function readNested(parent: XmlElement, child: XmlElement, prefixes: Map<string,
 		if (!isRdf(item, 'li')) {
 			throw unexpected(item, `in ${qualified(child.name)}`)
 		}
-		return readProperty(item, prefixes)
+		return readProperty(item, context)
 	})
 	noText(child)
 	return { value: { kind: 'array', array: child.name.local as ArrayKind, items }, qualifiers: new Map() }
 }
 
-/** Adds a field, refusing a second different value, and records the file's prefix. */
-function insert(fields: Fields, name: XmlName, node: XmpNode, prefixes: Map<string, string>): void {
+/** Adds a field, keeping the first of two different values and recording the conflict, and records the file's prefix. */
+function insert(fields: Fields, name: XmlName, node: XmpNode, context: ReadingContext): void {
 	if (name.namespace === '') {
 		throw notXmp(`${qualified(name)} is in no namespace`)
 	}
-	if (name.prefix !== '' && !prefixes.has(name.namespace)) {
-		prefixes.set(name.namespace, name.prefix)
+	if (name.prefix !== '' && !context.prefixes.has(name.namespace)) {
+		context.prefixes.set(name.namespace, name.prefix)
 	}
 	const key = xmpKey(name.namespace, name.local)
 	const existing = fields.get(key)
-	if (existing !== undefined && !sameNode(existing, node)) {
-		throw new XmpError('conflict', `conflicting values for ${qualified(name)}`)
+	if (existing === undefined) {
+		fields.set(key, node)
+	} else if (!sameNode(existing, node)) {
+		context.conflicts.push(qualified(name))
 	}
-	fields.set(key, node)
 }
 
 /** A struct, or the `rdf:value` with the other fields as its qualifiers. */

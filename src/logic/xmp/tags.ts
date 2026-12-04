@@ -78,7 +78,7 @@ export function mergeTags(packet: XmpPacket, write: TagWrite): XmpPacket {
 	}
 	properties.delete(ACDSEE_CATEGORIES)
 	set(TAG_FIELD.subject, subjectOf(packet.properties.get(TAG_FIELD.subject), write))
-	return { properties, prefixes: packet.prefixes }
+	return { ...packet, properties }
 }
 
 /** `dc:subject`: the keywords there that are not only the leaf of a removed tag, each once, then the missing leaves (D9). */

@@ -45,7 +45,7 @@ describe('saveSidecars', () => {
 		expect(Uint8Array.from(atob(created!.content as string), (char) => char.charCodeAt(0))).toEqual(large)
 	})
 
-	// spec: XMP-003.52
+	// spec: XMP-003.53
 	it('sends each pack as a keepalive PUT with the request token', async () => {
 		fetchMock.mockImplementation(answerEach)
 		const items = [20, 10].map((kibibytes, index) => ({ path: `/P/${index}.xmp`, bytes: new Uint8Array(kibibytes * 1024) }))

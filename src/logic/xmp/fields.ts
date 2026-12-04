@@ -14,6 +14,7 @@ export const PROPERTY = {
 	colorLabel: xmpKey(NAMESPACE.digiKam, 'ColorLabel'),
 	pick: xmpKey(NAMESPACE.xmpDM, 'pick'),
 	good: xmpKey(NAMESPACE.xmpDM, 'good'),
+	urgency: xmpKey(NAMESPACE.photoshop, 'Urgency'),
 	colorlabels: xmpKey(NAMESPACE.darktable, 'colorlabels'),
 	darktableVersion: xmpKey(NAMESPACE.darktable, 'xmp_version'),
 	keepRaw: xmpKey(NAMESPACE.honeycomb, 'KeepRaw'),
