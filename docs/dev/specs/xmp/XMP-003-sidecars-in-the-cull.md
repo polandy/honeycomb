@@ -97,9 +97,11 @@ the sidecars as they state, so no sidecar is saved for it (XMP-003.17).
 
 **Requests.** The client packs sidecar lookups into requests of at most 1,000 file ids and 8 MiB by
 the sizes the listing states, and saves into requests of at most 1,000 sidecars and 24 KiB of
-content; one sidecar over 24 KiB goes alone. A save is a `fetch` with `keepalive`, whose body the
-browser caps at 64 KiB, and the packs of one save are sent together, so a page that hides still
-sends them all (XMP-003.53). The server keeps no byte budget of its own.
+content; one sidecar over 24 KiB goes alone. A save is a `fetch`, and the packs of one save are sent
+together. The browser caps the bodies of all in-flight `keepalive` requests together at 64 KiB,
+so the packs are `keepalive` in order while their bodies (base64 and JSON included) total at
+most 60 KiB; the rest, and any pack alone over that, are normal requests (XMP-003.53).
+The server keeps no byte budget of its own.
 
 **Shared folders.** A picture in a shared folder is decided and written like any other rateable
 picture, without asking (ADR 0040).
@@ -495,6 +497,11 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the page hides and the writes are saved
 - **Then** each save request is a `fetch` with `keepalive`, the `requesttoken` header and a JSON body
   of its own pack (the two sidecars in two requests), all started before the first answer
+- **Given** five sidecars of 20 KiB, or one of 60 KiB
+- **When** they are saved
+- **Then** only the first two packs are `keepalive`, their bodies together within 64 KiB, and the
+  others normal requests started with them; the 60 KiB one is a normal request; a rejected `fetch`
+  is an `ApiResponseError`
 
 ## Out of scope
 

@@ -59,6 +59,35 @@ describe('saveSidecars', () => {
 		expect(sent().map((pack) => pack.map(({ path }) => path))).toEqual([['/P/0.xmp'], ['/P/1.xmp']])
 	})
 
+	// spec: XMP-003.53
+	it('keeps the keepalive bodies of one save within the 64 KiB quota and sends the rest as normal requests', async () => {
+		fetchMock.mockImplementation(answerEach)
+		const items = [20, 20, 20, 20, 20].map((kibibytes, index) => ({ path: `/P/${index}.xmp`, bytes: new Uint8Array(kibibytes * 1024) }))
+
+		const answers = await saveSidecars(items)
+
+		expect(answers).toHaveLength(5)
+		const flags = fetchMock.mock.calls.map(([, init]) => (init as RequestInit).keepalive)
+		expect(flags).toEqual([true, true, false, false, false])
+		const kept = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit).keepalive).reduce((total, [, init]) => total + new TextEncoder().encode((init as RequestInit).body as string).length, 0)
+		expect(kept).toBeLessThanOrEqual(64 * 1024)
+	})
+
+	// spec: XMP-003.53
+	it('sends one sidecar whose body exceeds the quota as a normal request', async () => {
+		fetchMock.mockImplementation(answerEach)
+
+		await saveSidecars([{ path: '/P/big.xmp', bytes: new Uint8Array(60 * 1024) }])
+
+		expect(fetchMock.mock.calls[0]![1]).toMatchObject({ keepalive: false })
+	})
+
+	it('wraps a rejected fetch in an ApiResponseError', async () => {
+		fetchMock.mockRejectedValue(new TypeError('network'))
+
+		await expect(saveSidecars([{ path: '/P/a.xmp', bytes: new Uint8Array() }])).rejects.toThrow(ApiResponseError)
+	})
+
 	it('starts every request before it awaits one', async () => {
 		let started = 0
 		fetchMock.mockImplementation(async (url: string, init: RequestInit) => {

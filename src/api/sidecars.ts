@@ -5,7 +5,7 @@ import type { SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '..
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { packRequests, SAVE_PACK_LIMITS } from '../logic/request-chunks.ts'
+import { KEEPALIVE_QUOTA, packRequests, SAVE_PACK_LIMITS } from '../logic/request-chunks.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
 /** The most bytes handed to `String.fromCharCode` at once, well under the engines' argument limits. */
@@ -23,26 +23,39 @@ export async function lookupEmbeddedXmp(fileIds: readonly number[]): Promise<Emb
 	return answers.map((answer) => (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string) } : { result: answer.result }) as EmbeddedXmpAnswer)
 }
 
-/** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order; the packs are `keepalive` requests sent together, so a hiding page still sends them (ADR 0017, XMP-003.53). */
+/** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order; the packs are sent together, those within the `keepalive` quota as `keepalive` so a hiding page still sends them (ADR 0017, XMP-003.53). */
 export async function saveSidecars(items: readonly SidecarSaveItem[], limits = SAVE_PACK_LIMITS): Promise<SidecarSaveAnswer[]> {
 	const packs = packRequests(items, ({ bytes }) => bytes.length, limits)
-	const answers = await Promise.all(packs.map((batch) => saveKeepalive(batch)))
+	let quota = KEEPALIVE_QUOTA
+	const answers = await Promise.all(packs.map((batch) => {
+		const body = JSON.stringify({ sidecars: batch.map(({ bytes, ...item }) => ({ ...item, content: toBase64(bytes) })) })
+		const size = new TextEncoder().encode(body).length
+		const keepalive = size <= quota
+		if (keepalive) {
+			quota -= size
+		}
+		return saveBody(body, batch.length, keepalive)
+	}))
 	return answers.flat() as SidecarSaveAnswer[]
 }
 
-/** One pack as a `keepalive` PUT, which axios cannot send, with the request token Nextcloud names on the page's head. */
-async function saveKeepalive(batch: readonly SidecarSaveItem[]): Promise<Record<string, unknown>[]> {
-	const sidecars = batch.map(({ bytes, ...item }) => ({ ...item, content: toBase64(bytes) }))
-	const response = await fetch(generateUrl(`${API}/sidecars`), {
-		method: 'PUT',
-		keepalive: true,
-		headers: { 'Content-Type': 'application/json', requesttoken: document.head.dataset.requesttoken ?? '' },
-		body: JSON.stringify({ sidecars }),
-	})
+/** One pack as a PUT, which axios cannot send as `keepalive`, with the request token Nextcloud names on the page's head. */
+async function saveBody(body: string, sent: number, keepalive: boolean): Promise<Record<string, unknown>[]> {
+	let response: Response
+	try {
+		response = await fetch(generateUrl(`${API}/sidecars`), {
+			method: 'PUT',
+			keepalive,
+			headers: { 'Content-Type': 'application/json', requesttoken: document.head.dataset.requesttoken ?? '' },
+			body,
+		})
+	} catch (error) {
+		throw new ApiResponseError('The sidecars could not be sent.', { cause: error })
+	}
 	if (!response.ok) {
 		throw new ApiResponseError(`The sidecars were refused with status ${response.status}.`)
 	}
-	return answersOf({ data: await response.json() }, 'sidecars', batch.length)
+	return answersOf({ data: await response.json() }, 'sidecars', sent)
 }
 
 /** The packs sent one after another, their answers joined. */
