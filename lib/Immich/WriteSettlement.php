@@ -12,6 +12,9 @@ use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Stores what a write wrote as soon as the last call of an asset went through, so a stopped request loses nothing it did (IMMICH-004.38). */
 final class WriteSettlement {
+	private const string ARCHIVE = 'archive';
+	private const string TIMELINE = 'timeline';
+
 	/** @var array<string, int> the calls each asset still waits for */
 	private array $remaining = [];
 
@@ -53,6 +56,7 @@ final class WriteSettlement {
 	private function settle(array $assetIds): void {
 		$kept = [];
 		$written = [];
+		$hidden = [];
 		$counted = [];
 		foreach ($assetIds as $assetId) {
 			$change = $this->changes[$assetId];
@@ -61,6 +65,7 @@ final class WriteSettlement {
 			if ($decision !== $stored) {
 				$kept[] = $decision;
 			}
+			$hidden += $this->hiding($assetId, $change);
 			$written[$assetId] = new WrittenState($decision->flag, $decision->rating, $change->immichRating);
 			$counted[] = ['change' => $change, 'before' => $stored->written, 'after' => $written[$assetId]];
 		}
@@ -71,7 +76,20 @@ final class WriteSettlement {
 			$this->store->save($this->connection->user, $this->connection->id, $kept, $this->time->getTime());
 		}
 		$this->store->markWritten($this->connection->user, $this->connection->id, $written);
+		$this->store->markHidden($this->connection->user, $this->connection->id, $hidden);
 		$this->stats->count($this->connection->user, $counted);
+	}
+
+	/**
+	 * Whether the written change put the asset into Immich's trash bin or archive, or took it out; nothing when it did neither.
+	 * @return array<string, bool>
+	 */
+	private function hiding(string $id, AssetChange $change): array {
+		return match (true) {
+			$change->trash, ($change->fields['visibility'] ?? null) === self::ARCHIVE => [$id => true],
+			$change->restore, ($change->fields['visibility'] ?? null) === self::TIMELINE => [$id => false],
+			default => [],
+		};
 	}
 
 	/** The decision unflagged when the restore unflags a reject, the undo of a trash (IMMICH-004.34). */

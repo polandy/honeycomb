@@ -67,8 +67,8 @@ final class ImmichCounts {
 			}
 			$matching += $checked->admits($group['flag'], $group['rating'], $group['colourLabel']) ? $group['count'] : 0;
 		}
-		$unflagged = $total - $flags[Flag::Picked->value] - $flags[Flag::Rejected->value];
-		$ratings[0] = $total - array_sum(array_slice($ratings, 1));
+		$unflagged = max(0, $total - $flags[Flag::Picked->value] - $flags[Flag::Rejected->value]);
+		$ratings[0] = max(0, $total - array_sum(array_slice($ratings, 1)));
 		return [
 			'total' => $total,
 			'undecided' => $unflagged,
