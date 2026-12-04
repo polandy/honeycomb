@@ -136,6 +136,25 @@ final class FileCachePicturesTest extends DbTestCase {
 	}
 
 	// spec: LISTING-003.20
+	public function testCountsEachChildFromOneReadAsCountDoes(): void {
+		$home = $this->files(self::USER, [
+			'Photos/a.jpg', 'Photos/2024/b.jpg', 'Photos/2024/Trip/c.jpg', 'Photos/2024/Trip/c.cr3', 'Photos/2024/d.xmp',
+			'Photos/Day/e.jpg', 'Photos/Day_1/f.jpg', 'Photos/.hidden/g.jpg',
+		]);
+		$photos = $this->folderAt($home, 'Photos');
+		$children = [$this->folderAt($home, 'Photos/2024'), $this->folderAt($home, 'Photos/Day'), $this->folderAt($home, 'Photos/Day_1'), $this->folderAt($home, 'Photos/Empty')];
+
+		$counts = $this->counter()->countEach($photos, $children, PairingExtensions::defaults());
+
+		$this->assertCount(4, $counts);
+		foreach ($children as $child) {
+			$this->assertEquals($this->counter()->count($child, PairingExtensions::defaults()), $counts[$child->getId()], $child->getName());
+		}
+		$this->assertSame([2, 1, 1, 0], array_map(static fn (Folder $child): int => $counts[$child->getId()]->pictures, $children));
+		$this->assertSame(1, $counts[$children[0]->getId()]->orphans);
+	}
+
+	// spec: LISTING-003.20
 	public function testAddsTheStoragesMountedBelowExceptHiddenUnscannedOrAlreadyCountedOnes(): void {
 		$home = $this->files(self::USER, ['Photos/a.jpg', 'Photos/2024/b.jpg']);
 		$other = $this->files(self::OTHER, ['Holiday/c.jpg', 'Holiday/Day/d.jpg', 'Holiday/.e.jpg', 'Holiday/x.txt']);

@@ -17,19 +17,32 @@ use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
+use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
+use OCP\Files\GenericFileException;
+use OCP\Files\InvalidPathException;
+use OCP\Files\NotPermittedException;
+use OCP\Files\StorageNotAvailableException;
 use OCP\IUser;
 use OCP\IUserSession;
+use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ApiResponseTest extends TestCase {
+	private FakeLogger $logger;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->logger = new FakeLogger();
+	}
+
 	private function api(?IUser $user): ApiResponse {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		return new ApiResponse($session);
+		return new ApiResponse($session, $this->logger);
 	}
 
 	public function testAnswersWhatTheHandlerAnswersForTheUser(): void {
@@ -69,6 +82,30 @@ final class ApiResponseTest extends TestCase {
 
 		$this->assertSame($status, $response->getStatus());
 		$this->assertSame(['error' => $code], json_decode($response->render(), true));
+	}
+
+	/** @return array<string, array{\Throwable}> */
+	public static function storageFailures(): array {
+		return [
+			'generic file' => [new GenericFileException('disk')],
+			'invalid path' => [new InvalidPathException('bad')],
+			'storage not available' => [(new \ReflectionClass(StorageNotAvailableException::class))->newInstanceWithoutConstructor()],
+			'not permitted' => [new NotPermittedException('quota')],
+			'locked' => [new LockedException('/alice/files/a.jpg')],
+		];
+	}
+
+	// spec: APP-004.7
+	#[DataProvider('storageFailures')]
+	public function testAStorageFailureAnswersItsCodeAndIsLoggedWithoutItsText(\Throwable $failure): void {
+		$response = $this->api($this->createStub(IUser::class))->forUser(function () use ($failure): Response {
+			throw $failure;
+		});
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['error' => 'storage'], json_decode($response->render(), true));
+		$this->assertCount(1, $this->logger->lines);
+		$this->assertSame('error', $this->logger->lines[0]['level']);
 	}
 
 	/** @return array<string, array{Reason}> */

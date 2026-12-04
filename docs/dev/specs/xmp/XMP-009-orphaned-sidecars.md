@@ -121,6 +121,13 @@ without changing anything, and moves them to the trash bin only after the user c
   folder
 - **Then** no trash request is sent
 
+### XMP-009.14 – A sidecar another request holds is trashed once the lock is free
+
+- **Given** an orphaned sidecar that another request holds under core's file lock
+- **When** the user sends it to the trash endpoint
+- **Then** the delete tries again every 50 ms for at most 10 s, as a trash does (DELETE-001.19),
+  and the sidecar is `trashed` once the lock is free; a lock held for the whole wait reports `locked`
+
 ### XMP-009.11 – The page lists the orphans by folder with count and size
 
 - **Given** orphaned sidecars in two folders over two pages of the scan
@@ -153,3 +160,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | Date | Change |
 |---|---|
 | 2026-11-21 | Created with the feature (owner request for 0.2.0). |
+| 2026-12-04 | A trash of an orphaned sidecar waits for a lock (XMP-009.14, review 2026-12-02 B7) |

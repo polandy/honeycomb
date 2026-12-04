@@ -10,11 +10,13 @@ namespace OCA\Honeycomb\Tests\Service\Trash;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -47,8 +49,8 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$appConfig->method('getValueString')->willReturn('-1');
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
-		$spacing = new TrashNameSpacing($time, $this->clock);
-		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class));
+		$spacing = new TrashNameSpacing($time, $this->clock, new FakeLocks());
+		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock));
 	}
 
 	/**
@@ -154,6 +156,17 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 2, 3));
 
 		$this->assertSame([1 => 'notPermitted', 2 => 'locked', 3 => 'notFound'], self::byFile($results));
+	}
+
+	// spec: XMP-009.14
+	public function testASidecarAnotherRequestHoldsIsTrashedOnceTheLockIsFree(): void {
+		$this->addFiles([1 => '/P/a.xmp']);
+		$this->heldLocks = [1 => 3];
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1));
+
+		$this->assertSame([1 => 'trashed'], self::byFile($results));
+		$this->assertSame([1], $this->trashed);
 	}
 
 	// spec: XMP-009.8
