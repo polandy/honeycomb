@@ -33,7 +33,9 @@ the largest complete JPEG embedded in the file.
 
 `POST /apps/honeycomb/api/v1/previews` with `{"fileIds": [...]}` (at most 16 integers),
 with the CSRF token, renders all three tiers of at most 16 files before it answers `200` and
-skips what it cannot render. The client sends it after listing a folder set, in display order, in
+skips what it cannot render. The route is rate limited like the write routes and stops starting
+files once 20 s have passed (IMAGES-001.21); a file it did not reach renders when a tile asks for it.
+The client sends it after listing a folder set, in display order, in
 chunks of 4 files with at most 4 requests in flight; a failed request is logged and the grid
 stays. Nothing waits for cron. The browser skips files it warmed at their current `mtime`, and
 opening another folder set stops the running warm-up.
@@ -187,6 +189,15 @@ core's own previews do.
 - **When** a render waits for it
 - **Then** it renders without the lock, logs a warning and never frees the lock it did not take
 
+### IMAGES-001.21 – A warm-up request is limited
+
+- **Given** a user who has sent the write routes' limit of 600 warm-up requests in a minute, and a
+  request of 16 files whose renders take longer than 20 s together
+- **When** the user posts another request, and when the slow request runs
+- **Then** the extra request is refused by the rate limit, and the slow one renders no file it
+  starts after the 20 s are spent and logs a warning; the files it did not reach render when a
+  tile asks for them
+
 ## Out of scope
 
 - Which tier a tile or the loupe loads, and prefetch: GRID-001, LOUPE-001.
@@ -200,6 +211,7 @@ core's own previews do.
 | 2026-11-20 | e2e budgets are asserted, not only reported (IMAGES-001.12, LOUPE-001.12) |
 | 2026-11-20 | Written photos are rendered in the background; IMAGES-001.12 is gated in e2e by the renders an opening causes (#271, ADR 0045) |
 | 2026-11-11 | Tiers 256, 1024 and 4096, core's preview sizes, in place of 512 and 2048 (owner, nc-test analysis) |
+| 2026-12-04 | The warm-up is rate limited and has a time budget per request (IMAGES-001.21, review 2026-12-02 B5) |
 | 2026-11-20 | One request at a time renders a file's previews; Nextcloud 35.0.0 served an empty tile when the warm-up rendered it too (IMAGES-001.18) |
 | 2026-11-22 | The lock is core's file locking, not a System V semaphore, and waits at most 30 s (IMAGES-001.19, IMAGES-001.20, ADR 0050) |
 | 2026-11-27 | A render waiting for the lock tries again every 50 ms, not once a second: the warm-up holds the files in the grid's order, so a tile waited up to a second (IMAGES-001.19, ADR 0050) |

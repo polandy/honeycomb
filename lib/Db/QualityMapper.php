@@ -25,6 +25,7 @@ final class QualityMapper implements QualityStore {
 		'method' => IQueryBuilder::PARAM_INT,
 		'sharpness' => IQueryBuilder::PARAM_STR,
 		'focus_tile' => IQueryBuilder::PARAM_INT,
+		'updated_by' => IQueryBuilder::PARAM_STR,
 	];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -43,7 +44,7 @@ final class QualityMapper implements QualityStore {
 	public function find(array $fileIds): array {
 		$values = [];
 		foreach ($this->findFileRows(null, $fileIds) as $row) {
-			$value = new QualityValue((int)$row['file_id'], (string)$row['etag'], (int)$row['method'], (float)$row['sharpness'], (int)$row['focus_tile']);
+			$value = new QualityValue((int)$row['file_id'], (string)$row['etag'], (int)$row['method'], (float)$row['sharpness'], (int)$row['focus_tile'], $row['updated_by'] === null ? null : (string)$row['updated_by']);
 			$values[$value->fileId] = $value;
 		}
 		return $values;
@@ -60,8 +61,19 @@ final class QualityMapper implements QualityStore {
 				'method' => $value->method,
 				'sharpness' => $value->sharpness,
 				'focus_tile' => $value->focusTile,
+				'updated_by' => $value->updatedBy,
 			], $values));
 		}, $this->db);
+	}
+
+	/** The values stay; only the note of who saved them last is emptied (ADR 0046). */
+	#[\Override]
+	public function forgetUser(string $userId): void {
+		$query = $this->db->getQueryBuilder();
+		$query->update(self::TABLE)
+			->set('updated_by', $query->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->where($query->expr()->eq('updated_by', $query->createNamedParameter($userId)))
+			->executeStatement();
 	}
 
 	#[\Override]

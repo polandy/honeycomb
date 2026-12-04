@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Domain\Store;
 use OCA\Honeycomb\Domain\QualityValue;
 
 /** Where the quality values are kept, one per file id with the etag they were measured on, for every user (ADR 0046). */
-interface QualityStore extends FileRowStore, SharedCacheRows {
+interface QualityStore extends FileRowStore, SharedCacheRows, UserRowStore {
 	/**
 	 * The stored values among `$fileIds`, by file id.
 	 * @param list<int> $fileIds

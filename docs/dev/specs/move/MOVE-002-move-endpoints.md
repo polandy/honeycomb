@@ -181,6 +181,20 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** the move tries again every 50 ms for at most 10 s and the file moves once the lock is
   free; a lock held for the whole wait reports `locked` and moves the picture back
 
+### MOVE-002.15 – A replace places the file before it trashes the other
+
+- **Given** a picture whose file replaces a file at its target, and a failed move that created
+  folders for the picture
+- **When** the client posts the move
+- **Then** every member is checked first; the file is placed under the temporary name
+  `.honeycomb-<file id>` in the target folder, the file to replace goes to the trash bin, then the
+  file takes its name; a file that cannot be placed leaves the other in place, a file to replace
+  that cannot be trashed sends the file back; at the first failure the folders the move created,
+  deepest first, are removed when they are empty;
+  a file that cannot go back keeps its temporary name `.honeycomb-<id before the move>`,
+  logged with both ids, and
+  its rows follow it to the id it has when it is back
+
 ## Out of scope
 
 The name template is MOVE-001; the move plan, conflict choices, report and undo are MOVE-003; the
@@ -199,5 +213,6 @@ over.
 | 2026-11-21 | A replace whose file the trash bin would not keep is refused (MOVE-002.5, ADR 0036). |
 | 2026-11-21 | A replace marked `permanent` deletes such a file for good (MOVE-002.13, ADR 0048). |
 | 2026-11-24 | Every user's rows follow a new file id, all in one transaction (MOVE-002.10, #187). |
+| 2026-12-04 | A replace places the file under a temporary name before it trashes the other, and a failed move removes the folders it created (MOVE-002.15, review 2026-12-02 B3). |
 | 2026-12-01 | A move waits for another request's lock (MOVE-002.14); every failed file is logged (MOVE-002.4). |
 | 2026-12-02 | An unexpected error fails its file, not the request (MOVE-002.3, .4) |

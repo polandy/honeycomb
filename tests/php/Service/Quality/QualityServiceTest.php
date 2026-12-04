@@ -15,6 +15,7 @@ use OCA\Honeycomb\Service\Quality\QualityService;
 use OCA\Honeycomb\Tests\Service\FakeFileIdSearch;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
+use OCP\Constants;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -58,7 +59,7 @@ final class QualityServiceTest extends TestCase {
 		$saved = $service->save($this->user(), [self::item(8, ['sharpness' => 90]), self::item(7)]);
 
 		$this->assertSame([8, 7], $saved);
-		$this->assertEquals([8 => new QualityValue(8, 'etag-8', 1, 90.0, 27), 7 => new QualityValue(7, 'etag-7', 1, 812.4, 27)], $this->store->rows);
+		$this->assertEquals([8 => new QualityValue(8, 'etag-8', 1, 90.0, 27, 'alice'), 7 => new QualityValue(7, 'etag-7', 1, 812.4, 27, 'alice')], $this->store->rows);
 	}
 
 	// spec: SERIES-006.8
@@ -69,6 +70,17 @@ final class QualityServiceTest extends TestCase {
 
 		$this->assertSame([7], $saved);
 		$this->assertSame([7], array_keys($this->store->rows));
+	}
+
+	// spec: SERIES-006.23
+	public function testSkipsAPhotoInAFolderTheUserCannotWriteTo(): void {
+		$readOnly = $this->folder('/P', permissions: Constants::PERMISSION_READ);
+		$service = $this->service($this->file(7, '/P/A.JPG', parent: $readOnly), $this->file(8, '/Q/B.JPG'));
+
+		$saved = $service->save($this->user(), [self::item(7), self::item(8)]);
+
+		$this->assertSame([8], $saved);
+		$this->assertSame([8], array_keys($this->store->rows));
 	}
 
 	/** @return array<string, array{array<array-key, mixed>}> */
@@ -112,7 +124,7 @@ final class QualityServiceTest extends TestCase {
 		$saved = $this->service($this->file(7, '/P/A.JPG'))->save($this->user(), [self::item(7, ['sharpness' => 0, 'focusTile' => 63])]);
 
 		$this->assertSame([7], $saved);
-		$this->assertEquals(new QualityValue(7, 'etag-7', 1, 0.0, 63), $this->store->rows[7]);
+		$this->assertEquals(new QualityValue(7, 'etag-7', 1, 0.0, 63, 'alice'), $this->store->rows[7]);
 	}
 
 	// spec: SERIES-006.13

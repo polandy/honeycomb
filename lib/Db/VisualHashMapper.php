@@ -24,6 +24,7 @@ final class VisualHashMapper implements VisualHashStore {
 		'etag' => IQueryBuilder::PARAM_STR,
 		'method' => IQueryBuilder::PARAM_INT,
 		'hash' => IQueryBuilder::PARAM_STR,
+		'updated_by' => IQueryBuilder::PARAM_STR,
 	];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -42,7 +43,7 @@ final class VisualHashMapper implements VisualHashStore {
 	public function find(array $fileIds): array {
 		$hashes = [];
 		foreach ($this->findFileRows(null, $fileIds) as $row) {
-			$hash = new VisualHash((int)$row['file_id'], (string)$row['etag'], (int)$row['method'], (string)$row['hash']);
+			$hash = new VisualHash((int)$row['file_id'], (string)$row['etag'], (int)$row['method'], (string)$row['hash'], $row['updated_by'] === null ? null : (string)$row['updated_by']);
 			$hashes[$hash->fileId] = $hash;
 		}
 		return $hashes;
@@ -56,9 +57,19 @@ final class VisualHashMapper implements VisualHashStore {
 			$this->upsertFileRows(
 				null,
 				self::COLUMNS,
-				array_map(static fn (VisualHash $hash): array => ['file_id' => $hash->fileId, 'etag' => $hash->etag, 'method' => $hash->method, 'hash' => $hash->hash], $hashes),
+				array_map(static fn (VisualHash $hash): array => ['file_id' => $hash->fileId, 'etag' => $hash->etag, 'method' => $hash->method, 'hash' => $hash->hash, 'updated_by' => $hash->updatedBy], $hashes),
 			);
 		}, $this->db);
+	}
+
+	/** The values stay; only the note of who saved them last is emptied (ADR 0046). */
+	#[\Override]
+	public function forgetUser(string $userId): void {
+		$query = $this->db->getQueryBuilder();
+		$query->update(self::TABLE)
+			->set('updated_by', $query->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+			->where($query->expr()->eq('updated_by', $query->createNamedParameter($userId)))
+			->executeStatement();
 	}
 
 	#[\Override]

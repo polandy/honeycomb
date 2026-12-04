@@ -63,7 +63,8 @@
             "file_id": "bigint notnull",
             "hash": "string(16) notnull",
             "id": "bigint notnull autoincrement",
-            "method": "smallint notnull default 1"
+            "method": "smallint notnull default 1",
+            "updated_by": "string(64) null"
         },
         "indexes": {
             "honeycomb_hashes_file_id": "unique(file_id)",
@@ -117,7 +118,8 @@
             "focus_tile": "smallint notnull",
             "id": "bigint notnull autoincrement",
             "method": "smallint notnull",
-            "sharpness": "float notnull"
+            "sharpness": "float notnull",
+            "updated_by": "string(64) null"
         },
         "indexes": {
             "honeycomb_quality_file_id": "unique(file_id)",

@@ -12,9 +12,11 @@ use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakePositionStore;
+use OCA\Honeycomb\Tests\Service\FakeQualityStore;
 use OCA\Honeycomb\Tests\Service\FakeSeriesStore;
 use OCA\Honeycomb\Tests\Service\FakeStatsStore;
 use OCA\Honeycomb\Tests\Service\FakeTagStore;
+use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use PHPUnit\Framework\TestCase;
 
@@ -28,9 +30,11 @@ final class UserRowStoresTest extends TestCase {
 		$immich = new FakeImmichDecisionStore();
 		$done = new FakeFolderDoneStore();
 		$flags = new FakeFlagStore();
+		$hashes = new FakeVisualHashStore();
+		$quality = new FakeQualityStore();
 
-		$all = (new UserRowStores($series, $xmpCache, $tags, $positions, $stats, $immich, $done, $flags))->all();
+		$all = (new UserRowStores($series, $xmpCache, $tags, $positions, $stats, $immich, $done, $flags, $hashes, $quality))->all();
 
-		$this->assertSame([$series, $xmpCache, $tags, $positions, $stats, $immich, $done, $flags], $all);
+		$this->assertSame([$series, $xmpCache, $tags, $positions, $stats, $immich, $done, $flags, $hashes, $quality], $all);
 	}
 }
