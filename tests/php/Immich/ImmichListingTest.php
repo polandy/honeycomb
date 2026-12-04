@@ -219,6 +219,32 @@ final class ImmichListingTest extends TestCase {
 		$this->assertSame(['alice-phone/' . self::id(1), 'alice-phone/' . self::id(2), 'alice-phone/' . self::id(3)], array_keys($this->decisions->rows));
 	}
 
+	// spec: IMMICH-002.13
+	public function testAnAssetHeldButNotShownIsMarkedHiddenAndOneThatIsGoneIsRemoved(): void {
+		$this->library->add(self::id(1), self::NOW - 60);
+		$this->library->add(self::id(2), self::NOW - 120, 0, ['trashedAt' => '2026-11-19T09:00:00.000Z']);
+		$this->library->add(self::id(3), self::NOW - 180, 0, ['visibility' => 'archive']);
+		foreach ([1, 2, 3, 4] as $n) {
+			$this->decide($n, Flag::Picked);
+		}
+
+		$this->listing()->page($this->connection(), ['flags' => ['picked']], null, 100);
+
+		$this->assertSame(['alice-phone/' . self::id(2) => true, 'alice-phone/' . self::id(3) => true], $this->decisions->hidden);
+		$this->assertArrayNotHasKey('alice-phone/' . self::id(4), $this->decisions->rows);
+	}
+
+	// spec: IMMICH-002.13
+	public function testAnAssetRestoredInImmichIsNoLongerHidden(): void {
+		$this->library->add(self::id(1), self::NOW - 60);
+		$this->decide(1, Flag::Rejected);
+		$this->decisions->hidden['alice-phone/' . self::id(1)] = true;
+
+		$this->listing()->page($this->connection(), ['flags' => ['rejected']], null, 100);
+
+		$this->assertSame([], $this->decisions->hidden);
+	}
+
 	// spec: IMMICH-003.12
 	public function testAFailingLookupOfTheMissingAssetsKeepsTheirRows(): void {
 		$this->library->add(self::id(1), self::NOW - 60);

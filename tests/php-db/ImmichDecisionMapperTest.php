@@ -38,6 +38,19 @@ final class ImmichDecisionMapperTest extends DbTestCase {
 		return new AssetDecision(self::id($n), $rating, $label, $flag, false, $takenAt, $model, $kind, '2026-11-19T08:00:00.000Z');
 	}
 
+	// spec: IMMICH-002.13
+	public function testAHiddenRowCountsInNoGroupAndASaveKeepsTheMark(): void {
+		$this->decisions->save('alice', 'alice-phone', [self::decision(1, Flag::Rejected), self::decision(2, Flag::Picked)], 100);
+		$this->decisions->markHidden('alice', 'alice-phone', [self::id(1) => true, self::id(9) => true]);
+		$this->decisions->save('alice', 'alice-phone', [self::decision(1, Flag::Rejected, 3)], 200);
+
+		$this->assertSame([[Flag::Picked, 1]], array_map(static fn (array $group): array => [$group['flag'], $group['count']], $this->decisions->groups('alice', 'alice-phone', new ListingFilters([]))));
+
+		$this->decisions->markHidden('alice', 'alice-phone', [self::id(1) => false]);
+
+		$this->assertSame(2, array_sum(array_column($this->decisions->groups('alice', 'alice-phone', new ListingFilters([])), 'count')));
+	}
+
 	// spec: IMMICH-003.3
 	public function testSavesWholeStatesOverTheEarlierRows(): void {
 		$this->decisions->save('alice', 'alice-phone', [self::decision(1, Flag::Picked, 4, ColourLabel::Red), self::decision(2)], 100);

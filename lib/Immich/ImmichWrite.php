@@ -15,6 +15,9 @@ use OCP\AppFramework\Utility\ITimeFactory;
  * @psalm-type WriteResult = array{assetId: string, state: 'written'}|array{assetId: string, state: 'failed', error: string}
  */
 final class ImmichWrite {
+	private const string ARCHIVE = 'archive';
+	private const string TIMELINE = 'timeline';
+
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
 		private ImmichClient $client,
@@ -50,6 +53,7 @@ final class ImmichWrite {
 			$progress->call([$id], fn () => $this->client->update($connection, $id, $fields));
 		}
 		$kept = [];
+		$hidden = [];
 		$written = [];
 		$counted = [];
 		$results = [];
@@ -60,6 +64,7 @@ final class ImmichWrite {
 				if ($decision !== $decisions[$id]) {
 					$kept[] = $decision;
 				}
+				$hidden += $this->hiding($id, $change);
 				$written[$id] = new WrittenState($decision->flag, $decision->rating, $change->immichRating);
 				$counted[] = ['change' => $change, 'before' => $decisions[$id]->written, 'after' => $written[$id]];
 			}
@@ -69,8 +74,21 @@ final class ImmichWrite {
 			$this->store->save($connection->user, $connection->id, $kept, $this->time->getTime());
 		}
 		$this->store->markWritten($connection->user, $connection->id, $written);
+		$this->store->markHidden($connection->user, $connection->id, $hidden);
 		$this->stats->count($connection->user, $counted);
 		return ['results' => $results];
+	}
+
+	/**
+	 * Whether the written change put the asset into Immich's trash bin or archive, or took it out; nothing when it did neither.
+	 * @return array<string, bool>
+	 */
+	private function hiding(string $id, AssetChange $change): array {
+		return match (true) {
+			$change->trash, ($change->fields['visibility'] ?? null) === self::ARCHIVE => [$id => true],
+			$change->restore, ($change->fields['visibility'] ?? null) === self::TIMELINE => [$id => false],
+			default => [],
+		};
 	}
 
 	/** The decision unflagged when the restore unflags a reject, the undo of a trash (IMMICH-004.34). */

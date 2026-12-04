@@ -77,6 +77,7 @@
             "asset_updated_at": "string(32) notnull",
             "camera_model": "string(128) null",
             "connection_id": "string(64) notnull",
+            "hidden": "boolean null default false",
             "id": "bigint notnull autoincrement",
             "kind": "string(16) notnull",
             "taken_at": "bigint notnull",
