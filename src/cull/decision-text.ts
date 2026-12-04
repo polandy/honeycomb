@@ -6,8 +6,7 @@ import type { TagChange } from '../logic/tag.ts'
 import type { DescribedStep, StepKind } from '../logic/undo.ts'
 import type { ToastAction } from '../shared/toast.ts'
 
-import { n, t } from '@nextcloud/l10n'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { colourLabelName } from './colour-labels.ts'
 
 /** The one name, or the count of the photos. */

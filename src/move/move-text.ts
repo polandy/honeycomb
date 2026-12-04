@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { MoveFailure, MoveReport } from '../logic/move-report.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { errorReasonOf, TrashBinOffError } from '../api/index.ts'
 import { folderName } from '../logic/move-targets.ts'
 import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Why a file did not move, in the user's words. */
 export function moveFailureReason(result: MoveFailure): string {

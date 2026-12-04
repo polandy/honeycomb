@@ -5,12 +5,11 @@
 <script setup lang="ts">
 import type { ColourLabel } from '../logic/decision.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { colourLabelKey } from '../logic/hotkeys.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{

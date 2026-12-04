@@ -3,8 +3,7 @@
 import type { ImmichKind } from '../logic/immich-asset.ts'
 import type { TimeOption } from '../logic/immich-filters.ts'
 
-import { t } from '@nextcloud/l10n'
-import { formatMonth } from '../shared/l10n.ts'
+import { formatMonth, t } from '../shared/l10n.ts'
 
 /** A time option's chip: *Last 7 days*, the month or *All phone uploads* (IMMICH-002.30). */
 export function timeLabel(option: TimeOption): string {

@@ -5,7 +5,6 @@
 <script setup lang="ts">
 import type { FolderRow } from '../logic/folder-row.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
@@ -13,7 +12,7 @@ import FolderCover from './FolderCover.vue'
 import { imageUrl } from '../api/index.ts'
 import { doneText, newBadgeText, photosText, reasonText, splitText, undecidedText } from '../folders/folders-text.ts'
 import { folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	row: FolderRow

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 /** Clears the cache and tells the user how it went (SETTINGS-001.25). */

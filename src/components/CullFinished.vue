@@ -5,13 +5,12 @@
 <script setup lang="ts">
 import type { SessionNumbers } from '../logic/cull-session.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import { pageUrl } from '../folders/navigation-items.ts'
-import { formatDuration, formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatDuration, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	numbers: SessionNumbers

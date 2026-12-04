@@ -105,8 +105,8 @@ trailer was given; you judge whether the content is right.
 - A changed rule moves everywhere it is stated, and a finished `TODO.md` item is deleted.
 - A mockup change still loads without console errors, builds its controls from the shared
   renderers (`docs/dev/plan.md` Shared UI components), and is checked on the reference devices.
-- A new decision is logged: an ADR for an architectural choice (rule 6), otherwise one dated line
-  in `docs/dev/decisions.md`.
+- A new decision is logged: an ADR for an architectural choice (rule 6), otherwise the spec's history
+  table and the PR description (`docs/dev/decisions.md` is frozen).
 
 ## Standard checks
 
@@ -114,8 +114,8 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
 
 - **Docs move with the change** (§1): the owning section of `docs/dev/plan.md`, `docs/dev/0x-*.md`,
   the user docs in `docs/user/` and the glossary; no doc still describes removed behaviour.
-- **Decisions** (§2): an ADR for an architectural choice, a dated line in `docs/dev/decisions.md`
-  for a smaller one; nothing contradicts an existing ADR.
+- **Decisions** (§2): an ADR for an architectural choice, the spec's history table and the PR
+  description for a smaller one; nothing contradicts an existing ADR.
 - **Project standard** (§3): `src/logic/` stays pure (no DOM, network, `@nextcloud/*`, ambient
   clock or randomness); thin controllers; strict types; no magic literal, dead code or narrating
   comment; DRY across grid, loupe and series viewer; small public surfaces (encapsulation).

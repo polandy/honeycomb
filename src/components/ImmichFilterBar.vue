@@ -6,14 +6,13 @@
 import type { ImmichFilterChoices } from '../logic/immich-filter-choices.ts'
 import type { ImmichFilters, TimeOption } from '../logic/immich-filters.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import RatingFilter from './RatingFilter.vue'
 import { deviceLabel, kindLabel, timeLabel } from '../immich/immich-filter-text.ts'
 import { sameTimeOption } from '../logic/immich-filters.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	filters: ImmichFilters

@@ -6,10 +6,9 @@ import type { FolderProgress } from '../logic/folder-progress.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { LibraryRootRefusal } from '../logic/library-roots.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { newCount, percent } from '../logic/folder-row.ts'
 import { isInsideRoots } from '../logic/library-roots.ts'
-import { formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Between the parts of a line of the list. */
 const SEPARATOR = ' · '

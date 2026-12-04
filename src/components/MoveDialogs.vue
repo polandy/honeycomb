@@ -8,7 +8,6 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
@@ -26,7 +25,7 @@ import { folderName, parentName } from '../logic/move-targets.ts'
 import { renderedPath } from '../logic/name-template/render.ts'
 import { moveFailureReason } from '../move/move-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { unkeptReason } from '../trash/trash-text.ts'
 
 const props = withDefaults(defineProps<{

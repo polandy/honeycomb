@@ -7,7 +7,6 @@ import type { ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, T
 import type { Flag } from '../logic/decision.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcPopover from '@nextcloud/vue/components/NcPopover'
@@ -17,7 +16,7 @@ import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
 import SelectionRow from './SelectionRow.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{

@@ -7,11 +7,10 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { UnkeptFile } from '../logic/trash-report.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import TrashFileList from './TrashFileList.vue'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { unkeptReason } from '../trash/trash-text.ts'
 
 const props = defineProps<{

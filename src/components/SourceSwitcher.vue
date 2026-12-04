@@ -5,9 +5,9 @@
 <script setup lang="ts">
 import type { SourceKind } from '../immich/immich-source.ts'
 
-import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{ source: SourceKind }>()
 

@@ -3,9 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { n, t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, n, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** How many pictures are selected. */

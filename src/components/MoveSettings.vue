@@ -6,7 +6,6 @@
 import type { PreviewRow } from '../logic/name-template/preview.ts'
 import type { Settings } from '../logic/settings.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
@@ -17,7 +16,7 @@ import { NAME_TEMPLATE_PRESETS, presetOf } from '../logic/name-template/presets.
 import { templatePreview } from '../logic/name-template/preview.ts'
 import { numberFallbackText } from '../move/move-text.ts'
 import { presetLabel } from '../move/name-template-text.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{

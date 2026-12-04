@@ -5,12 +5,11 @@
 <script setup lang="ts">
 import type { SendProgress } from '../logic/request-chunks.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import ProgressBar from './ProgressBar.vue'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The dialog's heading. */

@@ -3,8 +3,7 @@
 import type { TemplateProblem } from '../logic/name-template/parse.ts'
 import type { NameTemplatePreset } from '../logic/name-template/presets.ts'
 
-import { t } from '@nextcloud/l10n'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The preset's name in the settings and the move dialog. */
 export function presetLabel(preset: NameTemplatePreset): string {

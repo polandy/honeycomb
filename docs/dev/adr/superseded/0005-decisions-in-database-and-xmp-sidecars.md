@@ -1,9 +1,9 @@
 # 0005 – Decisions live in the database and are written through to XMP sidecars
 
-- Status: superseded by [0032](0032-sidecar-is-the-source-of-truth.md);
-  the flag and *Keep RAW* in the database hold again in the form of
-  [0040](0040-flags-per-picture-in-the-database.md), per file id without a user
+- Status: superseded by [0032](../0032-sidecar-is-the-source-of-truth.md)
 - Date: 2026-11-09
+- Superseded in part again by: [0040](../0040-flags-per-picture-in-the-database.md), the flag and
+  *Keep RAW* in the database hold again, per file id without a user
 
 ## Context
 

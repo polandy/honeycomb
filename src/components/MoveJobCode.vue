@@ -5,9 +5,8 @@
 <script setup lang="ts">
 import type { MoveFlow } from '../move/move-flow.ts'
 
-import { t } from '@nextcloud/l10n'
 import { MAX_JOB_CODE } from '../logic/job-codes.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	flow: MoveFlow

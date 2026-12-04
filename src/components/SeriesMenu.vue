@@ -8,7 +8,6 @@ import type { Picture } from '../logic/pairing.ts'
 import type { SelectionEdit, SeriesOffer } from '../logic/series-menu.ts'
 import type { IconName } from './AppIcon.vue'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionCaption from '@nextcloud/vue/components/NcActionCaption'
@@ -18,6 +17,7 @@ import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
 import { menuEntries } from '../logic/series-menu.ts'
 import { entryText, seriesCaption } from '../series/series-menu-text.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The selection as the menu sees it. */

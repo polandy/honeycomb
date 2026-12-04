@@ -8,7 +8,6 @@ import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -17,7 +16,7 @@ import PictureThumbs from './PictureThumbs.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { folderLabel } from '../logic/cull.ts'
 import { deleteSummary, fileKinds } from '../logic/delete-summary.ts'
-import { formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** The rejected pictures. */

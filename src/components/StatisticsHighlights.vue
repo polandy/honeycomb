@@ -6,11 +6,10 @@
 import type { Highlights } from '../logic/stats-highlights.ts'
 import type { PeriodKind } from '../logic/stats-period.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { addDays } from '../logic/days.ts'
-import { formatDay, formatDuration, formatNumber, formatPercent, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatDay, formatDuration, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** Null for a period without a counter (STATS-001.67). */

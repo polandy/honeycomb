@@ -5,12 +5,11 @@
 <script setup lang="ts">
 import type { ConnectionStatus, ImmichConnection } from '../logic/immich-connections.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import { connectionLine, IMMICH_SCOPES_URL } from '../immich/immich-text.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	connection: ImmichConnection

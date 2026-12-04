@@ -1,7 +1,8 @@
 # 0023 – The embedded XMP endpoint: the JPEG's packet found on the server
 
-- Status: accepted, amended by [0032](0032-sidecar-is-the-source-of-truth.md)
+- Status: accepted
 - Date: 2026-11-13
+- Amended by: [0032](0032-sidecar-is-the-source-of-truth.md)
 
 ## Context
 

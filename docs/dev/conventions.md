@@ -4,7 +4,7 @@ The rules every change follows, in PHP, TypeScript and Vue alike. The stack's to
 are in [`03-coding-standards.md`](03-coding-standards.md); test procedure and coverage gates are
 in [`02-workflow.md`](02-workflow.md) §2.3. Each rule that a tool checks names the tool; the rest
 are checked in review (`pr-review`). Where Stella, JIT-Pack and glissando disagreed, the choice
-is logged in [`decisions.md`](decisions.md).
+is logged in the frozen [`decisions.md`](decisions.md).
 
 ## 1. Design
 

@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderSet } from '../logic/folder-set.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** A folder set's name under *Recent*: "Trip", "Trip + subfolders", "3 folders"; the root is *Home*. */
 export function folderSetName({ paths, subfolders }: FolderSet): string {
