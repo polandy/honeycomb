@@ -97,7 +97,7 @@ describe('ImmichScreen', () => {
 		loads[1]!([])
 		await empty
 		expect(button().find('.grid-toolbar__badge').exists()).toBe(false)
-		expect(button().attributes('disabled')).toBeDefined()
+		expect(button().attributes('disabled')).toBe('')
 	})
 
 	// spec: IMMICH-002.18
@@ -112,7 +112,7 @@ describe('ImmichScreen', () => {
 		expect(wrapper.find('.immich-screen__empty').findComponent(AppIcon).props('name')).toBe('server')
 		expect(wrapper.text()).toContain('No photos match. Change the time, device or flag filter.')
 		const clear = wrapper.find('.immich-screen__empty').findAll('button').find((each) => each.text() === 'Clear filters')
-		expect(clear).toBeDefined()
+		expect(clear?.text()).toBe('Clear filters')
 
 		await clear!.trigger('click')
 

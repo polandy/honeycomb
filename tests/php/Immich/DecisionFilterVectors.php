@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Immich;
 
 use OCA\Honeycomb\Domain\ColourLabel;
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Tests\Fixture;
 
 /** The decision filter vectors the grid's filter shares (IMMICH-002.29). */
 final class DecisionFilterVectors {
@@ -19,8 +20,7 @@ final class DecisionFilterVectors {
 	 * @psalm-suppress PossiblyUnusedMethod PHPUnit calls the data provider.
 	 */
 	public static function cases(): array {
-		/** @psalm-suppress ForbiddenCode Reads a test fixture, not a user file. */
-		$json = (string)file_get_contents(self::FILE);
+		$json = Fixture::read(self::FILE);
 		/** @var array{cases: list<array{name: string, filters: array<string, mixed>, decision: array{flag: string, rating: int, colourLabel: ?string}, admits: bool}>} $vectors */
 		$vectors = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 		$cases = [];

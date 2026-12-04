@@ -101,7 +101,7 @@ describe('ImmichScreen from a position', () => {
 		await flushPromises()
 		await newer(wrapper)!.trigger('click')
 		expect(assets.at(-1)!.request.cursor).toBe('p5')
-		expect(newer(wrapper)!.attributes('disabled')).toBeDefined()
+		expect(newer(wrapper)!.attributes('disabled')).toBe('')
 		assets.at(-1)!.answer(between(['a4', 'a5'], null))
 		await flushPromises()
 

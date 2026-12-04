@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Service\Folder;
 
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Service\Folder\FolderTally;
+use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\TestCase;
 
 final class FolderTallyTest extends TestCase {
@@ -82,9 +83,8 @@ final class FolderTallyTest extends TestCase {
 		return (new \DateTimeImmutable($time))->getTimestamp();
 	}
 
-	/** @psalm-suppress ForbiddenCode Reads the app's own TypeScript, not a user file. */
 	private static function logicModule(string $name): string {
-		return (string)file_get_contents(__DIR__ . '/../../../../src/logic/' . $name);
+		return Fixture::read(__DIR__ . '/../../../../src/logic/' . $name);
 	}
 
 	// spec: FOLDERS-005.4
