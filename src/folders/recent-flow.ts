@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings } from '../logic/pairing.ts'
@@ -5,8 +8,6 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { ListedAccess } from '../logic/writability.ts'
 import type { ToastAction } from '../shared/toast.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderListing } from './folder-count.ts'
 import type { ResumeApi } from './resume.ts'
 

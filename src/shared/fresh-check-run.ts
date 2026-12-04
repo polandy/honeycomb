@@ -1,6 +1,7 @@
-import type { FolderSet } from '../logic/folder-set.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { FolderSet } from '../logic/folder-set.ts'
 import type { DecisionFlow, SkippedPicture } from '../logic/fresh-check.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings, Picture } from '../logic/pairing.ts'

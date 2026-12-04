@@ -1,6 +1,7 @@
-import type { Picture } from '../../src/logic/pairing.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Picture } from '../../src/logic/pairing.ts'
 import type { FlagFields } from '../../src/logic/picture-flag.ts'
 
 import { describe, expect, it } from 'vitest'

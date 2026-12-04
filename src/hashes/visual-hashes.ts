@@ -1,10 +1,11 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { HashState } from '../logic/hash-progress.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { StoredVisualHash } from '../logic/visual-hash.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 
 import { computed, shallowRef } from 'vue'

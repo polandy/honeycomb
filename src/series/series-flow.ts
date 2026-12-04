@@ -1,11 +1,12 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { QualityApi } from '../hashes/quality-values.ts'
 import type { VisualHashApi } from '../hashes/visual-hashes.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { StoredRows } from '../logic/stored-series.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 
 import { computed } from 'vue'

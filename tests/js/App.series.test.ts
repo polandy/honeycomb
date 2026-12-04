@@ -1,6 +1,7 @@
-import type { Series } from '../../src/logic/series.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Series } from '../../src/logic/series.ts'
 // @vitest-environment happy-dom
 import type { AppWrapper } from './app-cull.ts'
 

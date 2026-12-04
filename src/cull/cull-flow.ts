@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, StoredDecision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
@@ -12,8 +15,6 @@ import type { CountSign } from '../logic/stats-counts.ts'
 import type { TagChange } from '../logic/tag.ts'
 import type { DecisionStep, PickRestStep, ReductionStep, SeriesStep, TagStep, UndoStep } from '../logic/undo.ts'
 import type { ListedAccess } from '../logic/writability.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { CullApi, SidecarWrites } from './cull-seams.ts'
 
