@@ -26,7 +26,7 @@ final class DecidedPages {
 	}
 
 	/**
-	 * The rows after the cursor's key; a row whose asset Immich reports as deleted is deleted; a trashed or archived asset keeps its row (IMMICH-003.12).
+	 * The rows after the cursor's key; a deleted asset is left out and a trashed or archived one keeps its row; no row is deleted here (IMMICH-003.12).
 	 * @param ?string $key the opened cursor's key, null on the first page
 	 * @return array{entries: list<Entry>, nextCursor: ?string, previousCursor: null}
 	 */
@@ -52,7 +52,7 @@ final class DecidedPages {
 		$entries = $this->entries->of($items, $decisions);
 		$found = array_map(static fn (array $item): mixed => $item['id'], $items);
 		$this->store->markHidden($connection->user, $connection->id, array_fill_keys(array_map(strval(...), $found), false));
-		$this->removeDeleted($connection, array_values(array_diff($assetIds, $found)));
+		$this->markHeldHidden($connection, array_values(array_diff($assetIds, $found)));
 		$order = array_flip($assetIds);
 		usort($entries, static fn (array $a, array $b): int => $order[$a['assetId']] <=> $order[$b['assetId']]);
 		$last = $rows[count($rows) - 1];
@@ -61,22 +61,18 @@ final class DecidedPages {
 	}
 
 	/**
-	 * Deletes the rows of the assets Immich no longer holds at all, and marks those it holds but does not show as hidden.
+	 * Marks those of the assets the visible set did not return that Immich still holds as hidden; the sweep deletes the rows of the others (IMMICH-003.12).
 	 * @param list<string> $missing assets the upload library's visible set did not return
 	 */
-	private function removeDeleted(Connection $connection, array $missing): void {
+	private function markHeldHidden(Connection $connection, array $missing): void {
 		if ($missing === []) {
 			return;
 		}
 		$held = $this->client->search($connection, ['filter' => $this->filter->heldByIds($missing), 'size' => count($missing)])['items'];
 		$heldIds = array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['id'] ?? null) : null, $held);
-		$deleted = array_values(array_diff($missing, $heldIds));
 		$hidden = array_values(array_intersect($missing, $heldIds));
 		if ($hidden !== []) {
 			$this->store->markHidden($connection->user, $connection->id, array_fill_keys($hidden, true));
-		}
-		if ($deleted !== []) {
-			$this->store->remove($connection->user, $connection->id, $deleted);
 		}
 	}
 

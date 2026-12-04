@@ -18,7 +18,6 @@ final class ImmichClient {
 	private const int CONNECT_TIMEOUT = 5;
 	private const int TIMEOUT = 30;
 	private const string JSON = 'application/json';
-	private const string IMAGE = 'image/';
 	/** The scope of a route that takes the key whatever scopes it holds. */
 	private const string ANY_SCOPE = '';
 	/** Immich's rate limit and its overload. */
@@ -139,11 +138,13 @@ final class ImmichClient {
 		return $permissions;
 	}
 
-	/** The name of the key's Immich account. */
-	public function userName(Connection $connection): string {
-		/** @var mixed $name */
-		$name = $this->json($connection, 'GET', '/users/me', 'user.read', [])['name'] ?? null;
-		return is_string($name) ? $name : throw $this->failure($connection, ImmichError::Version, 'the account answer does not fit');
+	/**
+	 * The id and name of the key's Immich account.
+	 * @return array{id: string, name: string}
+	 */
+	public function account(Connection $connection): array {
+		$answer = $this->json($connection, 'GET', '/users/me', 'user.read', []);
+		return is_string($answer['id'] ?? null) && is_string($answer['name'] ?? null) && $answer['id'] !== '' ? ['id' => $answer['id'], 'name' => $answer['name']] : throw $this->failure($connection, ImmichError::Version, 'the account answer does not fit');
 	}
 
 	/**
@@ -169,9 +170,9 @@ final class ImmichClient {
 		if ($status === 400 || $status === 404) {
 			throw $this->failure($connection, ImmichError::UnknownAsset, "the image of asset $assetId answered $status");
 		}
-		$type = $response->getHeader('Content-Type');
 		$body = $response->getBody();
-		if ($status !== 200 || !str_starts_with($type, self::IMAGE) || !is_string($body)) {
+		$type = is_string($body) ? PreviewImage::typeOf($response->getHeader('Content-Type'), $body) : null;
+		if ($status !== 200 || $type === null || !is_string($body)) {
 			throw $this->failure($connection, ImmichError::Version, "the image of asset $assetId answered $status");
 		}
 		return ['body' => $body, 'type' => $type];
