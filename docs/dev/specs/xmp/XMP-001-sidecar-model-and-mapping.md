@@ -216,6 +216,23 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
   writes `xmp:Rating` 0 and the reject in the pick fields; none writes −1 or
   `honeycomb:RejectedRating`
 
+### XMP-001.25 – ExifTool and Exiv2 read the written fields as digiKam's
+
+- **Given** a new sidecar, `digikam.xmp`, `digikam-pending.xmp`, `darktable.xmp` and
+  `lightroom.xmp`, and every flag, colour label and a tag
+- **When** honeycomb writes them and `exiftool -j -G1 -n -XMP:all` and `exiv2 -pa` read them back
+- **Then** both tools read `xmp:Rating`, `digiKam:PickLabel`, `xmpDM:pick`, `xmpDM:good`,
+  `digiKam:ColorLabel`, `xmp:Label`, `darktable:colorlabels`, `honeycomb:KeepRaw`,
+  `digiKam:TagsList`, `lr:hierarchicalSubject` and `dc:subject` with the values of the writing
+  table, under digiKam's namespaces, from the canonical form without `<?xpacket?>`
+
+### XMP-001.26 – The tools read every foreign property unchanged
+
+- **Given** the fixtures with foreign properties and the corpus
+- **When** honeycomb writes a decision into each and the tools read it before and after
+- **Then** each tool reads every property honeycomb does not write with the same value; nothing is
+  gone
+
 ### XMP-001.27 – Deep nesting is refused
 
 - **Given** a sidecar whose elements nest 65 levels deep, and one 20 000 levels deep
@@ -237,23 +254,6 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 - **When** the colour label is read
 - **Then** 1 to 8 give red to black (digiKam's index) only when no other source gives one; 0, 9
   and a word give none
-
-### XMP-001.25 – ExifTool and Exiv2 read the written fields as digiKam's
-
-- **Given** a new sidecar, `digikam.xmp`, `digikam-pending.xmp`, `darktable.xmp` and
-  `lightroom.xmp`, and every flag, colour label and a tag
-- **When** honeycomb writes them and `exiftool -j -G1 -n -XMP:all` and `exiv2 -pa` read them back
-- **Then** both tools read `xmp:Rating`, `digiKam:PickLabel`, `xmpDM:pick`, `xmpDM:good`,
-  `digiKam:ColorLabel`, `xmp:Label`, `darktable:colorlabels`, `honeycomb:KeepRaw`,
-  `digiKam:TagsList`, `lr:hierarchicalSubject` and `dc:subject` with the values of the writing
-  table, under digiKam's namespaces, from the canonical form without `<?xpacket?>`
-
-### XMP-001.26 – The tools read every foreign property unchanged
-
-- **Given** the fixtures with foreign properties and the corpus
-- **When** honeycomb writes a decision into each and the tools read it before and after
-- **Then** each tool reads every property honeycomb does not write with the same value; only
-  nothing is gone
 
 ## Out of scope
 
