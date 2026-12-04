@@ -215,7 +215,7 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Then** `shotDays` is `[{"day": "2026-11-20", "photos": 1}, {"day": "2026-11-24", "photos": 2}]`,
   the pair counted once by its earliest member's capture time
 
-### FOLDERS-005.24 – A zero capture date and a stored bad shot day
+### FOLDERS-005.28 – A zero capture date and a stored bad shot day
 
 - **Given** a folder with a photo whose capture time is the Exif zero date (`0000:00:00 00:00:00`,
   before the year 1800), and a stored summary whose `shot_days` holds a day that is no

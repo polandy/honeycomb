@@ -31,7 +31,7 @@ final class CaptureTimesTest extends TestCase {
 		$this->assertSame([1 => 1_000, 2 => 1_001, 3 => 1_002], (new CaptureTimes($manager))->of([1, 2, 3, 4, 5, 6]));
 	}
 
-	// spec: FOLDERS-005.24
+	// spec: FOLDERS-005.28
 	public function testAZeroDateIsUnknownAndFallsBackToTheKeys(): void {
 		$manager = $this->createStub(IFilesMetadataManager::class);
 		$manager->method('getMetadataForFiles')->willReturn([

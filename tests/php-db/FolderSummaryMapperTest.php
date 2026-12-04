@@ -66,7 +66,7 @@ final class FolderSummaryMapperTest extends DbTestCase {
 		$this->assertSame([], $this->summaries->find([7])[7]->shotDays);
 	}
 
-	// spec: FOLDERS-005.24
+	// spec: FOLDERS-005.28
 	public function testABadStoredShotDayIsDroppedAndLoggedOnceWithTheOthersKept(): void {
 		$this->summaries->replace([self::row(8)]);
 		$update = $this->db->getQueryBuilder();

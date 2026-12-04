@@ -79,7 +79,7 @@ final class FolderTallyTest extends TestCase {
 		$this->assertSame([], FolderTally::of([], PairingExtensions::defaults())['shotDays']);
 	}
 
-	// spec: FOLDERS-005.24
+	// spec: FOLDERS-005.28
 	public function testAZeroCaptureDateCountsLikeNoCaptureTime(): void {
 		$files = [self::photo('a.jpg', mtime: self::at('2026-11-22T12:00:00Z'), captureTime: -62_169_984_000), self::photo('b.jpg', mtime: self::at('2026-11-23T12:00:00Z'), captureTime: self::at('2008-01-10T10:00:00Z'))];
 
