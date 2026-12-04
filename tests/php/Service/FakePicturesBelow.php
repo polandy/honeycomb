@@ -16,6 +16,8 @@ use OCP\Files\Folder;
 final class FakePicturesBelow implements PicturesBelow {
 	/** The extension lists of the last count. */
 	public ?PairingExtensions $asked = null;
+	/** How many reads for the counts of child folders were made. */
+	public int $reads = 0;
 
 	/**
 	 * @param array<string, ?int> $counts
@@ -38,5 +40,18 @@ final class FakePicturesBelow implements PicturesBelow {
 		}
 		$files = array_key_exists($folder->getPath(), $this->counts) ? $this->counts[$folder->getPath()] : 0;
 		return $files === null ? null : new PictureCount($files, $this->orphans[$folder->getPath()] ?? 0, in_array($folder->getPath(), $this->approximate, true));
+	}
+
+	#[\Override]
+	public function countEach(Folder $parent, array $children, PairingExtensions $extensions): array {
+		$this->reads++;
+		$counts = [];
+		foreach ($children as $child) {
+			$count = $this->count($child, $extensions);
+			if ($count !== null) {
+				$counts[$child->getId()] = $count;
+			}
+		}
+		return $counts;
 	}
 }

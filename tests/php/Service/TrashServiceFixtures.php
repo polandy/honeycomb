@@ -10,12 +10,15 @@ namespace OCA\Honeycomb\Tests\Service;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Trash\FreshEtag;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
+use OCP\Files\Cache\ICache;
+use OCP\Files\Cache\IScanner;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
@@ -57,15 +60,20 @@ trait TrashServiceFixtures {
 		return $user;
 	}
 
-	/** A file of alice's that records its delete, or throws `$failure` instead, and has no id once deleted, as in Nextcloud; `$size` bytes against a trash bin size of 1000, unreadable after `$sizeReads` reads; its delete takes `$seconds`; another request holds it for the first `$heldTries` deletes. */
-	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0): File {
+	/** A file of alice's that records its delete, or throws `$failure` instead, and has no id once deleted, as in Nextcloud; `$size` bytes against a trash bin size of 1000, unreadable after `$sizeReads` reads; its delete takes `$seconds`; another request holds it for the first `$heldTries` deletes; `$freshEtag` is the ETag a rescan finds. */
+	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0, ?string $freshEtag = null): File {
 		$storage = $this->createStub(IStorage::class);
+		$cache = $this->createStub(ICache::class);
+		$cache->method('get')->willReturn(['etag' => $freshEtag ?? "etag-$id"]);
+		$storage->method('getCache')->willReturn($cache);
+		$storage->method('getScanner')->willReturn($this->createStub(IScanner::class));
 		$storage->method('instanceOfStorage')->willReturnCallback(static fn (string $class): bool => $trashBin && $class === 'OCA\Files_Trashbin\Storage');
 		$parent = $this->createStub(Folder::class);
 		$parent->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
 		$file = $this->createStub(File::class);
 		$file->method('getParent')->willReturn($parent);
 		$file->method('getStorage')->willReturn($storage);
+		$file->method('getInternalPath')->willReturn("files/$name");
 		$file->method('getSize')->willReturnCallback(function () use ($id, $size, &$sizeReads): int {
 			return in_array($id, $this->trashed, true) || $sizeReads-- <= 0 ? throw new NotFoundException() : $size;
 		});
@@ -103,8 +111,8 @@ trait TrashServiceFixtures {
 		$guard = new TrashBinGuard($userConfig, $appConfig);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock()->now);
-		$spacing = new TrashNameSpacing($time, $this->clock());
-		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()));
+		$spacing = new TrashNameSpacing($time, $this->clock(), new FakeLocks());
+		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new FreshEtag());
 	}
 
 	/**

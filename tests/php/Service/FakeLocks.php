@@ -1,0 +1,49 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\Service;
+
+use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
+
+/** A locking provider that keeps its locks in memory, with some taken by "another request" up front. */
+final class FakeLocks implements ILockingProvider {
+	/** @var array<string, true> the paths locked */
+	public array $held = [];
+
+	/** @param list<string> $held paths another request holds */
+	public function __construct(array $held = []) {
+		$this->held = array_fill_keys($held, true);
+	}
+
+	#[\Override]
+	public function isLocked(string $path, int $type): bool {
+		return isset($this->held[$path]);
+	}
+
+	#[\Override]
+	public function acquireLock(string $path, int $type, ?string $readablePath = null): void {
+		if (isset($this->held[$path])) {
+			throw new LockedException($path);
+		}
+		$this->held[$path] = true;
+	}
+
+	#[\Override]
+	public function releaseLock(string $path, int $type): void {
+		unset($this->held[$path]);
+	}
+
+	#[\Override]
+	public function changeLock(string $path, int $targetType): void {
+	}
+
+	#[\Override]
+	public function releaseAll(): void {
+		$this->held = [];
+	}
+}

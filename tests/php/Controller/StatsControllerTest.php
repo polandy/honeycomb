@@ -31,6 +31,7 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class StatsControllerTest extends TestCase {
@@ -57,7 +58,7 @@ final class StatsControllerTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new DateTime('2026-11-20 12:00', new DateTimeZone('UTC')));
 		$stats = new StatsService($this->store, new StatsDay($config, $time), new SettingsService($config), $this->createStub(LoggerInterface::class));
-		return new StatsController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session), $stats, new StatsBaseline($this->series, $this->store, new FakeXmpCacheStore()));
+		return new StatsController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $stats, new StatsBaseline($this->series, $this->store, new FakeXmpCacheStore()));
 	}
 
 	// spec: STATS-001.4, STATS-001.6
