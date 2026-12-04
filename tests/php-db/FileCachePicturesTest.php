@@ -139,7 +139,7 @@ final class FileCachePicturesTest extends DbTestCase {
 	public function testCountsEachChildFromOneReadAsCountDoes(): void {
 		$home = $this->files(self::USER, [
 			'Photos/a.jpg', 'Photos/2024/b.jpg', 'Photos/2024/Trip/c.jpg', 'Photos/2024/Trip/c.cr3', 'Photos/2024/d.xmp',
-			'Photos/Day/e.tif', 'Photos/Day_1/f.tif', 'Photos/.hidden/g.jpg',
+			'Photos/Day/e.jpg', 'Photos/Day_1/f.jpg', 'Photos/.hidden/g.jpg',
 		]);
 		$photos = $this->folderAt($home, 'Photos');
 		$children = [$this->folderAt($home, 'Photos/2024'), $this->folderAt($home, 'Photos/Day'), $this->folderAt($home, 'Photos/Day_1'), $this->folderAt($home, 'Photos/Empty')];
