@@ -261,3 +261,4 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-02 | An unexpected error fails its file, not the request (DELETE-001.20, MOVE-002.4) |
 | 2026-12-04 | A delete for good rescans the file and checks its ETag again (DELETE-001.21, review 2026-12-02 B7) |
 | 2026-12-04 | A lock per user, name and second keeps parallel requests apart (DELETE-001.22, review 2026-12-02 B7) |
+| 2026-12-05 | The lock covers the current and the next second, as a delete may cross the boundary (DELETE-001.22) |
