@@ -35,8 +35,8 @@ touch as well as with a mouse or keyboard.
   rating, colour label, flag, *Keep RAW* and *Tags* controls (.16).
 - A change writes the whole new decision of every member of each changed picture; a picture the
   change leaves as it is sends nothing. A failed sidecar write is reported (XMP-003.13).
-- A rejected picture leaves the view (default filter) and the selection; the selection keeps only
-  shown pictures.
+- A picture the user rejects stays in the view, dimmed, and in the selection until another folder
+  set opens (GRID-002.14); the selection keeps only shown pictures.
 
 ## Acceptance criteria
 
@@ -94,7 +94,8 @@ touch as well as with a mouse or keyboard.
 
 - **Given** selected pictures
 - **When** one is rejected in the default filter, or another folder set opens
-- **Then** it leaves the view and the selection; the selection keeps only shown pictures
+- **Then** the rejected one stays shown and selected; on another folder set the selection ends; the
+  selection keeps only shown pictures
 
 ### GRID-003.9 – A refused save is reverted (removed)
 
@@ -170,3 +171,4 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-11-18 | A bulk decision leaves locked pictures out and reports them (.5, XMP-008.9) |
 | 2026-11-19 | ADR 0040: a selection of read-only pictures greys the controls (.16 gap) |
 | 2026-11-19 | M8 PR 6: a read-only selection greys the controls (.16 implemented) |
+| 2026-12-04 | A rejected picture stays in the selection (.8; review 2026-12-02 U5) |

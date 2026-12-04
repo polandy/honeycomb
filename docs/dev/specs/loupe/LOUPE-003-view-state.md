@@ -96,7 +96,7 @@ over once.
 
 - **Given** the user has never been told that rejected photos are hidden
 - **When** a change rejects photos (a flag, *Pick this, reject the rest* or a series reduction)
-- **Then** its toast adds "Rejected photos are hidden; show them with the Rejected chip." and
+- **Then** its toast adds "Rejected photos are hidden; show them with the Rejected filter." and
   stays longer, `reject_hint_seen` is written, and no later change says it again, on any device;
   until the view state is read the hint does not show; a failed write is logged and the hint
   shows again next visit

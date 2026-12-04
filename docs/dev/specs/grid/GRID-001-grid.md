@@ -251,6 +251,12 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **Then** the rendered tiles stay below a tenth of the folder, the last photo shows and the first
   is gone, and at most six image loads are in flight at any time
 
+### GRID-001.26 – A rejected photo is dimmed
+
+- **Given** a picture flagged rejected in the grid
+- **When** its tile shows
+- **Then** the tile is dimmed, besides the red rejected mark; no other tile is
+
 ## History
 
 | Date | Change |
@@ -273,3 +279,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-11-26 | GRID-001.24: the focus stays when photos only leave the grid (PR 10c) |
 | 2026-11-28 | GRID-001.18: *Move all…* in the *Files* group (MOVE-005) |
 | 2026-11-30 | GRID-001.25: an e2e measure of the scroll at 2,000 photos (plan.md Image delivery budgets) |
+| 2026-12-04 | A rejected photo is dimmed (.26; review 2026-12-02 U5) |

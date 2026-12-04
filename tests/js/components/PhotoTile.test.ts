@@ -188,6 +188,13 @@ describe('PhotoTile', () => {
 		expect(marks.find('.photo-tile__stars').exists()).toBe(true)
 	})
 
+	// spec: GRID-001.26
+	it('dims a rejected picture and no other', () => {
+		expect(mountTile(PAIR, { decision: { ...UNDECIDED, flag: 'rejected' } }).classes()).toContain('photo-tile--rejected')
+		expect(mountTile(PAIR, { decision: { ...UNDECIDED, flag: 'picked' } }).classes()).not.toContain('photo-tile--rejected')
+		expect(mountTile(PAIR, { decision: UNDECIDED }).classes()).not.toContain('photo-tile--rejected')
+	})
+
 	// spec: GRID-001.16
 	it('has no marks shade without a mark', () => {
 		expect(mountTile(PAIR, { decision: UNDECIDED }).find('.photo-tile__marks').exists()).toBe(false)

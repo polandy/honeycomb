@@ -53,6 +53,21 @@ describe('App: decisions, flag filter, filters and sort', () => {
 		expect(toolbarProps(wrapper)).toMatchObject({ decided: 2, total: 3, shown: null })
 	})
 
+	// spec: GRID-002.14
+	it('keeps a photo the user rejected in place, until the folder set opens again', async () => {
+		const { wrapper, grid } = mountApp()
+		await openCull(wrapper)
+		grid.focused = shownNames(wrapper).indexOf('IMG_9')
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }))
+		await flushPromises()
+		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
+		expect(wrapper.findComponent(PhotoGrid).props('decisionOf')(wrapper.findComponent(PhotoGrid).props('pictures')[1]).flag).toBe('rejected')
+
+		await openCull(wrapper)
+		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
+	})
+
 	it('opens the filter bar from the toolbar and shows what passes its filters', async () => {
 		const { wrapper } = mountApp()
 		await openCull(wrapper)
