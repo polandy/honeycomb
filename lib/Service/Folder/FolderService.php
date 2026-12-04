@@ -46,25 +46,40 @@ final class FolderService {
 		} catch (NotPermittedException) {
 			throw new FolderNotReadableException($path);
 		}
-		$children = [];
+		$listed = [];
 		foreach ($nodes as $node) {
 			$relative = $userFolder->getRelativePath($node->getPath());
 			if ($node instanceof Folder && $relative !== null) {
-				$children[] = ['name' => $node->getName(), 'path' => $relative, ...$this->contents($node, $extensions)];
+				$listed[] = [$node, $relative, $this->contents($node, $extensions)];
 			}
 		}
-		return $children;
+		$countable = array_values(array_map(static fn (array $entry): Folder => $entry[0], array_filter($listed, static fn (array $entry): bool => $entry[2]['countable'])));
+		$below = $countable === [] ? [] : $this->picturesBelow($folder, $countable, $extensions);
+		return array_map(static function (array $entry) use ($below): array {
+			[$node, $relative, $own] = $entry;
+			$count = $below[$node->getId()] ?? null;
+			return [
+				'name' => $node->getName(),
+				'path' => $relative,
+				'hasSubfolders' => $own['hasSubfolders'],
+				'pictures' => $own['pictures'],
+				'picturesBelow' => $count?->pictures,
+				'picturesBelowApproximate' => $count?->approximate ?? false,
+				'orphanedSidecars' => $own['orphanedSidecars'],
+				'orphanedSidecarsBelow' => $count?->orphans,
+			];
+		}, $listed);
 	}
 
 	/**
-	 * Whether `$folder` has a subfolder, its own counts from one listing and those below from the file cache.
-	 * @return array{hasSubfolders: bool, pictures: ?int, picturesBelow: ?int, picturesBelowApproximate: bool, orphanedSidecars: ?int, orphanedSidecarsBelow: ?int}
+	 * Whether `$folder` has a subfolder and its own counts from one listing; `countable` when the counts below are to be asked.
+	 * @return array{hasSubfolders: bool, pictures: ?int, orphanedSidecars: ?int, countable: bool}
 	 */
 	private function contents(Folder $folder, PairingExtensions $extensions): array {
 		try {
 			$nodes = $folder->getDirectoryListing();
 		} catch (NotPermittedException|NotFoundException) {
-			return ['hasSubfolders' => false, 'pictures' => null, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => null, 'orphanedSidecarsBelow' => null];
+			return ['hasSubfolders' => false, 'pictures' => null, 'orphanedSidecars' => null, 'countable' => false];
 		}
 		$hasSubfolders = false;
 		$photos = $videos = $sidecars = [];
@@ -82,27 +97,23 @@ final class FolderService {
 			}
 		}
 		if (str_starts_with($folder->getName(), '.')) {
-			return ['hasSubfolders' => $hasSubfolders, 'pictures' => null, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => null, 'orphanedSidecarsBelow' => null];
+			return ['hasSubfolders' => $hasSubfolders, 'pictures' => null, 'orphanedSidecars' => null, 'countable' => false];
 		}
 		$own = PictureTally::of($photos, $videos, $sidecars, $extensions);
-		$below = $this->picturesBelow($folder, $extensions);
-		return [
-			'hasSubfolders' => $hasSubfolders,
-			'pictures' => $own['pictures'],
-			'picturesBelow' => $below?->pictures,
-			'picturesBelowApproximate' => $below?->approximate ?? false,
-			'orphanedSidecars' => $own['orphans'],
-			'orphanedSidecarsBelow' => $below?->orphans,
-		];
+		return ['hasSubfolders' => $hasSubfolders, 'pictures' => $own['pictures'], 'orphanedSidecars' => $own['orphans'], 'countable' => true];
 	}
 
-	/** The pictures and orphaned sidecars below `$folder`, or null when the file cache cannot tell. */
-	private function picturesBelow(Folder $folder, PairingExtensions $extensions): ?PictureCount {
+	/**
+	 * The pictures and orphaned sidecars below each of `$children` by file id, none when the file cache cannot tell.
+	 * @param non-empty-list<Folder> $children
+	 * @return array<int, PictureCount>
+	 */
+	private function picturesBelow(Folder $parent, array $children, PairingExtensions $extensions): array {
 		try {
-			return $this->below->count($folder, $extensions);
+			return $this->below->countEach($parent, $children, $extensions);
 		} catch (\OCP\DB\Exception $e) {
 			$this->logger->warning('Could not count the pictures below a folder.', ['exception' => $e]);
-			return null;
+			return [];
 		}
 	}
 }

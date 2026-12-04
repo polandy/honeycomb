@@ -16,7 +16,7 @@ use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
 use OCP\IDBConnection;
 
-/** Reads the library folders, their photo files and the decisions on them from the file cache, one query each (ADR 0049). */
+/** Reads the library folders, their photo files and the decisions on them from the file cache, one query each; storages mounted below a root stay out (ADR 0049). */
 final class FileCacheLibrary implements LibraryFiles {
 	/** Folder ids per `IN` list. */
 	private const int IN_CHUNK = 1_000;

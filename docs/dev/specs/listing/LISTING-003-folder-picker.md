@@ -250,7 +250,7 @@ that folder set and *Cancel* returns to it.
 - **Then** its count adds the pictures of all folders below it and of the mounted storage,
   pairs counted once and only within one folder, hidden folders and files left out, read out as
   "*n* pictures with subfolders"; expanding it shows its own count again, and a count the file
-  cache cannot give shows none
+  cache cannot give shows none; one read of the file cache counts all the children of a folder
 - **Given** a collapsed folder whose count may miss files: one with files not scanned yet (its
   file cache size is unknown, or a storage mounted below it is not scanned), or one on a team
   folder with advanced permissions
@@ -318,3 +318,4 @@ that folder set and *Cancel* returns to it.
 | 2026-11-21 | .19/.20/.24 the counts follow the user's extension lists (owner, #187 M1) |
 | 2026-11-26 | .11 the first opening can be cancelled like every modal panel (owner, APP-001.23) |
 | 2026-11-30 | .17 the move dialog's one-folder tree shows no *inside* badge (owner, MOVE-004.4) |
+| 2026-12-04 | The counts below all children of a folder come from one read (LISTING-003.20, review 2026-12-02 B7) |
