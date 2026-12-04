@@ -190,6 +190,8 @@ limit of ADR 0031. Immich albums are not folders in phase 1 (ADR 0041).
 ## Consequences
 
 - Two new tables, both `FileRowStore`s in the daily sweep.
+- The folder overview reads the rows of a parent's whole subtree once (LISTING-003.20), so the peak
+  memory of a very large library root grows with its photo count, where one child at a time held less.
 - The first visit of *Folders* scans the roots once, about 1 s per 60,000 photos on SQLite and
   more on MySQL and PostgreSQL; later visits rescan only changed folders.
 - Bursts are a proxy from capture times; photos without a capture time never count as a burst.
