@@ -96,4 +96,12 @@ describe('undoneEntries', () => {
 		])
 		expect(undone.failed).toBe(2)
 	})
+
+	// spec: MOVE-004.29
+	it('reports a file of a request that did not answer or was never sent with the reason it is given', () => {
+		const missing = new Map<number, 'noAnswer' | 'notSent'>([[4, 'noAnswer'], [5, 'notSent']])
+		const report = moveReport(SENT.slice(1), [], missing)
+
+		expect(report.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'noAnswer'], [5, 'notSent']])
+	})
 })

@@ -1281,7 +1281,7 @@ function freshState(){
       {paths:['/Photos/2026/2026-11-01 Wedding (separate)'], sub:false}, {paths:['/Photos/Phone'], sub:false}], folders:{}, items:[], view:[], byId:new Map(), filters:DEF_FILTERS(), filtersOpen:null, sel:new Set(), selMode:false, anchor:null, focusId:null,
     sort:'name', tagList:['Places/Italy/Dolomites', 'People/Anna', 'Sunrise', 'Family'], ts:P0.ts, bursts:null, server:{resume:{}}, undo:[], redo:[], settings:DEF_SETTINGS(), loupe:null, dlg:null, navOpen:null,
     moveFav:['/Photos/Portfolio/Landscape', '/Photos/Archive'], moveRecent:['/Photos/Archive', '/Photos/Portfolio/People'], tfiles:{}, tplDraft:null,
-    mock:{theme:S ? S.mock.theme : 'auto', frame:S ? S.mock.frame : 'off', orient:S ? S.mock.orient : 'land', fail:false, xmpFail:false, admin:true, orphans:12, slow:S ? S.mock.slow : false, conflict:true, open:S ? S.mock.open : false}, scale:1};
+    mock:{theme:S ? S.mock.theme : 'auto', frame:S ? S.mock.frame : 'off', orient:S ? S.mock.orient : 'land', fail:false, timeout:false, saveFail:false, xmpFail:false, admin:true, orphans:12, slow:S ? S.mock.slow : false, conflict:true, open:S ? S.mock.open : false}, scale:1};
 }
 S = freshState();
 const pairType = it => it.jpg && it.raw ? 'pair' : it.jpg ? 'jpg' : 'raw';
@@ -1488,6 +1488,12 @@ function change(ids, key, value, opts = {}){
   else if (key === 'keepRaw') desc = value ? t('Marked {name} Keep RAW', {name:one}) : t('Removed Keep RAW from {name}', {name:one});
   else desc = value ? t('Labelled {name} {label}', {name:one, label:labelName(value)}) : t('Removed label from {name}', {name:one});
   const adv = key === 'flag' && value !== 'none' && ids.length === 1 && !S.loupe && S.settings.autoAdvance ? nextUndecided(ids[0]) : null;
+  if (key === 'flag' && S.mock.saveFail){
+    changes.forEach(c => { S.byId.get(c.id)[key] = c.from; });
+    S.lastSave = {ids, value};
+    toast(n('Could not save the flag of %n photo; it is back as it was', 'Could not save the flags of %n photos; they are back as they were', changes.length), false, {act:'retrySave', label:t('Try again')});
+    return false;
+  }
   pushUndo(desc, changes);
   if ((key === 'flag' || key === 'keepRaw') && S.settings.writeFlagsToXmp && !S.xmpSetupSeen){ S.xmpSetupSeen = true; openDlg({type:'xmpSetup'}); }
   toast(desc + (gate.failed ? ' · ' + failNote(gate.failed) : ''), true);
@@ -2210,6 +2216,7 @@ function doDelete(ids, failFirst){
   ids.forEach((id, n) => {
     const it = S.byId.get(id); if (!it) return;
     for (const f of filesOf(it)){
+      if (S.mock.timeout && n > 0){ failed.push({...f, why:n === 1 ? 'No answer in time: it may have run on the server' : 'Not sent: an earlier request failed', unsent:n > 1}); continue; }
       if (failFirst && !failed.length && n === 0 && f.kind !== 'XMP'){ failed.push({...f, why:'File is locked (another process is writing to it)'}); continue; }
       done.push(f);
       const key = f.kind === 'JPEG' ? 'jpg' : f.kind === 'RAW' ? 'raw' : 'xmp'; it[key] = null;
@@ -2255,17 +2262,18 @@ function finishRawRm(res){
 function dlgReport(d){
   const r = d.res;
   return confirmDialog(t('Deletion finished with errors'),
-    `<div class="sumrow"><div class="stat"><b>${nf(r.done.length)}</b>${n('file moved to trash', 'files moved to trash', r.done.length)}</div><div class="stat" style="background:var(--danger-soft)"><b style="color:var(--danger)">${nf(r.failed.length)}</b>${t('failed')}</div></div>
+    `<div class="sumrow"><div class="stat"><b>${nf(r.done.length)}</b>${n('file moved to trash', 'files moved to trash', r.done.length)}</div><div class="stat" style="background:var(--danger-soft)"><b style="color:var(--danger)">${nf(r.failed.filter(f => !f.unsent).length)}</b>${t('failed')}</div>${r.failed.some(f => f.unsent) ? `<div class="stat"><b>${nf(r.failed.filter(f => f.unsent).length)}</b>${t('not sent')}</div>` : ''}</div>
+    ${r.failed.some(f => !f.unsent && f.why.startsWith('No answer')) ? `<p style="margin:0 0 10px;font-size:13px">${t('The server did not answer in time. The files marked failed may already be in the trash bin: reload the folder to see what is left.')}</p>` : ''}
     <div class="fl-list">${r.failed.map(f => `<div><span class="k">${f.kind}</span><span class="n"><i>${esc(f.dir.replace('/Photos/', '…/'))}</i>${esc(f.name)}<div class="bad">${esc(t(f.why))}</div></span><span>${fmtSize(f.size)}</span></div>`).join('')}</div>
     <p style="color:var(--muted);font-size:13px">${t('The failed files stay in the grid (the item now shows as a single). Everything else is in the Nextcloud trash bin and can be restored from there.')}</p>`,
-    {cancel:t('Close'), confirm:{act:'retryFailed', label:t('Try failed files again')}});
+    r.failed.some(f => !f.unsent && f.why.startsWith('No answer')) ? {cancel:t('Close'), confirm:{act:'reloadFolder', label:t('Reload folder')}} : {cancel:t('Close'), confirm:{act:'retryFailed', label:t('Try failed files again')}});
 }
 function finishDelete(res, count){
   closeDlg();
   if (S.loupe){ S.loupe.ids = S.loupe.ids.filter(i => S.byId.has(i)); if (!S.loupe.ids.length) closeLoupe(); else { S.loupe.idx = clamp(S.loupe.idx, 0, S.loupe.ids.length - 1); showLoupe(); } }
   if (S.selMode && !S.sel.size) { /* stay in selection mode */ }
   refreshView(); renderHeader();
-  if (res.failed.length){ openDlg({type:'report', res}); toast(`${n('Moved %n file to trash', 'Moved %n files to trash', res.done.length)} · ${n('%n failed', '%n failed', res.failed.length)}`); }
+  if (res.failed.length){ openDlg({type:'report', res}); toast(`${n('Moved %n file to trash', 'Moved %n files to trash', res.done.length)} · ${n('%n failed', '%n failed', res.failed.filter(f => !f.unsent).length)}` + (res.failed.some(f => f.unsent) ? ` · ${n('%n not sent', '%n not sent', res.failed.filter(f => f.unsent).length)}` : ''), false, S.mock.timeout ? {act:'reloadFolder', label:t('Reload folder')} : null); }
   else toast(t('Moved {photos} · {files} · {size} freed to the Nextcloud trash bin', {photos:n('%n photo', '%n photos', res.removed), files:n('%n file', '%n files', res.done.length), size:fmtSize(res.done.reduce((a, f) => a + f.size, 0))}));
 }
 /* settings */
@@ -2715,6 +2723,8 @@ function renderMock(){
       <div class="seg" role="radiogroup" aria-label="${esc(t('Orientation'))}">${[['port', 'Portrait'], ['land', 'Landscape']].map(([v, l]) => `<button role="radio" aria-checked="${m.orient === v}" data-act="mockOrient" data-v="${v}" ${m.frame === 'off' || DEVICES[m.frame].fixed ? 'disabled' : ''}>${t(l)}</button>`).join('')}</div></div>
     <label class="chk"><input type="checkbox" data-chg="mockSlow" ${m.slow ? 'checked' : ''}> ${t('Simulate a slow network')}</label>
     <label class="chk"><input type="checkbox" data-chg="mockFail" ${m.fail ? 'checked' : ''}> ${t('Simulate a failed file on delete')}</label>
+    <label class="chk"><input type="checkbox" data-chg="mockTimeout" ${m.timeout ? 'checked' : ''}> ${t('Simulate a request that times out during delete')}</label>
+    <label class="chk"><input type="checkbox" data-chg="mockSaveFail" ${m.saveFail ? 'checked' : ''}> ${t('Simulate a flag save that fails')}</label>
     <label class="chk"><input type="checkbox" data-chg="mockXmpFail" ${m.xmpFail ? 'checked' : ''}> ${t('Simulate an XMP write that fails')}</label>
     <label class="chk"><input type="checkbox" data-chg="mockAdmin" ${m.admin ? 'checked' : ''}> ${t('Signed in as an admin')}</label>
     <label class="chk"><input type="checkbox" data-chg="mockConflict" ${m.conflict ? 'checked' : ''}> ${t('Simulate a name conflict when moving to Archive')}</label>
@@ -2821,6 +2831,8 @@ const A = {
   mockDevice(){ closeDlg(); closeSerie(); if (S.loupe) closeLoupe(); S.folderPath = null; S.set = null; S.items = []; S.byId = new Map(); S.sel.clear(); S.selMode = false; S.focusId = null; S.undo = []; S.redo = []; S.filters = DEF_FILTERS(); S.bursts = null;
     refreshView(); openDlg({type:'picker', cwd:'/Photos/2026', sel:null}); toast(t('New device: no local state. Decisions and position come from the server')); },
   delConfirm(){ const ids = S.dlg.ids; const res = doDelete(ids, S.mock.fail); S.lastFailed = res.failed; finishDelete(res); },
+  reloadFolder(){ closeDlg(); refreshView(); renderHeader(); toast(t('Reloaded the folder')); S.lastFailed = []; },
+  retrySave(){ const r = S.lastSave; if (!r) return; S.mock.saveFail = false; change(r.ids, 'flag', r.value); },
   retryFailed(){ const f = S.lastFailed || []; f.forEach(x => { const it = S.byId.get(x.it.id); if (!it) return; it[x.kind === 'JPEG' ? 'jpg' : 'raw'] = null; if (!it.jpg && !it.raw){ S.items = S.items.filter(i => i !== it); S.byId.delete(it.id); } });
     storeItems(); closeDlg(); refreshView(); toast(n('Moved %n remaining file to the Nextcloud trash bin', 'Moved %n remaining files to the Nextcloud trash bin', f.length)); S.lastFailed = []; },
   undo(){ undo(); }, redo(){ redo(); },
@@ -2837,7 +2849,7 @@ const A = {
   mockTheme(el){ S.mock.theme = el.dataset.v; applyTheme(); renderMock(); },
   mockFrame(el){ S.mock.frame = el.dataset.v; renderMock(); layoutFrame(); },
   mockOrient(el){ S.mock.orient = el.dataset.v; renderMock(); layoutFrame(); },
-  mockReset(){ const m = S.mock; closeDlg(); closeSerie(); if (S.loupe) closeLoupe(); S = freshState(); S.mock = {...S.mock, ...{theme:m.theme, frame:m.frame, open:true, fail:false, xmpFail:false}}; thumbs.clear(); bigCache.clear(); boot(); }
+  mockReset(){ const m = S.mock; closeDlg(); closeSerie(); if (S.loupe) closeLoupe(); S = freshState(); S.mock = {...S.mock, ...{theme:m.theme, frame:m.frame, open:true, fail:false, timeout:false, saveFail:false, xmpFail:false}}; thumbs.clear(); bigCache.clear(); boot(); }
 };
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
@@ -2863,6 +2875,8 @@ document.addEventListener('change', e => {
   else if (k === 'swipeUp' || k === 'swipeDown'){ S.settings[k] = e.target.value; if (S.loupe) renderLoupeChrome(); }
   else if (k === 'rawFolder' || k === 'jpgFolder') S.settings[k] = e.target.value.trim() || (k === 'rawFolder' ? 'RAW' : 'JPG');
   else if (k === 'mockFail') S.mock.fail = e.target.checked;
+  else if (k === 'mockTimeout') S.mock.timeout = e.target.checked;
+  else if (k === 'mockSaveFail') S.mock.saveFail = e.target.checked;
   else if (k === 'mockSlow') S.mock.slow = e.target.checked;
   else if (k === 'mockXmpFail') S.mock.xmpFail = e.target.checked;
   else if (k === 'mockAdmin'){ S.mock.admin = e.target.checked; if (S.dlg && S.dlg.type === 'settings') renderDlg(); }

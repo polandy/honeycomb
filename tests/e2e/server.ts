@@ -3,7 +3,7 @@
 import type { Page, Request } from '@playwright/test'
 
 import { test } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 
 const DEFAULT_PORT = 8180
 
@@ -25,7 +25,11 @@ const CONTAINER = `honeycomb-e2e-${PORT}`
 /** Runs `occ` in the e2e container as the web server user and returns its output. */
 export function occ(args: string[], env: Record<string, string> = {}): string {
 	const envArgs = Object.entries(env).flatMap(([name, value]) => ['-e', `${name}=${value}`])
-	return execFileSync('docker', ['exec', ...envArgs, '-u', 'www-data', CONTAINER, 'php', 'occ', ...args], { encoding: 'utf8' })
+	const result = spawnSync('docker', ['exec', ...envArgs, '-u', 'www-data', CONTAINER, 'php', 'occ', ...args], { encoding: 'utf8' })
+	if (result.status !== 0) {
+		throw new Error(`occ ${args.join(' ')} exited with ${result.status ?? result.signal}\nstdout: ${result.stdout}\nstderr: ${result.stderr}${result.error ? `\nerror: ${result.error.message}` : ''}`)
+	}
+	return result.stdout
 }
 
 /** How many preview files core has stored for each of the files, by the folder of its file id. */

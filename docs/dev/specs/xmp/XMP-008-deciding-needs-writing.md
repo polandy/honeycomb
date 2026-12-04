@@ -143,6 +143,13 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   state per file and the counts summed, a rate-limited save waits as the server asks and is sent
   again, and a failed save takes back only the files no later save stored
 
+### XMP-008.18 – The flag save error offers Try again
+
+- **Given** the toast of XMP-008.17
+- **When** the user presses *Try again*
+- **Then** the photos get the flag their failed save had, as an ordinary decision with its undo,
+  and it is saved again; a photo whose flag changed since it was taken back is left alone
+
 ## Out of scope
 
 - Moving and deleting, which check their own rights (MOVE-002, DELETE-001).
@@ -160,3 +167,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-11-19 | M8 PR 6: failed writes taken back, the toast of XMP-003.13 names the reason (.13, .15–.17 implemented) |
 | 2026-11-19 | The toast of a partly locked step opens its details in a dialog; all locked is an error toast (.14; APP-001.13, .14) |
 | 2026-12-03 | .17 flag saves go through the shared save queue: coalesced, rate-limited ones wait (ADR 0058) |
+| 2026-12-04 | Review 2026-12-02 U7: the flag save error offers *Try again* (.18) |

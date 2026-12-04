@@ -23,6 +23,10 @@ export function moveFailureReason(result: MoveFailure): string {
 			return t('honeycomb', 'A file with this name appeared in the target folder; move again')
 		case 'skipped':
 			return t('honeycomb', 'Not tried, because another file of this photo failed')
+		case 'noAnswer':
+			return t('honeycomb', 'No answer in time: it may have moved on the server')
+		case 'notSent':
+			return t('honeycomb', 'Not sent: an earlier request failed')
 		case 'movedBack':
 			return t('honeycomb', 'Moved back, because another file of this photo failed')
 		case 'otherStorage':
@@ -44,7 +48,15 @@ export function movedText(report: MoveReport, target: string): string {
 	const folder = folderName(target)
 	const moved = report.moved.length
 	if (report.failed.length > 0) {
-		return `${n('honeycomb', 'Moved {count} file to {folder}', 'Moved {count} files to {folder}', moved, { count: formatNumber(moved), folder }, PLAIN_TEXT)} · ${failedText(report.failed.length)}`
+		const unsent = report.failed.filter(({ result }) => result === 'notSent').length
+		const parts = [n('honeycomb', 'Moved {count} file to {folder}', 'Moved {count} files to {folder}', moved, { count: formatNumber(moved), folder }, PLAIN_TEXT)]
+		if (report.failed.length > unsent) {
+			parts.push(failedText(report.failed.length - unsent))
+		}
+		if (unsent > 0) {
+			parts.push(n('honeycomb', '{count} not sent', '{count} not sent', unsent, { count: formatNumber(unsent) }, PLAIN_TEXT))
+		}
+		return parts.join(' · ')
 	}
 	if (report.pictures === 1) {
 		return t('honeycomb', 'Moved {name} to {folder}', { name: report.moved[0]!.file.picture.baseName, folder }, undefined, PLAIN_TEXT)

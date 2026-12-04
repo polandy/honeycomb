@@ -5,6 +5,7 @@ import type { Answer } from './move-fixtures.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { RequestTimeoutError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { allMoved, moveFlow } from './move-fixtures.ts'
 
@@ -52,9 +53,22 @@ describe('useMoveFlow: requests in chunks', () => {
 
 		expect(pictures.value.map((picture) => picture.baseName)).toEqual(['IMG_2', 'sunset'])
 		expect(pictures.value.every((picture) => picture.rendered !== null)).toBe(true)
-		expect(moving.report.value!.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'failed'], [5, 'failed']])
-		expect(toasts.at(-1)).toMatchObject({ message: 'Moved 2 files to Out · 2 failed', action: { label: 'Undo' } })
+		expect(moving.report.value!.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'failed'], [5, 'notSent']])
+		expect(toasts.at(-1)).toMatchObject({ message: 'Moved 2 files to Out · 1 failed · 1 not sent', action: { label: 'Undo' } })
 		expect(error).toHaveBeenCalledWith('Stopped the move after a failed request', expect.objectContaining({ error: expect.any(Error) }))
+	})
+
+	// spec: MOVE-004.29
+	it('reports the files of a request that timed out as no answer, since the server may have moved them', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const { moving, pair, single, sunset } = chunkedFlow(allMoved(), () => Promise.reject(new RequestTimeoutError(90_000)))
+		moving.open([pair, single, sunset])
+		moving.choose('/Out')
+		await flushPromises()
+
+		await moving.confirm()
+
+		expect(moving.report.value!.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'noAnswer'], [5, 'notSent']])
 	})
 
 	// spec: MOVE-004.18

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { RequestTimeoutError } from './timed-request.ts'
+
 /** How many pictures and files one move or trash request carries at most. */
 export interface ChunkLimits {
 	/** The pictures of the first request, doubled for each next one up to `pictures`; `pictures` from the start without it. */
@@ -18,9 +20,10 @@ export interface SendProgress {
 	readonly total: number
 }
 
-/** The answers in the order sent, the pictures not sent and the error that stopped the send, if any. */
+/** The answers in the order sent, the pictures of the request that failed, those of the requests never sent and the error that stopped the send, if any. */
 export interface ChunkedAnswer<F, R> {
 	readonly answers: R[][]
+	readonly unanswered: (readonly F[])[]
 	readonly unsent: (readonly F[])[]
 	readonly failure: { readonly error: unknown } | null
 }
@@ -58,12 +61,28 @@ export async function sendInChunks<F, R>(
 		try {
 			answers.push(...await send(chunk))
 		} catch (error) {
-			return { answers, unsent: chunks.slice(index).flat(), failure: { error } }
+			return { answers, unanswered: chunk, unsent: chunks.slice(index + 1).flat(), failure: { error } }
 		}
 		done += chunk.length
 		progress(done)
 	}
-	return { answers, unsent: [], failure: null }
+	return { answers, unanswered: [], unsent: [], failure: null }
+}
+
+/** What to say of a file whose request never answered: no answer in time, not sent, or failed. */
+export interface StopReasons<R> {
+	readonly noAnswer: R
+	readonly notSent: R
+	readonly failed: R
+}
+
+/** The result of each file a stopped send left without an answer, by file id: no answer after a timeout, failed after another error, not sent for the later requests. */
+export function stoppedResults<R>(sent: ChunkedAnswer<{ readonly fileId: number }, unknown>, reasons: StopReasons<R>): Map<number, R> {
+	const results = new Map<number, R>()
+	const unanswered = sent.failure?.error instanceof RequestTimeoutError ? reasons.noAnswer : reasons.failed
+	sent.unanswered.flat().forEach(({ fileId }) => results.set(fileId, unanswered))
+	sent.unsent.flat().forEach(({ fileId }) => results.set(fileId, reasons.notSent))
+	return results
 }
 
 /** How many items and bytes one sidecar request carries at most (ADR 0032). */

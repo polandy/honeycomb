@@ -4,6 +4,7 @@ import type { DecisionChange } from '../logic/decision-change.ts'
 import type { SeriesEdit } from '../logic/series-edit.ts'
 import type { TagChange } from '../logic/tag.ts'
 import type { DescribedStep, StepKind } from '../logic/undo.ts'
+import type { ToastAction } from '../shared/toast.ts'
 
 import { n, t } from '@nextcloud/l10n'
 import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
@@ -91,6 +92,11 @@ export function redoneText(entry: DescribedStep): string {
 /** The toast of flag saves the server did not take: "Could not save the flag of 2 photos; they are back as they were" (XMP-008.17). */
 export function flagsNotSavedText(photos: number): string {
 	return n('honeycomb', 'Could not save the flag of {count} photo; it is back as it was', 'Could not save the flags of {count} photos; they are back as they were', photos, { count: formatNumber(photos) })
+}
+
+/** The error toast's *Try again* for flag saves the server did not take. */
+export function flagsTryAgain(run: () => void): ToastAction {
+	return { label: t('honeycomb', 'Try again'), run }
 }
 
 /** The photos the filters show, while they hide some: "22 shown" (GRID-002.7). */

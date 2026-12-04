@@ -3,6 +3,7 @@
 // @vitest-environment happy-dom
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { Picture } from '../../../src/logic/pairing.ts'
+import type { TrashFailure } from '../../../src/logic/trash-report.ts'
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
@@ -119,6 +120,33 @@ describe('DeleteReport', () => {
 		await wrapper.findAll('button')[0]!.trigger('click')
 		expect(wrapper.emitted('retry')).toHaveLength(1)
 		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	// spec: DELETE-002.33
+	it('counts the files not sent apart from those that failed and says why each stayed', () => {
+		const missing = new Map<number, TrashFailure>([[1, 'failed'], [3, 'notSent']])
+		const report = trashReport(wholePictures([PAIR!]), [[{ fileId: 2, result: 'trashed' }]], missing)
+		const wrapper = mount(DeleteReport, { props: { report, skipped: [], folderSet: SET, busy: false }, global })
+
+		expect(wrapper.find('.delete-stats').text()).toBe('1file moved to trash1failed1not sent')
+		expect(wrapper.findAll('.trash-files__row').map((row) => row.text())).toEqual([
+			'CR3A/IMG_1.CR3Could not move the file to the trash bin2 kB',
+			'XMPA/IMG_1.xmpNot sent: an earlier request failed1 kB',
+		])
+	})
+
+	// spec: DELETE-002.33
+	it('makes Reload folder the main action after a request that did not answer, and has no Try again for it', async () => {
+		const missing = new Map<number, 'noAnswer' | 'notSent'>([[1, 'noAnswer'], [3, 'notSent']])
+		const report = trashReport(wholePictures([PAIR!]), [[{ fileId: 2, result: 'trashed' }]], missing)
+		const wrapper = mount(DeleteReport, { props: { report, skipped: [], folderSet: SET, busy: false }, global })
+
+		expect(buttons(wrapper)).toEqual(['Close', 'Reload folder'])
+		expect(wrapper.find('.trash-files__row').text()).toContain('No answer in time: it may have run on the server')
+		expect(wrapper.text()).toContain('The server did not answer in time. The files marked failed may already be in the trash bin: reload the folder to see what is left.')
+		await wrapper.findAll('button')[1]!.trigger('click')
+		expect(wrapper.emitted('reload')).toHaveLength(1)
+		expect(wrapper.emitted('retry')).toBeUndefined()
 	})
 
 	// spec: DELETE-002.21
