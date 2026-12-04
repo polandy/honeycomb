@@ -102,6 +102,15 @@ export function progress<P>(pictures: readonly P[], decidedOf: (picture: P) => b
 	return { decided: pictures.filter(decidedOf).length, total: pictures.length }
 }
 
+/** How many of the pictures have each flag. */
+export function flagCounts<P>(pictures: readonly P[], decisionOf: (picture: P) => Decision): Record<Flag, number> {
+	const counts: Record<Flag, number> = { picked: 0, unflagged: 0, rejected: 0 }
+	for (const picture of pictures) {
+		counts[decisionOf(picture).flag]++
+	}
+	return counts
+}
+
 /** How many filter groups have a choice, each chosen tag counting as one; the flag filter has one when it is not the default. */
 export function activeFilterCount(filters: Filters): number {
 	const sets = [filters.colourLabels, filters.pairings, filters.keepRaw, filters.folders, filters.hints]

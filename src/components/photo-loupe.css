@@ -83,7 +83,7 @@
 	}
 }
 
-@media (max-width: 520px) {
+@media (max-width: 520px), (orientation: portrait) {
 	.photo-loupe {
 		--photo-loupe-panel: 0px !important;
 	}

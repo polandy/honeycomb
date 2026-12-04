@@ -112,7 +112,11 @@ const setName = computed(() => {
 				{{ setName }}
 			</button>
 		</nav>
-		<FlagFilter :flags="props.view.flags" @update:flags="emit('update:flags', $event)" />
+		<FlagFilter
+			:flags="props.view.flags"
+			:counts="props.view.flagCounts"
+			compact
+			@update:flags="emit('update:flags', $event)" />
 		<CullProgress v-bind="props.progress" />
 		<NcButton
 			v-if="props.tasks.resumeOffered"

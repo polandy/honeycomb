@@ -15,7 +15,9 @@ const props = withDefaults(defineProps<{
 	flags: ReadonlySet<Flag>
 	/** The server's count per flag, shown on the chips; none while counting or for a folder source (IMMICH-002.13). */
 	counts?: Readonly<Record<Flag, number>> | null
-}>(), { counts: null })
+	/** Below 1024 px the chips show icon and count, from 1024 px icon and name (GRID-002.13); else icons only below 600 px. */
+	compact?: boolean
+}>(), { counts: null, compact: false })
 
 const emit = defineEmits<{
 	'update:flags': [flags: ReadonlySet<Flag>]
@@ -29,7 +31,11 @@ const CHIPS: readonly { flag: Flag, label: () => string }[] = [
 </script>
 
 <template>
-	<div class="flag-filter" role="group" :aria-label="t('honeycomb', 'Flag')">
+	<div
+		class="flag-filter"
+		:class="{ 'flag-filter--compact': props.compact }"
+		role="group"
+		:aria-label="t('honeycomb', 'Flag')">
 		<button
 			v-for="chip in CHIPS"
 			:key="chip.flag"
@@ -94,6 +100,19 @@ const CHIPS: readonly { flag: Flag, label: () => string }[] = [
 /* On a phone the chips show their icons only; aria-label keeps the name. */
 @media (max-width: 599px) {
 	.flag-filter__label {
+		display: none;
+	}
+}
+
+/* The compact chips swap the name for the count below 1024 px. */
+@media (max-width: 1023px) {
+	.flag-filter--compact .flag-filter__label {
+		display: none;
+	}
+}
+
+@media (min-width: 1024px) {
+	.flag-filter--compact .flag-filter__count {
 		display: none;
 	}
 }
