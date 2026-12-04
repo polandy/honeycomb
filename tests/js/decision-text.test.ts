@@ -59,7 +59,7 @@ describe('changeText', () => {
 })
 
 describe('decidedText', () => {
-	it('words the progress as "x / y decided"', () => {
+	it('words the progress as "x of y photos decided"', () => {
 		expect(decidedText(1200, 1840)).toBe('1,200 of 1,840 photos decided')
 		expect(decidedText(1, 1)).toBe('1 of 1 photo decided')
 	})

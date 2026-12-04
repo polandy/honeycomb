@@ -43,8 +43,9 @@ continues on another, and *Recent* can list the last folder sets with their prog
   makes itself, such as keeping the focused tile in view, leaves it.
 - A failed read or save is logged; the cull goes on without the offer.
 - *Recent* in the app navigation and the folder picker lists the stored positions, newest first,
-  each folder set by its name ("Trip", "Trip + subfolders", "3 folders") with "x / y decided"; the
-  open folder set is marked and shows the progress of its cull. A position the cull saves moves
+  each folder set by its name ("Trip", "Trip + subfolders", "3 folders") with
+  "x of y photos decided"; the open folder set is marked and shows the progress of its cull. A
+  position the cull saves moves
   its folder set to the top without reading the list again. Tapping a folder set lists it and
   opens the loupe at its position, without the toast; tapping the open one resumes it in place.
   A folder set that cannot be listed, or whose listing does not answer within 30 s, is reported

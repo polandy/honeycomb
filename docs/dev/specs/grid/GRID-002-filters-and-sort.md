@@ -23,8 +23,8 @@ how far the cull is; the sort orders the pictures by file name or capture time.
   (*Marked*, *Not marked*), tags ([TAGS-004](../tags/TAGS-004-tag-filter-and-tile.md): a picture
   needs every chosen tag) and, for a cull of several folders, folder. OR within a group, AND
   across groups. *Clear filters* resets every group, the flag filter to its default.
-- **Progress:** "x of y decided" as text and as a bar, over all pictures of the cull; "· n shown"
-  follows it while the filters hide pictures.
+- **Progress:** "x of y photos decided" as text and as a bar, over all pictures of the cull;
+  "· n photos shown" follows it while the filters hide pictures.
 - **Sort:** *File name* or *Capture time* in the ⋯ menu. One folder starts by file name, several
   by capture time. A picture without a capture time sorts by modification time; ties by file
   name, compared numerically on the user's locale. Opening a folder set resets filters and sort.
@@ -81,9 +81,9 @@ how far the cull is; the sort orders the pictures by file name or capture time.
 
 - **Given** a cull
 - **When** the toolbar renders
-- **Then** it shows "x / y decided" over all pictures of the cull (decided = picked or rejected) as
-  text and a bar, empty when none exists; the same number the recent folder set saves; while the
-  filters hide pictures of the cull the text goes on with "· n shown" (n: the pictures the grid
+- **Then** it shows "x of y photos decided" over all pictures of the cull (decided = picked or rejected)
+  as text and a bar, empty when none exists; the same number the recent folder set saves; while the
+  filters hide pictures of the cull the text goes on with "· n photos shown" (n: the pictures the grid
   shows), so the filter never changes the progress
 
 ### GRID-002.8 – Default sort and the sort menu
@@ -142,4 +142,4 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 | 2026-11-11 | The scope control becomes a combinable flag filter (owner) |
 | 2026-11-24 | Empty folders offer *Change folders* and a *File types* hint (#380, owner) |
 | 2026-12-04 | GRID-002.13: icon and count chips below 1024 px (review 2026-12-02 D6) |
-| 2026-12-03 | The toolbar keeps the cull's progress and suffixes "· n shown" (review 2026-12-02 U2) |
+| 2026-12-03 | The toolbar keeps the cull's progress and suffixes "· n photos shown" (review 2026-12-02 U2) |
