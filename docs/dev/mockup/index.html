@@ -447,7 +447,7 @@ main{overflow:hidden}
 .bar-handle{position:absolute;z-index:25;top:0;left:50%;transform:translateX(-50%);width:52px;height:22px;border:1px solid var(--border);border-top:0;border-radius:0 0 12px 12px;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;padding:0}
 .bar-handle::before{content:"";width:22px;height:4px;border-radius:2px;background:var(--muted)}
 .bar-handle::after{content:"";position:absolute;inset:0 -4px -22px}
-.pop.menu{padding:6px;width:min(300px,calc(100% - 16px))}
+.pop.menu{padding:6px;width:min(300px,calc(100% - 16px));max-height:calc(100% - 16px);overflow-y:auto}
 .menu .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--hit);padding:0 10px;border:0;border-radius:8px;background:none;text-align:left}
 .menu .mi:hover,.menu .mi:focus-visible{background:var(--card-2)}
 .menu .mi[aria-checked="true"]{background:var(--honey-soft);font-weight:600}
@@ -1843,7 +1843,7 @@ function placePop(pop, anchor){
   const fr = $('frame').getBoundingClientRect(), a = anchor.getBoundingClientRect(), sc = S.scale || 1;
   pop.style.visibility = 'hidden'; $('popRoot').appendChild(pop);
   const w = pop.offsetWidth, h = pop.offsetHeight, FW = fr.width / sc, FH = fr.height / sc;
-  let x = (a.left - fr.left) / sc, y = (a.bottom - fr.top) / sc + 6;
+  let x = (anchor.dataset.act === 'more' ? a.right - fr.left - w * sc : a.left - fr.left) / sc, y = (a.bottom - fr.top) / sc + 6;
   if (y + h > FH - 8) y = (a.top - fr.top) / sc - h - 6;
   pop.style.left = clamp(x, 8, Math.max(8, FW - w - 8)) + 'px'; pop.style.top = clamp(y, 8, Math.max(8, FH - h - 8)) + 'px'; pop.style.visibility = '';
 }
