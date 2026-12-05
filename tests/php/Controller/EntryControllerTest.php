@@ -55,10 +55,22 @@ final class EntryControllerTest extends TestCase {
 		$response = $this->controller($this->rootWith(['/Photos' => $photos]), $this->user())->index('Photos', true);
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		/** @var array{entries: list<array{path: string}>, truncated: bool} $json */
+		/** @var array{entries: list<array{path: string}>, truncated: bool, total: int} $json */
 		$json = json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR);
 		$this->assertSame(['/Photos/2024/IMG_0001.JPG'], array_column($json['entries'], 'path'));
 		$this->assertFalse($json['truncated']);
+		$this->assertSame(1, $json['total']);
+	}
+
+	// spec: LISTING-001.6
+	public function testPairsWithTheExtensionListsAndSubfoldersOfTheRequest(): void {
+		$photos = $this->treeOf([$this->file(1, '/Photos/RAW/IMG_1.nef'), $this->file(2, '/Photos/JPG/IMG_1.jpg'), $this->file(3, '/Photos/JPG/IMG_2.jpg')]);
+
+		$response = $this->controller($this->rootWith(['/Photos' => $photos]), $this->user(), ['rawSubfolder' => 'RAW', 'renderedSubfolder' => 'JPG'])->index('Photos', true);
+
+		/** @var array{total: int} $json */
+		$json = json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR);
+		$this->assertSame(2, $json['total']);
 	}
 
 	// spec: LISTING-001.16

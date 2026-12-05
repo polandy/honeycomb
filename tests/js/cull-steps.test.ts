@@ -8,8 +8,8 @@ import type { TagStep } from '../../src/logic/undo.ts'
 
 import { describe, expect, it, vi } from 'vitest'
 import { useCullSteps } from '../../src/cull/cull-core.ts'
-import { prepareCull } from '../../src/logic/cull.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
+import { pairPictures } from '../../src/logic/pairing.ts'
 import { DEFAULT_SETTINGS, pairingSettings } from '../../src/logic/settings.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 
@@ -24,7 +24,7 @@ function stepsOn() {
 	const effects = vi.fn<(step: TagStep<FolderPicture>, back: boolean) => void>()
 	const steps = useCullSteps<TagStep<FolderPicture>>({ storedOf: () => RATED_1, write: (write) => writes.push(write), effects })
 	steps.open()
-	const pictures = prepareCull([listingEntry(1, '/P/a.jpg'), listingEntry(2, '/P/a.dng'), listingEntry(3, '/P/b.jpg')], pairingSettings(DEFAULT_SETTINGS)).pictures
+	const pictures = pairPictures([listingEntry(1, '/P/a.jpg'), listingEntry(2, '/P/a.dng'), listingEntry(3, '/P/b.jpg')], pairingSettings(DEFAULT_SETTINGS))
 	return { steps, writes, effects, pair: pictures[0]!, single: pictures[1]! }
 }
 

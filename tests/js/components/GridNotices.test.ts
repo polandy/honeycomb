@@ -25,6 +25,15 @@ describe('GridNotices', () => {
 		])
 	})
 
+	// spec: GRID-001.11
+	it('says how many of how many photos the cap shows, only when the cap cut the cull', () => {
+		const cut = mount(GridNotices, { props: { pictures: pictures(['/P/A.JPG']), capped: { shown: 20_000, total: 20_312 } } })
+		const whole = mount(GridNotices, { props: { pictures: pictures(['/P/A.JPG']), capped: null } })
+
+		expect(notices(cut)).toEqual([`${TRANSLATED_MARK}Showing the first 20,000 of 20,312 photos by capture time – pick fewer folders to see the rest`])
+		expect(notices(whole)).toEqual([])
+	})
+
 	it('shows nothing while every base name is unique', () => {
 		const wrapper = mount(GridNotices, { props: { pictures: pictures(['/P/A.JPG', '/P/A.NEF']) } })
 

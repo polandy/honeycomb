@@ -19,6 +19,8 @@ export interface FolderAccess {
 /** What the listings of a folder set say about writing to its folders. */
 export interface ListedAccess {
 	readonly folders: readonly FolderAccess[]
+	/** The pictures the server's cap left out of the listing. */
+	readonly omitted?: number
 }
 
 /** A listing that said nothing about its folders: every folder counts as rateable, the server rechecks. */

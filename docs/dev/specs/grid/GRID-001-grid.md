@@ -38,7 +38,10 @@ a glance, at any size, without waiting for a sharp image of every tile.
   default): a header names each folder relative to the picked folder with its count and sticks at
   the top while its tiles scroll.
 - A click, Enter or Space on a tile outside selection mode opens the loupe on it.
-- Above 20,000 pictures the grid shows the first 20,000 by capture time.
+- Above 20,000 pictures the server cuts the set to the first 20,000 by capture time and a notice
+  under the header says how many of how many the grid shows and to pick fewer folders
+  (GRID-001.11); the counts elsewhere (decided, filters) cover the photos shown. Of several ticked
+  folders each is cut by itself and the notice adds up what the cuts left out.
 - The toolbar's count badges (*Filters*, *Select*, *Review rejects*, *Compare series*) are
   neutral; a badge takes the primary colour only while its button is pressed.
 - The toolbar stays slim: one filter icon, the one of *Filters*. Below 600 px window width
@@ -124,7 +127,10 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 - **Given** a folder set of more than 20,000 pictures
 - **When** the cull opens
-- **Then** the grid shows the first 20,000 by capture time
+- **Then** the grid shows the first 20,000 by capture time, the cut made by the server (LISTING-001.6)
+- **And** a notice under the header reads "Showing the first 20,000 of 20,312 photos by capture
+  time – pick fewer folders to see the rest", on desktop and phone; with 20,000 or fewer there is
+  no notice
 
 ### GRID-001.12 – A tile is a skeleton until its preview loads
 
