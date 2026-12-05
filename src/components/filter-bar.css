@@ -5,10 +5,10 @@
 .filter-bar {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-start;
-	gap: calc(1.5 * var(--default-grid-baseline)) calc(4.5 * var(--default-grid-baseline));
+	align-items: center;
+	gap: calc(.5 * var(--default-grid-baseline)) calc(3.5 * var(--default-grid-baseline));
 	margin: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline)) calc(1.5 * var(--default-grid-baseline));
-	padding: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
+	padding: var(--default-grid-baseline) calc(3 * var(--default-grid-baseline));
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-container);
 	background: var(--color-main-background);
@@ -51,10 +51,11 @@
 }
 
 .filter-bar__chip[aria-pressed="true"] {
-	border-color: var(--color-primary-element);
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-	font-weight: bold;
+	border: 2px solid var(--color-primary-element);
+	background: var(--color-primary-element-light);
+	padding: 0 calc(3 * var(--default-grid-baseline) - 1px);
+	color: var(--color-main-text);
+	font-weight: 600;
 }
 
 .filter-bar__chip:disabled {

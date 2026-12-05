@@ -23,7 +23,7 @@ async function cullSeries(page: Page) {
 	const picked = await page.request.put(`${API}/flags`, { data: { flags: [{ fileId: ids.get('IMG_0001'), flag: 'picked', keepRaw: false }] }, headers: await apiHeaders(page) })
 	expect(picked.status(), await picked.text()).toBe(200)
 	await cullFolder(page, folder)
-	await page.locator('.flag-filter').getByRole('button', { name: 'Rejected', exact: true }).click()
+	await page.locator('.flag-filter').getByRole('button', { name: 'Rejected' }).click()
 	return { folder, ids }
 }
 
