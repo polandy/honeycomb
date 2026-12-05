@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 honeycomb contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Table test for scripts/pre-push-check.sh: a throwaway repository per case, pass or fail out.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+repo=$PWD
+
+failed=0
+work=
+cleanup() { [ -z "$work" ] || rm -rf "${work:?}"; }
+trap cleanup EXIT
+
+git_() { git -C "$work" -c user.name=t -c user.email=t@t "$@"; }
+commit() {
+  local subject=$1
+  shift
+  for path in "$@"; do
+    mkdir -p "$work/$(dirname "$path")"
+    echo "$subject" >>"$work/$path"
+    git_ add "$path"
+  done
+  git_ commit -q --allow-empty -m "$subject" -m 'Why: a fixture.'
+}
+fresh() {
+  [ -z "$work" ] || rm -rf "${work:?}"
+  work=$(mktemp -d)
+  git_ init -q -b main
+  cp "$repo/.markdownlint-cli2.jsonc" "$work/"
+  commit 'chore: base' README.md
+  git_ update-ref refs/remotes/origin/main HEAD
+  git_ checkout -q -b topic
+}
+# $1 name, $2 want, then the arguments of the script.
+expect() {
+  local name=$1 want=$2 got
+  shift 2
+  if (cd "$work" && "$repo/scripts/pre-push-check.sh" "$@") >"$work/out" 2>&1; then got=pass; else got=fail; fi
+  if [ "$got" != "$want" ]; then
+    echo "FAIL $name: want $want got $got"
+    cat "$work/out"
+    failed=1
+  fi
+}
+
+fresh
+commit 'test(grid): cover the thing' tests/js/a.test.ts
+commit 'feat(grid): the thing' src/a.ts docs/user/a.md
+expect 'clean branch' pass
+
+fresh
+commit 'feat(grid): the thing' tests/js/a.test.ts
+expect 'bad title as argument' fail 'Add a thing'
+expect 'good title as argument' pass 'feat(grid): the thing'
+
+fresh
+commit 'Add a thing' tests/js/a.test.ts
+expect 'bad first commit subject' fail
+
+fresh
+commit 'feat(grid): the thing' src/a.ts docs/user/a.md
+commit 'test(grid): cover the thing' tests/js/a.test.ts
+expect 'code before the test commit' fail
+
+fresh
+commit 'feat(grid): the thing and its test' src/a.ts tests/js/a.test.ts docs/user/a.md
+expect 'code and test in one commit' fail
+
+fresh
+commit 'test(grid): cover the thing' tests/js/a.test.ts
+commit 'feat(grid): the thing' src/a.ts
+expect 'code without docs' fail
+git_ commit -q --amend -m 'feat(grid): the thing' -m 'Docs-Unchanged: docs/user/a.md internal'
+expect 'code with Docs-Unchanged' pass
+
+fresh
+printf '# Title\n\n%s\n' "$(printf 'word %.0s' {1..30})" >"$work/long.md"
+git_ add long.md
+git_ commit -q -m 'docs: a long line' -m 'Why: a fixture.'
+expect 'MD013 violation' fail
+exit $failed
