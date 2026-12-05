@@ -15,6 +15,7 @@ import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
 import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
+import { memberIds } from '../logic/pairing.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
 import { applySaves, planSaves, savedSidecars, writeLookups } from '../logic/sidecar-sync.ts'
 import { countedPictures, withCounts } from '../logic/stats-counts.ts'
@@ -202,6 +203,8 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		const embedded = await lookUp(embeddedIds, api.lookupEmbeddedXmp, 'Could not look up the embedded XMP to write')
 		const time = now()
 		const planned = pictures.map((picture) => planSaves(picture, editOf(picture), known.value, answers, time, paths?.get(picture), embedded))
+		planned.flatMap(({ failed }) => failed).filter(({ reason }) => reason === 'selfCheck')
+			.forEach(({ picture }) => logger.error('A written sidecar does not read back as merged; it is not sent', { fileIds: memberIds(picture) }))
 		const saves = withCounts(planned.flatMap(({ saves }) => saves), countsOf)
 		const saved = await save(saves)
 		return { failed: [...planned.flatMap(({ failed }) => failed), ...saved.failed], changed: saved.changed, counted: saved.counted }
