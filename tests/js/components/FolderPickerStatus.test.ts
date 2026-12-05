@@ -7,6 +7,7 @@ import type { ListingEntry } from '../../../src/logic/listing.ts'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import FolderPicker from '../../../src/components/FolderPicker.vue'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from '../l10n/marked-catalogue.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
 import { DialogStub } from './stubs.ts'
@@ -81,5 +82,20 @@ describe('FolderPicker status line', () => {
 		expect(picker.status()).toBe('2 photos in 1 folder')
 		expect(picker.wrapper.text()).not.toContain('Could not count the photos.')
 		expect(picker.wrapper.findAll('button').some((button) => button.text() === `${MARK}Try again`)).toBe(false)
+	})
+
+	// spec: LISTING-003.25
+	it('aborts the request of a pending count on retry, on a pairing change, on an emptied set and on closing', async () => {
+		const picker = await mountPicker()
+		await picker.tick('Trip')
+		picker.calls[0]!.fail()
+		await flushPromises()
+		await picker.wrapper.findAll('button').find((button) => button.text() === `${MARK}Try again`)!.trigger('click')
+		await picker.wrapper.setProps({ pairing: { ...DEFAULT_PAIRING_SETTINGS, rawExtensions: ['nef'] } })
+		await picker.tick('Trip')
+		await picker.tick('Trip')
+		picker.wrapper.unmount()
+
+		expect(picker.calls.map((call) => call.signal?.aborted)).toEqual([true, true, true, true])
 	})
 })
