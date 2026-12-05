@@ -61,8 +61,8 @@ wrong. If you may not create folders there, or the parent folder is gone, you ge
 ## Only Immich
 
 If you cull only in Immich, open the picker from **Open folders…** in the navigation and tap
-**I only use Immich** at its bottom. honeycomb opens your Immich photos and, on later starts, opens them
-straight away instead of *Library*. The button shows only while no cull is open and an Immich
+**I only use Immich** at its bottom. honeycomb opens your Immich photos and, on later starts,
+opens them straight away instead of *Library*. The button shows only while no cull is open and an Immich
 connection is set up; it stays disabled, with the reason below the tree, until the connection
 that would open works. If Immich stops working, honeycomb starts on *Library* again and keeps
 your choice for when it works again. Opening a folder set ends the choice.
