@@ -139,7 +139,7 @@ test('undoes a rating by Ctrl+Z and writes the undone rating to the sidecar', as
 	await undone
 })
 
-// spec: XMP-003.29
+// spec: XMP-003.25
 test('writes a rating to the sidecar when the loupe closes', async ({ page }) => {
 	const loupe = await openLoupe(page)
 

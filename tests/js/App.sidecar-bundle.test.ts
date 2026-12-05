@@ -82,7 +82,7 @@ describe('App: sidecar writes bundled per picture', () => {
 		expect(unsaved(wrapper)).toBeNull()
 	})
 
-	// spec: XMP-003.29
+	// spec: XMP-003.25
 	it('writes the waiting rating when the loupe closes', async () => {
 		const { wrapper, saves } = await openLoupe()
 
