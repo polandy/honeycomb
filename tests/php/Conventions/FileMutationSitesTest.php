@@ -33,7 +33,7 @@ final class FileMutationSitesTest extends TestCase {
 
 	private const WRITING_FOPEN = '/->\s*(fopen)\s*\((?!\s*[\'"]rb?[\'"])/';
 
-	private const WRITING_FUNCTION = '/(?<![\w>:$\\\\])(?:unlink|rename|rmdir|copy|file_put_contents|fwrite|touch|mkdir|exec|shell_exec|proc_open|system|passthru)\s*\(/';
+	private const WRITING_FUNCTION = '/(?<![\w>:$])(?:unlink|rename|rmdir|copy|file_put_contents|fwrite|touch|mkdir|exec|shell_exec|proc_open|system|passthru)\s*\(/';
 
 	public function testOnlyTheListedFilesMutateFiles(): void {
 		$found = [];
@@ -126,12 +126,20 @@ final class FileMutationSitesTest extends TestCase {
 		$this->assertCount(1, $this->writingFunctions($code));
 	}
 
+	public function testACommentIsIgnored(): void {
+		$code = "// the earlier copy (ADR 1)\n/** unlink(\$p) and \$a->delete() */";
+
+		$this->assertSame([], $this->writingFunctions($code));
+		$this->assertSame([], $this->mutatingMethods($code));
+	}
+
 	public function testAMethodNamedLikeAFunctionIsAccepted(): void {
 		$this->assertSame([], $this->writingFunctions('$this->copy($a); self::touch(); $x->system($y);'));
 	}
 
 	/** @return list<string> */
 	private function mutatingMethods(string $code): array {
+		$code = $this->withoutComments($code);
 		preg_match_all(self::MUTATING_METHOD, $code, $calls);
 		preg_match_all(self::WRITING_FOPEN, $code, $streams);
 		$methods = array_unique([...$calls[1], ...$streams[1]]);
@@ -141,8 +149,18 @@ final class FileMutationSitesTest extends TestCase {
 
 	/** @return list<string> */
 	private function writingFunctions(string $code): array {
+		$code = $this->withoutComments($code);
 		preg_match_all(self::WRITING_FUNCTION, $code, $calls);
 		return $calls[0];
+	}
+
+	private function withoutComments(string $code): string {
+		$kept = '';
+		foreach (token_get_all('<?php ' . $code) as $token) {
+			$isComment = is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true);
+			$kept .= $isComment ? ' ' : (is_array($token) ? $token[1] : $token);
+		}
+		return $kept;
 	}
 
 	private function isNotFiles(string $file): bool {
