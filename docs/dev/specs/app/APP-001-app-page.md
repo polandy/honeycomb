@@ -274,7 +274,7 @@ stays the same.
 
 - **Given** the switch `protect_originals` (ADR 0079)
 - **When** the app page renders
-- **Then** it hands the script `protectOriginals`, true while the switch is on, beside `admin`
+- **Then** it hands the template `protectOriginals`, true while the switch is on, beside `admin`
 
 ## Out of scope
 

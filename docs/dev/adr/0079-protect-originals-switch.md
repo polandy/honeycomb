@@ -34,7 +34,7 @@ guarantee; the server has to refuse (arch review H02a).
   without a photo.
 - **Wire form.** `ApiError::Protected`, `{"error": "protected"}` with status `403` (APP-004.8).
 - **The page knows.** `PageController::index()` hands `protectOriginals` to the template beside
-  `admin`, as `data-protect-originals` on the app element. Hiding the actions is a follow-up.
+  `admin`. Rendering it on the app element and hiding the actions are a follow-up.
 
 ## Consequences
 
