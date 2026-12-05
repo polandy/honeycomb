@@ -55,11 +55,9 @@ describe('the tooltips of the icon-only controls', () => {
 		expect(tips(row)).toEqual([
 			['Close loupe', 'Esc'],
 			['Fit / 100 %', 'Z'],
-			['Move this photo', 'M'],
-			['Flag buttons', 'B'],
 			['Info panel', 'I'],
-			['Filmstrip', null],
 			['Nextcloud navigation', null],
+			['More', null],
 		])
 		expect(tips(paging)).toEqual([['Previous photo', '←'], ['Next photo', '→']])
 		expect(tips(mount(FlagButtonsToggle, { props: { shown: false } }))).toEqual([['Flag buttons', 'B']])

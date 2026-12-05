@@ -21,34 +21,39 @@ export interface CompareGridInput {
 	readonly height: number
 }
 
-/** The grid's columns, each card's photo width and whether the grid scrolls down. */
+/** The grid's columns, each card's photo frame and whether the grid scrolls down. */
 export interface CompareGrid {
 	readonly columns: number
+	/** The frame's width: the column's, less the card frame. */
 	readonly photoWidth: number
+	/** The frame's height: what its row leaves over the card's other parts. */
+	readonly photoHeight: number
 	readonly scrolls: boolean
 }
 
 /** The photo width when `columns` columns share `width`. */
 const widthIn = (width: number, columns: number) => (width - CARD_GAP * (columns - 1)) / columns - CARD_FRAME
 
-/** The column count that gives the largest photo with every card on screen; below the minimum width it scrolls down (SERIES-001.21). */
+/** The column count that gives the largest fitted photo with every card on screen, its frame stretched over the column and the row; below the minimum width it scrolls down (SERIES-001.21). */
 export function compareGrid({ count, width, height }: CompareGridInput): CompareGrid {
 	const cards = Math.max(1, count)
-	let best = { columns: 1, photoWidth: -Infinity }
+	let best = { columns: 1, fitted: -Infinity, photoWidth: 0, photoHeight: 0 }
 	for (let columns = 1; columns <= cards; columns++) {
 		const rows = Math.ceil(cards / columns)
-		const byHeight = ((height - CARD_GAP * (rows - 1)) / rows - CARD_CHROME_HEIGHT) * PHOTO_ASPECT
-		const photoWidth = Math.min(widthIn(width, columns), byHeight)
-		if (photoWidth > best.photoWidth) {
-			best = { columns, photoWidth }
+		const photoHeight = (height - CARD_GAP * (rows - 1)) / rows - CARD_CHROME_HEIGHT
+		const photoWidth = widthIn(width, columns)
+		const fitted = Math.min(photoWidth, photoHeight * PHOTO_ASPECT)
+		if (fitted > best.fitted) {
+			best = { columns, fitted, photoWidth, photoHeight }
 		}
 	}
 	const minimum = Math.min(width, height) <= PHONE_SIDE ? MIN_PHOTO_WIDTH_PHONE : MIN_PHOTO_WIDTH
-	if (best.photoWidth >= minimum) {
-		return { ...best, scrolls: false }
+	if (best.fitted >= minimum) {
+		return { columns: best.columns, photoWidth: best.photoWidth, photoHeight: best.photoHeight, scrolls: false }
 	}
 	const columns = Math.max(1, Math.floor((width + CARD_GAP) / (minimum + CARD_FRAME + CARD_GAP)))
-	return { columns, photoWidth: Math.max(0, widthIn(width, columns)), scrolls: true }
+	const photoWidth = Math.max(0, widthIn(width, columns))
+	return { columns, photoWidth, photoHeight: photoWidth / PHOTO_ASPECT, scrolls: true }
 }
 
 /** The card a row above (`step` -1) or below (1) `at` in `columns` columns, or `at` where there is none. */

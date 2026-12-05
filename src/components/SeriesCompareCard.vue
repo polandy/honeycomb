@@ -3,11 +3,13 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { CropSpot } from '../logic/compare-crop.ts'
 import type { Decision, Flag } from '../logic/decision.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 
+import { computed, ref } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionCaption from '@nextcloud/vue/components/NcActionCaption'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -17,14 +19,15 @@ import FlagButtons from './FlagButtons.vue'
 import FlagMark from './FlagMark.vue'
 import SharpestMark from './SharpestMark.vue'
 import StarRating from './StarRating.vue'
+import { cropImageSize, cropStyle } from '../logic/compare-crop.ts'
 import { isDecided } from '../logic/decision.ts'
-import { gridSrcset, imageMember, smallSource } from '../logic/image-tiers.ts'
+import { gridSrcset, imageMember, loupeSources, smallSource } from '../logic/image-tiers.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { useReportedMenu } from '../shared/reported-menu.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	picture: Picture<ListingEntry>
 	/** The card's place in the series, from 0. */
 	index: number
@@ -35,9 +38,11 @@ const props = defineProps<{
 	imageUrl: ImageUrlFor
 	/** The photo's width in CSS pixels, or null before the grid is measured. */
 	photoWidth: number | null
+	/** The spot the photo shows at 100 %, or null while it is fitted (SERIES-001.26). */
+	crop?: CropSpot | null
 	/** Where the card's menu mounts: inside the loupe when opened from it. */
 	container?: string
-}>()
+}>(), { crop: null })
 
 const emit = defineEmits<{
 	/** A tap or click on the photo; the compare tells a double tap from it. */
@@ -48,9 +53,53 @@ const emit = defineEmits<{
 	/** The card's menu opened or closed. */
 	menu: [open: boolean]
 	flag: [flag: Flag]
+	/** A drag of the 100 % crop by `dx`, `dy` CSS pixels since the last one. */
+	pan: [dx: number, dy: number]
 }>()
 
 const reportMenu = useReportedMenu((open) => emit('menu', open))
+
+const MOVED_PX = 2
+const member = computed(() => imageMember(props.picture))
+const cropBackground = computed(() => (props.crop === null ? null : { backgroundImage: `url(${loupeSources(member.value, props.imageUrl).full})`, ...cropStyle(props.crop, cropImageSize(member.value)) }))
+let drag: { x: number, y: number, moved: boolean } | null = null
+const dragging = ref(false)
+let dragged = false
+
+/** Starts a crop drag. */
+function onCropDown(event: PointerEvent) {
+	(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
+	drag = { x: event.clientX, y: event.clientY, moved: false }
+	dragged = false
+	dragging.value = true
+}
+
+/** Pans every crop by the pointer's move. */
+function onCropMove(event: PointerEvent) {
+	if (drag === null) {
+		return
+	}
+	const dx = event.clientX - drag.x
+	const dy = event.clientY - drag.y
+	drag = { x: event.clientX, y: event.clientY, moved: drag.moved || Math.abs(dx) + Math.abs(dy) > MOVED_PX }
+	emit('pan', dx, dy)
+}
+
+/** Ends the drag and remembers whether it moved, to swallow the click. */
+function onCropUp() {
+	dragged = drag?.moved ?? false
+	drag = null
+	dragging.value = false
+}
+
+/** A tap on the photo, but not the click that ends a drag of the crop. */
+function onPhotoClick(event: MouseEvent) {
+	if (dragged) {
+		dragged = false
+		return
+	}
+	emit('tap', event)
+}
 </script>
 
 <template>
@@ -62,9 +111,21 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 				:aria-pressed="props.active"
 				:aria-label="t('honeycomb', 'Photo {i}: {name}', { i: formatNumber(props.index + 1), name: props.picture.baseName }, undefined, PLAIN_TEXT)"
 				v-bind="tip(t('honeycomb', 'Make active, double-tap to view full screen'))"
-				@click="emit('tap', $event)"
+				@click="onPhotoClick"
 				@keydown.enter.prevent="emit('view')">
+				<span
+					v-if="cropBackground !== null"
+					class="series-compare__crop"
+					:class="{ 'series-compare__crop--dragging': dragging }"
+					:style="cropBackground"
+					role="img"
+					:aria-label="t('honeycomb', '100 % crop of {name}', { name: props.picture.baseName }, undefined, PLAIN_TEXT)"
+					@pointerdown="onCropDown"
+					@pointermove="onCropMove"
+					@pointerup="onCropUp"
+					@pointercancel="onCropUp" />
 				<img
+					v-else
 					:src="smallSource(imageMember(props.picture), props.imageUrl)"
 					:srcset="gridSrcset(imageMember(props.picture), props.imageUrl)"
 					:sizes="props.photoWidth === null ? '33vw' : `${props.photoWidth}px`"
@@ -136,17 +197,36 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 
 .series-compare__photo {
 	display: block;
+	width: var(--series-compare-photo-width, 100%);
 	padding: 0;
 	border: 0;
 	background: none;
 	cursor: pointer;
 }
 
-.series-compare__photo img {
+/* The frame takes the row's height; the photo sits fitted in it, a crop fills it. */
+.series-compare__photo img,
+.series-compare__crop {
 	display: block;
-	width: var(--series-compare-photo-width, 100%);
+	width: 100%;
+	height: var(--series-compare-photo-height, auto);
 	aspect-ratio: 3 / 2;
+	border-radius: var(--border-radius-element);
+}
+
+.series-compare__photo img {
 	object-fit: contain;
+}
+
+.series-compare__crop {
+	background-color: var(--color-background-darker);
+	background-repeat: no-repeat;
+	cursor: grab;
+	touch-action: none;
+}
+
+.series-compare__crop--dragging {
+	cursor: grabbing;
 }
 
 /* Always shown on a dark disc, so it reads on any photo (owner point 4). */
