@@ -9,13 +9,15 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 lines() { mkdir -p "$(dirname "$work/$2")"; seq "$1" >"$work/$2"; }
 
-lines 250 src/logic/at-warning.ts
-lines 251 src/logic/over-warning.ts
-lines 300 src/logic/at-limit.ts
-lines 301 src/logic/over-limit.ts
-lines 301 lib/Service/Big.php
-lines 301 src/components/Big.vue
+lines 400 src/logic/at-warning.ts
+lines 401 src/logic/over-warning.ts
+lines 450 src/logic/at-limit.ts
+lines 451 src/logic/over-limit.ts
+lines 451 lib/Service/Big.php
+lines 451 src/components/Big.vue
 lines 900 tests/fixtures/pairing/vectors.ts
+lines 900 tests/js/Big.test.ts
+lines 900 tests/php/BigTest.php
 lines 900 docs/dev/mockup/app.js
 lines 900 README.md
 
@@ -35,6 +37,8 @@ expect ts-over-limit fail src/logic/over-limit.ts
 expect php-over-limit fail lib/Service/Big.php
 expect vue-over-limit fail src/components/Big.vue
 expect fixture-exempt pass tests/fixtures/pairing/vectors.ts
+expect ts-test-exempt pass tests/js/Big.test.ts
+expect php-test-exempt pass tests/php/BigTest.php
 expect mockup-exempt pass docs/dev/mockup/app.js
 expect markdown-exempt pass README.md
 expect one-over-among-many fail src/logic/at-limit.ts src/logic/over-limit.ts

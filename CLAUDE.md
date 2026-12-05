@@ -83,8 +83,8 @@ Every tool result is re-read, and paid for, on each later turn.
 
 Binding: `docs/dev/conventions.md`. In short:
 
-- Single responsibility, small public surface, files of at most 300 lines; side effects (files,
-  clock, randomness) injected, never global or static.
+- Single responsibility, small public surface, one reason to change per file (hard limit 450
+  lines, none for tests); side effects (files, clock, randomness) injected, never global or static.
 - Names say *what*, comments say *why*, one line at most; a one-line doc comment on every export
   and public service method. No magic strings or numbers. No duplicated logic.
 - Fail loud: no empty `catch`, typed errors, log through the injected logger, raw error text
