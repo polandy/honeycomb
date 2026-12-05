@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Service\Folder;
 
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\PictureTally;
+use OCA\Honeycomb\Service\Listing\CaptureTimes;
 
 /** Sums up the photo files of one folder: pictures by the pairing rules, bytes, bursts and ages (FOLDERS-005.1 to .4). */
 final class FolderTally {
@@ -42,7 +43,7 @@ final class FolderTally {
 				}
 				$lastActivity = max($lastActivity ?? $file['mtime'], $file['mtime']);
 				$earliestMtime = min($earliestMtime, $file['mtime']);
-				if ($file['captureTime'] !== null) {
+				if (CaptureTimes::real($file['captureTime'])) {
 					$times[] = $file['captureTime'];
 				}
 			}
