@@ -68,7 +68,6 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 		resume: { resumeName: computed(() => counts.value.resumeName), offered: computed(() => counts.value.resumeOffered ?? false), resume: record('resume'), dismiss: record('dismissResume') },
 		seriesCompare: { ...flow, start: record('compareSeries'), startOn: record('compareSeriesOn'), pickRestAndLand: record('pickRestAndLand') },
 		unsaved: shallowRef(null),
-		pendingWrites: shallowRef(0),
 		tagEntry: { open: (chosen) => {
 			calls.push(['tag', chosen])
 			return true
