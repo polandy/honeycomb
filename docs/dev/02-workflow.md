@@ -200,6 +200,11 @@ commit body, word for word. So:
   commit subject and commit bodies; the screenshots rule only names what is owed). After editing a
   title or description on GitHub, run `scripts/check-pr-message.sh <pr-number>` to judge the real
   text, comments included.
+- **`scripts/pre-push-check.sh [title]` runs green before the first push** (`scripts/verify.sh` runs
+  it too): the title, the test-first commit order, markdownlint on the changed Markdown, and docs or
+  `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). A pull request that changes
+  the UI also gets its `## Screenshots` comment (§2.7). Start `/pr-review` only after the local
+  verify is green and never while CI is pending.
 
 ## 2.6 CI and review
 

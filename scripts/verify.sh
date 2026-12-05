@@ -36,6 +36,7 @@ step "release version" scripts/release-version.sh
 step audit scripts/audit.sh
 # The branch's commits stand in for the PR title and description CI judges (docs/dev/02-workflow.md §2.5).
 step "pull request message" scripts/check-pr-message.sh
+step "pre-push check" scripts/pre-push-check.sh
 step markdownlint npx --yes "markdownlint-cli2@$MARKDOWNLINT_CLI2_VERSION"
 step "workflow lint" scripts/workflow-lint.sh
 step reuse uvx --from "reuse==$REUSE_VERSION" reuse lint
