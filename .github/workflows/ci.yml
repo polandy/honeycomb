@@ -177,7 +177,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
       - run: scripts/unused-exports.sh
       - run: npx eslint
       - run: npx vue-tsc
@@ -197,7 +203,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
       - run: scripts/xmp-interop.sh
 
   e2e:
@@ -298,7 +310,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
       - run: npm run build
       - run: scripts/package.sh
       - run: scripts/package-install.sh build/artifacts/*.tar.gz
