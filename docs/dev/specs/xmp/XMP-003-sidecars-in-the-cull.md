@@ -283,6 +283,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the user rates, flags and labels it, then the loupe shows the next picture
 - **Then** nothing is saved before the loupe moves on; then one pass saves each sidecar of the
   picture once, with all three changes
+- **When** the user rates the picture and closes the loupe instead
+- **Then** the rating is written at once, without waiting for the 2 s
 
 ### XMP-003.26 – A picture left alone is written after 2 s
 
