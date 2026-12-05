@@ -49,6 +49,30 @@ test('takes at most two rows on a phone, with Review rejects and Compare series 
 	await expect(page.getByRole('button', { name: /^Compare series \d/ })).toBeVisible()
 })
 
+/** Whether the counter text sits on one line, and the bar is no wider than its 80 px basis. */
+async function progressOneLine(page: Page) {
+	return page.locator('.cull-progress').evaluate((progress) => {
+		const count = progress.querySelector('.cull-progress__count')!
+		const bar = progress.querySelector('.cull-progress__bar')
+		const lineHeight = parseFloat(getComputedStyle(count).lineHeight)
+		return {
+			oneLine: count.getBoundingClientRect().height < lineHeight * 1.5,
+			barWidth: bar && bar.getBoundingClientRect().width > 0 ? bar.getBoundingClientRect().width : 0,
+		}
+	})
+}
+
+// spec: GRID-001.17
+test('keeps the progress counter on one line, with the bar shrinking or hidden, on every width', async ({ page }) => {
+	await cullTwo(page)
+	for (const viewport of [PHONE, TABLET_PORTRAIT, DESKTOP]) {
+		await page.setViewportSize(viewport)
+		const { oneLine, barWidth } = await progressOneLine(page)
+		expect(oneLine, `counter wraps at ${viewport.width} px`).toBe(true)
+		expect(barWidth).toBeLessThanOrEqual(80)
+	}
+})
+
 // spec: GRID-001.17, DELETE-002.19
 test('keeps Review rejects and Compare series in the toolbar on a desktop, and Review rejects in the More menu too', async ({ page }) => {
 	await page.setViewportSize(DESKTOP)
@@ -68,6 +92,7 @@ test('keeps one row at tablet portrait width, with the flag chips as icon and co
 	await cullTwo(page)
 
 	expect(await toolbarRows(page)).toBe(1)
+	await expect(page.locator('.cull-progress__bar')).toBeHidden()
 	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Compare series' })).toBeVisible()
 	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged' })

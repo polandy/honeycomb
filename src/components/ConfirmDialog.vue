@@ -88,7 +88,11 @@ onMounted(async () => {
 				@click="emit('cancel')">
 				{{ props.cancelLabel ?? t('honeycomb', 'Cancel') }}
 			</NcButton>
-			<NcButton :variant="props.danger ? 'error' : props.secondary ? 'secondary' : 'primary'" :disabled="props.confirmDisabled" @click="emit('confirm')">
+			<NcButton
+				:class="{ 'confirm-dialog__confirm--danger': props.danger }"
+				:variant="props.danger ? 'error' : props.secondary ? 'secondary' : 'primary'"
+				:disabled="props.confirmDisabled"
+				@click="emit('confirm')">
 				{{ props.confirmLabel }}
 			</NcButton>
 		</template>
@@ -96,6 +100,16 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* Solid, so an enabled destructive button never reads as a disabled, pale one (DELETE-002.36). */
+.confirm-dialog__confirm--danger:not(:disabled) {
+	background-color: var(--color-element-error, var(--color-error));
+	color: var(--color-primary-element-text, #fff);
+}
+
+.confirm-dialog__confirm--danger:not(:disabled):hover {
+	background-color: var(--color-error-hover, var(--color-error));
+}
+
 .confirm-dialog__progress {
 	display: flex;
 	align-items: center;

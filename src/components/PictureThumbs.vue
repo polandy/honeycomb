@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<{
 	pictures: readonly Picture<ListingEntry>[]
 	/** What a tap does, e.g. "Rescue". */
 	action: string
-	/** The tile's frame: red for pictures that go, primary for pictures that stay. */
+	/** The tile's frame: neutral for pictures that go, primary for pictures that stay. */
 	tone: 'error' | 'primary'
 	imageUrl: ImageUrlFor
 	/** A second line under the name. */
@@ -59,10 +59,16 @@ const emit = defineEmits<{
 	min-height: 44px;
 	margin: 0;
 	padding: calc(var(--default-grid-baseline) * 1);
-	border: 2px solid var(--color-element-error, var(--color-error));
+	border: 2px solid var(--color-border-maxcontrast);
 	border-radius: var(--border-radius-large);
 	background: var(--color-main-background);
 	text-align: start;
+}
+
+/* Focus keeps the frame: the browser's outline marks it, so no tile turns black. */
+.picture-thumbs__tile--error:focus,
+.picture-thumbs__tile--error:hover {
+	border-color: var(--color-border-maxcontrast);
 }
 
 /* Nextcloud's own button hover is the light primary, on which the grey caption and the blue action fall below 4.5:1. */

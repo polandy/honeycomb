@@ -15,8 +15,7 @@ import DeleteStats from './DeleteStats.vue'
 import PictureThumbs from './PictureThumbs.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { folderLabel } from '../logic/cull.ts'
-import { deleteSummary, filesOf } from '../logic/delete-summary.ts'
-import { badgeExtension } from '../logic/pair-badge.ts'
+import { deleteSummary, fileKinds } from '../logic/delete-summary.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -41,10 +40,10 @@ const stats = computed(() => [
 	{ value: formatFileSize(summary.value.bytes), label: t('honeycomb', 'to free') },
 ])
 
-/** The tile's caption: its folder when the cull has several, and the kinds of its files. */
+/** The tile's caption: its folder when the cull has several, why it is here and the kinds of its files. */
 function caption(picture: Picture<ListingEntry>): string {
-	const kinds = filesOf(picture).map((file) => badgeExtension(file.entry)).join(' + ')
-	return props.folders > 1 ? `${folderLabel(picture.folder, props.folderSet)} · ${kinds}` : kinds
+	const text = `${t('honeycomb', 'Rejected')} · ${fileKinds(picture)}`
+	return props.folders > 1 ? `${folderLabel(picture.folder, props.folderSet)} · ${text}` : text
 }
 </script>
 

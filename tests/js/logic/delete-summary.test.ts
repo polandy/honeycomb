@@ -6,7 +6,7 @@ import type { Picture } from '../../../src/logic/pairing.ts'
 
 import { describe, expect, it } from 'vitest'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
-import { deleteSummary, filesOf, rejectedPictures } from '../../../src/logic/delete-summary.ts'
+import { deleteSummary, fileKinds, filesOf, rejectedPictures } from '../../../src/logic/delete-summary.ts'
 import { listingEntry, pictureOf, picturesOf } from './listing-entries.ts'
 
 const PAIR = picturesOf([
@@ -36,6 +36,19 @@ describe('filesOf', () => {
 	it('lists the one member of a single', () => {
 		expect(paths(SINGLE)).toEqual([['rendered', '/Trip/Day 2/IMG_2.JPG']])
 		expect(paths(RAW_ONLY)).toEqual([['raw', '/Trip/Day 2/IMG_3.NEF']])
+	})
+})
+
+describe('fileKinds', () => {
+	// spec: DELETE-002.35
+	it('names each kind of file once and counts the kinds that occur more than once', () => {
+		expect(fileKinds(PAIR)).toBe('JPG + CR3 + 2 XMP')
+	})
+
+	// spec: DELETE-002.35
+	it('names the one member of a single without a count', () => {
+		expect(fileKinds(SINGLE)).toBe('JPG')
+		expect(fileKinds(RAW_ONLY)).toBe('NEF')
 	})
 })
 

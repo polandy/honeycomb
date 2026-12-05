@@ -40,7 +40,7 @@ describe('RejectReview', () => {
 		expect(wrapper.find('.delete-stats').text()).toBe('2photos4files5 kBto free')
 		const tiles = wrapper.findAll('.picture-thumbs__tile')
 		expect(tiles.map((tile) => tile.attributes('aria-label'))).toEqual([undefined, undefined])
-		expect(tiles[0]!.text()).toBe('IMG_1A · JPG + CR3 + XMPRescue')
+		expect(tiles[0]!.text()).toBe('IMG_1A · Rejected · JPG + CR3 + XMPRescue')
 		expect(tiles[0]!.find('img').attributes('src')).toBe('/image/2')
 
 		await tiles[1]!.trigger('click')

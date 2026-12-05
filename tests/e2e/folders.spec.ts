@@ -183,7 +183,7 @@ test('opens a level by its row and breadcrumb and keeps Include subfolders off a
 
 	const crumbs = list.getByRole('navigation', { name: 'Level' })
 	await expect(crumbs.locator('[aria-current="location"]')).toHaveText('Alps')
-	await expect(list.getByRole('button', { name: 'Cull this level' })).toBeEnabled()
+	await expect(list.getByRole('button', { name: 'Cull the photos of this folder' })).toBeEnabled()
 	await expect(list.getByRole('article', { name: 'Photos directly in Alps' })).toContainText('1 photo')
 	await expect(list.getByRole('article', { name: 'Day 1' })).toBeVisible()
 	await expectTouchTargets(list, 'folder level')

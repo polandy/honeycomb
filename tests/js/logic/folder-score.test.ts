@@ -30,7 +30,7 @@ describe('folderReason', () => {
 	// spec: FOLDERS-001.4
 	it('words the undecided share, bursts, size and year, never the score', () => {
 		const folder = row({ photos: 100, undecided: 63, bursts: 18, bytes: 4.2 * GB, oldest: Date.UTC(2019, 6, 1) / 1000 })
-		expect(folderReason(folder)).toBe('63 % undecided · 18 in bursts · 4.2 GB · 2019')
+		expect(folderReason(folder)).toBe('63 % undecided · 18 in series · 4.2 GB · 2019')
 	})
 
 	// spec: FOLDERS-001.5

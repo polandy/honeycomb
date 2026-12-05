@@ -175,6 +175,9 @@ test('opens the info panel as a bottom sheet over the action bar on a phone', as
 	await expect(loupe.getByRole('separator', { name: 'Resize info panel' })).toBeHidden()
 	const stage = (await loupe.locator('.loupe-stage').boundingBox())!
 	expect(stage.width).toBe(phone.width)
+	// spec: LOUPE-001.30
+	const covered = await page.evaluate(({ top, width }) => Array.from({ length: Math.floor(width / 30) }, (_, step) => document.elementFromPoint(step * 30 + 15, top + 8)?.closest('.loupe-info') !== null), { top: box.y, width: phone.width })
+	expect(covered.every(Boolean)).toBe(true)
 	await page.screenshot({ path: testInfo.outputPath('loupe-info-phone.png') })
 })
 

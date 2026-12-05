@@ -193,6 +193,7 @@ IMAGES-001.
 | 2026-11-10 | LOUPE-001.17 closed by a guard test; the loupe has no transition |
 | 2026-11-12 | .21 the info panel is a bottom sheet at 520 px and below (UX H4) |
 | 2026-12-04 | .21 the bottom sheet in portrait too, so the panel never takes a third of a tablet's width (review 2026-12-02 D6) |
+| 2026-12-04 | The info sheet sits above the filmstrip's series badges (.30; review 2026-12-02 U10) |
 | 2026-11-12 | .20 a pinned filmstrip also keeps the title row above the photo (UX H5) |
 | 2026-11-12 | .13 the filmstrip shows what fits; .19 its Lightroom-like look, .20 pinned filmstrip and rating row |
 | 2026-11-13 | .24 the gesture guide orders keys and gestures by pointer type (UX M8) |
@@ -332,3 +333,9 @@ IMAGES-001.
 - **When** the title row shows
 - **Then** the picture's name is visible, never squeezed to no width: the row wraps its buttons
   to a second line before the name drops under a few characters
+
+### LOUPE-001.30 – The info sheet covers the series badges on a phone
+
+- **Given** the loupe on a phone with the info sheet open over a filmstrip with series badges
+- **When** the sheet and a badge overlap
+- **Then** the sheet is on top: no badge or filmstrip mark draws over it

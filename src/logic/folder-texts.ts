@@ -50,7 +50,7 @@ export function formatBytes(bytes: number): string {
 /** The four lines of the progress card. */
 export function progressTexts(progress: FolderProgress): { headline: string, folders: string, month: string, decided: string } {
 	return {
-		headline: `${progress.donePercent} % of photos in done folders`,
+		headline: `${progress.donePercent} % of the photos are in done folders`,
 		folders: `${formatCount(progress.doneFolders)} of ${formatCount(progress.folders)} folders done`,
 		month: `${formatCount(progress.doneThisMonth)} this month`,
 		decided: `${progress.decidedPercent} % of all photos decided`,

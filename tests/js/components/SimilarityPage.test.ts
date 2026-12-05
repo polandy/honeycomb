@@ -250,13 +250,27 @@ describe('SimilarityPage', () => {
 		expect(sharpness.measures).toHaveLength(1)
 	})
 
-	// spec: SETTINGS-001.36
-	it('offers only folders inside a library root, and every folder while none is set', () => {
-		const note = (wrapper: ReturnType<typeof mountPage>) => wrapper.findComponent(FolderTree).props('disabledNote') as (path: string) => string | null
-		const limited = note(mountPage(undefined, ['/Photos']))
+	// spec: SETTINGS-001.37
+	it('lists only the folders of the library roots and every folder while none is set', async () => {
+		const folders = ['/Photos', '/Docs'].map((path) => ({ name: path.slice(1), path, hasSubfolders: false, pictures: null, picturesBelow: null, picturesBelowApproximate: false, orphanedSidecars: null, orphanedSidecarsBelow: null }))
+		const listed = async (roots: string[]) => {
+			const wrapper = mount(SimilarityPage, { props: { seams: seams().fake, sharpness: sharpnessSeams().fake, listFolders: async () => folders, roots, navigation: fakePageNavigation().seams } })
+			return (await wrapper.findComponent(FolderTree).props('listFolders')!('/')).map((each: { path: string }) => each.path)
+		}
 
-		expect(limited('/Photos/2025')).toBeNull()
-		expect(limited('/Docs')).toContain('Outside your library roots')
-		expect(note(mountPage())('/Docs')).toBeNull()
+		expect(await listed(['/Photos'])).toEqual(['/Photos'])
+		expect(await listed([])).toEqual(['/Photos', '/Docs'])
+	})
+
+	// spec: SETTINGS-001.37
+	it('chooses the one library root at once, so Start works, and names it', async () => {
+		const wrapper = mountPage(undefined, ['/Photos'])
+		await flushPromises()
+
+		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Photos'])
+		expect(wrapper.text()).toContain('Folder: /Photos')
+		expect(button(wrapper, 'Start')!.attributes('disabled')).toBeUndefined()
+		expect(button(mountPage(undefined, ['/Photos', '/Archive']), 'Start')!.attributes('disabled')).toBe('')
+		expect(button(mountPage(), 'Start')!.attributes('disabled')).toBe('')
 	})
 })

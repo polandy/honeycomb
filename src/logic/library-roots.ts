@@ -46,6 +46,14 @@ export function isInsideRoots(roots: readonly string[], path: string): boolean {
 	return !folder.split('/').some((segment) => DOT_SEGMENTS.has(segment)) && roots.some((root) => folder === root || folder.startsWith(`${root}/`))
 }
 
+/** The folders of a listing a scan page offers: inside a root or above one, every folder while no root is set. */
+export function libraryFolders<F extends { readonly path: string }>(roots: readonly string[], folders: readonly F[]): F[] {
+	return folders.filter((each) => {
+		const path = normalizeRoot(each.path)
+		return isInsideRoots(roots, path) || roots.some((root) => root.startsWith(`${path}/`))
+	})
+}
+
 /** Why the input cannot join the roots, null when it can. */
 function rootRefusal(roots: readonly string[], input: string): LibraryRootRefusal | null {
 	const path = normalizeRoot(input)

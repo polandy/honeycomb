@@ -26,7 +26,7 @@ describe('PickerRecentSets', () => {
 		const wrapper = mount(PickerRecentSets, { props: { items: ITEMS } })
 		const rows = wrapper.findAll('button.picker-recent-sets__row')
 
-		expect(rows.map((row) => row.text())).toEqual(['Trip + subfolders2 / 3 decided', '2 folders0 / 40 decided'])
+		expect(rows.map((row) => row.text())).toEqual(['Trip + subfolders2 of 3 photos decided', '2 folders0 of 40 photos decided'])
 		expect(rows.map((row) => row.attributes('aria-current'))).toEqual(['true', undefined])
 		await rows[1]!.trigger('click')
 
