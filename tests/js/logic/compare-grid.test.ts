@@ -44,7 +44,7 @@ describe('compareGrid', () => {
 		expect(grid.photoWidth).toBeGreaterThanOrEqual(220)
 	})
 
-	// spec: SERIES-001.32
+	// spec: SERIES-001.25
 	it('stretches the photo frames over the height the rows leave, a wide frame as wide as its column', () => {
 		const grid = compareGrid({ count: 5, width: 1416, height: 760 })
 

@@ -164,7 +164,7 @@ describe('LoupeInfo', () => {
 		const wrapper = mountInfo(picture, UNDECIDED, { tags: ['Anna'], writability: 'writable' })
 		const sidecars = wrapper.findAll('dd').find((value) => value.text() === 'IMG_1.JPG.xmp')!
 
-		expect(sidecars.html()).toContain('IMG_1.<wbr>JPG.<wbr>xmp')
+		expect(sidecars.html().replaceAll(/ data-v-\w+=""/g, '')).toContain('IMG_1.<wbr>JPG.<wbr>xmp')
 		expect(sidecars.classes()).toContain('loupe-info__file-name')
 		expect(getComputedStyle(sidecars.element).overflowWrap).not.toBe('anywhere')
 	})

@@ -22,7 +22,7 @@ async function mountCropped() {
 }
 
 describe('the series compare\'s 100 % crop', () => {
-	// spec: SERIES-001.33
+	// spec: SERIES-001.26
 	it('starts off, with the photos fitted', async () => {
 		const wrapper = mountSeriesCompare({}, PHOTOS)
 		await flushPromises()
@@ -32,13 +32,13 @@ describe('the series compare\'s 100 % crop', () => {
 		expect(wrapper.findAll('.series-compare__photo img')).toHaveLength(3)
 	})
 
-	// spec: SERIES-001.33
+	// spec: SERIES-001.26
 	it('shows every photo at its own pixel size around the same spot, and fits them again when toggled off', async () => {
 		const wrapper = await mountCropped()
 
 		expect(toggle(wrapper).attributes('aria-pressed')).toBe('true')
 		expect(wrapper.findAll('.series-compare__photo img')).toHaveLength(0)
-		expect(crops(wrapper).map((crop) => (crop.element as HTMLElement).style.backgroundImage)).toEqual(['url(/image/1/0)', 'url(/image/2/0)', 'url(/image/3/0)'])
+		expect(crops(wrapper).map((crop) => (crop.element as HTMLElement).style.backgroundImage)).toEqual(['url("/image/1/0")', 'url("/image/2/0")', 'url("/image/3/0")'])
 		expect(crops(wrapper).map((crop) => (crop.element as HTMLElement).style.backgroundSize)).toEqual(Array(3).fill('3000px 2000px'))
 		expect(positions(wrapper)).toEqual(Array(3).fill('50% 50%'))
 		expect(crops(wrapper).map((crop) => crop.attributes('aria-label'))).toEqual(['100 % crop of IMG_1', '100 % crop of IMG_2', '100 % crop of IMG_3'])
@@ -49,7 +49,7 @@ describe('the series compare\'s 100 % crop', () => {
 		expect(wrapper.findAll('.series-compare__photo img')).toHaveLength(3)
 	})
 
-	// spec: SERIES-001.33
+	// spec: SERIES-001.26
 	it('moves the same spot in every photo while one is dragged, and keeps the spot at the next toggle', async () => {
 		const wrapper = await mountCropped()
 		const second = crops(wrapper)[1]!
@@ -65,7 +65,7 @@ describe('the series compare\'s 100 % crop', () => {
 		expect(positions(wrapper).map((position) => parseFloat(position))).toEqual(Array(3).fill(expect.closeTo(x, 3)))
 	})
 
-	// spec: SERIES-001.33
+	// spec: SERIES-001.26
 	it('does not move on a move without a pressed pointer', async () => {
 		const wrapper = await mountCropped()
 
@@ -74,7 +74,7 @@ describe('the series compare\'s 100 % crop', () => {
 		expect(positions(wrapper)).toEqual(Array(3).fill('50% 50%'))
 	})
 
-	// spec: SERIES-001.33
+	// spec: SERIES-001.26
 	it('lets a drag pass without making the card active, and a plain tap make it active', async () => {
 		const wrapper = await mountCropped()
 		const first = crops(wrapper)[0]!

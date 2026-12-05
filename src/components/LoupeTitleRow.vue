@@ -8,7 +8,7 @@ import type { LoupeCounter } from '../logic/immich-paging.ts'
 import { computed, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
-import FlagButtonsToggle from './FlagButtonsToggle.vue'
+import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import SeriesHint from './SeriesHint.vue'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
@@ -121,17 +121,6 @@ const SERIES_MARK = '⧉'
 			</template>
 		</NcButton>
 		<NcButton
-			v-if="props.movable"
-			variant="tertiary"
-			:aria-label="t('honeycomb', 'Move this photo')"
-			v-bind="tip(t('honeycomb', 'Move this photo'), keyCap('move'))"
-			@click="emit('move')">
-			<template #icon>
-				<AppIcon name="move" />
-			</template>
-		</NcButton>
-		<FlagButtonsToggle :shown="props.flagButtonsShown" @update:shown="emit('update:flagButtonsShown', $event)" />
-		<NcButton
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle info panel')"
 			v-bind="tip(t('honeycomb', 'Info panel'), keyCap('info'))"
@@ -154,16 +143,6 @@ const SERIES_MARK = '⧉'
 		</NcButton>
 		<NcButton
 			variant="tertiary"
-			:aria-label="t('honeycomb', 'Toggle filmstrip')"
-			v-bind="tip(t('honeycomb', 'Filmstrip'))"
-			:pressed="props.filmstripOpen"
-			@update:pressed="emit('update:filmstripOpen', $event)">
-			<template #icon>
-				<AppIcon name="film" />
-			</template>
-		</NcButton>
-		<NcButton
-			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle Nextcloud navigation')"
 			v-bind="tip(t('honeycomb', 'Nextcloud navigation'))"
 			:pressed="props.navigationShown"
@@ -172,6 +151,13 @@ const SERIES_MARK = '⧉'
 				<AppIcon name="menu" />
 			</template>
 		</NcButton>
+		<LoupeMoreMenu
+			:movable="props.movable"
+			:filmstripOpen="props.filmstripOpen"
+			:flagButtonsShown="props.flagButtonsShown"
+			@move="emit('move')"
+			@update:filmstripOpen="emit('update:filmstripOpen', $event)"
+			@update:flagButtonsShown="emit('update:flagButtonsShown', $event)" />
 	</header>
 </template>
 

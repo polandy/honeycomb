@@ -8,10 +8,12 @@ import { ActionsStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
-const mountMenu = (props: Partial<{ movable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean }> = {}) => mount(LoupeMoreMenu, {
-	props: { movable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
-	global: { stubs: { NcActions: ActionsStub } },
-})
+function mountMenu(props: Partial<{ movable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean }> = {}) {
+	return mount(LoupeMoreMenu, {
+		props: { movable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
+		global: { stubs: { NcActions: ActionsStub } },
+	})
+}
 const entries = (wrapper: ReturnType<typeof mountMenu>) => wrapper.findAll('li').map((li) => li.text())
 
 describe('LoupeMoreMenu', () => {

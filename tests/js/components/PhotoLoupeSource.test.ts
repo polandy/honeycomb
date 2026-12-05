@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { immichSource } from '../../../src/logic/opened-source.ts'
-import { menuItem, mountLoupe } from './mount-loupe.ts'
+import { button, menuItem, mountLoupe } from './mount-loupe.ts'
 
 const DECISIONS_ONLY = immichSource('andy-phone').capabilities
 
