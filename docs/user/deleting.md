@@ -4,6 +4,8 @@ Every photo you delete goes to the Nextcloud trash bin, with all its files (JPEG
 sidecars), where you can restore it until the trash bin empties itself. Keep a backup all the same.
 honeycomb deletes a file for good only after you confirm a warning that names it (see
 [Files the trash bin would not keep](#files-the-trash-bin-would-not-keep)).
+An admin can turn deleting and moving photos off for everyone
+([protect the originals](admin/apps-and-commands.md#protect-the-originals)).
 
 A photo restored from the trash bin comes back without a decision of its own. If a sidecar of its
 files states a pick, reject or *Keep RAW*, honeycomb takes it over again the next time it sees the

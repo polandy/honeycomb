@@ -23,6 +23,7 @@ enum ApiError: string {
 	case FolderExists = 'folder-exists';
 	case Storage = 'storage';
 	case TooLarge = 'too-large';
+	case Protected = 'protected';
 
 	/**
 	 * The HTTP status the route answers with.
@@ -33,7 +34,7 @@ enum ApiError: string {
 			self::Unauthorized => Http::STATUS_UNAUTHORIZED,
 			self::Request => Http::STATUS_BAD_REQUEST,
 			self::FolderNotFound, self::ImageNotFound => Http::STATUS_NOT_FOUND,
-			self::FolderNotReadable, self::ImageNotReadable, self::FolderNotWritable => Http::STATUS_FORBIDDEN,
+			self::FolderNotReadable, self::ImageNotReadable, self::FolderNotWritable, self::Protected => Http::STATUS_FORBIDDEN,
 			self::TrashBinDisabled, self::FolderExists => Http::STATUS_CONFLICT,
 			self::TooLarge => Http::STATUS_REQUEST_ENTITY_TOO_LARGE,
 			self::Storage => Http::STATUS_INTERNAL_SERVER_ERROR,

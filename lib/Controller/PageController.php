@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Controller;
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Service\App\AppVisits;
 use OCA\Honeycomb\Service\App\ScriptManifest;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -29,11 +30,12 @@ final class PageController extends Controller {
 		private IUserSession $userSession,
 		private IGroupManager $groups,
 		private AppVisits $visits,
+		private OriginalsGuard $originals,
 	) {
 		parent::__construct($appName, $request);
 	}
 
-	/** The app page, its hashed script (APP-001.10) and whether the user is an admin (SETTINGS-001.27); records the visit (IMAGES-001.16). */
+	/** The app page, its hashed script (APP-001.10) and whether the user is an admin (SETTINGS-001.27) and the originals are protected (APP-001.29); records the visit (IMAGES-001.16). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/')]
@@ -45,6 +47,7 @@ final class PageController extends Controller {
 		return $this->withHashWorkers(new TemplateResponse(Application::APP_ID, 'main', [
 			'script' => $this->scripts->script(ScriptManifest::MAIN),
 			'admin' => $this->isAdmin(),
+			'protectOriginals' => $this->originals->isOn(),
 		]));
 	}
 

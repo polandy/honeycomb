@@ -11,6 +11,7 @@ use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\PageController;
 use OCA\Honeycomb\Service\App\AppVisits;
 use OCA\Honeycomb\Service\App\ScriptManifest;
+use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -25,6 +26,8 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 final class PageControllerTest extends TestCase {
+	use ProtectsOriginals;
+
 	/** @var list<string> the users whose visit was stored */
 	private array $visited = [];
 
@@ -84,6 +87,13 @@ final class PageControllerTest extends TestCase {
 		$this->assertFalse($this->controller(admin: true, signedIn: false)->index()->getParams()['admin']);
 	}
 
+	// spec: APP-001.29
+	public function testIndexTellsThePageWhetherTheOriginalsAreProtected(): void {
+		$this->assertFalse($this->controller()->index()->getParams()['protectOriginals']);
+		$this->protectOriginals = 'yes';
+		$this->assertTrue($this->controller()->index()->getParams()['protectOriginals']);
+	}
+
 	/** The controller over the built script manifest of the fixtures, for a user who is an admin or not. */
 	private function controller(bool $admin = false, bool $signedIn = true): PageController {
 		$apps = $this->createStub(IAppManager::class);
@@ -99,7 +109,7 @@ final class PageControllerTest extends TestCase {
 			$this->visited[] = $userId;
 			return true;
 		});
-		return new PageController(Application::APP_ID, $this->createStub(IRequest::class), new ScriptManifest($apps), $session, $groups, new AppVisits($config));
+		return new PageController(Application::APP_ID, $this->createStub(IRequest::class), new ScriptManifest($apps), $session, $groups, new AppVisits($config), $this->originalsGuard());
 	}
 
 	// spec: APP-001.1

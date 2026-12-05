@@ -94,5 +94,6 @@
 5 16.5 tests/e2e/statistics-highlights.spec.ts
 5 22.4 tests/e2e/statistics.spec.ts
 5 20.8 tests/e2e/touch-targets.spec.ts
+5 3.0 tests/e2e/protect-originals.spec.ts
 4 10.0 tests/e2e/folder-picker-large.spec.ts
 2 6.0 tests/e2e/first-use-dialogs.spec.ts

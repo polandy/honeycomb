@@ -17,6 +17,7 @@ use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Listing\ListingTooLargeException;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCP\AppFramework\Http;
@@ -84,6 +85,17 @@ final class ApiResponseTest extends TestCase {
 
 		$this->assertSame($status, $response->getStatus());
 		$this->assertSame(['error' => $code], json_decode($response->render(), true));
+	}
+
+	// spec: APP-004.8
+	public function testProtectedOriginalsAnswer403WithItsCode(): void {
+		$response = $this->api($this->createStub(IUser::class))->forUser(function (): Response {
+			throw new OriginalsProtectedException('The admin protects the originals');
+		});
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['error' => 'protected'], json_decode($response->render(), true));
+		$this->assertSame([], $this->logger->lines);
 	}
 
 	/** @return array<string, array{\Throwable}> */

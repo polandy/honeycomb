@@ -15,6 +15,8 @@ use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Stats\StatsService;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCP\App\IAppManager;
@@ -44,6 +46,7 @@ final class TrashService {
 		private StatsService $stats,
 		private LockWait $lockWait,
 		private FreshEtag $freshEtag,
+		private OriginalsGuard $originals,
 	) {
 	}
 
@@ -52,12 +55,14 @@ final class TrashService {
 	 * @param array<array-key, mixed> $pictures
 	 * @return list<list<array{fileId: int, result: TrashResult}>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
+	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
 	 * @throws TrashBinDisabledException when deleting would not be restorable; nothing is touched
 	 * @throws \OCP\DB\Exception when the rows cannot be read; nothing is touched
 	 */
 	public function trash(IUser $user, array $pictures, mixed $expect = null): array {
 		$pictures = $this->parse($pictures);
 		$expectation = self::expectation($expect);
+		$this->originals->refuse();
 		if (!$this->appManager->isEnabledForUser('files_trashbin', $user)) {
 			throw new TrashBinDisabledException('The trash bin is disabled for the user');
 		}

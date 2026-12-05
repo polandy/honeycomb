@@ -395,6 +395,13 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **When** a user calls one more than 600 times a minute (the image route 6,000)
 - **Then** Nextcloud answers `429`; the write routes keep their limit
 
+### IMMICH-004.42 – Protected originals refuse a block with a trash
+
+- **Given** an admin turned the switch `protect_originals` on (ADR 0079)
+- **When** a write block arrives in which at least one asset asks for a trash
+- **Then** the whole block answers `403` with `{"error": "protected"}` and Immich receives no call;
+  a block without a trash (favourite, rating, archive, restore) runs as before
+
 ## History
 
 | Date | Change |
@@ -402,3 +409,4 @@ a reject goes to the Immich trash bin by default and can be restored.
 | 2026-12-04 | Write stored per success within a time budget, albums once, rate limits (.38 to .41, review 2026-12-02 I3, I4) |
 | 2026-12-01 | *Write to Immich* is a toolbar button with an icon and a badge (.27, IMMICH-002.39) |
 | 2026-11-30 | A trash write leaves the grid, and the write dialog's footer wraps (.35, .36, owner acceptance) |
+| 2026-12-05 | Protected originals refuse a block with a trash (.42, ADR 0079) |

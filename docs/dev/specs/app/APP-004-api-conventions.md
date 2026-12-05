@@ -15,9 +15,9 @@ and one paging loop.
 - A failure of an `/apps/honeycomb/api/v1` route answers its HTTP status with the body
   `{"error": "<code>"}`. The codes: `unauthorized` (`401`), `request` (`400`), `folder-not-found`
   and `image-not-found` (`404`), `folder-not-readable`, `folder-not-writable` and
-  `image-not-readable` (`403`), `trash-bin-disabled` and `folder-exists` (`409`), `too-large`
-  (`413`). A route may add fields; the Immich routes keep their own codes (IMMICH-001) and add
-  `scope` to a `403`.
+  `image-not-readable` (`403`), `protected` (`403`, ADR 0079), `trash-bin-disabled` and
+  `folder-exists` (`409`), `too-large` (`413`). A route may add fields; the Immich routes keep
+  their own codes (IMMICH-001) and add `scope` to a `403`.
 - A paginated route takes `cursor` and answers `nextCursor`, `null` after the last page. The
   client hands `nextCursor` back as `cursor` and never reads inside it. No `cursor` asks for the
   first page.
@@ -78,6 +78,19 @@ and one paging loop.
 - **Then** the body is `{"error": "storage"}` with status `500`, the failure is logged, and its
   text never reaches the browser; any other exception stays a server error
 
+### APP-004.8 – Protected originals answer their code
+
+- **Given** a route the switch `protect_originals` refuses (ADR 0079)
+- **When** it answers
+- **Then** the body is `{"error": "protected"}` with status `403`, and nothing is logged
+
+### APP-004.9 – Only `yes` protects the originals
+
+- **Given** the app config value `honeycomb` / `protect_originals`
+- **When** a request reads it
+- **Then** only `yes` turns the switch on; `no`, an empty value, `true`, any other value or a
+  missing key leave it off; a value that cannot be read turns it on and logs one error per request
+
 ## History
 
 | Date | Change |
@@ -86,3 +99,4 @@ and one paging loop.
 | 2026-11-24 | A `400` names its reason (ADR 0057). |
 | 2026-12-04 | A storage failure answers `{"error": "storage"}` (APP-004.7, review 2026-12-02 B7) |
 | 2026-12-05 | `too-large` (`413`) for a listing over the listed file limit (LISTING-001.21) |
+| 2026-12-05 | `protected` (`403`) and the switch `protect_originals` (APP-004.8, .9, ADR 0079) |

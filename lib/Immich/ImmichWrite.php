@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Immich;
 
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /**
@@ -24,15 +26,20 @@ final class ImmichWrite {
 		private ImmichDecisionStore $store,
 		private ITimeFactory $time,
 		private WriteCounter $stats,
+		private OriginalsGuard $originals,
 	) {
 	}
 
 	/**
 	 * Trashes, restores and updates the assets, and answers each one's result in the asked order; the time budget gone, the assets left fail as busy.
 	 * @return array{results: list<WriteResult>}
+	 * @throws OriginalsProtectedException for a block with a trash while the admin protects the originals; Immich gets no call
 	 */
 	public function write(Connection $connection, mixed $assets): array {
 		$changes = $this->changes($assets);
+		if (array_filter($changes, static fn (AssetChange $change): bool => $change->trash) !== []) {
+			$this->originals->refuse();
+		}
 		$decisions = $this->store->find($connection->user, $connection->id, array_keys($changes));
 		$deadline = $this->time->getTime() + self::TIME_BUDGET_SECONDS;
 		$progress = new WriteProgress();
