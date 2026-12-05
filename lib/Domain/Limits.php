@@ -9,9 +9,11 @@ namespace OCA\Honeycomb\Domain;
 
 /** The sizes every package checks a request against. */
 final class Limits {
+	/** The most pictures one listing holds; a set above it is cut to the earliest by capture time (ADR 0078). */
+	public const int PICTURES = 20_000;
 	/** The most entries one folder set lists: 20,000 pictures of a RAW, a JPEG and a sidecar each (`docs/dev/plan.md` Multiple folders). */
 	public const int ENTRIES = 60_000;
-	/** The most listed files one listing reads before it cuts to the entries; more would exhaust the PHP memory (LISTING-001.21). */
+	/** The most listed files one listing reads before it cuts to the pictures; more would exhaust the PHP memory (LISTING-001.21). */
 	public const int LISTED_FILES = 120_000;
 
 	/** The most files one move or trash request carries, so it ends well inside a timeout (ADR 0029). */

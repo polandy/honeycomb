@@ -8,14 +8,17 @@
 ## Purpose
 
 The client needs every photo file and sidecar of a folder set, with the facts to pair, sort and
-show them, from one request per folder. The server lists; it never pairs (ADR 0006).
+show them, from one request per folder. The server lists and, to cap a set, pairs files into pictures
+(ADR 0078); the client still pairs, sorts and shows them (ADR 0006).
 
 ## Behaviour
 
-`GET /apps/honeycomb/api/v1/entries?path=<folder>[&subfolders=1][&excluded[]=<folder>...]`,
+`GET /apps/honeycomb/api/v1/entries?path=<folder>[&subfolders=1][&excluded[]=<folder>...][&rawExtensions[]=<ext>...][&renderedExtensions[]=<ext>...][&rawSubfolder=<name>&renderedSubfolder=<name>]`,
 logged in, with the CSRF token. `path` is relative to the user's files; empty is the root. The
-answer is `{"entries": [...], "truncated": <bool>, "folders": [...], "fileId": <n>}`, `fileId`
-being the listed folder's. An entry has `fileId`, `path`
+answer is `{"entries": [...], "truncated": <bool>, "total": <n>, "folders": [...], "fileId": <n>}`,
+`fileId` being the listed folder's, `total` the pictures of the set before the cap and `truncated`
+whether the cap left some out. The extension lists default as in LISTING-002; the two subfolder
+names together pick the separate-subfolders mode of the pairing settings. An entry has `fileId`, `path`
 (from the user's files, leading `/`), `size`, `mtime`, `etag`, `mime` and `captureTime`,
 `orientation`, `width`, `height` from Nextcloud's file metadata, each `null` where it has none,
 `visualHash`, the stored visual hash of the file's current version with its method or `null` (SERIES-003),
@@ -33,10 +36,10 @@ Listed are files whose mime type is `image/*` or whose name ends in `.xmp`, `.cr
 `subfolders` only the folder's own files; with it every folder below, through every mount inside,
 except hidden folders and files (a segment starting with `.`) below the picked folder and the
 `excluded` folders (paths like `path`, at most 1,000), which are never opened (ADR 0035). Folders
-outside the user's files (trash bin, preview folders) never match. A set of more than 60,000
-entries keeps the 60,000 with the earliest capture times across the whole set (a file without one
-last, ties by path), in walk order, and sets `truncated`; the grid's cut after pairing (GRID-001.11)
-uses the same rule.
+outside the user's files (trash bin, preview folders) never match. A set of more than 20,000
+pictures (paired as LISTING-002 does) keeps the 20,000 with the earliest capture times across the
+whole set (the first member with one, else the file's modification time; ties by path), with their
+sidecars, in walk order, and sets `truncated`; `total` still counts them all.
 
 | Case | Answer |
 |---|---|
@@ -83,12 +86,13 @@ ticked parent with subfolders and a ticked child both hold it.
 - **Then** they are left out and a hidden folder is never opened; a hidden folder picked on purpose
   is listed
 
-### LISTING-001.6 – The entry limit
+### LISTING-001.6 – The picture limit
 
-- **Given** a folder set with more than 60,000 entries
+- **Given** a folder set with more than 20,000 pictures, a RAW and its JPEG being one
 - **When** it is listed
-- **Then** the answer holds the 60,000 entries with the earliest capture times, whatever the order
-  the files are stored in, and `truncated` is true; exactly 60,000 is complete
+- **Then** the answer holds the files of the 20,000 pictures with the earliest capture times,
+  whatever the order the files are stored in, `truncated` is true and `total` is the number of all
+  pictures; exactly 20,000 pictures is complete, `truncated` false and `total` 20,000
 
 ### LISTING-001.7 – A foreign or vanished path reveals nothing
 
@@ -185,7 +189,7 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 ## Out of scope
 
 - Grouping entries into pictures: LISTING-002.
-- The 20,000-picture cap applied after pairing: GRID-002.
+- The notice that names the cap: GRID-001.11.
 
 ### LISTING-001.21 – A listing too large to read answers `too-large`
 
@@ -194,7 +198,7 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 - **When** it is listed
 - **Then** the walk stops at the first file over the limit and the answer is `413` with
   `{"error": "too-large"}`, never an empty `500`; exactly 120,000 files is listed, cut to the entry
-  limit as LISTING-001.6 says
+  limit as LISTING-001.6 says (the former 60,000-entry limit is gone; this one stands alone)
 
 ## History
 
@@ -218,4 +222,5 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-11-24 | `visualHash` carries its method (SERIES-003.30) |
 | 2026-11-24 | `sidecarEtag` on every entry (.18, ADR 0056) |
 | 2026-12-05 | The entry limit cuts by capture time across the set, not by storage order (.6) |
+| 2026-12-05 | The server pairs and caps at 20,000 pictures, answers `total`; `truncated` counts pictures (.6, ADR 0078) |
 | 2026-12-05 | A listing over 120,000 listed files answers `too-large`, not an empty `500` (.21) |

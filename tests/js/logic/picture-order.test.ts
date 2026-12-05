@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { capPictures, captureTime, defaultSortOrder, groupByFolder, PICTURE_CAP, sortPictures } from '../../../src/logic/picture-order.ts'
+import { captureTime, defaultSortOrder, groupByFolder, sortPictures } from '../../../src/logic/picture-order.ts'
 import { listingEntry, pictureOf, picturesOf } from './listing-entries.ts'
 
 const compareNames = new Intl.Collator('en', { numeric: true }).compare
@@ -23,34 +23,6 @@ describe('captureTime', () => {
 		['/P/A.NEF', { captureTime: null, mtime: 4 }, 4],
 	])('of the single %s with %o is %d', (path, fields, expected) => {
 		expect(captureTime(pictureOf(listingEntry(1, path, fields)))).toBe(expected)
-	})
-})
-
-describe('capPictures', () => {
-	it('caps at 20,000 pictures', () => {
-		expect(PICTURE_CAP).toBe(20_000)
-	})
-
-	it('keeps every picture at the cap', () => {
-		const pictures = picturesOf(Array.from({ length: PICTURE_CAP }, (_, index) => listingEntry(index, `/P/${index}.JPG`)))
-
-		const capped = capPictures(pictures)
-
-		expect(capped.cut).toBe(false)
-		expect(capped.pictures).toHaveLength(PICTURE_CAP)
-	})
-
-	// spec: GRID-001.11
-	it('keeps the first 20,000 by capture time above the cap, in their given order', () => {
-		const count = PICTURE_CAP + 2
-		const entries = Array.from({ length: count }, (_, index) => listingEntry(index, `/P/${index}.JPG`, { captureTime: count - index }))
-
-		const capped = capPictures(picturesOf(entries))
-
-		expect(capped.cut).toBe(true)
-		expect(capped.pictures).toHaveLength(PICTURE_CAP)
-		expect(capped.pictures[0]?.baseName).toBe('2')
-		expect(capped.pictures.at(-1)?.baseName).toBe(String(count - 1))
 	})
 })
 

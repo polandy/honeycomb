@@ -24,16 +24,27 @@ export type PairingExtensions = Pick<PairingSettings, 'rawExtensions' | 'rendere
 export interface ListOptions {
 	readonly schedule?: Schedule
 	readonly signal?: AbortSignal
+	/** The settings the server pairs the files into pictures with, for the picture cap (ADR 0078); its defaults without them. */
+	readonly pairing?: PairingSettings
+}
+
+/** The query parameters that carry the pairing settings. */
+function pairingParams(pairing: PairingSettings | undefined): Record<string, unknown> {
+	if (pairing === undefined) {
+		return {}
+	}
+	const { rawExtensions, renderedExtensions, folderMode } = pairing
+	return { rawExtensions, renderedExtensions, ...(folderMode.kind === 'separate-subfolders' ? { rawSubfolder: folderMode.rawSubfolder, renderedSubfolder: folderMode.renderedSubfolder } : {}) }
 }
 
 /** The image files of a folder, with every folder below it when `subfolders` (ADR 0009), and the user's permissions on each folder (LISTING-001.19). */
-export async function listEntries(path: string, subfolders: boolean, excluded: readonly string[] = [], { schedule = browserSchedule, signal }: ListOptions = {}): Promise<Required<Listing>> {
-	const params = { path, ...(subfolders ? { subfolders: 1 } : {}), ...(excluded.length > 0 ? { excluded } : {}) }
+export async function listEntries(path: string, subfolders: boolean, excluded: readonly string[] = [], { schedule = browserSchedule, signal, pairing }: ListOptions = {}): Promise<Required<Listing>> {
+	const params = { path, ...(subfolders ? { subfolders: 1 } : {}), ...(excluded.length > 0 ? { excluded } : {}), ...pairingParams(pairing) }
 	const { data } = await withTimeout((timeout) => axios.get<unknown>(generateUrl(`${API}/entries`), { params, signal: signal === undefined ? timeout : AbortSignal.any([timeout, signal]) }), LISTING_TIMEOUT_MS, schedule)
-	if (!isRecord(data) || !Array.isArray(data.entries) || typeof data.truncated !== 'boolean') {
-		throw new ApiResponseError(`The listing of "${path}" has no entries array and truncated flag; check the server's version.`)
+	if (!isRecord(data) || !Array.isArray(data.entries) || typeof data.truncated !== 'boolean' || typeof data.total !== 'number') {
+		throw new ApiResponseError(`The listing of "${path}" has no entries array, truncated flag and total; check the server's version.`)
 	}
-	return { entries: data.entries as Listing['entries'], truncated: data.truncated, folders: listedFolders(data.folders) }
+	return { entries: data.entries as Listing['entries'], truncated: data.truncated, total: data.total, folders: listedFolders(data.folders) }
 }
 
 /** The direct child folders of a folder, their pictures counted with `extensions` (ADR 0011). */

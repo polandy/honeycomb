@@ -8,20 +8,29 @@ import type { Picture } from '../logic/pairing.ts'
 import { computed } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { ambiguousNames } from '../logic/ambiguous-names.ts'
-import { formatNumber, n, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The pictures the grid shows. */
 	pictures: readonly Picture<unknown>[]
+	/** How many of how many photos the grid shows when the picture cap cut the cull, else null. */
+	capped?: { shown: number, total: number } | null
 }>()
 
 const ambiguous = computed(() => ambiguousNames(props.pictures).map(({ folder, baseName, count }) => ({
 	key: `${folder}/${baseName}`,
 	text: n('honeycomb', '{count} file shares the name {name}; shown as singles', '{count} files share the name {name}; shown as singles', count, { count: formatNumber(count), name: baseName }, PLAIN_TEXT),
 })))
+
+const cappedText = computed(() => props.capped ? t('honeycomb', 'Showing the first {shown} of {total} photos by capture time – pick fewer folders to see the rest', { shown: formatNumber(props.capped.shown), total: formatNumber(props.capped.total) }, undefined, PLAIN_TEXT) : null)
 </script>
 
 <template>
+	<NcNoteCard
+		v-if="cappedText !== null"
+		data-capped-notice
+		type="warning"
+		:text="cappedText" />
 	<NcNoteCard
 		v-for="notice in ambiguous"
 		:key="notice.key"

@@ -17,7 +17,7 @@ import { listingEntry } from './logic/listing-entries.ts'
 afterEach(() => vi.restoreAllMocks())
 
 /** A cull opened on ENTRIES listed with the rows of its flag table. */
-async function openedCull(stored: StoredDecision[] = [], entries = ENTRIES) {
+async function openedCull(stored: StoredDecision[] = [], entries = ENTRIES, omitted = 0) {
 	const flags = fakeFlags(stored)
 	const settings = shallowRef<Settings>(DEFAULT_SETTINGS)
 	const cull = useCull({
@@ -32,7 +32,7 @@ async function openedCull(stored: StoredDecision[] = [], entries = ENTRIES) {
 		saveSeries: SAVED_SERIES,
 		tags: NO_TAGS,
 	}, fakeStorage(), () => settings.value, NO_SIDECARS)
-	cull.open(SET, flags.listed(entries))
+	cull.open(SET, flags.listed(entries), { folders: [], omitted })
 	await flushPromises()
 	return { cull, flags, settings, picture: (name: string) => cull.pictures.value.find((picture) => picture.baseName === name)! }
 }
@@ -43,6 +43,17 @@ describe('useCull: open', () => {
 
 		expect(cull.source.value).toEqual(folderSource(SET))
 		expect(cull.folderSet.value).toBe(SET)
+	})
+})
+
+describe('useCull: capped', () => {
+	// spec: GRID-001.11
+	it('says how many of how many photos the grid shows when the server left some out, and nothing otherwise', async () => {
+		const { cull } = await openedCull(undefined, undefined, 312)
+		const shown = cull.pictures.value.length
+
+		expect(cull.capped.value).toEqual({ shown, total: shown + 312 })
+		expect((await openedCull()).cull.capped.value).toBeNull()
 	})
 })
 

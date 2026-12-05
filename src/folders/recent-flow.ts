@@ -81,7 +81,7 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 		listing.value = true
 		failed.value = null
 		try {
-			const { listings } = await source.list(folderSet, null)
+			const { listings } = await source.list(folderSet, null, { pairing: cull.pairing() })
 			const { entries, access } = await source.counts({ listings, pairing: cull.pairing() })
 			if (listed === opening) {
 				openCull(folderSet, entries, access)
