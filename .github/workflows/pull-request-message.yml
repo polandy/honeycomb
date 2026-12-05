@@ -63,8 +63,6 @@ jobs:
           SPEC_HEAD_REF: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref || '' }}
         run: |
           set -o pipefail
-          SCREENSHOT_COMMENTS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[].body')
-          export SCREENSHOT_COMMENTS
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' |
             scripts/check-pr-screenshots.sh
 
