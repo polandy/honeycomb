@@ -99,12 +99,12 @@ function closeOnNarrowScreen() {
 				@open="closeOnNarrowScreen(); emit('openConnection', $event)"
 				@details="closeOnNarrowScreen(); emit('connectionDetails')" />
 			<template v-else>
-				<NcAppNavigationItem :name="t('honeycomb', 'Folders')" @click="closeOnNarrowScreen(); emit('openFolders')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Library')" @click="closeOnNarrowScreen(); emit('openFolders')">
 					<template #icon>
 						<AppIcon name="folders" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem :name="t('honeycomb', 'Folder')" @click="closeOnNarrowScreen(); emit('chooseFolders')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Open folders…')" class="app-navigation__action" @click="closeOnNarrowScreen(); emit('chooseFolders')">
 					<template #icon>
 						<AppIcon name="folder" />
 					</template>

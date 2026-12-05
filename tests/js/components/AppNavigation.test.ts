@@ -59,7 +59,7 @@ describe('AppNavigation', () => {
 		const wrapper = mountNavigation()
 		const button = (name: string) => wrapper.findAll('a, button').find((each) => each.text() === `${MARK}${name}`)!
 
-		await button('Folder').trigger('click')
+		await button('Open folders…').trigger('click')
 		await button('Settings').trigger('click')
 
 		expect(wrapper.emitted('chooseFolders')).toEqual([[]])
@@ -67,12 +67,12 @@ describe('AppNavigation', () => {
 	})
 
 	// spec: FOLDERS-007.16
-	it('lists Folders first, before the folder picker, and shows the list from it', async () => {
+	it('lists Library first, before the folder picker, and shows the list from it', async () => {
 		const wrapper = mountNavigation()
 		const entries = wrapper.findAll('.app-navigation-entry__name').map((each) => each.text())
 
-		expect(entries.slice(0, 2)).toEqual([`${MARK}Folders`, `${MARK}Folder`])
-		await wrapper.findAll('a, button').find((each) => each.text() === `${MARK}Folders`)!.trigger('click')
+		expect(entries.slice(0, 2)).toEqual([`${MARK}Library`, `${MARK}Open folders…`])
+		await wrapper.findAll('a, button').find((each) => each.text() === `${MARK}Library`)!.trigger('click')
 
 		expect(wrapper.emitted('openFolders')).toEqual([[]])
 	})
@@ -120,7 +120,7 @@ describe('AppNavigation', () => {
 		const button = (name: string) => wrapper.findAll('a, button').find((each) => each.text() === `${MARK}${name}`)!
 
 		wrapper.findComponent(RecentFolderSets).vm.$emit('open', position)
-		await button('Folder').trigger('click')
+		await button('Open folders…').trigger('click')
 		await button('Settings').trigger('click')
 		toggles.stop()
 

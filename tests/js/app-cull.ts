@@ -202,6 +202,7 @@ export function mountApp(props: Record<string, unknown> = {}, decisions: StoredD
 			positions: { loadPositions: async () => [], savePosition: async () => undefined },
 			location: { read: () => '', write: () => undefined },
 			viewState: { loadViewState: async () => ({ info_panel_open: null, gesture_guide_seen: true, series_hint_seen: true, reject_hint_seen: true, xmp_setup_seen: true }), saveViewState: async () => undefined },
+			decidedIn: async () => 0,
 			sidecars: sidecarApi(sidecarSaves),
 			immich: NO_IMMICH_API,
 			immichCull: SILENT_IMMICH_CULL,
