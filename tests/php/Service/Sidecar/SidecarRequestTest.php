@@ -18,20 +18,21 @@ use PHPUnit\Framework\TestCase;
 
 final class SidecarRequestTest extends TestCase {
 	private const string PACKET = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF></x:xmpmeta>';
-	private const array EXISTING = ['fileId' => 9, 'etag' => 'etag-9', 'size' => 3, 'content' => 'b2xk'];
-	private const array CREATED = ['path' => '/Photos/IMG_0001.NEF.xmp', 'content' => 'bmV3'];
+	private const string PACKET_BASE64 = 'PHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyI+PHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj48L3JkZjpSREY+PC94OnhtcG1ldGE+';
+	private const array EXISTING = ['fileId' => 9, 'etag' => 'etag-9', 'size' => 3, 'content' => self::PACKET_BASE64];
+	private const array CREATED = ['path' => '/Photos/IMG_0001.NEF.xmp', 'content' => self::PACKET_BASE64];
 
 	// spec: XMP-002.3, XMP-002.4
 	public function testReadsExistingAndNewSidecarsWithTheirBytes(): void {
 		$this->assertEquals([
-			new ExistingSidecar(9, 'etag-9', 3, 'old'),
-			new NewSidecar('/Photos/IMG_0001.NEF.xmp', 'new'),
-			new NewSidecar('/IMG_0002.JPG.XMP', ''),
-		], SidecarRequest::sidecars([self::EXISTING, self::CREATED, ['path' => '/IMG_0002.JPG.XMP', 'content' => '']]));
+			new ExistingSidecar(9, 'etag-9', 3, self::PACKET),
+			new NewSidecar('/Photos/IMG_0001.NEF.xmp', self::PACKET),
+			new NewSidecar('/IMG_0002.JPG.XMP', self::PACKET),
+		], SidecarRequest::sidecars([self::EXISTING, self::CREATED, ['path' => '/IMG_0002.JPG.XMP', 'content' => self::PACKET_BASE64]]));
 	}
 
 	public function testAcceptsTheLimits(): void {
-		$sidecars = SidecarRequest::sidecars([['path' => '/a.jpg.xmp', 'content' => base64_encode(str_repeat('x', SidecarLimits::MAX_BYTES))]]);
+		$sidecars = SidecarRequest::sidecars([['path' => '/a.jpg.xmp', 'content' => base64_encode(self::PACKET . str_repeat(' ', SidecarLimits::MAX_BYTES - strlen(self::PACKET)))]]);
 
 		$this->assertSame(SidecarLimits::MAX_BYTES, strlen($sidecars[0]->bytes));
 		$this->assertCount(SidecarLimits::MAX_ITEMS, SidecarRequest::fileIds(range(1, SidecarLimits::MAX_ITEMS)));
@@ -39,7 +40,7 @@ final class SidecarRequestTest extends TestCase {
 
 	/** @return array<string, array{array<array-key, mixed>}> */
 	public static function malformedSidecars(): array {
-		$created = static fn (string $path): array => [['path' => $path, 'content' => 'bmV3']];
+		$created = static fn (string $path): array => [['path' => $path, 'content' => self::PACKET_BASE64]];
 		return [
 			'not a list' => [['a' => self::EXISTING]],
 			'not an object' => [['IMG_0001.NEF.xmp']],
@@ -47,12 +48,12 @@ final class SidecarRequestTest extends TestCase {
 			'content not base64' => [[['path' => '/a.jpg.xmp', 'content' => 'b2x*']]],
 			'content over the limit' => [[['path' => '/a.jpg.xmp', 'content' => base64_encode(str_repeat('x', SidecarLimits::MAX_BYTES + 1))]]],
 			'both an id and a path' => [[self::EXISTING + self::CREATED]],
-			'neither an id nor a path' => [[['content' => 'bmV3']]],
+			'neither an id nor a path' => [[['content' => self::PACKET_BASE64]]],
 			'id zero' => [[['fileId' => 0] + self::EXISTING]],
 			'id as text' => [[['fileId' => '9'] + self::EXISTING]],
 			'empty etag' => [[['etag' => ''] + self::EXISTING]],
 			'negative size' => [[['size' => -1] + self::EXISTING]],
-			'no size' => [[['fileId' => 9, 'etag' => 'etag-9', 'content' => 'b2xk']]],
+			'no size' => [[['fileId' => 9, 'etag' => 'etag-9', 'content' => self::PACKET_BASE64]]],
 			'path with ..' => [$created('/Photos/../IMG_0001.NEF.xmp')],
 			'relative path' => [$created('Photos/IMG_0001.NEF.xmp')],
 			'path not ending in .xmp' => [$created('/Photos/IMG_0001.NEF')],

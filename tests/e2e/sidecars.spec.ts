@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { apiHeaders, createFolder, upload } from './files.ts'
 
+const SAVED = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about=""/></rdf:RDF></x:xmpmeta>'
 const api = '/index.php/apps/honeycomb/api/v1/sidecars'
 
 async function lookup(page: Page, fileId: number) {
@@ -34,7 +35,7 @@ test('saves new bytes to a sidecar under the same file id and keeps the old ones
 	const read = await lookup(page, fileId)
 	expect(Buffer.from(read.content, 'base64').toString()).toBe('<x:xmpmeta/>')
 
-	const content = Buffer.from('<x:xmpmeta>saved</x:xmpmeta>').toString('base64')
+	const content = Buffer.from(SAVED).toString('base64')
 	const response = await page.request.put(api, {
 		data: { sidecars: [{ fileId, etag: read.etag, size: read.size, content }] },
 		headers: await apiHeaders(page),

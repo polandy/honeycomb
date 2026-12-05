@@ -21,4 +21,5 @@ enum Reason: string {
 	case BadCursor = 'bad-cursor';
 	case TooLarge = 'too-large';
 	case UnknownName = 'unknown-name';
+	case NotXmp = 'not-xmp';
 }

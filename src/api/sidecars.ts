@@ -11,6 +11,10 @@ import { API, ApiResponseError, isRecord } from './core.ts'
 /** The most bytes handed to `String.fromCharCode` at once, well under the engines' argument limits. */
 const CHARACTER_CHUNK = 0x8000
 
+const HTTP_BAD_REQUEST = 400
+/** The `reason` of a save refused because a sidecar's content is no XMP packet. */
+const NOT_XMP = 'not-xmp'
+
 /** The bytes, ETag, size and mtime of each sidecar, or why it could not be read, in the order asked, packed by the listed `sizes` (ADR 0017, ADR 0032). */
 export async function lookupSidecars(fileIds: readonly number[], sizes: ReadonlyMap<number, number> = new Map()): Promise<SidecarLookupAnswer[]> {
 	const answers = await inPacks(packRequests(fileIds, (fileId) => sizes.get(fileId) ?? 0), async (batch) => answersOf(await axios.post<unknown>(generateUrl(`${API}/sidecars/lookup`), { fileIds: batch }), 'sidecars', batch.length))
@@ -52,10 +56,19 @@ async function saveBody(body: string, sent: number, keepalive: boolean): Promise
 	} catch (error) {
 		throw new ApiResponseError('The sidecars could not be sent.', { cause: error })
 	}
+	if (response.status === HTTP_BAD_REQUEST && await isNotXmp(response)) {
+		return Array.from({ length: sent }, () => ({ result: 'failed' }))
+	}
 	if (!response.ok) {
 		throw new ApiResponseError(`The sidecars were refused with status ${response.status}.`)
 	}
 	return answersOf({ data: await response.json() }, 'sidecars', sent)
+}
+
+/** Whether a `400` answer refuses the content as no XMP packet; the server wrote nothing. */
+async function isNotXmp(response: Response): Promise<boolean> {
+	const body: unknown = await response.json().catch(() => null)
+	return isRecord(body) && body.error === 'request' && body.reason === NOT_XMP
 }
 
 /** The packs sent one after another, their answers joined. */

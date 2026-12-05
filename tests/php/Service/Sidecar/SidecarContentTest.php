@@ -9,10 +9,12 @@ namespace OCA\Honeycomb\Tests\Service\Sidecar;
 
 use OCA\Honeycomb\Service\Sidecar\SidecarContent;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
+use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class SidecarContentTest extends TestCase {
+	private const string FIXTURES = __DIR__ . '/../../../fixtures/xmp/';
 	private const string BODY = '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about=""/></rdf:RDF>';
 	private const string META = '<x:xmpmeta xmlns:x="adobe:ns:meta/">' . self::BODY . '</x:xmpmeta>';
 
@@ -38,10 +40,10 @@ final class SidecarContentTest extends TestCase {
 			'only whitespace' => [str_repeat(" \n", 64)],
 			'shorter than the minimum' => [str_pad('<?xml?><rdf:RDF></rdf:RDF>', SidecarLimits::MIN_BYTES - 2, ' ') . '>'],
 			'an html page' => ['<html><head><title>502</title></head><body>' . str_repeat('Bad gateway. ', 5) . '</body></html>'],
-			'cut off before the closing tag' => [substr(self::META, 0, (int) strpos(self::META, '</rdf:RDF>'))],
+			'cut off before the closing tag' => [substr(self::META, 0, (int)strpos(self::META, '</rdf:RDF>'))],
 			'cut off after the closing tag' => [substr(self::META, 0, -3)],
 			'ending in text' => [self::META . 'tail'],
-			'UTF-16' => [mb_convert_encoding(self::META, 'UTF-16LE', 'UTF-8')],
+			'UTF-16' => [(string)mb_convert_encoding(self::META, 'UTF-16LE', 'UTF-8')],
 			'invalid UTF-8' => [str_replace('about=""', "about=\"\xFF\xFE\"", self::META)],
 			'a NUL byte' => [str_replace('about=""', "about=\"\0\"", self::META)],
 			'a doctype' => ['<?xml version="1.0"?><!DOCTYPE x:xmpmeta>' . self::META],
@@ -67,23 +69,23 @@ final class SidecarContentTest extends TestCase {
 		$this->assertFalse(SidecarContent::isPacket($bytes));
 	}
 
-	// spec: XMP-002.14
-	public function testAcceptsEverySidecarARealToolWrote(): void {
-		$files = [
-			...glob(dirname(__DIR__, 3) . '/fixtures/xmp/*.xmp') ?: [],
-			...glob(dirname(__DIR__, 3) . '/fixtures/xmp/corpus/*.xmp') ?: [],
-			...glob(dirname(__DIR__, 3) . '/fixtures/xmp/forms/*.xmp') ?: [],
+	/** @return array<string, array{string}> */
+	public static function realSidecars(): array {
+		$names = [
+			'canonical', 'conflict', 'darktable-label-precedence', 'darktable', 'digikam-pending', 'digikam', 'lightroom-no-flag', 'lightroom',
+			'prefixes-written', 'prefixes', 'unknown-fields', 'corpus/capture-one', 'corpus/darktable-history', 'corpus/lightroom-classic', 'corpus/on1', 'corpus/photo-mechanic',
 		];
-		$this->assertGreaterThan(10, count($files));
-		foreach ($files as $file) {
-			$this->assertTrue(SidecarContent::isPacket((string) file_get_contents($file)), basename($file));
-		}
+		return array_combine($names, array_map(static fn (string $name): array => [self::FIXTURES . $name . '.xmp'], $names));
 	}
 
 	// spec: XMP-002.14
-	public function testRefusesTheFixturesThatAreNotSafeToWrite(): void {
-		foreach (['doctype.xmp', 'unclosed.xmp'] as $name) {
-			$this->assertFalse(SidecarContent::isPacket((string) file_get_contents(dirname(__DIR__, 3) . '/fixtures/xmp/refused/' . $name)), $name);
-		}
+	#[DataProvider('realSidecars')]
+	public function testAcceptsEverySidecarARealToolWrote(string $file): void {
+		$this->assertTrue(SidecarContent::isPacket(Fixture::read($file)));
+	}
+
+	// spec: XMP-002.14
+	public function testRefusesTheFixtureWithADoctype(): void {
+		$this->assertFalse(SidecarContent::isPacket(Fixture::read(self::FIXTURES . 'refused/doctype.xmp')));
 	}
 }

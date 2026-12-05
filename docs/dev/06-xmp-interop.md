@@ -263,7 +263,10 @@ full storage or quota answers `noSpace` (M8 PR 6). *Differs:* the check uses the
 size in place of BLAKE3, and the write is no part file and rename (CORE-009.16–.19): Nextcloud
 35.0.3 refuses to move a part file, and the replaced bytes are kept as a version instead. Reading,
 the mapping and serializing are a pure TypeScript module, `src/logic/xmp/` (XMP-001); the backend
-only reads the bytes and does the checked save (ADR 0006, endpoints in ADR 0017 and XMP-002).
+only reads the bytes and does the checked save (ADR 0006, endpoints in ADR 0017 and XMP-002). The
+server parses no XMP, but refuses the whole save when a sidecar's bytes cannot be a packet (not
+UTF-8, a DOCTYPE, no `rdf:RDF` element or not ending in `>`; `not-xmp`, XMP-002.14), so a broken
+body never replaces a sidecar another tool wrote.
 `@xmldom/xmldom` turns the bytes into an element tree (ADR 0016). In it, `parse.ts` (the only
 importer of xmldom) and `rdf.ts` read, `decision.ts` maps a packet to a decision and picks the
 deciding sidecar, `merge.ts` merges and writes, `serialize.ts` writes the canonical form and

@@ -44,7 +44,7 @@ changes only its own fields and keeps the rest of the sidecar (`06-xmp-interop.m
 
 | Case | Answer |
 |---|---|
-| A malformed body, an id or path given twice, a path with `..` or not ending in `.xmp`, content not base64 or over 1 MiB, more than 1,000 items | `400` `{"error": "request"}`, nothing read or written |
+| A malformed body, an id or path given twice, a path with `..` or not ending in `.xmp`, content not base64, over 1 MiB or not an XMP packet, more than 1,000 items | `400` `{"error": "request", "reason": "<reason>"}`, nothing read or written |
 | No logged-in user | `401` |
 
 ## Acceptance criteria
@@ -101,7 +101,8 @@ changes only its own fields and keeps the rest of the sidecar (`06-xmp-interop.m
 ### XMP-002.7 – A malformed request touches nothing
 
 - **Given** a body that is not a list, an id or path given twice, a path with `..` or not ending
-  in `.xmp`, content that is not base64 or over 1 MiB, or more than 1,000 items
+  in `.xmp`, content that is not base64, over 1 MiB or not an XMP packet (XMP-002.14),
+  or more than 1,000 items
 - **When** the client sends it to either endpoint
 - **Then** the answer is `400` with `{"error": "request"}` and no file is read or written
 
@@ -148,6 +149,21 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
   `changed`, `notPermitted`, `notPermitted` and `locked`; the refused sidecars keep their bytes,
   the left part file stays as it was, and no file is written beside any of them
 
+### XMP-002.14 – Content that is not an XMP packet touches nothing
+
+- **Given** a save in which one sidecar's content is empty, only whitespace, an HTML page, a packet
+  cut off before `</rdf:RDF>`, UTF-16, or has a `<!DOCTYPE` or `<!ENTITY`, however many valid ones
+  come with it
+- **When** the client saves it
+- **Then** the answer is `400` with `{"error": "request", "reason": "not-xmp"}`, no sidecar of the
+  request is written, and an existing sidecar keeps its bytes and ETag; the browser reports the
+  sidecars of that request as `failed`
+- Content counts as a packet by byte checks only, no XML parser: at least 64 bytes, valid UTF-8
+  with an optional byte order mark, no NUL byte, no `<!DOCTYPE` or `<!ENTITY` in any case, starting
+  (after the mark and whitespace) with `<?xpacket`, `<x:xmpmeta` or `<?xml`, holding `<rdf:RDF` and
+  then `</rdf:RDF>`, and ending in `>` once trailing whitespace is dropped; every real sidecar
+  fixture of digiKam, darktable and ExifTool passes
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -165,3 +181,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-11-20 | Every save path tested against a real Nextcloud (.13) |
 | 2026-11-20 | The storage error is logged without the path (E18/B25, owner) |
 | 2026-12-04 | A sidecar created by another request meanwhile answers `changed` (XMP-002.6, review 2026-12-02 B7) |
+| 2026-12-05 | Content that is not an XMP packet is refused whole with `not-xmp` (.14, arch review H03) |

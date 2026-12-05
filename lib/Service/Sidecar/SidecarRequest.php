@@ -68,6 +68,9 @@ final class SidecarRequest {
 		if (strlen($bytes) > SidecarLimits::MAX_BYTES) {
 			throw InvalidRequestException::because(Reason::TooLarge, 'The content must be at most ' . SidecarLimits::MAX_BYTES . ' bytes');
 		}
+		if (!SidecarContent::isPacket($bytes)) {
+			throw InvalidRequestException::because(Reason::NotXmp, 'The content must be an XMP packet');
+		}
 		return $bytes;
 	}
 

@@ -44,7 +44,7 @@ final class InvalidRequestReasonTest extends TestCase {
 		$codes = array_map(static fn (Reason $reason): string => $reason->value, Reason::cases());
 
 		$this->assertSame(array_unique($codes), $codes);
-		$this->assertCount(12, $codes);
+		$this->assertCount(13, $codes);
 		foreach ($codes as $code) {
 			$this->assertMatchesRegularExpression('/^[a-z]+(-[a-z]+)*$/', $code);
 		}

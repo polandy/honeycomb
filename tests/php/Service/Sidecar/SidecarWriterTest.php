@@ -31,15 +31,14 @@ final class SidecarWriterTest extends TestCase {
 		$results = $this->writer()->save($this->user(), [$this->existing('new')]);
 
 		$this->assertSame(['put IMG_0001.NEF.xmp'], $this->events);
-		$this->assertSame(['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => 'new', 'IMG_0002.JPG' => 'jpeg'], $this->disk);
-		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => 9, 'etag' => hash('xxh3', 'new'), 'size' => 3, 'mtime' => 1_700_000_001]], $results);
+		$this->assertSame(['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => self::packet('new'), 'IMG_0002.JPG' => 'jpeg'], $this->disk);
+		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => 9, 'etag' => hash('xxh3', self::packet('new')), 'size' => strlen(self::packet('new')), 'mtime' => 1_700_000_001]], $results);
 	}
 
 	// spec: XMP-002.14
 	public function testOneItemThatIsNoPacketWritesNothingOfAThousand(): void {
-		$packet = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF></x:xmpmeta>';
-		$sidecars = array_map(fn (int $n): array => $this->created($packet, "/Photos/IMG_$n.JPG.xmp"), range(1, 999));
-		$sidecars[] = $this->existing('');
+		$sidecars = array_map(fn (int $n): array => $this->created('x', "/Photos/IMG_$n.JPG.xmp"), range(1, 999));
+		$sidecars[] = ['fileId' => 9, 'etag' => 'etag-9', 'size' => 3, 'content' => ''];
 
 		try {
 			$this->writer()->save($this->user(), $sidecars);
@@ -57,8 +56,8 @@ final class SidecarWriterTest extends TestCase {
 		$results = $this->writer()->save($this->user(), [$this->created('fresh')]);
 
 		$this->assertSame(['write IMG_0002.JPG.xmp'], $this->events);
-		$this->assertSame(['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg', 'IMG_0002.JPG.xmp' => 'fresh'], $this->disk);
-		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => hash('xxh3', 'fresh'), 'size' => 5, 'mtime' => 1_700_000_001]], $results);
+		$this->assertSame(['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg', 'IMG_0002.JPG.xmp' => self::packet('fresh')], $this->disk);
+		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => hash('xxh3', self::packet('fresh')), 'size' => strlen(self::packet('fresh')), 'mtime' => 1_700_000_001]], $results);
 	}
 
 	// spec: XMP-002.4
@@ -66,7 +65,7 @@ final class SidecarWriterTest extends TestCase {
 		$results = $this->writer()->save($this->user(), [$this->created('fresh', '/Photos/IMG_0002.xmp'), $this->created('lost', '/Photos/IMG_0009.xmp')]);
 
 		$this->assertSame(['write IMG_0002.xmp'], $this->events);
-		$this->assertSame('fresh', $this->disk['IMG_0002.xmp']);
+		$this->assertSame(self::packet('fresh'), $this->disk['IMG_0002.xmp']);
 		$this->assertSame([SidecarResult::Saved, SidecarResult::NotFound], $this->resultsOf($results));
 	}
 
@@ -93,7 +92,7 @@ final class SidecarWriterTest extends TestCase {
 	// spec: XMP-002.6
 	public function testReportsWhatItCannotFindAndSavesTheOthers(): void {
 		$results = $this->writer()->save($this->user(), [
-			['fileId' => 8, 'etag' => 'etag-8', 'size' => 3, 'content' => base64_encode('new')],
+			['fileId' => 8, 'etag' => 'etag-8', 'size' => 3, 'content' => base64_encode(self::packet('new'))],
 			$this->created('fresh', '/Photos/IMG_0003.JPG.xmp'),
 			$this->created('fresh', '/Photos/IMG_0001.NEF.xmp.xmp'),
 			$this->created('fresh'),
