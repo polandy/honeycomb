@@ -15,7 +15,7 @@ use OCP\BackgroundJob\TimedJob;
 use OCP\DB\Exception as DbException;
 use Psr\Log\LoggerInterface;
 
-/** Removes the statistics rows of days older than the retention limit once a day (STATS-001.92, ADR 0075). */
+/** Removes the statistics rows of days older than the retention limit once a day (STATS-001.92, ADR 0076). */
 final class PruneStatistics extends TimedJob {
 	private const int DAY = 86_400;
 	private const string RETENTION = 'P10Y';

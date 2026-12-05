@@ -1,4 +1,4 @@
-# 0075 – The API is internal, statistics keep ten years, the trash bin is a runtime dependency
+# 0076 – The API is internal, statistics keep ten years, the trash bin is a runtime dependency
 
 - Status: accepted
 - Date: 2026-12-05

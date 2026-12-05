@@ -891,7 +891,7 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **Given** statistics rows of several users, some of a day before today (UTC) minus ten years
 - **When** the daily job `PruneStatistics` runs
 - **Then** those rows are gone for every user, the rows of the limit day and later stay, and a run
-  that finds none logs nothing (ADR 0075)
+  that finds none logs nothing (ADR 0076)
 
 ## History
 
