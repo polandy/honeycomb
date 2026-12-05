@@ -59,7 +59,7 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
   loupe at that asset through the listing's `from` (IMMICH-002.34), under the open filters unless
   they leave the asset's capture time out or admit no undecided picture; then every filter goes
   back to its default over the whole time. *Recent* lists each connection by its label with
-  *Immich · x / y decided* before the folder sets, newest first, and opens it on a tap.
+  *Immich · x of y photos decided* before the folder sets, newest first, and opens it on a tap.
 - **Statistics:** Phase 1 decisions count nothing (ADR 0043); `honeycomb_stats` is unchanged.
 
 ## Acceptance criteria
@@ -164,7 +164,7 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 
 - **Given** a position of a connection and one of a folder set
 - **When** *Recent* renders
-- **Then** it lists both, the connection first by its label with *Immich · x / y decided*;
+- **Then** it lists both, the connection first by its label with *Immich · x of y photos decided*;
   tapping it opens the connection with the offer
 
 ### IMMICH-003.16 – No statistics in Phase 1

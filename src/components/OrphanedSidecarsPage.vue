@@ -15,7 +15,7 @@ import AppIcon from './AppIcon.vue'
 import FolderTree from './FolderTree.vue'
 import PageLayout from './PageLayout.vue'
 import { outsideRootsNote } from '../folders/folders-text.ts'
-import { isInsideRoots } from '../logic/library-roots.ts'
+import { isInsideRoots, libraryFolders } from '../logic/library-roots.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 import { useOrphanedSidecars } from '../trash/orphaned-sidecars-run.ts'
 import { folderText, moveText, reportText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
@@ -35,7 +35,9 @@ const props = withDefaults(defineProps<{
 const WHOLE_LIBRARY = '/'
 
 const run = useOrphanedSidecars(props.seams)
-const chosen = ref<string | null>(null)
+/** The one library root is chosen from the start, so the scan can begin at once (SETTINGS-001.37). */
+const chosen = ref<string | null>(props.roots.length === 1 ? props.roots[0]! : null)
+const offered = async (path: string) => libraryFolders(props.roots, await props.listFolders(path))
 const busy = computed(() => run.status.value === 'scanning' || run.status.value === 'moving')
 const cullUrl = generateUrl('/apps/honeycomb/')
 
@@ -58,9 +60,12 @@ function choose(path: string) {
 		</template>
 		<div class="page-column orphaned-sidecars">
 			<p>{{ t('honeycomb', 'Finds sidecars whose photo or video is no longer in their folder. Nothing moves until you confirm; the trash bin can restore them.') }}</p>
+			<p v-if="chosen !== null">
+				{{ t('honeycomb', 'Folder: {path}', { path: chosen }) }}
+			</p>
 			<FolderTree
 				:ticked="chosen === null ? [] : [chosen]"
-				:listFolders="props.listFolders"
+				:listFolders="offered"
 				:disabledNote="(path) => outsideRootsNote(props.roots, path)"
 				single
 				@toggle="choose" />

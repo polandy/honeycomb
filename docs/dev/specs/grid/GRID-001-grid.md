@@ -213,6 +213,8 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
   (820 px)
 - **Then** *Review rejects* and *Compare series* stay in the toolbar and the toolbar outside
   selection mode takes one row
+- **And** below 900 px the progress bar gives way to the counter ("2 of 22 photos decided"), so
+  the longer wording fits
 
 ### GRID-001.18 – The ⋯ menu groups its entries under headings
 

@@ -30,7 +30,7 @@ test('lists a culled folder set under Recent and opens it at its position', asyn
 
 	await cullFolder(page, second)
 	const recent = page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: first })
-	await expect(recent).toContainText('0 / 2 decided')
+	await expect(recent).toContainText('0 of 2 photos decided')
 	await recent.click()
 	await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 	await expect(loupe.getByText('2 of 2')).toBeVisible()

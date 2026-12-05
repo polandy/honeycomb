@@ -35,7 +35,7 @@ describe('FoldersScreen', () => {
 
 		return nextTick().then(() => {
 			const trip = row_(wrapper, '2019 / Trip')
-			expect(trip.text()).toContain(`${MARK}63 % undecided · ${MARK}18 in bursts · 500 MB · 2019`)
+			expect(trip.text()).toContain(`${MARK}63 % undecided · ${MARK}18 in series · 500 MB · 2019`)
 			expect(trip.find('.folder-row__parent').exists()).toBe(false)
 			expect(trip.text()).toContain(`${MARK}100 photos`)
 			expect(trip.text()).toContain(`${MARK}63 undecided`)
@@ -131,7 +131,7 @@ describe('FoldersScreen', () => {
 		expect(title().find('.page-title-row__title').text()).toBe(`${MARK}Library`)
 		expect(card().find('.folders-progress__name').exists()).toBe(false)
 		expect(title().text()).toContain(`${MARK}${MARK}2 roots · ${MARK}${MARK}3 folders · ${MARK}${MARK}304 photos`)
-		expect(card().text()).toContain(`${MARK}34 % of photos in done folders`)
+		expect(card().text()).toContain(`${MARK}34 % of the photos are in done folders`)
 		expect(card().text()).toContain(`${MARK}1 of 3 folders done`)
 		expect(card().text()).toContain(`${MARK}1 this month`)
 		expect(card().findAll('.folders-progress__root')).toHaveLength(2)

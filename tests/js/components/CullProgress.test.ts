@@ -17,7 +17,7 @@ describe('CullProgress', () => {
 		const wrapper = mount(CullProgress, { props: { decided: 1840, total: 2000, shown: null } })
 		const bar = wrapper.find('[role="progressbar"]')
 
-		expect(wrapper.text()).toContain(`${MARK}1,840 / 2,000 decided`)
+		expect(wrapper.text()).toContain(`${MARK}1,840 of 2,000 photos decided`)
 		expect(bar.attributes()).toMatchObject({ 'aria-label': `${MARK}Decided`, 'aria-valuemin': '0', 'aria-valuemax': '2000', 'aria-valuenow': '1840' })
 		expect(bar.find('.progress-bar__done').attributes('style')).toContain('width: 92%')
 	})

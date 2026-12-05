@@ -19,6 +19,7 @@ import ProgressBar from './ProgressBar.vue'
 import { outsideRootsNote } from '../folders/folders-text.ts'
 import { useHashRun } from '../hashes/hash-run.ts'
 import { useSharpnessRun } from '../hashes/sharpness-run.ts'
+import { libraryFolders } from '../logic/library-roots.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -36,7 +37,9 @@ const props = withDefaults(defineProps<{
 
 const run = useHashRun(props.seams)
 const sharpness = useSharpnessRun(props.sharpness)
-const chosen = ref<string | null>(null)
+/** The one library root is chosen from the start, so the scan can begin at once (SETTINGS-001.37). */
+const chosen = ref<string | null>(props.roots.length === 1 ? props.roots[0]! : null)
+const offered = async (path: string) => libraryFolders(props.roots, await props.listFolders(path))
 const started = ref('')
 const hashing = computed(() => run.status.value === 'running' || run.status.value === 'pausing')
 const measuring = computed(() => run.status.value === 'done' && sharpness.status.value !== 'idle')
@@ -119,9 +122,12 @@ function resume() {
 		</template>
 		<div class="page-column similarity-page">
 			<p>{{ t('honeycomb', 'Compares every photo in a folder and its subfolders ahead of the cull, so series show at once on any device.') }}</p>
+			<p v-if="chosen !== null">
+				{{ t('honeycomb', 'Folder: {path}', { path: chosen }) }}
+			</p>
 			<FolderTree
 				:ticked="chosen === null ? [] : [chosen]"
-				:listFolders="props.listFolders"
+				:listFolders="offered"
 				:disabledNote="(path) => outsideRootsNote(props.roots, path)"
 				single
 				@toggle="choose" />

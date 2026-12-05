@@ -36,7 +36,7 @@ for (const scheme of SCHEMES) {
 		})
 
 		// spec: DELETE-002.30
-		test('frames a reject in a colour that stands out from the dialog', async ({ page }) => {
+		test('frames a reject neutrally and in a colour that stands out from the dialog', async ({ page }) => {
 			await page.goto('/index.php/apps/honeycomb/')
 			await resetViewState(page)
 			const folder = `Frame ${randomUUID().slice(0, 8)}`

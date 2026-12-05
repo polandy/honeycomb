@@ -27,8 +27,8 @@ tick one folder in the tree and press *Add as root*, repeat for more, then press
 
 *Folders* opens on the chip *All*, the folders of the level you see (see *Levels*). *Suggested*
 lists the folders with undecided photos, the most worthwhile first. A folder ranks higher with
-more undecided photos, with photos taken in bursts and with large (RAW-heavy) files. Each row
-says why in words, for example *63 % undecided · 18 in bursts · 4.2 GB · 2019*. A folder where
+more undecided photos, with photos taken in series and with large (RAW-heavy) files. Each row
+says why in words, for example *63 % undecided · 18 in series · 4.2 GB · 2019*. A folder where
 every photo is decided, and not yet done, comes first with *Mark done* in its row.
 
 The third chip is *New photos*; *Suggested* and *New photos* sort by *Most undecided*, *Largest*,
@@ -40,8 +40,8 @@ opening a level shows *All* again.
 *Folders* shows one level of your library at a time, starting at your root. The breadcrumb
 above the list names the levels above it; tap one to go up. With several roots it starts at
 *Library*, where *All* lists the roots. The card on top of a level
-counts its photos and offers *Cull this level*, which reads *Cull this level (with subfolders)*
-while *Include subfolders* is on.
+counts its photos and offers *Cull the photos of this folder*, which reads *Cull the photos of
+this folder (with subfolders)* while *Include subfolders* is on.
 
 On *All*, a folder with subfolders opens its level: tap the row or its arrow. The row *Photos
 directly in* holds a level's own photos, without its subfolders. A chain of single subfolders

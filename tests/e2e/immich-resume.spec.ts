@@ -71,7 +71,7 @@ test.describe('resuming an Immich connection', () => {
 		await page.keyboard.press('Escape')
 		await page.getByRole('button', { name: 'Nextcloud', exact: true }).click()
 		const recent = page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Family phones' })
-		await expect(recent).toContainText(/Immich · \d+ \/ 3,660 decided/)
+		await expect(recent).toContainText(/Immich · \d+ of 3,660 photos decided/)
 		await recent.click()
 		await expect(page.getByRole('gridcell', { name: new RegExp(`^${uploadName(1)},`) })).toBeVisible()
 		await expect(page.getByRole('status').filter({ hasText: 'Continue where you left off' })).toBeVisible()

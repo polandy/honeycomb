@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI polish (review 2026-12-02 D8, U9, U10)</title>
+<style>
+body { margin: 0; padding: 16px; font: 14px system-ui, sans-serif; background: #f5f5f5; color: #222; }
+h1 { font-size: 18px } h2 { font-size: 15px; margin: 28px 0 6px } p.note { margin: 2px 0 10px; color: #555; max-width: 70ch }
+.row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start }
+.col { background: #fff; border-radius: 10px; padding: 12px; min-width: 240px; box-shadow: 0 1px 3px rgba(0,0,0,.15) }
+.col > b { display: block; margin-bottom: 8px; font-size: 12px; text-transform: uppercase; color: #777 }
+button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; font: inherit; font-weight: 600; cursor: pointer }
+.pale { background: #f4c7c3; color: #fff } .solid { background: #c62f2b; color: #fff }
+.honey { background: #F4A51C; color: #1b1b1b } .blue { background: #00679e; color: #fff }
+.tile { width: 110px; height: 110px; border-radius: 10px; background: linear-gradient(135deg, #c9a15a, #6b7f5e); position: relative; display: inline-block; margin-right: 8px; vertical-align: top }
+.tile.black { outline: 3px solid #000 } .tile.red { outline: 3px solid #c62f2b }
+.tile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; font-size: 11px; background: rgba(0,0,0,.6); color: #fff; border-radius: 0 0 10px 10px }
+.tile i { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 11px; background: #c62f2b; color: #fff; border-radius: 8px; padding: 1px 6px }
+.phone { width: 320px; height: 300px; border: 2px solid #444; border-radius: 16px; background: #fff; position: relative; overflow: hidden }
+.phone .hdr { display: flex; gap: 6px; padding: 8px; align-items: center; white-space: nowrap; overflow: hidden }
+.phone .hdr .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: #fff; box-shadow: 0 -2px 10px rgba(0,0,0,.3); padding: 10px; z-index: 20 }
+.badge { position: absolute; left: 10px; bottom: 140px; background: #F4A51C; border-radius: 12px; padding: 2px 10px; z-index: 10 }
+.badge.bad { z-index: 30 }
+select, .fld { min-height: 44px; border-radius: 8px; border: 1px solid #ccc; padding: 0 10px; background: #fff; display: block; margin-bottom: 6px }
+s { color: #999 }
+</style>
+</head>
+<body>
+<h1>UI polish: review 2026-12-02 D8, U9, U10</h1>
+<p class="note">Each block shows today (left) and the proposal (right). The accent choice at the end needs the owner's decision.</p>
+
+<h2>1. Destructive buttons read as enabled</h2>
+<p class="note"><i>Continue: delete 2</i> and the confirm button are pale pink today, like a disabled button. Proposal: the solid error colour with white text; disabled stays pale.</p>
+<div class="row">
+  <div class="col"><b>Today</b><button class="pale">Continue: delete 2</button></div>
+  <div class="col"><b>Proposal</b><button class="solid">Delete 2 photos</button> <button class="solid" style="opacity:.4" disabled>Delete 0 photos</button></div>
+</div>
+
+<h2>2. Review rejects: one border, a reason, a clean file line</h2>
+<p class="note">Today some tiles have a black and some a red border without a reason, and the file line reads <i>JPG + NEF + XMP + XMP</i>. Proposal: no coloured border (every tile here is a reject); the reason sits on the tile (<i>Rejected</i> or <i>Rejected with the series</i>); the file line lists each kind once, with a count where more than one: <i>JPG + NEF + 2 XMP</i>.</p>
+<div class="row">
+  <div class="col"><b>Today</b>
+    <div class="tile black"><span>JPG + NEF + XMP + XMP</span></div><div class="tile red"><span>JPG + NEF + XMP + XMP</span></div></div>
+  <div class="col"><b>Proposal</b>
+    <div class="tile"><i>Rejected</i><span>JPG + NEF + 2 XMP</span></div><div class="tile"><i>Series</i><span>JPG + NEF + 2 XMP</span></div></div>
+</div>
+
+<h2>3. Phone: the series badge stays under the info sheet; the loupe header keeps wrapping</h2>
+<p class="note">Today the badge (z-index above the sheet) draws over the info sheet and the header breaks into two lines. Proposal: the sheet sits above the badge; the loupe header keeps wrapping its buttons (LOUPE-001.29, #479): nine controls do not fit one line at 390 px (owner 2026-12-04).</p>
+<div class="row">
+  <div class="col"><b>Today</b><div class="phone"><div class="hdr" style="white-space:normal"><button>←</button><span class="t">Holidays 2026 / Day 3 / Beach and the long title</span><button>⋯</button></div><div class="badge bad">Series 3</div><div class="sheet">Info sheet</div></div></div>
+  <div class="col"><b>Proposal</b><div class="phone"><div class="hdr"><button>←</button><span class="t">Holidays 2026 / Day 3 / Beach and the long title</span><button>⋯</button></div><div class="badge">Series 3</div><div class="sheet">Info sheet</div></div></div>
+</div>
+
+<h2>4. Units on counters</h2>
+<div class="row">
+  <div class="col"><b>Today</b>45 &nbsp; 2 / 22 &nbsp; 0 % of photos in done folders</div>
+  <div class="col"><b>Proposal</b>45 photos &nbsp; 1 photo &nbsp; 2 of 22 shown are decided &nbsp; 0 % of the photos are in done folders</div>
+</div>
+
+<h2>5. Similarity and Orphaned sidecars: only the library, preselected</h2>
+<p class="note">Today the folder picker offers folders outside the library, and with none picked <i>Start</i> does nothing. Proposal: only folders inside the library are listed and the library folder is preselected, so <i>Start</i> works at once.</p>
+<div class="row">
+  <div class="col"><b>Today</b><div class="fld">Folder: choose…</div><div class="fld"><s>Documents/ (outside)</s></div><button class="pale">Start</button></div>
+  <div class="col"><b>Proposal</b><div class="fld">Folder: Photos/ (library)</div><div class="fld">Photos/2026/ …</div><button class="honey">Start</button></div>
+</div>
+
+<h2>6. Wording</h2>
+<table cellpadding="4">
+  <tr><th align="left">Today</th><th align="left">Proposal</th></tr>
+  <tr><td>bursts</td><td>series (glossary word) everywhere in the UI</td></tr>
+  <tr><td>0 % of photos in done folders</td><td>0 % of the photos are in done folders</td></tr>
+  <tr><td>2 / 22 shown decided</td><td>2 of 22 shown photos decided</td></tr>
+  <tr><td>Cull this level</td><td>Cull the photos of this folder</td></tr>
+</table>
+
+<h2>7. Accent: honey or Nextcloud blue (M9)</h2>
+<p class="note">One decision. The app uses honey for the mockup but Nextcloud's primary colour in the real app; the two now clash. Option A: follow Nextcloud everywhere (themable, accessible); the honey stays in the logo only. Option B: honey for the app's primary action.</p>
+<div class="row">
+  <div class="col"><b>A: Nextcloud primary (Recommended)</b><button class="blue">Start</button></div>
+  <div class="col"><b>B: honey</b><button class="honey">Start</button></div>
+</div>
+</body>
+</html>

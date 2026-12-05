@@ -114,12 +114,12 @@ test('marks a series done from the compare\'s menu, its photos counted as decide
 	const saved = seriesSaved(page)
 	await page.getByRole('menuitemcheckbox', { name: /Series done/, checked: false }).click()
 	await expect(page.getByText('Marked the series done')).toBeVisible()
-	await expect(progress).toHaveText('3 / 5 decided')
+	await expect(progress).toHaveText('3 of 5 photos decided')
 	await saved
 
 	await page.reload()
 	await cullFolder(page, folder)
-	await expect(progress).toHaveText('3 / 5 decided')
+	await expect(progress).toHaveText('3 of 5 photos decided')
 	await page.getByRole('gridcell', { name: /^IMG_0001/ }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
@@ -129,5 +129,5 @@ test('marks a series done from the compare\'s menu, its photos counted as decide
 	await expect(page.getByText('Reopened the series')).toBeVisible()
 	await page.keyboard.press('Escape')
 	await page.keyboard.press('Escape')
-	await expect(progress).toHaveText('0 / 5 decided')
+	await expect(progress).toHaveText('0 of 5 photos decided')
 })

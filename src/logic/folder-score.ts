@@ -28,11 +28,11 @@ export function folderScore(row: Pick<FolderRow, 'photos' | 'undecided' | 'burst
 	return row.undecided * burstFactor * sizeFactor
 }
 
-/** Why the folder is worth culling, as the row shows it: "63 % undecided · 18 in bursts · 4.2 GB · 2019". */
+/** Why the folder is worth culling, as the row shows it: "63 % undecided · 18 in series · 4.2 GB · 2019". */
 export function folderReason(row: FolderRow): string {
 	const parts = [`${percent(row.undecided, row.photos)} % undecided`]
 	if (row.bursts > 0) {
-		parts.push(`${formatCount(row.bursts)} in bursts`)
+		parts.push(`${formatCount(row.bursts)} in series`)
 	}
 	parts.push(formatBytes(row.bytes))
 	if (row.oldest !== null) {
