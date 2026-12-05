@@ -140,6 +140,14 @@ are the cull's own.
 The cull stores no tags in the database any more (ADR 0032, XMP-006.7); a failed sidecar write is
 reported (TAGS-002.13).
 
+### TAGS-003.15 – A typed tag loses the characters XML forbids
+
+- **Given** a typed tag with characters XML 1.0 forbids (a control character, U+FFFF, a lone
+  surrogate), and one whose name holds only those
+- **When** it is entered
+- **Then** the tag is the text without them, so the tag list and the sidecars agree; the second is
+  refused like an empty name
+
 ## Out of scope
 
 The tag filter, the tile's tag icon and the info panel's tags
@@ -151,3 +159,4 @@ The tag filter, the tile's tag icon and the info panel's tags
 |---|---|
 | 2026-11-13 | Written with the tag entry (*Tags 2*) |
 | 2026-11-24 | The refusal says the rule in two sentences instead of showing its syntax (TAGS-003.8, Fable review) |
+| 2026-12-05 | A typed tag loses the characters XML forbids (TAGS-003.15, review H05) |

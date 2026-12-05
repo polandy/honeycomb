@@ -16,6 +16,20 @@ describe('tagOf', () => {
 	it.each(['Places//Italy', 'a|b', '   ', '', 'Places/'])('refuses %j', (typed) => {
 		expect(tagOf(typed)).toBeNull()
 	})
+
+	// spec: TAGS-003.15
+	it.each([
+		['An\u0001na', 'Anna'],
+		['Places/ \u001FLisbon\uFFFF', 'Places/Lisbon'],
+		['Ana \u{1F600}', 'Ana \u{1F600}'],
+	])('drops the characters XML forbids from %j', (typed, tag) => {
+		expect(tagOf(typed)).toBe(tag)
+	})
+
+	// spec: TAGS-003.15
+	it.each(['\u0001\u0002', 'Places/\uFFFF'])('refuses %j, a name of only characters XML forbids', (typed) => {
+		expect(tagOf(typed)).toBeNull()
+	})
 })
 
 describe('leafOf', () => {
