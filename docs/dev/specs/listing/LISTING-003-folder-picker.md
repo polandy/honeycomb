@@ -301,8 +301,9 @@ that folder set and *Cancel* returns to it.
 - **Then** the status line sits in the footer beside the buttons, so it is seen without
   scrolling: "Counting photos…" while a count runs, the count when it is done, and "Could not
   count the photos." with a *Try again* button after a failure, which counts again; a count a
-  later tick replaced is cancelled and its request aborted, so it does not hold the connection
-  of the current one
+  later tick, retry or pairing change replaced, and the count of a picker that closes, is
+  cancelled and its request aborted without an error, so it does not hold the connection of the
+  current one
 
 ## Out of scope
 

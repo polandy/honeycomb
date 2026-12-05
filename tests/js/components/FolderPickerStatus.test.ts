@@ -5,11 +5,12 @@ import type { Folder } from '../../../src/api/index.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import FolderPicker from '../../../src/components/FolderPicker.vue'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from '../l10n/marked-catalogue.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
+import { logger } from '../../../src/shared/logger.ts'
 import { DialogStub } from './stubs.ts'
 
 const MARK = TRANSLATED_MARK
@@ -40,7 +41,10 @@ const photos = (count: number): ListingEntry[] => Array.from({ length: count }, 
 
 describe('FolderPicker status line', () => {
 	beforeEach(installMarkedCatalogue)
-	afterEach(uninstallMarkedCatalogue)
+	afterEach(() => {
+		uninstallMarkedCatalogue()
+		vi.restoreAllMocks()
+	})
 
 	// spec: LISTING-003.25
 	it('says it is counting while the listing is out, then the count', async () => {
@@ -85,17 +89,45 @@ describe('FolderPicker status line', () => {
 	})
 
 	// spec: LISTING-003.25
-	it('aborts the request of a pending count on retry, on a pairing change, on an emptied set and on closing', async () => {
+	it('aborts the pending count on a retry', async () => {
 		const picker = await mountPicker()
 		await picker.tick('Trip')
 		picker.calls[0]!.fail()
 		await flushPromises()
 		await picker.wrapper.findAll('button').find((button) => button.text() === `${MARK}Try again`)!.trigger('click')
-		await picker.wrapper.setProps({ pairing: { ...DEFAULT_PAIRING_SETTINGS, rawExtensions: ['nef'] } })
+
+		expect(picker.calls.map((call) => call.signal?.aborted)).toEqual([true, false])
+	})
+
+	// spec: LISTING-003.25
+	it('aborts the pending count on a pairing change', async () => {
+		const picker = await mountPicker()
 		await picker.tick('Trip')
+		await picker.wrapper.setProps({ pairing: { ...DEFAULT_PAIRING_SETTINGS, rawExtensions: ['nef'] } })
+
+		expect(picker.calls.map((call) => call.signal?.aborted)).toEqual([true, false])
+	})
+
+	// spec: LISTING-003.25
+	it('aborts the pending count when the last folder is unticked', async () => {
+		const picker = await mountPicker()
+		await picker.tick('Trip')
+		await picker.tick('Trip')
+
+		expect(picker.calls.map((call) => call.signal?.aborted)).toEqual([true])
+		expect(picker.status()).toBe('Tick one or more folders.')
+	})
+
+	// spec: LISTING-003.25
+	it('aborts the pending count when the picker closes, without logging an error', async () => {
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const picker = await mountPicker()
 		await picker.tick('Trip')
 		picker.wrapper.unmount()
+		picker.calls[0]!.fail()
+		await flushPromises()
 
-		expect(picker.calls.map((call) => call.signal?.aborted)).toEqual([true, true, true, true])
+		expect(picker.calls.map((call) => call.signal?.aborted)).toEqual([true])
+		expect(error).not.toHaveBeenCalled()
 	})
 })
