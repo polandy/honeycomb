@@ -197,6 +197,11 @@ commit body, word for word. So:
 - Wait for CI with one `gh pr checks <n> --watch` in the background, never by polling.
 - When CI is red, read only the failed steps (`gh run view <run> --log-failed`), fix the cause on
   the branch and push again. Never re-run a red job unchanged.
+- 2026-12-05: `CI gate` was red on `main` at `14f43009` (run 47485286948) with no code defect: the
+  `PHP mappers on mariadb` job hung in the `docker pull` of the pinned MariaDB image after its last
+  layer and hit the 10-minute job timeout (it takes about 2 minutes), so the gate counted it as
+  cancelled. Every other job was green. The next push to `main` runs the gate again; no job is
+  re-run by hand.
 - Before the first push, the author runs `/pr-review` on the local diff only
   (`git diff origin/main...HEAD`, no comment) and fixes its findings. The author does not review
   the pull request: under fanind (the orchestrator), its review run (Opus) posts the
