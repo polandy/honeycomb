@@ -15,11 +15,12 @@ how far the cull is; the sort orders the pictures by file name or capture time.
 
 - **Flag filter:** three toggle chips in the toolbar, *Picked*, *Unflagged* and *Rejected*, each
   with its flag icon. They combine; none pressed shows every picture.
-  *Picked* and *Unflagged* are pressed by default. The chips are the *Flag* group of the filter
-  bar, one state shown twice.
+  *Picked* and *Unflagged* are pressed by default. A pressed chip is outlined with a thick accent
+  border and a light accent fill, never a filled primary button. The filter bar has no flag group:
+  the toolbar chips are the only flag filter.
 - **Filter bar:** collapsible, toggled from the toolbar, which counts the active filter groups.
   Groups: rating (*Any*, 0–5 and a comparison button cycling *at least → at most → exactly*),
-  colour label (nine swatches), flag, pairing (*Pairs*, *JPEG only*, *RAW only*), *Keep RAW*
+  colour label (nine swatches), pairing (*Pairs*, *JPEG only*, *RAW only*), *Keep RAW*
   (*Marked*, *Not marked*), tags ([TAGS-004](../tags/TAGS-004-tag-filter-and-tile.md): a picture
   needs every chosen tag) and, for a cull of several folders, folder. OR within a group, AND
   across groups. *Clear filters* resets every group, the flag filter to its default.
@@ -45,7 +46,7 @@ how far the cull is; the sort orders the pictures by file name or capture time.
 - **Given** the flag filter
 - **When** the user presses any combination of *Picked*, *Unflagged* and *Rejected*, or none
 - **Then** the grid shows the pictures with one of the pressed flags, or every picture when none is
-  pressed, and the *Flag* group of the filter bar shows the same chips
+  pressed, and the filter bar shows no flag chips
 
 ### GRID-002.3 – Rating filter
 
@@ -121,14 +122,14 @@ how far the cull is; the sort orders the pictures by file name or capture time.
 - **Then** each uses the same icon everywhere: a filled flag, a flag with an X and an outline flag;
   each button keeps its label
 
-### GRID-002.13 – The chips show icon and count below 1024 px
+### GRID-002.13 – The chips show icon and count below 1024 px, and the name from it
 
 - **Given** an open cull
 - **When** the window is narrower than 1024 px
 - **Then** each flag chip shows its icon and the number of pictures of that flag in the cull,
   whatever the filters hide; its name stays in its label and tooltip
 - **When** the window is 1024 px or wider
-- **Then** the chips show icon and name, without a count
+- **Then** the chips show icon, name and count ("Picked 4")
 
 ## Out of scope
 
@@ -142,6 +143,12 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
   reloads; after that the default filter hides it, and the first reject's toast says "Rejected
   photos are hidden; show them with the Rejected filter." (LOUPE-003.9)
 
+### GRID-002.15 – A pressed chip keeps its width
+
+- **Given** a flag chip
+- **When** the user presses it or releases it
+- **Then** its width does not change, so the chips next to it stay put
+
 ## History
 
 | Date | Change |
@@ -149,6 +156,8 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 | 2026-11-10 | Written from the merged M2.5 (#43) |
 | 2026-11-11 | The scope control becomes a combinable flag filter (owner) |
 | 2026-11-24 | Empty folders offer *Change folders* and a *File types* hint (#380, owner) |
+| 2026-12-04 | Outlined flag chips with counts, no flag group in the filter bar (review 2026-12-02 D1, D4) |
 | 2026-12-04 | GRID-002.13: icon and count chips below 1024 px (review 2026-12-02 D6) |
 | 2026-12-03 | The toolbar keeps the cull's progress and suffixes "· n photos shown" (review 2026-12-02 U2) |
 | 2026-12-04 | A rejected photo stays dimmed in place until the folder set changes (.14; review 2026-12-02 U5) |
+| 2026-12-05 | A pressed chip keeps its width (.15) |

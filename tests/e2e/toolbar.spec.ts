@@ -95,21 +95,35 @@ test('keeps one row at tablet portrait width, with the flag chips as icon and co
 	await expect(page.locator('.cull-progress__bar')).toBeHidden()
 	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Compare series' })).toBeVisible()
-	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged', exact: true })
+	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged' })
 	await expect(unflagged.locator('.flag-filter__label')).toBeHidden()
 	await expect(unflagged.locator('.flag-filter__count')).toHaveText('2')
-	await expect(page.locator('.flag-filter').getByRole('button', { name: 'Picked', exact: true }).locator('.flag-filter__count')).toHaveText('0')
+	await expect(page.locator('.flag-filter').getByRole('button', { name: 'Picked' }).locator('.flag-filter__count')).toHaveText('0')
 	await page.screenshot({ path: testInfo.outputPath('grid-tablet-portrait.png'), animations: 'disabled' })
 })
 
 // spec: GRID-002.13
-test('keeps the flag chips with their names and no counts on a desktop', async ({ page }) => {
+test('keeps the flag chips with their names and counts on a desktop', async ({ page }) => {
 	await page.setViewportSize(DESKTOP)
 	await cullTwo(page)
 
-	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged', exact: true })
+	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged' })
 	await expect(unflagged.locator('.flag-filter__label')).toBeVisible()
-	await expect(unflagged.locator('.flag-filter__count')).toBeHidden()
+	await expect(unflagged.locator('.flag-filter__count')).toBeVisible()
+})
+
+// spec: GRID-002.15
+test('keeps the width of a flag chip when it is pressed, so its neighbours stay put', async ({ page }) => {
+	await page.setViewportSize(DESKTOP)
+	await cullTwo(page)
+
+	const rejected = page.locator('.flag-filter').getByRole('button', { name: 'Rejected' })
+	await expect(rejected).toHaveAttribute('aria-pressed', 'false')
+	const before = (await rejected.boundingBox())!.width
+	await rejected.click()
+	await expect(rejected).toHaveAttribute('aria-pressed', 'true')
+
+	expect((await rejected.boundingBox())!.width).toBeCloseTo(before, 1)
 })
 
 // spec: GRID-001.18

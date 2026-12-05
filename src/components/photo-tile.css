@@ -122,6 +122,19 @@
 	outline-offset: -3px;
 }
 
+/* A selected tile darkens a little, so the ring reads on a bright picture and in the dark theme. */
+.photo-tile--selected::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: rgb(0 0 0 / 18%);
+	pointer-events: none;
+}
+
+.photo-tile--selected .photo-tile__check {
+	z-index: 1;
+}
+
 /* The mockup's lock, below the ambiguous mark when both show. */
 .photo-tile__lock {
 	position: absolute;
