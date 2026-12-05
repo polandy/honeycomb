@@ -886,6 +886,13 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **Then** *Mark folder done* is the primary button and *Close* secondary; with a photo undecided
   *Close* is the primary button and *Mark folder done* is not offered
 
+### STATS-001.92 – Statistics rows older than ten years are removed
+
+- **Given** statistics rows of several users, some of a day before today (UTC) minus ten years
+- **When** the daily job `PruneStatistics` runs
+- **Then** those rows are gone for every user, the rows of the limit day and later stay, and a run
+  that finds none logs nothing (ADR 0076)
+
 ## History
 
 | Date | Change |
@@ -919,3 +926,4 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-11-30 | *Similarity* and *Orphaned sidecars* share the centred column, *Back to the cull* in the title row (.88; pages of their own) |
 | 2026-11-30 | A written Immich decision counts (.89; IMMICH-004.14, ADR 0043 Phase 2) |
 | 2026-12-04 | *Cull finished* opens only with nothing undecided, counts the whole session, primary button by state (.90, .91; review 2026-12-02 U4) |
+| 2026-12-05 | Retention of ten years (.92; review A9) |

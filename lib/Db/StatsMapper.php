@@ -120,4 +120,12 @@ final class StatsMapper implements StatsStore {
 	public function forgetUser(string $userId): void {
 		$this->deleteUserRows(self::TABLE, $userId);
 	}
+
+	#[\Override]
+	public function deleteBefore(string $day): int {
+		$query = $this->db->getQueryBuilder();
+		return $query->delete(self::TABLE)
+			->where($query->expr()->lt('day', $query->createNamedParameter($day)))
+			->executeStatement();
+	}
 }

@@ -138,4 +138,17 @@ final class StatsMapperTest extends DbTestCase {
 		$this->assertSame(5, $this->stats->total('alice', StatsMetric::SeriesDone));
 		$this->assertSame(0, $this->stats->total('carol', StatsMetric::SeriesDone));
 	}
+
+	// spec: STATS-001.92
+	public function testDeleteBeforeRemovesOlderDaysOfEveryUserAndCountsThem(): void {
+		$this->stats->add('alice', '2016-12-04', StatsMetric::PicturesDecided, 1);
+		$this->stats->add('alice', '2016-12-04', StatsMetric::TrashFiles, 1);
+		$this->stats->add('bob', '2016-12-04', StatsMetric::PicturesDecided, 1);
+		$this->stats->add('alice', '2016-12-05', StatsMetric::PicturesDecided, 1);
+
+		$this->assertSame(3, $this->stats->deleteBefore('2016-12-05'));
+		$this->assertEquals([new StatsCounter('2016-12-05', 'pictures_decided', 1)], $this->stats->between('alice', null, null));
+		$this->assertSame([], $this->stats->between('bob', null, null));
+		$this->assertSame(0, $this->stats->deleteBefore('2016-12-05'));
+	}
 }
