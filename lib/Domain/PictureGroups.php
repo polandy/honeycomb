@@ -1,0 +1,101 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Domain;
+
+/** Groups the file paths of a listing into pictures as `src/logic/pairing.ts` does (LISTING-002), for the picture cap (ADR 0078). */
+final class PictureGroups {
+	private const string SIDECAR = 'xmp';
+
+	/** darktable names a duplicate's sidecar `IMG_0001_01.NEF.xmp`. */
+	private const string DARKTABLE_DUPLICATE = '/^(.+)_\d+(\.[^.]+)$/';
+
+	/**
+	 * The pictures among the paths, in the order of their first member: RAW before rendered, then the sidecars that found their owner.
+	 * @param array<int, string> $paths
+	 * @param ?array{string, string} $subfolders the RAW and the rendered subfolder names, null for the same folder
+	 * @return list<array{members: list<int>, sidecars: list<int>}> the keys of `$paths`
+	 */
+	public static function of(array $paths, PairingExtensions $extensions, ?array $subfolders): array {
+		$byBase = [];
+		$sidecars = [];
+		foreach ($paths as $key => $path) {
+			$folder = self::pairingFolder(dirname($path), $subfolders);
+			$extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+			$role = $extensions->roleOf($extension);
+			if ($role !== null && pathinfo($path, PATHINFO_FILENAME) !== '') {
+				$byBase[$folder . '/' . strtolower(pathinfo($path, PATHINFO_FILENAME))][$role][] = $key;
+			} elseif ($extension === self::SIDECAR) {
+				$sidecars[$key] = [$folder, pathinfo($path, PATHINFO_FILENAME)];
+			}
+		}
+		$groups = self::drafts($byBase);
+		$owner = self::owners($groups, $paths);
+		/** @var array<int, list<int>> $owned */
+		$owned = [];
+		foreach ($sidecars as $key => [$folder, $stem]) {
+			$index = $owner($folder, $stem);
+			if ($index !== null) {
+				$owned[$index][] = $key;
+			}
+		}
+		return array_map(static fn (array $group, int $index): array => ['members' => $group['members'], 'sidecars' => $owned[$index] ?? []], $groups, array_keys($groups));
+	}
+
+	/** The folder a picture pairs in: the parent of a RAW or rendered subfolder. */
+	private static function pairingFolder(string $folder, ?array $subfolders): string {
+		return $subfolders !== null && in_array(strtolower(basename($folder)), array_map(strtolower(...), $subfolders), true) ? dirname($folder) : $folder;
+	}
+
+	/**
+	 * One draft for a pair or a single; every member alone when a role has more than one.
+	 * @param array<string, array<string, list<int>>> $byBase
+	 * @return list<array{members: list<int>, ambiguous: bool, folder: string, base: string}>
+	 */
+	private static function drafts(array $byBase): array {
+		$drafts = [];
+		foreach ($byBase as $key => $roles) {
+			$raws = $roles['raw'] ?? [];
+			$rendered = $roles['rendered'] ?? [];
+			$folder = dirname($key);
+			$base = basename($key);
+			if (count($raws) > 1 || count($rendered) > 1) {
+				foreach ([...$raws, ...$rendered] as $member) {
+					$drafts[] = ['members' => [$member], 'ambiguous' => true, 'folder' => $folder, 'base' => $base];
+				}
+			} else {
+				$drafts[] = ['members' => [...$raws, ...$rendered], 'ambiguous' => false, 'folder' => $folder, 'base' => $base];
+			}
+		}
+		usort($drafts, static fn (array $a, array $b): int => $a['members'][0] <=> $b['members'][0]);
+		return $drafts;
+	}
+
+	/**
+	 * Finds a sidecar's owner by member file name, darktable duplicate or shared base name.
+	 * @param list<array{members: list<int>, ambiguous: bool, folder: string, base: string}> $drafts
+	 * @param array<int, string> $paths
+	 * @return \Closure(string, string): ?int
+	 */
+	private static function owners(array $drafts, array $paths): \Closure {
+		$byName = [];
+		$shared = [];
+		foreach ($drafts as $index => $draft) {
+			foreach ($draft['members'] as $member) {
+				$byName[$draft['folder'] . '/' . strtolower(basename($paths[$member]))][] = $index;
+			}
+			if (!$draft['ambiguous']) {
+				$shared[$draft['folder'] . '/' . $draft['base']] = $index;
+			}
+		}
+		/** @param ?list<int> $owners */
+		$only = static fn (?array $owners): ?int => $owners !== null && count($owners) === 1 ? $owners[0] : null;
+		return static fn (string $folder, string $stem): ?int => $only($byName[$folder . '/' . strtolower($stem)] ?? null)
+			?? $only($byName[$folder . '/' . strtolower((string)preg_replace(self::DARKTABLE_DUPLICATE, '$1$2', $stem))] ?? null)
+			?? $shared[$folder . '/' . strtolower($stem)] ?? null;
+	}
+}

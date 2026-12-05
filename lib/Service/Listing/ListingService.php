@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Listing;
 
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Domain\PhotoFiles;
+use OCA\Honeycomb\Domain\PictureGroups;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -18,7 +20,7 @@ use OCP\Files\Node;
 use OCP\Files\NotPermittedException;
 use OCP\IUser;
 
-/** Lists the files of one picked folder from the file cache: members and sidecars, unpaired. */
+/** Lists the files of one picked folder from the file cache, cut to the earliest pictures when over the picture limit (ADR 0078). */
 final class ListingService {
 	public const METADATA_BATCH = 1_000;
 
@@ -26,30 +28,30 @@ final class ListingService {
 		private UserFolderResolver $folders,
 		private EntryFactory $entryFactory,
 		private RawHeaderBackfill $backfill,
-		private int $entryLimit = Limits::ENTRIES,
+		private int $pictureLimit = Limits::PICTURES,
 		private int $listedLimit = Limits::LISTED_FILES,
 	) {
 	}
 
 	/**
-	 * Entries of the folder at `$path` and, with `$subfolders`, of every folder below but hidden and excluded ones, up to the entry limit, the earliest by capture time when over it.
+	 * Entries of the folder at `$path` and, with `$subfolders`, of every folder below but hidden and excluded ones, up to the picture limit, the earliest pictures by capture time when over it; `$rules` pair the files into pictures.
 	 * @param list<string> $excluded user-relative folder paths
 	 * @throws FolderNotFoundException for a foreign, vanished or non-folder path
 	 * @throws FolderNotReadableException when the user may not read the folder
 	 * @throws ListingTooLargeException when more files than the listed file limit are listed
 	 */
-	public function list(IUser $user, string $path, bool $subfolders, array $excluded = []): Listing {
+	public function list(IUser $user, string $path, bool $subfolders, array $excluded = [], ?PairingRules $rules = null): Listing {
 		$folder = $this->folders->folder($user, $path);
 		$userFolder = $this->folders->userFolder($user);
 		try {
-			return $this->collect($user, $userFolder, $folder, $subfolders ? $this->walkBelow($userFolder, $folder, array_flip($excluded)) : $folder->getDirectoryListing());
+			return $this->collect($user, $userFolder, $folder, $subfolders ? $this->walkBelow($userFolder, $folder, array_flip($excluded)) : $folder->getDirectoryListing(), $rules ?? PairingRules::defaults());
 		} catch (NotPermittedException) {
 			throw new FolderNotReadableException($path);
 		}
 	}
 
 	/** @param iterable<Node> $nodes */
-	private function collect(IUser $user, Folder $userFolder, Folder $folder, iterable $nodes): Listing {
+	private function collect(IUser $user, Folder $userFolder, Folder $folder, iterable $nodes, PairingRules $rules): Listing {
 		$files = [];
 		foreach ($nodes as $node) {
 			if ($this->isListed($folder, $node)) {
@@ -59,9 +61,11 @@ final class ListingService {
 				}
 			}
 		}
-		$truncated = count($files) > $this->entryLimit;
+		$groups = PictureGroups::of(array_map(static fn (File $file): string => $file->getPath(), $files), $rules->extensions, $rules->subfolders);
+		$total = count($groups);
+		$truncated = $total > $this->pictureLimit;
 		if ($truncated) {
-			$files = $this->earliest($files);
+			$files = $this->earliest($files, $groups);
 		}
 		$entries = [];
 		/** @var array<string, array{path: string, permissions: int}> $folders */
@@ -72,21 +76,27 @@ final class ListingService {
 				$folders[dirname($file->getPath())] ??= $this->folderOf($userFolder, $file);
 			}
 		}
-		return new Listing($entries, $truncated, array_values($folders), $folder->getId());
+		return new Listing($entries, $truncated, array_values($folders), $folder->getId(), $total);
 	}
 
 	/**
-	 * The entry limit's worth of `$files` with the earliest capture times, a file without one last, ties by path; in walk order (LISTING-001.6).
+	 * The files of the picture limit's worth of `$groups` with the earliest capture times, a picture without one by its modification time, ties by path; in walk order (LISTING-001.6).
 	 * @param list<File> $files
+	 * @param list<array{members: list<int>, sidecars: list<int>}> $groups
 	 * @return list<File>
 	 */
-	private function earliest(array $files): array {
-		$times = $this->entryFactory->captureTimes($files);
-		$order = array_keys($files);
-		usort($order, static fn (int $a, int $b): int => [$times[$files[$a]->getId()] ?? PHP_INT_MAX, $files[$a]->getPath()] <=> [$times[$files[$b]->getId()] ?? PHP_INT_MAX, $files[$b]->getPath()]);
-		$kept = array_slice($order, 0, $this->entryLimit);
+	private function earliest(array $files, array $groups): array {
+		$captured = $this->entryFactory->captureTimes($files);
+		$times = array_map(static fn (array $group): int => min(array_map(static fn (int $key): int => $captured[$files[$key]->getId()] ?? $files[$key]->getMTime(), $group['members']) ?: [0]), $groups);
+		$paths = array_map(static fn (array $group): string => $files[$group['members'][0]]->getPath(), $groups);
+		$order = array_keys($groups);
+		usort($order, static fn (int $a, int $b): int => [$times[$a], $paths[$a]] <=> [$times[$b], $paths[$b]]);
+		$kept = [];
+		foreach (array_slice($order, 0, $this->pictureLimit) as $index) {
+			array_push($kept, ...$groups[$index]['members'], ...$groups[$index]['sidecars']);
+		}
 		sort($kept);
-		return array_map(static fn (int $index): File => $files[$index], $kept);
+		return array_map(static fn (int $key): File => $files[$key], $kept);
 	}
 
 	/**

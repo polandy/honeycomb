@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Source;
 
+use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Domain\PictureSource;
 use OCA\Honeycomb\Service\Decision\FlagAnswer;
 use OCA\Honeycomb\Service\Decision\FlagService;
@@ -20,7 +21,7 @@ use OCP\IUser;
 /**
  * The user's Nextcloud folders as a picture source: one folder's whole listing, counted in the browser (ADR 0058).
  *
- * @psalm-type Query = array{path: string, subfolders: bool, excluded: list<string>}
+ * @psalm-type Query = array{path: string, subfolders: bool, excluded: list<string>, pairing?: PairingRules}
  * @psalm-type Picture = array{file: File, size: int}
  * @template-implements PictureSource<IUser, Query, Listing, Picture, File|ISimpleFile, array<array-key, mixed>, FlagAnswer>
  */
@@ -36,7 +37,7 @@ final class FolderPictureSource implements PictureSource {
 	/** The entries of the folder, with subfolders of every folder below but the excluded ones. */
 	#[\Override]
 	public function listing(mixed $source, mixed $query): Listing {
-		return $this->listings->list($source, $query['path'], $query['subfolders'], $query['excluded']);
+		return $this->listings->list($source, $query['path'], $query['subfolders'], $query['excluded'], $query['pairing'] ?? null);
 	}
 
 	/** The preview tier of the file the user may read, or the full image for tier 0. */
