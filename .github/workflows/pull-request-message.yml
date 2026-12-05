@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Title and description become the squash commit; `edited` reruns these checks without restarting CI.
-# One group per head, never cancelling: a cancelled check reads as red.
+# One group per run: a shared group cancelled the queued run, and a cancelled check reads as red.
 name: Pull request message
 
 on:
@@ -14,7 +14,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: pull-request-message-${{ github.event.pull_request.head.sha }}
+  group: pull-request-message-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
