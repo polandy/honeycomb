@@ -19,6 +19,8 @@ const props = defineProps<{
 	folderSet: FolderSet
 	/** Where the dialogs open: the loupe while it is open, the body otherwise. */
 	container?: string | undefined
+	/** Whether another first-use dialog is open, so the setup note waits for it to close. */
+	held?: boolean
 }>()
 
 const report = computed(() => props.flow.report.value)
@@ -32,7 +34,7 @@ function shownPath(path: string): string {
 
 <template>
 	<ModalPanel
-		v-if="props.flow.setup.value"
+		v-if="props.flow.setup.value && !props.held"
 		:title="t('honeycomb', 'digiKam needs two settings')"
 		:container="props.container"
 		@close="props.flow.closeSetup">

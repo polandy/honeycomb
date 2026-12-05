@@ -6,6 +6,7 @@ import type { StoredViewState } from '../../src/logic/view-state.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import ActionBar from '../../src/components/ActionBar.vue'
 import DeleteSummary from '../../src/components/DeleteSummary.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
@@ -20,7 +21,7 @@ import { CANONICAL_TIME } from './logic/xmp/xmp-builders.ts'
 const SEEN: StoredViewState = { info_panel_open: true, gesture_guide_seen: true, series_hint_seen: true, reject_hint_seen: true, xmp_setup_seen: true }
 
 /** The app culling IMG_9 with its sidecar stating `sidecar`, its JPEG embedding `embedded`, under the stored view state; view state writes land in `savedViewState`. */
-async function openApp(sidecar: Record<string, string>, embedded: Record<string, string> | null, viewState: StoredViewState = SEEN, sidecarMtime = 1000) {
+async function openApp(sidecar: Record<string, string>, embedded: Record<string, string> | null, viewState: StoredViewState = SEEN, sidecarMtime = 1000, stubs: Record<string, unknown> = { PhotoLoupe: false }) {
 	const saves: SidecarSaveItem[][] = []
 	const savedViewState: object[] = []
 	const bytes = xmp(sidecar)
@@ -41,7 +42,7 @@ async function openApp(sidecar: Record<string, string>, embedded: Record<string,
 			savedViewState.push(patch)
 		},
 	}
-	const mounted = mountApp({ sidecars, viewState: state, schedule: fakeScheduler().schedule }, [], { NcDialog: DialogStub, PhotoLoupe: false })
+	const mounted = mountApp({ sidecars, viewState: state, schedule: fakeScheduler().schedule }, [], { NcDialog: DialogStub, ...stubs })
 	await flushPromises()
 	await openCull(mounted.wrapper, SET, [...ENTRIES, listingEntry(5, '/Trip/A/IMG_9.JPG.xmp', { mtime: sidecarMtime })])
 	return { ...mounted, saves, savedViewState }
@@ -54,6 +55,7 @@ async function press(key: string) {
 
 const names = (pictures: readonly { baseName: string }[] | undefined) => (pictures ?? []).map((picture) => picture.baseName)
 const SETUP = '[role="dialog"][name="digiKam needs two settings"]'
+const GUIDE = '[role="dialog"][name="How to cull"]'
 
 enableAutoUnmount(afterEach)
 
@@ -85,6 +87,25 @@ describe('App: the sidecar notes', () => {
 		expect(saves).toHaveLength(1)
 		expect(wrapper.find(SETUP).attributes('data-container')).toBe('.photo-loupe')
 		expect(savedViewState).toContainEqual({ xmp_setup_seen: true })
+	})
+
+	// spec: XMP-003.54
+	it('shows the digiKam setup note only after the how-to-cull guide is closed', async () => {
+		const { wrapper, saves } = await openApp({ 'xmp:Rating': '1' }, null, { ...SEEN, gesture_guide_seen: false, xmp_setup_seen: false })
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 1)
+		await flushPromises()
+		expect(document.querySelector(GUIDE) !== null).toBe(true)
+
+		wrapper.findComponent(ActionBar).vm.$emit('decide', { kind: 'flag', flag: 'picked' })
+		await flushPromises()
+		expect(saves).toHaveLength(1)
+		expect(document.querySelector(GUIDE) !== null).toBe(true)
+		expect(wrapper.find(SETUP).exists()).toBe(false)
+
+		await (document.querySelector(`${GUIDE} button`) as HTMLButtonElement).click()
+		await flushPromises()
+		expect(document.querySelector(GUIDE) !== null).toBe(false)
+		expect(wrapper.find(SETUP).exists()).toBe(true)
 	})
 
 	// spec: DELETE-002.32
