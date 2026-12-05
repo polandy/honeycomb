@@ -206,6 +206,12 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .toasts{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:90;pointer-events:none;padding:0 16px}
 .toast{pointer-events:auto;background:var(--ink);color:var(--paper);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);min-height:48px;max-width:100%}
 .toast button{min-height:var(--hit);padding:0 14px;border:0;background:transparent;color:var(--honey);font-weight:700;border-radius:8px}
+#mock .kx{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+nav button.it .n.dim{opacity:.7}nav button.it .n.err{color:var(--warn-text)}
+.spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--honey);animation:spin 1s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.kmsg{margin:2px 12px 6px;padding:6px 10px;border-radius:8px;font-size:12px;background:var(--card-2);color:var(--muted)}
+.kmsg.err{background:var(--warn-bg);color:var(--warn-text)}
 .mini{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--card-2);color:var(--muted);margin-left:6px;vertical-align:1px}
 .mini.ok{background:var(--ok-soft);color:var(--ok)}.mini.sh{background:var(--immich-soft);color:var(--text)}.mini.err{background:var(--warn-bg);color:var(--warn-text)}
 .albums-err{margin:4px 12px;font-size:13px;color:var(--warn-text)}.albums-err button{margin-top:6px}
@@ -221,6 +227,9 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
   <label><input type="checkbox" data-sc="noUserRead">Key without <code>user.read</code></label>
   <label><input type="checkbox" data-sc="failPage">Third page fails</label>
   <label><input type="checkbox" data-sc="failAlbum">Album Lofoten fails</label>
+  <label>Classification <select data-sc="cls"><option value="done">Finished</option><option value="running">First run still classifying</option><option value="noMsg">Finished, no messenger image</option><option value="failed">Job failed</option></select></label>
+  <label>Further kinds <select data-sc="ext"><option value="normal">Normal</option><option value="empty">Empty</option><option value="loading">Loading</option><option value="error">Error</option></select></label>
+  <span class="kx" id="kx" role="group" aria-label="Candidate further kinds (IMMICH-006, proposed)"></span>
   <label class="p2">Changes to write <select data-sc="write"><option value="large">Large (every decision)</option><option value="small">Small (six)</option></select></label>
   <label class="p2"><input type="checkbox" data-sc="noDelete">Key without <code>asset.delete</code></label>
   <span id="req" role="status"></span>
@@ -281,8 +290,12 @@ function logoSVG(){
 /* ---------- sample data: two Immich upload libraries, as the server sees them ---------- */
 const NOW = Date.UTC(2026, 10, 19, 15, 14);
 const PAGE = 100, BLOCK = 100, AHEAD = 12;
-const KINDS = {photo:'Photos', live:'Motion photos', video:'Videos'};
-const KIND_ONE = {photo:'Photo', live:'Motion photo', video:'Video'};
+const KINDS = {photo:'Photos', live:'Motion photos', video:'Videos', screenshot:'Screenshots', messenger:'Messenger images'};
+const CLASSIFIED = new Set(['screenshot', 'messenger']);
+/* candidate further kinds of IMMICH-006 (proposed): overlapping tags, each a toggleable variant; test reads the tag set in library() */
+const PROPOSED = {screenrec:['Screen recordings', 'Name Screenrecording…, exact on Android and iOS'], rawfmt:['RAW and other formats', 'DNG, HEIC, WebP, GIF by file type, exact'],
+  sidecar:['Has a sidecar', 'XMP or AAE next to the asset, needs an extra call'], web:['Downloads and web images', 'Weak: many false hits among scans and edits'], edited:['Edited exports', 'Name suffix -edited, -EFFECTS; medium']};
+const KIND_ONE = {photo:'Photo', live:'Motion photo', video:'Video', screenshot:'Screenshot', messenger:'Messenger image'};
 const FLAGS = [['picked', 'flagPick', 'Picked'], ['unflagged', 'flag', 'Unflagged'], ['rejected', 'flagX', 'Rejected']];
 const flagName = f => FLAGS.find(x => x[0] === f)[2];
 const RATING_OPS = {atLeast:{sym:'≥', name:'At least', test:(r, k) => r >= k, next:'atMost'}, atMost:{sym:'≤', name:'At most', test:(r, k) => r <= k, next:'exactly'}, exactly:{sym:'=', name:'Exactly', test:(r, k) => r === k, next:'atLeast'}};
@@ -310,6 +323,16 @@ function library(seed, perMonth, devices){
       dur:kind === 'video' ? 4 + Math.floor(r() * 50) : null, stack:kind === 'photo' && r() < .03 ? 2 + Math.floor(r() * 3) : null, updated:t + 6e5,
       imm:{rating:null, fav:false, trashed:false, archived:false, album:null, shared:0, ratingChanged:false, trashedElsewhere:false, failOnWrite:false}});
   }});
+  const r2 = rng(seed + 7);
+  for (const p of out){
+    p.tags = new Set();
+    if (p.kind === 'photo'){
+      const x = r2(), ymd = new Date(p.t).toISOString().slice(0, 10).replace(/-/g, '');
+      if (x < .06){ p.cls = 'screenshot'; p.device = null; p.portrait = true; p.w = 1080; p.h = 2340; p.name = r2() < .8 ? `Screenshot_${ymd}-${pad(Math.floor(r2() * 235959), 6)}.png` : `image${Math.floor(r2() * 90)}.png`; p.rule = p.name.startsWith('Screenshot') ? 'Name starts with Screenshot' : 'PNG without camera data'; p.stack = null; }
+      else if (!p.device){ p.cls = 'messenger'; p.rule = 'Name IMG-YYYYMMDD-WA…, no camera data'; if (r2() < .1) p.tags.add('web'); }
+      if (r2() < .03) p.tags.add('edited'); if (r2() < .06) p.tags.add('rawfmt'); if (r2() < .05) p.tags.add('sidecar');
+    } else if (p.kind === 'video' && r2() < .3){ p.tags.add('screenrec'); p.name = `Screenrecording_${p.name.slice(4, 12)}.mp4`; }
+  }
   return out.sort((a, b) => b.t - a.t || (a.id < b.id ? -1 : 1));
 }
 const CONNS = [
@@ -344,7 +367,7 @@ const SPECIAL = [1, 2, 3, 9, 12, 15];
 })();
 
 /* ---------- scenarios and the mock server (stands for honeycomb's routes, ADR 0044) ---------- */
-const SC = {phase:'1', conns:'two', state:'ok', noUserRead:false, failPage:false, write:'large', noDelete:false, failAlbum:false};
+const SC = {cls:'done', ext:'normal', offer:new Set(Object.keys(PROPOSED)), phase:'1', conns:'two', state:'ok', noUserRead:false, failPage:false, write:'large', noDelete:false, failAlbum:false};
 const REQ = {status:0, listing:0, counts:0, thumbnail:0, preview:0, save:0, position:0, check:0, write:0};
 const tally = () => { $('#req').textContent = `Requests: listing ${REQ.listing} · counts ${REQ.counts} · thumbnails ${REQ.thumbnail} · previews ${REQ.preview} · saves ${REQ.save}${SC.phase === '2' ? ` · check ${REQ.check} · write ${REQ.write}` : ''}`; };
 const later = (fn, ms = 280) => setTimeout(fn, ms);
@@ -355,7 +378,12 @@ const decOf = (c, p) => c.dec.get(p.id) || UND;
 const isDecided = d => d.flag !== 'unflagged' || d.rating > 0;
 const periodOf = k => k === 'all' ? () => true : k === 'last7' ? p => p.t >= NOW - 7 * 864e5 : p => monthKey(p.t) === k;
 const inDev = (f, p) => !f.devices.size || f.devices.has(p.device || NODEV);
-const inKind = (f, p) => !f.kinds.size || f.kinds.has(p.kind);
+const EXT_ON = new Set(Object.keys(PROPOSED));
+/* the kind the listing shows: an asset the job has not reached yet is a plain photo (IMMICH-006.8) */
+const kindOf = p => p.cls && (SC.cls === 'done' || (SC.cls === 'noMsg' && p.cls === 'screenshot')) ? p.cls : p.kind;
+const hasKind = (p, k) => PROPOSED[k] ? SC.ext !== 'empty' && p.tags.has(k) : kindOf(p) === k;
+const classUnavailable = k => CLASSIFIED.has(k) && (SC.cls === 'running' || SC.cls === 'failed');
+const inKind = (f, p) => !f.kinds.size || [...f.kinds].some(k => hasKind(p, k));
 const passDec = (f, d) => (!f.flags.size || f.flags.has(d.flag)) && (f.rating == null || RATING_OPS[f.ratingOp].test(d.rating, f.rating));
 const timeOptions = () => [['last7', 'Last 7 days'], ...MONTHS.map(([m, , l]) => [`2026-${pad(m + 1)}`, l]), ['all', 'All phone uploads']];
 const deviceOptions = c => [...new Set(c.lib.map(p => p.device || NODEV))].sort((a, b) => (a === NODEV) - (b === NODEV) || a.localeCompare(b));
@@ -388,6 +416,7 @@ function srvList(c, f, req, cb){
   REQ.listing++; tally();
   later(() => {
     const st = stateOf(c); if (st !== 'ok') return cb({error:st});
+    if (SC.ext === 'error' && [...f.kinds].some(k => PROPOSED[k])) return cb({error:'unreachable'});
     if (SC.failPage && req.nth === 3 && !req.retry) return cb({error:'unreachable'});
     const al = f.album && albumOf(c, f.album); if (al && albumFails(al)) return cb({error:'album'});
     const Q = al ? albumAssets(c, al) : c.lib.filter(p => periodOf(f.time)(p) && inDev(f, p) && inKind(f, p));
@@ -408,7 +437,7 @@ function srvCounts(c, f, cb){
     for (const p of Q){ const d = decOf(c, p); flags[d.flag]++; if (isDecided(d)) decided++; if (passDec(f, d)) matching++; }
     cb({total:Q.length, decided, matching, flags,
       devices:deviceOptions(c).map(m => ({model:m, count:c.lib.filter(p => inT(p) && inKind(f, p) && (p.device || NODEV) === m).length})),
-      kinds:Object.fromEntries(Object.keys(KINDS).map(k => [k, c.lib.filter(p => inT(p) && inDev(f, p) && p.kind === k).length])),
+      kinds:Object.fromEntries([...Object.keys(KINDS), ...EXT_ON].map(k => [k, classUnavailable(k) || (PROPOSED[k] && SC.ext !== 'normal' && SC.ext !== 'empty') ? null : c.lib.filter(p => inT(p) && inDev(f, p) && hasKind(p, k)).length])),
       periods:timeOptions().map(([k]) => c.lib.filter(p => periodOf(k)(p) && inDev(f, p) && inKind(f, p)).length)});
   });
 }
@@ -509,6 +538,21 @@ function renderHeader(){
     : SC.phase === '2' && n ? `<span class="dot pending"></span>${nf(n)} not written to Immich` : `<span class="dot ${dotOf(c)}"></span>${esc(statusLine(c))}`;
   w.innerHTML = `${ic('upload')}<span>Write to Immich</span>${n ? `<span class="badge-n">${nf(n)}</span>` : ''}`; w.disabled = !n;
 }
+function kindRow(box, C, k, l, sub){
+  const on = S.f.kinds.has(k), v = C ? C.kinds[k] : undefined, ext = !!PROPOSED[k];
+  const wait = !C || (ext && SC.ext === 'loading'), err = ext && SC.ext === 'error', na = classUnavailable(k);
+  const cnt = wait ? `<span class="spin" role="status" aria-label="Counting"></span>` : err ? 'Could not count' : na ? (SC.cls === 'failed' ? 'Could not classify' : 'Not available yet') : nf(v);
+  const dis = wait && C || err || na;
+  return `<button class="it" data-act="kind" data-v="${k}" aria-pressed="${on}"${dis ? ' disabled' : ''}>${box(on)}<span class="two"><span>${l}${ext ? '<span class="mini">Proposed</span>' : ''}</span>${sub ? `<small>${sub}</small>` : v === 0 && !wait ? '<small>None found</small>' : ''}</span><span class="n${v === 0 ? ' dim' : ''}${err || (na && SC.cls === 'failed') ? ' err' : ''}">${cnt}</span></button>`;
+}
+function kindRows(box, C){
+  const core = Object.entries(KINDS).map(([k, l]) => kindRow(box, C, k, l, null)).join('');
+  const note = SC.cls === 'running' ? '<div class="kmsg" role="status">Classifying your library. Screenshots and Messenger images become available when the first run has finished; until then they count as Photos.</div>'
+    : SC.cls === 'failed' ? '<div class="kmsg err" role="alert">The classification job failed. Counts for Screenshots and Messenger images are unavailable. <button class="btn" data-act="retryCls">Try again</button></div>' : '';
+  const ext = Object.keys(PROPOSED).filter(k => SC.offer.has(k)).map(k => kindRow(box, C, k, PROPOSED[k][0], PROPOSED[k][1])).join('');
+  const extNote = ext && SC.ext === 'error' ? '<div class="kmsg err" role="alert">Could not count the further kinds. <button class="btn" data-act="retryCls">Try again</button></div>' : ext && SC.ext === 'loading' ? '<div class="kmsg" role="status">Counting the further kinds…</div>' : ext ? '<div class="kmsg">Proposed kinds overlap the kinds above and each other, so their counts do not add up.</div>' : '';
+  return core + note + ext + extNote;
+}
 function renderNav(){
   const nav = $('#nav'), box = on => `<span class="box">${on ? ic('check') : ''}</span>`;
   if (!immichUsable()){
@@ -535,7 +579,7 @@ function renderNav(){
     <div class="sect">${ic('phone')}Device</div>
     ${deviceOptions(c).map((d, i) => `<button class="it" data-act="dev" data-v="${esc(d)}" aria-pressed="${S.f.devices.has(d)}">${box(S.f.devices.has(d))}<span>${esc(d)}</span><span class="n">${n(C && C.devices[i].count)}</span></button>`).join('')}
     <div class="sect">Kind</div>
-    ${Object.entries(KINDS).map(([k, l]) => `<button class="it" data-act="kind" data-v="${k}" aria-pressed="${S.f.kinds.has(k)}">${box(S.f.kinds.has(k))}<span>${l}</span><span class="n">${n(C && C.kinds[k])}</span></button>`).join('')}
+    ${kindRows(box, C)}
     <div class="conn"><b><span class="dot ${dotOf(c)}"></span>${esc(statusLine(c))}</b>
       <span>${st && st.state === 'ok' ? `Immich ${st.version} · ` : ''}upload library only</span>${st && st.total != null ? `<span>${nf(st.total)} phone uploads</span>` : ''}
       <button data-act="settings">Connection details</button></div>`;
@@ -624,7 +668,7 @@ function renderLoupe(){
 function infoHtml(p, d){
   return `<h3>honeycomb</h3><dl><dt>Flag</dt><dd>${flagName(d.flag)}</dd><dt>Rating</dt><dd>${d.rating ? '★'.repeat(d.rating) : 'none'}</dd></dl>
     ${SC.phase === '2' ? `<div class="state">${pendingOf(d) ? '● Not written to Immich yet. <b>Write to Immich</b> sends it.' : isDecided(d) ? 'Written to Immich.' : 'Nothing to write.'}</div>` : ''}
-    <h3>Asset</h3><dl><dt>Taken</dt><dd>${fmtWhen(p.t)}</dd><dt>Device</dt><dd>${esc(p.device || NODEV)}</dd><dt>Kind</dt><dd>${KIND_ONE[p.kind]}${p.dur ? ` · ${mmss(p.dur)}` : ''}</dd>
+    <h3>Asset</h3><dl><dt>Taken</dt><dd>${fmtWhen(p.t)}</dd><dt>Device</dt><dd>${esc(p.device || NODEV)}</dd><dt>Kind</dt><dd>${KIND_ONE[kindOf(p)]}${p.dur ? ` · ${mmss(p.dur)}` : ''}</dd>${kindOf(p) === p.cls ? `<dt>Rule</dt><dd>${esc(p.rule)}</dd>` : ''}
     <dt>Size</dt><dd>${p.w} × ${p.h}</dd>${p.stack ? `<dt>Stack</dt><dd>${p.stack} assets, this one is the top</dd>` : ''}
     <dt>Library</dt><dd>Upload library (phone backup)</dd><dt>File</dt><dd>${esc(p.name)}</dd><dt>ID</dt><dd><code>${p.id.slice(0, 13)}…</code></dd></dl>`;
 }
@@ -784,6 +828,7 @@ document.addEventListener('click', e => {
     case 'time': f.time = v; $('#app').dataset.nav = 'closed'; restart(); break;
     case 'dev': tog(f.devices, v); restart(); break;
     case 'kind': tog(f.kinds, v); restart(); break;
+    case 'retryCls': restart(); break;
     case 'flagf': tog(f.flags, v); restart(); break;
     case 'rop': f.ratingOp = RATING_OPS[f.ratingOp].next; if (f.rating != null) restart(); else renderToolbar(); break;
     case 'rstar': f.rating = f.rating === +v ? null : +v; restart(); break;
@@ -816,11 +861,14 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-sc]'); if (!el) return;
-  SC[el.dataset.sc] = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.dataset.sc === 'offer'){ el.checked ? SC.offer.add(el.value) : SC.offer.delete(el.value); S.f.kinds = new Set([...S.f.kinds].filter(k => !PROPOSED[k] || SC.offer.has(k))); }
+  else SC[el.dataset.sc] = el.type === 'checkbox' ? el.checked : el.value;
+  if (classUnavailable('screenshot')) S.f.kinds = new Set([...S.f.kinds].filter(k => !CLASSIFIED.has(k)));
   closeDlg(); setWriteScenario();
   if (SC.conns === 'none' && S.source === 'immich') S.source = 'nextcloud';
   if (!conns().some(c => c.id === S.connId)) S.connId = CONNS[0].id;
   S.status = {}; if (S.source === 'immich') openConnection(); else render();
+  if (S.source === 'immich' && el.dataset.sc === 'offer') renderNav();
 });
 document.addEventListener('keydown', e => {
   if (!$('#dlg').hidden){ if (e.key === 'Escape') closeDlg(); return; }
@@ -849,6 +897,7 @@ thumbIO = new IntersectionObserver(es => es.forEach(x => { if (!x.isIntersecting
 endIO = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && immichUsable() && W) loadNext(); }, {root:wrap, rootMargin:'0px 0px 100% 0px'});
 topIO = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) loadPrev(); }, {root:wrap, rootMargin:'100% 0px 0px 0px'});
 endIO.observe($('#foot'));
+$('#kx').innerHTML = Object.entries(PROPOSED).map(([k, [l]]) => `<label><input type="checkbox" data-sc="offer" value="${k}"${SC.offer.has(k) ? ' checked' : ''}>${l}</label>`).join('');
 openConnection();
 </script>
 </body>
