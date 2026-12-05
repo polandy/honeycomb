@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Service\Sidecar;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\PhotoFiles;
+use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Stats\StatsCount;
 use OCA\Honeycomb\Service\Stats\StatsService;
@@ -31,6 +32,7 @@ final class SidecarWriter {
 		private UserPhotos $photos,
 		private LoggerInterface $logger,
 		private StatsService $stats,
+		private StorageFreshness $freshness,
 	) {
 	}
 
@@ -104,6 +106,13 @@ final class SidecarWriter {
 		if ($node === null) {
 			return SidecarResult::NotFound;
 		}
+		try {
+			if ($this->freshness->changedBehindCache($node)) {
+				return $this->freshness->rescan($node) === '' ? SidecarResult::NotFound : SidecarResult::Changed;
+			}
+		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException $e) {
+			return $this->resultOf($e, $node->getId());
+		}
 		if ($node->getEtag() !== $sidecar->etag || $node->getSize() !== $sidecar->size) {
 			return SidecarResult::Changed;
 		}
@@ -121,8 +130,12 @@ final class SidecarWriter {
 		}
 		$folder = $image->getParent();
 		$name = basename($path);
-		if ($folder->nodeExists($name)) {
-			return SidecarResult::Changed;
+		try {
+			if ($this->freshness->foundOnStorage($folder, $name) || $folder->nodeExists($name)) {
+				return SidecarResult::Changed;
+			}
+		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException $e) {
+			return $this->resultOf($e, null);
 		}
 		return $folder->isCreatable() ? [$folder, $name, null] : SidecarResult::NotPermitted;
 	}

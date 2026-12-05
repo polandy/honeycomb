@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Controller;
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\SidecarController;
+use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Sidecar\SidecarReader;
@@ -19,10 +20,13 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\Files\Cache\ICache;
+use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
+use OCP\Files\Storage\IStorage;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -46,6 +50,8 @@ final class SidecarControllerTest extends TestCase {
 		$sidecar->method('getMTime')->willReturn(1_700_000_000);
 		$sidecar->method('isReadable')->willReturn(true);
 		$sidecar->method('getContent')->willReturn('old');
+		$sidecar->method('getStorage')->willReturn($this->unchangedStorage());
+		$sidecar->method('getInternalPath')->willReturn('files/Photos/IMG_0001.NEF.xmp');
 		$userFolder = $this->createStub(Folder::class);
 		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $id === 9 ? $sidecar : null);
 		$root = $this->createStub(IRootFolder::class);
@@ -55,7 +61,20 @@ final class SidecarControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$logger = $this->createStub(LoggerInterface::class);
-		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats()));
+		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, new StorageFreshness()), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats(), new StorageFreshness()));
+	}
+
+	/** A storage that reports no change behind the file cache. */
+	private function unchangedStorage(): IStorage {
+		$entry = $this->createStub(ICacheEntry::class);
+		$entry->method('getStorageMTime')->willReturn(1_700_000_000);
+		$cache = $this->createStub(ICache::class);
+		$cache->method('get')->willReturn($entry);
+		$storage = $this->createStub(IStorage::class);
+		$storage->method('getCache')->willReturn($cache);
+		$storage->method('filemtime')->willReturn(1_700_000_000);
+		$storage->method('instanceOfStorage')->willReturn(false);
+		return $storage;
 	}
 
 	// spec: XMP-002.1
