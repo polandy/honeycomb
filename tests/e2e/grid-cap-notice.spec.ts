@@ -30,7 +30,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 	test.describe(name, () => {
 		test.use({ viewport })
 
-		// spec: GRID-001.11
+		// spec: GRID-001.11, GRID-001.27
 		test('tells above the cap how many photos the grid shows', async ({ page }, testInfo) => {
 			await listPhotos(page, CAP + 312)
 			await page.goto(ADDRESS)
@@ -38,10 +38,11 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 			await appSettled(page)
 
 			await expect(page.getByText(NOTICE)).toBeVisible()
+			await expect(page.locator('.cull-progress')).toHaveAttribute('data-tip', '20,000 of 20,000 shown photos decided')
 			await page.screenshot({ path: testInfo.outputPath(`cap-notice-${name}.png`) })
 		})
 
-		// spec: GRID-001.11
+		// spec: GRID-001.11, GRID-001.27
 		test('shows no notice at the cap', async ({ page }) => {
 			await listPhotos(page, CAP)
 			await page.goto(ADDRESS)
@@ -50,6 +51,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 
 			await expect(page.getByRole('grid', { name: 'Photos' })).toBeVisible()
 			await expect(page.getByText(/^Showing the first/)).toBeHidden()
+			await expect(page.locator('.cull-progress')).not.toHaveAttribute('data-tip')
 		})
 	})
 }

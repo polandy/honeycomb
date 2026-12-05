@@ -20,7 +20,7 @@ const TRIP = row({ fileId: 7, path: '/Photos/Trip', photos: 3, undecided: 0, pic
 const DONE = { by: 'andy', at: 1_800_000_000, photos: 3 }
 
 /** The app with the root /Photos holding `rows`, and a library that records its done writes. */
-function openApp(rows: FolderRow[] = [TRIP]) {
+function openApp(rows: FolderRow[] = [TRIP], total?: number) {
 	const writes: string[] = []
 	let listed = rows
 	const library: LibraryApi & FolderDoneApi = {
@@ -41,7 +41,7 @@ function openApp(rows: FolderRow[] = [TRIP]) {
 	const mounted = mountApp({
 		library,
 		loadSettings: async () => ({ libraryRoots: ['/Photos'] }),
-		listEntries: async () => ({ entries: ENTRIES, truncated: false, folders: [] }),
+		listEntries: async () => ({ entries: ENTRIES, truncated: total !== undefined, total: total ?? ENTRIES.length, folders: [] }),
 	})
 	return { ...mounted, writes }
 }
@@ -106,6 +106,22 @@ describe('App: the done status', () => {
 
 		expect(writes).toEqual(['PUT 7 3'])
 		expect(wrapper.findComponent(CullFinished).exists()).toBe(false)
+	})
+
+	// spec: FOLDERS-008.14
+	it('offers no Mark folder done on the card while the cap cut the set', async () => {
+		const { wrapper, grid } = openApp([TRIP], 20_312)
+		await flushPromises()
+		home(wrapper).cull({ paths: ['/Photos/Trip'], subfolders: false })
+		await flushPromises()
+		for (const name of ['IMG_2', 'IMG_10', 'IMG_9']) {
+			grid.focused = shownNames(wrapper).indexOf(name)
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', bubbles: true, cancelable: true }))
+			await flushPromises()
+		}
+
+		expect(wrapper.findComponent(CullFinished).props('markable')).toBe(false)
+		expect([...document.body.querySelectorAll('button')].map((each) => each.textContent?.trim())).not.toContain('Mark folder done')
 	})
 
 	// spec: FOLDERS-008.9

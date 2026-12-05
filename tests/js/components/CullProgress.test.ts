@@ -28,4 +28,18 @@ describe('CullProgress', () => {
 
 		expect(wrapper.find('.progress-bar__done').attributes('style')).toContain('width: 0%')
 	})
+
+	// spec: GRID-001.27
+	it('names the photos shown in the tooltip while the folder set is cut', () => {
+		const wrapper = mount(CullProgress, { props: { decided: 3, total: 20_000, shown: null, cut: true } })
+
+		expect(wrapper.attributes('data-tip')).toBe(`${MARK}${MARK}3 of 20,000 shown photos decided`)
+	})
+
+	// spec: GRID-001.27
+	it('has no tooltip while the folder set is shown whole', () => {
+		const wrapper = mount(CullProgress, { props: { decided: 3, total: 20, shown: null, cut: false } })
+
+		expect(wrapper.attributes('data-tip')).toBeUndefined()
+	})
 })
