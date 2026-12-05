@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 honeycomb contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Table test for scripts/mutation.sh: which tool each target installs and runs, and the exit code it reports.
+set -uo pipefail
+cd "$(dirname "$0")" || exit 1
+
+work=$(mktemp -d)
+trap 'rm -rf "${work:?}"' EXIT
+for tool in npm npx composer; do
+  printf '#!/bin/sh\necho "%s $*" >>"$FAKE_LOG"\nexit "${FAKE_EXIT:-0}"\n' "$tool" >"$work/$tool"
+  chmod +x "$work/$tool"
+done
+
+failed=0
+check() {
+  local name=$1 want=$2 got
+  shift 2
+  : >"$work/log"
+  PATH="$work:$PATH" FAKE_LOG="$work/log" MUTATION_COMPOSER="$work/composer" MUTATION_BIN_DIR="$work" "$@" >/dev/null 2>&1
+  got="$?"
+  if [ "$got" != "$want" ]; then
+    echo "FAIL $name: want exit $want got $got"
+    failed=1
+  fi
+}
+logged() {
+  local name=$1 pattern=$2
+  grep -qE "$pattern" "$work/log" || { echo "FAIL $name: log lacks '$pattern': $(cat "$work/log")"; failed=1; }
+}
+
+check ts-passes 0 ./mutation.sh ts
+logged ts-install '^npm install --no-save --no-package-lock @stryker-mutator/core@[0-9.]+ @stryker-mutator/vitest-runner@[0-9.]+$'
+logged ts-run '^npx stryker run'
+
+check php-passes 0 ./mutation.sh php
+logged php-install '^composer global require .*infection/infection:[0-9.]+$'
+
+check no-target 2 ./mutation.sh
+check unknown-target 2 ./mutation.sh java
+FAKE_EXIT=1 check tool-failure 1 ./mutation.sh ts
+exit $failed
