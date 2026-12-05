@@ -47,7 +47,7 @@ final class AtomicFileRowCarryOverTest extends DbTestCase {
 	}
 
 	private function carryOver(?XmpCacheStore $xmpCache = null): AtomicFileRowCarryOver {
-		$stores = new FileRowStores($this->flags, new VisualHashMapper($this->db), $this->series, $xmpCache ?? $this->xmpCache, new QualityMapper($this->db), new FolderSummaryMapper($this->db), new FolderDoneMapper($this->db));
+		$stores = new FileRowStores($this->flags, new VisualHashMapper($this->db), $this->series, $xmpCache ?? $this->xmpCache, new QualityMapper($this->db), new FolderSummaryMapper($this->db, new \Psr\Log\NullLogger()), new FolderDoneMapper($this->db));
 		return new AtomicFileRowCarryOver($this->db, $stores);
 	}
 
