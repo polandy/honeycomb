@@ -1,0 +1,10 @@
+{
+	"$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+	"testRunner": "vitest",
+	"mutate": ["src/logic/**/*.ts"],
+	"coverageAnalysis": "perTest",
+	"reporters": ["clear-text", "json", "html"],
+	"jsonReporter": { "fileName": "reports/mutation/stryker.json" },
+	"htmlReporter": { "fileName": "reports/mutation/stryker.html" },
+	"cleanTempDir": true
+}
