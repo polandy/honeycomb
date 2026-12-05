@@ -20,9 +20,9 @@ touch as well as with a mouse or keyboard.
   never what was selected before it. Near the top or bottom edge the grid scrolls on by itself,
   faster the closer the finger is to the edge. While the drag lasts the grid does not scroll by
   the finger; a swipe that starts without a long-press scrolls as before.
-- In selection mode a tap, Enter or Space toggles a tile. Selected tiles are marked; the selection
-  check shows only in selection mode. The toolbar counts the selection and offers *Select all*
-  (the shown pictures) and *Select none*.
+- In selection mode a tap, Enter or Space toggles a tile. Selected tiles are marked with a 3 px
+  accent ring and a slight darkening; the selection check shows only in selection mode. The
+  toolbar counts the selection and offers *Select all* (the shown pictures) and *Select none*.
 - The action bar shows rating, colour label, flag and *Keep RAW*; a control is pressed where every
   selected picture shares the value. It is disabled while nothing is selected. *Keep RAW* acts on
   pairs only and is disabled, with a reason, without one.
@@ -163,6 +163,13 @@ write is reported (XMP-003.13).
   shape; each button carries its text label from a viewport of 1200 px; with a coarse pointer
   every button is at least 44 × 44 px (GRID-001.19)
 
+### GRID-003.18 – A selected tile carries a ring and a slight darkening
+
+- **Given** selection mode with a tile selected
+- **When** the grid renders
+- **Then** the tile has a 3 px accent ring and a slight darkening, an unselected one neither, so
+  the selection reads on a bright picture and in the dark theme
+
 ## Out of scope
 
 Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
@@ -181,3 +188,4 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-11-19 | M8 PR 6: a read-only selection greys the controls (.16 implemented) |
 | 2026-12-04 | A rejected picture stays in the selection (.8; review 2026-12-02 U5) |
 | 2026-12-04 | Review 2026-12-02 U8: flag button colours and labels from 1200 px (.17) |
+| 2026-12-05 | The ring and darkening of a selected tile get their own criterion (.18) |

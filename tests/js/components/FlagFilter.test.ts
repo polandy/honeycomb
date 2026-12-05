@@ -33,6 +33,13 @@ describe('FlagFilter', () => {
 		expect(wrapper.findAll('.flag-filter__label').map((label) => label.text())).toEqual(['Picked', 'Unflagged', 'Rejected'])
 	})
 
+	// spec: GRID-002.13
+	it('names each chip with its count, so the accessible name holds the visible text', () => {
+		const wrapper = mount(FlagFilter, { props: { flags: new Set<Flag>(), counts: { picked: 4, unflagged: 1200, rejected: 0 } } })
+
+		expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(['Picked 4', 'Unflagged 1,200', 'Rejected 0'])
+	})
+
 	// spec: GRID-002.2, GRID-001.17
 	it('shows a labelled filter with a chip per flag, pressed as the flags are, without a filter icon', () => {
 		const wrapper = mountFilter(['picked', 'unflagged'])
