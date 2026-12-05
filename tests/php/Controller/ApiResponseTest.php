@@ -16,6 +16,7 @@ use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Service\Image\ImageNotReadableException;
+use OCA\Honeycomb\Service\Listing\ListingTooLargeException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCP\AppFramework\Http;
@@ -69,6 +70,7 @@ final class ApiResponseTest extends TestCase {
 			'image not found' => [new ImageNotFoundException(), Http::STATUS_NOT_FOUND, 'image-not-found'],
 			'folder not readable' => [new FolderNotReadableException(), Http::STATUS_FORBIDDEN, 'folder-not-readable'],
 			'image not readable' => [new ImageNotReadableException(), Http::STATUS_FORBIDDEN, 'image-not-readable'],
+			'listing too large' => [new ListingTooLargeException(), Http::STATUS_REQUEST_ENTITY_TOO_LARGE, 'too-large'],
 			'trash bin disabled' => [new TrashBinDisabledException(), Http::STATUS_CONFLICT, 'trash-bin-disabled'],
 		];
 	}

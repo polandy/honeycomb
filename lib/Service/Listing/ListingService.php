@@ -27,6 +27,7 @@ final class ListingService {
 		private EntryFactory $entryFactory,
 		private RawHeaderBackfill $backfill,
 		private int $entryLimit = Limits::ENTRIES,
+		private int $listedLimit = Limits::LISTED_FILES,
 	) {
 	}
 
@@ -35,6 +36,7 @@ final class ListingService {
 	 * @param list<string> $excluded user-relative folder paths
 	 * @throws FolderNotFoundException for a foreign, vanished or non-folder path
 	 * @throws FolderNotReadableException when the user may not read the folder
+	 * @throws ListingTooLargeException when more files than the listed file limit are listed
 	 */
 	public function list(IUser $user, string $path, bool $subfolders, array $excluded = []): Listing {
 		$folder = $this->folders->folder($user, $path);
@@ -52,6 +54,9 @@ final class ListingService {
 		foreach ($nodes as $node) {
 			if ($this->isListed($folder, $node)) {
 				$files[] = $node;
+				if (count($files) > $this->listedLimit) {
+					throw new ListingTooLargeException();
+				}
 			}
 		}
 		$truncated = count($files) > $this->entryLimit;

@@ -44,6 +44,8 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 	let opening = 0
 	/** Whether a folder set from *Recent* is being listed (GRID-001.13). */
 	const listing = ref(false)
+	/** The folder set that could not be listed, with why and how to list it again (APP-001.28). */
+	const failed = shallowRef<{ text: string, retry: () => void } | null>(null)
 
 	/** Reads the stored positions again; a failed read keeps the list. */
 	function refresh() {
@@ -77,6 +79,7 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 	async function list(folderSet: FolderSet, openCull: RecentOpener['open'], opened: () => void) {
 		const listed = ++opening
 		listing.value = true
+		failed.value = null
 		try {
 			const { listings } = await source.list(folderSet, null)
 			const { entries, access } = await source.counts({ listings, pairing: cull.pairing() })
@@ -86,7 +89,12 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 			}
 		} catch (error) {
 			logger.error('Could not list the recent folder set', { error })
-			toast(notOpenedText(folderSet, error), { label: t('honeycomb', 'Try again'), run: () => fireAndLog(list(folderSet, openCull, opened), 'Could not list the folder set again') })
+			const text = notOpenedText(folderSet, error)
+			const retry = () => fireAndLog(list(folderSet, openCull, opened), 'Could not list the folder set again')
+			if (listed === opening) {
+				failed.value = { text, retry }
+			}
+			toast(text, { label: t('honeycomb', 'Try again'), run: retry })
 		} finally {
 			if (listed === opening) {
 				listing.value = false
@@ -101,6 +109,11 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 		openSet,
 		list,
 		listing,
+		failed,
+		/** Leaves the error state, to choose another folder set. */
+		dismissFailure: () => {
+			failed.value = null
+		},
 		/** The stored position of the folder set, or null. */
 		positionOf: (folderSet: FolderSet) => positionOf(positions.value, folderSet),
 		/** The positions API for the resume flow; a saved position is listed first. */
