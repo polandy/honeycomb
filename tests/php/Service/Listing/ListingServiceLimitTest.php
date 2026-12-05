@@ -68,6 +68,25 @@ final class ListingServiceLimitTest extends TestCase {
 	}
 
 	// spec: LISTING-001.6
+	public function testATieAtTheLimitIsBrokenByPathNotByWalkOrder(): void {
+		$folder = $this->folder('/Photos');
+		$folder->method('getDirectoryListing')->willReturn([
+			$this->file(1, '/Photos/z_tie.jpg'),
+			$this->file(2, '/Photos/a_tie.jpg'),
+			$this->file(3, '/Photos/m_early.jpg'),
+		]);
+		$metadata = [
+			1 => $this->metadata(['photos-original_date_time' => 1_600_000_000]),
+			2 => $this->metadata(['photos-original_date_time' => 1_600_000_000]),
+			3 => $this->metadata(['photos-original_date_time' => 1_500_000_000]),
+		];
+
+		$listing = $this->service($this->rootWith(['/Photos' => $folder]), $metadata, 2)->list($this->user(), 'Photos', false);
+
+		$this->assertSame([2, 3], array_column($this->entriesOf($listing), 'fileId'));
+	}
+
+	// spec: LISTING-001.6
 	public function testAFolderExactlyAtTheLimitIsComplete(): void {
 		$folder = $this->folder('/Photos');
 		$folder->method('getDirectoryListing')->willReturn([$this->file(1, '/Photos/a.jpg'), $this->file(2, '/Photos/b.jpg')]);
