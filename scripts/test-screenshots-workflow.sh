@@ -12,7 +12,7 @@ expect() {
   grep -qE -- "$pattern" "$workflow" 2>/dev/null || { echo "FAIL $name: $workflow lacks /$pattern/"; failed=1; }
 }
 
-expect comment-trigger '^  issue_comment:$'
+expect comment-trigger '^  issue_comment:( #.*)?$'
 expect created-and-edited '^    types: \[created, edited\]$'
 expect pull-requests-only 'if: github\.event\.issue\.pull_request'
 expect same-script 'scripts/check-pr-screenshots\.sh$'

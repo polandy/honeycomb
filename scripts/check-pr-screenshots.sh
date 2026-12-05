@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Fails when the changed paths on stdin touch the UI and no comment in SCREENSHOT_COMMENTS opens with `## Screenshots` (docs/dev/02-workflow.md §2.7).
+# Fails when the changed paths on stdin touch the UI and no comment (SCREENSHOT_COMMENTS, else PR's via gh) opens with `## Screenshots` (docs/dev/02-workflow.md §2.7).
 set -uo pipefail
 
 # Stdin is drained first so the producer is not killed by SIGPIPE.
@@ -16,6 +16,12 @@ while IFS= read -r path; do
 done
 $ui || exit 0
 
+if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -n "${PR-}" ]; then
+  SCREENSHOT_COMMENTS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[].body') || {
+    echo "UI paths changed but could not list the comments of pull request $PR."
+    exit 2
+  }
+fi
 if [ -z "${SCREENSHOT_COMMENTS+x}" ]; then
   echo "UI paths changed: once the PR exists, add a '## Screenshots' comment (§2.7)."
   exit 0
