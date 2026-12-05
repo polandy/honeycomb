@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0075). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0076). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Status line:** `accepted` or `superseded by [NNNN]`, nothing else. The detail lives in the
