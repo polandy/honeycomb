@@ -14,6 +14,7 @@ use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\FlagStore;
+use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
@@ -45,7 +46,7 @@ final class TrashService {
 		private LoggerInterface $logger,
 		private StatsService $stats,
 		private LockWait $lockWait,
-		private FreshEtag $freshEtag,
+		private StorageFreshness $freshness,
 		private OriginalsGuard $originals,
 	) {
 	}
@@ -261,7 +262,7 @@ final class TrashService {
 		if (!$file['permanent']) {
 			return $refusal;
 		}
-		return $this->freshEtag->of($node) === $file['etag'] ? [$node, TrashResult::Deleted] : TrashResult::Changed;
+		return $this->freshness->rescan($node) === $file['etag'] ? [$node, TrashResult::Deleted] : TrashResult::Changed;
 	}
 
 	/**

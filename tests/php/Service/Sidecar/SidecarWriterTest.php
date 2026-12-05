@@ -15,6 +15,7 @@ use OCP\Files\AlreadyExistsException;
 use OCP\Files\GenericFileException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
+use OCP\Files\StorageNotAvailableException;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -159,6 +160,71 @@ final class SidecarWriterTest extends TestCase {
 		));
 
 		$this->writer($logger)->save($this->user(), [$this->existing('new')]);
+	}
+
+	// spec: XMP-002.15
+	public function testASidecarChangedOnTheStorageBehindTheCacheIsNotWrittenAndTheOthersAreSaved(): void {
+		$this->behindCache['IMG_0001.NEF.xmp'] = 'dk1';
+
+		$results = $this->writer()->save($this->user(), [$this->existing('new'), $this->created('fresh')]);
+
+		$this->assertSame([SidecarResult::Changed, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame(['write IMG_0002.JPG.xmp'], $this->events);
+		$this->assertSame(['files/Photos/IMG_0001.NEF.xmp'], $this->scans);
+		$this->assertSame('dk1', $this->disk['IMG_0001.NEF.xmp']);
+	}
+
+	// spec: XMP-002.15
+	public function testASidecarDeletedOnTheStorageBehindTheCacheIsNotFound(): void {
+		$this->behindCache['IMG_0001.NEF.xmp'] = null;
+
+		$results = $this->writer()->save($this->user(), [$this->existing('new')]);
+
+		$this->assertSame([SidecarResult::NotFound], $this->resultsOf($results));
+		$this->assertSame([], $this->events);
+		$this->assertArrayNotHasKey('IMG_0001.NEF.xmp', $this->disk);
+	}
+
+	// spec: XMP-002.15
+	public function testASidecarUnchangedOnTheStorageIsNotRescanned(): void {
+		$results = $this->writer()->save($this->user(), [$this->existing('new')]);
+
+		$this->assertSame([SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame([], $this->scans);
+	}
+
+	/** @return array<string, array{\Exception, SidecarResult}> */
+	public static function freshnessFailures(): array {
+		return [
+			'storage not available' => [(new \ReflectionClass(StorageNotAvailableException::class))->newInstanceWithoutConstructor(), SidecarResult::Failed],
+			'locked' => [new LockedException('IMG_0001.NEF.xmp'), SidecarResult::Locked],
+			'vanished' => [new NotFoundException('IMG_0001.NEF.xmp'), SidecarResult::NotFound],
+			'storage error' => [new GenericFileException('disk'), SidecarResult::Failed],
+		];
+	}
+
+	// spec: XMP-002.15
+	#[DataProvider('freshnessFailures')]
+	public function testAStorageThatFailsWhileAskedWritesNothingToThatSidecar(\Exception $failure, SidecarResult $expected): void {
+		$this->storageFailure = $failure;
+
+		$results = $this->writer()->save($this->user(), [$this->existing('new'), $this->created('fresh')]);
+
+		$this->assertSame([$expected, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame(['write IMG_0002.JPG.xmp'], $this->events);
+		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
+	}
+
+	// spec: XMP-002.17
+	public function testANewSidecarNeverReplacesAFileOnlyTheStorageKnows(): void {
+		$this->behindCache['IMG_0002.JPG.xmp'] = 'dk1';
+
+		$results = $this->writer()->save($this->user(), [$this->created('fresh')]);
+
+		$this->assertSame([SidecarResult::Changed], $this->resultsOf($results));
+		$this->assertSame([], $this->events);
+		$this->assertSame(['files/Photos/IMG_0002.JPG.xmp'], $this->scans);
+		$this->assertSame('dk1', $this->disk['IMG_0002.JPG.xmp']);
 	}
 
 	public function testAnUnexpectedFailureIsNotCaught(): void {

@@ -7,10 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service;
 
+use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Support\LockWait;
-use OCA\Honeycomb\Service\Trash\FreshEtag;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashService;
@@ -18,6 +18,7 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
 use OCP\Files\Cache\ICache;
+use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\Cache\IScanner;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
@@ -65,7 +66,9 @@ trait TrashServiceFixtures {
 	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0, ?string $freshEtag = null): File {
 		$storage = $this->createStub(IStorage::class);
 		$cache = $this->createStub(ICache::class);
-		$cache->method('get')->willReturn(['etag' => $freshEtag ?? "etag-$id"]);
+		$entry = $this->createStub(ICacheEntry::class);
+		$entry->method('getEtag')->willReturn($freshEtag ?? "etag-$id");
+		$cache->method('get')->willReturn($entry);
 		$storage->method('getCache')->willReturn($cache);
 		$storage->method('getScanner')->willReturn($this->createStub(IScanner::class));
 		$storage->method('instanceOfStorage')->willReturnCallback(static fn (string $class): bool => $trashBin && $class === 'OCA\Files_Trashbin\Storage');
@@ -113,7 +116,7 @@ trait TrashServiceFixtures {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock()->now);
 		$spacing = new TrashNameSpacing($time, $this->clock(), new FakeLocks());
-		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new FreshEtag(), $this->originalsGuard());
+		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new StorageFreshness(), $this->originalsGuard());
 	}
 
 	/**

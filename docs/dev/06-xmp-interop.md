@@ -242,8 +242,13 @@ because digiKam is the target of M5; darktable's only where darktable already wr
 **Topology.** The supported setup is one Nextcloud with the files synced by the desktop client:
 the conflict check relies on the filecache ETag and size, which Nextcloud updates when a file
 changes through any of its entry points, but not for a file changed on external storage behind
-its back until the next scan. honeycomb does not lock the node across the check and the write
-(`OCP\Files` offers no lock handle, and `putContent` locks only its own write), so a change in
+its back until the next scan. So both endpoints first ask the storage whether the sidecar changed
+behind the cache (`hasUpdated()` against the cached `storage_mtime`, or an older storage mtime)
+and rescan it when so: the lookup answers the storage's bytes, the save answers `changed`, and a
+new sidecar's name that only the storage knows answers `changed` too (XMP-002.15 to .17). A storage
+that reports no out-of-band change, such as object storage, behaves as before. What is still not
+detected is a change between the check and the write: honeycomb does not lock the node across
+them (`OCP\Files` offers no lock handle, and `putContent` locks only its own write), so a change in
 that window is overwritten, and the replaced bytes stay as a version. It also compares no hash of
 the bytes read, which would cost a second read of every sidecar.
 

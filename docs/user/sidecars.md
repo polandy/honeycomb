@@ -26,8 +26,9 @@ nothing can be rated ([shared folders and permissions](shared-folders.md)).
   darktable's duplicates such as `IMG_0001_01.NEF.xmp` are neither read nor written, but are
   deleted with the photo.
 - **Merging.** Only the fields you changed are written; everything else another program stored
-  in the sidecar stays. A new sidecar starts from what the photo's other sidecars, and a JPEG's
-  embedded XMP, already say.
+  in the sidecar stays, also when it edited the file directly on the storage: such an edit is
+  noticed at the next save and merged in. A new sidecar starts from what the photo's other
+  sidecars, and a JPEG's embedded XMP, already say.
 - **When.** Changes to a photo are saved when you go on to another photo, or two seconds after the
   last change; until then its tile in the grid and the loupe's title row show *Not saved yet*.
   Leaving the page saves at once.
