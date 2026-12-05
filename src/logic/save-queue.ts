@@ -14,6 +14,14 @@ export interface SaveQueueOptions<Row, Key> {
 	readonly key: (row: Row) => Key
 	/** Resolves after the given seconds; without it a limited save fails like any other. */
 	readonly wait?: (seconds: number) => Promise<void>
+	/** Hears the count of rows waiting or sent each time it may have changed. */
+	readonly onPending?: (rows: number) => void
+}
+
+/** Queues rows to save; `pending()` counts the rows waiting or sent, coalesced per key. */
+export interface SaveQueue<Row> {
+	(rows: readonly Row[]): Promise<SaveResult<Row>>
+	readonly pending: () => number
 }
 
 /** The key of a row stored per file. */
@@ -40,10 +48,16 @@ interface Failed<Row> {
 }
 
 /** Sends saves one at a time, coalescing rows newest per key; failures answer newest first so putting them back restores the server (DECISIONS-001.14, .15). */
-export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void>, { key, wait }: SaveQueueOptions<Row, Key>): (rows: readonly Row[]) => Promise<SaveResult<Row>> {
+export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void>, { key, wait, onPending = () => {} }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
 	let sending = false
+	let sent = 0
 	let waiting: Waiting<Row>[] = []
 	let failed: Failed<Row>[] = []
+
+	/** The rows sent and the distinct keys waiting. */
+	function pending(): number {
+		return sent + new Set(waiting.flatMap((entry) => entry.rows.map(key))).size
+	}
 
 	/** Sends the rows, and again after each wait a limited save asks for. */
 	async function sendWaiting(rows: readonly Row[]): Promise<void> {
@@ -71,6 +85,7 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void
 		waiting = []
 		const rows = new Map(batch.flatMap((entry) => entry.rows.map((row) => [key(row), row] as const)))
 		sending = true
+		sent = rows.size
 		void sendWaiting([...rows.values()]).then(() => {
 			failed.forEach((entry) => {
 				entry.unsaved = entry.unsaved.filter((row) => !rows.has(key(row)))
@@ -82,14 +97,17 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void
 			failed.push(...batch.map((entry) => ({ waiting: entry, error: cause, unsaved: left === null ? entry.rows : entry.rows.filter((row) => left.has(key(row))) })))
 		}).finally(() => {
 			sending = false
+			sent = 0
 			next()
+			onPending(pending())
 		})
 	}
 
-	return (rows) => new Promise((answer) => {
+	return Object.assign((rows: readonly Row[]) => new Promise<SaveResult<Row>>((answer) => {
 		waiting.push({ rows, answer })
 		if (!sending) {
 			next()
 		}
-	})
+		onPending(pending())
+	}), { pending })
 }

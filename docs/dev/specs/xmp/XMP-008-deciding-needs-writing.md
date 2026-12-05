@@ -150,6 +150,16 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 - **Then** the photos get the flag their failed save had, as an ordinary decision with its undo,
   and it is saved again; a photo whose flag changed since it was taken back is left alone
 
+### XMP-008.19 – Leaving with unsaved decisions asks first
+
+- **Given** a decision whose flag save waits in the save queue or is sent, whose sidecar write is
+  held for its picture or is sent, or whose sidecar ETag is not yet recorded
+- **When** the user closes or reloads the tab
+- **Then** the browser asks before leaving; once every such write has answered, saved, failed or
+  taken back, it leaves without asking; a save waiting out a rate limit still asks, and hash and
+  quality saves never do; leaving the cull for the folders screen inside the app flushes as before;
+  the page's root carries `data-writes-pending` while such a write is open, for the browser tests
+
 ## Out of scope
 
 - Moving and deleting, which check their own rights (MOVE-002, DELETE-001).
@@ -168,3 +178,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-11-19 | The toast of a partly locked step opens its details in a dialog; all locked is an error toast (.14; APP-001.13, .14) |
 | 2026-12-03 | .17 flag saves go through the shared save queue: coalesced, rate-limited ones wait (ADR 0058) |
 | 2026-12-04 | Review 2026-12-02 U7: the flag save error offers *Try again* (.18) |
+| 2026-12-05 | Arch review H06a: leaving with unsaved decisions asks first (.19) |

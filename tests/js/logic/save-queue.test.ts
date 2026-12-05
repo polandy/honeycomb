@@ -171,4 +171,61 @@ describe('saveQueue', () => {
 		expect(waits).toEqual([])
 		expect(results).toEqual([['first', { ok: false, error, unsaved: [{ fileId: 1, value: 'a' }] }]])
 	})
+
+	// spec: XMP-008.19
+	it('counts the rows waiting or sent, coalesced per key, back to 0 once saved', async () => {
+		const sender = fakeSender()
+		const counts: number[] = []
+		const save = saveQueue(sender.send, { key: byFileId, onPending: (rows) => counts.push(rows) })
+
+		void save([{ fileId: 1, value: 'a' }, { fileId: 2, value: 'a' }])
+		for (let step = 0; step < 100; step++) {
+			void save([{ fileId: 1, value: String(step) }])
+		}
+		expect(save.pending()).toBe(3)
+
+		sender.finish(0)
+		await flushPromises()
+		expect(save.pending()).toBe(1)
+		sender.finish(1)
+		await flushPromises()
+
+		expect(save.pending()).toBe(0)
+		expect(counts).toEqual([2, ...Array<number>(100).fill(3), 1, 0])
+	})
+
+	// spec: XMP-008.19
+	it('counts a failed save back to 0 once it is answered for its take-back', async () => {
+		const sender = fakeSender()
+		const counts: number[] = []
+		const save = saveQueue(sender.send, { key: byFileId, onPending: (rows) => counts.push(rows) })
+		const { results, record } = recorder()
+
+		void save([{ fileId: 1, value: 'a' }]).then(record('first'))
+		sender.fail(0, new Error('down'))
+		await flushPromises()
+
+		expect(results).toHaveLength(1)
+		expect(save.pending()).toBe(0)
+		expect(counts).toEqual([1, 0])
+	})
+
+	// spec: XMP-008.19
+	it('still counts a save that waits out a rate limit', async () => {
+		const sender = fakeSender()
+		const waits: (() => void)[] = []
+		const save = saveQueue(sender.send, { key: byFileId, wait: () => new Promise((resolve) => waits.push(resolve)) })
+
+		void save([{ fileId: 1, value: 'a' }])
+		sender.fail(0, new RateLimitedError(7))
+		await flushPromises()
+		expect(waits).toHaveLength(1)
+		expect(save.pending()).toBe(1)
+
+		waits[0]!()
+		await flushPromises()
+		sender.finish(1)
+		await flushPromises()
+		expect(save.pending()).toBe(0)
+	})
 })

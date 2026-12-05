@@ -132,7 +132,9 @@ const moving = useMoveFlow({ view: () => view.value, settings: () => settings.va
 const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value }, toast.showError)
 const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
-useLeaveGuard(() => deleting.busy.value || moving.busy.value)
+// Flag rows, ETag records and held sidecar writes that closing the tab could lose (XMP-008.19).
+const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
+useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value) })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 recent.refresh()
@@ -190,6 +192,7 @@ useHotkeys(() => {
 		:recentConnections="immichResume.recent.value"
 		:storage="props.storage"
 		:settled="immichOnly.started.value"
+		:writesPending="pendingWrites > 0"
 		:hintYear="yearReviewHint.year.value"
 		:source="immich.source.value"
 		:offersImmich="immich.offered.value"
