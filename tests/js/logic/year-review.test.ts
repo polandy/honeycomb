@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { METRIC } from '../../../src/logic/statistics.ts'
-import { hintYear, parseClosedYear, reviewYear, yearReview } from '../../../src/logic/year-review.ts'
+import { decidedIn, hintYear, MIN_DECIDED_FOR_REVIEW, parseClosedYear, reviewYear, yearReview } from '../../../src/logic/year-review.ts'
 
 describe('reviewYear', () => {
 	// spec: STATS-001.25
@@ -34,6 +34,27 @@ describe('hintYear', () => {
 	// spec: STATS-001.26
 	it('never shows outside December and January', () => {
 		expect(hintYear('2026-06-01', null)).toBeNull()
+	})
+})
+
+describe('decidedIn', () => {
+	// spec: STATS-001.25
+	it('sums the pictures decided of the year only', () => {
+		const counters = [
+			{ day: '2026-03-01', metric: METRIC.decided, value: 30 },
+			{ day: '2026-12-01', metric: METRIC.decided, value: 25 },
+			{ day: '2026-12-01', metric: METRIC.trashPictures, value: 99 },
+			{ day: '2025-12-31', metric: METRIC.decided, value: 400 },
+		]
+
+		expect(decidedIn(counters, 2026)).toBe(55)
+		expect(decidedIn(counters, 2024)).toBe(0)
+	})
+
+	// spec: STATS-001.25
+	it('reaches the minimum with exactly that many pictures, not with one fewer', () => {
+		expect(MIN_DECIDED_FOR_REVIEW).toBe(50)
+		expect(decidedIn([{ day: '2026-12-01', metric: METRIC.decided, value: MIN_DECIDED_FOR_REVIEW - 1 }], 2026) >= MIN_DECIDED_FOR_REVIEW).toBe(false)
 	})
 })
 

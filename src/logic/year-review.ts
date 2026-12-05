@@ -47,6 +47,15 @@ const SECOND_MS = 1000
 const FIRST_YEAR = 1970
 const LAST_YEAR = 9999
 
+/** The pictures a year needs decided before its review is worth showing (STATS-001.25). */
+export const MIN_DECIDED_FOR_REVIEW = 50
+
+/** The pictures decided in `year`. */
+export function decidedIn(counters: readonly Counter[], year: number): number {
+	const prefix = `${year}-`
+	return counters.filter((each) => each.metric === METRIC.decided && each.day.startsWith(prefix)).reduce((total, each) => total + each.value, 0)
+}
+
 /** The year whose review is open on `today` (`YYYY-MM-DD`): the year ending in December, the year that ended in January, else none (STATS-001.25). */
 export function reviewYear(today: string): number | null {
 	const month = today.slice(MONTH_START, MONTH_END)

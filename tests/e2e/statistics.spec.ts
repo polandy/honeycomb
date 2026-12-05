@@ -169,6 +169,7 @@ test('fits the year in review on a phone', async ({ page }, testInfo) => {
 // spec: STATS-001.26, STATS-001.48
 test('shows the hint from 1 December, closes it for good', async ({ page }, testInfo) => {
 	await page.clock.setFixedTime(new Date(2026, 11, 1, 12))
+	await stubYear(page)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 	const closed = await page.request.put(`${API}/view-state`, { data: { viewState: { year_review_hint_closed: 2000 } }, headers: await apiHeaders(page) })

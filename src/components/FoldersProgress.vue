@@ -44,7 +44,6 @@ const texts = computed(() => progressTexts(props.progress))
 			:value="props.progress.donePhotos"
 			:max="props.progress.photos" />
 		<p class="folders-progress__lines">
-			<span>{{ texts.folders }}</span>
 			<span>{{ texts.month }}</span>
 			<span>{{ texts.decided }}</span>
 		</p>

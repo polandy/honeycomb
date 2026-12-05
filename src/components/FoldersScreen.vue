@@ -28,6 +28,7 @@ import { breadcrumb, buildHierarchy } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
+import { leadFolder } from '../logic/folder-row.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -81,6 +82,8 @@ const library = computed(() => folderProgress(rows.value, props.roots, new Date(
 const progress = computed(() => (root.value === null ? library.value.total : library.value.perRoot.find((each) => each.root === root.value)!.progress))
 /** One bar per root only for the whole library of several roots (FOLDERS-007.9). */
 const perRoot = computed(() => (root.value === null && props.roots.length > 1 ? library.value.perRoot : []))
+/** The folder of the list with the one filled button (FOLDERS-007.24). */
+const lead = computed(() => leadFolder(listing.value.sections.flatMap((section) => section.groups.flatMap((group) => group.rows))))
 const levelList = useTemplateRef<InstanceType<typeof FolderLevelList>>('levelList')
 
 /** The list stays mounted under a cull; its scroll comes back with it (FOLDERS-007.14). */
@@ -218,6 +221,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 							:key="each.fileId"
 							:ref="rowRef(each.fileId)"
 							:row="each"
+							:lead="each.fileId === lead"
 							:parent="level === null ? undefined : parentBelow(level, each.path)"
 							@cull="cull(each, false)"
 							@markDone="change('markDone', each)"

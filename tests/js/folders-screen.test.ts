@@ -50,6 +50,33 @@ describe('FoldersScreen', () => {
 		})
 	})
 
+	// spec: FOLDERS-007.24
+	it('fills one button only, on the folder visited last, and culls on a click anywhere on an open card', async () => {
+		const visited = row({ fileId: 9, path: '/Photos/Alps', lastActivity: 5 })
+		const wrapper = mountScreen(fakeList([OPEN, visited]))
+		const variant = (name: string) => row_(wrapper, name).findComponent({ name: 'NcButton' }).props('variant')
+
+		expect(variant('Alps')).toBe('primary')
+		expect(variant('2019 / Trip')).toBe('secondary')
+
+		await showSuggested(wrapper)
+		await row_(wrapper, 'Trip').trigger('click')
+
+		expect(wrapper.emitted('cull')).toEqual([[{ paths: ['/Photos/2019/Trip'], subfolders: false }]])
+	})
+
+	// spec: FOLDERS-007.24
+	it('culls once when the button is pressed, and not at all from More or a card without a cull', async () => {
+		const wrapper = mountScreen(fakeList([OPEN, COMPLETE]))
+
+		await wrapper.find('.folder-row__cull').trigger('click')
+		await row_(wrapper, 'Done soon').trigger('click')
+		await row_(wrapper, '2019 / Trip').find('[aria-label$="More for 2019 / Trip"]').trigger('click')
+
+		expect(wrapper.emitted('cull')).toHaveLength(1)
+		expect(wrapper.emitted('markDone')).toBeUndefined()
+	})
+
 	// spec: FOLDERS-007.13
 	it('culls the folder without its subfolders', async () => {
 		const wrapper = mountScreen(fakeList([OPEN]))
@@ -131,8 +158,7 @@ describe('FoldersScreen', () => {
 		expect(title().find('.page-title-row__title').text()).toBe(`${MARK}Library`)
 		expect(card().find('.folders-progress__name').exists()).toBe(false)
 		expect(title().text()).toContain(`${MARK}${MARK}2 roots · ${MARK}${MARK}3 folders · ${MARK}${MARK}304 photos`)
-		expect(card().text()).toContain(`${MARK}34 % of the photos are in done folders`)
-		expect(card().text()).toContain(`${MARK}1 of 3 folders done`)
+		expect(card().text()).toMatch(/200 of 304 photos open, .*1 of 3 folders done/)
 		expect(card().text()).toContain(`${MARK}1 this month`)
 		expect(card().findAll('.folders-progress__root')).toHaveLength(2)
 
