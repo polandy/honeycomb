@@ -37,6 +37,10 @@ folder, shared folders included. A folder with subfolders has an arrow before it
   it again to include it again. A folder you tick inside an excluded one is back in. The photo
   file counts beside the folders do not change. With the switch off, nothing is excluded.
 
+- **Too large:** a folder set of more than 120,000 files cannot be listed. The page then says
+  "Could not open … it is too large, pick fewer folders", with **Try again** and **Choose a
+  folder…**. The same page shows any other failed listing, instead of "No folder chosen".
+
 When you reopen the picker from a cull, the folders above the ticked ones start expanded, so you
 see what you culled.
 

@@ -15,8 +15,9 @@ and one paging loop.
 - A failure of an `/apps/honeycomb/api/v1` route answers its HTTP status with the body
   `{"error": "<code>"}`. The codes: `unauthorized` (`401`), `request` (`400`), `folder-not-found`
   and `image-not-found` (`404`), `folder-not-readable`, `folder-not-writable` and
-  `image-not-readable` (`403`), `trash-bin-disabled` and `folder-exists` (`409`). A route may add
-  fields; the Immich routes keep their own codes (IMMICH-001) and add `scope` to a `403`.
+  `image-not-readable` (`403`), `trash-bin-disabled` and `folder-exists` (`409`), `too-large`
+  (`413`). A route may add fields; the Immich routes keep their own codes (IMMICH-001) and add
+  `scope` to a `403`.
 - A paginated route takes `cursor` and answers `nextCursor`, `null` after the last page. The
   client hands `nextCursor` back as `cursor` and never reads inside it. No `cursor` asks for the
   first page.
@@ -84,3 +85,4 @@ and one paging loop.
 | 2026-11-22 | Created from ADR 0052. |
 | 2026-11-24 | A `400` names its reason (ADR 0057). |
 | 2026-12-04 | A storage failure answers `{"error": "storage"}` (APP-004.7, review 2026-12-02 B7) |
+| 2026-12-05 | `too-large` (`413`) for a listing over the listed file limit (LISTING-001.21) |
