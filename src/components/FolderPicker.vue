@@ -138,7 +138,7 @@ function onConfirm() {
 			:listFolders="props.listFolders"
 			:disabledNote="(path) => outsideRootsNote(props.roots, path)"
 			@toggle="onToggle" />
-		<NcNoteCard v-if="count?.overCap" type="warning">
+		<NcNoteCard v-if="count?.truncated" type="warning">
 			{{ t('honeycomb', 'More than {cap} photos. honeycomb shows the first {cap} by capture time; untick folders to see the rest.', { cap: formatNumber(PICTURE_CAP) }) }}
 		</NcNoteCard>
 		<section v-if="props.recent.length > 0" class="folder-picker__recent">

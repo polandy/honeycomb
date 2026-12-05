@@ -56,7 +56,7 @@ export function useFolderCount(set: Ref<FolderSet>, listEntries: ListEntries, pa
 	let running = new AbortController()
 
 	const listing: ListEntries = (path, subfolders, excluded = [], options) => {
-		const key = JSON.stringify([path, subfolders, excluded])
+		const key = JSON.stringify([path, subfolders, excluded, options?.pairing])
 		let answer = cache.get(key)
 		if (answer === undefined) {
 			answer = listEntries(path, subfolders, excluded, options)
@@ -89,7 +89,7 @@ export function useFolderCount(set: Ref<FolderSet>, listEntries: ListEntries, pa
 			return
 		}
 		try {
-			const { listings } = await source.list(folderSet, null, { signal: running.signal })
+			const { listings } = await source.list(folderSet, null, { signal: running.signal, pairing: settings })
 			const counted = await source.counts({ listings, pairing: settings })
 			if (current === latestCount) {
 				count.value = counted

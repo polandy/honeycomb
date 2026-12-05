@@ -23,49 +23,46 @@ use PHPUnit\Framework\TestCase;
 final class ListingServiceLimitTest extends TestCase {
 	use FakeFiles;
 
-	private function service(IRootFolder $root, array $metadata, int $entryLimit, int $listedLimit = PHP_INT_MAX): ListingService {
+	private function service(IRootFolder $root, array $metadata, int $pictureLimit, int $listedLimit = PHP_INT_MAX): ListingService {
 		$manager = $this->createStub(IFilesMetadataManager::class);
 		$manager->method('getMetadataForFiles')->willReturnCallback(
 			static fn (array $ids): array => array_intersect_key($metadata, array_flip($ids)),
 		);
-		return new ListingService(new UserFolderResolver($root), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill(), $entryLimit, $listedLimit);
+		return new ListingService(new UserFolderResolver($root), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill(), $pictureLimit, $listedLimit);
 	}
 
 	// spec: LISTING-001.6
-	public function testStopsAtTheEntryLimitAndSaysSo(): void {
-		$folder = $this->folder('/Photos');
-		$folder->method('getDirectoryListing')->willReturn(array_map(
-			fn (int $id): File => $this->file($id, "/Photos/IMG_$id.JPG"),
-			[1, 2, 3],
-		));
-
-		$listing = $this->service($this->rootWith(['/Photos' => $folder]), [], 2)->list($this->user(), 'Photos', false);
-
-		$this->assertSame([1, 2], array_column($this->entriesOf($listing), 'fileId'));
-		$this->assertTrue($listing->jsonSerialize()['truncated']);
-	}
-
-	// spec: LISTING-001.6
-	public function testTheCutKeepsTheEarliestCaptureTimesWhateverTheStorageOrder(): void {
+	public function testAboveThePictureLimitKeepsTheEarliestPicturesWithAllTheirFilesAndTotalsAll(): void {
 		$folder = $this->folder('/Photos');
 		$folder->method('getDirectoryListing')->willReturn([
 			$this->file(1, '/Photos/a_2024.jpg'),
 			$this->file(2, '/Photos/b_2019.jpg'),
-			$this->file(3, '/Photos/c_nodate.jpg'),
-			$this->file(4, '/Photos/d_2021.jpg'),
-			$this->file(5, '/Photos/e_2019.jpg'),
+			$this->file(3, '/Photos/b_2019.nef'),
+			$this->file(4, '/Photos/b_2019.nef.xmp'),
+			$this->file(5, '/Photos/d_2021.jpg'),
 		]);
 		$metadata = [
 			1 => $this->metadata(['photos-original_date_time' => 1_700_000_000]),
 			2 => $this->metadata(['photos-original_date_time' => 1_550_000_000]),
-			4 => $this->metadata(['photos-original_date_time' => 1_620_000_000]),
-			5 => $this->metadata(['photos-original_date_time' => 1_550_000_000]),
+			3 => $this->metadata(['photos-original_date_time' => 1_550_000_000]),
+			5 => $this->metadata(['photos-original_date_time' => 1_620_000_000]),
 		];
 
-		$listing = $this->service($this->rootWith(['/Photos' => $folder]), $metadata, 3)->list($this->user(), 'Photos', false);
+		$listing = $this->service($this->rootWith(['/Photos' => $folder]), $metadata, 2)->list($this->user(), 'Photos', false);
 
-		$this->assertSame([2, 4, 5], array_column($this->entriesOf($listing), 'fileId'));
+		$this->assertSame([2, 3, 4, 5], array_column($this->entriesOf($listing), 'fileId'));
 		$this->assertTrue($listing->jsonSerialize()['truncated']);
+		$this->assertSame(3, $listing->jsonSerialize()['total']);
+	}
+
+	// spec: LISTING-001.6
+	public function testAPictureWithoutACaptureTimeCountsByItsModificationTime(): void {
+		$folder = $this->folder('/Photos');
+		$folder->method('getDirectoryListing')->willReturn([$this->file(3, '/Photos/c.jpg'), $this->file(1, '/Photos/a.jpg'), $this->file(2, '/Photos/b.jpg')]);
+
+		$listing = $this->service($this->rootWith(['/Photos' => $folder]), [], 2)->list($this->user(), 'Photos', false);
+
+		$this->assertSame([1, 2], array_column($this->entriesOf($listing), 'fileId'));
 	}
 
 	// spec: LISTING-001.6
@@ -88,14 +85,15 @@ final class ListingServiceLimitTest extends TestCase {
 	}
 
 	// spec: LISTING-001.6
-	public function testAFolderExactlyAtTheLimitIsComplete(): void {
+	public function testARawPlusJpegCountsOnceAtTheLimit(): void {
 		$folder = $this->folder('/Photos');
-		$folder->method('getDirectoryListing')->willReturn([$this->file(1, '/Photos/a.jpg'), $this->file(2, '/Photos/b.jpg')]);
+		$folder->method('getDirectoryListing')->willReturn([$this->file(1, '/Photos/a.jpg'), $this->file(2, '/Photos/a.nef'), $this->file(3, '/Photos/b.jpg')]);
 
 		$listing = $this->service($this->rootWith(['/Photos' => $folder]), [], 2)->list($this->user(), 'Photos', false);
 
-		$this->assertCount(2, $this->entriesOf($listing));
+		$this->assertSame([1, 2, 3], array_column($this->entriesOf($listing), 'fileId'));
 		$this->assertFalse($listing->jsonSerialize()['truncated']);
+		$this->assertSame(2, $listing->jsonSerialize()['total']);
 	}
 
 	/** @return list<File&\PHPUnit\Framework\MockObject\Stub> */
@@ -104,7 +102,7 @@ final class ListingServiceLimitTest extends TestCase {
 	}
 
 	// spec: LISTING-001.21
-	public function testAWalkOverTheListedFileLimitAnswersTooLargeNotAnEntryCut(): void {
+	public function testAWalkOverTheListedFileLimitAnswersTooLargeNotAPictureCut(): void {
 		$photos = $this->treeOf($this->files(5));
 
 		$this->expectException(ListingTooLargeException::class);
@@ -113,7 +111,7 @@ final class ListingServiceLimitTest extends TestCase {
 	}
 
 	// spec: LISTING-001.21
-	public function testExactlyTheListedFileLimitIsListedAndCutToTheEntryLimit(): void {
+	public function testExactlyTheListedFileLimitIsListedAndCutToThePictureLimit(): void {
 		$photos = $this->treeOf($this->files(4));
 
 		$listing = $this->service($this->rootWith(['/Photos' => $photos]), [], 2, 4)->list($this->user(), 'Photos', true);

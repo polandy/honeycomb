@@ -59,7 +59,7 @@ final class ListingServiceBackfillTest extends TestCase {
 			$this->owned(5, '/Photos/IMG_0004.NEF'),
 		];
 
-		$this->service($files, [3 => $this->metadata([RawExif::KEY => []])], 4)->list($this->user(), 'Photos', false);
+		$this->service($files, [3 => $this->metadata([RawExif::KEY => []])], 3)->list($this->user(), 'Photos', false);
 
 		$this->assertSame([['userId' => 'alice', 'fileIds' => [1]]], $this->queued);
 	}

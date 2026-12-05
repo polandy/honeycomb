@@ -37,6 +37,10 @@ folder, shared folders included. A folder with subfolders has an arrow before it
   it again to include it again. A folder you tick inside an excluded one is back in. The photo
   file counts beside the folders do not change. With the switch off, nothing is excluded.
 
+- **More than 20,000 photos:** the grid shows at most 20,000 photos, the earliest by capture
+  time. The picker warns before you confirm, and the grid shows "Showing the first 20,000 of
+  *n* photos by capture time – pick fewer folders to see the rest". The server does the cut, so
+  the count in the notice is the whole set's.
 - **Too large:** a folder set of more than 120,000 files cannot be listed. The page then says
   "Could not open … it is too large, pick fewer folders", with **Try again** and **Choose a
   folder…**. The same page shows any other failed listing, instead of "No folder chosen".

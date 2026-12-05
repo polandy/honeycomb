@@ -28,7 +28,7 @@ import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 
 const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, settings, updateSettings, imageUrl } = useCullContext()
-const { folderSet, pictures, folderPaths, folders, grouped, view, progress, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
+const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
 /** Selection mode starts with the filter panel folded, so the grid keeps the room (GRID-003.19). */
@@ -133,7 +133,7 @@ defineExpose({ grid, filterBar })
 			:total="pictures.length"
 			:known="cull.tags.known.value"
 			@update:filters="filters = $event" />
-		<GridNotices :pictures="view" />
+		<GridNotices :pictures="view" :capped="capped" />
 		<PhotoGrid
 			v-if="view.length > 0"
 			ref="grid"
