@@ -3,11 +3,14 @@
 import type { Decision, DecisionDelta } from '../decision.ts'
 import type { XmpNode, XmpPacket, XmpTime } from './model.ts'
 
+import { sameDecision } from '../decision.ts'
+import { sameTags } from '../tag.ts'
 import { sidecarDecision } from './decision.ts'
 import { colourLabelIndex, DARKTABLE_LABELS, LABEL_TEXTS, PICK_LABEL, PROPERTY, simpleText, XMP_FALSE, XMP_TRUE } from './fields.ts'
-import { EMPTY_PACKET, textNode } from './model.ts'
+import { EMPTY_PACKET, textNode, XmpError, XmpSelfCheckError } from './model.ts'
 import { readXmp } from './parse.ts'
 import { serializeXmp } from './serialize.ts'
+import { sidecarTags } from './tags.ts'
 
 /** What a merge needs besides the decision: whether the picture is a pair and whether its colour label changed. */
 export interface MergeContext {
@@ -62,7 +65,25 @@ export function mergeDelta(packet: XmpPacket, delta: DecisionDelta, isPair: bool
 /** Merges the delta into a sidecar's bytes, or a new one, and writes it at the time; a refused sidecar throws its `XmpError`. */
 export function writeSidecar(existing: Uint8Array | null, delta: DecisionDelta, isPair: boolean, time: XmpTime): Uint8Array {
 	const packet = existing === null ? EMPTY_PACKET : readXmp(existing)
-	return serializeXmp(mergeDelta(packet, delta, isPair), time)
+	return checkedSidecar(mergeDelta(packet, delta, isPair), isPair, time)
+}
+
+/** The merged packet written, once its bytes read back with its decision and tags; otherwise `XmpSelfCheckError` (XMP-001.32). */
+export function checkedSidecar(merged: XmpPacket, isPair: boolean, time: XmpTime): Uint8Array {
+	const bytes = serializeXmp(merged, time)
+	let read: XmpPacket
+	try {
+		read = readXmp(bytes)
+	} catch (error) {
+		if (!(error instanceof XmpError)) {
+			throw error
+		}
+		throw new XmpSelfCheckError()
+	}
+	if (!sameDecision(sidecarDecision(read, isPair), sidecarDecision(merged, isPair)) || !sameTags(sidecarTags(read), sidecarTags(merged))) {
+		throw new XmpSelfCheckError()
+	}
+	return bytes
 }
 
 /** digiKam's pending pick label when the sidecar has it, so an unflagged picture keeps it. */

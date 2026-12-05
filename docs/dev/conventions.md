@@ -102,6 +102,15 @@ is logged in the frozen [`decisions.md`](decisions.md).
   `unlink`, `rename`, `exec` and the rest (`psalm.xml`); files go through `OCP\Files` (CLAUDE.md
   rule 1).
 
+### File-mutating call sites
+
+A photo, RAW or sidecar file changes only in the reviewed files of `lib/`: the trash services, the
+move service and its created folders, the sidecar writer and the folder creator. A new `->delete(`,
+`->move(`, `->putContent(`, `->newFile(`, `->newFolder(`, `->copy(`, `->touch(` or a writing
+`->fopen(` elsewhere, or a PHP function that writes, fails
+`tests/php/Conventions/FileMutationSitesTest.php`. A reviewed site moves into `ALLOWED` there only
+with the review that accepts it; calls on things that are not files go into `NOT_FILES` with the reason.
+
 ## 5. Tests
 
 The procedure — test first as its own commit, layers, coverage gate — is
