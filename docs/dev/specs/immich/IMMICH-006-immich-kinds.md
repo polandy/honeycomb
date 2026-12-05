@@ -2,7 +2,7 @@
 
 - Status: draft
 - Area: immich
-- Origin: ADR 0075 (`0075-immich-as-a-growing-data-source.md`, items 3 and 4), ADR 0044,
+- Origin: ADR 0077 (`0077-immich-as-a-growing-data-source.md`, items 3 and 4), ADR 0044,
   ADR 0041; `TODO.md` item *Immich kinds*
 - Depends on: IMMICH-001, IMMICH-002, IMMICH-003, IMMICH-005
 
@@ -13,20 +13,20 @@ which Immich cannot filter itself. A server-side classification makes them count
 can cull the phone's clutter apart from its photos. Further kinds are proposed here for the owner
 to pick.
 
-Not built yet: this draft is not binding. It becomes `accepted` when the owner approves ADR 0075,
-after IMMICH-005 (ADR 0075, order of work), and its criteria are then marked `(gap)` until each is
-built and tested. Criteria 1 to 14 are the chosen scope (ADR 0075, item 4); the further kinds of
+Not built yet: this draft is not binding. It becomes `accepted` when the owner approves ADR 0077,
+after IMMICH-005 (ADR 0077, order of work), and its criteria are then marked `(gap)` until each is
+built and tested. Criteria 1 to 14 are the chosen scope (ADR 0077, item 4); the further kinds of
 *Proposed further kinds* are options and carry no criterion until the owner picks them.
 
 ## Behaviour
 
 - **Kinds today** are `photo`, `live` and `video` (ADR 0044). This spec adds `screenshot` and
-  `messenger` as two more values of the same facet and the same search branch (ADR 0075, item 3).
+  `messenger` as two more values of the same facet and the same search branch (ADR 0077, item 3).
 - **One kind per asset.** An image asset that the classifier matches is counted and listed as that
   kind and no longer as `photo`; a screenshot wins over a messenger image. A video or a live photo
   is never classified. So the options of the facet never overlap and their counts add up to
   `total`.
-- **The classifier** is one PHP class with one table of patterns, tested by data (ADR 0075,
+- **The classifier** is one PHP class with one table of patterns, tested by data (ADR 0077,
   item 4). *Screenshot*: the original file name starts with `Screenshot`, `Screen Shot` or
   `Bildschirmfoto`, or the asset is a PNG with no camera make or model. *Messenger image*: the file
   name matches a messenger scheme (`IMG-YYYYMMDD-WA…`, `signal-…`, `FB_IMG_…`, `photo_…@…`,
@@ -49,9 +49,9 @@ built and tested. Criteria 1 to 14 are the chosen scope (ADR 0075, item 4); the 
   the same two keys, each a number or `null` for *not available yet*; an entry's `kind` can be
   one of them and the entry gains `kindRule` (the matched rule's name, or `null`). The listing
   body, cursor and paging modes are unchanged. **ADR amendment:** the enumeration of `kinds`, the
-  counts example and the entry fields in ADR 0044 change, and the nullable count is new; ADR 0075
-  already decides the classification, so a short amendment to ADR 0044 pointing to ADR 0075 and
-  this spec is enough, no new ADR. To be settled by the owner with ADR 0075.
+  counts example and the entry fields in ADR 0044 change, and the nullable count is new; ADR 0077
+  already decides the classification, so a short amendment to ADR 0044 pointing to ADR 0077 and
+  this spec is enough, no new ADR. To be settled by the owner with ADR 0077.
 - **UI words:** *Screenshots* and *Messenger images* are the mockup's labels, and *Not available
   yet* is new; all to add to `docs/dev/04-glossary.md` when this spec is accepted.
 
@@ -167,7 +167,7 @@ the classification job above; accuracy is how often the rule is right without a 
 
 - The further kinds of *Proposed further kinds*, until the owner picks them.
 - Classification by Immich's machine learning, or at request time with Immich's search filters
-  (rejected, ADR 0075).
+  (rejected, ADR 0077).
 - Changing or hiding an asset in Immich by its kind: honeycomb never writes a kind (IMMICH-004).
 - The album scope (IMMICH-005): the kinds combine with `albumId` unchanged.
 
@@ -175,4 +175,4 @@ the classification job above; accuracy is how often the rule is right without a 
 
 | Date | Change |
 |---|---|
-| 2026-12-05 | Draft from ADR 0075 (proposed) |
+| 2026-12-05 | Draft from ADR 0077 |

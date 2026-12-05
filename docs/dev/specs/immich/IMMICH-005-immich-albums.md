@@ -2,7 +2,7 @@
 
 - Status: draft
 - Area: immich
-- Origin: ADR 0075 (items 1 to 3), ADR 0049, ADR 0041; `TODO.md` item *Folders phase 2*
+- Origin: ADR 0077 (items 1 to 3), ADR 0049, ADR 0041; `TODO.md` item *Folders phase 2*
 - Depends on: IMMICH-001, IMMICH-002, IMMICH-003, IMMICH-004, FOLDERS-005, FOLDERS-006, FOLDERS-007
 
 ## Purpose
@@ -11,13 +11,13 @@ An Immich album is a scope of one connection: the user culls it like a folder, f
 list and from *Folders*, with its own summary and a done status. Decisions stay one per asset, so
 an asset in two albums never disagrees with itself.
 
-Not built yet: this draft is not binding. It becomes `accepted` when the owner approves ADR 0075,
-after IMMICH-004 (ADR 0075, order of work), and its criteria are then marked `(gap)` until each is
+Not built yet: this draft is not binding. It becomes `accepted` when the owner approves ADR 0077,
+after IMMICH-004 (ADR 0077, order of work), and its criteria are then marked `(gap)` until each is
 built and tested.
 
 ## Behaviour
 
-- **The album list** (`GET /apps/honeycomb/api/v1/immich/{connectionId}/albums`, ADR 0075) answers
+- **The album list** (`GET /apps/honeycomb/api/v1/immich/{connectionId}/albums`, ADR 0077) answers
   pages of at most `size` albums (1 to 100, default 50) by Immich's last modified, newest first,
   ties by album id, with a `nextCursor`. The library is no entry of it. Errors and cursors follow
   ADR 0052 and 0057.
@@ -378,14 +378,14 @@ built and tested.
 
 ## Out of scope
 
-- The kinds *Screenshots* and *Messenger images*: IMMICH-006 (ADR 0075, item 4).
+- The kinds *Screenshots* and *Messenger images*: IMMICH-006 (ADR 0077, item 4).
 - Creating, renaming or deleting an album, or adding an asset to one, in Immich: honeycomb never
   changes albums.
 - Nested albums: Immich has none.
-- A stored album summary table: only if measured slow (ADR 0075).
+- A stored album summary table: only if measured slow (ADR 0077).
 
 ## History
 
 | Date | Change |
 |---|---|
-| 2026-12-05 | Draft from ADR 0075 (proposed) |
+| 2026-12-05 | Draft from ADR 0077 |
