@@ -479,6 +479,13 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   sidecar files); closing it stores `xmp_setup_seen`, and it never shows again, on any device;
   while the loupe is open, the note and the sidecar failure report open over it
 
+### XMP-003.52 – The digiKam setup note waits for the cull guide
+
+- **Given** a user who has seen neither the *How to cull* guide nor the digiKam setup note, and a
+  sidecar write that was saved while the guide is open in the loupe
+- **When** the write answers
+- **Then** the guide stays the only dialog; the setup note opens when the guide is closed
+
 ### XMP-003.51 – A JPEG newer than its sidecar that states another decision
 
 - **Given** a JPEG modified after every sidecar of its picture, whose embedded XMP states another

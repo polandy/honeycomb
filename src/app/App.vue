@@ -256,7 +256,8 @@ useHotkeys(() => {
 			:folders="folders"
 			:listFolders="listFolders"
 			:imageUrl="pictureUrl"
-			:container="loupe !== null ? '.photo-loupe' : undefined" />
+			:container="loupe !== null ? '.photo-loupe' : undefined"
+			:held="loupe !== null && !viewState.gestureGuideSeen.value" />
 		<CullFinished v-if="cullFinished.numbers.value !== null" :numbers="cullFinished.numbers.value" v-bind="finishedCard" />
 		<SeriesCompareScreen ref="seriesScreen" />
 		<SettingsDialog
