@@ -218,3 +218,4 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-11-24 | `visualHash` carries its method (SERIES-003.30) |
 | 2026-11-24 | `sidecarEtag` on every entry (.18, ADR 0056) |
 | 2026-12-05 | The entry limit cuts by capture time across the set, not by storage order (.6) |
+| 2026-12-05 | A listing over 120,000 listed files answers `too-large`, not an empty `500` (.21) |
