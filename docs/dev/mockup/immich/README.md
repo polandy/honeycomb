@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 Open `index.html` in a browser; there is no build. The scenario bar on top switches the states
 below. It extends the Immich source mockup (IMMICH-001 to IMMICH-004) with the albums of
-[IMMICH-005](../../specs/immich/IMMICH-005-immich-albums.md) (draft, ADR 0075).
+[IMMICH-005](../../specs/immich/IMMICH-005-immich-albums.md) (draft, ADR 0077).
 
 ## Screens
 
