@@ -34,7 +34,7 @@ final class PruneStatistics extends TimedJob {
 	/** @param mixed $argument none, the job is registered by `info.xml` */
 	#[\Override]
 	protected function run($argument): void {
-		$today = $this->clock->getDateTime('now', new \DateTimeZone('UTC'))->setTime(0, 0);
+		$today = \DateTimeImmutable::createFromMutable($this->clock->getDateTime('now', new \DateTimeZone('UTC')))->setTime(0, 0);
 		$limit = $today->sub(new \DateInterval(self::RETENTION))->format(StatsDay::FORMAT);
 		try {
 			$removed = $this->store->deleteBefore($limit);
