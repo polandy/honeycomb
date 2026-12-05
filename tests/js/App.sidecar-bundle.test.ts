@@ -30,16 +30,17 @@ async function openLoupe() {
 		},
 		now: () => CANONICAL_TIME,
 	}
-	const mounted = mountApp({ sidecars, schedule: fakeScheduler().schedule }, [], { NcDialog: DialogStub, PhotoLoupe: false })
+	const scheduler = fakeScheduler()
+	const mounted = mountApp({ sidecars, schedule: scheduler.schedule }, [], { NcDialog: DialogStub, PhotoLoupe: false })
 	await flushPromises()
 	await openCull(mounted.wrapper, SET, [...ENTRIES, listingEntry(5, '/Trip/A/IMG_9.JPG.xmp')])
 	mounted.wrapper.findComponent(PhotoGrid).vm.$emit('open', 1)
 	await flushPromises()
-	return { ...mounted, saves }
+	return { ...mounted, saves, scheduler }
 }
 
-async function press(key: string) {
-	document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+async function press(key: string, init: KeyboardEventInit = {}) {
+	document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }))
 	await flushPromises()
 }
 
@@ -60,6 +61,36 @@ describe('App: sidecar writes bundled per picture', () => {
 		await press('ArrowRight')
 		expect(saves).toHaveLength(1)
 		expect(unsaved(wrapper)).toBeNull()
+	})
+
+	// spec: XMP-003.26
+	it('undoes a written rating by Ctrl+Z and by the toast Undo, and writes the undone rating too', async () => {
+		const { wrapper, saves, scheduler } = await openLoupe()
+		const toast = () => document.querySelector('[role="status"]')?.textContent ?? ''
+
+		await press('3')
+		expect(toast()).toContain('Rated IMG_9 ★★★')
+		scheduler.fire()
+		await flushPromises()
+		expect(saves).toHaveLength(1)
+
+		await press('z', { ctrlKey: true })
+		expect(toast()).toContain('Undid: Rated IMG_9 ★★★')
+		scheduler.fire()
+		await flushPromises()
+		expect(saves).toHaveLength(2)
+		expect(unsaved(wrapper)).toBeNull()
+	})
+
+	// spec: XMP-003.29
+	it('writes the waiting rating when the loupe closes', async () => {
+		const { wrapper, saves } = await openLoupe()
+
+		await press('3')
+		expect(saves).toEqual([])
+		await press('Escape')
+		expect(wrapper.findComponent(PhotoGrid).exists()).toBe(true)
+		expect(saves).toHaveLength(1)
 	})
 
 	// spec: LOUPE-001.27

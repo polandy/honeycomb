@@ -121,6 +121,35 @@ test('picks by P, undoes it by Ctrl+Z and opens the shortcut sheet by ?', async 
 	await expect(sheet).toBeHidden()
 })
 
+const sidecarSaved = (page: Page) => page.waitForResponse((response) => response.url().endsWith('/api/v1/sidecars') && response.request().method() === 'PUT')
+
+// spec: KEYS-001.10, XMP-003.26
+test('undoes a rating by Ctrl+Z and writes the undone rating to the sidecar', async ({ page }) => {
+	await openLoupe(page)
+	const toast = page.getByRole('status').filter({ hasText: 'IMG_0001' })
+
+	const rated = sidecarSaved(page)
+	await page.keyboard.press('3')
+	await expect(toast).toContainText('Rated IMG_0001 ★★★')
+	await rated
+
+	const undone = sidecarSaved(page)
+	await page.keyboard.press('Control+z')
+	await expect(toast).toContainText('Undid: Rated IMG_0001 ★★★')
+	await undone
+})
+
+// spec: XMP-003.29
+test('writes a rating to the sidecar when the loupe closes', async ({ page }) => {
+	const loupe = await openLoupe(page)
+
+	const rated = sidecarSaved(page)
+	await page.keyboard.press('3')
+	await page.keyboard.press('Escape')
+	await expect(loupe).toBeHidden()
+	await rated
+})
+
 // spec: LOUPE-002.17
 test('keeps the toast button transparent and readable under the pointer and outlines it on focus', async ({ page }) => {
 	await openLoupe(page)
