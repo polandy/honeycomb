@@ -133,6 +133,8 @@ The procedure — test first as its own commit, layers, coverage gate — is
   request, an ADR when it is large or runs at request time (CLAUDE.md rule 6).
 - Exact versions only, locked and frozen (`composer install`, `npm ci`, `save-exact` in
   `.npmrc`); Actions by full commit SHA, images by digest. Checked by `scripts/pins.sh`.
+- No known advisory of severity high or above in `package-lock.json`, none in `composer.lock`
+  (`scripts/audit.sh`); a fix is a dependency update, never an ignore list.
 
 ## 7. Where each gate runs
 
@@ -150,6 +152,7 @@ The procedure — test first as its own commit, layers, coverage gate — is
 | PHP format (PSR-12 via `nextcloud/coding-standard`) | php-cs-fixer | `PHP` job |
 | PHP types, unused code, forbidden functions | psalm (`psalm.xml`) | `PHP` job |
 | File size, pins | `scripts/source-sizes.sh`, `scripts/pins.sh` | `Convention gates` job |
+| Known advisories in the locked dependencies | `scripts/audit.sh` | `Convention gates` job, nightly |
 | UI and doc words | `scripts/words.sh` | `Convention gates` job |
 
 All of them run locally through `scripts/verify.sh`.

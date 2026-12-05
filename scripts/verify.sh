@@ -33,6 +33,7 @@ step words scripts/words.sh
 step specs scripts/specs.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
 step "release version" scripts/release-version.sh
+step audit scripts/audit.sh
 # The branch's commits stand in for the PR title and description CI judges (docs/dev/02-workflow.md §2.5).
 step "pull request message" scripts/check-pr-message.sh
 step markdownlint npx --yes "markdownlint-cli2@$MARKDOWNLINT_CLI2_VERSION"

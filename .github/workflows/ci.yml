@@ -95,6 +95,7 @@ jobs:
       - run: scripts/specs.sh
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
+      - run: scripts/audit.sh
 
   php:
     name: PHP ${{ matrix.php }}
