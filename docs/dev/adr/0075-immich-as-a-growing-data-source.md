@@ -74,6 +74,8 @@ here relies on it; if its text names a requirement, this ADR is amended.
 - **The progress headline** (ADR 0049) counts Immich albums as a separate line, *Immich albums
   done*, not in the folder share: assets of an album overlap with the library and with other
   albums, so adding them would count an asset twice.
+- **App data removal (ADR 0053).** `honeycomb_album_done` is added to `AppDataMapper::TABLES`
+  (`lib/Db/AppDataMapper.php`) and to `docs/user/admin/removing.md` in the same PR as the table.
 - **Endpoints** mirror ADR 0049 under the Immich namespace:
   `PUT|DELETE /apps/honeycomb/api/v1/immich/{connection}/albums/{albumId}/done`, the list
   `GET …/albums`; errors and cursors follow ADR 0052 and 0057.
@@ -126,8 +128,10 @@ here relies on it; if its text names a requirement, this ADR is amended.
 
 ### 5. Order against the open items
 
-1. **PR 10c, the UI.** Finishes Phase 1's UI and stays first: nothing below changes its
-   screens, and the albums and kinds add rows and chips to screens it ships.
+1. **The open Immich UI work** (the "PR 10c UI" of the owner's request; `TODO.md` lists its
+   open parts: the loupe's written state line and the Phase 1 hand test). It stays
+   first: nothing below changes its screens, and the albums and kinds add rows and chips to
+   screens it ships.
 2. **Phase 2 write, IMMICH-004.** Stays second. It works per asset and its dialog already
    knows shared albums; writing before albums means less to test twice. The one exception: if
    the owner asks, album *scope* (item 3, step 1) may come first because it changes only the
