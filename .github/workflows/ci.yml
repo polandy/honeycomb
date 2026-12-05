@@ -8,6 +8,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '47 2 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -221,7 +224,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nextcloud: [oldest, newest]
+        # Pull requests run the newest Nextcloud only; main, the nightly run and a manual run add the oldest.
+        nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && '["newest"]' || '["oldest", "newest"]') }}
         # Each shard runs on its own runner, so it starts its own Nextcloud; tests/e2e/shards.txt says which specs it runs.
         shard: [1/5, 2/5, 3/5, 4/5, 5/5]
     env:
@@ -328,8 +332,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          EVENT: ${{ github.event_name }}
+          APP: ${{ needs.changes.outputs.app }}
+          E2E: ${{ needs.e2e.result }}
         run: |
           echo "results: $RESULTS"
-          case " $RESULTS " in *" failure "* | *" cancelled "*) exit 1 ;; esac
+          scripts/ci-gate.sh
