@@ -24,10 +24,11 @@ is logged in the frozen [`decisions.md`](decisions.md).
 - **Glue beside logic:** a file in `src/` that wires a pure module of `src/logic/` to the DOM or
   the network and would share its name takes a suffix, `-flow` or `-run`, so a name means one file
   (`tests/js/conventions/glue-names.test.ts`).
-- **Small units.** A function does one thing; a source file has at most 300 lines (`.php`, `.ts`,
-  `.vue`, `.js`, `.sh`; `scripts/source-sizes.sh`), and it warns from 251 lines so the split is
-  planned, not forced at the gate. Split along a seam: a pure helper, a child component, a
-  service, one test file per behaviour group.
+- **Small units.** A function does one thing; a source file has one reason to change, and that
+  cohesion is the rule. A hard limit of 450 lines (`.php`, `.ts`, `.vue`, `.js`, `.sh`;
+  `scripts/source-sizes.sh`) backs it, with a warning from 401 lines. Test files have no limit:
+  split one only where the groups read better apart. Split a source file where it has two
+  reasons to change: a pure helper, a child component, a service.
 - **DRY.** One owner per rule, constant and string: the shared components and key map of
   [`plan.md`](plan.md#shared-ui-components) before a new one, one module per concept, no logic
   duplicated between grid, loupe and series compare. Docs point to each other instead of

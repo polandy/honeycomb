@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-24
+- Amended by: [0074](0074-cohesion-rule-instead-of-a-300-line-limit.md)
 
 ## Context
 
