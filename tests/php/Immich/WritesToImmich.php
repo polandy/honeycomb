@@ -15,11 +15,13 @@ use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\WrittenState;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /** A write of Alice's phone connection against the fake Immich server and decision store. */
 trait WritesToImmich {
 	use FakeImmichServer;
+	use ProtectsOriginals;
 	use FakesWriteStats;
 
 	private const int NOW = 1_796_000_000;
@@ -41,7 +43,7 @@ trait WritesToImmich {
 		$files->files['/keys/alice-phone.key'] = 'key';
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
-		return new ImmichWrite(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), $this->decisions, $time, $this->writeStats($time, self::NOW));
+		return new ImmichWrite(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), $this->decisions, $time, $this->writeStats($time, self::NOW), $this->originalsGuard());
 	}
 
 	private function connection(): Connection {

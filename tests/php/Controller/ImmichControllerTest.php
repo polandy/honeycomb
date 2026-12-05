@@ -32,6 +32,7 @@ use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCA\Honeycomb\Tests\Immich\FakesWriteStats;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -50,6 +51,7 @@ use ReflectionMethod;
 
 final class ImmichControllerTest extends TestCase {
 	use FakeImmichServer;
+	use ProtectsOriginals;
 	use FakesWriteStats;
 
 	private const string FILE = '/run/secrets/honeycomb/connections.json';
@@ -248,6 +250,14 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertSame([], $this->immichRequests);
 	}
 
+	// spec: IMMICH-004.42
+	public function testProtectedOriginalsAnswerAWriteWithATrashWithProtected(): void {
+		$this->protectOriginals = 'yes';
+
+		$this->assertAnswer(Http::STATUS_FORBIDDEN, ['error' => 'protected'], $this->controller()->write('alice-phone', [['assetId' => self::ASSET, 'trash' => true, 'immichRating' => null]]));
+		$this->assertSame([], $this->immichRequests);
+	}
+
 	/** @return array<string, mixed> */
 	private function decision(): array {
 		return ['assetId' => self::ASSET, 'rating' => 3, 'colourLabel' => null, 'flag' => 'picked', 'keepRaw' => false, 'takenAt' => 1_794_990_000, 'cameraModel' => null, 'kind' => 'photo', 'assetUpdatedAt' => '2026-11-19T08:00:00.000Z'];
@@ -287,7 +297,7 @@ final class ImmichControllerTest extends TestCase {
 			),
 			new ImmichWriteCheck($client, $filter),
 			new ImmichWriteCandidates($this->decisions),
-			new ImmichWrite($client, $this->decisions, $time, $this->writeStats($time, 1_795_000_000)),
+			new ImmichWrite($client, $this->decisions, $time, $this->writeStats($time, 1_795_000_000), $this->originalsGuard()),
 		);
 	}
 }

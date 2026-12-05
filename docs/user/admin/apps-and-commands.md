@@ -42,6 +42,24 @@ honeycomb has these commands:
 Database migrations run with Nextcloud's own `occ app:update` or `occ upgrade`
 ([updating](updating.md)).
 
+## Protect the originals
+
+To run honeycomb only for rating and writing XMP, with the guarantee that it never trashes,
+deletes or moves a photo or RAW file, turn on the switch:
+
+```sh
+occ config:app:set honeycomb protect_originals --value=yes
+```
+
+While it is on, honeycomb refuses, for every user, deleting photos (to the trash bin or for good),
+moving photos and a write to Immich that moves an asset to Immich's trash; such a request answers
+`403` and touches nothing. Everything else still works: picks, rejects, ratings, tags, sidecar
+writes, new folders, a write to Immich without a trash, and trashing orphaned sidecars (they hold
+no photo). Only the value `yes` turns it on; `occ config:app:set honeycomb protect_originals
+--value=no` or `occ config:app:delete honeycomb protect_originals` turns it off. If Nextcloud cannot
+read the value, honeycomb treats the originals as protected and logs an error. There is no setting
+in the web interface.
+
 ## Background job
 
 `occ honeycomb:jobs` shows whether the jobs ran and the class of their last error;
