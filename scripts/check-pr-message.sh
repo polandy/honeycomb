@@ -10,15 +10,20 @@ if [ $# -gt 0 ]; then
   body=$(gh pr view "$1" --json body --jq .body)
   files=$(gh pr diff "$1" --name-only)
   head_ref=$(gh pr view "$1" --json headRefName --jq .headRefName)
+  export SCREENSHOT_COMMENTS=$(gh pr view "$1" --json comments --jq '.comments[].body')
 else
   subjects=$(git log --no-merges --reverse --format=%s "$base..HEAD")
   title=${subjects%%$'\n'*}
   body=$(git log --no-merges --format=%B "$base..HEAD")
+  description=$(git log --no-merges --format=%b "$base..HEAD")
   files=$(git diff --name-only "$base...HEAD")
   head_ref=$(git branch --show-current)
 fi
+description=${description-$body}
 
 dir=$(dirname "$0")
 PULL_REQUEST_TITLE=$title "$dir/check-pr-title.sh"
 printf '%s\n' "$files" |
   SPEC_HEAD_REF=$head_ref SPEC_MESSAGE="$title"$'\n\n'"$body" "$dir/spec-trailers.sh"
+SPEC_HEAD_REF=$head_ref PULL_REQUEST_BODY=$description "$dir/check-pr-body.sh"
+printf '%s\n' "$files" | SPEC_HEAD_REF=$head_ref "$dir/check-pr-screenshots.sh"
