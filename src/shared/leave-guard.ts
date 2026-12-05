@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { watch } from 'vue'
+import { getCurrentScope, onScopeDispose, watch } from 'vue'
 
-/** Asks before the window closes or reloads while `active` is true, so a delete or move is not cut off between its requests (DELETE-002.34). */
+/** Asks before the window closes or reloads while `active` is true, so a delete, a move or an unsaved decision is not cut off (DELETE-002.34, XMP-008.19). */
 export function useLeaveGuard(active: () => boolean, target: EventTarget = window) {
 	const ask = (event: Event) => event.preventDefault()
 	watch(active, (on) => {
@@ -12,4 +12,7 @@ export function useLeaveGuard(active: () => boolean, target: EventTarget = windo
 			target.removeEventListener('beforeunload', ask)
 		}
 	}, { immediate: true, flush: 'sync' })
+	if (getCurrentScope() !== undefined) {
+		onScopeDispose(() => target.removeEventListener('beforeunload', ask))
+	}
 }

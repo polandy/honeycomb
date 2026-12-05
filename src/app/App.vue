@@ -132,7 +132,9 @@ const moving = useMoveFlow({ view: () => view.value, settings: () => settings.va
 const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value }, toast.showError)
 const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
-useLeaveGuard(() => deleting.busy.value || moving.busy.value)
+// Flag rows, ETag records and held sidecar writes that closing the tab could lose (XMP-008.19).
+const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
+useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value) })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 recent.refresh()
@@ -144,7 +146,7 @@ const IMMICH_HIDDEN_KEYS = immichHiddenKeys()
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl })
+provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, pendingWrites, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl })
 
 /** The file the loupe shows, null while it is closed. */
 const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))
@@ -190,6 +192,7 @@ useHotkeys(() => {
 		:recentConnections="immichResume.recent.value"
 		:storage="props.storage"
 		:settled="immichOnly.started.value"
+		:writesPending="pendingWrites > 0"
 		:hintYear="yearReviewHint.year.value"
 		:source="immich.source.value"
 		:offersImmich="immich.offered.value"

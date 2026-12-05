@@ -246,6 +246,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	return {
 		writabilityOf: access.writabilityOf,
 		flushFlags: flags.flush,
+		pendingFlags: flags.pending,
 		takeSkipped: access.takeSkipped,
 		source,
 		folderSet,

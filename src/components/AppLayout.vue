@@ -18,11 +18,13 @@ const props = defineProps<{
 	storage: BrowserStorage
 	/** Whether the page's start is decided, marked as `data-settled` for the browser tests (APP-001.27). */
 	settled?: boolean
+	/** Whether a decision's write is still open, marked as `data-writes-pending` for the browser tests (XMP-008.19). */
+	writesPending?: boolean
 }>()
 </script>
 
 <template>
-	<NcContent appName="honeycomb" :data-settled="props.settled || undefined">
+	<NcContent appName="honeycomb" :data-settled="props.settled || undefined" :data-writes-pending="props.writesPending || undefined">
 		<AppNavigation :items="props.items" :storage="props.storage" v-bind="$attrs" />
 		<NcAppContent class="app-layout__content">
 			<slot />

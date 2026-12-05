@@ -12,16 +12,34 @@ interface Waiting<P> {
 	cancel: () => void
 }
 
-/** Holds the writes of one picture until the user leaves it or it stays idle; a write of several pictures, or of none, starts at once (ADR 0032). */
-export function pictureBundle<P>(schedule: Schedule, onWaiting: (picture: P | null) => void = () => {}, idleMs = BUNDLE_IDLE_MS) {
-	let waiting: Waiting<P> | null = null
-	const inFlight = new Set<Promise<unknown>>()
+/** What a bundle reports and how long it holds a picture. */
+export interface BundleOptions<P> {
+	/** Hears the picture whose writes wait, or null once none does. */
+	readonly onWaiting?: (picture: P | null) => void
+	/** Hears the count of `held()` each time it may have changed. */
+	readonly onHeld?: (pictures: number) => void
+	readonly idleMs?: number
+}
 
-	/** Starts the write and keeps it in flight until it settles. */
-	function start<T>(write: () => Promise<T>): Promise<T> {
+/** Holds the writes of one picture until the user leaves it or it stays idle; a write of several pictures, or of none, starts at once (ADR 0032). */
+export function pictureBundle<P>(schedule: Schedule, { onWaiting = () => {}, onHeld = () => {}, idleMs = BUNDLE_IDLE_MS }: BundleOptions<P> = {}) {
+	let waiting: Waiting<P> | null = null
+	const inFlight = new Map<Promise<unknown>, readonly P[]>()
+
+	/** How many pictures have writes waiting or being sent. */
+	function held(): number {
+		return new Set([...(waiting === null ? [] : [waiting.picture]), ...[...inFlight.values()].flat()]).size
+	}
+
+	/** Starts the write of the pictures and keeps it in flight until it settles. */
+	function start<T>(pictures: readonly P[], write: () => Promise<T>): Promise<T> {
 		const running = write()
-		inFlight.add(running)
-		const settled = () => inFlight.delete(running)
+		inFlight.set(running, pictures)
+		onHeld(held())
+		const settled = () => {
+			inFlight.delete(running)
+			onHeld(held())
+		}
 		running.then(settled, settled)
 		return running
 	}
@@ -43,13 +61,13 @@ export function pictureBundle<P>(schedule: Schedule, onWaiting: (picture: P | nu
 		const [only] = pictures
 		if (pictures.length !== 1 || only === undefined) {
 			release()
-			return start(write)
+			return start(pictures, write)
 		}
 		if (waiting !== null && waiting.picture !== only) {
 			release()
 		}
 		return new Promise<T>((resolve, reject) => {
-			const run = () => void start(write).then(resolve, reject)
+			const run = () => void start(pictures, write).then(resolve, reject)
 			if (waiting === null) {
 				waiting = { picture: only, writes: [run], cancel: () => {} }
 				onWaiting(only)
@@ -58,6 +76,7 @@ export function pictureBundle<P>(schedule: Schedule, onWaiting: (picture: P | nu
 				waiting.writes.push(run)
 			}
 			waiting.cancel = schedule(release, idleMs)
+			onHeld(held())
 		})
 	}
 
@@ -72,10 +91,10 @@ export function pictureBundle<P>(schedule: Schedule, onWaiting: (picture: P | nu
 	async function flush() {
 		release()
 		while (inFlight.size > 0) {
-			await Promise.allSettled([...inFlight])
+			await Promise.allSettled([...inFlight.keys()])
 			release()
 		}
 	}
 
-	return { add, leave, flush }
+	return { add, leave, flush, held }
 }

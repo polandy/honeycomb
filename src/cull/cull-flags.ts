@@ -8,6 +8,7 @@ import type { SidecarEtagItem } from '../logic/sidecar-etags.ts'
 import type { StatsCounts } from '../logic/stats-counts.ts'
 import type { FlagApi, FlagItem } from './flags-api.ts'
 
+import { computed, shallowRef } from 'vue'
 import { waitSeconds } from '../logic/retry-after.ts'
 import { byFileId, saveQueue } from '../logic/save-queue.ts'
 import { summedCounts } from '../logic/stats-counts.ts'
@@ -28,6 +29,8 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 	const skippedIds = new Set<PictureId>()
 	const outstanding = new Set<Promise<unknown>>()
 	let etagTail: Promise<unknown> = Promise.resolve()
+	const queued = shallowRef(0)
+	const recording = shallowRef(0)
 
 	/** The rows with the counts they carry, taken from what waits; the same items again when a limited save is sent again. */
 	function itemsOf(rows: readonly FlagItem[]): FlagItem[] {
@@ -51,7 +54,7 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		if (skipped.length > 0) {
 			logger.warn('The server did not save some flags; they are taken back', { skipped })
 		}
-	}, { key: byFileId, wait: waitSeconds(schedule) })
+	}, { key: byFileId, wait: waitSeconds(schedule), onPending: (rows) => (queued.value = rows) })
 
 	/** Saves the rows' flags, each with its counts by file id, one save at a time with the saves queued meanwhile coalesced; answers the file ids not saved, those no later save stored when the save fails (XMP-008.17, STATS-001). */
 	function save(rows: readonly StoredDecision[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlySet<PictureId>> {
@@ -91,11 +94,12 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 			return
 		}
 		items.forEach(({ fileId, sidecarEtag }) => etags.set(fileId, sidecarEtag))
+		recording.value += items.length
 		etagTail = Promise.all([etagTail, ...outstanding]).then(() => api.saveSidecarEtags(items)).then(({ skipped }) => {
 			if (skipped.length > 0) {
 				logger.warn('The server did not record some sidecar ETags', { skipped })
 			}
-		}, (error: unknown) => logger.warn('Could not record the sidecar ETags; the next visit compares the old ones', { error }))
+		}, (error: unknown) => logger.warn('Could not record the sidecar ETags; the next visit compares the old ones', { error })).finally(() => (recording.value -= items.length))
 	}
 
 	/** The sidecar ETags recorded in this session, by file id. */
@@ -116,5 +120,8 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		}
 	}
 
-	return { save, takeOver, record, knownEtags, flush }
+	/** The flag rows waiting or sent and the sidecar ETags not yet recorded (XMP-008.19). */
+	const pending = computed(() => queued.value + recording.value)
+
+	return { save, takeOver, record, knownEtags, flush, pending }
 }

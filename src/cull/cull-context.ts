@@ -42,6 +42,8 @@ export interface CullContext {
 	staleSidecarOf(picture: Picture<SourceEntry>): boolean
 	/** The picture whose sidecar writes still wait (XMP-003.28). */
 	readonly unsaved: Readonly<Ref<Picture<ListingEntry> | null>>
+	/** The decisions' writes that closing the tab could lose (XMP-008.19). */
+	readonly pendingWrites: Readonly<Ref<number>>
 	readonly tagEntry: Pick<ReturnType<typeof useTagEntryTargets>, 'open'>
 	/** Whether the toolbar and the filter bar show above the grid. */
 	readonly headerShown: Ref<boolean>

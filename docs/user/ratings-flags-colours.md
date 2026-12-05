@@ -122,6 +122,9 @@ shows what its sidecars still hold; change it again to try once more. A pick, re
 is not taken back: honeycomb keeps it and tries the sidecar again the next time you open the
 folder. honeycomb never overwrites a sidecar it cannot read.
 
+If you close or reload the browser tab while a decision is still being saved, the browser asks
+before it leaves the page.
+
 A photo you may only read shows a lock on its tile; the decision buttons are greyed. *Clear
 picks/rejects* in the ⋯ menu sets every photo of the folders you may change back to *unflagged*,
 also those the filters hide; undo brings the flags back.
