@@ -25,6 +25,8 @@ use OCP\Share\IShare;
 final class SidecarWriterFilesTest extends DbTestCase {
 	private const string USER = 'honeycomb-sidecar';
 	private const string PASSWORD = 'honeycomb-sidecar-Passw0rd-long!';
+	private const string NEW = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF label="new"></rdf:RDF></x:xmpmeta>';
+	private const string FRESH = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF label="fresh"></rdf:RDF></x:xmpmeta>';
 	private const string PART = 'IMG_0001.NEF.xmp.part';
 
 	private static int $tests = 0;
@@ -62,11 +64,11 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$photos = $this->photos($this->uid);
 		$photos->newFile('IMG_0002.JPG', 'jpeg');
 
-		$results = $this->save([['path' => '/Photos/IMG_0002.JPG.xmp', 'content' => base64_encode('fresh')]]);
+		$results = $this->save([['path' => '/Photos/IMG_0002.JPG.xmp', 'content' => base64_encode(self::FRESH)]]);
 
 		$sidecar = $photos->get('IMG_0002.JPG.xmp');
 		$this->assertInstanceOf(File::class, $sidecar);
-		$this->assertSame('fresh', $sidecar->getContent());
+		$this->assertSame(self::FRESH, $sidecar->getContent());
 		$this->assertSame([SidecarResult::Saved, $sidecar->getId()], [$results[0]['result'], $results[0]['fileId'] ?? null]);
 		$this->assertSame(['IMG_0002.JPG', 'IMG_0002.JPG.xmp'], $this->stored($photos));
 	}
@@ -77,11 +79,11 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$photos = $this->photos($this->uid);
 		$sidecar = $this->sidecarWithPart($photos);
 
-		$results = $this->save([$this->existing($sidecar, 'new')]);
+		$results = $this->save([$this->existing($sidecar, self::NEW)]);
 
 		$saved = $photos->get('IMG_0001.NEF.xmp');
 		$this->assertInstanceOf(File::class, $saved);
-		$this->assertSame(['new', $sidecar->getId()], [$saved->getContent(), $saved->getId()]);
+		$this->assertSame([self::NEW, $sidecar->getId()], [$saved->getContent(), $saved->getId()]);
 		$this->assertSame([SidecarResult::Saved, $sidecar->getId(), $saved->getEtag()], [$results[0]['result'], $results[0]['fileId'] ?? null, $results[0]['etag'] ?? null]);
 		$this->assertSame(['old'], $this->versions($saved));
 		$this->assertSame('stale', $this->partBytes($photos));
@@ -93,7 +95,7 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$photos = $this->photos($this->uid);
 		$sidecar = $this->sidecarWithPart($photos);
 
-		$results = $this->save([['etag' => 'stale'] + $this->existing($sidecar, 'new')]);
+		$results = $this->save([['etag' => 'stale'] + $this->existing($sidecar, self::NEW)]);
 
 		$this->assertSame([SidecarResult::Changed], array_column($results, 'result'));
 		$this->assertSame('old', $sidecar->getContent());
@@ -111,7 +113,7 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$received = $shared->get('IMG_0001.NEF.xmp');
 		$this->assertInstanceOf(File::class, $received);
 
-		$results = $this->save([$this->existing($received, 'new'), ['path' => '/Photos/IMG_0002.JPG.xmp', 'content' => base64_encode('fresh')]]);
+		$results = $this->save([$this->existing($received, self::NEW), ['path' => '/Photos/IMG_0002.JPG.xmp', 'content' => base64_encode(self::FRESH)]]);
 
 		$this->assertSame([SidecarResult::NotPermitted, SidecarResult::NotPermitted], array_column($results, 'result'));
 		$this->assertSame('old', $sidecar->getContent());
@@ -124,7 +126,7 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$sidecar = $this->sidecarWithPart($photos);
 		$sidecar->lock(ILockingProvider::LOCK_SHARED);
 		try {
-			$results = $this->save([$this->existing($sidecar, 'new')]);
+			$results = $this->save([$this->existing($sidecar, self::NEW)]);
 		} finally {
 			$sidecar->unlock(ILockingProvider::LOCK_SHARED);
 		}
