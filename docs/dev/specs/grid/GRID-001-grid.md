@@ -41,7 +41,7 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - Above 20,000 pictures the grid shows the first 20,000 by capture time.
 - The toolbar's count badges (*Filters*, *Select*, *Review rejects*, *Compare series*) are
   neutral; a badge takes the primary colour only while its button is pressed.
-- The toolbar stays slim: one filter icon, the one of *Filters*. Below 600 px window width
+- The toolbar stays slim: one filter icon, the one of *Filters*. Below 900 px window width
   *Review rejects* and *Compare series* leave the toolbar; the ⋯ menu shows *Compare series*
   then, and *Review rejects* at every width, with their counts, and the flag chips show their
   icons and counts only, so the toolbar takes at most two rows on a phone and one row on a tablet
@@ -205,12 +205,12 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 ### GRID-001.17 – The toolbar takes at most two rows on a phone and one on a tablet
 
 - **Given** an open cull
-- **When** the window is narrower than 600 px
+- **When** the window is narrower than 900 px, such as a phone or an iPad in portrait
 - **Then** *Review rejects* and *Compare series* are not in the toolbar but in the ⋯ menu, with
   their counts and held while there is nothing to review or compare; no filter icon stands before
   the flag chips; and on a phone (390 px) the toolbar outside selection mode takes at most two rows
-- **When** the window is 600 px or wider but narrower than 1024 px, such as an iPad in portrait
-  (820 px)
+  and, on a touch tablet in portrait (834 px), the toolbar outside selection mode takes one row
+- **When** the window is 900 px or wider
 - **Then** *Review rejects* and *Compare series* stay in the toolbar and the toolbar outside
   selection mode takes one row
 - **And** below 900 px the progress bar gives way to the counter ("2 of 22 photos decided"), so
@@ -285,3 +285,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-11-30 | GRID-001.25: an e2e measure of the scroll at 2,000 photos (plan.md Image delivery budgets) |
 | 2026-12-04 | A rejected photo is dimmed (.26; review 2026-12-02 U5) |
 | 2026-12-04 | A pair's accessible name leaves its extensions out (.4; review 2026-12-02 U8) |
+| 2026-12-05 | GRID-001.17: the toolbar folds *Review rejects* and *Compare series* into the ⋯ menu below 900 px, not 600 px, so a touch tablet in portrait keeps one row (#128) |

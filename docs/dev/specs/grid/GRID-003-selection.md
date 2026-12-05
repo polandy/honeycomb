@@ -170,6 +170,14 @@ write is reported (XMP-003.13).
 - **Then** the tile has a 3 px accent ring and a slight darkening, an unselected one neither, so
   the selection reads on a bright picture and in the dark theme
 
+### GRID-003.19 – Selection mode folds the filter panel, Escape closes it
+
+- **Given** an open cull with the filter panel expanded
+- **When** selection mode starts
+- **Then** the filter panel is collapsed, so the grid keeps the room beside the selection bars
+- **When** the user opens the filter panel in selection mode and presses `Esc`
+- **Then** the panel closes and selection mode stays; the next `Esc` leaves selection mode
+
 ## Out of scope
 
 Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
@@ -189,3 +197,4 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-12-04 | A rejected picture stays in the selection (.8; review 2026-12-02 U5) |
 | 2026-12-04 | Review 2026-12-02 U8: flag button colours and labels from 1200 px (.17) |
 | 2026-12-05 | The ring and darkening of a selected tile get their own criterion (.18) |
+| 2026-12-05 | GRID-003.19: selection mode folds the filter panel and Escape closes it first (#128) |

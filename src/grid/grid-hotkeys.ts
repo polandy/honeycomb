@@ -141,8 +141,17 @@ export function gridHotkeys(targets: GridHotkeyTargets): HotkeyHandlers {
 		targets.filterBar()?.querySelector<HTMLElement>('button, input, select')?.focus()
 	}
 
+	const core = gridCoreHotkeys(targets)
+
 	return {
-		...gridCoreHotkeys(targets),
+		...core,
+		close: () => {
+			if (filtersOpen.value) {
+				filtersOpen.value = false
+				return true
+			}
+			return core.close()
+		},
 		'previous-series': () => {
 			grid()?.jumpSeries('previous')
 		},

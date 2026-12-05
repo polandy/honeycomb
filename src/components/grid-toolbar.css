@@ -71,8 +71,8 @@
 	color: var(--color-primary-element-text);
 }
 
-/* Below 600 px these move into the More menu (GridMoreMenu). */
-@media (max-width: 599px) {
+/* Below 900 px these move into the More menu (GridMoreMenu). */
+@media (max-width: 899px) {
 	.grid-toolbar__wide {
 		display: none;
 	}
