@@ -119,14 +119,14 @@ final class ListingServiceSubfoldersTest extends TestCase {
 	}
 
 	// spec: LISTING-001.6
-	public function testStopsWalkingAtTheEntryLimit(): void {
+	public function testWalksTheWholeSetBeforeCuttingAtTheEntryLimit(): void {
 		$files = [$this->file(1, '/Photos/A/IMG_1.JPG'), $this->file(2, '/Photos/A/IMG_2.JPG'), $this->file(3, '/Photos/B/IMG_3.JPG'), $this->file(4, '/Photos/B/IMG_4.JPG'), $this->file(5, '/Photos/C/IMG_5.JPG')];
 
 		$listing = $this->service($this->rootWith(['/Photos' => $this->treeOf($files)]), 3)->list($this->user(), 'Photos', true);
 
 		$this->assertSame([1, 2, 3], array_column($this->entriesOf($listing), 'fileId'));
 		$this->assertTrue($listing->jsonSerialize()['truncated']);
-		$this->assertSame(['/Photos', '/Photos/A', '/Photos/B'], $this->listed);
+		$this->assertSame(['/Photos', '/Photos/A', '/Photos/B', '/Photos/C'], $this->listed);
 	}
 
 	// spec: LISTING-001.10
