@@ -58,10 +58,11 @@ describe('GridScreen', () => {
 		const toolbar = wrapper.findComponent(GridToolbar)
 
 		toolbar.vm.$emit('changeFolders')
-		toolbar.vm.$emit('update:filtersOpen', true)
 		toolbar.vm.$emit('update:groupByFolder', true)
 		toolbar.vm.$emit('update:sortOrder', 'file-name')
 		toolbar.vm.$emit('update:selecting', true)
+		await flushPromises()
+		toolbar.vm.$emit('update:filtersOpen', true)
 		await flushPromises()
 
 		expect(context.cull.pickerOpen.value).toBe(true)

@@ -6,6 +6,7 @@ import type { AppWrapper } from './app-cull.ts'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ActionBar from '../../src/components/ActionBar.vue'
+import FilterBar from '../../src/components/FilterBar.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import { UNDECIDED } from '../../src/logic/decision.ts'
@@ -118,6 +119,47 @@ describe('App: selection mode and bulk decisions', () => {
 		expect(selectedIds(wrapper)).toEqual([])
 		await press('Escape')
 		expect(wrapper.findComponent(PhotoGrid).props('selecting')).toBe(false)
+	})
+
+	// spec: GRID-003.19
+	it('collapses the filter panel when selection mode starts', async () => {
+		const { wrapper } = mountApp()
+		await openCull(wrapper)
+		await press('\\')
+		expect(wrapper.findComponent(FilterBar).exists()).toBe(true)
+
+		wrapper.findComponent(GridToolbar).vm.$emit('update:selecting', true)
+		await flushPromises()
+
+		expect(wrapper.findComponent(FilterBar).exists()).toBe(false)
+		expect(toolbarProps(wrapper).filtersOpen).toBe(false)
+	})
+
+	// spec: GRID-003.19, KEYS-001.5
+	it('lets Escape close an open filter panel first and leave selection mode on the next press', async () => {
+		const { wrapper } = mountApp()
+		await openCull(wrapper)
+		await select(wrapper, [1])
+		await press('\\')
+		expect(wrapper.findComponent(FilterBar).exists()).toBe(true)
+
+		await press('Escape')
+		expect(wrapper.findComponent(FilterBar).exists()).toBe(false)
+		expect(wrapper.findComponent(PhotoGrid).props('selecting')).toBe(true)
+
+		await press('Escape')
+		expect(wrapper.findComponent(PhotoGrid).props('selecting')).toBe(false)
+	})
+
+	// spec: GRID-003.19, KEYS-001.5
+	it('closes an open filter panel by Escape outside selection mode too', async () => {
+		const { wrapper } = mountApp()
+		await openCull(wrapper)
+		await press('\\')
+
+		await press('Escape')
+
+		expect(wrapper.findComponent(FilterBar).exists()).toBe(false)
 	})
 
 	it('leaves an Escape that closed an open layer to that layer', async () => {
