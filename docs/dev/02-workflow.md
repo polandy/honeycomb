@@ -189,6 +189,9 @@ commit body, word for word. So:
   `Docs-Unchanged: <document> <reason>` says why not (`scripts/doc-duty.sh`, same workflow).
   The description must say what and why (trailers alone do not count) and holds no screenshots.
   `scripts/check-pr-body.sh` checks it; release-please and Dependabot pull requests are exempt.
+- **Dependabot auto-merge needs the gate.** The workflow turns it on for a patch or minor update only
+  while `main` requires the `CI gate` check (`scripts/main-requires-gate.sh`); otherwise it skips
+  with a notice and the pull request waits for a human (ADR 0066).
 - Notes for the reviewer, open questions and test evidence go into a comment, not into the
   description.
 - No `Co-Authored-By` or "Generated with" lines (checked by `scripts/check-pr-body.sh`).
