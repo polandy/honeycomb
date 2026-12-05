@@ -50,7 +50,7 @@ describe('FoldersScreen', () => {
 		})
 	})
 
-	// spec: FOLDERS-007.25
+	// spec: FOLDERS-007.24
 	it('fills one button only, on the folder visited last, and culls on a click anywhere on an open card', async () => {
 		const visited = row({ fileId: 9, path: '/Photos/Alps', lastActivity: 5 })
 		const wrapper = mountScreen(fakeList([OPEN, visited]))
@@ -64,7 +64,7 @@ describe('FoldersScreen', () => {
 		expect(wrapper.emitted('cull')).toEqual([[{ paths: ['/Photos/2019/Trip'], subfolders: false }]])
 	})
 
-	// spec: FOLDERS-007.25
+	// spec: FOLDERS-007.24
 	it('culls once when the button is pressed, and not at all from More or a card without a cull', async () => {
 		const wrapper = mountScreen(fakeList([OPEN, COMPLETE]))
 

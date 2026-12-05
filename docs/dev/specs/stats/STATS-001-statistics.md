@@ -377,12 +377,14 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 
 ### STATS-001.25 – Year in review in December and January
 
-- **Given** the date is 1 December 2026 to 31 January 2027 and a user with counters
+- **Given** the date is 1 December 2026 to 31 January 2027 and a user with at least 50 pictures
+  decided in 2026
 - **When** the user opens the statistics page
 - **Then** the banner *Your 2026 in honeycomb* is shown above the period bar with the pictures
   decided and the space freed and the button *Show the year in review*, which shows the tiles and the
   calendar of the year below it and *Hide the year in review* hides them again; outside those dates
-  there is no banner
+  there is no banner, and with fewer than 50 pictures decided in the year there is none either, on
+  the page and in the navigation
 
 ### STATS-001.26 – The year-in-review hint shows once
 
@@ -927,3 +929,4 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-11-30 | A written Immich decision counts (.89; IMMICH-004.14, ADR 0043 Phase 2) |
 | 2026-12-04 | *Cull finished* opens only with nothing undecided, counts the whole session, primary button by state (.90, .91; review 2026-12-02 U4) |
 | 2026-12-05 | Retention of ten years (.92; review A9) |
+| 2026-12-05 | The year in review needs 50 decided pictures, on the page and in the hint (.25; review 2026-12-02 U3) |

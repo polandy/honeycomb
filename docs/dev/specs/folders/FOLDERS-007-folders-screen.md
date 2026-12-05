@@ -55,8 +55,12 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   *Change folders*; it shows the list again with its level, filter, sort and scroll as they were and
   reads the rows again. A cull opened from the folder picker or *Recent* shows the house icon
   *Home*, which shows *Folders*; the folder set's name beside it keeps *Change folders*.
-- **Navigation.** The navigation lists *Folders* first, then *Folder* (the folder picker) and the
-  pages; *Recent* stays. *Folders* shows the list from any screen of the Nextcloud source.
+- **Navigation.** The navigation lists *Library* first (the list, from any screen of the Nextcloud
+  source), then the action *Open folders…* (the folder picker, drawn with a border), and the pages;
+  *Recent* stays.
+- **Main button.** Only one row of the list has a filled button: the folder visited last, else the
+  first with an action; the other buttons are outlined. A click anywhere on an open row culls it,
+  a done row with new photos culls the new ones, except where the row opens a level.
 
 ## Acceptance criteria
 
@@ -172,8 +176,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 
 - **Given** the Nextcloud source
 - **When** the navigation shows
-- **Then** *Folders* is its first entry, *Folder* opens the folder picker and *Recent* lists the
-  folder sets; *Folders* shows the list from the grid
+- **Then** *Library* is its first entry, *Open folders…* opens the folder picker and *Recent* lists
+  the folder sets; *Library* shows the list from the grid
 
 ### FOLDERS-007.17 – Accessible and touch-sized
 
@@ -219,6 +223,14 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **Then** they get no card, and a note below the list says "2 folders without photos" (singular
   for one); the folder count of the summary still includes them; no note without such folders
 
+### FOLDERS-007.24 – One main button, the whole card clickable
+
+- **Given** open folders of which one was visited last, and one without a main action
+- **When** the list shows them and the user clicks an open card beside its buttons, *More* or *Mark done*
+- **Then** only the last visited folder's *Cull* is filled, the others are outlined, with none
+  visited the first folder with an action; the click culls that folder once, *More* only opens its
+  menu, and a card without a cull (complete, read-only, done without new photos) does nothing
+
 ### FOLDERS-007.22 – Colours that stand out
 
 - **Given** the list, light and dark
@@ -243,4 +255,5 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-11-25 | Owner's phone review: aligned row actions, counts on one line, the bar's legend, a title row that stays, colours that stand out (FOLDERS-007.19–.22) |
 | 2026-11-29 | *Move folder…* in the row's menu (MOVE-005.12) |
 | 2026-11-30 | The grid toolbar's house icon is *Home* and shows *Folders* (FOLDERS-007.15) |
+| 2026-12-05 | *Library* and *Open folders…* in the navigation, one filled main button, the whole card culls (.16, .24; review 2026-12-02 D2, U3) |
 | 2026-12-03 | The note of folders without photos (FOLDERS-007.23, review 2026-12-02 U2) |

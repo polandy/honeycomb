@@ -14,7 +14,7 @@ import { doneText, newBadgeText, photosText, reasonText, splitText, undecidedTex
 import { folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	row: FolderRow
 	/** Shown in place of the folder's name, as a chain's names or *Photos directly in* (FOLDERS-009). */
 	label?: string
@@ -22,7 +22,11 @@ const props = defineProps<{
 	parent?: string | undefined
 	/** The grey row *Photos directly in* of a level (FOLDERS-009.8). */
 	own?: boolean
-}>()
+	/** Whether this row holds the one filled button of the list (FOLDERS-007.24). */
+	lead?: boolean
+	/** Whether a click on the card outside its controls culls; false where the card opens a level. */
+	wholeCard?: boolean
+}>(), { wholeCard: true })
 
 const emit = defineEmits<{
 	cull: []
@@ -43,9 +47,22 @@ const cullable = computed(() => open.value && rateable.value && props.row.undeci
 /** A complete open folder offers *Mark done* in place of *Cull* (FOLDERS-008.1). */
 const markable = computed(() => open.value && rateable.value && isComplete(props.row))
 const cullableNew = computed(() => !open.value && rateable.value && newCount(props.row) > 0)
+const buttonVariant = computed(() => (props.lead ? 'primary' : 'secondary'))
 const more = useTemplateRef<InstanceType<typeof NcButton>>('more')
 const split = computed(() => ([['picked', props.row.picked], ['undecided', props.row.undecided], ['rejected', props.row.rejected]] as const)
 	.map(([kind, count]) => ({ kind, width: `${percent(count, props.row.photos)}%` })))
+
+/** Culls on a click outside the card's controls: the open folder's photos, or the done folder's new ones (FOLDERS-007.24). */
+function clickCard(event: MouseEvent) {
+	if (!props.wholeCard || (event.target as Element).closest('button, a, input')) {
+		return
+	}
+	if (cullable.value) {
+		emit('cull')
+	} else if (cullableNew.value) {
+		emit('cullNew')
+	}
+}
 
 /** Focuses the row's *More*, where a done change leaves the focus (FOLDERS-008.3). */
 function focus() {
@@ -56,7 +73,11 @@ defineExpose({ focus })
 </script>
 
 <template>
-	<article class="folder-row" :class="{ 'folder-row--done': !open, 'folder-row--own': props.own }" :aria-labelledby="nameId">
+	<article
+		class="folder-row"
+		:class="{ 'folder-row--done': !open, 'folder-row--own': props.own, 'folder-row--go': props.wholeCard && (cullable || cullableNew) }"
+		:aria-labelledby="nameId"
+		@click="clickCard">
 		<FolderCover
 			class="folder-row__cover"
 			:previews="props.row.previews"
@@ -94,7 +115,7 @@ defineExpose({ focus })
 			<NcButton
 				v-if="cullable"
 				class="folder-row__cull"
-				variant="primary"
+				:variant="buttonVariant"
 				:aria-label="t('honeycomb', 'Cull {name}', { name }, undefined, PLAIN_TEXT)"
 				@click="emit('cull')">
 				{{ t('honeycomb', 'Cull') }}
@@ -102,7 +123,7 @@ defineExpose({ focus })
 			<NcButton
 				v-if="markable"
 				class="folder-row__mark-done"
-				variant="primary"
+				:variant="buttonVariant"
 				:aria-label="t('honeycomb', 'Mark done: {name}', { name }, undefined, PLAIN_TEXT)"
 				@click="emit('markDone')">
 				{{ t('honeycomb', 'Mark done') }}
@@ -110,7 +131,7 @@ defineExpose({ focus })
 			<NcButton
 				v-if="cullableNew"
 				class="folder-row__cull-new"
-				variant="primary"
+				:variant="buttonVariant"
 				:aria-label="t('honeycomb', 'Cull new in {name}', { name }, undefined, PLAIN_TEXT)"
 				@click="emit('cullNew')">
 				{{ t('honeycomb', 'Cull new') }}

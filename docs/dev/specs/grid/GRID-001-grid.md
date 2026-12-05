@@ -227,7 +227,8 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
   picks/rejects* (.22), *Write picks/rejects to XMP* (.21)), and *Settings* last, without a
   heading; a changed view option
   leaves the menu open, and an action closes it, so no menu stays above the dialog or view it
-  opens; on a short viewport the menu scrolls, so every entry stays reachable
+  opens; the menu opens under its button aligned to the button's right edge, and on a short
+  viewport it scrolls, so every entry stays reachable and none leaves the window
 
 ### GRID-001.19 – Every control is at least 44 × 44 px on an iPad
 
@@ -271,6 +272,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-11-13 | GRID-001.4: no badge on a complete pair, singles and *Keep RAW* keep theirs (UX review M3) |
 | 2026-11-15 | GRID-001.17: *Review rejects* stays in the ⋯ menu from 900 px too (owner, DELETE-002.19) |
 | 2026-12-04 | GRID-001.17: a tablet in portrait keeps *Review rejects* and *Compare series* in one toolbar row; they leave below 600 px (review 2026-12-02 D6) |
+| 2026-12-05 | GRID-001.18: the ⋯ menu aligns to its button's right edge (review 2026-12-02 D3) |
 | 2026-11-13 | GRID-001.18: a separator between view options and actions in the ⋯ menu; an action closes it (UX review M7) |
 | 2026-11-18 | GRID-001.19: an e2e check of the 44 px touch targets in the real app on iPad viewports |
 | 2026-11-19 | ADR 0040: the lock on read-only tiles, *Write picks/rejects to XMP* with its count, *Clear picks/rejects* (.20–.22 gaps) |
