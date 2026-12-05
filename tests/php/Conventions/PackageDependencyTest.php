@@ -20,7 +20,7 @@ final class PackageDependencyTest extends TestCase {
 	private const ALLOWED = [
 		'Domain' => [],
 		'Db' => ['Domain', 'Immich', 'BackgroundJob'],
-		'Immich' => ['Domain', 'AppInfo', 'Service\\Support'],
+		'Immich' => ['Domain', 'AppInfo', 'Service\\Safety', 'Service\\Support'],
 		'Service\\App' => ['Domain', 'AppInfo'],
 		'Service\\Decision' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support'],
 		'Service\\Files' => ['Domain'],
@@ -29,7 +29,7 @@ final class PackageDependencyTest extends TestCase {
 		'Service\\Image' => ['Domain', 'Service\\Files', 'Service\\Support'],
 		'Service\\Lifecycle' => ['Domain', 'AppInfo', 'Immich', 'Service\\Support'],
 		'Service\\Listing' => ['Domain', 'BackgroundJob', 'Service\\Files', 'Service\\Settings'],
-		'Service\\Move' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support', 'Service\\Trash'],
+		'Service\\Move' => ['Domain', 'Service\\Files', 'Service\\Safety', 'Service\\Stats', 'Service\\Support', 'Service\\Trash'],
 		'Service\\Quality' => ['Domain', 'Service\\Files', 'Service\\Support'],
 		'Service\\Series' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support'],
 		'Service\\Settings' => ['Domain', 'AppInfo', 'Immich'],
@@ -37,7 +37,8 @@ final class PackageDependencyTest extends TestCase {
 		'Service\\Sidecar' => ['Domain', 'Service\\Files', 'Service\\Stats'],
 		'Service\\Stats' => ['Domain', 'Immich', 'Service\\Settings', 'Service\\Support'],
 		'Service\\Support' => ['AppInfo'],
-		'Service\\Trash' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support'],
+		'Service\\Safety' => ['AppInfo'],
+		'Service\\Trash' => ['Domain', 'Service\\Files', 'Service\\Safety', 'Service\\Stats', 'Service\\Support'],
 		'Service\\Xmp' => ['Domain', 'Service\\Files', 'Service\\Sidecar', 'Service\\Support'],
 	];
 

@@ -16,3 +16,5 @@ php /var/www/html/occ background:cron
 php /var/www/html/occ config:system:set log_type --value=errorlog
 # No outgoing call (HaveIBeenPwned on user:add, app store, update check) waits on the runner's DNS.
 php /var/www/html/occ config:system:set has_internet_connection --type=boolean --value=false
+# App config a test sets through occ reaches the web process at once, not after its 3-second local cache.
+php /var/www/html/occ config:system:set cache_app_config --type=boolean --value=false

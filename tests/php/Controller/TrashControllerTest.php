@@ -20,6 +20,7 @@ use OCA\Honeycomb\Service\Trash\TrashService;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
@@ -45,6 +46,7 @@ use ReflectionMethod;
 
 final class TrashControllerTest extends TestCase {
 	use StatsFixture;
+	use ProtectsOriginals;
 
 	private function controller(bool $loggedIn = true, bool $trashBin = true): TrashController {
 		$storage = $this->createStub(IStorage::class);
@@ -74,7 +76,7 @@ final class TrashControllerTest extends TestCase {
 		$appConfig->method('getValueString')->willReturnArgument(2);
 		$guard = new TrashBinGuard($userConfig, $appConfig);
 		$spacing = new TrashNameSpacing($this->createStub(ITimeFactory::class), new FakeClock(), new FakeLocks());
-		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()), new FreshEtag());
+		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()), new FreshEtag(), $this->originalsGuard());
 		return new TrashController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $trash);
 	}
 
@@ -112,6 +114,16 @@ final class TrashControllerTest extends TestCase {
 	// spec: DELETE-001.5
 	public function testWithoutTheTrashBinItIsAConflict(): void {
 		$this->assertSame(Http::STATUS_CONFLICT, $this->controller(trashBin: false)->trash([[['fileId' => 7, 'etag' => 'etag-7']]])->getStatus());
+	}
+
+	// spec: DELETE-001.23
+	public function testProtectedOriginalsAnswerATrashWithProtected(): void {
+		$this->protectOriginals = 'yes';
+
+		$response = $this->controller()->trash([[['fileId' => 7, 'etag' => 'etag-7', 'permanent' => true]]]);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['error' => 'protected'], json_decode($response->render(), true));
 	}
 
 	// spec: DELETE-001.7
