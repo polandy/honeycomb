@@ -1,9 +1,17 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { getCanonicalLocale, t } from '@nextcloud/l10n'
+import { getCanonicalLocale, n as nextcloudN, t as nextcloudT } from '@nextcloud/l10n'
 
 /** Options for t() and n() whose result Vue renders as text, so a folder named "A & B" stays as it is. */
 export const PLAIN_TEXT = { escape: false, sanitize: false } as const
+
+/** Translates like `t` of `@nextcloud/l10n`, but as plain text: Vue escapes it on render, so "20'000" stays as it is. */
+export function t<T extends string>(...[app, text, placeholders, number, options = PLAIN_TEXT]: Parameters<typeof nextcloudT<T>>): string {
+	return nextcloudT(app, text, placeholders, number, options)
+}
+
+/** Translates a plural like `n` of `@nextcloud/l10n`, but as plain text (see `t`). */
+export const n: typeof nextcloudN = (app, singular, plural, count, vars, options = PLAIN_TEXT) => nextcloudN(app, singular, plural, count, vars, options)
 
 /** A count in the user's locale, e.g. "1,840" (ADR 0007). */
 export function formatNumber(value: number): string {

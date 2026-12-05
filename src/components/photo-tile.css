@@ -122,6 +122,19 @@
 	outline-offset: -3px;
 }
 
+/* A selected tile darkens a little, so the ring reads on a bright picture and in the dark theme. */
+.photo-tile--selected::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: rgb(0 0 0 / 18%);
+	pointer-events: none;
+}
+
+.photo-tile--selected .photo-tile__check {
+	z-index: 1;
+}
+
 /* The mockup's lock, below the ambiguous mark when both show. */
 .photo-tile__lock {
 	position: absolute;
@@ -267,6 +280,11 @@
 	height: 10px;
 	border: 2px solid #fff;
 	border-radius: 50%;
+}
+
+/* A rejected tile is dimmed, and its mark and name stay legible (GRID-001.26). */
+.photo-tile--rejected .photo-tile__image {
+	opacity: 0.4;
 }
 
 /* A tile whose preview failed is dimmed, and its glyph and name stay legible (GRID-001.23). */

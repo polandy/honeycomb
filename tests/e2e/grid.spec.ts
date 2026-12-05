@@ -33,7 +33,7 @@ test('culls a ticked folder in a grid of pairs and singles', { tag: WEBKIT }, as
 
 	await expect(picker).toBeHidden()
 	const grid = page.getByRole('grid', { name: 'Photos' })
-	await expect(grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' })).toBeVisible()
+	await expect(grid.getByRole('gridcell', { name: 'IMG_0001' })).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' })).toBeVisible()
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
 	await expect(grid.locator('.skeleton-tile')).toHaveCount(0)
@@ -81,11 +81,11 @@ test('hides a rejected photo by default and shows it under Rejected', async ({ p
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' })).toBeVisible()
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
-	await expect(page.locator('#app-content-vue').getByText('1 / 2 decided · 1 shown')).toBeVisible()
-	await page.locator('.flag-filter').getByRole('button', { name: 'Rejected', exact: true }).click()
+	await expect(page.locator('#app-content-vue').getByText('1 of 2 photos decided · 1 photo shown')).toBeVisible()
+	await page.locator('.flag-filter').getByRole('button', { name: 'Rejected' }).click()
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0001, JPG only' })).toBeVisible()
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
-	await expect(page.locator('#app-content-vue').getByText('1 / 2 decided')).toBeVisible()
+	await expect(page.locator('#app-content-vue').getByText('1 of 2 photos decided')).toBeVisible()
 })
 
 // spec: GRID-002.2, GRID-002.7, GRID-002.12
@@ -105,37 +105,38 @@ test('combines the flag chips at iPad width and shares them with the filter bar'
 	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
 
 	const chips = page.locator('.flag-filter')
-	const chip = (name: string) => chips.getByRole('button', { name, exact: true })
+	const chip = (name: string) => chips.getByRole('button', { name })
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(chip('Picked')).toHaveAttribute('aria-pressed', 'true')
 	await expect(chip('Unflagged')).toHaveAttribute('aria-pressed', 'true')
 	await expect(chip('Rejected')).toHaveAttribute('aria-pressed', 'false')
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
 	const count = page.locator('.cull-progress__count')
-	await expect(count).toHaveText('2 / 3 decided · 2 shown')
+	await expect(count).toHaveText('2 of 3 photos decided · 2 photos shown')
 	await chips.screenshot({ path: testInfo.outputPath('flag-filter-default.png') })
 
 	await chip('Unflagged').click()
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
-	await expect(count).toHaveText('2 / 3 decided · 1 shown')
+	await expect(count).toHaveText('2 of 3 photos decided · 1 photo shown')
 	await chip('Rejected').click()
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
-	await expect(count).toHaveText('2 / 3 decided · 2 shown')
+	await expect(count).toHaveText('2 of 3 photos decided · 2 photos shown')
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0001, JPG only' })).toHaveCount(0)
 	await chips.screenshot({ path: testInfo.outputPath('flag-filter-picked-rejected.png') })
 
 	await page.getByRole('button', { name: /Filter/ }).first().click()
-	const flagGroup = page.locator('.filter-bar').getByRole('group', { name: 'Flag' })
-	await expect(flagGroup.getByRole('button', { name: 'Rejected' })).toHaveAttribute('aria-pressed', 'true')
-	await expect(flagGroup.getByRole('button', { name: 'Unflagged' })).toHaveAttribute('aria-pressed', 'false')
+	await expect(page.locator('.filter-bar')).toBeVisible()
+	await expect(page.locator('.filter-bar').getByRole('group', { name: 'Flag' })).toHaveCount(0)
+	await expect(chip('Rejected')).toHaveAttribute('aria-pressed', 'true')
+	await expect(chip('Unflagged')).toHaveAttribute('aria-pressed', 'false')
 
 	await chip('Picked').click()
 	await chip('Rejected').click()
 	await expect(grid.getByRole('gridcell')).toHaveCount(3)
-	await expect(count).toHaveText('2 / 3 decided')
+	await expect(count).toHaveText('2 of 3 photos decided')
 	await page.screenshot({ path: testInfo.outputPath('flag-filter-ipad.png') })
 	await page.setViewportSize({ width: 1180, height: 820 })
-	await expect(count).toHaveText('2 / 3 decided')
+	await expect(count).toHaveText('2 of 3 photos decided')
 	await page.screenshot({ path: testInfo.outputPath('flag-filter-ipad-landscape.png') })
 })
 
@@ -157,7 +158,7 @@ test('rates and rejects selected photos and keeps the decisions over a reload', 
 
 	const grid = await cull()
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
-	await grid.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF' }).click()
+	await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
 	await grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' }).click()
 	await expect(page.getByText('2 selected')).toBeVisible()
 	await page.getByRole('button', { name: 'Rate 3 stars' }).click()
@@ -167,12 +168,12 @@ test('rates and rejects selected photos and keeps the decisions over a reload', 
 	// The flag is saved to the database, so the reload lists the rejection (XMP-003.37).
 	const rejected = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags') && response.request().method() === 'PUT' && response.request().postDataJSON().flags.some((row: { flag: string }) => row.flag === 'rejected') && response.ok())
 	await page.getByRole('button', { name: 'Reject', exact: true }).click()
-	await expect(grid.getByRole('gridcell')).toHaveCount(1)
+	await expect(grid.getByRole('gridcell')).toHaveCount(2)
 	await rejected
 
 	await page.reload()
 	const again = await cull()
-	await expect(again.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF, 3 stars, Keep RAW' })).toBeVisible()
+	await expect(again.getByRole('gridcell', { name: 'IMG_0001, 3 stars, Keep RAW' })).toBeVisible()
 	await expect(again.getByRole('gridcell')).toHaveCount(1)
 })
 
@@ -194,7 +195,7 @@ test('colours a toolbar count badge only while its button is pressed', async ({ 
 	await grid.getByRole('gridcell', { name: /^IMG_0001/ }).click()
 	await page.getByRole('button', { name: 'Reject', exact: true }).click()
 	await grid.getByRole('gridcell', { name: /^IMG_0002/ }).click()
-	await expect(page.getByText('1 selected')).toBeVisible()
+	await expect(page.getByText('2 selected')).toBeVisible()
 	const primary = await page.evaluate(() => {
 		const probe = document.body.appendChild(document.createElement('div'))
 		probe.style.background = 'var(--color-primary-element)'

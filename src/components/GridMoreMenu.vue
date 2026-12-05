@@ -5,13 +5,12 @@
 <script setup lang="ts">
 import type { SortOrder } from '../logic/picture-order.ts'
 
-import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import GridMoreGroup from './GridMoreGroup.vue'
 import GridViewOptions from './GridViewOptions.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 defineProps<{

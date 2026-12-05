@@ -22,7 +22,7 @@ describe('RecentFolderSets', () => {
 		await nextTick()
 		const rows = wrapper.findAllComponents(NcListItem)
 
-		expect(rows.map((row) => row.text())).toEqual(['Trip + subfolders2 / 3 decided', '2 folders0 / 40 decided'])
+		expect(rows.map((row) => row.text())).toEqual(['Trip + subfolders2 of 3 photos decided', '2 folders0 of 40 photos decided'])
 		expect(rows.map((row) => row.props('active'))).toEqual([true, false])
 		await rows[1]!.find('a').trigger('click')
 
@@ -36,7 +36,7 @@ describe('RecentFolderSets', () => {
 		await nextTick()
 		const rows = wrapper.findAllComponents(NcListItem)
 
-		expect(rows.map((row) => row.text())).toEqual(['Andy’s phoneImmich · 2 / 9 decided', '2 folders0 / 40 decided'])
+		expect(rows.map((row) => row.text())).toEqual(['Andy’s phoneImmich · 2 of 9 photos decided', '2 folders0 of 40 photos decided'])
 		expect(rows.map((row) => row.props('active'))).toEqual([false, false])
 		await rows[0]!.find('a').trigger('click')
 

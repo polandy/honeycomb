@@ -48,7 +48,7 @@ Properties are matched by namespace URI, never by prefix (CORE-009.6).
 | (digiKam's *pending*) | `digiKam:PickLabel` 2 | – | – |
 | colour label | `digiKam:ColorLabel` 0–9 and `xmp:Label` text | `darktable:colorlabels`, a `rdf:Seq` of 0–4, several allowed | `xmp:Label` text |
 | *Keep RAW* | – | – | – |
-| (tags) | `digiKam:TagsList` `a/b/c` | `lr:hierarchicalSubject` `a\|b\|c`, `dc:subject` | `lr:hierarchicalSubject` `a\|b\|c`, `dc:subject` |
+| (tags) | `digiKam:TagsList` `a/b/c`, `lr:hierarchicalSubject`, `dc:subject` | `lr:hierarchicalSubject` `a\|b\|c`, `dc:subject` | `lr:hierarchicalSubject` `a\|b\|c`, `dc:subject` |
 
 Evidence, one line per claim:
 
@@ -210,7 +210,7 @@ Camera Raw settings and unknown namespaces (CORE-009.3, .23).
 | `xmp:Label` | always, except in a darktable sidecar that lacks it | digiKam's text (`Purple` for magenta); removed for none |
 | `darktable:colorlabels` | only in a darktable sidecar, only when the colour label changed | a `rdf:Seq` with the one darktable index; removed for none and for orange, gray, black and white |
 | `honeycomb:KeepRaw` | always, for a pair; from M8 PR 6 as `digiKam:PickLabel` | `True` when marked *Keep RAW*; removed when not marked |
-| tags | with a tag change, to every sidecar of the picture (XMP-004) | `digiKam:TagsList`, `lr:hierarchicalSubject`, `dc:subject` ([`07-tags.md`](07-tags.md)) |
+| tags | with a tag change, to every sidecar of the picture (XMP-004) | `digiKam:TagsList`, `lr:hierarchicalSubject`, `dc:subject`, plus digiKam's copies kept in step ([`07-tags.md`](07-tags.md)) |
 
 A rating, colour label or tag write leaves the three flag fields and `honeycomb:KeepRaw` as the
 sidecar holds them. A flag or *Keep RAW* step writes those four with the setting *Write picks,

@@ -32,7 +32,7 @@ describe('folderPictureSource', () => {
 
 		const page = await folderPictureSource(api).list({ paths: ['/P', '/Q'], subfolders: true, excluded: ['/P/old'] }, null)
 
-		expect(api.listEntries.mock.calls).toEqual([['/P', true, ['/P/old']], ['/Q', true, []]])
+		expect(api.listEntries.mock.calls).toEqual([['/P', true, ['/P/old'], undefined], ['/Q', true, [], undefined]])
 		expect(page).toEqual({ listings: [{ entries: PAIR, truncated: false }, { entries: [SINGLE], truncated: false }], nextCursor: null })
 	})
 
@@ -83,7 +83,7 @@ describe('folderListing', () => {
 		const { listings } = await listing.list({ paths: ['/P', '/Q'], subfolders: false }, null)
 		const counts = await listing.counts({ listings, pairing: pairingSettings(DEFAULT_SETTINGS) })
 
-		expect(api.listEntries.mock.calls).toEqual([['/P', false, []], ['/Q', false, []]])
+		expect(api.listEntries.mock.calls).toEqual([['/P', false, [], undefined], ['/Q', false, [], undefined]])
 		expect(counts.entries.map(({ fileId }) => fileId)).toEqual([1, 2, 3])
 		expect(Object.keys(listing).sort()).toEqual(['counts', 'list'])
 	})

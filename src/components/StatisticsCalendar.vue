@@ -7,9 +7,9 @@ import type { Calendar } from '../logic/stats-calendar.ts'
 import type { DrillTarget } from '../logic/stats-chart.ts'
 import type { PeriodBar } from '../logic/stats-period.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import StatisticsBarDetail from './StatisticsBarDetail.vue'
+import { t } from '../shared/l10n.ts'
 import { calendarHint, calendarSubtitle, groupHeading, squareLabel, squareText, weekdayInitial } from '../statistics/calendar-words.ts'
 
 const props = defineProps<{ calendar: Calendar }>()

@@ -5,13 +5,13 @@
 <script setup lang="ts">
 import type { FolderRow } from '../logic/folder-row.ts'
 
-import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import { folderName, isRateable } from '../logic/folder-row.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{ row: FolderRow }>()
 

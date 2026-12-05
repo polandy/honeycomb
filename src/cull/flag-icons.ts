@@ -3,7 +3,7 @@
 import type { IconName } from '../components/AppIcon.vue'
 import type { Flag } from '../logic/decision.ts'
 
-import { t } from '@nextcloud/l10n'
+import { t } from '../shared/l10n.ts'
 
 /** The icon of each flag in the action bar, the flag filter and the thumbnail badges. */
 export const FLAG_ICONS: Readonly<Record<Flag, IconName>> = {

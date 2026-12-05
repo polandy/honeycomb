@@ -9,7 +9,6 @@ import type { Compared, PeriodBounds, PeriodKind } from '../logic/stats-period.t
 import type { LocationApi } from '../shared/browser-location.ts'
 import type { PageNavigationSeams } from './PageLayout.vue'
 
-import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { computed, onMounted, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -40,7 +39,7 @@ import { periodOverview } from '../logic/stats-overview.ts'
 import { periodAt, periodNumbers, periodRun } from '../logic/stats-period.ts'
 import { cleanUp, workDone } from '../logic/stats-work.ts'
 import { reviewYear, yearReview } from '../logic/year-review.ts'
-import { formatDay, formatDayRange, formatDuration, formatFileSize, formatNumber, formatPercent, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatDay, formatDayRange, formatDuration, formatFileSize, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 /** How the page reads the counters, the library's folders below a root and the settings. */

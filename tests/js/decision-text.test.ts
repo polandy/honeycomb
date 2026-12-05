@@ -59,15 +59,17 @@ describe('changeText', () => {
 })
 
 describe('decidedText', () => {
-	it('words the progress as "x / y decided"', () => {
-		expect(decidedText(1200, 1840)).toBe('1,200 / 1,840 decided')
+	it('words the progress as "x of y photos decided"', () => {
+		expect(decidedText(1200, 1840)).toBe('1,200 of 1,840 photos decided')
+		expect(decidedText(1, 1)).toBe('1 of 1 photo decided')
 	})
 })
 
 describe('shownText', () => {
 	// spec: GRID-002.7
 	it('words the photos the filters show as "n shown"', () => {
-		expect(shownText(1820)).toBe('1,820 shown')
+		expect(shownText(1820)).toBe('1,820 photos shown')
+		expect(shownText(1)).toBe('1 photo shown')
 	})
 })
 

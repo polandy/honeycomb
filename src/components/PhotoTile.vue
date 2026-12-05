@@ -11,7 +11,6 @@ import type { LoadQueue, QueuedLoad } from '../logic/load-queue.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { TileBadges } from './tile-badges.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import FlagMark from './FlagMark.vue'
@@ -26,7 +25,7 @@ import { GRID_TIERS, imageMember, loadPriority, sharpTier, smallSource, tierSour
 import { nameParts } from '../logic/name-bar.ts'
 import { pairBadge } from '../logic/pair-badge.ts'
 import { pictureShakeRisk } from '../logic/shake-risk.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
@@ -145,7 +144,7 @@ const seriesBadgeShown = computed(() => seriesBadge(props.series))
 
 const label = computed(() => [
 	props.picture.baseName,
-	props.badges?.label ?? members.value.name,
+	...(props.badges !== null ? [props.badges.label] : members.value.single ? [members.value.name] : []),
 	...(props.picture.ambiguous ? [t('honeycomb', 'ambiguous name')] : []),
 	...seriesText.value,
 	...decisionLabel.value,
@@ -220,7 +219,7 @@ onBeforeUnmount(() => {
 <template>
 	<div
 		class="photo-tile"
-		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'skeleton-tile': waiting }"
+		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'photo-tile--rejected': props.decision.flag === 'rejected', 'skeleton-tile': waiting }"
 		:aria-label="label"
 		data-tip-hover-only
 		:aria-selected="props.selecting ? props.selected : undefined">

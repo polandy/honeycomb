@@ -31,8 +31,10 @@ honeycomb remembers your choice in this browser; on a phone it slides in over th
 
 The grid shows every photo of the folder set as a thumbnail; a RAW and a JPEG with the same name
 are one photo. The toolbar shows the progress (*x of y decided*) and the flag chips **Picked**,
-**Unflagged** and **Rejected**; by default rejected photos are hidden. **Filters** opens the
-filter bar for rating, colour label, pairing, *Keep RAW*, tags and folder. The ⋯ menu sets the
+**Unflagged** and **Rejected**; by default rejected photos are hidden. A photo you reject stays
+in place, dimmed, until you open another folder set or reload, and the first Reject says once
+that rejected photos are hidden. **Filters** opens the filter bar for rating, colour label,
+pairing, *Keep RAW*, tags and folder. The ⋯ menu sets the
 thumbnail size and the sort order (*File name* or *Capture time*).
 
 An empty grid says why and offers a way out: *Change folders* when the folders hold no photos,

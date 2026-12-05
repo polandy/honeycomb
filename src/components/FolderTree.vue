@@ -6,7 +6,6 @@
 import type { Folder } from '../api/index.ts'
 import type { Branch, TreeNote } from '../logic/folder-tree.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, nextTick, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { listFolders as apiListFolders } from '../api/index.ts'
@@ -14,7 +13,7 @@ import { pictureCount } from '../folders/folder-tree-text.ts'
 import { effectiveExclusions, isHiddenFolder } from '../logic/folder-set.ts'
 import { excludedBelow, excludedFrom, foldersToExpand, includedBy, ROOT, rowOrphans, tickedBelow, treeKey, visibleRows } from '../logic/folder-tree.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { formatNumber, nameComparer, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, nameComparer, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 

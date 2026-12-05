@@ -45,7 +45,9 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   result to the DOM and the API (ADR 0006).
 - Vue with `@nextcloud/vue` components, `@nextcloud/axios` for requests, `@nextcloud/router` for
   URLs, `@nextcloud/l10n` (`t('honeycomb', …)`, `n()` for counts) for every user-visible string,
-  `Intl` on the user's locale for numbers and dates (ADR 0007),
+  `Intl` on the user's locale for numbers and dates (ADR 0007). Import `t` and `n` from
+  `src/shared/l10n.ts`, never from `@nextcloud/l10n`: they return plain text, which Vue escapes on
+  render (the library's own escape would show `20&#39;000` in de-CH; a test guards the import),
   `@nextcloud/dialogs` for the file picker.
 - Build with `@nextcloud/vite-config`; output in `js/` (not committed).
 - Colours, spacing and radii from Nextcloud's CSS variables (`--color-primary-element`,

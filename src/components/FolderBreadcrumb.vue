@@ -5,10 +5,10 @@
 <script setup lang="ts">
 import type { Crumb, Level } from '../logic/folder-hierarchy.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import { t } from '../shared/l10n.ts'
 
 /** The levels above the shown one (FOLDERS-009.4); `library` leads with the *Library* of several roots. */
 const props = defineProps<{ crumbs: readonly Crumb[], library: boolean }>()

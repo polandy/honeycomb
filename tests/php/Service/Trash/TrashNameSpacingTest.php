@@ -108,6 +108,16 @@ final class TrashNameSpacingTest extends TestCase {
 	}
 
 	// spec: DELETE-001.22
+	public function testAnotherRequestsFileTrashedAcrossTheSecondBoundaryKeepsTheNextSecondToo(): void {
+		$spacing = $this->spacing(new FakeLocks(['honeycomb/trash/alice/IMG_0001.JPG/101']));
+
+		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+
+		$this->assertSame(['mine' => 102], $this->ranAt);
+		$this->assertSame([101, 102], $this->clock->pauses);
+	}
+
+	// spec: DELETE-001.22
 	public function testAnotherUsersFileOfTheNameDoesNotWait(): void {
 		$spacing = $this->spacing(new FakeLocks(['honeycomb/trash/bob/IMG_0001.JPG/100']));
 

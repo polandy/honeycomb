@@ -54,6 +54,14 @@ describe('ConfirmDialog', () => {
 		expect(confirmVariant({ secondary: true })).toBe('secondary')
 	})
 
+	// spec: DELETE-002.36
+	it('draws a destructive confirm button solid, and plain confirm buttons without that class', () => {
+		const confirm = (props: Record<string, unknown>) => mountDialog(props).findAllComponents(NcButton).at(-1)!.classes()
+
+		expect(confirm({ danger: true })).toContain('confirm-dialog__confirm--danger')
+		expect(confirm({})).not.toContain('confirm-dialog__confirm--danger')
+	})
+
 	// spec: DELETE-002.20
 	it('puts the focus on Cancel on request', async () => {
 		const wrapper = mount(ConfirmDialog, { props: { title: 'T', confirmLabel: 'Delete', cancel: true, danger: true, focusCancel: true }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
@@ -64,7 +72,7 @@ describe('ConfirmDialog', () => {
 	})
 
 	it('disables the confirm button on request', () => {
-		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('disabled')).toBeDefined()
+		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('disabled')).toBe('')
 	})
 
 	// spec: DELETE-002.13, MOVE-004.17

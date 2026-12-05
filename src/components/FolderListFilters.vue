@@ -5,9 +5,8 @@
 <script setup lang="ts">
 import type { FolderFilter, FolderSort } from '../logic/folder-list.ts'
 
-import { t } from '@nextcloud/l10n'
 import { filterLabel, sortLabel } from '../folders/folders-text.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 
 const filter = defineModel<FolderFilter>('filter', { required: true })
 

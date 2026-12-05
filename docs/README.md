@@ -13,9 +13,10 @@ users and Nextcloud admins, [`dev/`](dev/README.md) for everyone who builds hone
 | [`dev/05-name-templates.md`](dev/05-name-templates.md) | Name templates for moved pictures: syntax, tokens, sanitising, collisions |
 | [`dev/06-xmp-interop.md`](dev/06-xmp-interop.md) | XMP sidecars: digiKam, darktable and Lightroom fields, precedence, write rules, test vectors |
 | [`dev/xmp-server-catch-up.md`](dev/xmp-server-catch-up.md) | Evaluation: a server-side sidecar catch-up, PHP port or Node (not built) |
+| [`dev/state-matrix.md`](dev/state-matrix.md) | Where each value lives (truth, copy, who repairs it) and the file delete and rename listeners, evaluated |
 | [`dev/07-tags.md`](dev/07-tags.md) | Tags like digiKam's (concept): XMP fields, tag entry, bulk tagging, tag filter, decisions |
 | [`user/`](user/) | Documentation for users, e.g. [culling a shoot](user/culling.md), [sidecars](user/sidecars.md), [shared folders](user/shared-folders.md), [ratings, flags and colours in other programs](user/ratings-flags-colours.md), [tags](user/tags.md), [keyboard shortcuts](user/keyboard-shortcuts.md), [settings](user/settings.md), [similarity](user/similarity.md) |
-| [`user/admin/`](user/admin/) | Documentation for Nextcloud admins: [apps and commands](user/admin/apps-and-commands.md), [updating](user/admin/updating.md), the one-time reinstall for early installs, [release notes](user/admin/release-notes.md), file locking, [removing](user/admin/removing.md) |
+| [`user/admin/`](user/admin/) | Documentation for Nextcloud admins: [apps and commands](user/admin/apps-and-commands.md), [troubleshooting](user/admin/troubleshooting.md), [updating](user/admin/updating.md), the one-time reinstall for early installs, [release notes](user/admin/release-notes.md), file locking, [removing](user/admin/removing.md) |
 | [`dev/specs/`](dev/specs/) | What the merged code does, one spec per feature, coupled to the tests (ADR 0015) |
 | [`dev/performance.md`](dev/performance.md) | Database measurements of the XMP cache, the statistics and the Immich listing at 60,000 and 50,000 rows, on three engines, and what they decided |
 | [`dev/calibration.md`](dev/calibration.md) | Checking the sharpness measure on series copied out of the Photos library |
@@ -25,7 +26,7 @@ users and Nextcloud admins, [`dev/`](dev/README.md) for everyone who builds hone
 | [`dev/plans/`](dev/plans/) | Concepts awaiting the owner's sign-off, e.g. [series in the loupe](dev/plans/loupe-series-concept.md) with its [mockup](dev/mockup/loupe-series/index.html), and manual test guides; the mockup of [editing series](dev/mockup/series-edit/index.html) (SERIES-005), the mockup of the [tile info button on touch](dev/mockup/tile-info-button.html) (GRID-004.12), the mockup of the [statistics](dev/mockup/statistics/index.html) (STATS-001), the mockup of the [Immich source](dev/mockup/immich/index.html) (IMMICH-001 to IMMICH-004), the mockup of the [quality values](dev/mockup/quality/index.html) (ADR 0046), the mockup of [Folders](dev/mockup/folders/index.html) (ADR 0049), the mockup of the [folder hierarchy](dev/mockup/folders/hierarchy.html) (ADR 0060, FOLDERS-009) |
 | [`dev/ux-review.md`](dev/ux-review.md) | UX review of the mockup: findings, fixes, design direction; screenshots in [`dev/ux/`](dev/ux/) |
 | [`dev/ux-review-2026-11.md`](dev/ux-review-2026-11.md) | UX review of the running app (2026-11): prioritised findings and fixes, each a `TODO.md` item |
-| [`dev/adr/`](dev/adr/) | Architecture decision records, one file each |
-| [`dev/decisions.md`](dev/decisions.md) | Smaller decisions made during implementation, one dated line each |
+| [`dev/adr/`](dev/adr/README.md) | Architecture decision records, one file each; the README lists the governing ADR per topic |
+| [`dev/decisions.md`](dev/decisions.md) | Frozen log of the smaller decisions made until 2026-12-04; history, not rules |
 
 Only the current version of each document is kept; Git holds the history.

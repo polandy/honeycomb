@@ -23,7 +23,7 @@ owner chose it on 2026-11-22 while nothing is deployed, so the switch needs no d
   | `source` | string 16 | `file` or `immich`; a file query meets file rows through `file_id` |
   | `file_id` | bigint, nullable | the Nextcloud file id, set for `file` only |
   | `connection_id` | string 64, nullable | the connection's `id` (ADR 0042), set for `immich` only |
-  | `asset_id` | string 36, nullable | the Immich asset id, set for `immich` only |
+  | `asset_id` | string 255, nullable | the Immich asset id, set for `immich` only |
   | `user_id` | string 64, nullable | the connection's user (ADR 0043), set for `immich` only |
   | `flag` | string 16 | `picked`, `rejected`, `unflagged` |
   | `keep_raw` | boolean | as before for both sources |

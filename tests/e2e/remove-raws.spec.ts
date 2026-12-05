@@ -83,7 +83,7 @@ test('removes only the RAW and its own sidecar of each pair not kept, after one 
 	await expect(summary).toBeHidden()
 	await expect(page.getByRole('status').filter({ hasText: 'Removed the RAWs of 1 photo · 2 files' })).toBeVisible()
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0001, JPG only' })).toBeVisible()
-	await expect(grid.getByRole('gridcell', { name: /^IMG_0002, JPG\+NEF/ })).toBeVisible()
+	await expect(grid.getByRole('gridcell', { name: /^IMG_0002/ })).toBeVisible()
 
 	const trash = await page.request.fetch(`/remote.php/dav/trashbin/${ADMIN.username}/trash`, {
 		method: 'PROPFIND',

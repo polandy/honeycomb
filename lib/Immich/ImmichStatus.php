@@ -39,7 +39,7 @@ final class ImmichStatus {
 		}
 		try {
 			$this->client->search($connection, ['filter' => $this->filter->uploads(), 'size' => 1]);
-			$account = $this->unlessScope(fn (): string => $this->client->userName($connection));
+			$account = $this->unlessScope(fn (): string => $this->client->account($connection)['name']);
 			$total = $this->unlessScope(fn (): int => $this->client->statistics($connection, $this->filter->uploads()));
 		} catch (ImmichException $failure) {
 			return $this->failed($failure->error, $version);

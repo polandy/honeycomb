@@ -6,10 +6,10 @@
 import type { DrillTarget } from '../logic/stats-chart.ts'
 import type { BarUnit, PeriodBar } from '../logic/stats-period.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { barDetail, drillTarget } from '../logic/stats-chart.ts'
+import { t } from '../shared/l10n.ts'
 import { barName, detailLines, drillLabel } from '../statistics/chart-words.ts'
 
 /** `bar` is the held or previewed bar, null for none; `hint` asks to select one, by default a bar. */

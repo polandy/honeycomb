@@ -37,13 +37,20 @@ if (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
   echo "FAIL check-pr-message.sh accepted a non-conventional first commit"
   failed=1
 fi
-git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty --amend -m 'feat(grid): a thing'
+git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty --amend -m 'feat(grid): a thing' -m 'Adds a thing so the grid has one.'
 if ! (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
   echo "FAIL check-pr-message.sh rejected a conventional first commit"
   failed=1
 fi
+# The description half: a first commit without a body fails the same run.
+git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty --amend -m 'feat(grid): a thing'
+if (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
+  echo "FAIL check-pr-message.sh accepted a commit without a body"
+  failed=1
+fi
+git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty --amend -m 'feat(grid): a thing' -m 'Adds a thing so the grid has one.'
 # A later commit's output beyond the pipe buffer must not end the first-subject read by SIGPIPE.
-printf 'chore: %0100000d\n' 0 >"$work.msg"
+printf 'chore: %0100000d\n\nWhy: pads the log.\n' 0 >"$work.msg"
 git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty -F "$work.msg"
 if ! (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
   echo "FAIL check-pr-message.sh failed on a branch whose log outgrows the pipe buffer"
@@ -55,12 +62,12 @@ git -C "$work" reset -q --hard HEAD~1
 mkdir -p "$work/src"
 echo x >"$work/src/a.ts"
 git -C "$work" add src/a.ts
-git -C "$work" -c user.name=t -c user.email=t@t commit -q -m 'feat(grid): change behaviour'
+git -C "$work" -c user.name=t -c user.email=t@t commit -q -m 'feat(grid): change behaviour' -m 'Changes what the grid does.'
 if (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
   echo "FAIL check-pr-message.sh accepted behaviour code without a spec or trailer"
   failed=1
 fi
-git -C "$work" -c user.name=t -c user.email=t@t commit -q --amend -m 'feat(grid): change behaviour' -m 'Spec-Unchanged: test fixture'
+git -C "$work" -c user.name=t -c user.email=t@t commit -q --amend -m 'feat(grid): change behaviour' -m 'Changes what the grid does.' -m 'Spec-Unchanged: test fixture'
 if ! (cd "$work" && "$OLDPWD/check-pr-message.sh") >/dev/null 2>&1; then
   echo "FAIL check-pr-message.sh rejected behaviour code with a Spec-Unchanged trailer"
   failed=1

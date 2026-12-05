@@ -53,8 +53,9 @@ count nothing.
 
 **Cull finished** is a card over the grid: a bottom sheet on a phone, a dialog from the iPad width
 on. It opens once when a decision of the user leaves no undecided picture in the folder set, and
-when a delete from the reject review ends (after the delete report, if one opens); it waits while
-the loupe, the series compare or a delete dialog is open. It shows this session only, computed in
+when a delete from the reject review ends with none undecided (after the delete report, if one
+opens); it waits while the loupe, the series compare or a delete dialog is open. It shows this
+session only, computed in
 the browser and never sent: the pictures the user decided (a picture changed by a decision, undo
 or redo and decided now, or deleted since) split into picked, unflagged and rejected; the pictures
 moved to the trash bin and deleted for good by the session's deletes, *Remove RAWs* left out, with
@@ -870,6 +871,28 @@ Strings are English, translated per ADR 0007; the mockup lists them.
   uncounted, as Immich's trash bin gives no size; the second write counts net, a failed asset and
   a decision saved but not written count nothing
 
+### STATS-001.90 – Cull finished opens only when nothing is undecided
+
+- **Given** a delete from the reject review that leaves a photo undecided in the folder set
+- **When** the user closes the delete report
+- **Then** *Cull finished* does not open; with every photo decided it opens, and counts the whole
+  session: a deleted photo decided before the session counts as decided and rejected, so the card
+  never says *0 photos decided* after a delete of rejected photos
+
+### STATS-001.91 – Mark folder done is primary only when all is decided
+
+- **Given** *Cull finished* on a folder that may be marked done
+- **When** it opens with every photo decided
+- **Then** *Mark folder done* is the primary button and *Close* secondary; with a photo undecided
+  *Close* is the primary button and *Mark folder done* is not offered
+
+### STATS-001.92 – Statistics rows older than ten years are removed
+
+- **Given** statistics rows of several users, some of a day before today (UTC) minus ten years
+- **When** the daily job `PruneStatistics` runs
+- **Then** those rows are gone for every user, the rows of the limit day and later stay, and a run
+  that finds none logs nothing (ADR 0076)
+
 ## History
 
 | Date | Change |
@@ -902,3 +925,5 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-11-29 | The read bar fills with the element colours, which stand out from the page in light and dark (.87) |
 | 2026-11-30 | *Similarity* and *Orphaned sidecars* share the centred column, *Back to the cull* in the title row (.88; pages of their own) |
 | 2026-11-30 | A written Immich decision counts (.89; IMMICH-004.14, ADR 0043 Phase 2) |
+| 2026-12-04 | *Cull finished* opens only with nothing undecided, counts the whole session, primary button by state (.90, .91; review 2026-12-02 U4) |
+| 2026-12-05 | Retention of ten years (.92; review A9) |

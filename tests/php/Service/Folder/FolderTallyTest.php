@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Service\Folder;
 
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Service\Folder\FolderTally;
+use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\TestCase;
 
 final class FolderTallyTest extends TestCase {
@@ -78,13 +79,22 @@ final class FolderTallyTest extends TestCase {
 		$this->assertSame([], FolderTally::of([], PairingExtensions::defaults())['shotDays']);
 	}
 
+	// spec: FOLDERS-005.28
+	public function testAZeroCaptureDateCountsLikeNoCaptureTime(): void {
+		$files = [self::photo('a.jpg', mtime: self::at('2026-11-22T12:00:00Z'), captureTime: -62_169_984_000), self::photo('b.jpg', mtime: self::at('2026-11-23T12:00:00Z'), captureTime: self::at('2008-01-10T10:00:00Z'))];
+
+		$tally = FolderTally::of($files, PairingExtensions::defaults());
+
+		$this->assertSame(['2008-01-10' => 1, '2026-11-22' => 1], $tally['shotDays']);
+		$this->assertSame(self::at('2008-01-10T10:00:00Z'), $tally['oldest']);
+	}
+
 	private static function at(string $time): int {
 		return (new \DateTimeImmutable($time))->getTimestamp();
 	}
 
-	/** @psalm-suppress ForbiddenCode Reads the app's own TypeScript, not a user file. */
 	private static function logicModule(string $name): string {
-		return (string)file_get_contents(__DIR__ . '/../../../../src/logic/' . $name);
+		return Fixture::read(__DIR__ . '/../../../../src/logic/' . $name);
 	}
 
 	// spec: FOLDERS-005.4

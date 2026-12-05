@@ -175,6 +175,12 @@ merged. The exception to rule 1, the mapping and the pull request order are in A
 connections file in ADR 0042, the decision table in ADR 0043, the source's API in ADR 0044; the
 behaviour is in the specs IMMICH-001 to IMMICH-004.
 
+**Roadmap (proposed 2026-12-05, ADR 0075, awaiting owner approval).** The owner decided on
+2026-12-02 that Immich is a growing source. Order: the open Immich UI work (`TODO.md`), then
+Phase 2 write (IMMICH-004), then Immich albums (scope, list and *Folders* rows, a per-user
+done status in a new table), then the kinds *Screenshots* and *Messenger images* by a server-side
+classification job.
+
 ### M11 – Culling aids
 
 Asked by the owner on 2026-11-20: honeycomb helps to cull by measuring each series member's
@@ -720,7 +726,7 @@ against it. `Ctrl` on Windows and Linux is `⌘` on a Mac.
   Mac. Adobe's server refused direct downloads (HTTP 403), so the check ran on search excerpts of
   those pages; keys marked *not confirmed* did not appear in them and need a look at Lightroom's own
   list (`Ctrl+/` in the Library module); M3.3 built them as this table says
-  (`docs/dev/decisions.md`, 2026-11-10).
+  (the frozen `docs/dev/decisions.md`, 2026-11-10).
 
 Where the work lands: M3.3, with the mockup (`KEYS` in `docs/dev/mockup/index.html`) as the reference.
 

@@ -33,8 +33,10 @@ Listed are files whose mime type is `image/*` or whose name ends in `.xmp`, `.cr
 `subfolders` only the folder's own files; with it every folder below, through every mount inside,
 except hidden folders and files (a segment starting with `.`) below the picked folder and the
 `excluded` folders (paths like `path`, at most 1,000), which are never opened (ADR 0035). Folders
-outside the user's files (trash bin, preview folders) never match. The listing stops at 60,000
-entries and then sets `truncated`.
+outside the user's files (trash bin, preview folders) never match. A set of more than 60,000
+entries keeps the 60,000 with the earliest capture times across the whole set (a file without one
+last, ties by path), in walk order, and sets `truncated`; the grid's cut after pairing (GRID-001.11)
+uses the same rule.
 
 | Case | Answer |
 |---|---|
@@ -85,7 +87,8 @@ ticked parent with subfolders and a ticked child both hold it.
 
 - **Given** a folder set with more than 60,000 entries
 - **When** it is listed
-- **Then** the answer holds 60,000 entries and `truncated` is true; exactly 60,000 is complete
+- **Then** the answer holds the 60,000 entries with the earliest capture times, whatever the order
+  the files are stored in, and `truncated` is true; exactly 60,000 is complete
 
 ### LISTING-001.7 – A foreign or vanished path reveals nothing
 
@@ -205,3 +208,4 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-11-21 | `exposure` on every entry (SERIES-009, ADR 0046) |
 | 2026-11-24 | `visualHash` carries its method (SERIES-003.30) |
 | 2026-11-24 | `sidecarEtag` on every entry (.18, ADR 0056) |
+| 2026-12-05 | The entry limit cuts by capture time across the set, not by storage order (.6) |

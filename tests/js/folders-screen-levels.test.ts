@@ -124,23 +124,23 @@ describe('FoldersScreen levels', () => {
 
 		expect(card.find('.folder-level-card__name').text()).toBe('2024')
 		expect(card.text()).toContain(`${MARK}${MARK}47 photos with subfolders · ${MARK}${MARK}37 directly in it · ${MARK}40 undecided`)
-		expect(card.find('button').text()).toBe(`${MARK}Cull this level (with subfolders)`)
+		expect(card.find('button').text()).toBe(`${MARK}Cull the photos of this folder (with subfolders)`)
 		await card.find('button').trigger('click')
 		await wrapper.setProps({ includeSubfolders: false })
-		expect(card.find('button').text()).toBe(`${MARK}Cull this level`)
+		expect(card.find('button').text()).toBe(`${MARK}Cull the photos of this folder`)
 		await card.find('button').trigger('click')
 
 		expect(wrapper.emitted('cull')).toEqual([[{ paths: ['/Photos/2024'], subfolders: true }], [{ paths: ['/Photos/2024'], subfolders: false }]])
 	})
 
-	it('disables Cull this level on a level without photos of its own when the switch is off', async () => {
+	it('disables Cull the photos of this folder on a level without photos of its own when the switch is off', async () => {
 		const wrapper = mountScreen(fakeList(ROWS), ['/Photos'], null, false)
 		await showAll(wrapper)
 		await open(wrapper, '2024')
 		await open(wrapper, 'Iceland')
 
 		expect(wrapper.find('.folder-level-card').text()).not.toContain('directly in it')
-		expect(wrapper.find('.folder-level-card button').attributes('disabled')).toBeDefined()
+		expect(wrapper.find('.folder-level-card button').attributes('disabled')).toBe('')
 	})
 
 	// spec: FOLDERS-009.9

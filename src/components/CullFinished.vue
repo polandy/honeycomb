@@ -5,13 +5,12 @@
 <script setup lang="ts">
 import type { SessionNumbers } from '../logic/cull-session.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import { pageUrl } from '../folders/navigation-items.ts'
-import { formatDuration, formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatDuration, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	numbers: SessionNumbers
@@ -30,6 +29,9 @@ function markDone() {
 	emit('markDone')
 	emit('close')
 }
+
+/** Whether *Mark folder done* is offered: only where every photo is decided. */
+const markable = computed(() => props.markable === true && props.numbers.undecided === 0)
 
 /** Rounds pictures a minute to one decimal. */
 const RATE_STEPS = 10
@@ -68,7 +70,7 @@ const activeTime = computed(() => {
 	<ConfirmDialog
 		:title="t('honeycomb', 'Cull finished')"
 		:confirmLabel="t('honeycomb', 'Close')"
-		:secondary="props.markable"
+		:secondary="markable"
 		@confirm="emit('close')">
 		<p class="cull-finished__decided">
 			{{ decided }}
@@ -90,7 +92,7 @@ const activeTime = computed(() => {
 			<NcButton variant="tertiary" :href="pageUrl('statistics')">
 				{{ t('honeycomb', 'Statistics') }}
 			</NcButton>
-			<NcButton v-if="props.markable" variant="primary" @click="markDone">
+			<NcButton v-if="markable" variant="primary" @click="markDone">
 				{{ t('honeycomb', 'Mark folder done') }}
 			</NcButton>
 		</template>

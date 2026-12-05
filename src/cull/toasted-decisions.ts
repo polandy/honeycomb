@@ -14,7 +14,7 @@ import type { LockedPicture } from '../logic/writability.ts'
 import type { ToastAction } from '../shared/toast.ts'
 import type { CullStep } from './cull-flow.ts'
 
-import { t } from '@nextcloud/l10n'
+import { t } from '../shared/l10n.ts'
 import { TOAST_MS } from '../shared/toast.ts'
 import { changeText, redoneText, undoneText } from './decision-text.ts'
 import { lockDetails, lockedText, partialText } from './lock-text.ts'
@@ -29,7 +29,7 @@ export interface RejectHint {
 }
 
 /** The hint of the first reject. */
-const REJECT_HINT_TEXT = () => t('honeycomb', 'Rejected photos are hidden; show them with the Rejected chip.')
+const REJECT_HINT_TEXT = () => t('honeycomb', 'Rejected photos are hidden; show them with the Rejected filter.')
 
 /** Whether a step rejected pictures. */
 function rejects(step: CullStep): boolean {

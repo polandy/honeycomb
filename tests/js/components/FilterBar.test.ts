@@ -46,7 +46,7 @@ describe('FilterBar', () => {
 		const wrapper = mountBar()
 
 		expect(chip(wrapper, 'Any').attributes('aria-pressed')).toBe('true')
-		expect(comparison(wrapper).attributes('disabled')).toBeDefined()
+		expect(comparison(wrapper).attributes('disabled')).toBe('')
 		expect(comparison(wrapper).text()).toBe('≥')
 		expect(comparison(wrapper).attributes('aria-label')).toBe(`${MARK}Rating comparison: pick a star count first`)
 		// spec: APP-002.9
@@ -94,9 +94,6 @@ describe('FilterBar', () => {
 	it.each([
 		['Red', 'colourLabels', 'red'],
 		['White', 'colourLabels', 'white'],
-		['Picked', 'flags', 'picked'],
-		['Rejected', 'flags', 'rejected'],
-		['Unflagged', 'flags', 'unflagged'],
 		['Pairs', 'pairings', 'pair'],
 		['JPEG only', 'pairings', 'rendered-only'],
 		['RAW only', 'pairings', 'raw-only'],
@@ -104,7 +101,7 @@ describe('FilterBar', () => {
 		['Not marked', 'keepRaw', 'not-marked'],
 	// spec: GRID-002.4
 	] as const)('switches the %s chip', async (label, group, value) => {
-		const off = mountBar({ flags: new Set() })
+		const off = mountBar()
 		expect(chip(off, label).attributes('aria-pressed')).toBe('false')
 		await chip(off, label).trigger('click')
 		expect([...emitted(off)[0]![group]]).toEqual([value])
@@ -113,6 +110,14 @@ describe('FilterBar', () => {
 		expect(chip(on, label).attributes('aria-pressed')).toBe('true')
 		await chip(on, label).trigger('click')
 		expect(emitted(on)[0]![group].size).toBe(0)
+	})
+
+	// spec: GRID-002.2
+	it('has no flag group, the toolbar chips being the flag filter', () => {
+		const labels = mountBar().findAll('[role="group"]').map((group) => plain(group.attributes('aria-label')))
+
+		expect(labels).not.toContain('Flag')
+		expect(mountBar().findAll('button').map((button) => plain(button.text()))).not.toContain('Picked')
 	})
 
 	// spec: GRID-002.4
@@ -150,7 +155,7 @@ describe('FilterBar', () => {
 
 	// spec: GRID-002.6
 	it('resets every group, the flag filter to its default, and is disabled while none is active', async () => {
-		expect(chip(mountBar({}), 'Clear filters').attributes('disabled')).toBeDefined()
+		expect(chip(mountBar({}), 'Clear filters').attributes('disabled')).toBe('')
 		const wrapper = mountBar({ rating: 3, flags: new Set(['picked']) })
 
 		await chip(wrapper, 'Clear filters').trigger('click')

@@ -1,7 +1,8 @@
 # 0053 – What happens to honeycomb's data when the app is removed
 
-- Status: accepted (B, autonomous within the owner's go of 2026-11-24, issue #187)
-- Date: 2026-11-23, decided 2026-11-24
+- Status: accepted
+- Date: 2026-11-24
+- Decided: option B, autonomous within the owner's go of 2026-11-24 (issue #187)
 - Amends: the 2026-11-14 entry in `docs/dev/decisions.md` ("no uninstall step that deletes user data")
 
 ## Context

@@ -91,7 +91,7 @@ describe('SimilarityPage', () => {
 	it('starts once a folder is chosen', async () => {
 		const { fake } = seams()
 		const wrapper = mountPage(fake)
-		expect(button(wrapper, 'Start')!.attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Start')!.attributes('disabled')).toBe('')
 
 		await startIn(wrapper)
 
@@ -129,10 +129,10 @@ describe('SimilarityPage', () => {
 
 		await button(wrapper, 'Pause')!.trigger('click')
 		await flushPromises()
-		expect(button(wrapper, 'Resume')).toBeDefined()
+		expect(button(wrapper, 'Resume')?.text()).toBe('Resume')
 
 		await button(wrapper, 'Resume')!.trigger('click')
-		expect(button(wrapper, 'Pause')).toBeDefined()
+		expect(button(wrapper, 'Pause')?.text()).toBe('Pause')
 	})
 
 	// spec: SERIES-004.9
@@ -145,7 +145,7 @@ describe('SimilarityPage', () => {
 		await startIn(wrapper)
 
 		expect(wrapper.text()).toContain('Could not save the visual hashes. Resume to try again.')
-		expect(button(wrapper, 'Resume')).toBeDefined()
+		expect(button(wrapper, 'Resume')?.text()).toBe('Resume')
 	})
 
 	// spec: SERIES-004.14
@@ -158,7 +158,7 @@ describe('SimilarityPage', () => {
 		await startIn(wrapper)
 
 		expect(wrapper.text()).toContain('The server asked for a break: the hashes are saved again in 60 s.')
-		expect(button(wrapper, 'Pause')).toBeDefined()
+		expect(button(wrapper, 'Pause')?.text()).toBe('Pause')
 	})
 
 	// spec: SERIES-004.12
@@ -214,7 +214,7 @@ describe('SimilarityPage', () => {
 
 		expect(sharpnessCounts(wrapper)).toBe('To measure2Measured2Failed0Left0')
 		expect(wrapper.text()).toContain('Done: every photo of a series in this folder has its sharpness.')
-		expect(button(wrapper, 'Start')).toBeDefined()
+		expect(button(wrapper, 'Start')?.text()).toBe('Start')
 	})
 
 	// spec: SERIES-004.19
@@ -230,7 +230,7 @@ describe('SimilarityPage', () => {
 		await button(wrapper, 'Resume')!.trigger('click')
 		await flushPromises()
 		expect(measures).toHaveLength(2)
-		expect(button(wrapper, 'Pause')).toBeDefined()
+		expect(button(wrapper, 'Pause')?.text()).toBe('Pause')
 	})
 
 	// spec: SERIES-004.20
@@ -250,13 +250,27 @@ describe('SimilarityPage', () => {
 		expect(sharpness.measures).toHaveLength(1)
 	})
 
-	// spec: SETTINGS-001.36
-	it('offers only folders inside a library root, and every folder while none is set', () => {
-		const note = (wrapper: ReturnType<typeof mountPage>) => wrapper.findComponent(FolderTree).props('disabledNote') as (path: string) => string | null
-		const limited = note(mountPage(undefined, ['/Photos']))
+	// spec: SETTINGS-001.37
+	it('lists only the folders of the library roots and every folder while none is set', async () => {
+		const folders = ['/Photos', '/Docs'].map((path) => ({ name: path.slice(1), path, hasSubfolders: false, pictures: null, picturesBelow: null, picturesBelowApproximate: false, orphanedSidecars: null, orphanedSidecarsBelow: null }))
+		const listed = async (roots: string[]) => {
+			const wrapper = mount(SimilarityPage, { props: { seams: seams().fake, sharpness: sharpnessSeams().fake, listFolders: async () => folders, roots, navigation: fakePageNavigation().seams } })
+			return (await wrapper.findComponent(FolderTree).props('listFolders')!('/')).map((each: { path: string }) => each.path)
+		}
 
-		expect(limited('/Photos/2025')).toBeNull()
-		expect(limited('/Docs')).toContain('Outside your library roots')
-		expect(note(mountPage())('/Docs')).toBeNull()
+		expect(await listed(['/Photos'])).toEqual(['/Photos'])
+		expect(await listed([])).toEqual(['/Photos', '/Docs'])
+	})
+
+	// spec: SETTINGS-001.37
+	it('chooses the one library root at once, so Start works, and names it', async () => {
+		const wrapper = mountPage(undefined, ['/Photos'])
+		await flushPromises()
+
+		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Photos'])
+		expect(wrapper.text()).toContain('Folder: /Photos')
+		expect(button(wrapper, 'Start')!.attributes('disabled')).toBeUndefined()
+		expect(button(mountPage(undefined, ['/Photos', '/Archive']), 'Start')!.attributes('disabled')).toBe('')
+		expect(button(mountPage(), 'Start')!.attributes('disabled')).toBe('')
 	})
 })

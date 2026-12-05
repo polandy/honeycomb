@@ -16,7 +16,7 @@ merged code does. Spec, tests and code change in the same pull request.
 | `loupe/` | [LOUPE-001](loupe/LOUPE-001-loupe.md) loupe, [LOUPE-002](loupe/LOUPE-002-decisions-in-the-loupe.md) decisions in the loupe, [LOUPE-003](loupe/LOUPE-003-view-state.md) view state |
 | `move/` | [MOVE-001](move/MOVE-001-name-templates.md) name templates, [MOVE-002](move/MOVE-002-move-endpoints.md) move endpoints, [MOVE-003](move/MOVE-003-move-plan-and-report.md) move plan, conflicts, report and undo, [MOVE-004](move/MOVE-004-move-dialog.md) move dialog and move summary, [MOVE-005](move/MOVE-005-folder-move-and-job-code.md) folder move and the job code |
 | `keys/` | [KEYS-001](keys/KEYS-001-key-map.md) key map, undo, redo and the shortcut sheet |
-| `delete/` | [DELETE-001](delete/DELETE-001-trash.md) trash endpoint, [DELETE-002](delete/DELETE-002-reject-review.md) reject review and delete, [DELETE-003](delete/DELETE-003-remove-raws.md) Remove RAWs |
+| `delete/` | [DELETE-001](delete/DELETE-001-trash.md) trash endpoint, [DELETE-002](delete/DELETE-002-reject-review.md) reject review and delete, [DELETE-003](delete/DELETE-003-remove-raws.md) Remove RAWs, [DELETE-004](delete/DELETE-004-half-finished-delete-state.md) half-finished delete state |
 | `series/` | [SERIES-001](series/SERIES-001-series-compare.md) series compare, [SERIES-002](series/SERIES-002-series-viewer.md) series viewer, series bracket and series badge, [SERIES-003](series/SERIES-003-visual-hash-storage.md) visual hash storage, [SERIES-004](series/SERIES-004-similarity-page.md) similarity page, [SERIES-005](series/SERIES-005-stored-series.md) stored series, [SERIES-006](series/SERIES-006-quality-values.md) quality values, [SERIES-007](series/SERIES-007-sharpest-mark.md) *Sharpest* mark and focus zoom, [SERIES-008](series/SERIES-008-series-reduction.md) series reduction, [SERIES-009](series/SERIES-009-shake-risk.md) shake risk hint |
 | `tags/` | [TAGS-001](tags/TAGS-001-tag-storage.md) tag storage and tag list, [TAGS-002](tags/TAGS-002-tags-in-the-cull.md) tags in the cull, [TAGS-003](tags/TAGS-003-tag-entry.md) tag entry, [TAGS-004](tags/TAGS-004-tag-filter-and-tile.md) tag filter, the tile's tags and the info panel |
 | `settings/` | [SETTINGS-001](settings/SETTINGS-001-settings.md) per-user settings |
@@ -43,7 +43,9 @@ merged code does. Spec, tests and code change in the same pull request.
    own criteria.
 3. Use the glossary's words (`docs/dev/04-glossary.md`).
 4. A test that proves a criterion carries a marker line right above it: `// spec: GRID-001.3`
-   (several IDs comma-separated). One test may prove several criteria.
+   (several IDs comma-separated). One test may prove several criteria. A marker is earned by a
+   test that asserts what the criterion's *Then* says a user, the API or the files observe, not by
+   one that only checks the props, mocks or wiring on the way; such a test carries no marker.
 5. A pull request that changes behaviour under `lib/`, `src/`, `appinfo/`, `templates/` or `css/`
    changes the spec too, or says `Spec-Unchanged: <reason>` on a line of its description (a
    refactor, a fix that makes the code do what the spec already says). A pull request that changes
@@ -59,7 +61,8 @@ merged code does. Spec, tests and code change in the same pull request.
   description is edited; `scripts/verify.sh` runs it against `origin/main` with the branch's
   commit messages.
 - `/pr-review` reads the diff against the spec: a trailer only passes the check, the reviewer
-  judges whether the reason is true.
+  judges whether the reason is true, and spot-checks that a marker's test proves the visible
+  behaviour (rule 4).
 
 ## Template
 

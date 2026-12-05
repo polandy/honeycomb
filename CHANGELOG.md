@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.4.0](https://github.com/polandy/honeycomb/compare/v0.3.0...v0.4.0) (2026-12-05)
+
+
+### Features
+
+* **admin:** add troubleshooting, delete-state occ, weekly Dependabot, pinned ocp ([#563](https://github.com/polandy/honeycomb/issues/563)) ([11feb1c](https://github.com/polandy/honeycomb/commit/11feb1c90fa3e8e085cda134257019efca5b721c))
+* **ui:** outlined flag chips with counts and ringed selected tiles (review D1, D4) ([#545](https://github.com/polandy/honeycomb/issues/545)) ([4d5e6a1](https://github.com/polandy/honeycomb/commit/4d5e6a10f11527b76459c85827ee4beb96b426c8))
+* **xmp:** take over a changed sidecar's flag with the setting off, state matrix and listener evaluation (A5) ([#549](https://github.com/polandy/honeycomb/issues/549)) ([2036803](https://github.com/polandy/honeycomb/commit/2036803f180b66893183caa254b7c22859331a97))
+
+
+### Bug Fixes
+
+* **folders:** treat a zero capture date as unknown and tolerate a bad stored shot day in the overview ([#558](https://github.com/polandy/honeycomb/issues/558)) ([409506b](https://github.com/polandy/honeycomb/commit/409506ba55ffb54c046f4b76ce4f652d6fc8ad60))
+* **l10n:** show numbers with a thousands separator unescaped in every locale ([#555](https://github.com/polandy/honeycomb/issues/555)) ([b53265e](https://github.com/polandy/honeycomb/commit/b53265e32688d823e9c09e59063dfecfa5d9921b))
+* **listing:** cut an oversized folder set by capture time, not storage order ([#560](https://github.com/polandy/honeycomb/issues/560)) ([16914fa](https://github.com/polandy/honeycomb/commit/16914fa1c7070371b4cd17755a4c795d3b62d0e9))
+* **trash:** keep a name for the next second too, since Nextcloud may read its clock after the boundary ([#557](https://github.com/polandy/honeycomb/issues/557)) ([0eab46e](https://github.com/polandy/honeycomb/commit/0eab46eebc442edbb7f90e538c89c9c1e13c313d))
+* **ui:** folder picker says why Choose is disabled, shows counting and a retry and aborts a replaced count ([#556](https://github.com/polandy/honeycomb/issues/556)) ([d5aff53](https://github.com/polandy/honeycomb/commit/d5aff53726858355225d1a489802d9e77a3e5f73))
+* **ui:** review 2026-12-02 U4, U5, U6, U8 cull finished, rejects, job code, flags ([#553](https://github.com/polandy/honeycomb/issues/553)) ([d0e5545](https://github.com/polandy/honeycomb/commit/d0e55454008c1ad2d86afa5d12f8225f44debd30))
+* **ui:** UI polish for buttons, reject tiles, scan pickers, counters and wording ([#552](https://github.com/polandy/honeycomb/issues/552)) ([e3075a8](https://github.com/polandy/honeycomb/commit/e3075a8313009bab844942be824f3fea40bcb467))
+
+## [0.3.0](https://github.com/polandy/honeycomb/compare/v0.2.0...v0.3.0) (2026-12-04)
+
+
+### Features
+
+* **delete:** tell done, failed and not-sent files apart, guard the run, retry a failed flag save ([#537](https://github.com/polandy/honeycomb/issues/537)) ([c10b8fd](https://github.com/polandy/honeycomb/commit/c10b8fd250be51f8bd113fe857c474871181151f))
+* **folders:** scan the library as a background job and save sidecars with keepalive on page hide (A2, F4) ([#541](https://github.com/polandy/honeycomb/issues/541)) ([9217ba7](https://github.com/polandy/honeycomb/commit/9217ba73248e0b7f7fe76dab400cf8c79bf74b8f))
+* **resume:** a Resume button in the toolbar replaces the never-closing toast (review U1) ([#528](https://github.com/polandy/honeycomb/issues/528)) ([d059ecf](https://github.com/polandy/honeycomb/commit/d059ecf43cf15c5d90b47d8ba990df4d3d56609c))
+* **ui:** one-row grid toolbar and bottom-sheet loupe info on a tablet in portrait (D6) ([#536](https://github.com/polandy/honeycomb/issues/536)) ([b438896](https://github.com/polandy/honeycomb/commit/b438896166704d2215276e4a70a6c8f76abe0215))
+* **xmp:** digiKam setup note, stale-sidecar warning and rating -1 list in the delete dialog ([#522](https://github.com/polandy/honeycomb/issues/522)) ([766735a](https://github.com/polandy/honeycomb/commit/766735a148f7ffc48ee9d91f2913aa6a80a9ea80))
+
+
+### Bug Fixes
+
+* **e2e:** the occ helper names its exit code, stdout and stderr when it fails ([#547](https://github.com/polandy/honeycomb/issues/547)) ([8e3cc09](https://github.com/polandy/honeycomb/commit/8e3cc0922fbe7de5f4d5cf255811703a32c8ca01))
+* **immich:** answer busy and rejected, store each write success, cache counts and rate limit reads ([#540](https://github.com/polandy/honeycomb/issues/540)) ([22d353b](https://github.com/polandy/honeycomb/commit/22d353b4dc2382456f9dd367b6b6cdda1b864840))
+* **immich:** counts leave trashed and archived assets out of the flag groups and never go below 0 (review I1) ([#534](https://github.com/polandy/honeycomb/issues/534)) ([d4c67ff](https://github.com/polandy/honeycomb/commit/d4c67ff180a1b58edf150151515cb50454e0cea7))
+* **immich:** sweep a changed connection and deleted assets, proxy only small raster previews ([#548](https://github.com/polandy/honeycomb/issues/548)) ([b251641](https://github.com/polandy/honeycomb/commit/b251641dc851a1a22e53603e626e078a8d4ac46f))
+* **keys:** hotkeys stay quiet behind any open modal dialog, such as the toast Details (review F2) ([#535](https://github.com/polandy/honeycomb/issues/535)) ([159afab](https://github.com/polandy/honeycomb/commit/159afabba5955dd1f8c0103e3796cc3408b7651f))
+* **preview:** read a RAW as a capped stream, no preview over 512 MiB (review B4) ([#530](https://github.com/polandy/honeycomb/issues/530)) ([257992c](https://github.com/polandy/honeycomb/commit/257992c8607530bdf43fead99d0cb3e5c2d9343e))
+* **progress:** one decided number for toolbar and folders, and a note for folders without photos ([#529](https://github.com/polandy/honeycomb/issues/529)) ([a94bf18](https://github.com/polandy/honeycomb/commit/a94bf18262370495d6fd8003a197ce1cbb779d5f))
+* **review-2026-12-02:** one overview query, JSON storage errors, locked trash names (B7) ([#543](https://github.com/polandy/honeycomb/issues/543)) ([903fb77](https://github.com/polandy/honeycomb/commit/903fb770d3d1711999ba8364773fec09ccfa0dc7))
+* **review-2026-12-02:** safe replace-on-move, rate-limited warm-up and trusted hash and sharpness values (B3, B5, B6) ([#531](https://github.com/polandy/honeycomb/issues/531)) ([270a2fd](https://github.com/polandy/honeycomb/commit/270a2fd4aa684485d86f225e884932a3d157dcbe))
+* **review-2026-12-02:** smaller frontend findings, headers, hotkeys, resume, undo, hash run (F6) ([#546](https://github.com/polandy/honeycomb/issues/546)) ([c874e63](https://github.com/polandy/honeycomb/commit/c874e63c693155f4a415fc5ca3fbec219818b391))
+* **xmp:** tolerant two-value read, depth limit, kept xpacket wrapper, Urgency label, folder sidecar naming ([#542](https://github.com/polandy/honeycomb/issues/542)) ([feab6fb](https://github.com/polandy/honeycomb/commit/feab6fb8bbcea588b76628c85365605f3d1decdc))
+
 ## [0.2.0](https://github.com/polandy/honeycomb/compare/v0.1.0...v0.2.0) (2026-12-03)
 
 

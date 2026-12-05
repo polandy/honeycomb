@@ -90,5 +90,7 @@ synced: a reader may not change a row or a sidecar, and sees the row.
   the setting is turned on again.
 - ADR 0040 *Where each value lives* (flag, *Keep RAW*: "only through *Write picks/rejects to
   XMP*"), *Taking over* 4 ("a later change in digiKam is not read any more") and the consequence
-  "its picks only after *Write picks/rejects to XMP*" hold only with the setting off. ADR 0032
+  "its picks only after *Write picks/rejects to XMP*" hold only with the setting off, except that
+  a sidecar changed in digiKam is taken over with the setting off too (2026-12-04, review A5;
+  XMP-003.49); the limit above on a pick changed before such a save no longer applies. ADR 0032
   *Truth* 1 holds for the flag again as far as the sync goes: a sidecar changed elsewhere wins.

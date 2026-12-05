@@ -32,7 +32,7 @@ describe('year in review', () => {
 		await flushPromises()
 
 		expect(december.find('.year-review').exists()).toBe(true)
-		expect(december.find('.year-review').element.compareDocumentPosition(december.find('.statistics-period').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		expect(december.find('.year-review').element.compareDocumentPosition(december.find('.statistics-period').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 		expect(november.find('.year-review').exists()).toBe(false)
 	})
 

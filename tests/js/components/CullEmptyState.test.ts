@@ -22,7 +22,7 @@ describe('CullEmptyState', () => {
 		expect(wrapper.text()).toContain(`${MARK}If your photos use other file types, add them in Settings › File types.`)
 		expect(untranslatedText(wrapper.element)).toEqual([])
 		const button = wrapper.findAll('button').find((each) => each.text() === `${MARK}Change folders`)
-		expect(button).toBeDefined()
+		expect(button?.text()).toBe(`${MARK}Change folders`)
 
 		await button!.trigger('click')
 

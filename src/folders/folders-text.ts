@@ -6,10 +6,9 @@ import type { FolderProgress } from '../logic/folder-progress.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { LibraryRootRefusal } from '../logic/library-roots.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { newCount, percent } from '../logic/folder-row.ts'
 import { isInsideRoots } from '../logic/library-roots.ts'
-import { formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Between the parts of a line of the list. */
 const SEPARATOR = ' · '
@@ -37,11 +36,11 @@ export function yearHeadingText(heading: YearHeading): string | null {
 	return heading === 'unknown' ? t('honeycomb', 'Unknown year') : heading === null ? null : String(heading)
 }
 
-/** Why the folder is worth culling: "63 % undecided · 18 in bursts · 4.2 GB · 2019" (FOLDERS-001). */
+/** Why the folder is worth culling: "63 % undecided · 18 in series · 4.2 GB · 2019" (FOLDERS-001). */
 export function reasonText(row: FolderRow): string {
 	const parts = [t('honeycomb', '{percent} % undecided', { percent: percent(row.undecided, row.photos) })]
 	if (row.bursts > 0) {
-		parts.push(t('honeycomb', '{count} in bursts', { count: formatNumber(row.bursts) }))
+		parts.push(t('honeycomb', '{count} in series', { count: formatNumber(row.bursts) }))
 	}
 	parts.push(formatFileSize(row.bytes))
 	if (row.oldest !== null) {
@@ -140,7 +139,7 @@ export function progressSummary(root: string | null, roots: number, progress: Fo
 /** The lines of the progress card. */
 export function progressTexts(progress: FolderProgress): { headline: string, folders: string, month: string, decided: string } {
 	return {
-		headline: t('honeycomb', '{percent} % of photos in done folders', { percent: progress.donePercent }),
+		headline: t('honeycomb', '{percent} % of the photos are in done folders', { percent: progress.donePercent }),
 		folders: foldersDoneText(progress.doneFolders, progress.folders),
 		month: t('honeycomb', '{count} this month', { count: formatNumber(progress.doneThisMonth) }),
 		decided: t('honeycomb', '{percent} % of all photos decided', { percent: progress.decidedPercent }),

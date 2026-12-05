@@ -62,7 +62,7 @@ during a task becomes an issue as above.
     honeycomb makes against a throwaway Immich of the pinned release; the nightly workflow runs it,
     allowed to fail and reporting its result in the job summary. It never takes a URL or a key.
 - Coverage gate in CI: logic modules (`src/logic/`) at least 95 % lines and 90 % branches; Vue
-  components and the glue modules (`src/<folder>/*.ts`) in every file at least 70 % lines and 70 % branches
+  components and the glue modules (`src/<folder>/*.ts`) in every file at least 75 % lines and 75 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not
   lower any of them.
 - Test vectors shared with Framehive (pairing, XMP, name templates) are data files under
@@ -93,7 +93,9 @@ during a task becomes an issue as above.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
-  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. Its last lines name
+  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. The tests of the
+  scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
+  run only when the branch touches `scripts/**`, the CI workflow or its actions. Its last lines name
   what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
   runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
   the tiered run skips. A green run is recorded per tree hash (working tree, the `origin/main` it
@@ -180,21 +182,29 @@ commit body, word for word. So:
   no spec does, a line `Spec-Unchanged: <reason>`; when an implemented spec changes but no code
   or test does, `Spec-Only: <reason>`. The workflow checks them (`scripts/spec-trailers.sh`);
   release-please pull requests (same-repository branch `release-please--branches--*`) are exempt.
+  The description must say what and why (trailers alone do not count) and holds no screenshots.
+  `scripts/check-pr-body.sh` checks it; release-please and Dependabot pull requests are exempt.
 - Notes for the reviewer, open questions and test evidence go into a comment, not into the
   description.
-- No `Co-Authored-By` or "Generated with" lines.
+- No `Co-Authored-By` or "Generated with" lines (checked by `scripts/check-pr-body.sh`).
 - **Check it locally before opening or updating a pull request:** `scripts/verify.sh` runs
-  `scripts/check-pr-message.sh` (title rule and trailers, judged on the branch's first commit subject
-  and commit messages). After editing a title or description on GitHub, run
-  `scripts/check-pr-message.sh <pr-number>` to judge the real text.
+  `scripts/check-pr-message.sh` (title rule, description and trailers, judged on the branch's first
+  commit subject and commit bodies; the screenshots rule only names what is owed). After editing a
+  title or description on GitHub, run `scripts/check-pr-message.sh <pr-number>` to judge the real
+  text, comments included.
 
 ## 2.6 CI and review
 
 - Jobs whose paths a pull request does not touch are skipped (`scripts/ci-changes.sh`); the
-  required check is `CI gate`, which treats a skip as passed. Decisions: `decisions.md`.
+  required check is `CI gate`, which treats a skip as passed. Decisions: `adr/README.md`.
 - Wait for CI with one `gh pr checks <n> --watch` in the background, never by polling.
 - When CI is red, read only the failed steps (`gh run view <run> --log-failed`), fix the cause on
   the branch and push again. Never re-run a red job unchanged.
+- 2026-12-05: `CI gate` was red on `main` at `14f43009` (run 47485286948) with no code defect: the
+  `PHP mappers on mariadb` job hung in the `docker pull` of the pinned MariaDB image after its last
+  layer and hit the 10-minute job timeout (it takes about 2 minutes), so the gate counted it as
+  cancelled. Every other job was green. The next push to `main` runs the gate again; no job is
+  re-run by hand.
 - Before the first push, the author runs `/pr-review` on the local diff only
   (`git diff origin/main...HEAD`, no comment) and fixes its findings. The author does not review
   the pull request: under fanind (the orchestrator), its review run (Opus) posts the
@@ -213,7 +223,10 @@ PNGs cropped to the change, at most 1200 px wide, on the
 colours change. The images live in a separate public repository `polandy/honeycomb-assets` under
 `pr-<n>/`, never in this one, and never in the description (it becomes the squash commit, and the
 links would break once the images are pruned). A new revision replaces the files and edits the
-same comment.
+same comment. The `Pull request message` workflow fails a pull request that changes `*.vue`,
+`*.css`, `*.scss`, `templates/` or `css/` outside `tests/` while no comment starts with
+`## Screenshots` (`scripts/check-pr-screenshots.sh`); after posting the comment, edit the
+title or description to rerun it, as a comment alone does not.
 
 ## 2.8 Keep it up to date
 

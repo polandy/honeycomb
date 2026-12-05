@@ -8,7 +8,6 @@ import type { Picture } from '../logic/pairing.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { MoveFlowContext } from './move-flow-context.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref, shallowRef, toRaw } from 'vue'
 import { TrashBinOffError } from '../api/index.ts'
 import { browserOffset, inViewOrder, moveCounts, nameCandidates } from '../logic/move-candidates.ts'
@@ -19,6 +18,7 @@ import { addRecent, targetChips, toggleFavourite as toggled } from '../logic/mov
 import { sendInChunks, stoppedResults } from '../logic/request-chunks.ts'
 import { followReplaced } from '../logic/trash-report.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { reloadAction } from '../shared/reload-action.ts'
 import { useJobCode } from './job-code.ts'
@@ -63,6 +63,17 @@ export function useMoveFlow(context: MoveFlowContext) {
 		return all.size === 1 ? [...all][0]! : null
 	})
 	const ready = computed(() => plan.value !== null && counts.value.files > 0 && job.ready.value && !moving.probing.value && !busy.value)
+	/** The step the move still lacks, in the order of the dialog, null when none. */
+	const missing = computed<'target' | 'job' | 'template' | null>(() => {
+		if (target.value === null) {
+			return 'target'
+		}
+		if (!job.ready.value) {
+			return 'job'
+		}
+		return template.template.value === null ? 'template' : null
+	})
+	const attempted = ref(false)
 	const chips = computed(() => targetChips(context.settings().moveFavourites, context.settings().moveRecent))
 	const favourite = computed(() => target.value !== null && context.settings().moveFavourites.includes(target.value))
 
@@ -73,6 +84,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		}
 		pictures.value = inViewOrder(chosen, context.view())
 		job.reset()
+		attempted.value = false
 		template.reset()
 		refresh()
 		moving.reset()
@@ -145,6 +157,10 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Sends the plan; warns first about a replace the trash bin would not keep (ADR 0048), else finishes. */
 	async function confirm() {
+		if (missing.value !== null) {
+			attempted.value = true
+			job.ask()
+		}
 		if (!ready.value) {
 			return
 		}
@@ -248,6 +264,8 @@ export function useMoveFlow(context: MoveFlowContext) {
 		template,
 		probing: moving.probing,
 		ready,
+		missing,
+		attempted,
 		open,
 		openShown,
 		close,

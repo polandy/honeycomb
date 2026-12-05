@@ -5,8 +5,7 @@
 <script setup lang="ts">
 import type { WorkKey, WorkRow } from '../logic/stats-work.ts'
 
-import { n, t } from '@nextcloud/l10n'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{ rows: readonly WorkRow[] }>()
 

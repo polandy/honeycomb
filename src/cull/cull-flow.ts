@@ -27,7 +27,7 @@ import { countsAsDecided, UNDECIDED } from '../logic/decision.ts'
 import { listedPictures } from '../logic/listing.ts'
 import { folderSetOf, folderSource } from '../logic/opened-source.ts'
 import { memberIds } from '../logic/pairing.ts'
-import { emptyReason, filterPictures, matchesFilters, pictureFolders, progress } from '../logic/picture-filter.ts'
+import { emptyReason, filterPictures, isDefaultFlags, matchesFilters, pictureFolders, progress } from '../logic/picture-filter.ts'
 import { listedRows, pictureFlag, readDecision } from '../logic/picture-flag.ts'
 import { sortPictures } from '../logic/picture-order.ts'
 import { reductionPlan as planReduction } from '../logic/series-reduction.ts'
@@ -92,7 +92,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const { filters, sortOrder, grouped } = options
 	const decisionOf = steps.decisionOf
 	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value)
-	const view = computed(() => sortPictures(filterPictures(pictures.value, decisionOf, tags.tagsOf, filters.value), sortOrder.value, compareNames, grouped.value))
+	/** A photo the user rejected here stays under the default flag filter until the folder set changes (GRID-002.14). */
+	const view = computed(() => sortPictures(filterPictures(pictures.value, decisionOf, tags.tagsOf, filters.value, (picture) => decisionOf(picture).flag === 'rejected' && steps.isStepped(picture) && isDefaultFlags(filters.value.flags)), sortOrder.value, compareNames, grouped.value))
 	/** Whether the picture counts as decided, an unflagged one in a done series too (SERIES-005.14). */
 	const decidedOf = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	const cullProgress = computed(() => progress(pictures.value, decidedOf))
@@ -150,9 +151,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 			const unlisted = fresh.filter((picture) => pictureFlag(picture) === null)
 			const unlistedIds = new Set(unlisted.flatMap(memberIds))
 			flags.takeOver(rows.filter(({ fileId }) => unlistedIds.has(fileId)), new Map(unlisted.flatMap((picture) => [...readEtags(picture, fromSidecars.rows)])))
-			if (settings().writeFlagsToXmp) {
-				syncFlags(fresh, fromSidecars, flags, sidecars, { decisions: steps, writesThrough })
-			}
+			syncFlags(fresh, fromSidecars, flags, sidecars, { decisions: steps, writesThrough, writeBack: settings().writeFlagsToXmp })
 		}).catch((error: unknown) => logger.error('Could not read the sidecars; the photos show the listing\'s flags', { error }))
 	}
 

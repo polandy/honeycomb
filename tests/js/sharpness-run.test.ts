@@ -125,6 +125,20 @@ describe('useSharpnessRun', () => {
 	})
 
 	// spec: SERIES-004.19
+	it('ignores a resume while it is not paused', async () => {
+		const { fake, measures } = seams()
+		const run = useSharpnessRun(fake)
+		run.start('/P')
+		await flushPromises()
+
+		run.resume()
+		await flushPromises()
+
+		expect(fileIds(measures)).toEqual([1])
+		expect(run.status.value).toBe('running')
+	})
+
+	// spec: SERIES-004.19
 	it('starts nothing when a listing arrives while paused', async () => {
 		const listing = deferred<readonly ListingEntry[]>()
 		const { fake, measures } = seams(TREE, { listTree: vi.fn(() => listing.promise) })

@@ -28,7 +28,7 @@ describe('PhotoTile name bar', () => {
 		expect(bar.attributes('aria-hidden')).toBe('true')
 		expect(wrapper.element.firstElementChild).toBe(bar.element)
 		expect(bar.element.nextElementSibling!.classList).toContain('photo-tile__photo')
-		expect(wrapper.attributes('aria-label')).toBe('IMG_0001, JPG+CR3')
+		expect(wrapper.attributes('aria-label')).toBe('IMG_0001')
 	})
 
 	// spec: GRID-004.5

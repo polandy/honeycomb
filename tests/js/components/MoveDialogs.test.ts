@@ -53,7 +53,7 @@ describe('MoveDialogs: target', () => {
 		await flushPromises()
 		const list = wrapper.findComponent(FolderTree)
 		expect(list.props()).toMatchObject({ single: true, blocked: ['/Trip'] })
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
 		expect(wrapper.find('.move-picker__footer').text()).toBe('No folder chosen yet')
 
 		list.vm.$emit('toggle', '/Out/2026')
@@ -94,7 +94,7 @@ describe('MoveDialogs: New names', () => {
 		const { wrapper, moving, pair, single, sent } = mountDialogs()
 		moving.open([pair, single])
 		await flushPromises()
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
 		moving.choose('/Out')
 		await flushPromises()
 
@@ -141,7 +141,7 @@ describe('MoveDialogs: New names', () => {
 		expect(wrapper.find('.new-names__note').text()).toContain('replaced files stay in the Nextcloud trash bin')
 
 		await groups()[0]!.findAll('[role="radio"]')[1]!.trigger('click')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
 		wrapper.unmount()
 	})
 
@@ -207,7 +207,7 @@ describe('MoveDialogs: storages', () => {
 			'IMG_1 is not moved: the target is outside its shared folder or storage',
 			'IMG_2 is not moved: the target is outside its shared folder or storage',
 		])
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
 		wrapper.unmount()
 	})
 })

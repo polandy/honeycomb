@@ -12,6 +12,7 @@ use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
+use OCA\Honeycomb\Tests\Fixture;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -256,8 +257,7 @@ final class ImmichWriteCheckTest extends TestCase {
 	}
 
 	private function fixture(string $name): string {
-		/** @psalm-suppress ForbiddenCode Reads a test fixture, not a user file. */
-		return (string)file_get_contents(self::FIXTURES . $name);
+		return Fixture::read(self::FIXTURES . $name);
 	}
 
 	private function check(): ImmichWriteCheck {

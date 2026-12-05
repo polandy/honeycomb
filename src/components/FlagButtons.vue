@@ -5,10 +5,10 @@
 <script setup lang="ts">
 import type { Flag } from '../logic/decision.ts'
 
-import { t } from '@nextcloud/l10n'
 import AppIcon from './AppIcon.vue'
 import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
+import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
@@ -47,7 +47,7 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 			v-bind="tip(flagLabel(button.flag), keyCap(button.key))"
 			@click="emit('flag', button.flag)">
 			<AppIcon :name="FLAG_ICONS[button.flag]" />
-			<span v-if="props.size === 'large'" class="flag-buttons__label">{{ flagLabel(button.flag) }}</span>
+			<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(button.flag) }}</span>
 		</button>
 	</div>
 </template>
@@ -69,6 +69,34 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 	background: var(--color-main-background);
 	color: var(--color-main-text);
 	cursor: pointer;
+}
+
+.flag-buttons__label--wide {
+	display: none;
+	margin-inline-start: 6px;
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+	.flag-buttons__label--wide {
+		display: inline;
+	}
+
+	.flag-buttons__button {
+		padding: 0 10px;
+	}
+}
+
+/* Pick is green and Reject red before they are pressed, Unflag stays neutral; the icon's shape says it too. */
+.flag-buttons__button--picked {
+	border-color: var(--honeycomb-pick-fill);
+	color: var(--color-success-text, var(--honeycomb-pick-fill));
+}
+
+.flag-buttons__button--rejected {
+	border-color: var(--honeycomb-reject-fill);
+	color: var(--color-error-text, var(--honeycomb-reject-fill));
 }
 
 .flag-buttons__button--picked[aria-pressed='true'] {

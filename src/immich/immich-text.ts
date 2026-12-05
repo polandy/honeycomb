@@ -3,8 +3,7 @@
 import type { ConnectionStatus, FailedState, ImmichConnection } from '../logic/immich-connections.ts'
 import type { ImmichOnlyOffer } from '../logic/immich-only.ts'
 
-import { n, t } from '@nextcloud/l10n'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The admin page on the Immich connections (IMMICH-001.26). */
 export const IMMICH_ADMIN_URL = 'https://github.com/polandy/honeycomb/blob/main/docs/user/admin/immich.md'

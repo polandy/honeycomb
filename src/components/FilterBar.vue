@@ -7,7 +7,6 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { Filters } from '../logic/picture-filter.ts'
 import type { Tag } from '../logic/tag.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import RatingFilter from './RatingFilter.vue'
@@ -16,7 +15,7 @@ import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts
 import { folderLabel } from '../logic/cull.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { activeFilterCount, DEFAULT_FILTERS, toggleChip } from '../logic/picture-filter.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
@@ -35,15 +34,10 @@ const emit = defineEmits<{
 }>()
 
 /** The filter groups that select several chips by value. */
-type ChipGroup = 'colourLabels' | 'flags' | 'pairings' | 'keepRaw' | 'folders' | 'hints'
+type ChipGroup = 'colourLabels' | 'pairings' | 'keepRaw' | 'folders' | 'hints'
 
 const textGroups = computed(() => {
 	const groups: { group: ChipGroup, label: string, chips: { value: string, label: string }[] }[] = [
-		{ group: 'flags', label: t('honeycomb', 'Flag'), chips: [
-			{ value: 'picked', label: t('honeycomb', 'Picked') },
-			{ value: 'rejected', label: t('honeycomb', 'Rejected') },
-			{ value: 'unflagged', label: t('honeycomb', 'Unflagged') },
-		] },
 		{ group: 'pairings', label: t('honeycomb', 'Pairing'), chips: [
 			{ value: 'pair', label: t('honeycomb', 'Pairs') },
 			{ value: 'rendered-only', label: t('honeycomb', 'JPEG only') },
@@ -124,7 +118,7 @@ function toggle(group: ChipGroup, value: string) {
 			<span class="filter-bar__count">
 				{{ t('honeycomb', '{shown} of {total}', { shown: formatNumber(props.shown), total: formatNumber(props.total) }) }}
 			</span>
-			<NcButton :disabled="activeFilterCount(props.filters) === 0" @click="emit('update:filters', DEFAULT_FILTERS)">
+			<NcButton variant="tertiary" :disabled="activeFilterCount(props.filters) === 0" @click="emit('update:filters', DEFAULT_FILTERS)">
 				{{ t('honeycomb', 'Clear filters') }}
 			</NcButton>
 		</div>

@@ -46,6 +46,11 @@ sudo -u www-data php /var/www/nextcloud/occ config:app:set honeycomb connections
 - The file is valid **as a whole or not at all**: an unknown field, a missing field, a wrong type, a
   duplicate `id` or a `url` with a path makes honeycomb treat every connection as unavailable. The
   Nextcloud log names the first mistake, without a path.
+- A `keyFile` may name any absolute path the web server user can read, and honeycomb sends that
+  file's content to the `url` as the key, so whoever may edit the connections file is
+  code-equivalent: keep it as closely guarded as `config.php`.
+- When a connection's `url` or the Immich account of its key changes, the daily sweep removes the
+  decisions and the position honeycomb stored for it, as they belong to the old library.
 
 ## API key scopes
 

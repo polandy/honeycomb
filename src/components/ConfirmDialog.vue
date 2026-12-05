@@ -5,12 +5,11 @@
 <script setup lang="ts">
 import type { SendProgress } from '../logic/request-chunks.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import ProgressBar from './ProgressBar.vue'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The dialog's heading. */
@@ -89,7 +88,11 @@ onMounted(async () => {
 				@click="emit('cancel')">
 				{{ props.cancelLabel ?? t('honeycomb', 'Cancel') }}
 			</NcButton>
-			<NcButton :variant="props.danger ? 'error' : props.secondary ? 'secondary' : 'primary'" :disabled="props.confirmDisabled" @click="emit('confirm')">
+			<NcButton
+				:class="{ 'confirm-dialog__confirm--danger': props.danger }"
+				:variant="props.danger ? 'error' : props.secondary ? 'secondary' : 'primary'"
+				:disabled="props.confirmDisabled"
+				@click="emit('confirm')">
 				{{ props.confirmLabel }}
 			</NcButton>
 		</template>
@@ -97,6 +100,16 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* Solid, so an enabled destructive button never reads as a disabled, pale one (DELETE-002.36). */
+.confirm-dialog__confirm--danger:not(:disabled) {
+	background-color: var(--color-element-error, var(--color-error));
+	color: var(--color-primary-element-text, #fff);
+}
+
+.confirm-dialog__confirm--danger:not(:disabled):hover {
+	background-color: var(--color-error-hover, var(--color-error));
+}
+
 .confirm-dialog__progress {
 	display: flex;
 	align-items: center;

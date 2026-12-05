@@ -5,7 +5,6 @@
 <script setup lang="ts">
 import type { ImmichWrite } from '../immich/immich-write.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -13,6 +12,7 @@ import ImmichWritePlan from './ImmichWritePlan.vue'
 import ModalPanel from './ModalPanel.vue'
 import ProgressBar from './ProgressBar.vue'
 import { blocksHint, checkingText, downText, failedText, resultText, skippedText, writeButtonText, writingText } from '../immich/immich-write-text.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The write's state on the opened connection (IMMICH-004.25). */

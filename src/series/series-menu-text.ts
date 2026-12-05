@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { MenuEntry, SelectionEdit, SeriesOffer } from '../logic/series-menu.ts'
 
-import { n, t } from '@nextcloud/l10n'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The words of one menu entry: its name and the line under it. */
 export interface EntryText {

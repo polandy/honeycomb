@@ -5,12 +5,11 @@
 <script setup lang="ts">
 import type { Tag, TagChange } from '../logic/tag.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import AppIcon from './AppIcon.vue'
 import TagEntry from './TagEntry.vue'
 import { changedTags, sortedTags } from '../logic/tag.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The chosen tags; a picture needs every one. */

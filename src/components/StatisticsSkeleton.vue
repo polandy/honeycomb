@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../shared/l10n.ts'
 
 /** The blocks of the page in the order it draws them: the hero, the chart, the tiles and the calendar. */
 const BLOCKS = ['hero', 'chart', 'tile', 'tile', 'tile', 'tile', 'calendar', 'cleanup'] as const

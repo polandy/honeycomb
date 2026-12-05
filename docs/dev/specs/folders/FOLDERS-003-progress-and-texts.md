@@ -63,7 +63,7 @@ everywhere: picked or rejected, over all photos of the folder.
 
 - **Given** the filters, sorts, a progress and rows
 - **When** the texts are built
-- **Then** they read as the mockup: the chip and sort labels, `63 % of photos in done folders`,
+- **Then** they read as the mockup: the chip and sort labels, `63 % of the photos are in done folders`,
   `3 of 18 folders done`, `2 this month`, `41 % of all photos decided`, `Complete · not marked
   done`, `Done 2026-11-02 · by Andy`, `Read-only`, `Updating 12 folders`, `No folders here.`, and
   `2 roots · 18 folders · 14,120 photos` (singular for one)

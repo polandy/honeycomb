@@ -3,10 +3,10 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import ProgressBar from './ProgressBar.vue'
 import { cullProgressText } from '../cull/decision-text.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	decided: number
@@ -21,20 +21,37 @@ const progressText = computed(() => cullProgressText(props.decided, props.total,
 <template>
 	<div class="cull-progress">
 		<span class="cull-progress__count" aria-live="polite">{{ progressText }}</span>
-		<ProgressBar :label="t('honeycomb', 'Decided')" :value="props.decided" :max="props.total" />
+		<ProgressBar
+			class="cull-progress__bar"
+			:label="t('honeycomb', 'Decided')"
+			:value="props.decided"
+			:max="props.total" />
 	</div>
 </template>
 
 <style scoped>
 .cull-progress {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: center;
 	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
 }
 
 .cull-progress__count {
+	white-space: nowrap;
 	font-weight: bold;
 	font-variant-numeric: tabular-nums;
+}
+
+.cull-progress__bar {
+	flex: 0 1 80px;
+	min-width: 16px;
+}
+
+/* The counter alone carries the progress where the toolbar has no room for its bar. */
+@media (max-width: 899px) {
+	.cull-progress__bar {
+		display: none;
+	}
 }
 </style>

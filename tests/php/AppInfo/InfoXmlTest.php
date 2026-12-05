@@ -11,6 +11,7 @@ use DOMDocument;
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\BackgroundJob\SweepVanishedRows;
 use OCA\Honeycomb\Migration\ReinstallBeforeBaseline;
+use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
 
@@ -90,8 +91,7 @@ final class InfoXmlTest extends TestCase {
 		}
 	}
 
-	/** @psalm-suppress ForbiddenCode Reads the app's own metadata, not a user file. */
 	private function readRepositoryFile(string $path): string {
-		return (string)file_get_contents(self::REPOSITORY . $path);
+		return Fixture::read(self::REPOSITORY . $path);
 	}
 }

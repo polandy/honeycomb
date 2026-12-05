@@ -61,7 +61,7 @@ describe('ActionBar', () => {
 		await button(wrapper, 'Tags').trigger('click')
 
 		expect(wrapper.emitted('tag')).toEqual([[]])
-		expect(button(mountBar({}, true), 'Tags').attributes('disabled')).toBeDefined()
+		expect(button(mountBar({}, true), 'Tags').attributes('disabled')).toBe('')
 	})
 
 	// spec: GRID-003.6
@@ -99,7 +99,7 @@ describe('ActionBar', () => {
 	it('disables Keep RAW without a pair and says why', () => {
 		const keepRaw = button(mountBar({ canKeepRaw: false }), 'Keep RAW: only for pairs')
 
-		expect(keepRaw.attributes('disabled')).toBeDefined()
+		expect(keepRaw.attributes('disabled')).toBe('')
 	})
 
 	// spec: GRID-003.1

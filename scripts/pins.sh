@@ -5,7 +5,6 @@
 set -uo pipefail
 
 EXACT_VERSION='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
-NEXTCLOUD_OCP_BRANCH='^dev-stable[0-9]+$'
 
 failed=0
 report() {
@@ -23,7 +22,6 @@ fi
 if [ -f composer.json ]; then
   while IFS=$'\t' read -r name version; do
     [ "$name" = php ] && continue
-    [ "$name" = nextcloud/ocp ] && [[ $version =~ $NEXTCLOUD_OCP_BRANCH ]] && continue
     [[ $version =~ $EXACT_VERSION ]] || report "composer.json: $name $version is not an exact version"
   done < <(jq -r '[.require, ."require-dev"] | map(. // {}) | add
     | to_entries[] | "\(.key)\t\(.value)"' composer.json)

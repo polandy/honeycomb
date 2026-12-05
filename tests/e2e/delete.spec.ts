@@ -46,11 +46,11 @@ test('reviews the rejects, rescues one and moves the rest to the Nextcloud trash
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell')).toHaveCount(3)
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
-	for (const name of ['IMG_0001, JPG+NEF', 'IMG_0002, JPG only', 'IMG_0003, JPG only']) {
+	for (const name of ['IMG_0001', 'IMG_0002, JPG only', 'IMG_0003, JPG only']) {
 		await grid.getByRole('gridcell', { name }).click()
 	}
 	await page.getByRole('button', { name: 'Reject', exact: true }).click()
-	await expect(grid).toBeHidden()
+	await expect(page.getByRole('dialog', { name: 'Cull finished' })).toBeVisible()
 	await page.getByRole('dialog', { name: 'Cull finished' }).getByRole('button', { name: 'Close' }).click()
 	await page.getByRole('button', { name: 'Done' }).click()
 

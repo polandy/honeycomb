@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Domain;
 
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\PictureTally;
+use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -20,8 +21,7 @@ final class PairingVectorsTest extends TestCase {
 
 	/** @return array<string, mixed> the decoded JSON file */
 	private static function json(string $file): array {
-		/** @psalm-suppress ForbiddenCode Reads a test fixture, not a user file. */
-		$json = (string)file_get_contents($file);
+		$json = Fixture::read($file);
 		/** @var array<string, mixed> $decoded */
 		$decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 		return $decoded;

@@ -121,12 +121,15 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .selrow b{margin-right:auto}
 
 /* filter bar */
-.filters{flex:none;margin:8px calc(12px + var(--sa-r)) 6px calc(12px + var(--sa-l));background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-start}
+.filters{flex:none;margin:8px calc(12px + var(--sa-r)) 6px calc(12px + var(--sa-l));background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px 12px;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}
+.filters .hint{display:none}
+.filters #fClearBtn,.filters [data-act="fClear"]{background:transparent;font-weight:400}
 .fgroup{display:flex;flex-direction:column;gap:2px}
 .fgroup>.lbl{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
 .fgroup>.chips{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .chip{min-height:var(--hit);min-width:var(--hit);padding:0 12px;border-radius:calc(var(--hit) / 2);border:1px solid var(--border);background:var(--card-2);display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.chip[aria-pressed="true"]{background:var(--honey);border-color:var(--honey);color:var(--on-honey);font-weight:700}
+.chip[aria-pressed="true"]{background:var(--honey-soft);border:2px solid var(--honey);color:var(--text);font-weight:600}
+.chip .n{font-variant-numeric:tabular-nums;font-weight:400;color:var(--muted)}
 .chip.sw{padding:0;width:var(--hit);border-radius:50%;background:transparent;border-color:transparent}
 .chip.sw .dotx{width:26px;height:26px;border-radius:50%;border:2px solid rgba(127,127,127,.5)}
 .chip.sw[aria-pressed="true"]{background:transparent;box-shadow:0 0 0 3px var(--honey) inset}
@@ -190,10 +193,11 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .selmode .tile .lock{top:38px}
 .ro-note{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}.ro-note svg{width:16px;height:16px}
 .l-title .ro-note{display:flex;white-space:normal;font-size:12px;line-height:1.3}.l-title .ro-note[hidden]{display:none}
-.tile .chk{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);display:none;align-items:center;justify-content:center;color:var(--on-honey)}
+.tile .chk{z-index:1;position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);display:none;align-items:center;justify-content:center;color:var(--on-honey)}
 .tile .chk svg{width:16px;height:16px;stroke-width:3;opacity:0}
 .selmode .tile .chk{display:flex}
-.tile.sel{box-shadow:inset 0 0 0 4px var(--honey)}
+.tile.sel{box-shadow:inset 0 0 0 3px var(--honey)}
+.tile.sel::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.18);pointer-events:none;box-shadow:inset 0 0 0 3px var(--honey)}
 .tile.sel .chk{background:var(--honey);border-color:var(--honey)}.tile.sel .chk svg{opacity:1}
 .tile:focus-visible{outline:3px solid var(--focus)}
 .empty{padding:60px 20px;text-align:center;color:var(--muted)}
@@ -406,7 +410,8 @@ main{overflow:hidden}
 .hkeys .fchips{gap:0}
 .hkeys .fc{background:transparent;border-color:transparent;color:var(--hdr-fg);padding:0}
 .hkeys .fc .sl{display:none}
-.hkeys .fc[aria-pressed="true"]{background:var(--hdr-tint);color:var(--hdr-fg)}
+.hkeys .fc[aria-pressed="true"]{background:var(--hdr-tint);color:var(--hdr-fg);border:2px solid var(--hdr-fg)}
+.hkeys .fc .n{display:none}
 .hkeys .btn.ghost{color:var(--hdr-fg);border-color:transparent}
 .hkeys .badge-n{background:var(--hdr-tint);color:var(--hdr-fg)}
 .hkeys .count{font-size:14px;white-space:nowrap;margin:0 4px}
@@ -434,7 +439,7 @@ main{overflow:hidden}
 .swipe-hint svg.ic{width:20px;height:20px;vertical-align:-5px;margin-right:4px}
 .slim .count{margin:0 auto 0 10px;font-size:14px;white-space:nowrap}
 .slim .prog{position:absolute;left:0;right:0;bottom:0;height:4px;border:0;border-radius:2px}
-.tb-sel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
+.tb-sel{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:0 0 4px}.tb-sel .btn{flex:none;white-space:nowrap}
 @container tb (max-width:720px){
   .crumbs.full{display:none}.crumbs.short{display:flex}
 }
@@ -1473,6 +1478,7 @@ function decideBurst(pickId, others){
 /* ---------- mutations / undo ---------- */
 const FLAG_TXT = {pick:'Picked', reject:'Rejected', none:'Unflagged'};
 const flagName = v => t(FLAG_TXT[v]);
+const flagCount = v => S.items.filter(i => i.flag === v).length;
 function change(ids, key, value, opts = {}){
   closeResumeToast();
   const changes = [], all = ids.map(i => S.byId.get(i)).filter(Boolean), open = all.filter(i => !isRO(i));
@@ -1617,7 +1623,7 @@ function renderToolbar(){
   }
   const ib = (act, icon, label, n, extra = '', key = '') => `<button class="btn ghost ib" data-act="${act}" ${extra} aria-label="${esc(label)}${n ? ' (' + nf(n) + ')' : ''}" ${tip(label, key)}>${ic(icon)}<span class="lb">${esc(label)}</span>${n ? `<span class="badge-n" aria-hidden="true">${nf(n)}</span>` : ''}</button>`;
   tb.classList.toggle('selmode', S.selMode);
-  const keys = `<div class="fchips" role="group" aria-label="${t('Flag filter')}">${FLAGS.map(f => `<button class="chip fc ${f.v}" data-act="fFlag" data-v="${f.v}" aria-pressed="${S.filters.flags.has(f.v)}" aria-label="${esc(flagName(f.v))}" ${tip(flagName(f.v))}>${ic(f.icon)}<span class="sl">${esc(flagName(f.v))}</span></button>`).join('')}</div>
+  const keys = `<div class="fchips" role="group" aria-label="${t('Flag filter')}">${FLAGS.map(f => `<button class="chip fc ${f.v}" data-act="fFlag" data-v="${f.v}" aria-pressed="${S.filters.flags.has(f.v)}" aria-label="${esc(flagName(f.v))}" ${tip(flagName(f.v))}>${ic(f.icon)}<span class="sl">${esc(flagName(f.v))}</span><span class="n">${nf(flagCount(f.v))}</span></button>`).join('')}</div>
       <span class="count" aria-live="polite">${n('{done} / %n<span class="lb"> decided</span>', '{done} / %n<span class="lb"> decided</span>', nTot, {done:nf(nDec)})}${S.view.length < nTot ? `<span class="lb"> · ${t('{shown} shown', {shown:nf(S.view.length)})}</span>` : ''}</span>
       ${ib('delRejected', 'review', t('Review rejects'), nRej, nRej ? '' : 'disabled', HOTKEY.reviewRejects)}
       <button class="btn ghost ib" data-act="more" aria-haspopup="menu" aria-label="${t('More')}" ${tip(t('More'))}>${ic('more')}</button>
@@ -1702,8 +1708,6 @@ function renderFilters(){
     ${ch('fRating', 'any', t('Any'), anyRating, `${tip(t('Any rating'))}`)}${[0, 1, 2, 3, 4, 5].map(k => ch('fRating', k, nf(k) + '★', f.rating === k, `aria-label="${ratingText(k)}" ${tip(ratingText(k))}`)).join('')}</div></div>
   <div class="fgroup"><span class="lbl">${t('Colour')}</span><div class="chips">
     ${LABELS.map(l => `<button class="chip sw" data-act="fLabel" data-v="${l.id}" aria-pressed="${f.labels.has(l.id)}" aria-label="${labelText(l.id)}" ${tip(labelText(l.id))}><span class="dotx" style="background:${l.hex}"></span></button>`).join('')}</div></div>
-  <div class="fgroup"><span class="lbl">${t('Flag')}</span><div class="chips">
-    ${FLAGS.map(fl => ch('fFlag', fl.v, ic(fl.icon) + flagName(fl.v), f.flags.has(fl.v))).join('')}</div></div>
   <div class="fgroup"><span class="lbl">${t('Pairing')}</span><div class="chips">
     ${ch('fPair', 'pair', t('Pairs'), f.pairs.has('pair'))}${ch('fPair', 'jpg', t('JPEG only'), f.pairs.has('jpg'))}${ch('fPair', 'raw', t('RAW only'), f.pairs.has('raw'))}</div></div>
   <div class="fgroup"><span class="lbl">${t('Keep RAW')}</span><div class="chips">
@@ -1725,7 +1729,7 @@ function tileInner(it){
   ${it.ambiguous ? `<span class="amb" ${tip(t('Ambiguous name: {count} files are called {name}, ignoring case, so none is paired', {count:nf(it.ambiguous), name:it.base}))}>!</span>` : ''}<span class="burst" hidden></span>${isRO(it) ? `<span class="lock" role="img" aria-label="${esc(t('Read only'))}" ${tip(t(READ_ONLY))}>${ic('lock')}</span>` : ''}<span class="chk" ${tip(t('Selected'))}>${ic('check')}</span><span class="rejx" aria-hidden="true" ${tip(flagName('reject'))}>${ic('flagX')}</span><div class="ov"><span class="stars" aria-hidden="true"></span><span class="dotc" hidden></span><span class="tgn" hidden>${ic('tag')}<b></b></span><span class="flw"></span></div>`;
 }
 function tileLabel(it){
-  const bits = [stem(it), pairLabel(it)]; if (it.rating) bits.push(n('%n star', '%n stars', it.rating)); if (it.label) bits.push(t('{name} label', {name:labelName(it.label)})); if (it.flag !== 'none') bits.push(flagName(it.flag).toLowerCase()); if (it.keepRaw) bits.push(t('Keep RAW')); if (isRO(it)) bits.push(t('Read only')); if (it.tags.length) bits.push(n('%n tag', '%n tags', it.tags.length)); if (it.ambiguous) bits.push(t('ambiguous name'));
+  const bits = [stem(it)]; if (pairType(it) !== 'pair') bits.push(pairLabel(it)); if (it.rating) bits.push(n('%n star', '%n stars', it.rating)); if (it.label) bits.push(t('{name} label', {name:labelName(it.label)})); if (it.flag !== 'none') bits.push(flagName(it.flag).toLowerCase()); if (it.keepRaw) bits.push(t('Keep RAW')); if (isRO(it)) bits.push(t('Read only')); if (it.tags.length) bits.push(n('%n tag', '%n tags', it.tags.length)); if (it.ambiguous) bits.push(t('ambiguous name'));
   return bits.join(', ');
 }
 function updateTile(id){

@@ -8,7 +8,7 @@
 	<name>honeycomb</name>
 	<summary>Cull RAW+JPEG photo pairs, made for desktop and tablet</summary>
 	<description><![CDATA[A photo shot as RAW+JPEG is two files with the same base name; honeycomb treats them as one picture. Look at it once, rate, label, pick or reject it once, and delete both files and their XMP sidecars together into the trash bin.]]></description>
-	<version>0.2.0</version>
+	<version>0.4.0</version>
 	<licence>agpl</licence>
 	<author>Andy Pollari</author>
 	<namespace>Honeycomb</namespace>
@@ -31,6 +31,7 @@
 	<background-jobs>
 		<job>OCA\Honeycomb\BackgroundJob\SweepVanishedRows</job>
 		<job>OCA\Honeycomb\BackgroundJob\QueueLibraryScans</job>
+		<job>OCA\Honeycomb\BackgroundJob\PruneStatistics</job>
 	</background-jobs>
 	<repair-steps>
 		<pre-migration>
@@ -40,6 +41,7 @@
 	<commands>
 		<command>OCA\Honeycomb\Command\ClearCache</command>
 		<command>OCA\Honeycomb\Command\Cleanup</command>
+		<command>OCA\Honeycomb\Command\DeleteState</command>
 		<command>OCA\Honeycomb\Command\JobsStatus</command>
 		<command>OCA\Honeycomb\Command\StatsReset</command>
 	</commands>

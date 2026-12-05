@@ -38,7 +38,7 @@ async function openRotatedPair(page: Page) {
 	await upload(page, `${folder}/_MG_1032.jpg`, withCaptureTime(JPEG, '2026:11:10 12:00:02'))
 
 	await cullFolder(page, folder)
-	await page.getByRole('gridcell', { name: /^_MG_1031, JPG\+CR2/ }).click()
+	await page.getByRole('gridcell', { name: /^_MG_1031/ }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	const guide = loupe.getByRole('dialog', { name: 'How to cull' })
 	await guide.getByRole('button', { name: 'Got it' }).click()
@@ -175,6 +175,9 @@ test('opens the info panel as a bottom sheet over the action bar on a phone', as
 	await expect(loupe.getByRole('separator', { name: 'Resize info panel' })).toBeHidden()
 	const stage = (await loupe.locator('.loupe-stage').boundingBox())!
 	expect(stage.width).toBe(phone.width)
+	// spec: LOUPE-001.30
+	const covered = await page.evaluate(({ top, width }) => Array.from({ length: Math.floor(width / 30) }, (_, step) => document.elementFromPoint(step * 30 + 15, top + 8)?.closest('.loupe-info') !== null), { top: box.y, width: phone.width })
+	expect(covered.every(Boolean)).toBe(true)
 	await page.screenshot({ path: testInfo.outputPath('loupe-info-phone.png') })
 })
 

@@ -5,17 +5,16 @@
 <script setup lang="ts">
 import type { Flag } from '../logic/decision.ts'
 
-import { t } from '@nextcloud/l10n'
 import AppIcon from './AppIcon.vue'
 import { FLAG_ICONS } from '../cull/flag-icons.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	flags: ReadonlySet<Flag>
 	/** The server's count per flag, shown on the chips; none while counting or for a folder source (IMMICH-002.13). */
 	counts?: Readonly<Record<Flag, number>> | null
-	/** Below 1024 px the chips show icon and count, from 1024 px icon and name (GRID-002.13) */
+	/** Below 1024 px the chips show icon and count, from 1024 px icon, name and count (GRID-002.13) */
 	compact?: boolean
 }>(), { counts: null, compact: false })
 
@@ -28,6 +27,14 @@ const CHIPS: readonly { flag: Flag, label: () => string }[] = [
 	{ flag: 'unflagged', label: () => t('honeycomb', 'Unflagged') },
 	{ flag: 'rejected', label: () => t('honeycomb', 'Rejected') },
 ]
+
+/** The accessible name holds every visible text: the name and the count. */
+function chipName(chip: { flag: Flag, label: () => string }): string {
+	return props.counts === null ? chip.label() : `${chip.label()} ${formatNumber(props.counts[chip.flag])}`
+}
+
+/** The count after a space, so the button's text reads "Picked 4" as its accessible name does. */
+const countText = (count: number): string => ` ${formatNumber(count)}`
 </script>
 
 <template>
@@ -41,12 +48,12 @@ const CHIPS: readonly { flag: Flag, label: () => string }[] = [
 			:key="chip.flag"
 			type="button"
 			class="flag-filter__chip"
-			:aria-label="chip.label()"
+			:aria-label="chipName(chip)"
 			:aria-pressed="props.flags.has(chip.flag)"
 			@click="emit('update:flags', toggleChip(props.flags, chip.flag))">
 			<AppIcon :name="FLAG_ICONS[chip.flag]" />
 			<span class="flag-filter__label">{{ chip.label() }}</span>
-			<span v-if="props.counts !== null" class="flag-filter__count">{{ formatNumber(props.counts[chip.flag]) }}</span>
+			<span v-if="props.counts !== null" class="flag-filter__count">{{ countText(props.counts[chip.flag]) }}</span>
 		</button>
 	</div>
 </template>
@@ -61,6 +68,8 @@ const CHIPS: readonly { flag: Flag, label: () => string }[] = [
 
 .flag-filter__count {
 	font-weight: normal;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-text-maxcontrast);
 }
 
 .flag-filter__chip :deep(.app-icon) {
@@ -86,10 +95,11 @@ const CHIPS: readonly { flag: Flag, label: () => string }[] = [
 }
 
 .flag-filter__chip[aria-pressed="true"] {
-	border-color: var(--color-primary-element);
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-	font-weight: bold;
+	border: 2px solid var(--color-primary-element);
+	background: var(--color-primary-element-light);
+	padding: 0 calc(2 * var(--default-grid-baseline) - 1px);
+	color: var(--color-main-text);
+	font-weight: 600;
 }
 
 .flag-filter__chip:focus-visible {
@@ -107,12 +117,6 @@ const CHIPS: readonly { flag: Flag, label: () => string }[] = [
 /* The compact chips swap the name for the count below 1024 px. */
 @media (max-width: 1023px) {
 	.flag-filter--compact .flag-filter__label {
-		display: none;
-	}
-}
-
-@media (min-width: 1024px) {
-	.flag-filter--compact .flag-filter__count {
 		display: none;
 	}
 }

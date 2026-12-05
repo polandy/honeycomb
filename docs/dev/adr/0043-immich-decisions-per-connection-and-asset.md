@@ -53,7 +53,7 @@ the asset that is shown (ADR 0041).
 |---|---|---|
 | `id` | bigint, autoincrement | primary key, like every honeycomb table |
 | `connection_id` | string 64 | the connection's `id` from the connections file (ADR 0042) |
-| `asset_id` | string 36 | the Immich asset id, a UUID in lower case |
+| `asset_id` | string 255 | the Immich asset id, a UUID in lower case |
 | `user_id` | string 64 | the Nextcloud user the connection belonged to when the row was written |
 | `rating` | smallint | 0 to 5, honeycomb's value; 0 is undecided and becomes Immich's `null` (ADR 0041) |
 | `colour_label` | string 16, nullable | one of the nine `COLOUR_LABELS`, or null |

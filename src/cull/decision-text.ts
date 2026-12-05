@@ -6,8 +6,7 @@ import type { TagChange } from '../logic/tag.ts'
 import type { DescribedStep, StepKind } from '../logic/undo.ts'
 import type { ToastAction } from '../shared/toast.ts'
 
-import { n, t } from '@nextcloud/l10n'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { colourLabelName } from './colour-labels.ts'
 
 /** The one name, or the count of the photos. */
@@ -99,17 +98,17 @@ export function flagsTryAgain(run: () => void): ToastAction {
 	return { label: t('honeycomb', 'Try again'), run }
 }
 
-/** The photos the filters show, while they hide some: "22 shown" (GRID-002.7). */
+/** The photos the filters show, while they hide some: "22 photos shown" (GRID-002.7). */
 export function shownText(shown: number): string {
-	return t('honeycomb', '{count} shown', { count: formatNumber(shown) })
+	return n('honeycomb', '{count} photo shown', '{count} photos shown', shown, { count: formatNumber(shown) })
 }
 
-/** The toolbar's progress: "4 / 24 decided", with "· 22 shown" while the filters hide photos (GRID-002.7). */
+/** The toolbar's progress: "4 of 24 photos decided", with "· 22 photos shown" while the filters hide photos (GRID-002.7). */
 export function cullProgressText(decided: number, total: number, shown: number | null): string {
 	return shown === null ? decidedText(decided, total) : `${decidedText(decided, total)} · ${shownText(shown)}`
 }
 
-/** The progress of a cull: "1,200 / 1,840 decided". */
+/** The progress of a cull: "1,200 of 1,840 photos decided". */
 export function decidedText(decided: number, total: number): string {
-	return n('honeycomb', '{decided} / {total} decided', '{decided} / {total} decided', total, { decided: formatNumber(decided), total: formatNumber(total) })
+	return n('honeycomb', '{decided} of {total} photo decided', '{decided} of {total} photos decided', total, { decided: formatNumber(decided), total: formatNumber(total) })
 }

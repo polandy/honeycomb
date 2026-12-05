@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dd4245bfd9332e58ed009845fc62a976",
+    "content-hash": "56eb1e77dcd2486f69ada34e2fc68b7b",
     "packages": [],
     "packages-dev": [
         {
@@ -1752,7 +1752,7 @@
         },
         {
             "name": "nextcloud/ocp",
-            "version": "dev-stable35",
+            "version": "v35.0.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nextcloud-deps/ocp.git",
@@ -1799,9 +1799,10 @@
             "description": "Composer package containing Nextcloud's public OCP API and the unstable NCU API",
             "support": {
                 "issues": "https://github.com/nextcloud-deps/ocp/issues",
-                "source": "https://github.com/nextcloud-deps/ocp/tree/stable35"
+                "source": "https://github.com/nextcloud-deps/ocp/tree/v35.0.3"
             },
-            "time": "2026-11-06T04:03:15+00:00"
+            "time": "2026-11-06T04:03:15+00:00",
+            "published-time": "2026-11-13T03:59:03+00:00"
         },
         {
             "name": "nikic/php-parser",
@@ -5844,9 +5845,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "nextcloud/ocp": 20
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
@@ -5856,5 +5855,5 @@
     "platform-overrides": {
         "php": "8.3.16"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

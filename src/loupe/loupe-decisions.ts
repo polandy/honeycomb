@@ -8,13 +8,13 @@ import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { Toast } from '../shared/toast.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { commonDecision } from '../logic/decision-change.ts'
 import { isDecided, nextUndecided } from '../logic/decision.ts'
 import { stepRating } from '../logic/hotkeys.ts'
 import { swipeFlag } from '../logic/loupe-gesture.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
+import { t } from '../shared/l10n.ts'
 
 /** What the loupe's decisions read from it and hand to it. */
 export interface LoupeDecisionsContext<P extends Picture<{ readonly fileId: PictureId }>> {

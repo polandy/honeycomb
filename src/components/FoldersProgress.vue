@@ -5,11 +5,10 @@
 <script setup lang="ts">
 import type { FolderProgress } from '../logic/folder-progress.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import ProgressBar from './ProgressBar.vue'
 import { progressSummary, progressTexts, progressTitle } from '../folders/folders-text.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** The chosen root, null for the whole library. */
@@ -54,7 +53,7 @@ const texts = computed(() => progressTexts(props.progress))
 				<span class="folders-progress__root-name" translate="no">{{ each.root }}</span>
 				<ProgressBar
 					class="folders-progress__bar"
-					:label="t('honeycomb', '{root}: {percent} % of photos in done folders', { root: each.root, percent: each.progress.donePercent }, undefined, PLAIN_TEXT)"
+					:label="t('honeycomb', '{root}: {percent} % of the photos are in done folders', { root: each.root, percent: each.progress.donePercent }, undefined, PLAIN_TEXT)"
 					:value="each.progress.donePhotos"
 					:max="each.progress.photos" />
 				<span class="folders-progress__percent">{{ t('honeycomb', '{percent} %', { percent: each.progress.donePercent }) }}</span>

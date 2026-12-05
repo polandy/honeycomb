@@ -17,7 +17,7 @@ folders up to ×2. The weights are constants, not settings. A burst is a photo t
 after its predecessor, the series rule's gap (SERIES-001).
 
 The reason line joins, with ` · `: the share of undecided photos (`63 % undecided`), the photos in
-bursts (`18 in bursts`, left out with none), the bytes (`4.2 GB`, in MB below 1 GB) and the year of
+bursts (`18 in series`, left out with none), the bytes (`4.2 GB`, in MB below 1 GB) and the year of
 the oldest photo (`2019`, left out without a capture time).
 
 ## Acceptance criteria
@@ -43,9 +43,9 @@ the oldest photo (`2019`, left out without a capture time).
 
 ### FOLDERS-001.4 – The reason line
 
-- **Given** a folder with 63 of 100 photos undecided, 18 in bursts, 4.2 GB and oldest photo in 2019
+- **Given** a folder with 63 of 100 photos undecided, 18 in series, 4.2 GB and oldest photo in 2019
 - **When** its reason line is built
-- **Then** it reads `63 % undecided · 18 in bursts · 4.2 GB · 2019`, without the score
+- **Then** it reads `63 % undecided · 18 in series · 4.2 GB · 2019`, without the score
 
 ### FOLDERS-001.5 – Parts without a value are left out
 

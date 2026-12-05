@@ -34,6 +34,7 @@ honeycomb has these commands:
 | `occ honeycomb:cache:clear [<user>]` | Clears what honeycomb read from sidecars and photos, for one user or every user ([cache](../cache.md)) |
 | `occ honeycomb:stats:reset <user>\|--all [--dry-run] [--force]` | Deletes the statistics of one user or of every user after a question, or without one with `--force`; prints the rows each user lost; with `--dry-run` only prints the counts. Photos, sidecars and decisions stay ([statistics](../statistics.md#switch-it-off-or-reset-it)) |
 | `occ honeycomb:jobs` | Shows, for each background job (sweep, warm-up), its status, the time of its last run and its last error; changes nothing |
+| `occ honeycomb:delete:state <user> [<path>]` | Lists the sidecars a delete that stopped half-way left without their photo, with file id and path; changes nothing ([troubleshooting](troubleshooting.md#a-delete-that-stopped-half-way)) |
 | `occ honeycomb:cleanup` | Removes the picks and rejects of files that no longer exist or lie in a trash bin, for every user, and prints how many rows went |
 | `occ honeycomb:cleanup --all [--dry-run]` | Deletes every honeycomb row of every user and their honeycomb settings; with `--dry-run` only prints the row counts ([removing](removing.md#deleting-the-data-on-purpose)) |
 | `occ honeycomb:cleanup --all --drop [--dry-run]` | Drops the honeycomb tables and deletes its migrations, settings, background jobs and app config, so the app can be removed or installed fresh ([removing](removing.md#deleting-the-tables-too)) |
@@ -56,3 +57,9 @@ user removes all of their honeycomb data at once. Nextcloud's background jobs mu
 recommended). The picks and rejects of files in a trash bin stay until an admin runs
 `occ honeycomb:cleanup` or *Clean up orphaned data* in honeycomb's settings. A file in a group
 folder's trash bin keeps its row until it is deleted for good.
+
+## The honeycomb API
+
+The routes under `/apps/honeycomb/api/v1` belong to honeycomb's own screens and use your Nextcloud
+session. They are an internal API: not for scripts or other apps, and they can change with any
+release.

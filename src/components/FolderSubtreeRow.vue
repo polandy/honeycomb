@@ -5,7 +5,6 @@
 <script setup lang="ts">
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
@@ -14,7 +13,7 @@ import { imageUrl } from '../api/index.ts'
 import { foldersText, newText, photosText, splitText, subtreeStateText, undecidedText } from '../folders/folders-text.ts'
 import { scopeSums, subtreePreviews, subtreeState } from '../logic/folder-hierarchy.ts'
 import { percent } from '../logic/folder-row.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** A row of a level that stands for a folder with subfolders, in the switch's scope (FOLDERS-009). */
 const props = defineProps<{ node: FolderNode, label: string, includeSubfolders: boolean }>()

@@ -6,10 +6,9 @@ import type { AssetPill } from '../logic/immich-pills.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assetPills, clockDuration } from '../logic/immich-pills.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The pill as the tile shows it. */
 function tilePill(pill: AssetPill): TilePill {

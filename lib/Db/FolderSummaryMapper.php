@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\Store\FolderSummaryStore;
 use OCP\AppFramework\Db\TTransactional;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
+use Psr\Log\LoggerInterface;
 
 /** Keeps the one summary of each folder in `honeycomb_folder_summary`, without a user (ADR 0049). */
 final class FolderSummaryMapper implements FolderSummaryStore {
@@ -37,6 +38,7 @@ final class FolderSummaryMapper implements FolderSummaryStore {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private IDBConnection $db,
+		private LoggerInterface $logger,
 	) {
 	}
 
@@ -62,7 +64,7 @@ final class FolderSummaryMapper implements FolderSummaryStore {
 				self::nullableInt($row['last_activity']),
 				(int)$row['scanned_at'],
 				self::decodePreviews($row['previews']),
-				self::decodeShotDays($row['shot_days']),
+				$this->decodeShotDays($row['shot_days']),
 			);
 			$summaries[$summary->fileId] = $summary;
 		}
@@ -126,16 +128,21 @@ final class FolderSummaryMapper implements FolderSummaryStore {
 	}
 
 	/** @return array<string, int> */
-	private static function decodeShotDays(mixed $value): array {
+	private function decodeShotDays(mixed $value): array {
 		if (!is_string($value) || $value === '') {
 			return [];
 		}
 		$shotDays = [];
+		$malformed = false;
 		foreach (explode(',', $value) as $pair) {
 			if (preg_match('/^(\d{4}-\d{2}-\d{2}):(\d+)$/', $pair, $parts) !== 1) {
-				throw new \UnexpectedValueException("Malformed folder shot days: $value");
+				$malformed = true;
+				continue;
 			}
 			$shotDays[$parts[1]] = (int)$parts[2];
+		}
+		if ($malformed) {
+			$this->logger->warning("Dropped a malformed shot day of a folder summary: $value");
 		}
 		return $shotDays;
 	}
