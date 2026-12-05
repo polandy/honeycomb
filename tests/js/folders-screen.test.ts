@@ -149,6 +149,20 @@ describe('FoldersScreen', () => {
 		expect(document.body.querySelector('[role="dialog"]')).toBeNull()
 	})
 
+	// spec: MOVE-004.31
+	it('offers no Move folder… while originals are protected', async () => {
+		const wrapper = mountScreen(fakeList([OPEN]), ['/Photos'], null, true, true)
+		await showSuggested(wrapper)
+
+		await row_(wrapper, 'Trip').find(`[aria-label="${MARK}More for Trip"]`).trigger('click')
+		await flushPromises()
+
+		expect(dialogButton('Cull')).toBeDefined()
+		expect(dialogButton('Move folder…')).toBeUndefined()
+		dialogButton('Cancel')!.click()
+		await flushPromises()
+	})
+
 	// spec: FOLDERS-007.9
 	it('shows the library\'s progress with a bar per root, and one root\'s alone', async () => {
 		const wrapper = mountScreen(fakeList([OPEN, DONE, PHONE]), ['/Photos', '/Phone'])

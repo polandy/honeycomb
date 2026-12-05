@@ -18,4 +18,13 @@ describe('SelectionBar', () => {
 		expect(enabled).toEqual(['Move…', 'Delete…'])
 		expect(wrapper.find('.action-bar__note').exists()).toBe(true)
 	})
+	// spec: DELETE-002.37, MOVE-004.31
+	it('shows no Move or Delete while originals are protected', () => {
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, originalsProtected: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
+		const labels = wrapper.findAll('button').map((found) => found.text())
+
+		expect(labels).not.toContain('Move…')
+		expect(labels).not.toContain('Delete…')
+		expect(labels.length).toBeGreaterThan(0)
+	})
 })

@@ -36,4 +36,11 @@ describe('CullEmptyState', () => {
 		expect(wrapper.text()).toContain(`${MARK}Nothing matches these filters`)
 		expect(wrapper.findAll('button').map((each) => each.text())).toContain(`${MARK}Clear filters`)
 	})
+	// spec: DELETE-002.37
+	it('offers Review rejects for the rejects, but not while originals are protected', () => {
+		const shown = (originalsProtected: boolean) => mount(CullEmptyState, { props: { reason: null, rejected: 2, originalsProtected } }).findAll('button').map((each) => each.text())
+
+		expect(shown(false)).toContain(`${MARK}Review rejects`)
+		expect(shown(true)).not.toContain(`${MARK}Review rejects`)
+	})
 })

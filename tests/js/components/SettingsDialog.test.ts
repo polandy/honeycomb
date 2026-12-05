@@ -16,9 +16,9 @@ import { AppSettingsDialogStub, AppSettingsSectionStub } from './stubs.ts'
 const MARK = TRANSLATED_MARK
 
 /** The open dialog over the given settings. */
-function mountDialog(settings: Partial<Settings> = {}, gestureGuideSeen = false, admin = false, check: (root: string) => Promise<boolean> = async () => true) {
+function mountDialog(settings: Partial<Settings> = {}, gestureGuideSeen = false, admin = false, check: (root: string) => Promise<boolean> = async () => true, originalsProtected = false) {
 	return mount(SettingsDialog, {
-		props: { open: true, settings: { ...DEFAULT_SETTINGS, ...settings }, gestureGuideSeen, admin, listFolders: async () => [], check },
+		props: { open: true, settings: { ...DEFAULT_SETTINGS, ...settings }, gestureGuideSeen, admin, listFolders: async () => [], check, originalsProtected },
 		global: { stubs: { NcAppSettingsDialog: AppSettingsDialogStub, NcAppSettingsSection: AppSettingsSectionStub, FolderTree: true } },
 	})
 }
@@ -178,6 +178,17 @@ describe('SettingsDialog', () => {
 		await button.trigger('click')
 
 		expect(wrapper.emitted('cleanUp')).toHaveLength(1)
+	})
+
+	// spec: DELETE-002.37
+	it('says in a General section first that deleting and moving is off while originals are protected, and shows no such section otherwise', () => {
+		const wrapper = mountDialog({}, false, false, async () => true, true)
+		const first = wrapper.find('section')
+
+		expect(first.attributes('id')).toBe('general')
+		expect(first.find('h3').text()).toBe(`${MARK}General`)
+		expect(first.find('p').text()).toBe(`${MARK}Deleting and moving is turned off by the administrator.`)
+		expect(mountDialog().find('#general').exists()).toBe(false)
 	})
 
 	// spec: SETTINGS-001.27

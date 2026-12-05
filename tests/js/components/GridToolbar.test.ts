@@ -356,6 +356,17 @@ describe('GridToolbar More menu', () => {
 		expect(menu.element.lastElementChild!.textContent!.replaceAll(MARK, '').trim()).toBe('Settings')
 	})
 
+	// spec: DELETE-002.37, DELETE-003.15, MOVE-004.31
+	it('shows no Review rejects, Remove RAWs or move entry, and no Files group, while originals are protected', () => {
+		const wrapper = mountToolbar({ paths: ['/A'], subfolders: false }, 1, { originalsProtected: true, rejected: 2, rawRemovable: 1, movable: 1, allMovable: 3 })
+		const menu = wrapper.find('.grid-more-menu')
+		const labels = wrapper.findAll('button').map((button) => `${button.attributes('aria-label') ?? ''} ${button.text()}`.replaceAll(MARK, ''))
+
+		expect(labels.filter((label) => /Review rejects|Remove RAWs|Move /.test(label))).toEqual([])
+		expect(menu.findAll('[role="group"]').map((group) => group.find('h3').text().replaceAll(MARK, ''))).toEqual(['View', 'Cull', 'Picks and rejects'])
+		expect(menu.findAll('hr')).toHaveLength(3)
+	})
+
 	// spec: GRID-001.21
 	it('explains XMP in a tooltip on the entry that writes it', () => {
 		const menu = mountToolbar({ paths: ['/A'], subfolders: false }, 1, { xmpToWrite: 3 }).find('.grid-more-menu')

@@ -45,8 +45,8 @@ function fakeHome(roots: readonly string[]) {
 	} satisfies Home
 }
 
-function mountHome(home: Home) {
-	return mount(FoldersHome, { props: { home, listFolders: async () => [] }, global: { stubs: { LibrarySetup: true, FoldersScreen: true } } })
+function mountHome(home: Home, originalsProtected = false) {
+	return mount(FoldersHome, { props: { home, listFolders: async () => [], originalsProtected }, global: { stubs: { LibrarySetup: true, FoldersScreen: true } } })
 }
 
 describe('FoldersHome', () => {
@@ -59,6 +59,12 @@ describe('FoldersHome', () => {
 		wrapper.findComponent(LibrarySetup).vm.$emit('save', ['/Photos'])
 
 		expect(home.saveRoots).toHaveBeenCalledWith(['/Photos'])
+	})
+
+	// spec: MOVE-004.31
+	it('hands the protected switch to the screen', () => {
+		expect(mountHome(fakeHome(['/Photos']), true).findComponent(FoldersScreen).props('originalsProtected')).toBe(true)
+		expect(mountHome(fakeHome(['/Photos'])).findComponent(FoldersScreen).props('originalsProtected')).toBe(false)
 	})
 
 	// spec: FOLDERS-007.13

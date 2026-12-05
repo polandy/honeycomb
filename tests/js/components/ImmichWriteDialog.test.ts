@@ -23,7 +23,7 @@ const PENDING = [candidate('r1', { flag: 'rejected' }), candidate('top', { flag:
 const CHECKED = [checked('r1'), checked('top', { stackSize: 3 }), checked('p1'), checked('s1')]
 
 /** The dialog over a fake server whose check and write wait until the test answers them. */
-async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCandidate[] = PENDING, canDelete = true) {
+async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCandidate[] = PENDING, canDelete = true, originalsProtected = false) {
 	const checks: { answer: (rows: WriteCheck) => void, fail: (error: Error) => void }[] = []
 	const writes: { requests: readonly WriteRequest[], answer: (rows: WriteResult[]) => void }[] = []
 	const api: ImmichWriteApi = {
@@ -32,7 +32,7 @@ async function mountDialog(answered: CheckedAsset[] = CHECKED, pending: WriteCan
 		write: (_id, requests) => new Promise((answer) => writes.push({ requests, answer })),
 		imageUrl: (id, assetId, size) => `/${id}/${assetId}/${size}`,
 	}
-	const write = useImmichWrite(api, () => FAMILY, () => new Map())
+	const write = useImmichWrite(api, () => FAMILY, () => new Map(), undefined, undefined, undefined, () => originalsProtected)
 	mount(ImmichWriteDialog, { props: { write }, attachTo: document.body })
 	const opening = write.open()
 	await flushPromises()
@@ -122,6 +122,20 @@ describe('ImmichWriteDialog', () => {
 		expect(radio('trash').disabled).toBe(true)
 		expect(radio('archive').checked).toBe(true)
 		expect(text()).toContain('Your API key lacks asset.delete')
+		expect(text()).toContain('They leave the Immich timeline')
+	})
+
+	// spec: IMMICH-004.43
+	it('offers no trash and archives the rejects while originals are protected, saying they stay in Immich', async () => {
+		const { answer, text } = await mountDialog(CHECKED, PENDING, true, true)
+		await answer()
+
+		const values = [...document.body.querySelectorAll('input[type="radio"]')].map((input) => input.getAttribute('value'))
+		expect(values).not.toContain('trash')
+		expect(values).toContain('archive')
+		expect(text()).not.toContain('Move to Immich trash')
+		expect(text()).toContain('Deleting is turned off by the administrator, so rejected photos stay in Immich and never go to its trash.')
+		expect(text()).not.toContain('Your API key lacks')
 		expect(text()).toContain('They leave the Immich timeline')
 	})
 

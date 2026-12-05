@@ -43,4 +43,16 @@ describe('APP_SEAMS', () => {
 		document.body.append(root)
 		expect(APP_SEAMS.admin()).toBe(true)
 	})
+	// spec: DELETE-002.37
+	it('takes the protected originals switch from the element the server renders, off when missing', () => {
+		const root = document.createElement('div')
+		root.id = 'honeycomb'
+		document.body.append(root)
+		expect(APP_SEAMS.originalsProtected()).toBe(false)
+
+		root.dataset.protectOriginals = 'true'
+		expect(APP_SEAMS.originalsProtected()).toBe(true)
+		root.dataset.protectOriginals = 'false'
+		expect(APP_SEAMS.originalsProtected()).toBe(false)
+	})
 })

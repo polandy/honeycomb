@@ -26,8 +26,8 @@ export function fakeList(rows: readonly FolderRow[], state: FolderList['state'][
 	return { rows: shallowRef(rows), state: ref(state), updating: ref(updating), withoutPhotos: ref(withoutPhotos), shown: ref(true), refresh: vi.fn(async () => undefined) } satisfies FolderList
 }
 
-export function mountScreen(list: FolderList, roots: readonly string[] = ['/Photos'], focusRow: { fileId: number } | null = null, includeSubfolders = true) {
-	return mount(FoldersScreen, { props: { folders: list, roots, now: () => NOW, focusRow, includeSubfolders }, attachTo: document.body })
+export function mountScreen(list: FolderList, roots: readonly string[] = ['/Photos'], focusRow: { fileId: number } | null = null, includeSubfolders = true, originalsProtected = false) {
+	return mount(FoldersScreen, { props: { folders: list, roots, now: () => NOW, focusRow, includeSubfolders, originalsProtected }, attachTo: document.body })
 }
 
 export type Screen = ReturnType<typeof mountScreen>

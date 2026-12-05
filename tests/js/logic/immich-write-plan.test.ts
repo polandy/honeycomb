@@ -173,6 +173,16 @@ describe('planWrite', () => {
 		expect(plan).toMatchObject({ rejectAs: 'archive', canDelete: false, changes: [{ assetId: 'a', archived: true }], conflicts: [] })
 	})
 
+	// spec: IMMICH-004.43
+	it('archives the rejects and sends no trash while originals are protected, also with asset.delete', () => {
+		const plan = planWrite([candidate('a', { flag: 'rejected' }), candidate('b', { flag: 'picked' })], checks(checked('a'), checked('b')), { ...TRASH, picksAsFavorites: true, originalsProtected: true }, NO_CHOICES)
+
+		expect(plan).toMatchObject({ rejectAs: 'archive', originalsProtected: true })
+		expect(plan.changes).toEqual([{ assetId: 'a', archived: true }, { assetId: 'b', favorite: true }])
+		expect(planWrite([candidate('a', { flag: 'rejected' })], checks(checked('a')), { ...TRASH, rejectAs: 'rating', originalsProtected: true }, NO_CHOICES).rejectAs).toBe('rating')
+		expect(planWrite([candidate('a', { flag: 'rejected' })], checks(checked('a')), TRASH, NO_CHOICES)).toMatchObject({ rejectAs: 'trash', originalsProtected: false })
+	})
+
 	// spec: IMMICH-004.13
 	it('counts the pending decisions without a check and sends nothing for an asset Immich did not answer', () => {
 		const plan = planWrite([candidate('a', { flag: 'rejected' }), candidate('b', {})], new Map(), TRASH, NO_CHOICES)
