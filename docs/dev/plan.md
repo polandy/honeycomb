@@ -175,6 +175,11 @@ merged. The exception to rule 1, the mapping and the pull request order are in A
 connections file in ADR 0042, the decision table in ADR 0043, the source's API in ADR 0044; the
 behaviour is in the specs IMMICH-001 to IMMICH-004.
 
+**Roadmap (proposed 2026-12-05, ADR 0075, awaiting owner approval).** The owner decided on
+2026-12-02 that Immich is a growing source. Order: PR 10c (UI), then Phase 2 write (IMMICH-004), then
+Immich albums (scope, list and *Folders* rows, a per-user done status in a new table), then
+the kinds *Screenshots* and *Messenger images* by a server-side classification job.
+
 ### M11 – Culling aids
 
 Asked by the owner on 2026-11-20: honeycomb helps to cull by measuring each series member's

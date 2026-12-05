@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0075). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0076). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Status line:** `accepted` or `superseded by [NNNN]`, nothing else. The detail lives in the
@@ -40,7 +40,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Settings, view state | [0014](0014-settings-endpoint.md), [0051](0051-settings-lists-in-their-own-keys.md), [0019](0019-view-state-endpoint.md) |
 | Frontend navigation and screen context | [0020](0020-close-the-navigation-through-the-event-bus.md), [0028](0028-screens-read-the-cull-from-a-provided-context.md), [0033](0033-content-hashed-entry-scripts.md) |
 | App data on removal | [0053](0053-app-data-on-removal.md) |
-| Immich: scope and integration | [0041](0041-immich-as-an-external-picture-source.md), [0071](0071-immich-stays-integrated.md) |
+| Immich: scope and integration | [0041](0041-immich-as-an-external-picture-source.md), [0071](0071-immich-stays-integrated.md), [0075](0075-immich-as-a-growing-data-source.md) (proposed: albums, kinds, order) |
 | Immich: connections file | [0042](0042-declarative-immich-connections.md) |
 | Immich: decisions and API | [0043](0043-immich-decisions-per-connection-and-asset.md), [0044](0044-immich-source-api.md) |
 | Picture source adapter | [0058](0058-picture-source-adapter.md) |
