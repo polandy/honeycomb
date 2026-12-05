@@ -28,19 +28,6 @@ export function captureTime(picture: Picture<ListingEntry>): number {
 	return captured?.captureTime ?? members[0]!.mtime
 }
 
-/** At most PICTURE_CAP pictures, the earliest by capture time, in their given order; `cut` when some were left out. */
-export function capPictures(pictures: readonly Picture<ListingEntry>[]): { pictures: Picture<ListingEntry>[], cut: boolean } {
-	if (pictures.length <= PICTURE_CAP) {
-		return { pictures: [...pictures], cut: false }
-	}
-	const times = pictures.map(captureTime)
-	const kept = pictures.map((_, index) => index)
-		.sort((a, b) => times[a]! - times[b]!)
-		.slice(0, PICTURE_CAP)
-		.sort((a, b) => a - b)
-	return { pictures: kept.map((index) => pictures[index]!), cut: true }
-}
-
 /** How the grid sorts pictures (Q18). */
 export type SortOrder = 'file-name' | 'capture-time'
 

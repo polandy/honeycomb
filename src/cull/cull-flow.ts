@@ -21,12 +21,12 @@ import type { FlagTakenBack } from './cull-writes.ts'
 
 import { computed, shallowRef, watch } from 'vue'
 import { sharpnessBy } from '../hashes/quality-of.ts'
-import { prepareCull, warmMembers } from '../logic/cull.ts'
+import { warmMembers } from '../logic/cull.ts'
 import { resolveChange } from '../logic/decision-change.ts'
 import { countsAsDecided, UNDECIDED } from '../logic/decision.ts'
 import { listedPictures } from '../logic/listing.ts'
 import { folderSetOf, folderSource } from '../logic/opened-source.ts'
-import { memberIds } from '../logic/pairing.ts'
+import { memberIds, pairPictures } from '../logic/pairing.ts'
 import { emptyReason, filterPictures, isDefaultFlags, matchesFilters, pictureFolders, progress } from '../logic/picture-filter.ts'
 import { listedRows, pictureFlag, readDecision } from '../logic/picture-flag.ts'
 import { sortPictures } from '../logic/picture-order.ts'
@@ -64,8 +64,12 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const folderSet = computed(() => folderSetOf(source.value))
 	const entries = shallowRef<readonly ListingEntry[]>([])
 	const paired = shallowRef<Picture<ListingEntry>[]>([])
+	/** The pictures the server's cap left out of the listing. */
+	const omitted = shallowRef(0)
 	const pairingKey = computed(() => JSON.stringify(pairingSettings(settings())))
 	const pairing = computed(() => JSON.parse(pairingKey.value) as PairingSettings)
+	/** Set while the cap cut the folder set: the photos the grid shows of all of them. */
+	const capped = computed(() => (omitted.value > 0 ? { shown: paired.value.length, total: paired.value.length + omitted.value } : null))
 	const pictures = computed(() => (settings().showSingles ? paired.value : paired.value.filter((picture) => picture.raw !== null && picture.rendered !== null)))
 	/** The file ids a read or a step has set, so a later read leaves them as they are (XMP-003.3). */
 	let settled = new Set<PictureId>()
@@ -102,13 +106,19 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const warmer = usePreviewWarmer(api.warmPreviews, storage)
 	const seriesEdits = useSeriesEdits({ record: steps.record, rows: () => storedSeries.rows.value, newId: storedSeries.newId, seriesOf: () => seriesState.seriesOf.value })
 
+	/** Pairs the listed entries into the grid's pictures. */
+	function pair(listed: readonly ListingEntry[]) {
+		paired.value = pairPictures(listed, pairing.value)
+	}
+
 	/** Shows the pictures of the confirmed folders with fresh filters and the listing's flags, then reads their sidecars. */
 	function open(set: FolderSet, listed: readonly ListingEntry[], listedAccess: ListedAccess = NO_ACCESS) {
 		source.value = folderSource(set)
 		access.open(listedAccess)
+		omitted.value = listedAccess.omitted ?? 0
 		opening++
 		entries.value = listed
-		paired.value = prepareCull(listed, pairing.value).pictures
+		pair(listed)
 		steps.open()
 		steps.put(listedRows(paired.value))
 		settled = new Set()
@@ -121,7 +131,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	}
 
 	watch(pairing, () => {
-		paired.value = prepareCull(entries.value, pairing.value).pictures
+		pair(entries.value)
 		loadDecisions(paired.value)
 	})
 
@@ -235,7 +245,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Puts files back into the listing and pairs it again; the restored pictures not set yet show their listed flags, then their sidecars are read. */
 	function restoreFiles(restored: readonly ListingEntry[]) {
 		entries.value = [...entries.value, ...restored]
-		paired.value = prepareCull(entries.value, pairing.value).pictures
+		pair(entries.value)
 		const fileIds = new Set(restored.map((entry) => entry.fileId))
 		storedSeries.restore([...fileIds])
 		const pictures = paired.value.filter((picture) => memberIds(picture).some((fileId) => fileIds.has(fileId)))
@@ -257,6 +267,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		grouped,
 		view,
 		progress: cullProgress,
+		capped,
 		filters,
 		activeFilters: options.activeFilters,
 		empty,

@@ -10,7 +10,7 @@ vi.mock('@nextcloud/router', () => ({ generateUrl: (url: string) => `/index.php$
 describe('listEntries with excluded folders', () => {
 	// spec: LISTING-001.16
 	it('names the excluded folders below the listed one', async () => {
-		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false, total: 0 } })
 
 		await listEntries('/Photos', true, ['/Photos/Raw', '/Photos/Old'])
 
@@ -19,7 +19,7 @@ describe('listEntries with excluded folders', () => {
 
 	// spec: LISTING-001.16
 	it('leaves the parameter out when nothing is excluded', async () => {
-		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false, total: 0 } })
 
 		await listEntries('/Photos', true, [])
 
