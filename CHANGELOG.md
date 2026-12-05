@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.0](https://github.com/polandy/honeycomb/compare/v0.3.0...v0.4.0) (2026-12-05)
+
+
+### Features
+
+* **admin:** add troubleshooting, delete-state occ, weekly Dependabot, pinned ocp ([#563](https://github.com/polandy/honeycomb/issues/563)) ([11feb1c](https://github.com/polandy/honeycomb/commit/11feb1c90fa3e8e085cda134257019efca5b721c))
+* **ui:** outlined flag chips with counts and ringed selected tiles (review D1, D4) ([#545](https://github.com/polandy/honeycomb/issues/545)) ([4d5e6a1](https://github.com/polandy/honeycomb/commit/4d5e6a10f11527b76459c85827ee4beb96b426c8))
+* **xmp:** take over a changed sidecar's flag with the setting off, state matrix and listener evaluation (A5) ([#549](https://github.com/polandy/honeycomb/issues/549)) ([2036803](https://github.com/polandy/honeycomb/commit/2036803f180b66893183caa254b7c22859331a97))
+
+
+### Bug Fixes
+
+* **folders:** treat a zero capture date as unknown and tolerate a bad stored shot day in the overview ([#558](https://github.com/polandy/honeycomb/issues/558)) ([409506b](https://github.com/polandy/honeycomb/commit/409506ba55ffb54c046f4b76ce4f652d6fc8ad60))
+* **l10n:** show numbers with a thousands separator unescaped in every locale ([#555](https://github.com/polandy/honeycomb/issues/555)) ([b53265e](https://github.com/polandy/honeycomb/commit/b53265e32688d823e9c09e59063dfecfa5d9921b))
+* **listing:** cut an oversized folder set by capture time, not storage order ([#560](https://github.com/polandy/honeycomb/issues/560)) ([16914fa](https://github.com/polandy/honeycomb/commit/16914fa1c7070371b4cd17755a4c795d3b62d0e9))
+* **trash:** keep a name for the next second too, since Nextcloud may read its clock after the boundary ([#557](https://github.com/polandy/honeycomb/issues/557)) ([0eab46e](https://github.com/polandy/honeycomb/commit/0eab46eebc442edbb7f90e538c89c9c1e13c313d))
+* **ui:** folder picker says why Choose is disabled, shows counting and a retry and aborts a replaced count ([#556](https://github.com/polandy/honeycomb/issues/556)) ([d5aff53](https://github.com/polandy/honeycomb/commit/d5aff53726858355225d1a489802d9e77a3e5f73))
+* **ui:** review 2026-12-02 U4, U5, U6, U8 cull finished, rejects, job code, flags ([#553](https://github.com/polandy/honeycomb/issues/553)) ([d0e5545](https://github.com/polandy/honeycomb/commit/d0e55454008c1ad2d86afa5d12f8225f44debd30))
+* **ui:** UI polish for buttons, reject tiles, scan pickers, counters and wording ([#552](https://github.com/polandy/honeycomb/issues/552)) ([e3075a8](https://github.com/polandy/honeycomb/commit/e3075a8313009bab844942be824f3fea40bcb467))
+
 ## [0.3.0](https://github.com/polandy/honeycomb/compare/v0.2.0...v0.3.0) (2026-12-04)
 
 
