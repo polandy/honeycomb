@@ -31,7 +31,7 @@ describe('GridScreen', () => {
 		expect(wrapper.findComponent(GridToolbar).props()).toEqual({
 			folders: { set: SET, count: 2, back: false },
 			view: { tileSize: expect.any(Number), groupByFolder: false, fileNames: false, sortOrder: 'capture-time', flags: new Set(['picked', 'unflagged']), flagCounts: { picked: 0, unflagged: 3, rejected: 0 }, filtersOpen: false, activeFilters: 0 },
-			progress: { decided: 0, total: 3, shown: null },
+			progress: { decided: 0, total: 3, shown: null, cut: false },
 			selection: { selecting: false, selected: 0 },
 			tasks: { rejected: 1, series: 0, reducible: 0, rawRemovable: 1, movable: 0, allMovable: 3, clearable: 0, xmpToWrite: 5, resumeName: 'IMG_9', resumeOffered: true },
 		})
