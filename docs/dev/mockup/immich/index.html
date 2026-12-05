@@ -206,6 +206,9 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .toasts{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:90;pointer-events:none;padding:0 16px}
 .toast{pointer-events:auto;background:var(--ink);color:var(--paper);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);min-height:48px;max-width:100%}
 .toast button{min-height:var(--hit);padding:0 14px;border:0;background:transparent;color:var(--honey);font-weight:700;border-radius:8px}
+.mini{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--card-2);color:var(--muted);margin-left:6px;vertical-align:1px}
+.mini.ok{background:var(--ok-soft);color:var(--ok)}.mini.sh{background:var(--immich-soft);color:var(--text)}.mini.err{background:var(--warn-bg);color:var(--warn-text)}
+.albums-err{margin:4px 12px;font-size:13px;color:var(--warn-text)}.albums-err button{margin-top:6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -217,6 +220,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
   <label>Andy’s phone <select data-sc="state"><option value="ok">Connected</option><option value="unreachable">Immich unreachable</option><option value="refused">Key refused</option><option value="key">Key file unreadable</option><option value="version">Version not supported</option></select></label>
   <label><input type="checkbox" data-sc="noUserRead">Key without <code>user.read</code></label>
   <label><input type="checkbox" data-sc="failPage">Third page fails</label>
+  <label><input type="checkbox" data-sc="failAlbum">Album Lofoten fails</label>
   <label class="p2">Changes to write <select data-sc="write"><option value="large">Large (every decision)</option><option value="small">Small (six)</option></select></label>
   <label class="p2"><input type="checkbox" data-sc="noDelete">Key without <code>asset.delete</code></label>
   <span id="req" role="status"></span>
@@ -312,6 +316,16 @@ const CONNS = [
   {id:'andy-phone', label:'Andy’s phone', url:'https://immich.example.org', account:'Andy', picksAsFavorites:true, lib:library(4711, [700, 1100, 980, 880], [['Pixel 9 Pro', .8], ['Pixel 7', .12]]), dec:new Map(), position:null},
   {id:'family-ipad', label:'Family iPad', url:'https://immich.example.org', account:'Family', picksAsFavorites:false, lib:library(815, [60, 152, 120, 80], [['iPad Air', .85]]), dec:new Map(), position:null}
 ];
+/* albums: a contiguous slice [from, to) of the library; done = {at} marks the count when the user marked it done */
+CONNS[0].albums = [
+  {id:'a-iceland', name:'Iceland', from:100, to:140, shared:false, done:null},
+  {id:'a-best24', name:'Best of 2024', from:130, to:170, shared:false, done:{at:37}},
+  {id:'a-family', name:'Family 2026', from:0, to:12, shared:true, done:null},
+  {id:'a-engadin', name:'Engadin', from:400, to:412, shared:false, done:null},
+  {id:'a-lofoten', name:'Lofoten', from:300, to:325, shared:false, done:null},
+  {id:'a-winter', name:'Winter 2025', from:0, to:0, shared:false, done:null}
+];
+CONNS[1].albums = [{id:'a-kids', name:'Kids', from:20, to:40, shared:false, done:null}];
 const SPECIAL = [1, 2, 3, 9, 12, 15];
 (function seed(){
   const c = CONNS[0], L = c.lib, r = rng(99);
@@ -325,11 +339,12 @@ const SPECIAL = [1, 2, 3, 9, 12, 15];
   put(9, 'rejected', 0); L[9].imm.trashedElsewhere = true;
   put(12, 'rejected', 0); L[12].stack = 3;
   put(15, 'picked', 5);
+  for (let i = 400; i < 412; i++) put(i, 'picked', 3);
   c.position = {assetId:L[400].id};
 })();
 
 /* ---------- scenarios and the mock server (stands for honeycomb's routes, ADR 0044) ---------- */
-const SC = {phase:'1', conns:'two', state:'ok', noUserRead:false, failPage:false, write:'large', noDelete:false};
+const SC = {phase:'1', conns:'two', state:'ok', noUserRead:false, failPage:false, write:'large', noDelete:false, failAlbum:false};
 const REQ = {status:0, listing:0, counts:0, thumbnail:0, preview:0, save:0, position:0, check:0, write:0};
 const tally = () => { $('#req').textContent = `Requests: listing ${REQ.listing} · counts ${REQ.counts} · thumbnails ${REQ.thumbnail} · previews ${REQ.preview} · saves ${REQ.save}${SC.phase === '2' ? ` · check ${REQ.check} · write ${REQ.write}` : ''}`; };
 const later = (fn, ms = 280) => setTimeout(fn, ms);
@@ -344,6 +359,22 @@ const inKind = (f, p) => !f.kinds.size || f.kinds.has(p.kind);
 const passDec = (f, d) => (!f.flags.size || f.flags.has(d.flag)) && (f.rating == null || RATING_OPS[f.ratingOp].test(d.rating, f.rating));
 const timeOptions = () => [['last7', 'Last 7 days'], ...MONTHS.map(([m, , l]) => [`2026-${pad(m + 1)}`, l]), ['all', 'All phone uploads']];
 const deviceOptions = c => [...new Set(c.lib.map(p => p.device || NODEV))].sort((a, b) => (a === NODEV) - (b === NODEV) || a.localeCompare(b));
+const albumOf = (c, id) => c.albums.find(a => a.id === id);
+const albumAssets = (c, a) => c.lib.slice(a.from, a.to);
+const albumFails = a => SC.failAlbum && a.id === 'a-lofoten';
+const fmtShort = t => new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'}).format(t);
+function albumSummary(c, a){
+  const L = albumAssets(c, a), r = {count:L.length, picked:0, rejected:0, undecided:0, newest:L.length ? L[0].t : null};
+  for (const p of L){ const d = decOf(c, p); if (d.flag === 'picked') r.picked++; else if (d.flag === 'rejected') r.rejected++; if (!isDecided(d)) r.undecided++; }
+  return r;
+}
+function albumStatus(c, a){
+  if (albumFails(a)) return {text:'Could not count', cls:'err'};
+  const r = albumSummary(c, a), nw = a.done ? Math.max(0, r.count - a.done.at) : 0;
+  if (a.done) return {text:nw ? `Done · ${nw} new` : 'Done', cls:'ok'};
+  if (r.count && !r.undecided) return {text:'Complete', cls:'ok'};
+  return {text:'', cls:''};
+}
 const pendingOf = d => d.written ? d.flag !== d.written.flag || d.rating !== d.written.rating : isDecided(d);
 function setWriteScenario(){
   const c = CONNS[0], small = new Set(SPECIAL.map(i => c.lib[i].id));
@@ -358,7 +389,8 @@ function srvList(c, f, req, cb){
   later(() => {
     const st = stateOf(c); if (st !== 'ok') return cb({error:st});
     if (SC.failPage && req.nth === 3 && !req.retry) return cb({error:'unreachable'});
-    const Q = c.lib.filter(p => periodOf(f.time)(p) && inDev(f, p) && inKind(f, p));
+    const al = f.album && albumOf(c, f.album); if (al && albumFails(al)) return cb({error:'album'});
+    const Q = al ? albumAssets(c, al) : c.lib.filter(p => periodOf(f.time)(p) && inDev(f, p) && inKind(f, p));
     const L = passDec(f, UND) ? Q : Q.filter(p => c.dec.has(p.id) && passDec(f, c.dec.get(p.id)));
     let s, e;
     if (req.back != null){ e = req.back; s = Math.max(0, e - PAGE); }
@@ -370,7 +402,8 @@ function srvCounts(c, f, cb){
   REQ.counts++; tally();
   later(() => {
     const st = stateOf(c); if (st !== 'ok') return cb({error:st});
-    const inT = periodOf(f.time), Q = c.lib.filter(p => inT(p) && inDev(f, p) && inKind(f, p));
+    const al = f.album && albumOf(c, f.album); if (al && albumFails(al)) return cb({error:'album'});
+    const inT = periodOf(f.time), Q = al ? albumAssets(c, al) : c.lib.filter(p => inT(p) && inDev(f, p) && inKind(f, p));
     const flags = {picked:0, rejected:0, unflagged:0}; let decided = 0, matching = 0;
     for (const p of Q){ const d = decOf(c, p); flags[d.flag]++; if (isDecided(d)) decided++; if (passDec(f, d)) matching++; }
     cb({total:Q.length, decided, matching, flags,
@@ -409,13 +442,13 @@ function picture(p, size){
 const thumb = p => picture(p, 320), preview = p => picture(p, 1100);
 
 /* ---------- client state ---------- */
-const defaultFilters = () => ({time:'2026-11', devices:new Set(), kinds:new Set(), flags:new Set(), ratingOp:'atLeast', rating:null});
+const defaultFilters = () => ({album:null, time:'2026-11', devices:new Set(), kinds:new Set(), flags:new Set(), ratingOp:'atLeast', rating:null});
 const S = {source:'immich', connId:'andy-phone', f:defaultFilters(), loupeId:null, info:true, status:{}, counts:null, resumeDone:{}, write:{rejectAs:'trash', choices:{}}};
 let W = null;
 const freshWindow = () => ({gen:(W ? W.gen : 0) + 1, items:[], next:0, prev:null, busy:false, prevBusy:false, error:null, nth:0, retry:false});
 const conn = () => conns().find(c => c.id === S.connId) || conns()[0];
 const vis = () => { const c = conn(); return W.items.filter(p => passDec(S.f, decOf(c, p))); };
-const STATE_TEXT = {unreachable:'Immich unreachable', refused:'The API key is refused', key:'The API key cannot be read', version:'This Immich version is not supported'};
+const STATE_TEXT = {unreachable:'Immich unreachable', refused:'The API key is refused', key:'The API key cannot be read', version:'This Immich version is not supported', album:'The album could not be loaded'};
 const statusLine = c => { const st = S.status[c.id]; if (!st) return 'Checking the connection…'; if (st.state !== 'ok') return STATE_TEXT[st.state]; return st.account ? `Connected as ${st.account}` : c.label; };
 const dotOf = c => { const st = S.status[c.id]; return !st ? 'wait' : st.state !== 'ok' ? 'err' : SC.phase === '2' && pendingCount(c) ? 'pending' : ''; };
 const pendingCount = c => [...c.dec.values()].filter(pendingOf).length;
@@ -488,7 +521,16 @@ function renderNav(){
   }
   const c = conn(), C = S.counts, n = v => C ? nf(v) : '…', st = S.status[c.id];
   const list = conns().length > 1 ? `<div class="sect">${ic('user')}Connections</div>${conns().map(x => `<button class="it" data-act="conn" data-v="${x.id}" aria-pressed="${x.id === c.id}"><span class="dot ${dotOf(x)}"></span><span class="two"><span>${esc(x.label)}</span><small>${esc(statusLine(x))}</small></span></button>`).join('')}` : '';
-  nav.innerHTML = `${list}<div class="sect">${ic('cal')}Time</div>
+  const aErr = st && st.state !== 'ok';
+  const albums = `<div class="sect">${ic('folder')}Albums</div>
+    <button class="it" data-act="album" data-v="" aria-pressed="${!S.f.album}">${ic('folder')}<span class="two"><span>Library</span><small>All phone uploads</small></span></button>
+    ${aErr ? `<div class="albums-err" role="alert">Albums can’t be listed: ${esc(STATE_TEXT[st.state])}.<br><button class="btn" data-act="retryConn">Try again</button></div>`
+      : c.albums.length ? c.albums.map(a => { const sm = albumSummary(c, a), as = albumStatus(c, a);
+        return `<button class="it" data-act="album" data-v="${a.id}" aria-pressed="${S.f.album === a.id}">${ic('folder')}<span class="two"><span>${esc(a.name)}${a.shared ? '<span class="mini sh">Shared</span>' : ''}${as.text ? `<span class="mini ${as.cls}">${as.text}</span>` : ''}</span>
+          <small>${albumFails(a) ? 'Could not count' : sm.count ? `${nf(sm.count)} photos · ${nf(sm.undecided)} undecided · ${fmtShort(sm.newest)}` : '<b>Empty</b>'}</small></span></button>`; }).join('')
+      : '<div class="albums-err">No albums.</div>'}`;
+  if (S.f.album){ nav.innerHTML = `${list}${albums}<button class="it" data-act="albumBack">${ic('chevL')}<span>Back to the source list</span></button>`; return; }
+  nav.innerHTML = `${list}${albums}<div class="sect">${ic('cal')}Time</div>
     ${timeOptions().map(([k, l], i) => `<button class="it" data-act="time" data-v="${k}" aria-pressed="${S.f.time === k}"><span>${l}</span><span class="n">${n(C && C.periods[i])}</span></button>`).join('')}
     <div class="sect">${ic('phone')}Device</div>
     ${deviceOptions(c).map((d, i) => `<button class="it" data-act="dev" data-v="${esc(d)}" aria-pressed="${S.f.devices.has(d)}">${box(S.f.devices.has(d))}<span>${esc(d)}</span><span class="n">${n(C && C.devices[i].count)}</span></button>`).join('')}
@@ -503,11 +545,15 @@ function renderToolbar(){
   if (S.source === 'nextcloud'){ tb.innerHTML = `<div class="row"><div class="crumbs"><b>Nextcloud</b><span class="sep">›</span><span>Photos</span></div></div>`; return; }
   if (!immichUsable()){ tb.innerHTML = `<div class="row"><div class="crumbs"><b>Immich</b></div></div>`; return; }
   const c = conn(), C = S.counts, f = S.f, tl = timeOptions().find(x => x[0] === f.time)[1];
-  const resume = c.position && !S.resumeDone[c.id] && C ? `<div class="resume" role="status"><span>Continue where you left off · ${nf([...c.dec.values()].filter(isDecided).length)} / ${nf(c.lib.length)} decided</span>
+  const al = f.album && albumOf(c, f.album);
+  const resume = !al && c.position && !S.resumeDone[c.id] && C ? `<div class="resume" role="status"><span>Continue where you left off · ${nf([...c.dec.values()].filter(isDecided).length)} / ${nf(c.lib.length)} decided</span>
     <button class="btn primary" data-act="resume">Resume</button><button class="icon-btn" data-act="resumeNo" aria-label="Start from the newest">${ic('close')}</button></div>` : '';
   const op = RATING_OPS[f.ratingOp];
-  tb.innerHTML = `${resume}<div class="row"><div class="crumbs"><span>Immich</span><span class="sep">›</span><span>${esc(c.label)}</span><span class="sep">›</span><b>${tl}</b></div>
+  tb.innerHTML = `${resume}<div class="row"><div class="crumbs"><span>Immich</span><span class="sep">›</span><span>${esc(c.label)}</span><span class="sep">›</span>${al ? `<span>Albums</span><span class="sep">›</span><b>${esc(al.name)}</b>` : `<b>${tl}</b>`}</div>
     <span class="count">${C ? `${nf(C.matching)} of ${nf(C.total)} pictures · ${nf(C.decided)} decided` : 'Counting…'}</span></div>
+    ${al ? `<div class="row"><button class="btn" data-act="albumBack">${ic('chevL')}<span>Back to the source list</span></button>
+      ${al.done ? `<button class="btn" data-act="reopen">Reopen</button>` : `<button class="btn" data-act="markDone"${albumFails(al) || !al.to ? ' disabled' : ''}>Mark done</button>`}
+      ${al.shared ? '<div class="banner err" role="note"><b>Shared album.</b> Rejecting writes to Immich asks first: the asset leaves the album for everyone who shares it.</div>' : ''}</div>` : ''}
     <div class="row"><div class="row" role="group" aria-label="Flag filter">${FLAGS.map(([k, i, l]) => `<button class="chip" data-act="flagf" data-v="${k}" aria-pressed="${f.flags.has(k)}">${ic(i)}<span>${l}</span><span class="count">${C ? nf(C.flags[k]) : '…'}</span></button>`).join('')}</div>
     <div class="seg rating" role="group" aria-label="Rating filter"><button class="op" data-act="rop" aria-label="Comparison: ${op.name}">${op.sym}</button>${[1, 2, 3, 4, 5].map(k => `<button data-act="rstar" data-v="${k}" aria-pressed="${f.rating === k}" aria-label="${op.name} ${k} stars">${'★'}${k}</button>`).join('')}</div></div>`;
 }
@@ -528,11 +574,11 @@ function renderGrid(){
   if (S.source === 'nextcloud'){ g.innerHTML = `<div class="note"><b>The folder cull you know.</b><br>Nextcloud folders work as before: pairs, sidecars, the Nextcloud trash bin. Immich reads these photos as an external library and follows on its next scan.${SC.conns !== 'none' ? ' Switch to <b>Immich</b> above to cull the phone uploads that live only in Immich.' : ''}</div>`; renderFoot(); return; }
   if (SC.conns === 'broken'){ g.innerHTML = '<div class="note"><b>Immich is unavailable because of the server configuration.</b><br>Ask your Nextcloud admin to check the Immich connections. Your Nextcloud folders work as before.</div>'; renderFoot(); return; }
   const c = conn();
-  if (W.error && !W.items.length){ g.innerHTML = `<div class="note"><b>${STATE_TEXT[W.error]}.</b><br>Decisions already made stay in honeycomb${conns().length > 1 ? ', and your other connections work' : ''}. ${W.error === 'version' ? 'Ask your admin to update Immich.' : W.error === 'unreachable' ? 'Try again in a moment.' : 'Ask your Nextcloud admin to check this connection’s API key.'}<br><button class="btn" data-act="retryConn">Try again</button></div>`; renderFoot(); return; }
+  if (W.error && !W.items.length){ g.innerHTML = `<div class="note"><b>${STATE_TEXT[W.error]}.</b><br>Decisions already made stay in honeycomb${conns().length > 1 ? ', and your other connections work' : ''}. ${W.error === 'album' ? 'The rest of the connection works. Try again, or go back to the source list.' : W.error === 'version' ? 'Ask your admin to update Immich.' : W.error === 'unreachable' ? 'Try again in a moment.' : 'Ask your Nextcloud admin to check this connection’s API key.'}<br><button class="btn" data-act="retryConn">Try again</button></div>`; renderFoot(); return; }
   const v = vis();
   let html = W.prev !== null ? '<div class="day" id="top">Newer pictures load as you scroll up</div>' : '', last = '';
   for (const p of v){ const d = fmtDay(p.t); if (d !== last){ html += `<div class="day">${esc(d)}</div>`; last = d; } html += tileHtml(c, p); }
-  if (!v.length && !W.busy && W.next === null) html = '<p class="empty">No photos match. Change the time, device or flag filter.</p>';
+  if (!v.length && !W.busy && W.next === null) html = S.f.album ? (albumOf(c, S.f.album).to ? '<p class="empty">No photos match. Change the flag or rating filter.</p>' : '<p class="empty"><b>This album is empty.</b> Add photos to it in Immich.</p>') : '<p class="empty">No photos match. Change the time, device or flag filter.</p>';
   g.innerHTML = html; renderFoot();
   thumbIO.disconnect(); g.querySelectorAll('img[data-a]').forEach(i => thumbIO.observe(i));
   topIO.disconnect(); if ($('#top')) topIO.observe($('#top'));
@@ -542,7 +588,7 @@ function renderFoot(){
   if (!immichUsable() || (W.error && !W.items.length)){ f.innerHTML = ''; return; }
   f.innerHTML = W.error ? `<div class="banner err">${STATE_TEXT[W.error]}. The pictures above stay.</div><button class="btn" data-act="retry">Try again</button>`
     : W.busy ? `<div class="skel" aria-hidden="true">${'<i></i>'.repeat(6)}</div><span>Loading more phone uploads…</span>`
-    : W.next === null && vis().length ? `<span>End of the phone uploads for these filters</span>` : '';
+    : W.next === null && vis().length ? `<span>${S.f.album ? 'End of the album' : 'End of the phone uploads for these filters'}</span>` : '';
 }
 
 /* ---------- loupe ---------- */
@@ -748,6 +794,10 @@ document.addEventListener('click', e => {
     }
     case 'resumeNo': S.resumeDone[conn().id] = true; renderToolbar(); break;
     case 'retry': W.error = null; W.retry = true; W.nth--; loadNext(); break;
+    case 'album': S.f = {...defaultFilters(), album:v || null}; if (!v) S.f.time = '2026-11'; $('#app').dataset.nav = 'closed'; closeLoupe(true); restart(); break;
+    case 'albumBack': S.f = defaultFilters(); $('#app').dataset.nav = 'open'; closeLoupe(true); restart(); break;
+    case 'markDone': { const c = conn(), a = albumOf(c, S.f.album); a.done = {at:a.to - a.from}; toast(`${a.name} marked done. Nothing was written to Immich.`); render(); break; }
+    case 'reopen': { const a = albumOf(conn(), S.f.album); a.done = null; render(); break; }
     case 'retryConn': openConnection(); break;
     case 'open': case 'go': go(el.dataset.id); break;
     case 'close': closeLoupe(); break;
