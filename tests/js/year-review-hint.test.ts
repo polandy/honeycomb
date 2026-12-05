@@ -3,12 +3,13 @@
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { MIN_DECIDED_FOR_REVIEW } from '../../src/logic/year-review.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { useYearReviewHint } from '../../src/statistics/year-review-hint.ts'
 
 vi.mock('../../src/shared/logger.ts', () => ({ logger: { error: vi.fn() } }))
 
-function hintOn(today: string, answer: () => Promise<unknown>, save: () => Promise<void> = async () => undefined) {
+function hintOn(today: string, answer: () => Promise<unknown>, save: () => Promise<void> = async () => undefined, decided: (year: number) => Promise<number> = async () => MIN_DECIDED_FOR_REVIEW) {
 	const saved: unknown[] = []
 	const hint = useYearReviewHint({
 		loadViewState: answer,
@@ -16,7 +17,7 @@ function hintOn(today: string, answer: () => Promise<unknown>, save: () => Promi
 			saved.push(patch)
 			return save()
 		},
-	}, () => today)
+	}, () => today, decided)
 	return { hint, saved }
 }
 
@@ -39,6 +40,33 @@ describe('useYearReviewHint', () => {
 
 		expect(closed.hint.year.value).toBeNull()
 		expect(summer.hint.year.value).toBeNull()
+	})
+
+	// spec: STATS-001.25
+	it('stays away below the minimum of decided pictures, and asks only while a year is due', async () => {
+		const asked: number[] = []
+		const few = hintOn('2026-12-01', async () => ({}), undefined, async (year) => {
+			asked.push(year)
+			return MIN_DECIDED_FOR_REVIEW - 1
+		})
+		const summer = hintOn('2026-07-01', async () => ({}), undefined, async (year) => {
+			asked.push(year)
+			return 1000
+		})
+		await flushPromises()
+
+		expect(few.hint.year.value).toBeNull()
+		expect(summer.hint.year.value).toBeNull()
+		expect(asked).toEqual([2026])
+	})
+
+	// spec: STATS-001.25
+	it('logs a failed count and shows no hint', async () => {
+		const { hint } = hintOn('2026-12-01', async () => ({}), undefined, () => Promise.reject(new Error('offline')))
+		await flushPromises()
+
+		expect(hint.year.value).toBeNull()
+		expect(logger.error).toHaveBeenCalledWith('Could not count the decided pictures of the year.', { error: new Error('offline') })
 	})
 
 	// spec: STATS-001.48

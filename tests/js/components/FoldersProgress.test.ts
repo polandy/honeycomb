@@ -28,6 +28,6 @@ describe('FoldersProgress', () => {
 
 		const untitled = mount(FoldersProgress, { props: { root: null, roots: 1, progress: PROGRESS.total, perRoot: [], titled: false } })
 		expect(untitled.find('.folders-progress__head').exists()).toBe(false)
-		expect(untitled.find('.folders-progress__headline').text()).toBe('50 % of the photos are in done folders')
+		expect(untitled.find('.folders-progress__headline').text()).toBe('100 of 200 photos open, 1 of 2 folders done')
 	})
 })

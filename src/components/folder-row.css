@@ -31,6 +31,14 @@
 	}
 }
 
+.folder-row--go {
+	cursor: pointer;
+}
+
+.folder-row--go:hover {
+	border-color: var(--color-primary-element);
+}
+
 .folder-row--done {
 	background: var(--color-background-hover);
 }

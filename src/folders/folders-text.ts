@@ -136,11 +136,11 @@ export function progressSummary(root: string | null, roots: number, progress: Fo
 	return summaryText(root === null ? roots : null, progress)
 }
 
-/** The lines of the progress card. */
-export function progressTexts(progress: FolderProgress): { headline: string, folders: string, month: string, decided: string } {
+/** The lines of the progress card; the headline is one sentence, "20 of 24 photos open, 0 of 4 folders done". */
+export function progressTexts(progress: FolderProgress): { headline: string, month: string, decided: string } {
+	const photos = n('honeycomb', '{open} of {total} photo open', '{open} of {total} photos open', progress.photos, { open: formatNumber(progress.photos - progress.donePhotos), total: formatNumber(progress.photos) })
 	return {
-		headline: t('honeycomb', '{percent} % of the photos are in done folders', { percent: progress.donePercent }),
-		folders: foldersDoneText(progress.doneFolders, progress.folders),
+		headline: t('honeycomb', '{photos}, {folders}', { photos, folders: foldersDoneText(progress.doneFolders, progress.folders) }),
 		month: t('honeycomb', '{count} this month', { count: formatNumber(progress.doneThisMonth) }),
 		decided: t('honeycomb', '{percent} % of all photos decided', { percent: progress.decidedPercent }),
 	}

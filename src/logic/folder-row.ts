@@ -59,6 +59,13 @@ export function newCount(row: FolderRow): number {
 	return row.done === null ? 0 : Math.max(0, row.photos - row.done.photos)
 }
 
+/** The file id of the folder the main button belongs to: the one visited last, else the first to act on; null when none has an action (FOLDERS-007.24). */
+export function leadFolder(rows: readonly FolderRow[]): number | null {
+	const actionable = rows.filter((row) => isRateable(row) && (row.done === null ? row.photos > 0 : newCount(row) > 0))
+	const visited = (row: FolderRow) => row.lastActivity ?? -1
+	return actionable.reduce<FolderRow | null>((lead, row) => (lead === null || visited(row) > visited(lead) ? row : lead), null)?.fileId ?? null
+}
+
 /** `part` of `whole` in whole percent; 0 when there is no whole. */
 export function percent(part: number, whole: number): number {
 	return whole > 0 ? Math.round(100 * part / whole) : 0
