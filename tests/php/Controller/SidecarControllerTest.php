@@ -35,6 +35,8 @@ use ReflectionMethod;
 final class SidecarControllerTest extends TestCase {
 	use StatsFixture;
 
+	private const string PACKET_BASE64 = 'PHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyI+PHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj48L3JkZjpSREY+PC94OnhtcG1ldGE+';
+
 	private function controller(bool $loggedIn = true): SidecarController {
 		$sidecar = $this->createStub(File::class);
 		$sidecar->method('getId')->willReturn(9);
@@ -69,7 +71,7 @@ final class SidecarControllerTest extends TestCase {
 
 	// spec: XMP-002.6
 	public function testSaveAnswersEachSidecar(): void {
-		$response = $this->controller()->save([['fileId' => 8, 'etag' => 'etag-8', 'size' => 3, 'content' => 'bmV3'], ['fileId' => 9, 'etag' => 'etag-0', 'size' => 3, 'content' => 'bmV3']]);
+		$response = $this->controller()->save([['fileId' => 8, 'etag' => 'etag-8', 'size' => 3, 'content' => self::PACKET_BASE64], ['fileId' => 9, 'etag' => 'etag-0', 'size' => 3, 'content' => self::PACKET_BASE64]]);
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['sidecars' => [['result' => 'notFound'], ['result' => 'changed']]], json_decode($response->render(), true));
@@ -77,7 +79,7 @@ final class SidecarControllerTest extends TestCase {
 
 	// spec: XMP-002.7
 	public function testAMalformedRequestIsABadRequest(): void {
-		foreach ([['duplicate', $this->controller()->lookup([9, 9])], ['bad-value', $this->controller()->save([['fileId' => 9]])]] as [$reason, $response]) {
+		foreach ([['duplicate', $this->controller()->lookup([9, 9])], ['bad-value', $this->controller()->save([['fileId' => 9]])], ['not-xmp', $this->controller()->save([['fileId' => 9, 'etag' => 'etag-9', 'size' => 3, 'content' => '']])]] as [$reason, $response]) {
 			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 			$this->assertSame(['error' => 'request', 'reason' => $reason], json_decode($response->render(), true));
 		}

@@ -39,11 +39,13 @@ final class SidecarWriterStatsTest extends TestCase {
 	public function testASidecarLastChangedBeforeTodayCountsAsUpdatedOnceThatDay(): void {
 		$this->mtimes['IMG_0001.NEF.xmp'] = self::START_OF_DAY - 1;
 
-		foreach (['old' => 'a', 'a' => 'b', 'b' => 'c'] as $before => $after) {
+		$before = 'old';
+		foreach (['a', 'b', 'c'] as $after) {
 			$this->writer()->save($this->user(), [$this->existing($after, hash('xxh3', $before), strlen($before))]);
+			$before = self::packet($after);
 		}
 
-		$this->assertSame('c', $this->disk['IMG_0001.NEF.xmp']);
+		$this->assertSame(self::packet('c'), $this->disk['IMG_0001.NEF.xmp']);
 		$this->assertSame(['sidecars_updated' => 1], $this->counted());
 	}
 
@@ -69,7 +71,7 @@ final class SidecarWriterStatsTest extends TestCase {
 		$this->mtimes['IMG_0001.NEF.xmp'] = self::START_OF_DAY - 1;
 
 		$this->writer()->save($this->user(), [['foreign' => true] + $this->existing('new')]);
-		$this->writer()->save($this->user(), [['foreign' => true] + $this->existing('newer', hash('xxh3', 'new'), 3)]);
+		$this->writer()->save($this->user(), [['foreign' => true] + $this->existing('newer', hash('xxh3', self::packet('new')), strlen(self::packet('new')))]);
 
 		$this->assertSame(['sidecars_updated' => 1, 'sidecars_foreign' => 1], $this->counted());
 	}
@@ -91,7 +93,7 @@ final class SidecarWriterStatsTest extends TestCase {
 
 		$results = $this->writer($logger)->save($this->user(), [$this->existing('new')]);
 
-		$this->assertSame('new', $this->disk['IMG_0001.NEF.xmp']);
+		$this->assertSame(self::packet('new'), $this->disk['IMG_0001.NEF.xmp']);
 		$this->assertSame(SidecarResult::Saved, $results[0]['result']);
 		$this->assertSame([], $this->statsStore()->rows);
 	}
@@ -102,8 +104,8 @@ final class SidecarWriterStatsTest extends TestCase {
 
 		$results = $this->writer()->save($this->user(), [$this->created('fresh')]);
 
-		$this->assertSame('fresh', $this->disk['IMG_0002.JPG.xmp']);
-		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => hash('xxh3', 'fresh'), 'size' => 5, 'mtime' => self::$statsNow]], $results);
+		$this->assertSame(self::packet('fresh'), $this->disk['IMG_0002.JPG.xmp']);
+		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => self::NEW_ID, 'etag' => hash('xxh3', self::packet('fresh')), 'size' => strlen(self::packet('fresh')), 'mtime' => self::$statsNow]], $results);
 		$this->assertSame(['Could not count the statistics.'], $this->statsWarnings);
 	}
 }
