@@ -108,6 +108,11 @@ export function cullProgressText(decided: number, total: number, shown: number |
 	return shown === null ? decidedText(decided, total) : `${decidedText(decided, total)} · ${shownText(shown)}`
 }
 
+/** The progress tooltip of a cut folder set: "3 of 20,000 shown photos decided", so it is not read as the whole set. */
+export function shownDecidedText(decided: number, total: number): string {
+	return n('honeycomb', '{decided} of {total} shown photo decided', '{decided} of {total} shown photos decided', total, { decided: formatNumber(decided), total: formatNumber(total) })
+}
+
 /** The progress of a cull: "1,200 of 1,840 photos decided". */
 export function decidedText(decided: number, total: number): string {
 	return n('honeycomb', '{decided} of {total} photo decided', '{decided} of {total} photos decided', total, { decided: formatNumber(decided), total: formatNumber(total) })
