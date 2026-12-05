@@ -31,7 +31,7 @@ final class ListingService {
 	}
 
 	/**
-	 * Entries of the folder at `$path` and, with `$subfolders`, of every folder below but hidden and excluded ones, up to the entry limit.
+	 * Entries of the folder at `$path` and, with `$subfolders`, of every folder below but hidden and excluded ones, up to the entry limit, the earliest by capture time when over it.
 	 * @param list<string> $excluded user-relative folder paths
 	 * @throws FolderNotFoundException for a foreign, vanished or non-folder path
 	 * @throws FolderNotReadableException when the user may not read the folder
@@ -48,25 +48,40 @@ final class ListingService {
 
 	/** @param iterable<Node> $nodes */
 	private function collect(IUser $user, Folder $userFolder, Folder $folder, iterable $nodes): Listing {
-		$entries = [];
-		$batch = [];
-		/** @var array<string, array{path: string, permissions: int}> $folders */
-		$folders = [];
+		$files = [];
 		foreach ($nodes as $node) {
-			if (!$this->isListed($folder, $node)) {
-				continue;
-			}
-			if (count($entries) + count($batch) === $this->entryLimit) {
-				return new Listing([...$entries, ...$this->entries($user, $userFolder, $batch)], true, array_values($folders), $folder->getId());
-			}
-			$batch[] = $node;
-			$folders[dirname($node->getPath())] ??= $this->folderOf($userFolder, $node);
-			if (count($batch) === self::METADATA_BATCH) {
-				array_push($entries, ...$this->entries($user, $userFolder, $batch));
-				$batch = [];
+			if ($this->isListed($folder, $node)) {
+				$files[] = $node;
 			}
 		}
-		return new Listing([...$entries, ...$this->entries($user, $userFolder, $batch)], false, array_values($folders), $folder->getId());
+		$truncated = count($files) > $this->entryLimit;
+		if ($truncated) {
+			$files = $this->earliest($files);
+		}
+		$entries = [];
+		/** @var array<string, array{path: string, permissions: int}> $folders */
+		$folders = [];
+		foreach (array_chunk($files, self::METADATA_BATCH) as $batch) {
+			array_push($entries, ...$this->entries($user, $userFolder, $batch));
+			foreach ($batch as $file) {
+				$folders[dirname($file->getPath())] ??= $this->folderOf($userFolder, $file);
+			}
+		}
+		return new Listing($entries, $truncated, array_values($folders), $folder->getId());
+	}
+
+	/**
+	 * The entry limit's worth of `$files` with the earliest capture times, a file without one last, ties by path; in walk order (LISTING-001.6).
+	 * @param list<File> $files
+	 * @return list<File>
+	 */
+	private function earliest(array $files): array {
+		$times = $this->entryFactory->captureTimes($files);
+		$order = array_keys($files);
+		usort($order, static fn (int $a, int $b): int => [$times[$files[$a]->getId()] ?? PHP_INT_MAX, $files[$a]->getPath()] <=> [$times[$files[$b]->getId()] ?? PHP_INT_MAX, $files[$b]->getPath()]);
+		$kept = array_slice($order, 0, $this->entryLimit);
+		sort($kept);
+		return array_map(static fn (int $index): File => $files[$index], $kept);
 	}
 
 	/**
