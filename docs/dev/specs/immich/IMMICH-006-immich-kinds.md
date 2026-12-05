@@ -2,7 +2,7 @@
 
 - Status: draft
 - Area: immich
-- Origin: ADR 0075 (items 3 and 4), ADR 0044, ADR 0041; `TODO.md` item *Immich kinds*
+- Origin: ADR 0075 (`0075-immich-as-a-growing-data-source.md`, items 3 and 4), ADR 0044, ADR 0041; `TODO.md` item *Immich kinds*
 - Depends on: IMMICH-001, IMMICH-002, IMMICH-003, IMMICH-005
 
 ## Purpose
@@ -14,7 +14,7 @@ to pick.
 
 Not built yet: this draft is not binding. It becomes `accepted` when the owner approves ADR 0075,
 after IMMICH-005 (ADR 0075, order of work), and its criteria are then marked `(gap)` until each is
-built and tested. Criteria 1 to 11 are the chosen scope (ADR 0075, item 4); the further kinds of
+built and tested. Criteria 1 to 14 are the chosen scope (ADR 0075, item 4); the further kinds of
 *Proposed further kinds* are options and carry no criterion until the owner picks them.
 
 ## Behaviour
