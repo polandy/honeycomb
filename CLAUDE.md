@@ -15,6 +15,9 @@ only. **Don't grow it**: move detail into `docs/` and keep a pointer here.
   size, pins, PR title and trailers), markdownlint, REUSE, php-cs-fixer, psalm, PHPUnit, eslint,
   vue-tsc, Vitest with coverage, the build and Playwright against a Nextcloud container (Docker).
   Without PHP it uses Docker.
+  Run `scripts/pre-push-check.sh` (title, test-first order, markdownlint, docs) green before the
+  first push, post the `## Screenshots` comment with a UI PR, and start `/pr-review` only after the
+  local verify is green and never while CI is pending (`docs/dev/02-workflow.md` §2.5).
 - Open work: `TODO.md`. `/todo` adds, `/next` plans, `/status` and `/review` check, skill
   `pr-review` reviews a PR. Subagents: `honeycomb-implementer` (one task),
   `honeycomb-reviewer` (one change). Red CI: `gh run view <run> --log-failed`.
