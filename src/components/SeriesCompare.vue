@@ -16,12 +16,14 @@ import type { ObserveSize } from '../shared/observe-size.ts'
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import AppIcon from './AppIcon.vue'
 import ModalPanel from './ModalPanel.vue'
 import PickRestButton from './PickRestButton.vue'
 import SeriesCompareCard from './SeriesCompareCard.vue'
 import SeriesCompareMenu from './SeriesCompareMenu.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { sharpestPicture } from '../hashes/quality-of.ts'
+import { CROP_CENTRE, cropImageSize, panCrop } from '../logic/compare-crop.ts'
 import { CARD_FRAME, CARD_GAP, compareGrid } from '../logic/compare-grid.ts'
 import { doubleTaps } from '../logic/double-tap.ts'
 import { imageMember } from '../logic/image-tiers.ts'
@@ -29,6 +31,7 @@ import { SERIES_GAP_SECONDS } from '../logic/series.ts'
 import { seriesSubtitle } from '../series/series-subtitle.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The shown series, or null once none is left. */
@@ -97,14 +100,27 @@ watch(grid, (element, _, onCleanup) => {
 const layout = computed(() => (area.value === null || props.series === null ? null : compareGrid({ count: props.series.members.length, ...area.value })))
 const sharpest = computed(() => (props.series === null ? null : sharpestPicture(props.series.members, props.qualityOf)))
 const photoWidth = computed(() => (layout.value === null ? null : Math.floor(layout.value.photoWidth)))
+const photoHeight = computed(() => (layout.value === null ? null : Math.floor(layout.value.photoHeight)))
 const gridStyle = computed(() => (layout.value === null || photoWidth.value === null
 	? { '--series-compare-gap': `${CARD_GAP}px` }
 	: {
 			'--series-compare-gap': `${CARD_GAP}px`,
 			'--series-compare-photo-width': `${photoWidth.value}px`,
+			'--series-compare-photo-height': `${photoHeight.value}px`,
 			gridTemplateColumns: `repeat(${layout.value.columns}, ${photoWidth.value + CARD_FRAME}px)`,
 		}))
 watch(() => layout.value?.columns, (columns) => columns !== undefined && emit('columns', columns))
+
+/** The spot of the 100 % crop, kept while the crop is switched off and on again (SERIES-001.26). */
+const cropOn = shallowRef(false)
+const spot = shallowRef(CROP_CENTRE)
+
+/** A drag of one photo's crop moves the same spot in every photo. */
+function onPan(picture: Picture<ListingEntry>, dx: number, dy: number) {
+	if (photoWidth.value !== null && photoHeight.value !== null) {
+		spot.value = panCrop(spot.value, dx, dy, { width: photoWidth.value, height: photoHeight.value }, cropImageSize(imageMember(picture)))
+	}
+}
 
 const photoAt = (index: number) => grid.value?.children[index]?.querySelector<HTMLElement>('.series-compare__photo')
 
@@ -187,11 +203,13 @@ function pickActive() {
 				:decision="props.decisionOf(picture)"
 				:imageUrl="props.imageUrl"
 				:photoWidth="photoWidth"
+				:crop="cropOn ? spot : null"
 				:container="props.container"
 				@tap="onPhotoTap(index, $event)"
 				@view="emit('view', index)"
 				@remove="emit('remove', picture)"
 				@menu="onMenuOpen"
+				@pan="(dx, dy) => onPan(picture, dx, dy)"
 				@flag="emit('decide', { kind: 'flag', flag: $event }, picture)" />
 		</ul>
 		<template #actions>
@@ -200,6 +218,16 @@ function pickActive() {
 					<p class="series-compare__hint">
 						{{ t('honeycomb', 'Tap a photo to make it active, double-tap it or press ⤢ to view it full screen, or decide right here.') }}
 					</p>
+					<NcButton
+						variant="tertiary"
+						:pressed="cropOn"
+						v-bind="tip(t('honeycomb', 'Same spot at 100 % in all photos'))"
+						@update:pressed="cropOn = $event">
+						<template #icon>
+							<AppIcon name="zoom" />
+						</template>
+						{{ t('honeycomb', '100 % crop') }}
+					</NcButton>
 					<NcButton v-if="!props.oneSeries" variant="secondary" @click="emit('skip')">
 						{{ t('honeycomb', 'Skip') }}
 					</NcButton>

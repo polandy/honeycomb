@@ -194,6 +194,7 @@ IMAGES-001.
 | 2026-11-12 | .21 the info panel is a bottom sheet at 520 px and below (UX H4) |
 | 2026-12-04 | .21 the bottom sheet in portrait too, so the panel never takes a third of a tablet's width (review 2026-12-02 D6) |
 | 2026-12-04 | The info sheet sits above the filmstrip's series badges (.30; review 2026-12-02 U10) |
+| 2026-12-05 | The loupe is dark grey, the header holds a More menu, file names break at dots, Written to only where it differs (.31–.34; review 2026-12-02 D5) |
 | 2026-11-12 | .20 a pinned filmstrip also keeps the title row above the photo (UX H5) |
 | 2026-11-12 | .13 the filmstrip shows what fits; .19 its Lightroom-like look, .20 pinned filmstrip and rating row |
 | 2026-11-13 | .24 the gesture guide orders keys and gestures by pointer type (UX M8) |
@@ -339,3 +340,31 @@ IMAGES-001.
 - **Given** the loupe on a phone with the info sheet open over a filmstrip with series badges
 - **When** the sheet and a badge overlap
 - **Then** the sheet is on top: no badge or filmstrip mark draws over it
+
+### LOUPE-001.31 – The header keeps the rare actions in a More menu
+
+- **Given** the loupe shows a picture
+- **When** the title row shows
+- **Then** it spans the full width and ends in a *More* menu holding *Move this photo* (only where
+  the picture can be moved), and the toggles *Filmstrip* and *Show flag buttons*; the toggles are
+  checkboxes that show their state, and the header has no buttons of their own for them
+
+### LOUPE-001.32 – File names break only at dots
+
+- **Given** the info panel shows a long file name (Name, Sidecars, Written to)
+- **When** it does not fit the panel's width
+- **Then** the name wraps only after a dot, never inside a word
+
+### LOUPE-001.33 – Written to only where it differs from Sidecars
+
+- **Given** the info panel of a picture with tags
+- **When** the files the tags go to are the sidecars the picture already has
+- **Then** the *Written to* row is omitted; it shows where they differ, or where the folder is
+  read only
+
+### LOUPE-001.34 – The loupe is dark grey in every theme
+
+- **Given** any Nextcloud theme, light or dark
+- **When** the loupe is open
+- **Then** its stage, header, filmstrip and info panel use a dark neutral grey with light text
+  (contrast at least 4.5:1), so a photo's colours read true
