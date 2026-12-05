@@ -182,12 +182,14 @@ commit body, word for word. So:
   no spec does, a line `Spec-Unchanged: <reason>`; when an implemented spec changes but no code
   or test does, `Spec-Only: <reason>`. The workflow checks them (`scripts/spec-trailers.sh`);
   release-please pull requests (same-repository branch `release-please--branches--*`) are exempt.
+  The description must say what and why (trailers alone do not count) and holds no screenshots.
+  `scripts/check-pr-body.sh` checks it; release-please and Dependabot pull requests are exempt.
 - Notes for the reviewer, open questions and test evidence go into a comment, not into the
   description.
-- No `Co-Authored-By` or "Generated with" lines.
+- No `Co-Authored-By` or "Generated with" lines (checked by `scripts/check-pr-body.sh`).
 - **Check it locally before opening or updating a pull request:** `scripts/verify.sh` runs
   `scripts/check-pr-message.sh` (title rule and trailers, judged on the branch's first commit subject
-  and commit messages). After editing a title or description on GitHub, run
+  and commit bodies; the screenshots rule only names what is owed). After editing a title or description on GitHub, run
   `scripts/check-pr-message.sh <pr-number>` to judge the real text.
 
 ## 2.6 CI and review
@@ -215,7 +217,10 @@ PNGs cropped to the change, at most 1200 px wide, on the
 colours change. The images live in a separate public repository `polandy/honeycomb-assets` under
 `pr-<n>/`, never in this one, and never in the description (it becomes the squash commit, and the
 links would break once the images are pruned). A new revision replaces the files and edits the
-same comment.
+same comment. The `Pull request message` workflow fails a pull request that changes `*.vue`,
+`*.css`, `*.scss`, `templates/` or `css/` outside `tests/` while no comment starts with
+`## Screenshots` (`scripts/check-pr-screenshots.sh`); after posting the comment, edit the
+title or description to rerun it, as a comment alone does not.
 
 ## 2.8 Keep it up to date
 

@@ -46,7 +46,7 @@ shots no-ui pass '' src/logic/cull.ts lib/Service/Trash/TrashService.php docs/de
 shots ui-without-comment fail '' src/components/Grid.vue
 shots ui-unrelated-comment fail $'## 🤖 PR quality review\nready' src/components/Grid.vue
 shots ui-with-comment pass $'## Screenshots\n\n![a](https://example.org/a.png)' src/components/Grid.vue
-shots ui-comment-among-others pass $'first\n\x1e## Screenshots\nimages' src/components/Grid.vue
+shots ui-comment-among-others pass $'first\n## Screenshots\nimages' src/components/Grid.vue
 shots heading-in-prose fail 'see ## Screenshots later' src/components/Grid.vue
 shots css fail '' src/css/grid.css
 shots scss fail '' src/styles/grid.scss
