@@ -292,4 +292,28 @@ describe('useCullFlags', () => {
 		expect(logger.warn).toHaveBeenCalledWith('Could not record the sidecar ETags; the next visit compares the old ones', expect.anything())
 		expect(logger.warn).toHaveBeenCalledWith('The server did not record some sidecar ETags', expect.anything())
 	})
+
+	// spec: XMP-008.19
+	it('counts the flag rows waiting or sent and the ETags not yet recorded, back to 0 after a save, a failure and a failed record', async () => {
+		const { api, answers } = pendingApi()
+		const flags = useCullFlags(api)
+		let record = (_failure: Error) => {}
+		api.saveSidecarEtags.mockReturnValueOnce(new Promise((_, reject) => (record = reject)))
+
+		void flags.save([row(1), row(2)])
+		void flags.save([row(1)])
+		flags.record([{ fileId: 1, sidecarEtag: 'e2' }])
+		expect(flags.pending.value).toBe(4)
+
+		answers[0]!(SAVED)
+		await flushPromises()
+		expect(flags.pending.value).toBe(2)
+		answers[1]!(new Error('500'))
+		await flushPromises()
+		expect(flags.pending.value).toBe(1)
+		record(new Error('offline'))
+		await flushPromises()
+
+		expect(flags.pending.value).toBe(0)
+	})
 })
