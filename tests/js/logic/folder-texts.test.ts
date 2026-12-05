@@ -17,8 +17,7 @@ describe('folder texts', () => {
 	it('words the progress', () => {
 		const rows = [doneRow({ path: '/Photos/a', photos: 410, picked: 100, done: { by: 'Andy', at: Date.UTC(2026, 10, 2) / 1000, photos: 410 } }), ...Array.from({ length: 17 }, (_, index) => row({ path: `/Photos/f${index}`, photos: 590 / 17, undecided: 590 / 17, picked: 0, rejected: 0 }))]
 		expect(progressTexts(folderProgress(rows, ['/Photos'], new Date(Date.UTC(2026, 10, 20))).total)).toEqual({
-			headline: '41 % of the photos are in done folders',
-			folders: '1 of 18 folders done',
+			headline: '590 of 1,000 photos open, 1 of 18 folders done',
 			month: '1 this month',
 			decided: '12 % of all photos decided',
 		})
