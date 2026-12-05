@@ -132,6 +132,13 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 - **Then** the picture shows *rejected* and no take-over is sent; *Write picks/rejects to XMP*
   counting the sidecar as differing is XMP-003.39
 
+### XMP-006.13 – The cache is read and stored in bounded requests
+
+- **Given** 5,000 files to look up, or 5,000 rows to store
+- **When** the cull reads or stores them
+- **Then** three requests of at most 2,000 ids or rows are sent one after another, the rows read in
+  the order asked; a failing request rejects the call and the rows already stored stay
+
 ## Out of scope
 
 - A cache shared between users per file id and ETag (ADR 0032 Consequences).
@@ -148,3 +155,4 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 | 2026-11-19 | M8 PR 6: a row wins over the cached flag fields (.12 implemented, its count with XMP-003.39) |
 | 2026-11-20 | Hashes and quality values are every user's: only the command without a user clears them (.5, .6, ADR 0046) |
 | 2026-11-24 | ADR 0056: .12 with the setting off; the flag fields also serve the sync |
+| 2026-12-05 | The cache is read and stored in requests of at most 2,000 (.13, arch review H11) |

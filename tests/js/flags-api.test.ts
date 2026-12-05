@@ -3,9 +3,8 @@
 import axios from '@nextcloud/axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiResponseError } from '../../src/api/index.ts'
-import { saveFlags, saveSidecarEtags, takeOverFlags } from '../../src/cull/flags-api.ts'
-import { RateLimitedError } from '../../src/logic/retry-after.ts'
-import { RequestTimeoutError } from '../../src/logic/timed-request.ts'
+import { PartialFlagsError, saveFlags, saveSidecarEtags, takeOverFlags } from '../../src/cull/flags-api.ts'
+import { FLAG_SAVE_TIMEOUT_MS, RequestTimeoutError } from '../../src/logic/timed-request.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), put: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url: string) => `/index.php${url}` }))
@@ -39,10 +38,19 @@ describe('saveFlags', () => {
 	})
 
 	// spec: XMP-008.17
-	it('rejects a 429 with the seconds the server asks to wait', async () => {
-		vi.mocked(axios.put).mockRejectedValue({ response: { status: 429, headers: { 'retry-after': '7' } } })
+	it('waits the seconds the server asks and sends the limited request again', async () => {
+		const delays: number[] = []
+		vi.mocked(axios.put).mockRejectedValueOnce({ response: { status: 429, headers: { 'retry-after': '7' } } }).mockResolvedValue({ data: ANSWER })
 
-		await expect(saveFlags(ITEMS)).rejects.toEqual(new RateLimitedError(7))
+		await expect(saveFlags(ITEMS, (run, ms) => {
+			if (ms !== FLAG_SAVE_TIMEOUT_MS) {
+				delays.push(ms)
+				run()
+			}
+			return () => {}
+		})).resolves.toEqual(ANSWER)
+		expect(delays).toEqual([7000])
+		expect(axios.put).toHaveBeenCalledTimes(2)
 	})
 
 	// spec: XMP-008.17
@@ -107,5 +115,76 @@ describe('a request that does not answer', () => {
 
 		await expect(result).rejects.toThrow(new RequestTimeoutError(30_000))
 		expect(signal?.aborted).toBe(true)
+	})
+})
+
+const many = (count: number, from = 0) => Array.from({ length: count }, (_, index) => ({ fileId: from + index, flag: 'picked' as const, keepRaw: false }))
+async function echo(_url: string, body: unknown) {
+	const items = (body as { flags?: { fileId: number }[], etags?: { fileId: number }[] }).flags ?? (body as { etags: { fileId: number }[] }).etags
+	return { data: { saved: items.map(({ fileId }) => fileId), skipped: [{ fileId: -items[0]!.fileId, reason: 'missing' }] } }
+}
+const SIZES: readonly (readonly [number, readonly number[]])[] = [[0, []], [2000, [2000]], [2001, [2000, 1]], [5000, [2000, 2000, 1000]]]
+const bounded = [
+	['saveFlags', (items: ReturnType<typeof many>) => saveFlags(items, schedule), axios.put, 'flags'],
+	['takeOverFlags', (items: ReturnType<typeof many>) => takeOverFlags(items, schedule), axios.post, 'flags'],
+	['saveSidecarEtags', (items: ReturnType<typeof many>) => saveSidecarEtags(items.map(({ fileId }) => ({ fileId, sidecarEtag: 'e' })), schedule), axios.put, 'etags'],
+] as const
+
+describe('bounded requests', () => {
+	// spec: DECISIONS-001.43
+	it.each(bounded.flatMap((entry) => SIZES.map(([count, sizes]) => [...entry, count, sizes] as const)))('%s sends %i items in requests of %j and joins the answers in order', async (_name, call, method, key, count, sizes) => {
+		vi.mocked(method).mockImplementation(echo as never)
+		const items = many(count)
+
+		const answer = await call(items)
+
+		const bodies = vi.mocked(method).mock.calls.map(([, body]) => (body as Record<string, unknown[]>)[key]!)
+		expect(bodies.map((body) => body.length)).toEqual(sizes)
+		expect(answer.saved).toEqual(items.map(({ fileId }) => fileId))
+		expect(answer.skipped).toEqual(sizes.map((_size, index) => ({ fileId: -(index * 2000), reason: 'missing' })))
+	})
+
+	// spec: DECISIONS-001.43
+	it.each(bounded)('%s rejects with the answer of the saved chunk and the items of the failed and unsent ones when chunk 2 of 3 fails', async (_name, call, method) => {
+		vi.mocked(method).mockImplementationOnce(echo as never).mockRejectedValueOnce(new Error('too large'))
+		const items = many(5000)
+
+		const error = await call(items).catch((caught: unknown) => caught)
+
+		expect(error).toBeInstanceOf(PartialFlagsError)
+		const partial = error as PartialFlagsError<{ fileId: number }>
+		expect(partial.cause).toEqual(new Error('too large'))
+		expect(partial.answer.saved).toEqual(items.slice(0, 2000).map(({ fileId }) => fileId))
+		expect(partial.unsent.map(({ fileId }) => fileId)).toEqual(items.slice(2000).map(({ fileId }) => fileId))
+		expect(method).toHaveBeenCalledTimes(2)
+	})
+
+	// spec: DECISIONS-001.43
+	it('rejects with the first chunk\'s own error when nothing was saved', async () => {
+		vi.mocked(axios.put).mockRejectedValue(new Error('offline'))
+
+		await expect(saveFlags(many(2001), schedule)).rejects.toThrow(new Error('offline'))
+		expect(axios.put).toHaveBeenCalledOnce()
+	})
+
+	// spec: DECISIONS-001.43, XMP-008.17
+	it('waits and sends only the limited second chunk again', async () => {
+		const delays: number[] = []
+		vi.mocked(axios.put).mockImplementationOnce(echo as never)
+			.mockRejectedValueOnce({ response: { status: 429, headers: { 'retry-after': '3' } } })
+			.mockImplementation(echo as never)
+		const items = many(2001)
+
+		const answer = await saveFlags(items, (run, ms) => {
+			if (ms !== FLAG_SAVE_TIMEOUT_MS) {
+				delays.push(ms)
+				run()
+			}
+			return () => {}
+		})
+
+		expect(delays).toEqual([3000])
+		expect(vi.mocked(axios.put).mock.calls.map(([, body]) => (body as { flags: unknown[] }).flags.length)).toEqual([2000, 1, 1])
+		expect(answer.saved).toEqual(items.map(({ fileId }) => fileId))
 	})
 })
