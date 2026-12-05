@@ -128,7 +128,7 @@ final class MoveServiceReplaceTest extends TestCase {
 		$this->deleteFailures[8] = new NotPermittedException();
 		$this->moveFailures[14] = new NotPermittedException('back');
 		$warnings = [];
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context) use (&$warnings): void {
 			$warnings[] = [$message, $context['fileId'] ?? null, $context['sourceFileId'] ?? null];
 		});

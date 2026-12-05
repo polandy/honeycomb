@@ -24,7 +24,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class MoveRecoverTest extends TestCase {
 	use FakeTree;
 
-	/** @var list<array{string, array<string, mixed>}> */
+	/** @var list<array{string, array<array-key, mixed>}> */
 	private array $logged = [];
 
 	/** @param list<string> $visitors the users who opened honeycomb */

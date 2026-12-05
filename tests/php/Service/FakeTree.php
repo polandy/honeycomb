@@ -211,7 +211,9 @@ trait FakeTree {
 		$like = $query->getSearchOperation();
 		Assert::assertInstanceOf(ISearchComparison::class, $like);
 		Assert::assertSame([ISearchComparison::COMPARE_LIKE, 'name', 0], [$like->getType(), $like->getField(), $query->getLimit()]);
-		$pattern = '/^' . str_replace('%', '.*', preg_quote((string)$like->getValue(), '/')) . '$/i';
+		$value = $like->getValue();
+		Assert::assertIsString($value);
+		$pattern = '/^' . str_replace('%', '.*', preg_quote($value, '/')) . '$/i';
 		$below = rtrim($path, '/') . '/';
 		$found = array_filter($this->files, static fn (string $file): bool => str_starts_with($file, $below) && preg_match($pattern, basename($file)) === 1);
 		return array_map($this->treeFile(...), array_keys($found));

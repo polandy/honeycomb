@@ -359,7 +359,9 @@ final class SweepVanishedRowsTest extends TestCase {
 		$warnings = [];
 		$logger = $this->createStub(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context) use (&$warnings): void {
-			$warnings[] = [$message, array_diff_key($context, ['exception' => true]), get_class($context['exception'] ?? new \stdClass())];
+			/** @var ?\Throwable $exception */
+			$exception = $context['exception'] ?? null;
+			$warnings[] = [$message, array_diff_key($context, ['exception' => true]), $exception instanceof \Throwable ? $exception::class : null];
 		});
 		$check = $this->strandedCheck(['alice' => new NotPermittedException('no storage'), 'bob' => ['.honeycomb-9-C.RAF']], ['alice', 'bob']);
 		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$check);
@@ -368,7 +370,7 @@ final class SweepVanishedRowsTest extends TestCase {
 
 		$this->assertSame([
 			['Could not look for files a replacing move left under their temporary name', ['user' => 'alice'], NotPermittedException::class],
-			['Files of a replacing move wait under their temporary name; restore them with occ honeycomb:move:recover', ['count' => 1], \stdClass::class],
+			['Files of a replacing move wait under their temporary name; restore them with occ honeycomb:move:recover', ['count' => 1], null],
 		], $warnings);
 	}
 }

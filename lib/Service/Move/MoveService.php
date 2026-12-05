@@ -42,8 +42,6 @@ use Psr\Log\LoggerInterface;
 final class MoveService {
 	/** How long a step waits for a file another request holds, as the warm-up rendering its previews. */
 	private const int LOCK_WAIT_SECONDS = 10;
-	/** The hidden name a file waits under in its target folder while the file it replaces goes to the trash bin, plus its id. */
-	private const string TEMP_PREFIX = '/.honeycomb-';
 
 	public function __construct(
 		private UserPhotos $photos,
@@ -156,7 +154,7 @@ final class MoveService {
 		if ($move->replace === null) {
 			return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $move->source->move($target));
 		}
-		$temp = $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $move->source->move($folder->getPath() . self::TEMP_PREFIX . $move->source->getId()));
+		$temp = $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $move->source->move($folder->getPath() . '/' . TemporaryName::of($move->source->getId(), basename($move->path))));
 		try {
 			$this->replaceTarget($userId, $move->replace, $move->replacesForGood, $replaced);
 			return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $temp->move($target));
@@ -211,13 +209,7 @@ final class MoveService {
 
 	/** Why the file did not move, logged with the file id. */
 	private function failure(\Exception $e, File $source): MoveResult {
-		$result = match (true) {
-			$e instanceof NotPermittedException => MoveResult::NotPermitted,
-			$e instanceof LockedException => MoveResult::Locked,
-			$e instanceof NotFoundException => MoveResult::NotFound,
-			$e instanceof AlreadyExistsException => MoveResult::Exists,
-			default => MoveResult::Failed,
-		};
+		$result = MoveResult::of($e);
 		$this->logger->warning('A file could not be moved', ['fileId' => $source->getId(), 'result' => $result->value, 'exception' => $e]);
 		return $result;
 	}
