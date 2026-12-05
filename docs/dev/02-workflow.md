@@ -188,9 +188,10 @@ commit body, word for word. So:
   description.
 - No `Co-Authored-By` or "Generated with" lines (checked by `scripts/check-pr-body.sh`).
 - **Check it locally before opening or updating a pull request:** `scripts/verify.sh` runs
-  `scripts/check-pr-message.sh` (title rule and trailers, judged on the branch's first commit subject
-  and commit bodies; the screenshots rule only names what is owed). After editing a title or description on GitHub, run
-  `scripts/check-pr-message.sh <pr-number>` to judge the real text.
+  `scripts/check-pr-message.sh` (title rule, description and trailers, judged on the branch's first
+  commit subject and commit bodies; the screenshots rule only names what is owed). After editing a
+  title or description on GitHub, run `scripts/check-pr-message.sh <pr-number>` to judge the real
+  text, comments included.
 
 ## 2.6 CI and review
 
