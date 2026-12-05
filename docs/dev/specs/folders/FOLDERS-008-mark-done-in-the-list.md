@@ -128,6 +128,12 @@ a dialog; a toast offers *Undo* for a while. A done folder with new photos offer
 - **Then** both offer *Mark all done*; *Reopen all* is disabled in the first and enabled in the
   second
 
+### FOLDERS-008.14 – No mark-done while the set is cut
+
+- **Given** a folder of more than 20,000 pictures, culled from the list, the cap cutting it (GRID-001.11)
+- **When** every shown picture is decided and the card shows
+- **Then** it offers no *Mark folder done*, as the pictures not shown are not decided
+
 ## Out of scope
 
 The done endpoints: FOLDERS-006. The list, its filters and texts: FOLDERS-002, FOLDERS-003,
@@ -137,5 +143,6 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 
 | Date | Change |
 |---|---|
+| 2026-12-05 | FOLDERS-008.14: no *Mark folder done* for a cut folder set (arch review H10a) |
 | 2026-11-25 | *Mark all done*, *Reopen all* and their *Undo* (FOLDERS-008.11 to .13, ADR 0060, PR 4) |
 | 2026-11-22 | Written with M12 PR 6 |

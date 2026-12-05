@@ -5,21 +5,24 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ProgressBar from './ProgressBar.vue'
-import { cullProgressText } from '../cull/decision-text.ts'
+import { cullProgressText, shownDecidedText } from '../cull/decision-text.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	decided: number
 	total: number
 	/** The photos the grid shows while the filters hide some, else null. */
 	shown: number | null
+	/** Whether the folder set was cut, so the numbers count the shown photos only. */
+	cut?: boolean
 }>()
 
 const progressText = computed(() => cullProgressText(props.decided, props.total, props.shown))
 </script>
 
 <template>
-	<div class="cull-progress">
+	<div class="cull-progress" v-bind="props.cut ? tip(shownDecidedText(props.decided, props.total)) : {}">
 		<span class="cull-progress__count" aria-live="polite">{{ progressText }}</span>
 		<ProgressBar
 			class="cull-progress__bar"

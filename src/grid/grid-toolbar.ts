@@ -35,6 +35,8 @@ export interface ToolbarProgress {
 	readonly total: number
 	/** The photos the grid shows while the filters hide some of the cull, else null. */
 	readonly shown: number | null
+	/** Whether the folder set was cut, so the numbers count the shown photos only. */
+	readonly cut?: boolean
 }
 
 /** Selection mode and how many pictures it holds. */
