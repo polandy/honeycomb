@@ -36,4 +36,7 @@ interface StatsStore extends UserRowStore {
 	 * @return array<string, int>
 	 */
 	public function rowsPerUser(?string $userId = null): array;
+
+	/** Removes every user's counters of the days before `$day` and answers how many rows went. */
+	public function deleteBefore(string $day): int;
 }
