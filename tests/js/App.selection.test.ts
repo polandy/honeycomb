@@ -135,7 +135,7 @@ describe('App: selection mode and bulk decisions', () => {
 		expect(toolbarProps(wrapper).filtersOpen).toBe(false)
 	})
 
-	// spec: GRID-003.19
+	// spec: GRID-003.19, KEYS-001.5
 	it('lets Escape close an open filter panel first and leave selection mode on the next press', async () => {
 		const { wrapper } = mountApp()
 		await openCull(wrapper)
@@ -151,7 +151,7 @@ describe('App: selection mode and bulk decisions', () => {
 		expect(wrapper.findComponent(PhotoGrid).props('selecting')).toBe(false)
 	})
 
-	// spec: GRID-003.19
+	// spec: GRID-003.19, KEYS-001.5
 	it('closes an open filter panel by Escape outside selection mode too', async () => {
 		const { wrapper } = mountApp()
 		await openCull(wrapper)

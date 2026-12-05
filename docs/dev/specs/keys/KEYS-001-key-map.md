@@ -155,3 +155,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-11-13 | `T` opens the tag entry (TAGS-003) |
 | 2026-11-13 | The sheet is one table with a shared key column (UX L1) |
 | 2026-11-26 | `Shift+P` is *Pick this, reject the rest*, everywhere, instead of pick and advance; `Shift+K` goes (KEYS-001.13) |
+| 2026-12-05 | `Esc` closes an open filter bar before it leaves selection mode (KEYS-001.5) |
