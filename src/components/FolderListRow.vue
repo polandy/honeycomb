@@ -17,7 +17,7 @@ import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 const props = withDefaults(defineProps<{
 	row: FolderRow
 	/** Shown in place of the folder's name, as a chain's names or *Photos directly in* (FOLDERS-009). */
-	label?: string
+	label?: string | undefined
 	/** The parent line, the parent's path when left out; empty hides it. */
 	parent?: string | undefined
 	/** The grey row *Photos directly in* of a level (FOLDERS-009.8). */
