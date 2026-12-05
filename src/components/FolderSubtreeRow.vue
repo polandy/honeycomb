@@ -70,7 +70,7 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 			<NcButton
 				v-if="cullable"
 				class="folder-row__cull"
-				variant="primary"
+				variant="secondary"
 				:aria-label="t('honeycomb', 'Cull {name}', { name: props.label }, undefined, PLAIN_TEXT)"
 				@click="emit('cull')">
 				{{ t('honeycomb', 'Cull') }}
@@ -78,7 +78,7 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 			<NcButton
 				v-if="cullableNew"
 				class="folder-row__cull-new"
-				variant="primary"
+				variant="secondary"
 				:aria-label="t('honeycomb', 'Cull new in {name}', { name: props.label }, undefined, PLAIN_TEXT)"
 				@click="emit('cullNew')">
 				{{ t('honeycomb', 'Cull new') }}
@@ -86,7 +86,7 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 			<NcButton
 				v-if="markable"
 				class="folder-row__mark-all"
-				variant="primary"
+				variant="secondary"
 				:aria-label="t('honeycomb', 'Mark all done: {name}', { name: props.label }, undefined, PLAIN_TEXT)"
 				@click="emit('markAllDone')">
 				{{ t('honeycomb', 'Mark all done') }}

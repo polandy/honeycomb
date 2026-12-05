@@ -68,7 +68,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			test(`closes Choose folders on its first opening by the ${path}`, async ({ page }) => {
 				await page.goto('/index.php/apps/honeycomb/')
 				const picker = await openFolderPicker(page)
-				const opener = page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Folder', exact: true })
+				const opener = page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Open folders…', exact: true })
 				await expectRendered(page, picker)
 				if (device === 'desktop') {
 					await expectFocusWraps(page, picker)

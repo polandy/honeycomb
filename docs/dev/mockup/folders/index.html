@@ -37,6 +37,7 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .scrim{position:absolute;inset:0;z-index:5;background:var(--scrim);border:0;display:none}
 .phone .scrim.on{display:block}
 .nav .it{min-height:var(--hit);display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:22px;border:0;background:none;text-align:left;width:100%}
+.nav .it.act{border:1px solid var(--border)}
 .nav .it.on{background:var(--honey-soft);font-weight:600}
 .nav .cap{font-size:12px;color:var(--muted);padding:12px 12px 2px;text-transform:uppercase;letter-spacing:.5px}
 .nav .grow{flex:1}
@@ -70,6 +71,7 @@ select{min-height:36px;border-radius:10px;border:1px solid var(--border);backgro
 .row{display:grid;grid-template-columns:36px 1fr auto;grid-template-areas:"ck head cnt" "ck meta meta" "ck act act";gap:4px 8px;align-items:start;padding:10px 12px}
 .desk .row{grid-template-columns:36px 1fr auto auto;grid-template-areas:"ck head cnt act" "ck meta meta act";align-items:center}
 .row.done{opacity:.72}
+.row.go{cursor:pointer}.row.go:hover{border-color:var(--honey)}
 .row .ck{grid-area:ck;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card-2);color:var(--muted)}
 .row.done .ck{background:var(--ok-soft);color:var(--ok)}
 .row .head{grid-area:head;min-width:0}
@@ -280,7 +282,7 @@ function progress() {
 	const perRoot = S.roots.length > 1 ? `<div class="roots">${S.roots.map((r) => { const R = library(r), v = pct(R.donePhotos, R.photos); return `<div class="rt"><b>${esc(r)}</b><div class="bar" role="progressbar" aria-label="${esc(r)}" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${v}%"></i></div><span>${v} % · ${nf(R.done)} / ${nf(R.folders)}</span></div>` }).join('')}</div>` : ''
 	return `<section class="card prog" aria-label="Library progress">
 	<div class="hd"><b>${S.root === 'all' ? 'Library' : esc(S.root)}</b><span>${S.root === 'all' ? `${S.roots.length} ${S.roots.length === 1 ? 'root' : 'roots'} · ` : ''}${nf(L.folders)} folders · ${nf(L.photos)} photos</span></div>
-	<div class="big">${share} %<small>of photos in done folders</small></div>
+	<div class="big">${nf(L.photos - L.donePhotos)} of ${nf(L.photos)} photos open, ${nf(L.done)} of ${nf(L.folders)} folders done</div>
 	<div class="bar" role="progressbar" aria-valuenow="${share}" aria-valuemin="0" aria-valuemax="100"><i style="width:${share}%"></i></div>
 	<div class="ln"><span>${nf(L.done)} of ${nf(L.folders)} folders done</span><span>${L.month} this month</span><span>${pct(L.decided, L.photos)} % of all photos decided</span></div>
 	${S.root === 'all' ? perRoot : ''}
@@ -292,21 +294,22 @@ function splitBar(p) {
 }
 function row(p, i) {
 	const u = undecided(p), nw = newPhotos(p)
-	let meta, act
+	let meta, act, go = ''
+	const lead = i === S.last ? ' primary' : ''
 	if (p.readOnly) {
 		meta = `<div class="why"><span class="badge ro">Read-only</span><span class="sep">·</span>${why(p).slice(0, 3).join('<span class="sep"> · </span>')}</div>`
 		act = ''
 	} else if (p.done) {
 		meta = `<div class="why">${nw ? `<span class="badge">${nw} new</span><span class="sep">·</span>` : ''}<span>Done ${p.done.at} · by ${esc(p.done.by)}</span></div>`
-		act = nw ? `<button class="btn primary" data-act="cullNew" data-i="${i}">Cull new</button>` : ''
+		act = nw ? `<button class="btn${lead}" data-act="cullNew" data-i="${i}">Cull new</button>` : ''; go = nw ? 'cullNew' : ''
 	} else if (u === 0) {
 		meta = `${splitBar(p)}<div class="why"><span class="badge">Complete</span><span class="sep">·</span><span>not marked done</span></div>`
-		act = `<button class="btn primary" data-act="markDone" data-i="${i}">Mark done</button>`
+		act = `<button class="btn${lead}" data-act="markDone" data-i="${i}">Mark done</button>`
 	} else {
 		meta = `${splitBar(p)}<div class="why">${why(p).map(esc).join('<span class="sep">·</span>')}</div>`
-		act = `<button class="btn primary" data-act="cull" data-i="${i}">Cull</button>`
+		act = `<button class="btn${lead}" data-act="cull" data-i="${i}">Cull</button>`; go = 'cull'
 	}
-	return `<article class="card row${p.done ? ' done' : ''}" aria-label="${esc(name(p))}">
+	return `<article class="card row${p.done ? ' done' : ''}${go ? ' go' : ''}"${go ? ` data-act="${go}" data-i="${i}"` : ''} aria-label="${esc(name(p))}">
 	<span class="ck" aria-hidden="true">${p.done ? svg('check') : svg('folder')}</span>
 	<div class="head"><b>${esc(name(p))}</b><small>${esc(parent(p))}</small></div>
 	<div class="cnt"><b>${nf(p.photos)}</b> photos${u && !p.done ? `<br>${nf(u)} undecided` : ''}</div>
@@ -315,6 +318,7 @@ function row(p, i) {
 	</article>`
 }
 function folders() {
+	if (S.last == null) S.last = S.folders.findIndex((p) => !p.done && !p.readOnly && p.photos > 0 && undecided(p) > 0)
 	const grouped = S.sort === 'oldest' || S.sort === 'newest'
 	const section = (list) => {
 		let last = null
@@ -332,7 +336,7 @@ function folders() {
 		: section(shown)) || `<p class="empty">No folders here.</p>`
 	const rootChips = S.roots.length > 1 ? `<div class="fbar" role="group" aria-label="Library root">${[['all', 'All roots'], ...S.roots.map((r) => [r, r])].map(([k, l]) => `<button class="chip" data-act="root" data-k="${esc(k)}" aria-pressed="${S.root === k}">${esc(l)}</button>`).join('')}</div>` : ''
 	return `<div class="page">
-	<div class="tb"><h1>Folders</h1><span class="sr">Folders to cull, library progress</span></div>
+	<div class="tb"><h1>Library</h1><span class="sr">Folders to cull, library progress</span></div>
 	${rootChips}
 	${progress()}
 	${S.scanning ? `<div class="strip">${svg('redo')}<span>Updating 12 folders</span><div class="bar"><i style="width:58%"></i></div><span>7 / 12</span></div>` : ''}
@@ -360,7 +364,7 @@ function nav() {
 	if (!S.roots) return ''
 	const recent = S.folders.filter((p) => p.last && !p.done).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 3)
 	return `<nav class="nav${S.nav ? ' open' : ''}" aria-label="Navigation">
-	<button class="it${S.screen === 'folders' || S.screen === 'cull' ? ' on' : ''}" data-act="backToFolders">${svg('folders')}Folders</button>
+	<button class="it${S.screen === 'folders' || S.screen === 'cull' ? ' on' : ''}" data-act="backToFolders">${svg('folders')}Library</button><button class="it act" data-act="chooseFolders">${svg('folder')}Open folders…</button>
 	<button class="it">${svg('folder')}Folder…</button>
 	<button class="it">${svg('compare')}Similarity</button>
 	<button class="it${S.screen === 'stats' ? ' on' : ''}" data-act="stats">${svg('chart')}Statistics</button>
@@ -462,7 +466,7 @@ const actions = {
 	menu: (k, i) => { S.dialog = { kind: 'menu', i } },
 	closeDialog: () => { S.dialog = null },
 	closeFinished: () => { S.dialog = null; S.screen = 'folders' },
-	cull: (k, i) => { S.dialog = null; S.nav = false; S.cull = { i, tiles: 12, seq: 1, decided: 0, newOnly: false }; S.screen = 'cull' },
+	cull: (k, i) => { S.dialog = null; S.nav = false; S.last = i; S.cull = { i, tiles: 12, seq: 1, decided: 0, newOnly: false }; S.screen = 'cull' },
 	cullNew: (k, i) => { actions.cull(k, i); S.cull.newOnly = true },
 	backToFolders: () => { if (S.roots) { S.screen = 'folders'; S.dialog = null; S.nav = false } },
 	markDone: (k, i) => {

@@ -38,7 +38,7 @@ import { parsePeriodHash, periodHash, resolveLocation } from '../logic/stats-loc
 import { periodOverview } from '../logic/stats-overview.ts'
 import { periodAt, periodNumbers, periodRun } from '../logic/stats-period.ts'
 import { cleanUp, workDone } from '../logic/stats-work.ts'
-import { reviewYear, yearReview } from '../logic/year-review.ts'
+import { decidedIn, MIN_DECIDED_FOR_REVIEW, reviewYear, yearReview } from '../logic/year-review.ts'
 import { formatDay, formatDayRange, formatDuration, formatFileSize, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
@@ -76,7 +76,7 @@ const period = computed(() => periodAt(kind.value, anchor.value ?? bounds.value.
 const counted = computed(() => answer.value !== null && answer.value.counters.length > 0)
 const review = computed(() => {
 	const year = answer.value === null || !counted.value ? null : reviewYear(answer.value.today)
-	return year === null ? null : yearReview(answer.value!.counters, year, answer.value!.firstDay)
+	return year === null || decidedIn(answer.value!.counters, year) < MIN_DECIDED_FOR_REVIEW ? null : yearReview(answer.value!.counters, year, answer.value!.firstDay)
 })
 const numbers = computed(() => answer.value && periodNumbers(answer.value.counters, period.value, bounds.value))
 const highlights = computed(() => periodHighlights(answer.value!.counters, period.value, bounds.value))
