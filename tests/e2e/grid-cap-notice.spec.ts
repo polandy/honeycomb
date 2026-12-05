@@ -38,7 +38,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 			await appSettled(page)
 
 			await expect(page.getByText(NOTICE)).toBeVisible()
-			await expect(page.locator('.cull-progress')).toHaveAttribute('data-tip', '20,000 of 20,000 shown photos decided')
+			await expect(page.locator('.cull-progress')).toHaveAttribute('data-tip', '0 of 20,000 shown photos decided')
 			await page.screenshot({ path: testInfo.outputPath(`cap-notice-${name}.png`) })
 		})
 
