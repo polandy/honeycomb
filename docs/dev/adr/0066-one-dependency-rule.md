@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-03
 - Extends: [0001](0001-record-architecture-decisions.md)
+- Amended by: [0075](0075-weekly-ungrouped-dependabot-and-a-pinned-ocp.md) (grouping and monthly cadence)
 
 ## Context
 

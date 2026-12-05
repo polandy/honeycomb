@@ -178,7 +178,6 @@ describe('App: series compare', () => {
 		expect(viewer(wrapper).exists()).toBe(false)
 	})
 
-	// spec: SERIES-002.10
 	it('hands the grid each picture\'s series and the offered ones for its brackets and badges', async () => {
 		const { wrapper } = await openApp()
 
