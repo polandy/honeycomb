@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Service\Listing;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Listing\EntryFactory;
 use OCA\Honeycomb\Service\Listing\ListingService;
+use OCA\Honeycomb\Service\Listing\ListingTooLargeException;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
@@ -22,12 +23,12 @@ use PHPUnit\Framework\TestCase;
 final class ListingServiceLimitTest extends TestCase {
 	use FakeFiles;
 
-	private function service(IRootFolder $root, array $metadata, int $entryLimit): ListingService {
+	private function service(IRootFolder $root, array $metadata, int $entryLimit, int $listedLimit = PHP_INT_MAX): ListingService {
 		$manager = $this->createStub(IFilesMetadataManager::class);
 		$manager->method('getMetadataForFiles')->willReturnCallback(
 			static fn (array $ids): array => array_intersect_key($metadata, array_flip($ids)),
 		);
-		return new ListingService(new UserFolderResolver($root), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill(), $entryLimit);
+		return new ListingService(new UserFolderResolver($root), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill(), $entryLimit, $listedLimit);
 	}
 
 	// spec: LISTING-001.6
@@ -95,5 +96,29 @@ final class ListingServiceLimitTest extends TestCase {
 
 		$this->assertCount(2, $this->entriesOf($listing));
 		$this->assertFalse($listing->jsonSerialize()['truncated']);
+	}
+
+	/** @return list<File&\PHPUnit\Framework\MockObject\Stub> */
+	private function files(int $count): array {
+		return array_map(fn (int $id): File => $this->file($id, "/Photos/2024/IMG_$id.JPG"), range(1, $count));
+	}
+
+	// spec: LISTING-001.21
+	public function testAWalkOverTheListedFileLimitAnswersTooLargeNotAnEntryCut(): void {
+		$photos = $this->treeOf($this->files(5));
+
+		$this->expectException(ListingTooLargeException::class);
+
+		$this->service($this->rootWith(['/Photos' => $photos]), [], 2, 4)->list($this->user(), 'Photos', true);
+	}
+
+	// spec: LISTING-001.21
+	public function testExactlyTheListedFileLimitIsListedAndCutToTheEntryLimit(): void {
+		$photos = $this->treeOf($this->files(4));
+
+		$listing = $this->service($this->rootWith(['/Photos' => $photos]), [], 2, 4)->list($this->user(), 'Photos', true);
+
+		$this->assertSame([1, 2], array_column($this->entriesOf($listing), 'fileId'));
+		$this->assertTrue($listing->jsonSerialize()['truncated']);
 	}
 }

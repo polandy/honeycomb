@@ -22,6 +22,7 @@ import GridSkeleton from '../components/GridSkeleton.vue'
 import ImmichConnectionDialog from '../components/ImmichConnectionDialog.vue'
 import ImmichScreen from '../components/ImmichScreen.vue'
 import ImmichState from '../components/ImmichState.vue'
+import ListFailedState from '../components/ListFailedState.vue'
 import LoupeScreen from '../components/LoupeScreen.vue'
 import NoFolderState from '../components/NoFolderState.vue'
 import SeriesCompareScreen from '../components/SeriesCompareScreen.vue'
@@ -227,6 +228,11 @@ useHotkeys(() => {
 		<template v-else-if="home.shown.value" />
 		<GridSkeleton v-else-if="recent.listing.value" class="honeycomb__grid" :tileSize="tileSize" />
 		<GridScreen v-else-if="folderSet !== null" ref="gridScreen" />
+		<ListFailedState
+			v-else-if="recent.failed.value"
+			:text="recent.failed.value.text"
+			@retry="recent.failed.value.retry()"
+			@chooseFolder="recent.dismissFailure(); pickerOpen = true" />
 		<NoFolderState v-else @chooseFolder="pickerOpen = true" />
 		<FolderPicker
 			v-if="pickerOpen && immichOnly.started.value"
