@@ -48,6 +48,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Immich contract run | [0069](0069-immich-contract-run-and-stateful-stub.md) |
 | Accessibility scan in e2e | [0073](0073-axe-core-accessibility-scan-in-e2e.md) |
 | Nextcloud support window, nightly canary | [0070](0070-next-major-nightly-and-support-window.md) |
+| Nightly mutation-testing report | [0078](0078-nightly-mutation-testing-report.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),
