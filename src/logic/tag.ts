@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PictureId } from './picture-id.ts'
 
+import { xmlSafe } from './xmp/serialize.ts'
+
 /** A path of names, `Places/Italy/Dolomites`, as `digiKam:TagsList` writes it (`docs/dev/07-tags.md` Model). */
 export type Tag = string
 
@@ -17,9 +19,9 @@ export const TAG_SEPARATOR = '/'
 /** Refused in a name because `lr:hierarchicalSubject` separates with it. */
 export const HIERARCHY_SEPARATOR = '|'
 
-/** The tag typed text names, each name trimmed, or null for an empty name or a `|`. */
+/** The tag typed text names, each name without the characters XML forbids and trimmed, or null for an empty name or a `|`. */
 export function tagOf(text: string): Tag | null {
-	const names = text.split(TAG_SEPARATOR).map((name) => name.trim())
+	const names = text.split(TAG_SEPARATOR).map((name) => xmlSafe(name).trim())
 	return names.every((name) => name !== '' && !name.includes(HIERARCHY_SEPARATOR)) ? names.join(TAG_SEPARATOR) : null
 }
 
