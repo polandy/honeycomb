@@ -182,7 +182,7 @@ const setName = computed(() => {
 			</template>
 			<span v-if="props.tasks.series > 0" class="grid-toolbar__badge" aria-hidden="true">{{ formatNumber(props.tasks.series) }}</span>
 		</NcButton>
-		<NcPopover v-model:shown="moreShown">
+		<NcPopover v-model:shown="moreShown" placement="bottom-end">
 			<template #trigger>
 				<NcButton variant="tertiary" :ariaLabel="t('honeycomb', 'More')" v-bind="tip(t('honeycomb', 'More'))">
 					<template #icon>

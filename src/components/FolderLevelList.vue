@@ -14,6 +14,7 @@ import FolderListRow from './FolderListRow.vue'
 import FolderSubtreeMenu from './FolderSubtreeMenu.vue'
 import FolderSubtreeRow from './FolderSubtreeRow.vue'
 import { cullSet, opensLevel, singleRow } from '../logic/folder-level.ts'
+import { leadFolder } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The rows of *All* on a level: *Photos directly in* first, then each subfolder or chain (FOLDERS-009). */
@@ -44,6 +45,9 @@ const anyOpens = computed(() => props.entries.some(opensLevel))
 
 /** Each entry with the row it shows as one folder, null for a row of its subtree. */
 const items = computed(() => props.entries.map((entry) => ({ entry, single: singleRow(entry.node, props.includeSubfolders) })))
+
+/** The folder with the one filled button among the rows shown as one folder (FOLDERS-007.24). */
+const lead = computed(() => leadFolder([...(props.own === null ? [] : [props.own]), ...items.value.flatMap(({ single }) => (single === null ? [] : [single]))]))
 
 /** The shown folder rows by file id, to focus one. */
 const rowRefs = new Map<number, { focus(): void }>()
@@ -90,6 +94,7 @@ defineExpose({ focus })
 			:label="t('honeycomb', 'Photos directly in {name}', { name: props.level.name }, undefined, PLAIN_TEXT)"
 			parent=""
 			own
+			:lead="props.own.fileId === lead"
 			@cull="emit('cull', { paths: [props.own.path], subfolders: false })"
 			@markDone="emit('markDone', props.own)"
 			@cullNew="emit('cullNew', { paths: [props.own.path], subfolders: false })"
@@ -107,6 +112,8 @@ defineExpose({ focus })
 				:row="single"
 				:label="entry.label"
 				parent=""
+				:lead="single.fileId === lead"
+				:opensLevel="opensLevel(entry)"
 				@cull="emit('cull', { paths: [single.path], subfolders: false })"
 				@markDone="emit('markDone', single)"
 				@cullNew="emit('cullNew', { paths: [single.path], subfolders: false })"

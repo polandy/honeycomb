@@ -37,6 +37,17 @@ describe('year in review', () => {
 	})
 
 	// spec: STATS-001.25
+	it('shows no year in review below 50 decided pictures, and shows it at exactly 50', async () => {
+		const counters = (value: number) => [{ day: '2026-01-01', metric: METRIC.decided, value }]
+		const few = mountPage({ counters: counters(49), today: DECEMBER, firstDay: '2026-01-01' })
+		const enough = mountPage({ counters: counters(50), today: DECEMBER, firstDay: '2026-01-01' })
+		await flushPromises()
+
+		expect(few.find('.year-review').exists()).toBe(false)
+		expect(enough.find('.year-review').exists()).toBe(true)
+	})
+
+	// spec: STATS-001.25
 	it('shows the year just ended in January', async () => {
 		const wrapper = mountPage({ counters: YEAR, today: '2027-01-10', firstDay: '2026-01-01' })
 		await flushPromises()
@@ -61,7 +72,7 @@ describe('year in review', () => {
 
 	// spec: STATS-001.46
 	it('says nothing from digiKam or darktable while no sidecar was', async () => {
-		const wrapper = mountPage({ counters: [{ day: '2026-01-02', metric: METRIC.decided, value: 3 }], today: DECEMBER, firstDay: '2026-01-02' })
+		const wrapper = mountPage({ counters: [{ day: '2026-01-02', metric: METRIC.decided, value: 50 }], today: DECEMBER, firstDay: '2026-01-02' })
 		await flushPromises()
 		await showReview(wrapper)
 

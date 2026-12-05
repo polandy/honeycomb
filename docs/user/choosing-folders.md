@@ -1,8 +1,8 @@
 # Choosing folders
 
 honeycomb culls a *folder set*: one or more folders you tick in the folder picker. It opens from
-*Folder* in the navigation and by the folder set's name in the grid's toolbar; the start screen is
-*Folders* ([culling a shoot](culling.md)).
+*Open folders…* in the navigation and by the folder set's name in the grid's toolbar; the start
+screen is *Library* ([culling a shoot](culling.md)).
 
 ## The folder tree
 
@@ -60,12 +60,12 @@ wrong. If you may not create folders there, or the parent folder is gone, you ge
 
 ## Only Immich
 
-If you cull only in Immich, open the picker from **Folder** in the navigation and tap **I only use
-Immich** at its bottom. honeycomb opens your Immich photos and, on later starts, opens them
-straight away instead of *Folders*. The button shows only while no cull is open and an Immich
-connection is set up; it stays disabled, with the reason below the tree, until the connection
-that would open works. If Immich stops working, honeycomb starts on *Folders* again and keeps
-your choice for when it works again. Opening a folder set ends the choice.
+If you cull only in Immich, open the picker from **Open folders…** in the navigation and tap **I
+only use Immich** at its bottom. honeycomb opens your Immich photos and, on later starts, opens them
+straight away instead of *Library*. The button shows only while no cull is open and an Immich
+connection is set up; it stays disabled, with the reason below the tree, until the connection that
+would open works. If Immich stops working, honeycomb starts on *Library* again and keeps your choice
+for when it works again. Opening a folder set ends the choice.
 
 ## Keyboard
 
