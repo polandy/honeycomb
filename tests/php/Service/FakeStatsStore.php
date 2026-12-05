@@ -17,6 +17,8 @@ final class FakeStatsStore implements StatsStore {
 	public array $rows = [];
 	/** @var list<\Exception> thrown by the next adds, in order */
 	public array $failures = [];
+	/** Thrown by the next delete. */
+	public ?\Exception $deleteFailure = null;
 
 	#[\Override]
 	public function add(string $userId, string $day, StatsMetric $metric, int $amount): void {
@@ -67,5 +69,25 @@ final class FakeStatsStore implements StatsStore {
 			}
 		}
 		return $counts;
+	}
+
+	#[\Override]
+	public function deleteBefore(string $day): int {
+		if ($this->deleteFailure !== null) {
+			throw $this->deleteFailure;
+		}
+		$removed = 0;
+		foreach ($this->rows as $user => $days) {
+			foreach ($days as $rowDay => $metrics) {
+				if ($rowDay < $day) {
+					$removed += count($metrics);
+					unset($this->rows[$user][$rowDay]);
+				}
+			}
+			if ($this->rows[$user] === []) {
+				unset($this->rows[$user]);
+			}
+		}
+		return $removed;
 	}
 }
