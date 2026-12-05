@@ -8,8 +8,10 @@ import type { StatsCounts } from '../logic/stats-counts.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { API, ApiResponseError, isRecord } from '../api/index.ts'
-import { asRateLimited } from '../logic/retry-after.ts'
+import { API, ApiResponseError, inPacks, isRecord } from '../api/index.ts'
+import { PartialFlagsError } from '../logic/partial-flags-error.ts'
+import { inChunks, ROWS_PER_REQUEST } from '../logic/request-chunks.ts'
+import { asRateLimited, sendLimited, waitSeconds } from '../logic/retry-after.ts'
 import { FLAG_SAVE_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 
@@ -25,6 +27,7 @@ export interface FlagItem {
 }
 
 export type { SidecarEtagItem }
+export { PartialFlagsError }
 
 /** What a save or take-over stored, and the ids it skipped with the reason. */
 export interface FlagAnswer {
@@ -39,23 +42,41 @@ export interface FlagApi {
 	readonly saveSidecarEtags: (etags: readonly SidecarEtagItem[]) => Promise<FlagAnswer>
 }
 
-/** Saves whole states of the files; the server skips those the user may not set (DECISIONS-001.23, .24). */
+/** The items sent in requests of `ROWS_PER_REQUEST` one after another, the answers joined; a failure after a saved request is a `PartialFlagsError` (DECISIONS-001.43). */
+async function sentInChunks<T>(items: readonly T[], send: (chunk: readonly T[]) => Promise<FlagAnswer>): Promise<FlagAnswer> {
+	const saved: number[] = []
+	const skipped: FlagAnswer['skipped'][number][] = []
+	let sent = 0
+	try {
+		await inPacks(inChunks(items, ROWS_PER_REQUEST), async (chunk) => {
+			const answer = await send(chunk)
+			saved.push(...answer.saved)
+			skipped.push(...answer.skipped)
+			sent += chunk.length
+			return []
+		})
+	} catch (error) {
+		throw sent === 0 ? error : new PartialFlagsError({ saved, skipped }, items.slice(sent), error)
+	}
+	return { saved, skipped }
+}
+
+/** Saves whole states of the files, waiting out a limited request and sending only it again; the server skips those the user may not set (DECISIONS-001.23, .24). */
 export async function saveFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
-	return items.length === 0
-		? { saved: [], skipped: [] }
-		: answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags`), { flags: items }, { signal }).catch((error: unknown) => {
-				throw asRateLimited(error)
-			}), FLAG_SAVE_TIMEOUT_MS, schedule)).data)
+	const wait = waitSeconds(schedule)
+	return sentInChunks(items, (flags) => sendLimited(async () => answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags`), { flags }, { signal }).catch((error: unknown) => {
+		throw asRateLimited(error)
+	}), FLAG_SAVE_TIMEOUT_MS, schedule)).data), wait) as Promise<FlagAnswer>)
 }
 
 /** Stores the states of the files that have no row yet (DECISIONS-001.27). */
 export async function takeOverFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
-	return items.length === 0 ? { saved: [], skipped: [] } : answerOf((await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/flags/take-over`), { flags: items }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data)
+	return sentInChunks(items, async (flags) => answerOf((await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/flags/take-over`), { flags }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data))
 }
 
 /** Records the ETags of the members' sidecars on their rows (DECISIONS-001.40). */
 export async function saveSidecarEtags(etags: readonly SidecarEtagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
-	return etags.length === 0 ? { saved: [], skipped: [] } : answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags/sidecar-etags`), { etags }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data)
+	return sentInChunks(etags, async (chunk) => answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags/sidecar-etags`), { etags: chunk }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data))
 }
 
 /** The answer of a save or take-over, or an error when it has another shape. */

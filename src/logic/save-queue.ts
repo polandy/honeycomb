@@ -21,6 +21,13 @@ export function byFileId(row: { readonly fileId: PictureId }): PictureId {
 	return row.fileId
 }
 
+/** Thrown by a send that stored part of its rows: `unsaved` are those it did not, `cause` the failure. */
+export class PartialSaveError<Row> extends Error {
+	constructor(readonly unsaved: readonly Row[], cause: unknown) {
+		super('A save stored only part of its rows.', { cause })
+	}
+}
+
 interface Waiting<Row> {
 	readonly rows: readonly Row[]
 	readonly answer: (result: SaveResult<Row>) => void
@@ -70,7 +77,9 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void
 			})
 			batch.forEach(({ answer }) => answer({ ok: true }))
 		}, (error: unknown) => {
-			failed.push(...batch.map((entry) => ({ waiting: entry, error, unsaved: entry.rows })))
+			const left = error instanceof PartialSaveError ? new Set((error.unsaved as readonly Row[]).map(key)) : null
+			const cause = left === null ? error : (error as PartialSaveError<Row>).cause
+			failed.push(...batch.map((entry) => ({ waiting: entry, error: cause, unsaved: left === null ? entry.rows : entry.rows.filter((row) => left.has(key(row))) })))
 		}).finally(() => {
 			sending = false
 			next()

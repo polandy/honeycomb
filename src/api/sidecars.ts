@@ -6,7 +6,7 @@ import type { SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '..
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { KEEPALIVE_QUOTA, packRequests, SAVE_PACK_LIMITS } from '../logic/request-chunks.ts'
-import { API, ApiResponseError, isRecord } from './core.ts'
+import { API, ApiResponseError, inPacks, isRecord } from './core.ts'
 
 /** The most bytes handed to `String.fromCharCode` at once, well under the engines' argument limits. */
 const CHARACTER_CHUNK = 0x8000
@@ -56,15 +56,6 @@ async function saveBody(body: string, sent: number, keepalive: boolean): Promise
 		throw new ApiResponseError(`The sidecars were refused with status ${response.status}.`)
 	}
 	return answersOf({ data: await response.json() }, 'sidecars', sent)
-}
-
-/** The packs sent one after another, their answers joined. */
-async function inPacks<T, A>(packs: readonly (readonly T[])[], send: (batch: readonly T[]) => Promise<A[]>): Promise<A[]> {
-	const answers: A[] = []
-	for (const pack of packs) {
-		answers.push(...await send(pack))
-	}
-	return answers
 }
 
 /** The answers under `key` of a response, one per item sent. */

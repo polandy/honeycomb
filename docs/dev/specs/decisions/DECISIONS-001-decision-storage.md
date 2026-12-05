@@ -358,6 +358,15 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
 - **When** the user saves a new state for the file
 - **Then** the row has the new state and still `sidecar_etag` `e1`
 
+### DECISIONS-001.43 – A large save goes in bounded requests, a failure takes back the unsaved
+
+- **Given** a save, take-over or ETag record of 5,000 files
+- **When** it is sent
+- **Then** it goes in three requests of at most 2,000 files one after another, the answers' `saved`
+  and `skipped` joined in order; when the second request of a save fails, the files of the first
+  stay saved and only those of the second and third are taken back (a failed take-over or ETag
+  record is only logged)
+
 ## Out of scope
 
 Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XMP sidecars (M5).
@@ -385,3 +394,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-11-24 | `sidecar_etag`: the listing, the take-over and the ETag endpoint carry it, a save keeps it (.40–.42, ADR 0056) |
 | 2026-11-24 | `occ honeycomb:cleanup --all --drop` removes the tables and the app's rows (.38), an opt-in repair step reinstalls an instance from before 0.2.0 (.39, ADR 0053) |
 | 2026-12-04 | The clean-up also removes the rows of files in a Team folder's trash bin (DECISIONS-001.32, review 2026-12-02 B7) |
+| 2026-12-05 | A large save is sent in requests of at most 2,000 files (.43, review H11) |
