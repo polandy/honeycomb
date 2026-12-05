@@ -79,7 +79,8 @@ the classification job above; accuracy is how often the rule is right without a 
 
 ### IMMICH-006.2 – A PNG without camera data is a screenshot
 
-- **Given** a PNG named `image.png` with no camera make or model, and a PNG named `scan.png` with a camera model
+- **Given** a PNG named `image.png` with no camera make or model, and a PNG named `scan.png`
+  with a camera model
 - **When** the classification has run
 - **Then** the first is `screenshot` and the second `photo`
 
