@@ -71,8 +71,8 @@ the classification job above; accuracy is how often the rule is right without a 
 
 ### IMMICH-006.1 – A screenshot is told by its name
 
-- **Given** an image asset named `Screenshot_20260101-101010.png`, one named `Bildschirmfoto 2026-01-01.png`
-  and one named `IMG_0001.jpg` with a camera model
+- **Given** an image asset named `Screenshot_20260101-101010.png`, one named
+  `Bildschirmfoto 2026-01-01.png` and one named `IMG_0001.jpg` with a camera model
 - **When** the classification has run
 - **Then** the first two are `screenshot` and the third is `photo`, each classified entry names its
   matched rule in `kindRule`, and the third has `null`
