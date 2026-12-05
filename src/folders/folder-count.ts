@@ -95,7 +95,7 @@ export function useFolderCount(set: Ref<FolderSet>, listEntries: ListEntries, pa
 				count.value = counted
 			}
 		} catch (error) {
-			if (current === latestCount) {
+			if (current === latestCount && !running.signal.aborted) {
 				logger.error('Could not count the photos', { subfolders, error })
 				failed.value = true
 			}

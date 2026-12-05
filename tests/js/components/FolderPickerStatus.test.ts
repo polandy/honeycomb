@@ -8,9 +8,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import FolderPicker from '../../../src/components/FolderPicker.vue'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
+import { logger } from '../../../src/shared/logger.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from '../l10n/marked-catalogue.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
-import { logger } from '../../../src/shared/logger.ts'
 import { DialogStub } from './stubs.ts'
 
 const MARK = TRANSLATED_MARK
