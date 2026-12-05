@@ -119,6 +119,20 @@ describe('saveSidecars', () => {
 		await expect(saveSidecars([{ path: '/P/a.xmp', bytes: new Uint8Array() }])).rejects.toThrow('403')
 	})
 
+	// spec: XMP-002.14
+	it('answers failed for each sidecar of a pack the server refused as not XMP', async () => {
+		fetchMock.mockResolvedValue(Response.json({ error: 'request', reason: 'not-xmp' }, { status: 400 }))
+		const items = [{ path: '/P/a.xmp', bytes: new Uint8Array() }, { fileId: 9, etag: 'e', size: 2, bytes: new Uint8Array() }]
+
+		expect(await saveSidecars(items)).toEqual([{ result: 'failed' }, { result: 'failed' }])
+	})
+
+	it('rejects a request refused for another reason', async () => {
+		fetchMock.mockResolvedValue(Response.json({ error: 'request', reason: 'bad-value' }, { status: 400 }))
+
+		await expect(saveSidecars([{ path: '/P/a.xmp', bytes: new Uint8Array() }])).rejects.toThrow('400')
+	})
+
 	// spec: XMP-003.32
 	it('packs the sidecars by their content into requests within the byte limit', async () => {
 		fetchMock.mockImplementation(answerEach)

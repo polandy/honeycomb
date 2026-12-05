@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Sidecar;
 
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Sidecar\SidecarResult;
 use OCA\Honeycomb\Tests\Service\FakeSidecarFolder;
 use OCP\Files\AlreadyExistsException;
@@ -31,6 +33,23 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame(['put IMG_0001.NEF.xmp'], $this->events);
 		$this->assertSame(['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => 'new', 'IMG_0002.JPG' => 'jpeg'], $this->disk);
 		$this->assertSame([['result' => SidecarResult::Saved, 'fileId' => 9, 'etag' => hash('xxh3', 'new'), 'size' => 3, 'mtime' => 1_700_000_001]], $results);
+	}
+
+	// spec: XMP-002.14
+	public function testOneItemThatIsNoPacketWritesNothingOfAThousand(): void {
+		$packet = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF></x:xmpmeta>';
+		$sidecars = array_map(fn (int $n): array => $this->created($packet, "/Photos/IMG_$n.JPG.xmp"), range(1, 999));
+		$sidecars[] = $this->existing('');
+
+		try {
+			$this->writer()->save($this->user(), $sidecars);
+			$this->fail('The request was accepted');
+		} catch (InvalidRequestException $e) {
+			$this->assertSame(Reason::NotXmp, $e->reason);
+		}
+
+		$this->assertSame([], $this->events);
+		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
 	}
 
 	// spec: XMP-002.4

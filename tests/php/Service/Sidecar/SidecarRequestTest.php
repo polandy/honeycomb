@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Sidecar;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Sidecar\ExistingSidecar;
 use OCA\Honeycomb\Service\Sidecar\NewSidecar;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class SidecarRequestTest extends TestCase {
+	private const string PACKET = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF></x:xmpmeta>';
 	private const array EXISTING = ['fileId' => 9, 'etag' => 'etag-9', 'size' => 3, 'content' => 'b2xk'];
 	private const array CREATED = ['path' => '/Photos/IMG_0001.NEF.xmp', 'content' => 'bmV3'];
 
@@ -67,6 +69,35 @@ final class SidecarRequestTest extends TestCase {
 	public function testRefusesAMalformedSave(array $sidecars): void {
 		$this->expectException(InvalidRequestException::class);
 		SidecarRequest::sidecars($sidecars);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function contentsOfNoPacket(): array {
+		return [
+			'empty' => [''],
+			'an html page' => ['<html><body>' . str_repeat('Bad gateway. ', 6) . '</body></html>'],
+			'a truncated packet' => [substr(self::PACKET, 0, -20)],
+		];
+	}
+
+	// spec: XMP-002.14
+	#[DataProvider('contentsOfNoPacket')]
+	public function testRefusesContentThatIsNoPacketWithNotXmp(string $bytes): void {
+		try {
+			SidecarRequest::sidecars([['path' => '/a.jpg.xmp', 'content' => base64_encode($bytes)]]);
+			$this->fail('The content was accepted');
+		} catch (InvalidRequestException $e) {
+			$this->assertSame(Reason::NotXmp, $e->reason);
+		}
+	}
+
+	// spec: XMP-002.14
+	public function testOneItemThatIsNoPacketRefusesAThousand(): void {
+		$items = array_map(static fn (int $n): array => ['path' => "/IMG_$n.jpg.xmp", 'content' => base64_encode(self::PACKET)], range(1, SidecarLimits::MAX_ITEMS - 1));
+		$items[] = ['path' => '/bad.jpg.xmp', 'content' => ''];
+
+		$this->expectException(InvalidRequestException::class);
+		SidecarRequest::sidecars($items);
 	}
 
 	/** @return array<string, array{array<array-key, mixed>}> */
