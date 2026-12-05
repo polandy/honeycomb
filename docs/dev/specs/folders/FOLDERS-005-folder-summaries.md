@@ -282,7 +282,7 @@ done status writes, the ranking and the screen follow in their own specs.
 - Marking a folder done and reopening it (FOLDERS-006).
 - The score, the reason text, the filters and sorts (pure TypeScript, `src/logic/folder-score.ts`).
 - The library roots setting and its validation (client side, ADR 0049).
-- Shares, group folders and Immich albums as library folders (phase 2).
+- Shares, group folders and Immich albums as library folders (phase 2): IMMICH-005.
 
 ## History
 
