@@ -187,6 +187,15 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 - Grouping entries into pictures: LISTING-002.
 - The 20,000-picture cap applied after pairing: GRID-002.
 
+### LISTING-001.21 – A listing too large to read answers `too-large`
+
+- **Given** a folder set with more than 120,000 listed files (twice the entry limit), such as a
+  library root with subfolders
+- **When** it is listed
+- **Then** the walk stops at the first file over the limit and the answer is `413` with
+  `{"error": "too-large"}`, never an empty `500`; exactly 120,000 files is listed, cut to the entry
+  limit as LISTING-001.6 says
+
 ## History
 
 | Date | Change |
