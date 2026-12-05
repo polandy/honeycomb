@@ -111,3 +111,11 @@ export function packRequests<T>(items: readonly T[], sizeOf: (item: T) => number
 	}
 	return packs
 }
+
+/** How many rows or ids one XMP cache, flag or take-over request carries at most. */
+export const ROWS_PER_REQUEST = 2000
+
+/** The items cut, in order, into requests of at most `size`. */
+export function inChunks<T>(items: readonly T[], size: number): T[][] {
+	return packRequests(items, () => 0, { items: size, bytes: 0 })
+}

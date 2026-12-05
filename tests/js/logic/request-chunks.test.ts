@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { CHUNK_LIMITS, PACK_LIMITS, packRequests, requestChunks, SAVE_PACK_LIMITS, sendInChunks, stoppedResults } from '../../../src/logic/request-chunks.ts'
+import { CHUNK_LIMITS, inChunks, PACK_LIMITS, packRequests, requestChunks, ROWS_PER_REQUEST, SAVE_PACK_LIMITS, sendInChunks, stoppedResults } from '../../../src/logic/request-chunks.ts'
 import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'
 
 const LIMITS = { pictures: 2, files: 4 }
@@ -124,5 +124,21 @@ describe('packRequests', () => {
 	it('keeps a save pack far under the 64 KiB a keepalive body may carry', () => {
 		expect(SAVE_PACK_LIMITS).toEqual({ items: 1000, bytes: 24 * 1024 })
 		expect((SAVE_PACK_LIMITS.bytes * 4) / 3).toBeLessThan(64 * 1024)
+	})
+})
+
+describe('inChunks', () => {
+	// spec: DECISIONS-001.43, XMP-006.13
+	it.each([[0, []], [1, [1]], [2000, [2000]], [2001, [2000, 1]], [5000, [2000, 2000, 1000]]])('cuts %i items into requests of %j', (count, sizes) => {
+		const items = Array.from({ length: count }, (_, index) => index)
+
+		const chunks = inChunks(items, ROWS_PER_REQUEST)
+
+		expect(chunks.map((chunk) => chunk.length)).toEqual(sizes)
+		expect(chunks.flat()).toEqual(items)
+	})
+
+	it('names the limit of 2,000 rows', () => {
+		expect(ROWS_PER_REQUEST).toBe(2000)
 	})
 })

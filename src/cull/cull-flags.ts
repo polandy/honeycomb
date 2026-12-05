@@ -9,8 +9,9 @@ import type { StatsCounts } from '../logic/stats-counts.ts'
 import type { FlagApi, FlagItem } from './flags-api.ts'
 
 import { computed, shallowRef } from 'vue'
+import { PartialFlagsError } from '../logic/partial-flags-error.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
-import { byFileId, saveQueue } from '../logic/save-queue.ts'
+import { byFileId, PartialSaveError, saveQueue } from '../logic/save-queue.ts'
 import { summedCounts } from '../logic/stats-counts.ts'
 import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
@@ -47,8 +48,19 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		return items
 	}
 
+	/** The error for the queue naming the rows of the failed and unsent requests and those the saved ones skipped, after noting the skips. */
+	function partialSave(rows: readonly FlagItem[], { answer, unsent, cause }: PartialFlagsError<FlagItem>): PartialSaveError<FlagItem> {
+		const left = new Set([...unsent, ...answer.skipped].map(({ fileId }) => fileId))
+		rows.forEach(({ fileId }) => skippedIds.delete(fileId))
+		answer.skipped.forEach(({ fileId }) => skippedIds.add(fileId))
+		return new PartialSaveError(rows.filter(({ fileId }) => left.has(fileId)), cause)
+	}
+
 	const queue = saveQueue<FlagItem, PictureId>(async (rows) => {
-		const { skipped } = await api.save(itemsOf(rows))
+		const items = itemsOf(rows)
+		const { skipped } = await api.save(items).catch((error: unknown) => {
+			throw error instanceof PartialFlagsError ? partialSave(rows, error) : error
+		})
 		rows.forEach(({ fileId }) => skippedIds.delete(fileId))
 		skipped.forEach(({ fileId }) => skippedIds.add(fileId))
 		if (skipped.length > 0) {

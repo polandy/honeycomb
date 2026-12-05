@@ -6,6 +6,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCullFlags } from '../../src/cull/cull-flags.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
+import { PartialFlagsError } from '../../src/logic/partial-flags-error.ts'
 import { RateLimitedError } from '../../src/logic/retry-after.ts'
 import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
@@ -204,6 +205,21 @@ describe('useCullFlags', () => {
 		expect(sent).toHaveLength(2)
 		expect(sent[1]).toEqual(sent[0])
 		expect(sent[1]![0]!.counts).toEqual({ pictures_decided: 1 })
+	})
+
+	// spec: DECISIONS-001.43
+	it('takes back only the rows of the failed and unsent chunks, and those the saved chunks skipped', async () => {
+		const { api, sent, answers } = pendingApi()
+		const flags = useCullFlags(api)
+		const rows = [1, 2, 3, 4].map(row)
+
+		const saved = flags.save(rows)
+		await flushPromises()
+		const unsent = sent[0]!.slice(2)
+		answers[0]!(new PartialFlagsError({ saved: [1], skipped: [{ fileId: 2, reason: 'notPermitted' }] }, unsent, new Error('too large')))
+
+		await expect(saved).resolves.toEqual(new Set([2, 3, 4]))
+		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', { error: new Error('too large') })
 	})
 
 	// spec: XMP-003.34

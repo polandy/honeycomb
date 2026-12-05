@@ -65,3 +65,46 @@ describe('saveXmpCache', () => {
 		expect(axios.put).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/xmp-cache', { entries: [ROW] })
 	})
 })
+
+const rows = (count: number, from = 0): XmpCacheRow[] => Array.from({ length: count }, (_, index) => ({ ...ROW, fileId: from + index }))
+
+describe('bounded requests', () => {
+	// spec: XMP-006.13
+	it.each([[0, []], [2000, [2000]], [2001, [2000, 1]], [5000, [2000, 2000, 1000]]])('looks up %i files in requests of %j ids and joins the rows in order', async (count, sizes) => {
+		vi.mocked(axios.post).mockImplementation(async (_url, body) => ({ data: { entries: rows((body as { fileIds: number[] }).fileIds.length, (body as { fileIds: number[] }).fileIds[0]) } }))
+		const ids = Array.from({ length: count }, (_, index) => index)
+
+		const found = await lookupXmpCache(ids)
+
+		expect(vi.mocked(axios.post).mock.calls.map(([, body]) => (body as { fileIds: number[] }).fileIds.length)).toEqual(sizes)
+		expect(found.map(({ fileId }) => fileId)).toEqual(ids)
+	})
+
+	// spec: XMP-006.13
+	it.each([[0, []], [2000, [2000]], [2001, [2000, 1]], [5000, [2000, 2000, 1000]]])('stores %i rows in requests of %j rows, in order', async (count, sizes) => {
+		vi.mocked(axios.put).mockResolvedValue({ data: {} })
+		const all = rows(count)
+
+		await saveXmpCache(all)
+
+		const bodies = vi.mocked(axios.put).mock.calls.map(([, body]) => (body as { entries: XmpCacheRow[] }).entries)
+		expect(bodies.map((entries) => entries.length)).toEqual(sizes)
+		expect(bodies.flat()).toEqual(all)
+	})
+
+	// spec: XMP-006.13
+	it('rejects at the first failing request and sends no later one', async () => {
+		vi.mocked(axios.put).mockResolvedValueOnce({ data: {} }).mockRejectedValueOnce(new Error('too large'))
+
+		await expect(saveXmpCache(rows(5000))).rejects.toThrow('too large')
+		expect(axios.put).toHaveBeenCalledTimes(2)
+	})
+
+	// spec: XMP-006.13
+	it('rejects a lookup whose second request fails', async () => {
+		vi.mocked(axios.post).mockResolvedValueOnce({ data: { entries: [] } }).mockRejectedValueOnce(new Error('offline'))
+
+		await expect(lookupXmpCache(Array.from({ length: 2001 }, (_, index) => index))).rejects.toThrow('offline')
+		expect(axios.post).toHaveBeenCalledTimes(2)
+	})
+})
