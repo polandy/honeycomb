@@ -54,6 +54,15 @@ final class EntryFactory {
 		);
 	}
 
+	/**
+	 * The capture times of `$files` that have one, by file id, from the same metadata as their entries.
+	 * @param list<File> $files
+	 * @return array<int, int>
+	 */
+	public function captureTimes(array $files): array {
+		return (new CaptureTimes($this->metadataManager))->of(array_map(static fn (File $file): int => $file->getId(), $files));
+	}
+
 	/** A stored hash or quality value counts only while the file is at the etag it was taken from (ADR 0024, ADR 0046). */
 	private function entry(Folder $userFolder, File $file, ?IFilesMetadata $metadata, ?VisualHash $hash, ?FileFlag $flag, ?QualityValue $quality): Entry {
 		$size = $this->arrayOf($metadata, self::SIZE);

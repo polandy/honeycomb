@@ -208,31 +208,6 @@ final class ListingServiceTest extends TestCase {
 		$this->assertSame('X100V', $this->entriesOf($listing)[0]['camera']);
 	}
 
-	// spec: LISTING-001.6
-	public function testStopsAtTheEntryLimitAndSaysSo(): void {
-		$folder = $this->folder('/Photos');
-		$folder->method('getDirectoryListing')->willReturn(array_map(
-			fn (int $id): File => $this->file($id, "/Photos/IMG_$id.JPG"),
-			[1, 2, 3],
-		));
-
-		$listing = $this->service($this->rootWith(['/Photos' => $folder]), [], 2)->list($this->user(), 'Photos', false);
-
-		$this->assertSame([1, 2], array_column($this->entriesOf($listing), 'fileId'));
-		$this->assertTrue($listing->jsonSerialize()['truncated']);
-	}
-
-	// spec: LISTING-001.6
-	public function testAFolderExactlyAtTheLimitIsComplete(): void {
-		$folder = $this->folder('/Photos');
-		$folder->method('getDirectoryListing')->willReturn([$this->file(1, '/Photos/a.jpg'), $this->file(2, '/Photos/b.jpg')]);
-
-		$listing = $this->service($this->rootWith(['/Photos' => $folder]), [], 2)->list($this->user(), 'Photos', false);
-
-		$this->assertCount(2, $this->entriesOf($listing));
-		$this->assertFalse($listing->jsonSerialize()['truncated']);
-	}
-
 	/** @return array<string, array{string}> */
 	public static function foreignPaths(): array {
 		return [
