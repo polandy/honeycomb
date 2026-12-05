@@ -68,8 +68,8 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
   `Ctrl+L`, `Ctrl+D`, `Esc` or `F`
 - **Then** the focused picture is decided and the toast says so, the focus moves, `E` opens the
   loupe, `Tab` hides the toolbar and filter bar, `\` toggles the filter bar, `Ctrl+L` turns the
-  filters off and on again, `Ctrl+D` selects none, `Esc` closes the filter bar, else leaves selection mode, `F` toggles
-  browser fullscreen
+  filters off and on again, `Ctrl+D` selects none, `Esc` closes the filter bar, else leaves
+  selection mode, `F` toggles browser fullscreen
 
 ### KEYS-001.6 – Keys on a selection
 

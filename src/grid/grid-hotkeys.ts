@@ -150,7 +150,7 @@ export function gridHotkeys(targets: GridHotkeyTargets): HotkeyHandlers {
 				filtersOpen.value = false
 				return true
 			}
-			return core.close()
+			return core.close?.() ?? false
 		},
 		'previous-series': () => {
 			grid()?.jumpSeries('previous')
