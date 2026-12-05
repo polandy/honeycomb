@@ -5,12 +5,11 @@ import type { FolderMark, FolderNode } from '../logic/folder-hierarchy.ts'
 import type { FolderDone, FolderRow } from '../logic/folder-row.ts'
 import type { ToastAction } from '../shared/toast.ts'
 
-import { t } from '@nextcloud/l10n'
 import { readonly, shallowRef } from 'vue'
 import { batchMarks } from '../logic/folder-hierarchy.ts'
 import { folderName } from '../logic/folder-row.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { markedAllText, reopenedAllText } from './folders-text.ts'
 

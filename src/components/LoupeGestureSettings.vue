@@ -7,9 +7,9 @@ import type { Flag } from '../logic/decision.ts'
 import type { SwipeDirection } from '../logic/loupe-gesture.ts'
 import type { Settings } from '../logic/settings.ts'
 
-import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	settings: Settings

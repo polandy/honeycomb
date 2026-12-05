@@ -5,14 +5,13 @@
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
 
-import { t } from '@nextcloud/l10n'
 import { ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FolderTree from './FolderTree.vue'
 import { refusalText, rootNote } from '../folders/folders-text.ts'
 import { addLibraryRoot, removeLibraryRoot } from '../logic/library-roots.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 const props = defineProps<{

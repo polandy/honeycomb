@@ -4,10 +4,10 @@ import type { Ref, ShallowRef } from 'vue'
 import type { LibraryPage, LibraryScanning } from '../api/index.ts'
 import type { FolderDone, FolderRow } from '../logic/folder-row.ts'
 
-import { t } from '@nextcloud/l10n'
 import { ref, shallowRef, watch } from 'vue'
 import { isRecord } from '../api/core.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 /** The server seams of the list (FOLDERS-005). */

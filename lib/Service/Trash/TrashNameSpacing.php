@@ -17,6 +17,9 @@ final class TrashNameSpacing {
 	/** @var array<string, int> the last second each name may have been trashed in, this request */
 	private array $lastSecond = [];
 
+	/** @var array<string, true> the lock keys this request holds */
+	private array $claimed = [];
+
 	public function __construct(
 		private ITimeFactory $time,
 		private Pause $pause,
@@ -60,10 +63,17 @@ final class TrashNameSpacing {
 		}
 	}
 
-	/** Takes the name for the current second from every other request; the lock is never released, its key names the second. */
+	/** Takes the name for this second and the next from every other request, as Nextcloud may read its clock after the boundary; the locks are never released, their keys name the second. */
 	private function claim(string $user, string $name): bool {
+		$now = $this->time->getTime();
 		try {
-			$this->locks->acquireLock(sprintf('honeycomb/trash/%s/%s/%d', $user, $name, $this->time->getTime()), ILockingProvider::LOCK_EXCLUSIVE);
+			foreach ([$now, $now + 1] as $second) {
+				$key = sprintf('honeycomb/trash/%s/%s/%d', $user, $name, $second);
+				if (!isset($this->claimed[$key])) {
+					$this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE);
+					$this->claimed[$key] = true;
+				}
+			}
 			return true;
 		} catch (LockedException) {
 			return false;

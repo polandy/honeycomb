@@ -5,9 +5,9 @@
 <script setup lang="ts">
 import type { EmptyReason } from '../logic/picture-filter.ts'
 
-import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	reason: EmptyReason | null

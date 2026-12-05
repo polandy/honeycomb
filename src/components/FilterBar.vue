@@ -7,7 +7,6 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { Filters } from '../logic/picture-filter.ts'
 import type { Tag } from '../logic/tag.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import RatingFilter from './RatingFilter.vue'
@@ -16,7 +15,7 @@ import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts
 import { folderLabel } from '../logic/cull.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { activeFilterCount, DEFAULT_FILTERS, toggleChip } from '../logic/picture-filter.ts'
-import { formatNumber } from '../shared/l10n.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{

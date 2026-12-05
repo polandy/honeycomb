@@ -5,13 +5,13 @@
 <script setup lang="ts">
 import type { SwipeSetting } from '../logic/loupe-gesture.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import ModalPanel from './ModalPanel.vue'
 import { DEFAULT_SWIPES } from '../logic/loupe-gesture.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** What each swipe sets, from the settings. */

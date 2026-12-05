@@ -5,9 +5,9 @@ import type { ImmichPosition, ImmichPositionSave } from '../logic/immich-positio
 import type { ToastAction } from '../shared/toast.ts'
 import type { useImmichCull } from './immich-cull.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { parseImmichPositions, recentConnections, withImmichPosition } from '../logic/immich-position.ts'
+import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 /** Where the connections' positions are read and saved (ADR 0044). */

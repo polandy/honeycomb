@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../shared/l10n.ts'
 
 /** The parts of a row's bar, in its order (FOLDERS-007.20). */
 const PARTS = [

@@ -5,11 +5,10 @@
 <script setup lang="ts">
 import type { FolderProgress } from '../logic/folder-progress.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import ProgressBar from './ProgressBar.vue'
 import { progressSummary, progressTexts, progressTitle } from '../folders/folders-text.ts'
-import { PLAIN_TEXT } from '../shared/l10n.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** The chosen root, null for the whole library. */

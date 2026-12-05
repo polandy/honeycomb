@@ -5,11 +5,11 @@
 <script setup lang="ts">
 import type { MoveFlow } from '../move/move-flow.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import MoveTemplateEditor from './MoveTemplateEditor.vue'
 import { NAME_TEMPLATE_PRESETS } from '../logic/name-template/presets.ts'
 import { presetLabel } from '../move/name-template-text.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	flow: MoveFlow

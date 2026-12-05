@@ -11,7 +11,6 @@ import type { SharpnessPlace } from '../logic/sharpness.ts'
 import type { Tag } from '../logic/tag.ts'
 import type { LockReason, Writability } from '../logic/writability.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { colourLabelName } from '../cull/colour-labels.ts'
@@ -23,7 +22,7 @@ import { isListingPicture } from '../logic/listing.ts'
 import { badgeExtension } from '../logic/pair-badge.ts'
 import { exposureText, exposureTimeText, pictureExposure, shakeRisk } from '../logic/shake-risk.ts'
 import { sidecarTargets } from '../logic/xmp/targets.ts'
-import { formatDateTime, formatFileSize, formatNumber } from '../shared/l10n.ts'
+import { formatDateTime, formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	picture: Picture<SourceEntry>

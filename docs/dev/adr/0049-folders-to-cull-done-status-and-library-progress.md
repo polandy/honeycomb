@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-22
-- Builds on: [0006](0006-thin-php-backend-logic-in-typescript.md), [0021](0021-series-by-capture-time-and-visual-hash.md),
+- Builds on: [0006](0006-thin-php-backend-logic-in-typescript.md), [0021](superseded/0021-series-by-capture-time-and-visual-hash.md),
   [0025](0025-missing-visual-hashes-by-path-cursor.md), [0031](0031-access-check-and-rate-limit-on-every-write.md),
   [0039](0039-statistics-as-daily-counters.md), [0040](0040-flags-per-picture-in-the-database.md)
 

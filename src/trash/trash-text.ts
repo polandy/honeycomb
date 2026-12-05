@@ -4,10 +4,9 @@ import type { SkipReason } from '../logic/fresh-check.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { TrashFailure, TrashReport, UnkeptFailure } from '../logic/trash-report.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { TrashBinOffError } from '../api/index.ts'
 import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
-import { formatFileSize, formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Why a file stayed, in the user's words. */
 export function failureReason(result: TrashFailure): string {

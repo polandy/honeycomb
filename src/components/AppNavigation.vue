@@ -12,7 +12,6 @@ import type { ResumePosition } from '../logic/resume-position.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 
 import { emit as emitEvent } from '@nextcloud/event-bus'
-import { t } from '@nextcloud/l10n'
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCaption'
@@ -24,6 +23,7 @@ import RecentFolderSets from './RecentFolderSets.vue'
 import SourceSwitcher from './SourceSwitcher.vue'
 import { useNavigationChoice } from '../folders/navigation-choice.ts'
 import { useNavigationItems } from '../folders/navigation-items.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	items: readonly RecentFolderSet[]

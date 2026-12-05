@@ -13,7 +13,6 @@ import type { Series } from '../logic/series.ts'
 import type { MergeDirection } from '../series/series-compare.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -28,7 +27,7 @@ import { doubleTaps } from '../logic/double-tap.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { SERIES_GAP_SECONDS } from '../logic/series.ts'
 import { seriesSubtitle } from '../series/series-subtitle.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 
 const props = withDefaults(defineProps<{

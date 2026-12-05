@@ -5,11 +5,11 @@
 <script setup lang="ts">
 import type { MoveFlow } from '../move/move-flow.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref } from 'vue'
 import NameTemplateProblem from './NameTemplateProblem.vue'
 import { TOKEN_CHIPS } from '../logic/name-template/edit.ts'
 import { renderedPath } from '../logic/name-template/render.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	flow: MoveFlow

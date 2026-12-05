@@ -3,10 +3,9 @@
 import type { Calendar } from '../logic/stats-calendar.ts'
 import type { PeriodBar } from '../logic/stats-period.ts'
 
-import { t } from '@nextcloud/l10n'
 import { addDays } from '../logic/days.ts'
 import { barDetail } from '../logic/stats-chart.ts'
-import { formatDay, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatDay, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { barName, detailLines } from './chart-words.ts'
 
 const YEAR_LENGTH = 'YYYY'.length

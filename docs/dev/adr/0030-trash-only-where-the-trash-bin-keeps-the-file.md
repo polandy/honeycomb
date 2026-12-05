@@ -1,7 +1,8 @@
 # 0030 – Trash only where the trash bin keeps the file
 
-- Status: accepted, amended by [0036](0036-delete-for-good-after-an-explicit-warning.md)
+- Status: accepted
 - Date: 2026-11-15
+- Amended by: [0036](0036-delete-for-good-after-an-explicit-warning.md)
 - Extends: [0013](0013-trash-endpoint-and-pair-atomicity.md)
 
 ## Context

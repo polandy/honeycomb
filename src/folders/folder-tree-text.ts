@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Folder } from '../api/index.ts'
 
-import { n } from '@nextcloud/l10n'
 import { rowPictures } from '../logic/folder-tree.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT } from '../shared/l10n.ts'
 
 /** The picture count of a folder row, shown and spoken; null when it holds none or is unknown. */
 export function pictureCount(folder: Folder, expanded: boolean) {

@@ -5,10 +5,10 @@
 <script setup lang="ts">
 import type { Toast } from '../shared/toast.ts'
 
-import { t } from '@nextcloud/l10n'
 import { onBeforeUnmount } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
+import { t } from '../shared/l10n.ts'
 import { dismissesToast } from '../shared/toast.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 

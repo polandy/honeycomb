@@ -9,7 +9,6 @@ import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { NamedPicture } from '../logic/move-candidates.ts'
 import type { ConflictChoice, PlannedPicture } from '../logic/move-plan.ts'
 
-import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import ConflictChoiceGroup from './ConflictChoiceGroup.vue'
@@ -19,7 +18,7 @@ import { addedSuffix } from '../logic/move-candidates.ts'
 import { folderName } from '../logic/move-targets.ts'
 import { badgeExtension } from '../logic/pair-badge.ts'
 import { leavesStorageText, numberFallbackText } from '../move/move-text.ts'
-import { formatFileSize, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatFileSize, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	named: NamedPicture

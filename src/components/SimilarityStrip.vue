@@ -6,12 +6,11 @@
 import type { HashProgress } from '../logic/hash-progress.ts'
 import type { Schedule } from '../logic/long-press.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ProgressBar from './ProgressBar.vue'
 import { progressStep } from '../logic/hash-progress.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** How far the visual hashes of the cull are. */

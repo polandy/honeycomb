@@ -5,10 +5,9 @@
 <script setup lang="ts">
 import type { DecisionFilters, RatingComparison } from '../logic/picture-filter.ts'
 
-import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { nextComparison } from '../logic/picture-filter.ts'
-import { formatNumber, PLAIN_TEXT } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{

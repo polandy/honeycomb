@@ -5,9 +5,9 @@
 <script setup lang="ts">
 import type { DetailedToast } from '../shared/toast.ts'
 
-import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	detailed: DetailedToast
