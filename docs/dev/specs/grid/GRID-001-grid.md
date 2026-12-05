@@ -266,6 +266,13 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **When** its tile shows
 - **Then** the tile is dimmed, besides the red rejected mark; no other tile is
 
+### GRID-001.27 – The progress says it counts the shown photos of a cut set
+
+- **Given** a folder set the cap cut (GRID-001.11)
+- **When** the pointer rests on the toolbar's progress
+- **Then** the tooltip says "⟨decided⟩ of ⟨shown⟩ shown photos decided"; a set the cap did not cut
+  has no such tooltip
+
 ## History
 
 | Date | Change |
@@ -278,6 +285,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-11-13 | GRID-001.4: no badge on a complete pair, singles and *Keep RAW* keep theirs (UX review M3) |
 | 2026-11-15 | GRID-001.17: *Review rejects* stays in the ⋯ menu from 900 px too (owner, DELETE-002.19) |
 | 2026-12-04 | GRID-001.17: a tablet in portrait keeps *Review rejects* and *Compare series* in one toolbar row; they leave below 600 px (review 2026-12-02 D6) |
+| 2026-12-05 | GRID-001.27: the progress tooltip names the shown photos of a cut set (arch review H10a) |
 | 2026-12-05 | GRID-001.18: the ⋯ menu aligns to its button's right edge (review 2026-12-02 D3) |
 | 2026-11-13 | GRID-001.18: a separator between view options and actions in the ⋯ menu; an action closes it (UX review M7) |
 | 2026-11-18 | GRID-001.19: an e2e check of the 44 px touch targets in the real app on iPad viewports |

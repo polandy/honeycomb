@@ -47,7 +47,7 @@ const movable = computed(() => (activeFilters.value > 0 ? view.value : pictures.
 
 const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value })
 const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value }))
-const toolbarProgress = computed<ToolbarProgress>(() => ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null }))
+const toolbarProgress = computed<ToolbarProgress>(() => ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }))
 const toolbarSelection = computed<ToolbarSelection>(() => ({ selecting: selecting.value, selected: selected.value.length }))
 const toolbarTasks = computed<ToolbarTasks>(() => ({
 	rejected: rejected.value.length,

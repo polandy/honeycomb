@@ -40,7 +40,11 @@ folder, shared folders included. A folder with subfolders has an arrow before it
 - **More than 20,000 photos:** the grid shows at most 20,000 photos, the earliest by capture
   time. The picker warns before you confirm, and the grid shows "Showing the first 20,000 of
   *n* photos by capture time – pick fewer folders to see the rest". The server does the cut, so
-  the count in the notice is the whole set's.
+  the count in the notice is the whole set's. The progress counts the shown photos only, its
+  tooltip says "shown", and the card at the end offers no **Mark folder done** for a cut set. Open
+  fewer folders to cull the rest.
+
+<!-- ## Screenshots: the notice and the progress tooltip for a set over 20,000 photos (to add). -->
 - **Too large:** a folder set of more than 120,000 files cannot be listed. The page then says
   "Could not open … it is too large, pick fewer folders", with **Try again** and **Choose a
   folder…**. The same page shows any other failed listing, instead of "No folder chosen".
