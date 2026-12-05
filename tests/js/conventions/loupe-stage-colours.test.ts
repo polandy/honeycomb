@@ -31,6 +31,8 @@ describe('the loupe\'s colours', () => {
 		expect(Number.parseInt(background.slice(3, 5), 16)).toBe(Number.parseInt(background.slice(5, 7), 16))
 		expect(contrast(background, text)).toBeGreaterThanOrEqual(MIN_CONTRAST)
 		expect(contrast(background, colour('--color-text-maxcontrast'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
+		expect(contrast(background, colour('--color-success-text'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
+		expect(contrast(background, colour('--color-error-text'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
 		expect(RULE).toMatch(/background-color:\s*var\(--color-main-background\)/)
 	})
 })
