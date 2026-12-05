@@ -108,7 +108,7 @@ built and tested.
 - **Given** an asset that is in the albums *Iceland* and *Best of 2024*
 - **When** the user rejects it in *Iceland*
 - **Then** it shows rejected in *Best of 2024* too, and both summaries count it once as rejected
-  (IMMICH-003.8)
+  (IMMICH-003.1)
 
 ### IMMICH-005.10 – A summary of an empty album
 
