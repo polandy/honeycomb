@@ -24,12 +24,12 @@ final class SidecarWriterSpaceTest extends TestCase {
 
 		$this->assertSame([SidecarResult::Saved], $this->resultsOf($results));
 		$this->assertSame(['put IMG_0001.NEF.xmp'], $this->events);
-		$this->assertSame('new', $this->disk['IMG_0001.NEF.xmp']);
+		$this->assertSame(self::packet('new'), $this->disk['IMG_0001.NEF.xmp']);
 	}
 
 	// spec: XMP-002.12
 	public function testANewSidecarLargerThanTheFreeSpaceIsNotWrittenAndTheOthersAreSaved(): void {
-		$this->freeSpace = 4;
+		$this->freeSpace = strlen(self::packet('newer')) - strlen('old');
 
 		$results = $this->writer()->save($this->user(), [$this->created('fresh'), $this->existing('newer')]);
 
