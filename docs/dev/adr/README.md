@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0079). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0080). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Status line:** `proposed, awaiting owner approval` until the owner approves, then `accepted`, or
@@ -50,6 +50,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Nextcloud support window, nightly canary | [0070](0070-next-major-nightly-and-support-window.md) |
 | Nightly mutation-testing report | [0078](0078-nightly-mutation-testing-report.md) |
 | A switch that protects the originals from trash and move | [0079](0079-protect-originals-switch.md) |
+| What a sidecar save guarantees and what it does not | [0080](0080-sidecar-write-guarantees.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),

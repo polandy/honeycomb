@@ -18,12 +18,14 @@ Core's file locking (`filelocking.enabled`, on by default) locks a file's previe
 renders that run at the same time can leave broken tiles.
 
 Versions count per folder: external storage never keeps versions, but honeycomb writes its
-sidecars there too. The trash bin size (`trashbin_size`) decides which files are too large
-for the trash bin; such a file is deleted for good only after the user confirms a warning, else its
-photo stays whole. Each file deleted for good leaves a warning in the Nextcloud log, *A file was
-deleted permanently* (or *A file was replaced permanently*, when a move replaced it), with its file
-id and the user, never its path. Recommended apps for RAW
-previews and faster first visits: [installing](installing.md#recommended-apps).
+sidecars there too. Keep the Versions app on for folders with sidecars: a save is in place and
+cannot see a write that lands inside its own request, so the version is the way back ([ADR
+0080](../../dev/adr/0080-sidecar-write-guarantees.md)). The trash bin size (`trashbin_size`)
+decides which files are too large for the trash bin; such a file is deleted for good only after
+the user confirms a warning, else its photo stays whole. Each file deleted for good leaves a
+warning in the Nextcloud log, *A file was deleted permanently* (or *A file was replaced
+permanently*, when a move replaced it), with its file id and the user, never its path. Recommended
+apps for RAW previews and faster first visits: [installing](installing.md#recommended-apps).
 
 ## occ commands
 
