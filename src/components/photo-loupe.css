@@ -9,6 +9,15 @@
 	display: flex;
 	flex-direction: column;
 	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+	/* The stage is dark neutral grey in every theme, so a photo's colours read true (LOUPE-001.34). */
+	--color-main-background: #1a1a1a;
+	--color-main-text: #f2f2f2;
+	--color-text-maxcontrast: #b3b3b3;
+	--color-background-hover: #2a2a2a;
+	--color-background-dark: #262626;
+	--color-border: #3d3d3d;
+	--color-success-text: #5fd88a;
+	--color-error-text: #ff8c8c;
 	background-color: var(--color-main-background);
 	color: var(--color-main-text);
 }
