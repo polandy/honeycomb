@@ -80,6 +80,7 @@
 5 58.4 tests/e2e/image-budgets.spec.ts
 5 3.2 tests/e2e/image.spec.ts
 5 34.8 tests/e2e/immich-acceptance.spec.ts
+5 5.0 tests/e2e/leave-guard.spec.ts
 5 9.5 tests/e2e/move-all.spec.ts
 5 13.4 tests/e2e/move-dialog.spec.ts
 5 9.0 tests/e2e/move-new-folder.spec.ts

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { ref } from 'vue'
+import { effectScope, ref } from 'vue'
 import { useLeaveGuard } from '../../src/shared/leave-guard.ts'
 
 /** Fires `beforeunload` at the target and says whether a prompt was asked for. */
@@ -34,5 +34,17 @@ describe('useLeaveGuard', () => {
 		active.value = true
 
 		expect(leave(target)).toBe(true)
+	})
+
+	// spec: XMP-008.19
+	it('stops asking once its component is gone', () => {
+		const target = new EventTarget()
+		const scope = effectScope()
+		scope.run(() => useLeaveGuard(() => true, target))
+		expect(leave(target)).toBe(true)
+
+		scope.stop()
+
+		expect(leave(target)).toBe(false)
 	})
 })
