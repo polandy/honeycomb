@@ -81,3 +81,5 @@ counts nothing new; the page still shows what it counted before and says so. The
 no reset: ask your Nextcloud admin, who removes the counters with
 [`occ honeycomb:stats:reset`](admin/apps-and-commands.md#occ-commands), and counting starts
 again today.
+
+honeycomb keeps the counters of the last ten years; a daily background job removes older days.

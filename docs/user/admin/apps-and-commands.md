@@ -56,3 +56,9 @@ user removes all of their honeycomb data at once. Nextcloud's background jobs mu
 recommended). The picks and rejects of files in a trash bin stay until an admin runs
 `occ honeycomb:cleanup` or *Clean up orphaned data* in honeycomb's settings. A file in a group
 folder's trash bin keeps its row until it is deleted for good.
+
+## The honeycomb API
+
+The routes under `/apps/honeycomb/api/v1` belong to honeycomb's own screens and use your Nextcloud
+session. They are an internal API: not for scripts or other apps, and they can change with any
+release.

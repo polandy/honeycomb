@@ -24,7 +24,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | digiKam compatibility notes | [0067](0067-digikam-strict-first-sidecar-notes.md) |
 | Tags | [0022](0022-tag-storage.md) |
 | Quality values | [0046](0046-quality-values-per-file-version.md) |
-| Statistics | [0039](0039-statistics-as-daily-counters.md) |
+| Statistics, internal API, trash bin dependency | [0039](0039-statistics-as-daily-counters.md), [0075](0075-internal-api-statistics-retention-and-trash-bin-dependency.md) |
 | Listing, folders, folder sets | [0009](0009-listing-endpoint.md), [0011](0011-folder-endpoint.md), [0034](0034-folder-set-key-leaves-out-covered-folders.md), [0035](0035-folder-set-excludes-subfolders.md), [0038](0038-look-file-ids-up-in-batches.md) |
 | Folder hierarchy, done status, progress | [0060](0060-folder-hierarchy-scope-and-derived-done.md), [0049](0049-folders-to-cull-done-status-and-library-progress.md), [0068](0068-folders-without-photos-count.md), [0062](0062-photos-added-from-the-folder-summaries-shot-days.md) |
 | Library scan job | [0072](0072-library-scan-as-a-background-job.md) |
