@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# Immich mockup: albums
+# Immich mockup: albums and kinds
 
 Open `index.html` in a browser; there is no build. The scenario bar on top switches the states
 below. It extends the Immich source mockup (IMMICH-001 to IMMICH-004) with the albums of
@@ -22,6 +22,26 @@ below. It extends the Immich source mockup (IMMICH-001 to IMMICH-004) with the a
 | Failed album load | Tick *Album Lofoten fails*, open *Lofoten*; the row says *Could not count*, *Try again* reloads after unticking |
 | Connection in a bad state | Set *Andy’s phone* to *Immich unreachable*: the album list shows the error and *Try again*, the grid the connection error |
 | Another connection's albums | Pick *Family iPad* (one album, *Kids*) |
+
+## Kinds
+
+The *Kind* facet of the source list shows the chosen scope of
+[IMMICH-006](../../specs/immich/IMMICH-006-immich-kinds.md) (draft): *Photos*, *Motion photos*,
+*Videos*, *Screenshots* and *Messenger images*, which add up to the total. The classified assets
+show the matched rule in the loupe's info panel. Two scenario selects and five checkboxes in the
+bar reach the states.
+
+| State | How to reach it |
+|---|---|
+| Counts and filter of the two classified kinds | Default; tick *Screenshots* or *Messenger images* |
+| *Not available yet* (first run not finished, options disabled, assets count as photos) | *Classification*: *First run still classifying* |
+| Classification job failed (*Could not classify*, *Try again*) | *Classification*: *Job failed* |
+| Empty kind (`0`, *None found*, not `null`) | *Classification*: *Finished, no messenger image* |
+| Each candidate further kind (*Screen recordings*, *RAW and other formats*, *Has a sidecar*, *Downloads and web images*, *Edited exports*) as a *Proposed* option | The *Offer* checkboxes toggle each one |
+| Further kinds empty, loading (spinner, disabled) or failed (*Could not count*, the listing fails) | *Further kinds*: *Empty*, *Loading*, *Error* |
+
+The further kinds are options for the owner, not specified: they overlap each other and the
+kinds above, so their counts do not add up, and the facet says so.
 
 Tile, filter, chip and banner components are the ones of the library view; the only new pieces
 are the small status pills (*Shared*, *Done*, *Complete*, *Could not count*),
