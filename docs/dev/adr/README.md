@@ -4,7 +4,8 @@ One line per topic with the ADR that governs it today; read that one first, it n
 extends or amends. Numbers are never reused (the next free one is 0076). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
-**Status line:** `accepted` or `superseded by [NNNN]`, nothing else. The detail lives in the
+**Status line:** `proposed, awaiting owner approval` until the owner approves, then `accepted`, or
+`superseded by [NNNN]`; nothing else. The detail lives in the
 headers `Supersedes`, `Superseded in part by`, `Amends`, `Amended by`, `Extends`. A fully superseded
 ADR moves to [`superseded/`](superseded/) and stays there for the history.
 
@@ -13,7 +14,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | How decisions are recorded | [0001](0001-record-architecture-decisions.md) |
 | Development by AI agents, mockup first | [0002](0002-development-by-ai-agents.md), [0003](0003-mockup-before-production-code.md) |
 | Spec and implementation in sync | [0015](0015-specification-and-implementation-in-sync.md) |
-| Backend and frontend split, packages, dependencies | [0006](0006-thin-php-backend-logic-in-typescript.md), [0059](0059-packages-and-domain-folders.md), [0074](0074-cohesion-rule-instead-of-a-300-line-limit.md), [0066](0066-one-dependency-rule.md) |
+| Backend and frontend split, packages, dependencies | [0006](0006-thin-php-backend-logic-in-typescript.md), [0059](0059-packages-and-domain-folders.md), [0074](0074-cohesion-rule-instead-of-a-300-line-limit.md), [0066](0066-one-dependency-rule.md), [0075](0075-weekly-ungrouped-dependabot-and-a-pinned-ocp.md) |
 | Translations | [0007](0007-english-source-strings-translated-on-transifex.md) |
 | Name templates | [0004](0004-name-templates-use-framehive-language.md), [0064](0064-name-template-per-move-and-sequence.md) |
 | Where decisions live (sidecar vs database) | [0032](0032-sidecar-is-the-source-of-truth.md), [0040](0040-flags-per-picture-in-the-database.md), [0056](0056-flags-written-to-xmp-by-default.md) |
@@ -40,7 +41,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Settings, view state | [0014](0014-settings-endpoint.md), [0051](0051-settings-lists-in-their-own-keys.md), [0019](0019-view-state-endpoint.md) |
 | Frontend navigation and screen context | [0020](0020-close-the-navigation-through-the-event-bus.md), [0028](0028-screens-read-the-cull-from-a-provided-context.md), [0033](0033-content-hashed-entry-scripts.md) |
 | App data on removal | [0053](0053-app-data-on-removal.md) |
-| Immich: scope and integration | [0041](0041-immich-as-an-external-picture-source.md), [0071](0071-immich-stays-integrated.md) |
+| Immich: scope and integration | [0041](0041-immich-as-an-external-picture-source.md), [0071](0071-immich-stays-integrated.md), [0075](0075-immich-as-a-growing-data-source.md) (proposed: albums, kinds, order) |
 | Immich: connections file | [0042](0042-declarative-immich-connections.md) |
 | Immich: decisions and API | [0043](0043-immich-decisions-per-connection-and-asset.md), [0044](0044-immich-source-api.md) |
 | Picture source adapter | [0058](0058-picture-source-adapter.md) |

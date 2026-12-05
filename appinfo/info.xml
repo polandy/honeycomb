@@ -41,6 +41,7 @@
 	<commands>
 		<command>OCA\Honeycomb\Command\ClearCache</command>
 		<command>OCA\Honeycomb\Command\Cleanup</command>
+		<command>OCA\Honeycomb\Command\DeleteState</command>
 		<command>OCA\Honeycomb\Command\JobsStatus</command>
 		<command>OCA\Honeycomb\Command\StatsReset</command>
 	</commands>
