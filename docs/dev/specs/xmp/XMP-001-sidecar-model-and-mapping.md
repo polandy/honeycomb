@@ -255,6 +255,15 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 - **Then** 1 to 8 give red to black (digiKam's index) only when no other source gives one; 0, 9
   and a word give none
 
+### XMP-001.30 – Generated decisions survive a write and a read
+
+- **Given** generated decisions (rating 0–5, any colour label or none, any flag, Keep RAW for a
+  pair), for a pair and for a single
+- **When** each is written into a new sidecar and read back, and written again
+- **Then** it reads as the decision written; `xmp:Rating`, `digiKam:ColorLabel`, `xmp:Label`,
+  `digiKam:PickLabel`, `xmpDM:pick` and `xmpDM:good` hold digiKam's values; the second write gives
+  the same bytes
+
 ## Out of scope
 
 - Fetching the sidecars, the backend's checked save, when sidecars are read on listing and written
@@ -270,3 +279,4 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 | 2026-11-15 | Deltas on each sidecar's own decision, a reject never as `xmp:Rating` −1 (ADR 0032; .13, .23, .24) |
 | 2026-11-20 | Read back with ExifTool and Exiv2 (.25, .26; `scripts/xmp-interop.sh`) |
 | 2026-12-04 | Review X5: tolerant read of two values (.6), depth limit (.27), xpacket and toolkit kept (.28), `photoshop:Urgency` (.29) |
+| 2026-12-05 | Property tests with generated decisions (.30) |

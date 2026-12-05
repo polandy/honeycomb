@@ -123,6 +123,14 @@ the foreign keywords or is removed when none is left. Every other property is ke
   none of them is left, so digiKam shows no tag; a sidecar without the copies gets none; each
   copy is read when the fields before it hold no tag
 
+### XMP-004.12 – Generated tag sets survive a write and a read
+
+- **Given** generated tag sets (nested paths; names with accents, CJK, emoji, XML specials,
+  quotes and a backslash), none included
+- **When** each is written and read back, after a decision, and rewritten over an earlier set
+- **Then** the tags read as written, `digiKam:TagsList` and `lr:hierarchicalSubject` hold them
+  (and are gone for none), the decision is unchanged, and the later set replaces the earlier
+
 ## Out of scope
 
 - Storing tags, the tag list and the endpoints (TAGS-001); the take-over and the write-through on
@@ -135,3 +143,4 @@ the foreign keywords or is removed when none is left. Every other property is ke
 |---|---|
 | 2026-11-13 | Created and implemented with step 2 of `docs/dev/07-tags.md` |
 | 2026-12-02 | digiKam's copies `LastKeywordXMP`, `CatalogSets` and `acdsee:categories` (review X1) |
+| 2026-12-05 | Property tests with generated tag sets (.12) |
