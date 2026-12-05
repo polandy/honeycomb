@@ -53,6 +53,21 @@ async function firstRow(bar: Locator): Promise<number> {
 	return flags
 }
 
+// spec: GRID-003.18
+test('marks a selected tile with a 3 px accent ring and a slight darkening', async ({ page }) => {
+	await selecting(page)
+	const tile = page.getByRole('gridcell')
+	await expect(tile).toHaveCSS('outline-style', 'none')
+
+	await tile.click()
+
+	await expect(tile).toHaveAttribute('aria-selected', 'true')
+	await expect(tile).toHaveCSS('outline-width', '3px')
+	await expect(tile).toHaveCSS('outline-style', 'solid')
+	const shade = await tile.evaluate((element) => getComputedStyle(element, '::after').backgroundColor)
+	expect(shade).toBe('rgba(0, 0, 0, 0.18)')
+})
+
 // spec: GRID-003.14
 test('puts the flags, Move and Delete first and the decisions in a second row on a tablet', async ({ page }) => {
 	await page.setViewportSize(TABLET)
