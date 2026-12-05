@@ -24,5 +24,5 @@ below. It extends the Immich source mockup (IMMICH-001 to IMMICH-004) with the a
 | Another connection's albums | Pick *Family iPad* (one album, *Kids*) |
 
 Tile, filter, chip and banner components are the ones of the library view; the only new pieces
-are the small status pills (*Shared*, *Done*, *Empty*), which take their colours from the
+are the small status pills (*Shared*, *Done*, *Complete*, *Could not count*), which take their colours from the
 mockup's tokens.
