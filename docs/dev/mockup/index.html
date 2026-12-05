@@ -151,7 +151,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 #infoPanel{flex:none;width:var(--infow,300px);background:var(--stage-2);border-left:1px solid #ffffff1a;overflow:auto;padding:12px 14px;font-size:14px}
 #infoPanel h4{margin:0 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 #infoPanel dl{margin:0;display:grid;grid-template-columns:auto 1fr;grid-auto-rows:minmax(32px,auto);align-items:center;column-gap:12px}
-#infoPanel dt{color:var(--muted);text-align:start}#infoPanel dd{margin:0;overflow-wrap:anywhere}
+#infoPanel dt{color:var(--muted);text-align:start}#infoPanel dd{margin:0;overflow-wrap:anywhere}#infoPanel dd.fn{overflow-wrap:normal;word-break:normal}
 #loupe .l-main .divider::after{background:#ffffff2a}
 #loupe.immersive .l-top,#loupe.immersive .film,#loupe.immersive .l-ctrl,#loupe.immersive #infoPanel,#loupe.immersive #infoDiv,#loupe.immersive .navbtn{display:none}
 #loupe.immersive #stage{cursor:none}
@@ -397,6 +397,11 @@ table.sc{border-collapse:collapse;width:100%}table.sc td{padding:6px 4px;border-
 .cm-s{display:flex;align-items:center;gap:6px;min-height:20px}.cm-s .stars{letter-spacing:-1px}.cm-s .stars .off{color:var(--muted);opacity:.5}
 .cm img{width:100%;height:max(96px,calc(90vh - 340px));object-fit:contain;background:var(--tile-bg);border-radius:8px}
 .cm-n{font-weight:700;font-size:13px}.cm-s{font-size:12px;color:var(--muted)}
+/* series compare: whole screen, tiles take the height that is left; coupled 100 % crop */
+.dlg.cmpdlg{width:100%;height:100%;border-radius:0}.cmpdlg .dlg-b{display:flex;flex-direction:column}.cmpdlg .dlg-b>p{flex:none}
+.cmpdlg .cmp{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}.cmpdlg .cm{min-height:0}.cmpdlg .cm-open{flex:1;min-height:0}
+.cmpdlg .cm img,.cm-crop{flex:1;min-height:96px;width:100%;height:auto;border-radius:8px;background-color:var(--tile-bg)}
+.cm-crop{background-repeat:no-repeat;cursor:grab;touch-action:none}.cm-crop.drag{cursor:grabbing}
 .later{display:inline-block;border:1px solid var(--border);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;color:var(--muted)}
 
 /* compact header */
@@ -1058,6 +1063,7 @@ const DE = {
   '%n marked Keep RAW': ['%n mit RAW behalten', '%n mit RAW behalten'],
   '%n rejected': ['%n abgelehnt', '%n abgelehnt'],
   'Removed the RAWs of {photos} · {files} · {size} freed to the Nextcloud trash bin': 'RAWs von {photos} entfernt · {files} · {size} frei im Nextcloud-Papierkorb',
+  '100 % crop': '100-%-Ausschnitt', 'Same spot at 100 % in all photos': 'Dieselbe Stelle bei 100 % in allen Fotos', '100 % crop of {name}': '100-%-Ausschnitt von {name}',
   'Flag buttons': 'Markierungsknöpfe', 'Show flag buttons': 'Markierungsknöpfe zeigen', 'Show or hide the flag buttons': 'Markierungsknöpfe ein- oder ausblenden',
   'Pick, Unflag and Reject in the loupe and the series viewer. Hidden, the photo gets their room; keys, swipes and tooltips keep working, and the flag in the title row shows them again.': 'Markieren, Markierung aufheben und Ablehnen in der Lupe und im Serienbetrachter. Ausgeblendet bekommt das Foto ihren Platz; Tasten, Wischgesten und Tooltips funktionieren weiter, und die Fahne in der Titelzeile zeigt sie wieder.',
   'Flag buttons shown': 'Markierungsknöpfe eingeblendet', 'Flag buttons hidden · {key} shows them': 'Markierungsknöpfe ausgeblendet · {key} zeigt sie wieder',
@@ -1938,6 +1944,8 @@ function renderDlg(){
 }
 /* tag entry: one dialog for assigning to the targets (T, Tags) and for picking filter tags; the field keeps its focus while the lists redraw */
 const tagMsgs = () => ({unknown:t('Pick a known tag'), bad:t('Separate the levels of a tag with "/". A name cannot be empty and cannot contain "|".')});
+/* a file name wraps only after a dot (or a comma and space between names) */
+const fnBreak = x => esc(x).replace(/\./g, '.<wbr>');
 function tagTargets(it){ const files = [it.jpg, it.raw].filter(Boolean).map(f => it.xmp && !it.xmp.shared ? it.xmp.name : f.name + '.xmp'); return [...new Set(files)].join(', '); }
 const tagNorm = text => text.split('/').map(x => x.trim()).filter(Boolean).join('/');
 /* The typed tag with each name trimmed, or null for an empty name or a "|", as the app's tagOf does. */
@@ -2089,10 +2097,21 @@ function dlgBurst(d){
   if (!m) return dlgShell(t('Compare series'), `<div class="empty"><div class="big">${t('All series compared')}</div>${n('No more photos taken within %n second of each other are left to decide.', 'No more photos taken within %n seconds of each other are left to decide.', BURST_GAP_MS / 1000)}</div>`, `<button class="btn primary" data-act="closeDlg">${t('Close')}</button>`, true);
   return dlgShell(t('Compare series {i} of {count}', {i:nf(d.i + 1), count:nf(d.gids.length)}),
     `<p class="row" style="margin-top:0;color:var(--muted)">${t('Tap a photo to open the series fullscreen, or decide right here.')} <span class="later">${t('Later milestone M6')}</span></p>
-    <div class="cmp n${m.length}">${m.map((it, k) => `<div class="cm${k === (d.a = clamp(d.a || 0, 0, m.length - 1)) ? ' active' : ''}"><button class="cm-open" data-act="cmpOpen" data-id="${esc(it.id)}" aria-label="${esc(t('Open photo {i}: {name}', {i:nf(k + 1), name:stem(it)}))}" ${tip(t('Open in the series viewer'))}><img alt="" src="${cmpURL(it)}"><span class="cm-n">${k + 1} · ${esc(stem(it))}</span><span class="cm-s">${pairLabel(it)}<span class="stars" aria-hidden="true">${stars(it.rating)}</span>${flagMark(it.flag)}</span></button>
+    <div class="cmp n${m.length}">${m.map((it, k) => `<div class="cm${k === (d.a = clamp(d.a || 0, 0, m.length - 1)) ? ' active' : ''}"><button class="cm-open" data-act="cmpOpen" data-id="${esc(it.id)}" aria-label="${esc(t('Open photo {i}: {name}', {i:nf(k + 1), name:stem(it)}))}" ${tip(t('Open in the series viewer'))}>${cmpTile(it, d)}<span class="cm-n">${k + 1} · ${esc(stem(it))}</span><span class="cm-s">${pairLabel(it)}<span class="stars" aria-hidden="true">${stars(it.rating)}</span>${flagMark(it.flag)}</span></button>
       ${flagButtons(it.flag, 'id', {id:it.id})}${pickRestBtn('id', it.id, k === d.a)}</div>`).join('')}</div>`,
-    `<button class="btn ghost" data-act="closeDlg">${t('Close')}</button><button class="btn" data-act="cmpSkip">${t('Skip')}</button>`, true);
+    `<button class="btn ghost" data-act="closeDlg">${t('Close')}</button><button class="btn" data-act="cmpCrop" aria-pressed="${!!d.crop}" ${tip(t('Same spot at 100 % in all photos'))}>${ic('zoom')}<span>${t('100 % crop')}</span></button><button class="btn" data-act="cmpSkip">${t('Skip')}</button>`, true).replace('class="dlg wide"', 'class="dlg wide cmpdlg"');
 }
+const CMP_CROP_K = 3; /* stand-in for 100 % of the original */
+const cmpTile = (it, d) => d.crop ? `<span class="cm-crop" style="background-image:url(${cmpURL(it)});background-size:${CMP_CROP_K * 100}% auto;background-position:${d.cx * 100}% ${d.cy * 100}%" role="img" aria-label="${esc(t('100 % crop of {name}', {name:stem(it)}))}"></span>` : `<img alt="" src="${cmpURL(it)}">`;
+/* dragging one crop moves the same spot in every tile; a drag never opens the viewer */
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest && e.target.closest('.cm-crop'), d = S.dlg; if (!c || !d || d.type !== 'burst') return;
+  let moved = false, x = e.clientX, y = e.clientY; const all = [...document.querySelectorAll('.cm-crop')]; all.forEach(o => o.classList.add('drag'));
+  const mv = ev => { const r = c.getBoundingClientRect(), dx = ev.clientX - x, dy = ev.clientY - y; x = ev.clientX; y = ev.clientY; moved = moved || Math.abs(dx) + Math.abs(dy) > 2;
+    d.cx = clamp(d.cx - dx / (r.width * (CMP_CROP_K - 1)), 0, 1); d.cy = clamp(d.cy - dy / (r.height * (CMP_CROP_K - 1)), 0, 1); all.forEach(o => { o.style.backgroundPosition = `${d.cx * 100}% ${d.cy * 100}%`; }); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); all.forEach(o => o.classList.remove('drag')); if (moved) addEventListener('click', ev => ev.stopPropagation(), {capture:true, once:true}); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+});
 /* series viewer: fullscreen, swipe, zoom synchronised across the series */
 const SV_ZOOM = 3, SV_IDLE_MS = 2500;
 const SV = {all:[], ids:[], idx:0, dy:0, vert:null, k:1, cx:.5, cy:.5, timer:0, ptr:new Map(), pinch:null, moved:false, lastTap:0, t0:0};
@@ -2510,10 +2529,8 @@ function buildLoupe(){
     <div class="l-title"><b id="lName"></b><span id="lPair"></span><span id="lRo" class="ro-note" hidden></span></div>
     <span class="l-count" id="lCount"></span>
     <button class="btn" data-act="zoomToggle" id="lZoomBtn" aria-label="${esc(t('Toggle fit and 100 percent'))}" ${tip(t('Fit / 100 %'), HOTKEY.fit)}>${t('Fit')}</button>
-    <button class="btn" data-act="moveCur" aria-label="${esc(t('Move this photo'))}" ${tip(t('Move this photo'), HOTKEY.move)}>${t('Move…')}</button>
     <button class="btn" data-act="infoToggle" id="lInfoBtn" aria-label="${esc(t('Toggle info panel'))}" ${tip(t('Info panel'), HOTKEY.info)} aria-pressed="${P0.infoOpen}">${t('Info')}</button>
-    ${flagBtnsToggle('lFlagBtn')}
-    <button class="icon-btn" data-act="filmToggle" id="lFilmBtn" aria-label="${esc(t('Toggle filmstrip'))}" ${tip(t('Filmstrip'))} aria-pressed="true">${ic('film')}</button></div>
+    <button class="icon-btn" data-act="loupeMore" id="lMoreBtn" aria-label="${esc(t('More'))}" aria-haspopup="menu" ${tip(t('More'))}>${ic('more')}</button></div>
   <div class="l-main"><div id="stage"><div id="track"><div class="slide"></div><div class="slide"></div><div class="slide"></div></div>
     <div class="swipe-hint up" id="hintUp"></div><div class="swipe-hint down" id="hintDown"></div>
     <button class="navbtn l" data-act="prev" aria-label="${esc(t('Previous photo'))}" ${tip(t('Previous photo'), HOTKEY.prev)}>${ic('chevL')}</button><button class="navbtn r" data-act="next" aria-label="${esc(t('Next photo'))}" ${tip(t('Next photo'), HOTKEY.next)}>${ic('chevR')}</button>
@@ -2595,12 +2612,12 @@ function renderLoupeChrome(){
   $('lCtrl').innerHTML = actionBar(it, 'loupe', {big:true, dis:roDis, tail:`<div class="grp"><button class="sq" data-act="tags" data-for="loupe" ${roDis} aria-label="${t('Tags')}" ${tip(t('Tags'), HOTKEY.tags)} style="padding:0 12px">${ic('tag')}</button></div>`}); syncFlagBtns();
   $('lZoomBtn').textContent = L.z.s > 1.02 ? Math.round(L.z.s * fitSize(it)[0] * (devicePixelRatio || 1) / it.nativeW * 100) + '%' : t('Fit');
   const ip = $('infoPanel'); ip.hidden = $('infoDiv').hidden = !P0.infoOpen; $('lInfoBtn').setAttribute('aria-pressed', P0.infoOpen);
-  ip.innerHTML = (jpgNewerThanSidecar(it) ? `<div class="note warn" role="status" style="margin-bottom:12px;align-items:flex-start"><span><b>${t('digiKam writes into the file, not the sidecar')}</b><br>${t('The JPEG is newer than its sidecar and states another decision. digiKam probably wrote into the file. Switch on its sidecar settings (Settings › Metadata › Sidecars) so both see each other.')}</span></div>` : '') + (ro ? `<div class="note warn" role="status" style="margin-bottom:12px">${esc(t(READ_ONLY))}</div>` : '') + `<h4>${t('File')}</h4><dl><dt>${t('Name')}</dt><dd>${esc(stem(it))}</dd><dt>${t('Folder')}</dt><dd ${tip(it.folder)}>${esc(folderName(it.folder))}</dd>${it.jpg ? `<dt>JPEG</dt><dd>${fmtSize(it.jpg.size)}</dd>` : ''}${it.raw ? `<dt>RAW</dt><dd>${esc(it.raw.name.split('.').pop())} · ${fmtSize(it.raw.size)}</dd>` : ''}<dt>${t('Sidecars')}</dt><dd>${it.xmp ? esc(it.xmp.name) : '—'}</dd><dt>${t('Size')}</dt><dd>${t('{px} px wide', {px:nf(it.nativeW)})}</dd><dt>${t('Captured')}</dt><dd>${it.exifTime != null ? esc(fmtWhen(it.exifTime)) : esc(t('Modified {date} (no capture time)', {date:fmtWhen(it.mtime)}))}</dd></dl>
+  ip.innerHTML = (jpgNewerThanSidecar(it) ? `<div class="note warn" role="status" style="margin-bottom:12px;align-items:flex-start"><span><b>${t('digiKam writes into the file, not the sidecar')}</b><br>${t('The JPEG is newer than its sidecar and states another decision. digiKam probably wrote into the file. Switch on its sidecar settings (Settings › Metadata › Sidecars) so both see each other.')}</span></div>` : '') + (ro ? `<div class="note warn" role="status" style="margin-bottom:12px">${esc(t(READ_ONLY))}</div>` : '') + `<h4>${t('File')}</h4><dl><dt>${t('Name')}</dt><dd class="fn">${fnBreak(stem(it))}</dd><dt>${t('Folder')}</dt><dd ${tip(it.folder)}>${esc(folderName(it.folder))}</dd>${it.jpg ? `<dt>JPEG</dt><dd>${fmtSize(it.jpg.size)}</dd>` : ''}${it.raw ? `<dt>RAW</dt><dd>${esc(it.raw.name.split('.').pop())} · ${fmtSize(it.raw.size)}</dd>` : ''}<dt>${t('Sidecars')}</dt><dd class="fn">${it.xmp ? fnBreak(it.xmp.name) : '—'}</dd><dt>${t('Size')}</dt><dd>${t('{px} px wide', {px:nf(it.nativeW)})}</dd><dt>${t('Captured')}</dt><dd>${it.exifTime != null ? esc(fmtWhen(it.exifTime)) : esc(t('Modified {date} (no capture time)', {date:fmtWhen(it.mtime)}))}</dd></dl>
     <h4 style="margin-top:16px">${t('Decision')}</h4><dl><dt>${t('Rating')}</dt><dd>${it.rating ? nf(it.rating) + ' ★' : '—'}</dd><dt>${t('Label')}</dt><dd>${it.label ? esc(labelName(it.label)) : '—'}</dd><dt>${t('Flag')}</dt><dd>${esc(t(FLAG_TXT[it.flag]))}</dd></dl>
-    <h4 style="margin-top:16px">${t('Tags')}</h4><dl><dt>${t('Tags')}</dt><dd>${it.tags.length ? [...it.tags].sort().map(esc).join('<br>') : '—'}</dd>${it.tags.length ? `<dt>${t('Written to')}</dt><dd>${esc(tagTargets(it))}</dd>` : ''}</dl>
+    <h4 style="margin-top:16px">${t('Tags')}</h4><dl><dt>${t('Tags')}</dt><dd>${it.tags.length ? [...it.tags].sort().map(esc).join('<br>') : '—'}</dd>${it.tags.length && tagTargets(it) !== (it.xmp ? it.xmp.name : '') ? `<dt>${t('Written to')}</dt><dd class="fn">${fnBreak(tagTargets(it))}</dd>` : ''}</dl>
     <h4 style="margin-top:16px">${t('Gestures')}</h4><p class="gest" id="lGest"></p>`;
   $('lGest').innerHTML = t('Swipe ↑ {up} · ↓ {down} · auto-advance {state}', {up:nm(up), down:nm(dn), state:t(S.settings.autoAdvance ? 'on' : 'off')});
-  const f = $('lFilm'); f.hidden = !L.film; $('lFilmBtn').setAttribute('aria-pressed', L.film);
+  const f = $('lFilm'); f.hidden = !L.film; 
   if (L.film){
     const a = Math.max(0, lp.idx - 8), b = Math.min(lp.ids.length, lp.idx + 9);
     f.innerHTML = lp.ids.slice(a, b).map((id, k) => { const x = S.byId.get(id); return `<button data-act="goto" data-i="${a + k}" class="${a + k === lp.idx ? 'cur' : ''}${x.flag === 'reject' && a + k !== lp.idx ? ' rej' : ''}" aria-label="${esc(stem(x))}" ${tip(stem(x))}><img alt="" src="${thumbURL(x)}">${flagMark(x.flag)}</button>`; }).join('');
@@ -2830,7 +2847,7 @@ const A = {
   barOff(){ P0.barOff = true; savePrefs(); applyBar(); toast(t('Header hidden · tap the handle at the top to bring it back')); }, barOn(){ P0.barOff = false; savePrefs(); resetBar(); },
   resume(){ const id = S.server.resume[S.folderPath], hit = S.view.find(i => i.id === id) || S.view.find(i => i.flag === 'none') || S.view[0]; if (hit) openLoupe(hit.id); },
   burst(){ const gids = getBursts().groups.map(g => g.map(i => i.id)); if (gids.length) openDlg({type:'burst', gids, i:0}); },
-  cmpOpen(el){ openSerie(el.dataset.id); }, pickRest(el){ if (el.dataset.for === 'serie') seriePickRest(); else { const m = burstCurrent(S.dlg), id = el.dataset.id; m && decideBurst(id, m.filter(i => i.id !== id).map(i => i.id)); } }, cmpSkip(){ S.dlg.i++; renderDlg(); },
+  cmpOpen(el){ openSerie(el.dataset.id); }, pickRest(el){ if (el.dataset.for === 'serie') seriePickRest(); else { const m = burstCurrent(S.dlg), id = el.dataset.id; m && decideBurst(id, m.filter(i => i.id !== id).map(i => i.id)); } }, cmpSkip(){ S.dlg.i++; renderDlg(); }, cmpCrop(){ const d = S.dlg; d.crop = !d.crop; d.cx = d.cx ?? .5; d.cy = d.cy ?? .5; renderDlg(); },
   svClose(){ closeSerie(); }, svZoom(){ serieZoom(); }, svStep(el){ serieStep(+el.dataset.v); },
   mockDevice(){ closeDlg(); closeSerie(); if (S.loupe) closeLoupe(); S.folderPath = null; S.set = null; S.items = []; S.byId = new Map(); S.sel.clear(); S.selMode = false; S.focusId = null; S.undo = []; S.redo = []; S.filters = DEF_FILTERS(); S.bursts = null;
     refreshView(); openDlg({type:'picker', cwd:'/Photos/2026', sel:null}); toast(t('New device: no local state. Decisions and position come from the server')); },
@@ -2844,7 +2861,8 @@ const A = {
   coachAgain(){ P0.coachSeen = false; savePrefs(); S.dlg.refocus = '#coachAgain'; renderDlg(); },
   closeLoupe(){ closeLoupe(); }, prev(){ step(-1); }, next(){ step(1); }, goto(el){ goTo(+el.dataset.i, false); },
   flag(el){ el.dataset.for === 'loupe' ? loupeDecide(el.dataset.v) : decideFlag(idsForKey(el.dataset.for, el.dataset.id), el.dataset.v); }, rate(el){ change(idsForKey(el.dataset.for, el.dataset.id), 'rating', +el.dataset.v); },
-  zoomToggle(){ toggleZoom(); }, infoToggle(){ P0.infoOpen = !P0.infoOpen; savePrefs(); renderLoupeChrome(); measure(); showLoupe(); }, filmToggle(){ L.film = !L.film; renderLoupeChrome(); measure(); showLoupe(); },
+  zoomToggle(){ toggleZoom(); }, infoToggle(){ P0.infoOpen = !P0.infoOpen; savePrefs(); renderLoupeChrome(); measure(); showLoupe(); }, loupeMore(el){ const pop = document.createElement('div'); pop.setAttribute('aria-label', t('More')); pop.innerHTML = menuItem('moveCur', 'move', t('Move this photo'), '', `<span class="k">${HOTKEY.move}</span>`) + `<button class="mi" role="menuitemcheckbox" aria-checked="${L.film}" data-act="filmToggle">${ic('film')}<span>${t('Filmstrip')}</span></button><button class="mi" role="menuitemcheckbox" aria-checked="${S.settings.flagButtons}" data-act="flagBtns">${ic('flag')}<span>${t("Show flag buttons")}</span></button>`; openMenu(pop, el); },
+  filmToggle(){ L.film = !L.film; renderLoupeChrome(); measure(); showLoupe(); },
   setBool(el){ S.settings[el.dataset.k] = !S.settings[el.dataset.k]; if (el.dataset.k === 'showSingles') refreshView(); if (el.dataset.k === 'flagButtons') flagBtnsChanged(); renderDlg(); },
   flagBtns(){ toggleFlagBtns(); },
   setFolderMode(el){ S.settings.folderMode = el.dataset.v; renderDlg(); },

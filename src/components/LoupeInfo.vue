@@ -78,18 +78,21 @@ const riskReason = computed(() => {
 		? t('honeycomb', '{time} at {length} mm full frame; slower than {limit}', params)
 		: t('honeycomb', '{time} at {length} mm; slower than {limit}', params)
 })
-const rows = computed(() => {
+const sidecarNames = computed(() => props.picture.sidecars.map(({ path }) => parseFileName(path).name).join(', '))
+/** A row of the File section; a file name's value breaks after dots. */
+interface FileRow { term: string, value: string, fileName?: boolean }
+const rows = computed((): FileRow[] => {
 	const { rendered, raw } = isListingPicture(props.picture) ? props.picture : { rendered: null, raw: null }
 	const { captureTime, width, height } = member.value
 	return [
-		{ term: t('honeycomb', 'Name'), value: props.picture.baseName },
+		{ term: t('honeycomb', 'Name'), value: props.picture.baseName, fileName: true },
 		...(props.folderSet === undefined ? [] : [{ term: t('honeycomb', 'Folder'), value: folderLabel(props.picture.folder, props.folderSet) }]),
 		...(captureTime === null ? [] : [{ term: t('honeycomb', 'Captured'), value: formatDateTime(captureTime) }]),
 		...exposureRows.value,
 		...(width === null || height === null ? [] : [{ term: t('honeycomb', 'Size'), value: `${formatNumber(width)} × ${formatNumber(height)}` }]),
 		...(rendered === null ? [] : [{ term: badgeExtension(rendered), value: formatFileSize(rendered.size) }]),
 		...(raw === null ? [] : [{ term: badgeExtension(raw), value: formatFileSize(raw.size) }]),
-		{ term: t('honeycomb', 'Sidecars'), value: props.picture.sidecars.map(({ path }) => parseFileName(path).name).join(', ') || EMPTY },
+		{ term: t('honeycomb', 'Sidecars'), value: sidecarNames.value || EMPTY, fileName: true },
 	]
 })
 const decisionRows = computed(() => {
@@ -123,6 +126,7 @@ function focalLengthText(length: number | null, fullFrame: number | null): strin
 const NOT_WRITTEN: Record<LockReason, () => string> = {
 	readOnly: () => t('honeycomb', 'Read only: you may not change this folder'),
 }
+/** The place the tags go to, named only where it is not the sidecars the picture already has. */
 const writtenTo = computed(() => {
 	if (props.writability !== 'writable') {
 		return NOT_WRITTEN[props.writability]()
@@ -130,6 +134,10 @@ const writtenTo = computed(() => {
 	const { existing, created } = sidecarTargets(props.picture)
 	return [...existing.map(({ path }) => path), ...created].map((path) => parseFileName(path).name).join(', ')
 })
+const showWrittenTo = computed(() => props.tags.length > 0 && writtenTo.value !== sidecarNames.value)
+
+/** A file name in pieces that each end in a dot, the only places it may break. */
+const dotPieces = (text: string) => text.split(/(?<=\.)/)
 </script>
 
 <template>
@@ -141,7 +149,14 @@ const writtenTo = computed(() => {
 		<dl>
 			<template v-for="row in rows" :key="row.term">
 				<dt>{{ row.term }}</dt>
-				<dd>{{ row.value }}</dd>
+				<dd v-if="row.fileName" class="loupe-info__file-name">
+					<template v-for="(piece, at) in dotPieces(row.value)" :key="at">
+						{{ piece }}<wbr v-if="at < dotPieces(row.value).length - 1">
+					</template>
+				</dd>
+				<dd v-else>
+					{{ row.value }}
+				</dd>
 			</template>
 		</dl>
 		<template v-if="sharpnessText !== null || riskReason !== null">
@@ -181,9 +196,13 @@ const writtenTo = computed(() => {
 		<p v-else class="loupe-info__tags">
 			{{ EMPTY }}
 		</p>
-		<dl v-if="props.tags.length > 0">
+		<dl v-if="showWrittenTo">
 			<dt>{{ t('honeycomb', 'Written to') }}</dt>
-			<dd>{{ writtenTo }}</dd>
+			<dd class="loupe-info__file-name">
+				<template v-for="(piece, at) in dotPieces(writtenTo)" :key="at">
+					{{ piece }}<wbr v-if="at < dotPieces(writtenTo).length - 1">
+				</template>
+			</dd>
 		</dl>
 	</aside>
 </template>
@@ -245,5 +264,14 @@ const writtenTo = computed(() => {
 
 .loupe-info dd {
 	overflow-wrap: anywhere;
+}
+
+/* A file name breaks only after a dot; a piece without one is cut short, not split. */
+.loupe-info dd.loupe-info__file-name {
+	min-width: 0;
+	overflow: hidden;
+	overflow-wrap: normal;
+	text-overflow: ellipsis;
+	word-break: normal;
 }
 </style>
