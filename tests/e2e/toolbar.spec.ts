@@ -9,6 +9,7 @@ import { createFolder, JPEG, upload } from './files.ts'
 
 const PHONE = { width: 390, height: 844 }
 const TABLET_PORTRAIT = { width: 820, height: 1180 }
+const TABLET_11_PORTRAIT = { width: 834, height: 1194 }
 const DESKTOP = { width: 1280, height: 800 }
 /** Controls whose centres lie closer than this share a row. */
 const ROW_TOLERANCE_PX = 12
@@ -87,19 +88,58 @@ test('keeps Review rejects and Compare series in the toolbar on a desktop, and R
 })
 
 // spec: GRID-001.17, GRID-002.13
-test('keeps one row at tablet portrait width, with the flag chips as icon and count and both tasks in the bar', async ({ page }, testInfo) => {
+test('keeps one row at tablet portrait width, with the flag chips as icon and count and both tasks in the More menu', async ({ page }) => {
 	await page.setViewportSize(TABLET_PORTRAIT)
 	await cullTwo(page)
 
 	expect(await toolbarRows(page)).toBe(1)
 	await expect(page.locator('.cull-progress__bar')).toBeHidden()
-	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeVisible()
-	await expect(page.getByRole('button', { name: 'Compare series' })).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeHidden()
+	await expect(page.getByRole('button', { name: 'Compare series' })).toBeHidden()
 	const unflagged = page.locator('.flag-filter').getByRole('button', { name: 'Unflagged' })
 	await expect(unflagged.locator('.flag-filter__label')).toBeHidden()
 	await expect(unflagged.locator('.flag-filter__count')).toHaveText('2')
 	await expect(page.locator('.flag-filter').getByRole('button', { name: 'Picked' }).locator('.flag-filter__count')).toHaveText('0')
-	await page.screenshot({ path: testInfo.outputPath('grid-tablet-portrait.png'), animations: 'disabled' })
+})
+
+// spec: GRID-001.17
+test('keeps Review rejects and Compare series in the toolbar on one row from 900 px', async ({ page }) => {
+	await page.setViewportSize({ width: 900, height: 768 })
+	await cullTwo(page)
+
+	expect(await toolbarRows(page)).toBe(1)
+	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Compare series' })).toBeVisible()
+})
+
+test.describe('on an 11-inch touch tablet in portrait', () => {
+	test.use({ hasTouch: true, isMobile: true, viewport: TABLET_11_PORTRAIT })
+
+	// spec: GRID-001.17
+	test('fits the toolbar on one row with the tasks in the More menu', async ({ page }, testInfo) => {
+		await cullTwo(page)
+
+		expect(await toolbarRows(page)).toBe(1)
+		await expect(page.getByRole('button', { name: 'Review rejects' })).toBeHidden()
+		await page.screenshot({ path: testInfo.outputPath('grid-tablet-11-portrait.png'), animations: 'disabled' })
+	})
+
+	// spec: GRID-003.19
+	test('folds the filter panel when selection mode starts and closes it by Escape', async ({ page }, testInfo) => {
+		await cullTwo(page)
+		await page.getByRole('button', { name: /^Filters/ }).tap()
+		await expect(page.locator('.filter-bar')).toBeVisible()
+
+		await page.getByRole('button', { name: 'Select', exact: true }).tap()
+		await expect(page.locator('.filter-bar')).toBeHidden()
+		await page.getByRole('button', { name: /^Filters/ }).tap()
+		await expect(page.locator('.filter-bar')).toBeVisible()
+		await page.screenshot({ path: testInfo.outputPath('grid-tablet-11-select.png'), animations: 'disabled' })
+
+		await page.keyboard.press('Escape')
+		await expect(page.locator('.filter-bar')).toBeHidden()
+		await expect(page.getByRole('button', { name: 'Select', exact: true })).toHaveAttribute('aria-pressed', 'true')
+	})
 })
 
 // spec: GRID-002.13
