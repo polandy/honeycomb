@@ -181,6 +181,43 @@ describe('useRecent', () => {
 		expect(recent.toasts).toEqual(['Could not open 2 folders.'])
 	})
 
+	// spec: APP-001.28
+	it('keeps the folder set that failed to list for the error state, naming a too large one, until it lists', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		let fail = true
+		const recent = recentOn(async () => [], async (path: string) => {
+			if (fail) {
+				throw Object.assign(new Error('Request failed with status code 413'), { response: { status: 413, data: { error: 'too-large' } } })
+			}
+			return { entries: LISTINGS[path] ?? [], truncated: false, folders: [] }
+		})
+		expect(recent.failed.value).toBeNull()
+
+		await recent.open(trip)
+		await flushPromises()
+		expect(recent.failed.value?.text).toBe('Could not open 2 folders: it is too large, pick fewer folders.')
+
+		fail = false
+		recent.failed.value!.retry()
+		await flushPromises()
+		expect(recent.failed.value).toBeNull()
+		expect(recent.opened).toHaveLength(1)
+	})
+
+	// spec: APP-001.28
+	it('names no reason for a failure that is not too large and clears the error when the set opens another way', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const recent = recentOn(async () => [], async () => {
+			throw new Error('offline')
+		})
+		await recent.open(trip)
+		await flushPromises()
+		expect(recent.failed.value?.text).toBe('Could not open 2 folders.')
+
+		recent.dismissFailure()
+		expect(recent.failed.value).toBeNull()
+	})
+
 	// spec: DECISIONS-002.19
 	it('says the server did not answer in time and lists the folder set again on Try again', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => {})

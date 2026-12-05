@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderSet } from '../logic/folder-set.ts'
 
+import { errorCodeOf } from '../api/core.ts'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
@@ -17,9 +18,15 @@ export function folderSetName({ paths, subfolders }: FolderSet): string {
 		: n('honeycomb', '{count} folder', '{count} folders', paths.length, count)
 }
 
-/** Why a folder set did not open, naming a timeout (DECISIONS-002.19). */
+/** The error code of a listing that holds more than one request can (LISTING-001.21). */
+const TOO_LARGE = 'too-large'
+
+/** Why a folder set did not open, naming a timeout (DECISIONS-002.19) or a listing that is too large (APP-001.28). */
 export function notOpenedText(folderSet: FolderSet, error: unknown): string {
 	const name = folderSetName(folderSet)
+	if (errorCodeOf(error) === TOO_LARGE) {
+		return t('honeycomb', 'Could not open {name}: it is too large, pick fewer folders.', { name }, undefined, PLAIN_TEXT)
+	}
 	return error instanceof RequestTimeoutError
 		? t('honeycomb', 'Could not open {name}: the server did not answer within {seconds} s.', { name, seconds: error.seconds }, undefined, PLAIN_TEXT)
 		: t('honeycomb', 'Could not open {name}.', { name }, undefined, PLAIN_TEXT)
