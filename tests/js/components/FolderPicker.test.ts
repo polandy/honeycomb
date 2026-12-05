@@ -33,7 +33,7 @@ function listingOf(path: string, subfolders: boolean): ListingEntry[] {
 		return subfolders ? [...own, listingEntry(4, '/Trip/Day 2/C.JPG')] : own
 	}
 	if (path === '/Home') {
-		return Array.from({ length: 20_001 }, (_, index) => listingEntry(100 + index, `/Home/IMG_${index}.JPG`))
+		return Array.from({ length: 20_000 }, (_, index) => listingEntry(100 + index, `/Home/IMG_${index}.JPG`))
 	}
 	return []
 }
@@ -45,8 +45,8 @@ function fakeApi() {
 	const listEntries = (path: string, subfolders: boolean) => {
 		const key = `${path}${subfolders ? ' +' : ''}`
 		calls.push(key)
-		return new Promise<{ entries: ListingEntry[], truncated: boolean }>((resolve, reject) => {
-			pending.push({ key, settle: () => resolve({ entries: listingOf(path, subfolders), truncated: false }), fail: () => reject(new Error(key)) })
+		return new Promise<{ entries: ListingEntry[], truncated: boolean, total?: number }>((resolve, reject) => {
+			pending.push({ key, settle: () => resolve({ entries: listingOf(path, subfolders), truncated: path === '/Home', ...(path === '/Home' ? { total: 20_001 } : {}) }), fail: () => reject(new Error(key)) })
 		})
 	}
 	return { calls, pending, listEntries, listFolders: () => Promise.resolve(ROOT) }

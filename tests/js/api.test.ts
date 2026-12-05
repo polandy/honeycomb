@@ -25,37 +25,56 @@ const ENTRY = {
 describe('listEntries', () => {
 	// spec: LISTING-001.4
 	it('lists a folder with its subfolders', async () => {
-		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [ENTRY], truncated: true } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [ENTRY], truncated: true, total: 9 } })
 
 		const listing = await listEntries('/Photos', true)
 
-		expect(listing).toEqual({ entries: [ENTRY], truncated: true, folders: [] })
+		expect(listing).toEqual({ entries: [ENTRY], truncated: true, total: 9, folders: [] })
 		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/entries', { params: { path: '/Photos', subfolders: 1 }, signal: expect.any(AbortSignal) })
 	})
 
 	// spec: LISTING-001.1
 	it('lists a folder alone without the subfolders parameter', async () => {
-		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false, total: 0 } })
 
 		await listEntries('', false)
 
 		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/entries', { params: { path: '' }, signal: expect.any(AbortSignal) })
 	})
 
+	// spec: LISTING-001.6
+	it('sends the pairing settings the server pairs the pictures with', async () => {
+		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false, total: 0 } })
+		const pairing = { rawExtensions: ['nef'], renderedExtensions: ['jpg'], folderMode: { kind: 'separate-subfolders' as const, rawSubfolder: 'RAW', renderedSubfolder: 'JPG' } }
+
+		await listEntries('/Photos', true, [], { pairing })
+
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/entries', { params: { path: '/Photos', subfolders: 1, rawExtensions: ['nef'], renderedExtensions: ['jpg'], rawSubfolder: 'RAW', renderedSubfolder: 'JPG' }, signal: expect.any(AbortSignal) })
+	})
+
+	// spec: LISTING-001.6
+	it('leaves the subfolder names out in the same-folder mode', async () => {
+		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false, total: 0 } })
+
+		await listEntries('/Photos', false, [], { pairing: { rawExtensions: ['nef'], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } } })
+
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/entries', { params: { path: '/Photos', rawExtensions: ['nef'], renderedExtensions: ['jpg'] }, signal: expect.any(AbortSignal) })
+	})
+
 	// spec: LISTING-001.19, XMP-008.12
 	it('returns the folders with their path and permissions', async () => {
 		const folders = [{ path: '/Photos/Team', permissions: 1 }, { path: '/Photos', permissions: 31 }]
-		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [ENTRY], truncated: false, folders, fileId: 7 } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [ENTRY], truncated: false, total: 1, folders, fileId: 7 } })
 
 		const listing = await listEntries('/Photos', true)
 
-		expect(listing).toEqual({ entries: [ENTRY], truncated: false, folders })
+		expect(listing).toEqual({ entries: [ENTRY], truncated: false, total: 1, folders })
 	})
 
 	// spec: XMP-008.12
 	it('drops a folder item of the wrong shape and keeps only path and permissions', async () => {
 		const folders = [{ path: '/Photos' }, 'oops', { path: '/Photos/A', shared: false, permissions: 31, versions: true }]
-		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false, folders } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { entries: [], truncated: false, total: 0, folders } })
 
 		const listing = await listEntries('/Photos', true)
 
@@ -65,7 +84,8 @@ describe('listEntries', () => {
 	it.each([
 		['no object', 'oops'],
 		['no entries', { truncated: false }],
-		['no truncated flag', { entries: [] }],
+		['no truncated flag', { entries: [], total: 0 }],
+		['no total', { entries: [], truncated: false }],
 	])('rejects a response with %s', async (_case, data) => {
 		vi.mocked(axios.get).mockResolvedValue({ data })
 

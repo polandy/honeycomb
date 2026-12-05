@@ -21,6 +21,7 @@
 2 4.1 tests/e2e/failed-preview.spec.ts
 2 10.8 tests/e2e/filmstrip-frame.spec.ts
 2 18.0 tests/e2e/grid.spec.ts
+2 15.0 tests/e2e/grid-cap-notice.spec.ts
 2 2.9 tests/e2e/home-icon.spec.ts
 2 7.9 tests/e2e/immich-only.spec.ts
 2 32.0 tests/e2e/loupe-stage.spec.ts
