@@ -17,7 +17,7 @@ check() {
   local name=$1 want=$2 got
   shift 2
   : >"$work/log"
-  PATH="$work:$PATH" FAKE_LOG="$work/log" MUTATION_COMPOSER="$work/composer" MUTATION_BIN_DIR="$work" "$@" >/dev/null 2>&1
+  PATH="$work:$PATH" FAKE_LOG="$work/log" MUTATION_COMPOSER="$work/composer" "$@" >/dev/null 2>&1
   got="$?"
   if [ "$got" != "$want" ]; then
     echo "FAIL $name: want exit $want got $got"
@@ -39,4 +39,5 @@ logged php-install '^composer global require .*infection/infection:[0-9.]+$'
 check no-target 2 ./mutation.sh
 check unknown-target 2 ./mutation.sh java
 FAKE_EXIT=1 check tool-failure 1 ./mutation.sh ts
+FAKE_EXIT=1 check php-tool-failure 1 ./mutation.sh php
 exit $failed
