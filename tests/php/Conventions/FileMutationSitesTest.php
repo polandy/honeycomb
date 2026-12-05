@@ -31,6 +31,8 @@ final class FileMutationSitesTest extends TestCase {
 
 	private const MUTATING_METHOD = '/->\s*(delete|move|putContent|newFile|newFolder|copy|touch)\s*\(/';
 
+	private const COMMENT = '#/\*.*?\*/|^\s*//[^\n]*#sm';
+
 	private const WRITING_FOPEN = '/->\s*(fopen)\s*\((?!\s*[\'"]rb?[\'"])/';
 
 	private const WRITING_FUNCTION = '/(?<![\w>:$])(?:unlink|rename|rmdir|copy|file_put_contents|fwrite|touch|mkdir|exec|shell_exec|proc_open|system|passthru)\s*\(/';
@@ -155,12 +157,7 @@ final class FileMutationSitesTest extends TestCase {
 	}
 
 	private function withoutComments(string $code): string {
-		$kept = '';
-		foreach (token_get_all('<?php ' . $code) as $token) {
-			$isComment = is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true);
-			$kept .= $isComment ? ' ' : (is_array($token) ? $token[1] : $token);
-		}
-		return $kept;
+		return (string)preg_replace(self::COMMENT, ' ', $code);
 	}
 
 	private function isNotFiles(string $file): bool {
