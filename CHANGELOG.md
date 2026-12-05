@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/polandy/honeycomb/compare/v0.4.0...v0.5.0) (2026-12-05)
+
+
+### Features
+
+* **loupe:** More menu, dark stage, dot-breaking names, compare height and 100 % crop ([#574](https://github.com/polandy/honeycomb/issues/574)) ([88b46c0](https://github.com/polandy/honeycomb/commit/88b46c0102dfa5374f3bf6d50bbd103a74a183db))
+* **stats:** keep statistics ten years and record the A9 architecture decisions ([#562](https://github.com/polandy/honeycomb/issues/562)) ([1231018](https://github.com/polandy/honeycomb/commit/1231018cbbc4a1f8fde8b213acc65f0ce28b0e92))
+
+
+### Bug Fixes
+
+* **cull:** answer too-large for a huge subtree and show a failed listing as an error ([#573](https://github.com/polandy/honeycomb/issues/573)) ([7158afe](https://github.com/polandy/honeycomb/commit/7158afe53ba854c127f612d71beebfa0470da16e))
+* **cull:** show first-use dialogs one at a time, the digiKam note after the cull guide ([#582](https://github.com/polandy/honeycomb/issues/582)) ([91de7d0](https://github.com/polandy/honeycomb/commit/91de7d0adb1267b7efc144f0c586a8dc071238cf))
+* **xmp:** drop XML-invalid characters, re-read before sending ([#586](https://github.com/polandy/honeycomb/issues/586)) ([d9ec5ca](https://github.com/polandy/honeycomb/commit/d9ec5cae4aec88a1f39ba12a5d5a33d7c3136a39))
+
 ## [0.4.0](https://github.com/polandy/honeycomb/compare/v0.3.0...v0.4.0) (2026-12-05)
 
 
