@@ -264,6 +264,24 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
   `digiKam:PickLabel`, `xmpDM:pick` and `xmpDM:good` hold digiKam's values; the second write gives
   the same bytes
 
+### XMP-001.31 – Characters XML forbids are never written
+
+- **Given** a value or a tag with characters outside XML 1.0's `Char` (U+0000–U+0008, U+000B,
+  U+000C, U+000E–U+001F, U+FFFE, U+FFFF, a lone surrogate), and one with an emoji or a combining
+  accent
+- **When** it is written
+- **Then** the forbidden characters are left out, the rest is kept unchanged, and honeycomb,
+  ExifTool and Exiv2 read the sidecar
+
+### XMP-001.32 – A sidecar that does not read back as merged is not sent
+
+- **Given** a merged sidecar whose written bytes do not parse, or read back with another decision
+  or other tags than were merged
+- **When** it is written
+- **Then** it fails as `XmpSelfCheckError` with no file name or content, nothing is saved, the write
+  reports it failed and is taken back as any failed write, and the failure is logged once with the
+  picture's file ids; otherwise the serializer's bytes are sent unchanged
+
 ## Out of scope
 
 - Fetching the sidecars, the backend's checked save, when sidecars are read on listing and written
@@ -280,3 +298,4 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 | 2026-11-20 | Read back with ExifTool and Exiv2 (.25, .26; `scripts/xmp-interop.sh`) |
 | 2026-12-04 | Review X5: tolerant read of two values (.6), depth limit (.27), xpacket and toolkit kept (.28), `photoshop:Urgency` (.29) |
 | 2026-12-05 | Property tests with generated decisions (.30) |
+| 2026-12-05 | Review H05: characters XML forbids are dropped (.31), the written sidecar is read back before it is sent (.32) |

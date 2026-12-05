@@ -114,6 +114,15 @@ export class XmpError extends Error {
 	}
 }
 
+/** A written sidecar that does not parse, or reads back with another decision or other tags than were merged; it names no content. */
+export class XmpSelfCheckError extends Error {
+	/** Refuses the written bytes. */
+	constructor() {
+		super('the written sidecar does not read back as merged')
+		this.name = 'XmpSelfCheckError'
+	}
+}
+
 /** A packet without properties. */
 export const EMPTY_PACKET: XmpPacket = { properties: new Map(), prefixes: new Map() }
 
