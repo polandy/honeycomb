@@ -212,6 +212,12 @@ commit body, word for word. So:
   required check is `CI gate`, which treats a skip as passed. PHP test and tooling
   configuration changes (`tests/php*`, `psalm*`, `phpunit*`, `.php-cs-fixer*`) skip the e2e matrix;
   app, build and e2e paths keep every shard. Decisions: `adr/README.md`.
+- **Which Nextcloud runs where.** A pull request runs the e2e shards on the newest supported
+  Nextcloud only; a push to `main`, the nightly schedule (`ci.yml`, 02:47 UTC) and a manual run
+  add the oldest. `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job is skipped while the
+  change touches app paths, on every event, and still treats a skipped job for other paths as
+  passed. A break only on the oldest Nextcloud therefore shows up on `main`, not on the pull
+  request; it is fixed there with priority, before any other work.
 - Wait for CI with one `gh pr checks <n> --watch` in the background, never by polling.
 - When CI is red, read only the failed steps (`gh run view <run> --log-failed`), fix the cause on
   the branch and push again. Never re-run a red job unchanged.
