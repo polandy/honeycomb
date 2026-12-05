@@ -10,7 +10,7 @@ function bundled() {
 	const scheduler = fakeScheduler()
 	const written: string[] = []
 	const waiting: (string | null)[] = []
-	const bundle = pictureBundle<string>(scheduler.schedule, (picture) => waiting.push(picture))
+	const bundle = pictureBundle<string>(scheduler.schedule, { onWaiting: (picture) => waiting.push(picture) })
 	const write = (pictures: string[], name: string) => bundle.add(pictures, async () => {
 		written.push(name)
 		return name
@@ -101,5 +101,45 @@ describe('pictureBundle', () => {
 
 		expect(written).toEqual([])
 		expect(waiting).toEqual([])
+	})
+
+	// spec: XMP-008.19
+	it('counts the pictures whose writes wait or are sent, back to 0 once they saved or failed', async () => {
+		const scheduler = fakeScheduler()
+		const counts: number[] = []
+		const settle: { resolve: () => void, reject: (error: Error) => void }[] = []
+		const bundle = pictureBundle<string>(scheduler.schedule, { onHeld: (pictures) => counts.push(pictures) })
+		const slow = () => new Promise<void>((resolve, reject) => settle.push({ resolve, reject }))
+
+		const rate = bundle.add(['A'], slow)
+		const flag = bundle.add(['A'], slow)
+		expect(bundle.held()).toBe(1)
+		const both = bundle.add(['B', 'C'], slow)
+		expect(bundle.held()).toBe(3)
+
+		settle[0]!.resolve()
+		settle[1]!.reject(new Error('down'))
+		await rate
+		await expect(flag).rejects.toThrow('down')
+		expect(bundle.held()).toBe(2)
+		settle[2]!.resolve()
+		await both
+
+		expect(bundle.held()).toBe(0)
+		expect(counts.at(-1)).toBe(0)
+		expect(counts.every((pictures) => pictures >= 0)).toBe(true)
+	})
+
+	// spec: XMP-008.19
+	it('counts a held picture as one however often it is written, and 0 after the idle time wrote it', async () => {
+		const scheduler = fakeScheduler()
+		const bundle = pictureBundle<string>(scheduler.schedule)
+		const answers = Array.from({ length: 100 }, () => bundle.add(['A'], async () => undefined))
+		expect(bundle.held()).toBe(1)
+
+		scheduler.fire()
+		await Promise.all(answers)
+
+		expect(bundle.held()).toBe(0)
 	})
 })

@@ -29,3 +29,11 @@ its own pull request, every one needed a hand merge, and nothing linted the work
 - The auto-merge relies on branch protection requiring the CI checks; without it a pull request
   would merge unchecked.
 - The two linters are pinned tools fetched with `uvx`, bumped by hand.
+
+## Note 2026-12-05
+
+Auto-merge depends on a rule that requires the `CI gate` check on `main`: without one `--auto` merges
+at once. `scripts/main-requires-gate.sh` reads the active rules of `main` (a ruleset in evaluate mode
+does not count; a classic branch protection counts when the token may read it), and the workflow
+skips the merge with a notice when the gate is not required. It stays off until the `TODO.md` ruleset
+item is done.
