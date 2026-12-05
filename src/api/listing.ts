@@ -20,10 +20,16 @@ export type Folder = TreeFolder
 /** The extension lists the folder endpoint counts with; the server's defaults without them. */
 export type PairingExtensions = Pick<PairingSettings, 'rawExtensions' | 'renderedExtensions'>
 
+/** What a listing is run with: the timer that aborts it, and a signal that aborts it from outside. */
+export interface ListOptions {
+	readonly schedule?: Schedule
+	readonly signal?: AbortSignal
+}
+
 /** The image files of a folder, with every folder below it when `subfolders` (ADR 0009), and the user's permissions on each folder (LISTING-001.19). */
-export async function listEntries(path: string, subfolders: boolean, excluded: readonly string[] = [], schedule: Schedule = browserSchedule): Promise<Required<Listing>> {
+export async function listEntries(path: string, subfolders: boolean, excluded: readonly string[] = [], { schedule = browserSchedule, signal }: ListOptions = {}): Promise<Required<Listing>> {
 	const params = { path, ...(subfolders ? { subfolders: 1 } : {}), ...(excluded.length > 0 ? { excluded } : {}) }
-	const { data } = await withTimeout((signal) => axios.get<unknown>(generateUrl(`${API}/entries`), { params, signal }), LISTING_TIMEOUT_MS, schedule)
+	const { data } = await withTimeout((timeout) => axios.get<unknown>(generateUrl(`${API}/entries`), { params, signal: signal === undefined ? timeout : AbortSignal.any([timeout, signal]) }), LISTING_TIMEOUT_MS, schedule)
 	if (!isRecord(data) || !Array.isArray(data.entries) || typeof data.truncated !== 'boolean') {
 		throw new ApiResponseError(`The listing of "${path}" has no entries array and truncated flag; check the server's version.`)
 	}

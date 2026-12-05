@@ -87,7 +87,8 @@ Confirming hands the folder set and its merged entries to the grid.
 | Nothing ticked | "Tick one or more folders." |
 | No photos | "No photos in the ticked folders." |
 | More than 20,000 pictures | a notice that the grid shows the first 20,000 by capture time |
-| Listing failed | "Could not count the photos.", counted again on the next tick |
+| Counting | "Counting photos…" in the footer (.25) |
+| Listing failed | "Could not count the photos." and *Try again* in the footer, counted again on the next tick (.25) |
 | Folders failed to load | a note under the folder expanded, or in place of the list |
 
 The status line under the list is in regular weight and the muted colour, so the hint does not
@@ -293,6 +294,17 @@ that folder set and *Cancel* returns to it.
   files with a listed extension and pair them by those lists, as the grid does; without the lists
   the defaults apply, and invalid lists answer `400`
 
+### LISTING-003.25 – The footer says why *Choose* is disabled
+
+- **Given** the picker with a folder ticked, also on a phone and with tens of thousands of photos
+- **When** the count is running, has failed, or a tick changed it meanwhile
+- **Then** the status line sits in the footer beside the buttons, so it is seen without
+  scrolling: "Counting photos…" while a count runs, the count when it is done, and "Could not
+  count the photos." with a *Try again* button after a failure, which counts again; a count a
+  later tick, retry or pairing change replaced, and the count of a picker that closes, is
+  cancelled and its request aborted without an error, so it does not hold the connection of the
+  current one
+
 ## Out of scope
 
 - The grid and its folder headers: GRID-001. The resume position: DECISIONS-002.
@@ -319,3 +331,4 @@ that folder set and *Cancel* returns to it.
 | 2026-11-26 | .11 the first opening can be cancelled like every modal panel (owner, APP-001.23) |
 | 2026-11-30 | .17 the move dialog's one-folder tree shows no *inside* badge (owner, MOVE-004.4) |
 | 2026-12-04 | The counts below all children of a folder come from one read (LISTING-003.20, review 2026-12-02 B7) |
+| 2026-12-04 | .25 the footer shows counting, the count and a retry; a replaced count is aborted (owner, production 0.3.0) |
