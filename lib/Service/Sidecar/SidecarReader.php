@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Sidecar;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
 use OCP\Files\InvalidPathException;
@@ -24,6 +26,7 @@ final class SidecarReader {
 	public function __construct(
 		private UserPhotos $photos,
 		private LoggerInterface $logger,
+		private StorageFreshness $freshness,
 	) {
 	}
 
@@ -41,7 +44,11 @@ final class SidecarReader {
 
 	/** @return array{result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int} */
 	private function read(Folder $userFolder, int $fileId): array {
-		$node = $this->photos->sidecar($userFolder, $fileId);
+		try {
+			$node = $this->freshNode($userFolder, $fileId);
+		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException $e) {
+			return ['result' => $this->resultOf($e, $fileId)];
+		}
 		if ($node === null) {
 			return ['result' => SidecarResult::NotFound];
 		}
@@ -61,6 +68,19 @@ final class SidecarReader {
 			return ['result' => SidecarResult::TooLarge];
 		}
 		return ['result' => SidecarResult::Read, 'content' => base64_encode($bytes), 'etag' => $etag, 'size' => $size, 'mtime' => $mtime];
+	}
+
+	/**
+	 * The sidecar as its storage holds it: rescanned first when another program changed it behind the file cache, so its ETag matches the bytes read (XMP-002.16).
+	 * @throws GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException
+	 */
+	private function freshNode(Folder $userFolder, int $fileId): ?File {
+		$node = $this->photos->sidecar($userFolder, $fileId);
+		if ($node === null || !$this->freshness->changedBehindCache($node)) {
+			return $node;
+		}
+		$this->freshness->rescan($node);
+		return $this->photos->sidecar($userFolder, $fileId);
 	}
 
 	private function resultOf(\Exception $e, int $fileId): SidecarResult {
