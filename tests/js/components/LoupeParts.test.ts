@@ -12,6 +12,7 @@ import { nextTick } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import LoupeFilmstrip from '../../../src/components/LoupeFilmstrip.vue'
 import LoupeInfo from '../../../src/components/LoupeInfo.vue'
+import LoupeMoreMenu from '../../../src/components/LoupeMoreMenu.vue'
 import LoupeTitleRow from '../../../src/components/LoupeTitleRow.vue'
 import PanelDivider from '../../../src/components/PanelDivider.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
@@ -140,6 +141,34 @@ describe('LoupeInfo', () => {
 		expect(writtenTo('readOnly')).toBe('Read only: you may not change this folder')
 	})
 
+	// spec: LOUPE-001.33
+	it('leaves out Written to where it names the same files as Sidecars', () => {
+		const picture = pictureOf(listingEntry(1, '/P/IMG_1.JPG'), listingEntry(3, '/P/IMG_1.JPG.xmp', { mime: 'application/octet-stream' }))
+		const rows = infoRows(mountInfo(picture, UNDECIDED, { tags: ['Anna'], writability: 'writable' }))
+
+		expect(rows.Sidecars).toBe('IMG_1.JPG.xmp')
+		expect(Object.keys(rows)).not.toContain('Written to')
+	})
+
+	// spec: LOUPE-001.33
+	it('shows Written to where it differs from Sidecars, even for a locked folder', () => {
+		const picture = pictureOf(listingEntry(1, '/P/IMG_1.JPG'), listingEntry(3, '/P/IMG_1.JPG.xmp', { mime: 'application/octet-stream' }))
+
+		expect(infoRows(mountInfo(picture, UNDECIDED, { tags: ['Anna'], writability: 'readOnly' }))['Written to']).toBe('Read only: you may not change this folder')
+		expect(infoRows(mountInfo(pictureOf(listingEntry(1, '/P/IMG_1.JPG')), UNDECIDED, { tags: ['Anna'], writability: 'writable' }))['Written to']).toBe('IMG_1.JPG.xmp')
+	})
+
+	// spec: LOUPE-001.32
+	it('lets a file name break only after a dot, and keeps its text whole', () => {
+		const picture = pictureOf(listingEntry(1, '/P/IMG_1.JPG'), listingEntry(3, '/P/IMG_1.JPG.xmp', { mime: 'application/octet-stream' }))
+		const wrapper = mountInfo(picture, UNDECIDED, { tags: ['Anna'], writability: 'writable' })
+		const sidecars = wrapper.findAll('dd').find((value) => value.text() === 'IMG_1.JPG.xmp')!
+
+		expect(sidecars.html()).toContain('IMG_1.<wbr>JPG.<wbr>xmp')
+		expect(sidecars.classes()).toContain('loupe-info__file-name')
+		expect(getComputedStyle(sidecars.element).overflowWrap).not.toBe('anywhere')
+	})
+
 	// spec: TAGS-004.8, LOUPE-001.23
 	it('shows a dash for an untagged picture and has no written to row', () => {
 		const wrapper = mountInfo(pictureOf(listingEntry(1, '/P/IMG_1.JPG'), listingEntry(2, '/P/IMG_1.xmp', { mime: 'application/octet-stream' })))
@@ -254,11 +283,11 @@ describe('LoupeTitleRow', () => {
 		expect(mountRow(null).text()).toMatch(/IMG_7\s*7 of 120/)
 	})
 
-	it('draws the zoom, move, info and fullscreen buttons as icons without a word', () => {
+	it('draws the zoom, info and fullscreen buttons as icons without a word', () => {
 		Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
 		const wrapper = mountRow(42)
 		Reflect.deleteProperty(document, 'fullscreenEnabled')
-		for (const label of ['Toggle fit and 100 percent', 'Move this photo', 'Toggle info panel', 'Enter fullscreen']) {
+		for (const label of ['Toggle fit and 100 percent', 'Toggle info panel', 'Enter fullscreen']) {
 			const each = button(wrapper, label)
 			expect(each.text(), label).toBe('')
 			expect(each.find('svg.app-icon').exists(), label).toBe(true)
@@ -272,14 +301,23 @@ describe('LoupeTitleRow', () => {
 		expect(button(mountRow(42), 'Toggle fit and 100 percent').attributes('aria-pressed')).toBe('true')
 	})
 
+	// spec: LOUPE-001.31
+	it('keeps Move, the filmstrip and the flag buttons out of the header, in its More menu', () => {
+		const wrapper = mountRow(null)
+		for (const label of ['Move this photo', 'Toggle filmstrip', 'Flag buttons']) {
+			expect(button(wrapper, label).exists(), label).toBe(false)
+		}
+		expect(wrapper.findComponent(LoupeMoreMenu).props()).toEqual({ movable: true, filmstripOpen: true, flagButtonsShown: true })
+	})
+
 	it('emits close, the zoom toggle and the panel toggles', async () => {
 		const wrapper = mountRow(null)
 		await button(wrapper, 'Close loupe').trigger('click')
 		await button(wrapper, 'Toggle fit and 100 percent').trigger('click')
 		await button(wrapper, 'Toggle info panel').trigger('click')
-		await button(wrapper, 'Toggle filmstrip').trigger('click')
 		await button(wrapper, 'Toggle Nextcloud navigation').trigger('click')
-		await button(wrapper, 'Flag buttons').trigger('click')
+		await wrapper.findComponent(LoupeMoreMenu).vm.$emit('update:filmstripOpen', false)
+		await wrapper.findComponent(LoupeMoreMenu).vm.$emit('update:flagButtonsShown', false)
 		expect(wrapper.emitted('close')).toHaveLength(1)
 		expect(wrapper.emitted('toggleZoom')).toHaveLength(1)
 		expect(wrapper.emitted('update:infoOpen')).toEqual([[true]])

@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { immichSource } from '../../../src/logic/opened-source.ts'
-import { button, mountLoupe } from './mount-loupe.ts'
+import { menuItem, mountLoupe } from './mount-loupe.ts'
 
 const DECISIONS_ONLY = immichSource('andy-phone').capabilities
 
@@ -14,7 +14,7 @@ describe('PhotoLoupe on a source that only decides', () => {
 		wrapper.vm.hotkeys.info!()
 		await wrapper.vm.$nextTick()
 
-		expect(button(wrapper, 'Move this photo').exists()).toBe(false)
+		expect(menuItem(wrapper, 'Move this photo').exists()).toBe(false)
 		expect(button(wrapper, 'Tags').exists()).toBe(false)
 		expect(wrapper.find('button[aria-label^="Keep RAW"]').exists()).toBe(false)
 		expect(wrapper.find('.loupe-info').text()).not.toContain('Folder')

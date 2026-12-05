@@ -174,6 +174,7 @@ describe('SeriesCompare', () => {
 
 		expect(grid.attributes('style')).toContain('grid-template-columns: repeat(3, 465px)')
 		expect(grid.attributes('style')).toContain('--series-compare-photo-width: 453px')
+		expect(grid.attributes('style')).toContain('--series-compare-photo-height: 664px')
 		expect(wrapper.emitted('columns')).toEqual([[3]])
 	})
 

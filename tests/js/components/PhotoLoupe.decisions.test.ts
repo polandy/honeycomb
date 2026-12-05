@@ -13,7 +13,7 @@ import { reactive } from 'vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { DEFAULT_SETTINGS } from '../../../src/logic/settings.ts'
 import { pointer } from './loupe-pointer.ts'
-import { button, indices, mountLoupe } from './mount-loupe.ts'
+import { button, indices, menuItem, mountLoupe } from './mount-loupe.ts'
 
 /** The loupe at `index` over decisions by file id that apply every flag it decides, as the cull does, except on a read-only picture. */
 async function mountDeciding(index: number, flags: Record<number, Decision['flag']> = {}, settings: Partial<Settings> = {}, readOnly: readonly string[] = []) {
@@ -99,7 +99,7 @@ describe('PhotoLoupe: decisions', () => {
 	// spec: LOUPE-002.6
 	it('hides the flag buttons by their toggle, keeps the choice and says how to decide and to show them again', async () => {
 		const { wrapper } = await mountDeciding(4)
-		await button(wrapper, 'Flag buttons').trigger('click')
+		await menuItem(wrapper, 'Show flag buttons').trigger('click')
 
 		expect(wrapper.find('.flag-buttons').exists()).toBe(false)
 		expect(wrapper.emitted('updateSettings')).toEqual([[{ flagButtonsShown: false }]])
@@ -117,9 +117,9 @@ describe('PhotoLoupe: decisions', () => {
 	it('says when the flag buttons are shown again and starts with them hidden when they were', async () => {
 		const { wrapper } = await mountDeciding(4, {}, { flagButtonsShown: false })
 		expect(wrapper.find('.flag-buttons').exists()).toBe(false)
-		expect(button(wrapper, 'Flag buttons').attributes('aria-pressed')).toBe('false')
+		expect((menuItem(wrapper, 'Show flag buttons').element as HTMLInputElement).checked).toBe(false)
 
-		await button(wrapper, 'Flag buttons').trigger('click')
+		await menuItem(wrapper, 'Show flag buttons').trigger('click')
 
 		expect(wrapper.find('.flag-buttons').exists()).toBe(true)
 		expect(wrapper.emitted('toast')).toEqual([[{ message: 'Flag buttons shown', action: null }]])

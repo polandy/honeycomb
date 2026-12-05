@@ -12,7 +12,7 @@ import { hotkeyListener } from '../../../src/shared/hotkeys-flow.ts'
 import { fakeStorage, fakeViewState } from '../app-cull.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
-import { DialogStub } from './stubs.ts'
+import { ActionsStub, DialogStub } from './stubs.ts'
 
 const listeners: ((event: KeyboardEvent) => void)[] = []
 afterEach(() => listeners.splice(0).forEach((listener) => window.removeEventListener('keydown', listener)))
@@ -27,7 +27,7 @@ export async function mountLoupe(index = 4, stored: Record<string, string> = {},
 	const scheduler = fakeScheduler()
 	const wrapper = mount(PhotoLoupe, {
 		attachTo: document.body,
-		global: { stubs: { NcDialog: DialogStub } },
+		global: { stubs: { NcDialog: DialogStub, NcActions: ActionsStub } },
 		props: {
 			pictures: PICTURES,
 			index,
@@ -57,6 +57,12 @@ export async function mountLoupe(index = 4, stored: Record<string, string> = {},
 	window.addEventListener('keydown', listener)
 	await flushPromises()
 	return { wrapper, root: wrapper.find('[role="dialog"]'), decoded, fullscreen, scheduler, stored, savedViewState }
+}
+
+/** The control of the title row's More menu named `name`: its checkbox, or else its button. */
+export function menuItem(wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper'], name: string) {
+	const item = wrapper.findAll('[data-actions="More"] li').find((li) => li.text() === name)
+	return item?.find('input[type="checkbox"]').exists() ? item.find('input[type="checkbox"]') : (item?.find('button') ?? wrapper.find('.menu-item-absent'))
 }
 
 export const button = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper'], label: string) => wrapper.find(`button[aria-label="${label}"]`)

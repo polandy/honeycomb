@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS } from '../../../src/logic/settings.ts'
 import { INFO_WIDTH_KEY, NAVIGATION_SHOWN_KEY } from '../../../src/loupe/loupe-panels.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
 import { tap } from './loupe-pointer.ts'
-import { button, indices, mountLoupe } from './mount-loupe.ts'
+import { button, indices, menuItem, mountLoupe } from './mount-loupe.ts'
 
 enableAutoUnmount(afterEach)
 
@@ -89,7 +89,7 @@ describe('PhotoLoupe', () => {
 	// spec: MOVE-004.1
 	it('asks to move its photo from the title row', async () => {
 		const { wrapper } = await mountLoupe()
-		await button(wrapper, 'Move this photo').trigger('click')
+		await menuItem(wrapper, 'Move this photo').trigger('click')
 		expect(wrapper.emitted('move')).toHaveLength(1)
 	})
 
@@ -193,7 +193,7 @@ describe('PhotoLoupe', () => {
 	// spec: LOUPE-001.13
 	it('hides the filmstrip by its toggle', async () => {
 		const { wrapper } = await mountLoupe()
-		await button(wrapper, 'Toggle filmstrip').trigger('click')
+		await menuItem(wrapper, 'Filmstrip').trigger('click')
 		expect(wrapper.find('.loupe-filmstrip').exists()).toBe(false)
 	})
 
@@ -226,7 +226,7 @@ describe('PhotoLoupe', () => {
 	it('pins either one alone, and a hidden pinned filmstrip takes no room', async () => {
 		const { wrapper, root } = await mountLoupe(4, {}, false, { settings: { ...DEFAULT_SETTINGS, filmstripPinned: true } })
 		expect(wrapper.find('.action-bar').classes()).not.toContain('action-bar--pinned')
-		await button(wrapper, 'Toggle filmstrip').trigger('click')
+		await menuItem(wrapper, 'Filmstrip').trigger('click')
 		expect(root.attributes('style')).toContain('--photo-loupe-strip: 0px')
 
 		await wrapper.setProps({ settings: { ...DEFAULT_SETTINGS, ratingRowPinned: true } })
