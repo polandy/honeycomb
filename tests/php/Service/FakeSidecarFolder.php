@@ -123,12 +123,17 @@ trait FakeSidecarFolder {
 		return new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), $this->stats());
 	}
 
-	private function existing(string $content, ?string $etag = null, ?int $size = null): array {
-		return ['fileId' => 9, 'etag' => $etag ?? hash('xxh3', 'old'), 'size' => $size ?? 3, 'content' => base64_encode($content)];
+	/** A valid XMP packet that differs by its `$label`. */
+	private static function packet(string $label): string {
+		return '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF label="' . $label . '"></rdf:RDF></x:xmpmeta>';
 	}
 
-	private function created(string $content, string $path = '/Photos/IMG_0002.JPG.xmp'): array {
-		return ['path' => $path, 'content' => base64_encode($content)];
+	private function existing(string $label, ?string $etag = null, ?int $size = null): array {
+		return ['fileId' => 9, 'etag' => $etag ?? hash('xxh3', 'old'), 'size' => $size ?? 3, 'content' => base64_encode(self::packet($label))];
+	}
+
+	private function created(string $label, string $path = '/Photos/IMG_0002.JPG.xmp'): array {
+		return ['path' => $path, 'content' => base64_encode(self::packet($label))];
 	}
 
 	/** @param list<array<string, mixed>> $results */

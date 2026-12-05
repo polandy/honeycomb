@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { apiHeaders, createFolder, upload } from './files.ts'
 
+const SAVED = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about=""/></rdf:RDF></x:xmpmeta>'
 const api = '/index.php/apps/honeycomb/api/v1/sidecars'
 
 async function lookup(page: Page, fileId: number) {
@@ -34,7 +35,7 @@ test('saves new bytes to a sidecar under the same file id and keeps the old ones
 	const read = await lookup(page, fileId)
 	expect(Buffer.from(read.content, 'base64').toString()).toBe('<x:xmpmeta/>')
 
-	const content = Buffer.from('<x:xmpmeta>saved</x:xmpmeta>').toString('base64')
+	const content = Buffer.from(SAVED).toString('base64')
 	const response = await page.request.put(api, {
 		data: { sidecars: [{ fileId, etag: read.etag, size: read.size, content }] },
 		headers: await apiHeaders(page),
@@ -45,4 +46,22 @@ test('saves new bytes to a sidecar under the same file id and keeps the old ones
 
 	expect(await lookup(page, fileId)).toMatchObject({ result: 'read', fileId, content, etag: saved.etag })
 	expect(await versionContents(page, fileId)).toContain('<x:xmpmeta/>')
+})
+
+// spec: XMP-002.14
+test('refuses content that is no XMP packet and keeps the sidecar and its ETag', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	const folder = `Sidecars ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	const fileId = await upload(page, `${folder}/IMG_0001.NEF.xmp`, Buffer.from('<x:xmpmeta/>'))
+	const before = await lookup(page, fileId)
+
+	const response = await page.request.put(api, {
+		data: { sidecars: [{ fileId, etag: before.etag, size: before.size, content: '' }] },
+		headers: await apiHeaders(page),
+	})
+
+	expect(response.status(), await response.text()).toBe(400)
+	expect(await response.json()).toEqual({ error: 'request', reason: 'not-xmp' })
+	expect(await lookup(page, fileId)).toMatchObject({ result: 'read', fileId, content: before.content, etag: before.etag })
 })
