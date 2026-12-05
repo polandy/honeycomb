@@ -25,6 +25,7 @@
 	<groups>
 		<exclude>
 			<group>bench</group>
+			<group>scale</group>
 		</exclude>
 	</groups>
 </phpunit>

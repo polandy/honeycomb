@@ -3,6 +3,7 @@
 
 # Also audits the locked dependencies, so an advisory published between pull requests shows up.
 # Also runs the database canary on the next Nextcloud major (ADR 0070).
+# Holds the queries and peak memory of the listing and the saves at 50,000 files to their budgets, blocking (docs/dev/performance.md).
 # Reports mutation scores of the PHP and TypeScript tests, never a gate (ADR 0078).
 # Reads written sidecars back with ExifTool and Exiv2 as Debian ships them today, so a tool update shows up, and checks the Immich calls against a throwaway Immich.
 name: Nightly
@@ -71,6 +72,32 @@ jobs:
             echo "FAILED on \`$HONEYCOMB_DB_IMAGE\`: a raw filecache query or TrashBinGuard no longer fits." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+
+  scale:
+    name: Scale budgets on ${{ matrix.db }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, mariadb, postgres]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: none
+      - run: composer install --no-interaction --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      - run: scripts/php-db-tests.sh
+        env:
+          HONEYCOMB_DB: ${{ matrix.db }}
+          HONEYCOMB_DB_NEXTCLOUD: newest
+          HONEYCOMB_DB_GROUP: scale
 
   immich-contract:
     name: Immich contract against a throwaway Immich
