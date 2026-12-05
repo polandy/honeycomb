@@ -182,6 +182,8 @@ commit body, word for word. So:
   no spec does, a line `Spec-Unchanged: <reason>`; when an implemented spec changes but no code
   or test does, `Spec-Only: <reason>`. The workflow checks them (`scripts/spec-trailers.sh`);
   release-please pull requests (same-repository branch `release-please--branches--*`) are exempt.
+  A path listed in `docs/dev/doc-duty.map` changes with its document, or a line
+  `Docs-Unchanged: <document> <reason>` says why not (`scripts/doc-duty.sh`, same workflow).
 - Notes for the reviewer, open questions and test evidence go into a comment, not into the
   description.
 - No `Co-Authored-By` or "Generated with" lines.
