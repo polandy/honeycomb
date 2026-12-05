@@ -5,8 +5,8 @@ import type { XmpTime } from '../../../../src/logic/xmp/model.ts'
 import { describe, expect, it } from 'vitest'
 import { NAMESPACE, xmpKey } from '../../../../src/logic/xmp/model.ts'
 import { readXmp } from '../../../../src/logic/xmp/parse.ts'
-import { serializeXmp } from '../../../../src/logic/xmp/serialize.ts'
-import { CANONICAL_TIME, fixtureBytes, fixtureText, key, packetOf, seq, text, textOf } from './xmp-builders.ts'
+import { serializeXmp, xmlSafe } from '../../../../src/logic/xmp/serialize.ts'
+import { CANONICAL_TIME, fixtureBytes, fixtureText, itemsOf, key, packetOf, seq, text, textOf } from './xmp-builders.ts'
 
 /** The text of a serialized packet. */
 function serialized(...args: Parameters<typeof serializeXmp>): string {
@@ -89,5 +89,50 @@ describe('serializeXmp', () => {
 		expect(written).toContain('<acme:Empty></acme:Empty>')
 		expect(written).toContain('<rdf:Seq/>')
 		expect(written).toContain('<acme:Link rdf:resource="https://acme.example/pier"/>')
+	})
+})
+
+describe('xmlSafe', () => {
+	// spec: XMP-001.31
+	it.each([
+		['U+0000', 'a\u0000b', 'ab'],
+		['U+0001', 'a\u0001b', 'ab'],
+		['U+0008', 'a\u0008b', 'ab'],
+		['U+000B', 'a\u000Bb', 'ab'],
+		['U+000C', 'a\u000Cb', 'ab'],
+		['U+000E', 'a\u000Eb', 'ab'],
+		['U+001F', 'a\u001Fb', 'ab'],
+		['U+FFFE', 'a\uFFFEb', 'ab'],
+		['U+FFFF', 'a\uFFFFb', 'ab'],
+		['a lone high surrogate', 'a\uD83Db', 'ab'],
+		['a lone low surrogate', 'a\uDE00b', 'ab'],
+		['a low surrogate before a high one', 'a\uDE00\uD83Db', 'ab'],
+		['only forbidden characters', '\u0001\u0002', ''],
+	])('removes %s', (_name, input, output) => {
+		expect(xmlSafe(input)).toBe(output)
+	})
+
+	// spec: XMP-001.31
+	it.each([
+		['tab, line feed and carriage return', 'a\tb\nc\rd'],
+		['the edges of the allowed ranges', '\u0020\uD7FF\uE000\uFFFD'],
+		['an astral character', 'Ana \u{1F600}'],
+		['the last code point', '\u{10FFFF}'],
+		['a combining sequence', 'Jose\u0301'],
+		['plain text', 'Places/Lisbon'],
+	])('keeps %s', (_name, input) => {
+		expect(xmlSafe(input)).toBe(input)
+	})
+})
+
+describe('serializeXmp: characters XML forbids', () => {
+	// spec: XMP-001.31
+	it('writes a tag with U+0001 and U+FFFF so that it reads back without them', () => {
+		const packet = packetOf({ 'digiKam:TagsList': seq(['An\u0001na\uFFFF']), 'dc:description': text('x', new Map([[xmpKey(NAMESPACE.xml, 'lang'), text('en\u0002')]])) })
+
+		const read = readXmp(serializeXmp(packet, CANONICAL_TIME))
+
+		expect(itemsOf(read, 'digiKam:TagsList')).toEqual(['Anna'])
+		expect(read.properties.get(key('dc:description'))).toEqual(text('x', new Map([[xmpKey(NAMESPACE.xml, 'lang'), text('en')]])))
 	})
 })

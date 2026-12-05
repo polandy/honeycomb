@@ -146,6 +146,9 @@ digiKam's *Assign Tag*. On touch, an icon button *Tags* opens it, placed in the 
   `Esc` closes the entry, then the loupe.
 - A `/` starts a level: `Places/Italy/Bolzano` creates the missing levels in the tag list and tags
   only the leaf.
+- A typed tag loses the characters XML forbids (a control character, U+FFFF, a lone surrogate)
+  before it is trimmed, so the tag list and the sidecars agree; a name of only those is refused
+  like an empty one (TAGS-003.15, XMP-001.31).
 - The entry stays open after assigning. Each change is one undo step for all targets and one
   toast: "Tagged 7 photos Dolomites · Undo", "Removed Anna from 2 photos · Undo". On a narrow
   screen it is a bottom sheet; the keyboard pushes it up.

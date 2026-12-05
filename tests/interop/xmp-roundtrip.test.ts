@@ -170,6 +170,18 @@ describe.each(TOOLS)('%s reads what honeycomb writes', (_tool, read, metadataDat
 		})
 	})
 
+	// spec: XMP-001.31
+	it('reads a sidecar written from a tag with a control character, without the character', () => {
+		const file = write(null, { rating: 4 }, false, ['People/An\u0001na￿'])
+
+		expect(fields(file)).toMatchObject({
+			'Xmp.xmp.Rating': '4',
+			'Xmp.digiKam.TagsList': 'People/Anna',
+			'Xmp.lr.hierarchicalSubject': 'People|Anna',
+			'Xmp.dc.subject': 'Anna',
+		})
+	})
+
 	// spec: XMP-001.26
 	it.each(FOREIGN)('reads every foreign property of %s unchanged', (fixture) => {
 		const before = foreignFields(read(original(fixture)))

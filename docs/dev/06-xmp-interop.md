@@ -261,7 +261,15 @@ while the Versions app is enabled for the user; ADR 0040 drops that rule, so a s
 storage is overwritten too, and the delta write keeps the other programs' fields (XMP-002.11). A
 full storage or quota answers `noSpace` (M8 PR 6). *Differs:* the check uses the Nextcloud ETag and
 size in place of BLAKE3, and the write is no part file and rename (CORE-009.16–.19): Nextcloud
-35.0.3 refuses to move a part file, and the replaced bytes are kept as a version instead. Reading,
+35.0.3 refuses to move a part file, and the replaced bytes are kept as a version instead.
+
+**Only characters XML allows are written.** Text and attribute values lose every character outside
+XML 1.0's `Char` (control characters but tab, line feed and carriage return, U+FFFE, U+FFFF, a lone
+surrogate; `xmlSafe` in `serialize.ts`), as Exiv2 and ExifTool refuse a sidecar holding one, and
+with it every foreign field (XMP-001.31). **The written bytes are read back before they are
+sent:** they must parse and state the decision and the tags that were merged, or the write fails as
+`selfCheck` without a save, is taken back as any failed write and is logged once with the picture's
+file ids, never with content (XMP-001.32). The bytes sent are the serializer's, unchanged. Reading,
 the mapping and serializing are a pure TypeScript module, `src/logic/xmp/` (XMP-001); the backend
 only reads the bytes and does the checked save (ADR 0006, endpoints in ADR 0017 and XMP-002).
 `@xmldom/xmldom` turns the bytes into an element tree (ADR 0016). In it, `parse.ts` (the only

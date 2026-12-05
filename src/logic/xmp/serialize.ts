@@ -19,6 +19,14 @@ const MAX_YEAR = 9999
 const MS_PER_MINUTE = 60_000
 const END: XmlEvent = { kind: 'end' }
 
+/** What XML 1.0's `Char` production leaves out, a lone surrogate included; astral pairs stay. */
+const XML_FORBIDDEN = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu
+
+/** The text without the characters XML 1.0 forbids (`docs/dev/06-xmp-interop.md` Writing). */
+export function xmlSafe(text: string): string {
+	return text.replace(XML_FORBIDDEN, '')
+}
+
 /** Writes a packet in Framehive's canonical form with `xmp:MetadataDate` at the given time (CORE-009 "Writing"). */
 export function serializeXmp(packet: XmpPacket, time: XmpTime): Uint8Array {
 	if (packet.conflicts !== undefined && packet.conflicts.length > 0) {
@@ -189,12 +197,12 @@ function written(events: readonly XmlEvent[]): string {
 
 /** Escapes what would end or change text content. */
 function escapeText(text: string): string {
-	return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r', '&#13;')
+	return xmlSafe(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r', '&#13;')
 }
 
 /** Escapes what attribute-value normalization would change, so the value reads back as written. */
 function escapeAttribute(value: string): string {
-	return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+	return xmlSafe(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
 		.replaceAll('\t', '&#9;').replaceAll('\n', '&#10;').replaceAll('\r', '&#13;')
 }
 

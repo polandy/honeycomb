@@ -17,8 +17,8 @@ import { parseFileName } from './file-name.ts'
 import { isMemberSidecar } from './sidecars.ts'
 import { holdsForeignData } from './stats-counts.ts'
 import { pictureSidecarDecision, sidecarDecision } from './xmp/decision.ts'
-import { mergeDelta } from './xmp/merge.ts'
-import { EMPTY_PACKET, XmpError } from './xmp/model.ts'
+import { checkedSidecar, mergeDelta } from './xmp/merge.ts'
+import { EMPTY_PACKET, XmpError, XmpSelfCheckError } from './xmp/model.ts'
 import { readableXmp, readXmp } from './xmp/parse.ts'
 import { serializeXmp } from './xmp/serialize.ts'
 import { mergeTags, pictureTags, tagWrite } from './xmp/tags.ts'
@@ -45,8 +45,8 @@ export type SidecarSaveAnswer
 	= | { readonly result: 'saved', readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly mtime: number }
 		| { readonly result: SidecarSaveFailure }
 
-/** Why a sidecar was not read or written; `unreachable` when its request failed. */
-export type SidecarFailureReason = XmpRefusal | SidecarLookupFailure | SidecarSaveFailure | 'unreachable'
+/** Why a sidecar was not read or written; `unreachable` when its request failed, `selfCheck` when the written bytes did not read back as merged. */
+export type SidecarFailureReason = XmpRefusal | SidecarLookupFailure | SidecarSaveFailure | 'unreachable' | 'selfCheck'
 
 /** A sidecar that could not be written, with its picture for a retry. */
 export interface SidecarFailure {
@@ -120,12 +120,16 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 		}
 		try {
 			const packet = source === null ? EMPTY_PACKET : readXmp(source.bytes)
-			const bytes = serializeXmp(change(packet, source === null ? baseOf(path) : null), time)
+			const bytes = checkedSidecar(change(packet, source === null ? baseOf(path) : null), isPair(picture), time)
 			if (source !== null && sameBytes(bytes, serializeXmp(packet, time))) {
 				continue
 			}
 			saves.push({ picture, path, item: fileId === null || source === null ? { path, bytes } : { fileId, etag: source.etag, size: source.size, bytes, foreign: holdsForeignData(packet) } })
 		} catch (error) {
+			if (error instanceof XmpSelfCheckError) {
+				failed.push({ path, picture, reason: 'selfCheck' })
+				continue
+			}
 			if (!(error instanceof XmpError)) {
 				throw error
 			}
