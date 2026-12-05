@@ -1,6 +1,6 @@
 # 0075 – Immich as a growing data source and its roadmap
 
-- Status: proposed, awaiting owner approval
+- Status: accepted
 - Date: 2026-12-05
 - Extends: [0041](0041-immich-as-an-external-picture-source.md),
   [0044](0044-immich-source-api.md), [0071](0071-immich-stays-integrated.md)
