@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\DbTests;
 
+use OCA\Honeycomb\Service\Sidecar\SidecarReader;
 use OCA\Honeycomb\Service\Sidecar\SidecarResult;
 use OCA\Honeycomb\Service\Sidecar\SidecarWriter;
 use OCP\App\IAppManager;
@@ -20,14 +21,19 @@ use OCP\Lock\ILockingProvider;
 use OCP\Server;
 use OCP\Share\IManager as IShareManager;
 use OCP\Share\IShare;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** The checked save against the files of a real Nextcloud, where the fakes of tests/php cannot show what the server refuses. */
 final class SidecarWriterFilesTest extends DbTestCase {
+	use WritesBehindTheCache;
+
 	private const string USER = 'honeycomb-sidecar';
 	private const string PASSWORD = 'honeycomb-sidecar-Passw0rd-long!';
 	private const string NEW = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF label="new"></rdf:RDF></x:xmpmeta>';
 	private const string FRESH = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF label="fresh"></rdf:RDF></x:xmpmeta>';
 	private const string PART = 'IMG_0001.NEF.xmp.part';
+	/** What another program writes directly on the storage, as long as `old`. */
+	private const string THEIRS = 'dk1';
 
 	private static int $tests = 0;
 
@@ -134,6 +140,77 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$this->assertSame([SidecarResult::Locked], array_column($results, 'result'));
 		$this->assertSame('old', $sidecar->getContent());
 		$this->assertSame(['IMG_0001.NEF', 'IMG_0001.NEF.xmp', self::PART], $this->stored($photos));
+	}
+
+	/** @return array<string, array{int}> */
+	public static function mtimeShifts(): array {
+		return ['newer mtime' => [60], 'older mtime' => [-3600]];
+	}
+
+	// spec: XMP-002.15
+	#[DataProvider('mtimeShifts')]
+	public function testLeavesASidecarChangedOnTheStorageBehindTheCacheAndSavesTheOthers(int $shift): void {
+		$photos = $this->photos($this->uid);
+		$photos->newFile('IMG_0002.JPG', 'jpeg');
+		$sidecar = $this->sidecarWithPart($photos);
+		$seen = $this->existing($sidecar, self::NEW);
+
+		$this->writeOnDisk($sidecar, self::THEIRS, $shift);
+		$results = $this->save([$seen, ['path' => '/Photos/IMG_0002.JPG.xmp', 'content' => base64_encode(self::FRESH)]]);
+
+		$this->assertSame([SidecarResult::Changed, SidecarResult::Saved], array_column($results, 'result'));
+		$this->assertSame(self::THEIRS, $this->bytesOnDisk($sidecar));
+		$this->assertSame(['IMG_0001.NEF', 'IMG_0001.NEF.xmp', self::PART, 'IMG_0002.JPG', 'IMG_0002.JPG.xmp'], $this->stored($photos));
+	}
+
+	// spec: XMP-002.15
+	public function testASidecarDeletedOnTheStorageBehindTheCacheIsNotFound(): void {
+		$photos = $this->photos($this->uid);
+		$sidecar = $this->sidecarWithPart($photos);
+		$seen = $this->existing($sidecar, self::NEW);
+
+		$this->deleteOnDisk($sidecar);
+		$results = $this->save([$seen]);
+
+		$this->assertSame([SidecarResult::NotFound], array_column($results, 'result'));
+		$this->assertSame(['IMG_0001.NEF', self::PART], $this->stored($photos));
+	}
+
+	// spec: XMP-002.16
+	public function testLookupAnswersTheStoragesBytesAndTheEtagAfterARescan(): void {
+		$photos = $this->photos($this->uid);
+		$sidecar = $this->sidecarWithPart($photos);
+		$cached = $sidecar->getEtag();
+
+		$this->writeOnDisk($sidecar, self::THEIRS, -3600);
+		$read = $this->lookup([$sidecar->getId()])[0];
+		$results = $this->save([['fileId' => $sidecar->getId(), 'etag' => $read['etag'] ?? '', 'size' => (int)($read['size'] ?? 0), 'content' => base64_encode(self::NEW)]]);
+
+		$this->assertSame([SidecarResult::Read, base64_encode(self::THEIRS)], [$read['result'], $read['content'] ?? null]);
+		$this->assertNotSame($cached, $read['etag'] ?? $cached);
+		$this->assertSame([SidecarResult::Saved], array_column($results, 'result'));
+	}
+
+	// spec: XMP-002.17
+	public function testANewSidecarNeverReplacesAFileOnlyTheStorageKnows(): void {
+		$photos = $this->photos($this->uid);
+		$photos->newFile('IMG_0002.JPG', 'jpeg');
+		$this->createOnDisk($photos, 'IMG_0002.JPG.xmp', self::THEIRS);
+		$results = $this->save([['path' => '/Photos/IMG_0002.JPG.xmp', 'content' => base64_encode(self::FRESH)]]);
+
+		$this->assertSame([SidecarResult::Changed], array_column($results, 'result'));
+		$this->assertSame(self::THEIRS, $this->bytesOnDisk($photos, 'IMG_0002.JPG.xmp'));
+		$this->assertTrue($photos->nodeExists('IMG_0002.JPG.xmp'));
+	}
+
+	/**
+	 * @param list<int> $fileIds
+	 * @return list<array{fileId: int, result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int}>
+	 */
+	private function lookup(array $fileIds): array {
+		$user = $this->users->get($this->uid);
+		$this->assertInstanceOf(IUser::class, $user);
+		return Server::get(SidecarReader::class)->lookup($user, $fileIds);
 	}
 
 	/**
