@@ -230,8 +230,9 @@ colours change. The images live in a separate public repository `polandy/honeyco
 links would break once the images are pruned). A new revision replaces the files and edits the
 same comment. The `Pull request message` workflow fails a pull request that changes `*.vue`,
 `*.css`, `*.scss`, `templates/` or `css/` outside `tests/` while no comment starts with
-`## Screenshots` (`scripts/check-pr-screenshots.sh`); after posting the comment, edit the
-title or description to rerun it, as a comment alone does not.
+`## Screenshots` (`scripts/check-pr-screenshots.sh`). The comment may follow the pull request:
+creating or editing any comment on it reruns the check (the `Screenshots comment` workflow) and
+reports the result on the head commit, so no edit of the title or description is needed.
 
 ## 2.8 Keep it up to date
 
