@@ -1,0 +1,14 @@
+# Code path -> the document that describes it (docs/dev/02-workflow.md §2.5, scripts/doc-duty.sh).
+# One rule per line: <path glob> -> <document>. `*` matches across `/`. A pull request that changes
+# a path without its document says `Docs-Unchanged: <document> <reason>` on a line of its description.
+lib/Command/* -> docs/user/admin/apps-and-commands.md
+lib/Migration/Version* -> docs/user/admin/updating.md
+lib/Immich/* -> docs/user/immich.md
+lib/Service/Trash/* -> docs/user/deleting.md
+lib/Service/Sidecar/* -> docs/user/sidecars.md
+lib/Service/Stats/* -> docs/user/statistics.md
+lib/Service/Settings/* -> docs/user/settings.md
+lib/Service/Folder/* -> docs/user/choosing-folders.md
+lib/Service/Hash/* -> docs/user/similarity.md
+src/immich/* -> docs/user/immich.md
+src/folders/* -> docs/user/choosing-folders.md

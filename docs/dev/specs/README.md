@@ -60,6 +60,8 @@ merged code does. Spec, tests and code change in the same pull request.
   (the squash commit). The `Pull request message` workflow runs it and reruns it when the
   description is edited; `scripts/verify.sh` runs it against `origin/main` with the branch's
   commit messages.
+- `scripts/doc-duty.sh`: a path in `docs/dev/doc-duty.map` changes with its document or a
+  `Docs-Unchanged: <document> <reason>` line; it runs beside `spec-trailers.sh`.
 - `/pr-review` reads the diff against the spec: a trailer only passes the check, the reviewer
   judges whether the reason is true, and spot-checks that a marker's test proves the visible
   behaviour (rule 4).

@@ -23,7 +23,9 @@ description=${description-$body}
 
 dir=$(dirname "$0")
 PULL_REQUEST_TITLE=$title "$dir/check-pr-title.sh"
-printf '%s\n' "$files" |
-  SPEC_HEAD_REF=$head_ref SPEC_MESSAGE="$title"$'\n\n'"$body" "$dir/spec-trailers.sh"
+for check in spec-trailers doc-duty; do
+  printf '%s\n' "$files" |
+    SPEC_HEAD_REF=$head_ref SPEC_MESSAGE="$title"$'\n\n'"$body" "$dir/$check.sh"
+done
 SPEC_HEAD_REF=$head_ref PULL_REQUEST_BODY=$description "$dir/check-pr-body.sh"
 printf '%s\n' "$files" | SPEC_HEAD_REF=$head_ref "$dir/check-pr-screenshots.sh"

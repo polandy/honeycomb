@@ -175,11 +175,33 @@ merged. The exception to rule 1, the mapping and the pull request order are in A
 connections file in ADR 0042, the decision table in ADR 0043, the source's API in ADR 0044; the
 behaviour is in the specs IMMICH-001 to IMMICH-004.
 
-**Roadmap (proposed 2026-12-05, ADR 0075, awaiting owner approval).** The owner decided on
+**Roadmap (accepted 2026-12-05, ADR 0077).** The owner decided on
 2026-12-02 that Immich is a growing source. Order: the open Immich UI work (`TODO.md`), then
 Phase 2 write (IMMICH-004), then Immich albums (scope, list and *Folders* rows, a per-user
 done status in a new table), then the kinds *Screenshots* and *Messenger images* by a server-side
 classification job.
+
+**Immich growth plan (2026-12-05).** The sequence, with what each step waits for:
+
+1. **PR 10c UI** and **the Phase 1 hand test** (`TODO.md`, owner): first; nothing below changes
+   their screens.
+2. **Phase 2 write** (IMMICH-004, PR 13): second; it works per asset, so albums come after it.
+3. **Growth 1 to 4** (`TODO.md`): `albumId` through the code, the album list and picker, album
+   rows in *Folders* with `honeycomb_album_done`, then the classification job and the two kinds.
+   One pull request each, in this order.
+
+No growth item starts before the owner has signed off the list below; until then each is tagged
+`needs-owner` in `TODO.md` and is skipped. Approval is recorded in one pull request that sets
+the specs to `accepted` and drops the tag.
+
+*Sign-off list.* ADR 0077; IMMICH-005 (albums); IMMICH-006 (kinds); the mockup
+`docs/dev/mockup/immich/index.html`, its albums part and its kinds part. Questions for the owner:
+
+- Are partner-shared albums listed at all (ADR 0077, *Open*)?
+- Which of the proposed further kinds of IMMICH-006 are built, if any?
+- Albums as rows in *Folders* have no mockup of their own; is the source list's row enough, or
+  should `docs/dev/mockup/folders/` show them first?
+- May album scope (growth 1) come before Phase 2 write, as ADR 0077 item 5 allows?
 
 ### M11 – Culling aids
 
