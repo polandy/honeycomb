@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 honeycomb contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# A `## Screenshots` comment usually follows the push, so a comment reruns the check and reports it on the head.
+# Runs the default branch's script on API data only; the pull request's code is never checked out.
+name: Screenshots comment
+
+on:
+  issue_comment: # zizmor: ignore[dangerous-triggers] no PR code is checked out or run
+    types: [created, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  checks: write
+
+concurrency:
+  group: screenshots-comment-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  screenshots:
+    name: screenshots comment recheck
+    if: github.event.issue.pull_request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: scripts/check-pr-screenshots.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -o pipefail
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.sha, .head.ref, .head.repo.full_name')
+          { read -r head_sha; read -r head_ref; read -r head_repo; } <<<"$pr"
+          # Only same-repository branches count as exempt, so a fork cannot borrow the name.
+          [ "$head_repo" = "$GITHUB_REPOSITORY" ] || head_ref=
+          if out=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' |
+            SPEC_HEAD_REF=$head_ref scripts/check-pr-screenshots.sh 2>&1); then
+            conclusion=success
+          else
+            conclusion=failure
+          fi
+          printf '%s\n' "$out"
+          gh api "repos/$GITHUB_REPOSITORY/check-runs" -f "name=screenshots comment" -f "head_sha=$head_sha" \
+            -f status=completed -f "conclusion=$conclusion" -f "output[title]=screenshots comment: $conclusion" \
+            -f "output[summary]=${out:-No UI change, or a comment starts with '## Screenshots'.}" >/dev/null
