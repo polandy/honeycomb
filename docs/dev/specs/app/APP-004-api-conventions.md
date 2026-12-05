@@ -23,7 +23,7 @@ and one paging loop.
   first page.
 - A `400` also names what was malformed: `{"error": "request", "reason": "<reason>"}`, the reason
   one of `not-an-object`, `not-a-list`, `too-many`, `bad-file-id`, `bad-etag`, `duplicate`,
-  `conflict`, `bad-value`, `bad-path`, `bad-cursor`, `too-large`, `unknown-name` (ADR 0057).
+  `conflict`, `bad-value`, `bad-path`, `bad-cursor`, `too-large`, `unknown-name`, `not-xmp` (ADR 0057).
 - The browser tells the trash bin is off by the code `trash-bin-disabled`, not by the status alone.
 
 ## Acceptance criteria
