@@ -12,6 +12,8 @@ use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Domain\Store\FileRowCarryOver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Stats\StatsCount;
 use OCA\Honeycomb\Service\Stats\StatsService;
 use OCA\Honeycomb\Service\Support\LockWait;
@@ -51,6 +53,7 @@ final class MoveService {
 		private StatsService $stats,
 		private TrashBinGuard $trashBin,
 		private LockWait $lockWait,
+		private OriginalsGuard $originals,
 	) {
 	}
 
@@ -59,10 +62,12 @@ final class MoveService {
 	 * @param array<array-key, mixed> $pictures
 	 * @return list<list<Outcome>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
+	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
 	 * @throws TrashBinDisabledException when a replace would not be restorable; nothing is touched
 	 */
 	public function move(IUser $user, array $pictures): array {
 		$pictures = MoveRequest::pictures($pictures);
+		$this->originals->refuse();
 		$replaces = array_filter(array_merge(...$pictures), static fn (MoveFile $file): bool => $file->replaceFileId !== null);
 		if ($replaces !== [] && !$this->appManager->isEnabledForUser('files_trashbin', $user)) {
 			throw new TrashBinDisabledException('The trash bin is disabled for the user');

@@ -112,7 +112,10 @@ final class MoveControllerTest extends TestCase {
 		$response = $this->controller()->targets(['/Out'], ['/In']);
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame([['name' => 'A.JPG', 'fileId' => 9, 'etag' => 'etag-9']], json_decode($response->render(), true)['folders'][0]['children']);
+		$this->assertSame([
+			'folders' => [['path' => '/Out', 'storage' => '/', 'children' => [['name' => 'A.JPG', 'fileId' => 9, 'etag' => 'etag-9']]]],
+			'sources' => [['path' => '/In', 'storage' => '/']],
+		], json_decode($response->render(), true));
 	}
 
 	// spec: MOVE-002.9
