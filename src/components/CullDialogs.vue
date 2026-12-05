@@ -27,6 +27,8 @@ const props = defineProps<{
 	imageUrl: ImageUrlFor
 	/** Where the dialogs open, e.g. inside the loupe; the page body by default. */
 	container?: string | undefined
+	/** Whether a first-use dialog of the loupe is open, so the sidecar note waits for it. */
+	held?: boolean
 }>()
 
 const deleting = props.deleting
@@ -55,7 +57,8 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 	<SidecarDialogs
 		:flow="props.sidecars"
 		:folderSet="props.folderSet"
-		:container="props.container" />
+		:container="props.container"
+		:held="props.held" />
 	<MoveDialogs
 		:flow="props.moving"
 		:folderSet="props.folderSet"
