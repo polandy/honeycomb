@@ -1,19 +1,23 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import { flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FolderPicker from '../../src/components/FolderPicker.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
+import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import UndoToast from '../../src/components/UndoToast.vue'
 import { logger } from '../../src/shared/logger.ts'
-import { ENTRIES, fakeStorage, mountApp, openCull, SET, shownNames, toolbarProps } from './app-cull.ts'
+import { ENTRIES, fakeStorage, gridStub, mountApp, openCull, SET, shownNames, stored, toolbarProps } from './app-cull.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue, untranslatedText } from './l10n/marked-catalogue.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 
 const MARK = TRANSLATED_MARK
+
+enableAutoUnmount(afterEach)
 
 describe('App', () => {
 	beforeEach(installMarkedCatalogue)
@@ -151,5 +155,36 @@ describe('App', () => {
 		await openCull(wrapper, SET, [...ENTRIES, listingEntry(5, '/Trip/B/IMG_2.jpg')])
 
 		expect(wrapper.text()).toContain('2 files share the name IMG_2; shown as singles')
+	})
+})
+
+describe('App: the image URL', () => {
+	it('hands the folder source\'s image URLs, built on its image URL seam, to the grid and the loupe through the cull context', async () => {
+		const imageUrl = (fileId: number | string, size: number, mtime: number) => `/fake/${fileId}/${size}/${mtime}`
+		const { wrapper } = mountApp({ imageUrl }, [], { PhotoGrid: gridStub().component })
+		await openCull(wrapper)
+
+		const gridUrl = wrapper.findComponent(PhotoGrid).props('imageUrl')
+		expect(gridUrl?.(7, 512, 3)).toBe('/fake/7/512/3')
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).props('imageUrl')).toBe(gridUrl)
+	})
+})
+
+describe('App: Write picks/rejects to XMP with the flags kept out of the sidecars', () => {
+	// spec: XMP-003.39, XMP-003.41, GRID-001.21
+	it('counts the sidecars to write, writes them on the menu entry, says so and falls to none', async () => {
+		const { wrapper, sidecarSaves } = mountApp({ loadSettings: async () => ({ writeFlagsToXmp: false }) }, [stored(1, 'picked'), stored(4, 'rejected')])
+		await openCull(wrapper)
+		const before = toolbarProps(wrapper).xmpToWrite
+		expect(before).toBeGreaterThan(0)
+
+		wrapper.findComponent(GridToolbar).vm.$emit('writeXmp')
+		await flushPromises()
+
+		expect(sidecarSaves.flat()).toHaveLength(before)
+		expect(wrapper.findComponent(UndoToast).props('toast')!.message).toBe(`${before} XMP files written`)
+		expect(toolbarProps(wrapper).xmpToWrite).toBe(0)
 	})
 })
