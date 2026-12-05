@@ -22,11 +22,23 @@ describe('request timeouts', () => {
 		const { timers, schedule, fire } = fakeScheduler()
 		vi.mocked(axios.get).mockImplementation(hanging)
 
-		const listing = listEntries('/Big', true, [], schedule)
+		const listing = listEntries('/Big', true, [], { schedule })
 		expect(timers.map(({ ms }) => ms)).toEqual([30_000])
 		fire()
 
 		await expect(listing).rejects.toEqual(new RequestTimeoutError(30_000))
+	})
+
+	// spec: LISTING-003.25
+	it('aborts a listing when the caller\'s signal aborts', async () => {
+		const { schedule } = fakeScheduler()
+		vi.mocked(axios.get).mockImplementation(hanging)
+		const caller = new AbortController()
+
+		const listing = listEntries('/Big', true, [], { schedule, signal: caller.signal })
+		caller.abort()
+
+		await expect(listing).rejects.toMatchObject({ code: 'ERR_CANCELED' })
 	})
 
 	// spec: MOVE-004.20

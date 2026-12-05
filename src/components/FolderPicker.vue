@@ -59,7 +59,7 @@ const emit = defineEmits<{
 }>()
 
 const set = ref<FolderSet>(props.current ?? { paths: [], subfolders: false })
-const { count, failed } = useFolderCount(set, props.listEntries, () => props.pairing)
+const { count, failed, counting, retry } = useFolderCount(set, props.listEntries, () => props.pairing)
 const canCull = computed(() => (count.value?.pictures ?? 0) > 0)
 const offersImmichOnly = computed(() => props.current === null && props.immichOnly !== 'none')
 const immichOnlyBlocked = computed(() => immichOnlyReason(props.immichOnly))
@@ -67,6 +67,9 @@ const immichOnlyBlocked = computed(() => immichOnlyReason(props.immichOnly))
 const summary = computed(() => {
 	if (set.value.paths.length === 0) {
 		return t('honeycomb', 'Tick one or more folders.')
+	}
+	if (counting.value) {
+		return t('honeycomb', 'Counting photos…')
 	}
 	if (count.value === null) {
 		return ''
@@ -135,12 +138,6 @@ function onConfirm() {
 			:listFolders="props.listFolders"
 			:disabledNote="(path) => outsideRootsNote(props.roots, path)"
 			@toggle="onToggle" />
-		<p class="folder-picker__count" aria-live="polite">
-			{{ summary }}
-		</p>
-		<NcNoteCard v-if="failed" type="error">
-			{{ t('honeycomb', 'Could not count the photos.') }}
-		</NcNoteCard>
 		<NcNoteCard v-if="count?.overCap" type="warning">
 			{{ t('honeycomb', 'More than {cap} photos. honeycomb shows the first {cap} by capture time; untick folders to see the rest.', { cap: formatNumber(PICTURE_CAP) }) }}
 		</NcNoteCard>
@@ -154,6 +151,17 @@ function onConfirm() {
 			{{ immichOnlyBlocked }}
 		</p>
 		<template #actions>
+			<div class="folder-picker__status">
+				<p class="folder-picker__count" aria-live="polite">
+					{{ summary }}
+				</p>
+				<span v-if="failed" class="folder-picker__failed">
+					{{ t('honeycomb', 'Could not count the photos.') }}
+					<NcButton variant="secondary" @click="retry">
+						{{ t('honeycomb', 'Try again') }}
+					</NcButton>
+				</span>
+			</div>
 			<NcButton
 				v-if="offersImmichOnly"
 				class="folder-picker__immich-only"
@@ -195,9 +203,23 @@ function onConfirm() {
 	color: var(--color-text-maxcontrast);
 }
 
+.folder-picker__status {
+	display: flex;
+	flex: 1 0 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+}
+
 .folder-picker__count {
 	min-height: 1lh;
-	margin-top: calc(2 * var(--default-grid-baseline));
 	color: var(--color-text-maxcontrast);
+}
+
+.folder-picker__failed {
+	display: flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	color: var(--color-error-text);
 }
 </style>
