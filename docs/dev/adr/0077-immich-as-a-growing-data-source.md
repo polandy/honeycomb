@@ -142,8 +142,8 @@ here relies on it; if its text names a requirement, this ADR is amended.
    only one that needs the job; it also benefits from the album scope (a screenshot-only album
    view).
 
-`docs/dev/plan.md` M10 carries the same order. The owner approved this ADR on 2026-12-05; the specs IMMICH-005 (albums) and IMMICH-006 (kinds) are
-written in the first PR of each (ADR 0015).
+`docs/dev/plan.md` M10 carries the same order. The owner approved this ADR on 2026-12-05; the specs IMMICH-005 (albums) and IMMICH-006
+(kinds) are written in the first PR of each (ADR 0015).
 
 ## Options considered
 
