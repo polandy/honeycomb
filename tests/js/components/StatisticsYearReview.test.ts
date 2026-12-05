@@ -72,7 +72,7 @@ describe('year in review', () => {
 
 	// spec: STATS-001.46
 	it('says nothing from digiKam or darktable while no sidecar was', async () => {
-		const wrapper = mountPage({ counters: [{ day: '2026-01-02', metric: METRIC.decided, value: 3 }], today: DECEMBER, firstDay: '2026-01-02' })
+		const wrapper = mountPage({ counters: [{ day: '2026-01-02', metric: METRIC.decided, value: 50 }], today: DECEMBER, firstDay: '2026-01-02' })
 		await flushPromises()
 		await showReview(wrapper)
 

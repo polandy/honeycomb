@@ -24,9 +24,9 @@ const props = withDefaults(defineProps<{
 	own?: boolean
 	/** Whether this row holds the one filled button of the list (FOLDERS-007.24). */
 	lead?: boolean
-	/** Whether a click on the card outside its controls culls; false where the card opens a level. */
-	wholeCard?: boolean
-}>(), { wholeCard: true })
+	/** Whether the card opens a level, where a click on it does not cull. */
+	opensLevel?: boolean
+}>(), { label: undefined, parent: undefined })
 
 const emit = defineEmits<{
 	cull: []
@@ -54,7 +54,7 @@ const split = computed(() => ([['picked', props.row.picked], ['undecided', props
 
 /** Culls on a click outside the card's controls: the open folder's photos, or the done folder's new ones (FOLDERS-007.24). */
 function clickCard(event: MouseEvent) {
-	if (!props.wholeCard || (event.target as Element).closest('button, a, input')) {
+	if (props.opensLevel || (event.target as Element).closest('button, a, input')) {
 		return
 	}
 	if (cullable.value) {
@@ -75,7 +75,7 @@ defineExpose({ focus })
 <template>
 	<article
 		class="folder-row"
-		:class="{ 'folder-row--done': !open, 'folder-row--own': props.own, 'folder-row--go': props.wholeCard && (cullable || cullableNew) }"
+		:class="{ 'folder-row--done': !open, 'folder-row--own': props.own, 'folder-row--go': !props.opensLevel && (cullable || cullableNew) }"
 		:aria-labelledby="nameId"
 		@click="clickCard">
 		<FolderCover

@@ -226,7 +226,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 ### FOLDERS-007.24 – One main button, the whole card clickable
 
 - **Given** open folders of which one was visited last, and one without a main action
-- **When** the list shows them and the user clicks an open card beside its buttons, *More* or *Mark done*
+- **When** the list shows them and the user clicks an open card beside its buttons, *More* or
+  *Mark done*
 - **Then** only the last visited folder's *Cull* is filled, the others are outlined, with none
   visited the first folder with an action; the click culls that folder once, *More* only opens its
   menu, and a card without a cull (complete, read-only, done without new photos) does nothing

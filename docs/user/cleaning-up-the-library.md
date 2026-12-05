@@ -79,7 +79,8 @@ are through.
 
 ## Library progress
 
-The card on top of *Library* says in one sentence how many photos are still open and how many folders are done, for the
+The card on top of *Library* says in one sentence how many photos are still open and how many
+folders are done, for the
 whole library and, with several roots, for each root. Below it: how many folders are done, how
 many you marked done this month, and the share of photos decided, as a cross-check: it can be
 higher than the share in done folders while folders are still open. Marking a folder done raises

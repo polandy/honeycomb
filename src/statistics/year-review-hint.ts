@@ -3,7 +3,7 @@
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 
 import { computed, ref } from 'vue'
-import { decidedIn, hintYear, MIN_DECIDED_FOR_REVIEW, parseClosedYear, reviewYear } from '../logic/year-review.ts'
+import { hintYear, MIN_DECIDED_FOR_REVIEW, parseClosedYear, reviewYear } from '../logic/year-review.ts'
 import { logger } from '../shared/logger.ts'
 
 /** Reads the pictures decided in a year. */

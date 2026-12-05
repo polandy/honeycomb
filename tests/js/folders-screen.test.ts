@@ -54,10 +54,10 @@ describe('FoldersScreen', () => {
 	it('fills one button only, on the folder visited last, and culls on a click anywhere on an open card', async () => {
 		const visited = row({ fileId: 9, path: '/Photos/Alps', lastActivity: 5 })
 		const wrapper = mountScreen(fakeList([OPEN, visited]))
-		const variant = (name: string) => row_(wrapper, name).find('.folder-row__cull').classes()
+		const variant = (name: string) => row_(wrapper, name).findComponent('.folder-row__cull').props('variant')
 
-		expect(variant('Alps')).toContain('button-vue--vue-primary')
-		expect(variant('2019 / Trip')).not.toContain('button-vue--vue-primary')
+		expect(variant('Alps')).toBe('primary')
+		expect(variant('2019 / Trip')).toBe('secondary')
 
 		await row_(wrapper, '2019 / Trip').trigger('click')
 
@@ -157,7 +157,7 @@ describe('FoldersScreen', () => {
 		expect(title().find('.page-title-row__title').text()).toBe(`${MARK}Library`)
 		expect(card().find('.folders-progress__name').exists()).toBe(false)
 		expect(title().text()).toContain(`${MARK}${MARK}2 roots · ${MARK}${MARK}3 folders · ${MARK}${MARK}304 photos`)
-		expect(card().text()).toContain(`${MARK}${MARK}${MARK}${MARK}photos open, 1 of 3 folders done`)
+		expect(card().text()).toMatch(/200 of 304 photos open, .*1 of 3 folders done/)
 		expect(card().text()).toContain(`${MARK}1 this month`)
 		expect(card().findAll('.folders-progress__root')).toHaveLength(2)
 

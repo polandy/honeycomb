@@ -113,7 +113,7 @@ defineExpose({ focus })
 				:label="entry.label"
 				parent=""
 				:lead="single.fileId === lead"
-				:wholeCard="!opensLevel(entry)"
+				:opensLevel="opensLevel(entry)"
 				@cull="emit('cull', { paths: [single.path], subfolders: false })"
 				@markDone="emit('markDone', single)"
 				@cullNew="emit('cullNew', { paths: [single.path], subfolders: false })"
