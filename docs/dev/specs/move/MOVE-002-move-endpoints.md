@@ -195,6 +195,18 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   logged with both ids, and
   its rows follow it to the id it has when it is back
 
+### MOVE-002.16 – Protected originals refuse the move
+
+- **Given** an admin turned the switch `protect_originals` on (ADR 0079)
+- **When** any move request arrives, also one where every file stays at its path
+- **Then** it answers `403` with `{"error": "protected"}` before any file, folder or row is touched
+
+### MOVE-002.17 – Protected originals still answer the probe
+
+- **Given** an admin turned the switch `protect_originals` on
+- **When** the client asks `POST /api/v1/move/targets`
+- **Then** it answers the folders as before, as the probe only reads
+
 ## Out of scope
 
 The name template is MOVE-001; the move plan, conflict choices, report and undo are MOVE-003; the
@@ -216,3 +228,4 @@ over.
 | 2026-12-04 | A replace places the file under a temporary name before it trashes the other, and a failed move removes the folders it created (MOVE-002.15, review 2026-12-02 B3). |
 | 2026-12-01 | A move waits for another request's lock (MOVE-002.14); every failed file is logged (MOVE-002.4). |
 | 2026-12-02 | An unexpected error fails its file, not the request (MOVE-002.3, .4) |
+| 2026-12-05 | Protected originals refuse the move, the probe still answers (MOVE-002.16, .17, ADR 0079) |

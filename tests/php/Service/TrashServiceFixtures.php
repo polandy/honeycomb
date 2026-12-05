@@ -34,6 +34,7 @@ use Psr\Log\LoggerInterface;
 /** Alice's files and a `TrashService` over them, for the tests of `TrashService`. */
 trait TrashServiceFixtures {
 	use StatsFixture;
+	use ProtectsOriginals;
 
 	/** @var list<int> file ids in the order they were trashed */
 	private array $trashed = [];
@@ -112,7 +113,7 @@ trait TrashServiceFixtures {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock()->now);
 		$spacing = new TrashNameSpacing($time, $this->clock(), new FakeLocks());
-		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new FreshEtag());
+		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new FreshEtag(), $this->originalsGuard());
 	}
 
 	/**

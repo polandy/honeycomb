@@ -239,6 +239,13 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
 - **Then** the later one waits for the next second, so both files stay in the trash bin and can
   be restored; the same name of another user does not wait (ADR 0037)
 
+### DELETE-001.23 – Protected originals refuse the trash
+
+- **Given** an admin turned the switch `protect_originals` on (ADR 0079)
+- **When** any trash request arrives, to the trash bin, for good or with an expectation
+- **Then** it answers `403` with `{"error": "protected"}` before any file or row is touched; no file
+  goes to the trash bin or is deleted for good. Trashing orphaned sidecars (XMP-009) still runs
+
 ## Out of scope
 
 Choosing what to delete, the summary and the report: DELETE-002. Removing only RAWs: DELETE-003.
@@ -262,3 +269,4 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-04 | A delete for good rescans the file and checks its ETag again (DELETE-001.21, review 2026-12-02 B7) |
 | 2026-12-04 | A lock per user, name and second keeps parallel requests apart (DELETE-001.22, review 2026-12-02 B7) |
 | 2026-12-05 | The lock covers the current and the next second, as a delete may cross the boundary (DELETE-001.22) |
+| 2026-12-05 | Protected originals refuse the trash (DELETE-001.23, ADR 0079) |

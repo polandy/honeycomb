@@ -26,6 +26,7 @@ use OCA\Honeycomb\Tests\Service\FakeSeriesStore;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
+use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
@@ -42,6 +43,7 @@ use ReflectionMethod;
 
 final class MoveControllerTest extends TestCase {
 	use StatsFixture;
+	use ProtectsOriginals;
 	use FakeTree;
 
 	private function controller(bool $loggedIn = true, bool $trashBin = true): MoveController {
@@ -50,7 +52,7 @@ final class MoveControllerTest extends TestCase {
 		$apps->method('isEnabledForUser')->willReturn($trashBin);
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $this->treeUser() : null);
-		$move = new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin(), new LockWait(new FakeClock()));
+		$move = new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin(), new LockWait(new FakeClock()), $this->originalsGuard());
 		return new MoveController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $move, new MoveTargetService($this->treeRoot()));
 	}
 
@@ -89,6 +91,28 @@ final class MoveControllerTest extends TestCase {
 		$replace = ['fileId' => 7, 'etag' => 'etag-7', 'path' => '/Out/A.JPG', 'replace' => ['fileId' => 9, 'etag' => 'etag-9']];
 
 		$this->assertSame(Http::STATUS_CONFLICT, $this->controller(trashBin: false)->move([[$replace]])->getStatus());
+	}
+
+	// spec: MOVE-002.16
+	public function testProtectedOriginalsAnswerAMoveWithProtected(): void {
+		$this->protectOriginals = 'yes';
+
+		$response = $this->controller()->move([[['fileId' => 7, 'etag' => 'etag-7', 'path' => '/Out/B.JPG']]]);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['error' => 'protected'], json_decode($response->render(), true));
+		$this->assertSame([], $this->log);
+		$this->assertSame('/In/A.JPG', $this->files[7]);
+	}
+
+	// spec: MOVE-002.17
+	public function testProtectedOriginalsStillAnswerTheProbe(): void {
+		$this->protectOriginals = 'yes';
+
+		$response = $this->controller()->targets(['/Out'], ['/In']);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame([['name' => 'A.JPG', 'fileId' => 9, 'etag' => 'etag-9']], json_decode($response->render(), true)['folders'][0]['children']);
 	}
 
 	// spec: MOVE-002.9

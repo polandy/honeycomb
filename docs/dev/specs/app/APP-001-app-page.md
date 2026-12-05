@@ -270,6 +270,12 @@ stays the same.
   `too-large` answer says to pick fewer folders; *Try again* lists the folder set again and *Choose
   a folder…* opens the picker; a cull that is open stays and only the toast reports
 
+### APP-001.29 – The page knows whether the originals are protected
+
+- **Given** the switch `protect_originals` (ADR 0079)
+- **When** the app page renders
+- **Then** it hands the script `protectOriginals`, true while the switch is on, beside `admin`
+
 ## Out of scope
 
 - The folder picker itself: LISTING-003.
@@ -301,3 +307,4 @@ stays the same.
 | 2026-11-28 | The gesture guide and the tag entry are `ModalPanel`s: they close by the backdrop and hold the page still too (APP-001.20, .23; d-71) |
 | 2026-11-27 | The cull page marks when its start is decided (APP-001.27) |
 | 2026-12-05 | A folder set that cannot be listed shows an error state, not *No folder chosen* (APP-001.28) |
+| 2026-12-05 | The page knows whether the originals are protected (APP-001.29, ADR 0079) |
