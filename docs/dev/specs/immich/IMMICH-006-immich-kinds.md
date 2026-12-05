@@ -2,7 +2,8 @@
 
 - Status: draft
 - Area: immich
-- Origin: ADR 0075 (`0075-immich-as-a-growing-data-source.md`, items 3 and 4), ADR 0044, ADR 0041; `TODO.md` item *Immich kinds*
+- Origin: ADR 0075 (`0075-immich-as-a-growing-data-source.md`, items 3 and 4), ADR 0044,
+  ADR 0041; `TODO.md` item *Immich kinds*
 - Depends on: IMMICH-001, IMMICH-002, IMMICH-003, IMMICH-005
 
 ## Purpose
