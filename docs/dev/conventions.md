@@ -153,6 +153,7 @@ The procedure — test first as its own commit, layers, coverage gate — is
 | PHP types, unused code, forbidden functions | psalm (`psalm.xml`) | `PHP` job |
 | File size, pins | `scripts/source-sizes.sh`, `scripts/pins.sh` | `Convention gates` job |
 | Known advisories in the locked dependencies | `scripts/audit.sh` | `Convention gates` job, nightly |
+| Mutation score of the tests (report only, no threshold) | `scripts/mutation.sh` (Infection, StrykerJS) | nightly |
 | UI and doc words | `scripts/words.sh` | `Convention gates` job |
 
 All of them run locally through `scripts/verify.sh`.
