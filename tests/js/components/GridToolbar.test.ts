@@ -16,6 +16,11 @@ describe('GridToolbar', () => {
 	beforeEach(installMarkedCatalogue)
 	afterEach(uninstallMarkedCatalogue)
 
+	// spec: GRID-001.18
+	it('opens the ⋯ menu under its button, aligned to the right edge', () => {
+		expect(mountToolbar({ paths: ['/Photos/Trip'], subfolders: false }).find('[placement="bottom-end"]').exists()).toBe(true)
+	})
+
 	it.each([
 		[{ paths: ['/Photos/Trip'], subfolders: false }, 'Trip'],
 		[{ paths: ['/Photos/Trip'], subfolders: true }, 'Trip + subfolders'],
