@@ -13,13 +13,13 @@ test('shows an error state with Try again, not No folder chosen, when the entrie
 	await page.goto(ADDRESS)
 	await appSettled(page)
 
-	await expect(page.getByRole('heading', { name: 'Could not open Home + subfolders.' })).toBeVisible()
-	await expect(page.getByText('No folder chosen')).toBeHidden()
-	await expect(page.getByRole('button', { name: 'Choose a folder…' })).toBeVisible()
+	await expect(page.getByRole('main').getByRole('note', { name: 'Could not open Home + subfolders.' })).toBeVisible()
+	await expect(page.getByRole('main').getByText('No folder chosen')).toBeHidden()
+	await expect(page.getByRole('main').getByRole('button', { name: 'Choose a folder…' })).toBeVisible()
 
 	fail = false
-	await page.getByRole('button', { name: 'Try again' }).click()
-	await expect(page.getByRole('heading', { name: 'Could not open Home + subfolders.' })).toBeHidden()
+	await page.getByRole('main').getByRole('button', { name: 'Try again' }).click()
+	await expect(page.getByRole('main').getByRole('note', { name: 'Could not open Home + subfolders.' })).toBeHidden()
 })
 
 // spec: APP-001.28
@@ -28,6 +28,6 @@ test('tells a too large answer to pick fewer folders', async ({ page }) => {
 	await page.goto(ADDRESS)
 	await appSettled(page)
 
-	await expect(page.getByRole('heading', { name: 'Could not open Home + subfolders: it is too large, pick fewer folders.' })).toBeVisible()
-	await expect(page.getByText('No folder chosen')).toBeHidden()
+	await expect(page.getByRole('main').getByRole('note', { name: 'Could not open Home + subfolders: it is too large, pick fewer folders.' })).toBeVisible()
+	await expect(page.getByRole('main').getByText('No folder chosen')).toBeHidden()
 })
