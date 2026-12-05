@@ -6,7 +6,7 @@ import type { FolderSetCount, Listing } from '../logic/cull.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { PairingSettings } from '../logic/pairing.ts'
 
-import { ref, watch } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
 import { countFolderSet } from '../logic/cull.ts'
 import { folderListings } from '../logic/folder-set.ts'
 import { logger } from '../shared/logger.ts'
@@ -104,6 +104,8 @@ export function useFolderCount(set: Ref<FolderSet>, listEntries: ListEntries, pa
 			counting.value = false
 		}
 	}, { immediate: true })
+
+	onScopeDispose(() => running.abort())
 
 	return { count, failed, counting, retry: () => attempt.value++ }
 }
