@@ -11,6 +11,8 @@ source scripts/database.sh
 
 # HONEYCOMB_DB_IMAGE names one other image (the nightly next-major job, ADR 0070): only the canary runs, in that image.
 override=${HONEYCOMB_DB_IMAGE:-}
+# HONEYCOMB_DB_GROUP names one group phpunit-db.xml excludes (the nightly scale job): only it runs, in the selected image.
+group=${HONEYCOMB_DB_GROUP:-}
 SELECTED=${HONEYCOMB_DB_NEXTCLOUD:-newest}
 case "$SELECTED" in
   oldest | newest) ;;
@@ -33,6 +35,11 @@ run_phpunit() {
 
 if [ -n "$override" ]; then
   run_phpunit "$override" --group canary
+  exit $?
+fi
+
+if [ -n "$group" ]; then
+  run_phpunit "$(e2e_nextcloud_image "$SELECTED")" --group "$group" "$@"
   exit $?
 fi
 

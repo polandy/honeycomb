@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Test for scripts/php-db-tests.sh: the full suite in the selected image, the canary in the other, an unknown image fails early.
+# Test for scripts/php-db-tests.sh: the full suite in the selected image, the canary in the other, an unknown image fails early, a named group alone.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -90,5 +90,12 @@ env HONEYCOMB_DB_IMAGE=nextcloud:next-test PATH="$work/bin:$PATH" DOCKER_LOG="$w
   scripts/php-db-tests.sh >/dev/null 2>&1
 check override-one-run 1 "$(runs)"
 check override-canary-only 1 "$(arg "|PHPUNIT_ARGS=--group canary|" "$(line_for "nextcloud:next-test")")"
+
+# HONEYCOMB_DB_GROUP runs only that group, in the selected image, without the canary.
+: >"$work/docker.log"
+env HONEYCOMB_DB_GROUP=scale PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@test-host" \
+  HONEYCOMB_DB_NEXTCLOUD=newest scripts/php-db-tests.sh >/dev/null 2>&1
+check group-one-run 1 "$(runs)"
+check group-only 1 "$(arg "|PHPUNIT_ARGS=--group scale|" "$(line_for "$NEWEST_NEXTCLOUD_IMAGE")")"
 
 exit $failed

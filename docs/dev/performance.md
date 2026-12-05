@@ -60,3 +60,44 @@ are not a promise for a production host.
   per-user row keeps each user's own ETag and read state. Sharing is a data-model change for no
   measured gain on reads: not done. Reconsider if the table size, not speed, becomes the issue.
 - **Why no migration.** The baseline of 0.2.0 stays as it is.
+
+## Scale budgets
+
+A cull over a folder set of about 46,000 files once answered HTTP 500 in production. The nightly
+job `scale` (`.github/workflows/nightly.yml`) runs `tests/php-db/ListingScaleTest.php` on SQLite,
+MariaDB 11.4 and PostgreSQL 17 in the newest e2e Nextcloud image, blocking:
+
+```sh
+HONEYCOMB_DB=sqlite|mariadb|postgres HONEYCOMB_DB_GROUP=scale scripts/php-db-tests.sh
+```
+
+The fixture is 50,000 zero-byte files in 500 folders (25,000 JPEG+RAW pairs), registered with one
+scan of the fixture folder; no preview is rendered. Each measure calls the service its controller
+calls, for the folder set of all 500 folders, twice, and checks the second run, so caches warmed by
+another test in the random order count for none. It counts the database queries through
+Nextcloud's `query_log_file` (`tests/php-db/QueryCounter.php`, itself tested in the default run)
+and the peak of the memory PHP allocated (`memory_get_peak_usage()` after
+`memory_reset_peak_usage()`). The real memory (`true`) is not used: it depends on the chunks the
+tests before left in the allocator, so it changed with the test order. No wall-clock time is
+measured.
+
+Measured 2026-12-05 on Nextcloud 35.0.3; the values were the same on all three databases (memory
+within 2 MiB; the table shows the highest). Each limit is a named constant in the test: the
+measured value plus 25 %, rounded up.
+
+| Measure | Request | Queries | Limit | Peak memory | Limit |
+|---|---|---|---|---|---|
+| Entries listing (`FolderPictureSource::listing`) | the 500 folders with subfolders; cut to 20,000 pictures | 792 | 990 | 179 MiB | 224 MiB |
+| Picker count below the root (`FolderService::children`, `FileCachePictures`) | `/` | 6 | 8 | 44 MiB | 55 MiB |
+| Flag save (`FolderPictureSource::decide`) | 60,000 items (`Limits::ENTRIES`), 50,000 reached | 660 | 825 | 129 MiB | 162 MiB |
+| XMP cache save (`XmpCacheService::save`) | 60,000 rows (`XmpCacheService::LIMIT`), 25,000 JPEGs reached | 25,061 | 31,327 | 88 MiB | 110 MiB |
+| XMP cache lookup (`XmpCacheService::lookup`) | 60,000 file ids, 25,000 rows found | 60 | 75 | 39 MiB | 49 MiB |
+
+- The entries API of this date is not paged: one request answers at most 20,000 pictures
+  (`Limits::PICTURES`) and refuses only above 120,000 listed files, so the 50,000 files are cut,
+  not refused, and the test asserts that. When the API pages, the first page and the walk over
+  every page become their own measures.
+- The XMP cache save runs about one query per stored row; making it faster is the follow-up, not
+  this budget.
+- **A limit is only raised in a pull request that says why**, with the new measured value in this
+  table. A limit that is far above its measure after a speed-up is lowered the same way.
