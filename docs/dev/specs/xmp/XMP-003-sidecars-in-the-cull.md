@@ -479,13 +479,6 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   sidecar files); closing it stores `xmp_setup_seen`, and it never shows again, on any device;
   while the loupe is open, the note and the sidecar failure report open over it
 
-### XMP-003.52 – The digiKam setup note waits for the cull guide
-
-- **Given** a user who has seen neither the *How to cull* guide nor the digiKam setup note, and a
-  sidecar write that was saved while the guide is open in the loupe
-- **When** the write answers
-- **Then** the guide stays the only dialog; the setup note opens when the guide is closed
-
 ### XMP-003.51 – A JPEG newer than its sidecar that states another decision
 
 - **Given** a JPEG modified after every sidecar of its picture, whose embedded XMP states another
@@ -516,6 +509,13 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Then** only the first two packs are `keepalive`, their bodies together within 64 KiB, and the
   others normal requests started with them; the 60 KiB one is a normal request; a rejected `fetch`
   is an `ApiResponseError`
+
+### XMP-003.54 – The digiKam setup note waits for the cull guide
+
+- **Given** a user who has seen neither the *How to cull* guide nor the digiKam setup note, and a
+  sidecar write that was saved while the guide is open in the loupe
+- **When** the write answers
+- **Then** the guide stays the only dialog; the setup note opens when the guide is closed
 
 ## Out of scope
 
@@ -551,3 +551,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-04 | Review X5: a new sidecar follows the folder's naming (.52) |
 | 2026-12-04 | Saves go as `keepalive` fetches in packs of 24 KiB, sent together (.53, .32 changed; review 2026-12-02 F4). |
 | 2026-12-04 | Review A5: a changed sidecar's flag is taken over with the setting off too (.35, .49) |
+| 2026-12-05 | The digiKam setup note waits for the cull guide (.54) |

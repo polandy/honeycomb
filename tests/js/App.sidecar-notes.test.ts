@@ -89,7 +89,7 @@ describe('App: the sidecar notes', () => {
 		expect(savedViewState).toContainEqual({ xmp_setup_seen: true })
 	})
 
-	// spec: XMP-003.52
+	// spec: XMP-003.54
 	it('shows the digiKam setup note only after the how-to-cull guide is closed', async () => {
 		const { wrapper, saves } = await openApp({ 'xmp:Rating': '1' }, null, { ...SEEN, gesture_guide_seen: false, xmp_setup_seen: false })
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 1)
