@@ -9,7 +9,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
 import type { Series } from '../logic/series.ts'
 
-import { computed, shallowRef, useTemplateRef } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
 import GridNotices from './GridNotices.vue'
@@ -30,6 +30,13 @@ import { seriesOffer } from '../logic/series-menu.ts'
 const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, settings, updateSettings, imageUrl } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
+
+/** Selection mode starts with the filter panel folded, so the grid keeps the room (GRID-003.19). */
+watch(selecting, (on) => {
+	if (on) {
+		filtersOpen.value = false
+	}
+})
 const { rejected, rawRemovable } = deleting
 const grid = useTemplateRef<InstanceType<typeof PhotoGrid>>('grid')
 const filterBar = useTemplateRef<InstanceType<typeof FilterBar>>('filterBar')
