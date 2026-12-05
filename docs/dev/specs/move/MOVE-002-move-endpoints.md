@@ -187,11 +187,11 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   folders for the picture
 - **When** the client posts the move
 - **Then** every member is checked first; the file is placed under the temporary name
-  `.honeycomb-<file id>` in the target folder, the file to replace goes to the trash bin, then the
+  of MOVE-002.18 in the target folder, the file to replace goes to the trash bin, then the
   file takes its name; a file that cannot be placed leaves the other in place, a file to replace
   that cannot be trashed sends the file back; at the first failure the folders the move created,
   deepest first, are removed when they are empty;
-  a file that cannot go back keeps its temporary name `.honeycomb-<id before the move>`,
+  a file that cannot go back keeps its temporary name (MOVE-002.18),
   logged with both ids, and
   its rows follow it to the id it has when it is back
 
@@ -206,6 +206,38 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Given** an admin turned the switch `protect_originals` on
 - **When** the client asks `POST /api/v1/move/targets`
 - **Then** it answers the folders as before, as the probe only reads
+
+### MOVE-002.18 – The temporary name keeps the file's name
+
+- **Given** a picture whose file replaces a file at its target
+- **When** the file waits under its temporary name (MOVE-002.15)
+- **Then** the name is `.honeycomb-<file id>-<file name>`, the file id before the move and the
+  name with its extension; a name that would be longer than 250 bytes is cut in the base name,
+  at a whole character, never in the extension, so a process that ends between the steps
+  (timeout, kill, restart) leaves a file whose name says what it was (ADR 0080)
+
+### MOVE-002.19 – A stranded file is found and restored by the admin command
+
+- **Given** a file left under a temporary name, `.honeycomb-<id>-<name>` or the older
+  `.honeycomb-<id>`, in a user's files
+- **When** the admin runs `occ honeycomb:move:recover <user>|--all [--dry-run]`
+- **Then** each such file is listed with its file id, its folder's file id and its path, and,
+  without `--dry-run`, renamed in its folder to the name it had, the older form to
+  `recovered-<file id>` plus the extension Nextcloud knows for its MIME type; its file id stays.
+  A file named otherwise, as `.honeycomb-notes`, is not touched. A file that cannot be renamed
+  (locked, not permitted, both names taken) is reported with that reason, keeps its temporary
+  name, the others go on, and the command exits non-zero. It renames only, never deletes, and
+  also runs while the originals are protected (ADR 0079). The daily sweep counts these files of
+  every user who opened honeycomb and logs one warning with the count when there are any; it
+  restores nothing
+
+### MOVE-002.20 – A restore never overwrites
+
+- **Given** a stranded file whose name was taken again in its folder, or two stranded files of one
+  name in one folder
+- **When** the admin command restores them
+- **Then** a file whose name is taken gets `<base> (recovered <file id>).<extension>` instead, so
+  every file keeps a name of its own and no file is overwritten
 
 ## Out of scope
 
@@ -229,3 +261,4 @@ over.
 | 2026-12-01 | A move waits for another request's lock (MOVE-002.14); every failed file is logged (MOVE-002.4). |
 | 2026-12-02 | An unexpected error fails its file, not the request (MOVE-002.3, .4) |
 | 2026-12-05 | Protected originals refuse the move, the probe still answers (MOVE-002.16, .17, ADR 0079) |
+| 2026-12-06 | The temporary name keeps the file's name; `occ honeycomb:move:recover` restores a stranded file (MOVE-002.18, .19, .20, ADR 0080) |

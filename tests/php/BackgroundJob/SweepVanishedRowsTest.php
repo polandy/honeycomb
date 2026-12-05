@@ -25,10 +25,13 @@ use OCA\Honeycomb\Immich\ImmichConnectionFingerprints;
 use OCA\Honeycomb\Immich\ImmichConnectionSweep;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ImmichVanishedAssets;
+use OCA\Honeycomb\Service\App\AppVisits;
+use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Lifecycle\BackgroundJobName;
 use OCA\Honeycomb\Service\Lifecycle\EmptySeriesSweep;
 use OCA\Honeycomb\Service\Lifecycle\JobRuns;
 use OCA\Honeycomb\Service\Lifecycle\VanishedFileSweep;
+use OCA\Honeycomb\Service\Move\StrandedMoves;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichPositionStore;
@@ -47,7 +50,15 @@ use OCA\Honeycomb\Tests\Service\FakeSeriesStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Config\IUserConfig;
+use OCP\Files\File;
+use OCP\Files\Folder;
+use OCP\Files\IMimeTypeDetector;
+use OCP\Files\IRootFolder;
+use OCP\Files\NotPermittedException;
 use OCP\IAppConfig;
+use OCP\IUser;
+use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -92,12 +103,48 @@ final class SweepVanishedRowsTest extends TestCase {
 		return $this->runs ??= new JobRuns($this->appConfigStub(), $time);
 	}
 
+	/**
+	 * The stranded move check over the users who opened honeycomb, each with the file names in their files; a user without an entry does not exist.
+	 * @param array<string, list<string>|\Throwable> $names user id → the names of their files, or what opening their folder throws
+	 * @param list<string> $visitors the users who opened honeycomb
+	 * @return list{StrandedMoves, AppVisits, IUserManager}
+	 */
+	private function strandedCheck(array $names = [], array $visitors = []): array {
+		$users = $this->createStub(IUserManager::class);
+		$users->method('get')->willReturnCallback(function (string $id) use ($names): ?IUser {
+			if (!array_key_exists($id, $names)) {
+				return null;
+			}
+			$user = $this->createStub(IUser::class);
+			$user->method('getUID')->willReturn($id);
+			return $user;
+		});
+		$root = $this->createStub(IRootFolder::class);
+		$root->method('getUserFolder')->willReturnCallback(function (string $id) use ($names): Folder {
+			$found = $names[$id];
+			if ($found instanceof \Throwable) {
+				throw $found;
+			}
+			$folder = $this->createStub(Folder::class);
+			$folder->method('search')->willReturn(array_map(function (string $name): File {
+				$file = $this->createStub(File::class);
+				$file->method('getName')->willReturn($name);
+				$file->method('getId')->willReturn(crc32($name));
+				return $file;
+			}, $found));
+			return $folder;
+		});
+		$config = $this->createStub(IUserConfig::class);
+		$config->method('searchUsersByValueBool')->willReturnCallback(static fn (): \Generator => yield from $visitors);
+		return [new StrandedMoves(new UserFolderResolver($root), $this->createStub(IMimeTypeDetector::class)), new AppVisits($config), $users];
+	}
+
 	private function runJob(SweepVanishedRows $job): void {
 		(new \ReflectionMethod($job, 'run'))->invoke($job, null);
 	}
 
 	public function testRunsOnceADayAtAnyTime(): void {
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $this->createStub(LoggerInterface::class), $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $this->createStub(LoggerInterface::class), $this->runs(), ...$this->strandedCheck());
 
 		$this->assertSame(self::DAY, $job->getInterval());
 		$this->assertFalse($job->isTimeSensitive());
@@ -110,7 +157,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$this->files->vanished = [7];
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with($this->stringContains('1 flag row'));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores($store, new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores($store, new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 
@@ -121,7 +168,7 @@ final class SweepVanishedRowsTest extends TestCase {
 	public function testLogsNothingWhenNoRowIsLeftBehind(): void {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('info');
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 	}
@@ -133,7 +180,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$this->files->vanished = [7];
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with($this->stringContains('1 visual hash row'));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), $hashes, new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), $hashes, new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 
@@ -147,7 +194,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$this->files->vanished = [7];
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with($this->stringContains('1 quality value row'));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), $quality, new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), $quality, new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 
@@ -162,7 +209,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$this->files->vanished = [7];
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with($this->stringContains('2 xmp cache rows'));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), $xmpCache, new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), $xmpCache, new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 
@@ -179,7 +226,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with($this->stringContains('flag'), $this->callback(fn (array $context): bool => $context['exception'] instanceof FakeDbException));
 		$logger->expects($this->once())->method('info')->with($this->stringContains('1 visual hash row'));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores($flags, $hashes, new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores($flags, $hashes, new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 
@@ -191,7 +238,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$done = new FakeFolderDoneStore();
 		$done->rows = [7 => new FolderDone(7, 'alice', 1, 3), 8 => new FolderDone(8, 'bob', 2, 4)];
 		$this->files->vanished = [7];
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), $done), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $this->createStub(LoggerInterface::class), $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), $done), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $this->createStub(LoggerInterface::class), $this->runs(), ...$this->strandedCheck());
 		$this->runJob($job);
 		$this->assertSame([8], array_keys($done->rows));
 	}
@@ -205,7 +252,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$this->files->vanished = [7];
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->exactly(2))->method('info')->with($this->logicalOr($this->stringContains('2 series member rows'), $this->stringContains('1 series without')));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), $series, new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries($series), $this->connectionSweep(), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), $series, new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries($series), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 		$this->runJob($job);
 		$this->assertSame([8 => $kept, 9 => $kept], $series->rows['alice'] ?? null);
 		$this->assertSame([], $series->rows['bob'] ?? null);
@@ -223,7 +270,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with($this->stringContains('series without'), $this->callback(fn (array $context): bool => $context['exception'] instanceof FakeDbException));
 		$logger->expects($this->once())->method('info')->with($this->stringContains('1 visual hash row'));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), $hashes, $series, new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries($series), $this->connectionSweep(), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), $hashes, $series, new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries($series), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 		$this->runJob($job);
 		$this->assertSame([], $hashes->rows);
 	}
@@ -236,7 +283,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		}
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with($this->stringContains('1 Immich decision row'));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep($store, true), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep($store, true), $logger, $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 
@@ -248,14 +295,14 @@ final class SweepVanishedRowsTest extends TestCase {
 		$store->keepOnlyFails = true;
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with($this->stringContains('Immich decision rows'), $this->callback(fn (array $context): bool => $context['exception'] instanceof FakeDbException));
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep($store, true), $logger, $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep($store, true), $logger, $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 	}
 
 	// spec: APP-003.5
 	public function testStoresAGoodRun(): void {
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $this->createStub(LoggerInterface::class), $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $this->createStub(LoggerInterface::class), $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 
@@ -271,7 +318,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$hashes = new FakeVisualHashStore();
 		$hashes->rows = [7 => new VisualHash(7, 'etag-7', 1, '0000000000000007')];
 		$this->files->vanished = [7];
-		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores($flags, $hashes, new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $this->createStub(LoggerInterface::class), $this->runs());
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores($flags, $hashes, new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $this->createStub(LoggerInterface::class), $this->runs(), ...$this->strandedCheck());
 
 		$this->runJob($job);
 
@@ -279,5 +326,49 @@ final class SweepVanishedRowsTest extends TestCase {
 		$this->assertTrue($status->failed);
 		$this->assertSame(FakeDbException::class, $status->lastError);
 		$this->assertSame([], $hashes->rows);
+	}
+
+	// spec: MOVE-002.19
+	public function testWarnsOnceWithTheCountOfStrandedFilesOfEveryUserWhoOpenedHoneycomb(): void {
+		$warnings = [];
+		$logger = $this->createStub(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(function (string $message, array $context) use (&$warnings): void {
+			$warnings[] = [$message, $context];
+		});
+		$check = $this->strandedCheck(['alice' => ['.honeycomb-4-B.JPG', '.honeycomb-notes', '.honeycomb-5'], 'bob' => ['.honeycomb-9-C.RAF'], 'carol' => ['.honeycomb-8-D.JPG']], ['alice', 'ghost', 'bob']);
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$check);
+
+		$this->runJob($job);
+
+		$this->assertSame([['Files of a replacing move wait under their temporary name; restore them with occ honeycomb:move:recover', ['count' => 3]]], $warnings);
+		$this->assertFalse($this->runs()->status(BackgroundJobName::Sweep)->failed);
+	}
+
+	// spec: MOVE-002.19
+	public function testWarnsNothingWithoutStrandedFiles(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$check = $this->strandedCheck(['alice' => ['B.JPG', '.honeycomb-notes']], ['alice']);
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$check);
+
+		$this->runJob($job);
+	}
+
+	// spec: MOVE-002.19
+	public function testAUserWhoseFilesCannotBeSearchedIsLoggedAndTheOthersAreCounted(): void {
+		$warnings = [];
+		$logger = $this->createStub(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(function (string $message, array $context) use (&$warnings): void {
+			$warnings[] = [$message, array_diff_key($context, ['exception' => true]), get_class($context['exception'] ?? new \stdClass())];
+		});
+		$check = $this->strandedCheck(['alice' => new NotPermittedException('no storage'), 'bob' => ['.honeycomb-9-C.RAF']], ['alice', 'bob']);
+		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep(), $logger, $this->runs(), ...$check);
+
+		$this->runJob($job);
+
+		$this->assertSame([
+			['Could not look for files a replacing move left under their temporary name', ['user' => 'alice'], NotPermittedException::class],
+			['Files of a replacing move wait under their temporary name; restore them with occ honeycomb:move:recover', ['count' => 1], \stdClass::class],
+		], $warnings);
 	}
 }

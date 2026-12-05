@@ -17,10 +17,13 @@ use OCP\Files\Mount\IMountPoint;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
+use OCP\Files\Search\ISearchComparison;
+use OCP\Files\Search\ISearchQuery;
 use OCP\Files\Storage\IStorage;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\Lock\LockedException;
+use PHPUnit\Framework\Assert;
 
 /** An in-memory tree of alice's files under `/alice/files` that `OCP\Files` stubs read and change. */
 trait FakeTree {
@@ -53,6 +56,8 @@ trait FakeTree {
 	private array $newIds = [];
 	/** @var list<int> file ids in the order they went to the trash bin */
 	private array $trashed = [];
+	/** @var array<int, string> file id → its MIME type where its extension does not tell it */
+	private array $mimes = [];
 	/** @var list<string> in the order they happened: `move <id> <path>`, `mkdir <path>` and `rmdir <path>` */
 	private array $log = [];
 
@@ -128,6 +133,8 @@ trait FakeTree {
 			}
 			return $this->treeNode($full) ?? throw new NotFoundException($full);
 		});
+		$folder->method('nodeExists')->willReturnCallback(fn (string $relative): bool => $this->treeNode(rtrim($path, '/') . '/' . $relative) !== null);
+		$folder->method('search')->willReturnCallback(fn (ISearchQuery $query): array => $this->treeSearch($path, $query));
 		$folder->method('getDirectoryListing')->willReturnCallback(fn (): array => array_values(array_filter(
 			array_map($this->treeNode(...), [...array_keys($this->folders), ...array_values($this->files)]),
 			static fn (?Node $node): bool => $node !== null && $node->getPath() !== rtrim(self::TREE_ROOT . $path, '/') && dirname($node->getPath()) === rtrim(self::TREE_ROOT . $path, '/'),
@@ -153,7 +160,7 @@ trait FakeTree {
 		$file->method('getPath')->willReturn(self::TREE_ROOT . $path);
 		$file->method('getEtag')->willReturnCallback(fn (): string => isset($this->etagFailures[$id]) ? throw $this->etagFailures[$id] : "etag-$id");
 		$file->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
-		$file->method('getMimetype')->willReturn(match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+		$file->method('getMimetype')->willReturn($this->mimes[$id] ?? match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
 			'jpg' => 'image/jpeg',
 			'raf' => 'image/x-fuji-raf',
 			'cr2', 'nef' => 'image/x-dcraw',
@@ -194,6 +201,20 @@ trait FakeTree {
 			return $this->treeFile($newId);
 		});
 		return $file;
+	}
+
+	/**
+	 * The files below the folder whose name is like the query's `name like` pattern, as core's search answers it.
+	 * @return list<File>
+	 */
+	private function treeSearch(string $path, ISearchQuery $query): array {
+		$like = $query->getSearchOperation();
+		Assert::assertInstanceOf(ISearchComparison::class, $like);
+		Assert::assertSame([ISearchComparison::COMPARE_LIKE, 'name', 0], [$like->getType(), $like->getField(), $query->getLimit()]);
+		$pattern = '/^' . str_replace('%', '.*', preg_quote((string)$like->getValue(), '/')) . '$/i';
+		$below = rtrim($path, '/') . '/';
+		$found = array_filter($this->files, static fn (string $file): bool => str_starts_with($file, $below) && preg_match($pattern, basename($file)) === 1);
+		return array_map($this->treeFile(...), array_keys($found));
 	}
 
 	/** Throws as core's file locking does while another request holds the file. */
