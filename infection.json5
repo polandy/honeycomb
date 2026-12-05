@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+{
+	"$schema": "vendor/infection/infection/resources/schema.json",
+	"source": { "directories": ["lib"] },
+	"logs": {
+		"text": "reports/mutation/infection-mutants.txt",
+		"json": "reports/mutation/infection.json"
+	},
+	"mutators": { "@default": true }
+}

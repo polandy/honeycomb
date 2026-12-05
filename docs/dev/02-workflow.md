@@ -61,6 +61,9 @@ during a task becomes an issue as above.
   - **The Immich contract run** (`scripts/immich-contract.sh`, Docker) checks the calls
     honeycomb makes against a throwaway Immich of the pinned release; the nightly workflow runs it,
     allowed to fail and reporting its result in the job summary. It never takes a URL or a key.
+  - **The mutation report** (`scripts/mutation.sh php|ts`) runs Infection on `lib/` and StrykerJS on
+    `src/logic/` in the nightly workflow, allowed to fail and gating nothing; the job summary shows
+    the score, the artifact the full report (ADR 0078).
 - Coverage gate in CI: logic modules (`src/logic/`) at least 95 % lines and 90 % branches; Vue
   components and the glue modules (`src/<folder>/*.ts`) in every file at least 75 % lines and 75 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not

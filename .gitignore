@@ -7,6 +7,7 @@
 /.phpunit.cache/
 /.php-cs-fixer.cache
 /coverage/
+/reports/
 /translationfiles/
 .DS_Store
 /.claude/settings.local.json
