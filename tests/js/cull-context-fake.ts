@@ -54,6 +54,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 	const context: CullContext = {
 		cull,
 		staleSidecarOf: () => false,
+		originalsProtected: false,
 		selection: useSelectionMode(() => cull.view.value, cull.pictures),
 		decide: record('decide'),
 		editSeries: record('editSeries'),

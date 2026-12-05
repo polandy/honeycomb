@@ -77,6 +77,8 @@ export interface DeleteFlowContext {
 	readonly chunks?: ChunkLimits | undefined
 	/** Hears what each request round took out, with the state the server checked (STATS-001.20). */
 	readonly onDeleted?: ((report: TrashReport, expect: TrashExpectation | null) => void) | undefined
+	/** Whether an admin protects the originals, so *All photos decided* offers no review (DELETE-002.37). */
+	readonly originalsProtected?: boolean
 }
 
 /** Reject review, delete summary, *Remove RAWs* and delete report (`docs/dev/plan.md` Culling workflow, Keep RAW and Remove RAWs, Q11). */
@@ -242,9 +244,9 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		}
 	}
 
-	/** Says the loupe left nothing undecided, and offers the reject review. */
+	/** Says the loupe left nothing undecided, and offers the reject review unless the originals are protected. */
 	function allDecided() {
-		context.toast(t('honeycomb', 'All photos decided'), rejected.value.length > 0 ? { label: t('honeycomb', 'Review rejects'), run: review } : null)
+		context.toast(t('honeycomb', 'All photos decided'), rejected.value.length > 0 && context.originalsProtected !== true ? { label: t('honeycomb', 'Review rejects'), run: review } : null)
 	}
 
 	return {

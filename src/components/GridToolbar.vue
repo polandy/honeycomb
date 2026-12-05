@@ -159,6 +159,7 @@ const setName = computed(() => {
 			<span v-if="props.selection.selecting && props.selection.selected > 0" class="grid-toolbar__badge grid-toolbar__badge--pressed" aria-hidden="true">{{ formatNumber(props.selection.selected) }}</span>
 		</NcButton>
 		<NcButton
+			v-if="!props.tasks.originalsProtected"
 			class="grid-toolbar__wide"
 			variant="tertiary"
 			:ariaLabel="props.tasks.rejected > 0 ? t('honeycomb', 'Review rejects: {count}', { count: formatNumber(props.tasks.rejected) }) : t('honeycomb', 'Review rejects')"
@@ -206,6 +207,7 @@ const setName = computed(() => {
 				:rejected="props.tasks.rejected"
 				:series="props.tasks.series"
 				:reducible="props.tasks.reducible"
+				:originalsProtected="props.tasks.originalsProtected"
 				@update:tileSize="emit('update:tileSize', $event)"
 				@update:groupByFolder="emit('update:groupByFolder', $event)"
 				@update:fileNames="emit('update:fileNames', $event)"

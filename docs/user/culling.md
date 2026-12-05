@@ -143,3 +143,8 @@ its share or storage. *Replace* sends the old file to the Nextcloud trash bin; w
 would not keep it (its storage has none, or it is larger than the trash bin allows), a warning names
 it first: *Replace permanently* deletes it for good and moves the photo, which *Undo* cannot bring
 back; *Cancel* leaves the photo where it is.
+
+When an admin has turned moving off
+([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none
+of these commands, `M` does nothing, and the settings say *Deleting and moving is turned off by the
+administrator.*

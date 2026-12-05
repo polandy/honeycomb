@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { MoveFailure, MoveReport } from '../logic/move-report.ts'
 
-import { errorReasonOf, TrashBinOffError } from '../api/index.ts'
+import { errorReasonOf, isOriginalsProtected, TrashBinOffError } from '../api/index.ts'
 import { folderName } from '../logic/move-targets.ts'
 import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { originalsProtectedText } from '../shared/originals-protected.ts'
 
 /** Why a file did not move, in the user's words. */
 export function moveFailureReason(result: MoveFailure): string {
@@ -82,6 +83,9 @@ export function moveFailedText(error: unknown): string {
 	}
 	if (error instanceof FlagsStillSavingError) {
 		return t('honeycomb', 'Your flags are still saving, so nothing was moved. Try again in a moment.')
+	}
+	if (isOriginalsProtected(error)) {
+		return originalsProtectedText()
 	}
 	return error instanceof RequestTimeoutError
 		? t('honeycomb', 'The server did not answer within {seconds} s; reload the folder to see what moved.', { seconds: error.seconds }, undefined, PLAIN_TEXT)

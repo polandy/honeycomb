@@ -43,7 +43,7 @@ describe('APP_SEAMS', () => {
 		document.body.append(root)
 		expect(APP_SEAMS.admin()).toBe(true)
 	})
-	// spec: DELETE-002.37
+	// spec: DELETE-002.37, APP-001.29
 	it('takes the protected originals switch from the element the server renders, off when missing', () => {
 		const root = document.createElement('div')
 		root.id = 'honeycomb'

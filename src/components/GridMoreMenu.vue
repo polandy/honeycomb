@@ -40,6 +40,8 @@ defineProps<{
 	series: number
 	/** How many series *Reduce series to the sharpest* decides. */
 	reducible: number
+	/** Whether an admin protects the originals, which hides *Review rejects* and the *Files* group (ADR 0079). */
+	originalsProtected: boolean
 }>()
 
 const emit = defineEmits<{
@@ -86,6 +88,7 @@ const emit = defineEmits<{
 				{{ t('honeycomb', 'Resume at {name}', { name: resumeName }) }}
 			</NcButton>
 			<NcButton
+				v-if="!originalsProtected"
 				variant="tertiary"
 				alignment="start"
 				wide
@@ -124,45 +127,47 @@ const emit = defineEmits<{
 				<span class="grid-more-menu__count">{{ formatNumber(reducible) }}</span>
 			</NcButton>
 		</GridMoreGroup>
-		<hr class="grid-more-menu__separator">
-		<GridMoreGroup :heading="t('honeycomb', 'Files')">
-			<NcButton
-				variant="tertiary"
-				alignment="start"
-				wide
-				:disabled="rawRemovable === 0"
-				@click="emit('removeRaws')">
-				<template #icon>
-					<AppIcon name="trash" />
-				</template>
-				{{ t('honeycomb', 'Remove RAWs…') }}
-				<span class="grid-more-menu__count">{{ formatNumber(rawRemovable) }}</span>
-			</NcButton>
-			<NcButton
-				variant="tertiary"
-				alignment="start"
-				wide
-				:disabled="movable === 0"
-				@click="emit('move')">
-				<template #icon>
-					<AppIcon name="folder" />
-				</template>
-				{{ moveFiltered ? t('honeycomb', 'Move filtered…') : t('honeycomb', 'Move picks…') }}
-				<span class="grid-more-menu__count">{{ formatNumber(movable) }}</span>
-			</NcButton>
-			<NcButton
-				variant="tertiary"
-				alignment="start"
-				wide
-				:disabled="allMovable === 0"
-				@click="emit('moveAll')">
-				<template #icon>
-					<AppIcon name="folder" />
-				</template>
-				{{ t('honeycomb', 'Move all…') }}
-				<span class="grid-more-menu__count">{{ formatNumber(allMovable) }}</span>
-			</NcButton>
-		</GridMoreGroup>
+		<template v-if="!originalsProtected">
+			<hr class="grid-more-menu__separator">
+			<GridMoreGroup :heading="t('honeycomb', 'Files')">
+				<NcButton
+					variant="tertiary"
+					alignment="start"
+					wide
+					:disabled="rawRemovable === 0"
+					@click="emit('removeRaws')">
+					<template #icon>
+						<AppIcon name="trash" />
+					</template>
+					{{ t('honeycomb', 'Remove RAWs…') }}
+					<span class="grid-more-menu__count">{{ formatNumber(rawRemovable) }}</span>
+				</NcButton>
+				<NcButton
+					variant="tertiary"
+					alignment="start"
+					wide
+					:disabled="movable === 0"
+					@click="emit('move')">
+					<template #icon>
+						<AppIcon name="folder" />
+					</template>
+					{{ moveFiltered ? t('honeycomb', 'Move filtered…') : t('honeycomb', 'Move picks…') }}
+					<span class="grid-more-menu__count">{{ formatNumber(movable) }}</span>
+				</NcButton>
+				<NcButton
+					variant="tertiary"
+					alignment="start"
+					wide
+					:disabled="allMovable === 0"
+					@click="emit('moveAll')">
+					<template #icon>
+						<AppIcon name="folder" />
+					</template>
+					{{ t('honeycomb', 'Move all…') }}
+					<span class="grid-more-menu__count">{{ formatNumber(allMovable) }}</span>
+				</NcButton>
+			</GridMoreGroup>
+		</template>
 		<hr class="grid-more-menu__separator">
 		<GridMoreGroup :heading="t('honeycomb', 'Picks and rejects')">
 			<NcButton
