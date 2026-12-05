@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+# Also audits the locked dependencies, so an advisory published between pull requests shows up.
 # Also runs the database canary on the next Nextcloud major (ADR 0070).
 # Reads written sidecars back with ExifTool and Exiv2 as Debian ships them today, so a tool update shows up, and checks the Immich calls against a throwaway Immich.
 name: Nightly
@@ -14,6 +15,16 @@ permissions:
   contents: read
 
 jobs:
+  audit:
+    name: Dependency advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/audit.sh
+
   xmp-interop:
     name: XMP read back with ExifTool and Exiv2
     runs-on: ubuntu-24.04
