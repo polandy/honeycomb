@@ -25,3 +25,12 @@ export function errorReasonOf(error: unknown): string | null {
 export function isRecord(data: unknown): data is Record<string, unknown> {
 	return typeof data === 'object' && data !== null
 }
+
+/** The packs sent one after another, their answers joined. */
+export async function inPacks<T, A>(packs: readonly (readonly T[])[], send: (batch: readonly T[]) => Promise<A[]>): Promise<A[]> {
+	const answers: A[] = []
+	for (const pack of packs) {
+		answers.push(...await send(pack))
+	}
+	return answers
+}
