@@ -14,7 +14,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | How decisions are recorded | [0001](0001-record-architecture-decisions.md) |
 | Development by AI agents, mockup first | [0002](0002-development-by-ai-agents.md), [0003](0003-mockup-before-production-code.md) |
 | Spec and implementation in sync | [0015](0015-specification-and-implementation-in-sync.md) |
-| Backend and frontend split, packages, dependencies | [0006](0006-thin-php-backend-logic-in-typescript.md), [0059](0059-packages-and-domain-folders.md), [0074](0074-cohesion-rule-instead-of-a-300-line-limit.md), [0066](0066-one-dependency-rule.md) |
+| Backend and frontend split, packages, dependencies | [0006](0006-thin-php-backend-logic-in-typescript.md), [0059](0059-packages-and-domain-folders.md), [0074](0074-cohesion-rule-instead-of-a-300-line-limit.md), [0066](0066-one-dependency-rule.md), [0075](0075-weekly-ungrouped-dependabot-and-a-pinned-ocp.md) |
 | Translations | [0007](0007-english-source-strings-translated-on-transifex.md) |
 | Name templates | [0004](0004-name-templates-use-framehive-language.md), [0064](0064-name-template-per-move-and-sequence.md) |
 | Where decisions live (sidecar vs database) | [0032](0032-sidecar-is-the-source-of-truth.md), [0040](0040-flags-per-picture-in-the-database.md), [0056](0056-flags-written-to-xmp-by-default.md) |

@@ -1,0 +1,53 @@
+# Troubleshooting
+
+For Nextcloud admins. honeycomb logs to Nextcloud's own log (`nextcloud.log`, app `honeycomb`),
+never a path or a file name: a line names a file id, and `occ` or the Files app turns that into a
+file. Raw error text never reaches a user, so the log is where to look when a user reports
+*Something went wrong*. [Apps and commands](apps-and-commands.md) lists the `occ` commands used
+below; Immich lines are explained in [Immich](immich.md).
+
+## Which log lines mean what
+
+`warning` lines name something that went wrong for one file and was handled; `error` lines name
+something that left data behind or failed a whole request.
+
+| Log line | Level | Meaning | What to do |
+|---|---|---|---|
+| `A route failed in the storage` | error | A request hit a storage error (unreachable external storage, a full disk) and answered *Something went wrong*. | Fix the storage; the user retries. |
+| `A file could not be moved to the trash bin` | warning / error | The delete of one file failed; the picture stopped there and its other files were *skipped*. | [A delete that stopped half-way](#a-delete-that-stopped-half-way). |
+| `A file could not be checked for the trash bin` | warning | The check before a delete failed for one file; nothing of its picture was touched. | Retry the delete; check the storage. |
+| `Could not read the size of a file to count it` | warning | The trash bin size check could not read a size, so the file counts as not kept. | Retry; check the storage. |
+| `A file was deleted permanently` | warning | A file was deleted for good after the user confirmed a warning (no trash bin on its storage, or too large for it). Names the file id and user. | None; this is the audit trail. |
+| `Could not remove the flag rows of trashed files` | error | The picks and rejects of trashed files stayed in the database. | `occ honeycomb:cleanup` removes them. |
+| `An orphaned sidecar could not be moved to the trash bin` | warning | *Clean up orphaned sidecars* failed for one sidecar. | Check its permissions; run the clean-up again. |
+| `A file could not be moved`, `A file could not be checked for a move` | warning / error | A move of one file failed; the picture stays where it was or was moved back. | Check permissions and locks of the target folder. |
+| `A file stays under its temporary name` | warning | A move that replaces a file moved the old file aside and could not put it back. The file id is logged. | Rename the file with that id in the Files app, then look for the file named like it. |
+| `A moved file could not be moved back` | warning | A failed move could not undo its first files, so a picture is split over two folders. | Move the files of the picture together again. |
+| `A file was replaced permanently` | warning | A move replaced a file the trash bin would not keep. | None; audit trail. |
+| `The rows of a file could not follow it to a new file id` | error | A move gave a file a new file id and its picks and rejects stayed with the old one. | The user flags the file again; `occ honeycomb:cleanup` removes the old rows. |
+| `A folder the move created could not be removed` | warning | An empty folder from a failed move stays. | Delete it in the Files app. |
+| `A sidecar could not be saved` / `read` | warning | A write or read of an `.xmp` failed for one file (locked, read-only, not valid XMP). | Check the file's permissions and lock; the user sees it as *not saved*. |
+| `The embedded XMP of a JPEG could not be read`, `Could not read the header of the RAW file …`, `Could not open the RAW file …` | warning | One photo could not be read for its rating, date or camera. The grid shows it without. | None, unless many files fail: check the storage. |
+| `Rendering previews without the lock another request holds` | warning | Two renders of one photo ran at once after a 30-second wait; a tile can be broken. | Check that `filelocking.enabled` is on and the lock backend (Redis) answers. |
+| `The warm-up stopped at its time budget` | warning | A warm-up request ended early; the remaining previews render when opened. | None. |
+| `Could not count the pictures below a folder.`, `Could not count the statistics.` | warning | A count failed; the overview shows the folder without a number. | Check the database. |
+| `Library scan job …`, `Render job …`, `RAW header job …` | warning | A background job got a bad job argument or a root it cannot scan; it ends. | Check that the user and their folder exist; `occ honeycomb:jobs`. |
+| `Could not remove the series without members`, `Could not remove the Immich decision rows …` | error | A step of the daily sweep hit a database error; the sweep is `failed` in `occ honeycomb:jobs`. | Check the database; the next sweep retries. |
+| `The Immich connections file cannot be read` / `is invalid`, `The key file of the Immich connection … is missing or empty`, `The Immich connection …` | error / warning | The connections file or one connection is broken. | [Immich](immich.md). |
+| `honeycomb … is not from before …` | warning | The reinstall opt-in for an old install ran on a newer one and dropped nothing. | [Release notes](release-notes.md). |
+
+## A delete that stopped half-way
+
+A delete trashes a picture's members first and its sidecars last, and stops at the first failure
+(DELETE-001). What stays behind is traceable:
+
+1. The log has the failing file's id (`A file could not be moved to the trash bin`).
+2. The user's trash bin holds the files that went; *Restore* in the Files app brings them back.
+3. `occ honeycomb:delete:state <user> [<path>]` lists the sidecars whose photo is gone, one line
+   with the file id and path each, and changes nothing. A sidecar is orphaned when its photo or
+   video was trashed and it was not.
+4. The user trashes them with *Clean up orphaned sidecars* in honeycomb's settings, or restores
+   the photo.
+
+The picks and rejects of trashed files are a separate leftover: `occ honeycomb:cleanup` removes them
+([apps and commands](apps-and-commands.md#occ-commands)).
