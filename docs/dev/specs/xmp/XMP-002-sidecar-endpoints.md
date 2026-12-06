@@ -44,6 +44,7 @@ knows is never replaced. A change between the check and the write is not detecte
 | `notFound` | Vanished, foreign, a folder or not `.xmp` | An existing sidecar vanished or is not `.xmp`; a new one's image is missing |
 | `changed` | – | Another ETag or size, changed on the storage behind Nextcloud, or a new one that exists meanwhile |
 | `tooLarge` | Over 1 MiB | – |
+| `deferred` | Left out to keep the answer within 16 MiB; ask again (XMP-002.20) | – |
 | `notPermitted` | The user may not read it | The user may not update it; for a new one, create files in its folder |
 | `locked` | Locked by another process | Locked by another process |
 | `noSpace` | – | The storage or the owner's quota is full, by its free space or the error (ADR 0040) |
@@ -204,6 +205,21 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 - **Then** it answers `failed`, logs an error with the file id and both sizes (no path, no content),
   and leaves the file as it is; the guarantees and the ones it lacks are in ADR 0080
 
+### XMP-002.19 – A request above the total size touches nothing
+
+- **Given** a save whose sidecars together decode to more than 16 MiB, each within the 1 MiB limit
+- **When** the client sends it
+- **Then** the answer is `413` with `{"error": "too-large"}` and no file is written, so every
+  sidecar keeps its ETag; a save of exactly 16 MiB is accepted
+
+### XMP-002.20 – A lookup defers what does not fit
+
+- **Given** a lookup whose sidecars together would pass 16 MiB
+- **When** the server answers
+- **Then** it reads sidecars in order until the next would pass the limit and answers the rest
+  `deferred` without bytes; the client asks for those again in its next request, and a sidecar
+  `deferred` again in a request of its own answers `failed`
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -224,3 +240,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-05 | Content that is not an XMP packet is refused whole with `not-xmp` (.14, arch review H03) |
 | 2026-12-05 | A sidecar changed on the storage behind the file cache is noticed (.15–.17, arch review H04) |
 | 2026-12-06 | The stored size is verified after a save (.18, arch review H08, ADR 0080) |
+| 2026-12-06 | The bytes of one request are capped at 16 MiB; a lookup defers the rest (.19, .20, arch review H13) |

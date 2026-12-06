@@ -232,6 +232,28 @@ describe('lookupSidecars', () => {
 		expect(axios.post).not.toHaveBeenCalled()
 	})
 
+	// spec: XMP-002.20
+	it('asks again for the deferred ids and loses and doubles none', async () => {
+		const fits = 163
+		vi.mocked(axios.post).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { fileIds: number[] }).fileIds.map((fileId, index) => (index < fits ? { fileId, result: 'read', content: btoa(String(fileId)), etag: `e${fileId}`, size: 1, mtime: 1 } : { fileId, result: 'deferred' })) } }))
+		const ids = Array.from({ length: 1000 }, (_, index) => index + 1)
+
+		const answers = await lookupSidecars(ids)
+
+		expect(answers.map((answer) => (answer.result === 'read' ? new TextDecoder().decode(answer.bytes) : answer.result))).toEqual(ids.map(String))
+		const asked = vi.mocked(axios.post).mock.calls.map(([, body]) => (body as { fileIds: number[] }).fileIds)
+		expect(asked.flat().length).toBe(1000 + 837 + 674 + 511 + 348 + 185 + 22)
+		expect(asked[1]).toEqual(ids.slice(fits))
+	})
+
+	// spec: XMP-002.20
+	it('answers failed for an id deferred again in a request of its own', async () => {
+		vi.mocked(axios.post).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { fileIds: number[] }).fileIds.map((fileId) => (fileId === 2 ? { fileId, result: 'deferred' } : { fileId, result: 'locked' })) } }))
+
+		expect(await lookupSidecars([1, 2])).toEqual([{ result: 'locked' }, { result: 'failed' }])
+		expect(vi.mocked(axios.post).mock.calls.map(([, body]) => (body as { fileIds: number[] }).fileIds)).toEqual([[1, 2], [2]])
+	})
+
 	// spec: XMP-003.32
 	it('packs the ids by the listed sizes into requests of at most 8 MiB, an id without a size counting nothing', async () => {
 		vi.mocked(axios.post).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { fileIds: number[] }).fileIds.map(() => ({ result: 'notFound' })) } }))

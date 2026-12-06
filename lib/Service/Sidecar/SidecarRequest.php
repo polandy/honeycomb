@@ -32,11 +32,23 @@ final class SidecarRequest {
 	 * @param array<array-key, mixed> $sidecars
 	 * @return list<ExistingSidecar|NewSidecar>
 	 * @throws InvalidRequestException
+	 * @throws SidecarRequestTooLargeException when the content of all together passes the request limit
 	 */
 	public static function sidecars(array $sidecars): array {
 		$parsed = array_map(self::sidecar(...), FileIds::items($sidecars, SidecarLimits::MAX_ITEMS));
+		self::checkTotal($parsed);
 		self::checkUnique(array_map(static fn (ExistingSidecar|NewSidecar $sidecar): int|string => $sidecar instanceof NewSidecar ? $sidecar->path : $sidecar->fileId, $parsed));
 		return $parsed;
+	}
+
+	/**
+	 * @param list<ExistingSidecar|NewSidecar> $sidecars
+	 * @throws SidecarRequestTooLargeException
+	 */
+	private static function checkTotal(array $sidecars): void {
+		if (array_sum(array_map(static fn (ExistingSidecar|NewSidecar $sidecar): int => strlen($sidecar->bytes), $sidecars)) > SidecarLimits::MAX_REQUEST_BYTES) {
+			throw new SidecarRequestTooLargeException('The sidecars together must be at most ' . SidecarLimits::MAX_REQUEST_BYTES . ' bytes');
+		}
 	}
 
 	/** @throws InvalidRequestException */
