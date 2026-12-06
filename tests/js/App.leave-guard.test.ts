@@ -6,6 +6,8 @@ import type { SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import AppNavigation from '../../src/components/AppNavigation.vue'
+import LeaveCullDialog from '../../src/components/LeaveCullDialog.vue'
 import { decidedFlags, mountApp, openCull, sidecarApi } from './app-cull.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
 
@@ -61,5 +63,83 @@ describe('App: leaving with unsaved decisions asks first', () => {
 		await flushPromises()
 		expect(saves).toHaveLength(1)
 		expect(leave()).toBe(false)
+	})
+})
+
+describe('App: leaving the cull inside the app asks while a save is pending', () => {
+	/** An app whose flag save stays unanswered until `answer` is called, with the address changes the test fires. */
+	function held() {
+		let answer = (_saved: FlagAnswer) => {}
+		let hash = ''
+		let changed = () => {}
+		const written: string[] = []
+		const mounted = mountApp({
+			loadSettings: async () => ({ writeFlagsToXmp: false }),
+			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
+			location: { read: () => hash, write: (next: string) => written.push(next) },
+			onHashChange: (run: () => void) => {
+				changed = run
+				return () => undefined
+			},
+		})
+		return { ...mounted, written, answer: (saved: FlagAnswer) => answer(saved), back: () => {
+			hash = ''
+			changed()
+		} }
+	}
+	const asking = (wrapper: ReturnType<typeof mountApp>['wrapper']) => wrapper.findComponent(LeaveCullDialog).exists()
+
+	// spec: XMP-008.23
+	it('asks on the Library link, stays on Cancel, and leaves on Leave', async () => {
+		const { wrapper } = held()
+		await openCull(wrapper)
+		await press('ArrowRight')
+		await press('p')
+
+		wrapper.findComponent(AppNavigation).vm.$emit('openFolders')
+		await flushPromises()
+		expect(asking(wrapper)).toBe(true)
+		wrapper.findComponent(LeaveCullDialog).vm.$emit('cancel')
+		await flushPromises()
+		expect(asking(wrapper)).toBe(false)
+
+		wrapper.findComponent(AppNavigation).vm.$emit('openFolders')
+		await flushPromises()
+		wrapper.findComponent(LeaveCullDialog).vm.$emit('confirm')
+		await flushPromises()
+		expect(asking(wrapper)).toBe(false)
+	})
+
+	// spec: XMP-008.23
+	it('leaves at once without asking once the save answered', async () => {
+		const { wrapper, answer } = held()
+		await openCull(wrapper)
+		await press('ArrowRight')
+		await press('p')
+		answer({ saved: [1], skipped: [] })
+		await flushPromises()
+
+		wrapper.findComponent(AppNavigation).vm.$emit('openFolders')
+		await flushPromises()
+
+		expect(asking(wrapper)).toBe(false)
+	})
+
+	// spec: XMP-008.23
+	it('asks when back leaves the cull address, and puts the address back on Cancel', async () => {
+		const { wrapper, written, back } = held()
+		await openCull(wrapper)
+		await press('ArrowRight')
+		await press('p')
+		written.length = 0
+
+		back()
+		await flushPromises()
+		expect(asking(wrapper)).toBe(true)
+		wrapper.findComponent(LeaveCullDialog).vm.$emit('cancel')
+		await flushPromises()
+
+		expect(written).toHaveLength(1)
+		expect(written[0]).toContain('#cull=')
 	})
 })
