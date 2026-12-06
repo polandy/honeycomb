@@ -207,6 +207,14 @@ core's own previews do.
   again, at most five times; its concurrency stays at four; an abort ends the wait; after the last
   retry the warm-up fails as for any error and the tiles render the previews when they ask
 
+### IMAGES-001.23 – An embedded preview above the pixel limit is not decoded
+
+- **Given** a RAW whose embedded JPEG declares more than 120,000,000 pixels (width times height),
+  a zero width or height, or a frame header that cannot be read
+- **When** its preview is rendered
+- **Then** that JPEG is never decoded and the next smaller embedded JPEG is tried; with none left
+  there is no preview, as in IMAGES-001.7; one debug line names the file id and the size
+
 ## Out of scope
 
 - Which tier a tile or the loupe loads, and prefetch: GRID-001, LOUPE-001.
@@ -227,4 +235,5 @@ core's own previews do.
 | 2026-11-27 | A render waiting for the lock tries again every 50 ms, not once a second: the warm-up holds the files in the grid's order, so a tile waited up to a second (IMAGES-001.19, ADR 0050) |
 | 2026-11-28 | IMAGES-001.12 e2e asserts that opening renders no preview, not a wall-clock limit; the times are reported |
 | 2026-12-03 | A RAW is read as a stream, its first 32 MiB only, and one over 512 MiB has no preview (review 2026-12-02 B4) |
+| 2026-12-06 | An embedded JPEG above 120 megapixels or with an unreadable frame header is not decoded (IMAGES-001.23, arch review H21) |
 | 2026-11-14 | A new folder set stops the warm-up; warmed files are skipped by `fileId` and `mtime` (ADR 0010, amended 2026-11-14) |

@@ -14,6 +14,7 @@ use OCP\Files\NotPermittedException;
 use OCP\IImage;
 use OCP\Lock\LockedException;
 use OCP\Preview\IProviderV2;
+use Psr\Log\LoggerInterface;
 
 /** Previews a RAW file by the largest JPEG it embeds (ADR 0010). */
 final class RawPreviewProvider implements IProviderV2 {
@@ -23,11 +24,14 @@ final class RawPreviewProvider implements IProviderV2 {
 	public const int MAX_FILE_BYTES = 512 * 1024 * 1024;
 	/** Bytes read from the start of the file, where the embedded JPEGs sit. */
 	public const int HEAD_BYTES = 32 * 1024 * 1024;
+	/** Largest embedded JPEG decoded, in pixels; a header declaring more could exhaust the memory limit. */
+	public const int MAX_PIXELS = 120_000_000;
 	private const string RAW = 'image/x-dcraw';
 
 	public function __construct(
 		private EmbeddedJpeg $embeddedJpeg,
 		private JpegDecoder $decoder,
+		private LoggerInterface $logger,
 	) {
 	}
 
@@ -51,10 +55,26 @@ final class RawPreviewProvider implements IProviderV2 {
 		} catch (NotPermittedException|LockedException) {
 			return null;
 		}
-		$jpeg = $head === null ? null : $this->embeddedJpeg->largest($head);
+		$jpeg = $head === null ? null : $this->firstWithinLimit($head, $file);
 		$image = $jpeg === null ? null : $this->decoder->decode($jpeg);
 		$image?->scaleDownToFit($maxX, $maxY);
 		return $image;
+	}
+
+	/** The largest embedded JPEG declaring at most MAX_PIXELS, or null when none does. */
+	private function firstWithinLimit(string $head, File $file): ?string {
+		foreach ($this->embeddedJpeg->candidates($head) as $jpeg) {
+			$size = $this->embeddedJpeg->dimensions($jpeg);
+			if ($size !== null && $size[0] > 0 && $size[1] > 0 && $size[0] * $size[1] <= self::MAX_PIXELS) {
+				return $jpeg;
+			}
+			$this->logger->debug('Refused an embedded RAW preview: its pixel size is unreadable or above the limit', [
+				'fileId' => $file->getId(),
+				'width' => $size[0] ?? null,
+				'height' => $size[1] ?? null,
+			]);
+		}
+		return null;
 	}
 
 	/** The first HEAD_BYTES of the file, or null when it cannot be opened. */

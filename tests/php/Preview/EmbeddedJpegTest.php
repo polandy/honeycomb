@@ -25,6 +25,12 @@ final class EmbeddedJpegTest extends TestCase {
 		return "\xFF\xD8" . self::segment(0xE1, $app1) . self::segment($sof, 'frame') . self::segment(0xDA, 'scan') . $scan . "\xFF\xD9";
 	}
 
+	/** A JPEG whose frame header declares `$width` x `$height`; the scan is a single byte. */
+	private static function sized(int $width, int $height, int $sof = self::SOF_BASELINE, int $payloadLength = 6): string {
+		$frame = substr(pack('Cnn', 8, $height, $width) . "\x01", 0, $payloadLength);
+		return "\xFF\xD8" . self::segment(0xE1, 'Exif') . self::segment($sof, $frame) . self::segment(0xDA, 'scan') . 'x' . "\xFF\xD9";
+	}
+
 	private static function raw(string ...$parts): string {
 		return "II*\0" . implode("\0\x11\x22", $parts) . "\x33\x44";
 	}
@@ -93,5 +99,37 @@ final class EmbeddedJpegTest extends TestCase {
 	#[DataProvider('withoutACompleteJpeg')]
 	public function testFindsNothingWithoutACompleteJpeg(string $bytes): void {
 		$this->assertNull((new EmbeddedJpeg())->largest($bytes));
+	}
+
+	// spec: IMAGES-001.23
+	public function testReadsTheDimensionsOfABaselineFrame(): void {
+		$this->assertSame([6000, 4000], (new EmbeddedJpeg())->dimensions(self::sized(6000, 4000)));
+	}
+
+	// spec: IMAGES-001.23
+	public function testReadsTheDimensionsOfAProgressiveFrameTheSameWay(): void {
+		$this->assertSame([65535, 65535], (new EmbeddedJpeg())->dimensions(self::sized(65535, 65535, self::SOF_PROGRESSIVE)));
+	}
+
+	// spec: IMAGES-001.23
+	public function testReadsNoDimensionsOfATruncatedFrameHeader(): void {
+		$this->assertNull((new EmbeddedJpeg())->dimensions(self::sized(6000, 4000, payloadLength: 4)));
+		$this->assertNull((new EmbeddedJpeg())->dimensions("\xFF\xD8\xFF\xC0\x00\x0B\x08\x0F"));
+	}
+
+	// spec: IMAGES-001.23
+	public function testReadsNoDimensionsOfBytesWithoutAFrame(): void {
+		$this->assertNull((new EmbeddedJpeg())->dimensions('not a jpeg'));
+		$this->assertNull((new EmbeddedJpeg())->dimensions("\xFF\xD8" . self::segment(0xE1, 'Exif') . "\xFF\xD9"));
+	}
+
+	// spec: IMAGES-001.23
+	public function testListsEveryCompleteJpegLargestFirst(): void {
+		$small = self::jpeg('small');
+		$large = self::jpeg(str_repeat('large', 100));
+		$medium = self::jpeg(str_repeat('medium', 10));
+
+		$this->assertSame([$large, $medium, $small], (new EmbeddedJpeg())->candidates(self::raw($small, $large, $medium)));
+		$this->assertSame([], (new EmbeddedJpeg())->candidates('II*\0sensor'));
 	}
 }
