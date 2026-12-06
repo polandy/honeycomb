@@ -73,6 +73,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const pictures = computed(() => (settings().showSingles ? paired.value : paired.value.filter((picture) => picture.raw !== null && picture.rendered !== null)))
 	/** The file ids a read or a step has set, so a later read leaves them as they are (XMP-003.3). */
 	let settled = new Set<PictureId>()
+	/** The file ids whose sidecars are not read yet, so the photo shows as loading and a rating waits (XMP-003.55). */
+	const unread = shallowRef<ReadonlySet<PictureId>>(new Set())
+	const readings = new Map<PictureId, Promise<void>>()
 	const access = useCullAccess()
 	const flags = useCullFlags(api.flags)
 	let opening = 0
@@ -122,6 +125,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		steps.open()
 		steps.put(listedRows(paired.value))
 		settled = new Set()
+		unread.value = new Set()
+		readings.clear()
 		tags.reset()
 		storedSeries.reset()
 		tags.loadList()
@@ -145,7 +150,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	function readPictures(read: readonly Picture<ListingEntry>[]) {
 		const pairedBy = pairingKey.value
 		const cull = opening
-		sidecars.read(read).then((fromSidecars) => {
+		const waiting = read.flatMap(memberIds).filter((fileId) => !settled.has(fileId))
+		const reading = sidecars.read(read).then((fromSidecars) => {
 			if (opening !== cull || pairingKey.value !== pairedBy) {
 				return
 			}
@@ -162,7 +168,25 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 			const unlistedIds = new Set(unlisted.flatMap(memberIds))
 			flags.takeOver(rows.filter(({ fileId }) => unlistedIds.has(fileId)), new Map(unlisted.flatMap((picture) => [...readEtags(picture, fromSidecars.rows)])))
 			syncFlags(fresh, fromSidecars, flags, sidecars, { decisions: steps, writesThrough, writeBack: settings().writeFlagsToXmp })
-		}).catch((error: unknown) => logger.error('Could not read the sidecars; the photos show the listing\'s flags', { error }))
+		}).catch((error: unknown) => logger.error('Could not read the sidecars; the photos show the listing\'s flags', { error })).finally(() => {
+			if (opening === cull) {
+				const done = new Set(waiting)
+				unread.value = new Set([...unread.value].filter((fileId) => !done.has(fileId)))
+				waiting.forEach((fileId) => readings.delete(fileId))
+			}
+		})
+		unread.value = new Set([...unread.value, ...waiting])
+		waiting.forEach((fileId) => readings.set(fileId, reading))
+	}
+
+	/** Whether the picture's sidecars are not read yet. */
+	const isUnread = (picture: Picture<SourceEntry>) => memberIds(picture).some((fileId) => unread.value.has(fileId))
+
+	/** Reads the opened picture's sidecars ahead of the rest of the folder set, when they are not read yet (XMP-003.55). */
+	function readFirst(picture: Picture<ListingEntry>) {
+		if (isUnread(picture)) {
+			readPictures([picture])
+		}
 	}
 
 	/** Marks the rows' files as set, so no read overrides them. */
@@ -180,6 +204,13 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 
 	/** Decides the writable pictures, keeps the step for undo and returns it, or null when nothing changes or all are locked (XMP-008.9). */
 	function decide(intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[]): DecisionStep | null {
+		const waiting = intent.kind === 'rating' || intent.kind === 'colourLabel' ? chosen.filter(isUnread) : []
+		if (waiting.length > 0) {
+			const cull = opening
+			const reads = waiting.flatMap(memberIds).flatMap((fileId) => readings.get(fileId) ?? [])
+			fireAndLog(Promise.all(reads).then(() => opening === cull && decide(intent, chosen)), 'Could not decide the photos once their sidecars were read')
+			return null
+		}
 		return access.gate(listedPictures(chosen), (writable) => steps.record(undoEntry(decided(writable), resolveChange(intent, decided(writable)))))
 	}
 
@@ -280,6 +311,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		tileSize: options.tileSize,
 		tags,
 		decisionOf,
+		isUnread,
+		sidecarsLoading: computed(() => unread.value.size > 0),
+		readFirst,
 		decidedOf,
 		passes,
 		common,

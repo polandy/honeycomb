@@ -27,6 +27,8 @@ const props = defineProps<{
 	total: number
 	/** The tags the tag filter offers. */
 	known: readonly Tag[]
+	/** Whether the sidecars the rating filter reads are not all read yet (XMP-003.55). */
+	ratingsLoading?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -76,7 +78,11 @@ function toggle(group: ChipGroup, value: string) {
 
 <template>
 	<div class="filter-bar">
-		<RatingFilter :rating="props.filters.rating" :comparison="props.filters.comparison" @update="update" />
+		<RatingFilter
+			:rating="props.filters.rating"
+			:loading="props.ratingsLoading ?? false"
+			:comparison="props.filters.comparison"
+			@update="update" />
 		<div class="filter-bar__group" role="group" :aria-label="t('honeycomb', 'Colour')">
 			<span class="filter-bar__label" aria-hidden="true">{{ t('honeycomb', 'Colour') }}</span>
 			<div class="filter-bar__chips">
