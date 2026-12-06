@@ -47,14 +47,11 @@ final class ListingService {
 		$folder = $this->folders->folder($user, $path);
 		$userFolder = $this->folders->userFolder($user);
 		try {
-			$files = [];
+			$rows = new ListedRows($this->listedLimit);
 			foreach ($this->files->pages($userFolder, $folder, $subfolders, $excluded) as $page) {
-				array_push($files, ...$page);
-				if (count($files) > $this->listedLimit) {
-					throw new ListingTooLargeException();
-				}
+				$rows->add($page);
 			}
-			return $this->collect($user, $folder->getId(), $files, $rules ?? PairingRules::defaults());
+			return $this->collect($user, $folder->getId(), $rows, fn (): iterable => $this->files->pages($userFolder, $folder, $subfolders, $excluded), $rules ?? PairingRules::defaults());
 		} catch (NotPermittedException) {
 			throw new FolderNotReadableException($path);
 		} catch (DbException $e) {
@@ -62,13 +59,16 @@ final class ListingService {
 		}
 	}
 
-	/** @param list<ListedFile> $files */
-	private function collect(IUser $user, int $folderId, array $files, PairingRules $rules): Listing {
-		$groups = PictureGroups::of(array_map(static fn (ListedFile $file): string => $file->path, $files), $rules->extensions, $rules->subfolders);
-		$total = count($groups);
+	/** @param \Closure(): iterable<int, list<ListedFile>> $pages reads the set again, in the same order */
+	private function collect(IUser $user, int $folderId, ListedRows $rows, \Closure $pages, PairingRules $rules): Listing {
+		$total = count(PictureGroups::of($rows->paths, $rules->extensions, $rules->subfolders));
 		$truncated = $total > $this->pictureLimit;
-		if ($truncated) {
-			$files = $this->earliest($files, $rules);
+		$kept = $truncated ? $this->earliest($rows, $rules) : null;
+		$held = $rows->held;
+		if ($held !== null) {
+			$files = $kept === null ? $held : array_map(static fn (int $key): ListedFile => $held[$key], $kept);
+		} else {
+			$files = $this->reread($pages(), $kept, $rows->ids);
 		}
 		$entries = [];
 		/** @var array<string, array{path: string, permissions: int}> $folders */
@@ -83,17 +83,52 @@ final class ListingService {
 	}
 
 	/**
-	 * The files of the groups of one base name with the earliest capture times, a group without one last, ties by folder and base name, up to the first group that would pass the picture limit; in listing order (LISTING-001.24).
-	 * @param list<ListedFile> $files
+	 * The files of `$pages` at the listing positions `$keys`, all of them for null, in listing order.
+	 * @param iterable<int, list<ListedFile>> $pages
+	 * @param ?list<int> $keys
+	 * @param list<int> $ids the file ids at those positions when first read; a position holding another file is left out
 	 * @return list<ListedFile>
 	 */
-	private function earliest(array $files, PairingRules $rules): array {
-		$captured = $this->entryFactory->captureTimes(array_map(static fn (ListedFile $file): int => $file->fileId, $files));
-		$groups = CutGroups::of(array_map(static fn (ListedFile $file): string => $file->path, $files), $rules->extensions, $rules->subfolders);
-		$times = array_map(static fn (ListedFile $file): ?int => $captured[$file->fileId] ?? null, $files);
-		$sortKeys = array_map(static fn (array $group): array => self::sortKey($group, $times), $groups);
+	private function reread(iterable $pages, ?array $keys, array $ids): array {
+		$wanted = $keys === null ? null : array_flip($keys);
+		$files = [];
+		$position = 0;
+		foreach ($pages as $page) {
+			foreach ($page as $file) {
+				if ($wanted === null || (isset($wanted[$position]) && ($ids[$position] ?? null) === $file->fileId)) {
+					$files[] = $file;
+				}
+				$position++;
+			}
+		}
+		return $files;
+	}
+
+	/**
+	 * The listing positions of the groups of one base name with the earliest capture times, a group without one last, ties by folder and base name, up to the first group that would pass the picture limit, sorted (LISTING-001.24).
+	 * @return list<int>
+	 */
+	private function earliest(ListedRows $rows, PairingRules $rules): array {
+		$captured = $this->entryFactory->captureTimes($rows->ids);
+		$groups = CutGroups::of($rows->paths, $rules->extensions, $rules->subfolders);
+		$times = array_map(static fn (int $fileId): ?int => $captured[$fileId] ?? null, $rows->ids);
+		unset($captured);
+		$unknown = $earliest = $folders = $bases = [];
+		foreach ($groups as $group) {
+			$known = [];
+			foreach ($group['keys'] as $key) {
+				if ($times[$key] !== null) {
+					$known[] = $times[$key];
+				}
+			}
+			$unknown[] = $known === [];
+			$earliest[] = $known === [] ? 0 : min($known);
+			$folders[] = $group['folder'];
+			$bases[] = $group['base'];
+		}
+		unset($times);
 		$order = array_keys($groups);
-		usort($order, static fn (int $a, int $b): int => $sortKeys[$a] <=> $sortKeys[$b]);
+		array_multisort($unknown, $earliest, $folders, $bases, $order);
 		$kept = [];
 		$pictures = 0;
 		foreach ($order as $index) {
@@ -104,18 +139,7 @@ final class ListingService {
 			array_push($kept, ...$groups[$index]['keys']);
 		}
 		sort($kept);
-		return array_map(static fn (int $key): ListedFile => $files[$key], $kept);
-	}
-
-	/**
-	 * A group without a capture time after every group with one, then by its earliest, folder and base name.
-	 * @param array{keys: list<int>, pictures: int, folder: string, base: string} $group
-	 * @param list<?int> $times the capture time of each listed file
-	 * @return array{bool, int, string, string}
-	 */
-	private static function sortKey(array $group, array $times): array {
-		$known = array_values(array_filter(array_map(static fn (int $key): ?int => $times[$key], $group['keys']), static fn (?int $time): bool => $time !== null));
-		return [$known === [], $known === [] ? 0 : min($known), $group['folder'], $group['base']];
+		return $kept;
 	}
 
 	/**
