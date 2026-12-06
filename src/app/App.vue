@@ -260,10 +260,12 @@ useHotkeys(() => {
 			:listFolders="listFolders"
 			:listEntries="props.listEntries"
 			:roots="settings.libraryRoots"
+			:includeSubfolders="settings.foldersIncludeSubfolders"
 			:pairing="cull.pairing.value"
 			:recent="recent.items.value"
 			@confirm="openFolderSet"
 			@openRecent="openRecent"
+			@update:includeSubfolders="(on) => updateSettings({ foldersIncludeSubfolders: on })"
 			@immichOnly="immichOnly.choose"
 			@cancel="pickerOpen = false" />
 		<CullDialogs

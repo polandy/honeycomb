@@ -21,7 +21,7 @@ import { DialogStub } from './stubs.ts'
 
 const MARK = TRANSLATED_MARK
 const ROOT: Folder[] = [
-	{ name: 'Trip', path: '/Trip', hasSubfolders: true, pictures: 0, picturesBelow: 0, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 },
+	{ name: 'Trip', path: '/Trip', hasSubfolders: true, pictures: 3, picturesBelow: 4, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 },
 	{ name: 'Empty', path: '/Empty', hasSubfolders: false, pictures: 0, picturesBelow: 0, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 },
 	{ name: 'Home', path: '/Home', hasSubfolders: false, pictures: 0, picturesBelow: 0, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 },
 ]
@@ -108,7 +108,7 @@ describe('FolderPicker', () => {
 
 		expect(picker.calls).toEqual(['/Trip'])
 		expect(countLine(picker)).toBe(`${MARK}2 photos in 1 folder`)
-		expect(confirmButton(picker).text()).toBe(`${MARK}Cull Trip`)
+		expect(confirmButton(picker).text()).toBe(`${MARK}${MARK}Cull 2 photos`)
 		expect(confirmButton(picker).attributes('disabled')).toBeUndefined()
 	})
 
@@ -133,7 +133,7 @@ describe('FolderPicker', () => {
 		expect(picker.wrapper.text()).toContain(`${MARK}Any depth. Hidden folders, the trash bin and preview folders are skipped.`)
 		expect(countLine(picker)).toBe(`${MARK}3 photos in 2 folders`)
 		// n() passes the plural form it picked through t() once more.
-		expect(confirmButton(picker).text()).toBe(`${MARK}${MARK}Cull 2 folders`)
+		expect(confirmButton(picker).text()).toBe(`${MARK}${MARK}Cull 3 photos`)
 	})
 
 	// spec: LISTING-003.18

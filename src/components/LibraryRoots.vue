@@ -78,6 +78,7 @@ async function add() {
 			<FolderTree
 				:ticked="chosen === null ? [] : [chosen]"
 				single
+				rootPicker
 				:disabledNote="disabledNote"
 				:listFolders="props.listFolders"
 				@toggle="onToggle" />
