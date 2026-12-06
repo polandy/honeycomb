@@ -68,14 +68,21 @@ export function useBackgroundValues<Value, Row extends { readonly fileId: number
 		}), 'Could not save the background values')
 	}
 
-	/** Keeps a computed value and saves it with the next batch. */
+	/** Keeps a computed value and saves it with the next batch; a throwing delivery counts the value as failed. */
 	function store(member: ListingEntry, value: Value) {
 		const key = versionKey(member)
 		computing.delete(key)
+		let row: Row
+		try {
+			row = job.row(member, value)
+			job.computed?.(key, value)
+		} catch (error) {
+			fail(member, error)
+			return
+		}
 		values.value.set(key, value)
 		triggerRef(values)
-		unsaved.push(job.row(member, value))
-		job.computed?.(key, value)
+		unsaved.push(row)
 		save()
 	}
 
@@ -94,10 +101,13 @@ export function useBackgroundValues<Value, Row extends { readonly fileId: number
 			computing.add(versionKey(member))
 			return job.compute(member)
 		}
-		while (pending.length > 0 && !closed) {
-			await runPool({ next: () => pending.shift(), run, done: store, failed: fail, cancelled: () => closed }, job.concurrency ?? 1)
+		try {
+			while (pending.length > 0 && !closed) {
+				await runPool({ next: () => pending.shift(), run, done: store, failed: fail, cancelled: () => closed }, job.concurrency ?? 1)
+			}
+		} finally {
+			running = false
 		}
-		running = false
 		save()
 		job.settled?.()
 	}
