@@ -15,8 +15,8 @@ and renders the tiers in the background before they are asked for.
 
 `GET /apps/honeycomb/api/v1/image?fileId=<id>&size=<tier>&v=<mtime>`, logged in, no CSRF token (an
 `<img>` sends none). The older `GET /apps/honeycomb/api/v1/images/{fileId}?size=<tier>&v=<mtime>`
-answers the same for one more release (ADR 0082). Tiers are `256`, `1024` and `4096` px on the long edge, core's preview sizes,
-never upscaled or cropped; `0` is the full image (the file itself when the browser shows its
+answers the same for one more release (ADR 0082).
+Tiers are `256`, `1024` and `4096` px on the long edge, core's preview sizes, never upscaled or cropped; `0` is the full image (the file itself when the browser shows its
 type, else the largest preview). Another or a missing size is `400`.
 
 | Request | Answer |
