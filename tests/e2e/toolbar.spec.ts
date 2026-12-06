@@ -108,6 +108,7 @@ test('keeps Review rejects and Compare series in the toolbar on one row from 900
 	await cullTwo(page)
 
 	expect(await toolbarRows(page)).toBe(1)
+	await expect(page.locator('.grid-toolbar [role="status"]')).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Compare series' })).toBeVisible()
 })
