@@ -62,7 +62,7 @@ final class ImageController extends Controller {
 	/** Renders the preview tiers of the files, in the given order, before it answers. */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/previews')]
-	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	#[UserRateLimit(limit: WriteRateLimit::WARM_LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function warm(array $fileIds = []): Response {
 		return $this->api->forUser(function (IUser $user) use ($fileIds): Response {
 			$this->images->warm($user, $fileIds);

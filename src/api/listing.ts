@@ -61,8 +61,37 @@ export async function listFolders(path: string, extensions?: PairingExtensions):
 const WARM_CHUNK = 4
 /** Warm-up requests in flight, the number of previews core renders at a time. */
 const WARM_CONCURRENCY = 4
+/** Times a warm-up request answered 429 is sent again before the warm-up fails. */
+const WARM_RETRIES = 5
+/** Seconds to wait for a 429 without a usable Retry-After. */
+const WARM_DEFAULT_PAUSE_SECONDS = 2
+/** The longest pause for a 429 in seconds, whatever Retry-After says. */
+const WARM_MAX_PAUSE_SECONDS = 60
 
-/** Renders every preview tier of the files in display order, a few requests at a time; an abort stops it without an error (ADR 0010). */
+/** The pause in milliseconds a 429 asks for, or null when the error is not a 429 (IMAGES-001.22). */
+function limitPauseMs(error: unknown): number | null {
+	if (!isRecord(error) || !isRecord(error.response) || error.response.status !== 429) {
+		return null
+	}
+	const header = isRecord(error.response.headers) ? Number(error.response.headers['retry-after']) : Number.NaN
+	const seconds = Number.isFinite(header) && header >= 0 ? header : WARM_DEFAULT_PAUSE_SECONDS
+	return Math.min(seconds, WARM_MAX_PAUSE_SECONDS) * 1000
+}
+
+/** Resolves after the pause, or at once when the signal aborts. */
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+	return new Promise((resolve) => {
+		const timer = setTimeout(done, ms)
+		function done(): void {
+			clearTimeout(timer)
+			signal?.removeEventListener('abort', done)
+			resolve()
+		}
+		signal?.addEventListener('abort', done)
+	})
+}
+
+/** Renders every preview tier of the files in display order, a few requests at a time, a 429 sent again after its Retry-After; an abort stops it without an error (ADR 0010). */
 export async function warmPreviews(fileIds: readonly number[], { signal, onWarmed }: WarmOptions = {}): Promise<void> {
 	let next = 0
 	let failed = false
@@ -71,14 +100,24 @@ export async function warmPreviews(fileIds: readonly number[], { signal, onWarme
 	const worker = async (): Promise<void> => {
 		while (next < fileIds.length && !failed && !aborted()) {
 			const chunk = fileIds.slice(next, next += WARM_CHUNK)
-			try {
-				await axios.post(generateUrl(`${API}/previews`), { fileIds: chunk }, config)
-			} catch (error) {
-				if (aborted()) {
-					return
+			for (let retry = 0; ; retry++) {
+				try {
+					await axios.post(generateUrl(`${API}/previews`), { fileIds: chunk }, config)
+					break
+				} catch (error) {
+					if (aborted()) {
+						return
+					}
+					const wait = limitPauseMs(error)
+					if (wait === null || retry >= WARM_RETRIES) {
+						failed = true
+						throw error
+					}
+					await pause(wait, signal)
+					if (aborted()) {
+						return
+					}
 				}
-				failed = true
-				throw error
 			}
 			onWarmed?.(chunk)
 		}
