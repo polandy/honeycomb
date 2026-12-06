@@ -152,6 +152,16 @@ describe('PhotoTile', () => {
 	})
 
 	// spec: GRID-001.5, LISTING-002.4
+	// spec: GRID-001.28
+	it('leaves the JPG only badge off while the grid has no RAW, but keeps it in the label and on a RAW single', () => {
+		const jpg = mountTile(pictureOf(listingEntry(3, '/A/IMG_0002.JPG')), { rawInSet: false })
+		const raw = mountTile(pictureOf(listingEntry(4, '/A/IMG_0003.NEF')), { rawInSet: false })
+
+		expect(jpg.find('.photo-tile__pair').exists()).toBe(false)
+		expect(jpg.attributes('aria-label')).toBe(`IMG_0002, ${MARK}JPG only`)
+		expect(raw.find('.photo-tile__pair').text()).toBe(`${MARK}NEF only`)
+	})
+
 	it('names the photo, its badge and an ambiguous name for assistive technology', () => {
 		const [ambiguous] = picturesOf([listingEntry(4, '/A/x.jpg'), listingEntry(5, '/A/X.JPG')])
 		const wrapper = mountTile(ambiguous!)

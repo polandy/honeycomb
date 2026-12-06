@@ -27,7 +27,8 @@ a glance, at any size, without waiting for a sharp image of every tile.
   reduced motion); a preview that fails to load stops the pulse.
 - While a folder set from *Recent* is listed, skeleton tiles fill the content area and a status
   tells screen readers *Loading photos…*.
-- A complete pair carries no badge; a single carries a highlighted one (`JPG only`, `NEF only`).
+- A complete pair carries no badge; a single carries a highlighted one (`JPG only`, `NEF only`),
+  except that no tile of a grid without any RAW shows `JPG only` (GRID-001.28).
   A pair marked *Keep RAW* shows both extensions with a check (`JPG+CR3 ✓`). The tile's
   accessible name leaves a pair's extensions out. A picture with an ambiguous name shows `!`.
 - Rating (once rated), colour label, flag and *Keep RAW* are always visible on a tile; an
@@ -82,6 +83,22 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **Then** the pair shows no badge, and its accessible name leaves the extensions out;
   each single shows its extension and "only", highlighted (`JPG only`, `NEF only`);
   a pair marked *Keep RAW* shows both extensions with a check (`JPG+NEF ✓`)
+
+### GRID-001.28 – A badge only where it tells something
+
+- **Given** a grid of rendered-only pictures without any RAW, and one with a pair or a RAW beside
+  a rendered-only picture
+- **When** the tiles render
+- **Then** the first shows no `JPG only` badge on any tile, the second shows it on the rendered-only
+  tile; the accessible name keeps saying `JPG only` in both
+
+### GRID-001.29 – The ⋯ menu on a phone
+
+- **Given** the ⋯ menu on a coarse pointer, and on a fine one
+- **When** it shows
+- **Then** the coarse one leaves the key hints (`Shift+J`, `Ctrl+Backspace`) out and the fine one
+  shows them; on both a long label (*Reduce series to the sharpest…*) wraps instead of being cut
+  off, and the count stays beside it
 
 ### GRID-001.5 – Ambiguous name
 
@@ -300,3 +317,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-04 | A rejected photo is dimmed (.26; review 2026-12-02 U5) |
 | 2026-12-04 | A pair's accessible name leaves its extensions out (.4; review 2026-12-02 U8) |
 | 2026-12-05 | GRID-001.17: the toolbar folds *Review rejects* and *Compare series* into the ⋯ menu below 900 px, not 600 px, so a touch tablet in portrait keeps one row (#128) |
+| 2026-12-06 | GRID-001.28 and .29: `JPG only` only where it tells something; the ⋯ menu without key hints on touch |

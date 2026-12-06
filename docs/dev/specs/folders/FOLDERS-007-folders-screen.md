@@ -58,6 +58,9 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **Navigation.** The navigation lists *Library* first (the list, from any screen of the Nextcloud
   source), then the action *Open folders…* (the folder picker, drawn with a border), and the pages;
   *Recent* stays.
+- **Continue.** At its start level *Folders* shows a card *Continue* for the most recent stored
+  position that still has undecided photos: the folder set's name, its progress and *Continue*,
+  which opens the folder set and the loupe at its first undecided photo (FOLDERS-007.26).
 - **Main button.** Only one row of the list has a filled button: the folder visited last, else the
   first with an action; the other buttons are outlined. A click anywhere on an open row culls it,
   a done row with new photos culls the new ones, except where the row opens a level.
@@ -249,6 +252,18 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   the filter chips' counts show dashes or *Counting…* alike, the level card's *Cull* is disabled
   until the read is ready, and a failed read shows *Try again* as the filled button
 
+### FOLDERS-007.26 – The Continue card
+
+- **Given** *Folders* at its start level and a stored position whose folder set has undecided photos
+  (`decided` below `total`), and one with none, and no position
+- **When** the screen shows
+- **Then** a card *Continue* above the progress names the folder set of the most recent position
+  and its progress ("12 of 40 photos decided") and has one filled button *Continue*; with no
+  position, or when everything is decided, there is no card, and below the start level there is none
+- **When** *Continue* is pressed
+- **Then** the folder set opens in the grid as from the list, *Back to folders* shows, and the
+  loupe opens at the first undecided photo of the view
+
 ## Out of scope
 
 *Mark done*, *Reopen*, *Cull new* and the toast with *Undo*: FOLDERS-008. The roots in *Settings* and
@@ -269,3 +284,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-05 | *Library* and *Open folders…* in the navigation, one filled main button, the whole card culls (.16, .24; review 2026-12-02 D2, U3) |
 | 2026-12-03 | The note of folders without photos (FOLDERS-007.23, review 2026-12-02 U2) |
 | 2026-12-06 | Failure and counting states of the progress card, chips and level card (FOLDERS-007.25) |
+| 2026-12-06 | The *Continue* card (.26) |
