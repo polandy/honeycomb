@@ -14,7 +14,6 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `occ honeycomb:stats:reset <user>|--all [--dry-run] [--force]`: deletes the statistics of one user or of every user after a question (STATS-001.3).
@@ -25,11 +24,11 @@ final class StatsReset extends Command {
 	private const string USER = 'user';
 	private const string ALL = 'all';
 	private const string DRY_RUN = 'dry-run';
-	private const string FORCE = 'force';
 
 	public function __construct(
 		private Reset $reset,
 		private IUserManager $users,
+		private DeletionConfirm $confirm,
 	) {
 		parent::__construct(self::NAME);
 	}
@@ -40,7 +39,7 @@ final class StatsReset extends Command {
 			->addArgument(self::USER, InputArgument::OPTIONAL, 'The user whose statistics to delete')
 			->addOption(self::ALL, null, InputOption::VALUE_NONE, 'Delete the statistics of every user')
 			->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'Only print how many rows each user holds')
-			->addOption(self::FORCE, 'f', InputOption::VALUE_NONE, 'Delete without asking');
+			->addOption(DeletionConfirm::FORCE, 'f', InputOption::VALUE_NONE, 'Delete without asking');
 	}
 
 	#[\Override]
@@ -63,16 +62,10 @@ final class StatsReset extends Command {
 			$output->writeln('Dry run: ' . $this->total($rows) . ' would be deleted, nothing was deleted.');
 			return self::SUCCESS;
 		}
-		if (!$input->getOption(self::FORCE)) {
-			if (!$input->isInteractive()) {
-				$output->writeln('<error>Cannot ask without a terminal; add --force to delete.</error>');
-				return self::FAILURE;
-			}
-			$question = 'Delete ' . $this->rowsOf(array_sum($rows), ' statistics') . ' of ' . ($userId ?? 'every user') . '?';
-			if (!(new SymfonyStyle($input, $output))->confirm($question, false)) {
-				$output->writeln('Aborted, nothing was deleted.');
-				return self::SUCCESS;
-			}
+		$question = 'Delete ' . $this->rowsOf(array_sum($rows), ' statistics') . ' of ' . ($userId ?? 'every user') . '?';
+		$stop = $this->confirm->stopCode($input, $output, $question, 'Aborted, nothing was deleted.');
+		if ($stop !== null) {
+			return $stop;
 		}
 		$output->writeln('Deleted ' . $this->total($this->reset->reset($userId)) . '.');
 		return self::SUCCESS;
