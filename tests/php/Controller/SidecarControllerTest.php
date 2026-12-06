@@ -33,7 +33,6 @@ use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class SidecarControllerTest extends TestCase {
@@ -61,7 +60,7 @@ final class SidecarControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$logger = $this->createStub(LoggerInterface::class);
-		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, new StorageFreshness()), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats(), new StorageFreshness()));
+		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, new StorageFreshness()), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats(), new StorageFreshness()));
 	}
 
 	/** A storage that reports no change behind the file cache. */

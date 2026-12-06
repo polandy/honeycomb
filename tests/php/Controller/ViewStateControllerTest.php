@@ -21,7 +21,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class ViewStateControllerTest extends TestCase {
@@ -40,7 +39,7 @@ final class ViewStateControllerTest extends TestCase {
 			$this->stored[$key] = $value;
 			return true;
 		});
-		return new ViewStateController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new ViewStateService($config));
+		return new ViewStateController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new ViewStateService($config));
 	}
 
 	// spec: LOUPE-003.1

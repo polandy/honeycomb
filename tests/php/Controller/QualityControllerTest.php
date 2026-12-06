@@ -26,7 +26,6 @@ use OCP\Files\Node;
 use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class QualityControllerTest extends TestCase {
@@ -49,7 +48,7 @@ final class QualityControllerTest extends TestCase {
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$service = new QualityService($this->store, new UserPhotos(new UserFolderResolver($root)));
-		return new QualityController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $service);
+		return new QualityController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service);
 	}
 
 	/** @return array<string, mixed> */

@@ -29,7 +29,6 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 
 /** A connection's resume position through the positions endpoint (IMMICH-003, ADR 0044). */
 final class ImmichPositionControllerTest extends TestCase {
@@ -115,6 +114,6 @@ final class ImmichPositionControllerTest extends TestCase {
 		$config = $this->createStub(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(static fn (string $app, string $key): string => $key === 'connections_file' ? self::PATH : '');
 		$connections = new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger());
-		return new PositionController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new PositionService($this->folderPositions, $time, $this->stats()), new ImmichPositions($this->immichPositions, $connections, $time));
+		return new PositionController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new PositionService($this->folderPositions, $time, $this->stats()), new ImmichPositions($this->immichPositions, $connections, $time));
 	}
 }

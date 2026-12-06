@@ -29,7 +29,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class EntryControllerTest extends TestCase {
@@ -45,7 +44,7 @@ final class EntryControllerTest extends TestCase {
 		$listing = new ListingService(new UserFolderResolver($root), $this->listedFiles(), new EntryFactory($this->createStub(IFilesMetadataManager::class), new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill());
 		$request = $this->createStub(IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $params[$key] ?? $default);
-		return new EntryController(Application::APP_ID, $request, new ApiResponse($session, new NullLogger()), $this->folderSource(listing: $listing), $this->rootsGuard($roots));
+		return new EntryController(Application::APP_ID, $request, ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $this->folderSource(listing: $listing), $this->rootsGuard($roots));
 	}
 
 	// spec: LISTING-001.1

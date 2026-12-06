@@ -21,7 +21,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class TagControllerTest extends TestCase {
@@ -37,7 +36,7 @@ final class TagControllerTest extends TestCase {
 		$user->method('getUID')->willReturn('alice');
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
-		return new TagController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new TagService($this->store));
+		return new TagController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new TagService($this->store));
 	}
 
 	// spec: TAGS-001.5

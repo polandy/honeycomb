@@ -38,7 +38,6 @@ use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class MoveControllerTest extends TestCase {
@@ -53,7 +52,7 @@ final class MoveControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $this->treeUser() : null);
 		$move = new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin(), new LockWait(new FakeClock()), $this->originalsGuard());
-		return new MoveController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $move, new MoveTargetService($this->treeRoot()));
+		return new MoveController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $move, new MoveTargetService($this->treeRoot()));
 	}
 
 	// spec: MOVE-002.1

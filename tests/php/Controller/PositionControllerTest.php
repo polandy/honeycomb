@@ -30,7 +30,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class PositionControllerTest extends TestCase {
@@ -46,7 +45,7 @@ final class PositionControllerTest extends TestCase {
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new PositionController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new PositionService(new FakePositionStore(), $time, $this->stats()), new ImmichPositions(new FakeImmichPositionStore(), new Connections($this->createStub(IAppConfig::class), new FakeLocalFiles(), new ConnectionsFileShape(), new FakeLogger()), $time));
+		return new PositionController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new PositionService(new FakePositionStore(), $time, $this->stats()), new ImmichPositions(new FakeImmichPositionStore(), new Connections($this->createStub(IAppConfig::class), new FakeLocalFiles(), new ConnectionsFileShape(), new FakeLogger()), $time));
 	}
 
 	// spec: DECISIONS-002.1

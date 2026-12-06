@@ -27,7 +27,6 @@ use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class SeriesControllerTest extends TestCase {
@@ -51,7 +50,7 @@ final class SeriesControllerTest extends TestCase {
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturn($userFolder);
 		$service = new SeriesService($this->store, new UserPhotos(new UserFolderResolver($root)), $this->stats());
-		return new SeriesController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $service);
+		return new SeriesController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service);
 	}
 
 	// spec: SERIES-005.20, SERIES-005.21

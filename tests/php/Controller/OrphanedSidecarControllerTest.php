@@ -35,7 +35,6 @@ use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class OrphanedSidecarControllerTest extends TestCase {
@@ -57,7 +56,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(static fn (): int => $clock->now);
 		$trash = new OrphanedSidecarTrash(new UserPhotos($folders), $apps, new TrashBinGuard($userConfig, $appConfig), new TrashNameSpacing($time, $clock, new FakeLocks(), new FakeCacheFactory()), $this->createStub(LoggerInterface::class), new LockWait($clock));
-		return new OrphanedSidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new OrphanedSidecarScan($folders), $trash, $this->rootsGuard($roots));
+		return new OrphanedSidecarController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new OrphanedSidecarScan($folders), $trash, $this->rootsGuard($roots));
 	}
 
 	// spec: SETTINGS-001.36

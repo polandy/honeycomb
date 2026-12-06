@@ -21,7 +21,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class SettingsControllerTest extends TestCase {
@@ -41,7 +40,7 @@ final class SettingsControllerTest extends TestCase {
 			$this->stored["$userId/$app/$key"] = $value;
 			return true;
 		});
-		return new SettingsController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new SettingsService($config));
+		return new SettingsController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new SettingsService($config));
 	}
 
 	/** @return array<string, string> a method so psalm does not narrow the property */

@@ -37,7 +37,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class LibraryControllerTest extends TestCase {
@@ -65,7 +64,7 @@ final class LibraryControllerTest extends TestCase {
 		$time->method('getTime')->willReturn(1_772_407_800);
 		$service = new LibraryFolderService(new UserFolderResolver($root), $files, $this->summaries, $this->done, new CaptureTimes($this->createStub(IFilesMetadataManager::class)), $this->noBackfill(), $time, new StatsDay($this->createStub(IUserConfig::class), $time));
 		$done = new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->done, $time, $this->stats());
-		return new LibraryController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $service, $this->rootsGuard($roots), $done);
+		return new LibraryController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service, $this->rootsGuard($roots), $done);
 	}
 
 	// spec: FOLDERS-005.5, FOLDERS-005.8
