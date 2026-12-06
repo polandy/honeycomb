@@ -22,8 +22,8 @@ export const DONE = doneRow({ fileId: 3, path: '/Photos/Old', photos: 104, bytes
 export const READ_ONLY = row({ fileId: 4, path: '/Photos/Shared copy', permissions: 1 })
 export const PHONE = row({ fileId: 5, root: '/Phone', path: '/Phone/Camera' })
 
-export function fakeList(rows: readonly FolderRow[], state: FolderList['state']['value'] = 'ready', updating: LibraryScanning | null = null, withoutPhotos: Record<string, number> = {}) {
-	return { rows: shallowRef(rows), state: ref(state), updating: ref(updating), withoutPhotos: ref(withoutPhotos), shown: ref(true), refresh: vi.fn(async () => undefined) } satisfies FolderList
+export function fakeList(rows: readonly FolderRow[], state: FolderList['state']['value'] = 'ready', updating: LibraryScanning | null = null, withoutPhotos: Record<string, number> = {}, updateFailed = false) {
+	return { rows: shallowRef(rows), state: ref(state), updating: ref(updating), updateFailed: ref(updateFailed), withoutPhotos: ref(withoutPhotos), shown: ref(true), refresh: vi.fn(async () => undefined) } satisfies FolderList
 }
 
 export function mountScreen(list: FolderList, roots: readonly string[] = ['/Photos'], focusRow: { fileId: number } | null = null, includeSubfolders = true, originalsProtected = false) {
