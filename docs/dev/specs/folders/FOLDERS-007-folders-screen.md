@@ -290,6 +290,15 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 - **When** it shows *Your files and privacy*
 - **Then** the link ends in a chevron, so it reads as one that leads on
 
+### FOLDERS-007.30 – A large library stays responsive
+
+- **Given** *Folders* on a library of thousands of folders
+- **When** the filter *All* or *Suggested* is chosen, or the sort or the level changes
+- **Then** the first 40 rows show at once and more rows are added 40 at a time while the end of
+  the shown rows comes within one screen of the view, so the page answers input meanwhile; every
+  folder is reached by scrolling, the filter counts and the section counts stay those of every
+  row, and a list of 40 rows or fewer shows whole
+
 ## History
 
 | Date | Change |
@@ -307,3 +316,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-06 | .27 the root picker without sidecar counts, with "no photos" and room for the name, .28 the new root in view, .29 a chevron on the privacy link (owner, #120) |
 | 2026-12-06 | Failure and counting states of the progress card, chips and level card (FOLDERS-007.25) |
 | 2026-12-06 | The *Continue* card (.26) |
+| 2026-12-07 | Rows added as the list scrolls, so a large library stays responsive (.30, #220) |

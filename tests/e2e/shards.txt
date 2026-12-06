@@ -77,6 +77,7 @@
 4 0.1 tests/e2e/touch-target-faults.spec.ts
 5 12.6 tests/e2e/cull-finished.spec.ts
 5 8.1 tests/e2e/folders-done.spec.ts
+5 12.0 tests/e2e/folders-large.spec.ts
 5 61.1 tests/e2e/folders.spec.ts
 5 58.4 tests/e2e/image-budgets.spec.ts
 5 3.2 tests/e2e/image.spec.ts
