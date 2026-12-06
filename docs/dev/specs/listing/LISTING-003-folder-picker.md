@@ -69,8 +69,8 @@ The picker and the move dialog send the user's extension lists with each folder 
 On every tick the picker lists the ticked folders (LISTING-001), pairs them with the user's
 pairing settings (LISTING-002) and shows the count, "*n* photos in *m* folders"; the button names
 the photos it culls, "Cull *n* photos" ("Cull 2'297 photos", digits grouped by the locale), and
-reads *Choose* while there is nothing to cull. Each folder is listed once per switch position; only the
-latest ticks' count is shown. Opened with ticked folders, the folders above them start
+reads *Choose* while there is nothing to cull. Each folder is listed once per switch position; only
+the latest ticks' count is shown. Opened with ticked folders, the folders above them start
 expanded. Every folder above a ticked one shows a badge after its name, "*n* inside", counting
 the ticked folders at any depth below it, whether it is expanded or collapsed, ticked itself or
 not, and before its subfolders were ever loaded; its own checkbox still shows only its own tick.
