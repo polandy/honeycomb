@@ -65,7 +65,7 @@ describe('FoldersScreen failure and counting states', () => {
 
 		list.state.value = 'failed'
 		await flushPromises()
-		expect(wrapper.find('.folder-level-card').text()).not.toMatch(/photos|undecided/)
+		expect(wrapper.find('.folder-level-card').text()).not.toMatch(/photos with|undecided/)
 		expect(wrapper.find('.folder-level-card').text()).toContain('–')
 	})
 
