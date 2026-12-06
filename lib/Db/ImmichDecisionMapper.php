@@ -136,6 +136,44 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 	}
 
 	#[\Override]
+	public function markMissing(string $userId, string $connectionId, array $missing, int $since): void {
+		$this->atomic(function () use ($userId, $connectionId, $missing, $since): void {
+			foreach ([true, false] as $isMissing) {
+				$ids = array_map(strval(...), array_keys(array_filter($missing, static fn (bool $value): bool => $value === $isMissing)));
+				foreach (array_chunk($ids, self::IN_CHUNK) as $chunk) {
+					$query = $this->ownedUpdate($userId, $connectionId, $chunk);
+					$expr = $query->expr();
+					if ($isMissing) {
+						$query->set('missing_since', $query->createNamedParameter($since, IQueryBuilder::PARAM_INT))->andWhere($expr->isNull('missing_since'));
+					} else {
+						$query->set('missing_since', $query->createNamedParameter(null, IQueryBuilder::PARAM_NULL))->andWhere($expr->isNotNull('missing_since'));
+					}
+					$query->executeStatement();
+				}
+			}
+		}, $this->db);
+	}
+
+	#[\Override]
+	public function missingSince(string $userId, string $connectionId, array $assetIds): array {
+		$since = [];
+		foreach (array_chunk($assetIds, self::IN_CHUNK) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$expr = $query->expr();
+			$query->select('asset_id', 'missing_since')->from(self::DECISIONS)
+				->where($expr->eq('source', $query->createNamedParameter(self::SOURCE)))
+				->andWhere($expr->eq('connection_id', $query->createNamedParameter($connectionId)))
+				->andWhere($expr->eq('user_id', $query->createNamedParameter($userId)))
+				->andWhere($expr->in('asset_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)))
+				->andWhere($expr->isNotNull('missing_since'));
+			foreach ($this->rows($query) as $row) {
+				$since[(string)$row['asset_id']] = (int)$row['missing_since'];
+			}
+		}
+		return $since;
+	}
+
+	#[\Override]
 	public function find(string $userId, string $connectionId, array $assetIds): array {
 		$found = [];
 		foreach (array_chunk($assetIds, self::IN_CHUNK) as $chunk) {
@@ -262,6 +300,20 @@ final class ImmichDecisionMapper implements ImmichDecisionStore {
 	private function deleteChunk(string $table, string $connectionId, array $assetIds): void {
 		$query = $this->deleteFrom($table, $connectionId);
 		$query->andWhere($query->expr()->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)))->executeStatement();
+	}
+
+	/**
+	 * An update of the user's Immich decision rows of those assets under the connection.
+	 * @param list<string> $assetIds
+	 */
+	private function ownedUpdate(string $userId, string $connectionId, array $assetIds): IQueryBuilder {
+		$query = $this->db->getQueryBuilder();
+		$expr = $query->expr();
+		return $query->update(self::DECISIONS)
+			->where($expr->eq('source', $query->createNamedParameter(self::SOURCE)))
+			->andWhere($expr->eq('connection_id', $query->createNamedParameter($connectionId)))
+			->andWhere($expr->eq('user_id', $query->createNamedParameter($userId)))
+			->andWhere($expr->in('asset_id', $query->createNamedParameter($assetIds, IQueryBuilder::PARAM_STR_ARRAY)));
 	}
 
 	/** A delete of the connection's rows in the asset table, or of its Immich rows in the decision table. */
