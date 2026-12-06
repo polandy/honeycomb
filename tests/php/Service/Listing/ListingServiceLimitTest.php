@@ -211,6 +211,39 @@ final class ListingServiceLimitTest extends TestCase {
 	}
 
 	// spec: LISTING-001.24
+	public function testFilesOfOneBaseNameInTheRawAndRenderedSubfoldersAreOneGroup(): void {
+		$files = [
+			$this->file(1, '/Photos/JPG/a.jpg'),
+			$this->file(2, '/Photos/JPG/IMG.jpg'),
+			$this->file(3, '/Photos/JPG/IMG.jpeg'),
+			$this->file(4, '/Photos/RAW/IMG.nef'),
+		];
+		$metadata = [
+			1 => $this->metadata(['photos-original_date_time' => 1_500_000_000]),
+			2 => $this->metadata(['photos-original_date_time' => 1_510_000_000]),
+		];
+		$rules = PairingRules::fromRequest(null, null, 'RAW', 'JPG');
+
+		$listing = $this->service($this->rootWith(['/Photos' => $this->treeOf($files)]), $metadata, 3)->list($this->user(), 'Photos', true, [], $rules);
+
+		$this->assertSame([1], array_column($this->entriesOf($listing), 'fileId'));
+		$this->assertTrue($listing->jsonSerialize()['truncated']);
+	}
+
+	// spec: LISTING-001.24
+	public function testAFirstGroupLargerThanTheLimitLeavesTheListingEmpty(): void {
+		$folder = $this->folder('/Photos');
+		$folder->method('getDirectoryListing')->willReturn([$this->file(1, '/Photos/IMG.jpg'), $this->file(2, '/Photos/IMG.jpeg'), $this->file(3, '/Photos/IMG.nef'), $this->file(4, '/Photos/z.jpg')]);
+		$metadata = [1 => $this->metadata(['photos-original_date_time' => 1_500_000_000])];
+
+		$listing = $this->service($this->rootWith(['/Photos' => $folder]), $metadata, 2)->list($this->user(), 'Photos', false);
+
+		$this->assertSame([], $this->entriesOf($listing));
+		$this->assertTrue($listing->jsonSerialize()['truncated']);
+		$this->assertSame(4, $listing->jsonSerialize()['total']);
+	}
+
+	// spec: LISTING-001.24
 	public function testNoLimitSplitsTheFilesOfOneBaseName(): void {
 		$paths = ['a.jpg', 'a.nef', 'a.xmp', 'b.jpg', 'b.jpeg', 'b.nef', 'b.nef.xmp', 'b.xmp', 'c.cr3', 'c.nef', 'c.jpg', 'd.jpg', 'd_01.jpg.xmp', 'e.nef', 'e.xmp', 'f.xmp'];
 		$files = array_map(fn (string $path, int $id): File => $this->file($id + 1, "/Photos/$path"), $paths, array_keys($paths));
