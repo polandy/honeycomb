@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { recentFolderSets, withPosition } from '../../../src/logic/recent.ts'
+import { continuePosition, recentFolderSets, withPosition } from '../../../src/logic/recent.ts'
 
 const trip = { folderSet: { paths: ['/Trip', '/Day'], subfolders: false }, fileId: 2, decided: 1, total: 3 }
 const home = { folderSet: { paths: [''], subfolders: true }, fileId: 9, decided: 0, total: 40 }
@@ -37,5 +37,19 @@ describe('withPosition', () => {
 	it('keeps the 20 most recent', () => {
 		const many = Array.from({ length: 20 }, (_, index) => ({ ...home, folderSet: { paths: [`/${index}`], subfolders: false } }))
 		expect(withPosition(many, trip)).toEqual([trip, ...many.slice(0, 19)])
+	})
+})
+
+describe('continuePosition', () => {
+	const at = (path: string, decided: number, total: number) => ({ folderSet: { paths: [path], subfolders: false }, fileId: 1, decided, total })
+
+	// spec: FOLDERS-007.26
+	it('is the most recent position with undecided photos, skipping a finished one', () => {
+		expect(continuePosition([at('/A', 5, 5), at('/B', 9, 10), at('/C', 0, 4)])).toEqual(at('/B', 9, 10))
+	})
+
+	// spec: FOLDERS-007.26
+	it.each([[[]], [[at('/A', 5, 5), at('/B', 0, 0)]]])('is null without one: %j', (positions) => {
+		expect(continuePosition(positions)).toBeNull()
 	})
 })

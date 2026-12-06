@@ -12,6 +12,8 @@ const PHONE = { width: 410, height: 914 }
 const DESKTOP = { width: 1440, height: 900 }
 // Top of the compare, within the 1200 px screenshot width (docs/dev/02-workflow.md §2.7)
 const COMPARE_TOP = { x: 0, y: 0, width: 1200, height: 470 }
+/** The series badge's start inset in px (photo-tile.css). */
+const SERIES_BADGE_INSET = 6
 
 /** A burst of three photos a second apart, and two loose photos hours later. */
 const PHOTOS = [['IMG_0001', '10:00:01'], ['IMG_0002', '10:00:02'], ['IMG_0003', '10:00:03'], ['IMG_0004', '13:00:00'], ['IMG_0005', '16:00:00']] as const
@@ -92,9 +94,10 @@ test('merges two series and removes a photo from its series on a desktop, kept a
 	await cullFolder(page, folder)
 	const first = page.getByRole('gridcell', { name: /^IMG_0001.*Series edited by hand/ })
 	await expect(first.locator('.photo-tile__series .app-icon')).toHaveCount(1)
-	const pair = await first.locator('.photo-tile__pair').boundingBox()
+	// A JPG only tile has no pair badge; the series badge stays at the tile's start inset (photo-tile.css).
+	const tile = await first.boundingBox()
 	const badge = await first.locator('.photo-tile__series').boundingBox()
-	expect(badge?.x).toBe(pair?.x)
+	expect((badge?.x ?? 0) - (tile?.x ?? 0)).toBeCloseTo(SERIES_BADGE_INSET, 0)
 	await first.screenshot({ path: testInfo.outputPath('series-badge-pinned.png'), animations: 'disabled' })
 	await first.getByRole('button', { name: 'Series of 4 – compare' }).click()
 	await expect(page.locator('.series-compare__subtitle')).toHaveText(/ · edited by hand$/)

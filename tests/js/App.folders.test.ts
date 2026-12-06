@@ -94,6 +94,20 @@ describe('App: Folders', () => {
 		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
 	})
 
+	// spec: FOLDERS-007.26
+	it('continues the last folder set in the loupe at its first undecided photo, with Back to folders', async () => {
+		const { wrapper, listed } = openApp()
+		await flushPromises()
+
+		wrapper.findComponent(FoldersHome).props('home').continueLast()
+		await flushPromises()
+
+		expect(listed).toEqual(['/Photos/Trip'])
+		expect(listShown(wrapper)).toBe(false)
+		expect(wrapper.findComponent(GridToolbar).props('folders')).toMatchObject({ set: TRIP, back: true })
+		expect(wrapper.findComponent(PhotoLoupe).props('index')).toBe(0)
+	})
+
 	// spec: MOVE-005.12
 	it('moves a folder with a stored position through its grid from the start, with Back to folders and the move dialog on every picture', async () => {
 		const { wrapper, listed } = openApp()

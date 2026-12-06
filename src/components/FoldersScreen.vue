@@ -9,10 +9,12 @@ import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { FolderFilter, FolderSort } from '../logic/folder-list.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { ResumePosition } from '../logic/resume-position.ts'
 
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import ContinueCard from './ContinueCard.vue'
 import FolderBreadcrumb from './FolderBreadcrumb.vue'
 import FolderLevelCard from './FolderLevelCard.vue'
 import FolderLevelList from './FolderLevelList.vue'
@@ -25,7 +27,7 @@ import FoldersUpdating from './FoldersUpdating.vue'
 import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { progressSummary, progressTitle, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
-import { breadcrumb, buildHierarchy } from '../logic/folder-hierarchy.ts'
+import { breadcrumb, buildHierarchy, startLevel } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
@@ -43,6 +45,8 @@ const props = defineProps<{
 	includeSubfolders: boolean
 	/** Whether an admin protects the originals, which hides *Move folder…* (MOVE-004.31). */
 	originalsProtected?: boolean
+	/** The position of the folder set culled last, null for none (FOLDERS-007.26). */
+	last?: ResumePosition | null
 }>()
 
 const emit = defineEmits<{
@@ -57,6 +61,8 @@ const emit = defineEmits<{
 	cullNew: [set: FolderSet]
 	/** Move the folder without its subfolders through its grid (MOVE-005.12). */
 	moveFolder: [set: FolderSet]
+	/** Continue the folder set culled last at its first undecided photo (FOLDERS-007.26). */
+	continue: []
 	'update:includeSubfolders': [on: boolean]
 }>()
 
@@ -70,6 +76,8 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 const rows = computed(() => props.folders.rows.value)
 const tree = computed(() => buildHierarchy(props.roots, rows.value))
 const level = computed(() => shownLevel(tree.value, chosen.value))
+/** Whether the shown level is the one *Folders* opens on (FOLDERS-007.26). */
+const atStart = computed(() => level.value === null || level.value.path === startLevel(tree.value))
 const crumbs = computed(() => (level.value === null ? [] : breadcrumb(level.value.root, level.value.path)))
 const flat = computed(() => flatRows(tree.value, level.value).filter((each) => props.roots.includes(each.root)))
 const listing = computed(() => buildFolderList(flat.value, { roots: level.value === null ? props.roots : [level.value.root], root: null, filter: filter.value, sort: sort.value }))
@@ -158,6 +166,10 @@ function cull(row: FolderRow, subfolders: boolean) {
 			</template>
 		</PageTitleRow>
 		<div class="folders-screen__body">
+			<ContinueCard
+				v-if="atStart && props.last != null && props.last.decided < props.last.total"
+				:position="props.last"
+				@continue="emit('continue')" />
 			<FoldersProgress
 				:titled="false"
 				:root="root"

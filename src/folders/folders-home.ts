@@ -10,6 +10,7 @@ import type { FoldersOptions, LibraryApi } from './folders.ts'
 import { computed, watch } from 'vue'
 import { isRateable } from '../logic/folder-row.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
+import { continuePosition } from '../logic/recent.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useFolderDone } from './folder-done.ts'
 import { useFolders } from './folders.ts'
@@ -25,6 +26,8 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	/** Whether a folder set is being listed to open. */
 	listing(): boolean
 	positionOf(set: FolderSet): ResumePosition | null
+	/** The stored positions, the most recent first. */
+	positions(): readonly ResumePosition[]
 	/** Opens a folder set at its stored position, as *Recent* does. */
 	openPosition(position: ResumePosition): void
 	/** Opens a folder set at the start of its grid. */
@@ -41,10 +44,12 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	setFlags(flags: Filters['flags']): void
 	/** Opens the move dialog on every picture of the open cull (MOVE-005.1). */
 	moveAll(): void
+	/** Opens the loupe of the open cull at its first undecided photo (FOLDERS-007.26). */
+	openFirstUndecided(): void
 }
 
 /** What the list does once the cull it opened shows: nothing, the new photos' filter, or the move dialog. */
-type Then = 'none' | 'new' | 'move'
+type Then = 'none' | 'new' | 'move' | 'undecided'
 
 /** The list as the start screen: culls opened from it offer *Back to folders* (FOLDERS-007.13 to .16). */
 export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: FoldersHomeOptions) {
@@ -54,6 +59,9 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 	let culled: string | null = null
 	/** What the cull the list opens does once it shows. */
 	let then: Then = 'none'
+
+	/** The folder set culled last that has undecided photos. */
+	const last = computed(() => continuePosition(options.positions()))
 
 	/** Culls one folder from the list, at its stored position when it has one. */
 	function cull(set: FolderSet) {
@@ -70,12 +78,20 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		open(set, 'move')
 	}
 
+	/** Continues the folder set culled last: its grid, then the loupe at the first undecided photo (FOLDERS-007.26). */
+	function continueLast() {
+		const position = last.value
+		if (position !== null) {
+			open(position.folderSet, 'undecided', true)
+		}
+	}
+
 	/** Opens the folder set from the list, then does `next` once it shows. */
-	function open(set: FolderSet, next: Then) {
+	function open(set: FolderSet, next: Then, fromStart = false) {
 		culled = folderSetKey(set)
 		then = next
 		folders.leave(true)
-		const position = next === 'move' ? null : options.positionOf(set)
+		const position = next === 'move' || fromStart ? null : options.positionOf(set)
 		if (position === null) {
 			fireAndLog(options.openSet(set), 'Could not open the folder set')
 		} else {
@@ -103,6 +119,9 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		}
 		if (fromList && then === 'move') {
 			options.moveAll()
+		}
+		if (fromList && then === 'undecided') {
+			options.openFirstUndecided()
 		}
 		then = 'none'
 	})
@@ -136,6 +155,8 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		cull,
 		cullNew,
 		moveFolder,
+		last,
+		continueLast,
 		hide,
 		markDone: done.markDone,
 		reopen: done.reopen,

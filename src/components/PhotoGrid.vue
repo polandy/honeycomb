@@ -20,6 +20,7 @@ import { UNDECIDED } from '../logic/decision.ts'
 import { anchoredScrollTop, focusStep, gridLayout, renderedRows, revealScrollTop, stickyHeader, tileAt } from '../logic/grid-layout.ts'
 import { IMAGE_LOADS_IN_FLIGHT, imageMember } from '../logic/image-tiers.ts'
 import { createLoadQueue } from '../logic/load-queue.ts'
+import { hasRaw } from '../logic/pair-badge.ts'
 import { groupByFolder as folderGroups } from '../logic/picture-order.ts'
 import { NO_SELECTION } from '../logic/selection.ts'
 import { decodeSource } from '../loupe/loupe-prefetch.ts'
@@ -47,6 +48,9 @@ const props = withDefaults(defineProps<PhotoGridProps>(), {
 	frame: browserFrame,
 })
 const emit = defineEmits<PhotoGridEmits>()
+
+/** Whether any picture has a RAW, so a rendered-only tile's badge tells something (GRID-001.28). */
+const rawInSet = computed(() => hasRaw(props.pictures))
 
 const GAP = 8
 const HEADER_HEIGHT = 40
@@ -267,6 +271,7 @@ defineExpose({
 							:unsaved="picture === props.unsaved"
 							:readOnly="props.readOnly(picture)"
 							:badges="props.badgesOf(picture)"
+							:rawInSet="rawInSet"
 							:selecting="props.selecting"
 							:selected="props.selection.ids.has(imageMember(picture).fileId)"
 							:loads="loads"

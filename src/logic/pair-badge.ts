@@ -23,6 +23,11 @@ export function pairBadge(picture: Picture<PairingEntry>): PairBadge {
 		: { kind: 'pair', label: `${badgeExtension(picture.rendered)}+${badgeExtension(picture.raw)}` }
 }
 
+/** Whether any picture has a RAW, so a rendered-only badge tells it apart (GRID-001.28). */
+export function hasRaw(pictures: readonly Picture<PairingEntry>[]): boolean {
+	return pictures.some((picture) => picture.raw !== null)
+}
+
 /** The member's extension as the badge shows it. */
 export function badgeExtension(member: PairingEntry): string {
 	const { extension } = parseFileName(member.path)

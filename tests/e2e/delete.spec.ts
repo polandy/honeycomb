@@ -100,7 +100,13 @@ test('deletes the rejects from the More menu while the flag filter hides them', 
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
 	await page.getByRole('button', { name: 'More', exact: true }).click()
 	const item = page.getByRole('button', { name: /^Review rejects 1/ })
-	await expect(item.locator('kbd')).toHaveText('Ctrl+Backspace')
+	// A touch device has no shortcut to show (GRID-001.29).
+	const touch = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)
+	if (touch) {
+		await expect(item.locator('kbd')).toHaveCount(0)
+	} else {
+		await expect(item.locator('kbd')).toHaveText('Ctrl+Backspace')
+	}
 	await item.click()
 
 	const review = page.getByRole('dialog', { name: 'Review rejects' })
