@@ -15,10 +15,35 @@ const HTTP_BAD_REQUEST = 400
 /** The `reason` of a save refused because a sidecar's content is no XMP packet. */
 const NOT_XMP = 'not-xmp'
 
-/** The bytes, ETag, size and mtime of each sidecar, or why it could not be read, in the order asked, packed by the listed `sizes` (ADR 0017, ADR 0032). */
+/** The bytes, ETag, size and mtime of each sidecar, or why it could not be read, in the order asked, packed by the listed `sizes`; ids the server deferred are asked again in the next round (ADR 0017, ADR 0032, XMP-002.20). */
 export async function lookupSidecars(fileIds: readonly number[], sizes: ReadonlyMap<number, number> = new Map()): Promise<SidecarLookupAnswer[]> {
-	const answers = await inPacks(packRequests(fileIds, (fileId) => sizes.get(fileId) ?? 0), async (batch) => answersOf(await axios.post<unknown>(generateUrl(`${API}/sidecars/lookup`), { fileIds: batch }), 'sidecars', batch.length))
-	return answers.map((answer) => (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string), etag: answer.etag, size: answer.size, mtime: answer.mtime } : { result: answer.result }) as SidecarLookupAnswer)
+	const results = new Map<number, SidecarLookupAnswer>()
+	const deferredBefore = new Set<number>()
+	let pending = [...fileIds]
+	while (pending.length > 0) {
+		const deferred: number[] = []
+		for (const batch of packRequests(pending, (fileId) => sizes.get(fileId) ?? 0)) {
+			const answers = answersOf(await axios.post<unknown>(generateUrl(`${API}/sidecars/lookup`), { fileIds: batch }), 'sidecars', batch.length)
+			answers.forEach((answer, index) => {
+				const fileId = batch[index]!
+				if (answer.result !== 'deferred') {
+					results.set(fileId, lookupAnswerOf(answer))
+				} else if (batch.length === 1 && deferredBefore.has(fileId)) {
+					results.set(fileId, { result: 'failed' })
+				} else {
+					deferredBefore.add(fileId)
+					deferred.push(fileId)
+				}
+			})
+		}
+		pending = deferred
+	}
+	return fileIds.map((fileId) => results.get(fileId) as SidecarLookupAnswer)
+}
+
+/** The lookup answer of the wire form of one sidecar. */
+function lookupAnswerOf(answer: Record<string, unknown>): SidecarLookupAnswer {
+	return (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string), etag: answer.etag, size: answer.size, mtime: answer.mtime } : { result: answer.result }) as SidecarLookupAnswer
 }
 
 /** The XMP packet each JPEG embeds, or why there is none, in the order asked (ADR 0023). */
