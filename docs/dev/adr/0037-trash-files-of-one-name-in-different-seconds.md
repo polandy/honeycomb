@@ -41,10 +41,14 @@ The options:
 
 - A bulk delete keeps every file of one name in the trash bin, each restorable to its folder.
 - A request with many files of one name takes up to a second longer per extra such file.
-- Another request: before each delete `TrashNameSpacing` takes a lock named by user, file name
-  and second, for the current and the next one as Nextcloud may read its clock after the boundary
-  (`ILockingProvider`, never released), and pauses for the next second while another
-  request holds it (amended 2026-12-04, review 2026-12-02 B7).
+- Another request: `TrashNameSpacing` takes a lock named by user and file name while a delete
+  runs (`ILockingProvider`), and keeps the second the delete ended in for five seconds in the
+  distributed cache (`ICacheFactory`); a file of that name waits for the next second while either
+  exists. Nextcloud frees a request's locks when it ends and may stamp the trash copy later than
+  the request claimed, e.g. on a starved host, so locks keyed by the second protected only
+  requests that overlapped (amended 2026-12-06, review 2026-12-02 B7).
 - Not covered: a file of the same name trashed in the same second in Files, or by the replace of
   a move (MOVE-002); looking into the trash bin can be added behind `TrashNameSpacing` later.
 - An upstream fix (a free name instead of the unlink) would let `TrashNameSpacing` go.
+- Without a distributed cache Nextcloud falls back to the local one, shared by one host's PHP
+  processes; without any cache only overlapping requests are kept apart.
