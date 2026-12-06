@@ -47,6 +47,7 @@ test('asks before the Library link leaves a cull with a pending save, Cancel sta
 	const folder = `Leave ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
+	await upload(page, `${folder}/IMG_0002.jpg`, JPEG)
 	await cullFolder(page, folder)
 	let release = () => {}
 	const held = new Promise<void>((resolve) => (release = resolve))
