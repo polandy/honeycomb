@@ -1,3 +1,4 @@
+import type { ShallowRef } from 'vue'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DecisionIntent } from '../logic/decision-change.ts'
@@ -9,8 +10,8 @@ import type { SaveResult } from '../logic/save-queue.ts'
 import type { DecisionStep, DescribedStep, PickRestStep, ReductionStep } from '../logic/undo.ts'
 import type { useToast } from '../shared/toast.ts'
 
-import { computed, shallowRef } from 'vue'
-import { commonDecision, resolveChange, withRows } from '../logic/decision-change.ts'
+import { shallowRef, triggerRef } from 'vue'
+import { applyRows, commonDecision, decisionsAt, resolveChange } from '../logic/decision-change.ts'
 import { decisionsByFileId } from '../logic/decision.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { saveQueue } from '../logic/save-queue.ts'
@@ -28,7 +29,7 @@ export type DecisionMove = readonly [Decision, Decision]
 /** A step that sets decision rows. */
 export type RowStep = DecisionStep | PickRestStep | ReductionStep
 
-/** The rows a step just showed: those it replaced and those it wrote, the decisions before and whether it was taken back. */
+/** The rows a step just showed: those it replaced and those it wrote, the decisions their file ids held before and whether it was taken back. */
 export interface CullWrite {
 	readonly from: readonly StoredDecision[]
 	readonly to: readonly StoredDecision[]
@@ -55,17 +56,20 @@ const isRowStep = <Other extends DescribedStep>(step: RowStep | Other): step is 
 
 /** The decisions of every cull: shown at once by file id, kept by the source, undone as steps of any kind (ADR 0058). */
 export function useCullSteps<Other extends DescribedStep = never>(context: CullStepsContext<Other>) {
-	const decided = shallowRef<ReadonlyMap<PictureId, Decision>>(new Map())
+	/** Changed in place and triggered, so a decision copies nothing of the listing's size. */
+	const decided = shallowRef(new Map<PictureId, Decision>())
 	/** The pictures a step of the user wrote since the folder set opened. */
-	const stepped = shallowRef<ReadonlySet<PictureId>>(new Set())
+	const stepped = shallowRef(new Set<PictureId>())
 	const history = useCullHistory<RowStep | Other>((step, back) => (isRowStep(step) ? show(step, back) : context.effects(step, back)), context.gone)
 
 	/** Shows the rows a step wrote, or replaced when `back`, and hands them to the source. */
 	function show(step: RowStep, back: boolean) {
 		const [from, to] = back ? [step.after, step.before] : [step.before, step.after]
-		const before = decided.value
-		decided.value = withRows(before, to)
-		stepped.value = new Set([...stepped.value, ...to.map(({ fileId }) => fileId)])
+		const fileIds = to.map(({ fileId }) => fileId)
+		const before = decisionsAt(decided.value, fileIds)
+		put(to)
+		fileIds.forEach((fileId) => stepped.value.add(fileId))
+		triggerRef(stepped)
 		context.write({ from, to, before, back })
 	}
 
@@ -83,7 +87,8 @@ export function useCullSteps<Other extends DescribedStep = never>(context: CullS
 
 	/** Shows the rows with no step, as read from the source. */
 	function put(rows: readonly StoredDecision[]) {
-		decided.value = withRows(decided.value, rows)
+		applyRows(decided.value, rows)
+		triggerRef(decided)
 	}
 
 	/** The decision the picture carries now: its rendered member's, else its RAW's, else the stored one. */
@@ -106,7 +111,8 @@ export function useCullSteps<Other extends DescribedStep = never>(context: CullS
 
 	/** Whether a user step wrote the picture's decision, not a read from a sidecar. */
 	const isStepped = (picture: Picture<SourceEntry>) => stepped.value.has(imageMember(picture).fileId)
-	return { decided: computed(() => decided.value), isStepped, open, clear, put, decisionOf, common, decide, record: history.record, undo: history.undo, redo: history.redo }
+	const shown: Readonly<ShallowRef<ReadonlyMap<PictureId, Decision>>> = decided
+	return { decided: shown, isStepped, open, clear, put, decisionOf, common, decide, record: history.record, undo: history.undo, redo: history.redo }
 }
 
 /** The decisions shown, as the folder cull's writes read and take them back. */
