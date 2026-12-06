@@ -118,3 +118,22 @@ test('marks the page shown and opens the cull page\'s settings from a page of it
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible()
 	await expect(page).toHaveURL(/\/apps\/honeycomb\/$/)
 })
+
+// spec: APP-001.30
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`draws the phone drawer opaque over a scrim in ${colorScheme} mode`, async ({ page }, testInfo) => {
+		await page.emulateMedia({ colorScheme })
+		await page.setViewportSize({ width: 412, height: 915 })
+		await page.goto('/index.php/apps/honeycomb/')
+		await expect(page.getByRole('heading', { name: 'Where is your library?' })).toBeVisible()
+		await page.locator('.app-navigation-toggle').click()
+		await shownNavigation(page, { width: 412 })
+
+		const drawer = page.locator('.app-navigation')
+		await expect.poll(() => drawer.evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/^rgb\(/)
+		const scrim = await drawer.evaluate((el) => getComputedStyle(el).boxShadow)
+		expect(scrim).toMatch(/rgba\(0, 0, 0, 0\.\d+\)/)
+		await page.screenshot({ path: testInfo.outputPath(`drawer-${colorScheme}.png`) })
+		await testInfo.attach(`drawer-${colorScheme}`, { path: testInfo.outputPath(`drawer-${colorScheme}.png`), contentType: 'image/png' })
+	})
+}
