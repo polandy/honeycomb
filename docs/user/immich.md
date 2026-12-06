@@ -17,6 +17,8 @@ connection's uploads newest first and loads more as you scroll.
 Every decision is kept in honeycomb's database, per connection and upload.
 honeycomb changes nothing in Immich yet: no rating, favourite, archive or trash bin, and nothing
 is deleted.
+When you delete a photo for good in Immich, honeycomb forgets its decision once the daily check has
+found it missing for a week. A photo in Immich's trash bin or archive keeps its decision.
 
 The grid shows what the connected Immich account's timeline holds. If it lists photos that are not
 yours, the account has partner sharing turned on; ask your Nextcloud admin for an account without

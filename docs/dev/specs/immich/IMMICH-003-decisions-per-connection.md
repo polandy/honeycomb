@@ -49,8 +49,9 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **Lifecycle:** a deleted user's rows go at once; rows of a connection that left the file go in
   the daily sweep, which sweeps nothing while the file is not configured, missing or invalid; a
   row whose asset Immich no longer lists in the upload library (deleted, trashed or archived there)
-  is deleted when a decision filter asks for it. A connection's position goes with its rows in
-  the sweep (IMMICH-003.18).
+  is deleted when a decision filter asks for it; a row whose asset Immich no longer holds at all
+  goes in the daily sweep after a week of being missing, and an implausible answer removes nothing
+  (IMMICH-003.30, .31). A connection's position goes with its rows in the sweep (IMMICH-003.18).
 - **Position and *Recent*:** the cull saves the loupe's asset as the connection's position through
   the positions endpoint (`{"immich": "<connectionId>"}`, `assetId`, `takenAt`, `decided`,
   `total`), once per change and once the counts are known; a connection has one position, which
@@ -139,7 +140,7 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
   trash bin or archived
 - **When** the user filters to *Picked* only
 - **Then** neither shows; a read request deletes no row, the daily sweep deletes the deleted asset's
-  row, so the counts no longer hold it; the trashed or archived asset keeps its row, so restoring it
+  row once it has been missing for a week (IMMICH-003.30), so the counts no longer hold it; the trashed or archived asset keeps its row, so restoring it
   in Immich brings its decision back; an Immich the sweep cannot reach keeps every row
 - **Note** Measured against Immich 3.4.2: a search by ids without `trashedAt` and `visibility`
   filters answers live, trashed and archived assets; an asset deleted for good is absent from it
@@ -262,3 +263,20 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **When** the daily sweep runs
 - **Then** they are removed and the new URL and account are remembered; a connection seen for the
   first time, an unchanged one and one Immich cannot answer for keep theirs
+
+### IMMICH-003.30 – An asset must be missing for a week before its decision goes
+
+- **Given** a row whose asset a search by ids does not list
+- **When** the daily sweep runs
+- **Then** the row is marked missing since that run and stays; a later run that finds the asset
+  again clears the mark; a run that finds it still missing a week (`GRACE_SECONDS`) or more after
+  the mark removes the row; an asset missing again after it was found starts a new week; a
+  database error while marking ends the run with nothing removed
+
+### IMMICH-003.31 – An implausible answer removes nothing
+
+- **Given** a connection with at least 10 rows
+- **When** the daily sweep's searches by ids leave more than 20 % (`MAX_MISSING_SHARE`) of the asked
+  ids unlisted, or answer an item without a string `id`, or answer anything but `200`
+- **Then** no row is marked or removed, and a warning names the connection and, for a share, the
+  counts asked and missing

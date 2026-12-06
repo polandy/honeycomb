@@ -141,6 +141,23 @@ final class ImmichDecisionMapperTest extends DbTestCase {
 		$this->assertCount(1, $this->decisions->find('bob', 'alice-phone', [self::id(3)]));
 	}
 
+	// spec: IMMICH-003.30
+	public function testMarksTheUsersRowsMissingOnceAndClearsTheMarkOfTheFoundOnes(): void {
+		$this->decisions->save('alice', 'alice-phone', array_map(self::decision(...), range(1, self::BEYOND_CHUNK)), 100);
+		$this->decisions->save('bob', 'alice-phone', [self::decision(self::BEYOND_CHUNK + 1)], 100);
+		$all = array_map(self::id(...), range(1, self::BEYOND_CHUNK + 1));
+
+		$this->decisions->markMissing('alice', 'alice-phone', array_fill_keys($all, true), 500);
+		$this->decisions->markMissing('alice', 'alice-phone', [self::id(1) => true, self::id(2) => false], 900);
+
+		$since = $this->decisions->missingSince('alice', 'alice-phone', $all);
+		$this->assertCount(self::BEYOND_CHUNK - 1, $since);
+		$this->assertSame(500, $since[self::id(1)]);
+		$this->assertArrayNotHasKey(self::id(2), $since);
+		$this->assertSame(500, $since[self::id(self::BEYOND_CHUNK)]);
+		$this->assertSame([], $this->decisions->missingSince('bob', 'alice-phone', $all));
+	}
+
 	// spec: IMMICH-003.10
 	public function testKeepsOnlyTheRowsOfTheConnectionsGivenForTheirUser(): void {
 		$this->decisions->save('alice', 'alice-phone', [self::decision(1)], 100);
