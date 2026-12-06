@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\Store\AppData;
 use OCA\Honeycomb\Domain\Store\AppRemoval;
+use OCA\Honeycomb\Service\Lifecycle\NonPhotoFlags;
 use OCA\Honeycomb\Service\Lifecycle\OrphanedFlags;
 use OCA\Honeycomb\Tests\Service\FakeExistingFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
@@ -21,13 +22,17 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class CleanupTest extends TestCase {
+	private FakeFlagStore $store;
+
 	private function command(?AppData $data = null, ?AppRemoval $removal = null): Cleanup {
 		$store = new FakeFlagStore();
 		$store->rows = [7 => new FileFlag(7, Flag::Picked, false, 100), 8 => new FileFlag(8, Flag::Rejected, true, 100), 9 => new FileFlag(9, Flag::Unflagged, false, 100)];
 		$files = new FakeExistingFiles();
 		$files->vanished = [7];
 		$files->trashed = [8];
-		return new Cleanup(new OrphanedFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
+		$files->nonPhotos = [9];
+		$this->store = $store;
+		return new Cleanup(new OrphanedFlags($store, $files), new NonPhotoFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
 	}
 
 	// spec: DECISIONS-001.32
@@ -43,6 +48,26 @@ final class CleanupTest extends TestCase {
 		$this->assertStringContainsString('Removed 2 orphaned flag rows.', $tester->getDisplay());
 		$this->assertSame(Command::SUCCESS, $tester->execute([]));
 		$this->assertStringContainsString('Removed 0 orphaned flag rows.', $tester->getDisplay());
+	}
+
+	// spec: DECISIONS-001.48
+	public function testNonPhotosDryRunCountsTheRowsAndRemovesNone(): void {
+		$tester = new CommandTester($this->command());
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--non-photos' => true, '--dry-run' => true]));
+		$this->assertStringContainsString('Dry run: 1 flag row of a file that is no photo would be removed, nothing was deleted.', $tester->getDisplay());
+		$this->assertSame([7, 8, 9], array_keys($this->store->rows));
+	}
+
+	// spec: DECISIONS-001.48
+	public function testNonPhotosRemovesTheRowsOfFilesThatAreNoPhotoAndNoneTheSecondTime(): void {
+		$tester = new CommandTester($this->command());
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--non-photos' => true]));
+		$this->assertStringContainsString('Removed 1 flag row of a file that is no photo.', $tester->getDisplay());
+		$this->assertSame([7, 8], array_keys($this->store->rows));
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--non-photos' => true]));
+		$this->assertStringContainsString('Removed 0 flag rows of a file that is no photo.', $tester->getDisplay());
 	}
 
 	private function data(): FakeAppData {

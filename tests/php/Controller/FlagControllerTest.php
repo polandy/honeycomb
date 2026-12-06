@@ -61,6 +61,29 @@ final class FlagControllerTest extends TestCase {
 		$this->assertSame(['saved' => [7], 'skipped' => [['fileId' => 8, 'reason' => 'notFound']]], json_decode($response->render(), true));
 	}
 
+	// spec: DECISIONS-001.47
+	public function testASaveWithAnImageWritesItsRow(): void {
+		$response = $this->controller()->save([self::PICKED]);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame([7], array_keys($this->store->rows));
+	}
+
+	/** @return array<string, array{int}> */
+	public static function notPhotos(): array {
+		return ['an XMP sidecar' => [51], 'a text file' => [50]];
+	}
+
+	// spec: DECISIONS-001.47
+	#[DataProvider('notPhotos')]
+	public function testASaveWithAnEntryThatIsNoPhotoIsRefusedNamingItAndWritesNothing(int $fileId): void {
+		$response = $this->controller()->save([self::PICKED, ['fileId' => $fileId, 'flag' => 'picked', 'keepRaw' => false]]);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'request', 'reason' => 'not-a-photo', 'fileId' => $fileId], json_decode($response->render(), true));
+		$this->assertSame([], $this->store->rows);
+	}
+
 	// spec: DECISIONS-001.27
 	public function testATakeOverAnswersWhatItInserted(): void {
 		$response = $this->controller()->takeOver([self::PICKED]);
