@@ -24,7 +24,7 @@ export type PairingExtensions = Pick<PairingSettings, 'rawExtensions' | 'rendere
 export interface ListOptions {
 	readonly schedule?: Schedule
 	readonly signal?: AbortSignal
-	/** The settings the server pairs the files into pictures with, for the picture cap (ADR 0078); its defaults without them. */
+	/** The settings the server pairs the files into pictures with, for the picture cap (ADR 0082); its defaults without them. */
 	readonly pairing?: PairingSettings
 }
 

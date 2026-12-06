@@ -1,8 +1,12 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0082). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0084). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
+
+**Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
+names both files. Parallel branches pick the same next number: on a merge conflict or a red check,
+the PR that merges second takes the next free number, renames its file and updates every reference.
 
 **Status line:** `proposed, awaiting owner approval` until the owner approves, then `accepted`, or
 `superseded by [NNNN]`; nothing else. The detail lives in the
@@ -26,7 +30,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Tags | [0022](0022-tag-storage.md) |
 | Quality values | [0046](0046-quality-values-per-file-version.md) |
 | Statistics, internal API, trash bin dependency | [0039](0039-statistics-as-daily-counters.md), [0076](0076-internal-api-statistics-retention-and-trash-bin-dependency.md) |
-| Listing, folders, folder sets | [0009](0009-listing-endpoint.md), [0011](0011-folder-endpoint.md), [0034](0034-folder-set-key-leaves-out-covered-folders.md), [0035](0035-folder-set-excludes-subfolders.md), [0038](0038-look-file-ids-up-in-batches.md), [0078](0078-the-entries-endpoint-caps-pictures.md) (picture cap), [0080](0080-list-entries-from-the-file-cache.md) (file cache rows) |
+| Listing, folders, folder sets | [0009](0009-listing-endpoint.md), [0011](0011-folder-endpoint.md), [0034](0034-folder-set-key-leaves-out-covered-folders.md), [0035](0035-folder-set-excludes-subfolders.md), [0038](0038-look-file-ids-up-in-batches.md), [0082](0082-the-entries-endpoint-caps-pictures.md) (picture cap), [0083](0083-list-entries-from-the-file-cache.md) (file cache rows) |
 | Folder hierarchy, done status, progress | [0060](0060-folder-hierarchy-scope-and-derived-done.md), [0049](0049-folders-to-cull-done-status-and-library-progress.md), [0068](0068-folders-without-photos-count.md), [0062](0062-photos-added-from-the-folder-summaries-shot-days.md) |
 | Library scan job | [0072](0072-library-scan-as-a-background-job.md) |
 | Images and previews | [0010](0010-image-endpoint-and-background-previews.md), [0082](0082-one-fixed-image-path.md), [0045](0045-render-written-photos-in-the-background.md), [0050](0050-preview-lock-through-core-locking.md) |

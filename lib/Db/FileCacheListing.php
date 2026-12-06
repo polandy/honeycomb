@@ -22,7 +22,7 @@ use OCP\Files\Storage\IStorage;
 use OCP\IDBConnection;
 use OCP\Share\IManager as IShareManager;
 
-/** Reads the listed files of a folder set from the file cache, per storage a page at a time by file id (ADR 0080). */
+/** Reads the listed files of a folder set from the file cache, per storage a page at a time by file id (ADR 0083). */
 final class FileCacheListing implements ListedFiles {
 	/** Rows per keyset page. */
 	public const int PAGE = 1_000;
