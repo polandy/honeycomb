@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN_STATE } from './admin.ts'
-import { openFolderPicker } from './cull.ts'
+import { openFolderPicker, setPickerSubfolders } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { PORT } from './server.ts'
 
@@ -87,8 +87,9 @@ test('marks the folders below a ticked one as included while Include subfolders 
 
 	await item(root).click()
 	await item(root).locator('.folder-tree__twisty').click()
+	await setPickerSubfolders(picker, false)
 	await expect(item('2026').locator('.folder-tree__included')).toHaveCount(0)
-	await picker.getByText('Include subfolders', { exact: true }).click()
+	await setPickerSubfolders(picker, true)
 
 	await expect(item('2026')).toHaveAccessibleName(/^2026\s*included with Tree [0-9a-f]+ 1 photo with subfolders$/)
 	await expect(item('2026')).toHaveAttribute('aria-selected', 'false')
@@ -102,7 +103,7 @@ test('excludes an included folder on a tap and includes it again on Enter', asyn
 	const picker = page.getByRole('dialog', { name: 'Choose folders' })
 	await item(root).click()
 	await item(root).locator('.folder-tree__twisty').click()
-	await picker.getByText('Include subfolders', { exact: true }).click()
+	await setPickerSubfolders(picker, true)
 	await expect(picker.getByText('1 photo in 1 folder')).toBeVisible()
 
 	await item('2026').click()

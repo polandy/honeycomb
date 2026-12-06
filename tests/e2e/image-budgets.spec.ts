@@ -86,7 +86,7 @@ async function openFolder(page: Page, folder: string) {
 	await picker.getByRole('treeitem', { name: folder }).click()
 	const watch = await watchInFlight(page)
 	await startTiming(page, { small: '.photo-tile__image[src*="size=256"]', sharp: '.photo-tile__image[src*="size=1024"]' })
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 	return { times: await shown<'small' | 'sharp'>(page), peak: watch.peak }
 }
 

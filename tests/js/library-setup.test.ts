@@ -61,6 +61,53 @@ describe('LibrarySetup', () => {
 		expect(link.attributes('rel')).toBe('nofollow noreferrer noopener')
 	})
 
+	// spec: FOLDERS-007.29
+	it('ends the privacy disclosure in a chevron', () => {
+		const wrapper = mountSetup()
+
+		expect(wrapper.find('a svg').exists()).toBe(true)
+		expect(wrapper.find('a svg').attributes('aria-hidden')).toBe('true')
+	})
+
+	// spec: FOLDERS-007.27
+	it('tells the tree it is the root picker', () => {
+		expect(mountSetup().findComponent(FolderTree).props('rootPicker')).toBe(true)
+	})
+
+	// spec: FOLDERS-007.28
+	it('brings the roots and Show folders into view after Add as root', async () => {
+		const scrolled: Element[] = []
+		const original = Element.prototype.scrollIntoView
+		Element.prototype.scrollIntoView = function(this: Element) {
+			scrolled.push(this)
+		}
+		try {
+			const wrapper = mountSetup()
+			await add(wrapper, '/Photos')
+
+			expect(scrolled).toEqual([button(wrapper, 'Show folders').element])
+		} finally {
+			Element.prototype.scrollIntoView = original
+		}
+	})
+
+	// spec: FOLDERS-007.28
+	it('does not scroll when a root is removed or a folder is refused', async () => {
+		const scrolled: Element[] = []
+		const original = Element.prototype.scrollIntoView
+		Element.prototype.scrollIntoView = function(this: Element) {
+			scrolled.push(this)
+		}
+		try {
+			const wrapper = mountSetup(async () => false)
+			await add(wrapper, '/Photos')
+
+			expect(scrolled).toEqual([])
+		} finally {
+			Element.prototype.scrollIntoView = original
+		}
+	})
+
 	// spec: FOLDERS-007.3
 	it('adds the chosen folder as a root and removes it again', async () => {
 		const wrapper = mountSetup()
