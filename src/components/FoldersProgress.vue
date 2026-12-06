@@ -3,11 +3,12 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { Figures } from '../folders/folders-text.ts'
 import type { FolderProgress } from '../logic/folder-progress.ts'
 
 import { computed } from 'vue'
 import ProgressBar from './ProgressBar.vue'
-import { progressSummary, progressTexts, progressTitle } from '../folders/folders-text.ts'
+import { progressSummary, progressTexts, progressTitle, unsettledText } from '../folders/folders-text.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -20,8 +21,11 @@ const props = withDefaults(defineProps<{
 	perRoot: readonly { readonly root: string, readonly progress: FolderProgress }[]
 	/** Whether the card shows its own title; false where the page's title row shows it. */
 	titled?: boolean
+	/** Whether the totals are final; the card shows no number otherwise. */
+	figures?: Figures
 }>(), {
 	titled: true,
+	figures: 'final',
 })
 
 const texts = computed(() => progressTexts(props.progress))
@@ -33,31 +37,36 @@ const texts = computed(() => progressTexts(props.progress))
 			<h2 class="folders-progress__name" :translate="props.root === null ? undefined : 'no'">
 				{{ progressTitle(props.root) }}
 			</h2>
-			<span class="folders-progress__summary">{{ progressSummary(props.root, props.roots, props.progress) }}</span>
+			<span class="folders-progress__summary">{{ props.figures === 'final' ? progressSummary(props.root, props.roots, props.progress) : unsettledText(props.figures) }}</span>
 		</div>
-		<p class="folders-progress__headline">
-			{{ texts.headline }}
+		<p v-if="props.figures !== 'final'" class="folders-progress__headline">
+			{{ unsettledText(props.figures) }}
 		</p>
-		<ProgressBar
-			class="folders-progress__bar"
-			:label="texts.headline"
-			:value="props.progress.donePhotos"
-			:max="props.progress.photos" />
-		<p class="folders-progress__lines">
-			<span>{{ texts.month }}</span>
-			<span>{{ texts.decided }}</span>
-		</p>
-		<ul v-if="props.perRoot.length > 0" class="folders-progress__roots">
-			<li v-for="each in props.perRoot" :key="each.root" class="folders-progress__root">
-				<span class="folders-progress__root-name" translate="no">{{ each.root }}</span>
-				<ProgressBar
-					class="folders-progress__bar"
-					:label="t('honeycomb', '{root}: {percent} % of the photos are in done folders', { root: each.root, percent: each.progress.donePercent }, undefined, PLAIN_TEXT)"
-					:value="each.progress.donePhotos"
-					:max="each.progress.photos" />
-				<span class="folders-progress__percent">{{ t('honeycomb', '{percent} %', { percent: each.progress.donePercent }) }}</span>
-			</li>
-		</ul>
+		<template v-else>
+			<p class="folders-progress__headline">
+				{{ texts.headline }}
+			</p>
+			<ProgressBar
+				class="folders-progress__bar"
+				:label="texts.headline"
+				:value="props.progress.donePhotos"
+				:max="props.progress.photos" />
+			<p class="folders-progress__lines">
+				<span>{{ texts.month }}</span>
+				<span>{{ texts.decided }}</span>
+			</p>
+			<ul v-if="props.perRoot.length > 0" class="folders-progress__roots">
+				<li v-for="each in props.perRoot" :key="each.root" class="folders-progress__root">
+					<span class="folders-progress__root-name" translate="no">{{ each.root }}</span>
+					<ProgressBar
+						class="folders-progress__bar"
+						:label="t('honeycomb', '{root}: {percent} % of the photos are in done folders', { root: each.root, percent: each.progress.donePercent }, undefined, PLAIN_TEXT)"
+						:value="each.progress.donePhotos"
+						:max="each.progress.photos" />
+					<span class="folders-progress__percent">{{ t('honeycomb', '{percent} %', { percent: each.progress.donePercent }) }}</span>
+				</li>
+			</ul>
+		</template>
 	</section>
 </template>
 

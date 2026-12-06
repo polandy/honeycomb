@@ -19,6 +19,7 @@ const NEW_FLAGS: Filters['flags'] = new Set(['unflagged'])
 
 /** How the *Folders* screen opens and leaves culls in the app. */
 export interface FoldersHomeOptions extends FoldersOptions {
+	toastError(message: string): void
 	/** The open cull's folder set. */
 	folderSet(): FolderSet | null
 	/** Whether a folder set is being listed to open. */

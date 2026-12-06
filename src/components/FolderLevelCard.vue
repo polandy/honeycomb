@@ -12,7 +12,7 @@ import { isLargeSubtree, scopeSums } from '../logic/folder-hierarchy.ts'
 import { t } from '../shared/l10n.ts'
 
 /** The card of the shown level: its photos and *Cull the photos of this folder* in the switch's scope (FOLDERS-009). */
-const props = defineProps<{ level: FolderNode, includeSubfolders: boolean }>()
+const props = defineProps<{ level: FolderNode, includeSubfolders: boolean, /** True until the folders are read. */ loading?: boolean }>()
 
 const emit = defineEmits<{ cull: [] }>()
 
@@ -31,7 +31,7 @@ const cullLabel = computed(() => (props.includeSubfolders ? t('honeycomb', 'Cull
 			<span class="folder-level-card__summary">{{ summary }}</span>
 			<span v-if="large" class="folder-level-card__summary">{{ largeSubtreeText() }}</span>
 		</div>
-		<NcButton variant="primary" :disabled="!cullable" @click="emit('cull')">
+		<NcButton variant="primary" :disabled="!cullable || props.loading === true" @click="emit('cull')">
 			{{ cullLabel }}
 		</NcButton>
 	</section>
