@@ -54,6 +54,8 @@ export interface WriteOptions {
 	readonly rejectAs: RejectAs
 	readonly picksAsFavorites: boolean
 	readonly canDelete: boolean
+	/** Whether an admin protects the originals, which takes the trash choice away (IMMICH-004.43). */
+	readonly originalsProtected?: boolean
 }
 
 /** The user's answers to the conflicts, per asset id; an asset without one takes the first option. */
@@ -105,6 +107,7 @@ export interface AdoptedRating {
 export interface WritePlan {
 	readonly rejectAs: RejectAs
 	readonly canDelete: boolean
+	readonly originalsProtected: boolean
 	readonly counts: WriteCounts
 	readonly strips: WriteStrips
 	readonly conflicts: WriteConflict[]
@@ -147,8 +150,9 @@ export function isPending({ decision, written }: Pick<WriteCandidate, 'decision'
 
 /** The write of the pending candidates against Immich's answer to the check (IMMICH-004). */
 export function planWrite(candidates: readonly WriteCandidate[], checks: ReadonlyMap<string, CheckedAsset>, options: WriteOptions, choices: WriteChoices): WritePlan {
-	const rejectAs: RejectAs = options.rejectAs === 'trash' && !options.canDelete ? 'archive' : options.rejectAs
-	const plan: WritePlan = { rejectAs, canDelete: options.canDelete, counts: { assets: 0, rejects: 0, restores: 0, picks: 0, ratings: 0 }, strips: { rejects: [], restores: [], picks: [] }, conflicts: [], changes: [], done: [], skipped: [], gone: [], adopted: [] }
+	const originalsProtected = options.originalsProtected === true
+	const rejectAs: RejectAs = options.rejectAs === 'trash' && (!options.canDelete || originalsProtected) ? 'archive' : options.rejectAs
+	const plan: WritePlan = { rejectAs, canDelete: options.canDelete, originalsProtected, counts: { assets: 0, rejects: 0, restores: 0, picks: 0, ratings: 0 }, strips: { rejects: [], restores: [], picks: [] }, conflicts: [], changes: [], done: [], skipped: [], gone: [], adopted: [] }
 	const counts = { ...plan.counts }
 	for (const candidate of candidates.filter(isPending)) {
 		const asset = checks.get(candidate.assetId)

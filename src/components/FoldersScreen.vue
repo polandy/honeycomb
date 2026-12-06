@@ -40,6 +40,8 @@ const props = defineProps<{
 	focusRow?: { fileId: number } | null
 	/** Whether a row covers its whole subtree (FOLDERS-009.5). */
 	includeSubfolders: boolean
+	/** Whether an admin protects the originals, which hides *Move folder…* (MOVE-004.31). */
+	originalsProtected?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -235,6 +237,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 		<FolderMenu
 			v-if="menuRow !== null"
 			:row="menuRow"
+			:originalsProtected="props.originalsProtected"
 			@cull="cull(menuRow, $event)"
 			@markDone="change('markDone', menuRow)"
 			@reopen="change('reopen', menuRow)"

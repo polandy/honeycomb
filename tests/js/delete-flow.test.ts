@@ -115,6 +115,8 @@ describe('useDeleteFlow', () => {
 		[new FlagsStillSavingError(), 'Your flags are still saving, so nothing was deleted. Try again in a moment.'],
 		// spec: DELETE-002.29
 		[new RequestTimeoutError(90_000), 'The server did not answer within 90 s; reload the folder to see what was deleted.'],
+		// spec: DELETE-002.38
+		[Object.assign(new Error('Forbidden'), { response: { status: 403, data: { error: 'protected' } } }), 'Deleting and moving is turned off by the administrator.'],
 	])('changes nothing and says why when the request fails: %s', async (error, message) => {
 		vi.spyOn(logger, 'error').mockImplementation(() => {})
 		const { deleting, pictures, errors } = flow(() => Promise.reject(error))

@@ -95,6 +95,11 @@ export function lacksDeleteText(): string {
 	return t('honeycomb', 'Your API key lacks asset.delete, so rejects go to the archive.')
 }
 
+/** Why the trash choice is not offered while the originals are protected (IMMICH-004.43). */
+export function protectedRejectsText(): string {
+	return t('honeycomb', 'Deleting is turned off by the administrator, so rejected photos stay in Immich and never go to its trash.')
+}
+
 /** What a rating does in Immich. */
 export function ratingsText(): string {
 	return t('honeycomb', 'Set as the Immich rating. No stars in honeycomb clears the Immich rating.')

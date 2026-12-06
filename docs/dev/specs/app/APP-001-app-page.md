@@ -274,7 +274,9 @@ stays the same.
 
 - **Given** the switch `protect_originals` (ADR 0079)
 - **When** the app page renders
-- **Then** it hands the template `protectOriginals`, true while the switch is on, beside `admin`
+- **Then** it hands the template `protectOriginals`, true while the switch is on, beside `admin`,
+  and the app element carries it as `data-protect-originals`, which the frontend reads as
+  `originalsProtected` (missing means false)
 
 ## Out of scope
 
@@ -308,3 +310,4 @@ stays the same.
 | 2026-11-27 | The cull page marks when its start is decided (APP-001.27) |
 | 2026-12-05 | A folder set that cannot be listed shows an error state, not *No folder chosen* (APP-001.28) |
 | 2026-12-05 | The page knows whether the originals are protected (APP-001.29, ADR 0079) |
+| 2026-12-05 | The app element carries `data-protect-originals` for the frontend (APP-001.29) |

@@ -42,6 +42,9 @@ export const EVERYTHING: SourceCapabilities = { series: true, similarity: true, 
 /** What an Immich source offers: deciding only (IMMICH-002.17). */
 export const DECISIONS_ONLY: SourceCapabilities = { series: false, similarity: false, tags: false, delete: false, move: false, removeRaws: false, keepRaw: false, xmp: false }
 
+/** What a folder source offers while an admin protects the originals: no delete, no *Remove RAWs*, no move (ADR 0079). */
+export const PROTECTED_ORIGINALS: SourceCapabilities = { ...EVERYTHING, delete: false, move: false, removeRaws: false }
+
 /** The folder set as a source that allows everything. */
 export function folderSource(set: FolderSet): FolderSource {
 	return { kind: 'folders', key: `folders:${folderSetKey(set)}`, set, capabilities: EVERYTHING }

@@ -15,6 +15,14 @@ export function errorCodeOf(error: unknown): string | null {
 	return typeof code === 'string' ? code : null
 }
 
+/** The error code of a trash or move the server refused while `protect_originals` is on (ADR 0079). */
+const PROTECTED_CODE = 'protected'
+
+/** Whether the server refused the request because the originals are protected. */
+export function isOriginalsProtected(error: unknown): boolean {
+	return errorCodeOf(error) === PROTECTED_CODE
+}
+
 /** The reason of a `400` answer's `{error: 'request', reason}` body, `null` for anything else (APP-004). */
 export function errorReasonOf(error: unknown): string | null {
 	const reason = isRecord(error) && isRecord(error.response) && isRecord(error.response.data) ? error.response.data.reason : null

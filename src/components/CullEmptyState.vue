@@ -13,6 +13,8 @@ const props = defineProps<{
 	reason: EmptyReason | null
 	/** How many pictures are rejected; *Review rejects* shows when there are any. */
 	rejected: number
+	/** Whether an admin protects the originals, which hides *Review rejects* (DELETE-002.37). */
+	originalsProtected?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -43,7 +45,7 @@ const emit = defineEmits<{
 	</NcEmptyContent>
 	<NcEmptyContent v-else :name="t('honeycomb', 'No photos left to cull')">
 		<template #action>
-			<NcButton v-if="props.rejected > 0" variant="primary" @click="emit('reviewRejects')">
+			<NcButton v-if="props.rejected > 0 && !props.originalsProtected" variant="primary" @click="emit('reviewRejects')">
 				{{ t('honeycomb', 'Review rejects') }}
 			</NcButton>
 			<NcButton @click="emit('showAll')">

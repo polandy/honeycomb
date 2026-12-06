@@ -316,6 +316,23 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** it has the solid error colour with the text colour of a primary button, never the
   pale tint of a disabled one; only a disabled button is pale
 
+### DELETE-002.37 – Protected originals offer no delete
+
+- **Given** an admin turned the switch `protect_originals` on before the page loaded (ADR 0079)
+- **When** the grid, its *More* menu, the selection bar, the empty state, the loupe and the
+  shortcut sheet are drawn, or the user presses Delete or Ctrl+Backspace
+- **Then** there is no *Review rejects*, no *Delete* and no *Review rejects* action on *All photos
+  decided*; the keys do nothing, show no toast and are left out of the shortcut sheet; rejecting a
+  picture still sets and saves its flag; the settings dialog's *General* section says *Deleting
+  and moving is turned off by the administrator.*
+
+### DELETE-002.38 – A protected answer names the switch
+
+- **Given** a page loaded before the admin turned `protect_originals` on
+- **When** a delete request answers `403` `{"error": "protected"}`
+- **Then** nothing is deleted and the error toast says *Deleting and moving is turned off by the
+  administrator.* with *Reload folder*, never the status code
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -345,3 +362,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-02 | Review X3: rejects derived from rating −1 are listed apart (.32) |
 | 2026-11-29 | A reject tile frames in the element error colour, 3:1 against the dialog (.30) |
 | 2026-12-04 | Neutral tile frame, reason and kind counts on a tile, solid destructive button (.30, .35, .36; review 2026-12-02 D8) |
+| 2026-12-05 | Protected originals hide the delete and map a `protected` answer (.37, .38, ADR 0079, arch review H02b) |
