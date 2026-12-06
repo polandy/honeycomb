@@ -1,4 +1,4 @@
-# 0082 – Images are served on one fixed path with the file id as a query parameter
+# 0084 – Images are served on one fixed path with the file id as a query parameter
 
 - Status: proposed, awaiting owner approval
 - Date: 2026-12-06

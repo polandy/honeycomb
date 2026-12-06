@@ -36,7 +36,7 @@ final class ImageController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The preview tier `size` (0: the full image) of the image file, immutable while `v` is its mtime (ADR 0010, 0082). */
+	/** The preview tier `size` (0: the full image) of the image file, immutable while `v` is its mtime (ADR 0010, 0084). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/image')]
@@ -44,7 +44,7 @@ final class ImageController extends Controller {
 		return $this->serve($fileId, $size, $v);
 	}
 
-	/** The path form of `image`, kept for one release so open pages and cached URLs keep working (ADR 0082). */
+	/** The path form of `image`, kept for one release so open pages and cached URLs keep working (ADR 0084). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/images/{fileId}', requirements: ['fileId' => '\d+'])]
