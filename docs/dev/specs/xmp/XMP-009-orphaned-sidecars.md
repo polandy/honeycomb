@@ -160,7 +160,8 @@ without changing anything, and moves them to the trash bin only after the user c
 
 ### XMP-009.15 – A library-sized move answers request by request inside the time limit
 
-- **Given** 2,000 orphaned sidecars, a server that moves one in 75 ms and cuts off a request after 30 s
+- **Given** 2,000 orphaned sidecars, a server that moves one in 75 ms and cuts off a request after
+  30 s
 - **When** the user moves them to the trash bin
 - **Then** the first request carries 25, each answered within 5 s doubles the next, one over 15 s
   halves it, no request reaches the limit, and all 2,000 are moved
