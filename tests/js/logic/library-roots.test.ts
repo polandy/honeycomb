@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { addLibraryRoot, isInsideRoots, libraryFolders, normalizeRoot, removeLibraryRoot, validateLibraryRoots } from '../../../src/logic/library-roots.ts'
+import { addLibraryRoot, isInsideRoots, isOutsideLibrary, libraryFolders, normalizeRoot, removeLibraryRoot, validateLibraryRoots } from '../../../src/logic/library-roots.ts'
 
 describe('normalizeRoot', () => {
 	// spec: FOLDERS-004.1
@@ -101,5 +101,28 @@ describe('libraryFolders', () => {
 	it('keeps every folder while no root is set', () => {
 		expect(paths([], ['/Docs', '/Photos'])).toEqual(['/Docs', '/Photos'])
 		expect(paths(['/Photos'], [])).toEqual([])
+	})
+})
+
+describe('isOutsideLibrary', () => {
+	// spec: LISTING-003.27
+	it.each([
+		['/Photos', false],
+		['/Photos/2026', false],
+		['/Docs', true],
+		['/PhotosBackup', true],
+	])('tells %s outside the roots: %s', (path, expected) => {
+		expect(isOutsideLibrary(['/Photos'], path)).toBe(expected)
+	})
+
+	// spec: LISTING-003.27
+	it('keeps a folder above a root in the list, so the root can be reached', () => {
+		expect(isOutsideLibrary(['/Pictures/2026'], '/Pictures')).toBe(false)
+		expect(isOutsideLibrary(['/Pictures/2026'], '/Pictures/2025')).toBe(true)
+	})
+
+	// spec: LISTING-003.27
+	it('is never true while no root is set', () => {
+		expect(isOutsideLibrary([], '/Docs')).toBe(false)
 	})
 })

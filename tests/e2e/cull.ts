@@ -30,6 +30,15 @@ export async function openFolderPicker(page: Page): Promise<Locator> {
 	return (await pickFromNavigation(page)).picker
 }
 
+/** Sets the picker's *Include subfolders*, which remembers its last choice between tests. */
+export async function setPickerSubfolders(picker: Locator, on: boolean): Promise<void> {
+	const subfolders = picker.getByRole('switch', { name: /Include subfolders/ })
+	if (await subfolders.isChecked() !== on) {
+		await picker.getByText('Include subfolders', { exact: true }).click()
+	}
+	await expect(subfolders).toBeChecked({ checked: on })
+}
+
 /** Waits, up to the test's timeout, until the cull page's start is decided (APP-001.27). */
 export async function appSettled(page: Page): Promise<void> {
 	await page.locator('#content-vue[data-settled]').waitFor()
@@ -60,7 +69,7 @@ export async function cullFolder(page: Page, folder: string): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/')
 	const { picker, opened } = await pickFromNavigation(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 	await expect(picker).toBeHidden()
 	const toggle = page.locator('.app-navigation-toggle')
 	if (opened && await toggle.getAttribute('aria-expanded') === 'true') {
