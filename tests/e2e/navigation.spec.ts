@@ -135,5 +135,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		expect(scrim).toMatch(/rgba\(0, 0, 0, 0\.\d+\)/)
 		await page.screenshot({ path: testInfo.outputPath(`drawer-${colorScheme}.png`) })
 		await testInfo.attach(`drawer-${colorScheme}`, { path: testInfo.outputPath(`drawer-${colorScheme}.png`), contentType: 'image/png' })
+
+		await page.locator('.app-navigation-toggle').click()
+		await expect(page.locator('.app-navigation-toggle')).toHaveAttribute('aria-expanded', 'false')
+		await expect.poll(() => drawer.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none')
 	})
 }
