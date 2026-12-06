@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installUnexpectedErrors } from '../../src/shared/unexpected-errors.ts'
 
 function setup() {
-	const notify = vi.fn<(toast: { message: string; action: { label: string; run: () => void } }) => void>()
+	const notify = vi.fn<(toast: { message: string, action: { label: string, run: () => void } }) => void>()
 	const log = vi.fn()
 	const reload = vi.fn()
 	const target = Object.assign(new EventTarget(), { location: { reload } })

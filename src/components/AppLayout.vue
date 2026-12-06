@@ -9,6 +9,8 @@ import type { BrowserStorage } from '../shared/browser-storage.ts'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import AppNavigation from './AppNavigation.vue'
+import UndoToast from './UndoToast.vue'
+import { unexpectedToast } from '../shared/unexpected-toast.ts'
 
 // The navigation's other props and events pass through as attributes.
 defineOptions({ inheritAttrs: false })
@@ -30,6 +32,7 @@ const props = defineProps<{
 			<slot />
 		</NcAppContent>
 		<slot name="outside" />
+		<UndoToast :toast="unexpectedToast.current.value" v-bind="unexpectedToast.listeners" />
 	</NcContent>
 </template>
 

@@ -6,10 +6,9 @@ import { listFolders, listOrphanedSidecars, trashOrphanedSidecars } from '../api
 import { loadLibraryRoots } from '../api/library-roots.ts'
 import { browserPageNavigation } from '../components/page-navigation-browser.ts'
 import { logger } from '../shared/logger.ts'
+import { installUnexpectedToast } from '../shared/unexpected-toast.ts'
 
 const roots = await loadLibraryRoots()
 const app = createApp(OrphanedSidecarsPage, { seams: { scan: listOrphanedSidecars, trash: trashOrphanedSidecars }, listFolders, roots, navigation: browserPageNavigation })
-app.config.errorHandler = (error, _instance, info) => {
-	logger.error('Unhandled error in the honeycomb orphaned sidecars page', { error, info })
-}
+installUnexpectedToast(app, logger)
 app.mount('#honeycomb-orphaned-sidecars')
