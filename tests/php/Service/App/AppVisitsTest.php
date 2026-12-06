@@ -25,6 +25,7 @@ final class AppVisitsTest extends TestCase {
 			$this->stored[$userId] = $app === 'honeycomb' && $key === 'opened' && $value;
 			return true;
 		});
+		$config->method('searchUsersByValueBool')->willReturnCallback(fn (string $app, string $key, bool $value): \Generator => yield from $app === 'honeycomb' && $key === 'opened' && $value ? array_keys(array_filter($this->stored)) : []);
 		return new AppVisits($config);
 	}
 
@@ -48,5 +49,14 @@ final class AppVisitsTest extends TestCase {
 	// spec: IMAGES-001.17
 	public function testAUserWhoNeverOpenedHoneycombHasNotOpenedIt(): void {
 		$this->assertFalse($this->visits()->opened('bob'));
+	}
+
+	// spec: MOVE-002.19
+	public function testListsTheUsersWhoOpenedHoneycomb(): void {
+		$visits = $this->visits();
+		$visits->record($this->user('alice'));
+		$visits->record($this->user('carol'));
+
+		$this->assertSame(['alice', 'carol'], iterator_to_array($visits->visitors(), false));
 	}
 }

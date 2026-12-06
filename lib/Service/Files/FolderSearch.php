@@ -10,21 +10,17 @@ namespace OCA\Honeycomb\Service\Files;
 use OCP\Files\Search\ISearchQuery;
 use OCP\IUser;
 
-/** A folder search for the files with the given ids, unlimited and unordered; the OCP has the interface only (ADR 0038). */
-final class FileIdSearch implements ISearchQuery {
-	private readonly FileIdIn $fileIdIn;
-
-	/** @param list<int> $fileIds */
+/** A folder search for the nodes that meet one condition, unlimited and unordered; the OCP has the interface only (ADR 0038). */
+final class FolderSearch implements ISearchQuery {
 	public function __construct(
 		private readonly IUser $user,
-		array $fileIds,
+		private readonly SearchComparison $comparison,
 	) {
-		$this->fileIdIn = new FileIdIn($fileIds);
 	}
 
 	#[\Override]
-	public function getSearchOperation(): FileIdIn {
-		return $this->fileIdIn;
+	public function getSearchOperation(): SearchComparison {
+		return $this->comparison;
 	}
 
 	#[\Override]

@@ -43,6 +43,7 @@
 		<command>OCA\Honeycomb\Command\Cleanup</command>
 		<command>OCA\Honeycomb\Command\DeleteState</command>
 		<command>OCA\Honeycomb\Command\JobsStatus</command>
+		<command>OCA\Honeycomb\Command\MoveRecover</command>
 		<command>OCA\Honeycomb\Command\StatsReset</command>
 	</commands>
 	<navigations>

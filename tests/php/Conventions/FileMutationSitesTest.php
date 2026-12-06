@@ -17,6 +17,7 @@ final class FileMutationSitesTest extends TestCase {
 		'lib/Service/Folder/FolderCreator.php' => ['newFolder'],
 		'lib/Service/Move/CreatedFolders.php' => ['delete', 'newFolder'],
 		'lib/Service/Move/MoveService.php' => ['delete', 'move'],
+		'lib/Service/Move/StrandedMoves.php' => ['move'],
 		'lib/Service/Sidecar/SidecarWriter.php' => ['newFile', 'putContent'],
 		'lib/Service/Trash/OrphanedSidecarTrash.php' => ['delete'],
 		'lib/Service/Trash/TrashService.php' => ['delete'],

@@ -31,4 +31,12 @@ final class AppVisits {
 	public function opened(string $userId): bool {
 		return $this->config->getValueBool($userId, Application::APP_ID, self::OPENED);
 	}
+
+	/**
+	 * The ids of the users who have opened honeycomb.
+	 * @return iterable<string>
+	 */
+	public function visitors(): iterable {
+		return $this->config->searchUsersByValueBool(Application::APP_ID, self::OPENED, true);
+	}
 }

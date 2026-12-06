@@ -82,8 +82,29 @@ final class MoveServiceReplaceTest extends TestCase {
 		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
 
 		$this->assertSame([[self::moved(4, '/Out/B.JPG', replaced: true)]], self::results($results));
-		$this->assertSame(['move 4 /Out/.honeycomb-4', 'move 4 /Out/B.JPG'], $this->log);
+		$this->assertSame(['move 4 /Out/.honeycomb-4-B.JPG', 'move 4 /Out/B.JPG'], $this->log);
 		$this->assertSame([8], $this->trashed);
+	}
+
+	// spec: MOVE-002.18
+	public function testTheTemporaryNameCarriesTheTargetName(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/2026/X.RAF']);
+
+		$this->service()->move($this->treeUser(), [[self::to(1, '/Out/2026/X.RAF') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame(['move 1 /Out/2026/.honeycomb-1-X.RAF', 'move 1 /Out/2026/X.RAF'], $this->log);
+	}
+
+	// spec: MOVE-002.18
+	public function testALongNameIsCutInItsBaseNameAndKeepsItsExtension(): void {
+		$name = str_repeat('ä', 120) . '.JPG';
+		$this->addFiles([4 => '/In/B.JPG', 8 => "/Out/$name"]);
+
+		$this->service()->move($this->treeUser(), [[self::to(4, "/Out/$name") + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		// 250 bytes leave 250 - 13 - 4 = 233 for the base name: 116 whole `ä` of two bytes each.
+		$this->assertSame(['move 4 /Out/.honeycomb-4-' . str_repeat('ä', 116) . '.JPG', "move 4 /Out/$name"], $this->log);
 	}
 
 	// spec: MOVE-002.15
@@ -95,7 +116,7 @@ final class MoveServiceReplaceTest extends TestCase {
 		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
 
 		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
-		$this->assertSame(['move 4 /Out/.honeycomb-4', 'move 4 /In/B.JPG'], $this->log);
+		$this->assertSame(['move 4 /Out/.honeycomb-4-B.JPG', 'move 4 /In/B.JPG'], $this->log);
 		$this->assertSame(['/In/B.JPG', '/Out/B.JPG'], [$this->files[4], $this->files[8]]);
 	}
 
@@ -107,7 +128,7 @@ final class MoveServiceReplaceTest extends TestCase {
 		$this->deleteFailures[8] = new NotPermittedException();
 		$this->moveFailures[14] = new NotPermittedException('back');
 		$warnings = [];
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createStub(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context) use (&$warnings): void {
 			$warnings[] = [$message, $context['fileId'] ?? null, $context['sourceFileId'] ?? null];
 		});
@@ -115,7 +136,7 @@ final class MoveServiceReplaceTest extends TestCase {
 		$results = $this->service(logger: $logger)->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
 
 		$this->assertSame([[self::failedFile(4, 'notPermitted')]], self::results($results));
-		$this->assertSame('/Out/.honeycomb-4', $this->files[14]);
+		$this->assertSame('/Out/.honeycomb-4-B.JPG', $this->files[14]);
 		$this->assertSame([['A moved file could not be moved back', 14, null], ['A file stays under its temporary name', 14, 4], ['A file could not be moved', 4, null]], $warnings);
 	}
 
