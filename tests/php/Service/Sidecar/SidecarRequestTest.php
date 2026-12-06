@@ -11,9 +11,9 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Sidecar\ExistingSidecar;
 use OCA\Honeycomb\Service\Sidecar\NewSidecar;
-use OCA\Honeycomb\Service\Sidecar\SidecarRequestTooLargeException;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
 use OCA\Honeycomb\Service\Sidecar\SidecarRequest;
+use OCA\Honeycomb\Service\Sidecar\SidecarRequestTooLargeException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
