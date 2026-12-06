@@ -54,12 +54,18 @@ test('asks before the Library link leaves a cull with a pending save, Cancel sta
 		await held
 		await route.continue()
 	})
-	const library = page.getByRole('link', { name: 'Library' })
+	const openLibrary = async () => {
+		const toggle = page.locator('.app-navigation-toggle')
+		if (await toggle.getAttribute('aria-expanded') !== 'true') {
+			await toggle.click()
+		}
+		await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Library', exact: true }).click()
+	}
 	const dialog = page.getByRole('dialog', { name: 'Leave with unsaved decisions?' })
 
 	await page.keyboard.press('p')
 	await expect(page.locator('#content-vue[data-writes-pending]')).toBeAttached()
-	await library.click()
+	await openLibrary()
 	await expect(dialog).toBeVisible()
 	await dialog.getByRole('button', { name: 'Cancel' }).click()
 	await expect(dialog).toBeHidden()
@@ -67,7 +73,7 @@ test('asks before the Library link leaves a cull with a pending save, Cancel sta
 
 	release()
 	await expect(page.locator('#content-vue[data-settled]:not([data-writes-pending])')).toBeAttached()
-	await library.click()
+	await openLibrary()
 	await expect(dialog).toBeHidden()
 	expect(page.url()).not.toContain('#cull=')
 })
