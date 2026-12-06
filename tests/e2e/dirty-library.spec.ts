@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { openFolderPicker, putSettings, resetViewState } from './cull.ts'
+import { openFolderPicker, putSettings, resetViewState, setPickerSubfolders } from './cull.ts'
 import { EMPTY_FOLDERS, GENERATED_PHOTOS, generateDirtyLibrary, NO_DATE_FOLDER, SIDECAR_FOLDER, YEAR_FOLDERS, ZERO_DATE_FOLDER } from './dirty-library.ts'
 import { apiHeaders } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
@@ -102,8 +102,7 @@ test('says why Choose is disabled for a folder without photos and for the sideca
 // spec: LISTING-003.25
 test('shows the counting state, then the count with a thousands separator, unescaped, and an enabled button', async ({ page }) => {
 	const picker = await openFolderPicker(page)
-	await picker.getByText('Include subfolders', { exact: true }).click()
-	await expect(picker.getByRole('switch', { name: /Include subfolders/ })).toBeChecked()
+	await setPickerSubfolders(picker, true)
 	for (const folder of YEAR_FOLDERS) {
 		await row(page, folder.name).click()
 	}

@@ -3,7 +3,7 @@
 import type { Branch, TreeFolder } from '../../../src/logic/folder-tree.ts'
 
 import { describe, expect, it } from 'vitest'
-import { excludedBelow, excludedFrom, foldersToExpand, includedBy, ROOT, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../../../src/logic/folder-tree.ts'
+import { excludedBelow, excludedFrom, foldersToExpand, includedBy, OUTSIDE_GROUP, ownPhotosMissing, ROOT, rowNoPhotos, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../../../src/logic/folder-tree.ts'
 
 const folder = (path: string, hasSubfolders = false): TreeFolder => ({ name: path.split('/').pop()!, path, hasSubfolders, pictures: 0, picturesBelow: 0, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 })
 const loaded = (...folders: TreeFolder[]): Branch => ({ state: 'loaded', folders })
@@ -19,7 +19,9 @@ const BRANCHES = new Map<string, Branch>([
 function shown(expanded: string[], branches = BRANCHES) {
 	return visibleRows(branches, new Set(expanded)).map((row) => (row.kind === 'folder'
 		? `${row.folder.path}@${row.level}${row.expanded ? '+' : ''}`
-		: `${row.note}:${row.parent}@${row.level}`))
+		: row.kind === 'group'
+			? `group:${row.count}${row.open ? '+' : ''}@${row.level}`
+			: `${row.note}:${row.parent}@${row.level}`))
 }
 
 describe('visibleRows', () => {
@@ -222,5 +224,90 @@ describe('rowOrphans', () => {
 		expect(rowOrphans(orphaned(true, 1, 0), false)).toBeNull()
 		expect(rowOrphans(orphaned(true, 1, null), false)).toBeNull()
 		expect(rowOrphans(orphaned(false, null, null), false)).toBeNull()
+	})
+})
+
+describe('visibleRows outside the library roots', () => {
+	const outside = (open: boolean) => ({ isOutside: (path: string) => path === '/B' || path === '/C', open })
+	const rows = (open: boolean) => visibleRows(BRANCHES, new Set(), outside(open)).map((row) => (row.kind === 'folder' ? row.folder.path : row.kind === 'group' ? `group:${row.count}:${row.open}` : row.note))
+
+	// spec: LISTING-003.27
+	it('lists the folders in the roots first and the others as one collapsed group', () => {
+		expect(rows(false)).toEqual(['/A', 'group:2:false'])
+	})
+
+	// spec: LISTING-003.27
+	it('lists the folders of an open group right below it', () => {
+		expect(rows(true)).toEqual(['/A', 'group:2:true', '/B', '/C'])
+	})
+
+	// spec: LISTING-003.27
+	it('shows no group while every folder lies in a root', () => {
+		const none = { isOutside: () => false, open: false }
+
+		expect(visibleRows(BRANCHES, new Set(), none).map((row) => row.kind)).toEqual(['folder', 'folder', 'folder'])
+	})
+
+	// spec: LISTING-003.27
+	it('keeps every folder in the list while all lie outside, as one group', () => {
+		const all = { isOutside: () => true, open: false }
+
+		expect(visibleRows(BRANCHES, new Set(), all).map((row) => row.kind)).toEqual(['group'])
+	})
+
+	// spec: LISTING-003.27
+	it('leaves the folders below the top level alone', () => {
+		const below = visibleRows(BRANCHES, new Set(['/A']), { isOutside: (path) => path === '/A/2', open: false })
+
+		expect(below.map((row) => (row.kind === 'folder' ? row.folder.path : row.kind))).toEqual(['/A', '/A/1', '/A/2', '/B', '/C'])
+	})
+})
+
+describe('rowNoPhotos', () => {
+	const sized = (own: number | null, below: number | null, hasSubfolders: boolean): TreeFolder => ({ ...folder('/F', hasSubfolders), pictures: own, picturesBelow: below })
+
+	// spec: FOLDERS-007.27
+	it.each([
+		['a folder without subfolders and without pictures', sized(0, 0, false), false, true],
+		['a collapsed folder with nothing below it', sized(0, 0, true), false, true],
+		['a collapsed folder with pictures only in a subfolder', sized(0, 5, true), false, false],
+		['an expanded folder with no pictures of its own', sized(0, 5, true), true, true],
+		['a folder with pictures', sized(2, 2, false), false, false],
+		['a hidden or unlistable folder', sized(null, null, false), false, false],
+		['a collapsed folder whose count below is unknown', sized(0, null, true), false, false],
+	])('is %s: %s', (_name, row, expanded, expected) => {
+		expect(rowNoPhotos(row, expanded)).toBe(expected)
+	})
+})
+
+describe('ownPhotosMissing', () => {
+	// spec: LISTING-003.28
+	it.each([
+		[0, true, true],
+		[0, false, false],
+		[3, true, false],
+		[null, true, false],
+	])('is true only for a folder with subfolders and no pictures of its own (%s, %s)', (pictures, hasSubfolders, expected) => {
+		expect(ownPhotosMissing({ ...folder('/F', hasSubfolders), pictures })).toBe(expected)
+	})
+})
+
+describe('treeKey on the group outside the library roots', () => {
+	const withGroup = (open: boolean) => visibleRows(BRANCHES, new Set(), { isOutside: (path) => path === '/B' || path === '/C', open })
+
+	// spec: LISTING-003.27
+	it('opens a closed group by Right and folds an open one by Left', () => {
+		expect(treeKey(withGroup(false), OUTSIDE_GROUP, 'ArrowRight')).toEqual({ expand: OUTSIDE_GROUP })
+		expect(treeKey(withGroup(true), OUTSIDE_GROUP, 'ArrowLeft')).toEqual({ collapse: OUTSIDE_GROUP })
+		expect(treeKey(withGroup(false), OUTSIDE_GROUP, 'ArrowLeft')).toBeNull()
+	})
+
+	// spec: LISTING-003.27
+	it('moves between the folders in the roots, the group and the folders in it', () => {
+		expect(treeKey(withGroup(true), '/A', 'ArrowDown')).toEqual({ focus: OUTSIDE_GROUP })
+		expect(treeKey(withGroup(true), OUTSIDE_GROUP, 'ArrowDown')).toEqual({ focus: '/B' })
+		expect(treeKey(withGroup(true), OUTSIDE_GROUP, 'ArrowRight')).toEqual({ focus: '/B' })
+		expect(treeKey(withGroup(true), OUTSIDE_GROUP, 'ArrowUp')).toEqual({ focus: '/A' })
+		expect(treeKey(withGroup(false), OUTSIDE_GROUP, 'ArrowDown')).toBeNull()
 	})
 })

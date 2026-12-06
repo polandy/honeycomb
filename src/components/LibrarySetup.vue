@@ -5,8 +5,9 @@
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
 
-import { ref } from 'vue'
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import AppIcon from './AppIcon.vue'
 import LibraryRoots from './LibraryRoots.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -27,6 +28,16 @@ const PRIVACY_URL = 'https://github.com/polandy/honeycomb/blob/main/docs/user/yo
 const EXAMPLE_PATH = '/Photos/2026'
 
 const roots = ref<string[]>([])
+const showFolders = useTemplateRef<InstanceType<typeof NcButton>>('showFolders')
+
+// On a phone the tree fills the screen: bring the new root and Show folders into view.
+watch(() => roots.value.length, async (now, before) => {
+	if (now > before) {
+		await nextTick()
+		const button = showFolders.value?.$el as HTMLElement | undefined
+		button?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+	}
+})
 </script>
 
 <template>
@@ -43,6 +54,7 @@ const roots = ref<string[]>([])
 			</p>
 			<NcButton variant="tertiary" :href="PRIVACY_URL" target="_blank">
 				{{ t('honeycomb', 'Your files and privacy') }}
+				<AppIcon name="chevronRight" />
 			</NcButton>
 			<p class="library-setup__hint">
 				{{ t('honeycomb', 'For example, {path} holds your photos by year.', { path: EXAMPLE_PATH }, undefined, PLAIN_TEXT) }}
@@ -52,7 +64,11 @@ const roots = ref<string[]>([])
 				:listFolders="props.listFolders"
 				:check="props.check"
 				@update="roots = $event" />
-			<NcButton variant="primary" :disabled="roots.length === 0" @click="emit('save', roots)">
+			<NcButton
+				ref="showFolders"
+				variant="primary"
+				:disabled="roots.length === 0"
+				@click="emit('save', roots)">
 				{{ t('honeycomb', 'Show folders') }}
 			</NcButton>
 		</section>
