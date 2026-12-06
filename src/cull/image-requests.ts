@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { LoadQueue } from '../logic/load-queue.ts'
+import type { CullApi } from './cull-seams.ts'
+
+import { BACKGROUND_LOADS_IN_FLIGHT, IMAGE_LOADS_IN_FLIGHT } from '../logic/image-tiers.ts'
+import { createLoadQueue } from '../logic/load-queue.ts'
+import { decodeSource } from '../loupe/loupe-prefetch.ts'
+import { logger } from '../shared/logger.ts'
+
+/** The cull's background work that asks the server for images. */
+type ImageWork = Pick<CullApi, 'hashImage' | 'measureImage' | 'warmPreviews'>
+
+/** The page's image requests: the grid's tiles first, the hashes, measures and warm-up behind them within their share (GRID-001.31). */
+export function imageRequests(work: ImageWork, loadImage: (url: string) => Promise<void> = decodeSource): ImageWork & { readonly loads: LoadQueue } {
+	const loads = createLoadQueue(loadImage, IMAGE_LOADS_IN_FLIGHT, { background: BACKGROUND_LOADS_IN_FLIGHT, onError: (error) => logger.error('A tile image callback failed', { error }) })
+	const slot = <T>(request: () => Promise<T>) => loads.background(request)
+	return {
+		loads,
+		hashImage: (member) => slot(() => work.hashImage(member)),
+		measureImage: (member) => slot(() => work.measureImage(member)),
+		warmPreviews: (fileIds, options) => work.warmPreviews(fileIds, { ...options, slot }),
+	}
+}

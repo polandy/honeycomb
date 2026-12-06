@@ -6,6 +6,7 @@ import type { Decision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { SourceEntry } from '../logic/listing.ts'
+import type { LoadQueue } from '../logic/load-queue.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
@@ -28,6 +29,8 @@ export interface PhotoGridProps {
 	imageUrl?: ImageUrlFor
 	/** Resolves once the image at the URL is decoded, rejects if it cannot be. */
 	loadImage?: (url: string) => Promise<void>
+	/** The page's image requests, shared with the background work; without them the grid queues its own loads (GRID-001.31). */
+	loads?: LoadQueue | undefined
 	selecting?: boolean
 	/** The selected pictures by grid key, the file id of the member the tile shows. */
 	selection?: Selection

@@ -13,6 +13,9 @@ export const LOUPE_TIER = 4096
 /** How many grid images load at once; core renders four previews at a time (GRID-001.15). */
 export const IMAGE_LOADS_IN_FLIGHT = 6
 
+/** How many of those the background work (hashes, measures, warm-up) may hold, so a tile always finds one (GRID-001.31). */
+export const BACKGROUND_LOADS_IN_FLIGHT = 4
+
 /** The tier of the full image, the loupe's 100 % zoom (ADR 0010). */
 const FULL_TIER = 0
 

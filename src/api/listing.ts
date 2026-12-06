@@ -92,7 +92,7 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /** Renders every preview tier of the files in display order, a few requests at a time, a 429 sent again after its Retry-After; an abort stops it without an error (ADR 0010). */
-export async function warmPreviews(fileIds: readonly number[], { signal, onWarmed }: WarmOptions = {}): Promise<void> {
+export async function warmPreviews(fileIds: readonly number[], { signal, onWarmed, slot = (request) => request() }: WarmOptions = {}): Promise<void> {
 	let next = 0
 	let failed = false
 	const aborted = () => signal?.aborted === true
@@ -102,7 +102,7 @@ export async function warmPreviews(fileIds: readonly number[], { signal, onWarme
 			const chunk = fileIds.slice(next, next += WARM_CHUNK)
 			for (let retry = 0; ; retry++) {
 				try {
-					await axios.post(generateUrl(`${API}/previews`), { fileIds: chunk }, config)
+					await slot(() => axios.post(generateUrl(`${API}/previews`), { fileIds: chunk }, config))
 					break
 				} catch (error) {
 					if (aborted()) {
