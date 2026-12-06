@@ -34,6 +34,11 @@ The three variables are read from the environment only; never commit them or put
 of the repository. A missing one stops the run and names it. Playwright keeps the logged-in
 session in `test-results-smoke/` (ignored by git); delete that folder after the run.
 
+## After the smoke test
+
+The maintainer's [release acceptance script](../../dev/release-acceptance.md) follows the smoke
+test after a release install.
+
 ## When it fails
 
 A red case names what failed. *the smoke suite must not write* means the app sent a write while

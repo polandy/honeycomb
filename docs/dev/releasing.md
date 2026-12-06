@@ -24,6 +24,12 @@ the tarball into a clean Nextcloud and enables the app, so the release path is e
 the release. Never bump `appinfo/info.xml` by hand; the release pull request does, and
 `scripts/release-version.sh` guards it.
 
+## After the install
+
+Install the release on a real instance, then run the [smoke test](../user/admin/smoke-test.md)
+and, when it is green, the [release acceptance script](release-acceptance.md). Turn every finding
+into a task.
+
 ## One-time steps for the owner
 
 The certificate is personal to the app's owner, so only the owner can do these steps. Nothing
