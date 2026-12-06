@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import NcRadioGroup from '@nextcloud/vue/components/NcRadioGroup'
 import NcRadioGroupButton from '@nextcloud/vue/components/NcRadioGroupButton'
 import ImmichWriteStrip from './ImmichWriteStrip.vue'
-import { changesText, conflictText, countHeadings, lacksDeleteText, picksText, ratingConflictChoices, ratingsText, rejectAsChoices, rejectAsText, restoresText, sharedConflictChoices } from '../immich/immich-write-text.ts'
+import { changesText, conflictText, countHeadings, lacksDeleteText, picksText, protectedRejectsText, ratingConflictChoices, ratingsText, rejectAsChoices, rejectAsText, restoresText, sharedConflictChoices } from '../immich/immich-write-text.ts'
 import { WRITE_BLOCK } from '../logic/immich-write-plan.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -45,13 +45,16 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 				:modelValue="props.plan.rejectAs"
 				@update:modelValue="emit('rejectAs', $event as RejectAs)">
 				<NcRadioGroupButton
-					v-for="choice in rejectAsChoices()"
+					v-for="choice in rejectAsChoices().filter((each) => each.value !== 'trash' || !props.plan.originalsProtected)"
 					:key="choice.value"
 					:value="choice.value"
 					:label="choice.label"
 					:disabled="choice.value === 'trash' && !props.plan.canDelete" />
 			</NcRadioGroup>
-			<p v-if="!props.plan.canDelete">
+			<p v-if="props.plan.originalsProtected">
+				{{ protectedRejectsText() }}
+			</p>
+			<p v-else-if="!props.plan.canDelete">
 				{{ lacksDeleteText() }}
 			</p>
 			<p>{{ rejectAsText(props.plan.rejectAs) }}</p>

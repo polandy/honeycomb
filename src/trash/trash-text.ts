@@ -4,9 +4,10 @@ import type { SkipReason } from '../logic/fresh-check.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { TrashFailure, TrashReport, UnkeptFailure } from '../logic/trash-report.ts'
 
-import { TrashBinOffError } from '../api/index.ts'
+import { isOriginalsProtected, TrashBinOffError } from '../api/index.ts'
 import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { originalsProtectedText } from '../shared/originals-protected.ts'
 
 /** Why a file stayed, in the user's words. */
 export function failureReason(result: TrashFailure): string {
@@ -133,6 +134,9 @@ export function deleteFailedText(error: unknown): string {
 	}
 	if (error instanceof FlagsStillSavingError) {
 		return t('honeycomb', 'Your flags are still saving, so nothing was deleted. Try again in a moment.')
+	}
+	if (isOriginalsProtected(error)) {
+		return originalsProtectedText()
 	}
 	return error instanceof RequestTimeoutError
 		? t('honeycomb', 'The server did not answer within {seconds} s; reload the folder to see what was deleted.', { seconds: error.seconds }, undefined, PLAIN_TEXT)

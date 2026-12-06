@@ -250,6 +250,8 @@ describe('useMoveFlow: moving and undo', () => {
 		[new Error('down'), 'Could not move the photos; reload the folder to see what changed.'],
 		// spec: MOVE-004.20
 		[new RequestTimeoutError(90_000), 'The server did not answer within 90 s; reload the folder to see what moved.'],
+		// spec: MOVE-004.32
+		[Object.assign(new Error('Forbidden'), { response: { status: 403, data: { error: 'protected' } } }), 'Deleting and moving is turned off by the administrator.'],
 	])('changes nothing when the move request fails with %s', async (error, message) => {
 		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
 		const { moving, pair, pictures, errors } = moveFlow(async () => Promise.reject(error))

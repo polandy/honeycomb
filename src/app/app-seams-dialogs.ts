@@ -22,6 +22,8 @@ export interface DialogSeams {
 	clearCache?: () => Promise<void>
 	/** Whether the user is an admin, who may clean up the orphaned data (SETTINGS-001.27). */
 	admin?: () => boolean
+	/** Whether an admin turned `protect_originals` on, which hides delete and move (ADR 0079); missing means off. */
+	originalsProtected?: () => boolean
 	cleanUp?: () => Promise<number>
 }
 
@@ -34,5 +36,6 @@ export const DIALOG_SEAMS = {
 	decidedIn: async (year: number) => decidedIn((await loadStatistics()).counters, year),
 	clearCache,
 	admin: () => document.getElementById(APP_ELEMENT)?.dataset.admin === 'true',
+	originalsProtected: () => document.getElementById(APP_ELEMENT)?.dataset.protectOriginals === 'true',
 	cleanUp: cleanUpOrphanedData,
 }

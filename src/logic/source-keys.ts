@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SourceCapabilities } from './opened-source.ts'
 
-import { DECISIONS_ONLY } from './opened-source.ts'
+import { DECISIONS_ONLY, PROTECTED_ORIGINALS } from './opened-source.ts'
 
 /** The key map's entries each capability stands for. */
 const KEYS_OF: Readonly<Partial<Record<keyof SourceCapabilities, readonly string[]>>> = {
@@ -24,4 +24,9 @@ export function unofferedKeys(capabilities: SourceCapabilities): ReadonlySet<str
 /** The key map's entries the shortcut sheet leaves out on an Immich connection. */
 export function immichHiddenKeys(): ReadonlySet<string> {
 	return new Set([...unofferedKeys(DECISIONS_ONLY), ...TOOLBAR_KEYS])
+}
+
+/** The key map's entries the shortcut sheet leaves out while the originals are protected (DELETE-002.37, MOVE-004.31). */
+export function protectedHiddenKeys(): ReadonlySet<string> {
+	return unofferedKeys(PROTECTED_ORIGINALS)
 }

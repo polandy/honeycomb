@@ -22,6 +22,7 @@ import XmpSidecarSettings from './XmpSidecarSettings.vue'
 import { addExtension, DEFAULT_SUBFOLDERS, folderMode, removeExtension } from '../logic/settings.ts'
 import { extensionRefusalText, shown } from '../settings/settings-text.ts'
 import { t } from '../shared/l10n.ts'
+import { originalsProtectedText } from '../shared/originals-protected.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
@@ -31,6 +32,8 @@ const props = defineProps<{
 	gestureGuideSeen: boolean
 	/** Whether the user is an admin, who may clean up the orphaned data. */
 	admin: boolean
+	/** Whether an admin protects the originals; the *General* section then says deleting and moving is off (DELETE-002.37). */
+	originalsProtected: boolean
 	listFolders: (path: string) => Promise<Folder[]>
 	check: (root: string) => Promise<boolean>
 }>()
@@ -101,6 +104,11 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 		showNavigation
 		noVersion
 		@update:open="emit('update:open', $event)">
+		<NcAppSettingsSection v-if="props.originalsProtected" id="general" :name="t('honeycomb', 'General')">
+			<p class="settings-dialog__hint settings-text">
+				{{ originalsProtectedText() }}
+			</p>
+		</NcAppSettingsSection>
 		<NcAppSettingsSection id="file-types" :name="t('honeycomb', 'File types')">
 			<p class="settings-dialog__hint settings-text">
 				{{ t('honeycomb', 'Per user. Files are paired by name, ignoring case.') }}

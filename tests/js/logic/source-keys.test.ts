@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { folderSource, immichSource } from '../../../src/logic/opened-source.ts'
-import { immichHiddenKeys, unofferedKeys } from '../../../src/logic/source-keys.ts'
+import { immichHiddenKeys, protectedHiddenKeys, unofferedKeys } from '../../../src/logic/source-keys.ts'
 
 describe('unofferedKeys', () => {
 	it('leaves out no key of a folder source', () => {
@@ -19,5 +19,12 @@ describe('immichHiddenKeys', () => {
 	// spec: IMMICH-003.25
 	it('leaves out what Immich does not offer and the keys of a toolbar and filter bar the Immich screen does not have', () => {
 		expect(immichHiddenKeys()).toEqual(new Set([...unofferedKeys(immichSource('andy-phone').capabilities), 'header', 'filter-bar', 'filters-off', 'vi-filter']))
+	})
+})
+
+describe('protectedHiddenKeys', () => {
+	// spec: DELETE-002.37, MOVE-004.31
+	it('leaves out the keys of delete, the reject review and move', () => {
+		expect(protectedHiddenKeys()).toEqual(new Set(['delete', 'review-rejects', 'move']))
 	})
 })

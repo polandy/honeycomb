@@ -22,6 +22,8 @@ const props = defineProps<{
 	readOnly: boolean
 	/** What the selection touches, for the *Series…* menu. */
 	seriesOffer: SeriesOffer<Picture<ListingEntry>>
+	/** Whether an admin protects the originals, which hides *Move* and *Delete* (ADR 0079). */
+	originalsProtected?: boolean
 }>()
 
 const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], series: [edit: SelectionEdit] }>()
@@ -37,7 +39,7 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 		<template #tools>
 			<SeriesMenu :offer="props.seriesOffer" @edit="emit('series', $event)" />
 		</template>
-		<template #end>
+		<template v-if="!props.originalsProtected" #end>
 			<NcButton :disabled="props.selected === 0" @click="emit('move')">
 				{{ t('honeycomb', 'Move…') }}
 			</NcButton>

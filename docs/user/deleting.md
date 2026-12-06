@@ -5,7 +5,11 @@ sidecars), where you can restore it until the trash bin empties itself. Keep a b
 honeycomb deletes a file for good only after you confirm a warning that names it (see
 [Files the trash bin would not keep](#files-the-trash-bin-would-not-keep)).
 An admin can turn deleting and moving photos off for everyone
-([protect the originals](admin/apps-and-commands.md#protect-the-originals)).
+([protect the originals](admin/apps-and-commands.md#protect-the-originals)). While it is off,
+honeycomb shows no command that deletes: no **Review rejects**, no **Delete…** in the action bar or
+the loupe, no **Remove RAWs**, and `Delete` and `Ctrl+Backspace` do nothing. Rejecting still works.
+The settings say *Deleting and moving is turned off by the administrator.*, and so does the message
+when the admin turns it off while you have honeycomb open; **Reload folder** then hides the commands.
 
 A photo restored from the trash bin comes back without a decision of its own. If a sidecar of its
 files states a pick, reject or *Keep RAW*, honeycomb takes it over again the next time it sees the

@@ -60,6 +60,8 @@ export interface CullContext {
 	readonly storage: BrowserStorage
 	/** The URL of a preview tier of the opened source. */
 	readonly imageUrl: ImageUrlFor
+	/** Whether an admin protects the originals, which hides delete, *Remove RAWs* and move (ADR 0079). */
+	readonly originalsProtected: boolean
 }
 
 const CULL_CONTEXT: InjectionKey<CullContext> = Symbol('honeycomb cull context')
