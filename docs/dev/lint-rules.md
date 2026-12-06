@@ -1,0 +1,100 @@
+<!--
+SPDX-FileCopyrightText: 2026 honeycomb contributors
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+# Lint rules
+
+The custom messages of `eslint.config.mjs` and `scripts/eslint-rules/`. Each message says what is
+wrong, what to use instead and links here. `tests/js/conventions/lint-messages.test.ts` fails for a
+message without its "use … instead" part or without an anchor in this file.
+
+## wall-clock
+
+Why: a test cannot fix `Date.now()`; code that reads the clock cannot be tested deterministically.
+
+```ts
+const stamp = Date.now() // bad
+const stamp = clock.now() // good: the clock is a parameter
+```
+
+## randomness
+
+Why: random values make a test unrepeatable.
+
+```ts
+const id = Math.random() // bad
+const id = random() // good: the source is a parameter
+```
+
+## timing-waits
+
+Why: a timer in a test waits on time, not on a state, and flakes.
+
+```ts
+setTimeout(done, 100) // bad
+await vi.advanceTimersByTimeAsync(100) // good: fake timers, or wait on a visible state
+```
+
+## raw-html
+
+Why: assigning HTML is an injection risk (conventions §4).
+
+```ts
+el.innerHTML = text // bad
+el.textContent = text // good: build nodes, or bind in the template
+```
+
+## wait-for-timeout
+
+Why: Playwright's `waitForTimeout` is a sleep.
+
+```ts
+await page.waitForTimeout(500) // bad
+await expect(locator).toBeVisible() // good
+```
+
+## logic-purity
+
+Why: logic modules stay pure and testable without DOM or network (ADR 0006).
+
+```ts
+import axios from 'axios' // bad, in src/logic/
+// good: the component or store calls the API and passes the data to the logic function
+```
+
+## folder-imports
+
+Why: each `src/` folder imports only the folders it lists (`03-coding-standards.md` §3.6).
+
+```ts
+import { x } from '../grid/x' // bad, from a folder that does not list grid
+// good: move the shared code to src/shared or src/logic, or add the folder to FOLDER_IMPORTS
+```
+
+## translatable-strings
+
+Why: the l10n extractor reads only literals (ADR 0007).
+
+```ts
+t(appId, `Hello ${name}`) // bad
+t('honeycomb', 'Hello {name}', { name }) // good
+```
+
+## message-translated
+
+Why: a toast or error message function must get a translated string.
+
+```ts
+showError('Failed') // bad
+showError(t('honeycomb', 'Failed')) // good
+```
+
+## raw-error-text
+
+Why: raw error text is not for users and may leak paths (conventions §3).
+
+```ts
+showError(error.message) // bad
+logger.error('Move failed', { error }); showError(t('honeycomb', 'Move failed')) // good
+```
