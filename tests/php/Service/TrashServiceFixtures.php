@@ -14,6 +14,7 @@ use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashService;
+use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
@@ -115,7 +116,7 @@ trait TrashServiceFixtures {
 		$guard = new TrashBinGuard($userConfig, $appConfig);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock()->now);
-		$spacing = new TrashNameSpacing($time, $this->clock(), new FakeLocks());
+		$spacing = new TrashNameSpacing($time, $this->clock(), new FakeLocks(), new FakeCacheFactory());
 		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new StorageFreshness(), $this->originalsGuard());
 	}
 
