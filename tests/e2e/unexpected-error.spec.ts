@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 
 // spec: APP-001.31
-test('shows one error toast for an error thrown inside the page', async ({ page }) => {
+test('shows one error toast for an error thrown inside the page', async ({ page }, testInfo) => {
 	await page.goto('/index.php/apps/honeycomb/')
 	page.on('pageerror', () => {})
 
@@ -16,4 +16,5 @@ test('shows one error toast for an error thrown inside the page', async ({ page 
 	const alert = page.getByRole('alert').filter({ hasText: 'Something went wrong. Reload the page before you continue.' })
 	await expect(alert).toBeVisible()
 	await expect(alert.getByRole('button', { name: 'Reload', exact: true })).toBeVisible()
+	await alert.screenshot({ path: testInfo.outputPath('unexpected-error-toast.png') })
 })
