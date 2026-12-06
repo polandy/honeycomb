@@ -17,11 +17,32 @@ describe('onBrowserPageHide', () => {
 		expect(run).not.toHaveBeenCalled()
 		state.mockReturnValue('hidden')
 		document.dispatchEvent(new Event('visibilitychange'))
-		window.dispatchEvent(new Event('pagehide'))
+		expect(run).toHaveBeenCalledTimes(1)
 
-		expect(run).toHaveBeenCalledTimes(2)
 		stop()
 		window.dispatchEvent(new Event('pagehide'))
+		expect(run).toHaveBeenCalledTimes(1)
+	})
+
+	// spec: XMP-008.20
+	it('runs once for a page turning hidden and then left, and again after it was shown', () => {
+		const run = vi.fn()
+		const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+		const stop = onBrowserPageHide(run)
+
+		document.dispatchEvent(new Event('visibilitychange'))
+		window.dispatchEvent(new Event('pagehide'))
+		expect(run).toHaveBeenCalledTimes(1)
+
+		state.mockReturnValue('visible')
+		document.dispatchEvent(new Event('visibilitychange'))
+		window.dispatchEvent(new Event('pagehide'))
 		expect(run).toHaveBeenCalledTimes(2)
+
+		window.dispatchEvent(new Event('pageshow'))
+		state.mockReturnValue('hidden')
+		document.dispatchEvent(new Event('visibilitychange'))
+		expect(run).toHaveBeenCalledTimes(3)
+		stop()
 	})
 })
