@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.0](https://github.com/polandy/honeycomb/compare/v0.4.0...v0.5.0) (2026-12-06)
+
+
+### Features
+
+* **cull:** tell the user when a cull set hits the 20,000-photo cap ([#581](https://github.com/polandy/honeycomb/issues/581)) ([8e0f23c](https://github.com/polandy/honeycomb/commit/8e0f23c09ec435a116b0f274ff4c1e7dd77aac31))
+* **grid:** say in the progress and the finished card when the folder set was cut ([#590](https://github.com/polandy/honeycomb/issues/590)) ([633d30e](https://github.com/polandy/honeycomb/commit/633d30e14404cc059435d3e48bfc22722c338796))
+* **loupe:** More menu, dark stage, dot-breaking names, compare height and 100 % crop ([#574](https://github.com/polandy/honeycomb/issues/574)) ([88b46c0](https://github.com/polandy/honeycomb/commit/88b46c0102dfa5374f3bf6d50bbd103a74a183db))
+* **safety:** hide delete and move while originals are protected ([#598](https://github.com/polandy/honeycomb/issues/598)) ([32e9b96](https://github.com/polandy/honeycomb/commit/32e9b96b60d85ae82424c9e4de749e9f1469979a))
+* **safety:** protect-originals switch refuses trash and move ([#589](https://github.com/polandy/honeycomb/issues/589)) ([35112b1](https://github.com/polandy/honeycomb/commit/35112b1654d3c8b4cf43306e945d5ac0d4308d0f))
+* **stats:** keep statistics ten years and record the A9 architecture decisions ([#562](https://github.com/polandy/honeycomb/issues/562)) ([1231018](https://github.com/polandy/honeycomb/commit/1231018cbbc4a1f8fde8b213acc65f0ce28b0e92))
+
+
+### Bug Fixes
+
+* **api:** send XMP cache rows, flags and take-over in bounded requests ([#592](https://github.com/polandy/honeycomb/issues/592)) ([07b9530](https://github.com/polandy/honeycomb/commit/07b953056bb0b1f8181954ea65282ed4f35259b5))
+* **cull:** answer too-large for a huge subtree and show a failed listing as an error ([#573](https://github.com/polandy/honeycomb/issues/573)) ([7158afe](https://github.com/polandy/honeycomb/commit/7158afe53ba854c127f612d71beebfa0470da16e))
+* **cull:** ask before leaving while decisions are still unsaved ([#591](https://github.com/polandy/honeycomb/issues/591)) ([f71c414](https://github.com/polandy/honeycomb/commit/f71c4140bb8075ac0a7f7c0bfc9bc5489411b33a))
+* **cull:** show first-use dialogs one at a time, the digiKam note after the cull guide ([#582](https://github.com/polandy/honeycomb/issues/582)) ([91de7d0](https://github.com/polandy/honeycomb/commit/91de7d0adb1267b7efc144f0c586a8dc071238cf))
+* **sidecar:** never overwrite a sidecar changed behind the cache ([#599](https://github.com/polandy/honeycomb/issues/599)) ([062a423](https://github.com/polandy/honeycomb/commit/062a423d521189c838351e865b57fd323e0b0544))
+* **sidecar:** refuse sidecar content that is not an XMP packet ([#593](https://github.com/polandy/honeycomb/issues/593)) ([1b9fa9b](https://github.com/polandy/honeycomb/commit/1b9fa9b440ea732d57280297635ebfc23b99b60d))
+* **ui:** fit the tablet portrait cull toolbar, fold filters in select mode ([#585](https://github.com/polandy/honeycomb/issues/585)) ([63756f9](https://github.com/polandy/honeycomb/commit/63756f9dd37b336dd5cecc7b8216b3962ae6a67c))
+* **xmp:** drop XML-invalid characters, re-read before sending ([#586](https://github.com/polandy/honeycomb/issues/586)) ([d9ec5ca](https://github.com/polandy/honeycomb/commit/d9ec5cae4aec88a1f39ba12a5d5a33d7c3136a39))
+
 ## [0.4.0](https://github.com/polandy/honeycomb/compare/v0.3.0...v0.4.0) (2026-12-05)
 
 
