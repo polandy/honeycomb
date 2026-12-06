@@ -98,7 +98,7 @@ measured value plus 25 %, rounded up.
   (`Limits::PICTURES`) and refuses only above 120,000 listed files, so the 50,000 files are cut,
   not refused, and the test asserts that. When the API pages, the first page and the walk over
   every page become their own measures.
-- The entries listing reads file cache rows, not nodes (ADR 0080), measured 2026-12-06 on all
+- The entries listing reads file cache rows, not nodes (ADR 0083), measured 2026-12-06 on all
   three databases: down from 792 queries and 179 MiB. Both listings share one limit, so a listing
   that grows with the folder set, not the page, fails it.
 - The XMP cache save runs about one query per stored row; making it faster is the follow-up, not

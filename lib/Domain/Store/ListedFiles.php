@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Domain\Store;
 use OCA\Honeycomb\Domain\ListedFile;
 use OCP\Files\Folder;
 
-/** Reads the listed files of a folder from Nextcloud's file cache a page at a time, without a node per file (ADR 0080). */
+/** Reads the listed files of a folder from Nextcloud's file cache a page at a time, without a node per file (ADR 0083). */
 interface ListedFiles {
 	/**
 	 * The photos and sidecars of `$folder` and, with `$subfolders`, of every folder below through every mount inside but hidden, excluded and unreadable ones, page by page.
