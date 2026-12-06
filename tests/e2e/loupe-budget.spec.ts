@@ -64,7 +64,7 @@ test('shows a prefetched 24 MP neighbour without a request when paging', async (
 	page.on('requestfinished', (request) => {
 		const url = request.url()
 		if (url.includes('/api/v1/image?') && !url.includes('size=4096')) {
-			gridLoaded.add(new URL(url).search)
+			gridLoaded.add(new URL(url).searchParams.get('fileId') ?? url)
 		}
 	})
 	await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
