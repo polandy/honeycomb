@@ -7,6 +7,7 @@ import type { Decision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { LoupeCounter } from '../logic/immich-paging.ts'
+import type { WriteState } from '../logic/immich-write-plan.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { SourceCapabilities } from '../logic/opened-source.ts'
@@ -45,6 +46,8 @@ export interface PhotoLoupeProps {
 	staleSidecarOf?: (picture: Picture<SourceEntry>) => boolean
 	/** Whether the picture's sidecars are not read yet, for the info panel (XMP-003.55). */
 	sidecarsLoadingOf?: (picture: Picture<SourceEntry>) => boolean
+	/** Whether an Immich photo is written, for the info panel's line; a source without it shows none (IMMICH-004.44). */
+	writeStateOf?: (picture: Picture<SourceEntry>) => WriteState
 	/** The picture whose sidecar save waits, shown as a ring in the title row (LOUPE-001.27). */
 	unsaved?: Picture<SourceEntry> | null
 	storage: BrowserStorage
