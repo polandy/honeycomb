@@ -78,7 +78,11 @@ function toggle(group: ChipGroup, value: string) {
 
 <template>
 	<div class="filter-bar">
-		<RatingFilter :rating="props.filters.rating" :loading="props.ratingsLoading ?? false" :comparison="props.filters.comparison" @update="update" />
+		<RatingFilter
+			:rating="props.filters.rating"
+			:loading="props.ratingsLoading ?? false"
+			:comparison="props.filters.comparison"
+			@update="update" />
 		<div class="filter-bar__group" role="group" :aria-label="t('honeycomb', 'Colour')">
 			<span class="filter-bar__label" aria-hidden="true">{{ t('honeycomb', 'Colour') }}</span>
 			<div class="filter-bar__chips">

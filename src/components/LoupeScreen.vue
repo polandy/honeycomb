@@ -21,9 +21,9 @@ const { shown } = loupe
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 
 /** Reads the shown picture's sidecars first (XMP-003.55). */
-watch(() => loupe.picture(), (picture) => {
-	if (picture !== null) {
-		cull.readFirst(picture)
+watch(() => shown.value?.pictures[shown.value.index], (picture) => {
+	if (picture !== undefined) {
+		cull.readFirst(listedPicture(picture))
 	}
 }, { immediate: true })
 
