@@ -5,6 +5,9 @@ import type { Schedule } from './long-press.ts'
 /** How long to wait when a limited answer names no seconds: the period of the save limit (ADR 0026). */
 export const DEFAULT_RETRY_AFTER_SECONDS = 60
 
+/** The longest wait a limited answer gets, whatever it asks (XMP-003.56). */
+export const MAX_RETRY_AFTER_SECONDS = 60
+
 /** Converts the seconds of a wait for the schedule. */
 const MILLISECONDS_PER_SECOND = 1000
 
@@ -20,10 +23,10 @@ export class RateLimitedError extends Error {
 	}
 }
 
-/** The seconds to wait by a `Retry-After` header, at least one, else the period of the save limit. */
-export function retryAfterSeconds(header: unknown): number {
+/** The seconds to wait by a `Retry-After` header, at least one, else `fallback`, by default the period of the save limit. */
+export function retryAfterSeconds(header: unknown, fallback = DEFAULT_RETRY_AFTER_SECONDS): number {
 	if (typeof header !== 'string' || !SECONDS.test(header.trim())) {
-		return DEFAULT_RETRY_AFTER_SECONDS
+		return fallback
 	}
 	return Math.max(1, Number(header.trim()))
 }

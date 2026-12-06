@@ -146,6 +146,19 @@ describe('saveQueue', () => {
 		expect(results).toEqual([['first', { ok: true }]])
 	})
 
+	// spec: XMP-003.56
+	it('waits at most 60 s however long a limited save asks for', async () => {
+		const sender = fakeSender()
+		const waits: { seconds: number, resolve: () => void }[] = []
+		const save = saveQueue(sender.send, { key: byFileId, wait: (seconds) => new Promise((resolve) => waits.push({ seconds, resolve })) })
+
+		void save([{ fileId: 1, value: 'a' }])
+		sender.fail(0, new RateLimitedError(600))
+		await flushPromises()
+
+		expect(waits.map(({ seconds }) => seconds)).toEqual([60])
+	})
+
 	it('answers a limited save as failed when it is given no wait', async () => {
 		const sender = fakeSender()
 		const save = saveQueue(sender.send, { key: byFileId })
