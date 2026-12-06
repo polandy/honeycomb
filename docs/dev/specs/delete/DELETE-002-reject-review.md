@@ -333,6 +333,14 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** nothing is deleted and the error toast says *Deleting and moving is turned off by the
   administrator.* with *Reload folder*, never the status code
 
+### DELETE-002.39 – Permanent deletion turned off offers no delete for good
+
+- **Given** the page data says `permanentDelete` is `false` because an admin set
+  `allow_permanent_delete` to `no` (DELETE-001.24)
+- **When** a delete finds files the trash bin would not keep
+- **Then** the dialog lists them with their reasons and says *Permanent deletion is turned off by the
+  administrator.*; there is no *Delete permanently* button, only *Close*
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
