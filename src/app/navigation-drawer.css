@@ -19,7 +19,7 @@
 		backdrop-filter: none;
 	}
 
-	div.app-navigation.app-navigation:not(.app-navigation--close) {
+	div.app-navigation.app-navigation:not(.app-navigation--closed) {
 		box-shadow: 0 0 0 100vmax var(--honeycomb-scrim);
 	}
 }
