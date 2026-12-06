@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { FlagItem } from '../../src/cull/flags-api.ts'
 import type { SidecarFailureReason } from '../../src/logic/sidecar-sync.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { FLAG_SAVE_TIMEOUT_MS, RequestTimeoutError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { ENTRIES, SET, stored } from './app-cull.ts'
 import { access, cullWith } from './cull-sidecars-fake.ts'
@@ -228,5 +230,73 @@ describe('useCull: undo after a delete', () => {
 		expect(undone?.names).toEqual(['IMG_9'])
 		expect(cull.decisionOf(picture('IMG_9')).flag).toBe('unflagged')
 		expect(cull.undo()).toBeNull()
+	})
+})
+
+describe('useCull: a flag save without an answer asks the server', () => {
+	const TIMED_OUT = new RequestTimeoutError(FLAG_SAVE_TIMEOUT_MS)
+
+	/** A cull with IMG_2 stored rejected whose flag saves time out after the server stored `stores` of them. */
+	async function timingOut(stores: (items: readonly FlagItem[]) => readonly FlagItem[]) {
+		const opened = cullWith({ stored: [stored(1, 'rejected')], writeFlags: true })
+		await opened.open(SET, ENTRIES)
+		await flushPromises()
+		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const save = opened.flags.api.save
+		opened.flags.api.save = async (items) => {
+			await save(stores(items))
+			throw TIMED_OUT
+		}
+		opened.writes.length = 0
+		return opened
+	}
+
+	// spec: DECISIONS-001.44
+	it('keeps the decisions the server stored and writes them to the sidecars', async () => {
+		const { cull, picture, writes, notSaved } = await timingOut((items) => items)
+
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_2'), picture('IMG_9')])
+		await flushPromises()
+
+		expect([cull.decisionOf(picture('IMG_2')).flag, cull.decisionOf(picture('IMG_9')).flag]).toEqual(['picked', 'picked'])
+		expect(writes.flat().map(({ name, decision }) => [name, decision.flag])).toEqual([['IMG_2', 'picked'], ['IMG_9', 'picked']])
+		expect(notSaved).toEqual([])
+		expect(logger.error).not.toHaveBeenCalled()
+	})
+
+	// spec: DECISIONS-001.44
+	it('takes back the decisions the server did not store', async () => {
+		const { cull, picture, notSaved } = await timingOut(() => [])
+
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_2'), picture('IMG_9')])
+		await flushPromises()
+
+		expect([cull.decisionOf(picture('IMG_2')).flag, cull.decisionOf(picture('IMG_9')).flag]).toEqual(['rejected', 'unflagged'])
+		expect(notSaved).toEqual([2])
+	})
+
+	// spec: DECISIONS-001.44
+	it('takes back every decision when the lookup fails too', async () => {
+		const { cull, flags, picture, notSaved } = await timingOut((items) => items)
+		flags.api.lookup = async () => {
+			throw TIMED_OUT
+		}
+
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_2'), picture('IMG_9')])
+		await flushPromises()
+
+		expect([cull.decisionOf(picture('IMG_2')).flag, cull.decisionOf(picture('IMG_9')).flag]).toEqual(['rejected', 'unflagged'])
+		expect(notSaved).toEqual([2])
+	})
+
+	// spec: DECISIONS-001.44
+	it('shows the flag another tab saved, not the one before the decision', async () => {
+		const { cull, picture, notSaved } = await timingOut((items) => items.map((item) => item.fileId === 4 ? { ...item, flag: 'rejected' } : item))
+
+		cull.decide({ kind: 'flag', flag: 'picked' }, [picture('IMG_2'), picture('IMG_9')])
+		await flushPromises()
+
+		expect([cull.decisionOf(picture('IMG_2')).flag, cull.decisionOf(picture('IMG_9')).flag]).toEqual(['picked', 'rejected'])
+		expect(notSaved).toEqual([1])
 	})
 })

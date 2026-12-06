@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { StoredDecision } from '../logic/decision.ts'
+import type { FlagState } from '../logic/flag-settle.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { SidecarEtagItem } from '../logic/sidecar-etags.ts'
 import type { StatsCounts } from '../logic/stats-counts.ts'
-import type { FlagApi, FlagItem } from './flags-api.ts'
+import type { FlagAnswer, FlagApi, FlagItem } from './flags-api.ts'
 
 import { computed, shallowRef } from 'vue'
+import { isUnanswered, settledFlags } from '../logic/flag-settle.ts'
 import { PartialFlagsError } from '../logic/partial-flags-error.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
 import { byFileId, PartialSaveError, saveQueue } from '../logic/save-queue.ts'
@@ -28,6 +30,8 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 	const counted = new Map<PictureId, StatsCounts>()
 	const sentItems = new WeakMap<readonly FlagItem[], FlagItem[]>()
 	const skippedIds = new Set<PictureId>()
+	// The state the server holds of each row a save without an answer did not store (DECISIONS-001.44).
+	const heldStates = new Map<PictureId, FlagState>()
 	const outstanding = new Set<Promise<unknown>>()
 	let etagTail: Promise<unknown> = Promise.resolve()
 	const queued = shallowRef(0)
@@ -56,11 +60,32 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		return new PartialSaveError(rows.filter(({ fileId }) => left.has(fileId)), cause)
 	}
 
+	/** The answer of a save without one, settled by the flags the server holds of its unanswered rows; without them the save's own failure (DECISIONS-001.44). */
+	async function settled(rows: readonly FlagItem[], error: unknown): Promise<FlagAnswer> {
+		const partial = error instanceof PartialFlagsError ? error as PartialFlagsError<FlagItem> : null
+		const failed = () => partial === null ? error : partialSave(rows, partial)
+		const cause = partial === null ? error : partial.cause
+		if (!isUnanswered(cause)) {
+			throw failed()
+		}
+		const asked = partial === null ? rows : partial.unsent
+		const held = await api.lookup(asked.map(({ fileId }) => fileId)).catch((lookupError: unknown) => {
+			logger.warn('Could not look up the flags of a save without an answer', { error: lookupError })
+			throw failed()
+		})
+		const settlement = settledFlags(asked, held)
+		settlement.held.forEach((state, fileId) => heldStates.set(fileId, state))
+		const answer = partial === null ? { saved: [], skipped: [] } : partial.answer
+		if (settlement.unsaved.length > 0) {
+			throw partialSave(rows, new PartialFlagsError(answer, settlement.unsaved, cause))
+		}
+		return { saved: [...answer.saved, ...settlement.saved.map(({ fileId }) => fileId)], skipped: answer.skipped }
+	}
+
 	const queue = saveQueue<FlagItem, PictureId>(async (rows, keepalive) => {
 		const items = itemsOf(rows)
-		const { skipped } = await api.save(items, { keepalive }).catch((error: unknown) => {
-			throw error instanceof PartialFlagsError ? partialSave(rows, error) : error
-		})
+		rows.forEach(({ fileId }) => heldStates.delete(fileId))
+		const { skipped } = await api.save(items, { keepalive }).catch((error: unknown) => settled(items, error))
 		rows.forEach(({ fileId }) => skippedIds.delete(fileId))
 		skipped.forEach(({ fileId }) => skippedIds.add(fileId))
 		if (skipped.length > 0) {
@@ -68,8 +93,8 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		}
 	}, { key: byFileId, wait: waitSeconds(schedule), onPending: (rows) => (queued.value = rows) })
 
-	/** Saves the rows' flags, each with its counts by file id, one save at a time with the saves queued meanwhile coalesced; answers the file ids not saved, those no later save stored when the save fails (XMP-008.17, STATS-001). */
-	function save(rows: readonly StoredDecision[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlySet<PictureId>> {
+	/** Saves the rows' flags, each with its counts by file id, one save at a time with the saves queued meanwhile coalesced; answers the file ids not saved, those no later save stored when the save fails, each with the state the server holds when known (XMP-008.17, DECISIONS-001.44, STATS-001). */
+	function save(rows: readonly StoredDecision[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlyMap<PictureId, FlagState | null>> {
 		const items = rows.map(itemOf)
 		items.forEach(({ fileId }) => {
 			const own = counts.get(fileId)
@@ -79,10 +104,10 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		})
 		const saved = queue(items).then((result) => {
 			if (result.ok) {
-				return new Set(items.filter(({ fileId }) => skippedIds.has(fileId)).map(({ fileId }) => fileId))
+				return new Map(items.filter(({ fileId }) => skippedIds.has(fileId)).map(({ fileId }) => [fileId, null]))
 			}
 			logger.error('Could not save the flags; they are taken back', { error: result.error })
-			return new Set(result.unsaved.map(({ fileId }) => fileId))
+			return new Map(result.unsaved.map(({ fileId }) => [fileId, heldStates.get(fileId) ?? null]))
 		})
 		outstanding.add(saved)
 		fireAndLog(saved.finally(() => outstanding.delete(saved)), 'Could not save the flags')

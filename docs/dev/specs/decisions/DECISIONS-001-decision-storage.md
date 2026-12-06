@@ -367,6 +367,26 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   stay saved and only those of the second and third are taken back (a failed take-over or ETag
   record is only logged)
 
+### DECISIONS-001.44 – A save without an answer is settled by asking the server
+
+- **Given** a flag save of a tab that times out or fails without an answer from the server
+- **When** it fails
+- **Then** the tab looks up the current flags of exactly the files of that request (.45), with
+  its own time limit: a file the server holds with the sent flag and *Keep RAW* counts as saved,
+  keeps its decision and its sidecar write; a file the server holds with another state is not
+  saved and shows the server's state; a file without a row is taken back; when the lookup fails
+  or times out too, every file of the request is taken back; a later decision on the same file is
+  sent after the lookup and wins
+
+### DECISIONS-001.45 – Looking up the flags of files
+
+- **Given** a file with a row saying *picked* in a folder the user may write, one with a row in a
+  read-only share, one without a row, one the user does not reach and a text file
+- **When** the user looks up their flags through `POST /api/v1/flags/lookup` with `fileIds`
+- **Then** the answer `flags` lists `fileId`, `flag`, `keepRaw` and `updatedAt` of the first two in
+  the given order, and nothing of the others; more than 60,000 ids, a file id given twice or one
+  that is not a positive integer answers `400`
+
 ## Out of scope
 
 Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XMP sidecars (M5).
@@ -395,3 +415,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-11-24 | `occ honeycomb:cleanup --all --drop` removes the tables and the app's rows (.38), an opt-in repair step reinstalls an instance from before 0.2.0 (.39, ADR 0053) |
 | 2026-12-04 | The clean-up also removes the rows of files in a Team folder's trash bin (DECISIONS-001.32, review 2026-12-02 B7) |
 | 2026-12-05 | A large save is sent in requests of at most 2,000 files (.43, review H11) |
+| 2026-12-06 | A save without an answer is settled by looking up the server's flags (.44, .45, arch review H17) |
