@@ -69,6 +69,15 @@ describe('GridToolbar', () => {
 	})
 
 	// spec: FOLDERS-007.15
+	it('names the set button with its visible text first', () => {
+		const wrapper = mountToolbar({ paths: ['/A'], subfolders: true })
+
+		const label = (wrapper.find('.grid-toolbar__set').attributes('aria-label') ?? '').replaceAll(MARK, '')
+		expect(setName(wrapper)).toBe('A + subfolders')
+		expect(label).toBe('A + subfolders. Change folders: /A')
+	})
+
+	// spec: FOLDERS-007.15
 	it('opens the folders home from Home and the folder picker from the set name', async () => {
 		const wrapper = mountToolbar({ paths: ['/A', '/B'], subfolders: false })
 
@@ -78,7 +87,7 @@ describe('GridToolbar', () => {
 
 		await wrapper.find('.grid-toolbar__set').trigger('click')
 
-		expect(wrapper.find('.grid-toolbar__set').attributes('aria-label')).toBe(`${MARK}Change folders: /A, /B`)
+		expect(wrapper.find('.grid-toolbar__set').attributes('aria-label')?.replaceAll(MARK, '')).toBe('2 folders. Change folders: /A, /B')
 		expect(wrapper.emitted('changeFolders')).toEqual([[]])
 		expect(wrapper.emitted('home')).toEqual([[]])
 	})

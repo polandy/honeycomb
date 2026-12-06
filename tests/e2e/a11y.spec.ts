@@ -82,7 +82,7 @@ async function openCompare(page: Page): Promise<Locator> {
 const SCREENS: Record<string, Screen> = {
 	grid: (page, at) => expectAccessible(page, at('grid')),
 	'folder tree': (page, at) => checkDialog(page, page.getByRole('dialog', { name: 'Choose folders' }), at('folder tree'), async () => {
-		await page.getByRole('button', { name: /^Change folders:/ }).click()
+		await page.getByRole('button', { name: /Change folders:/ }).click()
 		// An empty tree, still loading, has no treeitem and axe rejects it.
 		await expect(page.getByRole('dialog', { name: 'Choose folders' }).getByRole('treeitem').first()).toBeVisible()
 	}),
