@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { recommended } from '@nextcloud/eslint-config'
 import tseslint from 'typescript-eslint'
-import noRawErrorText from './scripts/eslint-rules/no-raw-error-text.mjs'
+import { checkMessageForm } from './scripts/eslint-rules/message-form.mjs'
+import noRawErrorText, { MESSAGE as RAW_ERROR_TEXT } from './scripts/eslint-rules/no-raw-error-text.mjs'
 
 const TYPESCRIPT_FILES = ['**/*.ts', '**/*.vue']
 const LOGIC_FILES = ['src/logic/**/*.ts']
@@ -60,7 +61,7 @@ const FORBIDDEN_PROPERTIES = [
 	{ property: 'waitForTimeout', message: 'Wait on a visible state, not on time.' },
 ]
 
-export default [
+export default checkMessageForm([
 	{ ignores: ['docs/dev/mockup/**', 'vendor/**', 'coverage/**', 'js/**'] },
 	...recommended,
 	{
@@ -132,4 +133,4 @@ export default [
 		files: ['**/*.js', '**/*.mjs'],
 		...tseslint.configs.disableTypeChecked,
 	},
-]
+], [RAW_ERROR_TEXT], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
