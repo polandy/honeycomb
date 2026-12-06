@@ -7,21 +7,29 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Listing;
 
+use OCA\Honeycomb\BackgroundJob\ReadRawHeaders;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\ListedFile;
 use OCA\Honeycomb\Domain\QualityValue;
+use OCA\Honeycomb\Domain\Store\ListedFiles;
 use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Listing\EntryFactory;
 use OCA\Honeycomb\Service\Listing\ListingService;
+use OCA\Honeycomb\Service\Listing\RawHeaderBackfill;
+use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
+use OCP\BackgroundJob\IJobList;
+use OCP\Config\IUserConfig;
 use OCP\Files\File;
+use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotPermittedException;
 use OCP\FilesMetadata\IFilesMetadataManager;
@@ -36,7 +44,7 @@ final class ListingServiceTest extends TestCase {
 		$manager->method('getMetadataForFiles')->willReturnCallback(
 			static fn (array $ids): array => array_intersect_key($metadata, array_flip($ids)),
 		);
-		return new ListingService(new UserFolderResolver($root), new EntryFactory($manager, $hashes, $flags, $quality), $this->noBackfill(), $entryLimit);
+		return new ListingService(new UserFolderResolver($root), $this->listedFiles(), new EntryFactory($manager, $hashes, $flags, $quality), $this->noBackfill(), $entryLimit);
 	}
 
 	// spec: LISTING-001.1
@@ -268,5 +276,30 @@ final class ListingServiceTest extends TestCase {
 
 		$this->expectException(FolderNotReadableException::class);
 		$this->service($this->rootWith(['/Photos' => $folder]))->list($this->user(), 'Photos', false);
+	}
+
+	// spec: LISTING-004.14
+	public function testQueuesTheHeaderReadOfTheUsersOwnRawFilesOnly(): void {
+		$files = new class implements ListedFiles {
+			#[\Override]
+			public function pages(Folder $userFolder, Folder $folder, bool $subfolders, array $excluded): iterable {
+				yield [
+					new ListedFile(2, '/Photos/a.nef', 1, 1, 'e2', 'image/x-nikon-nef', 31, true),
+					new ListedFile(3, '/Photos/a.jpg', 1, 1, 'e3', 'image/jpeg', 31, true),
+					new ListedFile(5, '/Photos/b.nef', 1, 1, 'e5', 'image/x-nikon-nef', 31, false),
+				];
+			}
+		};
+		$added = [];
+		$jobs = $this->createStub(IJobList::class);
+		$jobs->method('add')->willReturnCallback(static function (string $job, mixed $argument) use (&$added): void {
+			$added[] = [$job, $argument];
+		});
+		$backfill = new RawHeaderBackfill($this->createStub(IFilesMetadataManager::class), $jobs, new SettingsService($this->createStub(IUserConfig::class)));
+		$service = new ListingService(new UserFolderResolver($this->rootWith(['/Photos' => $this->treeOf([])])), $files, new EntryFactory($this->createStub(IFilesMetadataManager::class), new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $backfill);
+
+		$service->list($this->user(), 'Photos', false);
+
+		$this->assertSame([[ReadRawHeaders::class, ['userId' => 'alice', 'fileIds' => [2]]]], $added);
 	}
 }

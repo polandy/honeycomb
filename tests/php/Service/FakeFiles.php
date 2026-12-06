@@ -32,6 +32,13 @@ trait FakeFiles {
 	/** @var list<string> the folders whose listing was read, by path below the user's files */
 	private array $listed = [];
 
+	private ?NodeListedFiles $nodeListedFiles = null;
+
+	/** The listed files read from the stubbed nodes, one per test. */
+	private function listedFiles(): NodeListedFiles {
+		return $this->nodeListedFiles ??= new NodeListedFiles();
+	}
+
 	/** @return list<array<string, mixed>> */
 	private function entriesOf(Listing $listing): array {
 		return json_decode(json_encode($listing->jsonSerialize()['entries'], JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);

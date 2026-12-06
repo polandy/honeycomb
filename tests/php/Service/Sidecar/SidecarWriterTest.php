@@ -162,6 +162,40 @@ final class SidecarWriterTest extends TestCase {
 		$this->writer($logger)->save($this->user(), [$this->existing('new')]);
 	}
 
+	// spec: XMP-002.18
+	#[DataProvider('shortStores')]
+	public function testASidecarStoredShorterThanSentAnswersFailedAndIsLoggedWithIdsOnly(bool $existing): void {
+		$this->sizeLoss = 2;
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with($this->anything(), $this->callback(
+			fn (array $context): bool => array_keys($context) === ['fileId', 'expected', 'stored']
+				&& $context['expected'] === strlen(self::packet('new')) && $context['stored'] === strlen(self::packet('new')) - 2,
+		));
+
+		$results = $this->writer($logger)->save($this->user(), [$existing ? $this->existing('new') : $this->created('new')]);
+
+		$this->assertSame([SidecarResult::Failed], $this->resultsOf($results));
+		$this->assertArrayNotHasKey('fileId', $results[0]);
+	}
+
+	/** @return array<string, array{bool}> */
+	public static function shortStores(): array {
+		return ['replaced' => [true], 'created' => [false]];
+	}
+
+	// spec: XMP-002.18
+	public function testASizeThatCannotBeReadAfterTheWriteAnswersFailedAndLogsTheException(): void {
+		$this->sizeFailure = new NotFoundException('gone');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with($this->anything(), $this->callback(
+			static fn (array $context): bool => $context['exception'] instanceof NotFoundException && !array_key_exists('path', $context),
+		));
+
+		$results = $this->writer($logger)->save($this->user(), [$this->existing('new')]);
+
+		$this->assertSame([SidecarResult::Failed], $this->resultsOf($results));
+	}
+
 	// spec: XMP-002.15
 	public function testASidecarChangedOnTheStorageBehindTheCacheIsNotWrittenAndTheOthersAreSaved(): void {
 		$this->behindCache['IMG_0001.NEF.xmp'] = 'dk1';

@@ -26,7 +26,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Tags | [0022](0022-tag-storage.md) |
 | Quality values | [0046](0046-quality-values-per-file-version.md) |
 | Statistics, internal API, trash bin dependency | [0039](0039-statistics-as-daily-counters.md), [0076](0076-internal-api-statistics-retention-and-trash-bin-dependency.md) |
-| Listing, folders, folder sets | [0009](0009-listing-endpoint.md), [0011](0011-folder-endpoint.md), [0034](0034-folder-set-key-leaves-out-covered-folders.md), [0035](0035-folder-set-excludes-subfolders.md), [0038](0038-look-file-ids-up-in-batches.md), [0078](0078-the-entries-endpoint-caps-pictures.md) (picture cap) |
+| Listing, folders, folder sets | [0009](0009-listing-endpoint.md), [0011](0011-folder-endpoint.md), [0034](0034-folder-set-key-leaves-out-covered-folders.md), [0035](0035-folder-set-excludes-subfolders.md), [0038](0038-look-file-ids-up-in-batches.md), [0078](0078-the-entries-endpoint-caps-pictures.md) (picture cap), [0080](0080-list-entries-from-the-file-cache.md) (file cache rows) |
 | Folder hierarchy, done status, progress | [0060](0060-folder-hierarchy-scope-and-derived-done.md), [0049](0049-folders-to-cull-done-status-and-library-progress.md), [0068](0068-folders-without-photos-count.md), [0062](0062-photos-added-from-the-folder-summaries-shot-days.md) |
 | Library scan job | [0072](0072-library-scan-as-a-background-job.md) |
 | Images and previews | [0010](0010-image-endpoint-and-background-previews.md), [0045](0045-render-written-photos-in-the-background.md), [0050](0050-preview-lock-through-core-locking.md) |
@@ -50,6 +50,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Nextcloud support window, nightly canary | [0070](0070-next-major-nightly-and-support-window.md) |
 | Nightly mutation-testing report | [0078](0078-nightly-mutation-testing-report.md) |
 | A switch that protects the originals from trash and move | [0079](0079-protect-originals-switch.md) |
+| What a sidecar save guarantees and what it does not | [0080](0080-sidecar-write-guarantees.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),

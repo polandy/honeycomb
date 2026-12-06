@@ -196,6 +196,14 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 - **When** the client saves it
 - **Then** it answers `changed`, the file keeps its bytes and is scanned into the file cache
 
+### XMP-002.18 – A sidecar stored shorter than sent answers `failed`
+
+- **Given** a save whose stored file, read back from the node after the write, has another size than
+  the bytes sent, or whose size cannot be read
+- **When** the client saves it
+- **Then** it answers `failed`, logs an error with the file id and both sizes (no path, no content),
+  and leaves the file as it is; the guarantees and the ones it lacks are in ADR 0080
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -215,3 +223,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-04 | A sidecar created by another request meanwhile answers `changed` (XMP-002.6, review 2026-12-02 B7) |
 | 2026-12-05 | Content that is not an XMP packet is refused whole with `not-xmp` (.14, arch review H03) |
 | 2026-12-05 | A sidecar changed on the storage behind the file cache is noticed (.15–.17, arch review H04) |
+| 2026-12-06 | The stored size is verified after a save (.18, arch review H08, ADR 0080) |
