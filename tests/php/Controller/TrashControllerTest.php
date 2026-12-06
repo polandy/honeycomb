@@ -17,6 +17,7 @@ use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashService;
+use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
@@ -75,7 +76,7 @@ final class TrashControllerTest extends TestCase {
 		$appConfig = $this->createStub(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnArgument(2);
 		$guard = new TrashBinGuard($userConfig, $appConfig);
-		$spacing = new TrashNameSpacing($this->createStub(ITimeFactory::class), new FakeClock(), new FakeLocks());
+		$spacing = new TrashNameSpacing($this->createStub(ITimeFactory::class), new FakeClock(), new FakeLocks(), new FakeCacheFactory());
 		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()), new StorageFreshness(), $this->originalsGuard());
 		return new TrashController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $trash);
 	}

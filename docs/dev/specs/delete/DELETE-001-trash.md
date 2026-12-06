@@ -237,7 +237,8 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
   same second
 - **When** both run
 - **Then** the later one waits for the next second, so both files stay in the trash bin and can
-  be restored; the same name of another user does not wait (ADR 0037)
+  be restored; the same name of another user does not wait; a request that already ended
+  its delete in the current second counts too, as does one still running (ADR 0037)
 
 ### DELETE-001.23 – Protected originals refuse the trash
 
@@ -270,3 +271,4 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-04 | A lock per user, name and second keeps parallel requests apart (DELETE-001.22, review 2026-12-02 B7) |
 | 2026-12-05 | The lock covers the current and the next second, as a delete may cross the boundary (DELETE-001.22) |
 | 2026-12-05 | Protected originals refuse the trash (DELETE-001.23, ADR 0079) |
+| 2026-12-06 | A lock per name while a delete runs and the second it ended in kept in the cache, as Nextcloud frees a request's locks when it ends (DELETE-001.22) |
