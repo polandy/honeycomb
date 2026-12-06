@@ -12,10 +12,10 @@ import type { Series } from '../logic/series.ts'
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
-import SaveState from './SaveState.vue'
 import GridNotices from './GridNotices.vue'
 import GridToolbar from './GridToolbar.vue'
 import PhotoGrid from './PhotoGrid.vue'
+import SaveState from './SaveState.vue'
 import SelectionBar from './SelectionBar.vue'
 import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
@@ -125,7 +125,7 @@ defineExpose({ grid, filterBar })
 			@moveAll="moving.open(pictures)"
 			@resume="resume.resume"
 			@openSettings="openSettings">
-			<template #save-state>
+			<template #saveState>
 				<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
 			</template>
 		</GridToolbar>

@@ -181,8 +181,8 @@ onMounted(() => {
 			@update:filmstripOpen="filmstripOpen = $event"
 			@update:navigationShown="panels.setNavigationShown"
 			@update:flagButtonsShown="decisions.setFlagButtonsShown">
-			<template #save-state>
-				<slot name="save-state" />
+			<template #saveState>
+				<slot name="saveState" />
 			</template>
 		</LoupeTitleRow>
 		<div class="photo-loupe__main">

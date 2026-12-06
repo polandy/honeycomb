@@ -70,7 +70,7 @@ defineExpose({ loupe: photoLoupe })
 		@compareSeries="compareSeries"
 		@pickRest="pickRest"
 		@close="loupe.close">
-		<template #save-state>
+		<template #saveState>
 			<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
 		</template>
 	</PhotoLoupe>

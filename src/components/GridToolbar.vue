@@ -117,7 +117,7 @@ const setName = computed(() => {
 			compact
 			@update:flags="emit('update:flags', $event)" />
 		<CullProgress v-bind="props.progress" />
-		<slot name="save-state" />
+		<slot name="saveState" />
 		<NcButton
 			v-if="props.tasks.resumeOffered"
 			data-resume-offer

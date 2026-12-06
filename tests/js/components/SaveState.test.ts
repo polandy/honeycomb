@@ -10,10 +10,10 @@ const mountState = (pending: number, notSaved = false) => mount(SaveState, { pro
 
 describe('SaveState', () => {
 	// spec: XMP-008.20
-	it('says Saving … with the busy icon while writes are open, and is not settled', () => {
+	it('says Saving … with the busy icon while writes are open, and is not settled', () => {
 		const wrapper = mountState(2)
 
-		expect(wrapper.text()).toContain('Saving …')
+		expect(wrapper.text()).toContain('Saving …')
 		expect(wrapper.attributes('data-settled')).toBeUndefined()
 		expect(wrapper.findComponent(NcLoadingIcon).exists()).toBe(true)
 		expect(wrapper.find('.app-icon').exists()).toBe(false)
@@ -38,10 +38,10 @@ describe('SaveState', () => {
 	})
 
 	// spec: XMP-008.20
-	it('keeps saying Saving … while a retry is open after a failure', () => {
+	it('keeps saying Saving … while a retry is open after a failure', () => {
 		const wrapper = mountState(1, true)
 
-		expect(wrapper.text()).toContain('Saving …')
+		expect(wrapper.text()).toContain('Saving …')
 		expect(wrapper.classes()).not.toContain('save-state--failed')
 	})
 
