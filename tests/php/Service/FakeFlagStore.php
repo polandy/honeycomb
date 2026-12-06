@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service;
 
 use OCA\Honeycomb\Domain\FileFlag;
+use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCP\DB\Exception as DbException;
 
@@ -43,6 +44,10 @@ final class FakeFlagStore implements FlagStore {
 	public function save(array $flags): void {
 		$this->write();
 		foreach ($flags as $flag) {
+			if ($flag->flag === Flag::Unflagged && !$flag->keepRaw) {
+				unset($this->rows[$flag->fileId]);
+				continue;
+			}
 			$this->rows[$flag->fileId] = new FileFlag($flag->fileId, $flag->flag, $flag->keepRaw, $flag->updatedAt, $flag->updatedBy, $this->rows[$flag->fileId]->sidecarEtag ?? null);
 		}
 	}
@@ -107,6 +112,25 @@ final class FakeFlagStore implements FlagStore {
 	public function deleteRows(array $ids): int {
 		$before = count($this->rows);
 		$this->rows = array_diff_key($this->rows, array_flip($ids));
+		return $before - count($this->rows);
+	}
+
+	#[\Override]
+	public function countUnflagged(): int {
+		if ($this->readFails) {
+			throw new FakeDbException(0);
+		}
+		return count(array_filter($this->rows, static fn (FileFlag $row): bool => $row->flag === Flag::Unflagged && !$row->keepRaw));
+	}
+
+	#[\Override]
+	public function removeUnflagged(): int {
+		if ($this->readFails) {
+			throw new FakeDbException(0);
+		}
+		$this->write();
+		$before = count($this->rows);
+		$this->rows = array_filter($this->rows, static fn (FileFlag $row): bool => $row->flag !== Flag::Unflagged || $row->keepRaw);
 		return $before - count($this->rows);
 	}
 

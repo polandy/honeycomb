@@ -21,13 +21,16 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class CleanupTest extends TestCase {
+	private FakeFlagStore $store;
+
 	private function command(?AppData $data = null, ?AppRemoval $removal = null): Cleanup {
 		$store = new FakeFlagStore();
+		$this->store = $store;
 		$store->rows = [7 => new FileFlag(7, Flag::Picked, false, 100), 8 => new FileFlag(8, Flag::Rejected, true, 100), 9 => new FileFlag(9, Flag::Unflagged, false, 100)];
 		$files = new FakeExistingFiles();
 		$files->vanished = [7];
 		$files->trashed = [8];
-		return new Cleanup(new OrphanedFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
+		return new Cleanup(new OrphanedFlags($store, $files), $store, $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
 	}
 
 	// spec: DECISIONS-001.32
@@ -43,6 +46,45 @@ final class CleanupTest extends TestCase {
 		$this->assertStringContainsString('Removed 2 orphaned flag rows.', $tester->getDisplay());
 		$this->assertSame(Command::SUCCESS, $tester->execute([]));
 		$this->assertStringContainsString('Removed 0 orphaned flag rows.', $tester->getDisplay());
+	}
+
+	// spec: DECISIONS-001.48
+	public function testUnflaggedDryRunCountsTheRowsAndWritesNothing(): void {
+		$tester = new CommandTester($this->command());
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--unflagged' => true, '--dry-run' => true]));
+		$this->assertStringContainsString('Dry run: 1 unflagged row would be removed, nothing was removed.', $tester->getDisplay());
+		$this->assertSame([7, 8, 9], array_keys($this->store->rows));
+		$this->assertSame(0, $this->store->writeCalls);
+	}
+
+	// spec: DECISIONS-001.48
+	public function testUnflaggedRemovesOnlyTheUnflaggedRowsWithoutKeepRaw(): void {
+		$tester = new CommandTester($this->command());
+		$this->store->rows[10] = new FileFlag(10, Flag::Unflagged, true, 100);
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--unflagged' => true]));
+		$this->assertStringContainsString('Removed 1 unflagged row.', $tester->getDisplay());
+		$this->assertSame([7, 8, 10], array_keys($this->store->rows));
+		$this->assertSame(Flag::Picked, $this->store->rows[7]->flag);
+	}
+
+	// spec: DECISIONS-001.48
+	public function testUnflaggedLeavesTheOrphansAlone(): void {
+		$tester = new CommandTester($this->command());
+
+		$tester->execute(['--unflagged' => true]);
+
+		$this->assertStringNotContainsString('orphaned', $tester->getDisplay());
+	}
+
+	// spec: DECISIONS-001.48
+	public function testUnflaggedNamesAFailureAndFails(): void {
+		$tester = new CommandTester($this->command());
+		$this->store->readFails = true;
+
+		$this->assertSame(Command::FAILURE, $tester->execute(['--unflagged' => true]));
+		$this->assertStringContainsString('Could not remove the unflagged rows', $tester->getDisplay());
 	}
 
 	private function data(): FakeAppData {
