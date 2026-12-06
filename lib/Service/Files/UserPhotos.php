@@ -135,7 +135,7 @@ final class UserPhotos {
 		$userFolder = $this->userFolder($user);
 		$files = [];
 		foreach (array_chunk($fileIds, IQueryBuilder::MAX_IN_PARAMETERS) as $chunk) {
-			foreach ($userFolder->search(new FileIdSearch($user, $chunk)) as $node) {
+			foreach ($userFolder->search(new FolderSearch($user, SearchComparison::fileIdIn($chunk))) as $node) {
 				if ($node instanceof File && !isset($files[$node->getId()]) && $isType($node)) {
 					$files[$node->getId()] = $node;
 				}

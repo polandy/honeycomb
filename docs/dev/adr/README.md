@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0079). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0082). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Status line:** `proposed, awaiting owner approval` until the owner approves, then `accepted`, or
@@ -33,7 +33,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Series and visual hashes | [0024](0024-visual-hashes-stored-on-the-server.md), [0025](0025-missing-visual-hashes-by-path-cursor.md), [0026](0026-rate-limit-of-the-visual-hash-saves.md), [0027](0027-series-stored-on-the-server.md) |
 | Sidecar endpoints | [0017](0017-sidecar-endpoints.md) |
 | Trash, delete for good | [0013](0013-trash-endpoint-and-pair-atomicity.md), [0030](0030-trash-only-where-the-trash-bin-keeps-the-file.md), [0036](0036-delete-for-good-after-an-explicit-warning.md), [0037](0037-trash-files-of-one-name-in-different-seconds.md) |
-| Move | [0018](0018-move-endpoint-and-pair-atomicity.md), [0048](0048-replace-for-good-on-a-move-after-an-explicit-warning.md), [0063](0063-folder-move-and-job-code.md), [0065](0065-create-folder-in-the-target-picker.md) |
+| Move | [0018](0018-move-endpoint-and-pair-atomicity.md), [0048](0048-replace-for-good-on-a-move-after-an-explicit-warning.md), [0063](0063-folder-move-and-job-code.md), [0065](0065-create-folder-in-the-target-picker.md), [0081](0081-stranded-replacing-move-restored-by-admin.md) (stranded replace) |
 | Chunked move and trash requests | [0029](0029-move-and-trash-requests-in-chunks.md) |
 | Orphaned sidecars | [0047](0047-orphaned-sidecars-found-and-rechecked-on-the-server.md) |
 | Write access check, rate limit | [0031](0031-access-check-and-rate-limit-on-every-write.md) |
