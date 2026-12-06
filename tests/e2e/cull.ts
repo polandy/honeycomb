@@ -78,6 +78,11 @@ export async function resetViewState(page: Page, seriesHintSeen = true): Promise
 	expect(reset.status(), await reset.text()).toBe(200)
 }
 
+/** Resolves once the app has stored the view state, so no write is in flight when a test ends and a later reset is not overwritten. */
+export function viewStateSaved(page: Page) {
+	return page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.ok())
+}
+
 /** Culls a new folder of IMG_0001 and IMG_0002, opens IMG_0001 in the loupe and dismisses the guide unless `keepGuide`. */
 export async function openLoupe(page: Page, keepGuide = false): Promise<Locator> {
 	await page.goto('/index.php/apps/honeycomb/')
@@ -97,8 +102,10 @@ export async function openLoupe(page: Page, keepGuide = false): Promise<Locator>
 
 	const guide = loupe.getByRole('dialog', { name: 'How to cull' })
 	if (!keepGuide) {
+		const saved = viewStateSaved(page)
 		await guide.getByRole('button', { name: 'Got it' }).click()
 		await expect(guide).toBeHidden()
+		await saved
 	}
 	return loupe
 }

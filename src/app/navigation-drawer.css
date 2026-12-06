@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+:root {
+	--honeycomb-scrim: rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--honeycomb-scrim: rgba(0, 0, 0, 0.65);
+	}
+}
+
+/* Below 1024 px the navigation is a drawer: Nextcloud's blur background shows the page through it. */
+@media (max-width: 1023px) {
+	div.app-navigation.app-navigation {
+		background-color: var(--color-main-background);
+		backdrop-filter: none;
+	}
+
+	div.app-navigation.app-navigation:not(.app-navigation--closed) {
+		box-shadow: 0 0 0 100vmax var(--honeycomb-scrim);
+	}
+}
