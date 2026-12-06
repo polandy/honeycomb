@@ -18,6 +18,7 @@ import PageLayout from './PageLayout.vue'
 import ProgressBar from './ProgressBar.vue'
 import { outsideRootsNote } from '../folders/folders-text.ts'
 import { useHashRun } from '../hashes/hash-run.ts'
+import { etaText, useRunEta } from '../hashes/pass-eta.ts'
 import { useSharpnessRun } from '../hashes/sharpness-run.ts'
 import { libraryFolders } from '../logic/library-roots.ts'
 import { t } from '../shared/l10n.ts'
@@ -31,6 +32,8 @@ const props = withDefaults(defineProps<{
 	roots?: readonly string[]
 	/** The navigation's seams (APP-001.25). */
 	navigation: PageNavigationSeams
+	/** The clock in milliseconds that times the estimate. */
+	now: () => number
 }>(), {
 	roots: () => [],
 })
@@ -45,6 +48,21 @@ const hashing = computed(() => run.status.value === 'running' || run.status.valu
 const measuring = computed(() => run.status.value === 'done' && sharpness.status.value !== 'idle')
 const busy = computed(() => hashing.value || (measuring.value && sharpness.status.value === 'running'))
 const paused = computed(() => run.status.value === 'paused' || (measuring.value && sharpness.status.value === 'paused'))
+const cancelled = computed(() => run.status.value === 'cancelled' || (measuring.value && sharpness.status.value === 'cancelled'))
+const hashEta = useRunEta({
+	now: props.now,
+	done: computed(() => run.progress.value.hashed + run.progress.value.failed),
+	total: computed(() => run.progress.value.total),
+	final: run.listed,
+	active: hashing,
+})
+const sharpnessEta = useRunEta({
+	now: props.now,
+	done: computed(() => sharpness.progress.value.measured + sharpness.progress.value.failed),
+	total: computed(() => sharpness.progress.value.total),
+	final: computed(() => true),
+	active: computed(() => sharpness.status.value === 'running'),
+})
 const sections = computed(() => {
 	const hashed = run.progress.value
 	const measured = sharpness.progress.value
@@ -52,6 +70,7 @@ const sections = computed(() => {
 		label: t('honeycomb', 'Similarity'),
 		value: hashed.hashed + hashed.failed,
 		max: hashed.total,
+		eta: hashEta.value,
 		counts: [
 			{ label: t('honeycomb', 'Found'), value: `${hashed.total}${run.listed.value ? '' : '+'}` },
 			{ label: t('honeycomb', 'Hashed'), value: `${hashed.hashed}` },
@@ -63,6 +82,7 @@ const sections = computed(() => {
 		label: t('honeycomb', 'Sharpness'),
 		value: measured.measured + measured.failed,
 		max: measured.total,
+		eta: sharpnessEta.value,
 		counts: [
 			{ label: t('honeycomb', 'To measure'), value: `${measured.total}` },
 			{ label: t('honeycomb', 'Measured'), value: `${measured.measured}` },
@@ -97,6 +117,15 @@ function pause() {
 		run.pause()
 	} else {
 		sharpness.pause()
+	}
+}
+
+/** Ends the pass that runs or paused; saved work stays. */
+function cancel() {
+	if (run.status.value === 'done') {
+		sharpness.cancel()
+	} else {
+		run.cancel()
 	}
 }
 
@@ -145,6 +174,18 @@ function resume() {
 				<NcButton v-if="paused" variant="primary" @click="resume">
 					{{ t('honeycomb', 'Resume') }}
 				</NcButton>
+				<NcButton v-if="busy || paused" @click="cancel">
+					{{ t('honeycomb', 'Cancel') }}
+				</NcButton>
+				<NcButton
+					v-if="busy || paused"
+					class="similarity-page__keep"
+					variant="tertiary"
+					:href="cullUrl"
+					target="_blank"
+					rel="noopener">
+					{{ t('honeycomb', 'Keep culling') }}
+				</NcButton>
 			</div>
 			<template v-if="run.status.value !== 'idle'">
 				<template v-for="section in sections" :key="section.label">
@@ -156,6 +197,9 @@ function resume() {
 						:label="section.label"
 						:value="section.value"
 						:max="section.max" />
+					<p v-if="section.eta !== null && (busy || paused)" class="similarity-page__eta">
+						{{ etaText(section.eta) }}
+					</p>
 					<dl class="similarity-page__counts">
 						<div v-for="count in section.counts" :key="count.label">
 							<dt>{{ count.label }}</dt>
@@ -171,6 +215,9 @@ function resume() {
 				</NcNoteCard>
 				<NcNoteCard v-if="run.problem.value === 'page'" type="error">
 					{{ t('honeycomb', 'Could not load the photos. Resume to try again.') }}
+				</NcNoteCard>
+				<NcNoteCard v-if="cancelled" type="info">
+					{{ t('honeycomb', 'Cancelled. Start again to go on where it stopped.') }}
 				</NcNoteCard>
 				<NcNoteCard v-if="run.status.value === 'done'" type="success">
 					{{ t('honeycomb', 'Done: every photo in this folder has its similarity.') }}
@@ -209,6 +256,11 @@ function resume() {
 .similarity-page__section {
 	margin: 0;
 	font-size: 1.1em;
+}
+
+.similarity-page__eta {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
 }
 
 .similarity-page__bar {

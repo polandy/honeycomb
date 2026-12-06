@@ -29,7 +29,7 @@ const sharpness = {
 	wait: waitSeconds(browserSchedule),
 }
 const roots = await loadLibraryRoots()
-const app = createApp(SimilarityPage, { seams, sharpness, listFolders, roots, navigation: browserPageNavigation })
+const app = createApp(SimilarityPage, { seams, sharpness, listFolders, roots, navigation: browserPageNavigation, now: () => performance.now() })
 app.config.errorHandler = (error, _instance, info) => {
 	logger.error('Unhandled error in the honeycomb similarity page', { error, info })
 }

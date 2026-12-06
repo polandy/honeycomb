@@ -12,8 +12,8 @@ import { describe, expect, it, vi } from 'vitest'
 import FolderTree from '../../../src/components/FolderTree.vue'
 import SimilarityPage from '../../../src/components/SimilarityPage.vue'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
-import { deferred } from '../hash-run-fakes.ts'
 import { RateLimitedError } from '../../../src/logic/retry-after.ts'
+import { deferred } from '../hash-run-fakes.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
 import { fakePageNavigation } from '../page-navigation.ts'
 
@@ -257,7 +257,7 @@ describe('SimilarityPage', () => {
 		const hash = deferred<string>()
 		const { fake } = seams()
 		fake.listMissing.mockResolvedValue({ pictures: [picture(1), picture(2), picture(3)], nextCursor: null })
-		fake.hash.mockImplementationOnce(() => hash.promise)
+		fake.hash.mockImplementationOnce(() => hash.promise).mockImplementation(() => new Promise<string>(() => {}))
 		const wrapper = mount(SimilarityPage, { props: { seams: fake, sharpness: sharpnessSeams().fake, listFolders: async () => [], roots: [], navigation: fakePageNavigation().seams, now: () => time * 1000 } })
 		await startIn(wrapper)
 		expect(wrapper.find('.similarity-page__eta').exists()).toBe(false)
@@ -266,7 +266,7 @@ describe('SimilarityPage', () => {
 		hash.resolve('00000000000000ff')
 		await flushPromises()
 
-		expect(wrapper.find('.similarity-page__eta').text()).toBe('Less than a minute left')
+		expect(wrapper.find('.similarity-page__eta').text()).toBe('About 2 min left')
 	})
 
 	// spec: SERIES-004.24

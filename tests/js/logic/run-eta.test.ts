@@ -1,9 +1,9 @@
+import { describe, expect, it } from 'vitest'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { nextTick, ref } from 'vue'
-import { describe, expect, it } from 'vitest'
-import { etaSeconds, etaText } from '../../../src/logic/run-eta.ts'
-import { useRunEta } from '../../../src/hashes/run-eta.ts'
+import { etaText, useRunEta } from '../../../src/hashes/pass-eta.ts'
+import { etaSeconds } from '../../../src/logic/run-eta.ts'
 
 describe('etaSeconds', () => {
 	// spec: SERIES-004.23

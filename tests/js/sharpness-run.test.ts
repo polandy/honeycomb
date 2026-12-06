@@ -227,4 +227,18 @@ describe('useSharpnessRun', () => {
 		run.resume()
 		expect(run.status.value).toBe('cancelled')
 	})
+
+	// spec: SERIES-004.25
+	it('cancels a paused pass and ignores a cancel before it starts', async () => {
+		const { fake } = seams()
+		const run = useSharpnessRun(fake)
+		run.cancel()
+		expect(run.status.value).toBe('idle')
+
+		run.start('/P')
+		run.pause()
+		run.cancel()
+
+		expect(run.status.value).toBe('cancelled')
+	})
 })
