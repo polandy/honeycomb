@@ -522,7 +522,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 ### XMP-003.55 – A photo whose sidecars are not read yet is loading, not unrated
 
-- **Given** a cull just opened, a photo whose sidecars state three stars, and the read not answered yet
+- **Given** a cull just opened, a photo whose sidecars state three stars, the read not answered
+  yet
 - **Then** the loupe's info panel shows *Loading…* for its rating and colour label, not *—*, and the
   rating filter says *Loading ratings…* until every photo's sidecars are read (a failed read ends it)
 - **When** the user sets or clears its rating or colour label before the read answers
