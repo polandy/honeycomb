@@ -53,7 +53,7 @@ describe('useImmichCull pending assets', () => {
 
 		expect(states()).toEqual(['written', 'pending', 'nothing'])
 		cull.decide({ kind: 'rating', rating: 4 }, [written!])
-		cull.decide({ kind: 'flag', flag: 'rejected' }, [undecided!])
+		cull.decide({ kind: 'flag', flag: 'picked' }, [undecided!])
 		expect(states()).toEqual(['pending', 'pending', 'pending'])
 	})
 
