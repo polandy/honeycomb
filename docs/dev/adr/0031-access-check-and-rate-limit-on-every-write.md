@@ -40,9 +40,10 @@ The options for the limit:
   600 a minute: the decision, tag, series, position, view state, settings and sidecar saves, the
   move and the trash. The visual hash save keeps its 300 a minute (ADR 0026). Nextcloud answers a
   request beyond the limit `429` without running it.
-- **Not limited:** the routes that only read, the lookups, the probe of move targets, and the
-  preview warming, which renders previews Nextcloud caches and runs several requests at once; its
-  load is bounded by its 16 file ids a request.
+- **Not limited:** the routes that only read, the lookups and the probe of move targets.
+- **Preview warming:** limited apart, 3000 a minute (`WriteRateLimit::WARM_LIMIT`). The 600 of
+  the writes stopped it after about 70 minutes of browsing big folders, since cached previews
+  answer fast; the client sends the request again after `Retry-After` (IMAGES-001.22).
 - **Client:** a limited save is a failed save as before: logged, and put back as DECISIONS-001.15
   describes. No honest client sends enough to reach it, so the client does not wait and retry.
 - A test reads the attributes of every routed method that is not `GET`, so a new write route
