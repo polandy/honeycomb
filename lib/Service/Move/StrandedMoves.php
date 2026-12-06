@@ -16,7 +16,7 @@ use OCP\Files\Folder;
 use OCP\Files\IMimeTypeDetector;
 use OCP\IUser;
 
-/** Files a replacing move left under its temporary name when its process ended between the steps, found and renamed back in their folder; never deleted (MOVE-002.19, .20, ADR 0080). */
+/** Files a replacing move left under its temporary name when its process ended between the steps, found and renamed back in their folder; never deleted (MOVE-002.19, .20, ADR 0081). */
 final class StrandedMoves {
 	/** The older form's name, before the file id. */
 	private const string RECOVERED = 'recovered-';

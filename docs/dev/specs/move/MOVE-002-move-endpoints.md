@@ -214,7 +214,7 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** the name is `.honeycomb-<file id>-<file name>`, the file id before the move and the
   name with its extension; a name that would be longer than 250 bytes is cut in the base name,
   at a whole character, never in the extension, so a process that ends between the steps
-  (timeout, kill, restart) leaves a file whose name says what it was (ADR 0080)
+  (timeout, kill, restart) leaves a file whose name says what it was (ADR 0081)
 
 ### MOVE-002.19 – A stranded file is found and restored by the admin command
 
@@ -261,4 +261,4 @@ over.
 | 2026-12-01 | A move waits for another request's lock (MOVE-002.14); every failed file is logged (MOVE-002.4). |
 | 2026-12-02 | An unexpected error fails its file, not the request (MOVE-002.3, .4) |
 | 2026-12-05 | Protected originals refuse the move, the probe still answers (MOVE-002.16, .17, ADR 0079) |
-| 2026-12-06 | The temporary name keeps the file's name; `occ honeycomb:move:recover` restores a stranded file (MOVE-002.18, .19, .20, ADR 0080) |
+| 2026-12-06 | The temporary name keeps the file's name; `occ honeycomb:move:recover` restores a stranded file (MOVE-002.18, .19, .20, ADR 0081) |

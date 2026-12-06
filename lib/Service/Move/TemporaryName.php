@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Move;
 
-/** The hidden name a file waits under in its target folder during a replacing move, and the name it had (MOVE-002.18, ADR 0080). */
+/** The hidden name a file waits under in its target folder during a replacing move, and the name it had (MOVE-002.18, ADR 0081). */
 final class TemporaryName {
 	/** The start of every temporary name, followed by the file id. */
 	public const string PREFIX = '.honeycomb-';

@@ -1,4 +1,4 @@
-# 0080 – A replacing move left half-way is found and restored by an admin command
+# 0081 – A replacing move left half-way is found and restored by an admin command
 
 - Status: accepted
 - Date: 2026-12-06

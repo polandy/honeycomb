@@ -28,7 +28,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * `occ honeycomb:move:recover [<user>] [--all] [--dry-run]`: renames the files a replacing move left under its temporary name back (MOVE-002.19, ADR 0080).
+ * `occ honeycomb:move:recover [<user>] [--all] [--dry-run]`: renames the files a replacing move left under its temporary name back (MOVE-002.19, ADR 0081).
  * @psalm-suppress UnusedClass Nextcloud registers it from `info.xml`.
  */
 final class MoveRecover extends Command {

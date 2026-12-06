@@ -25,7 +25,7 @@ use OCP\Files\StorageNotAvailableException;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
-/** Removes the flag, visual hash, series member and XMP cache rows of files deleted for good, then the series left empty and the Immich decisions of connections that left the file, once a day, and warns of files a replacing move left under its temporary name (ADR 0024, ADR 0027, ADR 0040, ADR 0043, ADR 0080). */
+/** Removes the flag, visual hash, series member and XMP cache rows of files deleted for good, then the series left empty and the Immich decisions of connections that left the file, once a day, and warns of files a replacing move left under its temporary name (ADR 0024, ADR 0027, ADR 0040, ADR 0043, ADR 0081). */
 final class SweepVanishedRows extends TimedJob {
 	private const int DAY = 86_400;
 

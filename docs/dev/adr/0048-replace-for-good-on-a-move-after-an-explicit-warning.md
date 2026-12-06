@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-11-21
 - Amends: [0036](0036-delete-for-good-after-an-explicit-warning.md), [0018](0018-move-endpoint-and-pair-atomicity.md)
-- Amended by: [0080](0080-stranded-replacing-move-restored-by-admin.md)
+- Amended by: [0081](0081-stranded-replacing-move-restored-by-admin.md)
 
 ## Context
 
