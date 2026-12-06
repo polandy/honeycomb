@@ -1,12 +1,12 @@
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
-import type { SidecarWrites } from '../../src/logic/sidecar-writes.ts'
 import type { Decision, StoredDecision } from '../../src/logic/decision.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
 import type { Settings } from '../../src/logic/settings.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../../src/logic/sidecar-sync.ts'
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { SidecarWrites } from '../../src/logic/sidecar-writes.ts'
 import type { StatsCounts } from '../../src/logic/stats-counts.ts'
 import type { Tag, TagChange } from '../../src/logic/tag.ts'
 import type { ListedAccess } from '../../src/logic/writability.ts'
