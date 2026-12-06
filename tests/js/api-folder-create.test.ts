@@ -43,4 +43,10 @@ describe('createFolder', () => {
 
 		await expect(createFolder('/Photos', 'Wedding')).rejects.toBeInstanceOf(ApiResponseError)
 	})
+
+	it('refuses an answer that is not an object', async () => {
+		vi.mocked(axios.post).mockResolvedValue({ data: 'oops' })
+
+		await expect(createFolder('/Photos', 'Wedding')).rejects.toBeInstanceOf(ApiResponseError)
+	})
 })
