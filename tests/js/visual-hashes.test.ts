@@ -5,6 +5,7 @@ import type { WorkerAnswer, WorkerRequest } from '../../src/hashes/hash-workers-
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, watchEffect } from 'vue'
 import { imageUrl } from '../../src/api/index.ts'
 import { APP_SEAMS } from '../../src/app/app-seams.ts'
 import { hashInWorkers, VISUAL_HASHES_KEY } from '../../src/hashes/visual-hashes.ts'
@@ -19,15 +20,18 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('useVisualHashes', () => {
 	// spec: SERIES-001.17
-	it('hashes the shown member of each picture that could form a series, one at a time', async () => {
+	it('hashes the shown member of each picture that could form a series, in tile order', async () => {
 		const { calls, hashes, byName } = setUp()
 
 		expect(calls.map((call) => call.member.fileId)).toEqual([1])
 		calls[0]!.resolve('0000000000000001')
 		await flushPromises()
+		expect(calls.map((call) => call.member.fileId)).toEqual([1, 3])
+		calls[1]!.resolve('0000000000000003')
+		await flushPromises()
 
 		expect(hashes.hashOf(byName('A'))).toBe('0000000000000001')
-		expect(calls.map((call) => call.member.fileId)).toEqual([1, 3])
+		expect(hashes.hashOf(byName('B'))).toBe('0000000000000003')
 		expect(hashes.hashOf(byName('C'))).toBeNull()
 	})
 
@@ -91,10 +95,57 @@ describe('useVisualHashes', () => {
 		hashes.hold(true)
 		calls[0]!.resolve('0000000000000001')
 		await flushPromises()
+		calls[1]!.resolve('0000000000000003')
+		await flushPromises()
 		expect(hashes.hashOf(byName('A'))).toBeNull()
 
 		hashes.hold(false)
 		expect(hashes.hashOf(byName('A'))).toBe('0000000000000001')
+	})
+})
+
+describe('useVisualHashes computing side by side', () => {
+	/** Pictures a second apart, so each could form a series. */
+	const shots = (count: number) => Array.from({ length: count }, (_, index) => listingEntry(index + 1, `/P/${index + 1}.JPG`, { captureTime: index }))
+
+	// spec: SERIES-003.32
+	it('computes as many hashes at once as allowed, fewer when fewer are missing', () => {
+		expect(setUp(shots(6), {}, [], async () => {}, 4).calls).toHaveLength(4)
+		expect(setUp(BURST, {}, [], async () => {}, 4).calls).toHaveLength(2)
+	})
+
+	// spec: SERIES-003.32
+	it('shows 1,000 hashes in at most six steps', async () => {
+		const { calls, hashes, pictures } = setUp(shots(1000), {}, [], async () => {}, 4)
+		let steps = 0
+		watchEffect(() => {
+			pictures.value.forEach((picture) => hashes.hashOf(picture))
+			steps += 1
+		}, { flush: 'sync' })
+		steps = 0
+
+		for (let settled = 0; settled < calls.length;) {
+			calls.slice(settled).forEach((call) => call.resolve(call.member.fileId.toString(16).padStart(16, '0')))
+			settled = calls.length
+			await flushPromises()
+		}
+
+		expect(calls).toHaveLength(1000)
+		expect(hashes.hashOf(pictures.value[999]!)).toBe('00000000000003e8')
+		expect(steps).toBeGreaterThan(0)
+		expect(steps).toBeLessThanOrEqual(6)
+	})
+
+	// spec: SERIES-003.32
+	it('starts no hash once closed and shows none of the four still running', async () => {
+		const scope = effectScope()
+		const { calls, hashes, pictures } = scope.run(() => setUp(shots(6), {}, [], async () => {}, 4))!
+		scope.stop()
+		calls.forEach((call) => call.resolve('0000000000000001'))
+		await flushPromises()
+
+		expect(calls).toHaveLength(4)
+		expect(pictures.value.map((picture) => hashes.hashOf(picture))).toEqual([null, null, null, null, null, null])
 	})
 })
 

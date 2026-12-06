@@ -8,8 +8,9 @@ import type { Picture } from '../logic/pairing.ts'
 import type { StoredVisualHash } from '../logic/visual-hash.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, triggerRef } from 'vue'
 import { hashProgress } from '../logic/hash-progress.ts'
+import { hashConcurrency } from '../logic/hash-workers.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
 import { hashablePictures } from '../logic/series.ts'
 import { VISUAL_HASH_METHOD } from '../logic/visual-hash.ts'
@@ -42,10 +43,14 @@ export function hashInWorkers(workers: { readonly hash: (url: string) => Promise
 	return (member: Pick<ListingEntry, 'fileId' | 'mtime'>) => workers.hash(smallSource(member, urlFor))
 }
 
-/** The visual hashes of the shown pictures, missing ones computed in tile order and saved; a failed version not again (SERIES-001.17, SERIES-003.12). */
-export function useVisualHashes(api: VisualHashApi, storage: BrowserStorage, pictures: () => readonly Picture<ListingEntry>[]) {
+/** How many new hashes count for the series in one step (SERIES-003.32). */
+const PUBLISH_EVERY = 200
+
+/** The visual hashes of the shown pictures, missing ones computed in tile order, `concurrency` at once, and saved; a failed version not again (SERIES-001.17, SERIES-003.12, .32). */
+export function useVisualHashes(api: VisualHashApi, storage: BrowserStorage, pictures: () => readonly Picture<ListingEntry>[], concurrency = hashConcurrency(navigator.hardwareConcurrency)) {
 	removeStored(storage, VISUAL_HASHES_KEY)
-	const published = shallowRef<ReadonlyMap<string, string>>(new Map())
+	const published = shallowRef(new Map<string, string>())
+	const fresh: [key: string, hash: string][] = []
 	const hashable = computed(() => hashablePictures(pictures()).map(imageMember))
 	const hashableKeys = computed(() => new Set(hashable.value.map(versionKey)))
 	let held = false
@@ -56,16 +61,29 @@ export function useVisualHashes(api: VisualHashApi, storage: BrowserStorage, pic
 		row: (member, hash) => ({ fileId: member.fileId, etag: member.etag, method: VISUAL_HASH_METHOD, hash }),
 		listed: (member) => currentHash(member) !== null,
 		failures: { compute: 'Could not hash the preview', save: 'Could not save the visual hashes' },
-		computed: () => {
+		computed: (key, hash) => {
+			fresh.push([key, hash])
+			if (!held && fresh.length >= PUBLISH_EVERY) {
+				publish()
+			}
+		},
+		settled: () => {
 			if (!held) {
 				publish()
 			}
 		},
+		concurrency,
 	}, () => hashable.value)
 
-	/** Makes the computed hashes count for the series. */
+	/** Makes the hashes computed since the last step count for the series, in one step (SERIES-003.32). */
 	function publish() {
-		published.value = new Map(hashes.values.value)
+		if (fresh.length === 0) {
+			return
+		}
+		for (const [key, hash] of fresh.splice(0)) {
+			published.value.set(key, hash)
+		}
+		triggerRef(published)
 	}
 
 	/** The hash state of a member, or null when it is not hashable (SERIES-003.16). */
