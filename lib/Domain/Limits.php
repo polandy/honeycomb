@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\Domain;
 
 /** The sizes every package checks a request against. */
 final class Limits {
-	/** The most pictures one listing holds; a set above it is cut to the earliest by capture time (ADR 0078). */
+	/** The most pictures one listing holds; a set above it is cut to the earliest by capture time (ADR 0082). */
 	public const int PICTURES = 20_000;
 	/** The most entries one folder set lists: 20,000 pictures of a RAW, a JPEG and a sidecar each (`docs/dev/plan.md` Multiple folders). */
 	public const int ENTRIES = 60_000;

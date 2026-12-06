@@ -9,7 +9,7 @@
 
 The client needs every photo file and sidecar of a folder set, with the facts to pair, sort and
 show them, from one request per folder. The server lists and, to cap a set, pairs files into pictures
-(ADR 0078); the client still pairs, sorts and shows them (ADR 0006).
+(ADR 0082); the client still pairs, sorts and shows them (ADR 0006).
 
 ## Behaviour
 
@@ -212,7 +212,7 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 - **Given** one folder of 2,500 photos and 250 folders of 10 photos each
 - **When** each set is read from the file cache
 - **Then** both cost the same number of queries, a few per set and one per page of at most 1,000
-  files, never one per folder or per file (ADR 0080); a set of 50,000 files and one of 40,000
+  files, never one per folder or per file (ADR 0083); a set of 50,000 files and one of 40,000
   stay within the same query and memory budget
 
 ### LISTING-001.23 – A file cache failure answers `storage`
@@ -253,7 +253,7 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-11-24 | `visualHash` carries its method (SERIES-003.30) |
 | 2026-11-24 | `sidecarEtag` on every entry (.18, ADR 0056) |
 | 2026-12-05 | The entry limit cuts by capture time across the set, not by storage order (.6) |
-| 2026-12-05 | The server pairs and caps at 20,000 pictures, answers `total`; `truncated` counts pictures (.6, ADR 0078) |
+| 2026-12-05 | The server pairs and caps at 20,000 pictures, answers `total`; `truncated` counts pictures (.6, ADR 0082) |
 | 2026-12-05 | A listing over 120,000 listed files answers `too-large`, not an empty `500` (.21) |
-| 2026-12-06 | Files read from file cache rows a page at a time, in listing order (.22, .23; ADR 0080) |
+| 2026-12-06 | Files read from file cache rows a page at a time, in listing order (.22, .23; ADR 0083) |
 | 2026-12-06 | A cut keeps every file of one base name together; a group without a capture time sorts last (.24; .6 amended, arch review H10b) |

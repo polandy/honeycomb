@@ -21,7 +21,7 @@ use OCP\Files\GenericFileException;
 use OCP\Files\NotPermittedException;
 use OCP\IUser;
 
-/** Lists the files of one picked folder from the file cache, cut to the earliest pictures when over the picture limit (ADR 0078, ADR 0080). */
+/** Lists the files of one picked folder from the file cache, cut to the earliest pictures when over the picture limit (ADR 0082, ADR 0083). */
 final class ListingService {
 	public const METADATA_BATCH = 1_000;
 

@@ -96,6 +96,7 @@ jobs:
       - run: scripts/e2e-shards.sh check
       - run: scripts/words.sh
       - run: scripts/specs.sh
+      - run: scripts/adr-numbers.sh
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
       - run: scripts/audit.sh

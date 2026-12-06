@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain;
 
-/** Groups the file paths of a listing into pictures as `src/logic/pairing.ts` does (LISTING-002), for the picture cap (ADR 0078). */
+/** Groups the file paths of a listing into pictures as `src/logic/pairing.ts` does (LISTING-002), for the picture cap (ADR 0082). */
 final class PictureGroups {
 	private const string SIDECAR = 'xmp';
 
