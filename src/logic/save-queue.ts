@@ -4,7 +4,7 @@
 import type { PictureId } from './picture-id.ts'
 
 import { KEEPALIVE_QUOTA, KEEPALIVE_ROWS, packRequests } from './request-chunks.ts'
-import { RateLimitedError } from './retry-after.ts'
+import { MAX_RETRY_AFTER_SECONDS, RateLimitedError } from './retry-after.ts'
 
 /** How a queued save ended; `unsaved` are its rows that no later save stored. */
 export type SaveResult<Row> = { readonly ok: true } | { readonly ok: false, readonly error: unknown, readonly unsaved: readonly Row[] }
@@ -68,7 +68,7 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 		return sent + new Set(waiting.flatMap((entry) => entry.rows.map(key))).size
 	}
 
-	/** Sends the rows, and again after each wait a limited save asks for. */
+	/** Sends the rows, and again after each wait a limited save asks for, at most `MAX_RETRY_AFTER_SECONDS`. */
 	async function sendWaiting(rows: readonly Row[], keepalive: boolean): Promise<void> {
 		for (;;) {
 			try {
@@ -77,7 +77,7 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 				if (wait === undefined || !(error instanceof RateLimitedError)) {
 					throw error
 				}
-				await wait(error.seconds)
+				await wait(Math.min(error.seconds, MAX_RETRY_AFTER_SECONDS))
 			}
 		}
 	}

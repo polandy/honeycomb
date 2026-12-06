@@ -292,6 +292,21 @@ describe('saveSidecars: bounded, timed and limited', () => {
 	})
 
 	// spec: XMP-003.56
+	it('pauses not at all when the page hid before the pack was limited', async () => {
+		const server = scriptedServer({ '/P/1.xmp': [429] })
+		const { schedule, timers } = fakeScheduler()
+		const page = fakePageHide()
+
+		const save = saveSidecars(itemsAt('/P/1.xmp'), ONE_PER_PACK, { schedule, onHide: page.onHide })
+		page.hide()
+		const answers = await save
+
+		expect(answers.map(({ result }) => result)).toEqual(['saved'])
+		expect(timers.map(({ ms }) => ms)).toEqual([30_000, 30_000])
+		expect(server.calls.map(({ keepalive }) => keepalive)).toEqual([true, true])
+	})
+
+	// spec: XMP-003.56
 	it('sends no further pack after a refused one and rejects once those in flight answered', async () => {
 		const server = scriptedServer({ '/P/1.xmp': [403] })
 		server.state.held = true
