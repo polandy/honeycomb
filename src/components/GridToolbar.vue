@@ -80,7 +80,7 @@ const setName = computed(() => {
 </script>
 
 <template>
-	<div class="grid-toolbar">
+	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting }">
 		<nav class="grid-toolbar__crumbs" :aria-label="t('honeycomb', 'Breadcrumb')">
 			<NcButton
 				v-if="props.folders.back"
@@ -117,6 +117,13 @@ const setName = computed(() => {
 			compact
 			@update:flags="emit('update:flags', $event)" />
 		<CullProgress v-bind="props.progress" />
+		<SelectionRow
+			v-if="props.selection.selecting"
+			:selected="props.selection.selected"
+			:allLabel="t('honeycomb', 'Select all (filtered)')"
+			@selectAll="emit('selectAll')"
+			@selectNone="emit('selectNone')"
+			@done="emit('update:selecting', false)" />
 		<slot name="saveState" />
 		<NcButton
 			v-if="props.tasks.resumeOffered"
@@ -131,6 +138,7 @@ const setName = computed(() => {
 			{{ t('honeycomb', 'Resume') }}
 		</NcButton>
 		<NcButton
+			class="grid-toolbar__filters"
 			variant="tertiary"
 			:ariaLabel="filtersLabel"
 			v-bind="tip(t('honeycomb', 'Filter'), keyCap('filter-bar'))"
@@ -149,6 +157,7 @@ const setName = computed(() => {
 			</span>
 		</NcButton>
 		<NcButton
+			class="grid-toolbar__select"
 			variant="tertiary"
 			:ariaLabel="props.selection.selecting && props.selection.selected > 0 ? t('honeycomb', 'Select: {count} selected', { count: formatNumber(props.selection.selected) }) : t('honeycomb', 'Select')"
 			v-bind="tip(t('honeycomb', 'Select'))"
@@ -224,13 +233,6 @@ const setName = computed(() => {
 				@reduceSeries="fromMenu(() => emit('reduceSeries'))"
 				@openSettings="fromMenu(() => emit('openSettings'))" />
 		</NcPopover>
-		<SelectionRow
-			v-if="props.selection.selecting"
-			:selected="props.selection.selected"
-			:allLabel="t('honeycomb', 'Select all (filtered)')"
-			@selectAll="emit('selectAll')"
-			@selectNone="emit('selectNone')"
-			@done="emit('update:selecting', false)" />
 	</div>
 </template>
 

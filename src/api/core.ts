@@ -9,6 +9,13 @@ export const API = '/apps/honeycomb/api/v1'
 /** Thrown when an endpoint answers with a body of the wrong shape. */
 export class ApiResponseError extends Error {}
 
+/** Thrown by `requestJson` when the server refuses a request: its status, its JSON body (`null` for none) and its `Retry-After` header. */
+export class ApiStatusError extends ApiResponseError {
+	constructor(readonly status: number, readonly body: unknown, readonly retryAfter: string | null) {
+		super(`The request was refused with status ${status}.`)
+	}
+}
+
 /** The code of an error answer's `{error}` body, `null` for anything else (APP-004). */
 export function errorCodeOf(error: unknown): string | null {
 	const code = isRecord(error) && isRecord(error.response) && isRecord(error.response.data) ? error.response.data.error : null
@@ -50,9 +57,31 @@ export async function requestJson(method: string, url: string, body: unknown, { 
 		body: JSON.stringify(body),
 	})
 	if (!response.ok) {
-		throw new ApiResponseError(`The request was refused with status ${response.status}.`)
+		throw new ApiStatusError(response.status, await response.json().catch(() => null), response.headers.get('Retry-After'))
 	}
 	return response.json()
+}
+
+/** The packs sent with at most `limit` in flight, their answers joined in the packs' order; after a failure no further pack starts, and it rejects once those in flight answered. */
+export async function inParallel<T, A>(packs: readonly (readonly T[])[], limit: number, send: (batch: readonly T[], index: number) => Promise<A[]>): Promise<A[]> {
+	const answers: A[][] = []
+	let next = 0
+	let failure: { readonly error: unknown } | null = null
+	const lane = async () => {
+		while (failure === null && next < packs.length) {
+			const index = next++
+			try {
+				answers[index] = await send(packs[index]!, index)
+			} catch (error) {
+				failure ??= { error }
+			}
+		}
+	}
+	await Promise.all(Array.from({ length: Math.min(limit, packs.length) }, lane))
+	if (failure !== null) {
+		throw (failure as { readonly error: unknown }).error
+	}
+	return answers.flat()
 }
 
 /** The packs sent one after another, their answers joined. */

@@ -57,6 +57,20 @@ describe('useCull: capped', () => {
 	})
 })
 
+describe('useCull: pictureOf', () => {
+	it('finds a picture by any member\'s file id, and a moved one under its new file id only', async () => {
+		const { cull, picture } = await openedCull()
+		expect([cull.pictureOf(2), cull.pictureOf(3), cull.pictureOf(99)]).toEqual([picture('IMG_10'), picture('IMG_10'), undefined])
+
+		cull.removeFiles(new Set([4]))
+		cull.restoreFiles([listingEntry(14, '/Trip/C/IMG_9.JPG')])
+
+		expect(cull.pictureOf(14)).toBe(picture('IMG_9'))
+		expect(cull.pictureOf(14)?.folder).toBe('/Trip/C')
+		expect(cull.pictureOf(4)).toBeUndefined()
+	})
+})
+
 describe('useCull: redo', () => {
 	// spec: KEYS-001.10
 	it('puts an undone step again', async () => {

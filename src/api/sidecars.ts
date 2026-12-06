@@ -1,29 +1,50 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { EmbeddedXmpAnswer } from '../logic/embedded-xmp.ts'
+import type { Schedule } from '../logic/long-press.ts'
 import type { SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '../logic/sidecar-sync.ts'
+import type { OnPageHide } from '../shared/page-hide.ts'
 
-import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { KEEPALIVE_QUOTA, packRequests, SAVE_PACK_LIMITS } from '../logic/request-chunks.ts'
-import { API, ApiResponseError, inPacks, isRecord } from './core.ts'
+import { MAX_RETRY_AFTER_SECONDS, retryAfterSeconds } from '../logic/retry-after.ts'
+import { RequestTimeoutError, SIDECAR_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
+import { onBrowserPageHide } from '../shared/page-hide.ts'
+import { API, ApiResponseError, ApiStatusError, inPacks, inParallel, isRecord, requestJson } from './core.ts'
 
 /** The most bytes handed to `String.fromCharCode` at once, well under the engines' argument limits. */
 const CHARACTER_CHUNK = 0x8000
 
 const HTTP_BAD_REQUEST = 400
+const HTTP_TOO_MANY_REQUESTS = 429
+const MILLISECONDS_PER_SECOND = 1000
 /** The `reason` of a save refused because a sidecar's content is no XMP packet. */
 const NOT_XMP = 'not-xmp'
+/** The save packs in flight at once, so a large save stays within the server's write limit (XMP-003.56). */
+export const SIDECAR_PARALLEL = 2
+/** How often a limited pack is sent again before its sidecars fail. */
+export const RETRY_LIMIT = 3
+/** The pause after a limited save whose answer names no seconds. */
+export const SIDECAR_RETRY_AFTER_SECONDS = 5
+
+/** What a sidecar save waits with: the scheduler of its timeout and pauses, and the page hiding that ends a pause. */
+export interface SidecarSaveOptions {
+	readonly schedule?: Schedule
+	readonly onHide?: OnPageHide
+}
+
+const encoder = new TextEncoder()
 
 /** The bytes, ETag, size and mtime of each sidecar, or why it could not be read, in the order asked, packed by the listed `sizes`; ids the server deferred are asked again in the next round (ADR 0017, ADR 0032, XMP-002.20). */
-export async function lookupSidecars(fileIds: readonly number[], sizes: ReadonlyMap<number, number> = new Map()): Promise<SidecarLookupAnswer[]> {
+export async function lookupSidecars(fileIds: readonly number[], sizes: ReadonlyMap<number, number> = new Map(), schedule: Schedule = browserSchedule): Promise<SidecarLookupAnswer[]> {
 	const results = new Map<number, SidecarLookupAnswer>()
 	const deferredBefore = new Set<number>()
 	let pending = [...fileIds]
 	while (pending.length > 0) {
 		const deferred: number[] = []
 		for (const batch of packRequests(pending, (fileId) => sizes.get(fileId) ?? 0)) {
-			const answers = answersOf(await axios.post<unknown>(generateUrl(`${API}/sidecars/lookup`), { fileIds: batch }), 'sidecars', batch.length)
+			const answers = answersOf(await post('sidecars/lookup', batch, schedule), 'sidecars', batch.length)
 			answers.forEach((answer, index) => {
 				const fileId = batch[index]!
 				if (answer.result !== 'deferred') {
@@ -41,59 +62,100 @@ export async function lookupSidecars(fileIds: readonly number[], sizes: Readonly
 	return fileIds.map((fileId) => results.get(fileId) as SidecarLookupAnswer)
 }
 
+/** One lookup request of the ids, aborted after `SIDECAR_TIMEOUT_MS`. */
+async function post(path: string, fileIds: readonly number[], schedule: Schedule): Promise<{ data: unknown }> {
+	return { data: await withTimeout((signal) => requestJson('POST', generateUrl(`${API}/${path}`), { fileIds }, { signal }), SIDECAR_TIMEOUT_MS, schedule) }
+}
+
 /** The lookup answer of the wire form of one sidecar. */
 function lookupAnswerOf(answer: Record<string, unknown>): SidecarLookupAnswer {
 	return (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string), etag: answer.etag, size: answer.size, mtime: answer.mtime } : { result: answer.result }) as SidecarLookupAnswer
 }
 
 /** The XMP packet each JPEG embeds, or why there is none, in the order asked (ADR 0023). */
-export async function lookupEmbeddedXmp(fileIds: readonly number[]): Promise<EmbeddedXmpAnswer[]> {
-	const answers = await inPacks(packRequests(fileIds, () => 0), async (batch) => answersOf(await axios.post<unknown>(generateUrl(`${API}/embedded-xmp/lookup`), { fileIds: batch }), 'packets', batch.length))
+export async function lookupEmbeddedXmp(fileIds: readonly number[], schedule: Schedule = browserSchedule): Promise<EmbeddedXmpAnswer[]> {
+	const answers = await inPacks(packRequests(fileIds, () => 0), async (batch) => answersOf(await post('embedded-xmp/lookup', batch, schedule), 'packets', batch.length))
 	return answers.map((answer) => (answer.result === 'read' ? { result: 'read', bytes: fromBase64(answer.content as string) } : { result: answer.result }) as EmbeddedXmpAnswer)
 }
 
-/** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order; the packs are sent together, those within the `keepalive` quota as `keepalive` so a hiding page still sends them (ADR 0017, XMP-003.53). */
-export async function saveSidecars(items: readonly SidecarSaveItem[], limits = SAVE_PACK_LIMITS): Promise<SidecarSaveAnswer[]> {
+/** Saves each sidecar, existing ones only unchanged since read, and answers each one's result in order; at most `SIDECAR_PARALLEL` packs are in flight, those within the `keepalive` quota sent as `keepalive` so a hiding page still sends them; a pack timed out or still limited after `RETRY_LIMIT` pauses answers `failed` (ADR 0017, XMP-003.53, .56). */
+export async function saveSidecars(items: readonly SidecarSaveItem[], limits = SAVE_PACK_LIMITS, { schedule = browserSchedule, onHide = onBrowserPageHide }: SidecarSaveOptions = {}): Promise<SidecarSaveAnswer[]> {
 	const packs = packRequests(items, ({ bytes }) => bytes.length, limits)
+	const page = pageHiding(onHide, schedule)
 	let quota = KEEPALIVE_QUOTA
-	const answers = await Promise.all(packs.map((batch) => {
-		const body = JSON.stringify({ sidecars: batch.map(({ bytes, ...item }) => ({ ...item, content: toBase64(bytes) })) })
-		const size = new TextEncoder().encode(body).length
-		const keepalive = size <= quota
-		if (keepalive) {
-			quota -= size
-		}
-		return saveBody(body, batch.length, keepalive)
-	}))
-	return answers.flat() as SidecarSaveAnswer[]
-}
-
-/** One pack as a PUT, which axios cannot send as `keepalive`, with the request token Nextcloud names on the page's head. */
-async function saveBody(body: string, sent: number, keepalive: boolean): Promise<Record<string, unknown>[]> {
-	let response: Response
 	try {
-		response = await fetch(generateUrl(`${API}/sidecars`), {
-			method: 'PUT',
-			keepalive,
-			headers: { 'Content-Type': 'application/json', requesttoken: document.head.dataset.requesttoken ?? '' },
-			body,
-		})
-	} catch (error) {
-		throw new ApiResponseError('The sidecars could not be sent.', { cause: error })
+		return await inParallel(packs, SIDECAR_PARALLEL, (batch) => {
+			const body = { sidecars: batch.map(({ bytes, ...item }) => ({ ...item, content: toBase64(bytes) })) }
+			const size = encoder.encode(JSON.stringify(body)).length
+			const keepalive = size <= quota
+			if (keepalive) {
+				quota -= size
+			}
+			return savePack(body, batch.length, { keepalive, fits: size <= KEEPALIVE_QUOTA }, schedule, page)
+		}) as SidecarSaveAnswer[]
+	} finally {
+		page.stop()
 	}
-	if (response.status === HTTP_BAD_REQUEST && await isNotXmp(response)) {
-		return Array.from({ length: sent }, () => ({ result: 'failed' }))
-	}
-	if (!response.ok) {
-		throw new ApiResponseError(`The sidecars were refused with status ${response.status}.`)
-	}
-	return answersOf({ data: await response.json() }, 'sidecars', sent)
 }
 
-/** Whether a `400` answer refuses the content as no XMP packet; the server wrote nothing. */
-async function isNotXmp(response: Response): Promise<boolean> {
-	const body: unknown = await response.json().catch(() => null)
-	return isRecord(body) && body.error === 'request' && body.reason === NOT_XMP
+/** Whether the page hid since a save began, and a pause the hiding ends at once. */
+function pageHiding(onHide: OnPageHide, schedule: Schedule) {
+	let hidden = false
+	const woken = new Set<() => void>()
+	const stop = onHide(() => {
+		hidden = true
+		woken.forEach((wake) => wake())
+	})
+	const pause = (seconds: number) => new Promise<void>((resume) => {
+		if (hidden) {
+			resume()
+			return
+		}
+		let cancel = () => {}
+		const wake = () => {
+			cancel()
+			woken.delete(wake)
+			resume()
+		}
+		cancel = schedule(wake, seconds * MILLISECONDS_PER_SECOND)
+		woken.add(wake)
+	})
+	return { pause, hidden: () => hidden, stop }
+}
+
+/** One pack as a PUT, paused and sent again while limited; once the page hid it is sent once more as `keepalive` if it `fits`, without a pause. */
+async function savePack(body: unknown, sent: number, { keepalive, fits }: { keepalive: boolean, fits: boolean }, schedule: Schedule, page: ReturnType<typeof pageHiding>): Promise<Record<string, unknown>[]> {
+	const failed = () => Array.from({ length: sent }, () => ({ result: 'failed' }))
+	let kept = keepalive
+	let last = false
+	for (let retries = 0; ; retries++) {
+		try {
+			return answersOf({ data: await withTimeout((signal) => requestJson('PUT', generateUrl(`${API}/sidecars`), body, { keepalive: kept, signal }), SIDECAR_TIMEOUT_MS, schedule) }, 'sidecars', sent)
+		} catch (error) {
+			if (error instanceof RequestTimeoutError || isNotXmp(error)) {
+				return failed()
+			}
+			if (!(error instanceof ApiResponseError)) {
+				throw new ApiResponseError('The sidecars could not be sent.', { cause: error })
+			}
+			if (!(error instanceof ApiStatusError) || error.status !== HTTP_TOO_MANY_REQUESTS) {
+				throw error
+			}
+			if (last || retries === RETRY_LIMIT) {
+				return failed()
+			}
+			await page.pause(Math.min(retryAfterSeconds(error.retryAfter, SIDECAR_RETRY_AFTER_SECONDS), MAX_RETRY_AFTER_SECONDS))
+			if (page.hidden()) {
+				last = true
+				kept = fits
+			}
+		}
+	}
+}
+
+/** Whether a refusal is a `400` of content that is no XMP packet; the server wrote nothing. */
+function isNotXmp(error: unknown): boolean {
+	return error instanceof ApiStatusError && error.status === HTTP_BAD_REQUEST && isRecord(error.body) && error.body.error === 'request' && error.body.reason === NOT_XMP
 }
 
 /** The answers under `key` of a response, one per item sent. */

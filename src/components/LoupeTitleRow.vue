@@ -13,6 +13,7 @@ import SeriesHint from './SeriesHint.vue'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { useMediaQuery } from '../shared/media-query.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
@@ -54,7 +55,12 @@ const emit = defineEmits<{
 	'update:flagButtonsShown': [shown: boolean]
 }>()
 
+/** Where the header folds its buttons into More; the series chip drops its word at the same width. */
+const PHONE_QUERY = '(max-width: 520px)'
+
 const fullscreen = useFullscreenState()
+/** A phone folds fullscreen and the Nextcloud navigation into the More menu, so the row stays one line (LOUPE-001.35). */
+const folded = useMediaQuery(PHONE_QUERY)
 const countText = computed(() => {
 	if (props.counter === null) {
 		return t('honeycomb', '{position} of {count}', { position: formatNumber(props.index + 1), count: formatNumber(props.count) }, undefined, PLAIN_TEXT)
@@ -132,7 +138,7 @@ const SERIES_MARK = '⧉'
 			</template>
 		</NcButton>
 		<NcButton
-			v-if="fullscreen.available"
+			v-if="fullscreen.available && !folded"
 			variant="tertiary"
 			:aria-label="fullscreen.active.value ? t('honeycomb', 'Leave fullscreen') : t('honeycomb', 'Enter fullscreen')"
 			v-bind="tip(fullscreen.active.value ? t('honeycomb', 'Leave fullscreen') : t('honeycomb', 'Enter fullscreen'), keyCap('fullscreen'))"
@@ -143,6 +149,7 @@ const SERIES_MARK = '⧉'
 			</template>
 		</NcButton>
 		<NcButton
+			v-if="!folded"
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle Nextcloud navigation')"
 			v-bind="tip(t('honeycomb', 'Nextcloud navigation'))"
@@ -156,6 +163,10 @@ const SERIES_MARK = '⧉'
 			:movable="props.movable"
 			:filmstripOpen="props.filmstripOpen"
 			:flagButtonsShown="props.flagButtonsShown"
+			:fullscreen="folded && fullscreen.available ? fullscreen.active.value : null"
+			:navigationShown="folded ? props.navigationShown : null"
+			@toggleFullscreen="emit('toggleFullscreen')"
+			@update:navigationShown="emit('update:navigationShown', $event)"
 			@move="emit('move')"
 			@update:filmstripOpen="emit('update:filmstripOpen', $event)"
 			@update:flagButtonsShown="emit('update:flagButtonsShown', $event)" />
@@ -235,6 +246,26 @@ const SERIES_MARK = '⧉'
 	font-size: inherit;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* A phone: the name takes what the buttons leave, so the row stays one line (LOUPE-001.35). */
+@media (max-width: 520px) {
+	.loupe-title-row {
+		flex-wrap: nowrap;
+	}
+
+	.loupe-title-row__name {
+		flex-basis: 0;
+		min-width: 3em;
+	}
+
+	.loupe-title-row .loupe-title-row__embedded {
+		flex-shrink: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 }
 
 .loupe-title-row__unsaved {
