@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – quick tags</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#1b1b1b;--paper:#f7f7f7;--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#8a5600;--warn-bg:#ffe3dc;--warn-text:#a52f14;--shadow:0 4px 18px rgba(0,0,0,.14);--tile-bg:#e6e6e6;--stage:#111;--hit:44px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--card:#222;--card-2:#2c2c2c;--text:#f2f2f2;--muted:#a6a6a6;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7b94a;--warn-bg:#4a2018;--warn-text:#ffb4a2;--shadow:0 4px 22px rgba(0,0,0,.5);--tile-bg:#2c2c2c;--ink:#f2f2f2;--paper:#1b1b1b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 4px}
+.note{color:var(--muted);font-size:13px;margin:0 0 10px}
+.frame{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;overflow:hidden}
+.stage{background:var(--stage);color:#f2f2f2;border-radius:14px;padding:14px;position:relative;min-height:190px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.stage .ph{position:absolute;inset:0 0 56px;border-radius:14px 14px 0 0;background:linear-gradient(135deg,#3b4a5a,#7a6a4a)}
+.sec h3{margin:0 0 2px;font-size:15px}.hint{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.kbd{display:inline-block;min-width:26px;text-align:center;padding:1px 7px;border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;background:var(--card-2);font:600 12px ui-monospace,Menlo,Consolas,monospace}
+.slot{display:flex;align-items:center;gap:10px;min-height:var(--hit);border-top:1px solid var(--border)}
+.slot:first-of-type{border-top:0}
+.slot .k{flex:none;width:76px}.slot .v{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tgchip{display:inline-flex;align-items:center;gap:4px;background:var(--honey-soft);color:var(--honey-text);border-radius:16px;padding:0 4px 0 12px;min-height:32px}
+.tgchip button,.rm{min-width:var(--hit);min-height:32px;border:0;background:none;color:inherit;font-size:18px;border-radius:50%}
+.slot .empty{color:var(--muted)}.unused{font-size:12px;border-radius:6px;padding:0 6px;background:var(--warn-bg);color:var(--warn-text)}
+.btn{min-height:var(--hit);padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);font:inherit}
+.tgfield{width:100%;min-height:var(--hit);font:inherit;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--card-2);color:var(--text)}
+.tgrows{list-style:none;margin:6px 0 0;padding:0}.tgrows li{min-height:var(--hit);padding:0 12px;border-radius:8px;display:flex;align-items:center;justify-content:space-between}
+.tgrows li[aria-selected="true"]{background:var(--honey);color:var(--on-honey)}.tgrows li.create{font-style:italic}
+.picker{margin:6px 0 4px 86px;max-width:420px}
+.toast{background:var(--ink);color:var(--paper);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);min-height:48px;align-self:center;max-width:100%}
+.toast button{min-height:var(--hit);padding:0 14px;border:0;background:transparent;color:var(--honey);font-weight:700;border-radius:8px}
+.toast.err{border:2px solid var(--warn-text)}
+.tiles{display:flex;gap:6px;position:relative;margin-bottom:6px}.tiles i{flex:1;aspect-ratio:3/2;border-radius:8px;background:linear-gradient(135deg,#556,#a86);outline:3px solid var(--honey)}
+.tiles i.one{flex:none;width:30%}
+.filters{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.fgroup{display:flex;flex-direction:column;gap:2px}.fgroup>.lbl{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.chip{min-height:var(--hit);padding:0 12px;border-radius:22px;border:1px solid var(--border);background:var(--card-2);display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit}
+.chip[aria-pressed="true"]{background:var(--honey-soft);border:2px solid var(--honey);font-weight:600}
+.chip .kbd{min-width:0;padding:0 5px;font-size:11px}
+.chip.add{border-style:dashed}
+.sc{border-collapse:collapse;width:100%}.sc td{padding:5px 8px;border-top:1px solid var(--border)}.sc td:first-child{width:40%;white-space:nowrap}
+h4{margin:10px 0 4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Quick tags on <span class="kbd">Alt</span> + <span class="kbd">1</span> … <span class="kbd">9</span></h1>
+<p class="note">Mockup for the draft spec <code>docs/dev/specs/tags/TAGS-005-quick-tags.md</code> (ADR 0003, design round only; static, nothing here is wired). Styles follow <code>../index.html</code>.</p>
+
+<h2>1 · Settings › Tags: assign the slots</h2>
+<p class="note">Nine rows, one per slot. <em>Assign</em> opens the tag entry's autocomplete inline: the known tags, and <em>Create tag “…”</em> for a new path (decision: new tags allowed, a quick tag is often created by its first press). A slot whose tag no photo and no tag list has any more keeps its path and shows <span class="unused">not used yet</span>; pressing it creates the tag again.</p>
+<div class="frame sec">
+  <h3>Quick tags</h3>
+  <p class="hint">Press <span class="kbd">Alt</span> + the slot's digit on a photo or a selection to add the tag, or to take it off when it is already there.</p>
+  <div class="slot"><span class="k"><span class="kbd">Alt</span> <span class="kbd">1</span></span><span class="v"><span class="tgchip">Sunrise<button aria-label="Clear slot 1">×</button></span></span></div>
+  <div class="slot"><span class="k"><span class="kbd">Alt</span> <span class="kbd">2</span></span><span class="v"><span class="tgchip">People/Anna<button aria-label="Clear slot 2">×</button></span></span></div>
+  <div class="slot"><span class="k"><span class="kbd">Alt</span> <span class="kbd">3</span></span><span class="v"><span class="tgchip">Projects/kalender-2027<button aria-label="Clear slot 3">×</button></span><span class="unused">not used yet</span></span></div>
+  <div class="slot"><span class="k"><span class="kbd">Alt</span> <span class="kbd">4</span></span><span class="v"><button class="btn" aria-expanded="true">Assign…</button></span></div>
+  <div class="picker"><input class="tgfield" value="kal" aria-label="Tag for slot 4">
+    <ul class="tgrows" role="listbox" aria-label="Matching tags"><li role="option" aria-selected="true">Projects/kalender-2026</li><li role="option" aria-selected="false" class="create">Create tag “kal”</li></ul>
+    <p class="hint">Separate the levels of a tag with “/”. A tag can sit in one slot only; choosing it again moves it.</p></div>
+  <div class="slot"><span class="k"><span class="kbd">Alt</span> <span class="kbd">5</span></span><span class="v"><button class="btn">Assign…</button></span></div>
+  <div class="slot"><span class="k"><span class="kbd">Alt</span> <span class="kbd">6</span> … <span class="kbd">9</span></span><span class="v empty">Empty slots do nothing.</span></div>
+</div>
+
+<h2>2 · The toast after <span class="kbd">Alt</span> + <span class="kbd">3</span></h2>
+<p class="note">Same toast and undo step as the flag keys. First press adds; a selection with mixed state is added to all first and removed from all on the next press. A failed sidecar write reports as for a decision (never a success toast for pictures that failed).</p>
+<div class="stage"><div class="ph"></div>
+  <div class="tiles" style="position:relative"><i class="one"></i></div>
+  <div class="toast" role="status"><span>Tagged DSC_4103 Projects/kalender-2027</span><button>Undo</button></div>
+</div>
+<div class="stage" style="margin-top:8px"><div class="ph"></div>
+  <div class="tiles" style="position:relative"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="toast" role="status"><span>Tagged 7 photos Projects/kalender-2027</span><button>Undo</button></div>
+  <div class="toast" role="status"><span>Removed Projects/kalender-2027 from 7 photos (next press)</span><button>Undo</button></div>
+  <div class="toast err" role="alert"><span>Tagged 5 of 7 photos. 2 could not be written (read-only folder).</span><button>Details</button></div>
+</div>
+
+<h2>3 · Tags filter group with quick-tag chips</h2>
+<p class="note">Quick tags are one-click chips ahead of the chosen tags; a chip is pressed when its tag is in the filter. Matching is TAGS-004 (every chosen tag, descendants match). The digit shows the slot.</p>
+<div class="filters"><div class="fgroup"><span class="lbl">Tags</span><div class="chips">
+  <button class="chip" aria-pressed="false"><span class="kbd">1</span>Sunrise</button>
+  <button class="chip" aria-pressed="true"><span class="kbd">2</span>People/Anna</button>
+  <button class="chip" aria-pressed="false"><span class="kbd">3</span>Projects/kalender-2027</button>
+  <button class="chip" aria-pressed="true">Places/Italy ×</button>
+  <button class="chip add">+ Add tag</button></div></div></div>
+<p class="note">With no quick tag assigned the group looks as before. A chip that is also a chosen tag is not drawn twice.</p>
+
+<h2>4 · Shortcut sheet</h2>
+<div class="frame"><h4>Flags</h4><table class="sc">
+  <tr><td><span class="kbd">T</span></td><td>Tags: open the tag entry</td></tr>
+  <tr><td><span class="kbd">Alt</span> + <span class="kbd">1 – 9</span></td><td>Quick tag: add the slot's tag, or take it off (Settings › Tags)</td></tr></table>
+  <p class="hint">Rows follow the sheet's grouping (KEYS-001). The slots' tags are named on the settings page, not on the sheet.</p></div>
+</main>
+</body>
+</html>
