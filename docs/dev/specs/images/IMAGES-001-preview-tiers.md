@@ -33,7 +33,7 @@ the largest complete JPEG embedded in the file.
 
 `POST /apps/honeycomb/api/v1/previews` with `{"fileIds": [...]}` (at most 16 integers),
 with the CSRF token, renders all three tiers of at most 16 files before it answers `200` and
-skips what it cannot render. The route is rate limited like the write routes and stops starting
+skips what it cannot render. The route has its own rate limit of 3000 requests a minute and stops starting
 files once 20 s have passed (IMAGES-001.21); a file it did not reach renders when a tile asks for it.
 The client sends it after listing a folder set, in display order, in
 chunks of 4 files with at most 4 requests in flight; a failed request is logged and the grid
@@ -191,12 +191,21 @@ core's own previews do.
 
 ### IMAGES-001.21 – A warm-up request is limited
 
-- **Given** a user who has sent the write routes' limit of 600 warm-up requests in a minute, and a
+- **Given** a user who has sent the warm-up limit of 3000 requests in a minute (the grid sends at
+  most four at a time, so a big folder of cached previews answers fast and sends many), and a
   request of 16 files whose renders take longer than 20 s together
 - **When** the user posts another request, and when the slow request runs
 - **Then** the extra request is refused by the rate limit, and the slow one renders no file it
   starts after the 20 s are spent and logs a warning; the files it did not reach render when a
   tile asks for them
+
+### IMAGES-001.22 – A limited warm-up request is sent again
+
+- **Given** a warm-up request answered `429`, with or without a `Retry-After` header
+- **When** the client handles the answer
+- **Then** it waits the header's seconds (2 s without one, at most 60 s) and sends the same files
+  again, at most five times; its concurrency stays at four; an abort ends the wait; after the last
+  retry the warm-up fails as for any error and the tiles render the previews when they ask
 
 ## Out of scope
 
@@ -211,6 +220,7 @@ core's own previews do.
 | 2026-11-20 | e2e budgets are asserted, not only reported (IMAGES-001.12, LOUPE-001.12) |
 | 2026-11-20 | Written photos are rendered in the background; IMAGES-001.12 is gated in e2e by the renders an opening causes (#271, ADR 0045) |
 | 2026-11-11 | Tiers 256, 1024 and 4096, core's preview sizes, in place of 512 and 2048 (owner, nc-test analysis) |
+| 2026-12-06 | The warm-up has its own limit of 3000 a minute and the client retries a 429 after Retry-After (IMAGES-001.22, 0.5.0 release test) |
 | 2026-12-04 | The warm-up is rate limited and has a time budget per request (IMAGES-001.21, review 2026-12-02 B5) |
 | 2026-11-20 | One request at a time renders a file's previews; Nextcloud 35.0.0 served an empty tile when the warm-up rendered it too (IMAGES-001.18) |
 | 2026-11-22 | The lock is core's file locking, not a System V semaphore, and waits at most 30 s (IMAGES-001.19, IMAGES-001.20, ADR 0050) |
