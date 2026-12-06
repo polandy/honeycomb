@@ -68,6 +68,9 @@ the loupe, and `Ctrl+Z` undoes. A rejected upload leaves the grid at once while 
 hides rejects. `Tab`, `\` and `Ctrl+L` do nothing here: the Immich toolbar and filter
 bar always stay shown.
 
+The loupe's info panel says whether the photo is written to Immich: *Not written to Immich yet*,
+*Written to Immich* or *Nothing to write*. It follows the decisions you make in the loupe.
+
 **Select**, a long-press or `Ctrl+A` starts selection mode; the action bar at the bottom then
 decides every selected upload in one step that one `Ctrl+Z` undoes. It has no *Keep RAW* and no
 tags, since Immich keeps neither. *Select all (loaded)* and `Ctrl+A` take the uploads the grid has

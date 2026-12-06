@@ -228,6 +228,7 @@ defineExpose({
 				:capabilities="DECISIONS_ONLY"
 				:counter="counter"
 				:decisionOf="props.cull.decisionOf"
+				:writeStateOf="props.cull.writeStateOf"
 				:storage="props.storage"
 				:viewState="props.viewState"
 				:settings="props.settings"

@@ -140,6 +140,9 @@ interface AssetOutcome {
 	readonly rated: boolean
 }
 
+/** What the loupe says of an Immich photo: not yet written, written, or nothing to write (IMMICH-004.44). */
+export type WriteState = 'pending' | 'written' | 'nothing'
+
 /** Whether the asset's flag or rating differs from what was last written; colour label and *Keep RAW* are never written. */
 export function isPending({ decision, written }: Pick<WriteCandidate, 'decision' | 'written'>): boolean {
 	if (written === null) {
