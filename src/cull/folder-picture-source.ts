@@ -35,7 +35,7 @@ export function folderPictureSource(api: FolderPictureApi): PictureSource<Folder
 		capabilities: EVERYTHING,
 		...folderListing(api.listEntries),
 		imageUrl: (entry, size) => api.imageUrl(entry.fileId, size, entry.mtime),
-		decide: (rows) => api.saveFlags(rows),
+		decide: (rows, options) => api.saveFlags(rows, options),
 	}
 }
 

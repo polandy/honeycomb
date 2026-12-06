@@ -115,6 +115,9 @@ export function packRequests<T>(items: readonly T[], sizeOf: (item: T) => number
 /** How many rows or ids one XMP cache, flag or take-over request carries at most. */
 export const ROWS_PER_REQUEST = 2000
 
+/** How many rows one `keepalive` save of a hiding page carries at most, well under the browsers' 64 KiB body limit (XMP-008.20). */
+export const KEEPALIVE_ROWS = 400
+
 /** The items cut, in order, into requests of at most `size`. */
 export function inChunks<T>(items: readonly T[], size: number): T[][] {
 	return packRequests(items, () => 0, { items: size, bytes: 0 })

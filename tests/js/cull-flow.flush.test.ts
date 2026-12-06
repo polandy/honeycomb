@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { SidecarWrites } from '../../src/cull/cull-seams.ts'
-
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { useCull } from '../../src/cull/cull-flow.ts'
@@ -15,7 +13,7 @@ import { fakeScheduler } from './fake-scheduler.ts'
 import { CANONICAL_TIME } from './logic/xmp/xmp-builders.ts'
 
 /** A cull over bundled sidecars whose writes record the pictures' names and wait until the test settles them; `over` replaces the recording writes. */
-async function bundledCull(over?: SidecarWrites) {
+async function bundledCull(over?: Parameters<typeof useBundledSidecars>[0]) {
 	const settle: (() => void)[] = []
 	const writes: string[][] = []
 	const record = async (pictures: readonly { baseName: string }[]) => {
@@ -27,6 +25,7 @@ async function bundledCull(over?: SidecarWrites) {
 		...NO_SIDECARS,
 		write: record,
 		writeTags: record,
+		writesWithoutRead: () => true,
 	}, fakeScheduler().schedule, () => () => {})
 	const cull = useCull({
 		hashImage: () => new Promise(() => undefined),
