@@ -278,6 +278,13 @@ stays the same.
   and the app element carries it as `data-protect-originals`, which the frontend reads as
   `originalsProtected` (missing means false)
 
+### APP-001.30 – The drawer is opaque and dims the page
+
+- **Given** a viewport below 1024 px, where the navigation is a drawer over the page
+- **When** the user opens it, in light or dark mode
+- **Then** the drawer's background is opaque (the theme's main background, never Nextcloud's
+  translucent blur variant) and a scrim dims the page behind it; closed, there is no scrim
+
 ## Out of scope
 
 - The folder picker itself: LISTING-003.
@@ -311,3 +318,4 @@ stays the same.
 | 2026-12-05 | A folder set that cannot be listed shows an error state, not *No folder chosen* (APP-001.28) |
 | 2026-12-05 | The page knows whether the originals are protected (APP-001.29, ADR 0079) |
 | 2026-12-05 | The app element carries `data-protect-originals` for the frontend (APP-001.29) |
+| 2026-12-06 | The drawer is opaque and dims the page (APP-001.30) |

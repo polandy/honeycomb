@@ -4,7 +4,7 @@ import type { BrowserContextOptions, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, openFolderPicker, openLoupe } from './cull.ts'
+import { cullFolder, openFolderPicker, openLoupe, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { WEBKIT } from './webkit.ts'
 
@@ -92,7 +92,9 @@ for (const [device, options] of Object.entries(DEVICES)) {
 				await expect(guide).toBeVisible()
 				await expectRendered(page, guide)
 
+				const saved = viewStateSaved(page)
 				await closeBy(page, guide, path)
+				await saved
 
 				await expect(loupe.getByText('1 of 2')).toBeVisible()
 			})
