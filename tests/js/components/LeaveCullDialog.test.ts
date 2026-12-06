@@ -7,7 +7,7 @@ import LeaveCullDialog from '../../../src/components/LeaveCullDialog.vue'
 import { DialogStub } from './stubs.ts'
 
 describe('LeaveCullDialog', () => {
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('asks with Cancel and Leave, and emits the one pressed', async () => {
 		const wrapper = mount(LeaveCullDialog, { global: { stubs: { NcDialog: DialogStub } } })
 		const press = (label: string) => wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')

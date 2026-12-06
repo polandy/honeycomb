@@ -32,7 +32,7 @@ describe('useCullLocation', () => {
 		expect(written).toEqual([locationHash(SET, 7)])
 	})
 
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('clears the address while the folders list covers the cull, and restores it after', () => {
 		const written: string[] = []
 		const hidden = ref(true)

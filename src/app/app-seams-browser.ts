@@ -27,7 +27,7 @@ export interface BrowserSeams {
 	schedule?: Schedule
 	/** Writes the waiting sidecars when the page hides (XMP-003.29). */
 	onPageHide?: OnPageHide
-	/** Runs `run` on each change of the page address, e.g. by the back button, until the returned stop is called (XMP-008.22). */
+	/** Runs `run` on each change of the page address, e.g. by the back button, until the returned stop is called (XMP-008.23). */
 	onHashChange?: (run: () => void) => () => void
 	toggleFullscreen?: (element: HTMLElement) => void
 	/** A monotonic clock in ms, which active time is measured by (STATS-001.35). */

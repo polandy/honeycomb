@@ -89,7 +89,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 	}
 	const asking = (wrapper: ReturnType<typeof mountApp>['wrapper']) => wrapper.findComponent(LeaveCullDialog).exists()
 
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('asks on the Library link, stays on Cancel, and leaves on Leave', async () => {
 		const { wrapper } = held()
 		await openCull(wrapper)
@@ -110,7 +110,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 		expect(asking(wrapper)).toBe(false)
 	})
 
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('leaves at once without asking once the save answered', async () => {
 		const { wrapper, answer } = held()
 		await openCull(wrapper)
@@ -125,7 +125,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 		expect(asking(wrapper)).toBe(false)
 	})
 
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('asks when back leaves the cull address, and puts the address back on Cancel', async () => {
 		const { wrapper, written, back } = held()
 		await openCull(wrapper)

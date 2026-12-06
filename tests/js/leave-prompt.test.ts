@@ -5,7 +5,7 @@ import { ref } from 'vue'
 import { useLeavePrompt } from '../../src/cull/leave-prompt.ts'
 
 describe('useLeavePrompt', () => {
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('leaves at once while no write is pending', () => {
 		const go = vi.fn()
 		const prompt = useLeavePrompt(() => 0)
@@ -16,7 +16,7 @@ describe('useLeavePrompt', () => {
 		expect(prompt.asking.value).toBe(false)
 	})
 
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('asks while a write is pending and leaves only once confirmed', () => {
 		const go = vi.fn()
 		const prompt = useLeavePrompt(() => 1)
@@ -30,7 +30,7 @@ describe('useLeavePrompt', () => {
 		expect(prompt.asking.value).toBe(false)
 	})
 
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('stays on cancel and tells the caller so', () => {
 		const go = vi.fn()
 		const stay = vi.fn()
@@ -44,7 +44,7 @@ describe('useLeavePrompt', () => {
 		expect(prompt.asking.value).toBe(false)
 	})
 
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('does nothing on confirm or cancel without a question', () => {
 		const prompt = useLeavePrompt(() => 1)
 
@@ -54,7 +54,7 @@ describe('useLeavePrompt', () => {
 		}).not.toThrow()
 	})
 
-	// spec: XMP-008.22
+	// spec: XMP-008.23
 	it('leaves at once when the writes answered before the question', () => {
 		const pending = ref(1)
 		const go = vi.fn()

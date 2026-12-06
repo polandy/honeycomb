@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { ref } from 'vue'
 
-/** Asks before an in-app leave of the cull while a save is pending; Cancel keeps the user in the cull (XMP-008.22). */
+/** Asks before an in-app leave of the cull while a save is pending; Cancel keeps the user in the cull (XMP-008.23). */
 export function useLeavePrompt(pending: () => number) {
 	const asking = ref(false)
 	let leave: (() => void) | null = null

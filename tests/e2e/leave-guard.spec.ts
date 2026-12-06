@@ -41,7 +41,7 @@ test('asks before closing while a decision is unsaved, and closes without asking
 	expect(dialogs).toEqual(['beforeunload'])
 })
 
-// spec: XMP-008.22
+// spec: XMP-008.23
 test('asks before the Library link leaves a cull with a pending save, Cancel stays, and leaves without asking once saved', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `Leave ${randomUUID().slice(0, 8)}`

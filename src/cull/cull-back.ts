@@ -15,7 +15,7 @@ export interface CullBackOptions {
 	readonly stay: () => void
 }
 
-/** Leaves the open cull when the address changed to one that names none, e.g. by the back button (XMP-008.22). */
+/** Leaves the open cull when the address changed to one that names none, e.g. by the back button (XMP-008.23). */
 export function useCullBack(options: CullBackOptions) {
 	const stop = options.listen(() => {
 		if (options.open() && parseLocation(options.hash()) === null) {
