@@ -228,7 +228,7 @@ server keeps the hashes the browser computed and hands them out with the listing
 - **Given** an open cull with pictures to hash
 - **When** they are hashed
 - **Then** a Web Worker of the pool the similarity page uses (SERIES-004.15, .16) hashes each
-  from its small grid tier URL, one picture at a time and in the order of the tiles; the cull's
+  from its small grid tier URL, handed out in the order of the tiles (SERIES-003.32); the cull's
   page allows workers from its own origin
 
 ### SERIES-003.27 – A limited save in the cull waits
@@ -265,6 +265,16 @@ server keeps the hashes the browser computed and hands them out with the listing
 - **Then** the item is not stored and missing from `saved`; a stored hash notes the user in
   `updated_by` (ADR 0046)
 
+### SERIES-003.32 – Hashes are computed side by side and shown in steps
+
+- **Given** an open cull with pictures to hash
+- **When** they are hashed
+- **Then** as many hashes are computed at once as the browser has cores, at most four, and
+  never more; a failed hash is skipped and the rest go on; the new hashes count for the series
+  once per 200 hashes and once more when no picture is left to hash
+- **And** once the folder set is closed, no further hash starts and no hash still running
+  counts for the series
+
 ## Out of scope
 
 - The hash, the link rule and when a picture is hashed: SERIES-001.
@@ -283,3 +293,4 @@ server keeps the hashes the browser computed and hands them out with the listing
 | 2026-11-20 | One hash per file for every user; .8 and .11 removed for .28 and .29 (ADR 0046) |
 | 2026-12-04 | Only a user with write permission saves a hash, and the row notes who (.31, review 2026-12-02 B6) |
 | 2026-11-24 | A hash carries its method; another method counts as missing (.30, ADR 0055) |
+| 2026-12-06 | Up to four hashes at once, shown in steps of 200 (.32, architecture review H15) |

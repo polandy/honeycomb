@@ -24,8 +24,8 @@ export function fakeHasher() {
 	return { calls, hashImage }
 }
 
-/** A `useVisualHashes` over `entries`, with a hasher the test settles, the saves it sent and the failures they meet in turn. */
-export function setUp(entries: ListingEntry[] = BURST, stored: Record<string, string> = {}, failures: Error[] | 'always' = [], wait = async (_seconds: number) => {}) {
+/** A `useVisualHashes` over `entries` computing `concurrency` at once, with a hasher the test settles, the saves it sent and the failures they meet in turn. */
+export function setUp(entries: ListingEntry[] = BURST, stored: Record<string, string> = {}, failures: Error[] | 'always' = [], wait = async (_seconds: number) => {}, concurrency = 1) {
 	const hasher = fakeHasher()
 	const saves: StoredVisualHash[][] = []
 	const saveVisualHashes = async (hashes: readonly StoredVisualHash[]) => {
@@ -36,7 +36,7 @@ export function setUp(entries: ListingEntry[] = BURST, stored: Record<string, st
 		}
 	}
 	const pictures = shallowRef<Picture<ListingEntry>[]>(picturesOf(entries))
-	const hashes = useVisualHashes({ hashImage: hasher.hashImage, saveVisualHashes, wait }, fakeStorage(stored), () => pictures.value)
+	const hashes = useVisualHashes({ hashImage: hasher.hashImage, saveVisualHashes, wait }, fakeStorage(stored), () => pictures.value, concurrency)
 	const byName = (name: string) => pictures.value.find((picture) => picture.baseName === name)!
 	return { ...hasher, saves, pictures, hashes, byName, stored }
 }
