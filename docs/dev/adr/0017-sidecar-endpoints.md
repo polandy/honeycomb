@@ -34,8 +34,9 @@ The options for the transfer:
   `{"sidecars": [{"fileId": 9, "result": "read", "content": "<base64>", "etag": "…", "size": 812,
   "mtime": 1700000000}, …]}` in the order sent. `result` is `read`, `notFound` (vanished, foreign,
   a folder or a name not ending in `.xmp`), `tooLarge` (over 1 MiB), `notPermitted`, `locked`,
-  `failed` (logged) or `deferred` (amended 2026-12-06: left out to keep the answer within 16 MiB, the
-  client asks again, XMP-002.20); only `read` carries the bytes and their ETag, size and modification time.
+  `failed` (logged) or `deferred` (amended 2026-12-06: left out to keep the answer within 16 MiB,
+  the client asks again, XMP-002.20); only `read` carries the bytes and their ETag, size and
+  modification time.
 - **Save:** `PUT /apps/honeycomb/api/v1/sidecars` with `{"sidecars": [...]}`, at most 1,000, each
   at most 1 MiB. A sidecar is either an existing one, `{"fileId": 9, "etag": "…", "size": 812,
   "content": "<base64>"}` with the ETag and size the client read, or a new one, `{"path":
