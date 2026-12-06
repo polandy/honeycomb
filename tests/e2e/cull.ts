@@ -18,6 +18,11 @@ export async function seriesRead(page: Page): Promise<void> {
 	await expect(page.getByRole('grid', { name: 'Photos' })).not.toHaveAttribute('aria-busy', 'true')
 }
 
+/** Waits until every flag save and sidecar write sent so far has answered, as the save state marks it (XMP-008.22). */
+export async function writesSettled(page: Page): Promise<void> {
+	await expect(page.locator('.grid-toolbar .save-state')).toHaveAttribute('data-settled', 'true')
+}
+
 /** Closes a modal by Escape once its focus trap has taken the focus: the modal closes on Escape only from then on, after its fade-in. */
 export async function closeByEscape(page: Page, dialog: Locator): Promise<void> {
 	await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
