@@ -4,14 +4,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiStatusError, errorCodeOf, errorReasonOf, inPacks, inParallel, isOriginalsProtected, requestJson } from '../../src/api/core.ts'
 
-const answer = (status: number, body: () => Promise<unknown>, retryAfter: string | null = null) => ({
-	ok: status >= 200 && status < 300,
-	status,
-	json: body,
-	headers: { get: (name: string) => (name === 'Retry-After' ? retryAfter : null) },
-})
+function answer(status: number, body: () => Promise<unknown>, retryAfter: string | null = null) {
+	return {
+		ok: status >= 200 && status < 300,
+		status,
+		json: body,
+		headers: { get: (name: string) => (name === 'Retry-After' ? retryAfter : null) },
+	}
+}
 
-const stubFetch = (response: unknown) => {
+async function unparsable(message: string): Promise<never> {
+	throw new SyntaxError(message)
+}
+
+function stubFetch(response: unknown) {
 	const fetchMock = vi.fn().mockResolvedValue(response)
 	vi.stubGlobal('fetch', fetchMock)
 	return fetchMock
@@ -56,7 +62,7 @@ describe('requestJson', () => {
 	})
 
 	it('throws a 500 without a code with a null body when the answer is not JSON', async () => {
-		stubFetch(answer(500, async () => { throw new SyntaxError('Unexpected token <') }))
+		stubFetch(answer(500, async () => unparsable('Unexpected token <')))
 
 		await expect(requestJson('POST', '/x', {})).rejects.toMatchObject({ status: 500, body: null })
 	})
@@ -75,7 +81,7 @@ describe('requestJson', () => {
 	})
 
 	it('lets a malformed success body through as the parse error', async () => {
-		stubFetch(answer(200, async () => { throw new SyntaxError('Unexpected end of JSON input') }))
+		stubFetch(answer(200, async () => unparsable('Unexpected end of JSON input')))
 
 		await expect(requestJson('POST', '/x', {})).rejects.toThrow('Unexpected end of JSON input')
 	})
