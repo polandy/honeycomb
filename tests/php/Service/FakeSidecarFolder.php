@@ -7,15 +7,20 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service;
 
+use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Sidecar\SidecarWriter;
+use OCP\Files\Cache\ICache;
+use OCP\Files\Cache\ICacheEntry;
+use OCP\Files\Cache\IScanner;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
+use OCP\Files\Storage\IStorage;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
@@ -42,6 +47,12 @@ trait FakeSidecarFolder {
 	private ?int $writtenAt = null;
 	/** What the next read of a modification time throws, once. */
 	private ?\Throwable $mtimeFailure = null;
+	/** @var array<string, ?string> bytes another program wrote on the storage behind the file cache, by name; null for deleted */
+	private array $behindCache = [];
+	/** What asking the storage whether a file changed throws. */
+	private ?\Throwable $storageFailure = null;
+	/** @var list<string> the internal paths the storage rescanned */
+	private array $scans = [];
 
 	private function user(string $uid = 'alice'): IUser {
 		$user = $this->createStub(IUser::class);
@@ -70,7 +81,45 @@ trait FakeSidecarFolder {
 		});
 		$file->method('isUpdateable')->willReturn($this->updateable);
 		$file->method('getParent')->willReturn($folder);
+		$file->method('getStorage')->willReturn($this->storage());
+		$file->method('getInternalPath')->willReturn("files/Photos/$name");
 		return $file;
+	}
+
+	/** The folder's storage: it reports the files of `$behindCache` changed, and its rescan takes their bytes into the fake disk. */
+	private function storage(): IStorage {
+		$cache = $this->createStub(ICache::class);
+		$cache->method('get')->willReturnCallback(function (string $path): ICacheEntry|false {
+			$name = basename($path);
+			if (!isset($this->disk[$name])) {
+				return false;
+			}
+			$entry = $this->createStub(ICacheEntry::class);
+			$entry->method('getStorageMTime')->willReturn(1_700_000_000);
+			$entry->method('getEtag')->willReturn(hash('xxh3', $this->disk[$name]));
+			return $entry;
+		});
+		$scanner = $this->createStub(IScanner::class);
+		$scanner->method('scanFile')->willReturnCallback(function (string $path): ?array {
+			$this->scans[] = $path;
+			$name = basename($path);
+			if (array_key_exists($name, $this->behindCache)) {
+				$bytes = $this->behindCache[$name];
+				unset($this->behindCache[$name], $this->disk[$name]);
+				if ($bytes !== null) {
+					$this->disk[$name] = $bytes;
+				}
+			}
+			return null;
+		});
+		$storage = $this->createStub(IStorage::class);
+		$storage->method('getCache')->willReturn($cache);
+		$storage->method('getScanner')->willReturn($scanner);
+		$storage->method('hasUpdated')->willReturnCallback(fn (string $path): bool => $this->storageFailure !== null ? throw $this->storageFailure : array_key_exists(basename($path), $this->behindCache));
+		$storage->method('filemtime')->willReturn(1_700_000_000);
+		$storage->method('instanceOfStorage')->willReturn(false);
+		$storage->method('file_exists')->willReturnCallback(fn (string $path): bool => isset($this->disk[basename($path)]) || isset($this->behindCache[basename($path)]));
+		return $storage;
 	}
 
 	private function written(string $name): void {
@@ -89,6 +138,8 @@ trait FakeSidecarFolder {
 	private function writer(?LoggerInterface $logger = null, string $nodeNamed = 'IMG_0001.NEF.xmp'): SidecarWriter {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getPath')->willReturn(self::FOLDER);
+		$folder->method('getStorage')->willReturn($this->storage());
+		$folder->method('getInternalPath')->willReturn('files/Photos');
 		$folder->method('isCreatable')->willReturnCallback(fn (): bool => $this->creatable);
 		$folder->method('getFreeSpace')->willReturnCallback(fn (): int|float => $this->freeSpace);
 		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => isset($this->disk[$name]));
@@ -120,7 +171,7 @@ trait FakeSidecarFolder {
 		});
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), $this->stats());
+		return new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new StorageFreshness());
 	}
 
 	/** A valid XMP packet that differs by its `$label`. */

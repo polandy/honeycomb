@@ -30,12 +30,19 @@ the order sent.
 An existing sidecar is overwritten whether or not its folder keeps versions (ADR 0040): honeycomb
 changes only its own fields and keeps the rest of the sidecar (`06-xmp-interop.md` Writing).
 
+Both endpoints first ask the storage whether a sidecar changed behind Nextcloud's file cache (another
+program writing the storage directly): `IStorage::hasUpdated()` against the cache's
+`storage_mtime`, or a storage mtime older than it. When so, the file is rescanned: the lookup then
+answers the storage's bytes with the fresh ETag, size and mtime, and the save answers `changed`
+without writing. A new sidecar's name is also asked of the storage, so a file only the storage
+knows is never replaced. A change between the check and the write is not detected.
+
 | Result | Lookup | Save |
 |---|---|---|
 | `read` | The bytes, ETag, size and mtime | – |
 | `saved` | – | Saved; the sidecar's file id, ETag, size and mtime |
 | `notFound` | Vanished, foreign, a folder or not `.xmp` | An existing sidecar vanished or is not `.xmp`; a new one's image is missing |
-| `changed` | – | Another ETag or size, or a new one that exists meanwhile |
+| `changed` | – | Another ETag or size, changed on the storage behind Nextcloud, or a new one that exists meanwhile |
 | `tooLarge` | Over 1 MiB | – |
 | `notPermitted` | The user may not read it | The user may not update it; for a new one, create files in its folder |
 | `locked` | Locked by another process | Locked by another process |
@@ -164,6 +171,31 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
   then `</rdf:RDF>`, and ending in `>` once trailing whitespace is dropped; every real sidecar
   fixture of digiKam, darktable and ExifTool passes
 
+### XMP-002.15 – A sidecar changed on the storage behind Nextcloud is not overwritten
+
+- **Given** an existing sidecar whose bytes another program changed directly on the storage, with a
+  newer or an older mtime, while Nextcloud's file cache still holds the ETag and size the client
+  sends, in a request with other sidecars
+- **When** the client saves it
+- **Then** it answers `changed`, the storage keeps the other program's bytes, nothing is written to
+  it, and the other sidecars of the request are saved; one deleted on the storage answers
+  `notFound`; a storage that fails while asked answers `locked` or `failed` and nothing is written
+
+### XMP-002.16 – Lookup answers the storage's bytes
+
+- **Given** a sidecar whose bytes another program changed directly on the storage
+- **When** the client looks it up
+- **Then** it answers `read` with the storage's bytes and the ETag, size and mtime after a rescan,
+  so the next save is checked against what was read; a storage that fails while asked answers
+  `locked` or `failed`
+
+### XMP-002.17 – A new sidecar never replaces a file only the storage knows
+
+- **Given** a new sidecar's path where another program created a file directly on the storage,
+  which Nextcloud's file cache does not know yet
+- **When** the client saves it
+- **Then** it answers `changed`, the file keeps its bytes and is scanned into the file cache
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -182,3 +214,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-11-20 | The storage error is logged without the path (E18/B25, owner) |
 | 2026-12-04 | A sidecar created by another request meanwhile answers `changed` (XMP-002.6, review 2026-12-02 B7) |
 | 2026-12-05 | Content that is not an XMP packet is refused whole with `not-xmp` (.14, arch review H03) |
+| 2026-12-05 | A sidecar changed on the storage behind the file cache is noticed (.15–.17, arch review H04) |

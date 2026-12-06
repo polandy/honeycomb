@@ -8,11 +8,15 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Sidecar;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
 use OCA\Honeycomb\Service\Sidecar\SidecarReader;
 use OCA\Honeycomb\Service\Sidecar\SidecarResult;
+use OCP\Files\Cache\ICache;
+use OCP\Files\Cache\ICacheEntry;
+use OCP\Files\Cache\IScanner;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
@@ -20,6 +24,8 @@ use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
+use OCP\Files\Storage\IStorage;
+use OCP\Files\StorageNotAvailableException;
 use OCP\IUser;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,28 +33,55 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class SidecarReaderTest extends TestCase {
+	/** @var list<int> the file ids whose storage was rescanned */
+	private array $rescanned = [];
+
 	private function user(): IUser {
 		$user = $this->createStub(IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		return $user;
 	}
 
-	private function sidecar(int $id, string $name = 'IMG_0001.NEF.xmp', string $content = '<x:xmpmeta/>', ?int $size = null, bool $readable = true, ?\Throwable $failure = null): File {
+	/** A sidecar whose storage holds `$onStorage` behind the file cache when given, which a rescan brings into the cache as `fresh-$id`, or whose storage throws `$storageFailure` when asked. */
+	private function sidecar(int $id, string $name = 'IMG_0001.NEF.xmp', string $content = '<x:xmpmeta/>', ?int $size = null, bool $readable = true, ?\Throwable $failure = null, ?string $onStorage = null, ?\Throwable $storageFailure = null): File {
+		$rescanned = fn (): bool => in_array($id, $this->rescanned, true);
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturn($id);
 		$file->method('getName')->willReturn($name);
 		$file->method('getMimetype')->willReturn('application/octet-stream');
-		$file->method('getEtag')->willReturn("etag-$id");
-		$file->method('getSize')->willReturn($size ?? strlen($content));
-		$file->method('getMTime')->willReturn(1_700_000_000 + $id);
+		$file->method('getEtag')->willReturnCallback(static fn (): string => $rescanned() ? "fresh-$id" : "etag-$id");
+		$file->method('getSize')->willReturnCallback(static fn (): int => $rescanned() ? strlen((string)$onStorage) : $size ?? strlen($content));
+		$file->method('getMTime')->willReturnCallback(static fn (): int => ($rescanned() ? 1_800_000_000 : 1_700_000_000) + $id);
 		$file->method('isReadable')->willReturn($readable);
-		$file->method('getContent')->willReturnCallback(static function () use ($content, $failure): string {
+		$file->method('getContent')->willReturnCallback(static function () use ($content, $failure, $onStorage): string {
 			if ($failure !== null) {
 				throw $failure;
 			}
-			return $content;
+			return $onStorage ?? $content;
 		});
+		$file->method('getStorage')->willReturn($this->storage($id, $onStorage !== null, $storageFailure));
+		$file->method('getInternalPath')->willReturn("files/Photos/$name");
 		return $file;
+	}
+
+	private function storage(int $id, bool $changed, ?\Throwable $failure): IStorage {
+		$entry = $this->createStub(ICacheEntry::class);
+		$entry->method('getStorageMTime')->willReturn(1_700_000_000);
+		$entry->method('getEtag')->willReturnCallback(fn (): string => in_array($id, $this->rescanned, true) ? "fresh-$id" : "etag-$id");
+		$cache = $this->createStub(ICache::class);
+		$cache->method('get')->willReturn($entry);
+		$scanner = $this->createStub(IScanner::class);
+		$scanner->method('scanFile')->willReturnCallback(function () use ($id): ?array {
+			$this->rescanned[] = $id;
+			return null;
+		});
+		$storage = $this->createStub(IStorage::class);
+		$storage->method('getCache')->willReturn($cache);
+		$storage->method('getScanner')->willReturn($scanner);
+		$storage->method('hasUpdated')->willReturnCallback(fn (): bool => $failure !== null ? throw $failure : $changed && !in_array($id, $this->rescanned, true));
+		$storage->method('filemtime')->willReturn(1_700_000_000);
+		$storage->method('instanceOfStorage')->willReturn(false);
+		return $storage;
 	}
 
 	/** @param array<int, Node> $nodes alice's nodes by file id */
@@ -57,7 +90,7 @@ final class SidecarReaderTest extends TestCase {
 		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $nodes[$id] ?? null);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class));
+		return new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), new StorageFreshness());
 	}
 
 	// spec: XMP-002.1
@@ -125,6 +158,36 @@ final class SidecarReaderTest extends TestCase {
 		$this->assertSame([['fileId' => 9, 'result' => $expected]], $reader->lookup($this->user(), [9]));
 	}
 
+	// spec: XMP-002.16
+	public function testASidecarChangedOnTheStorageAnswersItsBytesWithTheEtagAfterARescan(): void {
+		$reader = $this->reader([
+			9 => $this->sidecar(9, onStorage: '<x:xmpmeta>dk</x:xmpmeta>'),
+			4 => $this->sidecar(4),
+		]);
+
+		$this->assertSame([
+			['fileId' => 9, 'result' => SidecarResult::Read, 'content' => base64_encode('<x:xmpmeta>dk</x:xmpmeta>'), 'etag' => 'fresh-9', 'size' => 25, 'mtime' => 1_800_000_009],
+			['fileId' => 4, 'result' => SidecarResult::Read, 'content' => base64_encode('<x:xmpmeta/>'), 'etag' => 'etag-4', 'size' => 12, 'mtime' => 1_700_000_004],
+		], $reader->lookup($this->user(), [9, 4]));
+		$this->assertSame([9], $this->rescanned);
+	}
+
+	/** @return array<string, array{\Exception, SidecarResult}> */
+	public static function freshnessFailures(): array {
+		return [
+			'storage not available' => [(new \ReflectionClass(StorageNotAvailableException::class))->newInstanceWithoutConstructor(), SidecarResult::Failed],
+			'locked' => [new LockedException('IMG_0001.NEF.xmp'), SidecarResult::Locked],
+		];
+	}
+
+	// spec: XMP-002.16
+	#[DataProvider('freshnessFailures')]
+	public function testAStorageThatFailsWhileAskedAnswersNoBytes(\Exception $failure, SidecarResult $expected): void {
+		$reader = $this->reader([9 => $this->sidecar(9, storageFailure: $failure)]);
+
+		$this->assertSame([['fileId' => 9, 'result' => $expected]], $reader->lookup($this->user(), [9]));
+	}
+
 	// spec: XMP-002.7
 	public function testAMalformedLookupReadsNothing(): void {
 		$userFolder = $this->createMock(Folder::class);
@@ -133,7 +196,7 @@ final class SidecarReaderTest extends TestCase {
 		$root->method('getUserFolder')->willReturn($userFolder);
 
 		$this->expectException(InvalidRequestException::class);
-		(new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $this->createStub(LoggerInterface::class)))->lookup($this->user(), [9, 9]);
+		(new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $this->createStub(LoggerInterface::class), new StorageFreshness()))->lookup($this->user(), [9, 9]);
 	}
 
 	public function testAnUnexpectedFailureIsNotCaught(): void {

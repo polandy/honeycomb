@@ -37,7 +37,7 @@ const CLOSED: WriteStep = { kind: 'closed' }
 const SCOPE_ERROR = 'scope'
 
 /** *Write to Immich* on the opened connection: the pending count, the check, the plan the dialog shows, the write and its result (IMMICH-004.25, .26, .27); `decided` is the cull's decisions by asset id, `adopt` shows the ratings kept from Immich once written (IMMICH-004.29), `wrote` hands over what was written (IMMICH-004.32), `trashed` what was moved to the Immich trash (IMMICH-004.33). */
-export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>, adopt: (ratings: readonly AdoptedRating[]) => void = () => undefined, wrote: (written: ReadonlyMap<string, WrittenState>) => void = () => undefined, trashed: (connectionId: string, states: ReadonlyMap<string, WrittenState>) => void = () => undefined) {
+export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConnection | null, decided: () => ReadonlyMap<string, Decision>, adopt: (ratings: readonly AdoptedRating[]) => void = () => undefined, wrote: (written: ReadonlyMap<string, WrittenState>) => void = () => undefined, trashed: (connectionId: string, states: ReadonlyMap<string, WrittenState>) => void = () => undefined, originalsProtected: () => boolean = () => false) {
 	const step = shallowRef<WriteStep>(CLOSED)
 	const candidates = shallowRef<readonly WriteCandidate[]>([])
 	const checks = shallowRef<ReadonlyMap<string, CheckedAsset>>(new Map())
@@ -59,7 +59,7 @@ export function useImmichWrite(api: ImmichWriteApi, connection: () => ImmichConn
 	const pending = computed(() => counted.value === null ? null : pendingCount(counted.value, decidedSince.value))
 
 	const plan = computed<WritePlan | null>(() => step.value.kind === 'ready'
-		? planWrite(candidates.value, checks.value, { rejectAs: rejectAs.value, picksAsFavorites: picksAsFavorites.value, canDelete: canDelete.value }, { rating: ratingChoices.value, shared: sharedChoices.value })
+		? planWrite(candidates.value, checks.value, { rejectAs: rejectAs.value, picksAsFavorites: picksAsFavorites.value, canDelete: canDelete.value, originalsProtected: originalsProtected() }, { rating: ratingChoices.value, shared: sharedChoices.value })
 		: null)
 
 	/** Opens the dialog and checks the pending candidates with Immich (IMMICH-004.23). */

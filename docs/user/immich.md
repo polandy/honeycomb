@@ -30,6 +30,10 @@ Immich** (its number is how many changes are waiting; it is greyed out when none
 900 pixels of width (the toolbar's, not the window's) the count is shorter and **Write to Immich**
 shows only its icon and number; on a phone the buttons take the first row.
 
+While an admin [protects the originals](admin/apps-and-commands.md#protect-the-originals),
+**Write to Immich** sends only favourites, ratings and the archive: rejected photos stay in Immich
+and never go to its trash, and the dialog says so.
+
 ## Filters
 
 The filter bar above the grid narrows the uploads. Each chip shows how many uploads it would

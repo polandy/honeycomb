@@ -402,6 +402,14 @@ a reject goes to the Immich trash bin by default and can be restored.
 - **Then** the whole block answers `403` with `{"error": "protected"}` and Immich receives no call;
   a block without a trash (favourite, rating, archive, restore) runs as before
 
+### IMMICH-004.43 – Protected originals offer no Immich trash
+
+- **Given** an admin turned the switch `protect_originals` on before the page loaded (ADR 0079)
+- **When** the write dialog shows its plan
+- **Then** *Move to Immich trash* is not offered, rejects become archived (or the rating
+  *rejected* only, if chosen), the plan sends no trash, and a line says *Deleting is turned off by
+  the administrator, so rejected photos stay in Immich and never go to its trash.*
+
 ## History
 
 | Date | Change |
@@ -410,3 +418,4 @@ a reject goes to the Immich trash bin by default and can be restored.
 | 2026-12-01 | *Write to Immich* is a toolbar button with an icon and a badge (.27, IMMICH-002.39) |
 | 2026-11-30 | A trash write leaves the grid, and the write dialog's footer wraps (.35, .36, owner acceptance) |
 | 2026-12-05 | Protected originals refuse a block with a trash (.42, ADR 0079) |
+| 2026-12-05 | Protected originals hide the Immich trash (.43, ADR 0079, arch review H02b) |

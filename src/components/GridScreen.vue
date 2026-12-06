@@ -27,7 +27,7 @@ import { DEFAULT_FILTERS, flagCounts } from '../logic/picture-filter.ts'
 import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, settings, updateSettings, imageUrl } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, settings, updateSettings, imageUrl, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
@@ -60,6 +60,7 @@ const toolbarTasks = computed<ToolbarTasks>(() => ({
 	allMovable: pictures.value.length,
 	resumeName: resume.resumeName.value,
 	resumeOffered: resume.offered.value,
+	originalsProtected,
 }))
 
 /** The plan the reduction dialog reviews, fixed when it opens; null while it is closed (SERIES-008.3). */
@@ -166,6 +167,7 @@ defineExpose({ grid, filterBar })
 			v-else
 			:reason="empty"
 			:rejected="rejected.length"
+			:originalsProtected="originalsProtected"
 			@changeFolders="pickerOpen = true"
 			@clearFilters="filters = DEFAULT_FILTERS"
 			@showAll="cull.setFlags(new Set())"
@@ -176,6 +178,7 @@ defineExpose({ grid, filterBar })
 			:selected="selected.length"
 			:readOnly="selected.length > 0 && selected.every((picture) => cull.writabilityOf(picture) === 'readOnly')"
 			:seriesOffer="offer"
+			:originalsProtected="originalsProtected"
 			@decide="decide($event, selected)"
 			@tag="tagEntry.open(selected)"
 			@move="moving.open(selected)"

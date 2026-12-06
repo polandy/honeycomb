@@ -13,7 +13,11 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import { folderName, isRateable } from '../logic/folder-row.ts'
 import { t } from '../shared/l10n.ts'
 
-const props = defineProps<{ row: FolderRow }>()
+const props = defineProps<{
+	row: FolderRow
+	/** Whether an admin protects the originals, which hides *Move folder…* (MOVE-004.31). */
+	originalsProtected?: boolean
+}>()
 
 const emit = defineEmits<{
 	/** Cull the folder, with its subfolders or without. */
@@ -64,6 +68,7 @@ const filesHref = computed(() => `${generateUrl('/apps/files/')}?dir=${encodeURI
 				{{ props.row.done === null ? t('honeycomb', 'Mark done') : t('honeycomb', 'Reopen') }}
 			</NcButton>
 			<NcButton
+				v-if="!props.originalsProtected"
 				variant="tertiary"
 				alignment="start"
 				wide

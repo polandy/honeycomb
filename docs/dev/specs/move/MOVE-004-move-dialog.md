@@ -339,6 +339,21 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   also shows its error (MOVE-005.6). The button is disabled only at 0 files and while a probe runs
   (owner decision, review 2026-12-02 U6)
 
+### MOVE-004.31 – Protected originals offer no move
+
+- **Given** an admin turned the switch `protect_originals` on before the page loaded (ADR 0079)
+- **When** the grid's *More* menu, the selection bar, the loupe, a folder's menu in *Folders* and
+  the shortcut sheet are drawn, or the user presses M
+- **Then** there is no *Move picks…*, *Move filtered…*, *Move all…*, *Move…*, loupe move button or
+  *Move folder…*; M does nothing, shows no toast and is left out of the shortcut sheet
+
+### MOVE-004.32 – A protected answer names the switch
+
+- **Given** a page loaded before the admin turned `protect_originals` on
+- **When** a move request answers `403` `{"error": "protected"}`
+- **Then** nothing moves and the error toast says *Deleting and moving is turned off by the
+  administrator.* with *Reload folder*, never the status code
+
 ## Out of scope
 
 The name template setting, its presets and the favourite targets list in the settings:
@@ -361,3 +376,4 @@ SETTINGS-001. The endpoints: MOVE-002. The plan, conflicts, report and undo requ
 | 2026-11-30 | One dialog in four steps with a name template per move and *New names* grouped by folder; the folder picker shows its target and where the first photo lands (MOVE-004.24–28, .15 removed: `{number}` falls back to the sequence, ADR 0064). |
 | 2026-12-04 | Review 2026-12-02 F3: *Not sent* and *No answer in time* tell the files of a stopped request apart, a leave guard runs during the move (.29) |
 | 2026-12-04 | Review 2026-12-02 U6: *Move* stays enabled and names the missing step (.30) |
+| 2026-12-05 | Protected originals hide the move and map a `protected` answer (.31, .32, ADR 0079, arch review H02b) |

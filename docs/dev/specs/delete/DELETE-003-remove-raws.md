@@ -135,6 +135,12 @@ Withdrawn by ADR 0040 (M8 PR 8); the server reads *Keep RAW* from the rows (.11)
 - **Then** no dialog asks, the RAWs of the other folder go, the pairs of the failed folder keep
   their RAWs and are reported as skipped, and the failure is logged
 
+### DELETE-003.15 – Protected originals offer no *Remove RAWs*
+
+- **Given** an admin turned the switch `protect_originals` on before the page loaded (ADR 0079)
+- **When** the grid's *More* menu is drawn
+- **Then** it has no *Remove RAWs…*; *Keep RAW* still marks a picture
+
 ## Out of scope
 
 Marking *Keep RAW* elsewhere and its filter: DECISIONS-001, GRID-002, GRID-003. Writing the marker
@@ -154,3 +160,4 @@ to XMP: M5.
 | 2026-11-19 | ADR 0040 M8 PR 8: the server checks `expect: rawRemovable`; no sidecar is read to check, the JPEG's new sidecar holds no flag, a failed fresh listing removes nothing (.8, .10, .13 removed; .11, .12, .14) |
 | 2026-11-20 | Owner (#187, D68): the JPEG's new sidecar is seeded from the RAW sidecar read again, keeping other programs' fields, not from the values the cull shows (.9, .12) |
 | 2026-11-21 | Owner (#187, H6): the JPEG's new sidecar keeps digiKam's pick fields, only `honeycomb:KeepRaw` is dropped (.12) |
+| 2026-12-05 | Protected originals hide *Remove RAWs* (.15, ADR 0079, arch review H02b) |

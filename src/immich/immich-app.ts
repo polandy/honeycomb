@@ -35,6 +35,8 @@ export interface ImmichAppContext {
 	readonly viewState: ViewStateApi
 	readonly now: () => number
 	readonly toast: ImmichCullContext['toast']
+	/** Whether an admin protects the originals, so a write sends no reject to Immich's trash (IMMICH-004.43). */
+	readonly originalsProtected?: boolean
 }
 
 /** The app's Immich side: the source switcher, the opened connection's status and its cull (IMMICH-001, IMMICH-002). */
@@ -108,7 +110,7 @@ export function useImmichApp(context: ImmichAppContext) {
 		undo.offer(id, states)
 		cull.removeAssets(new Set(states.keys()))
 	}
-	const write = useImmichWrite(context.write, () => opened.value, () => cull.decidedAssets.value, cull.adopt, cull.wrote, trashed)
+	const write = useImmichWrite(context.write, () => opened.value, () => cull.decidedAssets.value, cull.adopt, cull.wrote, trashed, () => context.originalsProtected === true)
 	watch(() => (shown.value ? opened.value?.id : undefined), (id) => id !== undefined && fireAndLog(write.refreshPending(), 'Could not count the pending Immich changes'), { immediate: true })
 
 	/** Shows the assets the undo of a trash restored, only while their connection is open (IMMICH-004.33). */

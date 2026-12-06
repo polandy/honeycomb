@@ -59,7 +59,7 @@ writes, new folders, a write to Immich without a trash, and trashing orphaned si
 no photo). Only the value `yes` turns it on; `occ config:app:set honeycomb protect_originals
 --value=no` or `occ config:app:delete honeycomb protect_originals` turns it off. If Nextcloud cannot
 read the value, honeycomb treats the originals as protected and logs an error. There is no setting
-in the web interface.
+in the web interface; it hides the commands that delete or move for as long as the switch is on.
 
 ## Background job
 

@@ -66,4 +66,6 @@ export interface ToolbarTasks {
 	readonly resumeName: string | null
 	/** Whether the toolbar shows *Resume* for that picture (DECISIONS-002.14). */
 	readonly resumeOffered: boolean
+	/** Whether an admin protects the originals, which hides *Review rejects*, *Remove RAWs* and the move entries (ADR 0079). */
+	readonly originalsProtected: boolean
 }

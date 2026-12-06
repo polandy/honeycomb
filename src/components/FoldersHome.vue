@@ -12,6 +12,8 @@ import LibrarySetup from './LibrarySetup.vue'
 const props = defineProps<{
 	home: FoldersHome
 	listFolders: (path: string) => Promise<Folder[]>
+	/** Whether an admin protects the originals, which hides *Move folder…* (MOVE-004.31). */
+	originalsProtected?: boolean
 }>()
 </script>
 
@@ -29,6 +31,7 @@ const props = defineProps<{
 			:now="props.home.now"
 			:focusRow="props.home.changed.value"
 			:includeSubfolders="props.home.includeSubfolders.value"
+			:originalsProtected="props.originalsProtected"
 			@cull="props.home.cull"
 			@markDone="props.home.markDone"
 			@reopen="props.home.reopen"

@@ -144,3 +144,8 @@ would not keep it (its storage has none, or it is larger than the trash bin allo
 it first: *Replace permanently* deletes it for good and moves the photo, which *Undo* cannot bring
 back; *Cancel* leaves the photo where it is. If a replace stops half-way, for example because the
 server restarts, a photo can stay hidden in the target folder until your admin restores it.
+
+When an admin has turned moving off
+([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none
+of these commands, `M` does nothing, and the settings say *Deleting and moving is turned off by the
+administrator.*
