@@ -32,7 +32,7 @@ const props = defineProps<{
 			<slot />
 		</NcAppContent>
 		<slot name="outside" />
-		<UndoToast :toast="unexpectedToast.current.value" v-bind="unexpectedToast.listeners" />
+		<UndoToast v-if="unexpectedToast.current.value !== null" :toast="unexpectedToast.current.value" v-bind="unexpectedToast.listeners" />
 	</NcContent>
 </template>
 
