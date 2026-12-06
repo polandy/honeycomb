@@ -38,7 +38,7 @@ export interface FlagTakenBack {
 
 /** The Nextcloud-only writes of a step's rows: flags to the flag table, the other fields to the sidecars. */
 export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: SidecarWrites, state: CullWriteState) {
-	/** Whether the last write that answered was taken back, until the next one succeeds (XMP-008.20). */
+	/** Whether the last write that answered was taken back, until the next one succeeds (XMP-008.22). */
 	const notSaved = shallowRef(false)
 	const decisionOf = (picture: Picture<ListingEntry>) => pictureDecision(picture, state.decisions.decided.value)
 

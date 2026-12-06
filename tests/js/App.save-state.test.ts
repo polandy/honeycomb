@@ -4,6 +4,8 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import PhotoGrid from '../../src/components/PhotoGrid.vue'
+import SaveState from '../../src/components/SaveState.vue'
 import { logger } from '../../src/shared/logger.ts'
 import { mountApp, openCull, sidecarApi } from './app-cull.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
@@ -63,5 +65,30 @@ describe('App: the save state', () => {
 		scheduler.fire()
 		await flushPromises()
 		expect(state(wrapper).text()).toContain('All saved')
+	})
+
+	// spec: XMP-008.22
+	it('says Not saved after a sidecar write failed and was taken back', async () => {
+		const scheduler = fakeScheduler()
+		const sidecars = { ...sidecarApi(), saveSidecars: async (items: readonly unknown[]) => items.map(() => ({ result: 'failed' as const })) }
+		const { wrapper } = mountApp({ sidecars, schedule: scheduler.schedule }, [], { GridToolbar: ToolbarSlot })
+		await openCull(wrapper)
+
+		await press('ArrowRight')
+		await press('3')
+		scheduler.fire()
+		await flushPromises()
+		expect(state(wrapper).text()).toContain('Not saved')
+	})
+
+	// spec: XMP-008.22
+	it('shows the save state in the loupe top bar too', async () => {
+		const { wrapper } = mountApp({ sidecars: sidecarApi() }, [], { PhotoLoupe: false })
+		await openCull(wrapper)
+		expect(wrapper.findAllComponents(SaveState)).toHaveLength(0)
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 1)
+		await flushPromises()
+		expect(wrapper.findComponent(SaveState).exists()).toBe(true)
+		expect(wrapper.findComponent(SaveState).text()).toContain('All saved')
 	})
 })
