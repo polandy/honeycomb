@@ -25,14 +25,17 @@ use OCP\Files\GenericFileException;
 use OCP\Files\InvalidPathException;
 use OCP\Files\NotPermittedException;
 use OCP\Files\StorageNotAvailableException;
+use OCP\AppFramework\OCS\OCSException;
+use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Lock\LockedException;
+use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
 /** Runs a route for the logged-in user and answers each known service failure, and an Immich failure with its code (IMMICH-001), with its status. */
 final class ApiResponse {
-	/** The error of each service or storage failure; any other exception is a server error. */
+	/** The error of each service or storage failure; any other failure is `internal`. */
 	private const array ERRORS = [
 		FolderNotFoundException::class => ApiError::FolderNotFound,
 		ImageNotFoundException::class => ApiError::ImageNotFound,
@@ -51,14 +54,26 @@ final class ApiResponse {
 		LockedException::class => ApiError::Storage,
 	];
 
+	/** Nextcloud's control-flow exceptions its middleware turns into the login, CSRF or OCS answer. */
+	private const array PASS_THROUGH = [
+		'OC\\AppFramework\\Middleware\\Security\\Exceptions\\SecurityException',
+		OCSException::class,
+	];
+
+	/** The characters and length of the reference a user quotes. */
+	private const string REFERENCE_CHARACTERS = '0123456789abcdef';
+	private const int REFERENCE_LENGTH = 8;
+
 	public function __construct(
 		private IUserSession $userSession,
 		private LoggerInterface $logger,
+		private ISecureRandom $random,
+		private IRequest $request,
 	) {
 	}
 
 	/**
-	 * The handler's answer for the user; the status of a known failure, or 401 without a user, with the body `{"error": code}`.
+	 * The handler's answer for the user; the status of a known failure, 401 without a user, or 500 `{"error": "internal", "ref"}` for an unknown one, with the body `{"error": code}`.
 	 * @param \Closure(IUser): Response $handle
 	 */
 	public function forUser(\Closure $handle): Response {
@@ -72,8 +87,8 @@ final class ApiResponse {
 			return $this->immichResponse($failure);
 		} catch (InvalidRequestException $refused) {
 			return ApiError::Request->response(['reason' => $refused->reason->value]);
-		} catch (\Exception $failure) {
-			return $this->errorOf($failure)->response();
+		} catch (\Throwable $failure) {
+			return $this->errorOf($failure);
 		}
 	}
 
@@ -86,15 +101,32 @@ final class ApiResponse {
 		return new JSONResponse($body, $failure->error->status());
 	}
 
-	private function errorOf(\Exception $failure): ApiError {
+	/** The answer of a known failure; Nextcloud's control flow is rethrown, anything else is `internal`. */
+	private function errorOf(\Throwable $failure): Response {
+		foreach (self::PASS_THROUGH as $class) {
+			if ($failure instanceof $class) {
+				throw $failure;
+			}
+		}
 		foreach (self::ERRORS as $class => $error) {
 			if ($failure instanceof $class) {
 				if ($error === ApiError::Storage) {
 					$this->logger->error('A route failed in the storage', ['exception' => $failure]);
 				}
-				return $error;
+				return $error->response();
 			}
 		}
-		throw $failure;
+		return $this->internalResponse($failure);
+	}
+
+	/** Logs the failure under a fresh reference and answers only the code and the reference. */
+	private function internalResponse(\Throwable $failure): Response {
+		$reference = $this->random->generate(self::REFERENCE_LENGTH, self::REFERENCE_CHARACTERS);
+		try {
+			$this->logger->error('A route failed unexpectedly', ['exception' => $failure, 'route' => $this->request->getParam('_route'), 'ref' => $reference]);
+		} catch (\Throwable) {
+			// The answer matters more than the line; nothing else can report a failing logger.
+		}
+		return ApiError::Internal->response(['ref' => $reference]);
 	}
 }

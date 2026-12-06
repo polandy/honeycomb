@@ -22,6 +22,15 @@ export function errorCodeOf(error: unknown): string | null {
 	return typeof code === 'string' ? code : null
 }
 
+/** The error code of a server error nobody expected (APP-004.10). */
+const INTERNAL_CODE = 'internal'
+
+/** The reference of an `internal` answer, from an axios error or an `ApiStatusError`; `null` for anything else (APP-004.11). */
+export function internalRefOf(error: unknown): string | null {
+	const body = error instanceof ApiStatusError ? error.body : isRecord(error) && isRecord(error.response) ? error.response.data : null
+	return isRecord(body) && body.error === INTERNAL_CODE && typeof body.ref === 'string' ? body.ref : null
+}
+
 /** The error code of a trash or move the server refused while `protect_originals` is on (ADR 0079). */
 const PROTECTED_CODE = 'protected'
 
