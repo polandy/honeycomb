@@ -95,6 +95,15 @@ describe('AppNavigation', () => {
 	})
 
 	// spec: STATS-001.26
+	it('shows the year-in-review hint after the Recent caption and list', () => {
+		const wrapper = mountNavigation(ITEMS, {}, 1440, 2026)
+		const html = wrapper.html()
+
+		expect(html.indexOf('app-navigation__hint')).toBeGreaterThan(html.indexOf('app-navigation__recent'))
+		expect(html.indexOf('app-navigation__recent')).toBeGreaterThan(html.indexOf('Recent'))
+	})
+
+	// spec: STATS-001.26
 	it('shows the year-in-review hint with a link to the page while a year is due', () => {
 		const wrapper = mountNavigation(ITEMS, {}, 1440, 2026)
 
