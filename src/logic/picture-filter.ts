@@ -5,6 +5,7 @@ import type { SourceEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { Tag } from './tag.ts'
 
+import { FLAGS } from './decision.ts'
 import { pictureShakeRisk } from './shake-risk.ts'
 import { hasEveryTag } from './tag.ts'
 
@@ -92,10 +93,19 @@ export function matchesDecision(decision: Decision, filters: DecisionFilters): b
 		&& chosen(filters.flags, decision.flag)
 }
 
-/** The pictures that pass the filters, in their given order; a `kept` picture passes as if *Rejected* were pressed. */
-export function filterPictures<P extends Picture<SourceEntry>>(pictures: readonly P[], decisionOf: (picture: P) => Decision, tagsOf: (picture: P) => readonly Tag[], filters: Filters, kept: (picture: P) => boolean = () => false): P[] {
+/** The pictures that pass the filters, in their given order, asking each decision once; a `kept` picture passes as if *Rejected* were pressed. */
+export function filterPictures<P extends Picture<SourceEntry>>(pictures: readonly P[], decisionOf: (picture: P) => Decision, tagsOf: (picture: P) => readonly Tag[], filters: Filters, kept: (picture: P, decision: Decision) => boolean = () => false): P[] {
 	const withRejected = { ...filters, flags: new Set<Flag>([...filters.flags, 'rejected']) }
-	return pictures.filter((picture) => matchesFilters(picture, decisionOf(picture), tagsOf(picture), kept(picture) ? withRejected : filters))
+	return pictures.filter((picture) => {
+		const decision = decisionOf(picture)
+		return matchesFilters(picture, decision, tagsOf(picture), kept(picture, decision) ? withRejected : filters)
+	})
+}
+
+/** Whether the filters look at a picture's decision: a rating, a colour label, Keep RAW or a choice of flags short of all. */
+export function filtersByDecision(filters: Filters): boolean {
+	const someFlags = filters.flags.size > 0 && !FLAGS.every((flag) => filters.flags.has(flag))
+	return filters.rating !== null || filters.colourLabels.size > 0 || filters.keepRaw.size > 0 || someFlags
 }
 
 /** The "x of y decided" progress over the given pictures. */

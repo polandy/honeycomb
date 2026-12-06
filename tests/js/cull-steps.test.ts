@@ -7,6 +7,7 @@ import type { Picture } from '../../src/logic/pairing.ts'
 import type { TagStep } from '../../src/logic/undo.ts'
 
 import { describe, expect, it, vi } from 'vitest'
+import { watch } from 'vue'
 import { useCullSteps } from '../../src/cull/cull-core.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
 import { pairPictures } from '../../src/logic/pairing.ts'
@@ -32,13 +33,35 @@ describe('useCullSteps', () => {
 	it('shows a decision on every member at once and hands its rows and the decisions before to the write', () => {
 		const { steps, writes, pair } = stepsOn()
 		steps.put([{ fileId: 3, ...RATED_1, rating: 4 }])
-		const before = steps.decided.value
+		const before = new Map()
 
 		const step = steps.decide({ kind: 'flag', flag: 'picked' }, [pair])
 
 		expect(step?.kind).toBe('decision')
 		expect(steps.decisionOf(pair)).toEqual(PICKED)
 		expect(writes).toEqual([{ from: [{ fileId: 1, ...RATED_1 }, { fileId: 2, ...RATED_1 }], to: [{ fileId: 1, ...PICKED }, { fileId: 2, ...PICKED }], before, back: false }])
+	})
+
+	it('hands the write the decisions its rows held before, those of other pictures left out', () => {
+		const { steps, writes, pair } = stepsOn()
+		steps.put([{ fileId: 1, ...RATED_1, rating: 4 }, { fileId: 3, ...RATED_1, rating: 4 }])
+
+		steps.decide({ kind: 'flag', flag: 'picked' }, [pair])
+		steps.decide({ kind: 'rating', rating: 2 }, [pair])
+
+		expect([...writes[0]!.before]).toEqual([[1, { ...RATED_1, rating: 4 }]])
+		expect([...writes[1]!.before]).toEqual([[1, { ...PICKED, rating: 4 }], [2, { ...PICKED, rating: 4 }]])
+	})
+
+	it('tells a watcher of the decisions once per step, however many rows it writes', () => {
+		const { steps, pair, single } = stepsOn()
+		const heard = vi.fn()
+		watch(steps.decided, heard, { flush: 'sync' })
+
+		steps.decide({ kind: 'flag', flag: 'picked' }, [pair, single])
+		steps.undo()
+
+		expect(heard).toHaveBeenCalledTimes(2)
 	})
 
 	it('takes a step back through the write and puts it again', () => {
