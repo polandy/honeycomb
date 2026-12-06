@@ -35,6 +35,19 @@ interface ImmichDecisionStore extends UserRowStore {
 	public function markHidden(string $userId, string $connectionId, array $hidden): void;
 
 	/**
+	 * Marks those of the user's assets that have a row as missing in Immich since the time, keeping an earlier mark, or clears the mark of those found again.
+	 * @param array<string, bool> $missing by asset id
+	 */
+	public function markMissing(string $userId, string $connectionId, array $missing, int $since): void;
+
+	/**
+	 * Since when those of the user's assets that are marked have been missing in Immich.
+	 * @param list<string> $assetIds
+	 * @return array<string, int> by asset id
+	 */
+	public function missingSince(string $userId, string $connectionId, array $assetIds): array;
+
+	/**
 	 * The user's decisions on those of the assets that have a row, with what was last written for them.
 	 * @param list<string> $assetIds
 	 * @return array<string, AssetDecision> by asset id

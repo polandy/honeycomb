@@ -20,6 +20,7 @@ use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ImmichVanishedAssets;
 use OCA\Honeycomb\Tests\Service\AppConfigStub;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -38,6 +39,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 	private FakeImmichLibrary $library;
 	private string $configured = self::PATH;
 	private string $account = 'account-1';
+	private int $now = 1_796_000_000;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -106,8 +108,11 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->decide('alice', 'alice-phone', self::OTHER);
 		$this->decide('alice', 'alice-phone', self::GONE);
 
-		$this->assertSame(3, $this->sweep()->sweep());
+		$this->assertSame(2, $this->sweep()->sweep());
+		$this->assertArrayHasKey('alice-phone/' . self::GONE, $this->store->rows);
+		$this->now += 7 * 86_400;
 
+		$this->assertSame(1, $this->sweep()->sweep());
 		$this->assertSame(['alice-phone/' . self::ASSET, 'alice-phone/' . self::OTHER], array_keys($this->store->rows));
 	}
 
@@ -121,7 +126,8 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->sweep()->sweep();
 
 		$this->assertArrayHasKey('alice-phone/' . self::GONE, $this->store->rows);
-		$this->assertArrayNotHasKey('handed-over/' . self::GONE, $this->store->rows);
+		$this->assertArrayNotHasKey('alice-phone/' . self::GONE, $this->store->missingSince);
+		$this->assertArrayHasKey('handed-over/' . self::GONE, $this->store->missingSince);
 	}
 
 	// spec: IMMICH-003.29
@@ -178,12 +184,14 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$config = $this->appConfigStub();
 		$config->setValueString('honeycomb', 'connections_file', $this->configured);
 		$client = new ImmichClient($this->immichClients(), $this->files, new FakeLogger(), new FakeClock());
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 		return new ImmichConnectionSweep(
 			new Connections($config, $this->files, new ConnectionsFileShape(), new FakeLogger()),
 			$this->store,
 			$this->positions,
 			new ImmichConnectionFingerprints($config, $client),
-			new ImmichVanishedAssets($client, new ImmichSearchFilter(), $this->store),
+			new ImmichVanishedAssets($client, new ImmichSearchFilter(), $this->store, $time, new FakeLogger()),
 		);
 	}
 
