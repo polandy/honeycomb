@@ -19,6 +19,8 @@ honeycomb changes nothing in Immich yet: no rating, favourite, archive or trash 
 is deleted.
 When you delete a photo for good in Immich, honeycomb forgets its decision once the daily check has
 found it missing for a week. A photo in Immich's trash bin or archive keeps its decision.
+When your admin removes or changes a connection, its decisions are kept for 30 days, so the admin
+can move them to the new connection ([changing a connection](admin/immich.md#changing-a-connection)).
 
 The grid shows what the connected Immich account's timeline holds. If it lists photos that are not
 yours, the account has partner sharing turned on; ask your Nextcloud admin for an account without
