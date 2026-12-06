@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class RawPreviewProviderTest extends TestCase {
-	private const string JPEG = "\xFF\xD8\xFF\xC0\x00\x0B\x08\x00\x10\x00\x10\x01\xFF\xDA\x00\x04cdscan\xFF\xD9";
+	private const string JPEG = "\xFF\xD8\xFF\xC0\x00\x08\x08\x00\x10\x00\x10\x01\xFF\xDA\x00\x04cdscan\xFF\xD9";
 
 	/** @var list<string> */
 	private array $decodedCalls = [];
@@ -176,7 +176,7 @@ final class RawPreviewProviderTest extends TestCase {
 		$image = $this->createStub(IImage::class);
 		$zeroWidth = self::sized(0, 4000);
 		$zeroHeight = self::sized(6000, 0);
-		$truncated = "\xFF\xD8\xFF\xC0\x00\x0B\x08\x0F\xFF\xDA\x00\x04cd\xFF\xD9";
+		$truncated = "\xFF\xD8\xFF\xC0\x00\x04\x08\x0F\xFF\xDA\x00\x04cd\xFF\xD9";
 
 		foreach ([$zeroWidth, $zeroHeight, $truncated] as $jpeg) {
 			$this->assertNull($this->provider($image)->getThumbnail($this->raw("II*\0" . $jpeg), 256, 256));
