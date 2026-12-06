@@ -68,7 +68,7 @@ final class ListingService {
 		if ($held !== null) {
 			$files = $kept === null ? $held : array_map(static fn (int $key): ListedFile => $held[$key], $kept);
 		} else {
-			$files = $this->reread($pages(), $kept);
+			$files = $this->reread($pages(), $kept, $rows->ids);
 		}
 		$entries = [];
 		/** @var array<string, array{path: string, permissions: int}> $folders */
@@ -86,15 +86,16 @@ final class ListingService {
 	 * The files of `$pages` at the listing positions `$keys`, all of them for null, in listing order.
 	 * @param iterable<int, list<ListedFile>> $pages
 	 * @param ?list<int> $keys
+	 * @param list<int> $ids the file ids at those positions when first read; a position holding another file is left out
 	 * @return list<ListedFile>
 	 */
-	private function reread(iterable $pages, ?array $keys): array {
+	private function reread(iterable $pages, ?array $keys, array $ids): array {
 		$wanted = $keys === null ? null : array_flip($keys);
 		$files = [];
 		$position = 0;
 		foreach ($pages as $page) {
 			foreach ($page as $file) {
-				if ($wanted === null || isset($wanted[$position])) {
+				if ($wanted === null || (isset($wanted[$position]) && ($ids[$position] ?? null) === $file->fileId)) {
 					$files[] = $file;
 				}
 				$position++;

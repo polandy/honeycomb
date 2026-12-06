@@ -29,12 +29,17 @@ final class ListingServiceScaleTest extends TestCase {
 	/** What the listing adds to the memory in use; it added over 300 MiB while it held every file of the set. */
 	private const int PEAK_MIB = 110;
 
-	/** A set at the listed file limit: one JPEG and one RAW per picture, 60,000 pictures. */
-	private function setAtTheListedFileLimit(): ListedFiles {
-		return new class implements ListedFiles {
+	/** A set of `$files` files: one JPEG and one RAW per picture. */
+	private function setOf(int $files): ListedFiles {
+		return new class($files) implements ListedFiles {
+			public function __construct(
+				private int $files,
+			) {
+			}
+
 			#[\Override]
 			public function pages(Folder $userFolder, Folder $folder, bool $subfolders, array $excluded): iterable {
-				for ($page = 0; $page < Limits::LISTED_FILES / 1_000; $page++) {
+				for ($page = 0; $page < $this->files / 1_000; $page++) {
 					$rows = [];
 					for ($i = 0; $i < 1_000; $i++) {
 						$id = $page * 1_000 + $i + 1;
@@ -47,16 +52,31 @@ final class ListingServiceScaleTest extends TestCase {
 		};
 	}
 
-	// spec: LISTING-001.25
-	public function testASetAtTheListedFileLimitIsCutToThePictureLimitWithoutHoldingEveryFile(): void {
+	private function service(int $files): ListingService {
 		$manager = $this->createStub(IFilesMetadataManager::class);
 		$manager->method('getMetadataForFiles')->willReturn([]);
-		$service = new ListingService(
+		return new ListingService(
 			new UserFolderResolver($this->rootWith(['/Photos' => $this->folder('/Photos')])),
-			$this->setAtTheListedFileLimit(),
+			$this->setOf($files),
 			new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()),
 			$this->noBackfill(),
 		);
+	}
+
+	// spec: LISTING-001.25
+	public function testASetOverTheHeldFilesBelowThePictureLimitIsListedWholeNotCut(): void {
+		$files = Limits::HELD_FILES + 10_000;
+
+		$listing = $this->service($files)->list($this->user(), 'Photos', true);
+
+		$this->assertFalse($listing->jsonSerialize()['truncated']);
+		$this->assertSame($files / 2, $listing->jsonSerialize()['total']);
+		$this->assertSame(range(1, $files), array_column($this->entriesOf($listing), 'fileId'));
+	}
+
+	// spec: LISTING-001.25
+	public function testASetAtTheListedFileLimitIsCutToThePictureLimitWithoutHoldingEveryFile(): void {
+		$service = $this->service(Limits::LISTED_FILES);
 		memory_reset_peak_usage();
 		$before = memory_get_usage();
 
