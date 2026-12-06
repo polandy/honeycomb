@@ -7,7 +7,6 @@ import type { FolderDone, FolderRow } from '../logic/folder-row.ts'
 import { ref, shallowRef, watch } from 'vue'
 import { isRecord } from '../api/core.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 /** The server seams of the list (FOLDERS-005). */
@@ -23,6 +22,8 @@ export interface FolderList {
 	readonly state: Ref<'idle' | 'loading' | 'ready' | 'failed'>
 	/** The summarised and all folders of the roots still scanning; null while none is. */
 	readonly updating: Readonly<Ref<LibraryScanning | null>>
+	/** True once a scan failed, until the next read. */
+	readonly updateFailed: Readonly<Ref<boolean>>
 	/** Per library root, how many of its folders hold no photo and so have no row. */
 	readonly withoutPhotos: Readonly<Ref<Readonly<Record<string, number>>>>
 	/** False while a cull opened from anywhere hides the list. */
@@ -36,7 +37,6 @@ export interface FoldersOptions {
 	roots(): readonly string[] | null
 	/** Writes the cull's pending decisions, so the rows read after count them. */
 	flush(): Promise<void>
-	toastError(message: string): void
 }
 
 /** The answers that refuse a folder as a root: not on the user's own storage, or not theirs to read (FOLDERS-005). */
@@ -47,6 +47,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 	const rows = shallowRef<readonly FolderRow[]>([])
 	const state = ref<FolderList['state']['value']>('idle')
 	const updating = ref<LibraryScanning | null>(null)
+	const updateFailed = ref(false)
 	const withoutPhotos = ref<Readonly<Record<string, number>>>({})
 	const shown = ref(true)
 	const fromList = ref(false)
@@ -69,6 +70,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 		const roots = options.roots() ?? []
 		const generation = ++reads
 		updating.value = null
+		updateFailed.value = false
 		if (roots.length === 0) {
 			rows.value = []
 			withoutPhotos.value = {}
@@ -136,7 +138,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 		} catch (error: unknown) {
 			if (generation === reads) {
 				logger.error('Could not update the library folders', { error })
-				options.toastError(t('honeycomb', 'Could not update the folders.'))
+				updateFailed.value = true
 				updating.value = null
 			}
 		}
@@ -179,5 +181,5 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 
 	watch(() => JSON.stringify(options.roots()), () => fireAndLog(refresh(), 'Could not refresh the folders'), { immediate: true })
 
-	return { rows, state, updating, withoutPhotos, shown, fromList, refresh, show, leave, check, setDone }
+	return { rows, state, updating, updateFailed, withoutPhotos, shown, fromList, refresh, show, leave, check, setDone }
 }
