@@ -44,6 +44,7 @@ knows is never replaced. A change between the check and the write is not detecte
 | `notFound` | Vanished, foreign, a folder or not `.xmp` | An existing sidecar vanished or is not `.xmp`; a new one's image is missing |
 | `changed` | – | Another ETag or size, changed on the storage behind Nextcloud, or a new one that exists meanwhile |
 | `tooLarge` | Over 1 MiB | – |
+| `deferred` | Left out to keep the answer within 16 MiB; ask again (XMP-002.20) | – |
 | `notPermitted` | The user may not read it | The user may not update it; for a new one, create files in its folder |
 | `locked` | Locked by another process | Locked by another process |
 | `noSpace` | – | The storage or the owner's quota is full, by its free space or the error (ADR 0040) |
