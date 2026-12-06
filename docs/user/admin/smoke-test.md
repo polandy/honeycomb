@@ -34,6 +34,22 @@ The three variables are read from the environment only; never commit them or put
 of the repository. A missing one stops the run and names it. Playwright keeps the logged-in
 session in `test-results-smoke/` (ignored by git); delete that folder after the run.
 
+### Behind an SSO proxy
+
+When a forward-auth SSO proxy sits in front of the Nextcloud web login, the login form is not
+reachable and the setup fails. Set `HONEYCOMB_SMOKE_BACKEND` to the address of the Nextcloud
+behind the proxy (the container or upstream, for example `http://192.0.2.10:8080`):
+
+```sh
+export HONEYCOMB_SMOKE_BACKEND=http://192.0.2.10:8080
+npm run test:smoke
+```
+
+Playwright then sends every request for the `HONEYCOMB_SMOKE_URL` host to that backend, keeps the
+original `Host` header, sets `x-forwarded-proto: https` and signs in with the app password as HTTP
+Basic auth instead of the login form. The backend must list `HONEYCOMB_SMOKE_URL`'s host as a trusted
+domain. The suite still refuses every write to the app API.
+
 ## After the smoke test
 
 The maintainer's [release acceptance script](../../dev/release-acceptance.md) follows the smoke

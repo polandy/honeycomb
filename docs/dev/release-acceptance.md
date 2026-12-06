@@ -16,6 +16,11 @@ real-life flow) is walked by hand or by an agent following the scenarios below.
   that).
 - The account's language is English.
 - The account has opened honeycomb once and has a library root in its honeycomb settings.
+- Behind an SSO forward-auth proxy, set `HONEYCOMB_SMOKE_BACKEND` to the Nextcloud upstream (for
+  example `http://192.0.2.10:8080`). The run then routes the `HONEYCOMB_SMOKE_URL` host to it with
+  the original `Host`, `x-forwarded-proto: https` and the app password as Basic auth, and skips the
+  login form; the write rules apply in both modes (see
+  [smoke test](../user/admin/smoke-test.md#behind-an-sso-proxy)).
 
 ## Test data
 

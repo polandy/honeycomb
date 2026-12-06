@@ -57,3 +57,16 @@ describe('LoupeInfo loading', () => {
 		expect(infoRows(mountInfo(false))).toMatchObject({ Rating: '—', 'Colour label': '—' })
 	})
 })
+
+describe('LoupeInfo Immich write state', () => {
+	const mountInfo = (writeState?: 'pending' | 'written' | 'nothing') => mount(LoupeInfo, { props: { picture: pictureOf(listingEntry(1, '/P/IMG_1.JPG')), decision: UNDECIDED, ...(writeState === undefined ? {} : { writeState }) } })
+
+	// spec: IMMICH-004.44
+	it('says whether the photo is written to Immich, and nothing for another source', () => {
+		const line = (state?: 'pending' | 'written' | 'nothing') => mountInfo(state).find('.loupe-info__write-state').exists() ? mountInfo(state).find('.loupe-info__write-state').text() : null
+		expect(line('pending')).toBe('● Not written to Immich yet. Write to Immich sends it.')
+		expect(line('written')).toBe('Written to Immich.')
+		expect(line('nothing')).toBe('Nothing to write.')
+		expect(line()).toBeNull()
+	})
+})
