@@ -148,4 +148,7 @@ folders is a line in the rule's list, so review sees it.
 - **TypeScript.** `src/logic` (pure), `src/components` and `src/api` are layers; `src/app` is
   the shell, `src/shared` the helpers without a domain, and every other folder is one domain
   (`cull`, `trash`, `move`, ...). `FOLDER_IMPORTS` in `eslint.config.mjs` lists the folders each
-  may import; `app` and `components` may import every folder. Tests stay flat in `tests/js`.
+  may import, type-only imports included. `app` may import every folder and only `app` and the
+  entry points import it; `components` may import `logic`, `api`, `shared` and the domain
+  folders, never `app`. `cull` imports `sidecars`, not the reverse: a type both need lives in
+  `src/logic`. Tests stay flat in `tests/js` and are exempt.

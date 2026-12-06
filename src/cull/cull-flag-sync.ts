@@ -3,10 +3,10 @@
 import type { Decision } from '../logic/decision.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 import type { XmpCacheRow } from '../logic/xmp-cache.ts'
 import type { ShownDecisions } from './cull-core.ts'
 import type { useCullFlags } from './cull-flags.ts'
-import type { SidecarWrites } from './cull-seams.ts'
 
 import { FLAG_FIELDS, pictureDecision, UNDECIDED } from '../logic/decision.ts'
 import { flagSync } from '../logic/flag-sync.ts'

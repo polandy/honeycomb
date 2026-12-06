@@ -198,6 +198,8 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 		['a domain folder on the app shell', 'src/cull/example.ts', '../app/app-seams.ts'],
 		['the shared folder on a domain folder', 'src/shared/example.ts', '../cull/cull-flow.ts'],
 		['the logic layer on a domain folder', LOGIC_FILE, '../cull/cull-flow.ts'],
+		['a component on the app shell', 'src/components/example.ts', '../app/app-seams.ts'],
+		['the sidecars folder on the cull folder', 'src/sidecars/example.ts', '../cull/cull-seams.ts'],
 	])('forbids %s', async (_name, file, specifier) => {
 		const code = `import { a } from '${specifier}'\n\n/** Reads it. */\nexport const read = (): unknown => a\n`
 
@@ -209,6 +211,10 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 		['a domain folder on the shared folder', 'src/trash/example.ts', '../shared/toast.ts'],
 		['a domain folder on itself', 'src/trash/example.ts', './trash-text.ts'],
 		['the app shell on a domain folder', 'src/app/example.ts', '../trash/delete-flow.ts'],
+		['the app shell on a component', 'src/app/example.ts', '../components/AppLayout.vue'],
+		['a component on a layer', 'src/components/example.ts', '../logic/decision.ts'],
+		['a component on another component', 'src/components/example.ts', './AppLayout.vue'],
+		['the cull folder on the sidecars folder', 'src/cull/example.ts', '../sidecars/xmp-export-flow.ts'],
 	])('accepts %s', async (_name, file, specifier) => {
 		const code = `import { a } from '${specifier}'\n\n/** Reads it. */\nexport const read = (): unknown => a\n`
 
