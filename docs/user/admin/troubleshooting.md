@@ -74,3 +74,14 @@ A delete trashes a picture's members first and its sidecars last, and stops at t
 
 The picks and rejects of trashed files are a separate leftover: `occ honeycomb:cleanup` removes them
 ([apps and commands](apps-and-commands.md#occ-commands)).
+
+## Users get banned while a grid loads
+
+Intrusion-detection rules that count page requests per client IP (for example CrowdSec's
+`crowdsecurity/http-crawl-non_statics`) see every thumbnail honeycomb loads as a request. A grid
+of a few hundred pictures sends that many in seconds. honeycomb serves all images from one fixed
+path, `/apps/honeycomb/api/v1/image` with the file id in the query, so the default scenario counts
+one file name and does not trigger. If a rule still does, for example one that counts whole URLs,
+whitelist that path (`/index.php/apps/honeycomb/api/v1/image`, and `/index.php/apps/honeycomb/api/v1/images/`
+from releases before this change) for logged-in users in the reverse proxy or in the rule's
+whitelist, or exempt the networks your users work from.

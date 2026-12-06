@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Page } from '@playwright/test'
 
-const IMAGES = '/api/v1/images/'
+const IMAGES = '/api/v1/image?'
 
 /** Watches the image requests of `page` by the browser's own clock; `peak()` is the most that were in flight at once, `requested()` the distinct URLs. */
 export async function watchInFlight(page: Page) {
