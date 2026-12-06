@@ -32,6 +32,14 @@ export function occ(args: string[], env: Record<string, string> = {}): string {
 	return result.stdout
 }
 
+/** Runs a shell script in the e2e container as the web server user; a failure names the exit code and stderr. */
+export function containerShell(script: string): void {
+	const result = spawnSync('docker', ['exec', '-u', 'www-data', CONTAINER, 'sh', '-c', script], { encoding: 'utf8' })
+	if (result.status !== 0) {
+		throw new Error(`shell script exited with ${result.status ?? result.signal}\nstderr: ${result.stderr}${result.error ? `\nerror: ${result.error.message}` : ''}`)
+	}
+}
+
 /** How many preview files core has stored for each of the files, by the folder of its file id. */
 export function previewFiles(fileIds: number[]): number {
 	const paths = fileIds.flatMap((id) => ['-o', '-path', `*/preview/*/${id}/*`]).slice(1)
