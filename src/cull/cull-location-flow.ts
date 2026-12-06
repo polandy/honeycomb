@@ -13,11 +13,13 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 export interface LocatedCull {
 	readonly folderSet: () => FolderSet | null
 	readonly shownFileId: () => PictureId | null
+	/** True while the folders list covers the cull, so the address names none. */
+	readonly hidden?: () => boolean
 }
 
 /** Opens the cull the address names, then keeps the address on the open cull. */
 export function useCullLocation(api: LocationApi, cull: LocatedCull, restore: (location: CullLocation) => Promise<void>) {
-	const follow = () => watch(() => locationHash(cull.folderSet(), cull.shownFileId()), (hash) => api.write(hash), { immediate: true })
+	const follow = () => watch(() => locationHash(cull.hidden?.() === true ? null : cull.folderSet(), cull.shownFileId()), (hash) => api.write(hash), { immediate: true })
 	const named = parseLocation(api.read())
 	if (named === null) {
 		follow()
