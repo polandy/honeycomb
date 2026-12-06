@@ -390,7 +390,8 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 
 - **Given** 1 December and a user who has not closed this year's hint
 - **When** the navigation is shown
-- **Then** it shows the hint *Your 2026 in honeycomb* below *Recent*, so the entries and *Recent* stay together; once closed, or once the year in review was
+- **Then** it shows the hint *Your 2026 in honeycomb* below *Recent*, so the entries and *Recent*
+  stay together; once closed, or once the year in review was
   opened, it stays away on every device until the next December, and outside December and January
   it never shows; a hint closed for 2025 does not hide the one for 2026
 
