@@ -43,6 +43,8 @@ export interface PhotoLoupeProps {
 	writabilityOf?: (picture: Picture<SourceEntry>) => Writability
 	/** Whether the picture's sidecar is stale next to its newer JPEG, for the info panel's warning (XMP-003.51). */
 	staleSidecarOf?: (picture: Picture<SourceEntry>) => boolean
+	/** Whether the picture's sidecars are not read yet, for the info panel (XMP-003.55). */
+	sidecarsLoadingOf?: (picture: Picture<SourceEntry>) => boolean
 	/** The picture whose sidecar save waits, shown as a ring in the title row (LOUPE-001.27). */
 	unsaved?: Picture<SourceEntry> | null
 	storage: BrowserStorage
