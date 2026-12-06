@@ -105,3 +105,21 @@ measured value plus 25 %, rounded up.
   this budget.
 - **A limit is only raised in a pull request that says why**, with the new measured value in this
   table. A limit that is far above its measure after a speed-up is lowered the same way.
+
+## Browser scale guards
+
+The cull in the browser must not do work proportional to the whole folder set for each decision.
+`tests/js/scale/` guards that at the picture cap (`PICTURE_CAP`, 20,000 pictures of a RAW, a JPEG
+and a sidecar each, `scale-fixture.ts`), in the default Vitest run. It counts element reads
+through a `Proxy` around the listing and its file-id index (`counted.ts`), never time.
+
+| Test (`decide-at-scale.test.ts`) | Limit |
+|---|---|
+| One decision through the write path (`useCullSteps`, `useCullWrites`) | `READS_PER_DECISION` = 4 picture reads, whatever the listing size |
+| A select-all decision of all 20,000 pictures | `READS_PER_PICTURE` = 4 reads per picture; one flag save of 40,000 rows and one sidecar write of 20,000 photos |
+
+- The write path finds a row's picture through `pictureIndex` (`src/logic/picture-index.ts`),
+  built once per listing in `useCull` and offered as `pictureOf`; a linear `pictures.find` by
+  file id on that path fails the first test.
+- Not guarded yet: the copies of the decisions map and the stepped set per step, the `view`
+  computed and rendering.
