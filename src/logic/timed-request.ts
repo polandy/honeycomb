@@ -8,6 +8,8 @@ export const LISTING_TIMEOUT_MS = 30_000
 export const CHUNK_TIMEOUT_MS = 90_000
 /** How long one flag save of the cull may take. */
 export const FLAG_SAVE_TIMEOUT_MS = 30_000
+/** How long one sidecar lookup or save request may take (XMP-003.56). */
+export const SIDECAR_TIMEOUT_MS = 30_000
 /** How long a delete or move waits for the flag saves in flight before it says they are still saving. */
 export const FLAG_FLUSH_TIMEOUT_MS = 30_000
 const MS_PER_SECOND = 1000

@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import axios from '@nextcloud/axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiResponseError } from '../../src/api/index.ts'
+import { ApiStatusError } from '../../src/api/index.ts'
 import { saveFlags } from '../../src/cull/flags-api.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { put: vi.fn() } }))
@@ -42,7 +42,7 @@ describe('saveFlags with keepalive', () => {
 	it('fails a refused keepalive save with its status and sends it once', async () => {
 		fetchMock.mockResolvedValue(new Response(null, { status: 429 }))
 
-		await expect(saveFlags(ITEMS, schedule, { keepalive: true })).rejects.toThrow(new ApiResponseError('The request was refused with status 429.'))
+		await expect(saveFlags(ITEMS, schedule, { keepalive: true })).rejects.toThrow(new ApiStatusError(429, null, null))
 		expect(fetchMock).toHaveBeenCalledTimes(1)
 	})
 })

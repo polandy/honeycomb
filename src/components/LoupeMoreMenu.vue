@@ -11,18 +11,24 @@ import AppIcon from './AppIcon.vue'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	/** Whether the source offers *Move* (IMMICH-002.17). */
 	movable: boolean
 	filmstripOpen: boolean
 	/** Whether the large flag buttons show. */
 	flagButtonsShown: boolean
-}>()
+	/** Whether fullscreen is on, or null where the header keeps its own button for it. */
+	fullscreen?: boolean | null
+	/** Whether Nextcloud's navigation shows, or null where the header keeps its own button for it. */
+	navigationShown?: boolean | null
+}>(), { fullscreen: null, navigationShown: null })
 
 const emit = defineEmits<{
 	move: []
 	'update:filmstripOpen': [open: boolean]
 	'update:flagButtonsShown': [shown: boolean]
+	toggleFullscreen: []
+	'update:navigationShown': [shown: boolean]
 }>()
 </script>
 
@@ -42,6 +48,12 @@ const emit = defineEmits<{
 		</NcActionCheckbox>
 		<NcActionCheckbox :modelValue="props.flagButtonsShown" @update:modelValue="emit('update:flagButtonsShown', $event)">
 			{{ t('honeycomb', 'Show flag buttons') }}
+		</NcActionCheckbox>
+		<NcActionCheckbox v-if="props.fullscreen !== null" :modelValue="props.fullscreen" @update:modelValue="emit('toggleFullscreen')">
+			{{ t('honeycomb', 'Fullscreen') }}
+		</NcActionCheckbox>
+		<NcActionCheckbox v-if="props.navigationShown !== null" :modelValue="props.navigationShown" @update:modelValue="emit('update:navigationShown', $event)">
+			{{ t('honeycomb', 'Nextcloud navigation') }}
 		</NcActionCheckbox>
 	</NcActions>
 </template>

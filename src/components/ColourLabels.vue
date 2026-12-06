@@ -44,7 +44,7 @@ function choose(colourLabel: ColourLabel | null) {
 			v-bind="tip(t('honeycomb', 'Colour label'))"
 			@click="open = !open">
 			<span class="colour-labels__dot" :class="{ 'colour-labels__dot--none': current === null }" :style="current === null ? undefined : { backgroundColor: COLOUR_LABEL_SWATCHES[current] }" />
-			{{ current === null ? t('honeycomb', 'Label') : colourLabelName(current) }}
+			<span class="colour-labels__text">{{ current === null ? t('honeycomb', 'Label') : colourLabelName(current) }}</span>
 		</button>
 		<div
 			v-if="open"

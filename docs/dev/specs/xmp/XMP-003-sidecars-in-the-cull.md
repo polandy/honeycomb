@@ -506,12 +506,12 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Given** a picture with waiting writes and sidecars of 20 KiB and 10 KiB
 - **When** the page hides and the writes are saved
 - **Then** each save request is a `fetch` with `keepalive`, the `requesttoken` header and a JSON body
-  of its own pack (the two sidecars in two requests), all started before the first answer
+  of its own pack (the two sidecars in two requests), both started before the first answer
 - **Given** five sidecars of 20 KiB, or one of 60 KiB
 - **When** they are saved
 - **Then** only the first two packs are `keepalive`, their bodies together within 64 KiB, and the
-  others normal requests started with them; the 60 KiB one is a normal request; a rejected `fetch`
-  is an `ApiResponseError`
+  others normal requests (at most two in flight, .56); the 60 KiB one is a normal request; a
+  rejected `fetch` is an `ApiResponseError`
 
 ### XMP-003.54 – The digiKam setup note waits for the cull guide
 
@@ -532,6 +532,24 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   not wait
 - **When** the loupe shows a photo whose sidecars are not read yet
 - **Then** that photo's sidecars are read ahead of the rest of the folder set
+
+### XMP-003.56 – A paused or timed-out save is retried or reported, never left hanging
+
+- **Given** a save of ten packs
+- **Then** at most two are in flight at once, and the answers come in the order of the sidecars
+- **When** the server limits a pack (`429`)
+- **Then** it pauses for the `Retry-After` seconds (5 s when the answer names none, at most 60 s)
+  and sends the pack again, at most three times; still limited, its sidecars answer `failed`
+- **When** the page hides during such a pause
+- **Then** the pause ends at once and the pack is sent once more, as `keepalive` when its body fits
+  the 64 KiB quota; limited again, its sidecars answer `failed`
+- **When** a save or lookup request gets no answer within 30 s
+- **Then** it is aborted; a save pack's sidecars answer `failed`, a lookup rejects with a
+  `RequestTimeoutError`, and the next write reads those sidecars again before it saves, over the
+  bytes and ETag that may have landed, never with the stale ones
+- **When** the server refuses a pack for another reason
+- **Then** no further pack starts and the save rejects once the packs in flight answered
+- **And** a save queue of rows (flags, series) waits at most 60 s however long a `429` asks
 
 ## Out of scope
 
@@ -570,3 +588,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-05 | The digiKam setup note waits for the cull guide (.54) |
 | 2026-12-06 | Arch review H06c: hiding the page writes only pictures whose sidecar bytes are known (.29; XMP-008.21) |
 | 2026-12-06 | A rating or label waits for the sidecar read; unread photos show loading; the shown photo is read first (.55) |
+| 2026-12-06 | Arch review H16: saves at most two packs at once, pause and retry a `429`, time out after 30 s (.53 changed, .56) |

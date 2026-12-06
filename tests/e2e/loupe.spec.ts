@@ -186,8 +186,8 @@ for (const width of [390, 427]) {
 		const name = loupe.getByRole('heading', { name: 'IMG_0001' })
 		await expect(name).toBeVisible()
 		const fontSize = await name.evaluate((heading) => parseFloat(getComputedStyle(heading).fontSize))
-		expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(6 * fontSize - 1)
-		// Every control stays inside the row: what does not fit wraps to a second line.
+		expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(3 * fontSize - 1)
+		// Every control stays inside the row, which is one line on a phone (LOUPE-001.35).
 		const row = (await loupe.locator('.loupe-title-row').boundingBox())!
 		const edges = await loupe.locator('.loupe-title-row').evaluate((header) => [...header.children].map((child) => child.getBoundingClientRect().right))
 		for (const right of edges) {
