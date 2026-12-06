@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { CHUNK_LIMITS, inChunks, PACK_LIMITS, packRequests, requestChunks, ROWS_PER_REQUEST, SAVE_PACK_LIMITS, sendInChunks, stoppedResults } from '../../../src/logic/request-chunks.ts'
+import { CHUNK_LIMITS, inChunks, PACK_LIMITS, packRequests, requestChunks, ROWS_PER_REQUEST, SAVE_PACK_LIMITS, sendInChunks, SIDECAR_REQUEST_BYTES, stoppedResults } from '../../../src/logic/request-chunks.ts'
 import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'
 
 const LIMITS = { pictures: 2, files: 4 }
@@ -118,6 +118,13 @@ describe('packRequests', () => {
 	it('keeps the server\'s 1,000 sidecars and 8 MiB by default', () => {
 		expect(PACK_LIMITS).toEqual({ items: 1000, bytes: 8 * 1024 * 1024 })
 		expect(packRequests(Array.from({ length: 1001 }, () => 0), size).map((pack) => pack.length)).toEqual([1000, 1])
+	})
+
+	// spec: XMP-002.19
+	it('keeps a save pack at most half the server\'s 16 MiB request limit', () => {
+		expect(SIDECAR_REQUEST_BYTES).toBe(16 * 1024 * 1024)
+		expect(SAVE_PACK_LIMITS.bytes * 2).toBeLessThanOrEqual(SIDECAR_REQUEST_BYTES)
+		expect(PACK_LIMITS.bytes * 2).toBeLessThanOrEqual(SIDECAR_REQUEST_BYTES)
 	})
 
 	// spec: XMP-003.53

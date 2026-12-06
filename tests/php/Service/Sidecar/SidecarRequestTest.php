@@ -13,6 +13,7 @@ use OCA\Honeycomb\Service\Sidecar\ExistingSidecar;
 use OCA\Honeycomb\Service\Sidecar\NewSidecar;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
 use OCA\Honeycomb\Service\Sidecar\SidecarRequest;
+use OCA\Honeycomb\Service\Sidecar\SidecarRequestTooLargeException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +30,32 @@ final class SidecarRequestTest extends TestCase {
 			new NewSidecar('/Photos/IMG_0001.NEF.xmp', self::PACKET),
 			new NewSidecar('/IMG_0002.JPG.XMP', self::PACKET),
 		], SidecarRequest::sidecars([self::EXISTING, self::CREATED, ['path' => '/IMG_0002.JPG.XMP', 'content' => self::PACKET_BASE64]]));
+	}
+
+	/** @return array{path: string, content: string} a new sidecar of exactly `$size` decoded bytes */
+	private static function sidecarOf(int $index, int $size): array {
+		return ['path' => "/a$index.jpg.xmp", 'content' => base64_encode(self::PACKET . str_repeat(' ', $size - strlen(self::PACKET)))];
+	}
+
+	/** @return list<array{path: string, content: string}> the sidecars whose decoded sizes add up to the request limit plus `$over` */
+	private static function sidecarsOver(int $over): array {
+		$full = intdiv(SidecarLimits::MAX_REQUEST_BYTES, SidecarLimits::MAX_BYTES) - 1;
+		$sidecars = array_map(static fn (int $index): array => self::sidecarOf($index, SidecarLimits::MAX_BYTES), range(1, $full));
+		$rest = SidecarLimits::MAX_BYTES + $over;
+		$sidecars[] = self::sidecarOf($full + 1, $rest - 1000);
+		$sidecars[] = self::sidecarOf($full + 2, 1000);
+		return $sidecars;
+	}
+
+	// spec: XMP-002.19
+	public function testAcceptsExactlyTheRequestLimit(): void {
+		$this->assertCount(17, SidecarRequest::sidecars(self::sidecarsOver(0)));
+	}
+
+	// spec: XMP-002.19
+	public function testRefusesOneByteOverTheRequestLimit(): void {
+		$this->expectException(SidecarRequestTooLargeException::class);
+		SidecarRequest::sidecars(self::sidecarsOver(1));
 	}
 
 	public function testAcceptsTheLimits(): void {
