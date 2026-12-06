@@ -80,11 +80,11 @@
 
 /* From 900 px the toolbar keeps one row and the breadcrumb gives way, so a badge or Resume never pushes More down (GRID-001.17). */
 @media (min-width: 900px) {
-	.grid-toolbar:not(.grid-toolbar--selecting) {
+	.grid-toolbar:not(.grid-toolbar--selecting, .grid-toolbar--immich) {
 		flex-wrap: nowrap;
 	}
 
-	.grid-toolbar:not(.grid-toolbar--selecting) > :not(.grid-toolbar__crumbs) {
+	.grid-toolbar:not(.grid-toolbar--selecting, .grid-toolbar--immich) > :not(.grid-toolbar__crumbs) {
 		flex-shrink: 0;
 	}
 
