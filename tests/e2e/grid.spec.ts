@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { openFolderPicker } from './cull.ts'
+import { openFolderPicker, setPickerSubfolders } from './cull.ts'
 import { createFolder, JPEG, pickLabel, RAW, upload } from './files.ts'
 import { WEBKIT } from './webkit.ts'
 
@@ -50,10 +50,9 @@ test('culls a folder with its subfolders and groups the grid by folder', async (
 
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByText('Include subfolders', { exact: true }).click()
-	await expect(picker.getByRole('switch', { name: 'Include subfolders' })).toBeChecked()
+	await setPickerSubfolders(picker, true)
 	await expect(picker.getByText('2 photos in 2 folders')).toBeVisible()
-	await picker.getByRole('button', { name: 'Cull 2 folders' }).click()
+	await picker.getByRole('button', { name: 'Cull 2 photos' }).click()
 
 	await expect(picker).toBeHidden()
 	await page.getByRole('button', { name: 'More' }).click()

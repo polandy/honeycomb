@@ -11,7 +11,8 @@ import AppIcon from './AppIcon.vue'
 import { listFolders as apiListFolders } from '../api/index.ts'
 import { pictureCount } from '../folders/folder-tree-text.ts'
 import { effectiveExclusions, isHiddenFolder } from '../logic/folder-set.ts'
-import { excludedBelow, excludedFrom, foldersToExpand, includedBy, ROOT, rowOrphans, tickedBelow, treeKey, visibleRows } from '../logic/folder-tree.ts'
+import { excludedBelow, excludedFrom, foldersToExpand, includedBy, OUTSIDE_GROUP, ROOT, rowNoPhotos, rowOrphans, rowPath, tickedBelow, treeKey, visibleRows } from '../logic/folder-tree.ts'
+import { isOutsideLibrary } from '../logic/library-roots.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, n, nameComparer, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -31,15 +32,22 @@ const props = withDefaults(defineProps<{
 	subfolders?: boolean
 	/** The folders *Include subfolders* leaves out. */
 	excluded?: readonly string[]
+	/** The library roots; the folders outside them fold into one group (SETTINGS-001.36). */
+	roots?: readonly string[]
+	/** The tree chooses a library root: no sidecar notes, "no photos" on empty folders, room for the name. */
+	rootPicker?: boolean
 }>(), {
 	listFolders: apiListFolders,
 	blocked: () => [],
 	disabledNote: () => null,
 	excluded: () => [],
+	roots: () => [],
 })
 
 const emit = defineEmits<{
 	toggle: [path: string]
+	/** A folder was just tapped or keyed, after `toggle`; for what depends on the folder's counts. */
+	pick: [folder: Folder]
 }>()
 
 /** The folder set the tree shows. */
@@ -55,11 +63,14 @@ const branches = ref(new Map<string, Branch>())
 const expanded = ref(new Set<string>())
 const focusedPath = ref<string | null>(null)
 const treeEl = ref<HTMLElement | null>(null)
-const rows = computed(() => visibleRows(branches.value, expanded.value))
+/** Whether the group of folders outside the library roots is open; open from the start for a ticked folder in it. */
+const outsideOpen = ref([...props.ticked, ...props.excluded].some((path) => isOutsideLibrary(props.roots, path)))
+const outside = computed(() => (props.roots.length === 0 ? undefined : { isOutside: (path: string) => isOutsideLibrary(props.roots, path), open: outsideOpen.value }))
+const rows = computed(() => visibleRows(branches.value, expanded.value, outside.value))
 const compareNames = nameComparer()
 /** The one folder row in the tab order: the focused one while shown, else the first. */
 const tabStop = computed(() => {
-	const folders = rows.value.flatMap((row) => (row.kind === 'folder' ? [row.folder.path] : []))
+	const folders = rows.value.flatMap((row) => (row.kind === 'note' ? [] : [rowPath(row)]))
 	return folders.find((path) => path === focusedPath.value) ?? folders[0]
 })
 
@@ -82,6 +93,10 @@ async function load(path: string) {
 
 /** Shows the child folders of `path`, loading them unless known or on the way. */
 function expand(path: string) {
+	if (path === OUTSIDE_GROUP) {
+		outsideOpen.value = true
+		return
+	}
 	expanded.value = new Set(expanded.value).add(path)
 	const state = branches.value.get(path)?.state
 	if (state === undefined || state === 'failed') {
@@ -91,6 +106,10 @@ function expand(path: string) {
 
 /** Hides the child folders of `path`. */
 function collapse(path: string) {
+	if (path === OUTSIDE_GROUP) {
+		outsideOpen.value = false
+		return
+	}
 	expanded.value = new Set([...expanded.value].filter((each) => each !== path))
 }
 
@@ -138,11 +157,14 @@ const counts = computed(() => new Map(rows.value.flatMap((row) => {
 
 /** The orphaned-sidecar notes of the folders shown, by path. */
 const orphanNotes = computed(() => new Map(rows.value.flatMap((row) => {
-	const orphans = row.kind === 'folder' ? rowOrphans(row.folder, row.expanded) : null
+	const orphans = row.kind === 'folder' && !props.rootPicker ? rowOrphans(row.folder, row.expanded) : null
 	return row.kind === 'folder' && orphans !== null
 		? [[row.folder.path, n('honeycomb', '{count} orphaned sidecar', '{count} orphaned sidecars', orphans, { count: formatNumber(orphans) }, PLAIN_TEXT)] as const]
 		: []
 })))
+
+/** The paths of the folders shown that hold no pictures, for the root picker's "no photos". */
+const emptyPaths = computed(() => new Set(rows.value.flatMap((row) => (props.rootPicker && row.kind === 'folder' && rowNoPhotos(row.folder, row.expanded) ? [row.folder.path] : []))))
 
 /** The spoken note of a folder *Include subfolders* takes along or leaves out; null for neither. */
 function mark(path: string) {
@@ -165,17 +187,30 @@ function toggle(folder: Folder) {
 	focusedPath.value = folder.path
 	if (!isDisabled(folder)) {
 		emit('toggle', folder.path)
+		emit('pick', folder)
 	}
 }
 
+/** Opens or folds the group of folders outside the library roots. */
+function flipGroup() {
+	focusedPath.value = OUTSIDE_GROUP
+	outsideOpen.value = !outsideOpen.value
+}
+
 /** Moves the focus, expands or collapses after the WAI-ARIA tree keys. */
-async function onKey(event: KeyboardEvent, folder: Folder) {
-	if (event.key === 'Enter' || event.key === ' ') {
+async function onKey(event: KeyboardEvent, folder: Folder | null) {
+	if (folder !== null && (event.key === 'Enter' || event.key === ' ')) {
 		event.preventDefault()
 		toggle(folder)
 		return
 	}
-	const move = treeKey(rows.value, folder.path, event.key)
+	const path = folder?.path ?? OUTSIDE_GROUP
+	if (folder === null && (event.key === 'Enter' || event.key === ' ')) {
+		event.preventDefault()
+		flipGroup()
+		return
+	}
+	const move = treeKey(rows.value, path, event.key)
 	if (move === null) {
 		return
 	}
@@ -212,12 +247,31 @@ for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclu
 	<ul
 		ref="treeEl"
 		class="folder-tree"
+		:class="{ 'folder-tree--roots': props.rootPicker }"
 		role="tree"
 		:aria-multiselectable="!props.single"
 		:aria-label="t('honeycomb', 'Folders')">
-		<template v-for="row in rows" :key="row.kind === 'folder' ? row.folder.path : `${row.parent}\0${row.note}`">
+		<template v-for="row in rows" :key="row.kind === 'folder' ? row.folder.path : row.kind === 'group' ? 'outside' : `${row.parent}\0${row.note}`">
 			<li
-				v-if="row.kind === 'folder'"
+				v-if="row.kind === 'group'"
+				role="treeitem"
+				class="folder-tree__item folder-tree__group"
+				style="--folder-tree-level: 0"
+				:tabindex="OUTSIDE_GROUP === tabStop ? 0 : -1"
+				aria-level="1"
+				:aria-expanded="row.open"
+				@click="flipGroup"
+				@keydown.self="onKey($event, null)">
+				<span class="folder-tree__twisty" aria-hidden="true">
+					<AppIcon name="chevronRight" />
+				</span>
+				<span class="folder-tree__label">
+					<span class="folder-tree__name">{{ t('honeycomb', 'Outside your library roots') }}</span>
+				</span>
+				<span class="folder-tree__count">{{ formatNumber(row.count) }}</span>
+			</li>
+			<li
+				v-else-if="row.kind === 'folder'"
 				role="treeitem"
 				class="folder-tree__item"
 				:class="{ 'folder-tree__item--target': props.single && props.ticked.includes(row.folder.path) }"
@@ -279,6 +333,7 @@ for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclu
 					<span aria-hidden="true">{{ counts.get(row.folder.path)?.shown }}</span>
 					<span class="hidden-visually">{{ counts.get(row.folder.path)?.spoken }}</span>
 				</span>
+				<span v-else-if="emptyPaths.has(row.folder.path)" class="folder-tree__count folder-tree__count--none">{{ t('honeycomb', 'no photos') }}</span>
 			</li>
 			<li
 				v-else

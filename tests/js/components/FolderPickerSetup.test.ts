@@ -134,23 +134,23 @@ describe('FolderPicker library roots first', () => {
 	it('lists the folders in the roots, then the others as one collapsed group', async () => {
 		const picker = await mountPicker({ roots: ['/Trip'] })
 
-		expect(picker.wrapper.findAll('[role="treeitem"]').map((each) => each.find('.folder-tree__name').text())).toEqual(['Trip'])
+		expect(picker.wrapper.findAll('.folder-tree__item:not(.folder-tree__group)').map((each) => each.find('.folder-tree__name').text())).toEqual(['Trip'])
 		const group = picker.wrapper.find('.folder-tree__group')
 		expect(group.text()).toContain('Outside your library roots')
 		expect(group.text()).toContain('3')
-		expect(group.find('button').attributes('aria-expanded')).toBe('false')
+		expect(group.attributes('aria-expanded')).toBe('false')
 	})
 
 	// spec: LISTING-003.27
 	it('opens the group to the disabled folders and folds it again', async () => {
 		const picker = await mountPicker({ roots: ['/Trip'] })
 
-		await picker.wrapper.find('.folder-tree__group button').trigger('click')
+		await picker.wrapper.find('.folder-tree__group').trigger('click')
 
-		expect(picker.wrapper.findAll('[role="treeitem"]').map((each) => each.find('.folder-tree__name').text())).toEqual(['Trip', 'Archive', 'Docs', 'Empty'])
+		expect(picker.wrapper.findAll('.folder-tree__item:not(.folder-tree__group)').map((each) => each.find('.folder-tree__name').text())).toEqual(['Trip', 'Archive', 'Docs', 'Empty'])
 		expect(picker.row('Docs').attributes('aria-disabled')).toBe('true')
-		await picker.wrapper.find('.folder-tree__group button').trigger('click')
-		expect(picker.wrapper.findAll('[role="treeitem"]')).toHaveLength(1)
+		await picker.wrapper.find('.folder-tree__group').trigger('click')
+		expect(picker.wrapper.findAll('.folder-tree__item:not(.folder-tree__group)')).toHaveLength(1)
 	})
 
 	// spec: LISTING-003.27

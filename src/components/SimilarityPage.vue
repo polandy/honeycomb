@@ -128,6 +128,7 @@ function resume() {
 			<FolderTree
 				:ticked="chosen === null ? [] : [chosen]"
 				:listFolders="offered"
+				:roots="props.roots"
 				:disabledNote="(path) => outsideRootsNote(props.roots, path)"
 				single
 				@toggle="choose" />

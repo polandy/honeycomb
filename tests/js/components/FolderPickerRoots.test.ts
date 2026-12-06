@@ -18,7 +18,7 @@ async function mountPicker(roots: string[]) {
 	})
 	await flushPromises()
 	if (roots.length > 0) {
-		await wrapper.find('.folder-tree__group button').trigger('click')
+		await wrapper.find('.folder-tree__group').trigger('click')
 	}
 	return (name: string) => wrapper.findAll('[role="treeitem"]').find((row) => row.text().includes(name))!
 }

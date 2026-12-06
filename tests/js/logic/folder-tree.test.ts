@@ -3,7 +3,7 @@
 import type { Branch, TreeFolder } from '../../../src/logic/folder-tree.ts'
 
 import { describe, expect, it } from 'vitest'
-import { excludedBelow, excludedFrom, foldersToExpand, includedBy, ownPhotosMissing, ROOT, rowNoPhotos, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../../../src/logic/folder-tree.ts'
+import { OUTSIDE_GROUP, excludedBelow, excludedFrom, foldersToExpand, includedBy, ownPhotosMissing, ROOT, rowNoPhotos, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../../../src/logic/folder-tree.ts'
 
 const folder = (path: string, hasSubfolders = false): TreeFolder => ({ name: path.split('/').pop()!, path, hasSubfolders, pictures: 0, picturesBelow: 0, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 })
 const loaded = (...folders: TreeFolder[]): Branch => ({ state: 'loaded', folders })
@@ -287,5 +287,25 @@ describe('ownPhotosMissing', () => {
 		[null, true, false],
 	])('is true only for a folder with subfolders and no pictures of its own (%s, %s)', (pictures, hasSubfolders, expected) => {
 		expect(ownPhotosMissing({ ...folder('/F', hasSubfolders), pictures })).toBe(expected)
+	})
+})
+
+describe('treeKey on the group outside the library roots', () => {
+	const withGroup = (open: boolean) => visibleRows(BRANCHES, new Set(), { isOutside: (path) => path === '/B' || path === '/C', open })
+
+	// spec: LISTING-003.27
+	it('opens a closed group by Right and folds an open one by Left', () => {
+		expect(treeKey(withGroup(false), OUTSIDE_GROUP, 'ArrowRight')).toEqual({ expand: OUTSIDE_GROUP })
+		expect(treeKey(withGroup(true), OUTSIDE_GROUP, 'ArrowLeft')).toEqual({ collapse: OUTSIDE_GROUP })
+		expect(treeKey(withGroup(false), OUTSIDE_GROUP, 'ArrowLeft')).toBeNull()
+	})
+
+	// spec: LISTING-003.27
+	it('moves between the folders in the roots, the group and the folders in it', () => {
+		expect(treeKey(withGroup(true), '/A', 'ArrowDown')).toEqual({ focus: OUTSIDE_GROUP })
+		expect(treeKey(withGroup(true), OUTSIDE_GROUP, 'ArrowDown')).toEqual({ focus: '/B' })
+		expect(treeKey(withGroup(true), OUTSIDE_GROUP, 'ArrowRight')).toEqual({ focus: '/B' })
+		expect(treeKey(withGroup(true), OUTSIDE_GROUP, 'ArrowUp')).toEqual({ focus: '/A' })
+		expect(treeKey(withGroup(false), OUTSIDE_GROUP, 'ArrowDown')).toBeNull()
 	})
 })

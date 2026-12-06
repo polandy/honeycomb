@@ -30,6 +30,15 @@ export async function openFolderPicker(page: Page): Promise<Locator> {
 	return (await pickFromNavigation(page)).picker
 }
 
+/** Sets the picker's *Include subfolders*, which remembers its last choice between tests. */
+export async function setPickerSubfolders(picker: Locator, on: boolean): Promise<void> {
+	const subfolders = picker.getByRole('switch', { name: /Include subfolders/ })
+	if (await subfolders.isChecked() !== on) {
+		await picker.getByText('Include subfolders', { exact: true }).click()
+	}
+	await expect(subfolders).toBeChecked({ checked: on })
+}
+
 /** Waits, up to the test's timeout, until the cull page's start is decided (APP-001.27). */
 export async function appSettled(page: Page): Promise<void> {
 	await page.locator('#content-vue[data-settled]').waitFor()

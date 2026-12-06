@@ -46,7 +46,16 @@ moves to its parent (WAI-ARIA tree pattern). An arrow and a row are 44 px high o
 screen. A hidden folder
 is shown disabled with the reason. *Include subfolders* (any depth; hidden folders, the trash bin
 and preview folders skipped) is a switch above the folder list, so a long list cannot push it out
-of sight.
+of sight. It starts with the choice the library page's switch of the same name remembers
+(the setting `foldersIncludeSubfolders`), and turning it in the picker saves that setting, so
+both pages agree (LISTING-003.28).
+
+**Library roots first.** While library roots are set, the top level lists the folders in a root
+or above one first, and every other folder as one group row, *Outside your library roots* with
+the number of folders in it, collapsed (a chevron and `aria-expanded`; Enter, Space, Right and
+Left work like on a folder). The group opens by itself when a ticked folder lies in it. Its
+folders stay disabled with that note. Without roots there is no group. The scan pages of
+*Similarity* and *Orphaned sidecars* list their folders the same way (LISTING-003.27).
 
 **Excluded folders.** With *Include subfolders* on, a tap, Enter or Space on an included folder
 excludes it: the folder set leaves it out with everything below it, except folders ticked inside
@@ -58,8 +67,9 @@ any more. Exclusions kept while the switch is off leave nothing out and are not 
 The picker and the move dialog send the user's extension lists with each folder request.
 
 On every tick the picker lists the ticked folders (LISTING-001), pairs them with the user's
-pairing settings (LISTING-002) and shows the count, "*n* photos in *m* folders"; the button reads
-"Cull <folder>" or "Cull *m* folders". Each folder is listed once per switch position; only the
+pairing settings (LISTING-002) and shows the count, "*n* photos in *m* folders"; the button names
+the photos it culls, "Cull *n* photos" ("Cull 2'297 photos", digits grouped by the locale), and
+reads *Choose* while there is nothing to cull. Each folder is listed once per switch position; only the
 latest ticks' count is shown. Opened with ticked folders, the folders above them start
 expanded. Every folder above a ticked one shows a badge after its name, "*n* inside", counting
 the ticked folders at any depth below it, whether it is expanded or collapsed, ticked itself or
@@ -87,6 +97,7 @@ Confirming hands the folder set and its merged entries to the grid.
 | Nothing ticked | "Tick one or more folders." |
 | No photos | "No photos in the ticked folders." |
 | More than 20,000 pictures | a notice that the grid shows the first 20,000 by capture time |
+| No photos, *Include subfolders* off | the same line, and *Turn on Include subfolders* beside it in the footer; one tap turns the switch on (and saves it) and counts again (.26) |
 | Counting | "Counting photos…" in the footer (.25) |
 | Listing failed | "Could not count the photos." and *Try again* in the footer, counted again on the next tick (.25) |
 | Folders failed to load | a note under the folder expanded, or in place of the list |
@@ -305,6 +316,32 @@ that folder set and *Cancel* returns to it.
   cancelled and its request aborted without an error, so it does not hold the connection of the
   current one
 
+### LISTING-003.26 – Cull names the photos, and an empty count offers the subfolders
+
+- **Given** ticked folders with 2,297 photos, or with none while *Include subfolders* is off
+- **When** the picker has counted them
+- **Then** the button reads "Cull 2'297 photos" ("Cull 1 photo" for one), the count line and the
+  buttons stay in the footer in view; with none, a button *Turn on Include subfolders* sits in the
+  footer, turns the switch on, saves it and counts again; with the switch already on, or while
+  counting or after a failure, it is not offered
+
+### LISTING-003.27 – Library roots first
+
+- **Given** library roots and folders inside, above and outside them
+- **When** a picker (folders, Similarity, Orphaned sidecars) shows the top level
+- **Then** the folders in or above a root come first and the others sit in one collapsed group
+  *Outside your library roots* with their number, which opens by tap, Enter, Space or Right,
+  folds by Left, and holds the folders disabled; no roots, no group
+
+### LISTING-003.28 – Include subfolders agrees with the library page
+
+- **Given** the library page's *Include subfolders* is on or off
+- **When** the picker opens without a cull, the user turns its switch, or ticks a first folder that
+  has subfolders but no photos of its own
+- **Then** it starts with the remembered state; turning it saves the setting for both pages; the
+  tick switches it on for that folder set only, without saving it, and a folder with photos of its
+  own, or a second tick, leaves it as it is
+
 ## Out of scope
 
 - The grid and its folder headers: GRID-001. The resume position: DECISIONS-002.
@@ -332,3 +369,4 @@ that folder set and *Cancel* returns to it.
 | 2026-11-30 | .17 the move dialog's one-folder tree shows no *inside* badge (owner, MOVE-004.4) |
 | 2026-12-04 | The counts below all children of a folder come from one read (LISTING-003.20, review 2026-12-02 B7) |
 | 2026-12-04 | .25 the footer shows counting, the count and a retry; a replaced count is aborted (owner, production 0.3.0) |
+| 2026-12-06 | .26 *Cull n photos* and *Turn on Include subfolders*, .27 library roots first, .28 *Include subfolders* remembered like the library page (owner, #120) |

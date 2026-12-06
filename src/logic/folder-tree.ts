@@ -7,6 +7,9 @@ import { breadcrumbs, effectiveExclusions, isHiddenFolder, tickAbove } from './f
 /** The path of the user's home folder, the tree's root. */
 export const ROOT = ''
 
+/** The path the key moves give the group row of the folders outside the library roots. */
+export const OUTSIDE_GROUP = '\0outside'
+
 /** A folder as the tree shows it. */
 export interface TreeFolder {
 	readonly name: string
@@ -33,16 +36,23 @@ export type Branch
 /** Why a note row stands in for the children of an expanded folder. */
 export type TreeNote = 'loading' | 'failed' | 'empty'
 
-/** One shown row: a folder, or a note under an expanded folder; the root's rows are level 1. */
+/** The top-level folders outside the library roots, folded into one group row. */
+export interface OutsideGroup {
+	readonly isOutside: (path: string) => boolean
+	readonly open: boolean
+}
+
+/** One shown row: a folder, the group of folders outside the roots, or a note under an expanded folder; the root's rows are level 1. */
 export type TreeRow
-	= | { readonly kind: 'folder', readonly folder: TreeFolder, readonly level: number, readonly expanded: boolean, readonly parent: string }
+	= | { readonly kind: 'group', readonly count: number, readonly open: boolean, readonly level: 1, readonly parent: string }
+		| { readonly kind: 'folder', readonly folder: TreeFolder, readonly level: number, readonly expanded: boolean, readonly parent: string }
 		| { readonly kind: 'note', readonly note: TreeNote, readonly level: number, readonly parent: string }
 
 /** Where a key moves the focus, or what it expands or collapses; null when it does nothing. */
 export type TreeMove = { readonly focus: string } | { readonly expand: string } | { readonly collapse: string } | null
 
 /** The rows shown, depth first: each expanded folder's children, or a note, right below it. */
-export function visibleRows(branches: ReadonlyMap<string, Branch>, expanded: ReadonlySet<string>): TreeRow[] {
+export function visibleRows(branches: ReadonlyMap<string, Branch>, expanded: ReadonlySet<string>, outside?: OutsideGroup): TreeRow[] {
 	const rows: TreeRow[] = []
 	const addBranch = (parent: string, level: number) => {
 		const branch = branches.get(parent) ?? { state: 'loading' }
@@ -50,11 +60,19 @@ export function visibleRows(branches: ReadonlyMap<string, Branch>, expanded: Rea
 			rows.push({ kind: 'note', note: branch.state === 'loaded' ? 'empty' : branch.state, level, parent })
 			return
 		}
-		for (const folder of branch.folders) {
+		const addFolder = (folder: TreeFolder) => {
 			const open = folder.hasSubfolders && expanded.has(folder.path)
 			rows.push({ kind: 'folder', folder, level, expanded: open, parent })
 			if (open) {
 				addBranch(folder.path, level + 1)
+			}
+		}
+		const away = parent === ROOT && outside !== undefined ? branch.folders.filter((folder) => outside.isOutside(folder.path)) : []
+		branch.folders.filter((folder) => !away.includes(folder)).forEach(addFolder)
+		if (away.length > 0) {
+			rows.push({ kind: 'group', count: away.length, open: outside!.open, level: 1, parent })
+			if (outside!.open) {
+				away.forEach(addFolder)
 			}
 		}
 	}
@@ -62,15 +80,22 @@ export function visibleRows(branches: ReadonlyMap<string, Branch>, expanded: Rea
 	return rows
 }
 
-/** What `key` does on the folder row of `path`, after the WAI-ARIA tree pattern. */
+/** The path of a folder or group row, the key a move names it by. */
+export function rowPath(row: Exclude<TreeRow, { kind: 'note' }>): string {
+	return row.kind === 'group' ? OUTSIDE_GROUP : row.folder.path
+}
+
+const isOpen = (row: Exclude<TreeRow, { kind: 'note' }>) => (row.kind === 'group' ? row.open : row.expanded)
+
+/** What `key` does on the folder or group row of `path`, after the WAI-ARIA tree pattern. */
 export function treeKey(rows: readonly TreeRow[], path: string, key: string): TreeMove {
-	const folders = rows.filter((row) => row.kind === 'folder')
-	const index = folders.findIndex((row) => row.folder.path === path)
+	const folders = rows.filter((row) => row.kind !== 'note')
+	const index = folders.findIndex((row) => rowPath(row) === path)
 	const row = folders[index]
 	if (row === undefined) {
 		return null
 	}
-	const focus = (target: (typeof folders)[number] | undefined) => (target === undefined ? null : { focus: target.folder.path })
+	const focus = (target: (typeof folders)[number] | undefined) => (target === undefined ? null : { focus: rowPath(target) })
 	switch (key) {
 		case 'ArrowDown':
 			return focus(folders[index + 1])
@@ -81,15 +106,15 @@ export function treeKey(rows: readonly TreeRow[], path: string, key: string): Tr
 		case 'End':
 			return focus(folders.at(-1))
 		case 'ArrowRight':
-			if (!row.expanded) {
-				return row.folder.hasSubfolders ? { expand: path } : null
+			if (!isOpen(row)) {
+				return row.kind === 'group' || row.folder.hasSubfolders ? { expand: path } : null
 			}
-			return folders[index + 1]?.parent === path ? focus(folders[index + 1]) : null
+			return row.kind === 'group' || folders[index + 1]?.parent === path ? focus(folders[index + 1]) : null
 		case 'ArrowLeft':
-			if (row.expanded) {
+			if (isOpen(row)) {
 				return { collapse: path }
 			}
-			return row.parent === ROOT ? null : { focus: row.parent }
+			return row.kind === 'group' || row.parent === ROOT ? null : { focus: row.parent }
 		default:
 			return null
 	}
@@ -143,4 +168,14 @@ export function rowPictures(folder: TreeFolder, expanded: boolean): { readonly c
 export function rowOrphans(folder: TreeFolder, expanded: boolean): number | null {
 	const count = folder.hasSubfolders && !expanded ? folder.orphanedSidecarsBelow : folder.orphanedSidecars
 	return count === null || count === 0 ? null : count
+}
+
+/** Whether a folder row is known to hold no pictures: its own while expanded or without subfolders, else all below it. */
+export function rowNoPhotos(folder: TreeFolder, expanded: boolean): boolean {
+	return (folder.hasSubfolders && !expanded ? folder.picturesBelow : folder.pictures) === 0
+}
+
+/** Whether a folder has subfolders but no pictures of its own, so ticking it alone would count none. */
+export function ownPhotosMissing(folder: TreeFolder): boolean {
+	return folder.hasSubfolders && folder.pictures === 0
 }

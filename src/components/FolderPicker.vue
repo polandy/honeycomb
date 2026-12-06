@@ -25,6 +25,7 @@ import { useFolderCount } from '../folders/folder-count.ts'
 import { outsideRootsNote } from '../folders/folders-text.ts'
 import { immichOnlyReason } from '../immich/immich-text.ts'
 import { tapFolder } from '../logic/folder-set.ts'
+import { ownPhotosMissing } from '../logic/folder-tree.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { PICTURE_CAP } from '../logic/picture-order.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -42,8 +43,11 @@ const props = withDefaults(defineProps<{
 	immichOnly?: ImmichOnlyOffer
 	/** The library roots; the folders to open lie inside them while any is set (SETTINGS-001.36). */
 	roots?: readonly string[]
+	/** The remembered *Include subfolders* a new folder set starts with (the library page's switch). */
+	includeSubfolders?: boolean
 }>(), {
 	roots: () => [],
+	includeSubfolders: false,
 	listFolders: apiListFolders,
 	listEntries: apiListEntries,
 	pairing: () => DEFAULT_PAIRING_SETTINGS,
@@ -56,9 +60,11 @@ const emit = defineEmits<{
 	cancel: []
 	openRecent: [position: ResumePosition]
 	immichOnly: []
+	/** The user turned *Include subfolders*; the choice to remember. */
+	'update:includeSubfolders': [on: boolean]
 }>()
 
-const set = ref<FolderSet>(props.current ?? { paths: [], subfolders: false })
+const set = ref<FolderSet>(props.current ?? { paths: [], subfolders: props.includeSubfolders })
 const { count, failed, counting, retry } = useFolderCount(set, props.listEntries, () => props.pairing)
 const canCull = computed(() => (count.value?.pictures ?? 0) > 0)
 const offersImmichOnly = computed(() => props.current === null && props.immichOnly !== 'none')
@@ -88,20 +94,29 @@ const confirmLabel = computed(() => {
 	if (!canCull.value) {
 		return t('honeycomb', 'Choose')
 	}
-	const { folders, firstFolder } = count.value!
-	return folders === 1
-		? t('honeycomb', 'Cull {folder}', { folder: firstFolder!.split('/').pop()! }, undefined, PLAIN_TEXT)
-		: n('honeycomb', 'Cull {count} folder', 'Cull {count} folders', folders, { count: formatNumber(folders) })
+	const { pictures } = count.value!
+	return n('honeycomb', 'Cull {count} photo', 'Cull {count} photos', pictures, { count: formatNumber(pictures) })
 })
+
+/** Whether the ticked folders hold no photos and *Include subfolders* is off, so one tap may find some. */
+const offersSubfolders = computed(() => !set.value.subfolders && !counting.value && !failed.value && count.value?.pictures === 0)
 
 /** Ticks, unticks, excludes or includes again a folder. */
 function onToggle(path: string) {
 	set.value = tapFolder(set.value, path)
 }
 
-/** Turns *Include subfolders* on or off. */
+/** Turns *Include subfolders* on or off, and remembers the choice. */
 function onSubfolders(subfolders: boolean) {
 	set.value = { ...set.value, subfolders }
+	emit('update:includeSubfolders', subfolders)
+}
+
+/** Starts a first folder that holds no photos of its own with its subfolders, without remembering that. */
+function onPick(folder: Folder) {
+	if (!set.value.subfolders && set.value.paths.length === 1 && set.value.paths[0] === folder.path && ownPhotosMissing(folder)) {
+		set.value = { ...set.value, subfolders: true }
+	}
 }
 
 /** Starts the cull of the counted folders. */
@@ -136,8 +151,10 @@ function onConfirm() {
 			:subfolders="set.subfolders"
 			:excluded="set.excluded ?? []"
 			:listFolders="props.listFolders"
+			:roots="props.roots"
 			:disabledNote="(path) => outsideRootsNote(props.roots, path)"
-			@toggle="onToggle" />
+			@toggle="onToggle"
+			@pick="onPick" />
 		<NcNoteCard v-if="count?.truncated" type="warning">
 			{{ t('honeycomb', 'More than {cap} photos. honeycomb shows the first {cap} by capture time; untick folders to see the rest.', { cap: formatNumber(PICTURE_CAP) }) }}
 		</NcNoteCard>
@@ -155,6 +172,9 @@ function onConfirm() {
 				<p class="folder-picker__count" aria-live="polite">
 					{{ summary }}
 				</p>
+				<NcButton v-if="offersSubfolders" variant="secondary" @click="onSubfolders(true)">
+					{{ t('honeycomb', 'Turn on Include subfolders') }}
+				</NcButton>
 				<span v-if="failed" class="folder-picker__failed">
 					{{ t('honeycomb', 'Could not count the photos.') }}
 					<NcButton variant="secondary" @click="retry">
