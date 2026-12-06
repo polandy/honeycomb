@@ -120,17 +120,19 @@ test('refuses a file marked permanent while the admin forbids permanent deletion
 	const mount = `External ${randomUUID().slice(0, 8)}`
 	await withExternalStorage(mount, async () => {
 		const [jpeg, raw] = await uploadPair(page, mount)
-		occ(['config:app:set', 'honeycomb', 'allow_permanent_delete', '--value=no'])
-		try {
-			await withSmallTrashBin(async () => {
+		await withSmallTrashBin(async () => {
+			occ(['config:app:set', 'honeycomb', 'allow_permanent_delete', '--value=no'])
+			try {
 				expect(await trash(page, [{ ...jpeg!, permanent: true }, { ...raw!, permanent: true }])).toEqual(['tooLarge', 'tooLarge'])
-			})
-		} finally {
-			occ(['config:app:delete', 'honeycomb', 'allow_permanent_delete'])
-		}
-		for (const name of PAIR) {
-			expect(await exists(page, `${mount}/${name}`)).toBe(true)
-		}
+				for (const name of PAIR) {
+					expect(await exists(page, `${mount}/${name}`)).toBe(true)
+				}
+			} finally {
+				occ(['config:app:delete', 'honeycomb', 'allow_permanent_delete'])
+			}
+			// The storage's folder is shared by the tests, so the pair must not stay behind.
+			expect(await trash(page, [{ ...jpeg!, permanent: true }, { ...raw!, permanent: true }])).toEqual(['deleted', 'deleted'])
+		})
 	})
 })
 
