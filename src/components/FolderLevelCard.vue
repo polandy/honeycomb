@@ -7,7 +7,7 @@ import type { FolderNode } from '../logic/folder-hierarchy.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { largeSubtreeText, levelSummaryText } from '../folders/folders-text.ts'
+import { DASH, largeSubtreeText, levelSummaryText } from '../folders/folders-text.ts'
 import { isLargeSubtree, scopeSums } from '../logic/folder-hierarchy.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -28,8 +28,8 @@ const cullLabel = computed(() => (props.includeSubfolders ? t('honeycomb', 'Cull
 			<h2 class="folder-level-card__name" translate="no">
 				{{ props.level.name }}
 			</h2>
-			<span class="folder-level-card__summary">{{ summary }}</span>
-			<span v-if="large" class="folder-level-card__summary">{{ largeSubtreeText() }}</span>
+			<span class="folder-level-card__summary">{{ props.loading === true ? DASH : summary }}</span>
+			<span v-if="large && props.loading !== true" class="folder-level-card__summary">{{ largeSubtreeText() }}</span>
 		</div>
 		<NcButton variant="primary" :disabled="!cullable || props.loading === true" @click="emit('cull')">
 			{{ cullLabel }}
