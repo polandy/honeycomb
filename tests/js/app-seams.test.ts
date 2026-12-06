@@ -55,4 +55,17 @@ describe('APP_SEAMS', () => {
 		root.dataset.protectOriginals = 'false'
 		expect(APP_SEAMS.originalsProtected()).toBe(false)
 	})
+
+	// spec: DELETE-002.39
+	it('takes the permanent deletion switch from the element the server renders, on when missing', () => {
+		const root = document.createElement('div')
+		root.id = 'honeycomb'
+		document.body.append(root)
+		expect(APP_SEAMS.permanentDelete()).toBe(true)
+
+		root.dataset.permanentDelete = 'false'
+		expect(APP_SEAMS.permanentDelete()).toBe(false)
+		root.dataset.permanentDelete = 'true'
+		expect(APP_SEAMS.permanentDelete()).toBe(true)
+	})
 })

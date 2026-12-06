@@ -115,6 +115,25 @@ test('deletes for good only the files marked permanent, and trashes a marked fil
 	})
 })
 
+// spec: DELETE-001.24
+test('refuses a file marked permanent while the admin forbids permanent deletion, and keeps it', async ({ page }) => {
+	const mount = `External ${randomUUID().slice(0, 8)}`
+	await withExternalStorage(mount, async () => {
+		const [jpeg, raw] = await uploadPair(page, mount)
+		occ(['config:app:set', 'honeycomb', 'allow_permanent_delete', '--value=no'])
+		try {
+			await withSmallTrashBin(async () => {
+				expect(await trash(page, [{ ...jpeg!, permanent: true }, { ...raw!, permanent: true }])).toEqual(['tooLarge', 'tooLarge'])
+			})
+		} finally {
+			occ(['config:app:delete', 'honeycomb', 'allow_permanent_delete'])
+		}
+		for (const name of PAIR) {
+			expect(await exists(page, `${mount}/${name}`)).toBe(true)
+		}
+	})
+})
+
 // spec: DELETE-001.9, DELETE-001.11
 test('trashes a Team folder pair past the trash bin size, since a Team folder keeps it, even when marked permanent', async ({ page }) => {
 	const mount = `Team ${randomUUID().slice(0, 8)}`

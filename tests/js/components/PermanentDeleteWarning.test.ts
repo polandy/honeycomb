@@ -40,6 +40,25 @@ describe('PermanentDeleteWarning', () => {
 		expect(wrapper.text()).toContain('The Nextcloud trash bin cannot keep these files. Deleted, they cannot be restored.')
 	})
 
+	// spec: DELETE-002.39
+	it('offers no delete for good while the administrator turned it off, lists the files and says why', async () => {
+		const wrapper = warning({ permanentDelete: false })
+
+		expect(wrapper.findAll('[role="dialog"] button').map((button) => button.text())).toEqual(['Close'])
+		expect(wrapper.text()).not.toContain('Delete permanently')
+		expect(wrapper.text()).toContain('Permanent deletion is turned off by the administrator.')
+		expect(wrapper.findAll('.trash-files__row')).toHaveLength(2)
+
+		await wrapper.findAll('[role="dialog"] button')[0]!.trigger('click')
+		expect(wrapper.emitted('cancel')).toHaveLength(1)
+		expect(wrapper.emitted('confirm')).toBeUndefined()
+	})
+
+	// spec: DELETE-002.39
+	it('offers delete for good when the switch is not turned off', () => {
+		expect(warning().findAll('[role="dialog"] button').map((button) => button.text())).toEqual(['Cancel', 'Delete permanently'])
+	})
+
 	// spec: DELETE-002.24
 	it('confirms on no key, neither on the dialog nor on the window', async () => {
 		const wrapper = warning()
