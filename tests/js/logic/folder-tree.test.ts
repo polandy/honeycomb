@@ -3,7 +3,7 @@
 import type { Branch, TreeFolder } from '../../../src/logic/folder-tree.ts'
 
 import { describe, expect, it } from 'vitest'
-import { OUTSIDE_GROUP, excludedBelow, excludedFrom, foldersToExpand, includedBy, ownPhotosMissing, ROOT, rowNoPhotos, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../../../src/logic/folder-tree.ts'
+import { excludedBelow, excludedFrom, foldersToExpand, includedBy, OUTSIDE_GROUP, ownPhotosMissing, ROOT, rowNoPhotos, rowOrphans, rowPictures, tickedBelow, treeKey, visibleRows } from '../../../src/logic/folder-tree.ts'
 
 const folder = (path: string, hasSubfolders = false): TreeFolder => ({ name: path.split('/').pop()!, path, hasSubfolders, pictures: 0, picturesBelow: 0, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 })
 const loaded = (...folders: TreeFolder[]): Branch => ({ state: 'loaded', folders })

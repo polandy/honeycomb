@@ -78,7 +78,7 @@ describe('LibrarySetup', () => {
 	it('brings the roots and Show folders into view after Add as root', async () => {
 		const scrolled: Element[] = []
 		const original = Element.prototype.scrollIntoView
-		Element.prototype.scrollIntoView = function (this: Element) {
+		Element.prototype.scrollIntoView = function(this: Element) {
 			scrolled.push(this)
 		}
 		try {
@@ -95,7 +95,7 @@ describe('LibrarySetup', () => {
 	it('does not scroll when a root is removed or a folder is refused', async () => {
 		const scrolled: Element[] = []
 		const original = Element.prototype.scrollIntoView
-		Element.prototype.scrollIntoView = function (this: Element) {
+		Element.prototype.scrollIntoView = function(this: Element) {
 			scrolled.push(this)
 		}
 		try {

@@ -7,8 +7,8 @@ import type { Folder } from '../api/index.ts'
 
 import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import LibraryRoots from './LibraryRoots.vue'
 import AppIcon from './AppIcon.vue'
+import LibraryRoots from './LibraryRoots.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
@@ -64,7 +64,11 @@ watch(() => roots.value.length, async (now, before) => {
 				:listFolders="props.listFolders"
 				:check="props.check"
 				@update="roots = $event" />
-			<NcButton ref="showFolders" variant="primary" :disabled="roots.length === 0" @click="emit('save', roots)">
+			<NcButton
+				ref="showFolders"
+				variant="primary"
+				:disabled="roots.length === 0"
+				@click="emit('save', roots)">
 				{{ t('honeycomb', 'Show folders') }}
 			</NcButton>
 		</section>
