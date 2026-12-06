@@ -27,7 +27,7 @@ final class FakeImmichConnectionRows implements ImmichConnectionRows {
 		}
 		foreach ($this->positions->rows as $userId => $positions) {
 			foreach (array_keys($positions) as $connectionId) {
-				$pairs[] = [(string)$connectionId, (string)$userId];
+				$pairs[] = [$connectionId, $userId];
 			}
 		}
 		return array_values(array_unique($pairs, SORT_REGULAR));

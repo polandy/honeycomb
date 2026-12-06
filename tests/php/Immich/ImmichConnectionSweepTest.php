@@ -188,11 +188,12 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 	// spec: IMMICH-003.12
 	public function testTheRowOfAnAssetImmichNoLongerHoldsIsRemovedButTrashedAndArchivedOnesStay(): void {
+		$this->keepOnlyThePhone();
 		$this->library->add(self::OTHER, 1_795_000_001, 0, ['trashedAt' => '2026-11-19T09:00:00.000Z']);
 		$this->decide('alice', 'alice-phone', self::OTHER);
 		$this->decide('alice', 'alice-phone', self::GONE);
 
-		$this->assertSame(2, $this->sweep()->sweep());
+		$this->assertSame(0, $this->sweep()->sweep());
 		$this->assertArrayHasKey('alice-phone/' . self::GONE, $this->store->rows);
 		$this->now += 7 * 86_400;
 
@@ -216,6 +217,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 	// spec: IMMICH-003.29
 	public function testAnUnchangedConnectionAndAFirstSightKeepTheirRows(): void {
+		$this->keepOnlyThePhone();
 		$this->sweep()->sweep();
 		$this->sweep()->sweep();
 
@@ -225,6 +227,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 	// spec: IMMICH-003.29
 	public function testAConnectionWhoseAccountChangedLosesItsRowsAndPositionAndKeepsTheNewAccount(): void {
+		$this->keepOnlyThePhone();
 		$this->sweep()->sweep();
 		$this->account = 'account-2';
 
@@ -239,6 +242,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 	// spec: IMMICH-003.29
 	public function testAConnectionWhoseUrlChangedLosesItsRows(): void {
+		$this->keepOnlyThePhone();
 		$this->sweep()->sweep();
 		$this->files->files[self::PATH] = str_replace('immich-server', 'other-server', $this->files->files[self::PATH]);
 
@@ -248,6 +252,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 	// spec: IMMICH-003.29
 	public function testAnAccountImmichCannotNameKeepsTheRowsAndTheOldFingerprint(): void {
+		$this->keepOnlyThePhone();
 		$this->sweep()->sweep();
 		$this->immichRoute('GET /users/me', static fn (): array => [403, '{}', 'application/json']);
 		$this->account = 'account-2';
@@ -257,6 +262,11 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 		$this->immichRoute('GET /users/me', fn (): array => [200, json_encode(['id' => $this->account, 'name' => 'Alice'], JSON_THROW_ON_ERROR), 'application/json']);
 		$this->assertSame(1, $this->sweep()->sweep());
+	}
+
+	/** Drops the seeded rows of the connections gone from the file, so a count shows only the rule under test. */
+	private function keepOnlyThePhone(): void {
+		unset($this->store->rows['alice-removed/' . self::ASSET], $this->store->rows['handed-over/' . self::ASSET], $this->positions->rows['alice']['alice-removed'], $this->positions->rows['alice']['handed-over']);
 	}
 
 	private function keyOfLastRequest(): string {

@@ -158,6 +158,13 @@ clears it; a run that finds it still missing a week after removes the row (IMMIC
 rows leave it null. The fixture `honeycomb.json` gains the column and `honeycomb-0.2.0.json` stays
 frozen.
 
+## Amendment 2026-12-06: the retired Immich connections
+
+`Version000204Date20261206130000` creates `honeycomb_immich_retired` (`connection_id`,
+`user_id`, `retired_at`, unique per user and connection): when the daily sweep first found a
+connection gone from the connections file (ADR 0084). The fixture `honeycomb.json` gains the
+table and `honeycomb-0.2.0.json` stays frozen.
+
 ## Consequences
 
 - A fresh install runs one migration.

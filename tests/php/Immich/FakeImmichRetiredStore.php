@@ -25,7 +25,7 @@ final class FakeImmichRetiredStore implements ImmichRetiredStore {
 		$all = [];
 		foreach ($this->rows as $userId => $connections) {
 			foreach ($connections as $connectionId => $at) {
-				$all[] = new RetiredConnection((string)$connectionId, (string)$userId, $at);
+				$all[] = new RetiredConnection($connectionId, $userId, $at);
 			}
 		}
 		return $all;

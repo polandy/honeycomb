@@ -36,6 +36,7 @@ final class UserRowStoreRegistryTest extends TestCase {
 	}
 
 	public function testTheRegistryHoldsEveryMapperThatForgetsDeletedUsers(): void {
+		/** @var list<class-string> $registered the constructor's parameter types */
 		$registered = array_map(
 			static fn (\ReflectionParameter $parameter): string => (string)$parameter->getType(),
 			(new \ReflectionMethod(UserRowStores::class, '__construct'))->getParameters(),
