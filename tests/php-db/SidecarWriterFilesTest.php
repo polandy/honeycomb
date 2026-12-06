@@ -96,6 +96,18 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$this->assertSame(['IMG_0001.NEF', 'IMG_0001.NEF.xmp', self::PART], $this->stored($photos));
 	}
 
+	// spec: XMP-002.18
+	public function testTheStoredSizeEqualsTheSentLengthAfterARealSave(): void {
+		$photos = $this->photos($this->uid);
+		$sidecar = $this->sidecarWithPart($photos);
+		$photos->newFile('IMG_0001.JPG', 'jpeg');
+
+		$results = $this->save([$this->existing($sidecar, self::NEW), ['path' => '/Photos/IMG_0001.JPG.xmp', 'content' => base64_encode(self::FRESH)]]);
+
+		$this->assertSame([SidecarResult::Saved, SidecarResult::Saved], [$results[0]['result'], $results[1]['result']]);
+		$this->assertSame([strlen(self::NEW), strlen(self::FRESH)], [$results[0]['size'] ?? null, $results[1]['size'] ?? null]);
+	}
+
 	// spec: XMP-002.13
 	public function testLeavesASidecarChangedSinceItWasRead(): void {
 		$photos = $this->photos($this->uid);

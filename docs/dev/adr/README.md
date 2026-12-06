@@ -50,6 +50,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Nextcloud support window, nightly canary | [0070](0070-next-major-nightly-and-support-window.md) |
 | Nightly mutation-testing report | [0078](0078-nightly-mutation-testing-report.md) |
 | A switch that protects the originals from trash and move | [0079](0079-protect-originals-switch.md) |
+| What a sidecar save guarantees and what it does not | [0080](0080-sidecar-write-guarantees.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),
