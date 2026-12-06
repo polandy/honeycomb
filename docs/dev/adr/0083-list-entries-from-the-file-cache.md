@@ -1,6 +1,6 @@
 # 0083 – The entries listing reads file cache rows, not nodes
 
-- Status: proposed, awaiting owner approval
+- Status: accepted
 - Date: 2026-12-06
 - Amends: [0082](0082-the-entries-endpoint-caps-pictures.md)
 
