@@ -92,8 +92,11 @@ sudo -u www-data php /var/www/nextcloud/occ honeycomb:cleanup --all
 ```
 
 `--dry-run` prints how many rows each table holds and deletes nothing; `--dry-run` needs
-`--all`. The real run prints how many rows went from each table, in one transaction: if the
-database fails, nothing is deleted and the command exits non-zero. The tables, the
+`--all`. The real run prints the same counts and asks "Delete these rows? This cannot be undone."
+(default no); after a no it removes nothing and exits `0`. Without a terminal, in a script, it
+removes nothing and exits `1` unless you add `--force`, which skips the question. It then
+prints how many rows went from each table, in one transaction: if the database fails,
+nothing is deleted and the command exits non-zero. The tables, the
 `oc_migrations` rows and the app's state stay, so honeycomb keeps working, empty. Run it before
 `occ app:remove honeycomb`; the pictures and sidecars in the users' folders are not touched.
 
@@ -107,7 +110,9 @@ sudo -u www-data php /var/www/nextcloud/occ honeycomb:cleanup --all --drop
 sudo -u www-data php /var/www/nextcloud/occ app:remove honeycomb
 ```
 
-The dry run names the tables it would drop. The drop removes them, also those of older releases,
+The dry run names the tables it would drop. The real run names them too and asks the same
+question; `--force` skips it and is needed in a script. The drop removes them, also those of
+older releases,
 and honeycomb's rows in `oc_migrations`, `oc_preferences`, `oc_jobs` and `oc_appconfig`;
 `--drop` needs `--all`. It is not one
 transaction: if the database fails, it names the failure and exits non-zero, and running it again

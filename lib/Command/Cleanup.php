@@ -24,11 +24,14 @@ final class Cleanup extends Command {
 	private const string ALL = 'all';
 	private const string DRY_RUN = 'dry-run';
 	private const string DROP = 'drop';
+	private const string QUESTION = 'Delete these rows? This cannot be undone.';
+	private const string DECLINED = 'Nothing was removed.';
 
 	public function __construct(
 		private OrphanedFlags $orphans,
 		private AppData $data,
 		private AppRemoval $removal,
+		private DeletionConfirm $confirm,
 	) {
 		parent::__construct(self::NAME);
 	}
@@ -38,7 +41,8 @@ final class Cleanup extends Command {
 		$this->setDescription('Removes the flags of files deleted for good or lying in a trash bin; a restored file comes back unflagged. With --all it deletes every honeycomb row of every user.')
 			->addOption(self::ALL, null, InputOption::VALUE_NONE, 'Empty all honeycomb tables and the users\' honeycomb preferences')
 			->addOption(self::DROP, null, InputOption::VALUE_NONE, 'With --all: drop the honeycomb tables and delete its migrations, background jobs and app config, so the app can be removed or installed fresh')
-			->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'With --all: only print how many rows each table holds, or with --drop which tables would go');
+			->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'With --all: only print how many rows each table holds, or with --drop which tables would go')
+			->addOption(DeletionConfirm::FORCE, 'f', InputOption::VALUE_NONE, 'Delete without asking; --all and --drop ask first, and need this without a terminal');
 	}
 
 	#[\Override]
@@ -52,34 +56,60 @@ final class Cleanup extends Command {
 			return self::FAILURE;
 		}
 		if ($input->getOption(self::DROP)) {
-			return $this->drop($output, (bool)$input->getOption(self::DRY_RUN));
+			return $this->drop($input, $output);
 		}
 		if ($input->getOption(self::ALL)) {
-			return $this->all($output, (bool)$input->getOption(self::DRY_RUN));
+			return $this->all($input, $output);
 		}
 		$removed = $this->orphans->remove();
 		$output->writeln("Removed $removed orphaned flag " . ($removed === 1 ? 'row' : 'rows') . '.');
 		return self::SUCCESS;
 	}
 
-	private function all(OutputInterface $output, bool $dryRun): int {
+	private function all(InputInterface $input, OutputInterface $output): int {
+		$dryRun = (bool)$input->getOption(self::DRY_RUN);
 		try {
-			$rows = $dryRun ? $this->data->count() : $this->data->empty();
+			$rows = $this->data->count();
 		} catch (\Throwable $e) {
-			$output->writeln('<error>' . ($dryRun ? 'Could not count' : 'Could not empty') . ' the honeycomb tables: ' . $e->getMessage() . '</error>');
+			$output->writeln('<error>Could not count the honeycomb tables: ' . $e->getMessage() . '</error>');
 			return self::FAILURE;
 		}
 		foreach ($rows as $table => $count) {
 			$output->writeln("$table: $count");
 		}
 		$total = array_sum($rows);
-		$output->writeln($dryRun ? "Dry run: $total rows would be removed, nothing was deleted." : "Removed $total rows.");
+		if ($dryRun) {
+			$output->writeln("Dry run: $total rows would be removed, nothing was deleted.");
+			return self::SUCCESS;
+		}
+		$stop = $this->confirm->stopCode($input, $output, self::QUESTION, self::DECLINED);
+		if ($stop !== null) {
+			return $stop;
+		}
+		try {
+			$removed = array_sum($this->data->empty());
+		} catch (\Throwable $e) {
+			$output->writeln('<error>Could not empty the honeycomb tables: ' . $e->getMessage() . '</error>');
+			return self::FAILURE;
+		}
+		$output->writeln("Removed $removed rows.");
 		return self::SUCCESS;
 	}
 
-	private function drop(OutputInterface $output, bool $dryRun): int {
+	private function drop(InputInterface $input, OutputInterface $output): int {
+		$dryRun = (bool)$input->getOption(self::DRY_RUN);
 		try {
-			$tables = $dryRun ? $this->removal->tables() : $this->removal->remove();
+			$tables = $this->removal->tables();
+			if (!$dryRun) {
+				foreach ($tables as $table) {
+					$output->writeln("Would drop $table");
+				}
+				$stop = $this->confirm->stopCode($input, $output, self::QUESTION, self::DECLINED);
+				if ($stop !== null) {
+					return $stop;
+				}
+				$tables = $this->removal->remove();
+			}
 		} catch (\Throwable $e) {
 			$output->writeln('<error>Could not ' . ($dryRun ? 'list' : 'drop') . ' the honeycomb tables: ' . $e->getMessage() . '</error>');
 			return self::FAILURE;

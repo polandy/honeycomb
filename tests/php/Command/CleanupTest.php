@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Command;
 
 use OCA\Honeycomb\Command\Cleanup;
+use OCA\Honeycomb\Command\DeletionConfirm;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\Store\AppData;
@@ -26,7 +27,7 @@ final class CleanupTest extends TestCase {
 		$files = new FakeExistingFiles();
 		$files->vanished = [7];
 		$files->trashed = [8];
-		return new Cleanup(new OrphanedFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]));
+		return new Cleanup(new OrphanedFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
 	}
 
 	// spec: DECISIONS-001.32

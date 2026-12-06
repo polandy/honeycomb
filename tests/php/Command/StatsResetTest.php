@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Command;
 
+use OCA\Honeycomb\Command\DeletionConfirm;
 use OCA\Honeycomb\Command\StatsReset;
 use OCA\Honeycomb\Service\Stats\StatsReset as StatsResetService;
 use OCA\Honeycomb\Tests\Service\FakeStatsStore;
@@ -30,7 +31,7 @@ final class StatsResetTest extends TestCase {
 	private function command(): StatsReset {
 		$users = $this->createStub(IUserManager::class);
 		$users->method('userExists')->willReturnCallback(static fn (string $uid): bool => in_array($uid, ['alice', 'bob', 'carol'], true));
-		return new StatsReset(new StatsResetService($this->store), $users);
+		return new StatsReset(new StatsResetService($this->store), $users, new DeletionConfirm());
 	}
 
 	private function tester(): CommandTester {

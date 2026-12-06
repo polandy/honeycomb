@@ -387,6 +387,20 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   the given order, and nothing of the others; more than 60,000 ids, a file id given twice or one
   that is not a positive integer answers `400`
 
+### DECISIONS-001.46 – Deleting everything needs a yes or --force
+
+- **Given** rows in the honeycomb tables
+- **When** an admin runs `occ honeycomb:cleanup --all` or `--all --drop` in a terminal
+- **Then** the command prints the row counts (with `--drop` the tables), asks "Delete these rows?
+  This cannot be undone." with the default no, and deletes only after a yes; after a no it
+  deletes nothing, prints "Nothing was removed." and exits `0`
+
+- **Given** the same rows and no terminal
+- **When** an admin runs either without `--force`
+- **Then** nothing is deleted, one line names `--force` and the command exits `1`; with `--force`
+  it deletes without asking, and `--dry-run` never asks; `occ honeycomb:stats:reset` asks
+  through the same class (STATS-001.3)
+
 ## Out of scope
 
 Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XMP sidecars (M5).
@@ -416,3 +430,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-04 | The clean-up also removes the rows of files in a Team folder's trash bin (DECISIONS-001.32, review 2026-12-02 B7) |
 | 2026-12-05 | A large save is sent in requests of at most 2,000 files (.43, review H11) |
 | 2026-12-06 | A save without an answer is settled by looking up the server's flags (.44, .45, arch review H17) |
+| 2026-12-06 | `cleanup --all` and `--drop` ask first and need `--force` without a terminal (.46, arch review H20) |
