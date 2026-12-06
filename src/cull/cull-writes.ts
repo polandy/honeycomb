@@ -7,7 +7,7 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { CountSign } from '../logic/stats-counts.ts'
 import type { ShownDecisions } from './cull-core.ts'
 import type { useCullFlags } from './cull-flags.ts'
-import type { SidecarWrites } from './cull-seams.ts'
+import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 
 import { readonly, shallowRef } from 'vue'
 import { changedFields, decisionsAt, takenBack } from '../logic/decision-change.ts'

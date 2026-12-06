@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { SidecarWrites } from '../../src/cull/cull-seams.ts'
+import type { SidecarWrites } from '../../src/logic/sidecar-writes.ts'
 import type { FlagApi, FlagItem, SidecarEtagItem } from '../../src/cull/flags-api.ts'
 import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
 import type { LibraryApi } from '../../src/folders/folders.ts'

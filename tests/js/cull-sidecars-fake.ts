@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { SidecarWrites } from '../../src/cull/cull-seams.ts'
+import type { SidecarWrites } from '../../src/logic/sidecar-writes.ts'
 import type { Decision, StoredDecision } from '../../src/logic/decision.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'

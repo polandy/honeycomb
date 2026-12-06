@@ -36,8 +36,6 @@ const props = defineProps<{
 	</NcContent>
 </template>
 
-<style src="../app/app-global.css" />
-
 <style scoped>
 .app-layout__content {
 	display: flex;
