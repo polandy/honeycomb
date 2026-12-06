@@ -1,6 +1,6 @@
 # 0084 – Images are served on one fixed path with the file id as a query parameter
 
-- Status: proposed, awaiting owner approval
+- Status: accepted (owner approved 2026-12-06)
 - Date: 2026-12-06
 - Amends: [0010](0010-image-endpoint-and-background-previews.md)
 
