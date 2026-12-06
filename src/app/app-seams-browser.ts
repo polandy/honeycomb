@@ -9,6 +9,16 @@ import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { onBrowserPageHide } from '../shared/page-hide.ts'
 import { browserDay } from '../statistics/year-review-hint.ts'
 
+/** The browser's address changes: the hash, and the history entry shown. */
+function onBrowserHashChange(run: () => void): () => void {
+	window.addEventListener('hashchange', run)
+	window.addEventListener('popstate', run)
+	return () => {
+		window.removeEventListener('hashchange', run)
+		window.removeEventListener('popstate', run)
+	}
+}
+
 const MS_PER_SECOND = 1000
 
 /** The seams of the browser: storage, timers, page events, full screen and the clocks. */
@@ -17,6 +27,8 @@ export interface BrowserSeams {
 	schedule?: Schedule
 	/** Writes the waiting sidecars when the page hides (XMP-003.29). */
 	onPageHide?: OnPageHide
+	/** Runs `run` on each change of the page address, e.g. by the back button, until the returned stop is called (XMP-008.22). */
+	onHashChange?: (run: () => void) => () => void
 	toggleFullscreen?: (element: HTMLElement) => void
 	/** A monotonic clock in ms, which active time is measured by (STATS-001.35). */
 	clock?: () => number
@@ -31,6 +43,7 @@ export const BROWSER_SEAMS = {
 	storage: () => window.localStorage,
 	schedule: browserSchedule,
 	onPageHide: onBrowserPageHide,
+	onHashChange: onBrowserHashChange,
 	toggleFullscreen: toggleBrowserFullscreen,
 	clock: () => performance.now(),
 	today: browserDay,

@@ -23,7 +23,7 @@ function setup(open: boolean) {
 }
 
 describe('useCullBack', () => {
-	// spec: XMP-008.21
+	// spec: XMP-008.22
 	it('leaves the open cull when the address no longer names one', () => {
 		const { leave, back } = setup(true)
 
@@ -32,7 +32,7 @@ describe('useCullBack', () => {
 		expect(leave).toHaveBeenCalledTimes(1)
 	})
 
-	// spec: XMP-008.21
+	// spec: XMP-008.22
 	it('puts the address back when the user stays', () => {
 		const { leave, stay, back } = setup(true)
 
@@ -42,7 +42,7 @@ describe('useCullBack', () => {
 		expect(stay).toHaveBeenCalledTimes(1)
 	})
 
-	// spec: XMP-008.21
+	// spec: XMP-008.22
 	it('ignores an address that still names a cull, and a closed cull', () => {
 		const named = setup(true)
 		named.back(locationHash(SET, 5))

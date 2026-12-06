@@ -71,6 +71,10 @@ import { useDeleteFlow } from '../trash/delete-flow.ts'
 import { useAppDialogs } from './app-dialogs.ts'
 import { APP_SEAMS } from './app-seams.ts'
 import { useFolderSetOpening } from './app-source.ts'
+import { locationHash } from '../logic/cull-location.ts'
+import { useCullBack } from '../cull/cull-back.ts'
+import { useLeavePrompt } from '../cull/leave-prompt.ts'
+import LeaveCullDialog from '../components/LeaveCullDialog.vue'
 
 const props = withDefaults(defineProps<AppSeams>(), APP_SEAMS)
 
@@ -137,6 +141,7 @@ const resume = useResume(recent.positions, { folderSet: () => folderSet.value, p
 // Flag rows, ETag records and held sidecar writes that closing the tab could lose (XMP-008.19).
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
+const leavePrompt = useLeavePrompt(() => pendingWrites.value)
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value), openFirstUndecided })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 recent.refresh()
@@ -153,11 +158,18 @@ provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture
 
 /** The file the loupe shows, null while it is closed. */
 const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))
-const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, shownFileId: shownFile, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
+const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, shownFileId: shownFile, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
 	pickerOpen.value = false
 	home.hide()
 }, choose: (target) => ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true) })
 const { openFolderSet } = source
+useCullBack({
+	listen: props.onHashChange,
+	hash: () => props.location.read(),
+	open: () => folderSet.value !== null && !home.shown.value,
+	leave: (stay) => leavePrompt.request(home.back, stay),
+	stay: () => props.location.write(locationHash(folderSet.value, shownFile())),
+})
 /** Lists the open folder set again (DECISIONS-002.18). */
 function reloadFolder() {
 	source.reload()
@@ -214,7 +226,7 @@ useHotkeys(() => {
 		@openConnection="openConnection"
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
-		@openFolders="home.back"
+		@openFolders="leavePrompt.request(home.back)"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
@@ -277,6 +289,7 @@ useHotkeys(() => {
 			:imageUrl="pictureUrl"
 			:container="loupe !== null ? '.photo-loupe' : undefined"
 			:held="loupe !== null && !viewState.gestureGuideSeen.value" />
+		<LeaveCullDialog v-if="leavePrompt.asking.value" @cancel="leavePrompt.cancel" @confirm="leavePrompt.confirm" />
 		<CullFinished v-if="cullFinished.numbers.value !== null" :numbers="cullFinished.numbers.value" v-bind="finishedCard" />
 		<SeriesCompareScreen ref="seriesScreen" />
 		<SettingsDialog

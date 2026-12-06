@@ -179,6 +179,17 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   picture is left or idle as before, and when the page is gone its flag row, saved by
   XMP-008.20, lets the next visit's take-over write the sidecar
 
+### XMP-008.22 – Leaving the cull inside the app asks while a save is pending
+
+- **Given** a cull with a flag save waiting or sent, or a sidecar write held (XMP-008.19)
+- **When** the user opens *Library* in the navigation, or presses back to an address that names no
+  cull
+- **Then** a dialog asks *Leave with unsaved decisions?*; *Leave* shows the folders, which send the
+  pending writes first as before, and *Cancel* keeps the cull open and puts its address back; with
+  nothing pending it leaves without asking. A failed save is no pending write: it is taken back
+  and reported (XMP-008.15), so it asks nothing. While the folders list covers the cull, the
+  address names no cull
+
 ## Out of scope
 
 - Moving and deleting, which check their own rights (MOVE-002, DELETE-001).
@@ -199,3 +210,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-04 | Review 2026-12-02 U7: the flag save error offers *Try again* (.18) |
 | 2026-12-05 | Arch review H06a: leaving with unsaved decisions asks first (.19) |
 | 2026-12-06 | Arch review H06c: hiding the page sends the waiting flags as `keepalive` and starts no read (.20, .21) |
+| 2026-12-06 | #591: leaving the cull inside the app asks while a save is pending, and the address follows the shown view (.22) |
