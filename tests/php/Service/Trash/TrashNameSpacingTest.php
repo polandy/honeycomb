@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
+use OCA\Honeycomb\Service\Support\Pause;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
+use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -24,10 +26,10 @@ final class TrashNameSpacingTest extends TestCase {
 		$this->clock = new FakeClock();
 	}
 
-	private function spacing(?FakeLocks $locks = null): TrashNameSpacing {
+	private function spacing(?FakeLocks $locks = null, ?FakeCacheFactory $caches = null): TrashNameSpacing {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
-		return new TrashNameSpacing($time, $this->clock, $locks ?? new FakeLocks());
+		return new TrashNameSpacing($time, $this->clock, $locks ?? new FakeLocks(), $caches ?? new FakeCacheFactory());
 	}
 
 	/**
@@ -98,32 +100,98 @@ final class TrashNameSpacingTest extends TestCase {
 	}
 
 	// spec: DELETE-001.22
-	public function testAnotherRequestsFileOfTheNameInTheSameSecondWaitsForTheNext(): void {
-		$spacing = $this->spacing(new FakeLocks(['honeycomb/trash/alice/IMG_0001.JPG/100']));
+	public function testAFileOfTheNameAnotherRequestEndedItsDeleteForInTheSameSecondWaitsForTheNext(): void {
+		$locks = new FakeLocks();
+		$caches = new FakeCacheFactory();
+		$this->spacing($locks, $caches)->trash('alice', 'IMG_0001.JPG', $this->trash('first'));
+		$locks->releaseAll();
 
-		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+		$this->spacing($locks, $caches)->trash('alice', 'IMG_0001.JPG', $this->trash('other'));
 
-		$this->assertSame(['mine' => 101], $this->ranAt);
+		$this->assertSame(['first' => 100, 'other' => 101], $this->ranAt);
 		$this->assertSame([101], $this->clock->pauses);
 	}
 
 	// spec: DELETE-001.22
-	public function testAnotherRequestsFileTrashedAcrossTheSecondBoundaryKeepsTheNextSecondToo(): void {
-		$spacing = $this->spacing(new FakeLocks(['honeycomb/trash/alice/IMG_0001.JPG/101']));
+	public function testADeleteStalledPastTheSecondItStartedInKeepsTheSecondItEndedIn(): void {
+		$locks = new FakeLocks();
+		$caches = new FakeCacheFactory();
+		$this->spacing($locks, $caches)->trash('alice', 'IMG_0001.JPG', $this->trash('stalled', seconds: 3));
+		$locks->releaseAll();
 
-		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+		$this->spacing($locks, $caches)->trash('alice', 'IMG_0001.JPG', $this->trash('other'));
 
-		$this->assertSame(['mine' => 102], $this->ranAt);
-		$this->assertSame([101, 102], $this->clock->pauses);
+		$this->assertSame(['stalled' => 100, 'other' => 104], $this->ranAt);
+		$this->assertSame([104], $this->clock->pauses);
+	}
+
+	// spec: DELETE-001.22
+	public function testAFileOfTheNameAnotherRequestIsDeletingWaitsUntilItEnds(): void {
+		$locks = new FakeLocks(['honeycomb/trash/alice/IMG_0001.JPG']);
+		$clock = $this->clock;
+		$pause = new class($clock, $locks) implements Pause {
+			public function __construct(
+				private FakeClock $clock,
+				private FakeLocks $locks,
+			) {
+			}
+
+			#[\Override]
+			public function until(int $second): void {
+				$this->clock->until($second);
+				$this->locks->releaseAll();
+			}
+
+			#[\Override]
+			public function forMilliseconds(int $milliseconds): void {
+				$this->clock->forMilliseconds($milliseconds);
+			}
+		};
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturnCallback(fn (): int => $clock->now);
+
+		(new TrashNameSpacing($time, $pause, $locks, new FakeCacheFactory()))->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+
+		$this->assertSame(['mine' => 101], $this->ranAt);
+		$this->assertSame([101], $clock->pauses);
 	}
 
 	// spec: DELETE-001.22
 	public function testAnotherUsersFileOfTheNameDoesNotWait(): void {
-		$spacing = $this->spacing(new FakeLocks(['honeycomb/trash/bob/IMG_0001.JPG/100']));
+		$caches = new FakeCacheFactory();
+		$this->spacing(null, $caches)->trash('bob', 'IMG_0001.JPG', $this->trash('bobs'));
 
-		$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+		$this->spacing(null, $caches)->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
 
-		$this->assertSame(['mine' => 100], $this->ranAt);
+		$this->assertSame(['bobs' => 100, 'mine' => 100], $this->ranAt);
 		$this->assertSame([], $this->clock->pauses);
+	}
+
+	// spec: DELETE-001.22
+	public function testTheEndOfADeleteIsKeptForAFewSecondsOnly(): void {
+		$caches = new FakeCacheFactory();
+
+		$this->spacing(null, $caches)->trash('alice', 'IMG_0001.JPG', $this->trash('first'));
+
+		$this->assertSame([5], $caches->lifetimes);
+	}
+
+	// spec: DELETE-001.22
+	public function testTheNameIsHeldWhileItsDeleteRunsAndFreeAfterAFailedOne(): void {
+		$locks = new FakeLocks();
+		$busy = 'honeycomb/trash/alice/IMG_0001.JPG';
+		$heldDuring = null;
+
+		try {
+			$this->spacing($locks)->trash('alice', 'IMG_0001.JPG', function () use ($locks, $busy, &$heldDuring): never {
+				$heldDuring = isset($locks->held[$busy]);
+				throw new \RuntimeException('storage');
+			});
+		} catch (\RuntimeException) {
+			// The failure is the point of this case.
+		}
+
+		$this->assertTrue($heldDuring);
+		$this->assertArrayNotHasKey($busy, $locks->held);
 	}
 }
