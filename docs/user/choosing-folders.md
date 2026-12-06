@@ -4,6 +4,13 @@ honeycomb culls a *folder set*: one or more folders you tick in the folder picke
 *Open folders…* in the navigation and by the folder set's name in the grid's toolbar; the start
 screen is *Library* ([culling a shoot](culling.md)).
 
+## When the library does not load
+
+The *Library* screen shows dashes instead of numbers while the folders load or when they could
+not be loaded, and "Counting…" while honeycomb is still summarising folders, so a total never
+changes under your eye. After a failure, **Try again** reads the folders again, and the cull
+button of a folder stays disabled until they are read.
+
 ## The folder tree
 
 The picker shows your Nextcloud folders as a tree, starting with the folders in your home
