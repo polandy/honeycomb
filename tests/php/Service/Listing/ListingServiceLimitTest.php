@@ -28,7 +28,7 @@ final class ListingServiceLimitTest extends TestCase {
 		$manager->method('getMetadataForFiles')->willReturnCallback(
 			static fn (array $ids): array => array_intersect_key($metadata, array_flip($ids)),
 		);
-		return new ListingService(new UserFolderResolver($root), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill(), $pictureLimit, $listedLimit);
+		return new ListingService(new UserFolderResolver($root), $this->listedFiles(), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill(), $pictureLimit, $listedLimit);
 	}
 
 	// spec: LISTING-001.6

@@ -69,6 +69,11 @@ scan of the folder.
 
 ## When a sidecar cannot be written
 
+honeycomb checks the stored size after each write; a sidecar that was stored with another size
+counts as a failed write, and honeycomb leaves the file as it is and reads it again on the next
+round. Keep the Versions app on for folders with sidecars
+([ADR 0080](../dev/adr/0080-sidecar-write-guarantees.md)).
+
 A failed write names its reason, for example *Could not write 2 sidecars. You may not change this
 sidecar or create files in its folder* (with *More reasons in Details* when they differ);
 the change is taken back for that photo, so it shows what its sidecars still hold, and

@@ -34,8 +34,8 @@ final class ListingScaleTest extends DbTestCase {
 	private const int MIB = 1_048_576;
 
 	// The measured value plus 25 %; raised only in a pull request that says why (docs/dev/performance.md Scale budgets).
-	private const int LISTING_QUERIES = 990;
-	private const int LISTING_MIB = 224;
+	private const int LISTING_QUERIES = 430;
+	private const int LISTING_MIB = 104;
 	private const int PICKER_COUNT_QUERIES = 8;
 	private const int PICKER_COUNT_MIB = 55;
 	private const int FLAG_SAVE_QUERIES = 825;
@@ -93,6 +93,19 @@ final class ListingScaleTest extends DbTestCase {
 		$this->assertTrue($listing['truncated']);
 		$this->assertSame(self::PAIRS, $listing['total']);
 		$this->assertCount(2 * Limits::PICTURES, $listing['entries']);
+	}
+
+	// spec: LISTING-001.22
+	public function testASmallerFolderSetListsWithinTheSameBudget(): void {
+		$source = Server::get(FolderPictureSource::class);
+		$excluded = array_map(static fn (int $folder): string => sprintf('/%s/%03d', self::FIXTURE, $folder), range(0, self::FOLDERS / 5 - 1));
+		$query = ['path' => '/' . self::FIXTURE, 'subfolders' => true, 'excluded' => $excluded, 'pairing' => PairingRules::defaults()];
+
+		$listing = $this->measured('entries listing of four fifths', self::LISTING_QUERIES, self::LISTING_MIB, static fn (): array => $source->listing(self::user(), $query)->jsonSerialize());
+
+		$this->assertFalse($listing['truncated']);
+		$this->assertSame(self::PAIRS * 4 / 5, $listing['total']);
+		$this->assertCount(2 * self::PAIRS * 4 / 5, $listing['entries']);
 	}
 
 	public function testThePickerCountsThePicturesBelowTheRoot(): void {
