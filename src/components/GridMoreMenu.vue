@@ -13,7 +13,7 @@ import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
-defineProps<{
+const props = withDefaults(defineProps<{
 	/** How many folders the cull's pictures are in. */
 	folders: number
 	tileSize: number
@@ -42,7 +42,9 @@ defineProps<{
 	reducible: number
 	/** Whether an admin protects the originals, which hides *Review rejects* and the *Files* group (ADR 0079). */
 	originalsProtected: boolean
-}>()
+	/** Whether the pointer is coarse, which has no keys to hint at. */
+	touch?: boolean
+}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -70,6 +72,7 @@ const emit = defineEmits<{
 			:groupByFolder="groupByFolder"
 			:fileNames="fileNames"
 			:sortOrder="sortOrder"
+			:touch="props.touch"
 			@update:tileSize="emit('update:tileSize', $event)"
 			@update:groupByFolder="emit('update:groupByFolder', $event)"
 			@update:fileNames="emit('update:fileNames', $event)"
@@ -99,7 +102,7 @@ const emit = defineEmits<{
 				</template>
 				{{ t('honeycomb', 'Review rejects') }}
 				<span class="grid-more-menu__count">{{ formatNumber(rejected) }}</span>
-				<kbd class="grid-more-menu__key" translate="no">{{ keyCap('review-rejects') }}</kbd>
+				<kbd v-if="!props.touch" class="grid-more-menu__key" translate="no">{{ keyCap('review-rejects') }}</kbd>
 			</NcButton>
 			<NcButton
 				class="grid-more-menu__narrow"
@@ -236,6 +239,14 @@ const emit = defineEmits<{
 	margin: 0;
 	border: none;
 	border-top: 1px solid var(--color-border);
+}
+
+/* A long label wraps, with its count beside it, instead of ending in an ellipsis. */
+.grid-more-menu :deep(.button-vue__text) {
+	overflow: visible;
+	text-align: start;
+	text-overflow: clip;
+	white-space: normal;
 }
 
 /* From 900 px the toolbar shows these itself (GridToolbar). */

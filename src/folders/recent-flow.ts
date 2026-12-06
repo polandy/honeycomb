@@ -114,6 +114,8 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 		dismissFailure: () => {
 			failed.value = null
 		},
+		/** The stored positions, the most recent first. */
+		stored: positions,
 		/** The stored position of the folder set, or null. */
 		positionOf: (folderSet: FolderSet) => positionOf(positions.value, folderSet),
 		/** The positions API for the resume flow; a saved position is listed first. */

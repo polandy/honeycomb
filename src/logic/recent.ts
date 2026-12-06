@@ -30,3 +30,8 @@ export function withPosition(positions: readonly ResumePosition[], saved: Resume
 	const key = folderSetKey(saved.folderSet)
 	return [saved, ...positions.filter((position) => folderSetKey(position.folderSet) !== key)].slice(0, RECENT_LIMIT)
 }
+
+/** The most recent position that still has undecided photos, which *Continue* offers (FOLDERS-007.26). */
+export function continuePosition(positions: readonly ResumePosition[]): ResumePosition | null {
+	return positions.find((position) => position.decided < position.total) ?? null
+}
