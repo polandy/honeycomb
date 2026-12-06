@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain;
 
-/** The pairing settings a listing request carries: the extension lists and the separate-subfolders mode (LISTING-001, ADR 0078). */
+/** The pairing settings a listing request carries: the extension lists and the separate-subfolders mode (LISTING-001, ADR 0082). */
 final readonly class PairingRules {
 	/** @param ?array{string, string} $subfolders the RAW and the rendered subfolder names, null for the same folder */
 	private function __construct(
