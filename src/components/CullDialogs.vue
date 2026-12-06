@@ -16,7 +16,7 @@ import MoveDialogs from './MoveDialogs.vue'
 import SidecarDialogs from './SidecarDialogs.vue'
 import { pictureState } from '../logic/xmp-cache.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	deleting: DeleteFlow
 	moving: MoveFlow
 	sidecars: SidecarFlow
@@ -31,7 +31,7 @@ const props = defineProps<{
 	held?: boolean
 	/** Whether an admin allows deleting for good; off hides *Delete permanently* and *Replace permanently* (DELETE-002.39). */
 	permanentDelete?: boolean
-}>()
+}>(), { permanentDelete: true })
 
 const deleting = props.deleting
 const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summary' ? deleting.dialog.value.pictures.filter((picture) => pictureState(picture, props.sidecars.sync.rows.value).ratingOnlyReject) : []))

@@ -16,7 +16,7 @@ import PermanentDeleteWarning from './PermanentDeleteWarning.vue'
 import RawRemovalSummary from './RawRemovalSummary.vue'
 import RejectReview from './RejectReview.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	/** The open step of the delete, if any. */
 	dialog: DeleteDialog | null
 	rejected: readonly Picture<ListingEntry>[]
@@ -34,7 +34,7 @@ const props = defineProps<{
 	container?: string | undefined
 	/** Whether the delete for good may be offered; true unless an admin turned it off. */
 	permanentDelete?: boolean
-}>()
+}>(), { permanentDelete: true })
 
 const emit = defineEmits<{
 	rescue: [picture: Picture<ListingEntry>]

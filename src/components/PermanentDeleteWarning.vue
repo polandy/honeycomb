@@ -13,7 +13,7 @@ import TrashFileList from './TrashFileList.vue'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { unkeptReason } from '../trash/trash-text.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	/** The files the trash bin would not keep, and why. */
 	files: readonly UnkeptFile[]
 	folderSet: FolderSet
@@ -25,7 +25,7 @@ const props = defineProps<{
 	container?: string | undefined
 	/** Whether the delete for good may be offered; false lists the files and says an admin turned it off. */
 	permanentDelete?: boolean
-}>()
+}>(), { permanentDelete: true })
 
 const emit = defineEmits<{
 	cancel: []
@@ -33,7 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const rows = computed(() => props.files.map(({ file, result }) => ({ file, reason: unkeptReason(result) })))
-const allowed = computed(() => props.permanentDelete !== false)
+const allowed = computed(() => props.permanentDelete)
 const title = computed(() => (allowed.value
 	? n('honeycomb', '{count} file will be deleted permanently', '{count} files will be deleted permanently', props.files.length, { count: formatNumber(props.files.length) }, PLAIN_TEXT)
 	: n('honeycomb', '{count} file cannot be deleted', '{count} files cannot be deleted', props.files.length, { count: formatNumber(props.files.length) }, PLAIN_TEXT)))
