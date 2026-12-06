@@ -24,14 +24,18 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class CleanupTest extends TestCase {
 	private FakeFlagStore $store;
 
+	#[\Override]
+	protected function setUp(): void {
+		$this->store = new FakeFlagStore();
+	}
+
 	private function command(?AppData $data = null, ?AppRemoval $removal = null): Cleanup {
-		$store = new FakeFlagStore();
+		$store = $this->store;
 		$store->rows = [7 => new FileFlag(7, Flag::Picked, false, 100), 8 => new FileFlag(8, Flag::Rejected, true, 100), 9 => new FileFlag(9, Flag::Unflagged, false, 100)];
 		$files = new FakeExistingFiles();
 		$files->vanished = [7];
 		$files->trashed = [8];
 		$files->nonPhotos = [9];
-		$this->store = $store;
 		return new Cleanup(new OrphanedFlags($store, $files), new NonPhotoFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
 	}
 
