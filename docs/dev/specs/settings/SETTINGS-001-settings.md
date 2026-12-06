@@ -324,8 +324,9 @@ Withdrawn by ADR 0040 (M8 PR 3); there is no sidecar switch (.28).
   picker, the similarity scan, the orphaned sidecar scan), or `GET /api/v1/entries`,
   `/api/v1/visual-hashes/missing` or `/api/v1/sidecars/orphaned` with a `path`
 - **When** the user looks at the tree, or the path is sent
-- **Then** the tree disables every folder outside the roots with *Outside your library roots*
-  (their parents stay open to reach a root), and the server answers `400` with `bad-path` for a
+- **Then** the tree lists the folders in the roots first and folds every folder outside them into
+  one group *Outside your library roots*, disabled (LISTING-003.27; their parents stay open to
+  reach a root), and the server answers `400` with `bad-path` for a
   path that is no root and lies in none, the home folder and any `..` or `.` step included;
   `/Photos2` is no part of `/Photos`; while no root is set every folder is offered and accepted.
   The picker that adds a root (.35) and the target picker of a move are no such picker. A recent

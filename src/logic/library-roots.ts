@@ -48,10 +48,13 @@ export function isInsideRoots(roots: readonly string[], path: string): boolean {
 
 /** The folders of a listing a scan page offers: inside a root or above one, every folder while no root is set. */
 export function libraryFolders<F extends { readonly path: string }>(roots: readonly string[], folders: readonly F[]): F[] {
-	return folders.filter((each) => {
-		const path = normalizeRoot(each.path)
-		return isInsideRoots(roots, path) || roots.some((root) => root.startsWith(`${path}/`))
-	})
+	return folders.filter((each) => !isOutsideLibrary(roots, each.path))
+}
+
+/** Whether a folder is neither in a root nor above one, so a picker folds it away; never while no root is set. */
+export function isOutsideLibrary(roots: readonly string[], path: string): boolean {
+	const folder = normalizeRoot(path)
+	return !isInsideRoots(roots, folder) && !roots.some((root) => root.startsWith(`${folder}/`))
 }
 
 /** Why the input cannot join the roots, null when it can. */

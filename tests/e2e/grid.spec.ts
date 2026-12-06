@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { openFolderPicker } from './cull.ts'
+import { openFolderPicker, setPickerSubfolders } from './cull.ts'
 import { createFolder, JPEG, pickLabel, RAW, upload } from './files.ts'
 import { WEBKIT } from './webkit.ts'
 
@@ -29,7 +29,7 @@ test('culls a ticked folder in a grid of pairs and singles', { tag: WEBKIT }, as
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
 	await expect(picker.getByText('2 photos in 1 folder')).toBeVisible()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 
 	await expect(picker).toBeHidden()
 	const grid = page.getByRole('grid', { name: 'Photos' })
@@ -50,10 +50,9 @@ test('culls a folder with its subfolders and groups the grid by folder', async (
 
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByText('Include subfolders', { exact: true }).click()
-	await expect(picker.getByRole('switch', { name: 'Include subfolders' })).toBeChecked()
+	await setPickerSubfolders(picker, true)
 	await expect(picker.getByText('2 photos in 2 folders')).toBeVisible()
-	await picker.getByRole('button', { name: 'Cull 2 folders' }).click()
+	await picker.getByRole('button', { name: 'Cull 2 photos' }).click()
 
 	await expect(picker).toBeHidden()
 	await page.getByRole('button', { name: 'More' }).click()
@@ -76,7 +75,7 @@ test('hides a rejected photo by default and shows it under Rejected', async ({ p
 
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' })).toBeVisible()
@@ -102,7 +101,7 @@ test('combines the flag chips at iPad width and shares them with the filter bar'
 
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 
 	const chips = page.locator('.flag-filter')
 	const chip = (name: string) => chips.getByRole('button', { name })
@@ -151,7 +150,7 @@ test('rates and rejects selected photos and keeps the decisions over a reload', 
 	const cull = async () => {
 		const picker = await openPicker(page)
 		await picker.getByRole('treeitem', { name: folder }).click()
-		await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+		await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 		await expect(picker).toBeHidden()
 		return page.getByRole('grid', { name: 'Photos' })
 	}
@@ -186,7 +185,7 @@ test('colours a toolbar count badge only while its button is pressed', async ({ 
 	await upload(page, `${folder}/IMG_0002.jpg`, JPEG)
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	const background = (label: string) => page.locator(`button[aria-label^="${label}"] .grid-toolbar__badge`)
 		.evaluate((badge) => getComputedStyle(badge).backgroundColor)
