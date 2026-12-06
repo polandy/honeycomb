@@ -4,7 +4,8 @@
 import type { Decision } from '../../src/logic/decision.ts'
 
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { logger } from '../../src/shared/logger.ts'
 import { ENTRIES, SET } from './app-cull.ts'
 import { cullWith, THREE_REJECTED } from './cull-sidecars-fake.ts'
 
@@ -57,6 +58,55 @@ describe('useCull: a photo whose sidecars are not read yet', () => {
 
 		expect(writes).toHaveLength(1)
 		expect(writes[0]!.map(({ name, decision, fields }) => [name, decision.rating, fields])).toEqual([['IMG_10', 0, ['rating']]])
+		expect(cull.decisionOf(picture('IMG_10')).rating).toBe(0)
+	})
+
+	// spec: XMP-003.55
+	it('writes a colour label only once the read answers', async () => {
+		const { cull, open, picture, answer, writes } = pendingCull()
+		open(SET, ENTRIES)
+		await flushPromises()
+
+		const step = cull.decide({ kind: 'colourLabel', colourLabel: 'red' }, [picture('IMG_10')])
+		expect(step).toBeNull()
+		expect(writes).toEqual([])
+		answer(new Map([['IMG_10', THREE_REJECTED]]))
+		await flushPromises()
+
+		expect(writes.map((write) => write.map(({ name, decision, fields }) => [name, decision.colourLabel, fields]))).toEqual([[['IMG_10', 'red', ['colourLabel']]]])
+	})
+
+	// spec: XMP-003.55
+	it('decides a waiting rating after its read failed', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		let fail!: (error: Error) => void
+		const { cull, open, picture, writes } = cullWith({ takenOver: new Promise((_resolve, reject) => {
+			fail = reject
+		}) })
+		open(SET, ENTRIES)
+		await flushPromises()
+
+		cull.decide({ kind: 'rating', rating: 2 }, [picture('IMG_10')])
+		expect(writes).toEqual([])
+		fail(new Error('offline'))
+		await flushPromises()
+
+		expect(cull.isUnread(picture('IMG_10'))).toBe(false)
+		expect(writes.map((write) => write.map(({ name, decision }) => [name, decision.rating]))).toEqual([[['IMG_10', 2]]])
+	})
+
+	// spec: XMP-003.55
+	it('drops a waiting rating when the cull opened again meanwhile', async () => {
+		const { cull, open, picture, answer, writes } = pendingCull()
+		open(SET, ENTRIES)
+		await flushPromises()
+		cull.decide({ kind: 'rating', rating: 2 }, [picture('IMG_10')])
+
+		open(SET, ENTRIES)
+		answer(new Map())
+		await flushPromises()
+
+		expect(writes).toEqual([])
 		expect(cull.decisionOf(picture('IMG_10')).rating).toBe(0)
 	})
 
