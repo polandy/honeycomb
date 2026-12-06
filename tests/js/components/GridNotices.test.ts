@@ -15,14 +15,26 @@ describe('GridNotices', () => {
 	afterEach(uninstallMarkedCatalogue)
 
 	// spec: LISTING-002.11
-	it('warns once for each ambiguous base name of a folder', () => {
+	it('folds every ambiguous base name of a folder into one notice that lists each', () => {
 		const wrapper = mount(GridNotices, { props: { pictures: pictures(['/P/A.JPG', '/P/a.jpg', '/P/A.NEF', '/P/B.JPG', '/P/x&y.JPG', '/P/x&y.JPEG']) } })
 
 		// The test catalogue marks a plural form twice, once as a form and once as the chosen text.
-		expect(notices(wrapper)).toEqual([
+		expect(wrapper.findAll('[data-ambiguous-notice]')).toHaveLength(1)
+		expect(wrapper.find('summary').text()).toBe(`${TRANSLATED_MARK}${TRANSLATED_MARK}2 names are shared by several files; shown as singles`)
+		expect(wrapper.findAll('li').map((item) => item.text())).toEqual([
 			`${TRANSLATED_MARK}${TRANSLATED_MARK}3 files share the name A; shown as singles`,
 			`${TRANSLATED_MARK}${TRANSLATED_MARK}2 files share the name x&y; shown as singles`,
 		])
+	})
+
+	// spec: LISTING-002.11
+	it('keeps one banner and every name findable across many folders with duplicate names', () => {
+		const paths = Array.from({ length: 170 }, (_, i) => [`/Y${i}/IMG.JPG`, `/Y${i}/img.jpg`]).flat()
+		const wrapper = mount(GridNotices, { props: { pictures: pictures(paths) } })
+
+		expect(wrapper.findAll('[data-ambiguous-notice]')).toHaveLength(1)
+		expect(notices(wrapper)).toHaveLength(1)
+		expect(wrapper.findAll('li')).toHaveLength(170)
 	})
 
 	// spec: GRID-001.11
