@@ -51,7 +51,7 @@ test('picks the shown photo by Shift+P, rejects every other photo of its series,
 
 	await page.keyboard.press('Shift+P')
 
-	await expect(page.locator('.undo-toast')).toContainText('Picked 1, rejected 2')
+	await expect(page.locator('.undo-toast[role="status"]')).toContainText('Picked 1, rejected 2')
 	await expect(loupe.getByRole('heading', { name: 'IMG_0004' })).toBeVisible()
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
@@ -77,7 +77,7 @@ test('changes no label and shows a short hint by Shift+P on a photo outside a se
 
 	await page.keyboard.press('Shift+P')
 
-	await expect(page.locator('.undo-toast')).toContainText('Not in a series · Shift+P picks a photo and rejects the rest of its series')
+	await expect(page.locator('.undo-toast[role="status"]')).toContainText('Not in a series · Shift+P picks a photo and rejects the rest of its series')
 	await expect(loupe.getByRole('heading', { name: 'IMG_0004' })).toBeVisible()
 	await page.keyboard.press('Escape')
 	await expect.poll(() => tileFlags(page)).toEqual({ IMG_0001: 'picked', IMG_0002: 'none', IMG_0003: 'none', IMG_0004: 'none' })

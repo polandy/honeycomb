@@ -28,7 +28,7 @@ test('puts a RAW-only shot into its burst\'s series by the capture time in its h
 
 	await dialog.getByRole('button', { name: 'Pick this, reject the rest' }).click()
 
-	await expect(page.locator('.undo-toast')).toContainText('Picked 1, rejected 2')
+	await expect(page.locator('.undo-toast[role="status"]')).toContainText('Picked 1, rejected 2')
 	const flags = async () => {
 		const listing = await page.request.get(`${API}/entries`, { params: { path: `/${folder}` }, headers: await apiHeaders(page) })
 		const { entries } = await listing.json() as { entries: { fileId: number, flag: string | null }[] }
