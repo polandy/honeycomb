@@ -29,7 +29,7 @@ touch as well as with a mouse or keyboard.
 - Where the action bar does not fit one row (below about 1040 px), the flags, *Move* and *Delete*
   take the first row and rating, colour label, *Keep RAW*, *Tags* and *Series…* (SERIES-005)
   follow below; on a phone in portrait they need two more rows, since 44 px targets leave no room
-  for all of them in one.
+  for all of them in one (GRID-003.20 holds the bar to three rows in all).
 - On a selection with read-only pictures (XMP-008) every control stays enabled; the step changes
   the rateable ones and reports the others. A selection of read-only pictures only disables the
   rating, colour label, flag, *Keep RAW* and *Tags* controls (.16).
@@ -178,6 +178,17 @@ write is reported (XMP-003.13).
 - **When** the user opens the filter panel in selection mode and presses `Esc`
 - **Then** the panel closes and selection mode stays; the next `Esc` leaves selection mode
 
+### GRID-003.20 – Selection mode is compact on a phone
+
+- **Given** selection mode on a phone of 412 px
+- **When** the header and the action bar render
+- **Then** the header takes two rows and at most 130 px: the selection row (count, *All*, *None*,
+  *Done*) replaces the counter, *Filters* and *Select*; the action bar takes three rows and at most
+  190 px (stars first, then the other decisions; *Label* and *Tags* show their icon only), so the
+  grid keeps more than two rows
+- **And** no control is cut off or leaves the viewport, *All* keeps the name "Select all
+  (filtered)", and every action stays reachable
+
 ## Out of scope
 
 Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
@@ -198,3 +209,4 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-12-04 | Review 2026-12-02 U8: flag button colours and labels from 1200 px (.17) |
 | 2026-12-05 | The ring and darkening of a selected tile get their own criterion (.18) |
 | 2026-12-05 | GRID-003.19: selection mode folds the filter panel and Escape closes it first (#128) |
+| 2026-12-06 | GRID-003.20: a compact select mode on a phone, three bar rows, a two-row header (#201) |

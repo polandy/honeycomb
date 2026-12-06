@@ -100,6 +100,13 @@ a glance, at any size, without waiting for a sharp image of every tile.
   shows them; on both a long label (*Reduce series to the sharpest…*) wraps instead of being cut
   off, and the count stays beside it
 
+### GRID-001.30 – The toolbar fits a phone without sideways scroll
+
+- **Given** an open cull on a phone of 412 px
+- **When** the toolbar shows
+- **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
+  and ⋯ stay reachable
+
 ### GRID-001.5 – Ambiguous name
 
 - **Given** a picture whose base name matches several files ambiguously
@@ -318,3 +325,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-04 | A pair's accessible name leaves its extensions out (.4; review 2026-12-02 U8) |
 | 2026-12-05 | GRID-001.17: the toolbar folds *Review rejects* and *Compare series* into the ⋯ menu below 900 px, not 600 px, so a touch tablet in portrait keeps one row (#128) |
 | 2026-12-06 | GRID-001.28 and .29: `JPG only` only where it tells something; the ⋯ menu without key hints on touch |
+| 2026-12-06 | GRID-001.30: the phone toolbar holds two rows and no overflow at 412 px, with an e2e measure (#201) |
