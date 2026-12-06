@@ -24,10 +24,10 @@ export interface UnexpectedErrorSeams {
 /** The name of the error a cancelled request raises. */
 const ABORT_ERROR = 'AbortError'
 
-/** The identity of an error: its name, message and first stack line. */
+/** The identity of an error: its name, message and where it was made (the stack line after the header). */
 function errorKey(error: unknown): string {
 	if (error instanceof Error) {
-		return `${error.name}\n${error.message}\n${error.stack?.split('\n', 1)[0] ?? ''}`
+		return `${error.name}\n${error.message}\n${error.stack?.split('\n')[1]?.trim() ?? ''}`
 	}
 	return `non-error\n${String(error)}`
 }
@@ -69,7 +69,13 @@ export function installUnexpectedErrors(app: VueApp, { notify, log, target = win
 	}
 
 	app.config.errorHandler = (error, _instance, info) => handle(error, info)
-	target.addEventListener('error', (event) => handle((event as ErrorEvent).error, 'error event'))
+	target.addEventListener('error', (event) => {
+		const { error } = event as ErrorEvent
+		// A browser fires an error event without an error for benign cases, e.g. a ResizeObserver loop.
+		if (error !== null && error !== undefined) {
+			handle(error, 'error event')
+		}
+	})
 	target.addEventListener('unhandledrejection', (event) => handle((event as PromiseRejectionEvent).reason, 'unhandled rejection'))
 	return () => counts
 }

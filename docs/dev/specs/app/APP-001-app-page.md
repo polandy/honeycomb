@@ -292,8 +292,8 @@ stays the same.
   on any page
 - **Then** it is logged once and shown as one error toast, *Something went wrong. Reload the page
   before you continue.*, with a *Reload* action; the same error again is counted, neither logged nor
-  shown again; an `AbortError` of a cancelled request is ignored; if the toast itself throws, only
-  `console.error` reports it
+  shown again; an `AbortError` of a cancelled request and an `error` event without an error object (a
+  ResizeObserver loop) are ignored; if the toast itself throws, only `console.error` reports it
 
 ## Out of scope
 
