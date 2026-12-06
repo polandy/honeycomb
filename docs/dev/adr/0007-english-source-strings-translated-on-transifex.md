@@ -23,8 +23,9 @@ only before the first App Store release: the app ships English only until then.
   `main` every night as `l10n/<lang>.js` and `l10n/<lang>.json`. These files are never edited by
   hand, like the lock files.
 - **Language and locale follow Nextcloud.** The language is the user's Nextcloud language; the
-  app has no language setting. Numbers, sizes and dates are formatted with `Intl.NumberFormat` and
-  `Intl.DateTimeFormat` on the user's Nextcloud locale (`getCanonicalLocale()`), never with a
+  app has no language setting. Numbers and sizes are formatted with `Intl.NumberFormat` on the user's
+  Nextcloud locale (`getCanonicalLocale()`); dates with `Intl.DateTimeFormat` on the user's Nextcloud
+  language (`getLanguage()`), so a date never reads in another language than the UI text. Never a
   fixed locale.
 - **Name templates do not depend on the locale.** Their tokens and output are the same in every
   language (ADR 0004), so a moved file's name never changes with the user's language.

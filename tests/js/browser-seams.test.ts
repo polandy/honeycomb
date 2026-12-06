@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import { setLanguage } from '@nextcloud/l10n'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { APP_SEAMS } from '../../src/app/app-seams.ts'
 import { fullscreenAvailable, toggleBrowserFullscreen } from '../../src/shared/fullscreen.ts'
-import { formatCaptureDay, formatDateTime, formatDateTimeSeconds, formatDuration, formatFileSize, formatTime } from '../../src/shared/l10n.ts'
+import { formatCaptureDay, formatDateTime, formatDateTimeSeconds, formatDay, formatDuration, formatFileSize, formatMonth, formatTime } from '../../src/shared/l10n.ts'
 import { observeElementSize } from '../../src/shared/observe-size.ts'
 
 afterEach(() => {
@@ -121,5 +122,22 @@ describe('formatFileSize, formatDuration, formatDateTime and formatTime', () => 
 
 	it('shows a time of day with its seconds, which tell the shots of a burst apart', () => {
 		expect(formatTime(Date.UTC(2026, 10, 10, 12, 3, 47) / 1000)).toMatch(/:47\b/)
+	})
+})
+
+describe('date formatting language', () => {
+	afterEach(() => {
+		delete document.documentElement.dataset.locale
+		setLanguage('en')
+	})
+
+	it.each([
+		['en', 'December 2026', 'Saturday'],
+		['de', 'Dezember 2026', 'Samstag'],
+		['de_DE', 'Dezember 2026', 'Samstag'],
+	])('formats dates in the UI language %s, not in the Nextcloud locale', (language, month, weekday) => {
+		setLanguage(language)
+		document.documentElement.dataset.locale = 'fr_FR'
+		expect([formatMonth(2026, 12), formatDay('2026-12-05', { weekday: 'long' })]).toEqual([month, weekday])
 	})
 })
