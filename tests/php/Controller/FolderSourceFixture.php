@@ -19,6 +19,7 @@ use OCA\Honeycomb\Service\Source\FolderPictureSource;
 use OCA\Honeycomb\Service\Stats\StatsDay;
 use OCA\Honeycomb\Service\Stats\StatsService;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use OCA\Honeycomb\Tests\Service\NodeListedFiles;
 use OCA\Honeycomb\Tests\Service\FakePreviewLock;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
 use OCA\Honeycomb\Tests\Service\FakeStatsStore;
@@ -39,7 +40,7 @@ trait FolderSourceFixture {
 		$time = $this->createStub(ITimeFactory::class);
 		$logger = $this->createStub(LoggerInterface::class);
 		return new FolderPictureSource(
-			$listing ?? new ListingService(new UserFolderResolver($root), new EntryFactory($this->createStub(IFilesMetadataManager::class), new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), new RawHeaderBackfill($this->createStub(IFilesMetadataManager::class), $this->createStub(IJobList::class), new SettingsService($this->createStub(IUserConfig::class)))),
+			$listing ?? new ListingService(new UserFolderResolver($root), new NodeListedFiles(), new EntryFactory($this->createStub(IFilesMetadataManager::class), new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), new RawHeaderBackfill($this->createStub(IFilesMetadataManager::class), $this->createStub(IJobList::class), new SettingsService($this->createStub(IUserConfig::class)))),
 			$images ?? new ImageService(new UserPhotos(new UserFolderResolver($root)), $this->createStub(IPreview::class), $logger, new FakePreviewLock(), $this->createStub(ITimeFactory::class)),
 			$flags ?? new FlagService(new FakeFlagStore(), new UserPhotos(new UserFolderResolver($root)), $time, new StatsService(new FakeStatsStore(), new StatsDay($config, $time), new SettingsService($config), $logger)),
 		);

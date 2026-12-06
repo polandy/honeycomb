@@ -39,13 +39,14 @@ except hidden folders and files (a segment starting with `.`) below the picked f
 outside the user's files (trash bin, preview folders) never match. A set of more than 20,000
 pictures (paired as LISTING-002 does) keeps the 20,000 with the earliest capture times across the
 whole set (the first member with one, else the file's modification time; ties by path), with their
-sidecars, in walk order, and sets `truncated`; `total` still counts them all.
+sidecars, in listing order, and sets `truncated`; `total` still counts them all.
 
 | Case | Answer |
 |---|---|
 | Path with `..`, a vanished folder, a file, a folder outside the user's files | `404`, `{"error": "folder-not-found"}` |
 | `excluded` not a list of paths, a path with `..`, more than 1,000 | `400` |
 | A folder the user may not read | `403`, `{"error": "folder-not-readable"}` |
+| The file cache cannot be read | `500`, `{"error": "storage"}`, logged |
 | No logged-in user | `401` |
 
 The client lists each ticked folder and merges the answers, so a file is listed once even when a
@@ -116,7 +117,7 @@ ticked parent with subfolders and a ticked child both hold it.
 
 - **Given** a folder set of 2,000 RAW+JPEG pairs
 - **When** it is listed with `subfolders=1`
-- **Then** it takes one file-cache query per folder, not one per file
+- **Then** it takes a few file-cache queries per page of files, not one per folder or per file
 
 ### LISTING-001.11 – Overlapping folders list a file once
 
@@ -200,6 +201,20 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
   `{"error": "too-large"}`, never an empty `500`; exactly 120,000 files is listed, cut to the entry
   limit as LISTING-001.6 says (the former 60,000-entry limit is gone; this one stands alone)
 
+### LISTING-001.22 – A page costs the page, not the folder set
+
+- **Given** one folder of 2,500 photos and 250 folders of 10 photos each
+- **When** each set is read from the file cache
+- **Then** both cost the same number of queries, a few per set and one per page of at most 1,000
+  files, never one per folder or per file (ADR 0080); a set of 50,000 files and one of 40,000
+  stay within the same query and memory budget
+
+### LISTING-001.23 – A file cache failure answers `storage`
+
+- **Given** a database that fails while the file cache is read
+- **When** a folder is listed
+- **Then** the answer is `500` with `{"error": "storage"}` and the failure is logged
+
 ## History
 
 | Date | Change |
@@ -224,3 +239,4 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-12-05 | The entry limit cuts by capture time across the set, not by storage order (.6) |
 | 2026-12-05 | The server pairs and caps at 20,000 pictures, answers `total`; `truncated` counts pictures (.6, ADR 0078) |
 | 2026-12-05 | A listing over 120,000 listed files answers `too-large`, not an empty `500` (.21) |
+| 2026-12-06 | Files read from file cache rows a page at a time, in listing order (.22, .23; ADR 0080) |

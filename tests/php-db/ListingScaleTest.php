@@ -95,6 +95,19 @@ final class ListingScaleTest extends DbTestCase {
 		$this->assertCount(2 * Limits::PICTURES, $listing['entries']);
 	}
 
+	// spec: LISTING-001.22
+	public function testASmallerFolderSetListsWithinTheSameBudget(): void {
+		$source = Server::get(FolderPictureSource::class);
+		$excluded = array_map(static fn (int $folder): string => sprintf('/%s/%03d', self::FIXTURE, $folder), range(0, self::FOLDERS / 5 - 1));
+		$query = ['path' => '/' . self::FIXTURE, 'subfolders' => true, 'excluded' => $excluded, 'pairing' => PairingRules::defaults()];
+
+		$listing = $this->measured('entries listing of four fifths', self::LISTING_QUERIES, self::LISTING_MIB, static fn (): array => $source->listing(self::user(), $query)->jsonSerialize());
+
+		$this->assertFalse($listing['truncated']);
+		$this->assertSame(self::PAIRS * 4 / 5, $listing['total']);
+		$this->assertCount(2 * self::PAIRS * 4 / 5, $listing['entries']);
+	}
+
 	public function testThePickerCountsThePicturesBelowTheRoot(): void {
 		$folders = Server::get(FolderService::class);
 
