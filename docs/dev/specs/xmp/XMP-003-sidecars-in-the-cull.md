@@ -520,6 +520,18 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the write answers
 - **Then** the guide stays the only dialog; the setup note opens when the guide is closed
 
+### XMP-003.55 – A photo whose sidecars are not read yet is loading, not unrated
+
+- **Given** a cull just opened, a photo whose sidecars state three stars, and the read not answered yet
+- **Then** the loupe's info panel shows *Loading…* for its rating and colour label, not *—*, and the
+  rating filter says *Loading ratings…* until every photo's sidecars are read (a failed read ends it)
+- **When** the user sets or clears its rating or colour label before the read answers
+- **Then** the step waits for the read and is then decided against what the sidecars state: *Clear
+  rating* on the three stars writes the rating 0, it is never a no-op; flag and *Keep RAW* steps do
+  not wait
+- **When** the loupe shows a photo whose sidecars are not read yet
+- **Then** that photo's sidecars are read ahead of the rest of the folder set
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -556,3 +568,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-04 | Review A5: a changed sidecar's flag is taken over with the setting off too (.35, .49) |
 | 2026-12-05 | The digiKam setup note waits for the cull guide (.54) |
 | 2026-12-06 | Arch review H06c: hiding the page writes only pictures whose sidecar bytes are known (.29; XMP-008.21) |
+| 2026-12-06 | A rating or label waits for the sidecar read; unread photos show loading; the shown photo is read first (.55) |
