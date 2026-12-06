@@ -18,9 +18,9 @@ who reaches it, and by default written into the sidecar too. What that changes i
 Open **honeycomb** in Nextcloud's navigation. The first time, *Where is your library?* asks for
 the folders that hold your photos; add them as roots and press *Show folders*. Later, *Folders*
 lists the folders below your roots worth culling, and *Cull* opens one; *Back to folders* returns
-to the list. At the top, *Continue* names the folder you culled last with how many of its photos are
-decided and opens it at the first undecided photo. To cull any other folders, the navigation's *Folder* opens the folder picker: tick one
-or more folders, with or without their subfolders ([choosing folders](choosing-folders.md)).
+to the list. At the top, *Continue* names the folder you culled last with how many of its photos
+are decided and opens it at the first undecided photo. To cull any other folders, the
+navigation's *Folder* opens the folder picker: tick one or more folders, with or without their subfolders ([choosing folders](choosing-folders.md)).
 The folder set's name in the toolbar opens it again (*Change folders*), the house icon *Home*
 shows *Folders*, and **Recent** in the navigation lists your last folder sets with how many photos
 are decided.
