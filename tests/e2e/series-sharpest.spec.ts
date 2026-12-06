@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { cullFolder } from './cull.ts'
+import { cullFolder, qualitySaved } from './cull.ts'
 import { createFolder, upload, withCaptureTime } from './files.ts'
 
 const DESKTOP = { width: 1440, height: 900 }
@@ -20,8 +20,10 @@ test('marks the sharp photo of a series, keeps the soft one active and zooms ont
 	await upload(page, `${folder}/IMG_0001.jpg`, withCaptureTime(SOFT, '2026:11:10 10:00:00'))
 	await upload(page, `${folder}/IMG_0002.jpg`, withCaptureTime(SHARP, '2026:11:10 10:00:01'))
 
+	const saved = qualitySaved(page)
 	await cullFolder(page, folder)
 	await expect(page.getByRole('gridcell')).toHaveCount(2)
+	await saved
 	await page.keyboard.press('n')
 	const compare = page.getByRole('dialog', { name: /^Compare series 1 of 1/ })
 	const cards = compare.locator('.series-compare__card')
@@ -47,8 +49,10 @@ test('reduces the series to its sharp photo from the More menu after the review'
 	await upload(page, `${folder}/IMG_0001.jpg`, withCaptureTime(SOFT, '2026:11:10 10:00:00'))
 	await upload(page, `${folder}/IMG_0002.jpg`, withCaptureTime(SHARP, '2026:11:10 10:00:01'))
 
+	const saved = qualitySaved(page)
 	await cullFolder(page, folder)
 	await expect(page.getByRole('gridcell')).toHaveCount(2)
+	await saved
 	await page.getByRole('button', { name: 'More' }).click()
 	const reduce = page.getByRole('button', { name: /^Reduce series to the sharpest… 1/ })
 	await expect(reduce).toBeEnabled()
