@@ -10,9 +10,9 @@
 		"lint": "eslint",
 		"lint:fix": "eslint --fix",
 		"test": "vitest run --coverage",
+		"test:acceptance": "playwright test --config playwright.acceptance.config.ts",
 		"test:e2e": "playwright test",
 		"test:smoke": "playwright test --config playwright.smoke.config.ts",
-		"test:acceptance": "playwright test --config playwright.acceptance.config.ts",
 		"typecheck": "vue-tsc"
 	},
 	"dependencies": {
