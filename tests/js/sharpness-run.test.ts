@@ -210,4 +210,21 @@ describe('useSharpnessRun', () => {
 		expect(run.progress.value).toEqual({ total: 0, measured: 0, failed: 0 })
 		expect(run.status.value).toBe('done')
 	})
+
+	// spec: SERIES-004.25
+	it('cancels: the photo in work finishes and no further one is measured', async () => {
+		const { fake, measures } = seams()
+		const run = useSharpnessRun(fake)
+		run.start('/P')
+		await flushPromises()
+
+		run.cancel()
+		measures[0]!.resolve({ sharpness: 1, focusTile: 0 })
+		await flushPromises()
+
+		expect(run.status.value).toBe('cancelled')
+		expect(measures).toHaveLength(1)
+		run.resume()
+		expect(run.status.value).toBe('cancelled')
+	})
 })

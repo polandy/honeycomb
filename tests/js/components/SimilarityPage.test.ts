@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest'
 import FolderTree from '../../../src/components/FolderTree.vue'
 import SimilarityPage from '../../../src/components/SimilarityPage.vue'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
+import { deferred } from '../hash-run-fakes.ts'
 import { RateLimitedError } from '../../../src/logic/retry-after.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
 import { fakePageNavigation } from '../page-navigation.ts'
@@ -63,7 +64,7 @@ function sharpnessSeams() {
 }
 
 function mountPage(fake = seams().fake, roots: string[] = [], sharpness = sharpnessSeams().fake) {
-	return mount(SimilarityPage, { props: { seams: fake, sharpness, listFolders: async () => [], roots, navigation: fakePageNavigation().seams } })
+	return mount(SimilarityPage, { props: { seams: fake, sharpness, listFolders: async () => [], roots, navigation: fakePageNavigation().seams, now: () => 0 } })
 }
 
 /** A page whose hashes are done at once, with the sharpness seams the test settles. */
@@ -250,11 +251,79 @@ describe('SimilarityPage', () => {
 		expect(sharpness.measures).toHaveLength(1)
 	})
 
+	// spec: SERIES-004.23
+	it('shows the time left once a photo is done and the photos are all found', async () => {
+		let time = 0
+		const hash = deferred<string>()
+		const { fake } = seams()
+		fake.listMissing.mockResolvedValue({ pictures: [picture(1), picture(2), picture(3)], nextCursor: null })
+		fake.hash.mockImplementationOnce(() => hash.promise)
+		const wrapper = mount(SimilarityPage, { props: { seams: fake, sharpness: sharpnessSeams().fake, listFolders: async () => [], roots: [], navigation: fakePageNavigation().seams, now: () => time * 1000 } })
+		await startIn(wrapper)
+		expect(wrapper.find('.similarity-page__eta').exists()).toBe(false)
+
+		time = 60
+		hash.resolve('00000000000000ff')
+		await flushPromises()
+
+		expect(wrapper.find('.similarity-page__eta').text()).toBe('Less than a minute left')
+	})
+
+	// spec: SERIES-004.24
+	it('cancels the hashes, starts no sharpness pass and starts again', async () => {
+		const { fake } = seams()
+		fake.listMissing.mockResolvedValue({ pictures: [picture(1)], nextCursor: null })
+		const sharpness = sharpnessSeams()
+		const wrapper = mountPage(fake, [], sharpness.fake)
+		const first = deferred<string>()
+		fake.hash.mockImplementationOnce(() => first.promise)
+		await startIn(wrapper)
+
+		await button(wrapper, 'Cancel')!.trigger('click')
+		first.resolve('00000000000000ff')
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Cancelled. Start again to go on where it stopped.')
+		expect(sharpness.fake.listTree).not.toHaveBeenCalled()
+		expect(button(wrapper, 'Start')?.text()).toBe('Start')
+		expect(button(wrapper, 'Cancel')).toBeUndefined()
+	})
+
+	// spec: SERIES-004.25
+	it('cancels the sharpness', async () => {
+		const { wrapper, measures } = await hashedPage()
+
+		await button(wrapper, 'Cancel')!.trigger('click')
+		measures[0]!.resolve({ sharpness: 1, focusTile: 0 })
+		await flushPromises()
+
+		expect(measures).toHaveLength(1)
+		expect(wrapper.text()).toContain('Cancelled. Start again to go on where it stopped.')
+		expect(button(wrapper, 'Start')?.text()).toBe('Start')
+	})
+
+	// spec: SERIES-004.26
+	it('offers to keep culling in a new tab while a pass runs or is paused', async () => {
+		const { fake } = seams()
+		const wrapper = mountPage(fake)
+		expect(wrapper.find('.similarity-page__keep').exists()).toBe(false)
+
+		await startIn(wrapper)
+		const link = wrapper.find('.similarity-page__keep')
+		expect(link.text()).toBe('Keep culling')
+		expect(link.attributes('target')).toBe('_blank')
+		expect(link.attributes('href')).toContain('/apps/honeycomb/')
+
+		await button(wrapper, 'Pause')!.trigger('click')
+		await flushPromises()
+		expect(wrapper.find('.similarity-page__keep').exists()).toBe(true)
+	})
+
 	// spec: SETTINGS-001.37
 	it('lists only the folders of the library roots and every folder while none is set', async () => {
 		const folders = ['/Photos', '/Docs'].map((path) => ({ name: path.slice(1), path, hasSubfolders: false, pictures: null, picturesBelow: null, picturesBelowApproximate: false, orphanedSidecars: null, orphanedSidecarsBelow: null }))
 		const listed = async (roots: string[]) => {
-			const wrapper = mount(SimilarityPage, { props: { seams: seams().fake, sharpness: sharpnessSeams().fake, listFolders: async () => folders, roots, navigation: fakePageNavigation().seams } })
+			const wrapper = mount(SimilarityPage, { props: { seams: seams().fake, sharpness: sharpnessSeams().fake, listFolders: async () => folders, roots, navigation: fakePageNavigation().seams, now: () => 0 } })
 			return (await wrapper.findComponent(FolderTree).props('listFolders')!('/')).map((each: { path: string }) => each.path)
 		}
 
