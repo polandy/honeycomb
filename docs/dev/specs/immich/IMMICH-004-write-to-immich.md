@@ -410,10 +410,20 @@ a reject goes to the Immich trash bin by default and can be restored.
   *rejected* only, if chosen), the plan sends no trash, and a line says *Deleting is turned off by
   the administrator, so rejected photos stay in Immich and never go to its trash.*
 
+### IMMICH-004.44 – The loupe says whether the photo is written
+
+- **Given** the loupe's info panel open on an Immich photo that is pending, one written and not
+  changed since, and one never written with no flag and no rating
+- **When** the panel shows each
+- **Then** under *Decision* a line says *● Not written to Immich yet. Write to Immich sends it.*,
+  *Written to Immich.* or *Nothing to write.*; it follows a decision made in the loupe at once, and
+  a folder source shows no such line (mockup `docs/dev/mockup/immich/index.html`, `infoHtml`)
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-06 | The loupe's written state line (.44) |
 | 2026-12-04 | Write stored per success within a time budget, albums once, rate limits (.38 to .41, review 2026-12-02 I3, I4) |
 | 2026-12-01 | *Write to Immich* is a toolbar button with an icon and a badge (.27, IMMICH-002.39) |
 | 2026-11-30 | A trash write leaves the grid, and the write dialog's footer wraps (.35, .36, owner acceptance) |
