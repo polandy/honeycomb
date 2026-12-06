@@ -13,4 +13,6 @@ final class WriteRateLimit {
 	public const int LIMIT = 600;
 	/** The period of the limit in seconds. */
 	public const int PERIOD_SECONDS = 60;
+	/** Warm-up requests a user may send per period: four clients' worth of cached answers a second (IMAGES-001.21). */
+	public const int WARM_LIMIT = 3000;
 }
