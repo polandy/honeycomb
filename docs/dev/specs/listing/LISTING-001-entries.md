@@ -37,9 +37,13 @@ Listed are files whose mime type is `image/*` or whose name ends in `.xmp`, `.cr
 except hidden folders and files (a segment starting with `.`) below the picked folder and the
 `excluded` folders (paths like `path`, at most 1,000), which are never opened (ADR 0035). Folders
 outside the user's files (trash bin, preview folders) never match. A set of more than 20,000
-pictures (paired as LISTING-002 does) keeps the 20,000 with the earliest capture times across the
-whole set (the first member with one, else the file's modification time; ties by path), with their
-sidecars, in listing order, and sets `truncated`; `total` still counts them all.
+pictures (paired as LISTING-002 does) keeps the earliest pictures across the whole set, in listing
+order, and sets `truncated`; `total` still counts them all. The cut never separates the files of
+one picture: its unit is the group of all listed files of one pairing folder that share a base name,
+sidecars with them (`IMG.xmp`, `IMG.NEF.xmp`, a sidecar its picture owns), an orphaned sidecar a
+group of its own. Groups sort by the earliest capture time of their files that have one, a group
+without any last, ties by folder path and base name; the cut keeps groups in that order and stops
+before the first one whose pictures would pass 20,000 (.24).
 
 | Case | Answer |
 |---|---|
@@ -94,6 +98,8 @@ ticked parent with subfolders and a ticked child both hold it.
 - **Then** the answer holds the files of the 20,000 pictures with the earliest capture times,
   whatever the order the files are stored in, `truncated` is true and `total` is the number of all
   pictures; exactly 20,000 pictures is complete, `truncated` false and `total` 20,000
+- Amended by .24: the cut keeps whole groups of one base name, a group without a capture time
+  sorts last
 
 ### LISTING-001.7 – A foreign or vanished path reveals nothing
 
@@ -215,6 +221,16 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 - **When** a folder is listed
 - **Then** the answer is `500` with `{"error": "storage"}` and the failure is logged
 
+### LISTING-001.24 – A cut keeps a picture's files together
+
+- **Given** a folder set over the picture limit with several photos of one base name (a JPEG, a NEF
+  and a CR3, or 400 files of one base name), their sidecars, a RAW without a capture time beside a
+  JPEG with one, and the same base name in two folders
+- **When** it is listed with the limit falling inside such a group or just after it
+- **Then** each group's files are kept or left out together, the cut stops before the first group
+  that would pass the limit, a group in another folder is another group, and a group without any
+  capture time sorts after every group with one, ties by path
+
 ## History
 
 | Date | Change |
@@ -240,3 +256,4 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-12-05 | The server pairs and caps at 20,000 pictures, answers `total`; `truncated` counts pictures (.6, ADR 0078) |
 | 2026-12-05 | A listing over 120,000 listed files answers `too-large`, not an empty `500` (.21) |
 | 2026-12-06 | Files read from file cache rows a page at a time, in listing order (.22, .23; ADR 0080) |
+| 2026-12-06 | A cut keeps every file of one base name together; a group without a capture time sorts last (.24; .6 amended, arch review H10b) |
