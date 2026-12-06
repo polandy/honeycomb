@@ -338,6 +338,4 @@ useHotkeys(() => {
 	</AppLayout>
 </template>
 
-<style src="./app-global.css" />
-
 <style scoped src="./app.css" />
