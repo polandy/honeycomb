@@ -37,6 +37,26 @@ describe('useImmichCull pending assets', () => {
 		expect(cull.pendingOf(decided!)).toBe(false)
 	})
 
+	// spec: IMMICH-004.44
+	it('names each asset\'s write state: pending, written or nothing to write', async () => {
+		const { cull, assets, counts } = cullOn()
+		cull.open('andy-phone')
+		assets[0]!.answer({
+			entries: [immichEntry('written', { flag: 'picked', rating: 2, written: WRITTEN_PICK }), immichEntry('decided', { flag: 'picked' }), immichEntry('undecided')],
+			nextCursor: null,
+			previousCursor: null,
+		})
+		counts[0]!.answer(COUNTS)
+		await flushPromises()
+		const [written, , undecided] = cull.pictures.value
+		const states = () => cull.pictures.value.map(cull.writeStateOf)
+
+		expect(states()).toEqual(['written', 'pending', 'nothing'])
+		cull.decide({ kind: 'rating', rating: 4 }, [written!])
+		cull.decide({ kind: 'flag', flag: 'picked' }, [undecided!])
+		expect(states()).toEqual(['pending', 'pending', 'pending'])
+	})
+
 	// spec: IMMICH-004.32
 	it('forgets the write\'s results when another connection opens', async () => {
 		const { cull, assets, counts } = cullOn()

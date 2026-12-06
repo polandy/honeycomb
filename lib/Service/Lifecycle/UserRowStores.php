@@ -18,6 +18,7 @@ use OCA\Honeycomb\Domain\Store\UserRowStore;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\Store\XmpCacheStore;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
+use OCA\Honeycomb\Immich\ImmichRetiredStore;
 
 /** Every table of rows that go with a user, or name one; the shared rows stay (ADR 0040, *Who shares what*). */
 final readonly class UserRowStores {
@@ -33,11 +34,12 @@ final readonly class UserRowStores {
 		private FlagStore $flags,
 		private VisualHashStore $hashes,
 		private QualityStore $quality,
+		private ImmichRetiredStore $retired,
 	) {
 	}
 
 	/** @return list<UserRowStore> */
 	public function all(): array {
-		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality];
+		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired];
 	}
 }

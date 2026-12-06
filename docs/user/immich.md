@@ -19,6 +19,8 @@ honeycomb changes nothing in Immich yet: no rating, favourite, archive or trash 
 is deleted.
 When you delete a photo for good in Immich, honeycomb forgets its decision once the daily check has
 found it missing for a week. A photo in Immich's trash bin or archive keeps its decision.
+When your admin removes or changes a connection, its decisions are kept for 30 days, so the admin
+can move them to the new connection ([changing a connection](admin/immich.md#changing-a-connection)).
 
 The grid shows what the connected Immich account's timeline holds. If it lists photos that are not
 yours, the account has partner sharing turned on; ask your Nextcloud admin for an account without
@@ -67,6 +69,9 @@ The grid takes the folder grid's [keys](keyboard-shortcuts.md): the arrow keys m
 the loupe, and `Ctrl+Z` undoes. A rejected upload leaves the grid at once while the flag filter
 hides rejects. `Tab`, `\` and `Ctrl+L` do nothing here: the Immich toolbar and filter
 bar always stay shown.
+
+The loupe's info panel says whether the photo is written to Immich: *Not written to Immich yet*,
+*Written to Immich* or *Nothing to write*. It follows the decisions you make in the loupe.
 
 **Select**, a long-press or `Ctrl+A` starts selection mode; the action bar at the bottom then
 decides every selected upload in one step that one `Ctrl+Z` undoes. It has no *Keep RAW* and no

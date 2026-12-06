@@ -50,13 +50,41 @@ sudo -u www-data php /var/www/nextcloud/occ config:app:set honeycomb connections
   file's content to the `url` as the key, so whoever may edit the connections file is
   code-equivalent: keep it as closely guarded as `config.php`.
 - When a connection's `url` or the Immich account of its key changes, the daily sweep removes the
-  decisions and the position honeycomb stored for it, as they belong to the old library.
+  decisions and the position honeycomb stored for it, as they belong to the old library. A new
+  API key of the same account changes nothing.
 - The daily sweep removes the decision of an asset deleted for good in Immich only after it has
   been missing for a week; an asset found again in between starts over. If more than 20 % of a
   connection's assets (with at least 10) are missing in one run, or Immich answers in a shape
   honeycomb does not expect or with an error, the run changes nothing and logs a warning naming
   the connection: an Immich rebuilding its index or a key that lost access does not cost the
   users their decisions.
+
+## Changing a connection
+
+When a connection `id` leaves the file, or the file names it for another user, the daily sweep
+keeps the decisions and the position stored under it for **30 days**, counted from the first run
+that found it gone, then removes them. Put the connection back within that time and nothing is
+lost.
+
+To give a connection a new `id`, or to move a user to another Immich server, add the new
+connection, remove the old one and move the decisions over:
+
+```sh
+sudo -u www-data php /var/www/nextcloud/occ honeycomb:immich:adopt alice alice-phone alice-pixel --dry-run
+sudo -u www-data php /var/www/nextcloud/occ honeycomb:immich:adopt alice alice-phone alice-pixel
+```
+
+- The old `id` must be gone from the file for that user and the new one must be the user's; a
+  connection of another user is refused.
+- An asset the new connection has a decision of already keeps that decision; its old one stays
+  under the old `id` until the 30 days are over. The command prints what it moved and skipped.
+- A second run moves nothing. `--dry-run` only prints the counts.
+- Decisions follow the asset id, so they fit only when the new connection reaches the same Immich
+  library, for example the same server under a new address.
+- Keep the old `id` when only the API key changes: a new key of the same account changes nothing.
+
+`occ honeycomb:immich:retired` lists every connection waiting for removal, with its user, the
+number of decision rows and the days left.
 
 ## API key scopes
 
