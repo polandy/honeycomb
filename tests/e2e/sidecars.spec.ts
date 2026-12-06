@@ -65,3 +65,23 @@ test('refuses content that is no XMP packet and keeps the sidecar and its ETag',
 	expect(await response.json()).toEqual({ error: 'request', reason: 'not-xmp' })
 	expect(await lookup(page, fileId)).toMatchObject({ result: 'read', fileId, content: before.content, etag: before.etag })
 })
+
+// spec: XMP-002.19
+test('refuses a save above the total size with 413 and keeps the sidecar and its ETag', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	const folder = `Sidecars ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	const fileId = await upload(page, `${folder}/IMG_0001.NEF.xmp`, Buffer.from('<x:xmpmeta/>'))
+	const before = await lookup(page, fileId)
+	const packet = Buffer.from(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF></x:xmpmeta>${' '.repeat(1024 * 1024)}`.slice(0, 1024 * 1024)).toString('base64')
+	const filler = Array.from({ length: 16 }, (_, index) => ({ path: `/${folder}/FILL_${index}.JPG.xmp`, content: packet }))
+
+	const response = await page.request.put(api, {
+		data: { sidecars: [{ fileId, etag: before.etag, size: before.size, content: packet }, ...filler] },
+		headers: await apiHeaders(page),
+	})
+
+	expect(response.status(), await response.text()).toBe(413)
+	expect(await response.json()).toEqual({ error: 'too-large' })
+	expect(await lookup(page, fileId)).toMatchObject({ result: 'read', fileId, content: before.content, etag: before.etag })
+})

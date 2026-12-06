@@ -22,6 +22,8 @@ enum SidecarResult: string {
 	case NotPermitted = 'notPermitted';
 	case Locked = 'locked';
 	case Failed = 'failed';
+	/** A lookup left it out to keep the answer within `SidecarLimits::MAX_REQUEST_BYTES`; the client asks again. */
+	case Deferred = 'deferred';
 	case NoPacket = 'none';
 
 	/** The result a failure to read a file answers; `Failed` for any the caller must log. */

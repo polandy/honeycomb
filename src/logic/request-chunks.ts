@@ -88,6 +88,9 @@ export function stoppedResults<R>(sent: ChunkedAnswer<{ readonly fileId: number 
 /** How many items and bytes one sidecar request carries at most (ADR 0032). */
 export const PACK_LIMITS = { items: 1000, bytes: 8 * 1024 * 1024 }
 
+/** The most decoded sidecar bytes the server takes or answers in one request (XMP-002.19). */
+export const SIDECAR_REQUEST_BYTES = 16 * 1024 * 1024
+
 /** A save's packs stay small so several fit the `keepalive` quota (XMP-003.53). */
 export const SAVE_PACK_LIMITS = { items: 1000, bytes: 24 * 1024 }
 

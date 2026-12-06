@@ -82,7 +82,8 @@ reject or *Keep RAW* is not taken back: honeycomb keeps it and tries the sidecar
 time you open the folder. honeycomb
 never overwrites a sidecar it cannot read — not
 well-formed XML, not UTF-8, larger than 1 MiB — and then leaves that photo unchanged until you
-open the folder again. Folders you may only read, and shared folders: [shared
+open the folder again. honeycomb sends and reads sidecars in requests of at most 16 MiB; it splits
+larger batches itself, so you notice nothing. Folders you may only read, and shared folders: [shared
 folders](shared-folders.md).
 
 ## Clean up orphaned sidecars

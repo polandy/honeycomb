@@ -39,11 +39,20 @@ final class SidecarReader {
 	public function lookup(IUser $user, array $fileIds): array {
 		$fileIds = SidecarRequest::fileIds($fileIds);
 		$userFolder = $this->photos->userFolder($user);
-		return array_map(fn (int $fileId): array => ['fileId' => $fileId, ...$this->read($userFolder, $fileId)], $fileIds);
+		$room = SidecarLimits::MAX_REQUEST_BYTES;
+		$deferring = false;
+		return array_map(function (int $fileId) use ($userFolder, &$room, &$deferring): array {
+			$answer = $deferring ? ['result' => SidecarResult::Deferred] : $this->read($userFolder, $fileId, $room);
+			$deferring = $answer['result'] === SidecarResult::Deferred;
+			return ['fileId' => $fileId, ...$answer];
+		}, $fileIds);
 	}
 
-	/** @return array{result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int} */
-	private function read(Folder $userFolder, int $fileId): array {
+	/**
+	 * Reads one sidecar if its bytes fit the `$room` left of the answer, which they then use up.
+	 * @return array{result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int}
+	 */
+	private function read(Folder $userFolder, int $fileId, int &$room): array {
 		try {
 			$node = $this->freshNode($userFolder, $fileId);
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException $e) {
@@ -58,6 +67,9 @@ final class SidecarReader {
 		if ($node->getSize() > SidecarLimits::MAX_BYTES) {
 			return ['result' => SidecarResult::TooLarge];
 		}
+		if ($node->getSize() > $room) {
+			return ['result' => SidecarResult::Deferred];
+		}
 		try {
 			[$etag, $size, $mtime] = [$node->getEtag(), $node->getSize(), $node->getMTime()];
 			$bytes = $node->getContent();
@@ -67,6 +79,10 @@ final class SidecarReader {
 		if (strlen($bytes) > SidecarLimits::MAX_BYTES) {
 			return ['result' => SidecarResult::TooLarge];
 		}
+		if (strlen($bytes) > $room) {
+			return ['result' => SidecarResult::Deferred];
+		}
+		$room -= strlen($bytes);
 		return ['result' => SidecarResult::Read, 'content' => base64_encode($bytes), 'etag' => $etag, 'size' => $size, 'mtime' => $mtime];
 	}
 
