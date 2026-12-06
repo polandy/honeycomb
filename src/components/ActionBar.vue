@@ -69,7 +69,7 @@ const off = computed(() => props.disabled || props.readOnly)
 				:aria-label="t('honeycomb', 'Tags')"
 				@click="emit('tag')">
 				<AppIcon name="tag" />
-				{{ t('honeycomb', 'Tags') }}
+				<span class="action-bar__tags-text">{{ t('honeycomb', 'Tags') }}</span>
 			</button>
 			<slot name="tools" />
 			<slot v-if="loupe" name="end" />
@@ -206,6 +206,27 @@ const off = computed(() => props.disabled || props.readOnly)
 	.action-bar__keep-raw,
 	.action-bar__tags {
 		min-height: 44px;
+	}
+}
+
+/* A phone: the stars take a row, the rest the next, three rows in all; Label and Tags keep their icon only (GRID-003.20). */
+@container action-bar (max-width: 480px) {
+	.action-bar__row > :deep(.star-rating) {
+		flex-basis: 100%;
+	}
+
+	.action-bar__row {
+		gap: var(--default-grid-baseline);
+	}
+
+	.action-bar__keep-raw,
+	.action-bar__tags {
+		padding: 0 4px;
+	}
+
+	.action-bar__tags-text,
+	.action-bar__row :deep(.colour-labels__text) {
+		display: none;
 	}
 }
 </style>

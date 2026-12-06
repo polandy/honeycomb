@@ -285,6 +285,16 @@ stays the same.
 - **Then** the drawer's background is opaque (the theme's main background, never Nextcloud's
   translucent blur variant) and a scrim dims the page behind it; closed, there is no scrim
 
+### APP-001.31 – An unexpected error is shown once
+
+- **Given** the app is running
+- **When** an error reaches Vue's error handler, the window's `error` event or `unhandledrejection`,
+  on any page
+- **Then** it is logged once and shown as one error toast, *Something went wrong. Reload the page
+  before you continue.*, with a *Reload* action; the same error again is counted, neither logged nor
+  shown again; an `AbortError` of a cancelled request and an `error` event without an error object (a
+  ResizeObserver loop) are ignored; if the toast itself throws, only `console.error` reports it
+
 ## Out of scope
 
 - The folder picker itself: LISTING-003.
@@ -319,3 +329,4 @@ stays the same.
 | 2026-12-05 | The page knows whether the originals are protected (APP-001.29, ADR 0079) |
 | 2026-12-05 | The app element carries `data-protect-originals` for the frontend (APP-001.29) |
 | 2026-12-06 | The drawer is opaque and dims the page (APP-001.30) |
+| 2026-12-06 | An unexpected error is shown once as a toast, on every page (APP-001.31; arch review H18) |

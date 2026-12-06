@@ -39,6 +39,14 @@ something that left data behind or failed a whole request.
 | `The Immich connections file cannot be read` / `is invalid`, `The key file of the Immich connection … is missing or empty`, `The Immich connection …` | error / warning | The connections file or one connection is broken. | [Immich](immich.md). |
 | `honeycomb … is not from before …` | warning | The reinstall opt-in for an old install ran on a newer one and dropped nothing. | [Release notes](release-notes.md). |
 
+## *Something went wrong. Reload the page before you continue.*
+
+honeycomb shows this error message once when something in the page failed that it did not expect
+(a bug, not a failed request, which has its own message). Repeats of the same error do not show
+it again. The page may no longer save what the user decides, so they press *Reload* before they
+continue. The details are in the browser's developer console (the line *Unhandled error in the
+honeycomb UI*); include them when reporting the problem.
+
 ## A move that stopped half-way
 
 A move that replaces a file first renames its file to a hidden `.honeycomb-<file id>-<name>` in the

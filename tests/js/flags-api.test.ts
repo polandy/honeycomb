@@ -3,7 +3,7 @@
 import axios from '@nextcloud/axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiResponseError } from '../../src/api/index.ts'
-import { PartialFlagsError, saveFlags, saveSidecarEtags, takeOverFlags } from '../../src/cull/flags-api.ts'
+import { lookupFlags, PartialFlagsError, saveFlags, saveSidecarEtags, takeOverFlags } from '../../src/cull/flags-api.ts'
 import { FLAG_SAVE_TIMEOUT_MS, RequestTimeoutError } from '../../src/logic/timed-request.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), put: vi.fn() } }))
@@ -97,12 +97,49 @@ describe('saveSidecarEtags', () => {
 	})
 })
 
+describe('lookupFlags', () => {
+	const HELD = { fileId: 3, flag: 'rejected', keepRaw: true, updatedAt: 1_800_000_000 }
+
+	// spec: DECISIONS-001.44, DECISIONS-001.45
+	it('posts the file ids and answers the flags the server holds', async () => {
+		vi.mocked(axios.post).mockResolvedValue({ data: { flags: [HELD] } })
+
+		await expect(lookupFlags([3, 4], schedule)).resolves.toEqual([HELD])
+		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/flags/lookup', { fileIds: [3, 4] }, { signal: expect.any(AbortSignal) })
+	})
+
+	// spec: DECISIONS-001.44
+	it('asks in requests of at most 2,000 ids and nothing for none', async () => {
+		vi.mocked(axios.post).mockResolvedValueOnce({ data: { flags: [HELD] } }).mockResolvedValueOnce({ data: { flags: [{ ...HELD, fileId: 2001 }] } })
+
+		await expect(lookupFlags([], schedule)).resolves.toEqual([])
+		expect(axios.post).not.toHaveBeenCalled()
+		await expect(lookupFlags(Array.from({ length: 2001 }, (_, index) => index + 1), schedule)).resolves.toEqual([HELD, { ...HELD, fileId: 2001 }])
+		expect(vi.mocked(axios.post).mock.calls.map(([, body]) => (body as { fileIds: unknown[] }).fileIds.length)).toEqual([2000, 1])
+	})
+
+	// spec: DECISIONS-001.44
+	it.each([
+		['no object', 'oops'],
+		['no flags array', { flags: 'none' }],
+		['an item without a file id', { flags: [{ ...HELD, fileId: '3' }] }],
+		['an unknown flag', { flags: [{ ...HELD, flag: 'maybe' }] }],
+		['Keep RAW as a number', { flags: [{ ...HELD, keepRaw: 1 }] }],
+		['no updatedAt', { flags: [{ fileId: 3, flag: 'picked', keepRaw: false }] }],
+	])('rejects an answer with %s', async (_case, data) => {
+		vi.mocked(axios.post).mockResolvedValue({ data })
+
+		await expect(lookupFlags([3], schedule)).rejects.toThrow(ApiResponseError)
+	})
+})
+
 describe('a request that does not answer', () => {
-	// spec: DELETE-002.31
+	// spec: DELETE-002.31, DECISIONS-001.44
 	it.each([
 		['saveFlags', () => saveFlags(ITEMS, schedule), axios.put],
 		['takeOverFlags', () => takeOverFlags(ITEMS, schedule), axios.post],
 		['saveSidecarEtags', () => saveSidecarEtags([{ fileId: 3, sidecarEtag: 'a' }], schedule), axios.put],
+		['lookupFlags', () => lookupFlags([3], schedule), axios.post],
 	])('%s aborts after 30 s with a RequestTimeoutError', async (_name, call, method) => {
 		let signal: { aborted?: boolean } | undefined
 		vi.mocked(method).mockImplementation((_url, _body, config) => {

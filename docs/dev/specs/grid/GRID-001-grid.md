@@ -39,10 +39,12 @@ a glance, at any size, without waiting for a sharp image of every tile.
   default): a header names each folder relative to the picked folder with its count and sticks at
   the top while its tiles scroll.
 - A click, Enter or Space on a tile outside selection mode opens the loupe on it.
-- Above 20,000 pictures the server cuts the set to the first 20,000 by capture time and a notice
+- Above 20,000 pictures the set is cut to the first 20,000 by capture time and a notice
   under the header says how many of how many the grid shows and to pick fewer folders
   (GRID-001.11); the counts elsewhere (decided, filters) cover the photos shown. Of several ticked
-  folders each is cut by itself and the notice adds up what the cuts left out.
+  folders the server cuts each by itself, and the client then cuts the combined set the same way, so
+  folders that are each under the cap but together over it are cut too; the notice adds up what
+  every cut left out.
 - The toolbar's count badges (*Filters*, *Select*, *Review rejects*, *Compare series*) are
   neutral; a badge takes the primary colour only while its button is pressed.
 - The toolbar stays slim: one filter icon, the one of *Filters*. Below 900 px window width
@@ -100,6 +102,13 @@ a glance, at any size, without waiting for a sharp image of every tile.
   shows them; on both a long label (*Reduce series to the sharpest…*) wraps instead of being cut
   off, and the count stays beside it
 
+### GRID-001.30 – The toolbar fits a phone without sideways scroll
+
+- **Given** an open cull on a phone of 412 px
+- **When** the toolbar shows
+- **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
+  and ⋯ stay reachable
+
 ### GRID-001.5 – Ambiguous name
 
 - **Given** a picture whose base name matches several files ambiguously
@@ -144,7 +153,8 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 - **Given** a folder set of more than 20,000 pictures
 - **When** the cull opens
-- **Then** the grid shows the first 20,000 by capture time, the cut made by the server (LISTING-001.6)
+- **Then** the grid shows the first 20,000 by capture time, the cut made by the server per folder
+  (LISTING-001.6) and by the client on the combined set
 - **And** a notice under the header reads "Showing the first 20,000 of 20,312 photos by capture
   time – pick fewer folders to see the rest", on desktop and phone; with 20,000 or fewer there is
   no notice
@@ -235,7 +245,8 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
   and, on a touch tablet in portrait (834 px), the toolbar outside selection mode takes one row
 - **When** the window is 900 px or wider
 - **Then** *Review rejects* and *Compare series* stay in the toolbar and the toolbar outside
-  selection mode takes one row
+  selection mode takes one row, also at 1440 px with a filter active and *Resume* shown, the
+  breadcrumb giving way before any control wraps
 - **And** below 900 px the progress bar gives way to the counter ("2 of 22 photos decided"), so
   the longer wording fits
 
@@ -295,6 +306,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | Date | Change |
 |---|---|
 | 2026-11-10 | Written from the merged M2.3 (#41) |
+| 2026-12-06 | GRID-001.11: the combined set is cut at the cap too, not only each folder (#207) |
 | 2026-11-11 | GRID-001.14: neutral toolbar count badges, primary only while pressed (UX review L7) |
 | 2026-11-11 | GRID-001.15: at most six image loads, visible tiles first; sharp tier 1024 after the small one (owner, nc-test analysis) |
 | 2026-11-12 | GRID-001.16: marks on one dark bottom shade, white stars in both themes (UX review H2) |
@@ -318,3 +330,5 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-04 | A pair's accessible name leaves its extensions out (.4; review 2026-12-02 U8) |
 | 2026-12-05 | GRID-001.17: the toolbar folds *Review rejects* and *Compare series* into the ⋯ menu below 900 px, not 600 px, so a touch tablet in portrait keeps one row (#128) |
 | 2026-12-06 | GRID-001.28 and .29: `JPG only` only where it tells something; the ⋯ menu without key hints on touch |
+| 2026-12-06 | GRID-001.17: from 900 px the toolbar stays on one row with a filter active and *Resume* shown; the breadcrumb gives way |
+| 2026-12-06 | GRID-001.30: the phone toolbar holds two rows and no overflow at 412 px, with an e2e measure (#201) |

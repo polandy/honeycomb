@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Flag } from '../logic/decision.ts'
+import type { HeldFlag } from '../logic/flag-settle.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { DecideOptions } from '../logic/picture-source.ts'
@@ -10,6 +11,7 @@ import type { StatsCounts } from '../logic/stats-counts.ts'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { API, ApiResponseError, inPacks, isRecord, requestJson } from '../api/index.ts'
+import { FLAGS } from '../logic/decision.ts'
 import { PartialFlagsError } from '../logic/partial-flags-error.ts'
 import { inChunks, ROWS_PER_REQUEST } from '../logic/request-chunks.ts'
 import { asRateLimited, sendLimited, waitSeconds } from '../logic/retry-after.ts'
@@ -39,9 +41,10 @@ export interface FlagAnswer {
 /** How a flag save is sent: `keepalive` for a hiding page (XMP-008.20). */
 export type FlagSaveOptions = DecideOptions
 
-/** The flag endpoints the cull calls (DECISIONS-001.23, .27). */
+/** The flag endpoints the cull calls (DECISIONS-001.23, .27, .45). */
 export interface FlagApi {
 	readonly save: (items: readonly FlagItem[], options?: FlagSaveOptions) => Promise<FlagAnswer>
+	readonly lookup: (fileIds: readonly PictureId[]) => Promise<HeldFlag[]>
 	readonly takeOver: (items: readonly FlagItem[]) => Promise<FlagAnswer>
 	readonly saveSidecarEtags: (etags: readonly SidecarEtagItem[]) => Promise<FlagAnswer>
 }
@@ -81,6 +84,11 @@ export async function takeOverFlags(items: readonly FlagItem[], schedule: Schedu
 	return sentInChunks(items, async (flags) => answerOf((await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/flags/take-over`), { flags }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data))
 }
 
+/** The flags the server holds of the files it has rows of, asked in requests of `ROWS_PER_REQUEST` (DECISIONS-001.44, .45). */
+export async function lookupFlags(fileIds: readonly PictureId[], schedule: Schedule = browserSchedule): Promise<HeldFlag[]> {
+	return inPacks(inChunks(fileIds, ROWS_PER_REQUEST), async (chunk) => heldOf((await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/flags/lookup`), { fileIds: chunk }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data))
+}
+
 /** Records the ETags of the members' sidecars on their rows (DECISIONS-001.40). */
 export async function saveSidecarEtags(etags: readonly SidecarEtagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
 	return sentInChunks(etags, async (chunk) => answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags/sidecar-etags`), { etags: chunk }, { signal }), FLAG_SAVE_TIMEOUT_MS, schedule)).data))
@@ -92,4 +100,18 @@ function answerOf(data: unknown): FlagAnswer {
 		throw new ApiResponseError('The flag save came without saved and skipped arrays; check the server\'s version.')
 	}
 	return { saved: data.saved as number[], skipped: data.skipped as FlagAnswer['skipped'] }
+}
+
+/** The flags of a lookup answer, or an error when it has another shape. */
+function heldOf(data: unknown): HeldFlag[] {
+	const flags = isRecord(data) && Array.isArray(data.flags) ? data.flags as unknown[] : null
+	if (flags === null || !flags.every(isHeldFlag)) {
+		throw new ApiResponseError('The flag lookup came without a valid flags array; check the server\'s version.')
+	}
+	return flags
+}
+
+/** Whether a lookup item has the fields of a held flag. */
+function isHeldFlag(item: unknown): item is HeldFlag {
+	return isRecord(item) && typeof item.fileId === 'number' && (FLAGS as readonly unknown[]).includes(item.flag) && typeof item.keepRaw === 'boolean' && typeof item.updatedAt === 'number'
 }

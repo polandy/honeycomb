@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FlagAnswer, FlagItem, FlagSaveOptions } from '../../src/cull/flags-api.ts'
+import type { Flag } from '../../src/logic/decision.ts'
+import type { HeldFlag } from '../../src/logic/flag-settle.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,13 +10,16 @@ import { useCullFlags } from '../../src/cull/cull-flags.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
 import { PartialFlagsError } from '../../src/logic/partial-flags-error.ts'
 import { RateLimitedError } from '../../src/logic/retry-after.ts'
-import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../../src/logic/timed-request.ts'
+import { FLAG_FLUSH_TIMEOUT_MS, FLAG_SAVE_TIMEOUT_MS, FlagsStillSavingError, RequestTimeoutError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
 
 vi.mock('../../src/shared/logger.ts', () => ({ logger: { warn: vi.fn(), error: vi.fn() } }))
 
 const SAVED: FlagAnswer = { saved: [], skipped: [] }
 const row = (fileId: number) => ({ fileId, ...UNDECIDED, flag: 'picked' as const, rating: 3 })
+const notSaved = (...fileIds: number[]) => new Map(fileIds.map((fileId) => [fileId, null]))
+const held = (fileId: number, flag: Flag) => ({ fileId, flag, keepRaw: false, updatedAt: 1_800_000_000 })
+const TIMED_OUT = new RequestTimeoutError(FLAG_SAVE_TIMEOUT_MS)
 
 /** A save the test answers by hand, in the order the saves were sent. */
 function pendingApi() {
@@ -26,7 +31,13 @@ function pendingApi() {
 		keepalive.push(options.keepalive ?? false)
 		return new Promise<FlagAnswer>((resolve, reject) => answers.push((answer) => answer instanceof Error ? reject(answer) : resolve(answer)))
 	}
-	return { api: { save, takeOver: vi.fn(async () => SAVED), saveSidecarEtags: vi.fn(async () => SAVED) }, sent, keepalive, answers }
+	const looked: number[][] = []
+	const found: ((answer: HeldFlag[] | Error) => void)[] = []
+	const lookup = (fileIds: readonly number[]) => {
+		looked.push([...fileIds])
+		return new Promise<HeldFlag[]>((resolve, reject) => found.push((answer) => answer instanceof Error ? reject(answer) : resolve(answer)))
+	}
+	return { api: { save, lookup, takeOver: vi.fn(async () => SAVED), saveSidecarEtags: vi.fn(async () => SAVED) }, sent, keepalive, answers, looked, found }
 }
 
 beforeEach(() => {
@@ -50,8 +61,8 @@ describe('useCullFlags', () => {
 
 		answers[0]!(SAVED)
 		answers[1]!(SAVED)
-		await expect(first).resolves.toEqual(new Set())
-		await expect(waiting).resolves.toEqual(new Set())
+		await expect(first).resolves.toEqual(new Map())
+		await expect(waiting).resolves.toEqual(new Map())
 		expect(sent).toHaveLength(2)
 		expect(flags.pending.value).toBe(0)
 	})
@@ -70,8 +81,8 @@ describe('useCullFlags', () => {
 		await flushPromises()
 		answers[1]!(SAVED)
 
-		await expect(first).resolves.toEqual(new Set())
-		await expect(second).resolves.toEqual(new Set())
+		await expect(first).resolves.toEqual(new Map())
+		await expect(second).resolves.toEqual(new Map())
 		expect(sent).toHaveLength(2)
 	})
 
@@ -155,7 +166,7 @@ describe('useCullFlags', () => {
 
 		answers[0]!({ saved: [1], skipped: [{ fileId: 2, reason: 'notPermitted' }] })
 
-		await expect(saved).resolves.toEqual(new Set([2]))
+		await expect(saved).resolves.toEqual(notSaved(2))
 		expect(logger.warn).toHaveBeenCalledWith('The server did not save some flags; they are taken back', expect.anything())
 	})
 
@@ -171,8 +182,8 @@ describe('useCullFlags', () => {
 		await flushPromises()
 		answers[1]!(SAVED)
 
-		await expect(failed).resolves.toEqual(new Set([1, 2]))
-		await expect(next).resolves.toEqual(new Set())
+		await expect(failed).resolves.toEqual(notSaved(1, 2))
+		await expect(next).resolves.toEqual(new Map())
 		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', expect.anything())
 		expect(sent).toHaveLength(2)
 	})
@@ -189,8 +200,8 @@ describe('useCullFlags', () => {
 		await flushPromises()
 		answers[1]!(SAVED)
 
-		await expect(failed).resolves.toEqual(new Set([1]))
-		await expect(next).resolves.toEqual(new Set())
+		await expect(failed).resolves.toEqual(notSaved(1))
+		await expect(next).resolves.toEqual(new Map())
 	})
 
 	// spec: XMP-008.17
@@ -224,7 +235,7 @@ describe('useCullFlags', () => {
 		await flushPromises()
 		answers[1]!(SAVED)
 
-		await expect(saved).resolves.toEqual(new Set())
+		await expect(saved).resolves.toEqual(new Map())
 		expect(delays).toEqual([7000])
 		expect(sent).toHaveLength(2)
 		expect(sent[1]).toEqual(sent[0])
@@ -242,8 +253,114 @@ describe('useCullFlags', () => {
 		const unsent = sent[0]!.slice(2)
 		answers[0]!(new PartialFlagsError({ saved: [1], skipped: [{ fileId: 2, reason: 'notPermitted' }] }, unsent, new Error('too large')))
 
-		await expect(saved).resolves.toEqual(new Set([2, 3, 4]))
+		await expect(saved).resolves.toEqual(notSaved(2, 3, 4))
 		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', { error: new Error('too large') })
+	})
+
+	// spec: DECISIONS-001.44
+	it('counts a timed-out save the server holds as saved, after asking for exactly its rows', async () => {
+		const { api, answers, looked, found } = pendingApi()
+		const saved = useCullFlags(api).save([row(1), row(2)])
+		await flushPromises()
+
+		answers[0]!(TIMED_OUT)
+		await flushPromises()
+		expect(looked).toEqual([[1, 2]])
+		found[0]!([held(2, 'picked'), held(1, 'picked')])
+
+		await expect(saved).resolves.toEqual(new Map())
+		expect(logger.error).not.toHaveBeenCalled()
+	})
+
+	// spec: DECISIONS-001.44
+	it('takes back a timed-out save the server does not hold and answers the state another tab saved', async () => {
+		const { api, answers, found } = pendingApi()
+		const saved = useCullFlags(api).save([row(1), row(2), row(3)])
+		await flushPromises()
+
+		const offline = Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
+		answers[0]!(offline)
+		await flushPromises()
+		found[0]!([held(1, 'picked'), held(2, 'rejected')])
+
+		await expect(saved).resolves.toEqual(new Map([[2, { flag: 'rejected', keepRaw: false }], [3, null]]))
+		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', { error: offline })
+	})
+
+	// spec: DECISIONS-001.44
+	it('takes back every row when the lookup fails too', async () => {
+		const { api, answers, found } = pendingApi()
+		const saved = useCullFlags(api).save([row(1), row(2)])
+		await flushPromises()
+
+		answers[0]!(TIMED_OUT)
+		await flushPromises()
+		found[0]!(new RequestTimeoutError(FLAG_SAVE_TIMEOUT_MS))
+
+		await expect(saved).resolves.toEqual(notSaved(1, 2))
+		expect(logger.warn).toHaveBeenCalledWith('Could not look up the flags of a save without an answer', { error: new RequestTimeoutError(FLAG_SAVE_TIMEOUT_MS) })
+		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', { error: TIMED_OUT })
+	})
+
+	// spec: DECISIONS-001.44
+	it('asks nothing for a save the server answered with an error', async () => {
+		const { api, answers, looked } = pendingApi()
+		const saved = useCullFlags(api).save([row(1)])
+		await flushPromises()
+
+		answers[0]!(new Error('500'))
+
+		await expect(saved).resolves.toEqual(notSaved(1))
+		expect(looked).toEqual([])
+	})
+
+	// spec: DECISIONS-001.44
+	it('asks only for the rows of the unanswered and unsent chunks and keeps what the saved chunk skipped', async () => {
+		const { api, sent, answers, looked, found } = pendingApi()
+		const saved = useCullFlags(api).save([1, 2, 3, 4].map(row))
+		await flushPromises()
+
+		answers[0]!(new PartialFlagsError({ saved: [1], skipped: [{ fileId: 2, reason: 'notPermitted' }] }, sent[0]!.slice(2), TIMED_OUT))
+		await flushPromises()
+		expect(looked).toEqual([[3, 4]])
+		found[0]!([held(3, 'picked')])
+
+		await expect(saved).resolves.toEqual(notSaved(2, 4))
+	})
+
+	// spec: DECISIONS-001.44
+	it('answers what the saved chunk skipped when the lookup settles the rest as saved', async () => {
+		const { api, sent, answers, found } = pendingApi()
+		const saved = useCullFlags(api).save([1, 2, 3].map(row))
+		await flushPromises()
+
+		answers[0]!(new PartialFlagsError({ saved: [1], skipped: [{ fileId: 2, reason: 'notPermitted' }] }, sent[0]!.slice(2), TIMED_OUT))
+		await flushPromises()
+		found[0]!([held(3, 'picked')])
+
+		await expect(saved).resolves.toEqual(notSaved(2))
+		expect(logger.warn).toHaveBeenCalledWith('The server did not save some flags; they are taken back', expect.anything())
+	})
+
+	// spec: DECISIONS-001.44
+	it('sends a later decision on the same photo after the lookup, and it wins', async () => {
+		const { api, sent, answers, found } = pendingApi()
+		const flags = useCullFlags(api)
+		const first = flags.save([row(1)])
+		await flushPromises()
+		answers[0]!(TIMED_OUT)
+		await flushPromises()
+
+		const later = flags.save([{ ...row(1), flag: 'rejected' }])
+		await flushPromises()
+		expect(sent).toHaveLength(1)
+		found[0]!([held(1, 'unflagged')])
+		await flushPromises()
+		expect(sent[1]).toEqual([{ fileId: 1, flag: 'rejected', keepRaw: false }])
+		answers[1]!(SAVED)
+
+		await expect(first).resolves.toEqual(new Map())
+		await expect(later).resolves.toEqual(new Map())
 	})
 
 	// spec: XMP-003.34
@@ -311,7 +428,7 @@ describe('useCullFlags', () => {
 		await flushPromises()
 		answers[0]!(SAVED)
 
-		await expect(next).resolves.toEqual(new Set())
+		await expect(next).resolves.toEqual(new Map())
 		expect(sent).toHaveLength(1)
 		expect(logger.warn).toHaveBeenCalledWith('Could not record the sidecar ETags; the next visit compares the old ones', expect.anything())
 		expect(logger.warn).toHaveBeenCalledWith('The server did not record some sidecar ETags', expect.anything())

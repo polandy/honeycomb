@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { countFolderSet, folderLabel, warmMembers } from '../../../src/logic/cull.ts'
 import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../../src/logic/pairing.ts'
+import { PICTURE_CAP } from '../../../src/logic/picture-order.ts'
 import { listingEntry } from './listing-entries.ts'
 
 describe('countFolderSet', () => {
@@ -49,6 +50,32 @@ describe('countFolderSet', () => {
 		const counted = countFolderSet(listings, DEFAULT_PAIRING_SETTINGS)
 
 		expect(counted).toMatchObject({ truncated: true, omitted: 5 - 1 + 2 - 1, pictures: 3, access: { omitted: 5 } })
+	})
+
+	// spec: GRID-001.11
+	it('cuts folders that are each under the cap but together over it, to the earliest by capture time', () => {
+		const folder = (name: string, from: number, count: number) => ({
+			entries: Array.from({ length: count }, (_, index) => listingEntry(from + index, `/${name}/IMG_${index}.JPG`, { captureTime: from + index })),
+			truncated: false,
+			total: count,
+		})
+		const each = PICTURE_CAP / 2 + 100
+		const listings = [folder('A', 1, each), folder('B', 1 + each, each), folder('C', 1 + 2 * each, 50)]
+
+		const counted = countFolderSet(listings, DEFAULT_PAIRING_SETTINGS)
+
+		const over = 2 * each + 50 - PICTURE_CAP
+		expect(counted).toMatchObject({ pictures: PICTURE_CAP, truncated: true, omitted: over, access: { omitted: over } })
+		expect(counted.entries).toHaveLength(PICTURE_CAP)
+		expect(counted.entries.some((entry) => entry.path.startsWith('/C/'))).toBe(false)
+		expect(counted.entries.at(-1)?.fileId).toBe(PICTURE_CAP)
+	})
+
+	// spec: GRID-001.11
+	it('is not truncated when the combined set is exactly the cap', () => {
+		const entries = Array.from({ length: PICTURE_CAP }, (_, index) => listingEntry(index + 1, `/A/IMG_${index}.JPG`))
+
+		expect(countFolderSet([{ entries, truncated: false, total: PICTURE_CAP }], DEFAULT_PAIRING_SETTINGS)).toMatchObject({ pictures: PICTURE_CAP, truncated: false, omitted: 0 })
 	})
 
 	// spec: GRID-001.11
