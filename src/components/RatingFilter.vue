@@ -12,6 +12,8 @@ import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	rating: number | null
+	/** Whether the sidecars the filter reads are not all read yet (XMP-003.55). */
+	loading?: boolean
 	comparison: RatingComparison
 }>()
 
@@ -56,6 +58,7 @@ function setRating(rating: number | null) {
 <template>
 	<div class="filter-bar__group" role="group" :aria-label="t('honeycomb', 'Rating')">
 		<span class="filter-bar__label" aria-hidden="true">{{ t('honeycomb', 'Rating') }}</span>
+		<span v-if="props.loading" class="filter-bar__loading" role="status">{{ t('honeycomb', 'Loading ratings…') }}</span>
 		<div class="filter-bar__chips">
 			<button
 				type="button"

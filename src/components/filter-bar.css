@@ -111,3 +111,8 @@
 		border-radius: 22px;
 	}
 }
+
+.filter-bar__loading {
+	color: var(--color-text-maxcontrast);
+	font-size: 12px;
+}

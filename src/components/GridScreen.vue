@@ -138,6 +138,7 @@ defineExpose({ grid, filterBar })
 			:shown="view.length"
 			:total="pictures.length"
 			:known="cull.tags.known.value"
+			:ratingsLoading="cull.sidecarsLoading.value"
 			@update:filters="filters = $event" />
 		<GridNotices :pictures="view" :capped="capped" />
 		<PhotoGrid
