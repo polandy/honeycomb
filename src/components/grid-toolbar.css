@@ -78,6 +78,21 @@
 	}
 }
 
+/* From 900 px the toolbar keeps one row and the breadcrumb gives way, so a badge or Resume never pushes More down (GRID-001.17). */
+@media (min-width: 900px) {
+	.grid-toolbar:not(.grid-toolbar--selecting) {
+		flex-wrap: nowrap;
+	}
+
+	.grid-toolbar:not(.grid-toolbar--selecting) > :not(.grid-toolbar__crumbs) {
+		flex-shrink: 0;
+	}
+
+	.grid-toolbar__crumbs {
+		overflow: hidden;
+	}
+}
+
 /* The Immich toolbar: the count fills the row so the buttons sit at its end (IMMICH-002.39). */
 .grid-toolbar--immich {
 	padding-block: var(--default-grid-baseline);
