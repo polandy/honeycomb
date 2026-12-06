@@ -66,6 +66,9 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
 - Tools: `@nextcloud/eslint-config` plus type-aware `typescript-eslint` rules and the bans of
   [`conventions.md`](conventions.md) through eslint, `vue-tsc`, Vitest with coverage and
   `@vue/test-utils` for tests under `tests/js/`, Playwright under `tests/e2e/`.
+- Coverage thresholds, per file: `src/logic/` 95 % lines and 90 % branches, `src/api/` 90 % and
+  85 %, the other `src/<folder>/*.ts` glue and Vue components 75 % and 75 %
+  (`docs/dev/02-workflow.md` §2.3).
 - Playwright runs against a fresh Nextcloud container (`scripts/e2e-server.sh`) with this
   checkout mounted as the app: the newest supported release, or with
   `HONEYCOMB_E2E_NEXTCLOUD=oldest` the first release of `min-version`

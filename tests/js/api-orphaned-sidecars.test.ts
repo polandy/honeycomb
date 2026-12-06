@@ -47,4 +47,10 @@ describe('trashOrphanedSidecars', () => {
 
 		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).rejects.toThrow(ApiResponseError)
 	})
+
+	it('rejects an answer that is not an object', async () => {
+		vi.mocked(axios.post).mockResolvedValue({ data: null })
+
+		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).rejects.toThrow(ApiResponseError)
+	})
 })
