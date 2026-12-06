@@ -180,7 +180,7 @@ describe('GridToolbar', () => {
 	it('counts the selection and selects all, none or is done', async () => {
 		const wrapper = mountToolbar({ paths: ['/Photos/Trip'], subfolders: false }, 1, { selecting: true, selected: 1234 })
 		const row = wrapper.find('.selection-row')
-		const named = (label: string) => row.findAll('button').find((found) => found.text() === `${MARK}${label}`)!
+		const named = (label: string) => row.findAll('button').find((found) => found.attributes('aria-label') === `${MARK}${label}` || found.text() === `${MARK}${label}`)!
 
 		expect(row.text()).toContain('1,234 selected')
 		expect(wrapper.find(`[aria-label="${MARK}Select: 1,234 selected"]`).attributes('aria-pressed')).toBe('true')
