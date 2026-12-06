@@ -217,7 +217,6 @@ core's own previews do.
 - **Then** that JPEG is never decoded and the next smaller embedded JPEG is tried; with none left
   there is no preview, as in IMAGES-001.7; one debug line names the file id and the size
 
-
 ### IMAGES-001.24 – One fixed path for every image
 
 - **Given** a grid of many pictures
