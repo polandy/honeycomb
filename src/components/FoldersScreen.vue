@@ -3,15 +3,18 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { Figures } from '../folders/folders-text.ts'
 import type { FolderList } from '../folders/folders.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { FolderFilter, FolderSort } from '../logic/folder-list.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { ResumePosition } from '../logic/resume-position.ts'
 
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import ContinueCard from './ContinueCard.vue'
 import FolderBreadcrumb from './FolderBreadcrumb.vue'
 import FolderLevelCard from './FolderLevelCard.vue'
 import FolderLevelList from './FolderLevelList.vue'
@@ -23,8 +26,8 @@ import FoldersProgress from './FoldersProgress.vue'
 import FoldersUpdating from './FoldersUpdating.vue'
 import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
 import PageTitleRow from './PageTitleRow.vue'
-import { progressSummary, progressTitle, yearHeadingText } from '../folders/folders-text.ts'
-import { breadcrumb, buildHierarchy } from '../logic/folder-hierarchy.ts'
+import { progressSummary, progressTitle, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
+import { breadcrumb, buildHierarchy, startLevel } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
@@ -42,6 +45,8 @@ const props = defineProps<{
 	includeSubfolders: boolean
 	/** Whether an admin protects the originals, which hides *Move folder…* (MOVE-004.31). */
 	originalsProtected?: boolean
+	/** The position of the folder set culled last, null for none (FOLDERS-007.26). */
+	last?: ResumePosition | null
 }>()
 
 const emit = defineEmits<{
@@ -56,6 +61,8 @@ const emit = defineEmits<{
 	cullNew: [set: FolderSet]
 	/** Move the folder without its subfolders through its grid (MOVE-005.12). */
 	moveFolder: [set: FolderSet]
+	/** Continue the folder set culled last at its first undecided photo (FOLDERS-007.26). */
+	continue: []
 	'update:includeSubfolders': [on: boolean]
 }>()
 
@@ -69,6 +76,8 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 const rows = computed(() => props.folders.rows.value)
 const tree = computed(() => buildHierarchy(props.roots, rows.value))
 const level = computed(() => shownLevel(tree.value, chosen.value))
+/** Whether the shown level is the one *Folders* opens on (FOLDERS-007.26). */
+const atStart = computed(() => level.value === null || level.value.path === startLevel(tree.value))
 const crumbs = computed(() => (level.value === null ? [] : breadcrumb(level.value.root, level.value.path)))
 const flat = computed(() => flatRows(tree.value, level.value).filter((each) => props.roots.includes(each.root)))
 const listing = computed(() => buildFolderList(flat.value, { roots: level.value === null ? props.roots : [level.value.root], root: null, filter: filter.value, sort: sort.value }))
@@ -84,6 +93,8 @@ const library = computed(() => folderProgress(rows.value, props.roots, new Date(
 const progress = computed(() => (root.value === null ? library.value.total : library.value.perRoot.find((each) => each.root === root.value)!.progress))
 /** One bar per root only for the whole library of several roots (FOLDERS-007.9). */
 const perRoot = computed(() => (root.value === null && props.roots.length > 1 ? library.value.perRoot : []))
+/** Totals are final once the rows are read and no scan runs; a failed or running read shows none. */
+const figures = computed<Figures>(() => (props.folders.state.value !== 'ready' ? 'unavailable' : props.folders.updating.value !== null ? 'counting' : 'final'))
 /** The folder of the list with the one filled button (FOLDERS-007.24). */
 const lead = computed(() => leadFolder(listing.value.sections.flatMap((section) => section.groups.flatMap((group) => group.rows))))
 const levelList = useTemplateRef<InstanceType<typeof FolderLevelList>>('levelList')
@@ -151,17 +162,28 @@ function cull(row: FolderRow, subfolders: boolean) {
 		<PageTitleRow class="page-title-row--sticky">
 			<span :translate="root === null ? undefined : 'no'">{{ progressTitle(root) }}</span>
 			<template #meta>
-				{{ progressSummary(root, props.roots.length, progress) }}
+				{{ figures === 'final' ? progressSummary(root, props.roots.length, progress) : unsettledText(figures) }}
 			</template>
 		</PageTitleRow>
 		<div class="folders-screen__body">
+			<ContinueCard
+				v-if="atStart && props.last != null && props.last.decided < props.last.total"
+				:position="props.last"
+				@continue="emit('continue')" />
 			<FoldersProgress
 				:titled="false"
 				:root="root"
 				:roots="props.roots.length"
 				:progress="progress"
-				:perRoot="perRoot" />
+				:perRoot="perRoot"
+				:figures="figures" />
 			<FoldersUpdating v-if="props.folders.updating.value !== null" :updating="props.folders.updating.value" />
+			<div v-if="props.folders.updateFailed.value" class="folders-screen__notice" role="alert">
+				<span>{{ t('honeycomb', 'Could not update the folders.') }}</span>
+				<NcButton @click="props.folders.refresh">
+					{{ t('honeycomb', 'Try again') }}
+				</NcButton>
+			</div>
 			<div class="folders-screen__header">
 				<FolderBreadcrumb :crumbs="crumbs" :library="tree.length > 1" @open="open" />
 				<NcCheckboxRadioSwitch
@@ -176,18 +198,20 @@ function cull(row: FolderRow, subfolders: boolean) {
 				v-if="level !== null"
 				:level="level"
 				:includeSubfolders="props.includeSubfolders"
+				:loading="props.folders.state.value !== 'ready'"
 				@cull="emit('cull', cullSet(level, props.includeSubfolders))" />
 			<FolderListFilters
 				v-model:filter="filter"
 				v-model:sort="sort"
-				:counts="counts" />
+				:counts="counts"
+				:settled="figures === 'final'" />
 			<FolderSplitLegend v-if="props.folders.state.value === 'ready' && !empty" />
 			<p v-if="props.folders.state.value === 'loading'" class="folders-screen__state">
 				{{ t('honeycomb', 'Loading the folders…') }}
 			</p>
 			<div v-else-if="props.folders.state.value === 'failed'" class="folders-screen__state" role="alert">
 				<p>{{ t('honeycomb', 'Could not load the folders.') }}</p>
-				<NcButton @click="props.folders.refresh">
+				<NcButton variant="primary" @click="props.folders.refresh">
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
 			</div>
@@ -277,6 +301,17 @@ function cull(row: FolderRow, subfolders: boolean) {
 	align-items: flex-start;
 	gap: calc(2 * var(--default-grid-baseline));
 	color: var(--color-text-maxcontrast);
+}
+
+.folders-screen__notice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: calc(2 * var(--default-grid-baseline));
+	padding: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
+	border: 1px solid var(--color-error);
+	border-radius: var(--border-radius-container);
 }
 
 .folders-screen__section {

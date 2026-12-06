@@ -131,6 +131,17 @@ export function progressTitle(root: string | null): string {
 	return root ?? t('honeycomb', 'Library')
 }
 
+/** Whether the totals are read, still being counted or not available. */
+export type Figures = 'final' | 'counting' | 'unavailable'
+
+/** What stands for a number that is not known. */
+export const DASH = '–'
+
+/** Replaces totals that are not final: *Counting…* while a scan runs, a dash when there is nothing to count. */
+export function unsettledText(figures: Exclude<Figures, 'final'>): string {
+	return figures === 'counting' ? t('honeycomb', 'Counting…') : DASH
+}
+
 /** The totals under the progress title: the roots only for the whole library. */
 export function progressSummary(root: string | null, roots: number, progress: FolderProgress): string {
 	return summaryText(root === null ? roots : null, progress)

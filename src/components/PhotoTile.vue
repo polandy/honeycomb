@@ -45,6 +45,8 @@ const props = withDefaults(defineProps<{
 	series?: TileSeriesPlace | null
 	/** A source's pills and label in place of the pair badge; null for a pair or a single (IMMICH-002.37). */
 	badges?: TileBadges | null
+	/** Whether any picture of the grid has a RAW; without one a rendered-only tile has no badge (GRID-001.28). */
+	rawInSet?: boolean
 	/** Whether the series is settled, so the compare no longer offers it (SERIES-002.10). */
 	seriesSettled?: boolean
 	/** Whether a member of the series is still without its visual hash (SERIES-003.25). */
@@ -65,6 +67,7 @@ const props = withDefaults(defineProps<{
 	decision: () => UNDECIDED,
 	series: null,
 	badges: null,
+	rawInSet: true,
 	seriesSettled: false,
 	seriesOpen: false,
 	tags: 0,
@@ -117,6 +120,9 @@ const badge = computed(() => {
 		return null
 	}
 	if (members.value.single) {
+		if (!props.rawInSet && pairBadge(props.picture).kind === 'rendered-only') {
+			return null
+		}
 		return { text: members.value.name, single: true, keepRaw: false }
 	}
 	return props.decision.keepRaw ? { text: `${members.value.name} ✓`, single: false, keepRaw: true } : null

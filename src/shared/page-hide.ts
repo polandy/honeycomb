@@ -4,17 +4,29 @@
 /** Runs `run` each time the page turns hidden or is left, until the returned stop is called. */
 export type OnPageHide = (run: () => void) => () => void
 
-/** The browser's page hiding: the tab turning hidden, or the page being left (ADR 0032). */
+/** The browser's page hiding: the tab turning hidden, or the page being left; runs once per hiding until the page is shown again (ADR 0032, XMP-008.20). */
 export const onBrowserPageHide: OnPageHide = (run) => {
-	const hidden = () => {
-		if (document.visibilityState === 'hidden') {
+	let ran = false
+	const once = () => {
+		if (!ran) {
+			ran = true
 			run()
 		}
 	}
-	document.addEventListener('visibilitychange', hidden)
-	window.addEventListener('pagehide', run)
+	const changed = () => {
+		if (document.visibilityState === 'hidden') {
+			once()
+		} else {
+			ran = false
+		}
+	}
+	const shown = () => (ran = false)
+	document.addEventListener('visibilitychange', changed)
+	window.addEventListener('pagehide', once)
+	window.addEventListener('pageshow', shown)
 	return () => {
-		document.removeEventListener('visibilitychange', hidden)
-		window.removeEventListener('pagehide', run)
+		document.removeEventListener('visibilitychange', changed)
+		window.removeEventListener('pagehide', once)
+		window.removeEventListener('pageshow', shown)
 	}
 }

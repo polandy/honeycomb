@@ -1,0 +1,337 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – phone layout round</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--honey-soft:#fdecc8;--honey-text:#7a4f00;--bg:#f7f7f7;--card:#fff;--card-2:#ececec;--text:#1b1b1b;--muted:#5e5e5e;--border:#d4d4d4;--stage:#111;--on-stage:#f0f0f0;--pick:#1d5c2e;--reject:#8a1c1c;--hit:44px;--outer:#e8e8e8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#222;--card-2:#2c2c2c;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--outer:#0e0e0e}}
+:root[data-theme="dark"]{--bg:#161616;--card:#222;--card-2:#2c2c2c;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--outer:#0e0e0e}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--honey);outline-offset:2px}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header.top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+header.top a{color:var(--honey-text);text-decoration:none;padding:4px 8px;border:1px solid var(--border);border-radius:8px}
+header.top button{padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:none}
+main{max-width:1180px;margin:0 auto;padding:0 14px 60px}
+h1{font-size:20px;margin:18px 0 4px}
+h2{font-size:18px;margin:36px 0 4px;padding-top:8px;border-top:1px solid var(--border)}
+p.n{max-width:760px;margin:4px 0 10px;color:var(--muted);font-size:14px}
+p.n b{color:var(--text)}
+.rule{max-width:760px;font-size:13px;background:var(--honey-soft);border-radius:10px;padding:8px 12px;margin:8px 0}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;margin:6px 0 0;max-width:330px;color:var(--muted)}
+figcaption b{color:var(--text)}
+.phone{position:relative;width:360px;height:740px;background:var(--bg);border:8px solid #1b1b1b;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;color:var(--text)}
+.phone .cam{position:absolute;top:6px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#000;z-index:30}
+.sb{flex:none;height:26px}
+.stage{background:var(--stage);color:var(--on-stage)}
+.mark{width:22px;height:22px;border-radius:6px;background:var(--honey);display:inline-block;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.ib{flex:none;min-width:var(--hit);height:var(--hit);display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;background:none;border-radius:22px;position:relative}
+.ib .bdg{position:absolute;top:3px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--card-2);color:var(--text);font-size:11px;font-weight:700;line-height:17px;text-align:center}
+.stage .ib .bdg{background:#444;color:#fff}
+.ib.on{background:var(--honey-soft);color:var(--honey-text)}
+.bar{display:flex;align-items:center;gap:2px;padding:0 4px;min-height:52px}
+.bar .ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cnt{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;padding:0 4px}
+.photo{background:linear-gradient(135deg,#c9a15a,#6b7f5e);position:relative}
+.photo.b{background:linear-gradient(135deg,#7f9bd1,#4a5878)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;flex:1;min-height:0;align-content:start}
+.grid i{display:block;aspect-ratio:1;background:linear-gradient(135deg,#c9a15a,#6b7f5e)}
+.grid i:nth-child(3n){background:linear-gradient(135deg,#7f9bd1,#4a5878)}
+.grid i:nth-child(4n){background:linear-gradient(135deg,#a77,#533)}
+.chips{display:flex;gap:6px;padding:0 8px 6px;align-items:center;flex-wrap:wrap}
+.chip{position:relative;min-height:var(--hit);display:inline-flex;align-items:center;gap:5px;padding:0 12px;border:1px solid var(--border);border-radius:22px;background:var(--card-2);font-weight:600;font-variant-numeric:tabular-nums;touch-action:manipulation;user-select:none}
+.chip.on{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text)}
+.chip .l{display:none}
+.chip.lab .l{display:inline}
+.pgs{margin-left:auto;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.tip{position:absolute;z-index:20;padding:6px 10px;border-radius:8px;background:var(--text);color:var(--bg);font-size:13px;font-weight:600;white-space:nowrap;display:none;pointer-events:none}
+.tip.show{display:block}
+.fill{flex:1;min-height:0;position:relative}
+/* loupe */
+.loupe{flex:1;min-height:0;display:flex;flex-direction:column}
+.loupe .photo{flex:1;min-height:0}
+.film{flex:none;height:56px;display:flex;gap:4px;padding:4px 6px}
+.film i{flex:1;border-radius:4px;background:linear-gradient(135deg,#c9a15a,#6b7f5e);opacity:.7}
+.film i.cur{opacity:1;outline:2px solid var(--honey)}
+.flags{flex:none;display:flex;gap:8px;padding:6px 8px}
+.flag{flex:1;height:64px;border-radius:14px;border:0;color:#fff;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
+.flag.p{background:var(--pick)}.flag.u{background:#3a3a3a;flex:.6}.flag.r{background:var(--reject)}
+.flag.sm{height:48px;flex-direction:row;gap:6px}
+.rate{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;height:48px;font-size:22px;letter-spacing:4px}
+.lab{display:flex;gap:10px;padding:0 6px}.lab i{width:18px;height:18px;border-radius:50%;display:inline-block}
+.ctl{flex:none;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 6px}
+.tag{font-size:11px;background:#fff2;border-radius:8px;padding:1px 6px}
+.hintbar{flex:none;font-size:12px;color:#bbb;text-align:center;padding:2px 8px 6px}
+.menu{position:absolute;top:80px;right:6px;z-index:25;width:210px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 6px 24px #0007;padding:4px;display:none}
+.menu.show{display:block}
+.menu button{width:100%;min-height:var(--hit);display:flex;align-items:center;gap:10px;padding:0 10px;border:0;background:none;text-align:left;border-radius:8px}
+.menu hr{border:0;border-top:1px solid var(--border);margin:2px 0}
+.measure{position:absolute;right:0;top:26px;bottom:0;width:6px;z-index:15;pointer-events:none}
+.measure i{position:absolute;left:0;right:0;bottom:0;background:#e0223e88}
+.measure em{position:absolute;right:8px;font:700 11px system-ui;color:#fff;background:#e0223e;padding:1px 5px;border-radius:6px;font-style:normal;white-space:nowrap}
+/* sheet / coach */
+.scrim{position:absolute;inset:0;background:#0009;z-index:10}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:11;background:var(--card);color:var(--text);border-radius:16px 16px 0 0;padding:8px 16px 16px}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 10px}
+.sheet h3{margin:0 0 8px;font-size:17px}
+.sheet ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.sheet li{display:flex;gap:12px;align-items:center}
+.sheet li svg{color:var(--honey-text)}
+.sheet .btn{margin-top:14px;width:100%;min-height:var(--hit);border-radius:22px;border:0;background:var(--honey);color:var(--on-honey);font-weight:700}
+.coach{position:absolute;left:12px;right:12px;bottom:12px;z-index:11;background:#000d;color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:12px;backdrop-filter:blur(4px);transition:transform .25s,opacity .25s}
+.coach.gone{transform:translateY(20px);opacity:0;pointer-events:none}
+.coach .g{display:flex;gap:10px;flex:1;font-size:13px;line-height:1.25;flex-wrap:wrap}
+.coach .g span{display:inline-flex;align-items:center;gap:4px}
+.coach .x{flex:none;width:var(--hit);height:var(--hit);border:0;background:none;color:#fff;border-radius:22px}
+.swipeable{touch-action:pan-y;cursor:grab}
+.pct{position:absolute;right:0;z-index:40;font:700 11px system-ui;background:#e0223e;color:#fff;padding:1px 6px;border-radius:8px 0 0 8px}
+/* series */
+.ab{display:flex;gap:0;margin:6px auto;border:1px solid #666;border-radius:22px;overflow:hidden;width:max-content}
+.ab button{min-width:72px;min-height:var(--hit);border:0;background:none;color:inherit;font-weight:700}
+.ab button.on{background:var(--honey);color:var(--on-honey)}
+.ncap{display:flex;justify-content:space-between;align-items:center;padding:0 10px;font-size:13px}
+.ncap b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.stk{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding:4px}
+.stk .c{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #444;border-radius:8px;overflow:hidden}
+.stk .c .photo{flex:1;min-height:0}
+.stk .c .nm{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 6px;font-size:12px}
+.stk .c .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
+.ic-only{display:flex;gap:4px}
+.ic-only i{width:30px;height:30px;border-radius:8px;background:#444;display:inline-flex;align-items:center;justify-content:center}
+.ic-only i.p{background:var(--pick)}.ic-only i.r{background:var(--reject)}
+.zoomhint{position:absolute;left:8px;top:8px;z-index:3;font-size:11px;background:#000a;color:#fff;border-radius:8px;padding:2px 8px}
+.pane .photo .crop{position:absolute;inset:0;overflow:hidden}
+.pane .photo .crop b{position:absolute;width:140%;height:140%;left:-20%;top:-20%;background:radial-gradient(circle at 55% 45%,#fff 0 6px,#0000 7px),linear-gradient(135deg,#c9a15a,#6b7f5e)}
+.pane.bb .photo .crop b{background:radial-gradient(circle at 55% 45%,#fff 0 6px,#0000 7px),linear-gradient(135deg,#7f9bd1,#4a5878)}
+.sync{font-size:11px;background:var(--honey);color:var(--on-honey);border-radius:8px;padding:1px 8px;font-weight:700}
+.opts{display:grid;gap:6px;margin:8px 0}
+table.cmp{border-collapse:collapse;font-size:13px;max-width:760px;margin:8px 0}
+table.cmp td,table.cmp th{border:1px solid var(--border);padding:4px 8px;text-align:left;vertical-align:top}
+.sel{background:var(--honey-soft)}
+</style>
+</head>
+<body>
+<header class="top">
+  <b>Mockup – phone layout round</b>
+  <a href="#cull">1 How to cull</a><a href="#loupe">2 Loupe</a><a href="#chips">3 Filter chips</a><a href="#series">4 Series compare</a>
+  <button id="theme" type="button">Theme: auto</button>
+  <button id="reset" type="button">Reset demos</button>
+  <span style="color:var(--muted)">Frames are 344 × 724 CSS px of content, touch sizes (44 px). Everything marked "try" is interactive; drag with the mouse to swipe.</span>
+</header>
+<main>
+<h1>Phone layout round</h1>
+<p class="n">Owner feedback on the phone, from the Pixel 9 Pro screenshots: the first-run guide, the loupe's chrome, the grid's filter chips and the series compare each take too much of a small screen. <b>Mockup only, no app code.</b> Each section shows today (left) and proposed (right), and ends with the rules to move into the specs once signed off. Design concept followed (binding, <code>plan.md</code> Visual design, Loupe layout, Control sizes): neutral photo-first colours with honey as the accent only, near-black stage, flag icons as in Lightroom, 44 px targets, no hover-only interaction, words kept as <code>aria-label</code> and tooltips, shared components (<code>ModalPanel</code> / bottom sheet, <code>ActionBar</code>).</p>
+
+<!-- 1 -->
+<h2 id="cull">1 First-run "How to cull" guide</h2>
+<p class="n">Today the guide is a bottom sheet over a dark scrim and covers about 55 % of the screen, so the first photo is hidden while the guide explains it. <b>Proposed:</b> a <i>coach mark</i>, one translucent strip (about 12 % of the height) over the lower part of the photo, no scrim, so the photo stays visible and the gestures can be tried at once. The first swipe (page, pick or reject) dismisses it and does its normal action; the ✕ button dismisses it too. It counts as "seen" once dismissed, like today's guide; <i>Settings › Loupe gestures › Show the gesture guide</i> brings it back.</p>
+<div class="row">
+  <figure><div class="phone" id="cullBefore"><i class="cam"></i><div class="sb stage"></div>
+    <div class="loupe stage" style="position:relative">
+      <div class="bar"><button class="ib" aria-label="Back" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="ttl">IMG_0412</span><span class="cnt">1 of 20</span></div>
+      <div class="photo"></div>
+      <div class="scrim" style="top:26px"></div>
+      <div class="sheet" style="height:55%"><div class="grab"></div><h3>How to cull</h3>
+        <ul>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M15 8l4 4-4 4"/></svg>Swipe left or right: next or previous photo</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M8 9l4-4 4 4"/></svg>Swipe up: pick</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M8 15l4 4 4-4"/></svg>Swipe down: reject</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M5 5h5M5 5v5M19 19h-5M19 19v-5"/></svg>Pinch or double-tap: zoom</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01"/></svg>Tap the sides to page, the middle shows or hides the controls</li>
+        </ul><button class="btn" type="button">Got it</button></div>
+      <span class="pct" style="top:calc(45% + 26px)">55 %</span>
+    </div></div>
+    <figcaption><b>Today.</b> The sheet and its scrim cover 55 % of the screen; the photo is dimmed.</figcaption></figure>
+  <figure><div class="phone" id="cullAfter"><i class="cam"></i><div class="sb stage"></div>
+    <div class="loupe stage" style="position:relative">
+      <div class="bar"><button class="ib" aria-label="Back" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="ttl">IMG_0412</span><span class="cnt" id="cc">1 of 20</span></div>
+      <div class="photo swipeable" id="cullPhoto"></div>
+      <div class="flags"><button class="flag p" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5"/></svg>Pick</button><button class="flag u" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5" /></svg>Unflag</button><button class="flag r" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5M9 8l4 4M13 8l-4 4"/></svg>Reject</button></div>
+      <div class="coach swipeable" id="coach" style="bottom:90px"><div class="g"><span><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M15 8l4 4-4 4"/></svg>page</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M8 9l4-4 4 4"/></svg>pick</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M8 15l4 4 4-4"/></svg>reject</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M5 5h5M5 5v5M19 19h-5M19 19v-5"/></svg>zoom</span></div><button class="x" id="coachX" aria-label="Close the guide" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <span class="pct" style="bottom:90px">≈ 9 %</span>
+    </div></div>
+    <figcaption><b>Proposed. Try:</b> swipe the photo (drag), or press ✕. The strip leaves, the counter moves on. "Reset demos" brings it back.</figcaption></figure>
+</div>
+<div class="rule"><b>Rules to specify (LOUPE-001.26 area):</b> the guide is a coach mark of at most 12 % of the viewport height, no scrim, anchored above the flag row, never over the title row; one line of four icon-and-word gestures (page, pick, reject, zoom) with the owner's configured swipe mapping; the first swipe, tap on a photo side or ✕ dismisses it and counts as seen; the swipe still acts; tablets and desktop keep the full guide sheet (it fits there); the same screen reader text as the sheet.</div>
+
+<!-- 2 -->
+<h2 id="loupe">2 Phone loupe: one header row, compact bottom</h2>
+<p class="n">Today the title row wraps into two lines of text and icon buttons, and the bottom (filmstrip, flags, rating, colour label, series hint) takes about 45 % of the screen; the photo is a strip. <b>Proposed:</b> the header is one 52 px row of icon buttons (<i>Back</i>, name and count, <i>Info</i>, <i>Fit / 100 %</i> and an overflow ⋯ holding <i>Move…</i>, <i>Fullscreen</i>, the filmstrip toggle and the navigation toggle); the bottom is a <b>Compact</b> preset: only the photo and the flag row (about 12 % of the height, flags 48 px). The filmstrip, rating and colour label come back with the <b>Full</b> preset (today's layout) or one tap on the ▴ handle, which lifts them as a sheet over the bottom.</p>
+<div class="row">
+  <figure><div class="phone"><i class="cam"></i><div class="sb stage"></div>
+    <div class="loupe stage">
+      <div class="bar" style="flex-wrap:wrap;min-height:96px;align-content:flex-start"><button class="ib" aria-label="Back" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="ttl">IMG_0412 · JPG+CR3</span><span class="cnt">3 of 20</span><span class="tag">Fit</span><span class="tag">Move…</span><span class="tag">Info</span><span class="tag">Full…</span></div>
+      <div class="photo" style="flex:1"></div>
+      <div class="film"><i></i><i></i><i class="cur"></i><i></i><i></i><i></i></div>
+      <div class="hintbar">Series 1 of 3 · N · Shift+P</div>
+      <div class="rate">★★★☆☆</div>
+      <div class="ctl"><div class="lab"><i style="background:#d33"></i><i style="background:#e90"></i><i style="background:#3a3"></i><i style="background:#38d"></i></div><span class="tag">Colour</span></div>
+      <div class="flags"><button class="flag p" type="button">Pick</button><button class="flag u" type="button">Unflag</button><button class="flag r" type="button">Reject</button></div>
+      <span class="pct" style="bottom:calc(45% - 14px)">45 %</span>
+    </div></div>
+    <figcaption><b>Today.</b> Header on two rows, bottom 45 %. The photo gets about 40 % of the screen.</figcaption></figure>
+  <figure><div class="phone" id="loupeNew"><i class="cam"></i><div class="sb stage"></div>
+    <div class="loupe stage" style="position:relative">
+      <div class="bar"><button class="ib" aria-label="Back" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="ttl">IMG_0412</span><span class="cnt">3/20</span>
+        <button class="ib" aria-label="Info" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 11v6M12 7.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg></button>
+        <button class="ib" aria-label="Fit / 100 %" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button class="ib" id="ovf" aria-label="More" aria-haspopup="menu" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></button></div>
+      <div class="menu" id="ovfMenu" role="menu"><button role="menuitem" type="button">Move…</button><button role="menuitem" type="button">Full screen</button><button role="menuitem" type="button">Filmstrip</button><button role="menuitem" type="button">Navigation</button><hr><button role="menuitem" type="button" data-p="compact">Layout: Compact ✓</button><button role="menuitem" type="button" data-p="full">Layout: Full</button></div>
+      <div class="photo" style="flex:1"></div>
+      <div id="extra" style="display:none">
+        <div class="film"><i></i><i></i><i class="cur"></i><i></i><i></i><i></i></div>
+        <div class="rate">★★★☆☆</div>
+        <div class="ctl" style="padding-bottom:4px"><div class="lab"><i style="background:#d33"></i><i style="background:#e90"></i><i style="background:#3a3"></i><i style="background:#38d"></i></div></div>
+      </div>
+      <button class="ib" id="lift" aria-label="Show filmstrip, rating and colour" aria-expanded="false" style="align-self:center;height:32px;min-height:32px;width:80px" type="button"><svg class="ic" viewBox="0 0 24 24" id="liftIc"><path d="M6 15l6-6 6 6"/></svg></button>
+      <div class="flags"><button class="flag p sm" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5"/></svg>Pick</button><button class="flag u sm" type="button" aria-label="Unflag"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></button><button class="flag r sm" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5M9 8l4 4M13 8l-4 4"/></svg>Reject</button></div>
+      <span class="pct" id="pctL" style="bottom:8px">≈ 14 %</span>
+    </div></div>
+    <figcaption><b>Proposed. Try:</b> ⋯ opens the overflow with the layout preset; ▴ lifts the filmstrip, rating and colour label for one photo (they sink again after the next decision). The photo gets about 75 %.</figcaption></figure>
+</div>
+<div class="rule"><b>Rules to specify (LOUPE-001 layout, Loupe layout rule 4):</b> on a phone in portrait the title row is one row: <i>Back</i>, name (ellipsis) and count, <i>Info</i>, <i>Fit / 100 %</i> and ⋯; everything else in the overflow with a one-line label each. A new setting <i>Loupe layout on a phone</i> (<i>Compact</i> default, <i>Full</i> = today's) governs the bottom rows; in Compact the bottom shows the flag row only, with <i>Pick</i> and <i>Reject</i> keeping icon and word, <i>Unflag</i> icon only. Landscape and tablets are unchanged. Keys and gestures unchanged; the lift handle is a 44 px target (32 px visible, 12 px of padding).</div>
+
+<!-- 3 -->
+<h2 id="chips">3 Phone grid filter chips</h2>
+<p class="n">Today (below 1024 px, review D6) the chips show icon and number but the word exists only as a tooltip, and a tooltip needs hover: on a phone the owner cannot tell <i>Unflagged</i> from <i>Rejected</i> without learning the icons. Three options, tap and long-press them below.</p>
+<div class="row">
+  <figure><div class="phone" data-chip="A"><i class="cam"></i><div class="sb"></div>
+    <div class="bar"><span class="mark" style="margin:0 10px"></span><span class="ttl">Holiday 2026</span><button class="ib on" aria-label="Review rejects" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg><span class="bdg">7</span></button><button class="ib" aria-label="More" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></button></div>
+    <div class="chips" data-mode="A"></div><div class="fill"><div class="grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+    <figcaption><b>A. Icon + number, label on long-press.</b> Long-press (hold ~500 ms) shows the word in a bubble above the chip; release keeps it for 1.5 s. Try. Compact, but the word is hidden behind a gesture nobody guesses.</figcaption></figure>
+  <figure><div class="phone" data-chip="B"><i class="cam"></i><div class="sb"></div>
+    <div class="bar"><span class="mark" style="margin:0 10px"></span><span class="ttl">Holiday 2026</span><button class="ib on" aria-label="Review rejects" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg><span class="bdg">7</span></button><button class="ib" aria-label="More" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></button></div>
+    <div class="chips" data-mode="B"></div><div class="fill"><div class="grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+    <figcaption><b>B. The pressed chip carries its word (recommended).</b> Unpressed chips: icon + number. The pressed one grows to icon + word + number, so the active filter is always named and the bar says what it shows. Tap to try; with none pressed a one-line hint reads "Showing all". Fits at 360 px with the progress.</figcaption></figure>
+  <figure><div class="phone" data-chip="C"><i class="cam"></i><div class="sb"></div>
+    <div class="bar"><span class="mark" style="margin:0 10px"></span><span class="ttl">Holiday 2026</span><button class="ib on" aria-label="Review rejects" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg><span class="bdg">7</span></button><button class="ib" aria-label="More" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></button></div>
+    <div class="chips" data-mode="C"></div><div class="fill"><div class="grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+    <figcaption><b>C. One segmented control, words under icons.</b> Three equal 44 px-high segments with a 11 px caption below each icon. Always readable, costs one extra 14 px line and no gestures; wider counts fit better. Tap to try.</figcaption></figure>
+</div>
+<div class="rule"><b>Recommendation: B</b> (long-press A stays as an extra for the unpressed chips' tooltip, since a hold costs nothing). Rules: on a coarse pointer below 1024 px unpressed flag chips show icon and count, the pressed chip adds its word; the accessible name is always the word plus the count ("Picked, 12"); a long-press on any chip shows the word as a bubble (no hover needed); desktop keeps icon and word. Every chip keeps its 44 px height and a minimum width of 44 px.</div>
+
+<!-- 4 -->
+<h2 id="series">4 Phone series compare: A/B at the same zoom</h2>
+<p class="n">Today the compare stacks the photos one per screen-third; each gets a different letterbox (portrait vs. landscape shots shrink differently), names are cut to "IMG_04…", and the flags are bare icons beside each other, so the flags cannot be compared at a glance and the detail cannot be compared at all. <b>Proposed:</b> on a phone the compare shows <b>one photo at full width with an A | B toggle</b> (or a swipe, a tap on the toggle, or the <code>1 / 2</code> keys). Both photos use <b>the same frame and the same zoom and pan</b> (the synchronised zoom of plan.md already), so flipping A / B flicks between the same detail, the classic sharpness check. Flags are labelled (<i>Pick</i>, <i>Reject</i>), the name is the full name on its own line.</p>
+<div class="row">
+  <figure><div class="phone"><i class="cam"></i><div class="sb stage"></div>
+    <div class="loupe stage">
+      <div class="bar"><button class="ib" aria-label="Back" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="ttl">Series 1 of 3</span><span class="cnt">2 photos</span></div>
+      <div class="stk">
+        <div class="c"><div class="photo" style="margin:14px 38px"></div><div class="nm"><b>IMG_04…</b><span class="ic-only"><i class="p"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></i><i><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></i><i class="r"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></i></span></div></div>
+        <div class="c"><div class="photo b" style="margin:2px"></div><div class="nm"><b>IMG_04…</b><span class="ic-only"><i><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></i><i class="p"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></i><i><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></i></span></div></div>
+      </div>
+      <div class="flags"><button class="flag p sm" type="button" style="font-size:12px">Pick this, reject the rest</button></div>
+    </div></div>
+    <figcaption><b>Today.</b> Two stacked cards, different letterboxing (14 px vs 2 px inset), clipped names, three 30 px icon flags per card.</figcaption></figure>
+  <figure><div class="phone" id="serNew"><i class="cam"></i><div class="sb stage"></div>
+    <div class="loupe stage" style="position:relative">
+      <div class="bar"><button class="ib" aria-label="Back" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="ttl">Series 1 of 3</span><span class="sync" id="syncTag">Zoom synced</span><button class="ib" id="zoomBtn" aria-label="Zoom to 100 %" aria-pressed="false" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+      <div class="ab" role="tablist" aria-label="Photo"><button class="on" role="tab" data-i="0" aria-selected="true" type="button">A</button><button role="tab" data-i="1" aria-selected="false" type="button">B</button></div>
+      <div class="ncap"><b id="serName">IMG_0412_final-edit-long-name.jpg</b><span id="serSharp" style="color:#bbb">sharper ✓</span></div>
+      <div class="pane" id="pane"><div class="photo swipeable" id="serPhoto" style="height:370px;margin-top:6px"><div class="crop" id="crop" style="display:none"><b></b></div></div></div>
+      <div class="flags" style="flex-direction:column;gap:6px">
+        <div style="display:flex;gap:8px"><button class="flag p sm" id="serPick" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5"/></svg>Pick</button><button class="flag u sm" type="button" aria-label="Unflag"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5"/></svg>Unflag</button><button class="flag r sm" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5M9 8l4 4M13 8l-4 4"/></svg>Reject</button></div>
+      </div>
+    </div></div>
+    <figcaption><b>Proposed. Try:</b> tap A | B or swipe the photo to flip; press the zoom button to see both at 100 % on the same spot. The flip keeps the frame and zoom, only the photo changes. Name and state are labelled; the flag row is the loupe's, for the shown photo.</figcaption></figure>
+</div>
+<div class="rule"><b>Rules to specify (SERIES-001, series compare on a phone):</b> at 520 px and below (portrait) the compare shows one photo at the full photo area; the A | B toggle (A, B, C… up to the series size, then a numbered picker beside it) switches it; the frame, zoom and pan are shared by definition, so a flip never changes the letterboxing; the name shows complete on its own line with ellipsis only past the width, the full name in a tooltip; the flag row is labelled and acts on the shown photo; <i>Pick this, reject the rest</i> sits in the ⋯ menu and on <code>Shift+P</code>, plus on the flag row's long-press of <i>Pick</i>; landscape and tablets keep the side-by-side compare.</div>
+
+<h2>Open points for the owner</h2>
+<table class="cmp"><tr><th>#</th><th>Point</th><th>Taken here</th></tr>
+<tr><td>1</td><td>Coach mark replaces the sheet only on a phone?</td><td class="sel">Yes; tablets keep the sheet</td></tr>
+<tr><td>2</td><td>Compact loupe default on a phone?</td><td class="sel">Yes, with <i>Full</i> in settings</td></tr>
+<tr><td>3</td><td>Chips: A, B or C?</td><td class="sel">B (word on the pressed chip), plus long-press from A</td></tr>
+<tr><td>4</td><td>Series compare on a phone: A | B toggle replaces the stack?</td><td class="sel">Yes, same zoom and frame</td></tr></table>
+</main>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  const ico = (d) => `<svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="${d}"/></svg>`
+  const FLAG = 'M5 21V4h13l-3 5 3 5H5'
+  const ICONS = { Picked: ico('M5 21V4h13l-3 5 3 5H5'), Unflagged: ico('M5 21V4h13l-3 5 3 5H5M5 4v17'), Rejected: ico('M5 21V4h13l-3 5 3 5H5M9 8l4 4M13 8l-4 4') }
+  const WORDS = ['Picked', 'Unflagged', 'Rejected']
+  const COUNTS = { Picked: 12, Unflagged: 80, Rejected: 7 }
+
+  // theme
+  const modes = ['auto', 'light', 'dark']; let m = 0
+  $('#theme').onclick = () => { m = (m + 1) % 3; const r = document.documentElement; modes[m] === 'auto' ? r.removeAttribute('data-theme') : r.setAttribute('data-theme', modes[m]); $('#theme').textContent = 'Theme: ' + modes[m] }
+
+  // 1 coach mark: first swipe dismisses and acts
+  let n = 1
+  const swipe = (el, onSwipe) => {
+    let x0 = null, y0 = null
+    el.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY })
+    window.addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; const t = x0; x0 = null; if (Math.abs(dx) > 40 || Math.abs(dy) > 40) onSwipe(dx, dy) })
+  }
+  const dismiss = () => $('#coach').classList.add('gone')
+  swipe($('#cullPhoto'), (dx) => { dismiss(); if (Math.abs(dx) > 40) { n = Math.max(1, Math.min(20, n + (dx < 0 ? 1 : -1))); $('#cc').textContent = `${n} of 20` } })
+  swipe($('#coach'), dismiss)
+  $('#coachX').onclick = dismiss
+
+  // 2 loupe
+  $('#ovf').onclick = () => $('#ovfMenu').classList.toggle('show')
+  $$('#ovfMenu [data-p]').forEach((b) => b.onclick = () => {
+    const full = b.dataset.p === 'full'
+    $('#extra').style.display = full ? 'block' : 'none'; $('#lift').style.display = full ? 'none' : ''
+    $$('#ovfMenu [data-p]').forEach((x) => x.textContent = `Layout: ${x.dataset.p === 'full' ? 'Full' : 'Compact'}${x.dataset.p === b.dataset.p ? ' ✓' : ''}`)
+    $('#pctL').textContent = full ? '≈ 45 %' : '≈ 14 %'
+    $('#ovfMenu').classList.remove('show')
+  })
+  $('#lift').onclick = () => {
+    const open = $('#extra').style.display !== 'block'
+    $('#extra').style.display = open ? 'block' : 'none'
+    $('#lift').setAttribute('aria-expanded', String(open))
+    $('#liftIc path').setAttribute('d', open ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6')
+  }
+
+  // 3 chips
+  const on = { Picked: true, Unflagged: false, Rejected: false }
+  const draw = () => $$('.chips').forEach((box) => {
+    const mode = box.dataset.mode
+    if (mode === 'C') {
+      box.innerHTML = `<div style="display:flex;flex:1;border:1px solid var(--border);border-radius:14px;overflow:hidden">${WORDS.map((w) => `<button class="chip${on[w] ? ' on' : ''}" data-w="${w}" aria-pressed="${on[w]}" aria-label="${w}, ${COUNTS[w]}" type="button" style="flex:1;flex-direction:column;gap:0;border:0;border-radius:0;justify-content:center;padding:2px 0;min-height:52px">${ICONS[w]}<span style="font-size:11px">${w} ${COUNTS[w]}</span></button>`).join('')}</div>`
+      return
+    }
+    box.innerHTML = WORDS.map((w) => `<button class="chip${on[w] ? ' on' : ''}${mode === 'B' && on[w] ? ' lab' : ''}" data-w="${w}" aria-pressed="${on[w]}" aria-label="${w}, ${COUNTS[w]}" type="button">${ICONS[w]}<span class="l">${w}</span>${COUNTS[w]}</button>`).join('') + `<span class="pgs">38 / 99</span>` + (mode === 'B' && !Object.values(on).some(Boolean) ? '<span style="flex-basis:100%;font-size:12px;color:var(--muted)">Showing all</span>' : '') + '<span class="tip"></span>'
+    $$('.chip', box).forEach((c) => {
+      let t = null, long = false
+      c.addEventListener('pointerdown', () => { long = false; t = setTimeout(() => { long = true; const tip = $('.tip', box); tip.textContent = c.dataset.w; tip.style.left = c.offsetLeft + 'px'; tip.style.top = (c.offsetTop - 34) + 'px'; tip.classList.add('show'); setTimeout(() => tip.classList.remove('show'), 1500) }, 500) })
+      const up = () => clearTimeout(t)
+      c.addEventListener('pointerup', up); c.addEventListener('pointerleave', up)
+      c.addEventListener('click', () => { if (long) return; on[c.dataset.w] = !on[c.dataset.w]; draw() })
+    })
+  })
+  draw()
+  $$('.chips').forEach((b) => { if (b.dataset.mode === 'A') { b.style.position = 'relative' } })
+  $$('.chips').forEach((b) => b.style.position = 'relative')
+
+  // 4 series A/B
+  const names = ['IMG_0412_final-edit-long-name.jpg', 'IMG_0413_final-edit-long-name.jpg']
+  let cur = 0, zoom = false
+  const paint = () => {
+    $('#serPhoto').classList.toggle('b', cur === 1); $('#pane').classList.toggle('bb', cur === 1)
+    $('#serName').textContent = names[cur]
+    $('#serSharp').textContent = cur === 0 ? 'sharper ✓' : ''
+    $$('.ab button').forEach((b, i) => { b.classList.toggle('on', i === cur); b.setAttribute('aria-selected', String(i === cur)) })
+  }
+  $$('.ab button').forEach((b) => b.onclick = () => { cur = +b.dataset.i; paint() })
+  swipe($('#serPhoto'), (dx) => { if (Math.abs(dx) > 40) { cur = cur ? 0 : 1; paint() } })
+  $('#zoomBtn').onclick = () => { zoom = !zoom; $('#crop').style.display = zoom ? 'block' : 'none'; $('#zoomBtn').setAttribute('aria-pressed', String(zoom)); $('#syncTag').textContent = zoom ? '100 % on both' : 'Zoom synced' }
+
+  $('#reset').onclick = () => { $('#coach').classList.remove('gone'); n = 1; $('#cc').textContent = '1 of 20'; cur = 0; zoom = false; $('#crop').style.display = 'none'; paint() }
+})()
+</script>
+</body>
+</html>

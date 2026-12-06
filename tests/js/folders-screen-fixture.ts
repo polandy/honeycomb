@@ -3,6 +3,7 @@
 import type { LibraryScanning } from '../../src/api/index.ts'
 import type { FolderList } from '../../src/folders/folders.ts'
 import type { FolderRow } from '../../src/logic/folder-row.ts'
+import type { ResumePosition } from '../../src/logic/resume-position.ts'
 
 import { mount } from '@vue/test-utils'
 import { vi } from 'vitest'
@@ -22,12 +23,12 @@ export const DONE = doneRow({ fileId: 3, path: '/Photos/Old', photos: 104, bytes
 export const READ_ONLY = row({ fileId: 4, path: '/Photos/Shared copy', permissions: 1 })
 export const PHONE = row({ fileId: 5, root: '/Phone', path: '/Phone/Camera' })
 
-export function fakeList(rows: readonly FolderRow[], state: FolderList['state']['value'] = 'ready', updating: LibraryScanning | null = null, withoutPhotos: Record<string, number> = {}) {
-	return { rows: shallowRef(rows), state: ref(state), updating: ref(updating), withoutPhotos: ref(withoutPhotos), shown: ref(true), refresh: vi.fn(async () => undefined) } satisfies FolderList
+export function fakeList(rows: readonly FolderRow[], state: FolderList['state']['value'] = 'ready', updating: LibraryScanning | null = null, withoutPhotos: Record<string, number> = {}, updateFailed = false) {
+	return { rows: shallowRef(rows), state: ref(state), updating: ref(updating), updateFailed: ref(updateFailed), withoutPhotos: ref(withoutPhotos), shown: ref(true), refresh: vi.fn(async () => undefined) } satisfies FolderList
 }
 
-export function mountScreen(list: FolderList, roots: readonly string[] = ['/Photos'], focusRow: { fileId: number } | null = null, includeSubfolders = true, originalsProtected = false) {
-	return mount(FoldersScreen, { props: { folders: list, roots, now: () => NOW, focusRow, includeSubfolders, originalsProtected }, attachTo: document.body })
+export function mountScreen(list: FolderList, roots: readonly string[] = ['/Photos'], focusRow: { fileId: number } | null = null, includeSubfolders = true, originalsProtected = false, last: ResumePosition | null = null) {
+	return mount(FoldersScreen, { props: { folders: list, roots, now: () => NOW, focusRow, includeSubfolders, originalsProtected, last }, attachTo: document.body })
 }
 
 export type Screen = ReturnType<typeof mountScreen>

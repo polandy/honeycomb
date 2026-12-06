@@ -11,12 +11,15 @@ import FoldersScreen from '../../../src/components/FoldersScreen.vue'
 import LibrarySetup from '../../../src/components/LibrarySetup.vue'
 import { row } from '../logic/folder-fixtures.ts'
 
+const LAST = { folderSet: { paths: ['/Photos/Trip'], subfolders: false }, fileId: 5, decided: 1, total: 3 }
+
 /** A home with the roots, its actions recorded. */
 function fakeHome(roots: readonly string[]) {
 	return {
 		rows: shallowRef([row({ path: '/Photos/Trip' })]),
 		state: ref('ready' as const),
 		updating: ref(null),
+		updateFailed: ref(false),
 		withoutPhotos: ref({}),
 		shown: ref(true),
 		fromList: ref(false),
@@ -28,6 +31,8 @@ function fakeHome(roots: readonly string[]) {
 		cull: vi.fn(),
 		cullNew: vi.fn(),
 		moveFolder: vi.fn(),
+		last: computed(() => LAST),
+		continueLast: vi.fn(),
 		hide: vi.fn(),
 		markDone: vi.fn(async () => undefined),
 		reopen: vi.fn(async () => undefined),
@@ -50,6 +55,17 @@ function mountHome(home: Home, originalsProtected = false) {
 }
 
 describe('FoldersHome', () => {
+	// spec: FOLDERS-007.26
+	it('gives the screen the last position and continues it', () => {
+		const home = fakeHome(['/Photos'])
+		const wrapper = mountHome(home)
+		const screen = wrapper.findComponent(FoldersScreen)
+
+		expect(screen.props('last')).toEqual(LAST)
+		screen.vm.$emit('continue')
+		expect(home.continueLast).toHaveBeenCalledTimes(1)
+	})
+
 	// spec: FOLDERS-007.5
 	it('asks for the library without roots and saves the chosen ones', () => {
 		const home = fakeHome([])

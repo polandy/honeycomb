@@ -3,6 +3,7 @@
 
 import type { PictureId } from './picture-id.ts'
 
+import { inChunks, KEEPALIVE_ROWS } from './request-chunks.ts'
 import { RateLimitedError } from './retry-after.ts'
 
 /** How a queued save ended; `unsaved` are its rows that no later save stored. */
@@ -18,10 +19,11 @@ export interface SaveQueueOptions<Row, Key> {
 	readonly onPending?: (rows: number) => void
 }
 
-/** Queues rows to save; `pending()` counts the rows waiting or sent, coalesced per key. */
+/** Queues rows to save; `pending()` counts the rows waiting or sent, coalesced per key; `flushNow()` sends the waiting rows at once as `keepalive` for a hiding page. */
 export interface SaveQueue<Row> {
 	(rows: readonly Row[]): Promise<SaveResult<Row>>
 	readonly pending: () => number
+	readonly flushNow: () => void
 }
 
 /** The key of a row stored per file. */
@@ -47,9 +49,9 @@ interface Failed<Row> {
 	unsaved: readonly Row[]
 }
 
-/** Sends saves one at a time, coalescing rows newest per key; failures answer newest first so putting them back restores the server (DECISIONS-001.14, .15). */
-export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void>, { key, wait, onPending = () => {} }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
-	let sending = false
+/** Sends saves one at a time, coalescing rows newest per key; failures answer newest first so putting them back restores the server (DECISIONS-001.14, .15); a flush now sends what waits beside the save in flight, in `keepalive` requests of `KEEPALIVE_ROWS` (XMP-008.20). */
+export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: boolean) => Promise<void>, { key, wait, onPending = () => {} }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
+	let inFlight = 0
 	let sent = 0
 	let waiting: Waiting<Row>[] = []
 	let failed: Failed<Row>[] = []
@@ -60,10 +62,10 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void
 	}
 
 	/** Sends the rows, and again after each wait a limited save asks for. */
-	async function sendWaiting(rows: readonly Row[]): Promise<void> {
+	async function sendWaiting(rows: readonly Row[], keepalive: boolean): Promise<void> {
 		for (;;) {
 			try {
-				return await send(rows)
+				return await send(rows, keepalive)
 			} catch (error) {
 				if (wait === undefined || !(error instanceof RateLimitedError)) {
 					throw error
@@ -73,41 +75,74 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[]) => Promise<void
 		}
 	}
 
-	/** Sends what waits, or answers the failed saves once nothing does. */
+	/** Takes what waits, its rows newest per key. */
+	function takeWaiting() {
+		const batch = waiting
+		waiting = []
+		return { batch, rows: new Map(batch.flatMap((entry) => entry.rows.map((row) => [key(row), row] as const))) }
+	}
+
+	/** Sends the rows in the requests given together, then answers the batch: saved, or failed with the rows of the failed requests. */
+	function dispatch(batch: readonly Waiting<Row>[], rows: ReadonlyMap<Key, Row>, requests: readonly (readonly Row[])[], keepalive: boolean) {
+		inFlight += 1
+		sent += rows.size
+		void Promise.allSettled(requests.map((request) => sendWaiting(request, keepalive))).then((results) => {
+			const left = new Set<Key>()
+			const errors: unknown[] = []
+			results.forEach((result, index) => {
+				if (result.status === 'rejected') {
+					const partial = result.reason instanceof PartialSaveError
+					errors.push(partial ? (result.reason as PartialSaveError<Row>).cause : result.reason)
+					;(partial ? (result.reason as PartialSaveError<Row>).unsaved : requests[index]!).forEach((row) => left.add(key(row)))
+				}
+			})
+			failed.forEach((entry) => {
+				entry.unsaved = entry.unsaved.filter((row) => !rows.has(key(row)) || left.has(key(row)))
+			})
+			if (errors.length === 0) {
+				batch.forEach(({ answer }) => answer({ ok: true }))
+			} else {
+				failed.push(...batch.map((entry) => ({ waiting: entry, error: errors[0], unsaved: entry.rows.filter((row) => left.has(key(row))) })))
+			}
+		}).then(release, release)
+
+		/** Frees the queue for the next save, whether answering went through or not. */
+		function release() {
+			inFlight -= 1
+			sent -= rows.size
+			next()
+			onPending(pending())
+		}
+	}
+
+	/** Sends what waits once nothing is in flight, or answers the failed saves once nothing waits either. */
 	function next() {
+		if (inFlight > 0) {
+			return
+		}
 		if (waiting.length === 0) {
 			const answered = failed.reverse()
 			failed = []
 			answered.forEach(({ waiting: { answer }, error, unsaved }) => answer({ ok: false, error, unsaved }))
 			return
 		}
-		const batch = waiting
-		waiting = []
-		const rows = new Map(batch.flatMap((entry) => entry.rows.map((row) => [key(row), row] as const)))
-		sending = true
-		sent = rows.size
-		void sendWaiting([...rows.values()]).then(() => {
-			failed.forEach((entry) => {
-				entry.unsaved = entry.unsaved.filter((row) => !rows.has(key(row)))
-			})
-			batch.forEach(({ answer }) => answer({ ok: true }))
-		}, (error: unknown) => {
-			const left = error instanceof PartialSaveError ? new Set((error.unsaved as readonly Row[]).map(key)) : null
-			const cause = left === null ? error : (error as PartialSaveError<Row>).cause
-			failed.push(...batch.map((entry) => ({ waiting: entry, error: cause, unsaved: left === null ? entry.rows : entry.rows.filter((row) => left.has(key(row))) })))
-		}).finally(() => {
-			sending = false
-			sent = 0
-			next()
-			onPending(pending())
-		})
+		const { batch, rows } = takeWaiting()
+		dispatch(batch, rows, [[...rows.values()]], false)
+	}
+
+	/** Sends what waits at once, beside the save in flight, as `keepalive` requests a hiding page still sends. */
+	function flushNow() {
+		if (waiting.length === 0) {
+			return
+		}
+		const { batch, rows } = takeWaiting()
+		dispatch(batch, rows, inChunks([...rows.values()], KEEPALIVE_ROWS), true)
+		onPending(pending())
 	}
 
 	return Object.assign((rows: readonly Row[]) => new Promise<SaveResult<Row>>((answer) => {
 		waiting.push({ rows, answer })
-		if (!sending) {
-			next()
-		}
+		next()
 		onPending(pending())
-	}), { pending })
+	}), { pending, flushNow })
 }

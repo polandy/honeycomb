@@ -28,6 +28,10 @@ measured are skipped.
 - **Pause** stops handing out photos; the page finishes the ones in work and saves them first.
   **Resume** goes on. It pauses the sharpness the same way.
 - If you close the page, start again on the same folder: only the photos still missing are done.
+- **Cancel** ends the pass the same way. What is saved stays, and **Start** goes on where it
+  stopped.
+- While a pass runs the page shows about how long it still takes. **Keep culling** opens the cull
+  in a new tab, and the run goes on here; reload the folder there to see what it has saved.
 - If saving or loading fails, the run pauses and says so. **Resume** tries again.
 - A photo that cannot be compared, for example because it has no preview, is listed under
   *Photos that could not be compared* and is not tried again in this run.
