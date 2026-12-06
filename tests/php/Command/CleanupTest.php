@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Command;
 
 use OCA\Honeycomb\Command\Cleanup;
+use OCA\Honeycomb\Command\DeletionConfirm;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\Store\AppData;
@@ -26,7 +27,7 @@ final class CleanupTest extends TestCase {
 		$files = new FakeExistingFiles();
 		$files->vanished = [7];
 		$files->trashed = [8];
-		return new Cleanup(new OrphanedFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]));
+		return new Cleanup(new OrphanedFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
 	}
 
 	// spec: DECISIONS-001.32
@@ -65,7 +66,7 @@ final class CleanupTest extends TestCase {
 		$data = $this->data();
 		$tester = new CommandTester($this->command($data));
 
-		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true]));
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--force' => true]));
 		$this->assertStringContainsString('honeycomb_decisions: 5', $tester->getDisplay());
 		$this->assertStringContainsString('Removed 7 rows.', $tester->getDisplay());
 		$this->assertSame(['honeycomb_decisions' => 0, 'honeycomb_hashes' => 0, 'preferences' => 0], $data->rows);
@@ -77,7 +78,7 @@ final class CleanupTest extends TestCase {
 		$data->failure = new \RuntimeException('connection lost');
 		$tester = new CommandTester($this->command($data));
 
-		$this->assertSame(Command::FAILURE, $tester->execute(['--all' => true]));
+		$this->assertSame(Command::FAILURE, $tester->execute(['--all' => true, '--force' => true]));
 		$this->assertStringContainsString('connection lost', $tester->getDisplay());
 		$this->assertStringNotContainsString('Removed', $tester->getDisplay());
 	}
@@ -113,7 +114,7 @@ final class CleanupTest extends TestCase {
 		$removal = $this->removal();
 		$tester = new CommandTester($this->command(null, $removal));
 
-		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true]));
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true, '--force' => true]));
 		$this->assertStringContainsString('Dropped honeycomb_decisions', $tester->getDisplay());
 		$this->assertStringContainsString('Dropped honeycomb_flags', $tester->getDisplay());
 		$this->assertStringContainsString('Dropped 2 tables', $tester->getDisplay());
@@ -126,7 +127,7 @@ final class CleanupTest extends TestCase {
 	public function testDropAgainDropsNothingAndSucceeds(): void {
 		$tester = new CommandTester($this->command(null, new FakeAppRemoval([])));
 
-		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true]));
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true, '--force' => true]));
 		$this->assertStringContainsString('Dropped 0 tables', $tester->getDisplay());
 	}
 
@@ -136,7 +137,7 @@ final class CleanupTest extends TestCase {
 		$data->failure = new \RuntimeException('no such table: oc_honeycomb_folder_done');
 		$tester = new CommandTester($this->command($data, $this->removal()));
 
-		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true]));
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true, '--force' => true]));
 	}
 
 	// spec: DECISIONS-001.38
@@ -156,7 +157,7 @@ final class CleanupTest extends TestCase {
 		$removal->failure = new \RuntimeException('connection lost');
 		$tester = new CommandTester($this->command(null, $removal));
 
-		$this->assertSame(Command::FAILURE, $tester->execute(['--all' => true, '--drop' => true]));
+		$this->assertSame(Command::FAILURE, $tester->execute(['--all' => true, '--drop' => true, '--force' => true]));
 		$this->assertStringContainsString('Could not drop the honeycomb tables: connection lost', $tester->getDisplay());
 		$this->assertStringNotContainsString('Dropped', $tester->getDisplay());
 	}
@@ -169,5 +170,124 @@ final class CleanupTest extends TestCase {
 		$this->assertSame(Command::FAILURE, $tester->execute(['--drop' => true]));
 		$this->assertStringContainsString('--drop needs --all', $tester->getDisplay());
 		$this->assertSame(['honeycomb_decisions', 'honeycomb_flags'], $removal->tables);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testAllAsksAfterTheCountsAndEmptiesOnYes(): void {
+		$data = $this->data();
+		$tester = new CommandTester($this->command($data));
+		$tester->setInputs(['yes']);
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true], ['interactive' => true]));
+		$this->assertStringContainsString('honeycomb_decisions: 5', $tester->getDisplay());
+		$this->assertStringContainsString('Delete these rows? This cannot be undone.', $tester->getDisplay());
+		$this->assertStringContainsString('Removed 7 rows.', $tester->getDisplay());
+		$this->assertSame(['honeycomb_decisions' => 0, 'honeycomb_hashes' => 0, 'preferences' => 0], $data->rows);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testAllRemovesNothingOnNoAndSucceeds(): void {
+		$data = $this->data();
+		$tester = new CommandTester($this->command($data));
+		$tester->setInputs(['no']);
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true], ['interactive' => true]));
+		$this->assertStringContainsString('honeycomb_decisions: 5', $tester->getDisplay());
+		$this->assertStringContainsString('Nothing was removed.', $tester->getDisplay());
+		$this->assertStringNotContainsString('Removed 7', $tester->getDisplay());
+		$this->assertSame(['honeycomb_decisions' => 5, 'honeycomb_hashes' => 2, 'preferences' => 0], $data->rows);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testAllDefaultsToNoOnAnEmptyAnswer(): void {
+		$data = $this->data();
+		$tester = new CommandTester($this->command($data));
+		$tester->setInputs(['']);
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true], ['interactive' => true]));
+		$this->assertSame(5, $data->rows['honeycomb_decisions']);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testAllWithoutATerminalNeedsForceAndRemovesNothing(): void {
+		$data = $this->data();
+		$tester = new CommandTester($this->command($data));
+
+		$this->assertSame(Command::FAILURE, $tester->execute(['--all' => true], ['interactive' => false]));
+		$this->assertStringContainsString('--force', $tester->getDisplay());
+		$this->assertSame(5, $data->rows['honeycomb_decisions']);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testAllWithForceNeverAsks(): void {
+		$data = $this->data();
+		$tester = new CommandTester($this->command($data));
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--force' => true], ['interactive' => false]));
+		$this->assertStringNotContainsString('This cannot be undone', $tester->getDisplay());
+		$this->assertSame(0, $data->rows['honeycomb_decisions']);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testDryRunNeverAsks(): void {
+		$tester = new CommandTester($this->command($this->data(), $this->removal()));
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--dry-run' => true], ['interactive' => true]));
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true, '--dry-run' => true], ['interactive' => true]));
+		$this->assertStringNotContainsString('This cannot be undone', $tester->getDisplay());
+	}
+
+	// spec: DECISIONS-001.46
+	public function testDropAsksAfterTheTablesAndDropsOnYes(): void {
+		$removal = $this->removal();
+		$tester = new CommandTester($this->command(null, $removal));
+		$tester->setInputs(['yes']);
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true], ['interactive' => true]));
+		$this->assertStringContainsString('Would drop honeycomb_decisions', $tester->getDisplay());
+		$this->assertStringContainsString('Delete these rows? This cannot be undone.', $tester->getDisplay());
+		$this->assertStringContainsString('Dropped 2 tables', $tester->getDisplay());
+		$this->assertSame([], $removal->tables);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testDropRemovesNothingOnNo(): void {
+		$removal = $this->removal();
+		$tester = new CommandTester($this->command(null, $removal));
+		$tester->setInputs(['no']);
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true], ['interactive' => true]));
+		$this->assertStringContainsString('Nothing was removed.', $tester->getDisplay());
+		$this->assertSame(0, $removal->removals);
+		$this->assertSame(['honeycomb_decisions', 'honeycomb_flags'], $removal->tables);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testDropWithoutATerminalNeedsForceAndRemovesNothing(): void {
+		$removal = $this->removal();
+		$tester = new CommandTester($this->command(null, $removal));
+
+		$this->assertSame(Command::FAILURE, $tester->execute(['--all' => true, '--drop' => true], ['interactive' => false]));
+		$this->assertStringContainsString('--force', $tester->getDisplay());
+		$this->assertSame(0, $removal->removals);
+		$this->assertSame(['honeycomb_decisions', 'honeycomb_flags'], $removal->tables);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testDropWithForceNeverAsks(): void {
+		$removal = $this->removal();
+		$tester = new CommandTester($this->command(null, $removal));
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--all' => true, '--drop' => true, '--force' => true], ['interactive' => false]));
+		$this->assertStringNotContainsString('This cannot be undone', $tester->getDisplay());
+		$this->assertSame(1, $removal->removals);
+	}
+
+	// spec: DECISIONS-001.46
+	public function testOrphanCleanupAcceptsForceAndNeverAsks(): void {
+		$tester = new CommandTester($this->command());
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--force' => true], ['interactive' => false]));
+		$this->assertStringContainsString('Removed 2 orphaned flag rows.', $tester->getDisplay());
 	}
 }
