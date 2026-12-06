@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Page } from '@playwright/test'
 
-import { expect, test as base } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
 import { isBlockedWrite } from './write-guard.ts'
 
 const APP = '/index.php/apps/honeycomb/'
