@@ -120,17 +120,6 @@ function closeOnNarrowScreen() {
 					<AppIcon :name="item.icon" />
 				</template>
 			</NcAppNavigationItem>
-			<li v-if="props.hintYear !== null" class="app-navigation__hint">
-				<a :href="statisticsHref" @click="closeOnNarrowScreen()">
-					<strong>{{ t('honeycomb', 'Your {year} in honeycomb', { year: String(props.hintYear) }) }}</strong>
-					<span>{{ t('honeycomb', 'See the year in review on the statistics page.') }}</span>
-				</a>
-				<NcButton variant="tertiary" :ariaLabel="t('honeycomb', 'Close')" @click="emit('closeHint')">
-					<template #icon>
-						<AppIcon name="close" />
-					</template>
-				</NcButton>
-			</li>
 			<template v-if="props.source === 'nextcloud'">
 				<NcAppNavigationCaption :name="t('honeycomb', 'Recent')" />
 				<li v-if="props.items.length > 0 || props.recentConnections.length > 0" class="app-navigation__recent">
@@ -144,6 +133,17 @@ function closeOnNarrowScreen() {
 					{{ t('honeycomb', 'Folder sets you cull show here.') }}
 				</li>
 			</template>
+			<li v-if="props.hintYear !== null" class="app-navigation__hint">
+				<a :href="statisticsHref" @click="closeOnNarrowScreen()">
+					<strong>{{ t('honeycomb', 'Your {year} in honeycomb', { year: String(props.hintYear) }) }}</strong>
+					<span>{{ t('honeycomb', 'See the year in review on the statistics page.') }}</span>
+				</a>
+				<NcButton variant="tertiary" :ariaLabel="t('honeycomb', 'Close')" @click="emit('closeHint')">
+					<template #icon>
+						<AppIcon name="close" />
+					</template>
+				</NcButton>
+			</li>
 		</template>
 		<template #footer>
 			<ul class="app-navigation__footer">
