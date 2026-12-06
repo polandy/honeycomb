@@ -160,6 +160,12 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   quality saves never do; leaving the cull for the folders screen inside the app flushes as before;
   the page's root carries `data-writes-pending` while such a write is open, for the browser tests
 
+### XMP-008.20 – The cull shows whether everything is saved
+
+- **Given** the grid toolbar or the loupe's top bar of a Nextcloud cull
+- **When** decisions are open (the count of waiting flag saves and held sidecar writes is above 0), all are answered, or the last write that answered failed and was taken back
+- **Then** it shows *Saving …* with the busy icon, *All saved* with the check icon, or *Not saved* in the warning colour until the next write succeeds; the element is `role="status"` with `aria-live="polite"` and carries `data-settled="true"` exactly when the count is 0; it switches to *All saved* only when the count reaches 0, with no timer; on a narrow screen it shows the icon alone with the text as its name and tooltip; the Immich cull does not show it
+
 ## Out of scope
 
 - Moving and deleting, which check their own rights (MOVE-002, DELETE-001).
@@ -179,3 +185,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-03 | .17 flag saves go through the shared save queue: coalesced, rate-limited ones wait (ADR 0058) |
 | 2026-12-04 | Review 2026-12-02 U7: the flag save error offers *Try again* (.18) |
 | 2026-12-05 | Arch review H06a: leaving with unsaved decisions asks first (.19) |
+| 2026-12-06 | Arch review H06b: the cull shows whether everything is saved (.20) |
