@@ -209,3 +209,12 @@ at once.
   flag.
 - The migration XMP-007, the legacy tables and the settings `sidecarWrite` and
   `confirmedSharedFolders` go, several thousand lines in all.
+
+## Amendment 2026-12-06
+
+Arch review H17. A save that times out or gets no answer may still have reached the server, so
+taking every row back could undo a stored flag. The client now asks first:
+`POST /apps/honeycomb/api/v1/flags/lookup` with `{"fileIds": [ids]}`, at most 60,000, answers
+`{"flags": [{"fileId", "flag", "keepRaw", "updatedAt"}]}` for the photos the user reaches that
+have a row, in the given order (DECISIONS-001.44, .45). Rule 2's reason still holds: an id the
+user cannot list as a photo answers no row, so nobody learns the flags of files they cannot list.

@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe('APP_SEAMS', () => {
 	it('groups each server call under the seam its feature takes', () => {
-		expect(Object.keys(APP_SEAMS.flags())).toEqual(['save', 'takeOver', 'saveSidecarEtags'])
+		expect(Object.keys(APP_SEAMS.flags())).toEqual(['save', 'lookup', 'takeOver', 'saveSidecarEtags'])
 		expect(Object.keys(APP_SEAMS.viewState())).toEqual(['loadViewState', 'saveViewState'])
 		expect(Object.keys(APP_SEAMS.positions())).toEqual(['loadPositions', 'savePosition'])
 		expect(Object.keys(APP_SEAMS.library())).toEqual(['listLibraryFolders', 'checkLibraryRoot', 'scanLibrary', 'markFolderDone', 'reopenFolder', 'markFoldersDone', 'reopenFolders'])
