@@ -34,8 +34,8 @@ final class ListingScaleTest extends DbTestCase {
 	private const int MIB = 1_048_576;
 
 	// The measured value plus 25 %; raised only in a pull request that says why (docs/dev/performance.md Scale budgets).
-	private const int LISTING_QUERIES = 990;
-	private const int LISTING_MIB = 224;
+	private const int LISTING_QUERIES = 430;
+	private const int LISTING_MIB = 104;
 	private const int PICKER_COUNT_QUERIES = 8;
 	private const int PICKER_COUNT_MIB = 55;
 	private const int FLAG_SAVE_QUERIES = 825;

@@ -11,7 +11,6 @@ use OCA\Honeycomb\BackgroundJob\ReadRawHeaders;
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCP\BackgroundJob\IJobList;
-use OCP\Files\File;
 use OCP\FilesMetadata\IFilesMetadataManager;
 use OCP\IUser;
 
@@ -28,21 +27,6 @@ final class RawHeaderBackfill {
 		private IJobList $jobs,
 		private SettingsService $settings,
 	) {
-	}
-
-	/**
-	 * Queues the RAW files among `$files` that belong to `$user` and have no key.
-	 * @param list<File> $files
-	 */
-	public function queueFiles(IUser $user, array $files): void {
-		$extensions = $this->settings->pairing($user->getUID());
-		$ids = [];
-		foreach ($files as $file) {
-			if (self::isRaw($extensions, $file->getName()) && $file->getOwner()?->getUID() === $user->getUID()) {
-				$ids[] = $file->getId();
-			}
-		}
-		$this->queueUnread($user->getUID(), $ids);
 	}
 
 	/**

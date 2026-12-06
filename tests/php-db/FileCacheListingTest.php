@@ -102,13 +102,20 @@ final class FileCacheListingTest extends DbTestCase {
 		$parent->getStorage()->getScanner()->scan($parent->getInternalPath());
 	}
 
-	/** Shares the other user's `$node` with the user at `$permissions` and moves its mount to `$target` in the user's files. */
+	/**
+	 * Shares the other user's `$node` with the user at `$permissions` and moves its mount to `$target` in the user's files.
+	 * @param int<0, 31> $permissions
+	 * @psalm-suppress UndefinedClass the server's own class, which the OCP stubs leave out
+	 */
 	private function share(Node $node, int $permissions, string $target): void {
 		$shares = Server::get(IShareManager::class);
 		$share = $shares->newShare();
 		$share->setNode($node)->setShareType(IShare::TYPE_USER)->setSharedWith($this->uid)
 			->setSharedBy($this->otherUid)->setShareOwner($this->otherUid)->setPermissions($permissions);
 		$shares->createShare($share);
+		// The user's mounts were set up before the share existed.
+		\OC_Util::tearDownFS();
+		\OC_Util::setupFS($this->uid);
 		$home = $this->home($this->uid);
 		$home->get($node->getName())->move($home->getPath() . $target);
 	}

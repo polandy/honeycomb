@@ -8,13 +8,12 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Listing;
 
 use OCA\Honeycomb\Domain\FileFlag;
+use OCA\Honeycomb\Domain\ListedFile;
 use OCA\Honeycomb\Domain\QualityValue;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\QualityStore;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\VisualHash;
-use OCP\Files\File;
-use OCP\Files\Folder;
 use OCP\FilesMetadata\Exceptions\FilesMetadataException;
 use OCP\FilesMetadata\IFilesMetadataManager;
 use OCP\FilesMetadata\Model\IFilesMetadata;
@@ -35,55 +34,55 @@ final class EntryFactory {
 	}
 
 	/**
-	 * Entries of `$files` with paths relative to `$userFolder`, from one metadata, one visual hash, one flag and one quality query.
-	 * @param list<File> $files
+	 * Entries of the file cache rows `$files`, from one metadata, one visual hash, one flag and one quality query.
+	 * @param list<ListedFile> $files
 	 * @return list<Entry>
 	 */
-	public function create(Folder $userFolder, array $files): array {
+	public function create(array $files): array {
 		if ($files === []) {
 			return [];
 		}
-		$fileIds = array_map(static fn (File $file): int => $file->getId(), $files);
+		$fileIds = array_map(static fn (ListedFile $file): int => $file->fileId, $files);
 		$metadata = $this->metadataManager->getMetadataForFiles($fileIds);
 		$hashes = $this->visualHashes->find($fileIds);
 		$flags = $this->flags->find($fileIds);
 		$quality = $this->quality->find($fileIds);
 		return array_map(
-			fn (File $file): Entry => $this->entry($userFolder, $file, $metadata[$file->getId()] ?? null, $hashes[$file->getId()] ?? null, $flags[$file->getId()] ?? null, $quality[$file->getId()] ?? null),
+			fn (ListedFile $file): Entry => $this->entry($file, $metadata[$file->fileId] ?? null, $hashes[$file->fileId] ?? null, $flags[$file->fileId] ?? null, $quality[$file->fileId] ?? null),
 			$files,
 		);
 	}
 
 	/**
-	 * The capture times of `$files` that have one, by file id, from the same metadata as their entries.
-	 * @param list<File> $files
+	 * The capture times of the files `$fileIds` that have one, by file id, from the same metadata as their entries.
+	 * @param list<int> $fileIds
 	 * @return array<int, int>
 	 */
-	public function captureTimes(array $files): array {
-		return (new CaptureTimes($this->metadataManager))->of(array_map(static fn (File $file): int => $file->getId(), $files));
+	public function captureTimes(array $fileIds): array {
+		return (new CaptureTimes($this->metadataManager))->of($fileIds);
 	}
 
 	/** A stored hash or quality value counts only while the file is at the etag it was taken from (ADR 0024, ADR 0046). */
-	private function entry(Folder $userFolder, File $file, ?IFilesMetadata $metadata, ?VisualHash $hash, ?FileFlag $flag, ?QualityValue $quality): Entry {
+	private function entry(ListedFile $file, ?IFilesMetadata $metadata, ?VisualHash $hash, ?FileFlag $flag, ?QualityValue $quality): Entry {
 		$size = $this->arrayOf($metadata, self::SIZE);
 		$width = self::intOrNull($size['width'] ?? null);
 		$height = self::intOrNull($size['height'] ?? null);
 		$complete = $width !== null && $height !== null;
 		$ifd0 = $this->arrayOf($metadata, self::IFD0);
 		return new Entry(
-			$file->getId(),
-			(string)$userFolder->getRelativePath($file->getPath()),
-			(int)$file->getSize(),
-			$file->getMTime(),
-			$file->getEtag(),
-			$file->getMimetype(),
+			$file->fileId,
+			$file->path,
+			$file->size,
+			$file->mtime,
+			$file->etag,
+			$file->mime,
 			CaptureTimes::from($metadata),
 			self::intOrNull($ifd0['Orientation'] ?? null),
 			$complete ? $width : null,
 			$complete ? $height : null,
 			self::camera($ifd0) ?? self::camera(RawExif::in($metadata)),
-			$hash !== null && $hash->etag === $file->getEtag() ? $hash : null,
-			$quality !== null && $quality->etag === $file->getEtag() ? $quality : null,
+			$hash !== null && $hash->etag === $file->etag ? $hash : null,
+			$quality !== null && $quality->etag === $file->etag ? $quality : null,
 			Exposure::fromExif($this->arrayOf($metadata, self::EXIF)),
 			$flag,
 		);

@@ -13,7 +13,6 @@ use OCA\Honeycomb\Service\Listing\RawHeaderBackfill;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCP\BackgroundJob\IJobList;
 use OCP\Config\IUserConfig;
-use OCP\Files\File;
 use OCP\FilesMetadata\IFilesMetadataManager;
 use OCP\FilesMetadata\Model\IFilesMetadata;
 use OCP\IUser;
@@ -54,25 +53,15 @@ final class RawHeaderBackfillTest extends TestCase {
 		return $user;
 	}
 
-	private function file(int $id, string $name, ?string $owner = 'alice'): File {
-		$file = $this->createStub(File::class);
-		$file->method('getId')->willReturn($id);
-		$file->method('getName')->willReturn($name);
-		$file->method('getOwner')->willReturn($owner === null ? null : $this->user($owner));
-		return $file;
-	}
-
 	// spec: LISTING-004.14
-	public function testQueuesTheUsersOwnRawFilesWithoutTheKeySorted(): void {
+	public function testQueuesTheRawFilesWithoutTheKeySorted(): void {
 		$this->read = [4];
 
-		$this->backfill()->queueFiles($this->user(), [
-			$this->file(7, 'b.NEF'),
-			$this->file(3, 'a.jpg'),
-			$this->file(2, 'a.cr3'),
-			$this->file(4, 'c.nef'),
-			$this->file(5, 'd.nef', 'bob'),
-			$this->file(6, 'e.nef', null),
+		$this->backfill()->queueRows($this->user(), [
+			['fileId' => 7, 'name' => 'b.NEF'],
+			['fileId' => 3, 'name' => 'a.jpg'],
+			['fileId' => 2, 'name' => 'a.cr3'],
+			['fileId' => 4, 'name' => 'c.nef'],
 		]);
 
 		$this->assertSame([[ReadRawHeaders::class, ['userId' => 'alice', 'fileIds' => [2, 7]]]], $this->added);
@@ -99,7 +88,7 @@ final class RawHeaderBackfillTest extends TestCase {
 		$this->read = [1];
 
 		$this->backfill()->queueRows($this->user(), [['fileId' => 1, 'name' => 'a.nef'], ['fileId' => 2, 'name' => 'a.jpg']]);
-		$this->backfill()->queueFiles($this->user(), []);
+		$this->backfill()->queueRows($this->user(), []);
 
 		$this->assertSame([], $this->added);
 	}

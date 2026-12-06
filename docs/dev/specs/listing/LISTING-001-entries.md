@@ -197,7 +197,7 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 - **Given** a folder set with more than 120,000 listed files (twice the entry limit), such as a
   library root with subfolders
 - **When** it is listed
-- **Then** the walk stops at the first file over the limit and the answer is `413` with
+- **Then** the listing stops at the first page of files over the limit and the answer is `413` with
   `{"error": "too-large"}`, never an empty `500`; exactly 120,000 files is listed, cut to the entry
   limit as LISTING-001.6 says (the former 60,000-entry limit is gone; this one stands alone)
 
