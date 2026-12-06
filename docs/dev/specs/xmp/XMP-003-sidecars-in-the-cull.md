@@ -311,7 +311,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 - **Given** a step waiting on one picture
 - **When** the page turns hidden or is left
-- **Then** the picture is written at once
+- **Then** the picture is written at once when honeycomb holds the current bytes of its sidecars;
+  a sidecar not read yet starts no lookup and the write stays held (XMP-008.21)
 
 ### XMP-003.30 – Deleting and moving write first
 
@@ -554,3 +555,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-04 | Saves go as `keepalive` fetches in packs of 24 KiB, sent together (.53, .32 changed; review 2026-12-02 F4). |
 | 2026-12-04 | Review A5: a changed sidecar's flag is taken over with the setting off too (.35, .49) |
 | 2026-12-05 | The digiKam setup note waits for the cull guide (.54) |
+| 2026-12-06 | Arch review H06c: hiding the page writes only pictures whose sidecar bytes are known (.29; XMP-008.21) |

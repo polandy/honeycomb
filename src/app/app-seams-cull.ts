@@ -17,6 +17,7 @@ import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
 import { hashInWorkers } from '../hashes/visual-hashes.ts'
 import { lookupSeries, saveSeries } from '../series/series-api.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
 import { browserNow } from '../sidecars/sidecar-flow.ts'
 import { lookupXmpCache, saveXmpCache } from '../sidecars/xmp-cache-api.ts'
 
@@ -49,7 +50,7 @@ export const CULL_SEAMS = {
 	saveVisualHashes,
 	measureImage: measureInWorkers(HASH_WORKERS, imageUrl),
 	saveQualityValues,
-	flags: () => ({ save: saveFlags, takeOver: takeOverFlags, saveSidecarEtags }),
+	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,
 	trashPictures: apiTrashPictures,
