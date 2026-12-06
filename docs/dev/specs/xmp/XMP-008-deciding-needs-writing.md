@@ -163,8 +163,13 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 ### XMP-008.20 – The cull shows whether everything is saved
 
 - **Given** the grid toolbar or the loupe's top bar of a Nextcloud cull
-- **When** decisions are open (the count of waiting flag saves and held sidecar writes is above 0), all are answered, or the last write that answered failed and was taken back
-- **Then** it shows *Saving …* with the busy icon, *All saved* with the check icon, or *Not saved* in the warning colour until the next write succeeds; the element is `role="status"` with `aria-live="polite"` and carries `data-settled="true"` exactly when the count is 0; it switches to *All saved* only when the count reaches 0, with no timer; on a narrow screen it shows the icon alone with the text as its name and tooltip; the Immich cull does not show it
+- **When** decisions are open (the count of waiting flag saves and held sidecar writes is above 0),
+  all are answered, or the last write that answered failed and was taken back
+- **Then** it shows *Saving …* with the busy icon, *All saved* with the check icon, or *Not saved*
+  in the warning colour until the next write succeeds; the element is `role="status"` with
+  `aria-live="polite"` and carries `data-settled="true"` exactly when the count is 0; it switches
+  to *All saved* only when the count reaches 0, with no timer; on a narrow screen it shows the
+  icon alone with the text as its name and tooltip; the Immich cull does not show it
 
 ## Out of scope
 
