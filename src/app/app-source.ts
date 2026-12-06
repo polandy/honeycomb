@@ -19,7 +19,7 @@ export interface FolderSetOpeningCull {
 	/** The file the loupe shows, null while it is closed. */
 	readonly shownFileId: () => PictureId | null
 	/** True while the folders list covers the cull. */
-	readonly hidden: () => boolean
+	readonly hidden?: () => boolean
 	readonly open: (set: FolderSet, entries: ListingEntry[], access: ListedAccess) => void
 	/** Lists the folder set, opens its cull and then calls `opened`. */
 	readonly list: (set: FolderSet, openCull: RecentOpener['open'], opened: () => void) => Promise<void>
@@ -66,7 +66,7 @@ export function useFolderSetOpening(location: LocationApi, cull: FolderSetOpenin
 	if (target !== null) {
 		cull.choose(target)
 	}
-	useCullLocation(location, { folderSet: cull.folderSet, shownFileId: cull.shownFileId, hidden: cull.hidden }, ({ folderSet, fileId }) => openAt(folderSet, fileId))
+	useCullLocation(location, { folderSet: cull.folderSet, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }) }, ({ folderSet, fileId }) => openAt(folderSet, fileId))
 
 	return { openFolderSet, openAt, reload, openRecent }
 }
