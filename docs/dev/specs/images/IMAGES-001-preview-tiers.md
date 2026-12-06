@@ -13,10 +13,12 @@ and renders the tiers in the background before they are asked for.
 
 ## Behaviour
 
-`GET /apps/honeycomb/api/v1/images/{fileId}?size=<tier>&v=<mtime>`, logged in, no CSRF token (an
-`<img>` sends none). Tiers are `256`, `1024` and `4096` px on the long edge, core's preview sizes,
-never upscaled or cropped; `0` is the full image (the file itself when the browser shows its
-type, else the largest preview). Another or a missing size is `400`.
+`GET /apps/honeycomb/api/v1/image?fileId=<id>&size=<tier>&v=<mtime>`, logged in, no CSRF token (an
+`<img>` sends none). The older `GET /apps/honeycomb/api/v1/images/{fileId}?size=<tier>&v=<mtime>`
+answers the same for one more release (ADR 0084).
+Tiers are `256`, `1024` and `4096` px on the long edge, core's preview sizes, never upscaled or
+cropped; `0` is the full image (the file itself when the browser shows its type, else the largest
+preview). Another or a missing size is `400`.
 
 | Request | Answer |
 |---|---|
@@ -215,6 +217,14 @@ core's own previews do.
 - **Then** that JPEG is never decoded and the next smaller embedded JPEG is tried; with none left
   there is no preview, as in IMAGES-001.7; one debug line names the file id and the size
 
+### IMAGES-001.24 – One fixed path for every image
+
+- **Given** a grid of many pictures
+- **When** the client builds the URL of a tier
+- **Then** it is `/api/v1/image` with `fileId`, `size` and `v` as query parameters, so every tile
+  has the same file name and a crawl rule that counts distinct names counts one; the legacy path
+  `/api/v1/images/{fileId}` answers the same way
+
 ## Out of scope
 
 - Which tier a tile or the loupe loads, and prefetch: GRID-001, LOUPE-001.
@@ -237,3 +247,4 @@ core's own previews do.
 | 2026-12-03 | A RAW is read as a stream, its first 32 MiB only, and one over 512 MiB has no preview (review 2026-12-02 B4) |
 | 2026-12-06 | An embedded JPEG above 120 megapixels or with an unreadable frame header is not decoded (IMAGES-001.23, arch review H21) |
 | 2026-11-14 | A new folder set stops the warm-up; warmed files are skipped by `fileId` and `mtime` (ADR 0010, amended 2026-11-14) |
+| 2026-12-06 | Every image is served on one fixed path with the file id as a query parameter (IMAGES-001.24, ADR 0084) |

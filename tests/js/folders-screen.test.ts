@@ -22,7 +22,7 @@ describe('FoldersScreen', () => {
 		await showSuggested(wrapper)
 
 		expect(row_(wrapper, 'Alps').findAll('.folder-cover img')).toHaveLength(3)
-		expect(row_(wrapper, 'Alps').find('.folder-cover img').attributes('src')).toContain('/images/31?size=256&v=5')
+		expect(row_(wrapper, 'Alps').find('.folder-cover img').attributes('src')).toContain('/image?fileId=31&size=256&v=5')
 		expect(row_(wrapper, 'Trip').find('.folder-cover img').exists()).toBe(false)
 		expect(row_(wrapper, 'Trip').find('.folder-cover__icon').exists()).toBe(true)
 	})

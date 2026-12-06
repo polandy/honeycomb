@@ -36,11 +36,23 @@ final class ImageController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The preview tier `size` (0: the full image) of the image file, immutable while `v` is its mtime (ADR 0010). */
+	/** The preview tier `size` (0: the full image) of the image file, immutable while `v` is its mtime (ADR 0010, 0084). */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/image')]
+	public function image(int $fileId, int $size = -1, int $v = 0): Response {
+		return $this->serve($fileId, $size, $v);
+	}
+
+	/** The path form of `image`, kept for one release so open pages and cached URLs keep working (ADR 0084). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/images/{fileId}', requirements: ['fileId' => '\d+'])]
 	public function show(int $fileId, int $size = -1, int $v = 0): Response {
+		return $this->serve($fileId, $size, $v);
+	}
+
+	private function serve(int $fileId, int $size, int $v): Response {
 		return $this->api->forUser(function (IUser $user) use ($fileId, $size, $v): Response {
 			if ($size !== ImageService::FULL && !in_array($size, ImageService::TIERS, true)) {
 				return ApiError::Request->response();

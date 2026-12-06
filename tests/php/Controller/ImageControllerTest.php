@@ -223,6 +223,34 @@ final class ImageControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $this->controller([], $preview, loggedIn: false)->warm([1])->getStatus());
 	}
 
+	// spec: IMAGES-001.24
+	public function testTheFixedPathAnswersLikeTheLegacyPath(): void {
+		$controller = $this->controller([7 => $this->image()], $this->previewOf('image/webp'));
+
+		$response = $controller->image(7, 1024, self::MTIME);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('7-' . self::MTIME . '-1024', $response->getETag());
+		$this->assertSame('private, max-age=31536000, immutable', $this->headersOf($response)['Cache-Control']);
+	}
+
+	// spec: IMAGES-001.24
+	public function testTheFixedPathKeepsTheErrorAnswers(): void {
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller([7 => $this->image()])->image(7, 3, self::MTIME)->getStatus());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller([])->image(7, 1024, self::MTIME)->getStatus());
+	}
+
+	// spec: IMAGES-001.24
+	public function testImageIsAGetRouteOnOneFixedPathWithoutAFileIdInIt(): void {
+		$method = new \ReflectionMethod(ImageController::class, 'image');
+
+		$routes = $method->getAttributes(FrontpageRoute::class);
+		$this->assertCount(1, $routes);
+		$this->assertSame(['verb' => 'GET', 'url' => '/api/v1/image'], $routes[0]->getArguments());
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+		$this->assertCount(1, $method->getAttributes(NoCSRFRequired::class));
+	}
+
 	// spec: IMAGES-001.8
 	public function testShowIsAGetRouteForEveryUserThatAnImgCanLoadWithoutAToken(): void {
 		$method = new \ReflectionMethod(ImageController::class, 'show');

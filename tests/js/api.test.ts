@@ -158,8 +158,9 @@ describe('saveSettingsList', () => {
 
 describe('imageUrl', () => {
 	// spec: IMAGES-001.1
-	it('names the file, the tier and the modification time', () => {
-		expect(imageUrl(7, 256, 1234)).toBe('/index.php/apps/honeycomb/api/v1/images/7?size=256&v=1234')
+	// spec: IMAGES-001.24
+	it('names the file, the tier and the modification time as query parameters of one fixed path', () => {
+		expect(imageUrl(7, 256, 1234)).toBe('/index.php/apps/honeycomb/api/v1/image?fileId=7&size=256&v=1234')
 	})
 })
 

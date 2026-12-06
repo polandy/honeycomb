@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder } from './cull.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 
-const PREVIEWS = '**/api/v1/images/**'
+const PREVIEWS = '**/api/v1/image?*'
 const WIDTHS = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } }
 
 /** Culls a new folder of two alike JPEGs shot a second apart, a series while their hashes are pending. */
