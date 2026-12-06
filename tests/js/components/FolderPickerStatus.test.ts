@@ -54,9 +54,9 @@ describe('FolderPicker status line', () => {
 
 		expect(picker.status()).toBe('Counting photos…')
 		expect(picker.confirm().attributes('disabled')).toBe('')
-		picker.calls[0]!.answer(photos(30_000))
+		picker.calls[0]!.answer(photos(12_000))
 		await flushPromises()
-		expect(picker.status()).toBe('30,000 photos in 1 folder')
+		expect(picker.status()).toBe('12,000 photos in 1 folder')
 		expect(picker.confirm().attributes('disabled')).toBeUndefined()
 	})
 

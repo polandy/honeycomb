@@ -6,12 +6,12 @@ import { openFolderPicker } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 
 const PHONE = { width: 393, height: 700 }
-const LARGE_LISTING = 30_000
+const LARGE_LISTING = 19_000
 
 test.use({ viewport: PHONE, hasTouch: true })
 
 // spec: LISTING-003.25
-test('counts tens of thousands of photos on a phone with the status line and the button in view', async ({ page }) => {
+test('counts nearly the cap of photos on a phone with the status line and the button in view', async ({ page }) => {
 	const root = `Large ${randomUUID().slice(0, 8)}`
 	await page.goto('/index.php/apps/honeycomb/')
 	await createFolder(page, root)
@@ -30,7 +30,7 @@ test('counts tens of thousands of photos on a phone with the status line and the
 
 	const confirm = picker.getByRole('button', { name: /^Cull / })
 	await expect(confirm).toBeEnabled()
-	await expect(picker.getByText(/^30,001 photos in \d+ folders?$/)).toBeInViewport()
+	await expect(picker.getByText(/^19,001 photos in \d+ folders?$/)).toBeInViewport()
 	await expect(confirm).toBeInViewport()
 	await confirm.click()
 	await expect(page.getByRole('grid', { name: 'Photos' })).toBeVisible()

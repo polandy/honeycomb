@@ -9,7 +9,8 @@ import { splitFolder } from './file-name.ts'
 import { summarise } from './folder-set.ts'
 import { imageMember } from './image-tiers.ts'
 import { mergeListings } from './listing.ts'
-import { pairPictures } from './pairing.ts'
+import { pairPictures, pictureMembers } from './pairing.ts'
+import { captureTime, PICTURE_CAP } from './picture-order.ts'
 
 /** One folder's listing as the listing endpoint returns it (ADR 0009). */
 export interface Listing {
@@ -33,12 +34,23 @@ export interface FolderSetCount {
 	readonly access: ListedAccess
 }
 
-/** The merged entries of the listings and how many pictures in how many folders they make. */
+/** The earliest `PICTURE_CAP` pictures by capture time, ties by folder and name, in their own order. */
+function cutToCap(pictures: readonly Picture<ListingEntry>[]): Picture<ListingEntry>[] {
+	const earliest = [...pictures].sort((a, b) => captureTime(a) - captureTime(b) || (a.folder < b.folder ? -1 : a.folder > b.folder ? 1 : 0) || (a.baseName < b.baseName ? -1 : a.baseName > b.baseName ? 1 : 0)).slice(0, PICTURE_CAP)
+	const kept = new Set(earliest)
+	return pictures.filter((picture) => kept.has(picture))
+}
+
+/** The merged entries of the listings, cut at the picture cap as one set, and how many pictures in how many folders they make. */
 export function countFolderSet(listings: readonly Listing[], settings: PairingSettings): FolderSetCount {
-	const entries = mergeListings(listings.map((listing) => listing.entries))
-	const pictures = pairPictures(entries, settings)
+	const mergedEntries = mergeListings(listings.map((listing) => listing.entries))
+	const merged = pairPictures(mergedEntries, settings)
+	const cut = merged.length > PICTURE_CAP
+	const pictures = cut ? cutToCap(merged) : merged
+	const entries = cut ? pictures.flatMap((picture) => [...pictureMembers(picture), ...picture.sidecars]) : mergedEntries
 	const { folders } = summarise(pictures)
-	const omitted = listings.reduce((sum, listing) => sum + (listing.truncated ? Math.max(0, (listing.total ?? 0) - pairPictures(listing.entries, settings).length) : 0), 0)
+	const serverOmitted = listings.reduce((sum, listing) => sum + (listing.truncated ? Math.max(0, (listing.total ?? 0) - pairPictures(listing.entries, settings).length) : 0), 0)
+	const omitted = serverOmitted + merged.length - pictures.length
 	const access: ListedAccess = {
 		...(omitted > 0 ? { omitted } : {}),
 		folders: listings.flatMap((listing) => listing.folders ?? []).filter((folder, index, all) => all.findIndex((other) => other.path === folder.path) === index),
