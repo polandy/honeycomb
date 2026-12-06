@@ -214,6 +214,10 @@ function onConfirm() {
 	margin-bottom: calc(2 * var(--default-grid-baseline));
 }
 
+.folder-picker__subfolders :deep(.checkbox-content__description) {
+	color: var(--color-main-text);
+}
+
 .folder-picker__immich-only {
 	margin-inline-end: auto;
 }

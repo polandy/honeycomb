@@ -106,7 +106,7 @@ const setName = computed(() => {
 			<button
 				type="button"
 				class="grid-toolbar__set"
-				:aria-label="t('honeycomb', 'Change folders: {paths}', { paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT)"
+				:aria-label="t('honeycomb', '{set}. Change folders: {paths}', { set: setName, paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT)"
 				@click="emit('changeFolders')">
 				{{ setName }}
 			</button>
