@@ -65,6 +65,18 @@ sharpest at once.
   pairing settings that cannot be loaded pause the sharpness with *Could not list the series of
   this folder. Resume to try again.*; *Resume* lists again.
 
+- **Estimate.** While a pass runs or is paused the page shows how long it still takes, as
+  *About 12 min left*: the time the pass has run, paused time not counted, divided by the photos
+  done, times the photos left. No estimate shows before the first photo is done, once none is
+  left, or while the photos found are still a lower bound.
+- **Cancel.** *Cancel* ends the pass that runs or paused: like *Pause* it hands out nothing
+  further, the work in flight and its save finish, and then the page says *Cancelled. Start again
+  to go on where it stopped.* Saved hashes and values stay; *Start* begins a new run, which
+  delivers only the photos still without a hash. A cancelled hash pass starts no sharpness pass.
+- **Keep culling.** While a pass runs or is paused the page offers *Keep culling*, which opens the
+  cull in a new tab; the run goes on in this tab and what it saved shows in the cull after a
+  reload of the folder.
+
 ## Acceptance criteria
 
 ### SERIES-004.1 – The server lists the missing hashes of a tree
@@ -219,7 +231,36 @@ sharpest at once.
 - **Then** the page says the sharpness is done, and the listing delivers a quality value for both
   series photos and none for the single one
 
+### SERIES-004.23 – The estimate
+
+- **Given** a pass with photos done and photos left, a run time and a paused time
+- **When** the page shows
+- **Then** it shows the time left as the run time divided by the photos done times the photos left,
+  and none before the first photo is done, with none left or while pages are still coming
+
+### SERIES-004.24 – Cancel the hashes
+
+- **Given** a hash run with a save in flight, or paused
+- **When** the user cancels
+- **Then** no further picture is hashed, the save finishes, the run is *cancelled* and no sharpness
+  pass starts; *Start* hashes only the photos still without a hash
+
+### SERIES-004.25 – Cancel the sharpness
+
+- **Given** a sharpness pass measuring a photo
+- **When** the user cancels
+- **Then** the photo in work finishes, no further one is measured and the page says it is cancelled
+
+### SERIES-004.26 – Keep culling
+
+- **Given** a pass that runs or is paused
+- **When** the page shows
+- **Then** it offers *Keep culling*, a link to the cull that opens in a new tab
+
 ## Out of scope
+
+- Analysing one series on demand from the cull, and a run that goes on inside the cull page
+  (TODO.md).
 
 - The hash and the link rule: SERIES-001. Storing and delivering the hashes: SERIES-003.
 - Telling a pair's RAW from a RAW-only picture: the server knows no pairing, so every photo
@@ -235,3 +276,4 @@ sharpest at once.
 | 2026-11-15 | The cull hashes in the same workers (review R12 b, SERIES-003.26) |
 | 2026-11-24 | The missing hashes are asked for one method (SERIES-003.30) |
 | 2026-11-28 | The page measures the sharpness of its series members after the hashes (ADR 0046) |
+| 2026-12-06 | Estimate, cancel and keep culling (SERIES-004.23–.26) |
