@@ -27,10 +27,9 @@ import { countsAsDecided, UNDECIDED } from '../logic/decision.ts'
 import { listedPictures } from '../logic/listing.ts'
 import { folderSetOf, folderSource } from '../logic/opened-source.ts'
 import { memberIds, pairPictures } from '../logic/pairing.ts'
-import { emptyReason, filterPictures, isDefaultFlags, matchesFilters, pictureFolders, progress } from '../logic/picture-filter.ts'
+import { emptyReason, matchesFilters, pictureFolders, progress } from '../logic/picture-filter.ts'
 import { listedRows, pictureFlag, readDecision } from '../logic/picture-flag.ts'
 import { pictureIndex } from '../logic/picture-index.ts'
-import { sortPictures } from '../logic/picture-order.ts'
 import { reductionPlan as planReduction } from '../logic/series-reduction.ts'
 import { pairingSettings } from '../logic/settings.ts'
 import { readEtags, savedEtags } from '../logic/sidecar-etags.ts'
@@ -53,6 +52,7 @@ import { syncFlags } from './cull-flag-sync.ts'
 import { useCullFlags } from './cull-flags.ts'
 import { stepGone } from './cull-gone.ts'
 import { useCullTags } from './cull-tags.ts'
+import { useCullView } from './cull-view.ts'
 import { useCullWrites } from './cull-writes.ts'
 
 /** A step of the cull's undo history. */
@@ -103,8 +103,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const { filters, sortOrder, grouped } = options
 	const decisionOf = steps.decisionOf
 	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value)
-	/** A photo the user rejected here stays under the default flag filter until the folder set changes (GRID-002.14). */
-	const view = computed(() => sortPictures(filterPictures(pictures.value, decisionOf, tags.tagsOf, filters.value, (picture) => decisionOf(picture).flag === 'rejected' && steps.isStepped(picture) && isDefaultFlags(filters.value.flags)), sortOrder.value, compareNames, grouped.value))
+	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped })
 	/** Whether the picture counts as decided, an unflagged one in a done series too (SERIES-005.14). */
 	const decidedOf = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	const cullProgress = computed(() => progress(pictures.value, decidedOf))

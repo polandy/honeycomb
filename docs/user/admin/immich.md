@@ -51,6 +51,12 @@ sudo -u www-data php /var/www/nextcloud/occ config:app:set honeycomb connections
   code-equivalent: keep it as closely guarded as `config.php`.
 - When a connection's `url` or the Immich account of its key changes, the daily sweep removes the
   decisions and the position honeycomb stored for it, as they belong to the old library.
+- The daily sweep removes the decision of an asset deleted for good in Immich only after it has
+  been missing for a week; an asset found again in between starts over. If more than 20 % of a
+  connection's assets (with at least 10) are missing in one run, or Immich answers in a shape
+  honeycomb does not expect or with an error, the run changes nothing and logs a warning naming
+  the connection: an Immich rebuilding its index or a key that lost access does not cost the
+  users their decisions.
 
 ## API key scopes
 
