@@ -4,7 +4,7 @@ import type { SaveResult } from '../../../src/logic/save-queue.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { KEEPALIVE_ROWS } from '../../../src/logic/request-chunks.ts'
+import { KEEPALIVE_QUOTA, KEEPALIVE_ROWS } from '../../../src/logic/request-chunks.ts'
 import { RateLimitedError } from '../../../src/logic/retry-after.ts'
 import { byFileId, saveQueue } from '../../../src/logic/save-queue.ts'
 
@@ -259,6 +259,63 @@ describe('saveQueue', () => {
 		expect(results).toEqual([['first', { ok: true }], ['waiting', { ok: true }]])
 		expect(sender.sent).toHaveLength(4)
 		expect(save.pending()).toBe(0)
+	})
+
+	// spec: XMP-008.20
+	it('keeps the keepalive requests of a flush now within the quota together and leaves the rest queued for the next save', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+		const { results, record } = recorder()
+		const bytesOf = (rows: readonly Row[]) => rows.reduce((sum, row) => sum + new TextEncoder().encode(JSON.stringify(row)).length, 0)
+		const waiting = Array.from({ length: 1000 }, (_, index) => ({ fileId: index + 2, value: 'w'.repeat(200) }))
+		expect(bytesOf(waiting)).toBeGreaterThan(KEEPALIVE_QUOTA)
+
+		void save([{ fileId: 1, value: 'a' }]).then(record('first'))
+		void save(waiting).then(record('waiting'))
+		save.flushNow()
+
+		const keepalive = sender.sent.slice(1)
+		expect(bytesOf(keepalive.flat())).toBeLessThanOrEqual(KEEPALIVE_QUOTA)
+		const left = waiting.slice(keepalive.flat().length)
+		expect(left.length).toBeGreaterThan(0)
+		expect(keepalive.flat()).toEqual(waiting.slice(0, keepalive.flat().length))
+		expect(save.pending()).toBe(1001)
+
+		sender.finish(0)
+		keepalive.forEach((_, index) => sender.finish(index + 1))
+		await flushPromises()
+		expect(sender.sent.slice(keepalive.length + 1)).toEqual([left])
+		expect(sender.keepalive.at(-1)).toBe(false)
+		expect(results).toEqual([['first', { ok: true }]])
+
+		sender.finish(sender.sent.length - 1)
+		await flushPromises()
+		expect(results).toEqual([['first', { ok: true }], ['waiting', { ok: true }]])
+		expect(save.pending()).toBe(0)
+	})
+
+	// spec: XMP-008.20
+	it('answers a split flush with the rows of the part that failed', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+		const { results, record } = recorder()
+		const waiting = Array.from({ length: 1000 }, (_, index) => ({ fileId: index + 2, value: 'w'.repeat(200) }))
+		const error = new Error('refused')
+
+		void save([{ fileId: 1, value: 'a' }]).then(record('first'))
+		void save(waiting).then(record('waiting'))
+		save.flushNow()
+		const count = sender.sent.length - 1
+		sender.finish(0)
+		for (let index = 1; index <= count; index++) {
+			sender.finish(index)
+		}
+		await flushPromises()
+		sender.fail(sender.sent.length - 1, error)
+		await flushPromises()
+
+		const stored = sender.sent.slice(1, count + 1).flat().length
+		expect(results.at(-1)).toEqual(['waiting', { ok: false, error, unsaved: waiting.slice(stored) }])
 	})
 
 	// spec: XMP-008.20

@@ -223,7 +223,8 @@ setting on, a visit takes over a flag whose sidecar changed since honeycomb last
 **A hiding page** (`visibilitychange` to hidden, or `pagehide`; once until the page is shown
 again) writes what it can without waiting for an answer (XMP-008.20, .21). The flag rows waiting
 in the save queue go out at once as `fetch` with `keepalive`, at most `KEEPALIVE_ROWS` (400) per
-request, beside the save already in flight; saves queued after them wait until they answer. A
+request and `KEEPALIVE_QUOTA` bytes together (rows past it wait for the next save), beside the
+save already in flight; saves queued after them wait until they answer. A
 picture held by the bundle (`BUNDLE_IDLE_MS`) is written only when honeycomb holds the current
 bytes of each of its sidecars, as `keepalive` packs within the quota of ADR 0072. A picture whose
 sidecar was not read yet starts no lookup, which could not finish on a closing page: its write
