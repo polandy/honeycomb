@@ -9,6 +9,7 @@ import { waitSeconds } from '../logic/retry-after.ts'
 import { pairingSettings, parseSettings } from '../logic/settings.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { logger } from '../shared/logger.ts'
+import { installUnexpectedToast } from '../shared/unexpected-toast.ts'
 import { browserHashWorkers } from './hash-workers-run.ts'
 import { measureInWorkers } from './quality-values.ts'
 import { hashInWorkers } from './visual-hashes.ts'
@@ -30,7 +31,5 @@ const sharpness = {
 }
 const roots = await loadLibraryRoots()
 const app = createApp(SimilarityPage, { seams, sharpness, listFolders, roots, navigation: browserPageNavigation, now: () => performance.now() })
-app.config.errorHandler = (error, _instance, info) => {
-	logger.error('Unhandled error in the honeycomb similarity page', { error, info })
-}
+installUnexpectedToast(app, logger)
 app.mount('#honeycomb-similarity')
