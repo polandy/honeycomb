@@ -117,7 +117,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **Given** a read of the list that fails, or a scan that fails
 - **When** the list is read
 - **Then** the read says *Could not load the folders.* with *Try again*, which reads again; the
-  failed scan keeps the rows, ends the strip and shows an error toast
+  failed scan keeps the rows, ends the strip and shows a notice *Could not update the folders.* with
+  *Try again* in the screen, never a toast that outlives the list (FOLDERS-007.25)
 
 ### FOLDERS-007.9 – The progress card
 
@@ -239,12 +240,21 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **Then** each part of the bar has at least 3:1 contrast against the row, and the done mark's
   check at least 3:1 against the mark
 
+### FOLDERS-007.25 – No failure that reads like an empty list
+
+- **Given** a read of the list that is loading or failed, or a scan that still runs
+- **When** the screen shows
+- **Then** the progress card shows dashes instead of counters while the read loads or failed and
+  *Counting…* while the scan runs, so totals never change under the eye; the title row's totals and
+  the filter chips' counts show dashes or *Counting…* alike, the level card's *Cull* is disabled
+  until the read is ready, and a failed read shows *Try again* as the filled button
+
 ## Out of scope
 
 *Mark done*, *Reopen*, *Cull new* and the toast with *Undo*: FOLDERS-008. The roots in *Settings* and
 the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDERS-003.
 
-### FOLDERS-007.25 – The root picker is easy to read
+### FOLDERS-007.26 – The root picker is easy to read
 
 - **Given** the setup's folder tree on a phone, with folders that hold sidecars, pictures and none
 - **When** it lists them
@@ -252,14 +262,14 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
   where its count would stand; the folder name wraps over lines and the count drops below it,
   so the name is never cut to a few letters
 
-### FOLDERS-007.26 – The new root comes into view
+### FOLDERS-007.27 – The new root comes into view
 
 - **Given** the setup on a phone, whose tree fills the screen
 - **When** the user presses *Add as root* and the root is added
 - **Then** the page scrolls so that the new root in the list and *Show folders* are in view; a
   refused folder or a *Remove* does not scroll
 
-### FOLDERS-007.27 – The privacy link has a chevron
+### FOLDERS-007.28 – The privacy link has a chevron
 
 - **Given** the setup
 - **When** it shows *Your files and privacy*
@@ -279,4 +289,5 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-11-30 | The grid toolbar's house icon is *Home* and shows *Folders* (FOLDERS-007.15) |
 | 2026-12-05 | *Library* and *Open folders…* in the navigation, one filled main button, the whole card culls (.16, .24; review 2026-12-02 D2, U3) |
 | 2026-12-03 | The note of folders without photos (FOLDERS-007.23, review 2026-12-02 U2) |
-| 2026-12-06 | .25 the root picker without sidecar counts, with "no photos" and room for the name, .26 the new root in view, .27 a chevron on the privacy link (owner, #120) |
+| 2026-12-06 | .26 the root picker without sidecar counts, with "no photos" and room for the name, .27 the new root in view, .28 a chevron on the privacy link (owner, #120) |
+| 2026-12-06 | Failure and counting states of the progress card, chips and level card (FOLDERS-007.25) |

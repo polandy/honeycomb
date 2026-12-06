@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import type { FolderFilter, FolderSort } from '../logic/folder-list.ts'
 
-import { filterLabel, sortLabel } from '../folders/folders-text.ts'
+import { DASH, filterLabel, sortLabel } from '../folders/folders-text.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 
 const filter = defineModel<FolderFilter>('filter', { required: true })
@@ -15,6 +15,8 @@ const sort = defineModel<FolderSort>('sort', { required: true })
 const props = defineProps<{
 	/** How many rows each filter keeps. */
 	counts: Record<FolderFilter, number>
+	/** False while the counts are not final; the chips show dashes. */
+	settled?: boolean
 }>()
 
 const FILTERS: readonly FolderFilter[] = ['all', 'suggested', 'new']
@@ -34,7 +36,7 @@ const SORTS: readonly FolderSort[] = ['suggested', 'undecided', 'largest', 'olde
 					:aria-pressed="filter === each"
 					@click="filter = each">
 					{{ filterLabel(each) }}
-					<span class="folder-filters__count" translate="no">{{ formatNumber(props.counts[each]) }}</span>
+					<span class="folder-filters__count" translate="no">{{ props.settled === false ? DASH : formatNumber(props.counts[each]) }}</span>
 				</button>
 			</div>
 		</div>
