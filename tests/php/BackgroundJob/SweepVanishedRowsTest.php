@@ -33,8 +33,10 @@ use OCA\Honeycomb\Service\Lifecycle\JobRuns;
 use OCA\Honeycomb\Service\Lifecycle\VanishedFileSweep;
 use OCA\Honeycomb\Service\Move\StrandedMoves;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
+use OCA\Honeycomb\Tests\Immich\FakeImmichConnectionRows;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichPositionStore;
+use OCA\Honeycomb\Tests\Immich\FakeImmichRetiredStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichServer;
 use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
@@ -71,12 +73,14 @@ final class SweepVanishedRowsTest extends TestCase {
 	private const int DAY = 86_400;
 
 	private FakeExistingFiles $files;
+	private FakeImmichRetiredStore $retired;
 
 	private ?JobRuns $runs = null;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->files = new FakeExistingFiles();
+		$this->retired = new FakeImmichRetiredStore();
 	}
 
 	private function sweep(): VanishedFileSweep {
@@ -94,9 +98,10 @@ final class SweepVanishedRowsTest extends TestCase {
 		$config = $this->createStub(IAppConfig::class);
 		$config->method('getValueString')->willReturn($configured ? '/connections.json' : '');
 		$store ??= new FakeImmichDecisionStore();
+		$positions = new FakeImmichPositionStore();
 		// An Immich that answers nothing: no fingerprint and no asset is known gone.
 		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
-		return new ImmichConnectionSweep(new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger()), $store, new FakeImmichPositionStore(), new ImmichConnectionFingerprints($this->appConfigStub(), $client), new ImmichVanishedAssets($client, new ImmichSearchFilter(), $store, $this->createStub(ITimeFactory::class), new FakeLogger()));
+		return new ImmichConnectionSweep(new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger()), $store, $positions, new ImmichConnectionFingerprints($this->appConfigStub(), $client), new ImmichVanishedAssets($client, new ImmichSearchFilter(), $store, $this->createStub(ITimeFactory::class), new FakeLogger()), $this->retired, new FakeImmichConnectionRows($store, $positions), $this->createStub(ITimeFactory::class));
 	}
 
 	private function runs(): JobRuns {
@@ -283,6 +288,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		foreach (['alice-phone', 'alice-removed'] as $connectionId) {
 			$store->decide('alice', $connectionId, new AssetDecision('0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', 1, null, Flag::Picked, false, 1, null, AssetKind::Photo, 'x'));
 		}
+		$this->retired->retire('alice', 'alice-removed', -ImmichConnectionSweep::RETIRED_GRACE_SECONDS);
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with($this->stringContains('1 Immich decision row'));
 		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore()), $this->sweep(), $this->emptySeries(), $this->connectionSweep($store, true), $logger, $this->runs(), ...$this->strandedCheck());
