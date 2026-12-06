@@ -19,7 +19,9 @@ const BRANCHES = new Map<string, Branch>([
 function shown(expanded: string[], branches = BRANCHES) {
 	return visibleRows(branches, new Set(expanded)).map((row) => (row.kind === 'folder'
 		? `${row.folder.path}@${row.level}${row.expanded ? '+' : ''}`
-		: `${row.note}:${row.parent}@${row.level}`))
+		: row.kind === 'group'
+			? `group:${row.count}${row.open ? '+' : ''}@${row.level}`
+			: `${row.note}:${row.parent}@${row.level}`))
 }
 
 describe('visibleRows', () => {

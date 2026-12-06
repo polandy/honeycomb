@@ -10,7 +10,7 @@ afterEach(() => document.body.replaceChildren())
 
 async function mountRootTree(rootPicker: boolean) {
 	const stray = { ...FOLDERS['']![0]!, orphanedSidecars: 1, orphanedSidecarsBelow: 7 }
-	const folders = fakeFolders({ ...FOLDERS, '': [stray, ...FOLDERS[''].slice(1)] })
+	const folders = fakeFolders({ ...FOLDERS, '': [stray, ...FOLDERS['']!.slice(1)] })
 	const wrapper = mount(FolderTree, { props: { ticked: [], single: true, rootPicker, listFolders: folders.listFolders } })
 	await folders.answer('')
 	return wrapper
@@ -37,8 +37,8 @@ describe('FolderTree as the root picker', () => {
 		const wrapper = await mountRootTree(true)
 
 		expect(item(wrapper, 'Day 10').find('.folder-tree__count').text()).toBe('no photos')
-		expect(item(wrapper, 'Day 10').find('.folder-tree__count').classList).toContain('folder-tree__count--none')
-		expect(item(wrapper, 'Day 9').find('.folder-tree__count').text()).toBe('1')
+		expect(item(wrapper, 'Day 10').find('.folder-tree__count').classes()).toContain('folder-tree__count--none')
+		expect(item(wrapper, 'Day 9').find('.folder-tree__count').text()).toBe('11 photo')
 		expect(item(wrapper, 'Photos').find('.folder-tree__count').text()).not.toContain('no photos')
 		expect(item(wrapper, '.hidden').find('.folder-tree__count').exists()).toBe(false)
 	})
