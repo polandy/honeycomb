@@ -15,6 +15,7 @@ import FilterBar from './FilterBar.vue'
 import GridNotices from './GridNotices.vue'
 import GridToolbar from './GridToolbar.vue'
 import PhotoGrid from './PhotoGrid.vue'
+import SaveState from './SaveState.vue'
 import SelectionBar from './SelectionBar.vue'
 import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
@@ -27,7 +28,7 @@ import { DEFAULT_FILTERS, flagCounts } from '../logic/picture-filter.ts'
 import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, settings, updateSettings, imageUrl, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, saves, settings, updateSettings, imageUrl, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
@@ -123,7 +124,11 @@ defineExpose({ grid, filterBar })
 			@move="moving.open(movable)"
 			@moveAll="moving.open(pictures)"
 			@resume="resume.resume"
-			@openSettings="openSettings" />
+			@openSettings="openSettings">
+			<template #saveState>
+				<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
+			</template>
+		</GridToolbar>
 		<FilterBar
 			v-if="filtersOpen && headerShown"
 			ref="filterBar"

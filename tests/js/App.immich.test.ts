@@ -16,6 +16,7 @@ import GridToolbar from '../../src/components/GridToolbar.vue'
 import ImmichConnectionDialog from '../../src/components/ImmichConnectionDialog.vue'
 import ImmichScreen from '../../src/components/ImmichScreen.vue'
 import ImmichState from '../../src/components/ImmichState.vue'
+import SaveState from '../../src/components/SaveState.vue'
 import { IMMICH_CONNECTION_KEY } from '../../src/immich/immich-source.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { fakeStorage, mountApp, openCull, shownNames, SILENT_IMMICH_CULL } from './app-cull.ts'
@@ -71,6 +72,7 @@ describe('App: the Immich source', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(GridToolbar).exists()).toBe(false)
 		expect(wrapper.findComponent(ImmichScreen).exists()).toBe(true)
+		expect(wrapper.findComponent(SaveState).exists()).toBe(false)
 		expect(asked).toEqual(['andy-phone', 'andy-phone'])
 
 		navigation().vm.$emit('chooseSource', 'nextcloud')

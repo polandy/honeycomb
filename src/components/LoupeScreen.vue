@@ -10,11 +10,12 @@ import type { Series } from '../logic/series.ts'
 
 import { useTemplateRef } from 'vue'
 import PhotoLoupe from './PhotoLoupe.vue'
+import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 
-const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, tagEntry, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, saves, tagEntry, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
 const { shown } = loupe
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
@@ -68,5 +69,9 @@ defineExpose({ loupe: photoLoupe })
 		@tag="tagEntry.open([listedPicture($event)])"
 		@compareSeries="compareSeries"
 		@pickRest="pickRest"
-		@close="loupe.close" />
+		@close="loupe.close">
+		<template #saveState>
+			<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
+		</template>
+	</PhotoLoupe>
 </template>

@@ -72,7 +72,7 @@ describe('App: sidecar writes bundled per picture', () => {
 	// spec: XMP-003.26
 	it('undoes a written rating by Ctrl+Z and by the toast Undo, and writes the undone rating too', async () => {
 		const { wrapper, saves, scheduler } = await openLoupe()
-		const toast = () => document.querySelector('[role="status"]')?.textContent ?? ''
+		const toast = () => document.querySelector('[role="status"]:not(.save-state)')?.textContent ?? ''
 
 		await press('3')
 		expect(toast()).toContain('Rated IMG_9 ★★★')
