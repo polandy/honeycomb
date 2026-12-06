@@ -20,6 +20,11 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 	/** @var array<string, true> the keys of the rows marked hidden */
 	public array $hidden = [];
 	public bool $keepOnlyFails = false;
+	/** @var array<string, int> the missing mark of each row by key */
+	public array $missingSince = [];
+	public bool $markMissingFails = false;
+	/** @var list<list<string>> the asset ids of each remove call */
+	public array $removed = [];
 
 	/** Saves the decision as the user's under the connection, as the save endpoint would. */
 	public function decide(string $userId, string $connectionId, AssetDecision $decision): void {
@@ -53,6 +58,36 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 				$this->hidden = array_diff_key($this->hidden, [$key => true]) + ($isHidden ? [$key => true] : []);
 			}
 		}
+	}
+
+	#[\Override]
+	public function markMissing(string $userId, string $connectionId, array $missing, int $since): void {
+		if ($this->markMissingFails) {
+			throw new FakeDbException(0);
+		}
+		foreach ($missing as $assetId => $isMissing) {
+			$key = "$connectionId/$assetId";
+			if (($this->rows[$key]['user'] ?? null) !== $userId) {
+				continue;
+			}
+			if (!$isMissing) {
+				unset($this->missingSince[$key]);
+			} else {
+				$this->missingSince[$key] ??= $since;
+			}
+		}
+	}
+
+	#[\Override]
+	public function missingSince(string $userId, string $connectionId, array $assetIds): array {
+		$since = [];
+		foreach ($assetIds as $assetId) {
+			$key = "$connectionId/$assetId";
+			if (($this->rows[$key]['user'] ?? null) === $userId && isset($this->missingSince[$key])) {
+				$since[$assetId] = $this->missingSince[$key];
+			}
+		}
+		return $since;
 	}
 
 	#[\Override]
@@ -97,9 +132,10 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 
 	#[\Override]
 	public function remove(string $userId, string $connectionId, array $assetIds): void {
+		$this->removed[] = $assetIds;
 		foreach ($assetIds as $assetId) {
 			if (($this->rows["$connectionId/$assetId"]['user'] ?? null) === $userId) {
-				unset($this->rows["$connectionId/$assetId"], $this->hidden["$connectionId/$assetId"]);
+				unset($this->rows["$connectionId/$assetId"], $this->hidden["$connectionId/$assetId"], $this->missingSince["$connectionId/$assetId"]);
 			}
 		}
 	}
