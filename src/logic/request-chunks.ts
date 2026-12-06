@@ -94,7 +94,7 @@ export const SIDECAR_REQUEST_BYTES = 16 * 1024 * 1024
 /** A save's packs stay small so several fit the `keepalive` quota (XMP-003.53). */
 export const SAVE_PACK_LIMITS = { items: 1000, bytes: 24 * 1024 }
 
-/** The body bytes all in-flight `keepalive` requests of a page may hold together is 64 KiB; one save stays under it (XMP-003.53). */
+/** The browsers share 64 KiB of in-flight `keepalive` body per page and refuse requests past it; one save or flush stays under it (XMP-003.53, XMP-008.20). */
 export const KEEPALIVE_QUOTA = 60 * 1024
 
 /** The items cut, in order, into requests within the limits; an item over the bytes goes alone. */
