@@ -2,7 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-10, tiers amended 2026-11-11, warm-up amended 2026-11-14, rendering on write
-  amended 2026-11-20 ([0045](0045-render-written-photos-in-the-background.md))
+  amended 2026-11-20 ([0045](0045-render-written-photos-in-the-background.md)), path moved to a query
+  parameter 2026-12-06 ([0082](0082-one-fixed-image-path.md))
 
 ## Context
 

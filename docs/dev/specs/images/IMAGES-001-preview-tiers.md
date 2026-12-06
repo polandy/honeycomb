@@ -13,8 +13,9 @@ and renders the tiers in the background before they are asked for.
 
 ## Behaviour
 
-`GET /apps/honeycomb/api/v1/images/{fileId}?size=<tier>&v=<mtime>`, logged in, no CSRF token (an
-`<img>` sends none). Tiers are `256`, `1024` and `4096` px on the long edge, core's preview sizes,
+`GET /apps/honeycomb/api/v1/image?fileId=<id>&size=<tier>&v=<mtime>`, logged in, no CSRF token (an
+`<img>` sends none). The older `GET /apps/honeycomb/api/v1/images/{fileId}?size=<tier>&v=<mtime>`
+answers the same for one more release (ADR 0082). Tiers are `256`, `1024` and `4096` px on the long edge, core's preview sizes,
 never upscaled or cropped; `0` is the full image (the file itself when the browser shows its
 type, else the largest preview). Another or a missing size is `400`.
 
@@ -206,6 +207,14 @@ core's own previews do.
 - **Then** it waits the header's seconds (2 s without one, at most 60 s) and sends the same files
   again, at most five times; its concurrency stays at four; an abort ends the wait; after the last
   retry the warm-up fails as for any error and the tiles render the previews when they ask
+
+### IMAGES-001.23 – One fixed path for every image
+
+- **Given** a grid of many pictures
+- **When** the client builds the URL of a tier
+- **Then** it is `/api/v1/image` with `fileId`, `size` and `v` as query parameters, so every tile
+  has the same file name and a crawl rule that counts distinct names counts one; the legacy path
+  `/api/v1/images/{fileId}` answers the same way
 
 ## Out of scope
 

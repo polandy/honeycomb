@@ -20,7 +20,7 @@ test('serves a JPEG and a RAW-only picture under immutable URLs', async ({ page 
 	await page.goto('/index.php/apps/honeycomb/')
 
 	for (const [name, content] of [['IMG_0001.JPG', JPEG], ['IMG_0002.NEF', RAW], ['IMG_0004.CR3', RAW]] as const) {
-		const url = `/index.php/apps/honeycomb/api/v1/images/${await upload(page, name, content)}?size=256&v=${MTIME}`
+		const url = `/index.php/apps/honeycomb/api/v1/image?fileId=${await upload(page, name, content)}&size=256&v=${MTIME}`
 
 		const response = await page.request.get(url, { headers: await apiHeaders(page) })
 		expect(response.status(), name).toBe(200)

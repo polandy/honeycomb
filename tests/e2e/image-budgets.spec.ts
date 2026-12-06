@@ -18,7 +18,7 @@ const GRID_SHARP_TIER = GRID_TIERS.at(-1)!
 const TEST_TIMEOUT_MS = 300_000
 /** Photos in a folder nobody opens, whose tiers are rendered on the first request only. */
 const COLD_COUNT = 2
-const IMAGES = '/api/v1/images/'
+const IMAGES = '/api/v1/image?'
 const WARM_UP = '/api/v1/previews'
 /** The background job that renders the tiers of a written photo (IMAGES-001.16). */
 const RENDER_JOB = 'OCA\\Honeycomb\\BackgroundJob\\RenderPhotoTiers'
@@ -93,7 +93,7 @@ async function openFolder(page: Page, folder: string) {
 /** Milliseconds the server takes to answer the first request of a tier of a file nobody has opened. */
 async function coldRender(page: Page, fileId: number, size: number): Promise<number> {
 	const start = performance.now()
-	const response = await page.request.get(`/index.php/apps/honeycomb${IMAGES}${fileId}?size=${size}&v=${MTIME}`, { headers: await apiHeaders(page) })
+	const response = await page.request.get(`/index.php/apps/honeycomb${IMAGES}fileId=${fileId}&size=${size}&v=${MTIME}`, { headers: await apiHeaders(page) })
 	expect(response.status()).toBe(200)
 	await response.body()
 	return performance.now() - start

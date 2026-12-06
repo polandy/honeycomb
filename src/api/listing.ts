@@ -125,7 +125,7 @@ export async function warmPreviews(fileIds: readonly number[], { signal, onWarme
 	await Promise.all(Array.from({ length: WARM_CONCURRENCY }, worker))
 }
 
-/** The immutable URL of a preview tier of a file (ADR 0010). */
+/** The immutable URL of a preview tier of a file, one fixed path so crawl detection counts one name (ADR 0082). */
 export function imageUrl(fileId: PictureId, size: number, mtime: number): string {
-	return `${generateUrl(`${API}/images/{fileId}`, { fileId })}?size=${size}&v=${mtime}`
+	return `${generateUrl(`${API}/image`)}?fileId=${fileId}&size=${size}&v=${mtime}`
 }

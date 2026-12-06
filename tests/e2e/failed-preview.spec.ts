@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 
-const PREVIEWS = '**/api/v1/images/**'
+const PREVIEWS = '**/api/v1/image?*'
 
 test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)

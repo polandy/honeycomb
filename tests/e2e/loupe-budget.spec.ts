@@ -63,8 +63,8 @@ test('shows a prefetched 24 MP neighbour without a request when paging', async (
 	const gridLoaded = new Set<string>()
 	page.on('requestfinished', (request) => {
 		const url = request.url()
-		if (url.includes('/api/v1/images/') && !url.includes('size=4096')) {
-			gridLoaded.add(new URL(url).pathname)
+		if (url.includes('/api/v1/image?') && !url.includes('size=4096')) {
+			gridLoaded.add(new URL(url).search)
 		}
 	})
 	await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
@@ -84,7 +84,7 @@ test('shows a prefetched 24 MP neighbour without a request when paging', async (
 	await network.send('Network.enable')
 	// A disk-cache hit also reaches Playwright's request event; only a network fetch counts.
 	network.on('Network.responseReceived', ({ response }) => {
-		if (response.url.includes('/api/v1/images/') && response.fromDiskCache !== true && response.fromPrefetchCache !== true) {
+		if (response.url.includes('/api/v1/image?') && response.fromDiskCache !== true && response.fromPrefetchCache !== true) {
 			requests.push(response.url)
 		}
 	})
