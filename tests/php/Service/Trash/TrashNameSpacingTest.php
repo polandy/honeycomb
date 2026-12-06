@@ -130,7 +130,10 @@ final class TrashNameSpacingTest extends TestCase {
 		$locks = new FakeLocks(['honeycomb/trash/alice/IMG_0001.JPG']);
 		$clock = $this->clock;
 		$pause = new class($clock, $locks) implements Pause {
-			public function __construct(private FakeClock $clock, private FakeLocks $locks) {
+			public function __construct(
+				private FakeClock $clock,
+				private FakeLocks $locks,
+			) {
 			}
 
 			#[\Override]

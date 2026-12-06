@@ -78,7 +78,8 @@ final class TrashNameSpacing {
 		} catch (LockedException) {
 			return false;
 		}
-		if ((int)$this->ended->get(self::endKey($user, $name)) >= $this->time->getTime()) {
+		$ended = $this->ended->get(self::endKey($user, $name));
+		if (is_int($ended) && $ended >= $this->time->getTime()) {
 			$this->locks->releaseLock(self::busyKey($user, $name), ILockingProvider::LOCK_EXCLUSIVE);
 			return false;
 		}
