@@ -23,6 +23,11 @@ afterEach(() => {
 	vi.restoreAllMocks()
 })
 
+/** Throws from one place, so every error it makes has the same first frame. */
+function boom(message = 'boom') {
+	return new Error(message)
+}
+
 describe('installUnexpectedErrors', () => {
 	// spec: APP-001.31
 	it.each([
@@ -48,14 +53,37 @@ describe('installUnexpectedErrors', () => {
 		const s = setup()
 
 		for (let i = 0; i < 1000; i++) {
-			s.windowError(new Error('boom'))
+			s.windowError(boom())
 		}
-		s.rejection(new Error('boom'))
-		s.vueHandler(new Error('other'))
+		s.rejection(boom())
+		s.vueHandler(boom('other'))
 
 		expect(s.notify).toHaveBeenCalledTimes(2)
 		expect(s.log).toHaveBeenCalledTimes(2)
 		expect([...s.counts().values()]).toEqual([1001, 1])
+	})
+
+	// spec: APP-001.31
+	it('tells two errors with the same message apart by where they were made', () => {
+		const s = setup()
+
+		s.windowError(boom())
+		s.windowError(new Error('boom'))
+
+		expect(s.notify).toHaveBeenCalledTimes(2)
+	})
+
+	// spec: APP-001.31
+	it('ignores an error event without an error object, as the browser fires for a ResizeObserver loop, but shows one with it', () => {
+		const s = setup()
+
+		s.windowError(null)
+		s.windowError(undefined)
+		expect(s.notify).not.toHaveBeenCalled()
+		expect(s.log).not.toHaveBeenCalled()
+
+		s.windowError(boom())
+		expect(s.notify).toHaveBeenCalledTimes(1)
 	})
 
 	// spec: APP-001.31
