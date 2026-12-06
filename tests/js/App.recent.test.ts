@@ -5,6 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FolderPicker from '../../src/components/FolderPicker.vue'
+import GridNotices from '../../src/components/GridNotices.vue'
 import GridSkeleton from '../../src/components/GridSkeleton.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
@@ -101,6 +102,22 @@ describe('App: Recent', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(GridSkeleton).exists()).toBe(false)
 		expect(wrapper.findComponent(PhotoGrid).exists()).toBe(true)
+	})
+
+	// spec: GRID-001.11
+	it('reopens a recent folder set the server cut with the notice naming how many photos it shows', async () => {
+		const wrapper = mountApp({
+			positions: { loadPositions: async () => [trip], savePosition: async () => undefined },
+			listEntries: async () => ({ entries: ENTRIES, truncated: true, total: 20_312, folders: [] }),
+		}).wrapper
+		await flushPromises()
+
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', trip)
+		await flushPromises()
+
+		const shown = shownNames(wrapper).length
+		expect(wrapper.findComponent(GridNotices).props('capped')).toEqual({ shown, total: 20_312 })
+		expect(wrapper.find('[data-capped-notice]').exists()).toBe(true)
 	})
 
 	it('opens the folder picker and the settings from the navigation', async () => {

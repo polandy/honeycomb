@@ -10,6 +10,8 @@ namespace OCA\Honeycomb\Domain;
 /** Groups the file paths of a listing into pictures as `src/logic/pairing.ts` does (LISTING-002), for the picture cap (ADR 0078). */
 final class PictureGroups {
 	private const string SIDECAR = 'xmp';
+	/** Paths grouped at a time; a pairing folder is never split. */
+	private const int BATCH = 5_000;
 
 	/** darktable names a duplicate's sidecar `IMG_0001_01.NEF.xmp`. */
 	private const string DARKTABLE_DUPLICATE = '/^(.+)_\d+(\.[^.]+)$/';
@@ -21,6 +23,34 @@ final class PictureGroups {
 	 * @return list<array{members: list<int>, sidecars: list<int>}> the keys of `$paths`
 	 */
 	public static function of(array $paths, PairingExtensions $extensions, ?array $subfolders): array {
+		/** @var array<string, list<int>> $keysByFolder */
+		$keysByFolder = [];
+		foreach ($paths as $key => $path) {
+			$keysByFolder[self::pairingFolder(dirname($path), $subfolders)][] = $key;
+		}
+		$pictures = [];
+		$batch = [];
+		foreach ($keysByFolder as $keys) {
+			foreach ($keys as $key) {
+				$batch[$key] = $paths[$key];
+			}
+			if (count($batch) >= self::BATCH) {
+				array_push($pictures, ...self::inFolders($batch, $extensions, $subfolders));
+				$batch = [];
+			}
+		}
+		array_push($pictures, ...self::inFolders($batch, $extensions, $subfolders));
+		usort($pictures, static fn (array $a, array $b): int => $a['members'][0] <=> $b['members'][0]);
+		return $pictures;
+	}
+
+	/**
+	 * The pictures among the paths of whole pairing folders, a batch at a time so the working set of a huge listing stays small.
+	 * @param array<int, string> $paths
+	 * @param ?array{string, string} $subfolders
+	 * @return list<array{members: list<int>, sidecars: list<int>}>
+	 */
+	private static function inFolders(array $paths, PairingExtensions $extensions, ?array $subfolders): array {
 		$byBase = [];
 		$sidecars = [];
 		foreach ($paths as $key => $path) {
@@ -34,6 +64,7 @@ final class PictureGroups {
 			}
 		}
 		$groups = self::drafts($byBase);
+		unset($byBase);
 		$owner = self::owners($groups, $paths);
 		/** @var array<int, list<int>> $owned */
 		$owned = [];

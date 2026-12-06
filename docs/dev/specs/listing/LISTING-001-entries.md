@@ -231,6 +231,16 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
   that would pass the limit, a group in another folder is another group, and a group without any
   capture time sorts after every group with one, ties by path
 
+### LISTING-001.25 – A set up to the listed file limit is cut without holding every file
+
+- **Given** a folder set of 120,000 listed files (60,000 RAW and JPEG pairs), such as a library root
+  with subfolders
+- **When** it is listed
+- **Then** the answer is the earliest 20,000 pictures with `truncated` and `total` 60,000, never an
+  empty `500` from an exhausted PHP memory: only the ids and paths of the files are kept while the
+  cut is chosen, the kept files are read again, and the listing adds under 110 MiB (over 300 MiB
+  before)
+
 ## History
 
 | Date | Change |
@@ -257,3 +267,4 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-12-05 | A listing over 120,000 listed files answers `too-large`, not an empty `500` (.21) |
 | 2026-12-06 | Files read from file cache rows a page at a time, in listing order (.22, .23; ADR 0080) |
 | 2026-12-06 | A cut keeps every file of one base name together; a group without a capture time sorts last (.24; .6 amended, arch review H10b) |
+| 2026-12-06 | A set up to 120,000 files is cut without holding all its files in memory (.25) |
