@@ -75,9 +75,11 @@ test('marks a complete folder done with a toast that offers Undo for 8 s', async
 	await toast.screenshot({ path: testInfo.outputPath('folders-done-toast.png') })
 	await page.clock.runFor(BEFORE_UNDO_MS)
 	await expect(toast).toBeVisible()
+	const undone = page.waitForResponse((response) => response.url().endsWith('/9001/done') && response.request().method() === 'DELETE')
 	await toast.getByRole('button', { name: 'Undo' }).click()
 
-	await expect.poll(() => writes).toEqual(['PUT 9001', 'DELETE 9001'])
+	await undone
+	expect(writes).toEqual(['PUT 9001', 'DELETE 9001'])
 	await expect(list.getByRole('button', { name: 'More for Complete' })).toBeFocused()
 	await list.getByRole('button', { name: 'Mark done: Complete' }).click()
 	await expect(toast).toBeVisible()

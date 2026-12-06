@@ -96,6 +96,14 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   `test-results-<port>/`, so parallel runs, e.g.
   `HONEYCOMB_E2E_PORT=8380 scripts/verify.sh` in a second worktree,
   share nothing and never remove each other's container.
+- **Wait on a settled state, never on time.** A case waits for the app's own writes on the save
+  state's `data-settled="true"` (`writesSettled` in `tests/e2e/cull.ts`) or, for a write without a
+  save state, on that write's own response (`page.waitForResponse`), and then reads the server state
+  once. A background job's effect is driven by `occ background-job:execute` and asserted once after
+  it returned. An effect with no such signal gets one in the app (an attribute or event the
+  component already knows, with a unit test). `waitForTimeout` is never used; `expect.poll` and
+  `toPass` only for a browser or DOM state with no event, each listed with its reason in
+  `tests/e2e/waits-allowed.txt`, which may only shrink. `scripts/e2e-waits.sh` checks both.
 - **WebKit smoke subset.** The iPad is the target device and every iPad browser is WebKit, so with
   `HONEYCOMB_E2E_WEBKIT=1` (set in CI, not in `scripts/verify.sh`: WebKit's system libraries are
   missing on some hosts) a `webkit` project runs the cases tagged `{ tag: WEBKIT }`

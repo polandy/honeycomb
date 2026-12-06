@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 honeycomb contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The polls scripts/e2e-waits.sh allows in tests/e2e: one line per poll, '<file>: <reason>'.
+# Each waits on the browser or the page's own DOM, never on a server effect: the app's writes are awaited
+# by the save state's data-settled or by their own response, background jobs by occ background-job:execute.
+# This list may only shrink: a later PR removes lines, it adds none (docs/dev/03-coding-standards.md).
+tests/e2e/app.spec.ts: the navigation's open state reaches localStorage in the browser, no server write
+tests/e2e/cull.ts: the modal's focus trap takes the focus after mount, a browser focus change
+tests/e2e/folder-cover.spec.ts: the browser decodes the cover image; no DOM event marks a decode
+tests/e2e/folders-hierarchy.spec.ts: the browser decodes the cover image; no DOM event marks a decode
+tests/e2e/folders-layout.spec.ts: the browser applies the restored scroll position after layout
+tests/e2e/folders.spec.ts: the browser applies the restored scroll position after layout
+tests/e2e/immich-toolbar.spec.ts: the toolbar reflows after the viewport resize (1440 px)
+tests/e2e/immich-toolbar.spec.ts: the toolbar reflows after the viewport resize (1024 px)
+tests/e2e/immich-toolbar.spec.ts: the toolbar reflows after the viewport resize (800 px)
+tests/e2e/immich-toolbar.spec.ts: the toolbar reflows after the viewport resize (390 px)
+tests/e2e/loupe-budget.spec.ts: the grid tiles' image responses, counted in the browser
+tests/e2e/loupe-budget.spec.ts: the browser decodes the hidden neighbour slide's image
+tests/e2e/loupe-stage.spec.ts: the browser's Fullscreen API enters fullscreen asynchronously (button)
+tests/e2e/loupe-stage.spec.ts: the browser's Fullscreen API enters fullscreen asynchronously (key)
+tests/e2e/loupe-stage.spec.ts: the browser's Fullscreen API leaves fullscreen asynchronously
+tests/e2e/loupe.spec.ts: hit testing of the header under the loupe once it is shown
+tests/e2e/loupe.spec.ts: hit testing of the header once the navigation toggle uncovered it
+tests/e2e/modal-panel.spec.ts: the panel's focus trap takes the focus after mount, a browser focus change
+tests/e2e/modal-panel.spec.ts: the panel's focus trap takes the focus after mount, before Tab wraps
+tests/e2e/navigation.spec.ts: the navigation's open state reaches localStorage in the browser, no server write
+tests/e2e/navigation.spec.ts: the opened drawer's computed background, a browser style
+tests/e2e/navigation.spec.ts: the closed drawer's computed shadow, a browser style
+tests/e2e/pick-rest-key.spec.ts: the grid tiles' flag marks after Shift+P, rendered DOM state
+tests/e2e/pick-rest-key.spec.ts: the grid tiles' flag marks after undo, rendered DOM state
+tests/e2e/pick-rest-key.spec.ts: the grid tiles' flag marks after a Shift+P outside a series, rendered DOM state
+tests/e2e/raw-header-backfill.spec.ts: the browser decodes the RAW's preview after the job ran; no DOM event marks a decode
+tests/e2e/raw-only-series.spec.ts: the browser decodes the RAW's preview; no DOM event marks a decode
