@@ -136,7 +136,7 @@ const resume = useResume(recent.positions, { folderSet: () => folderSet.value, p
 // Flag rows, ETag records and held sidecar writes that closing the tab could lose (XMP-008.19).
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
-const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value) })
+const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value), openFirstUndecided })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
@@ -161,6 +161,14 @@ const { openFolderSet } = source
 function reloadFolder() {
 	source.reload()
 }
+/** Opens the loupe at the first undecided photo of the view, if there is one. */
+function openFirstUndecided() {
+	const index = view.value.findIndex((picture) => !cull.decidedOf(picture))
+	if (index >= 0) {
+		openLoupe(index)
+	}
+}
+
 /** Opens a folder set under *Recent* at its resume position. */
 function openRecent(position: ResumePosition) {
 	source.openRecent(position)

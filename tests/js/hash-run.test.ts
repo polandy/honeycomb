@@ -94,6 +94,60 @@ describe('useHashRun', () => {
 		expect(run.status.value).toBe('running')
 	})
 
+	// spec: SERIES-004.24
+	it('cancels after the hash and the save in flight and hashes nothing further', async () => {
+		const hashes = new Map<number, ReturnType<typeof deferred<string>>>()
+		const saves: ReturnType<typeof deferred<number[]>>[] = []
+		const fake = seams({ '': { pictures: pictures(1, 3), nextCursor: null } }, {
+			workers: 1,
+			saveBatch: 1,
+			hash: vi.fn((each: MissingPicture) => {
+				hashes.set(each.fileId, deferred<string>())
+				return hashes.get(each.fileId)!.promise
+			}),
+			save: vi.fn(() => {
+				saves.push(deferred<number[]>())
+				return saves.at(-1)!.promise
+			}),
+		})
+		const run = useHashRun(fake)
+		run.start('/Photos')
+		await flushPromises()
+		hashes.get(1)!.resolve(hashOf(1))
+		await flushPromises()
+
+		run.cancel()
+		hashes.get(2)!.resolve(hashOf(2))
+		await flushPromises()
+		expect(run.status.value).toBe('pausing')
+		saves[0]!.resolve([1])
+		await flushPromises()
+		saves[1]!.resolve([2])
+		await flushPromises()
+
+		expect(run.status.value).toBe('cancelled')
+		expect(fake.hash).toHaveBeenCalledTimes(2)
+		expect(fake.save).toHaveBeenCalledTimes(2)
+		run.resume()
+		expect(run.status.value).toBe('cancelled')
+	})
+
+	// spec: SERIES-004.24
+	it('cancels a paused run at once and starts afresh', async () => {
+		const fake = seams(TWO_PAGES)
+		const run = useHashRun(fake)
+		run.start('/Photos')
+		run.pause()
+		await flushPromises()
+		expect(run.status.value).toBe('paused')
+
+		run.cancel()
+		expect(run.status.value).toBe('cancelled')
+		run.start('/Photos')
+		await flushPromises()
+		expect(run.status.value).toBe('done')
+	})
+
 	// spec: SERIES-004.8
 	it('pauses at once when nothing is in flight', async () => {
 		const run = useHashRun(seams(TWO_PAGES))

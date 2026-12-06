@@ -11,14 +11,16 @@ import { MAX_TILE_SIZE, MIN_TILE_SIZE } from '../logic/tile-size.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 
-defineProps<{
+withDefaults(defineProps<{
 	/** How many folders the cull's pictures are in. */
 	folders: number
 	tileSize: number
 	groupByFolder: boolean
 	fileNames: boolean
 	sortOrder: SortOrder
-}>()
+	/** Whether the pointer is coarse, which has no keys to hint at. */
+	touch?: boolean
+}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -51,7 +53,7 @@ const emit = defineEmits<{
 			:modelValue="fileNames"
 			@update:modelValue="emit('update:fileNames', $event)">
 			{{ t('honeycomb', 'Show file names') }}
-			<kbd class="grid-view-options__key" translate="no">{{ keyCap('file-names') }}</kbd>
+			<kbd v-if="!touch" class="grid-view-options__key" translate="no">{{ keyCap('file-names') }}</kbd>
 		</NcCheckboxRadioSwitch>
 		<fieldset class="grid-view-options__sort">
 			<legend>{{ t('honeycomb', 'Sort by') }}</legend>
