@@ -21,7 +21,10 @@ something that left data behind or failed a whole request.
 | `Could not remove the flag rows of trashed files` | error | The picks and rejects of trashed files stayed in the database. | `occ honeycomb:cleanup` removes them. |
 | `An orphaned sidecar could not be moved to the trash bin` | warning | *Clean up orphaned sidecars* failed for one sidecar. | Check its permissions; run the clean-up again. |
 | `A file could not be moved`, `A file could not be checked for a move` | warning / error | A move of one file failed; the picture stays where it was or was moved back. | Check permissions and locks of the target folder. |
-| `A file stays under its temporary name` | warning | A move that replaces a file moved the old file aside and could not put it back. The file id is logged. | Rename the file with that id in the Files app, then look for the file named like it. |
+| `A file stays under its temporary name` | warning | A move that replaces a file moved its file aside and could not put it back. The file id is logged. | `occ honeycomb:move:recover <user>` ([a move that stopped half-way](#a-move-that-stopped-half-way)). |
+| `Files of a replacing move wait under their temporary name; restore them with occ honeycomb:move:recover` | warning | The daily sweep found files a replacing move left under their temporary name; logs their count. | [A move that stopped half-way](#a-move-that-stopped-half-way). |
+| `Could not look for files a replacing move left under their temporary name` | warning | The daily sweep could not search one user's folder; logs the user. | Check that the user's storage is available. |
+| `A stranded file could not be restored` | warning | `occ honeycomb:move:recover` could not rename one file; logs its file id, its folder's file id and the reason. | Check the file's lock and permissions, or free one of its names, and run the command again. |
 | `A moved file could not be moved back` | warning | A failed move could not undo its first files, so a picture is split over two folders. | Move the files of the picture together again. |
 | `A file was replaced permanently` | warning | A move replaced a file the trash bin would not keep. | None; audit trail. |
 | `The rows of a file could not follow it to a new file id` | error | A move gave a file a new file id and its picks and rejects stayed with the old one. | The user flags the file again; `occ honeycomb:cleanup` removes the old rows. |
@@ -35,6 +38,18 @@ something that left data behind or failed a whole request.
 | `Could not remove the series without members`, `Could not remove the Immich decision rows …` | error | A step of the daily sweep hit a database error; the sweep is `failed` in `occ honeycomb:jobs`. | Check the database; the next sweep retries. |
 | `The Immich connections file cannot be read` / `is invalid`, `The key file of the Immich connection … is missing or empty`, `The Immich connection …` | error / warning | The connections file or one connection is broken. | [Immich](immich.md). |
 | `honeycomb … is not from before …` | warning | The reinstall opt-in for an old install ran on a newer one and dropped nothing. | [Release notes](release-notes.md). |
+
+## A move that stopped half-way
+
+A move that replaces a file first renames its file to a hidden `.honeycomb-<file id>-<name>` in the
+target folder, then sends the old file to the trash bin, then gives its file the name. When the PHP
+process ends between those steps, the file stays hidden under that name; older versions named it
+only `.honeycomb-<file id>`. The daily sweep logs their count. List them with
+`occ honeycomb:move:recover <user> --dry-run` (or `--all`), then run it without `--dry-run`: each
+file gets its name back, or `<name> (recovered <file id>)` when that is taken, and an old-form file
+gets `recovered-<file id>` with an extension that fits its type. The file keeps its file id, so its
+decisions stay. Nothing is deleted; compare a recovered file with the one that took its name and
+delete the one you do not want in the Files app.
 
 ## A delete that stopped half-way
 

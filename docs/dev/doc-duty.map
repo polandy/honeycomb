@@ -5,6 +5,7 @@ lib/Command/* -> docs/user/admin/apps-and-commands.md
 lib/Migration/Version* -> docs/user/admin/updating.md
 lib/Immich/* -> docs/user/immich.md
 lib/Service/Trash/* -> docs/user/deleting.md
+lib/Service/Move/* -> docs/user/culling.md
 lib/Service/Sidecar/* -> docs/user/sidecars.md
 lib/Service/Stats/* -> docs/user/statistics.md
 lib/Service/Settings/* -> docs/user/settings.md
