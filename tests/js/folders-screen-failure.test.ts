@@ -57,6 +57,19 @@ describe('FoldersScreen failure and counting states', () => {
 	})
 
 	// spec: FOLDERS-007.25
+	it('shows no photo count on the level card until the read is ready', async () => {
+		const list = fakeList([OPEN])
+		const wrapper = mountScreen(list)
+		await showAll(wrapper)
+		expect(wrapper.find('.folder-level-card').text()).toContain('photos with subfolders')
+
+		list.state.value = 'failed'
+		await flushPromises()
+		expect(wrapper.find('.folder-level-card').text()).not.toMatch(/photos|undecided/)
+		expect(wrapper.find('.folder-level-card').text()).toContain('–')
+	})
+
+	// spec: FOLDERS-007.25
 	it('says Counting… instead of totals while a scan runs and shows them when it ends', async () => {
 		const list = fakeList([OPEN], 'ready', { done: 7, total: 12 })
 		const wrapper = mountScreen(list)
