@@ -1,4 +1,4 @@
-# 0084 – Immich decisions outlive a removed connection by 30 days
+# 0085 – Immich decisions outlive a removed connection by 30 days
 
 - Status: accepted
 - Date: 2026-12-06

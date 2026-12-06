@@ -20,7 +20,7 @@ use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ImmichPosition;
 use OCA\Honeycomb\Immich\WrittenState;
 
-/** The connections' rows across the decision, facet and position tables, and moving them, against a real database (ADR 0084). */
+/** The connections' rows across the decision, facet and position tables, and moving them, against a real database (ADR 0085). */
 final class ImmichConnectionRowsMapperTest extends DbTestCase {
 	/** More rows than one `IN` list takes. */
 	private const int BEYOND_CHUNK = 2_500;

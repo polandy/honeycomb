@@ -11,7 +11,7 @@ use OCA\Honeycomb\Immich\ImmichRetiredStore;
 use OCA\Honeycomb\Immich\RetiredConnection;
 use OCP\IDBConnection;
 
-/** When the sweep first found each connection gone, in `honeycomb_immich_retired` (ADR 0084). */
+/** When the sweep first found each connection gone, in `honeycomb_immich_retired` (ADR 0085). */
 final class ImmichRetiredMapper implements ImmichRetiredStore {
 	use UserRowQueries;
 

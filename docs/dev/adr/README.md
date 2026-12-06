@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0085). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0086). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -47,7 +47,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | App data on removal | [0053](0053-app-data-on-removal.md) |
 | Immich: scope and integration | [0041](0041-immich-as-an-external-picture-source.md), [0071](0071-immich-stays-integrated.md), [0077](0077-immich-as-a-growing-data-source.md) (albums, kinds, order) |
 | Immich: connections file | [0042](0042-declarative-immich-connections.md) |
-| Immich: decisions and API | [0043](0043-immich-decisions-per-connection-and-asset.md), [0044](0044-immich-source-api.md), [0084](0084-immich-decisions-outlive-a-removed-connection.md) (removed connections) |
+| Immich: decisions and API | [0043](0043-immich-decisions-per-connection-and-asset.md), [0044](0044-immich-source-api.md), [0085](0085-immich-decisions-outlive-a-removed-connection.md) (removed connections) |
 | Picture source adapter | [0058](0058-picture-source-adapter.md) |
 | Immich contract run | [0069](0069-immich-contract-run-and-stateful-stub.md) |
 | Accessibility scan in e2e | [0073](0073-axe-core-accessibility-scan-in-e2e.md) |

@@ -162,7 +162,7 @@ frozen.
 
 `Version000204Date20261206130000` creates `honeycomb_immich_retired` (`connection_id`,
 `user_id`, `retired_at`, unique per user and connection): when the daily sweep first found a
-connection gone from the connections file (ADR 0084). The fixture `honeycomb.json` gains the
+connection gone from the connections file (ADR 0085). The fixture `honeycomb.json` gains the
 table and `honeycomb-0.2.0.json` stays frozen.
 
 ## Consequences

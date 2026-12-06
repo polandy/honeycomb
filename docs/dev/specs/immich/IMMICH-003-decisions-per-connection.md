@@ -49,7 +49,7 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **Lifecycle:** a deleted user's rows go at once; rows of a connection that left the file go in
   the daily sweep 30 days (`RETIRED_GRACE_SECONDS`) after it first found the connection gone,
   recorded in `honeycomb_immich_retired`, so an administrator can move them to a new connection
-  with `occ honeycomb:immich:adopt` (IMMICH-003.32, .33, ADR 0084); the sweep sweeps nothing
+  with `occ honeycomb:immich:adopt` (IMMICH-003.32, .33, ADR 0085); the sweep sweeps nothing
   while the file is not configured, missing or invalid; a
   row whose asset Immich no longer lists in the upload library (deleted, trashed or archived there)
   is deleted when a decision filter asks for it; a row whose asset Immich no longer holds at all

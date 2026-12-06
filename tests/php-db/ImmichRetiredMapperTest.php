@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\DbTests;
 use OCA\Honeycomb\Db\ImmichRetiredMapper;
 use OCA\Honeycomb\Immich\RetiredConnection;
 
-/** When the sweep first found each Immich connection gone, against a real database (ADR 0084). */
+/** When the sweep first found each Immich connection gone, against a real database (ADR 0085). */
 final class ImmichRetiredMapperTest extends DbTestCase {
 	private ImmichRetiredMapper $retired;
 

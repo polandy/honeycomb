@@ -11,7 +11,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Removes the rows and positions of connections the file has not named for their user for 30 days or that point elsewhere now, and the rows of deleted assets (IMMICH-003.10, .12, .18, .29, .32). */
 final class ImmichConnectionSweep {
-	/** How long the rows of a connection gone from the file stay, so an admin can adopt them (ADR 0084). */
+	/** How long the rows of a connection gone from the file stay, so an admin can adopt them (ADR 0085). */
 	public const int RETIRED_GRACE_SECONDS = 30 * 86_400;
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */

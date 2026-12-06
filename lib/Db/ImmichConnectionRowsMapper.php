@@ -13,7 +13,7 @@ use OCP\AppFramework\Db\TTransactional;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
-/** The connections' rows in the decision, facet and position tables, and moving them to another connection (ADR 0084). */
+/** The connections' rows in the decision, facet and position tables, and moving them to another connection (ADR 0085). */
 final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 	use TTransactional;
 

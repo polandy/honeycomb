@@ -13,7 +13,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * When the daily sweep first found an Immich connection gone, so its rows go only after 30 days (IMMICH-003.32, ADR 0084).
+ * When the daily sweep first found an Immich connection gone, so its rows go only after 30 days (IMMICH-003.32, ADR 0085).
  * @psalm-suppress UnusedClass Nextcloud runs it by its name.
  */
 final class Version000204Date20261206130000 extends SimpleMigrationStep {
