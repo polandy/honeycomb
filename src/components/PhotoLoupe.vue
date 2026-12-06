@@ -226,7 +226,8 @@ onMounted(() => {
 					:writability="props.writabilityOf(picture)"
 					:staleSidecar="props.staleSidecarOf(picture)"
 					:loading="props.sidecarsLoadingOf(picture)"
-					:sharpness="loupeSeries.sharpness.value" />
+					:sharpness="loupeSeries.sharpness.value"
+					:writeState="props.writeStateOf?.(picture) ?? null" />
 			</template>
 		</div>
 		<LoupeFilmstrip

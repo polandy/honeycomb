@@ -3,11 +3,16 @@
 import type { Page } from '@playwright/test'
 
 import { test as base, expect } from '@playwright/test'
+import { apiClient, backendTarget, routeContext } from '../smoke/backend.ts'
+import { smokeTarget } from '../smoke/environment.ts'
 import { acceptanceFolder, largeFolder } from './environment.ts'
 import { isUnlistedWrite } from './write-guard.ts'
 
 const APP = '/index.php/apps/honeycomb/'
 const API = `${APP}api/v1`
+
+/** The page's API client: direct, or through the backend behind an SSO proxy. */
+const api = (page: Page) => apiClient(page, smokeTarget().url, backendTarget(smokeTarget()))
 const LISTING_TIMEOUT_MS = 120_000
 const FOLDER_SET_VERSION = 1
 const PROBE_KEY = 'gesture_guide_seen'
@@ -16,14 +21,7 @@ const PROBE_KEY = 'gesture_guide_seen'
 const test = base.extend<{ writes: string[] }>({
 	writes: [async ({ context, baseURL }, use) => {
 		const attempted: string[] = []
-		await context.route('**/*', (route) => {
-			const { method, url } = { method: route.request().method(), url: route.request().url() }
-			if (isUnlistedWrite(method, url, baseURL!)) {
-				attempted.push(`${method} ${url}`)
-				return route.abort('blockedbyclient')
-			}
-			return route.continue()
-		})
+		await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted })
 		await use(attempted)
 		expect(attempted, 'the acceptance suite must not send a write off the allowed list').toEqual([])
 	}, { auto: true }],
@@ -32,7 +30,7 @@ const test = base.extend<{ writes: string[] }>({
 interface ListedEntry { fileId: number, flag: string | null, keepRaw: boolean | null }
 
 async function listing(page: Page, path: string): Promise<{ entries: ListedEntry[], truncated: boolean, total: number }> {
-	const response = await page.request.get(`${API}/entries`, { params: { path, subfolders: 'true' }, timeout: LISTING_TIMEOUT_MS })
+	const response = await api(page).get(`${API}/entries`, { params: { path, subfolders: 'true' }, timeout: LISTING_TIMEOUT_MS })
 	expect(response.status(), await response.text()).toBe(200)
 	return await response.json() as { entries: ListedEntry[], truncated: boolean, total: number }
 }
@@ -67,7 +65,7 @@ test('restores a flag after a pick', async ({ page }) => {
 	const before = { fileId: entry.fileId, flag: entry.flag ?? 'unflagged', keepRaw: entry.keepRaw ?? false }
 	const reread = async (): Promise<ListedEntry> => (await listing(page, acceptanceFolder())).entries.find((e) => e.fileId === entry.fileId)!
 	const put = async (flag: string): Promise<void> => {
-		const response = await page.request.put(`${API}/flags`, { data: { flags: [{ ...before, flag }] } })
+		const response = await api(page).put(`${API}/flags`, { data: { flags: [{ ...before, flag }] } })
 		expect(response.status(), await response.text()).toBe(200)
 	}
 	const changed = before.flag === 'picked' ? 'rejected' : 'picked'
@@ -84,12 +82,12 @@ test('restores a flag after a pick', async ({ page }) => {
 
 test('restores the view state after a change', async ({ page }) => {
 	const read = async (): Promise<Record<string, unknown>> => {
-		const response = await page.request.get(`${API}/view-state`)
+		const response = await api(page).get(`${API}/view-state`)
 		expect(response.status(), await response.text()).toBe(200)
 		return (await response.json() as { viewState: Record<string, unknown> }).viewState
 	}
 	const put = async (value: unknown): Promise<void> => {
-		const response = await page.request.put(`${API}/view-state`, { data: { viewState: { [PROBE_KEY]: value } } })
+		const response = await api(page).put(`${API}/view-state`, { data: { viewState: { [PROBE_KEY]: value } } })
 		expect(response.status(), await response.text()).toBe(200)
 	}
 	const before = (await read())[PROBE_KEY] ?? null

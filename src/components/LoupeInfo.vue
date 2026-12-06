@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { Decision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { WriteState } from '../logic/immich-write-plan.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SharpnessPlace } from '../logic/sharpness.ts'
@@ -37,6 +38,8 @@ const props = withDefaults(defineProps<{
 	staleSidecar?: boolean
 	/** The picture's rank by sharpness within its series, without a section while null (SERIES-007.5). */
 	sharpness?: SharpnessPlace | null
+	/** Whether an Immich photo is written, without a line while null (IMMICH-004.44). */
+	writeState?: WriteState | null
 	/** Whether the picture's sidecars are not read yet, so its rating and colour label are unknown (XMP-003.55). */
 	loading?: boolean
 }>(), {
@@ -45,6 +48,7 @@ const props = withDefaults(defineProps<{
 	writability: 'writable',
 	staleSidecar: false,
 	sharpness: null,
+	writeState: null,
 })
 
 /** Shown for a fact the picture lacks. */
@@ -57,6 +61,12 @@ const member = computed(() => imageMember(props.picture))
 const exposure = computed(() => pictureExposure(props.picture))
 /** The shake risk's rule applied to the picture, null while it is not at risk (SERIES-009). */
 const risk = computed(() => shakeRisk(exposure.value))
+const WRITE_STATE_TEXTS: Record<WriteState, () => string> = {
+	pending: () => t('honeycomb', '● Not written to Immich yet. Write to Immich sends it.'),
+	written: () => t('honeycomb', 'Written to Immich.'),
+	nothing: () => t('honeycomb', 'Nothing to write.'),
+}
+const writeStateText = computed(() => (props.writeState === null ? null : WRITE_STATE_TEXTS[props.writeState]()))
 const exposureRows = computed(() => {
 	const facts = exposure.value
 	const text = facts === null ? null : exposureText(facts)
@@ -192,6 +202,9 @@ const dotPieces = (text: string) => text.split(/(?<=\.)/)
 				<dd>{{ row.value }}</dd>
 			</template>
 		</dl>
+		<p v-if="writeStateText !== null" class="loupe-info__note loupe-info__write-state">
+			{{ writeStateText }}
+		</p>
 		<h3>{{ t('honeycomb', 'Tags') }}</h3>
 		<ul v-if="props.tags.length > 0" class="loupe-info__tags">
 			<li v-for="tag in props.tags" :key="tag">

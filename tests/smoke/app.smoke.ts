@@ -3,10 +3,15 @@
 import type { Page } from '@playwright/test'
 
 import { test as base, expect } from '@playwright/test'
+import { apiClient, backendTarget, routeContext } from './backend.ts'
+import { smokeTarget } from './environment.ts'
 import { isBlockedWrite } from './write-guard.ts'
 
 const APP = '/index.php/apps/honeycomb/'
 const API = `${APP}api/v1`
+
+/** The page's API client: direct, or through the backend behind an SSO proxy. */
+const api = (page: Page) => apiClient(page, smokeTarget().url, backendTarget(smokeTarget()))
 const COUNT_TIMEOUT_MS = 120_000
 const BROKEN_NUMBER = /&#|&amp;|&lt;|&quot;|NaN|undefined|\[object/
 const FOLDER_SET_VERSION = 1
@@ -15,14 +20,7 @@ const FOLDER_SET_VERSION = 1
 const test = base.extend<{ writes: string[] }>({
 	writes: [async ({ context, baseURL }, use) => {
 		const attempted: string[] = []
-		await context.route('**/*', (route) => {
-			const { method, url } = { method: route.request().method(), url: route.request().url() }
-			if (isBlockedWrite(method, url, baseURL!)) {
-				attempted.push(`${method} ${url}`)
-				return route.abort('blockedbyclient')
-			}
-			return route.continue()
-		})
+		await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isBlockedWrite, attempted })
 		await use(attempted)
 		expect(attempted, 'the smoke suite must not write').toEqual([])
 	}, { auto: true }],
@@ -30,7 +28,7 @@ const test = base.extend<{ writes: string[] }>({
 
 /** The first library root of the account's settings; the cases that read a folder need one. */
 async function libraryRoot(page: Page): Promise<string> {
-	const response = await page.request.get(`${API}/settings`)
+	const response = await api(page).get(`${API}/settings`)
 	expect(response.status(), await response.text()).toBe(200)
 	const { libraryRoots } = await response.json() as { libraryRoots?: string[] }
 	expect(libraryRoots?.length ?? 0, 'the smoke account needs a library root in the honeycomb settings').toBeGreaterThan(0)
@@ -47,7 +45,7 @@ test('answers 200 on the read endpoints', async ({ page }) => {
 	await openApp(page)
 	const root = await libraryRoot(page)
 	for (const [path, params] of [['settings', {}], ['stats', {}], ['view-state', {}], ['library/folders', { root }]] as const) {
-		const response = await page.request.get(`${API}/${path}`, { params })
+		const response = await api(page).get(`${API}/${path}`, { params })
 		expect(response.status(), `${path}: ${await response.text()}`).toBe(200)
 	}
 })
