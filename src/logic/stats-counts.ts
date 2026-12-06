@@ -63,11 +63,11 @@ export function countedPictures(saves: readonly PlannedSave[], answers: readonly
 
 /** Each picture's counts by the file id of its first row, which a flag save carries them on; a picture that counts nothing has none. */
 export function countsByRow(pictures: readonly Picture<ListingEntry>[], rows: readonly { readonly fileId: PictureId }[], countsOf: (picture: Picture<ListingEntry>) => StatsCounts): Map<PictureId, StatsCounts> {
+	const order = new Map(rows.map(({ fileId }, at) => [fileId, at] as const).reverse())
 	return new Map(pictures.flatMap((picture) => {
-		const members = new Set(memberIds(picture))
-		const first = rows.find(({ fileId }) => members.has(fileId))
+		const first = memberIds(picture).filter((fileId) => order.has(fileId)).sort((a, b) => order.get(a)! - order.get(b)!)[0]
 		const counts = countsOf(picture)
-		return first === undefined || Object.keys(counts).length === 0 ? [] : [[first.fileId, counts] as const]
+		return first === undefined || Object.keys(counts).length === 0 ? [] : [[first, counts] as const]
 	}))
 }
 
