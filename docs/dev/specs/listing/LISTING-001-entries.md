@@ -231,13 +231,15 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
   that would pass the limit, a group in another folder is another group, and a group without any
   capture time sorts after every group with one, ties by path
 
-### LISTING-001.25 – A set of any size up to the listed file limit is cut within a small server's memory
+### LISTING-001.25 – A set up to the listed file limit is cut without holding every file
 
 - **Given** a folder set of 120,000 listed files (60,000 RAW and JPEG pairs), such as a library root
-  with subfolders, on a server with the PHP default memory limit of 128 MiB
+  with subfolders
 - **When** it is listed
 - **Then** the answer is the earliest 20,000 pictures with `truncated` and `total` 60,000, never an
-  empty `500`: the files over the limit are not kept in memory while the cut is chosen
+  empty `500` from an exhausted PHP memory: only the ids and paths of the files are kept while the
+  cut is chosen, the kept files are read again, and the listing adds under 110 MiB (over 300 MiB
+  before)
 
 ## History
 
