@@ -60,6 +60,7 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 		}
 	}
 
+	#[\Override]
 	public function markMissing(string $userId, string $connectionId, array $missing, int $since): void {
 		if ($this->markMissingFails) {
 			throw new FakeDbException(0);
@@ -77,6 +78,7 @@ final class FakeImmichDecisionStore implements ImmichDecisionStore {
 		}
 	}
 
+	#[\Override]
 	public function missingSince(string $userId, string $connectionId, array $assetIds): array {
 		$since = [];
 		foreach ($assetIds as $assetId) {

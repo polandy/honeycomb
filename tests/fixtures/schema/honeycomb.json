@@ -8,6 +8,7 @@
             "flag": "string(16) notnull",
             "id": "bigint notnull autoincrement",
             "keep_raw": "boolean null default false",
+            "missing_since": "bigint null",
             "rating": "smallint null",
             "sidecar_etag": "string(40) null",
             "source": "string(16) notnull",

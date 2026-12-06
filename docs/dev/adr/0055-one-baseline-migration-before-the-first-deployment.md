@@ -150,6 +150,14 @@ by a listing that finds the asset held but not visible. The counts leave hidden 
 flag, rating and label groups (IMMICH-002.13). `info.xml` keeps release-please's version; the
 fixture `honeycomb.json` gains the column and `honeycomb-0.2.0.json` stays frozen.
 
+## Amendment 2026-12-06: the missing mark of Immich decisions
+
+`Version000203Date20261206120000` adds `honeycomb_decisions.missing_since` (`bigint`, null): the
+time the daily sweep first found the row's Immich asset missing. A later run that finds the asset
+clears it; a run that finds it still missing a week after removes the row (IMMICH-003.30). File
+rows leave it null. The fixture `honeycomb.json` gains the column and `honeycomb-0.2.0.json` stays
+frozen.
+
 ## Consequences
 
 - A fresh install runs one migration.
