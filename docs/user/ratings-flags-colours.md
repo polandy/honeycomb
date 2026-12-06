@@ -77,7 +77,7 @@ top bar, tells you where it stands:
   back as it was. It stays until the next write succeeds; the error message and the marks on the
   tiles still say which photos it was.
 
-On a narrow screen the status shows only its icon; the text is its name and its tooltip. The
+Below 1200 px the status shows only its icon; the text is its name and its tooltip. The
 Immich cull does not show it.
 
 ## What can get lost

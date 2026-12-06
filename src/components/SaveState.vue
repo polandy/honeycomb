@@ -49,8 +49,8 @@ const text = computed(() => (!settled.value ? t('honeycomb', 'Saving …') : fa
 	color: var(--color-warning-text);
 }
 
-/* A phone shows the icon only; the text stays its accessible name. */
-@media (max-width: 599px) {
+/* Below a wide desktop it shows the icon only; the text stays its accessible name. */
+@media (max-width: 1199px) {
 	.save-state__text {
 		position: absolute;
 		width: 1px;
