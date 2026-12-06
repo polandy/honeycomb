@@ -32,7 +32,7 @@ describe('App: leaving with unsaved decisions asks first', () => {
 		let answer = (_saved: FlagAnswer) => {}
 		const { wrapper } = mountApp({
 			loadSettings: async () => ({ writeFlagsToXmp: false }),
-			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
+			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), lookup: async () => [], takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
 		})
 		await openCull(wrapper)
 		expect(leave()).toBe(false)
@@ -75,7 +75,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 		const written: string[] = []
 		const mounted = mountApp({
 			loadSettings: async () => ({ writeFlagsToXmp: false }),
-			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
+			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), lookup: async () => [], takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
 			location: { read: () => hash, write: (next: string) => written.push(next) },
 			onHashChange: (run: () => void) => {
 				changed = run

@@ -12,6 +12,7 @@ use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\FlagController;
 use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Service\Decision\FlagService;
+use OCA\Honeycomb\Service\Flag\FlagLookup;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeUserPhotos;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
@@ -49,7 +50,7 @@ final class FlagControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$service = new FlagService($this->store, $this->userPhotos(7), $this->createStub(ITimeFactory::class), $this->stats());
-		return new FlagController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $service, $this->folderSource(flags: $service));
+		return new FlagController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $service, $this->folderSource(flags: $service), new FlagLookup($this->store, $this->userPhotos(7)));
 	}
 
 	// spec: DECISIONS-001.23
@@ -77,6 +78,29 @@ final class FlagControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['saved' => [7], 'skipped' => [['fileId' => 8, 'reason' => 'notFound']]], json_decode($response->render(), true));
 		$this->assertSame('e1', $this->store->rows[7]->sidecarEtag);
+	}
+
+	// spec: DECISIONS-001.45
+	public function testALookupAnswersTheFlagsAndRefusesAMalformedBody(): void {
+		$this->controller()->save([self::PICKED]);
+
+		$response = $this->controller()->lookup([7, 8]);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['flags' => [['fileId' => 7, 'flag' => 'picked', 'keepRaw' => false, 'updatedAt' => 0]]], json_decode($response->render(), true));
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->lookup([7, 7])->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $this->controller(loggedIn: false)->lookup([7])->getStatus());
+	}
+
+	// spec: DECISIONS-001.45
+	public function testTheLookupIsARouteForEveryUserWithTheCsrfCheck(): void {
+		$method = new ReflectionMethod(FlagController::class, 'lookup');
+
+		$routes = $method->getAttributes(FrontpageRoute::class);
+		$this->assertCount(1, $routes);
+		$this->assertSame(['verb' => 'POST', 'url' => '/api/v1/flags/lookup'], $routes[0]->getArguments());
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+		$this->assertCount(0, $method->getAttributes(NoCSRFRequired::class));
 	}
 
 	// spec: DECISIONS-001.25, DECISIONS-001.40
