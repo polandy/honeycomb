@@ -246,10 +246,11 @@ final class ImageControllerTest extends TestCase {
 	}
 
 	// spec: IMAGES-001.21
-	public function testWarmIsRateLimitedAsAWrite(): void {
+	public function testWarmHasItsOwnLimitSizedForTheGridsRequestRate(): void {
 		$limits = (new \ReflectionMethod(ImageController::class, 'warm'))->getAttributes(UserRateLimit::class);
 
 		$this->assertCount(1, $limits);
-		$this->assertSame(['limit' => WriteRateLimit::LIMIT, 'period' => WriteRateLimit::PERIOD_SECONDS], $limits[0]->getArguments());
+		$this->assertGreaterThan(WriteRateLimit::LIMIT, WriteRateLimit::WARM_LIMIT);
+		$this->assertSame(['limit' => WriteRateLimit::WARM_LIMIT, 'period' => WriteRateLimit::PERIOD_SECONDS], $limits[0]->getArguments());
 	}
 }
