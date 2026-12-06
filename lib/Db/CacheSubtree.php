@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\Db;
 
 use OCP\Files\Storage\IStorage;
 
-/** One storage's part of a listed folder set: its root row and how the user sees it (ADR 0080). */
+/** One storage's part of a listed folder set: its root row and how the user sees it (ADR 0083). */
 final readonly class CacheSubtree {
 	/**
 	 * @param string $root the root's path in the file cache of `$storage`

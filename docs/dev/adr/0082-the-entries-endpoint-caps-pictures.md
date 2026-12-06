@@ -1,4 +1,4 @@
-# 0078 – The entries endpoint pairs and caps pictures
+# 0082 – The entries endpoint pairs and caps pictures
 
 - Status: accepted
 - Date: 2026-12-05

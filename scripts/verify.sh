@@ -31,6 +31,7 @@ step pins scripts/pins.sh
 step "e2e shards" scripts/e2e-shards.sh check
 step words scripts/words.sh
 step specs scripts/specs.sh
+step "adr numbers" scripts/adr-numbers.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
 step "release version" scripts/release-version.sh
 step audit scripts/audit.sh

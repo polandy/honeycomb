@@ -24,7 +24,7 @@ use OCP\Server;
 use OCP\Share\IManager as IShareManager;
 use OCP\Share\IShare;
 
-/** The listed files of a folder read from Nextcloud's file cache, against the node API they replace (ADR 0080). */
+/** The listed files of a folder read from Nextcloud's file cache, against the node API they replace (ADR 0083). */
 final class FileCacheListingTest extends DbTestCase {
 	private const string USER = 'honeycomb-listing';
 	private const string PASSWORD = 'honeycomb-listing-Passw0rd-long!';
