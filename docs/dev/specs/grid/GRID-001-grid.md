@@ -245,7 +245,8 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
   and, on a touch tablet in portrait (834 px), the toolbar outside selection mode takes one row
 - **When** the window is 900 px or wider
 - **Then** *Review rejects* and *Compare series* stay in the toolbar and the toolbar outside
-  selection mode takes one row
+  selection mode takes one row, also at 1440 px with a filter active and *Resume* shown, the
+  breadcrumb giving way before any control wraps
 - **And** below 900 px the progress bar gives way to the counter ("2 of 22 photos decided"), so
   the longer wording fits
 
@@ -329,4 +330,5 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-04 | A pair's accessible name leaves its extensions out (.4; review 2026-12-02 U8) |
 | 2026-12-05 | GRID-001.17: the toolbar folds *Review rejects* and *Compare series* into the ⋯ menu below 900 px, not 600 px, so a touch tablet in portrait keeps one row (#128) |
 | 2026-12-06 | GRID-001.28 and .29: `JPG only` only where it tells something; the ⋯ menu without key hints on touch |
+| 2026-12-06 | GRID-001.17: from 900 px the toolbar stays on one row with a filter active and *Resume* shown; the breadcrumb gives way |
 | 2026-12-06 | GRID-001.30: the phone toolbar holds two rows and no overflow at 412 px, with an e2e measure (#201) |
