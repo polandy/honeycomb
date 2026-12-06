@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Page } from '@playwright/test'
+
+import { test as base, expect } from '@playwright/test'
+import { isBlockedWrite } from './write-guard.ts'
+
+const APP = '/index.php/apps/honeycomb/'
+const API = `${APP}api/v1`
+const COUNT_TIMEOUT_MS = 120_000
+const BROKEN_NUMBER = /&#|&amp;|&lt;|&quot;|NaN|undefined|\[object/
+const FOLDER_SET_VERSION = 1
+
+/** The smoke suite only reads: a write to the app API is aborted and fails the test that sent it. */
+const test = base.extend<{ writes: string[] }>({
+	writes: [async ({ context, baseURL }, use) => {
+		const attempted: string[] = []
+		await context.route('**/*', (route) => {
+			const { method, url } = { method: route.request().method(), url: route.request().url() }
+			if (isBlockedWrite(method, url, baseURL!)) {
+				attempted.push(`${method} ${url}`)
+				return route.abort('blockedbyclient')
+			}
+			return route.continue()
+		})
+		await use(attempted)
+		expect(attempted, 'the smoke suite must not write').toEqual([])
+	}, { auto: true }],
+})
+
+/** The first library root of the account's settings; the cases that read a folder need one. */
+async function libraryRoot(page: Page): Promise<string> {
+	const response = await page.request.get(`${API}/settings`)
+	expect(response.status(), await response.text()).toBe(200)
+	const { libraryRoots } = await response.json() as { libraryRoots?: string[] }
+	expect(libraryRoots?.length ?? 0, 'the smoke account needs a library root in the honeycomb settings').toBeGreaterThan(0)
+	return libraryRoots![0]!
+}
+
+/** Opens the app and waits until its start is decided. */
+async function openApp(page: Page, hash = ''): Promise<void> {
+	await page.goto(`${APP}${hash}`)
+	await page.locator('#content-vue[data-settled]').waitFor()
+}
+
+test('answers 200 on the read endpoints', async ({ page }) => {
+	await openApp(page)
+	const root = await libraryRoot(page)
+	for (const [path, params] of [['settings', {}], ['stats', {}], ['view-state', {}], ['library/folders', { root }]] as const) {
+		const response = await page.request.get(`${API}/${path}`, { params })
+		expect(response.status(), `${path}: ${await response.text()}`).toBe(200)
+	}
+})
+
+test('shows real numbers on the home page, not an error state', async ({ page }) => {
+	await openApp(page)
+	const home = page.locator('.folders-screen')
+	await expect(home).toBeVisible()
+	await expect(home.getByText('Loading the folders…')).toBeHidden({ timeout: COUNT_TIMEOUT_MS })
+	await expect(home.getByRole('alert')).toBeHidden()
+	await expect(home).toContainText(/\d/)
+	await expect(home).not.toContainText(BROKEN_NUMBER)
+})
+
+test('shows the statistics with real numbers', async ({ page }) => {
+	await page.goto(`${APP}statistics`)
+	const hero = page.locator('.statistics-hero')
+	await expect(hero.locator('.statistics-hero__value')).toHaveText(/^\d/)
+	await expect(page.getByRole('alert')).toBeHidden()
+	await expect(page.locator('main, #content')).not.toContainText(BROKEN_NUMBER)
+})
+
+test('opens the folder picker and counts a folder', async ({ page }) => {
+	await openApp(page)
+	const toggle = page.locator('.app-navigation-toggle')
+	if (await toggle.getAttribute('aria-expanded') !== 'true') {
+		await toggle.click()
+	}
+	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Open folders…', exact: true }).click()
+	const picker = page.getByRole('dialog', { name: 'Choose folders' })
+	await expect(picker).toBeVisible()
+	await picker.getByRole('treeitem').first().click()
+
+	const status = picker.locator('.folder-picker__count')
+	await expect(status).toHaveText(/^\d[\d,]* photos? in \d[\d,]* folders?$/, { timeout: COUNT_TIMEOUT_MS })
+	await expect(status).not.toContainText(BROKEN_NUMBER)
+})
+
+test('loads the first tile of a cull deep link', async ({ page }) => {
+	const root = await libraryRoot(page)
+	const folderSet = { v: FOLDER_SET_VERSION, paths: [root], subfolders: true }
+	await openApp(page, `#cull=${encodeURIComponent(JSON.stringify(folderSet))}`)
+	await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell').first()).toBeVisible({ timeout: COUNT_TIMEOUT_MS })
+})
