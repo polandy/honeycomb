@@ -42,7 +42,7 @@ final class EntryControllerTest extends TestCase {
 	private function controller(IRootFolder $root, ?IUser $user, array $params = [], array $roots = []): EntryController {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$listing = new ListingService(new UserFolderResolver($root), new EntryFactory($this->createStub(IFilesMetadataManager::class), new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill());
+		$listing = new ListingService(new UserFolderResolver($root), $this->listedFiles(), new EntryFactory($this->createStub(IFilesMetadataManager::class), new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $this->noBackfill());
 		$request = $this->createStub(IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $params[$key] ?? $default);
 		return new EntryController(Application::APP_ID, $request, new ApiResponse($session, new NullLogger()), $this->folderSource(listing: $listing), $this->rootsGuard($roots));
@@ -137,6 +137,16 @@ final class EntryControllerTest extends TestCase {
 		$response = $this->controller($this->rootWith(['/Photos' => $this->folder('/Photos', false)]), $this->user())->index('Photos');
 
 		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}
+
+	// spec: LISTING-001.23
+	public function testAFileCacheFailureIsAStorageError(): void {
+		$this->listedFiles()->failure = new \OCP\DB\Exception('The database is gone');
+
+		$response = $this->controller($this->rootWith(['/Photos' => $this->treeOf([])]), $this->user())->index('Photos', true);
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['error' => 'storage'], json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR));
 	}
 
 	// spec: LISTING-001.9

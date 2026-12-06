@@ -8,24 +8,25 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Listing;
 
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\ListedFile;
 use OCA\Honeycomb\Domain\PairingRules;
-use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\PictureGroups;
+use OCA\Honeycomb\Domain\Store\ListedFiles;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
-use OCP\Files\File;
-use OCP\Files\Folder;
-use OCP\Files\Node;
+use OCP\DB\Exception as DbException;
+use OCP\Files\GenericFileException;
 use OCP\Files\NotPermittedException;
 use OCP\IUser;
 
-/** Lists the files of one picked folder from the file cache, cut to the earliest pictures when over the picture limit (ADR 0078). */
+/** Lists the files of one picked folder from the file cache, cut to the earliest pictures when over the picture limit (ADR 0078, ADR 0080). */
 final class ListingService {
 	public const METADATA_BATCH = 1_000;
 
 	public function __construct(
 		private UserFolderResolver $folders,
+		private ListedFiles $files,
 		private EntryFactory $entryFactory,
 		private RawHeaderBackfill $backfill,
 		private int $pictureLimit = Limits::PICTURES,
@@ -39,29 +40,30 @@ final class ListingService {
 	 * @throws FolderNotFoundException for a foreign, vanished or non-folder path
 	 * @throws FolderNotReadableException when the user may not read the folder
 	 * @throws ListingTooLargeException when more files than the listed file limit are listed
+	 * @throws GenericFileException when the file cache cannot be read
 	 */
 	public function list(IUser $user, string $path, bool $subfolders, array $excluded = [], ?PairingRules $rules = null): Listing {
 		$folder = $this->folders->folder($user, $path);
 		$userFolder = $this->folders->userFolder($user);
 		try {
-			return $this->collect($user, $userFolder, $folder, $subfolders ? $this->walkBelow($userFolder, $folder, array_flip($excluded)) : $folder->getDirectoryListing(), $rules ?? PairingRules::defaults());
-		} catch (NotPermittedException) {
-			throw new FolderNotReadableException($path);
-		}
-	}
-
-	/** @param iterable<Node> $nodes */
-	private function collect(IUser $user, Folder $userFolder, Folder $folder, iterable $nodes, PairingRules $rules): Listing {
-		$files = [];
-		foreach ($nodes as $node) {
-			if ($this->isListed($folder, $node)) {
-				$files[] = $node;
+			$files = [];
+			foreach ($this->files->pages($userFolder, $folder, $subfolders, $excluded) as $page) {
+				array_push($files, ...$page);
 				if (count($files) > $this->listedLimit) {
 					throw new ListingTooLargeException();
 				}
 			}
+			return $this->collect($user, $folder->getId(), $files, $rules ?? PairingRules::defaults());
+		} catch (NotPermittedException) {
+			throw new FolderNotReadableException($path);
+		} catch (DbException $e) {
+			throw new GenericFileException('The file cache could not be read', 0, $e);
 		}
-		$groups = PictureGroups::of(array_map(static fn (File $file): string => $file->getPath(), $files), $rules->extensions, $rules->subfolders);
+	}
+
+	/** @param list<ListedFile> $files */
+	private function collect(IUser $user, int $folderId, array $files, PairingRules $rules): Listing {
+		$groups = PictureGroups::of(array_map(static fn (ListedFile $file): string => $file->path, $files), $rules->extensions, $rules->subfolders);
 		$total = count($groups);
 		$truncated = $total > $this->pictureLimit;
 		if ($truncated) {
@@ -71,24 +73,25 @@ final class ListingService {
 		/** @var array<string, array{path: string, permissions: int}> $folders */
 		$folders = [];
 		foreach (array_chunk($files, self::METADATA_BATCH) as $batch) {
-			array_push($entries, ...$this->entries($user, $userFolder, $batch));
+			array_push($entries, ...$this->entries($user, $batch));
 			foreach ($batch as $file) {
-				$folders[dirname($file->getPath())] ??= $this->folderOf($userFolder, $file);
+				$folders[$file->folder()] ??= ['path' => $file->folder(), 'permissions' => $file->folderPermissions];
 			}
 		}
-		return new Listing($entries, $truncated, array_values($folders), $folder->getId(), $total);
+		return new Listing($entries, $truncated, array_values($folders), $folderId, $total);
 	}
 
 	/**
-	 * The files of the picture limit's worth of `$groups` with the earliest capture times, a picture without one by its modification time, ties by path; in walk order (LISTING-001.6).
-	 * @param list<File> $files
+	 * The files of the picture limit's worth of `$groups` with the earliest capture times, a picture without one by its modification time, ties by path; in listing order (LISTING-001.6).
+	 * @param list<ListedFile> $files
 	 * @param list<array{members: list<int>, sidecars: list<int>}> $groups
-	 * @return list<File>
+	 * @return list<ListedFile>
 	 */
 	private function earliest(array $files, array $groups): array {
-		$captured = $this->entryFactory->captureTimes($files);
-		$times = array_map(static fn (array $group): int => min(array_map(static fn (int $key): int => $captured[$files[$key]->getId()] ?? $files[$key]->getMTime(), $group['members']) ?: [0]), $groups);
-		$paths = array_map(static fn (array $group): string => $files[$group['members'][0]]->getPath(), $groups);
+		$captured = $this->entryFactory->captureTimes(array_map(static fn (ListedFile $file): int => $file->fileId, $files));
+		$timeOf = static fn (ListedFile $file): int => $captured[$file->fileId] ?? $file->mtime;
+		$times = array_map(static fn (array $group): int => min(array_map(static fn (int $key): int => $timeOf($files[$key]), $group['members']) ?: [0]), $groups);
+		$paths = array_map(static fn (array $group): string => $files[$group['members'][0]]->path, $groups);
 		$order = array_keys($groups);
 		usort($order, static fn (int $a, int $b): int => [$times[$a], $paths[$a]] <=> [$times[$b], $paths[$b]]);
 		$kept = [];
@@ -96,57 +99,17 @@ final class ListingService {
 			array_push($kept, ...$groups[$index]['members'], ...$groups[$index]['sidecars']);
 		}
 		sort($kept);
-		return array_map(static fn (int $key): File => $files[$key], $kept);
+		return array_map(static fn (int $key): ListedFile => $files[$key], $kept);
 	}
 
 	/**
-	 * The entries of `$files`, queueing the header read of their RAW files without the key (LISTING-004.14).
-	 * @param list<File> $files
+	 * The entries of `$files`, queueing the header read of the user's own RAW files without the key (LISTING-004.14).
+	 * @param list<ListedFile> $files
 	 * @return list<Entry>
 	 */
-	private function entries(IUser $user, Folder $userFolder, array $files): array {
-		$this->backfill->queueFiles($user, $files);
-		return $this->entryFactory->create($userFolder, $files);
-	}
-
-	/**
-	 * The folder of the node by its path and the user's permissions on it (LISTING-001.19).
-	 * @return array{path: string, permissions: int}
-	 */
-	private function folderOf(Folder $userFolder, File $node): array {
-		$path = $userFolder->getRelativePath(dirname($node->getPath())) ?? '/';
-		return ['path' => $path, 'permissions' => $node->getParent()->getPermissions()];
-	}
-
-	/** @psalm-assert-if-true File $node */
-	private function isListed(Folder $folder, Node $node): bool {
-		if (!$node instanceof File) {
-			return false;
-		}
-		$relative = $folder->getRelativePath($node->getPath());
-		if ($relative === null || preg_match('#/\.#', $relative) === 1) {
-			return false;
-		}
-		return PhotoFiles::isListedType($node);
-	}
-
-	/**
-	 * The files of `$folder` and below, depth first; hidden, excluded and unreadable folders are never opened.
-	 * @param array<string, int> $excluded user-relative folder paths as keys
-	 * @return \Generator<Node>
-	 */
-	private function walkBelow(Folder $userFolder, Folder $folder, array $excluded): \Generator {
-		$pending = [$folder];
-		while (($current = array_pop($pending)) !== null) {
-			$subfolders = [];
-			foreach ($current->getDirectoryListing() as $node) {
-				if (!$node instanceof Folder) {
-					yield $node;
-				} elseif (!str_starts_with($node->getName(), '.') && $node->isReadable() && !isset($excluded[(string)$userFolder->getRelativePath($node->getPath())])) {
-					$subfolders[] = $node;
-				}
-			}
-			array_push($pending, ...array_reverse($subfolders));
-		}
+	private function entries(IUser $user, array $files): array {
+		$own = array_values(array_filter($files, static fn (ListedFile $file): bool => $file->own));
+		$this->backfill->queueRows($user, array_map(static fn (ListedFile $file): array => ['fileId' => $file->fileId, 'name' => $file->name()], $own));
+		return $this->entryFactory->create($files);
 	}
 }

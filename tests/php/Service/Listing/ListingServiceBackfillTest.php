@@ -40,7 +40,7 @@ final class ListingServiceBackfillTest extends TestCase {
 			$this->queued[] = $argument;
 		});
 		$backfill = new RawHeaderBackfill($manager, $jobs, new SettingsService($this->createStub(IUserConfig::class)));
-		return new ListingService(new UserFolderResolver($this->rootWith(['/Photos' => $folder])), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $backfill, $entryLimit);
+		return new ListingService(new UserFolderResolver($this->rootWith(['/Photos' => $folder])), $this->listedFiles(), new EntryFactory($manager, new FakeVisualHashStore(), new FakeFlagStore(), new FakeQualityStore()), $backfill, $entryLimit);
 	}
 
 	private function owned(int $id, string $path, string $owner = 'alice'): File {
