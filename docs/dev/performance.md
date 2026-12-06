@@ -105,3 +105,21 @@ measured value plus 25 %, rounded up.
   this budget.
 - **A limit is only raised in a pull request that says why**, with the new measured value in this
   table. A limit that is far above its measure after a speed-up is lowered the same way.
+
+## Visual hashes in the browser
+
+The cull hashes every picture of the folder set that has no hash yet, so the first open of a
+folder set of 20,000 pictures computes 20,000 hashes (SERIES-003.32, architecture review H15).
+
+- **A pool runs them side by side.** `runPool` (`src/logic/work-pool.ts`) keeps at most a limit of
+  computations in flight and hands out the next picture, in tile order, as one settles; it uses no
+  timers. The limit is `hashConcurrency` (`src/logic/hash-workers.ts`): the browser's
+  `navigator.hardwareConcurrency`, at most four (`MAX_HASH_CONCURRENCY`), so tile loads keep their
+  share of the hash workers and the network. A failed hash is skipped; once the folder set is
+  closed, nothing more is handed out and late results are dropped.
+- **Hashes are shown in steps.** New hashes are collected and added to the series' map in place
+  once per 200 (`PUBLISH_EVERY` in `src/hashes/visual-hashes.ts`) and once at the end, with one
+  trigger each, instead of a copy of the growing map per hash. The series are recomputed about
+  100 times for 20,000 hashes, not 20,000 times.
+- Quality values still compute one at a time (`concurrency` unset); they may take the pool's limit
+  later.

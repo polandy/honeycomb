@@ -54,7 +54,7 @@ describe('runPool', () => {
 		const running = pool.start(3)
 		expect(pool.runs.map((run) => run.item)).toEqual([1, 2, 3])
 
-		for (const order of [[2, 0, 1], [1], [0, 2], [3], [1, 0, 2]]) {
+		for (const order of [[2, 0, 1], [1], [0, 2], [2, 1, 0], [0]]) {
 			const open = pool.runs.filter((run) => !pool.done.some(([item]) => item === run.item))
 			order.forEach((index) => open[index]!.resolve(`r${open[index]!.item}`))
 			await flushPromises()

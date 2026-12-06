@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ListingEntry } from '../logic/listing.ts'
 
-import { computed, ref, shallowRef, triggerRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, triggerRef, watch } from 'vue'
 import { byFileId, saveQueue } from '../logic/save-queue.ts'
+import { runPool } from '../logic/work-pool.ts'
 import { fireAndLog } from './fire-and-log.ts'
 import { logger } from './logger.ts'
 
@@ -27,8 +28,12 @@ export interface BackgroundJob<Value, Row extends { readonly fileId: number }> {
 	readonly listed: (member: ListingEntry) => boolean
 	/** The log messages of a failed compute and a failed save. */
 	readonly failures: { readonly compute: string, readonly save: string }
-	/** Called after each computed value. */
-	readonly computed?: () => void
+	/** Called with each computed value and its file version. */
+	readonly computed?: (key: string, value: Value) => void
+	/** Called once no value is left to compute. */
+	readonly settled?: () => void
+	/** How many values are computed at once; one when unset (SERIES-003.32). */
+	readonly concurrency?: number
 }
 
 /** Computes the missing values of `members` in the background and saves them in batches; failures count for this visit only (SERIES-003.12, .13, .27, SERIES-006.15–.18). */
@@ -40,6 +45,8 @@ export function useBackgroundValues<Value, Row extends { readonly fileId: number
 	const unsaved: Row[] = []
 	let running = false
 	let saving = false
+	let closed = false
+	const computing = new Set<string>()
 	const queue = saveQueue<Row, number>(async (rows) => {
 		await job.save(rows)
 	}, { key: byFileId, wait: job.wait })
@@ -61,30 +68,38 @@ export function useBackgroundValues<Value, Row extends { readonly fileId: number
 		}), 'Could not save the background values')
 	}
 
-	/** Computes one member; a failure is logged and the file version is not computed again. */
-	async function computeOne(member: ListingEntry) {
-		try {
-			const value = await job.compute(member)
-			values.value.set(versionKey(member), value)
-			triggerRef(values)
-			unsaved.push(job.row(member, value))
-			job.computed?.()
-		} catch (error) {
-			failed.value.add(versionKey(member))
-			triggerRef(failed)
-			logger.warn(job.failures.compute, { error, fileId: member.fileId })
-		}
+	/** Keeps a computed value and saves it with the next batch. */
+	function store(member: ListingEntry, value: Value) {
+		const key = versionKey(member)
+		computing.delete(key)
+		values.value.set(key, value)
+		triggerRef(values)
+		unsaved.push(job.row(member, value))
+		job.computed?.(key, value)
+		save()
 	}
 
-	/** Computes the pending members in turn, so the tile loads keep their priority (SERIES-003.26), saving as it goes. */
+	/** Logs a failed compute; the file version is not computed again in this visit. */
+	function fail(member: ListingEntry, error: unknown) {
+		computing.delete(versionKey(member))
+		failed.value.add(versionKey(member))
+		triggerRef(failed)
+		logger.warn(job.failures.compute, { error, fileId: member.fileId })
+	}
+
+	/** Hands the pending members out in turn, so the tile loads keep their priority (SERIES-003.26), computing a few at once and saving as it goes (SERIES-003.32). */
 	async function drain() {
 		running = true
-		for (let member = pending.shift(); member !== undefined; member = pending.shift()) {
-			await computeOne(member)
-			save()
+		const run = (member: ListingEntry) => {
+			computing.add(versionKey(member))
+			return job.compute(member)
+		}
+		while (pending.length > 0 && !closed) {
+			await runPool({ next: () => pending.shift(), run, done: store, failed: fail, cancelled: () => closed }, job.concurrency ?? 1)
 		}
 		running = false
 		save()
+		job.settled?.()
 	}
 
 	/** Where the member's value stands. */
@@ -98,11 +113,15 @@ export function useBackgroundValues<Value, Row extends { readonly fileId: number
 
 	const shown = computed(() => members())
 	watch([shown, ready], ([list, isReady]) => {
-		pending = isReady ? list.filter((member) => stateOf(member) === 'pending') : []
+		pending = isReady ? list.filter((member) => stateOf(member) === 'pending' && !computing.has(versionKey(member))) : []
 		if (!running && pending.length > 0) {
 			fireAndLog(drain(), 'Could not drain the background values')
 		}
 	}, { immediate: true })
+	onScopeDispose(() => {
+		closed = true
+		pending = []
+	}, true)
 
 	return {
 		stateOf,
