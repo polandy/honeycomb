@@ -7,8 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Db;
 
+use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Store\ExistingFiles;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\Files\IMimeTypeLoader;
 use OCP\IDBConnection;
 
 /** Looks file ids up by primary key, without a join, so it works on a sharded file cache. */
@@ -21,6 +23,7 @@ final class FileCacheLookup implements ExistingFiles {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through the service alias. */
 	public function __construct(
 		private IDBConnection $db,
+		private IMimeTypeLoader $mimeTypes,
 	) {
 	}
 
@@ -32,6 +35,25 @@ final class FileCacheLookup implements ExistingFiles {
 	#[\Override]
 	public function outsideTrashBin(array $fileIds): array {
 		return $this->select($fileIds, true);
+	}
+
+	#[\Override]
+	public function nonPhotos(array $fileIds): array {
+		$found = [];
+		foreach (array_chunk($fileIds, self::IN_CHUNK) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$query->select('fileid', 'name', 'mimetype')
+				->from('filecache')
+				->where($query->expr()->in('fileid', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			$result = $query->executeQuery();
+			while (($row = $result->fetch()) !== false) {
+				if (!PhotoFiles::isPhotoOf((string)$row['name'], $this->mimeTypes->getMimetypeById((int)$row['mimetype']) ?? '')) {
+					$found[] = (int)$row['fileid'];
+				}
+			}
+			$result->closeCursor();
+		}
+		return $found;
 	}
 
 	/**

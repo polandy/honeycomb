@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Command;
 
 use OCA\Honeycomb\Domain\Store\AppData;
 use OCA\Honeycomb\Domain\Store\AppRemoval;
+use OCA\Honeycomb\Service\Lifecycle\NonPhotoFlags;
 use OCA\Honeycomb\Service\Lifecycle\OrphanedFlags;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -24,11 +25,13 @@ final class Cleanup extends Command {
 	private const string ALL = 'all';
 	private const string DRY_RUN = 'dry-run';
 	private const string DROP = 'drop';
+	private const string NON_PHOTOS = 'non-photos';
 	private const string QUESTION = 'Delete these rows? This cannot be undone.';
 	private const string DECLINED = 'Nothing was removed.';
 
 	public function __construct(
 		private OrphanedFlags $orphans,
+		private NonPhotoFlags $nonPhotos,
 		private AppData $data,
 		private AppRemoval $removal,
 		private DeletionConfirm $confirm,
@@ -41,19 +44,23 @@ final class Cleanup extends Command {
 		$this->setDescription('Removes the flags of files deleted for good or lying in a trash bin; a restored file comes back unflagged. With --all it deletes every honeycomb row of every user.')
 			->addOption(self::ALL, null, InputOption::VALUE_NONE, 'Empty all honeycomb tables and the users\' honeycomb preferences')
 			->addOption(self::DROP, null, InputOption::VALUE_NONE, 'With --all: drop the honeycomb tables and delete its migrations, background jobs and app config, so the app can be removed or installed fresh')
-			->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'With --all: only print how many rows each table holds, or with --drop which tables would go')
+			->addOption(self::NON_PHOTOS, null, InputOption::VALUE_NONE, 'Instead remove the flags of files that are no photo, such as XMP sidecars')
+			->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'With --all: only print how many rows each table holds, or with --drop which tables would go; with --non-photos how many rows would go')
 			->addOption(DeletionConfirm::FORCE, 'f', InputOption::VALUE_NONE, 'Delete without asking; --all and --drop ask first, and need this without a terminal');
 	}
 
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		if ($input->getOption(self::DRY_RUN) && !$input->getOption(self::ALL)) {
-			$output->writeln('<error>--dry-run needs --all.</error>');
+		if ($input->getOption(self::DRY_RUN) && !$input->getOption(self::ALL) && !$input->getOption(self::NON_PHOTOS)) {
+			$output->writeln('<error>--dry-run needs --all or --non-photos.</error>');
 			return self::FAILURE;
 		}
 		if ($input->getOption(self::DROP) && !$input->getOption(self::ALL)) {
 			$output->writeln('<error>--drop needs --all.</error>');
 			return self::FAILURE;
+		}
+		if ($input->getOption(self::NON_PHOTOS)) {
+			return $this->nonPhotos((bool)$input->getOption(self::DRY_RUN), $output);
 		}
 		if ($input->getOption(self::DROP)) {
 			return $this->drop($input, $output);
@@ -63,6 +70,18 @@ final class Cleanup extends Command {
 		}
 		$removed = $this->orphans->remove();
 		$output->writeln("Removed $removed orphaned flag " . ($removed === 1 ? 'row' : 'rows') . '.');
+		return self::SUCCESS;
+	}
+
+	private function nonPhotos(bool $dryRun, OutputInterface $output): int {
+		try {
+			$count = $this->nonPhotos->remove($dryRun);
+		} catch (\Throwable $e) {
+			$output->writeln('<error>Could not clean up the flags of files that are no photo: ' . $e->getMessage() . '</error>');
+			return self::FAILURE;
+		}
+		$rows = 'flag ' . ($count === 1 ? 'row' : 'rows');
+		$output->writeln($dryRun ? "Dry run: $count $rows of a file that is no photo would be removed, nothing was deleted." : "Removed $count $rows of a file that is no photo.");
 		return self::SUCCESS;
 	}
 

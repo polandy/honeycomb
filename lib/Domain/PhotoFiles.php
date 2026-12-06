@@ -18,7 +18,12 @@ final class PhotoFiles {
 
 	/** Whether the file is an image, including RAW files Nextcloud does not type. */
 	public static function isPhoto(File $file): bool {
-		return str_starts_with($file->getMimetype(), 'image/') || UntypedRaw::isNamed($file->getName());
+		return self::isPhotoOf($file->getName(), $file->getMimetype());
+	}
+
+	/** Whether a file of this name and mime type is a photo, as `isPhoto` says of the file. */
+	public static function isPhotoOf(string $name, string $mimetype): bool {
+		return str_starts_with($mimetype, 'image/') || UntypedRaw::isNamed($name);
 	}
 
 	/** Whether the file is an XMP sidecar. */

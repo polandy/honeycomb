@@ -49,6 +49,15 @@ final class UserPhotos {
 	}
 
 	/**
+	 * The file ids the user reaches as a file that is no photo, in the given order.
+	 * @param list<int> $fileIds
+	 * @return list<int>
+	 */
+	public function nonPhotos(IUser $user, array $fileIds): array {
+		return $this->reached($user, $fileIds, static fn (File $file): bool => !PhotoFiles::isPhoto($file));
+	}
+
+	/**
 	 * Whether the user may set the flag of each photo they reach, by file id; the rights are read once per folder.
 	 * @param list<int> $fileIds
 	 * @return array<int, bool>
