@@ -13,22 +13,12 @@ import { writeSidecar } from '../../../../src/logic/xmp/merge.ts'
 import { readXmp } from '../../../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../../../src/logic/xmp/serialize.ts'
 import { mergeTags, sidecarTags } from '../../../../src/logic/xmp/tags.ts'
+import { generator } from '../../seeded.ts'
 import { CANONICAL_TIME, itemsOf, textOf } from './xmp-builders.ts'
 
 /** Generated cases per property; the seed makes every run the same. */
 const CASES = 300
 const SEED = 0x96
-
-/** A deterministic generator (mulberry32) returning integers below a bound. */
-function generator(seed: number): (bound: number) => number {
-	let state = seed
-	return (bound) => {
-		state = (state + 0x6D2B79F5) | 0
-		let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
-		mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
-		return (((mixed ^ (mixed >>> 14)) >>> 0) % bound)
-	}
-}
 
 type Pick = (bound: number) => number
 

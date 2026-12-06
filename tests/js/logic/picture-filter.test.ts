@@ -12,6 +12,7 @@ import {
 	DEFAULT_FILTERS,
 	emptyReason,
 	filterPictures,
+	filtersByDecision,
 	flagCounts,
 	matchesFilters,
 	nextComparison,
@@ -193,6 +194,30 @@ describe('filterPictures', () => {
 		const shown = filterPictures([rawOnly, pair, jpegOnly], (picture) => decisions.get(picture) ?? UNDECIDED, () => [], DEFAULT_FILTERS)
 
 		expect(shown).toEqual([rawOnly, jpegOnly])
+	})
+
+	it('asks each picture\'s decision once, and hands it to the kept test', () => {
+		const asked: Picture<SourceEntry>[] = []
+		const rejected = decision({ flag: 'rejected' })
+
+		const shown = filterPictures([pair, jpegOnly], (picture) => (asked.push(picture), rejected), () => [], DEFAULT_FILTERS, (picture, given) => picture === pair && given === rejected)
+
+		expect(shown).toEqual([pair])
+		expect(asked).toEqual([pair, jpegOnly])
+	})
+})
+
+describe('filtersByDecision', () => {
+	it.each([
+		['the defaults, which leave out rejected', true, {}],
+		['every flag', false, { flags: new Set(['picked', 'unflagged', 'rejected'] as const) }],
+		['no flag chosen', false, { flags: new Set<never>() }],
+		['a rating', true, { flags: new Set<never>(), rating: 2 }],
+		['a colour label', true, { flags: new Set<never>(), colourLabels: new Set(['red'] as const) }],
+		['Keep RAW', true, { flags: new Set<never>(), keepRaw: new Set(['marked'] as const) }],
+		['folders, pairings, tags and hints', false, { flags: new Set<never>(), folders: new Set(['/P']), pairings: new Set(['pair'] as const), tags: new Set(['a']), hints: new Set(['shake-risk'] as const) }],
+	] as const)('with %s is %s', (_, expected, fields) => {
+		expect(filtersByDecision(filters(fields as Partial<Filters>))).toBe(expected)
 	})
 })
 

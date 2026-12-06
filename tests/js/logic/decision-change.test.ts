@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Decision } from '../../../src/logic/decision.ts'
+import type { Decision, StoredDecision } from '../../../src/logic/decision.ts'
 
 import { describe, expect, it } from 'vitest'
-import { changedFields, changedRows, commonDecision, resolveChange, takenBack, withRows } from '../../../src/logic/decision-change.ts'
-import { UNDECIDED } from '../../../src/logic/decision.ts'
+import { applyRows, changedFields, changedRows, commonDecision, decisionsAt, resolveChange, takenBack, withRows } from '../../../src/logic/decision-change.ts'
+import { COLOUR_LABELS, FLAGS, UNDECIDED } from '../../../src/logic/decision.ts'
+import { generator } from '../seeded.ts'
 import { listingEntry, pictureOf } from './listing-entries.ts'
 
 const PAIR = pictureOf(listingEntry(1, '/P/A.JPG'), listingEntry(2, '/P/A.NEF', { mime: 'image/x-dcraw' }))
@@ -96,6 +97,45 @@ describe('withRows', () => {
 
 		expect([...after]).toEqual([[1, decided({ rating: 4 })], [9, decided({ flag: 'picked' })], [2, decided({ rating: 4 })]])
 		expect(before.get(1)).toEqual(decided({ rating: 1 }))
+	})
+})
+
+describe('applyRows', () => {
+	/** Batches of rows a seeded generator draws, over file ids 1 to 50. */
+	function randomBatches(seed: number, count: number): StoredDecision[][] {
+		const pick = generator(seed)
+		const row = (): StoredDecision => ({
+			fileId: pick(50) + 1,
+			rating: pick(6),
+			colourLabel: pick(2) === 0 ? null : COLOUR_LABELS[pick(COLOUR_LABELS.length)]!,
+			flag: FLAGS[pick(FLAGS.length)]!,
+			keepRaw: pick(2) === 0,
+		})
+		return Array.from({ length: count }, () => Array.from({ length: pick(8) }, row))
+	}
+
+	it('puts the rows over the given map as withRows puts them over a copy, batch by batch', () => {
+		for (const seed of [1, 2, 3]) {
+			const inPlace = new Map<number, Decision>()
+			let copied: ReadonlyMap<number, Decision> = new Map()
+			for (const rows of randomBatches(seed, 200)) {
+				applyRows(inPlace, rows)
+				copied = withRows(copied, rows)
+
+				expect(inPlace).toEqual(copied)
+			}
+		}
+	})
+})
+
+describe('decisionsAt', () => {
+	it('holds the decisions of the given file ids only, and leaves out those without one', () => {
+		const decisions = new Map([[1, decided({ rating: 1 })], [2, decided({ flag: 'picked' })]])
+
+		const at = decisionsAt(decisions, [2, 7])
+		decisions.set(2, UNDECIDED)
+
+		expect([...at]).toEqual([[2, decided({ flag: 'picked' })]])
 	})
 })
 
