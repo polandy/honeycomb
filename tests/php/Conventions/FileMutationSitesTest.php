@@ -23,6 +23,14 @@ final class FileMutationSitesTest extends TestCase {
 		'lib/Service/Trash/TrashService.php' => ['delete'],
 	];
 
+	/** Reviewed files that mutate folders, not files: no file id to audit, no action in `AuditAction`. */
+	private const NOT_AUDITED = [
+		'lib/Service/Folder/FolderCreator.php' => 'creates a folder',
+		'lib/Service/Move/CreatedFolders.php' => 'creates and removes the folders of a move',
+	];
+
+	private const AUDIT_CALL = '/->\s*audit\s*->\s*record\s*\(/';
+
 	/** Files and folders (trailing slash) whose same-named calls are not on files. */
 	private const NOT_FILES = [
 		'lib/Db/' => 'query builders and mappers, rows not files',
@@ -52,6 +60,32 @@ final class FileMutationSitesTest extends TestCase {
 		ksort($found);
 
 		$this->assertSame(self::ALLOWED, $found, 'File-mutating calls differ from the reviewed list (docs/dev/conventions.md §4)');
+	}
+
+	public function testEveryReviewedFileSiteRecordsAnAuditLine(): void {
+		$sources = $this->sources();
+		$unaudited = [];
+		foreach (array_keys(self::ALLOWED) as $file) {
+			if (!isset(self::NOT_AUDITED[$file]) && !$this->audits($sources[$file])) {
+				$unaudited[] = $file;
+			}
+		}
+
+		$this->assertSame([], $unaudited, 'These file-mutating sites record no audit line (FileAudit)');
+	}
+
+	public function testOnlyFolderSitesAreLeftUnaudited(): void {
+		$this->assertSame([], array_diff(array_keys(self::NOT_AUDITED), array_keys(self::ALLOWED)), 'Every unaudited file is a reviewed site');
+		foreach (array_keys(self::NOT_AUDITED) as $file) {
+			$this->assertSame(['delete', 'newFolder'], array_values(array_intersect(['delete', 'newFolder'], self::ALLOWED[$file])), $file);
+		}
+	}
+
+	public function testAnAuditCallIsFoundAndAMentionOfItIsNot(): void {
+		$this->assertTrue($this->audits('$this->audit->record(AuditAction::Trash, $u, 1, "trashed");'));
+		$this->assertTrue($this->audits("\$this\n\t->audit\n\t->record(AuditAction::Trash, \$u, 1, 'x');"));
+		$this->assertFalse($this->audits('// $this->audit->record(...) later'));
+		$this->assertFalse($this->audits('private FileAudit $audit;'));
 	}
 
 	public function testNoWritingFilesystemFunctionInLib(): void {
@@ -138,6 +172,10 @@ final class FileMutationSitesTest extends TestCase {
 
 	public function testAMethodNamedLikeAFunctionIsAccepted(): void {
 		$this->assertSame([], $this->writingFunctions('$this->copy($a); self::touch(); $x->system($y);'));
+	}
+
+	private function audits(string $code): bool {
+		return preg_match(self::AUDIT_CALL, $this->withoutComments($code)) === 1;
 	}
 
 	/** @return list<string> */

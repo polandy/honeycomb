@@ -32,6 +32,7 @@ use OCA\Honeycomb\Service\Lifecycle\EmptySeriesSweep;
 use OCA\Honeycomb\Service\Lifecycle\JobRuns;
 use OCA\Honeycomb\Service\Lifecycle\VanishedFileSweep;
 use OCA\Honeycomb\Service\Move\StrandedMoves;
+use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichPositionStore;
@@ -64,6 +65,7 @@ use Psr\Log\LoggerInterface;
 
 final class SweepVanishedRowsTest extends TestCase {
 	use AppConfigStub;
+	use RecordsAudit;
 	use FakeImmichServer;
 
 	private const int DAY = 86_400;
@@ -136,7 +138,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		});
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('searchUsersByValueBool')->willReturnCallback(static fn (): \Generator => yield from $visitors);
-		return [new StrandedMoves(new UserFolderResolver($root), $this->createStub(IMimeTypeDetector::class)), new AppVisits($config), $users];
+		return [new StrandedMoves(new UserFolderResolver($root), $this->createStub(IMimeTypeDetector::class), $this->fileAudit()), new AppVisits($config), $users];
 	}
 
 	private function runJob(SweepVanishedRows $job): void {

@@ -77,7 +77,7 @@ final class TrashControllerTest extends TestCase {
 		$appConfig->method('getValueString')->willReturnArgument(2);
 		$guard = new TrashBinGuard($userConfig, $appConfig);
 		$spacing = new TrashNameSpacing($this->createStub(ITimeFactory::class), new FakeClock(), new FakeLocks(), new FakeCacheFactory());
-		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()), new StorageFreshness(), $this->originalsGuard());
+		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit());
 		return new TrashController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $trash);
 	}
 

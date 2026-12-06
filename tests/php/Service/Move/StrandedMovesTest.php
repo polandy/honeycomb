@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Service\Move;
 
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Move\StrandedMoves;
+use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCP\Files\AlreadyExistsException;
 use OCP\Files\File;
@@ -20,11 +21,12 @@ use PHPUnit\Framework\TestCase;
 /** Files a replacing move left under its temporary name, found and renamed back (MOVE-002.19, .20). */
 final class StrandedMovesTest extends TestCase {
 	use FakeTree;
+	use RecordsAudit;
 
 	private function stranded(): StrandedMoves {
 		$mimeTypes = $this->createStub(IMimeTypeDetector::class);
 		$mimeTypes->method('getAllMappings')->willReturn(['_comment' => ['x', null], 'raf' => ['image/x-fuji-raf', null], 'jpg' => ['image/jpeg', null], 'jpeg' => ['image/jpeg', null], 7 => ['application/x-seven', null]]);
-		return new StrandedMoves(new UserFolderResolver($this->treeRoot()), $mimeTypes);
+		return new StrandedMoves(new UserFolderResolver($this->treeRoot()), $mimeTypes, $this->fileAudit());
 	}
 
 	/** @return list<int> */
@@ -176,5 +178,41 @@ final class StrandedMovesTest extends TestCase {
 		} finally {
 			$this->assertSame('/Out/.honeycomb-4-B.JPG', $this->files[4]);
 		}
+	}
+
+	public function testARestoredFileLogsOneMoveLineWithItsFolderAndNoName(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
+
+		$this->restore(4);
+
+		$this->assertSame([['action' => 'move', 'user' => 'alice', 'fileId' => 4, 'result' => 'moved', 'targetFolderId' => $this->folders['/Out']]], $this->recorder()->lines());
+	}
+
+	public function testAFileThatCannotBeRestoredLogsTheFailureAndRethrows(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
+		$this->moveFailures[4] = new \OCP\Files\NotPermittedException();
+
+		try {
+			$this->restore(4);
+			$this->fail('The restore must fail');
+		} catch (\OCP\Files\NotPermittedException) {
+			$this->assertSame([['action' => 'move', 'user' => 'alice', 'fileId' => 4, 'result' => 'notPermitted']], $this->recorder()->lines());
+		}
+	}
+
+	public function testNoLineWhenTheAuditIsOff(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
+		$this->auditLog = 'no';
+
+		$this->assertSame('B.JPG', $this->restore(4));
+
+		$this->assertSame([], $this->recorder()->lines());
+	}
+
+	public function testALoggerThatThrowsLeavesTheRestoreAsItIs(): void {
+		$this->addFiles([4 => '/Out/.honeycomb-4-B.JPG']);
+		$this->recorder()->failure = new \RuntimeException('log full');
+
+		$this->assertSame('B.JPG', $this->restore(4));
 	}
 }

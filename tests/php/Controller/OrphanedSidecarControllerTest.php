@@ -17,6 +17,7 @@ use OCA\Honeycomb\Service\Trash\OrphanedSidecarScan;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
+use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
@@ -41,6 +42,7 @@ use ReflectionMethod;
 final class OrphanedSidecarControllerTest extends TestCase {
 	use FakeRoots;
 	use FakeTree;
+	use RecordsAudit;
 
 	/** @param list<string> $roots */
 	private function controller(bool $trashBin = true, array $roots = []): OrphanedSidecarController {
@@ -56,7 +58,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$clock = new FakeClock();
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(static fn (): int => $clock->now);
-		$trash = new OrphanedSidecarTrash(new UserPhotos($folders), $apps, new TrashBinGuard($userConfig, $appConfig), new TrashNameSpacing($time, $clock, new FakeLocks(), new FakeCacheFactory()), $this->createStub(LoggerInterface::class), new LockWait($clock));
+		$trash = new OrphanedSidecarTrash(new UserPhotos($folders), $apps, new TrashBinGuard($userConfig, $appConfig), new TrashNameSpacing($time, $clock, new FakeLocks(), new FakeCacheFactory()), $this->createStub(LoggerInterface::class), new LockWait($clock), $this->fileAudit());
 		return new OrphanedSidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new OrphanedSidecarScan($folders), $trash, $this->rootsGuard($roots));
 	}
 

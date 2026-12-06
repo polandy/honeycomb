@@ -15,6 +15,7 @@ use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
+use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
@@ -33,6 +34,7 @@ use Psr\Log\LoggerInterface;
 
 final class OrphanedSidecarTrashTest extends TestCase {
 	use FakeTree;
+	use RecordsAudit;
 
 	private FakeClock $clock;
 
@@ -51,7 +53,7 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
 		$spacing = new TrashNameSpacing($time, $this->clock, new FakeLocks(), new FakeCacheFactory());
-		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock));
+		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock), $this->fileAudit());
 	}
 
 	/**
@@ -189,5 +191,40 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$this->expectException(\LogicException::class);
 
 		$this->service()->trash($this->treeUser(), self::sidecars(1));
+	}
+
+	/** @return array<string, mixed> */
+	private static function line(int $fileId, string $result): array {
+		return ['action' => 'sidecar-trash', 'user' => 'alice', 'fileId' => $fileId, 'result' => $result];
+	}
+
+	public function testEverySidecarTrashedOrFailedLogsOneLineAndASkippedOneNone(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp', 3 => '/P/c.xmp', 4 => '/P/IMG.CR2.xmp', 5 => '/P/IMG.CR2']);
+		$this->deleteFailures[2] = new GenericFileException('disk full');
+
+		$this->service()->trash($this->treeUser(), [...self::sidecars(1, 2, 3, 4), ['fileId' => 99, 'etag' => 'etag-99']]);
+
+		$this->assertSame([self::line(1, 'trashed'), self::line(2, 'failed'), self::line(3, 'trashed')], $this->recorder()->lines());
+	}
+
+	public function testNoLineWhenTheAuditIsOffAndOneOnceItIsOn(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
+		$this->auditLog = 'no';
+		$this->service()->trash($this->treeUser(), self::sidecars(1));
+		$this->assertSame([], $this->recorder()->lines());
+
+		$this->auditLog = 'yes';
+		$this->service()->trash($this->treeUser(), self::sidecars(2));
+		$this->assertSame([self::line(2, 'trashed')], $this->recorder()->lines());
+	}
+
+	public function testALoggerThatThrowsLeavesTheResultsAsTheyAre(): void {
+		$this->addFiles([1 => '/P/a.xmp']);
+		$this->recorder()->failure = new \RuntimeException('log full');
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1));
+
+		$this->assertSame([1 => 'trashed'], self::byFile($results));
+		$this->assertSame([1], $this->trashed);
 	}
 }
