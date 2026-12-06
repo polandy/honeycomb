@@ -19,9 +19,6 @@ export function useLeavePrompt(pending: () => number) {
 		asking.value = true
 	}
 
-	/**
-	 *
-	 */
 	function close(): { leave: (() => void) | null, stay: (() => void) | null } {
 		const closed = { leave, stay }
 		leave = null

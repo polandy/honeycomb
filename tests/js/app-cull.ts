@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FlagApi, FlagItem, SidecarEtagItem } from '../../src/cull/flags-api.ts'
 import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
 import type { LibraryApi } from '../../src/folders/folders.ts'
@@ -9,8 +11,6 @@ import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
 import type { SeriesWrite } from '../../src/logic/series-edit.ts'
 import type { SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SidecarWrites } from '../../src/logic/sidecar-writes.ts'
 import type { StoredViewState, ViewState } from '../../src/logic/view-state.ts'
 import type { ListedAccess } from '../../src/logic/writability.ts'
