@@ -258,12 +258,17 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return reason === undefined
 	}
 
+	/** Whether a write to the picture's sidecars needs no lookup first: honeycomb holds the current bytes of each (XMP-008.21). */
+	function writesWithoutRead(picture: Picture<ListingEntry>): boolean {
+		return writeLookups(picture, known.value).length === 0 && embeddedXmpSource(picture, known.value) === null
+	}
+
 	/** The picture with its sidecars as honeycomb last saved them, which a delete sends (DELETE-002.17). */
 	function current(picture: Picture<ListingEntry>) {
 		return withOwnSaves(picture, own)
 	}
 
-	return { read, write, writeTags, seed, current, known, rows: knownRows }
+	return { read, write, writeTags, seed, current, writesWithoutRead, known, rows: knownRows }
 }
 
 /** The lookup's answers by file id, without a request for no ids. */

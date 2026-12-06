@@ -34,6 +34,27 @@ export function isRecord(data: unknown): data is Record<string, unknown> {
 	return typeof data === 'object' && data !== null
 }
 
+/** How `requestJson` sends: `keepalive` lets the request outlive a hiding page (XMP-008.20). */
+export interface JsonRequestOptions {
+	readonly keepalive?: boolean
+	readonly signal?: AbortSignal
+}
+
+/** Sends the body as JSON through `fetch` with the request token Nextcloud names on the page's head, and answers the parsed JSON body. */
+export async function requestJson(method: string, url: string, body: unknown, { keepalive = false, signal }: JsonRequestOptions = {}): Promise<unknown> {
+	const response = await fetch(url, {
+		method,
+		keepalive,
+		signal: signal ?? null,
+		headers: { 'Content-Type': 'application/json', requesttoken: document.head.dataset.requesttoken ?? '' },
+		body: JSON.stringify(body),
+	})
+	if (!response.ok) {
+		throw new ApiResponseError(`The request was refused with status ${response.status}.`)
+	}
+	return response.json()
+}
+
 /** The packs sent one after another, their answers joined. */
 export async function inPacks<T, A>(packs: readonly (readonly T[])[], send: (batch: readonly T[]) => Promise<A[]>): Promise<A[]> {
 	const answers: A[] = []

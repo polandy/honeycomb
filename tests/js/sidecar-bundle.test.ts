@@ -75,13 +75,34 @@ describe('useBundledSidecars', () => {
 	})
 
 	// spec: XMP-003.29
-	it('writes the waiting picture when the page turns hidden', async () => {
-		const { saves, rate, hide } = bundled()
+	it('writes the waiting picture whose sidecar bytes are known when the page turns hidden', async () => {
+		const { lookups, saves, sidecars, decision, rate, hide } = bundled()
+		void rate()
+		await sidecars.flush()
+		decision.current = { ...UNDECIDED, rating: 5 }
 		void rate()
 
 		hide()
 		await flushPromises()
 
+		expect(saves).toHaveLength(2)
+		expect(lookups).toEqual([[11]])
+	})
+
+	// spec: XMP-008.21
+	it('neither looks up nor writes a waiting picture whose sidecar is unknown when the page hides, and writes it once idle after', async () => {
+		const { scheduler, lookups, saves, sidecars, rate, hide } = bundled()
+		void rate()
+
+		hide()
+		await flushPromises()
+		expect(lookups).toEqual([])
+		expect(saves).toEqual([])
+		expect(sidecars.waiting.value).toBe(PAIR)
+
+		scheduler.fire()
+		await flushPromises()
+		expect(lookups).toEqual([[11]])
 		expect(saves).toHaveLength(1)
 	})
 

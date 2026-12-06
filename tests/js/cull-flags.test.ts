@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { FlagAnswer, FlagItem } from '../../src/cull/flags-api.ts'
+import type { FlagAnswer, FlagItem, FlagSaveOptions } from '../../src/cull/flags-api.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,12 +19,14 @@ const row = (fileId: number) => ({ fileId, ...UNDECIDED, flag: 'picked' as const
 /** A save the test answers by hand, in the order the saves were sent. */
 function pendingApi() {
 	const sent: FlagItem[][] = []
+	const keepalive: boolean[] = []
 	const answers: ((answer: FlagAnswer | Error) => void)[] = []
-	const save = (items: readonly FlagItem[]) => {
+	const save = (items: readonly FlagItem[], options: FlagSaveOptions = {}) => {
 		sent.push([...items])
+		keepalive.push(options.keepalive ?? false)
 		return new Promise<FlagAnswer>((resolve, reject) => answers.push((answer) => answer instanceof Error ? reject(answer) : resolve(answer)))
 	}
-	return { api: { save, takeOver: vi.fn(async () => SAVED), saveSidecarEtags: vi.fn(async () => SAVED) }, sent, answers }
+	return { api: { save, takeOver: vi.fn(async () => SAVED), saveSidecarEtags: vi.fn(async () => SAVED) }, sent, keepalive, answers }
 }
 
 beforeEach(() => {
@@ -32,6 +34,28 @@ beforeEach(() => {
 })
 
 describe('useCullFlags', () => {
+	// spec: XMP-008.20
+	it('sends the waiting flags at once as keepalive when the page hides, and nothing twice', async () => {
+		const { api, sent, keepalive, answers } = pendingApi()
+		const flags = useCullFlags(api)
+
+		const first = flags.save([row(1)])
+		const waiting = flags.save([row(2)])
+		flags.hide()
+		flags.hide()
+		await flushPromises()
+		expect(sent).toEqual([[{ fileId: 1, flag: 'picked', keepRaw: false }], [{ fileId: 2, flag: 'picked', keepRaw: false }]])
+		expect(keepalive).toEqual([false, true])
+		expect(flags.pending.value).toBe(2)
+
+		answers[0]!(SAVED)
+		answers[1]!(SAVED)
+		await expect(first).resolves.toEqual(new Set())
+		await expect(waiting).resolves.toEqual(new Set())
+		expect(sent).toHaveLength(2)
+		expect(flags.pending.value).toBe(0)
+	})
+
 	// spec: XMP-003.38
 	it('sends the flag fields of a save only after the save before has answered', async () => {
 		const { api, sent, answers } = pendingApi()

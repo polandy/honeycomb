@@ -57,13 +57,13 @@ describe('folderPictureSource', () => {
 		expect(folderPictureSource(serverApi()).imageUrl(SINGLE, 1024)).toBe('3/1024?v=1234')
 	})
 
-	it('saves the flag rows and answers what the server skipped', async () => {
+	it('saves the flag rows as asked and answers what the server skipped', async () => {
 		const api = serverApi()
 		const rows = [{ fileId: 1, flag: 'picked', keepRaw: false }, { fileId: 2, flag: 'picked', keepRaw: false }] as const
 
-		const answer = await folderPictureSource(api).decide(rows)
+		const answer = await folderPictureSource(api).decide(rows, { keepalive: true })
 
-		expect(api.saveFlags).toHaveBeenCalledExactlyOnceWith(rows)
+		expect(api.saveFlags).toHaveBeenCalledExactlyOnceWith(rows, { keepalive: true })
 		expect(answer.skipped).toEqual([{ fileId: 2, reason: 'locked' }])
 	})
 

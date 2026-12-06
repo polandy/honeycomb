@@ -56,9 +56,9 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		return new PartialSaveError(rows.filter(({ fileId }) => left.has(fileId)), cause)
 	}
 
-	const queue = saveQueue<FlagItem, PictureId>(async (rows) => {
+	const queue = saveQueue<FlagItem, PictureId>(async (rows, keepalive) => {
 		const items = itemsOf(rows)
-		const { skipped } = await api.save(items).catch((error: unknown) => {
+		const { skipped } = await api.save(items, { keepalive }).catch((error: unknown) => {
 			throw error instanceof PartialFlagsError ? partialSave(rows, error) : error
 		})
 		rows.forEach(({ fileId }) => skippedIds.delete(fileId))
@@ -132,8 +132,13 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		}
 	}
 
+	/** Sends the waiting flag saves at once as `keepalive`, for a hiding page (XMP-008.20). */
+	function hide() {
+		queue.flushNow()
+	}
+
 	/** The flag rows waiting or sent and the sidecar ETags not yet recorded (XMP-008.19). */
 	const pending = computed(() => queued.value + recording.value)
 
-	return { save, takeOver, record, knownEtags, flush, pending }
+	return { save, takeOver, record, knownEtags, flush, hide, pending }
 }
