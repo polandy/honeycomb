@@ -117,9 +117,21 @@ through a `Proxy` around the listing and its file-id index (`counted.ts`), never
 |---|---|
 | One decision through the write path (`useCullSteps`, `useCullWrites`) | `READS_PER_DECISION` = 4 picture reads, whatever the listing size |
 | A select-all decision of all 20,000 pictures | `READS_PER_PICTURE` = 4 reads per picture; one flag save of 40,000 rows and one sidecar write of 20,000 photos |
+| One decision and its undo after a select-all, through the write path and the view | No `Map` or `Set` of 20,000 entries or more built (counted by stubbing both constructors) |
+| One decision under a filter that looks at decisions (the default flags among them) | At most one decision read per picture, no name comparison (no sort) |
+| One decision under filters that look at no decision (every flag or none, no rating, colour label or Keep RAW) | The view is not recomputed: no decision read, no name comparison |
 
 - The write path finds a row's picture through `pictureIndex` (`src/logic/picture-index.ts`),
   built once per listing in `useCull` and offered as `pictureOf`; a linear `pictures.find` by
   file id on that path fails the first test.
-- Not guarded yet: the copies of the decisions map and the stepped set per step, the `view`
-  computed and rendering.
+- The decisions by file id and the stepped file ids are `shallowRef`s changed in place
+  (`applyRows` in `src/logic/decision-change.ts`) and triggered once per step; `withRows` stays
+  the copying form for small inputs and is the oracle of `applyRows` and of undo across 5,000
+  rows (`undo-at-scale.test.ts`). Undo keeps working because a step stores its rows, not map
+  snapshots. A write gets the decisions before and after only for its rows' file ids
+  (`decisionsAt`).
+- The view (`src/cull/cull-view.ts`) sorts once per listing and sort order and filters the sorted
+  pictures in one pass; under filters that look at no decision it reads none, so a decision
+  leaves it alone.
+- Not guarded yet: the other per-decision passes over the pictures (progress, series), the
+  Immich cull's decisions by asset, and rendering.

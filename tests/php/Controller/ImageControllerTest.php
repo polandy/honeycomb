@@ -223,7 +223,7 @@ final class ImageControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $this->controller([], $preview, loggedIn: false)->warm([1])->getStatus());
 	}
 
-	// spec: IMAGES-001.23
+	// spec: IMAGES-001.24
 	public function testTheFixedPathAnswersLikeTheLegacyPath(): void {
 		$controller = $this->controller([7 => $this->image()], $this->previewOf('image/webp'));
 
@@ -234,13 +234,13 @@ final class ImageControllerTest extends TestCase {
 		$this->assertSame('private, max-age=31536000, immutable', $this->headersOf($response)['Cache-Control']);
 	}
 
-	// spec: IMAGES-001.23
+	// spec: IMAGES-001.24
 	public function testTheFixedPathKeepsTheErrorAnswers(): void {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller([7 => $this->image()])->image(7, 3, self::MTIME)->getStatus());
 		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller([])->image(7, 1024, self::MTIME)->getStatus());
 	}
 
-	// spec: IMAGES-001.23
+	// spec: IMAGES-001.24
 	public function testImageIsAGetRouteOnOneFixedPathWithoutAFileIdInIt(): void {
 		$method = new \ReflectionMethod(ImageController::class, 'image');
 
