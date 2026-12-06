@@ -9,22 +9,29 @@ namespace OCA\Honeycomb\Service\Trash;
 
 use OCA\Honeycomb\Service\Support\Pause;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 
 /** Keeps files of one name out of one trash bin second, since Nextcloud overwrites the earlier copy (ADR 0037). */
 final class TrashNameSpacing {
+	private const CACHE_PREFIX = 'honeycomb-trash-ended';
+	private const ENDED_SECONDS = 5;
+
 	/** @var array<string, int> the last second each name may have been trashed in, this request */
 	private array $lastSecond = [];
 
-	/** @var array<string, true> the lock keys this request holds */
-	private array $claimed = [];
+	/** The second a delete of each user's name last ended in, shared by the requests; Nextcloud frees a request's locks when it ends. */
+	private ICache $ended;
 
 	public function __construct(
 		private ITimeFactory $time,
 		private Pause $pause,
 		private ILockingProvider $locks,
+		ICacheFactory $caches,
 	) {
+		$this->ended = $caches->createDistributed(self::CACHE_PREFIX);
 	}
 
 	/**
@@ -53,30 +60,45 @@ final class TrashNameSpacing {
 	 * @return T
 	 */
 	public function trash(string $user, string $name, callable $trash): mixed {
-		while (!$this->clear([$name]) || !$this->claim($user, $name)) {
+		while (!$this->clear([$name]) || !$this->enter($user, $name)) {
 			$this->awaitNextSecond();
 		}
 		try {
 			return $trash();
 		} finally {
 			$this->lastSecond[$name] = $this->time->getTime();
+			$this->leave($user, $name);
 		}
 	}
 
-	/** Takes the name for this second and the next from every other request, as Nextcloud may read its clock after the boundary; the locks are never released, their keys name the second. */
-	private function claim(string $user, string $name): bool {
-		$now = $this->time->getTime();
+	/** Takes the name from every other request while this delete runs, unless a request ended its delete in the current second. */
+	private function enter(string $user, string $name): bool {
 		try {
-			foreach ([$now, $now + 1] as $second) {
-				$key = sprintf('honeycomb/trash/%s/%s/%d', $user, $name, $second);
-				if (!isset($this->claimed[$key])) {
-					$this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE);
-					$this->claimed[$key] = true;
-				}
-			}
-			return true;
+			$this->locks->acquireLock(self::busyKey($user, $name), ILockingProvider::LOCK_EXCLUSIVE);
 		} catch (LockedException) {
 			return false;
 		}
+		if ((int)$this->ended->get(self::endKey($user, $name)) >= $this->time->getTime()) {
+			$this->locks->releaseLock(self::busyKey($user, $name), ILockingProvider::LOCK_EXCLUSIVE);
+			return false;
+		}
+		return true;
+	}
+
+	/** Keeps the second the delete ended in, which Nextcloud may have stamped, for the requests that follow, then lets them in. */
+	private function leave(string $user, string $name): void {
+		try {
+			$this->ended->set(self::endKey($user, $name), $this->time->getTime(), self::ENDED_SECONDS);
+		} finally {
+			$this->locks->releaseLock(self::busyKey($user, $name), ILockingProvider::LOCK_EXCLUSIVE);
+		}
+	}
+
+	private static function busyKey(string $user, string $name): string {
+		return sprintf('honeycomb/trash/%s/%s', $user, $name);
+	}
+
+	private static function endKey(string $user, string $name): string {
+		return sprintf('%s/%s', $user, $name);
 	}
 }
