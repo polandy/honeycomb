@@ -18,6 +18,7 @@ use OCP\Lock\LockedException;
 final class TrashNameSpacing {
 	private const CACHE_PREFIX = 'honeycomb-trash-ended';
 	private const ENDED_SECONDS = 5;
+	private const NEVER = -1;
 
 	/** @var array<string, int> the last second each name may have been trashed in, this request */
 	private array $lastSecond = [];
@@ -78,8 +79,7 @@ final class TrashNameSpacing {
 		} catch (LockedException) {
 			return false;
 		}
-		$ended = $this->ended->get(self::endKey($user, $name));
-		if (is_int($ended) && $ended >= $this->time->getTime()) {
+		if ((int)($this->ended->get(self::endKey($user, $name)) ?? self::NEVER) >= $this->time->getTime()) {
 			$this->locks->releaseLock(self::busyKey($user, $name), ILockingProvider::LOCK_EXCLUSIVE);
 			return false;
 		}
