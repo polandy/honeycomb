@@ -47,10 +47,9 @@ function fakeLibrary(pages: Record<string, Record<number, LibraryPage>>, scans: 
 
 function mountFolders(api: LibraryApi, roots: readonly string[] | null = ['/Photos']) {
 	const shownRoots = ref<readonly string[] | null>(roots)
-	const errors: string[] = []
 	const flush = vi.fn(async () => undefined)
-	const folders = useFolders(api, { roots: () => shownRoots.value, flush, toastError: (message) => errors.push(message) })
-	return { folders, roots: shownRoots, errors, flush }
+	const folders = useFolders(api, { roots: () => shownRoots.value, flush })
+	return { folders, roots: shownRoots, flush }
 }
 
 describe('useFolders', () => {
@@ -169,16 +168,21 @@ describe('useFolders', () => {
 	})
 
 	// spec: FOLDERS-007.8
-	it('keeps the rows and ends the strip when a scan fails', async () => {
+	it('keeps the rows, ends the strip and flags the failed update without a toast when a scan fails', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
 		const { api } = fakeLibrary({ '/Photos': { 0: page([A], null, { done: 7, total: 12 }) } })
-		const { folders, errors } = mountFolders(api)
+		const { folders } = mountFolders(api)
 		await flushPromises()
 
 		expect(folders.rows.value).toEqual([A])
 		expect(folders.state.value).toBe('ready')
 		expect(folders.updating.value).toBeNull()
-		expect(errors).toEqual(['Could not update the folders.'])
+		expect(folders.updateFailed.value).toBe(true)
+
+		const pages = { '/Photos': { 0: page([A]) } }
+		const again = mountFolders(fakeLibrary(pages).api)
+		await flushPromises()
+		expect(again.folders.updateFailed.value).toBe(false)
 	})
 
 	it('drops the answer of a read the next one overtook', async () => {
