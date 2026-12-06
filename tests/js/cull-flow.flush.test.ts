@@ -57,7 +57,7 @@ describe('useCull: flushing the sidecar writes', () => {
 
 		settle[0]!()
 		await flush
-		expect(writes).toEqual([['IMG_2', 'IMG_9']])
+		expect(writes).toEqual([['IMG_9', 'IMG_2']])
 	})
 
 	// spec: XMP-003.30

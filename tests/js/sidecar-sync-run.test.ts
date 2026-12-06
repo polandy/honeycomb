@@ -126,6 +126,23 @@ describe('useSidecarSync: write', () => {
 		expect(textOf(readXmp(saves[1]![0]!.bytes), 'xmp:Rating')).toBe('2')
 	})
 
+	// spec: XMP-003.56
+	it('reads a sidecar again after a timed-out save before it writes it once more, over the bytes that landed', async () => {
+		const landed = serializeXmp(packetOf({ 'xmp:Rating': '4', 'xmp:Label': 'Red' }), CANONICAL_TIME)
+		const { sidecars, lookups, saves, lookupAnswer } = sync((item, call) => (call === 1 && 'fileId' in item ? { result: 'failed' } : saved('fileId' in item ? item.fileId : 30)))
+
+		const first = await sidecars.write([PAIR], decisionOf({ ...UNDECIDED, rating: 4 }))
+		lookupAnswer.current = () => ({ result: 'read', bytes: landed, etag: 'landed', size: landed.length, mtime: 200 })
+		await sidecars.write([PAIR], decisionOf({ ...UNDECIDED, rating: 2 }), ['rating'])
+
+		expect(first.failed.map(({ reason }) => reason)).toEqual(['failed'])
+		expect(lookups).toEqual([[11], [11]])
+		const again = saves[1]!.find((item) => 'fileId' in item && item.fileId === 11)!
+		expect(again).toMatchObject({ fileId: 11, etag: 'landed', size: landed.length })
+		expect(textOf(readXmp(again.bytes), 'xmp:Rating')).toBe('2')
+		expect(textOf(readXmp(again.bytes), 'xmp:Label')).toBe('Red')
+	})
+
 	// spec: XMP-003.8, XMP-003.13
 	it('reports a sidecar that changed again', async () => {
 		const { sidecars, failures } = sync((item) => ('fileId' in item ? { result: 'changed' } : saved(30)))

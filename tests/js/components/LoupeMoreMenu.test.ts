@@ -8,7 +8,7 @@ import { ActionsStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
-function mountMenu(props: Partial<{ movable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean }> = {}) {
+function mountMenu(props: Partial<{ movable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null }> = {}) {
 	return mount(LoupeMoreMenu, {
 		props: { movable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
 		global: { stubs: { NcActions: ActionsStub } },
@@ -23,6 +23,18 @@ describe('LoupeMoreMenu', () => {
 
 		expect(wrapper.find('[data-actions]').attributes('data-actions')).toBe('More')
 		expect(entries(wrapper)).toEqual(['Move this photo', 'Filmstrip', 'Show flag buttons'])
+	})
+
+	// spec: LOUPE-001.35
+	it('adds Fullscreen and Nextcloud navigation when the header folds them in, and emits their toggles', async () => {
+		const wrapper = mountMenu({ fullscreen: false, navigationShown: true })
+
+		expect(entries(wrapper)).toEqual(['Move this photo', 'Filmstrip', 'Show flag buttons', 'Fullscreen', 'Nextcloud navigation'])
+		const boxes = wrapper.findAll('input[type="checkbox"]')
+		await boxes[2]!.setValue(true)
+		await boxes[3]!.setValue(false)
+		expect(wrapper.emitted('toggleFullscreen')).toHaveLength(1)
+		expect(wrapper.emitted('update:navigationShown')).toEqual([[false]])
 	})
 
 	// spec: LOUPE-001.31

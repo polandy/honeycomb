@@ -21,7 +21,8 @@ import { logger } from '../shared/logger.ts'
 /** What the writes read of the open cull of Nextcloud folders. */
 export interface CullWriteState {
 	readonly decisions: ShownDecisions
-	readonly pictures: () => readonly Picture<ListingEntry>[]
+	/** The listed picture a file id belongs to, from the listing's index. */
+	readonly pictureOf: (fileId: PictureId) => Picture<ListingEntry> | undefined
 	/** Whether a step on the picture is saved and written through (XMP-008.12). */
 	readonly writesThrough: (picture: Picture<ListingEntry>) => boolean
 	/** Whether the flag fields are written through to the sidecars too (XMP-003.43). */
@@ -49,8 +50,7 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		let roundFailed = false
 		const answered = (failed: boolean) => (notSaved.value = roundFailed ||= failed)
 		const fields = changedFields(rows, before)
-		const fileIds = new Set(rows.map(({ fileId }) => fileId))
-		const written = state.pictures().filter((picture) => memberIds(picture).some((fileId) => fileIds.has(fileId)) && state.writesThrough(picture))
+		const written = [...new Set(rows.flatMap(({ fileId }) => state.pictureOf(fileId) ?? []))].filter((picture) => state.writesThrough(picture))
 		const writtenRows = rowsOf(rows, written)
 		const flagFields = fields.filter((field) => FLAG_FIELDS.includes(field))
 		const sidecarFields = fields.filter((field) => !FLAG_FIELDS.includes(field))
