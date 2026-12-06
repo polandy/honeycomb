@@ -33,7 +33,7 @@ function configMessages(config) {
 }
 
 /**
- * Returns the config, or throws naming each message that lacks "use … instead" or a lint-rules.md anchor.
+ * Returns the config, or throws naming each message that lacks "use ... instead" or a lint-rules.md anchor.
  *
  * @param {import('eslint').Linter.Config[]} config the flat config
  * @param {string[]} customRuleMessages the messages of the in-repo rules

@@ -5,7 +5,7 @@
 const TEXT_PROPERTIES = new Set(['message', 'stack', 'toString'])
 const WRAPPERS = new Set(['TSAsExpression', 'TSNonNullExpression', 'TSTypeAssertion', 'TSSatisfiesExpression'])
 const TEXT_FUNCTIONS = new Set(['String', 'JSON.stringify'])
-export const MESSAGE = 'Raw error text never reaches the user: log the error and show a t() sentence (docs/dev/conventions.md §3).'
+export const MESSAGE = 'Raw error text must not reach the user. Use logger.error plus a t() sentence instead (docs/dev/lint-rules.md#raw-error-text).'
 
 /**
  * The dotted name of a called function, such as `JSON.stringify`.
