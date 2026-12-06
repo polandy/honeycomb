@@ -15,7 +15,7 @@ final class PictureGroupsTest extends TestCase {
 	/**
 	 * @param list<string> $paths
 	 * @param ?array{string, string} $subfolders
-	 * @return list<array{members: list<string>, sidecars: list<string>}> the groups by path, in walk order
+	 * @return list<array{members: list<string>, sidecars: list<string>}> the groups by path, by the walk position of its first member
 	 */
 	private function groupsOf(array $paths, ?array $subfolders = null): array {
 		return array_map(
@@ -65,5 +65,18 @@ final class PictureGroupsTest extends TestCase {
 	// spec: LISTING-001.6
 	public function testFilesOfNeitherRoleAreNoPicture(): void {
 		$this->assertSame([], $this->groupsOf(['/P/clip.mov', '/P/.jpg', '/P/orphan.xmp']));
+	}
+
+	// spec: LISTING-001.25
+	public function testAFolderLargerThanABatchIsGroupedWholeAndInWalkOrder(): void {
+		$count = 6_000;
+		$paths = [...array_map(static fn (int $n): string => "/P/IMG_$n.JPG", range(0, $count - 1)), '/Q/ONLY.JPG', ...array_map(static fn (int $n): string => "/P/IMG_$n.NEF", range(0, $count - 1))];
+
+		$groups = $this->groupsOf($paths);
+
+		$this->assertCount($count + 1, $groups);
+		$this->assertSame(['/Q/ONLY.JPG'], $groups[0]['members']);
+		$this->assertSame(['/P/IMG_0.NEF', '/P/IMG_0.JPG'], $groups[1]['members']);
+		$this->assertSame(['/P/IMG_5999.NEF', '/P/IMG_5999.JPG'], $groups[$count]['members']);
 	}
 }

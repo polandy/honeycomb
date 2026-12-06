@@ -20,14 +20,17 @@ final class CutGroups {
 	public static function of(array $paths, PairingExtensions $extensions, ?array $subfolders): array {
 		$groups = [];
 		$owned = [];
-		foreach (PictureGroups::of($paths, $extensions, $subfolders) as $picture) {
+		$pictures = PictureGroups::of($paths, $extensions, $subfolders);
+		foreach ($pictures as $index => &$picture) {
 			[$folder, $base] = self::place($paths[$picture['members'][0]], $subfolders);
 			$id = $folder . '/' . $base;
 			$groups[$id] ??= ['keys' => [], 'pictures' => 0, 'folder' => $folder, 'base' => $base];
 			array_push($groups[$id]['keys'], ...$picture['members'], ...$picture['sidecars']);
 			$groups[$id]['pictures']++;
 			array_push($owned, ...$picture['sidecars']);
+			unset($pictures[$index]);
 		}
+		unset($picture, $pictures);
 		$owned = array_flip($owned);
 		foreach ($paths as $key => $path) {
 			if (isset($owned[$key]) || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== self::SIDECAR) {
