@@ -71,13 +71,32 @@ final class SidecarWriter {
 		$previous = $this->previousMTime($existing);
 		try {
 			$saved = $existing === null ? $folder->newFile($name, $sidecar->bytes) : $this->replace($existing, $sidecar->bytes);
+			$size = $this->storedSize($saved, strlen($sidecar->bytes));
+			if ($size instanceof SidecarResult) {
+				return ['result' => $size];
+			}
 			$foreign = $sidecar instanceof ExistingSidecar && $sidecar->foreign;
 			array_push($written, ...array_map(static fn (?int $mtime): array => ['mtime' => $mtime, 'foreign' => $foreign], $previous));
 			array_push($counts, ...$sidecar->counts);
-			return ['result' => SidecarResult::Saved, 'fileId' => $saved->getId(), 'etag' => $saved->getEtag(), 'size' => $saved->getSize(), 'mtime' => $saved->getMTime()];
+			return ['result' => SidecarResult::Saved, 'fileId' => $saved->getId(), 'etag' => $saved->getEtag(), 'size' => $size, 'mtime' => $saved->getMTime()];
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotEnoughSpaceException|NotPermittedException|LockedException|NotFoundException|AlreadyExistsException $e) {
 			return ['result' => $this->resultOf($e, $existing?->getId())];
 		}
+	}
+
+	/** The size the node reports after the write, or `failed` when it cannot be read or differs from the bytes sent (XMP-002.18). */
+	private function storedSize(File $saved, int $sent): int|float|SidecarResult {
+		try {
+			$stored = $saved->getSize();
+		} catch (InvalidPathException|NotFoundException $e) {
+			$this->logger->error('The size of a saved sidecar could not be read', ['fileId' => $saved->getId(), 'exception' => $e]);
+			return SidecarResult::Failed;
+		}
+		if ($stored !== $sent) {
+			$this->logger->error('A sidecar was stored with another size than sent', ['fileId' => $saved->getId(), 'expected' => $sent, 'stored' => $stored]);
+			return SidecarResult::Failed;
+		}
+		return $stored;
 	}
 
 	/**

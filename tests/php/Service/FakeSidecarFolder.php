@@ -38,6 +38,9 @@ trait FakeSidecarFolder {
 	/** @var array<string, \Throwable> failures by step: `newFile`, `putContent` */
 	private array $failures = [];
 	private bool $creatable = true;
+	/** Bytes the storage reports less than were sent, once something was written. */
+	private int $sizeLoss = 0;
+	private ?\Throwable $sizeFailure = null;
 	private bool $updateable = true;
 	/** The bytes the folder's storage has left, or a negative `FileInfo::SPACE_*` when unknown. */
 	private int|float $freeSpace = FileInfo::SPACE_UNKNOWN;
@@ -68,7 +71,12 @@ trait FakeSidecarFolder {
 		$file->method('getPath')->willReturn(self::FOLDER . "/$name");
 		$file->method('getMimetype')->willReturn(str_ends_with($name, '.xmp') ? 'application/octet-stream' : 'image/jpeg');
 		$file->method('getEtag')->willReturnCallback(fn (): string => hash('xxh3', $this->disk[$name]));
-		$file->method('getSize')->willReturnCallback(fn (): int => strlen($this->disk[$name]));
+		$file->method('getSize')->willReturnCallback(function () use ($name): int {
+			if ($this->events !== [] && $this->sizeFailure !== null) {
+				throw $this->sizeFailure;
+			}
+			return strlen($this->disk[$name]) - ($this->events !== [] ? $this->sizeLoss : 0);
+		});
 		$file->method('getMTime')->willReturnCallback(function () use ($name): int {
 			[$failure, $this->mtimeFailure] = [$this->mtimeFailure, null];
 			return $failure !== null ? throw $failure : $this->mtimes[$name] ?? 1_700_000_000 + count($this->events);
