@@ -230,8 +230,8 @@ final class ImageControllerTest extends TestCase {
 		$response = $controller->image(7, 1024, self::MTIME);
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame('private, max-age=31536000, immutable', $response->getHeaders()['Cache-Control']);
-		$this->assertSame('"7-' . self::MTIME . '-1024"', $response->getHeaders()['ETag']);
+		$this->assertSame('7-' . self::MTIME . '-1024', $response->getETag());
+		$this->assertSame('private, max-age=31536000, immutable', $this->headersOf($response)['Cache-Control']);
 	}
 
 	// spec: IMAGES-001.23
