@@ -7,7 +7,7 @@ import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { Calendar, ImmichFilters, RequestFilters, TimeOption } from '../logic/immich-filters.ts'
 import type { ListingAnchor } from '../logic/immich-paging.ts'
-import type { AdoptedRating, WrittenState } from '../logic/immich-write-plan.ts'
+import type { AdoptedRating, WrittenState, WriteState } from '../logic/immich-write-plan.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
@@ -276,10 +276,23 @@ export function useImmichCull(context: ImmichCullContext) {
 		})))
 	}
 
+	/** The state last written to Immich for the picture, `null` before its first write. */
+	function writtenOf(picture: Picture<SourceEntry>): WrittenState | null {
+		const { assetId, written } = entries.get(imageMember(picture).fileId)!
+		return writtenSince.value.get(assetId) ?? written
+	}
+
 	/** Whether the picture's shown decision differs from what was last written to Immich (IMMICH-004.32). */
 	function pendingOf(picture: Picture<SourceEntry>): boolean {
-		const { assetId, written } = entries.get(imageMember(picture).fileId)!
-		return isPending({ decision: core.decisionOf(picture), written: writtenSince.value.get(assetId) ?? written })
+		return isPending({ decision: core.decisionOf(picture), written: writtenOf(picture) })
+	}
+
+	/** What the loupe says of the picture: pending, written, or nothing to write (IMMICH-004.44). */
+	function writeStateOf(picture: Picture<SourceEntry>): WriteState {
+		if (pendingOf(picture)) {
+			return 'pending'
+		}
+		return writtenOf(picture) === null ? 'nothing' : 'written'
 	}
 
 	/** Drops the assets moved to Immich's trash from the loaded pages and asks the counts again (IMMICH-004.33). */
@@ -295,5 +308,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, activeFilters, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), filters, filtersChanged, activeFilters, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, writeStateOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
 }
