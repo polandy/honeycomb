@@ -8,7 +8,7 @@ import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
 
-import { useTemplateRef } from 'vue'
+import { useTemplateRef, watch } from 'vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
@@ -19,6 +19,13 @@ const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, 
 const { folderSet } = cull
 const { shown } = loupe
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
+
+/** Reads the shown picture's sidecars first (XMP-003.55). */
+watch(() => shown.value?.pictures[shown.value.index], (picture) => {
+	if (picture !== undefined) {
+		cull.readFirst(listedPicture(picture))
+	}
+}, { immediate: true })
 
 /** Decides the shown picture, offering *Reject the other N* after a Pick. */
 function decideShown(intent: DecisionIntent, picture: Picture<SourceEntry>) {
@@ -55,6 +62,7 @@ defineExpose({ loupe: photoLoupe })
 		:tagsOf="cull.tags.tagsOf"
 		:writabilityOf="cull.writabilityOf"
 		:staleSidecarOf="staleSidecarOf"
+		:sidecarsLoadingOf="cull.isUnread"
 		:unsaved="unsaved"
 		:storage="storage"
 		:viewState="viewState"
