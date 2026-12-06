@@ -4,13 +4,14 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder } from './cull.ts'
+import { cullFolder, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 
 const PHONE = { width: 390, height: 844 }
 const TABLET_PORTRAIT = { width: 820, height: 1180 }
 const TABLET_11_PORTRAIT = { width: 834, height: 1194 }
 const DESKTOP = { width: 1280, height: 800 }
+const DESKTOP_WIDE = { width: 1440, height: 900 }
 /** Controls whose centres lie closer than this share a row. */
 const ROW_TOLERANCE_PX = 12
 
@@ -85,6 +86,32 @@ test('keeps Review rejects and Compare series in the toolbar on a desktop, and R
 	await expect(page.getByRole('button', { name: 'Remove RAWs… 0' })).toBeVisible()
 	await expect(page.getByRole('button', { name: /^Review rejects 0/ })).toBeDisabled()
 	await expect(page.getByRole('button', { name: /^Compare series \d/ })).toBeHidden()
+})
+
+// spec: GRID-001.17
+test('keeps one row on a 1440 px desktop with a filter active and Resume offered', async ({ page }) => {
+	await page.setViewportSize(DESKTOP_WIDE)
+	await page.goto('/index.php/apps/honeycomb/')
+	await resetViewState(page)
+	const folder = `Toolbar ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	for (const name of ['IMG_0001', 'IMG_0002', 'IMG_0003']) {
+		await upload(page, `${folder}/${name}.jpg`, JPEG)
+	}
+	await cullFolder(page, folder)
+	await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
+	const loupe = page.getByRole('dialog', { name: 'Loupe' })
+	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+	const saved = page.waitForResponse((response) => response.url().endsWith('/api/v1/positions') && response.request().method() === 'PUT' && response.ok())
+	await page.keyboard.press('ArrowRight')
+	await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
+	await saved
+	await cullFolder(page, folder)
+
+	await page.locator('.flag-filter').getByRole('button', { name: 'Picked' }).click()
+	await expect(page.getByRole('button', { name: 'Continue where you left off' })).toBeVisible()
+	await expect(page.getByRole('button', { name: /^Filters \(1\)/ })).toBeVisible()
+	expect(await toolbarRows(page)).toBe(1)
 })
 
 // spec: GRID-001.17, GRID-002.13
