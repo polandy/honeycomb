@@ -17,7 +17,7 @@ async function mountRootTree(rootPicker: boolean) {
 }
 
 describe('FolderTree as the root picker', () => {
-	// spec: FOLDERS-007.26
+	// spec: FOLDERS-007.27
 	it('shows no orphaned sidecar note, which is no help in choosing a root', async () => {
 		const wrapper = await mountRootTree(true)
 
@@ -25,14 +25,14 @@ describe('FolderTree as the root picker', () => {
 		expect(item(wrapper, 'Photos').find('.folder-tree__count').exists()).toBe(true)
 	})
 
-	// spec: FOLDERS-007.26
+	// spec: FOLDERS-007.27
 	it('keeps the note elsewhere', async () => {
 		const wrapper = await mountRootTree(false)
 
 		expect(wrapper.find('.folder-tree__orphans').exists()).toBe(true)
 	})
 
-	// spec: FOLDERS-007.26
+	// spec: FOLDERS-007.27
 	it('marks a folder without photos "no photos" where its count would stand, and none with photos', async () => {
 		const wrapper = await mountRootTree(true)
 
@@ -43,14 +43,14 @@ describe('FolderTree as the root picker', () => {
 		expect(item(wrapper, '.hidden').find('.folder-tree__count').exists()).toBe(false)
 	})
 
-	// spec: FOLDERS-007.26
+	// spec: FOLDERS-007.27
 	it('marks nothing "no photos" outside the root picker', async () => {
 		const wrapper = await mountRootTree(false)
 
 		expect(item(wrapper, 'Day 10').find('.folder-tree__count').exists()).toBe(false)
 	})
 
-	// spec: FOLDERS-007.26
+	// spec: FOLDERS-007.27
 	it('gives the folder name room on a phone through its own class', async () => {
 		expect((await mountRootTree(true)).find('.folder-tree').classes()).toContain('folder-tree--roots')
 		expect((await mountRootTree(false)).find('.folder-tree').classes()).not.toContain('folder-tree--roots')

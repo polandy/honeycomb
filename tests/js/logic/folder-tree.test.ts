@@ -266,7 +266,7 @@ describe('visibleRows outside the library roots', () => {
 describe('rowNoPhotos', () => {
 	const sized = (own: number | null, below: number | null, hasSubfolders: boolean): TreeFolder => ({ ...folder('/F', hasSubfolders), pictures: own, picturesBelow: below })
 
-	// spec: FOLDERS-007.26
+	// spec: FOLDERS-007.27
 	it.each([
 		['a folder without subfolders and without pictures', sized(0, 0, false), false, true],
 		['a collapsed folder with nothing below it', sized(0, 0, true), false, true],

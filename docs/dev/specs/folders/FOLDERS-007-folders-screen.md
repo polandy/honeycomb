@@ -269,7 +269,7 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 *Mark done*, *Reopen*, *Cull new* and the toast with *Undo*: FOLDERS-008. The roots in *Settings* and
 the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDERS-003.
 
-### FOLDERS-007.26 – The root picker is easy to read
+### FOLDERS-007.27 – The root picker is easy to read
 
 - **Given** the setup's folder tree on a phone, with folders that hold sidecars, pictures and none
 - **When** it lists them
@@ -277,14 +277,14 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
   where its count would stand; the folder name wraps over lines and the count drops below it,
   so the name is never cut to a few letters
 
-### FOLDERS-007.27 – The new root comes into view
+### FOLDERS-007.28 – The new root comes into view
 
 - **Given** the setup on a phone, whose tree fills the screen
 - **When** the user presses *Add as root* and the root is added
 - **Then** the page scrolls so that the new root in the list and *Show folders* are in view; a
   refused folder or a *Remove* does not scroll
 
-### FOLDERS-007.28 – The privacy link has a chevron
+### FOLDERS-007.29 – The privacy link has a chevron
 
 - **Given** the setup
 - **When** it shows *Your files and privacy*
@@ -304,6 +304,6 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-11-30 | The grid toolbar's house icon is *Home* and shows *Folders* (FOLDERS-007.15) |
 | 2026-12-05 | *Library* and *Open folders…* in the navigation, one filled main button, the whole card culls (.16, .24; review 2026-12-02 D2, U3) |
 | 2026-12-03 | The note of folders without photos (FOLDERS-007.23, review 2026-12-02 U2) |
-| 2026-12-06 | .26 the root picker without sidecar counts, with "no photos" and room for the name, .27 the new root in view, .28 a chevron on the privacy link (owner, #120) |
+| 2026-12-06 | .27 the root picker without sidecar counts, with "no photos" and room for the name, .28 the new root in view, .29 a chevron on the privacy link (owner, #120) |
 | 2026-12-06 | Failure and counting states of the progress card, chips and level card (FOLDERS-007.25) |
 | 2026-12-06 | The *Continue* card (.26) |

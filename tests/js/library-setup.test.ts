@@ -61,7 +61,7 @@ describe('LibrarySetup', () => {
 		expect(link.attributes('rel')).toBe('nofollow noreferrer noopener')
 	})
 
-	// spec: FOLDERS-007.28
+	// spec: FOLDERS-007.29
 	it('ends the privacy disclosure in a chevron', () => {
 		const wrapper = mountSetup()
 
@@ -69,12 +69,12 @@ describe('LibrarySetup', () => {
 		expect(wrapper.find('a svg').attributes('aria-hidden')).toBe('true')
 	})
 
-	// spec: FOLDERS-007.26
+	// spec: FOLDERS-007.27
 	it('tells the tree it is the root picker', () => {
 		expect(mountSetup().findComponent(FolderTree).props('rootPicker')).toBe(true)
 	})
 
-	// spec: FOLDERS-007.27
+	// spec: FOLDERS-007.28
 	it('brings the roots and Show folders into view after Add as root', async () => {
 		const scrolled: Element[] = []
 		const original = Element.prototype.scrollIntoView
@@ -91,7 +91,7 @@ describe('LibrarySetup', () => {
 		}
 	})
 
-	// spec: FOLDERS-007.27
+	// spec: FOLDERS-007.28
 	it('does not scroll when a root is removed or a folder is refused', async () => {
 		const scrolled: Element[] = []
 		const original = Element.prototype.scrollIntoView
