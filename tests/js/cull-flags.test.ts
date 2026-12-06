@@ -278,12 +278,13 @@ describe('useCullFlags', () => {
 		const saved = useCullFlags(api).save([row(1), row(2), row(3)])
 		await flushPromises()
 
-		answers[0]!({ isAxiosError: true, response: undefined } as unknown as Error)
+		const offline = Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
+		answers[0]!(offline)
 		await flushPromises()
 		found[0]!([held(1, 'picked'), held(2, 'rejected')])
 
 		await expect(saved).resolves.toEqual(new Map([[2, { flag: 'rejected', keepRaw: false }], [3, null]]))
-		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', { error: { isAxiosError: true, response: undefined } })
+		expect(logger.error).toHaveBeenCalledWith('Could not save the flags; they are taken back', { error: offline })
 	})
 
 	// spec: DECISIONS-001.44

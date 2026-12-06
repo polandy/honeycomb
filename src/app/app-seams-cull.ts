@@ -12,7 +12,7 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 
 import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, imageUrl, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes } from '../api/index.ts'
-import { saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
+import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
 import { hashInWorkers } from '../hashes/visual-hashes.ts'
@@ -50,7 +50,7 @@ export const CULL_SEAMS = {
 	saveVisualHashes,
 	measureImage: measureInWorkers(HASH_WORKERS, imageUrl),
 	saveQualityValues,
-	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), takeOver: takeOverFlags, saveSidecarEtags }),
+	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,
 	trashPictures: apiTrashPictures,

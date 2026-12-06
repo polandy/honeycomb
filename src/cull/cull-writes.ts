@@ -12,6 +12,7 @@ import type { SidecarWrites } from './cull-seams.ts'
 import { readonly, shallowRef } from 'vue'
 import { changedFields, takenBack } from '../logic/decision-change.ts'
 import { FLAG_FIELDS, pictureDecision } from '../logic/decision.ts'
+import { withHeldFlags } from '../logic/flag-settle.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { countsByRow, fieldCounts, flagCounts } from '../logic/stats-counts.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -42,7 +43,7 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 	const notSaved = shallowRef(false)
 	const decisionOf = (picture: Picture<ListingEntry>) => pictureDecision(picture, state.decisions.decided.value)
 
-	/** Saves the flags of the rows changed from `before` and writes their fields through with what they count, by the sign; a failed save, or a failed write of a field other than a flag, is taken back (XMP-003.37, .38, .44, XMP-008.15, .17, STATS-001). */
+	/** Saves the flags of the rows changed from `before` and writes their fields through with what they count, by the sign; a failed save, or a failed write of a field other than a flag, is taken back, to the server's state where it holds another (XMP-003.37, .38, .44, XMP-008.15, .17, STATS-001). */
 	function write(rows: readonly StoredDecision[], before: ReadonlyMap<PictureId, Decision>, sign: CountSign) {
 		const after = state.decisions.decided.value
 		let roundFailed = false
@@ -59,8 +60,9 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 				const back = written.filter((picture) => memberIds(picture).some((fileId) => notSavedIds.has(fileId)))
 				answered(back.length > 0)
 				if (back.length > 0) {
-					takeBack(rowsOf(writtenRows, back), before, flagFields)
-					state.onFlagsNotSaved(back.map((picture) => ({ picture, from: pictureDecision(picture, before).flag, to: pictureDecision(picture, after).flag })))
+					const restored = withHeldFlags(before, notSavedIds)
+					takeBack(rowsOf(writtenRows, back), restored, flagFields)
+					state.onFlagsNotSaved(back.map((picture) => ({ picture, from: pictureDecision(picture, restored).flag, to: pictureDecision(picture, after).flag })))
 				}
 			}), 'Could not save the flags')
 		}

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Service\Decision\FlagService;
+use OCA\Honeycomb\Service\Flag\FlagLookup;
 use OCA\Honeycomb\Service\Source\FolderPictureSource;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -26,6 +27,7 @@ final class FlagController extends Controller {
 		private ApiResponse $api,
 		private FlagService $flags,
 		private FolderPictureSource $source,
+		private FlagLookup $lookup,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -36,6 +38,13 @@ final class FlagController extends Controller {
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function save(array $flags = []): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->source->decide($user, $flags)));
+	}
+
+	/** Answers the flags of the photos given the user reaches (DECISIONS-001.45). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/flags/lookup')]
+	public function lookup(array $fileIds = []): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['flags' => $this->lookup->lookup($user, $fileIds)]));
 	}
 
 	/** Inserts the flags given of the files the user reaches that have none yet (ADR 0040). */
