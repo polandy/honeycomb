@@ -17,17 +17,28 @@ use OCP\Files\NotPermittedException;
 use OCP\IImage;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 final class RawPreviewProviderTest extends TestCase {
-	private const string JPEG = "\xFF\xD8\xFF\xC0\x00\x04ab\xFF\xDA\x00\x04cdscan\xFF\xD9";
+	private const string JPEG = "\xFF\xD8\xFF\xC0\x00\x08\x08\x00\x10\x00\x10\x01\xFF\xDA\x00\x04cdscan\xFF\xD9";
 
-	private function provider(?IImage $decoded, ?string &$decodedBytes = null): RawPreviewProvider {
+	/** @var list<string> */
+	private array $decodedCalls = [];
+
+	private function provider(?IImage $decoded, ?string &$decodedBytes = null, ?LoggerInterface $logger = null): RawPreviewProvider {
 		$decoder = $this->createStub(JpegDecoder::class);
-		$decoder->method('decode')->willReturnCallback(static function (string $jpeg) use ($decoded, &$decodedBytes): ?IImage {
+		$decoder->method('decode')->willReturnCallback(function (string $jpeg) use ($decoded, &$decodedBytes): ?IImage {
 			$decodedBytes = $jpeg;
+			$this->decodedCalls[] = $jpeg;
 			return $decoded;
 		});
-		return new RawPreviewProvider(new EmbeddedJpeg(), $decoder);
+		return new RawPreviewProvider(new EmbeddedJpeg(), $decoder, $logger ?? $this->createStub(LoggerInterface::class));
+	}
+
+	/** A JPEG declaring `$width` x `$height`, padded with `$padding` bytes of scan. */
+	private static function sized(int $width, int $height, int $padding = 0): string {
+		$frame = pack('Cnn', 8, $height, $width) . "\x01";
+		return "\xFF\xD8\xFF\xC0" . pack('n', strlen($frame) + 2) . $frame . "\xFF\xDA\x00\x04cd" . str_repeat('s', $padding) . "\xFF\xD9";
 	}
 
 	private function raw(string $content): File {
@@ -131,5 +142,67 @@ final class RawPreviewProviderTest extends TestCase {
 
 		$this->assertSame($thumbnail, $this->provider($thumbnail, $decodedBytes)->getThumbnail($this->raw($content), 256, 256));
 		$this->assertSame(self::JPEG, $decodedBytes);
+	}
+
+	// spec: IMAGES-001.23
+	public function testNeverDecodesAnEmbeddedJpegAboveThePixelLimit(): void {
+		$huge = self::sized(65535, 65535);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('debug');
+		$file = $this->raw("II*\0" . $huge);
+
+		$this->assertNull($this->provider($this->createStub(IImage::class), logger: $logger)->getThumbnail($file, 256, 256));
+		$this->assertSame([], $this->decodedCalls);
+	}
+
+	// spec: IMAGES-001.23
+	public function testDecodesAJpegAtThePixelLimitAsControl(): void {
+		$atLimit = self::sized(12000, 10000);
+		$this->assertSame(RawPreviewProvider::MAX_PIXELS, 12000 * 10000);
+		$image = $this->createStub(IImage::class);
+
+		$this->assertSame($image, $this->provider($image)->getThumbnail($this->raw("II*\0" . $atLimit), 256, 256));
+		$this->assertSame([$atLimit], $this->decodedCalls);
+	}
+
+	// spec: IMAGES-001.23
+	public function testRefusesAJpegOneAboveThePixelLimit(): void {
+		$this->assertNull($this->provider($this->createStub(IImage::class))->getThumbnail($this->raw("II*\0" . self::sized(12001, 10000)), 256, 256));
+		$this->assertSame([], $this->decodedCalls);
+	}
+
+	// spec: IMAGES-001.23
+	public function testRefusesZeroDimensionsAndUnreadableHeaders(): void {
+		$image = $this->createStub(IImage::class);
+		$zeroWidth = self::sized(0, 4000);
+		$zeroHeight = self::sized(6000, 0);
+		$truncated = "\xFF\xD8\xFF\xC0\x00\x04\x08\x0F\xFF\xDA\x00\x04cd\xFF\xD9";
+
+		foreach ([$zeroWidth, $zeroHeight, $truncated] as $jpeg) {
+			$this->assertNull($this->provider($image)->getThumbnail($this->raw("II*\0" . $jpeg), 256, 256));
+		}
+		$this->assertSame([], $this->decodedCalls);
+	}
+
+	// spec: IMAGES-001.23
+	public function testFallsThroughToTheNextSmallerJpegWhenTheLargestIsTooBig(): void {
+		$huge = self::sized(65535, 65535, 500);
+		$fine = self::sized(6000, 4000, 100);
+		$smaller = self::sized(1000, 800, 10);
+		$image = $this->createStub(IImage::class);
+
+		$thumbnail = $this->provider($image)->getThumbnail($this->raw("II*\0" . $smaller . "\0" . $huge . "\0" . $fine), 256, 256);
+
+		$this->assertSame($image, $thumbnail);
+		$this->assertSame([$fine], $this->decodedCalls);
+	}
+
+	// spec: IMAGES-001.23
+	public function testStopsAtTheFirstJpegThatDoesNotDecode(): void {
+		$larger = self::sized(6000, 4000, 100);
+		$smaller = self::sized(1000, 800, 10);
+
+		$this->assertNull($this->provider(null)->getThumbnail($this->raw("II*\0" . $larger . "\0" . $smaller), 256, 256));
+		$this->assertSame([$larger], $this->decodedCalls);
 	}
 }

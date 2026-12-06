@@ -16,12 +16,22 @@ final class EmbeddedJpeg {
 	private const int STUFFED_ZERO = 0x00;
 	private const int FIRST_RESTART = 0xD0;
 	private const int LAST_RESTART = 0xD7;
+	/** Segment length of a frame header holding its length, precision, height and width. */
+	private const int FRAME_HEADER_LENGTH = 7;
+	/** Bytes from the precision byte to the end of the width. */
+	private const int FRAME_FIELDS_LENGTH = 5;
 	/** Baseline, extended and progressive frames; lossless ones hold sensor data, not a preview. */
 	private const array DECODABLE_FRAMES = [0xC0, 0xC1, 0xC2];
 
 	/** The largest complete, decodable JPEG embedded in `$bytes`, or null when there is none. */
 	public function largest(string $bytes): ?string {
-		$largest = null;
+		return $this->candidates($bytes)[0] ?? null;
+	}
+
+	/** Every complete, decodable JPEG embedded in `$bytes`, the largest first. */
+	/** @return list<string> */
+	public function candidates(string $bytes): array {
+		$found = [];
 		$offset = 0;
 		while (($start = strpos($bytes, self::START, $offset)) !== false) {
 			$end = $this->endOf($bytes, $start);
@@ -29,12 +39,39 @@ final class EmbeddedJpeg {
 				$offset = $start + 1;
 				continue;
 			}
-			if ($largest === null || $end - $start > strlen($largest)) {
-				$largest = substr($bytes, $start, $end - $start);
-			}
+			$found[] = substr($bytes, $start, $end - $start);
 			$offset = $end;
 		}
-		return $largest;
+		usort($found, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+		return $found;
+	}
+
+	/** The `[width, height]` the frame header of `$jpeg` declares, or null when it cannot be read. */
+	/** @return array{int, int}|null */
+	public function dimensions(string $jpeg): ?array {
+		$length = strlen($jpeg);
+		$position = 2;
+		while ($position + 4 <= $length && ord($jpeg[$position]) === self::FILL) {
+			$marker = ord($jpeg[$position + 1]);
+			if ($marker === self::FILL) {
+				$position++;
+				continue;
+			}
+			$segmentLength = (ord($jpeg[$position + 2]) << 8) | ord($jpeg[$position + 3]);
+			if (in_array($marker, self::DECODABLE_FRAMES, true)) {
+				if ($segmentLength < self::FRAME_HEADER_LENGTH || $position + 4 + self::FRAME_FIELDS_LENGTH > $length) {
+					return null;
+				}
+				/** @var array{height: int, width: int} $size */
+				$size = unpack('Cprecision/nheight/nwidth', $jpeg, $position + 4);
+				return [$size['width'], $size['height']];
+			}
+			if ($segmentLength < 2 || $marker === self::START_OF_SCAN) {
+				return null;
+			}
+			$position += 2 + $segmentLength;
+		}
+		return null;
 	}
 
 	/** The offset after the end marker of the JPEG starting at `$start`, or null when it is not one. */
