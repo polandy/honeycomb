@@ -296,6 +296,16 @@ importer of xmldom) and `rdf.ts` read, `decision.ts` maps a packet to a decision
 deciding sidecar, `merge.ts` merges and writes, `serialize.ts` writes the canonical form and
 `targets.ts` names the sidecars a write goes to.
 
+### Request limits
+
+| Limit | Value | Over it |
+|---|---|---|
+| Items per request | 1,000 | `400` `request`, nothing touched |
+| Bytes of one sidecar | 1 MiB | save: `400` `too-large`; lookup: `tooLarge` for that item |
+| Decoded bytes of all sidecars of one request | 16 MiB | save: `413` `too-large`, nothing written (XMP-002.19); lookup: the rest answer `deferred` and the client asks again (XMP-002.20) |
+
+The browser packs saves at 24 KiB and lookups at 8 MiB, each at most half the request limit.
+
 ## Test vectors
 
 Synthetic sidecars written from the sources above, not exported from the programs, in

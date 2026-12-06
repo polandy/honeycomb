@@ -204,4 +204,35 @@ final class SidecarReaderTest extends TestCase {
 
 		$this->reader([6 => $this->sidecar(6, failure: new \LogicException('bug'))])->lookup($this->user(), [6]);
 	}
+
+	// spec: XMP-002.20
+	public function testDefersWhatDoesNotFitTheRequestLimit(): void {
+		$size = 100 * 1024;
+		$nodes = [];
+		foreach (range(1, 1000) as $id) {
+			$nodes[$id] = $this->sidecar($id, content: str_repeat('x', $size));
+		}
+		$fits = intdiv(SidecarLimits::MAX_REQUEST_BYTES, $size);
+		$reader = $this->reader($nodes);
+
+		$results = $reader->lookup($this->user(), range(1, 1000));
+
+		$this->assertSame(163, $fits);
+		$this->assertSame(range(1, 1000), array_column($results, 'fileId'));
+		$this->assertSame(array_fill(0, $fits, SidecarResult::Read), array_column(array_slice($results, 0, $fits), 'result'));
+		$this->assertSame(array_fill(0, 1000 - $fits, SidecarResult::Deferred), array_column(array_slice($results, $fits), 'result'));
+		$this->assertSame([['fileId', 'result']], array_unique(array_map(array_keys(...), array_slice($results, $fits)), SORT_REGULAR));
+	}
+
+	// spec: XMP-002.20
+	public function testReadsUpToExactlyTheRequestLimit(): void {
+		$nodes = [];
+		foreach (range(1, 16) as $id) {
+			$nodes[$id] = $this->sidecar($id, content: str_repeat('x', SidecarLimits::MAX_BYTES));
+		}
+
+		$results = $this->reader($nodes)->lookup($this->user(), range(1, 16));
+
+		$this->assertSame(array_fill(0, 16, SidecarResult::Read), array_column($results, 'result'));
+	}
 }
