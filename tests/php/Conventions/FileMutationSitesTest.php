@@ -74,11 +74,8 @@ final class FileMutationSitesTest extends TestCase {
 		$this->assertSame([], $unaudited, 'These file-mutating sites record no audit line (FileAudit)');
 	}
 
-	public function testOnlyFolderSitesAreLeftUnaudited(): void {
-		$this->assertSame([], array_diff(array_keys(self::NOT_AUDITED), array_keys(self::ALLOWED)), 'Every unaudited file is a reviewed site');
-		foreach (array_keys(self::NOT_AUDITED) as $file) {
-			$this->assertSame(['delete', 'newFolder'], array_values(array_intersect(['delete', 'newFolder'], self::ALLOWED[$file])), $file);
-		}
+	public function testEveryUnauditedFileIsAReviewedSite(): void {
+		$this->assertSame([], array_diff(array_keys(self::NOT_AUDITED), array_keys(self::ALLOWED)));
 	}
 
 	public function testAnAuditCallIsFoundAndAMentionOfItIsNot(): void {

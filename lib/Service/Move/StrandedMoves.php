@@ -10,6 +10,8 @@ namespace OCA\Honeycomb\Service\Move;
 use OCA\Honeycomb\Service\Files\FolderSearch;
 use OCA\Honeycomb\Service\Files\SearchComparison;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Safety\AuditAction;
+use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCP\Files\AlreadyExistsException;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -26,6 +28,7 @@ final class StrandedMoves {
 	public function __construct(
 		private UserFolderResolver $folders,
 		private IMimeTypeDetector $mimeTypes,
+		private FileAudit $audit,
 	) {
 	}
 
@@ -53,7 +56,15 @@ final class StrandedMoves {
 	public function restore(File $file): string {
 		$folder = $file->getParent();
 		$name = $this->freeName($folder, $file);
-		$file->move($folder->getPath() . '/' . $name);
+		$fileId = $file->getId();
+		$owner = $file->getOwner()?->getUID() ?? '';
+		try {
+			$file->move($folder->getPath() . '/' . $name);
+		} catch (\Throwable $e) {
+			$this->audit->record(AuditAction::Move, $owner, $fileId, MoveResult::of($e)->value);
+			throw $e;
+		}
+		$this->audit->record(AuditAction::Move, $owner, $fileId, MoveResult::Moved->value, [FileAudit::TARGET_FOLDER_ID => $folder->getId()]);
 		return $name;
 	}
 

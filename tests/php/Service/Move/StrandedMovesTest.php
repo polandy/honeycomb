@@ -9,8 +9,8 @@ namespace OCA\Honeycomb\Tests\Service\Move;
 
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Move\StrandedMoves;
-use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Service\FakeTree;
+use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCP\Files\AlreadyExistsException;
 use OCP\Files\File;
 use OCP\Files\IMimeTypeDetector;

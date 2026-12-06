@@ -34,6 +34,7 @@ final class MoveServiceAuditTest extends TestCase {
 
 	public function testAFailedMoveLogsItsResultAndTheFileMovedBack(): void {
 		$this->pair();
+		$this->addFolder('/Out/2026');
 		$this->moveFailures[2] = new NotPermittedException();
 
 		$this->service()->move($this->treeUser(), [self::request()[0]]);

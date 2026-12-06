@@ -55,6 +55,7 @@ final class TrashControllerTest extends TestCase {
 		$parent = $this->createStub(Folder::class);
 		$parent->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
 		$file = $this->createStub(File::class);
+		$file->method('getId')->willReturn(7);
 		$file->method('getParent')->willReturn($parent);
 		$file->method('getStorage')->willReturn($storage);
 		$file->method('getName')->willReturn('IMG_0001.JPG');

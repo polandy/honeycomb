@@ -43,6 +43,6 @@ final class AuditRecorder extends AbstractLogger {
 				throw new \LogicException('An audit line is logged at info level');
 			}
 		}
-		return array_values(array_column($lines, 'context'));
+		return array_column($lines, 'context');
 	}
 }
