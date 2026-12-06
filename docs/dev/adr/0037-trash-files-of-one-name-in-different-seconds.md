@@ -50,4 +50,5 @@ The options:
 - Not covered: a file of the same name trashed in the same second in Files, or by the replace of
   a move (MOVE-002); looking into the trash bin can be added behind `TrashNameSpacing` later.
 - An upstream fix (a free name instead of the unlink) would let `TrashNameSpacing` go.
-- Without a distributed cache the second is shared only by the PHP processes of one host's local cache, and without any cache only overlapping requests are kept apart.
+- Without a distributed cache Nextcloud falls back to the local one, shared by one host's PHP
+  processes; without any cache only overlapping requests are kept apart.
