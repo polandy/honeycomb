@@ -63,6 +63,22 @@ no photo). Only the value `yes` turns it on; `occ config:app:set honeycomb prote
 read the value, honeycomb treats the originals as protected and logs an error. There is no setting
 in the web interface; it hides the commands that delete or move for as long as the switch is on.
 
+To forbid only the irreversible part, turn off permanent deletion:
+
+```sh
+occ config:app:set honeycomb allow_permanent_delete --value=no
+```
+
+When the trash bin cannot keep a file (too large, or no trash bin on its storage), honeycomb
+normally asks the user and may then delete the file for good, also when a move replaces a file.
+While the value is `no`, those requests are answered per file as if the user had not agreed
+(*larger than the trash bin allows*, *no trash bin on this storage*) and nothing is deleted; the
+dialogs offer no *Delete permanently* or *Replace permanently* and say *Permanent deletion is turned
+off by the administrator.* Files the trash bin keeps are trashed as before, and Immich's trash is
+never permanent. The default is `yes`; any other value, or one Nextcloud cannot read, counts as
+`no` and logs an error. With `protect_originals` on as well, that switch wins. `occ config:app:delete
+honeycomb allow_permanent_delete` restores the default.
+
 ## Background job
 
 `occ honeycomb:jobs` shows whether the jobs ran and the class of their last error;
