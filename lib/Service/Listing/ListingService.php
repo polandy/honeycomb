@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Listing;
 
+use OCA\Honeycomb\Domain\CutGroups;
 use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\ListedFile;
 use OCA\Honeycomb\Domain\PairingRules;
@@ -67,7 +68,7 @@ final class ListingService {
 		$total = count($groups);
 		$truncated = $total > $this->pictureLimit;
 		if ($truncated) {
-			$files = $this->earliest($files, $groups);
+			$files = $this->earliest($files, $rules);
 		}
 		$entries = [];
 		/** @var array<string, array{path: string, permissions: int}> $folders */
@@ -82,24 +83,39 @@ final class ListingService {
 	}
 
 	/**
-	 * The files of the picture limit's worth of `$groups` with the earliest capture times, a picture without one by its modification time, ties by path; in listing order (LISTING-001.6).
+	 * The files of the groups of one base name with the earliest capture times, a group without one last, ties by folder and base name, up to the first group that would pass the picture limit; in listing order (LISTING-001.24).
 	 * @param list<ListedFile> $files
-	 * @param list<array{members: list<int>, sidecars: list<int>}> $groups
 	 * @return list<ListedFile>
 	 */
-	private function earliest(array $files, array $groups): array {
+	private function earliest(array $files, PairingRules $rules): array {
 		$captured = $this->entryFactory->captureTimes(array_map(static fn (ListedFile $file): int => $file->fileId, $files));
-		$timeOf = static fn (ListedFile $file): int => $captured[$file->fileId] ?? $file->mtime;
-		$times = array_map(static fn (array $group): int => min(array_map(static fn (int $key): int => $timeOf($files[$key]), $group['members']) ?: [0]), $groups);
-		$paths = array_map(static fn (array $group): string => $files[$group['members'][0]]->path, $groups);
+		$groups = CutGroups::of(array_map(static fn (ListedFile $file): string => $file->path, $files), $rules->extensions, $rules->subfolders);
+		$times = array_map(static fn (ListedFile $file): ?int => $captured[$file->fileId] ?? null, $files);
+		$sortKeys = array_map(static fn (array $group): array => self::sortKey($group, $times), $groups);
 		$order = array_keys($groups);
-		usort($order, static fn (int $a, int $b): int => [$times[$a], $paths[$a]] <=> [$times[$b], $paths[$b]]);
+		usort($order, static fn (int $a, int $b): int => $sortKeys[$a] <=> $sortKeys[$b]);
 		$kept = [];
-		foreach (array_slice($order, 0, $this->pictureLimit) as $index) {
-			array_push($kept, ...$groups[$index]['members'], ...$groups[$index]['sidecars']);
+		$pictures = 0;
+		foreach ($order as $index) {
+			$pictures += $groups[$index]['pictures'];
+			if ($pictures > $this->pictureLimit) {
+				break;
+			}
+			array_push($kept, ...$groups[$index]['keys']);
 		}
 		sort($kept);
 		return array_map(static fn (int $key): ListedFile => $files[$key], $kept);
+	}
+
+	/**
+	 * A group without a capture time after every group with one, then by its earliest, folder and base name.
+	 * @param array{keys: list<int>, pictures: int, folder: string, base: string} $group
+	 * @param list<?int> $times the capture time of each listed file
+	 * @return array{bool, int, string, string}
+	 */
+	private static function sortKey(array $group, array $times): array {
+		$known = array_values(array_filter(array_map(static fn (int $key): ?int => $times[$key], $group['keys']), static fn (?int $time): bool => $time !== null));
+		return [$known === [], $known === [] ? 0 : min($known), $group['folder'], $group['base']];
 	}
 
 	/**
