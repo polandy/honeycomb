@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { getCanonicalLocale, n as nextcloudN, t as nextcloudT } from '@nextcloud/l10n'
+import { getCanonicalLocale, getLanguage, n as nextcloudN, t as nextcloudT } from '@nextcloud/l10n'
 
 /** Options for t() and n() whose result Vue renders as text, so a folder named "A & B" stays as it is. */
 export const PLAIN_TEXT = { escape: false, sanitize: false } as const
@@ -32,19 +32,24 @@ export function formatFileSize(bytes: number): string {
 	return new Intl.NumberFormat(getCanonicalLocale(), { style: 'unit', unit, maximumFractionDigits: 1 }).format(value)
 }
 
-/** A Unix time in seconds as a time of day with seconds in the user's locale. */
+/** The user's Nextcloud language as a BCP 47 tag, so dates read in the same language as the UI text. */
+function uiLanguage(): string {
+	return getLanguage().replace('_', '-')
+}
+
+/** A Unix time in seconds as a time of day with seconds in the UI language. */
 export function formatTime(seconds: number): string {
-	return new Intl.DateTimeFormat(getCanonicalLocale(), { timeStyle: 'medium' }).format(seconds * 1000)
+	return new Intl.DateTimeFormat(uiLanguage(), { timeStyle: 'medium' }).format(seconds * 1000)
 }
 
-/** A Unix time in seconds as a date and time in the user's locale. */
+/** A Unix time in seconds as a date and time in the UI language. */
 export function formatDateTime(seconds: number): string {
-	return new Intl.DateTimeFormat(getCanonicalLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(seconds * 1000)
+	return new Intl.DateTimeFormat(uiLanguage(), { dateStyle: 'medium', timeStyle: 'short' }).format(seconds * 1000)
 }
 
-/** A Unix time in seconds as a date and a time with seconds in the user's locale. */
+/** A Unix time in seconds as a date and a time with seconds in the UI language. */
 export function formatDateTimeSeconds(seconds: number): string {
-	return new Intl.DateTimeFormat(getCanonicalLocale(), { dateStyle: 'medium', timeStyle: 'medium' }).format(seconds * 1000)
+	return new Intl.DateTimeFormat(uiLanguage(), { dateStyle: 'medium', timeStyle: 'medium' }).format(seconds * 1000)
 }
 
 /** A duration in ms as hours and minutes, or minutes and seconds below an hour, e.g. "2 h 18 min" or "2 min 30 s". */
@@ -59,19 +64,19 @@ export function formatDuration(ms: number): string {
 	return seconds >= 60 ? t('honeycomb', '{minutes} min {seconds} s', { minutes, seconds: rest }, undefined, PLAIN_TEXT) : t('honeycomb', '{seconds} s', { seconds: rest }, undefined, PLAIN_TEXT)
 }
 
-/** A `YYYY-MM-DD` day in the user's locale, by default as a medium date, e.g. "Nov 1, 2026". */
+/** A `YYYY-MM-DD` day in the UI language, by default as a medium date, e.g. "Nov 1, 2026". */
 export function formatDay(day: string, style: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
-	return new Intl.DateTimeFormat(getCanonicalLocale(), { ...style, timeZone: 'UTC' }).format(Date.parse(day))
+	return new Intl.DateTimeFormat(uiLanguage(), { ...style, timeZone: 'UTC' }).format(Date.parse(day))
 }
 
-/** A month, counted from 1, in the user's locale, e.g. "November 2026". */
+/** A month, counted from 1, in the UI language, e.g. "November 2026". */
 export function formatMonth(year: number, month: number): string {
-	return new Intl.DateTimeFormat(getCanonicalLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(year, month - 1, 1))
+	return new Intl.DateTimeFormat(uiLanguage(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(year, month - 1, 1))
 }
 
-/** The days from `from` to `to` in the user's locale, by default e.g. "Oct 24 – 30". */
+/** The days from `from` to `to` in the UI language, by default e.g. "Oct 24 – 30". */
 export function formatDayRange(from: string, to: string, style: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }): string {
-	return new Intl.DateTimeFormat(getCanonicalLocale(), { ...style, timeZone: 'UTC' }).formatRange(Date.parse(from), Date.parse(to))
+	return new Intl.DateTimeFormat(uiLanguage(), { ...style, timeZone: 'UTC' }).formatRange(Date.parse(from), Date.parse(to))
 }
 
 /** A whole percent in the user's locale, e.g. "79 %", or signed, e.g. "+18 %". */
@@ -79,7 +84,7 @@ export function formatPercent(percent: number, signed = false): string {
 	return new Intl.NumberFormat(getCanonicalLocale(), { style: 'percent', signDisplay: signed ? 'exceptZero' : 'auto' }).format(percent / 100)
 }
 
-/** A Unix time in seconds as its local day with the weekday in the user's locale, the Immich grid's day header. */
+/** A Unix time in seconds as its local day with the weekday in the UI language, the Immich grid's day header. */
 export function formatCaptureDay(seconds: number): string {
-	return new Intl.DateTimeFormat(getCanonicalLocale(), { dateStyle: 'full' }).format(seconds * 1000)
+	return new Intl.DateTimeFormat(uiLanguage(), { dateStyle: 'full' }).format(seconds * 1000)
 }
