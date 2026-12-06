@@ -17,7 +17,7 @@ export const SIDECAR_FOLDER = 'Loose sidecars'
 export const EMPTY_FOLDERS = ['No photos 1', 'No photos 2', 'No photos 3']
 /** Photos in each of the zero-date and no-date folders. */
 export const ODD_DATE_PHOTOS = 20
-/** More than `Limits::ENTRIES`, the entry cap of one listing, even before the user's skeleton files. */
+/** More than `Limits::PICTURES`, the 20,000 pictures one listing holds, even before the user's skeleton files. */
 export const GENERATED_PHOTOS = YEAR_FOLDERS.reduce((sum, folder) => sum + folder.photos, 0)
 
 const ZERO_CAPTURE_TIME = -62_169_984_000

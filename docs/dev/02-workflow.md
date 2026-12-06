@@ -59,7 +59,7 @@ during a task becomes an issue as above.
     `tests/e2e/immich-stub.ts` resets it, puts uploads in an album and switches its error mode
     (429, 5xx); a spec that writes resets it first (ADR 0069).
     `tests/e2e/dirty-library.ts` generates a large and dirty library for a new user inside the
-    container: 61,200 empty photo files in three years (above the 60,000 entry cap, the earliest
+    container: 61,200 empty photo files in three years (above the 20,000 picture limit, the earliest
     year created last), zero and absent capture dates, orphaned sidecars and top-level folders
     without photos. It writes files into the data directory, runs `occ files:scan` and inserts the
     capture times into `files_metadata` (about 25 s), once per spec file in the shard that runs

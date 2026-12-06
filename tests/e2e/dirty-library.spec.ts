@@ -10,7 +10,6 @@ import { apiHeaders } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
-const ENTRY_CAP = 60_000
 const PICTURE_CAP = 20_000
 const SKELETON_PHOTOS = 50
 const GENERATE_TIMEOUT_MS = 300_000
@@ -66,14 +65,14 @@ test('summarises the folders of a zero and an absent capture date and lists them
 })
 
 // spec: LISTING-001.6
-test('cuts a folder set above the entry cap to the earliest pictures by capture time, the earliest year whole and the latest dropped', async ({ page }) => {
+test('cuts a folder set above the picture limit to the earliest pictures by capture time, the earliest year whole and the latest dropped', async ({ page }) => {
 	const response = await page.request.get(`${API}/entries`, { params: { path: '/', subfolders: 'true' }, headers: await apiHeaders(page), timeout: LISTING_TIMEOUT_MS })
 	expect(response.status(), await response.text()).toBe(200)
 	const { entries, truncated } = await response.json() as { entries: { path: string }[], truncated: boolean }
 
 	const inFolder = (name: string) => entries.filter((entry) => entry.path.startsWith(`/${name}/`)).length
 
-	expect(GENERATED_PHOTOS).toBeGreaterThan(ENTRY_CAP)
+	expect(GENERATED_PHOTOS).toBeGreaterThan(PICTURE_CAP)
 	expect(truncated).toBe(true)
 	expect(entries.length).toBe(PICTURE_CAP)
 	expect(inFolder('South')).toBe(SOUTH.photos)
