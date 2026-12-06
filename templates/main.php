@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-/** @var array{script: string, admin: bool, protectOriginals: bool} $_ */
+/** @var array{script: string, admin: bool, protectOriginals: bool, permanentDelete: bool} $_ */
 \OCP\Util::addScript('honeycomb', $_['script']);
 ?>
-<div id="honeycomb" data-admin="<?php echo $_['admin'] ? 'true' : 'false'; ?>" data-protect-originals="<?php echo $_['protectOriginals'] ? 'true' : 'false'; ?>"></div>
+<div id="honeycomb" data-admin="<?php echo $_['admin'] ? 'true' : 'false'; ?>" data-protect-originals="<?php echo $_['protectOriginals'] ? 'true' : 'false'; ?>" data-permanent-delete="<?php echo $_['permanentDelete'] ? 'true' : 'false'; ?>"></div>

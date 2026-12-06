@@ -29,6 +29,8 @@ const props = defineProps<{
 	container?: string | undefined
 	/** Whether a first-use dialog of the loupe is open, so the sidecar note waits for it. */
 	held?: boolean
+	/** Whether an admin allows deleting for good; off hides *Delete permanently* and *Replace permanently* (DELETE-002.39). */
+	permanentDelete?: boolean
 }>()
 
 const deleting = props.deleting
@@ -45,6 +47,7 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 		:folders="props.folders"
 		:busy="deleting.busy.value"
 		:progress="deleting.progress.value"
+		:permanentDelete="props.permanentDelete"
 		:container="props.container"
 		@rescue="deleting.rescue"
 		@toggleKeepRaw="deleting.toggleKeepRaw"
@@ -64,5 +67,6 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 		:folderSet="props.folderSet"
 		:listFolders="props.listFolders"
 		:imageUrl="props.imageUrl"
+		:permanentDelete="props.permanentDelete"
 		:container="props.container" />
 </template>

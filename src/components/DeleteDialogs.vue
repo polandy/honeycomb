@@ -32,6 +32,8 @@ const props = defineProps<{
 	progress?: SendProgress | null | undefined
 	/** Where the dialogs open, e.g. inside the loupe; the page body by default. */
 	container?: string | undefined
+	/** Whether the delete for good may be offered; true unless an admin turned it off. */
+	permanentDelete?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -84,6 +86,7 @@ const emit = defineEmits<{
 		:folderSet="props.folderSet"
 		:busy="props.busy"
 		:progress="props.progress"
+		:permanentDelete="props.permanentDelete"
 		:container="props.container"
 		@cancel="emit('close')"
 		@confirm="emit('confirm')" />

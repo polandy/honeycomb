@@ -23,6 +23,8 @@ const props = defineProps<{
 	progress?: SendProgress | null | undefined
 	/** Where the dialog opens, e.g. inside the loupe; the page body by default. */
 	container?: string | undefined
+	/** Whether the delete for good may be offered; false lists the files and says an admin turned it off. */
+	permanentDelete?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -31,23 +33,31 @@ const emit = defineEmits<{
 }>()
 
 const rows = computed(() => props.files.map(({ file, result }) => ({ file, reason: unkeptReason(result) })))
-const title = computed(() => n('honeycomb', '{count} file will be deleted permanently', '{count} files will be deleted permanently', props.files.length, { count: formatNumber(props.files.length) }, PLAIN_TEXT))
+const allowed = computed(() => props.permanentDelete !== false)
+const title = computed(() => (allowed.value
+	? n('honeycomb', '{count} file will be deleted permanently', '{count} files will be deleted permanently', props.files.length, { count: formatNumber(props.files.length) }, PLAIN_TEXT)
+	: n('honeycomb', '{count} file cannot be deleted', '{count} files cannot be deleted', props.files.length, { count: formatNumber(props.files.length) }, PLAIN_TEXT)))
 </script>
 
 <template>
 	<ConfirmDialog
 		:title="title"
-		:confirmLabel="props.busy ? t('honeycomb', 'Deleting permanently…') : t('honeycomb', 'Delete permanently')"
+		:confirmLabel="allowed ? (props.busy ? t('honeycomb', 'Deleting permanently…') : t('honeycomb', 'Delete permanently')) : t('honeycomb', 'Close')"
 		:confirmDisabled="props.busy"
 		:progress="props.progress"
 		:container="props.container"
-		cancel
-		danger
-		focusCancel
+		:cancel="allowed"
+		:danger="allowed"
+		:focusCancel="allowed"
 		wide
 		@cancel="emit('cancel')"
-		@confirm="emit('confirm')">
-		<p>{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files. Deleted, they cannot be restored.') }}</p>
+		@confirm="allowed ? emit('confirm') : emit('cancel')">
+		<p v-if="allowed">
+			{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files. Deleted, they cannot be restored.') }}
+		</p>
+		<p v-else>
+			{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files.') }} {{ t('honeycomb', 'Permanent deletion is turned off by the administrator.') }}
+		</p>
 		<TrashFileList
 			:rows="rows"
 			:folderSet="props.folderSet"
