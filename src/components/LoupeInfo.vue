@@ -37,7 +37,10 @@ const props = withDefaults(defineProps<{
 	staleSidecar?: boolean
 	/** The picture's rank by sharpness within its series, without a section while null (SERIES-007.5). */
 	sharpness?: SharpnessPlace | null
+	/** Whether the picture's sidecars are not read yet, so its rating and colour label are unknown (XMP-003.55). */
+	loading?: boolean
 }>(), {
+	loading: false,
 	tags: () => [],
 	writability: 'writable',
 	staleSidecar: false,
@@ -46,6 +49,8 @@ const props = withDefaults(defineProps<{
 
 /** Shown for a fact the picture lacks. */
 const EMPTY = '—'
+/** Shown for a fact whose sidecar is not read yet. */
+const LOADING = () => t('honeycomb', 'Loading…')
 const FLAG_NAMES = { picked: () => t('honeycomb', 'Picked'), rejected: () => t('honeycomb', 'Rejected'), unflagged: () => t('honeycomb', 'Unflagged') }
 
 const member = computed(() => imageMember(props.picture))
@@ -98,8 +103,8 @@ const rows = computed((): FileRow[] => {
 const decisionRows = computed(() => {
 	const { rating, colourLabel, flag, keepRaw } = props.decision
 	return [
-		{ term: t('honeycomb', 'Rating'), value: rating > 0 ? n('honeycomb', '{count} star', '{count} stars', rating, { count: formatNumber(rating) }) : EMPTY },
-		{ term: t('honeycomb', 'Colour label'), value: colourLabel === null ? EMPTY : colourLabelName(colourLabel) },
+		{ term: t('honeycomb', 'Rating'), value: props.loading ? LOADING() : rating > 0 ? n('honeycomb', '{count} star', '{count} stars', rating, { count: formatNumber(rating) }) : EMPTY },
+		{ term: t('honeycomb', 'Colour label'), value: props.loading ? LOADING() : colourLabel === null ? EMPTY : colourLabelName(colourLabel) },
 		{ term: t('honeycomb', 'Flag'), value: FLAG_NAMES[flag]() },
 		...(props.picture.raw !== null && props.picture.rendered !== null ? [{ term: t('honeycomb', 'Keep RAW'), value: keepRaw ? t('honeycomb', 'yes') : t('honeycomb', 'no') }] : []),
 	]

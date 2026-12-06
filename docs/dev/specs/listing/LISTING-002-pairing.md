@@ -111,8 +111,9 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 
 - **Given** a folder whose pictures include ambiguous singles
 - **When** the grid shows it
-- **Then** the grid shows, above the tiles and beside the warning on each tile, one notice for
-  each ambiguous base name of that folder that names it and counts its shown singles
+- **Then** the grid shows, above the tiles and beside the warning on each tile, one compact notice
+  that counts the ambiguous base names and holds a collapsed list with one entry for each, naming
+  the base name and counting its shown singles, so many duplicate names never push the tiles away
 
 ## Out of scope
 
@@ -125,3 +126,4 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 |---|---|
 | 2026-11-10 | Written from the merged code of #38 (ADR 0015) |
 | 2026-12-02 | Extension lists in one JSON file, vectors also run by PHPUnit (ADR 0006) |
+| 2026-12-06 | Ambiguous-name notices fold into one banner with a collapsed list |
