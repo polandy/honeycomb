@@ -32,5 +32,5 @@ so the ETag check and the write are two steps (arch review H08). The guarantees 
 
 ## Consequences
 
-A short or racing write is reported or recoverable, never silent; the rest is the price of keeping
-the file id and versions.
+A short write is reported; a racing write is recoverable where versions are kept. The rest is the
+price of keeping the file id and versions.
