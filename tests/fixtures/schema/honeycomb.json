@@ -94,6 +94,18 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_immich_retired": {
+        "columns": {
+            "connection_id": "string(64) notnull",
+            "id": "bigint notnull autoincrement",
+            "retired_at": "bigint notnull",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_immich_retired_user_id_connection_id": "unique(user_id, connection_id)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_positions": {
         "columns": {
             "asset_id": "string(255) null",
