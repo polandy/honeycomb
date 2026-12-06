@@ -4,6 +4,7 @@ import type { SaveResult } from '../../../src/logic/save-queue.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { KEEPALIVE_ROWS } from '../../../src/logic/request-chunks.ts'
 import { RateLimitedError } from '../../../src/logic/retry-after.ts'
 import { byFileId, saveQueue } from '../../../src/logic/save-queue.ts'
 
@@ -12,12 +13,14 @@ interface Row { fileId: number, value: string }
 /** A sender whose saves the test settles one by one, in order. */
 function fakeSender() {
 	const sent: Row[][] = []
+	const keepalive: boolean[] = []
 	const settle: { resolve: () => void, reject: (error: Error) => void }[] = []
-	const send = (rows: readonly Row[]) => new Promise<void>((resolve, reject) => {
+	const send = (rows: readonly Row[], kept = false) => new Promise<void>((resolve, reject) => {
 		sent.push([...rows])
+		keepalive.push(kept)
 		settle.push({ resolve, reject })
 	})
-	return { sent, send, finish: (index: number) => settle[index]!.resolve(), fail: (index: number, error: Error) => settle[index]!.reject(error) }
+	return { sent, keepalive, send, finish: (index: number) => settle[index]!.resolve(), fail: (index: number, error: Error) => settle[index]!.reject(error) }
 }
 
 /** Records each save's result under its name, in the order they settle. */
@@ -226,6 +229,89 @@ describe('saveQueue', () => {
 		await flushPromises()
 		sender.finish(1)
 		await flushPromises()
+		expect(save.pending()).toBe(0)
+	})
+
+	// spec: XMP-008.20
+	it('sends the waiting rows at once on a flush now, in keepalive requests of at most KEEPALIVE_ROWS, and never again', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+		const { results, record } = recorder()
+		const waiting = Array.from({ length: 1000 }, (_, index) => ({ fileId: index + 2, value: 'w' }))
+
+		void save([{ fileId: 1, value: 'a' }]).then(record('first'))
+		void save(waiting).then(record('waiting'))
+		save.flushNow()
+		save.flushNow()
+
+		expect(sender.sent.map((rows) => rows.length)).toEqual([1, KEEPALIVE_ROWS, KEEPALIVE_ROWS, 1000 - 2 * KEEPALIVE_ROWS])
+		expect(sender.keepalive).toEqual([false, true, true, true])
+		expect(sender.sent.slice(1).flat()).toEqual(waiting)
+		expect(save.pending()).toBe(1001)
+
+		sender.finish(0)
+		await flushPromises()
+		expect(sender.sent).toHaveLength(4)
+		expect(results).toEqual([['first', { ok: true }]])
+
+		;[1, 2, 3].forEach((index) => sender.finish(index))
+		await flushPromises()
+		expect(results).toEqual([['first', { ok: true }], ['waiting', { ok: true }]])
+		expect(sender.sent).toHaveLength(4)
+		expect(save.pending()).toBe(0)
+	})
+
+	// spec: XMP-008.20
+	it('sends nothing on a flush now with no rows waiting, and leaves the rows in flight alone', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+
+		save.flushNow()
+		expect(sender.sent).toEqual([])
+		void save([{ fileId: 1, value: 'a' }])
+		save.flushNow()
+
+		expect(sender.sent).toEqual([[{ fileId: 1, value: 'a' }]])
+		expect(sender.keepalive).toEqual([false])
+	})
+
+	// spec: XMP-008.20
+	it('holds the rows queued after a flush now until its requests answer', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+
+		void save([{ fileId: 1, value: 'a' }])
+		void save([{ fileId: 1, value: 'b' }])
+		save.flushNow()
+		void save([{ fileId: 1, value: 'c' }])
+		sender.finish(0)
+		await flushPromises()
+		expect(sender.sent).toEqual([[{ fileId: 1, value: 'a' }], [{ fileId: 1, value: 'b' }]])
+
+		sender.finish(1)
+		await flushPromises()
+		expect(sender.sent).toEqual([[{ fileId: 1, value: 'a' }], [{ fileId: 1, value: 'b' }], [{ fileId: 1, value: 'c' }]])
+		expect(sender.keepalive).toEqual([false, true, false])
+	})
+
+	// spec: XMP-008.20
+	it('answers the rows of a failed keepalive request as unsaved and the others as saved', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+		const { results, record } = recorder()
+		const error = new Error('gone')
+		const many = Array.from({ length: KEEPALIVE_ROWS + 1 }, (_, index) => ({ fileId: index + 2, value: 'w' }))
+
+		void save([{ fileId: 1, value: 'a' }]).then(record('first'))
+		void save(many.slice(0, KEEPALIVE_ROWS)).then(record('full'))
+		void save(many.slice(KEEPALIVE_ROWS)).then(record('last'))
+		save.flushNow()
+		sender.finish(0)
+		sender.finish(1)
+		sender.fail(2, error)
+		await flushPromises()
+
+		expect(results).toEqual([['first', { ok: true }], ['last', { ok: false, error, unsaved: many.slice(KEEPALIVE_ROWS) }], ['full', { ok: false, error, unsaved: [] }]])
 		expect(save.pending()).toBe(0)
 	})
 })

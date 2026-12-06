@@ -160,7 +160,26 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   quality saves never do; leaving the cull for the folders screen inside the app flushes as before;
   the page's root carries `data-writes-pending` while such a write is open, for the browser tests
 
-### XMP-008.20 – The cull shows whether everything is saved
+### XMP-008.20 – Hiding the page sends the waiting flags at once
+
+- **Given** flag saves waiting in the save queue behind a save that is sent
+- **When** the page turns hidden or is left
+- **Then** the waiting rows are sent at once, newest per file, as `keepalive` requests of at most
+  `KEEPALIVE_ROWS` (400) rows each, so 1,000 rows go in three; the hiding runs once until the page
+  is shown again, a row sent is never sent twice, and saves queued after it wait until its
+  requests answer; a failed request takes back its rows like XMP-008.17 when the page is shown
+  again, and is lost with the page otherwise, so the next visit shows those photos undecided
+
+### XMP-008.21 – Hiding the page starts no read
+
+- **Given** a picture whose sidecar write is held (XMP-003.25)
+- **When** the page turns hidden or is left
+- **Then** the write is sent at once when honeycomb holds the current bytes of each of its
+  sidecars; otherwise nothing is looked up or written, the write stays held and runs once the
+  picture is left or idle as before, and when the page is gone its flag row, saved by
+  XMP-008.20, lets the next visit's take-over write the sidecar
+
+### XMP-008.22 – The cull shows whether everything is saved
 
 - **Given** the grid toolbar or the loupe's top bar of a Nextcloud cull
 - **When** decisions are open (the count of waiting flag saves and held sidecar writes is above 0),
@@ -190,4 +209,5 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-03 | .17 flag saves go through the shared save queue: coalesced, rate-limited ones wait (ADR 0058) |
 | 2026-12-04 | Review 2026-12-02 U7: the flag save error offers *Try again* (.18) |
 | 2026-12-05 | Arch review H06a: leaving with unsaved decisions asks first (.19) |
-| 2026-12-06 | Arch review H06b: the cull shows whether everything is saved (.20) |
+| 2026-12-06 | Arch review H06c: hiding the page sends the waiting flags as `keepalive` and starts no read (.20, .21) |
+| 2026-12-06 | Arch review H06b: the cull shows whether everything is saved (.22) |

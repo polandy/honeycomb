@@ -13,6 +13,11 @@ export interface SourceShape {
 	readonly saved: unknown
 }
 
+/** How a source's save is sent: `keepalive` lets it outlive a hiding page (XMP-008.20). */
+export interface DecideOptions {
+	readonly keepalive?: boolean
+}
+
 /** What a cull asks of its source (ADR 0058). */
 export interface PictureSource<S extends SourceShape> {
 	readonly capabilities: SourceCapabilities
@@ -22,6 +27,6 @@ export interface PictureSource<S extends SourceShape> {
 	readonly counts: (query: S['countsQuery']) => Promise<S['counts']>
 	/** The URL of an entry's image for a display size in pixels; 0 asks the largest. */
 	readonly imageUrl: (entry: S['entry'], size: number) => string
-	/** Saves the decision rows and answers what the source made of them. */
-	readonly decide: (rows: readonly S['row'][]) => Promise<S['saved']>
+	/** Saves the decision rows and answers what the source made of them; `keepalive` for a hiding page where the source can. */
+	readonly decide: (rows: readonly S['row'][], options?: DecideOptions) => Promise<S['saved']>
 }

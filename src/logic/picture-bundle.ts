@@ -87,6 +87,13 @@ export function pictureBundle<P>(schedule: Schedule, { onWaiting = () => {}, onH
 		}
 	}
 
+	/** Starts the waiting writes when `ready` says their picture may be written now; otherwise they stay held (XMP-008.21). */
+	function releaseIf(ready: (picture: P) => boolean) {
+		if (waiting !== null && ready(waiting.picture)) {
+			release()
+		}
+	}
+
 	/** Starts the waiting writes and resolves once every write started, and every write those lead to, has settled. */
 	async function flush() {
 		release()
@@ -96,5 +103,5 @@ export function pictureBundle<P>(schedule: Schedule, { onWaiting = () => {}, onH
 		}
 	}
 
-	return { add, leave, flush, held }
+	return { add, leave, releaseIf, flush, held }
 }

@@ -7,7 +7,7 @@ import { createFolder, JPEG, upload } from './files.ts'
 
 const FLAGS = '**/apps/honeycomb/api/v1/flags'
 
-// spec: XMP-008.20
+// spec: XMP-008.22
 test('says Saving … while the flag save is held and is settled once it answers', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `SaveState ${randomUUID().slice(0, 8)}`

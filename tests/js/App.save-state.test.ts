@@ -21,7 +21,7 @@ async function press(key: string) {
 const state = (wrapper: ReturnType<typeof mountApp>['wrapper']) => wrapper.find('[role="status"].save-state')
 
 describe('App: the save state', () => {
-	// spec: XMP-008.20
+	// spec: XMP-008.22
 	it('says Saving … until the held flag save answers, then All saved', async () => {
 		let answer = () => {}
 		const scheduler = fakeScheduler()
@@ -44,7 +44,7 @@ describe('App: the save state', () => {
 		expect(state(wrapper).attributes('data-settled')).toBe('true')
 	})
 
-	// spec: XMP-008.20
+	// spec: XMP-008.22
 	it('says Not saved after a failed save was taken back, and All saved again after the next success', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
 		let failing = true

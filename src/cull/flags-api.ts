@@ -3,12 +3,13 @@
 import type { Flag } from '../logic/decision.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { PictureId } from '../logic/picture-id.ts'
+import type { DecideOptions } from '../logic/picture-source.ts'
 import type { SidecarEtagItem } from '../logic/sidecar-etags.ts'
 import type { StatsCounts } from '../logic/stats-counts.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { API, ApiResponseError, inPacks, isRecord } from '../api/index.ts'
+import { API, ApiResponseError, inPacks, isRecord, requestJson } from '../api/index.ts'
 import { PartialFlagsError } from '../logic/partial-flags-error.ts'
 import { inChunks, ROWS_PER_REQUEST } from '../logic/request-chunks.ts'
 import { asRateLimited, sendLimited, waitSeconds } from '../logic/retry-after.ts'
@@ -35,9 +36,12 @@ export interface FlagAnswer {
 	readonly skipped: readonly { readonly fileId: PictureId, readonly reason: string }[]
 }
 
+/** How a flag save is sent: `keepalive` for a hiding page (XMP-008.20). */
+export type FlagSaveOptions = DecideOptions
+
 /** The flag endpoints the cull calls (DECISIONS-001.23, .27). */
 export interface FlagApi {
-	readonly save: (items: readonly FlagItem[]) => Promise<FlagAnswer>
+	readonly save: (items: readonly FlagItem[], options?: FlagSaveOptions) => Promise<FlagAnswer>
 	readonly takeOver: (items: readonly FlagItem[]) => Promise<FlagAnswer>
 	readonly saveSidecarEtags: (etags: readonly SidecarEtagItem[]) => Promise<FlagAnswer>
 }
@@ -61,8 +65,11 @@ async function sentInChunks<T>(items: readonly T[], send: (chunk: readonly T[]) 
 	return { saved, skipped }
 }
 
-/** Saves whole states of the files, waiting out a limited request and sending only it again; the server skips those the user may not set (DECISIONS-001.23, .24). */
-export async function saveFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule): Promise<FlagAnswer> {
+/** Saves whole states of the files, waiting out a limited request and sending only it again; the server skips those the user may not set (DECISIONS-001.23, .24); `keepalive` sends through `fetch` so a hiding page still sends it, without a retry (XMP-008.20). */
+export async function saveFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule, { keepalive = false }: FlagSaveOptions = {}): Promise<FlagAnswer> {
+	if (keepalive) {
+		return sentInChunks(items, async (flags) => answerOf(await withTimeout((signal) => requestJson('PUT', generateUrl(`${API}/flags`), { flags }, { keepalive, signal }), FLAG_SAVE_TIMEOUT_MS, schedule)))
+	}
 	const wait = waitSeconds(schedule)
 	return sentInChunks(items, (flags) => sendLimited(async () => answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags`), { flags }, { signal }).catch((error: unknown) => {
 		throw asRateLimited(error)

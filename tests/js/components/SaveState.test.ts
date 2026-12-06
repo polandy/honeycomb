@@ -9,7 +9,7 @@ import SaveState from '../../../src/components/SaveState.vue'
 const mountState = (pending: number, notSaved = false) => mount(SaveState, { props: { pending, notSaved } })
 
 describe('SaveState', () => {
-	// spec: XMP-008.20
+	// spec: XMP-008.22
 	it('says Saving … with the busy icon while writes are open, and is not settled', () => {
 		const wrapper = mountState(2)
 
@@ -19,7 +19,7 @@ describe('SaveState', () => {
 		expect(wrapper.find('.app-icon').exists()).toBe(false)
 	})
 
-	// spec: XMP-008.20
+	// spec: XMP-008.22
 	it('says All saved with the check icon at a count of 0, and is settled', () => {
 		const wrapper = mountState(0)
 
@@ -28,7 +28,7 @@ describe('SaveState', () => {
 		expect(wrapper.find('.app-icon').exists()).toBe(true)
 	})
 
-	// spec: XMP-008.20
+	// spec: XMP-008.22
 	it('says Not saved in the warning state once the last round failed, settled at a count of 0', () => {
 		const wrapper = mountState(0, true)
 
@@ -37,7 +37,7 @@ describe('SaveState', () => {
 		expect(wrapper.attributes('data-settled')).toBe('true')
 	})
 
-	// spec: XMP-008.20
+	// spec: XMP-008.22
 	it('keeps saying Saving … while a retry is open after a failure', () => {
 		const wrapper = mountState(1, true)
 
@@ -45,7 +45,7 @@ describe('SaveState', () => {
 		expect(wrapper.classes()).not.toContain('save-state--failed')
 	})
 
-	// spec: XMP-008.20
+	// spec: XMP-008.22
 	it('is a polite status whose icon-only form keeps the text as its name', () => {
 		const wrapper = mountState(0)
 
