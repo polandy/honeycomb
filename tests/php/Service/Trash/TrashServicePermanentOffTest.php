@@ -9,11 +9,13 @@ namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
+use OCP\Files\File;
 use PHPUnit\Framework\TestCase;
 
 final class TrashServicePermanentOffTest extends TestCase {
 	use TrashServiceFixtures;
 
+	/** @return array<int, File> */
 	private function nodes(): array {
 		return [
 			1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3', size: 1000),
