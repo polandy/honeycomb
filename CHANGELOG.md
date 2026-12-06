@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.6.0](https://github.com/polandy/honeycomb/compare/v0.5.0...v0.6.0) (2026-12-06)
+
+
+### Features
+
+* **acceptance:** add a release acceptance suite with a reversible-write guard ([#622](https://github.com/polandy/honeycomb/issues/622)) ([388e6d4](https://github.com/polandy/honeycomb/commit/388e6d4167c56a9bea3f93acb4b34cb04163c53b))
+* **app:** show one toast for unexpected errors, not only a log ([#634](https://github.com/polandy/honeycomb/issues/634)) ([ae32a58](https://github.com/polandy/honeycomb/commit/ae32a5859064a863fb9d38b2787500797f08346d))
+* **cull:** ask before leaving a cull with pending saves and keep the address on the shown view ([#620](https://github.com/polandy/honeycomb/issues/620)) ([ea23f25](https://github.com/polandy/honeycomb/commit/ea23f2513bf7b614ffc07cc9f5f979a6acc92a9e))
+* **cull:** show whether every decision is saved ([#615](https://github.com/polandy/honeycomb/issues/615)) ([f131c4e](https://github.com/polandy/honeycomb/commit/f131c4e59b1b799b9ec671454ea47a0f2d16a364))
+* **folders:** failure and counting states must not read like an empty list ([#610](https://github.com/polandy/honeycomb/issues/610)) ([6bb0d86](https://github.com/polandy/honeycomb/commit/6bb0d8603ab911bac0b69c13800711f659aef7e6))
+* **layout:** compact select mode, loupe header and cull toolbar on a phone ([#629](https://github.com/polandy/honeycomb/issues/629)) ([30b011b](https://github.com/polandy/honeycomb/commit/30b011b7ada4096795e5310f4617bf1bf95e0550))
+* **series:** estimate, cancel and keep culling on the similarity page ([#614](https://github.com/polandy/honeycomb/issues/614)) ([362f34c](https://github.com/polandy/honeycomb/commit/362f34c4f6b4a324d46d87d7a0fedaf43f97c037))
+* **ui:** Continue card, JPG only badge only where it tells something, quieter phone More menu ([#613](https://github.com/polandy/honeycomb/issues/613)) ([7ebebc7](https://github.com/polandy/honeycomb/commit/7ebebc7f60279d1d3199b2dd24cc9c8f9597eed4))
+* **ui:** folder picker counts photos, lists library roots first and eases the root setup ([#611](https://github.com/polandy/honeycomb/issues/611)) ([f143829](https://github.com/polandy/honeycomb/commit/f143829c4b41400a9b7d0d6ce5d605b4a0291c19))
+
+
+### Bug Fixes
+
+* **api:** sidecar requests get a timeout, 429 pause, bounded fan-out ([#633](https://github.com/polandy/honeycomb/issues/633)) ([8c280e2](https://github.com/polandy/honeycomb/commit/8c280e23e1be88cc042488d19cc45b67490aa354))
+* **cull:** a rating waits for its photo's sidecar read instead of acting on an unread rating ([#623](https://github.com/polandy/honeycomb/issues/623)) ([9a65553](https://github.com/polandy/honeycomb/commit/9a65553b50a908b446c3a4f17de59759417d6988))
+* **cull:** a timed-out flag save asks the server before take-back ([#637](https://github.com/polandy/honeycomb/issues/637)) ([589d6f5](https://github.com/polandy/honeycomb/commit/589d6f53f733afa3a08db9fdf5c3182366be0411))
+* **cull:** cut a combined folder set at the picture cap and note it ([#631](https://github.com/polandy/honeycomb/issues/631)) ([300d05a](https://github.com/polandy/honeycomb/commit/300d05a64183d0ce9c44f1008bb059ae3ff77120))
+* **cull:** flush flag saves with keepalive when the page is hidden ([#616](https://github.com/polandy/honeycomb/issues/616)) ([689f3ee](https://github.com/polandy/honeycomb/commit/689f3ee94bef14546e1a360ea32a8df9e4e61c22))
+* **delete:** keep parallel trashes of one name apart when a request has ended ([#607](https://github.com/polandy/honeycomb/issues/607)) ([4f2b5e0](https://github.com/polandy/honeycomb/commit/4f2b5e06d1136099dee2ce9ba1343900390286e9))
+* **grid:** fold the duplicate-name warnings of a big cull into one banner ([#630](https://github.com/polandy/honeycomb/issues/630)) ([c944c04](https://github.com/polandy/honeycomb/commit/c944c042df263fc80b5a1111204ac3dd7e62f3fa))
+* **grid:** keep the cull toolbar on one row at desktop widths with a filter active ([#632](https://github.com/polandy/honeycomb/issues/632)) ([bc04bb3](https://github.com/polandy/honeycomb/commit/bc04bb3fd0af28e481006eccbd79dd6cd4a23961))
+* **images:** warm-up has its own limit and retries a 429 after Retry-After ([#621](https://github.com/polandy/honeycomb/issues/621)) ([c7daa59](https://github.com/polandy/honeycomb/commit/c7daa5969090a697cc5b946c0d9963eb750460ad))
+* **listing:** a cut listing never separates the files of one picture ([#606](https://github.com/polandy/honeycomb/issues/606)) ([1b5e74b](https://github.com/polandy/honeycomb/commit/1b5e74b13e67fb70a74a0ea2d46b8de7bc92ccb2))
+* **listing:** cut a set of 120,000 files within a small server's memory ([#619](https://github.com/polandy/honeycomb/issues/619)) ([90adcf3](https://github.com/polandy/honeycomb/commit/90adcf327fc023028b647a3b1f6b5e3b432e6f96))
+* **move:** keep a replacing move recoverable after a crash ([#602](https://github.com/polandy/honeycomb/issues/602)) ([3c5a160](https://github.com/polandy/honeycomb/commit/3c5a1606712be982c0e279daad3c65f6dc6ac3ad))
+* **navigation:** draw the phone drawer opaque over a scrim and move the year hint below Recent ([#605](https://github.com/polandy/honeycomb/issues/605)) ([e12f14f](https://github.com/polandy/honeycomb/commit/e12f14fdd024e010f5a3362d9689b05f0901d341))
+* **save:** page-hide flag flush stays inside the keepalive budget ([#618](https://github.com/polandy/honeycomb/issues/618)) ([dbb4548](https://github.com/polandy/honeycomb/commit/dbb45488b2e4e13a7be89e8bbb54e31f4c2ab1b8))
+* **sidecar:** cap the total bytes of one sidecar request ([#617](https://github.com/polandy/honeycomb/issues/617)) ([72052a8](https://github.com/polandy/honeycomb/commit/72052a8b3beac391fa7af7a94dec1004180b6e50))
+* **sidecar:** verify the saved size, ADR on write guarantees ([#601](https://github.com/polandy/honeycomb/issues/601)) ([335d162](https://github.com/polandy/honeycomb/commit/335d16200d17c1b27edfa42efadcbefd72c19a57))
+* **statistics:** format dates in the UI language, not the Nextcloud locale ([#628](https://github.com/polandy/honeycomb/issues/628)) ([0165756](https://github.com/polandy/honeycomb/commit/0165756ab120d3e89b7740db0ecd6f3170c292fe))
+
+
+### Performance Improvements
+
+* **cull:** index pictures by file id, scale guard at 20k ([#635](https://github.com/polandy/honeycomb/issues/635)) ([8b0c6f0](https://github.com/polandy/honeycomb/commit/8b0c6f0b17b4e90d04765c0829a19b4c5f668908))
+* **listing:** build entries from file cache rows, not nodes ([#600](https://github.com/polandy/honeycomb/issues/600)) ([d4be539](https://github.com/polandy/honeycomb/commit/d4be539af6a8f3222e15b57c0cf1d03ab7f611e2))
+
 ## [0.5.0](https://github.com/polandy/honeycomb/compare/v0.4.0...v0.5.0) (2026-12-06)
 
 
