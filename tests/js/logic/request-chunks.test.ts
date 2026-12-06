@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { CHUNK_LIMITS, inChunks, PACK_LIMITS, packRequests, requestChunks, ROWS_PER_REQUEST, SAVE_PACK_LIMITS, sendInChunks, SIDECAR_REQUEST_BYTES, stoppedResults } from '../../../src/logic/request-chunks.ts'
+import { ADAPTIVE_BATCHES, CHUNK_LIMITS, inChunks, nextBatchSize, PACK_LIMITS, packRequests, requestChunks, ROWS_PER_REQUEST, SAVE_PACK_LIMITS, sendInChunks, SIDECAR_REQUEST_BYTES, stoppedResults } from '../../../src/logic/request-chunks.ts'
 import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'
 
 const LIMITS = { pictures: 2, files: 4 }
@@ -147,5 +147,24 @@ describe('inChunks', () => {
 
 	it('names the limit of 2,000 rows', () => {
 		expect(ROWS_PER_REQUEST).toBe(2000)
+	})
+})
+
+describe('nextBatchSize', () => {
+	// spec: XMP-009.15
+	it('doubles after a fast answer, keeps the size between, halves after a slow one', () => {
+		expect(nextBatchSize(25, ADAPTIVE_BATCHES.fastMs - 1)).toBe(50)
+		expect(nextBatchSize(50, ADAPTIVE_BATCHES.fastMs)).toBe(50)
+		expect(nextBatchSize(50, ADAPTIVE_BATCHES.slowMs)).toBe(50)
+		expect(nextBatchSize(100, ADAPTIVE_BATCHES.slowMs + 1)).toBe(50)
+	})
+
+	// spec: XMP-009.15
+	it('stays between the first size and the most', () => {
+		expect(ADAPTIVE_BATCHES).toMatchObject({ first: 25, most: CHUNK_LIMITS.files })
+		expect(nextBatchSize(400, 0)).toBe(CHUNK_LIMITS.files)
+		expect(nextBatchSize(CHUNK_LIMITS.files, 0)).toBe(CHUNK_LIMITS.files)
+		expect(nextBatchSize(25, ADAPTIVE_BATCHES.slowMs + 1)).toBe(25)
+		expect(nextBatchSize(31, ADAPTIVE_BATCHES.slowMs + 1)).toBe(25)
 	})
 })
