@@ -29,6 +29,7 @@ import { folderSetOf, folderSource } from '../logic/opened-source.ts'
 import { memberIds, pairPictures } from '../logic/pairing.ts'
 import { emptyReason, filterPictures, isDefaultFlags, matchesFilters, pictureFolders, progress } from '../logic/picture-filter.ts'
 import { listedRows, pictureFlag, readDecision } from '../logic/picture-flag.ts'
+import { pictureIndex } from '../logic/picture-index.ts'
 import { sortPictures } from '../logic/picture-order.ts'
 import { reductionPlan as planReduction } from '../logic/series-reduction.ts'
 import { pairingSettings } from '../logic/settings.ts'
@@ -70,6 +71,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const pairing = computed(() => JSON.parse(pairingKey.value) as PairingSettings)
 	/** Set while the cap cut the folder set: the photos the grid shows of all of them. */
 	const capped = computed(() => (omitted.value > 0 ? { shown: paired.value.length, total: paired.value.length + omitted.value } : null))
+	const indexed = computed(() => pictureIndex(paired.value))
+	/** The listed picture a file id belongs to, or undefined for a file id of none. */
+	const pictureOf = (fileId: PictureId) => indexed.value.get(fileId)
 	const pictures = computed(() => (settings().showSingles ? paired.value : paired.value.filter((picture) => picture.raw !== null && picture.rendered !== null)))
 	/** The file ids a read or a step has set, so a later read leaves them as they are (XMP-003.3). */
 	let settled = new Set<PictureId>()
@@ -92,7 +96,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Whether a step on the picture is saved and written through (XMP-008.12). */
 	const writesThrough = (picture: Picture<ListingEntry>) => access.writabilityOf(picture) === 'writable'
 	const tags = useCullTags(api.tags, sidecars.writeTags, writesThrough)
-	const writes = useCullWrites(flags, sidecars, { decisions: steps, pictures: () => paired.value, writesThrough, writeFlags: () => settings().writeFlagsToXmp, onFlagsNotSaved: (taken) => onFlagsNotSaved(taken.length, () => tryAgain(taken)) })
+	const writes = useCullWrites(flags, sidecars, { decisions: steps, pictureOf, writesThrough, writeFlags: () => settings().writeFlagsToXmp, onFlagsNotSaved: (taken) => onFlagsNotSaved(taken.length, () => tryAgain(taken)) })
 	const folderPaths = computed(() => pictureFolders(pictures.value, compareNames))
 	const folders = computed(() => folderPaths.value.length)
 	const options = useViewOptions(storage, () => folders.value)
@@ -294,6 +298,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		source,
 		folderSet,
 		pictures,
+		pictureOf,
 		pairing,
 		folderPaths,
 		folders,

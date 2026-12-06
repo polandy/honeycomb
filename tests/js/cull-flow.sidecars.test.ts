@@ -129,8 +129,8 @@ describe('useCull: writing through to the sidecars', () => {
 		await flushPromises()
 
 		expect(writes.map((write) => write.map(({ name, decision }) => [name, decision.rating]))).toEqual([
-			[['IMG_2', 2], ['IMG_10', 2]],
-			[['IMG_2', 0], ['IMG_10', 0]],
+			[['IMG_10', 2], ['IMG_2', 2]],
+			[['IMG_10', 0], ['IMG_2', 0]],
 		])
 		expect(writes.map((write) => write.map(({ fields }) => fields))).toEqual([[['rating'], ['rating']], [['rating'], ['rating']]])
 	})
