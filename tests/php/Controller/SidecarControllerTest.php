@@ -15,6 +15,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Sidecar\SidecarReader;
 use OCA\Honeycomb\Service\Sidecar\SidecarWriter;
+use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -38,6 +39,7 @@ use ReflectionMethod;
 
 final class SidecarControllerTest extends TestCase {
 	use StatsFixture;
+	use RecordsAudit;
 
 	private const string PACKET_BASE64 = 'PHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyI+PHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj48L3JkZjpSREY+PC94OnhtcG1ldGE+';
 
@@ -61,7 +63,7 @@ final class SidecarControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$logger = $this->createStub(LoggerInterface::class);
-		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, new StorageFreshness()), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats(), new StorageFreshness()));
+		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, new StorageFreshness()), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats(), new StorageFreshness(), $this->fileAudit()));
 	}
 
 	/** A storage that reports no change behind the file cache. */

@@ -27,6 +27,7 @@ use Psr\Log\LoggerInterface;
 /** A folder of sidecars on a fake disk, and the `SidecarWriter` that writes into it. */
 trait FakeSidecarFolder {
 	use StatsFixture;
+	use RecordsAudit;
 
 	private const string FOLDER = '/alice/files/Photos';
 	private const int NEW_ID = 99;
@@ -179,7 +180,7 @@ trait FakeSidecarFolder {
 		});
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new StorageFreshness());
+		return new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new StorageFreshness(), $this->fileAudit());
 	}
 
 	/** A valid XMP packet that differs by its `$label`. */
