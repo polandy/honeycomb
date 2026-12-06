@@ -354,6 +354,13 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** nothing moves and the error toast says *Deleting and moving is turned off by the
   administrator.* with *Reload folder*, never the status code
 
+### MOVE-004.33 – Permanent deletion turned off offers no permanent replace
+
+- **Given** the page data says `permanentDelete` is `false` (DELETE-002.39)
+- **When** a replace finds files the trash bin would not keep
+- **Then** the dialog lists them and says *Permanent deletion is turned off by the administrator.*;
+  there is no *Replace permanently* button, only *Close*
+
 ## Out of scope
 
 The name template setting, its presets and the favourite targets list in the settings:

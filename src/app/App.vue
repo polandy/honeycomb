@@ -81,6 +81,7 @@ const props = withDefaults(defineProps<AppSeams>(), APP_SEAMS)
 const toast = useToast(props.schedule)
 const isAdmin = props.admin()
 const originalsProtected = props.originalsProtected()
+const permanentDelete = props.permanentDelete()
 const { settings, settled: settingsSettled, update: updateSettings } = useSettings({ loadSettings: props.loadSettings, saveSettings: props.saveSettings, saveSettingsList: props.saveSettingsList }, toast.showError)
 const viewStateApi = readOnce(props.viewState)
 const viewState = useViewState(viewStateApi, props.storage)
@@ -289,6 +290,7 @@ useHotkeys(() => {
 			:folders="folders"
 			:listFolders="listFolders"
 			:imageUrl="pictureUrl"
+			:permanentDelete="permanentDelete"
 			:container="loupe !== null ? '.photo-loupe' : undefined"
 			:held="loupe !== null && !viewState.gestureGuideSeen.value" />
 		<LeaveCullDialog v-if="leavePrompt.asking.value" @cancel="leavePrompt.cancel" @confirm="leavePrompt.confirm" />

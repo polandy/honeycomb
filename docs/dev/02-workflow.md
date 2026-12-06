@@ -74,7 +74,8 @@ during a task becomes an issue as above.
   - **The scale budgets** (`tests/php-db/ListingScaleTest.php`, group `scale`,
     `HONEYCOMB_DB_GROUP=scale scripts/php-db-tests.sh`) run nightly on SQLite, MariaDB and
     PostgreSQL, blocking: queries and peak memory over 50,000 files (`docs/dev/performance.md`).
-- Coverage gate in CI: logic modules (`src/logic/`) at least 95 % lines and 90 % branches; Vue
+- Coverage gate in CI: logic modules (`src/logic/`) at least 95 % lines and 90 % branches; the API
+  modules (`src/api/*.ts`) in every file at least 90 % lines and 85 % branches (`perFile`); Vue
   components and the glue modules (`src/<folder>/*.ts`) in every file at least 75 % lines and 75 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not
   lower any of them.

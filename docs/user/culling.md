@@ -144,8 +144,10 @@ back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move wou
 its share or storage. *Replace* sends the old file to the Nextcloud trash bin; when the trash bin
 would not keep it (its storage has none, or it is larger than the trash bin allows), a warning names
 it first: *Replace permanently* deletes it for good and moves the photo, which *Undo* cannot bring
-back; *Cancel* leaves the photo where it is. If a replace stops half-way, for example because the
-server restarts, a photo can stay hidden in the target folder until your admin restores it.
+back; *Cancel* leaves the photo where it is. If your administrator turned permanent deletion off,
+the warning says so, offers only *Close*, and the photo stays where it is. If a replace stops
+half-way, for example because the server restarts, a photo can stay hidden in the target folder
+until your admin restores it.
 
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none

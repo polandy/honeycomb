@@ -24,6 +24,8 @@ export interface DialogSeams {
 	admin?: () => boolean
 	/** Whether an admin turned `protect_originals` on, which hides delete and move (ADR 0079); missing means off. */
 	originalsProtected?: () => boolean
+	/** Whether an admin allows deleting for good; missing means allowed (DELETE-001.24). */
+	permanentDelete?: () => boolean
 	cleanUp?: () => Promise<number>
 }
 
@@ -37,5 +39,6 @@ export const DIALOG_SEAMS = {
 	clearCache,
 	admin: () => document.getElementById(APP_ELEMENT)?.dataset.admin === 'true',
 	originalsProtected: () => document.getElementById(APP_ELEMENT)?.dataset.protectOriginals === 'true',
+	permanentDelete: () => document.getElementById(APP_ELEMENT)?.dataset.permanentDelete !== 'false',
 	cleanUp: cleanUpOrphanedData,
 }

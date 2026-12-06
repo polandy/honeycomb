@@ -16,9 +16,12 @@ trait ProtectsOriginals {
 	/** The stored `protect_originals` value; null is a missing key. */
 	private ?string $protectOriginals = null;
 
+	/** The stored `allow_permanent_delete` value; null is a missing key. */
+	private ?string $allowPermanentDelete = null;
+
 	private function originalsGuard(): OriginalsGuard {
 		$config = $this->createStub(IAppConfig::class);
-		$config->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $this->protectOriginals ?? $default);
+		$config->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => ($key === OriginalsGuard::PERMANENT_KEY ? $this->allowPermanentDelete : $this->protectOriginals) ?? $default);
 		return new OriginalsGuard($config, new NullLogger());
 	}
 }
