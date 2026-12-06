@@ -94,7 +94,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$store ??= new FakeImmichDecisionStore();
 		// An Immich that answers nothing: no fingerprint and no asset is known gone.
 		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
-		return new ImmichConnectionSweep(new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger()), $store, new FakeImmichPositionStore(), new ImmichConnectionFingerprints($this->appConfigStub(), $client), new ImmichVanishedAssets($client, new ImmichSearchFilter(), $store));
+		return new ImmichConnectionSweep(new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger()), $store, new FakeImmichPositionStore(), new ImmichConnectionFingerprints($this->appConfigStub(), $client), new ImmichVanishedAssets($client, new ImmichSearchFilter(), $store, $this->createStub(ITimeFactory::class), new FakeLogger()));
 	}
 
 	private function runs(): JobRuns {
