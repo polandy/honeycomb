@@ -37,6 +37,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 	private FakeImmichDecisionStore $store;
 	private FakeImmichPositionStore $positions;
 	private FakeImmichLibrary $library;
+	private FakeImmichRetiredStore $retired;
 	private string $configured = self::PATH;
 	private string $account = 'account-1';
 	private int $now = 1_796_000_000;
@@ -60,6 +61,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->decide('alice', 'alice-removed');
 		$this->decide('alice', 'handed-over');
 		$this->positions = new FakeImmichPositionStore();
+		$this->retired = new FakeImmichRetiredStore();
 		foreach (['alice-phone', 'alice-removed', 'handed-over'] as $connectionId) {
 			$this->positions->save('alice', new ImmichPosition($connectionId, self::ASSET, 1_795_000_000, 1, 2, 1_795_000_000));
 		}
@@ -67,6 +69,9 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 	// spec: IMMICH-003.10
 	public function testRowsOfAConnectionTheFileNoLongerNamesForTheirUserAreRemoved(): void {
+		$this->sweep()->sweep();
+		$this->now += ImmichConnectionSweep::RETIRED_GRACE_SECONDS;
+
 		$this->assertSame(2, $this->sweep()->sweep());
 
 		$this->assertSame(['alice-phone/' . self::ASSET], array_keys($this->store->rows));
@@ -75,8 +80,86 @@ final class ImmichConnectionSweepTest extends TestCase {
 	// spec: IMMICH-003.18
 	public function testThePositionOfAConnectionTheFileNoLongerNamesForItsUserGoesWithItsRows(): void {
 		$this->sweep()->sweep();
+		$this->now += ImmichConnectionSweep::RETIRED_GRACE_SECONDS;
+		$this->sweep()->sweep();
 
 		$this->assertSame(['alice-phone'], array_keys($this->positions->rows['alice']));
+	}
+
+	// spec: IMMICH-003.32
+	public function testAConnectionFirstFoundGoneKeepsItsRowsAndPositionAndIsRecorded(): void {
+		$this->assertSame(0, $this->sweep()->sweep());
+
+		$this->assertCount(3, $this->store->rows);
+		$this->assertCount(3, $this->positions->rows['alice']);
+		$this->assertSame(['alice' => ['alice-removed' => $this->now, 'handed-over' => $this->now]], $this->retired->rows);
+	}
+
+	// spec: IMMICH-003.32
+	public function testWithinTheGracePeriodTheRowsStayAndTheFirstTimeIsKept(): void {
+		$first = $this->now;
+		$this->sweep()->sweep();
+		$this->now += ImmichConnectionSweep::RETIRED_GRACE_SECONDS - 1;
+
+		$this->assertSame(0, $this->sweep()->sweep());
+
+		$this->assertCount(3, $this->store->rows);
+		$this->assertCount(3, $this->positions->rows['alice']);
+		$this->assertSame(['alice' => ['alice-removed' => $first, 'handed-over' => $first]], $this->retired->rows);
+	}
+
+	// spec: IMMICH-003.32
+	public function testAfterTheGracePeriodTheRowsThePositionAndTheRecordGo(): void {
+		$this->sweep()->sweep();
+		$this->now += ImmichConnectionSweep::RETIRED_GRACE_SECONDS;
+
+		$this->assertSame(2, $this->sweep()->sweep());
+
+		$this->assertSame(['alice-phone/' . self::ASSET], array_keys($this->store->rows));
+		$this->assertSame(['alice-phone'], array_keys($this->positions->rows['alice']));
+		$this->assertSame([], $this->retired->rows);
+	}
+
+	// spec: IMMICH-003.32
+	public function testAConnectionBackInTheFileLosesItsRecordAndKeepsItsRows(): void {
+		$this->sweep()->sweep();
+		$this->files->files[self::PATH] = json_encode(['version' => 1, 'connections' => [
+			$this->entry('alice-phone', 'alice'),
+			$this->entry('alice-removed', 'alice'),
+			$this->entry('handed-over', 'bob'),
+		]], JSON_THROW_ON_ERROR);
+
+		$this->assertSame(0, $this->sweep()->sweep());
+		$this->assertSame(['alice' => ['handed-over' => $this->now]], $this->retired->rows);
+		$this->now += ImmichConnectionSweep::RETIRED_GRACE_SECONDS;
+
+		$this->assertSame(1, $this->sweep()->sweep());
+		$this->assertSame(['alice-phone/' . self::ASSET, 'alice-removed/' . self::ASSET], array_keys($this->store->rows));
+	}
+
+	// spec: IMMICH-003.32
+	public function testARecordWithoutRowsGoes(): void {
+		$this->sweep()->sweep();
+		unset($this->store->rows['alice-removed/' . self::ASSET], $this->positions->rows['alice']['alice-removed']);
+
+		$this->sweep()->sweep();
+
+		$this->assertSame(['alice' => ['handed-over' => $this->now]], $this->retired->rows);
+	}
+
+	// spec: IMMICH-003.32
+	public function testChangingAConnectionAndRunningTheDailyJobOnceRemovesNoDecisionRow(): void {
+		$this->sweep()->sweep();
+		$this->files->files['/run/secrets/honeycomb/alice-phone-moved.key'] = 'key';
+		$this->files->files[self::PATH] = json_encode(['version' => 1, 'connections' => [
+			['url' => 'http://immich-moved:2283'] + $this->entry('alice-phone-moved', 'alice'),
+			$this->entry('handed-over', 'bob'),
+		]], JSON_THROW_ON_ERROR);
+
+		$this->assertSame(0, $this->sweep()->sweep());
+
+		$this->assertCount(3, $this->store->rows);
+		$this->assertArrayHasKey('alice-phone', $this->retired->rows['alice']);
 	}
 
 	/** @return array<string, array{string, ?string}> */
@@ -100,6 +183,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 
 		$this->assertCount(3, $this->store->rows);
 		$this->assertCount(3, $this->positions->rows['alice']);
+		$this->assertSame([], $this->retired->rows);
 	}
 
 	// spec: IMMICH-003.12
@@ -192,6 +276,9 @@ final class ImmichConnectionSweepTest extends TestCase {
 			$this->positions,
 			new ImmichConnectionFingerprints($config, $client),
 			new ImmichVanishedAssets($client, new ImmichSearchFilter(), $this->store, $time, new FakeLogger()),
+			$this->retired,
+			new FakeImmichConnectionRows($this->store, $this->positions),
+			$time,
 		);
 	}
 

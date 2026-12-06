@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Conventions;
 
 use OCA\Honeycomb\Domain\Store\UserRowStore;
+use OCA\Honeycomb\Immich\ImmichRetiredStore;
+use OCA\Honeycomb\Service\Lifecycle\UserRowStores;
 use PHPUnit\Framework\TestCase;
 
 /** A mapper that writes a `user_id` column is a UserRowStore, so a deleted user's rows go (ADR 0040). */
@@ -30,6 +32,23 @@ final class UserRowStoreRegistryTest extends TestCase {
 
 		$this->assertContains('OCA\Honeycomb\Db\FolderDoneMapper', $classes);
 		$this->assertContains('OCA\Honeycomb\Db\XmpCacheMapper', $classes);
+		$this->assertContains('OCA\Honeycomb\Db\ImmichRetiredMapper', $classes);
+	}
+
+	public function testTheRegistryHoldsEveryMapperThatForgetsDeletedUsers(): void {
+		$registered = array_map(
+			static fn (\ReflectionParameter $parameter): string => (string)$parameter->getType(),
+			(new \ReflectionMethod(UserRowStores::class, '__construct'))->getParameters(),
+		);
+		$missing = [];
+		foreach (array_keys($this->mappers()) as $class) {
+			if (is_a($class, UserRowStore::class, true) && array_filter($registered, static fn (string $store): bool => is_a($class, $store, true)) === []) {
+				$missing[] = $class;
+			}
+		}
+
+		$this->assertContains(ImmichRetiredStore::class, $registered);
+		$this->assertSame([], $missing);
 	}
 
 	/** @return array<class-string, string> the source of each mapper class by name */

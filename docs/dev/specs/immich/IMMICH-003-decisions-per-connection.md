@@ -47,7 +47,10 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **Bulk steps** act on the loaded assets: *Select all (loaded)* and `Ctrl+A` take the loaded
   pages, not the whole connection, and a step on them is one save of at most the entry limit.
 - **Lifecycle:** a deleted user's rows go at once; rows of a connection that left the file go in
-  the daily sweep, which sweeps nothing while the file is not configured, missing or invalid; a
+  the daily sweep 30 days (`RETIRED_GRACE_SECONDS`) after it first found the connection gone,
+  recorded in `honeycomb_immich_retired`, so an administrator can move them to a new connection
+  with `occ honeycomb:immich:adopt` (IMMICH-003.32, .33, ADR 0084); the sweep sweeps nothing
+  while the file is not configured, missing or invalid; a
   row whose asset Immich no longer lists in the upload library (deleted, trashed or archived there)
   is deleted when a decision filter asks for it; a row whose asset Immich no longer holds at all
   goes in the daily sweep after a week of being missing, and an implausible answer removes nothing
@@ -127,6 +130,7 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **Given** rows of a connection the valid file no longer names, or names for another user
 - **When** the daily sweep runs
 - **Then** those rows are removed and the rows of the file's connections stay
+- Amended by .32: they are removed only 30 days after the sweep first found the connection gone
 
 ### IMMICH-003.11 – No sweep on a broken file
 
@@ -281,3 +285,24 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
   ids unlisted, or answer an item without a string `id`, or answer anything but `200`
 - **Then** no row is marked or removed, and a warning names the connection and, for a share, the
   counts asked and missing
+
+### IMMICH-003.32 – A removed connection keeps its decisions for 30 days
+
+- **Given** rows and a position of a connection the valid file no longer names for their user
+- **When** the daily sweep runs
+- **Then** they stay and the sweep records when it first found the connection gone; a run 30 days
+  (`RETIRED_GRACE_SECONDS`) or more after that removes them and the record; a connection back in
+  the file before then keeps its rows and loses the record; a deleted user's records go with the
+  user
+
+### IMMICH-003.33 – An admin can move decisions to a new connection
+
+- **Given** rows and a position of a connection the file no longer names for a user, and a
+  connection the file names for that user
+- **When** an administrator runs `occ honeycomb:immich:adopt <user> <old> <new>`
+- **Then** the rows of the old connection move to the new one, except those of assets the new one
+  already has a row for, the position moves unless the new one has one, and the counts are
+  printed; `--dry-run` prints the counts and moves nothing; a second run moves nothing; an old
+  connection the file still names for the user, or a new one it does not name for the user, is
+  refused with nothing moved; `occ honeycomb:immich:retired` lists each recorded connection with
+  its user, its number of rows and the days left
