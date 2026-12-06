@@ -9,6 +9,7 @@ import type { ShownDecisions } from './cull-core.ts'
 import type { useCullFlags } from './cull-flags.ts'
 import type { SidecarWrites } from './cull-seams.ts'
 
+import { readonly, shallowRef } from 'vue'
 import { changedFields, takenBack } from '../logic/decision-change.ts'
 import { FLAG_FIELDS, pictureDecision } from '../logic/decision.ts'
 import { memberIds } from '../logic/pairing.ts'
@@ -37,11 +38,15 @@ export interface FlagTakenBack {
 
 /** The Nextcloud-only writes of a step's rows: flags to the flag table, the other fields to the sidecars. */
 export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: SidecarWrites, state: CullWriteState) {
+	/** Whether the last write that answered was taken back, until the next one succeeds (XMP-008.20). */
+	const notSaved = shallowRef(false)
 	const decisionOf = (picture: Picture<ListingEntry>) => pictureDecision(picture, state.decisions.decided.value)
 
 	/** Saves the flags of the rows changed from `before` and writes their fields through with what they count, by the sign; a failed save, or a failed write of a field other than a flag, is taken back (XMP-003.37, .38, .44, XMP-008.15, .17, STATS-001). */
 	function write(rows: readonly StoredDecision[], before: ReadonlyMap<PictureId, Decision>, sign: CountSign) {
 		const after = state.decisions.decided.value
+		let roundFailed = false
+		const answered = (failed: boolean) => (notSaved.value = roundFailed ||= failed)
 		const fields = changedFields(rows, before)
 		const fileIds = new Set(rows.map(({ fileId }) => fileId))
 		const written = state.pictures().filter((picture) => memberIds(picture).some((fileId) => fileIds.has(fileId)) && state.writesThrough(picture))
@@ -50,8 +55,9 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		const sidecarFields = fields.filter((field) => !FLAG_FIELDS.includes(field))
 		const writtenFields = state.writeFlags() ? [...flagFields, ...sidecarFields] : sidecarFields
 		if (writtenRows.length > 0 && flagFields.length > 0) {
-			fireAndLog(flags.save(writtenRows, countsByRow(written, writtenRows, (picture) => flagCounts(pictureDecision(picture, before).flag, pictureDecision(picture, after).flag))).then((notSaved) => {
-				const back = written.filter((picture) => memberIds(picture).some((fileId) => notSaved.has(fileId)))
+			fireAndLog(flags.save(writtenRows, countsByRow(written, writtenRows, (picture) => flagCounts(pictureDecision(picture, before).flag, pictureDecision(picture, after).flag))).then((notSavedIds) => {
+				const back = written.filter((picture) => memberIds(picture).some((fileId) => notSavedIds.has(fileId)))
+				answered(back.length > 0)
 				if (back.length > 0) {
 					takeBack(rowsOf(writtenRows, back), before, flagFields)
 					state.onFlagsNotSaved(back.map((picture) => ({ picture, from: pictureDecision(picture, before).flag, to: pictureDecision(picture, after).flag })))
@@ -61,6 +67,7 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		if (written.length > 0 && writtenFields.length > 0) {
 			sidecars.write(written, decisionOf, writtenFields, undefined, (picture) => fieldCounts(pictureDecision(picture, before), pictureDecision(picture, after), sign)).then(({ failed }) => {
 				const failedPictures = new Set(failed.map(({ picture }) => picture))
+				answered(failedPictures.size > 0)
 				takeBack(rowsOf(writtenRows, written.filter((picture) => failedPictures.has(picture))), before, sidecarFields)
 			}, (error: unknown) => logger.error('Could not write the sidecars; the photos show them as changed', { error }))
 		}
@@ -79,5 +86,5 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		}
 	}
 
-	return { write }
+	return { write, notSaved: readonly(notSaved) }
 }

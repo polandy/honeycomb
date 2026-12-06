@@ -64,6 +64,22 @@ digiKam picks up honeycomb's changes at its next scan of the folder. darktable r
 sidecar only when its crawler runs (**Preferences → Storage → look for updated XMP files on
 startup**, off by default) and you confirm the update.
 
+## Whether a decision is saved
+
+A decision looks final the moment you press the key, but its save can still be on its way: the
+flag save waits in a queue, and the sidecar write is held for up to two seconds, or until you
+leave the picture. A small status next to the progress in the grid's toolbar, and in the loupe's
+top bar, tells you where it stands:
+
+- **Saving …** while at least one write is open.
+- **All saved** once every write has answered.
+- **Not saved**, in the warning colour, when the last write that answered failed and the photo is
+  back as it was. It stays until the next write succeeds; the error message and the marks on the
+  tiles still say which photos it was.
+
+On a narrow screen the status shows only its icon; the text is its name and its tooltip. The
+Immich cull does not show it.
+
 ## What can get lost
 
 - **Stars on rejected photos.** darktable stores "rejected" in place of the stars, so a rejected

@@ -3,6 +3,7 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import SaveState from '../../../src/components/SaveState.vue'
 
 const mountState = (pending: number, notSaved = false) => mount(SaveState, { props: { pending, notSaved } })
@@ -14,7 +15,7 @@ describe('SaveState', () => {
 
 		expect(wrapper.text()).toContain('Saving …')
 		expect(wrapper.attributes('data-settled')).toBeUndefined()
-		expect(wrapper.find('.icon-vue').exists()).toBe(true)
+		expect(wrapper.findComponent(NcLoadingIcon).exists()).toBe(true)
 		expect(wrapper.find('.app-icon').exists()).toBe(false)
 	})
 
@@ -50,6 +51,6 @@ describe('SaveState', () => {
 
 		expect(wrapper.attributes()).toMatchObject({ role: 'status', 'aria-live': 'polite' })
 		expect(wrapper.find('.save-state__text').text()).toBe('All saved')
-		expect(wrapper.attributes('title')).toBe('All saved')
+		expect(wrapper.attributes('data-tip')).toBe('All saved')
 	})
 })

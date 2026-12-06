@@ -5,7 +5,8 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { logger } from '../../src/shared/logger.ts'
-import { mountApp, openCull } from './app-cull.ts'
+import { mountApp, openCull, sidecarApi } from './app-cull.ts'
+import { fakeScheduler } from './fake-scheduler.ts'
 
 enableAutoUnmount(afterEach)
 
@@ -23,7 +24,8 @@ describe('App: the save state', () => {
 	// spec: XMP-008.20
 	it('says Saving … until the held flag save answers, then All saved', async () => {
 		let answer = () => {}
-		const { wrapper } = mountApp({ flags: { save: () => new Promise((resolve) => (answer = () => resolve({ saved: [], skipped: [] }))), takeOver: async () => ({ saved: [], skipped: [] }) } }, [], { GridToolbar: ToolbarSlot })
+		const scheduler = fakeScheduler()
+		const { wrapper } = mountApp({ sidecars: sidecarApi(), schedule: scheduler.schedule, flags: { save: () => new Promise((resolve) => (answer = () => resolve({ saved: [], skipped: [] }))), takeOver: async () => ({ saved: [], skipped: [] }) } }, [], { GridToolbar: ToolbarSlot })
 		await openCull(wrapper)
 		expect(state(wrapper).text()).toContain('All saved')
 
@@ -34,6 +36,10 @@ describe('App: the save state', () => {
 
 		answer()
 		await flushPromises()
+		expect(state(wrapper).text()).toContain('Saving …')
+
+		scheduler.fire()
+		await flushPromises()
 		expect(state(wrapper).text()).toContain('All saved')
 		expect(state(wrapper).attributes('data-settled')).toBe('true')
 	})
@@ -42,15 +48,20 @@ describe('App: the save state', () => {
 	it('says Not saved after a failed save was taken back, and All saved again after the next success', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
 		let failing = true
-		const { wrapper } = mountApp({ flags: { save: async () => (failing ? Promise.reject(new Error('500')) : { saved: [], skipped: [] }), takeOver: async () => ({ saved: [], skipped: [] }) } }, [], { GridToolbar: ToolbarSlot })
+		const scheduler = fakeScheduler()
+		const { wrapper } = mountApp({ sidecars: sidecarApi(), schedule: scheduler.schedule, flags: { save: async () => (failing ? Promise.reject(new Error('500')) : { saved: [], skipped: [] }), takeOver: async () => ({ saved: [], skipped: [] }) } }, [], { GridToolbar: ToolbarSlot })
 		await openCull(wrapper)
 
 		await press('ArrowRight')
 		await press('p')
+		scheduler.fire()
+		await flushPromises()
 		expect(state(wrapper).text()).toContain('Not saved')
 
 		failing = false
 		await press('x')
+		scheduler.fire()
+		await flushPromises()
 		expect(state(wrapper).text()).toContain('All saved')
 	})
 })

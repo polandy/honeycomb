@@ -92,6 +92,7 @@ const SERIES_MARK = '⧉'
 			:aria-label="t('honeycomb', 'Not saved yet')" />
 		<span v-if="props.embeddedPreview && props.zoom !== null" class="loupe-title-row__embedded">{{ t('honeycomb', 'Embedded preview') }}</span>
 		<span class="loupe-title-row__count">{{ countText }}</span>
+		<slot name="save-state" />
 		<span v-if="props.series !== null" class="loupe-title-row__series-anchor">
 			<button
 				ref="chip"
