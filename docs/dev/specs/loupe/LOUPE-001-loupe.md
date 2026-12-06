@@ -195,6 +195,7 @@ IMAGES-001.
 | 2026-12-04 | .21 the bottom sheet in portrait too, so the panel never takes a third of a tablet's width (review 2026-12-02 D6) |
 | 2026-12-04 | The info sheet sits above the filmstrip's series badges (.30; review 2026-12-02 U10) |
 | 2026-12-05 | The loupe is dark grey, the header holds a More menu, file names break at dots, Written to only where it differs (.31–.34; review 2026-12-02 D5) |
+| 2026-12-06 | LOUPE-001.35: a one-row header at 520 px or less, fullscreen and navigation in More (#201) |
 | 2026-11-12 | .20 a pinned filmstrip also keeps the title row above the photo (UX H5) |
 | 2026-11-12 | .13 the filmstrip shows what fits; .19 its Lightroom-like look, .20 pinned filmstrip and rating row |
 | 2026-11-13 | .24 the gesture guide orders keys and gestures by pointer type (UX M8) |
@@ -332,8 +333,9 @@ IMAGES-001.
 
 - **Given** the loupe shows a picture on a phone (390 or 427 px wide)
 - **When** the title row shows
-- **Then** the picture's name is visible, never squeezed to no width: the row wraps its buttons
-  to a second line before the name drops under a few characters
+- **Then** the picture's name is visible, never squeezed to no width: it keeps at least three
+  characters' width while every control stays inside the row (one line at 520 px or less,
+  LOUPE-001.35; wider, the row wraps its buttons first)
 
 ### LOUPE-001.30 – The info sheet covers the series badges on a phone
 
@@ -368,3 +370,10 @@ IMAGES-001.
 - **When** the loupe is open
 - **Then** its stage, header, filmstrip and info panel use a dark neutral grey with light text
   (contrast at least 4.5:1), so a photo's colours read true
+
+### LOUPE-001.35 – The header is one row on a phone
+
+- **Given** the loupe on a window of 520 px or less, such as a 412 px phone
+- **When** the title row shows
+- **Then** it takes one row with nothing leaving the viewport: *Fullscreen* and *Nextcloud
+  navigation* move into the More menu as checkable entries and leave the row

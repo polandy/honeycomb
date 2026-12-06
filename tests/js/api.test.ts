@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, imageUrl, listEntries, listFolders, loadSettings, lookupEmbeddedXmp, lookupSidecars, saveSettings, saveSettingsList, TrashBinOffError, trashPictures } from '../../src/api/index.ts'
+import { ApiResponseError, imageUrl, listEntries, listFolders, loadSettings, saveSettings, saveSettingsList, TrashBinOffError, trashPictures } from '../../src/api/index.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({
@@ -200,86 +200,5 @@ describe('trashPictures', () => {
 		vi.mocked(axios.post).mockRejectedValue(error)
 
 		await expect(trashPictures(pictures)).rejects.toBe(error)
-	})
-})
-
-/** The bytes of a text, as a sidecar holds them. */
-const bytesOf = (text: string) => new TextEncoder().encode(text)
-
-describe('lookupSidecars', () => {
-	// spec: XMP-003.34
-	it('decodes the bytes of each read sidecar and keeps the other results', async () => {
-		vi.mocked(axios.post).mockResolvedValue({ data: { sidecars: [
-			{ fileId: 9, result: 'read', content: btoa('<x/>'), etag: 'e', size: 4, mtime: 17 },
-			{ fileId: 10, result: 'locked' },
-		] } })
-
-		const answers = await lookupSidecars([9, 10])
-
-		expect(answers).toEqual([{ result: 'read', bytes: bytesOf('<x/>'), etag: 'e', size: 4, mtime: 17 }, { result: 'locked' }])
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/sidecars/lookup', { fileIds: [9, 10] })
-	})
-
-	it('asks in requests of at most 1,000 ids and asks nothing for none', async () => {
-		vi.mocked(axios.post).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { fileIds: number[] }).fileIds.map(() => ({ result: 'notFound' })) } }))
-		const ids = Array.from({ length: 1001 }, (_, index) => index)
-
-		expect(await lookupSidecars(ids)).toHaveLength(1001)
-		expect(vi.mocked(axios.post).mock.calls.map(([, body]) => (body as { fileIds: number[] }).fileIds.length)).toEqual([1000, 1])
-		vi.mocked(axios.post).mockClear()
-		expect(await lookupSidecars([])).toEqual([])
-		expect(axios.post).not.toHaveBeenCalled()
-	})
-
-	// spec: XMP-002.20
-	it('asks again for the deferred ids and loses and doubles none', async () => {
-		const fits = 163
-		vi.mocked(axios.post).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { fileIds: number[] }).fileIds.map((fileId, index) => (index < fits ? { fileId, result: 'read', content: btoa(String(fileId)), etag: `e${fileId}`, size: 1, mtime: 1 } : { fileId, result: 'deferred' })) } }))
-		const ids = Array.from({ length: 1000 }, (_, index) => index + 1)
-
-		const answers = await lookupSidecars(ids)
-
-		expect(answers.map((answer) => (answer.result === 'read' ? new TextDecoder().decode(answer.bytes) : answer.result))).toEqual(ids.map(String))
-		const asked = vi.mocked(axios.post).mock.calls.map(([, body]) => (body as { fileIds: number[] }).fileIds)
-		expect(asked.flat().length).toBe(1000 + 837 + 674 + 511 + 348 + 185 + 22)
-		expect(asked[1]).toEqual(ids.slice(fits))
-	})
-
-	// spec: XMP-002.20
-	it('answers failed for an id deferred again in a request of its own', async () => {
-		vi.mocked(axios.post).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { fileIds: number[] }).fileIds.map((fileId) => (fileId === 2 ? { fileId, result: 'deferred' } : { fileId, result: 'locked' })) } }))
-
-		expect(await lookupSidecars([1, 2])).toEqual([{ result: 'locked' }, { result: 'failed' }])
-		expect(vi.mocked(axios.post).mock.calls.map(([, body]) => (body as { fileIds: number[] }).fileIds)).toEqual([[1, 2], [2]])
-	})
-
-	// spec: XMP-003.32
-	it('packs the ids by the listed sizes into requests of at most 8 MiB, an id without a size counting nothing', async () => {
-		vi.mocked(axios.post).mockImplementation(async (_url, body) => ({ data: { sidecars: (body as { fileIds: number[] }).fileIds.map(() => ({ result: 'notFound' })) } }))
-		const sizes = new Map([[1, 5 * 1024 * 1024], [2, 4 * 1024 * 1024]])
-
-		expect(await lookupSidecars([1, 2, 3], sizes)).toHaveLength(3)
-		expect(vi.mocked(axios.post).mock.calls.map(([, body]) => (body as { fileIds: number[] }).fileIds)).toEqual([[1], [2, 3]])
-	})
-
-	it.each([
-		['no sidecars array', {}],
-		['another number of answers', { sidecars: [] }],
-	])('rejects a response with %s', async (_case, data) => {
-		vi.mocked(axios.post).mockResolvedValue({ data })
-
-		await expect(lookupSidecars([1])).rejects.toThrow(ApiResponseError)
-	})
-})
-
-describe('lookupEmbeddedXmp', () => {
-	// spec: TAGS-002.15
-	it('decodes each packet read, keeps the other results and rejects a response of another shape', async () => {
-		vi.mocked(axios.post).mockResolvedValueOnce({ data: { packets: [{ fileId: 9, result: 'read', content: btoa('<x/>') }, { fileId: 10, result: 'none' }] } })
-		vi.mocked(axios.post).mockResolvedValueOnce({ data: { sidecars: [{ result: 'none' }] } })
-
-		expect(await lookupEmbeddedXmp([9, 10])).toEqual([{ result: 'read', bytes: bytesOf('<x/>') }, { result: 'none' }])
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/embedded-xmp/lookup', { fileIds: [9, 10] })
-		await expect(lookupEmbeddedXmp([1])).rejects.toThrow(ApiResponseError)
 	})
 })

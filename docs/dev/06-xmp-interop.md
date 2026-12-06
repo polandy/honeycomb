@@ -306,6 +306,17 @@ deciding sidecar, `merge.ts` merges and writes, `serialize.ts` writes the canoni
 
 The browser packs saves at 24 KiB and lookups at 8 MiB, each at most half the request limit.
 
+**Timeout and retry** (XMP-003.56). Every sidecar lookup and save goes through `requestJson` and
+`withTimeout`: a request unanswered after 30 s (`SIDECAR_TIMEOUT_MS`) is aborted. At most
+`SIDECAR_PARALLEL` (2) save packs are in flight, so a large save stays within the server's write
+limit (`WriteRateLimit`). A `429` pauses that pack for its `Retry-After` seconds (5 s when it names
+none, at most `MAX_RETRY_AFTER_SECONDS`, 60) through the injected scheduler and sends it again, at
+most `RETRY_LIMIT` (3) times; then its sidecars answer `failed`. The page hiding ends a pause, and
+the pack goes once more as `keepalive`. A timed-out pack answers `failed` too, though the server may
+have written it: a failed save forgets the sidecar's bytes, so the next write reads it again and
+saves over what landed, or meets `changed`, never with the stale bytes. Any other refusal starts no
+further pack and rejects once the packs in flight answered.
+
 ## Test vectors
 
 Synthetic sidecars written from the sources above, not exported from the programs, in

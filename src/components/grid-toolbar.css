@@ -71,6 +71,15 @@
 	color: var(--color-primary-element-text);
 }
 
+/* On a phone selection mode swaps the counter, Filters and the Select button for the selection row; Done leaves it (GRID-003.20). */
+@media (max-width: 599px) {
+	.grid-toolbar--selecting .cull-progress,
+	.grid-toolbar--selecting .grid-toolbar__filters,
+	.grid-toolbar--selecting .grid-toolbar__select {
+		display: none;
+	}
+}
+
 /* Below 900 px these move into the More menu (GridMoreMenu). */
 @media (max-width: 899px) {
 	.grid-toolbar__wide {
