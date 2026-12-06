@@ -7,7 +7,7 @@ import type { Picture } from '../../../src/logic/pairing.ts'
 import type { Writability } from '../../../src/logic/writability.ts'
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import LoupeFilmstrip from '../../../src/components/LoupeFilmstrip.vue'
@@ -301,13 +301,26 @@ describe('LoupeTitleRow', () => {
 		expect(button(mountRow(42), 'Toggle fit and 100 percent').attributes('aria-pressed')).toBe('true')
 	})
 
+	// spec: LOUPE-001.35
+	it('folds fullscreen and the Nextcloud navigation into More on a phone', () => {
+		Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
+		vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+		const wrapper = mountRow(null)
+		vi.unstubAllGlobals()
+		Reflect.deleteProperty(document, 'fullscreenEnabled')
+
+		expect(button(wrapper, 'Enter fullscreen').exists()).toBe(false)
+		expect(button(wrapper, 'Toggle Nextcloud navigation').exists()).toBe(false)
+		expect(wrapper.findComponent(LoupeMoreMenu).props()).toMatchObject({ fullscreen: false, navigationShown: false })
+	})
+
 	// spec: LOUPE-001.31
 	it('keeps Move, the filmstrip and the flag buttons out of the header, in its More menu', () => {
 		const wrapper = mountRow(null)
 		for (const label of ['Move this photo', 'Toggle filmstrip', 'Flag buttons']) {
 			expect(button(wrapper, label).exists(), label).toBe(false)
 		}
-		expect(wrapper.findComponent(LoupeMoreMenu).props()).toEqual({ movable: true, filmstripOpen: true, flagButtonsShown: true })
+		expect(wrapper.findComponent(LoupeMoreMenu).props()).toEqual({ movable: true, filmstripOpen: true, flagButtonsShown: true, fullscreen: null, navigationShown: null })
 	})
 
 	it('emits close, the zoom toggle and the panel toggles', async () => {
