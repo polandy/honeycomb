@@ -83,6 +83,10 @@ export function fakeFlags(rows: readonly StoredDecision[] = [], etags: Record<nu
 			items.forEach((item) => table.set(item.fileId, { ...item, sidecarEtag: table.get(item.fileId)?.sidecarEtag ?? null }))
 			return { saved: items.map(({ fileId }) => fileId), skipped: [] }
 		},
+		lookup: async (fileIds) => fileIds.flatMap((fileId) => {
+			const row = table.get(fileId)
+			return row === undefined ? [] : [{ fileId, flag: row.flag, keepRaw: row.keepRaw, updatedAt: 1 }]
+		}),
 		takeOver: async (items) => {
 			takenOver.push([...items])
 			const inserted = items.filter(({ fileId }) => !table.has(fileId))

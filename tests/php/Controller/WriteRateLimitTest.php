@@ -17,6 +17,7 @@ final class WriteRateLimitTest extends TestCase {
 	/** The routes that are not `GET` but only read, each `Controller::method`. */
 	private const array READING = [
 		'EmbeddedXmpController::lookup',
+		'FlagController::lookup',
 		'ImageController::warm',
 		'ImmichController::assets',
 		'ImmichController::counts',
