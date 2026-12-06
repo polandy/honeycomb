@@ -272,4 +272,25 @@ describe('MoveDialogs: report', () => {
 		expect(wrapper.find('.trash-files').text()).toContain('Not moved: the file it would replace has no trash bin on its storage')
 		wrapper.unmount()
 	})
+
+	// spec: MOVE-004.33
+	it('offers no permanent replace while the administrator turned permanent deletion off, and says why', async () => {
+		const { wrapper, moving, single, sent } = mountDialogs({ held: ['IMG_2.JPG'] }, async (request) => request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'tooLarge', replaced: false }))), { permanentDelete: false })
+		moving.open([single])
+		moving.choose('/Out')
+		await flushPromises()
+		moving.setChoice(single, 'replace')
+		await moving.confirm()
+		await flushPromises()
+
+		expect(wrapper.findAll('[role="dialog"] button').map((button) => button.text())).toEqual(['Close'])
+		expect(wrapper.text()).not.toContain('Replace permanently')
+		expect(wrapper.text()).toContain('Permanent deletion is turned off by the administrator.')
+		expect(wrapper.find('.move-dialog__unkept').text()).toContain('/Out/IMG_2.JPG')
+
+		await wrapper.findComponent(ConfirmDialog).vm.$emit('cancel')
+		await flushPromises()
+		expect(sent).toHaveLength(1)
+		wrapper.unmount()
+	})
 })

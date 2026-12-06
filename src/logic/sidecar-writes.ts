@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Decision, DecisionField } from './decision.ts'
+import type { ListingEntry } from './listing.ts'
+import type { Picture } from './pairing.ts'
+import type { CountsOf } from './sidecar-pass.ts'
+import type { SidecarFailure } from './sidecar-sync.ts'
+import type { Tag, TagChange } from './tag.ts'
+import type { XmpCacheRow } from './xmp-cache.ts'
+
+type Written = Promise<{ written: number, failed: SidecarFailure[] }>
+type Paths = ReadonlyMap<Picture<ListingEntry>, ReadonlySet<string>>
+
+/** How the cull reads decisions and tags from the sidecars and writes them through (XMP-003, TAGS-002). */
+export interface SidecarWrites {
+	readonly read: (pictures: readonly Picture<ListingEntry>[]) => Promise<{ decided: { picture: Picture<ListingEntry>, decision: Decision }[], tagged: { picture: Picture<ListingEntry>, tags: Tag[] }[], rows: ReadonlyMap<number, XmpCacheRow> }>
+	readonly write: (pictures: readonly Picture<ListingEntry>[], decisionOf: (picture: Picture<ListingEntry>) => Decision, fields: readonly DecisionField[], paths?: Paths, counts?: CountsOf) => Written
+	readonly writeTags: (pictures: readonly Picture<ListingEntry>[], change: TagChange, paths?: Paths, counts?: CountsOf) => Written
+}

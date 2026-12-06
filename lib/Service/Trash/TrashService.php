@@ -269,7 +269,7 @@ final class TrashService {
 		if ($refusal === null) {
 			return [$node, TrashResult::Trashed];
 		}
-		if (!$file['permanent']) {
+		if (!$file['permanent'] || !$this->originals->permanentAllowed()) {
 			return $refusal;
 		}
 		return $this->freshness->rescan($node) === $file['etag'] ? [$node, TrashResult::Deleted] : TrashResult::Changed;

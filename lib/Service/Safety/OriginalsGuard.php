@@ -15,11 +15,16 @@ use Psr\Log\LoggerInterface;
 final class OriginalsGuard {
 	/** The app config key an admin sets with `occ config:app:set honeycomb protect_originals --value=yes`. */
 	public const string KEY = 'protect_originals';
+	/** The app config key `allow_permanent_delete`; `no` forbids every delete for good (DELETE-001.24). */
+	public const string PERMANENT_KEY = 'allow_permanent_delete';
 	public const string ON = 'yes';
 	public const string OFF = 'no';
 
 	/** The switch as read once for this request. */
 	private ?bool $on = null;
+
+	/** The permanent delete switch as read once for this request. */
+	private ?bool $permanent = null;
 
 	public function __construct(
 		private IAppConfig $config,
@@ -39,6 +44,20 @@ final class OriginalsGuard {
 	public function refuse(): void {
 		if ($this->isOn()) {
 			throw new OriginalsProtectedException('The admin protects the originals');
+		}
+	}
+
+	/** Whether a file the trash bin would not keep may be deleted for good; a missing key allows it, any value but `yes` and an unreadable one forbid it. */
+	public function permanentAllowed(): bool {
+		return $this->permanent ??= $this->readPermanent();
+	}
+
+	private function readPermanent(): bool {
+		try {
+			return $this->config->getValueString(Application::APP_ID, self::PERMANENT_KEY, self::ON) === self::ON;
+		} catch (\Exception $e) {
+			$this->logger->error('Could not read allow_permanent_delete, so deleting for good stays forbidden', ['exception' => $e]);
+			return false;
 		}
 	}
 

@@ -309,7 +309,7 @@ final class MoveService {
 			return MoveResult::NotPermitted;
 		}
 		$refusal = $this->trashBin->refusal($userId, $target);
-		if ($refusal === null || $file->replacePermanent) {
+		if ($refusal === null || ($file->replacePermanent && $this->originals->permanentAllowed())) {
 			return new CheckedMove($source, $file->path, $target, false, $refusal !== null);
 		}
 		return $refusal === TrashResult::TooLarge ? MoveResult::TooLarge : MoveResult::NoTrashBin;

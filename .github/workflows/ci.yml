@@ -94,6 +94,7 @@ jobs:
       - run: scripts/source-sizes.sh
       - run: scripts/pins.sh
       - run: scripts/e2e-shards.sh check
+      - run: scripts/e2e-waits.sh
       - run: scripts/words.sh
       - run: scripts/specs.sh
       - run: scripts/adr-numbers.sh

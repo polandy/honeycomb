@@ -13,9 +13,19 @@ export function seriesSaved(page: Page): Promise<unknown> {
 	return page.waitForResponse((response) => response.url().endsWith('/api/v1/series') && response.request().method() === 'PUT' && response.ok())
 }
 
+/** Resolves once the server took the measured quality values; the sharpest mark shows from the measure, the save comes after it (SERIES-006.15). */
+export function qualitySaved(page: Page): Promise<unknown> {
+	return page.waitForResponse((response) => response.url().endsWith('/api/v1/quality-values') && response.request().method() === 'PUT' && response.ok())
+}
+
 /** Waits until the grid's stored series have been read: the grid is busy from the render that shows the cells (SERIES-005.30). */
 export async function seriesRead(page: Page): Promise<void> {
 	await expect(page.getByRole('grid', { name: 'Photos' })).not.toHaveAttribute('aria-busy', 'true')
+}
+
+/** Waits until every flag save and sidecar write sent so far has answered, as the save state marks it (XMP-008.22). */
+export async function writesSettled(page: Page): Promise<void> {
+	await expect(page.locator('.grid-toolbar .save-state')).toHaveAttribute('data-settled', 'true')
 }
 
 /** Closes a modal by Escape once its focus trap has taken the focus: the modal closes on Escape only from then on, after its fade-in. */

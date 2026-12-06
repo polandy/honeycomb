@@ -48,6 +48,11 @@ No key confirms the warning: `Enter` acts on the focused **Cancel**.
 restored. The toast then also counts the files deleted permanently. Team folders have their own
 trash bin and keep every file.
 
+If your administrator turned permanent deletion off, the dialog is *N files cannot be deleted*:
+it lists the files with their reasons, says *Permanent deletion is turned off by the
+administrator.* and offers only **Close**. The files stay, and replacing a file in a move that
+the trash bin cannot keep is refused the same way.
+
 ## Delete the photos you choose
 
 Select photos and choose **Delete…** in the action bar, or press `Delete` on the focused photo or

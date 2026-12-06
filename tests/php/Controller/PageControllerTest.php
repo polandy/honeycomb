@@ -94,6 +94,13 @@ final class PageControllerTest extends TestCase {
 		$this->assertTrue($this->controller()->index()->getParams()['protectOriginals']);
 	}
 
+	// spec: DELETE-002.39
+	public function testIndexTellsThePageWhetherPermanentDeletionIsAllowed(): void {
+		$this->assertTrue($this->controller()->index()->getParams()['permanentDelete']);
+		$this->allowPermanentDelete = 'no';
+		$this->assertFalse($this->controller()->index()->getParams()['permanentDelete']);
+	}
+
 	/** The controller over the built script manifest of the fixtures, for a user who is an admin or not. */
 	private function controller(bool $admin = false, bool $signedIn = true): PageController {
 		$apps = $this->createStub(IAppManager::class);

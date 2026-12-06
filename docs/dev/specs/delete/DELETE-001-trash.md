@@ -247,6 +247,15 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
 - **Then** it answers `403` with `{"error": "protected"}` before any file or row is touched; no file
   goes to the trash bin or is deleted for good. Trashing orphaned sidecars (XMP-009) still runs
 
+### DELETE-001.24 – An admin switch forbids permanent deletion
+
+- **Given** an admin set the app config `allow_permanent_delete` to `no` (`yes` is the default; a value
+  that is not `yes` or cannot be read counts as `no`)
+- **When** a trash request marks a file `permanent` that the trash bin would not keep
+- **Then** that file is answered as if no `permanent` flag was sent (`tooLarge` or `noTrashBin`) and
+  no file is deleted for good; files the trash bin keeps are trashed as before. With
+  `protect_originals` on too, DELETE-001.23 wins: `403` before anything
+
 ## Out of scope
 
 Choosing what to delete, the summary and the report: DELETE-002. Removing only RAWs: DELETE-003.
@@ -271,4 +280,5 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-04 | A lock per user, name and second keeps parallel requests apart (DELETE-001.22, review 2026-12-02 B7) |
 | 2026-12-05 | The lock covers the current and the next second, as a delete may cross the boundary (DELETE-001.22) |
 | 2026-12-05 | Protected originals refuse the trash (DELETE-001.23, ADR 0079) |
+| 2026-12-06 | An admin switch forbids permanent deletion (DELETE-001.24, review H30) |
 | 2026-12-06 | A lock per name while a delete runs and the second it ended in kept in the cache, as Nextcloud frees a request's locks when it ends (DELETE-001.22) |
