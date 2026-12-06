@@ -38,6 +38,9 @@ folder, shared folders included. A folder with subfolders has an arrow before it
   the switch on, ticking a subfolder of a ticked folder changes nothing: **Recent** keeps one
   entry and one position for both. While it is on, the folders below a ticked one show a dashed
   tick and "included".
+- **Continue:** at the start level of the Folders screen, a card names the folder set you culled
+  last that still has undecided photos, shows how many photos are decided, and **Continue** opens
+  it at its first undecided photo. It is hidden once everything in that set is decided.
 - **Exclude a subfolder:** with **Include subfolders** on, tap an included folder to leave it
   out, with everything inside it. It shows a minus, its name struck through and "excluded"; the
   folders above it show "*n* excluded", and the photo count below the tree drops its photos. Tap
