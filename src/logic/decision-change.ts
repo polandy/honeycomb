@@ -102,11 +102,28 @@ export function takenBack(decisions: ReadonlyMap<PictureId, Decision>, written: 
 	})
 }
 
-/** The decisions with the rows put over them. */
+/** The decisions with the rows put over them; `applyRows` is the in-place form. */
 export function withRows(decisions: ReadonlyMap<PictureId, Decision>, rows: readonly StoredDecision[]): Map<PictureId, Decision> {
 	const next = new Map(decisions)
-	for (const { fileId, ...decision } of rows) {
-		next.set(fileId, decision)
-	}
+	applyRows(next, rows)
 	return next
+}
+
+/** Puts the rows over the decisions in place, so a decision at the picture cap copies nothing of the listing's size. */
+export function applyRows(decisions: Map<PictureId, Decision>, rows: readonly StoredDecision[]): void {
+	for (const { fileId, ...decision } of rows) {
+		decisions.set(fileId, decision)
+	}
+}
+
+/** The decisions the file ids hold, as a map of their own; a file id without one is left out. */
+export function decisionsAt(decisions: ReadonlyMap<PictureId, Decision>, fileIds: Iterable<PictureId>): Map<PictureId, Decision> {
+	const at = new Map<PictureId, Decision>()
+	for (const fileId of fileIds) {
+		const decision = decisions.get(fileId)
+		if (decision !== undefined) {
+			at.set(fileId, decision)
+		}
+	}
+	return at
 }
