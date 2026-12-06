@@ -40,7 +40,7 @@ export interface HashRunSeams {
 }
 
 /** Where a run stands; `pausing` waits for the work in flight, a limited save included. */
-export type HashRunStatus = 'idle' | 'running' | 'pausing' | 'paused' | 'done'
+export type HashRunStatus = 'idle' | 'running' | 'pausing' | 'paused' | 'cancelled' | 'done'
 
 /** Why a run paused by itself: a save or a page of missing hashes failed. */
 export type HashRunProblem = 'save' | 'page'
@@ -62,6 +62,7 @@ export function useHashRun(seams: HashRunSeams) {
 	let hashing = 0
 	let loading = false
 	let saving = false
+	let cancelling = false
 
 	const counts = ref({ hashed: 0, failed: 0, total: 0 })
 	const progress = computed(() => hashProgressOf(counts.value, problem.value === 'save'))
@@ -102,7 +103,7 @@ export function useHashRun(seams: HashRunSeams) {
 		if (unsaved.length > 0 && problem.value !== 'save' && (finished || status.value === 'pausing')) {
 			fireAndLog(save(run), 'Could not save the visual hashes')
 		} else if (status.value === 'pausing') {
-			status.value = 'paused'
+			status.value = cancelling ? 'cancelled' : 'paused'
 		} else if (finished) {
 			status.value = 'done'
 		}
@@ -196,6 +197,7 @@ export function useHashRun(seams: HashRunSeams) {
 		hashing = 0
 		loading = false
 		saving = false
+		cancelling = false
 		problem.value = null
 		waiting.value = null
 		listed.value = false
@@ -213,6 +215,16 @@ export function useHashRun(seams: HashRunSeams) {
 		}
 	}
 
+	/** Ends the run like a pause does: the hashes in flight are saved, then the status is `cancelled` and `resume` does nothing. */
+	function cancel() {
+		if (status.value === 'paused') {
+			status.value = 'cancelled'
+		} else if (status.value === 'running' || status.value === 'pausing') {
+			cancelling = true
+			pause()
+		}
+	}
+
 	/** Goes on from where the run paused, and sends a failed save again. */
 	function resume() {
 		if (status.value === 'paused') {
@@ -222,5 +234,5 @@ export function useHashRun(seams: HashRunSeams) {
 		}
 	}
 
-	return { status, problem, waiting, progress, listed, failedPaths, start, pause, resume }
+	return { status, problem, waiting, progress, listed, failedPaths, start, pause, resume, cancel }
 }

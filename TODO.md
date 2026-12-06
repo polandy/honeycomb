@@ -19,6 +19,7 @@ Add items with `/todo`.
 
 ## Later
 
+- [ ] Series analysis in the cull (SERIES-004 out of scope): analyse one series on demand from the cull and let the run go on inside the cull page, instead of a second tab on the similarity page (2026-12-06)
 - [ ] Protect the originals (ADR 0079, APP-001.29): render `protectOriginals` on the app element and hide or disable Delete, Move and an Immich trash while the switch is on, instead of answering `protected` after the click (2026-12-05)
 - [ ] Review rejects: a tile for a picture rejected with its series shows the reason *Series* (mockup `ui-polish.html` section 2); the review holds no series data yet, so the pairs need it first (DELETE-002.30, PR #552)
 - [ ] XMP-003.52 (gap): in a folder with shared sidecars (`IMG.xmp`) a new sidecar is not seeded from the JPEG's embedded XMP, because `created` no longer holds `IMG.jpg.xmp`; seed the shared sidecar from it (2026-12-04)

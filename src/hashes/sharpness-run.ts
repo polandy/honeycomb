@@ -20,8 +20,8 @@ export interface SharpnessRunSeams extends QualityApi {
 	readonly pairing: () => Promise<PairingSettings>
 }
 
-/** Where a pass stands; `paused` also after a failed listing. */
-export type SharpnessRunStatus = 'idle' | 'running' | 'paused' | 'done'
+/** Where a pass stands; `paused` also after a failed listing; `cancelled` ends the pass. */
+export type SharpnessRunStatus = 'idle' | 'running' | 'paused' | 'cancelled' | 'done'
 
 /** The shown members of the series candidates among a tree's entries, linked by capture time and the listed hashes, decided or not (SERIES-001). */
 function candidateMembers(entries: readonly ListingEntry[], settings: PairingSettings): ListingEntry[] {
@@ -96,6 +96,13 @@ export function useSharpnessRun(seams: SharpnessRunSeams) {
 		}
 	}
 
+	/** Measures no further photo, for good: the one in work finishes and `resume` does nothing. */
+	function cancel() {
+		if (status.value === 'running' || status.value === 'paused') {
+			status.value = 'cancelled'
+		}
+	}
+
 	/** Goes on where the pass paused, and lists the tree again after a failed listing. */
 	function resume() {
 		if (status.value !== 'paused') {
@@ -109,5 +116,5 @@ export function useSharpnessRun(seams: SharpnessRunSeams) {
 		settle()
 	}
 
-	return { status, problem, progress, start, pause, resume }
+	return { status, problem, progress, start, pause, resume, cancel }
 }
