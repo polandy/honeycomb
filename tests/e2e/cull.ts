@@ -69,7 +69,7 @@ export async function cullFolder(page: Page, folder: string): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/')
 	const { picker, opened } = await pickFromNavigation(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 	await expect(picker).toBeHidden()
 	const toggle = page.locator('.app-navigation-toggle')
 	if (opened && await toggle.getAttribute('aria-expanded') === 'true') {

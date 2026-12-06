@@ -29,7 +29,7 @@ test('culls a ticked folder in a grid of pairs and singles', { tag: WEBKIT }, as
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
 	await expect(picker.getByText('2 photos in 1 folder')).toBeVisible()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 
 	await expect(picker).toBeHidden()
 	const grid = page.getByRole('grid', { name: 'Photos' })
@@ -75,7 +75,7 @@ test('hides a rejected photo by default and shows it under Rejected', async ({ p
 
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' })).toBeVisible()
@@ -101,7 +101,7 @@ test('combines the flag chips at iPad width and shares them with the filter bar'
 
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 
 	const chips = page.locator('.flag-filter')
 	const chip = (name: string) => chips.getByRole('button', { name })
@@ -150,7 +150,7 @@ test('rates and rejects selected photos and keeps the decisions over a reload', 
 	const cull = async () => {
 		const picker = await openPicker(page)
 		await picker.getByRole('treeitem', { name: folder }).click()
-		await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+		await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 		await expect(picker).toBeHidden()
 		return page.getByRole('grid', { name: 'Photos' })
 	}
@@ -185,7 +185,7 @@ test('colours a toolbar count badge only while its button is pressed', async ({ 
 	await upload(page, `${folder}/IMG_0002.jpg`, JPEG)
 	const picker = await openPicker(page)
 	await picker.getByRole('treeitem', { name: folder }).click()
-	await picker.getByRole('button', { name: `Cull ${folder}` }).click()
+	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	const background = (label: string) => page.locator(`button[aria-label^="${label}"] .grid-toolbar__badge`)
 		.evaluate((badge) => getComputedStyle(badge).backgroundColor)
