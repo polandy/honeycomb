@@ -29,6 +29,16 @@ describe('FilterBar', () => {
 	beforeEach(installMarkedCatalogue)
 	afterEach(uninstallMarkedCatalogue)
 
+	// spec: XMP-003.55
+	it('says the ratings are loading until the sidecars are read', async () => {
+		const wrapper = mountBar()
+		expect(wrapper.find('.filter-bar__loading').exists()).toBe(false)
+
+		await wrapper.setProps({ ratingsLoading: true })
+
+		expect(plain(wrapper.find('.filter-bar__loading').text())).toBe('Loading ratings…')
+	})
+
 	// spec: SERIES-009.5
 	it('has the group Hints whose chip switches the shake risk filter', async () => {
 		const wrapper = mountBar()

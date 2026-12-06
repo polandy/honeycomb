@@ -22,6 +22,8 @@ const ambiguous = computed(() => ambiguousNames(props.pictures).map(({ folder, b
 	text: n('honeycomb', '{count} file shares the name {name}; shown as singles', '{count} files share the name {name}; shown as singles', count, { count: formatNumber(count), name: baseName }, PLAIN_TEXT),
 })))
 
+const ambiguousSummary = computed(() => n('honeycomb', '{count} name is shared by several files; shown as singles', '{count} names are shared by several files; shown as singles', ambiguous.value.length, { count: formatNumber(ambiguous.value.length) }, PLAIN_TEXT))
+
 const cappedText = computed(() => props.capped ? t('honeycomb', 'Showing the first {shown} of {total} photos by capture time – pick fewer folders to see the rest', { shown: formatNumber(props.capped.shown), total: formatNumber(props.capped.total) }, undefined, PLAIN_TEXT) : null)
 </script>
 
@@ -32,8 +34,25 @@ const cappedText = computed(() => props.capped ? t('honeycomb', 'Showing the fir
 		type="warning"
 		:text="cappedText" />
 	<NcNoteCard
-		v-for="notice in ambiguous"
-		:key="notice.key"
-		type="warning"
-		:text="notice.text" />
+		v-if="ambiguous.length > 0"
+		data-ambiguous-notice
+		type="warning">
+		<details>
+			<summary>{{ ambiguousSummary }}</summary>
+			<ul class="ambiguous-names">
+				<li v-for="notice in ambiguous" :key="notice.key">
+					{{ notice.text }}
+				</li>
+			</ul>
+		</details>
+	</NcNoteCard>
 </template>
+
+<style scoped>
+.ambiguous-names {
+	max-height: 30vh;
+	overflow-y: auto;
+	margin: 4px 0 0 20px;
+	list-style: disc;
+}
+</style>

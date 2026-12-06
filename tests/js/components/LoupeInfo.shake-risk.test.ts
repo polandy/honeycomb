@@ -47,3 +47,13 @@ describe('LoupeInfo stale sidecar', () => {
 		expect(mountInfo(false).text()).not.toContain('digiKam')
 	})
 })
+
+describe('LoupeInfo loading', () => {
+	const mountInfo = (loading: boolean) => mount(LoupeInfo, { props: { picture: pictureOf(listingEntry(1, '/P/IMG_1.JPG')), folderSet: { paths: ['/P'], subfolders: true }, decision: UNDECIDED, loading } })
+
+	// spec: XMP-003.55
+	it('shows loading, not a dash, for the rating and colour label while the sidecars are unread', () => {
+		expect(infoRows(mountInfo(true))).toMatchObject({ Rating: 'Loading…', 'Colour label': 'Loading…', Flag: 'Unflagged' })
+		expect(infoRows(mountInfo(false))).toMatchObject({ Rating: '—', 'Colour label': '—' })
+	})
+})

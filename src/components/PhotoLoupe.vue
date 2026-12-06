@@ -40,6 +40,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	tagsOf: () => [],
 	writabilityOf: (): Writability => 'writable',
 	staleSidecarOf: () => false,
+	sidecarsLoadingOf: () => false,
 	imageUrl: apiImageUrl,
 	decode: decodeSource,
 	schedule: browserSchedule,
@@ -224,6 +225,7 @@ onMounted(() => {
 					:tags="props.tagsOf(picture)"
 					:writability="props.writabilityOf(picture)"
 					:staleSidecar="props.staleSidecarOf(picture)"
+					:loading="props.sidecarsLoadingOf(picture)"
 					:sharpness="loupeSeries.sharpness.value" />
 			</template>
 		</div>

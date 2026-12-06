@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import LoupeScreen from '../../../src/components/LoupeScreen.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import { SET } from '../app-cull.ts'
@@ -43,6 +43,21 @@ describe('LoupeScreen', () => {
 			viewState: context.viewState,
 			settings: context.settings.value,
 		})
+	})
+
+	// spec: XMP-003.55
+	it('reads the sidecars of the shown picture first, and of each picture it pages to', async () => {
+		const fake = await fakeCullContext()
+		const pictures = fake.context.cull.view.value
+		const readFirst = vi.spyOn(fake.context.cull, 'readFirst').mockImplementation(() => undefined)
+		fake.opening.loupe.value = { pictures, index: 1 }
+		const wrapper = mountInCullContext(LoupeScreen, fake.context, { PhotoLoupe: true })
+
+		expect(readFirst.mock.calls).toEqual([[pictures[1]]])
+		wrapper.findComponent(PhotoLoupe).vm.$emit('update:index', 2)
+		await flushPromises()
+
+		expect(readFirst.mock.calls).toEqual([[pictures[1]], [pictures[2]]])
 	})
 
 	it('pages and closes the loupe', async () => {
