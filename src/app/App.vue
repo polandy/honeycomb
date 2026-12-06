@@ -10,7 +10,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { AppSeams } from './app-seams.ts'
 
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import AppLayout from '../components/AppLayout.vue'
 import AppTooltip from '../components/AppTooltip.vue'
 import CullDialogs from '../components/CullDialogs.vue'
@@ -85,9 +85,10 @@ const dialogs = useAppDialogs({ clearCache: props.clearCache, cleanUp: props.cle
 const { settingsOpen, shortcutsOpen, connectionOpen, toggleShortcuts } = dialogs
 const sidecarFlow = useSidecarFlow(props.sidecars, toast.show, toast.showError)
 const sidecars = useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide)
-const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: (items) => props.flags.save(items) })
+const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: (items, options) => props.flags.save(items, options) })
 const cull = useCull({ hashImage: props.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, wait: waitSeconds(props.schedule), warmPreviews: props.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos, tryAgain) => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
+onScopeDispose(props.onPageHide(cull.hideFlags))
 const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')
 const grid = computed(() => gridScreen.value?.grid ?? null)
 // The picker and the move dialog count pictures with the user's extension lists (LISTING-003.24).

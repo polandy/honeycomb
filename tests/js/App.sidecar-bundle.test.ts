@@ -17,10 +17,12 @@ import { CANONICAL_TIME, packetOf } from './logic/xmp/xmp-builders.ts'
 const BYTES = serializeXmp(packetOf({ 'xmp:Rating': '1' }), CANONICAL_TIME)
 
 /** The app with writing on and the loupe open on IMG_9, its sidecar endpoints recorded. */
-async function openLoupe() {
+async function openLoupe(props: Record<string, unknown> = {}) {
 	const saves: SidecarSaveItem[][] = []
+	const lookups: number[][] = []
+	const hides: (() => void)[] = []
 	const sidecars = {
-		lookupSidecars: async (fileIds: readonly number[]) => fileIds.map(() => ({ result: 'read' as const, bytes: BYTES, etag: 'e', size: BYTES.length, mtime: 1 })),
+		lookupSidecars: async (fileIds: readonly number[]) => lookups.push([...fileIds]) && fileIds.map(() => ({ result: 'read' as const, bytes: BYTES, etag: 'e', size: BYTES.length, mtime: 1 })),
 		lookupXmpCache: async () => [],
 		saveXmpCache: async () => undefined,
 		lookupEmbeddedXmp: async (fileIds: readonly number[]) => fileIds.map(() => ({ result: 'none' as const })),
@@ -31,12 +33,16 @@ async function openLoupe() {
 		now: () => CANONICAL_TIME,
 	}
 	const scheduler = fakeScheduler()
-	const mounted = mountApp({ sidecars, schedule: scheduler.schedule }, [], { NcDialog: DialogStub, PhotoLoupe: false })
+	const onPageHide = (run: () => void) => {
+		hides.push(run)
+		return () => {}
+	}
+	const mounted = mountApp({ sidecars, schedule: scheduler.schedule, onPageHide, ...props }, [], { NcDialog: DialogStub, PhotoLoupe: false })
 	await flushPromises()
 	await openCull(mounted.wrapper, SET, [...ENTRIES, listingEntry(5, '/Trip/A/IMG_9.JPG.xmp')])
 	mounted.wrapper.findComponent(PhotoGrid).vm.$emit('open', 1)
 	await flushPromises()
-	return { ...mounted, saves, scheduler }
+	return { ...mounted, saves, lookups, scheduler, hide: () => hides.forEach((run) => run()) }
 }
 
 async function press(key: string, init: KeyboardEventInit = {}) {
@@ -104,5 +110,21 @@ describe('App: sidecar writes bundled per picture', () => {
 
 		await press('ArrowRight')
 		expect(ring()).toBe(false)
+	})
+
+	// spec: XMP-008.21
+	it('saves the flag but neither looks up nor writes a sidecar not read yet when the page hides', async () => {
+		const { wrapper, saves, lookups, flagSaves, hide } = await openLoupe({ loadSettings: async () => ({ autoAdvance: false }) })
+		const readAtOpen = lookups.length
+
+		await press('p')
+		expect(unsaved(wrapper)).toBe('IMG_9')
+		hide()
+		await flushPromises()
+
+		expect(lookups).toHaveLength(readAtOpen)
+		expect(saves).toEqual([])
+		expect(flagSaves).toHaveLength(1)
+		expect(unsaved(wrapper)).toBe('IMG_9')
 	})
 })
