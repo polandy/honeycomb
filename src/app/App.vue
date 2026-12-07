@@ -128,8 +128,9 @@ const seriesScreen = useTemplateRef<InstanceType<typeof SeriesCompareScreen>>('s
 const immichScreen = useTemplateRef<InstanceType<typeof ImmichScreen>>('immichScreen')
 const overlayScreen = computed(() => (loupe.value !== null || immichScreen.value?.loupe ? '.photo-loupe' : seriesCompare.viewer.open.value ? '.series-viewer' : undefined))
 const check = freshCheck(folderPictures, { pairing: () => cull.pairing.value, writable: (picture) => cull.writabilityOf(picture) === 'writable', seedSidecar: sidecarFlow.sync.seed })
-/** Writes the waiting sidecars and waits for the flag saves in flight, before a delete or move reads the folders again (DELETE-002.28). */
+/** Decides the steps waiting for their sidecar read, writes the waiting sidecars and waits for the flag saves in flight, before a delete or move reads the folders again (XMP-003.30, DELETE-002.28). */
 async function flushWrites() {
+	await cull.flushSteps()
 	await sidecars.flush()
 	await cull.flushFlags()
 }
