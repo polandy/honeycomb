@@ -30,6 +30,9 @@ photos when it is done and has more photos than at *Mark done*: `n = max(0, phot
 | *Newest* | newest capture time descending; folders without one last |
 | *Name* | folder path in natural order (2 before 10), case-insensitive |
 
+The grid of a done folder names the next folder in this order: the first folder the filter and sort
+*Suggested* keep other than its own (FOLDERS-008.21).
+
 Every sort breaks ties by path. *Oldest* and *Newest* group the rows under sticky year headings,
 the year of the sorted capture time (UTC), and a heading *Unknown year* for folders without one.
 
@@ -97,6 +100,14 @@ are several; one root chosen shows its rows ungrouped. A root without a row show
 - **When** its badge is built
 - **Then** it reads `12 new`; a folder without new photos has none
 
+### FOLDERS-002.10 – The next suggested folder
+
+- **Given** rows: the open folder, now done, a complete one, one with undecided photos and a
+  read-only one
+- **When** the grid asks for the folder after the open one
+- **Then** it is the complete one, the first of *Suggested* other than the open folder; with no
+  other suggested folder there is none
+
 ## Out of scope
 
 The score: FOLDERS-001. Marking done and the endpoints: the folder summary and done status
@@ -107,3 +118,4 @@ specs. Rendering: the *Folders* screen.
 | Date | Change |
 |---|---|
 | 2026-11-22 | Written with M12 PR 4 |
+| 2026-12-07 | FOLDERS-002.10: the next suggested folder of the grid (#224) |
