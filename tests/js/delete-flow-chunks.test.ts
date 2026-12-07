@@ -27,7 +27,7 @@ describe('useDeleteFlow: requests in chunks', () => {
 
 		deleting.summarise([PAIR!, SINGLE!])
 		const done = deleting.confirm()
-		expect(deleting.progress.value).toBeNull()
+		expect(deleting.progress.value).toEqual({ done: 0, total: 2 })
 		await flushPromises()
 		expect(deleting.progress.value).toEqual({ done: 0, total: 2 })
 		pending.shift()!()
@@ -43,7 +43,7 @@ describe('useDeleteFlow: requests in chunks', () => {
 	})
 
 	// spec: DELETE-002.13
-	it('counts nothing while it writes the waiting sidecars and checks the photos, then counts the photos that passed', async () => {
+	it('shows 0 of the pressed total while it writes the waiting sidecars and checks the photos, then counts the photos that passed', async () => {
 		let checked = () => {}
 		const check = async (chosen: readonly Picture<ListingEntry>[]) => new Promise<FreshCheck>((resolve) => {
 			checked = () => resolve({ passed: chosen.slice(1), skipped: [{ picture: chosen[0]!, reason: 'changed' }] })
@@ -56,7 +56,7 @@ describe('useDeleteFlow: requests in chunks', () => {
 		deleting.continueToSummary()
 		const done = deleting.confirm()
 		await flushPromises()
-		expect([deleting.busy.value, deleting.progress.value]).toEqual([true, null])
+		expect([deleting.busy.value, deleting.run.value?.phase]).toEqual([true, 'preparing'])
 		checked()
 		await flushPromises()
 		expect(deleting.progress.value).toEqual({ done: 0, total: 1 })

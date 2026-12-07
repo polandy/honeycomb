@@ -7,13 +7,14 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { SkippedPicture } from '../logic/fresh-check.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { TrashReport } from '../logic/trash-report.ts'
+import type { StoppedRun } from '../trash/delete-flow.ts'
 
 import { computed } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import TrashFileList from './TrashFileList.vue'
 import { filesOf } from '../logic/delete-summary.ts'
-import { formatNumber, n, t } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { failedAndUnsent, failureReason, runningText, skipReason } from '../trash/trash-text.ts'
 
 const props = defineProps<{
@@ -25,6 +26,8 @@ const props = defineProps<{
 	busy: boolean
 	/** How many photos the running delete has sent. */
 	progress?: SendProgress | null | undefined
+	/** How far a stopped run got, which titles the report and offers the rest. */
+	stopped?: StoppedRun | undefined
 }>()
 
 const emit = defineEmits<{
@@ -38,6 +41,19 @@ const skippedRows = computed(() => props.skipped.flatMap(({ picture, reason }) =
 const failed = computed(() => props.report.failed.length > 0)
 const timedOut = computed(() => props.report.failed.some(({ result }) => result === 'noAnswer'))
 const counts = computed(() => failedAndUnsent(props.report.failed))
+const remaining = computed(() => (props.stopped === undefined ? 0 : props.stopped.total - props.stopped.moved))
+const title = computed(() => {
+	if (props.stopped !== undefined) {
+		return t('honeycomb', 'Stopped after {moved} of {total}', { moved: formatNumber(props.stopped.moved), total: formatNumber(props.stopped.total) }, undefined, PLAIN_TEXT)
+	}
+	return failed.value ? t('honeycomb', 'Deletion finished with errors') : t('honeycomb', 'Some photos were skipped')
+})
+const confirmLabel = computed(() => {
+	if (timedOut.value) {
+		return t('honeycomb', 'Reload folder')
+	}
+	return props.stopped === undefined ? t('honeycomb', 'Try failed files again') : t('honeycomb', 'Move the remaining {count}', { count: formatNumber(remaining.value) }, undefined, PLAIN_TEXT)
+})
 const stats = computed(() => [
 	{ value: formatNumber(props.report.trashed.length), label: n('honeycomb', 'file moved to trash', 'files moved to trash', props.report.trashed.length) },
 	...(props.report.deleted.length > 0 ? [{ value: formatNumber(props.report.deleted.length), label: n('honeycomb', 'file deleted permanently', 'files deleted permanently', props.report.deleted.length) }] : []),
@@ -49,8 +65,8 @@ const stats = computed(() => [
 
 <template>
 	<ConfirmDialog
-		:title="failed ? t('honeycomb', 'Deletion finished with errors') : t('honeycomb', 'Some photos were skipped')"
-		:confirmLabel="props.busy ? runningText(props.progress) : timedOut ? t('honeycomb', 'Reload folder') : t('honeycomb', 'Try failed files again')"
+		:title="title"
+		:confirmLabel="props.busy ? runningText(props.progress) : confirmLabel"
 		:progress="props.progress"
 		:confirmDisabled="props.busy || !failed"
 		:cancelLabel="t('honeycomb', 'Close')"

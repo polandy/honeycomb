@@ -5,10 +5,12 @@ import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { DecisionFlow, SkippedPicture } from '../logic/fresh-check.ts'
 import type { ListingEntry } from '../logic/listing.ts'
+import type { Schedule } from '../logic/long-press.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ChunkLimits, SendProgress } from '../logic/request-chunks.ts'
 import type { TrashBatch, TrashExpectation, TrashReport, TrashRequestFile, TrashResponseFile, UnkeptFile } from '../logic/trash-report.ts'
 import type { FreshCheckResult } from '../shared/fresh-check-run.ts'
+import type { Jobs } from '../shared/jobs.ts'
 import type { ToastAction } from '../shared/toast.ts'
 
 import { computed, ref, shallowRef, toRaw } from 'vue'
@@ -17,10 +19,12 @@ import { rejectedPictures } from '../logic/delete-summary.ts'
 import { rawBatch, rawRemoval } from '../logic/raw-removal.ts'
 import { sendInChunks, stoppedResults, TRASH_CHUNK_LIMITS } from '../logic/request-chunks.ts'
 import { decisionChanges, followReplaced, mergeReports, permanentBatch, retryBatch, TRASH_STOPS, trashReport, trashRequest, unkeptFiles, wholePictures } from '../logic/trash-report.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { reloadAction } from '../shared/reload-action.ts'
-import { deletedPermanentlyText, deletedText, deleteFailedText, removedRawsText, skippedText } from './trash-text.ts'
+import { useTrashRun } from './trash-run-flow.ts'
+import { deletedPermanentlyText, deletedText, deleteFailedText, removedRawsText, skippedText, trashStoppedText } from './trash-text.ts'
 
 type Pictures = readonly Picture<ListingEntry>[]
 
@@ -42,7 +46,13 @@ export type DeleteDialog
 		| { readonly kind: 'summary', readonly pictures: Pictures, readonly fromReview: boolean }
 		| { readonly kind: 'raws', readonly pictures: Pictures }
 		| { readonly kind: 'permanent', readonly files: readonly UnkeptFile[], readonly report: TrashReport, readonly skipped: readonly SkippedPicture[], readonly done: Done, readonly expect: TrashExpectation | null }
-		| { readonly kind: 'report', readonly report: TrashReport, readonly skipped: readonly SkippedPicture[], readonly expect: TrashExpectation | null }
+		| { readonly kind: 'report', readonly report: TrashReport, readonly skipped: readonly SkippedPicture[], readonly expect: TrashExpectation | null, readonly stopped?: StoppedRun }
+
+/** How far a stopped run got: the photos moved of those it was to move. */
+export interface StoppedRun {
+	readonly moved: number
+	readonly total: number
+}
 
 /** The loupe's snapshot of pictures and the shown one. */
 export interface LoupeSnapshot {
@@ -79,6 +89,14 @@ export interface DeleteFlowContext {
 	readonly onDeleted?: ((report: TrashReport, expect: TrashExpectation | null) => void) | undefined
 	/** Whether an admin protects the originals, so *All photos decided* offers no review (DELETE-002.37). */
 	readonly originalsProtected?: boolean
+	/** The clock the run's elapsed time and time left read, in milliseconds. */
+	readonly now: () => number
+	/** Runs the timer of the stall note; the browser's by default. */
+	readonly schedule?: Schedule | undefined
+	/** The background jobs a running delete joins on *Run in background* (DELETE-002.43). */
+	readonly jobs?: Jobs | undefined
+	/** Opens Nextcloud's trash bin, which the end toast offers. */
+	readonly openTrashBin: () => void
 }
 
 /** Reject review, delete summary, *Remove RAWs* and delete report (`docs/dev/plan.md` Culling workflow, Keep RAW and Remove RAWs, Q11). */
@@ -86,6 +104,7 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 	const dialog = shallowRef<DeleteDialog | null>(null)
 	const busy = ref(false)
 	const progress = shallowRef<SendProgress | null>(null)
+	const runs = useTrashRun({ now: context.now, schedule: context.schedule ?? browserSchedule, jobs: context.jobs }, () => runs.requestStop())
 	const rejected = computed(() => rejectedPictures(context.pictures(), context.decisionOf))
 	const removable = computed(() => rawRemoval(context.view(), context.decisionOf).removed.length)
 	const removal = computed(() => (dialog.value?.kind === 'raws' ? rawRemoval(dialog.value.pictures, context.decisionOf) : null))
@@ -154,28 +173,48 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		const replaced = context.removeFiles(new Set([...report.trashed, ...report.deleted].map((file) => file.entry.fileId)))
 		const loupe = toRaw(context.loupe.value)
 		context.loupe.value = loupe === null ? null : followReplaced(loupe.pictures, loupe.index, replaced)
+		return replaced
 	}
 
-	/** Opens the report when files failed or pictures were skipped, and toasts what the delete did. */
-	function finish(report: TrashReport, skipped: readonly SkippedPicture[], done: Done, sentAny: boolean, expect: TrashExpectation | null) {
-		dialog.value = report.failed.length > 0 || skipped.length > 0 ? { kind: 'report', report, skipped, expect } : null
-		context.toast([
-			...(sentAny ? [done(report)] : []),
+	/** Opens the report when files failed, pictures were skipped or the run stopped, and says how the delete ended: a toast, or one that stays with *Show report* after a background run. */
+	function finish(report: TrashReport, skipped: readonly SkippedPicture[], done: Done, sentAny: boolean, expect: TrashExpectation | null, total: number, stoppedMoved: number | null = null) {
+		const reported = report.failed.length > 0 || skipped.length > 0
+		const stop = stoppedMoved === null ? undefined : { moved: stoppedMoved, total }
+		dialog.value = reported ? { kind: 'report', report, skipped, expect, ...(stop === undefined ? {} : { stopped: stop }) } : null
+		const background = runs.background.value
+		runs.finish(stoppedMoved !== null ? 'stopped' : reported ? 'partial' : 'done', reported)
+		const message = [
+			...(stop === undefined ? (sentAny ? [done(report)] : []) : [trashStoppedText(stop.moved, stop.total)]),
 			...(report.deleted.length > 0 ? [deletedPermanentlyText(report.deleted.length)] : []),
 			...(skipped.length > 0 ? [skippedText(skipped.length)] : []),
-		].join(' · '), skipped.length > 0 || report.failed.some(({ result }) => result === 'noAnswer') ? reloadAction(context.reload) : null)
+		].join(' · ')
+		const reload = skipped.length > 0 || report.failed.some(({ result }) => result === 'noAnswer') ? reloadAction(context.reload) : null
+		if (background && reported) {
+			context.error(message, { label: t('honeycomb', 'Show report'), run: runs.showRun })
+		} else {
+			context.toast(message, reload ?? (reported || report.trashed.length === 0 ? null : { label: t('honeycomb', 'Open trash bin'), run: context.openTrashBin }))
+		}
 	}
 
 	/** Writes waiting sidecars, sends the planned batch in chunks and warns about files the trash bin would not keep; a resend passes them permanent (ADR 0036). */
-	async function send(plan: Plan, done: Done, first: TrashReport | null = null) {
+	async function send(plan: Plan, done: Done, total: number, first: TrashReport | null = null) {
 		busy.value = true
+		progress.value = { done: 0, total }
+		runs.start(total)
 		try {
 			await context.flush()
 			const plannedSend = await plan()
 			const { batch, expect } = plannedSend
+			runs.prepared(batch)
 			const permanent = new Set(first === null ? [] : unkeptFiles(first).map(({ file }) => file.entry.fileId))
 			const onProgress = (count: number) => (progress.value = { done: count, total: batch.length })
-			const sent = batch.length === 0 ? { answers: [], unanswered: [], unsent: [], failure: null } : await sendInChunks(trashRequest(batch, permanent), (pictures) => context.trash(pictures, expect), onProgress, context.chunks ?? TRASH_CHUNK_LIMITS)
+			const files = new Map(batch.flat().map((file) => [file.entry.fileId, file]))
+			const onAnswered = (chunk: readonly (readonly TrashRequestFile[])[], answer: readonly (readonly TrashResponseFile[])[]) => {
+				const sentBatch = chunk.map((pictureFiles) => pictureFiles.map(({ fileId }) => files.get(fileId)!))
+				const answeredChunk = trashReport(sentBatch, answer)
+				runs.answered(sentBatch, answeredChunk, takeOut(answeredChunk))
+			}
+			const sent = batch.length === 0 ? { answers: [], unanswered: [], unsent: [], failure: null } : await sendInChunks(trashRequest(batch, permanent), (pictures) => context.trash(pictures, expect), onProgress, context.chunks ?? TRASH_CHUNK_LIMITS, { answered: onAnswered, stopped: runs.stopRequested })
 			if (sent.failure !== null && sent.answers.length === 0) {
 				throw sent.failure.error
 			}
@@ -183,18 +222,23 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 				logger.error('Stopped the delete after a failed request', { error: sent.failure.error })
 			}
 			const { report: answered, skipped } = withChanges(trashReport(batch, sent.answers, stoppedResults(sent, TRASH_STOPS)), plannedSend.skipped, expect)
-			takeOut(answered)
 			context.onDeleted?.(answered, expect)
 			const report = first === null ? answered : mergeReports(first, answered)
 			const unkept = first === null ? unkeptFiles(report) : []
 			if (unkept.length > 0) {
 				dialog.value = { kind: 'permanent', files: unkept, report, skipped, done, expect }
+				const waiting = runs.background.value
+				runs.finish('partial', true)
+				if (waiting) {
+					context.error(t('honeycomb', 'Some files the trash bin would not keep are waiting for your decision'), { label: t('honeycomb', 'Show report'), run: runs.showRun })
+				}
 			} else {
-				finish(report, skipped, done, batch.length > 0, expect)
+				finish(report, skipped, done, batch.length > 0, expect, batch.length, sent.failure === null && sent.unsent.length > 0 && runs.stopRequested() ? answered.removed : null)
 			}
 		} catch (error) {
 			logger.error('Could not move the files to the trash bin', { error })
 			dialog.value = null
+			runs.finish('failed', false)
 			context.error(deleteFailedText(error), error instanceof TrashBinOffError ? null : reloadAction(context.reload))
 		} finally {
 			busy.value = false
@@ -209,14 +253,14 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		}
 		const open = dialog.value
 		if (open?.kind === 'permanent') {
-			return send(planned(permanentBatch(open.report), open.expect, open.skipped), open.done, open.report)
+			return send(planned(permanentBatch(open.report), open.expect, open.skipped), open.done, permanentBatch(open.report).length, open.report)
 		}
 		if (open?.kind === 'summary') {
 			const plan = open.fromReview ? checked(open.pictures, 'rejects', wholePictures) : async () => ({ batch: wholePictures(open.pictures.map(context.current)), skipped: [], expect: null })
-			return send(plan, (report) => deletedText(report, false))
+			return send(plan, (report) => deletedText(report, false), open.pictures.length)
 		}
 		const removed = removal.value?.removed
-		return removed === undefined ? Promise.resolve() : send(checked(removed, 'raws', rawBatch), removedRawsText)
+		return removed === undefined ? Promise.resolve() : send(checked(removed, 'raws', rawBatch), removedRawsText, removed.length)
 	}
 
 	/** Sends the failed and skipped files of the report again. */
@@ -225,11 +269,13 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		if (open?.kind !== 'report' || open.report.failed.length === 0 || busy.value) {
 			return Promise.resolve()
 		}
-		return send(planned(retryBatch(open.report), open.expect), (report) => deletedText(report, true))
+		const batch = retryBatch(open.report)
+		return send(planned(batch, open.expect), (report) => deletedText(report, true), batch.length)
 	}
 
 	/** Closes the report and reloads the folder, the way on after a request that did not answer. */
 	function reload() {
+		runs.clear()
 		dialog.value = null
 		context.reload?.()
 	}
@@ -237,9 +283,12 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 	/** Closes the open step; the warning before deleting for good goes on to the report and the toast, nothing more sent. */
 	function close() {
 		const open = dialog.value
-		if (open?.kind === 'permanent') {
-			finish(open.report, open.skipped, open.done, true, open.expect)
+		if (runs.going.value) {
+			runs.keepWorking()
+		} else if (open?.kind === 'permanent') {
+			finish(open.report, open.skipped, open.done, true, open.expect, 0)
 		} else {
+			runs.clear()
 			dialog.value = null
 		}
 	}
@@ -251,8 +300,18 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 
 	return {
 		dialog,
+		/** The open step the screen shows: none while a run is in the background. */
+		shownDialog: computed(() => (runs.background.value ? null : dialog.value)),
 		busy,
 		progress,
+		run: runs.run,
+		stalled: runs.stalled,
+		/** Whether the run view shows. */
+		visible: runs.visible,
+		markOf: runs.markOf,
+		stop: runs.requestStop,
+		keepWorking: runs.keepWorking,
+		showRun: runs.showRun,
 		rejected,
 		rawRemovable: removable,
 		rawRemoval: removal,

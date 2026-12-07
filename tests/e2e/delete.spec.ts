@@ -69,8 +69,9 @@ test('reviews the rejects, rescues one and moves the rest to the Nextcloud trash
 		await route.continue()
 	})
 	await summary.getByRole('button', { name: 'Move 3 files to trash' }).click()
-	await expect(summary.getByRole('button', { name: 'Moving to trash…' })).toBeDisabled()
-	await expect(summary.getByText('0 of 2 photos', { exact: true })).toBeVisible()
+	const run = page.getByRole('dialog', { name: 'Moving 2 photos to trash' })
+	await expect(run.getByRole('button', { name: 'Moving to trash…' })).toBeDisabled()
+	await expect(run).toContainText('Moving 0 of 2 photos to trash…')
 	release()
 
 	await expect(summary).toBeHidden()

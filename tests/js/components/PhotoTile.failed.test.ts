@@ -68,3 +68,23 @@ describe('PhotoTile failed preview', () => {
 		expect(started).toEqual(['/img/1/256/7', '/img/1/1024/7'])
 	})
 })
+
+describe('PhotoTile in a trash run', () => {
+	beforeEach(installMarkedCatalogue)
+	afterEach(uninstallMarkedCatalogue)
+
+	// spec: GRID-001.32
+	it('dims a waiting photo, spins on the current one and stays with a Not moved badge when its files failed', () => {
+		const idle = mountTile(PAIR)
+		const pending = mountTile(PAIR, { trashMark: 'pending' })
+		const current = mountTile(PAIR, { trashMark: 'current' })
+		const failed = mountTile(PAIR, { trashMark: 'failed' })
+
+		expect(idle.find('.photo-tile__trash').exists()).toBe(false)
+		expect([pending, current, failed].map((tile) => tile.classes('photo-tile--trashing'))).toEqual([true, true, false])
+		expect([pending, current, failed].map((tile) => tile.find('.photo-tile__trash-spinner').exists())).toEqual([false, true, false])
+		expect(failed.find('.photo-tile__trash').text()).toContain('Not moved')
+		expect(failed.attributes('aria-label')).toContain('Not moved')
+		expect(pending.find('.photo-tile__trash').exists()).toBe(false)
+	})
+})

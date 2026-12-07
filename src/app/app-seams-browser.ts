@@ -4,6 +4,7 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { OnPageHide } from '../shared/page-hide.ts'
 
+import { generateUrl } from '@nextcloud/router'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { onBrowserPageHide } from '../shared/page-hide.ts'
@@ -34,6 +35,8 @@ export interface BrowserSeams {
 	/** Runs `run` on each change of the page address, e.g. by the back button, until the returned stop is called (XMP-008.23). */
 	onHashChange?: (run: () => void) => () => void
 	toggleFullscreen?: (element: HTMLElement) => void
+	/** Opens the Nextcloud trash bin, where a trash run's files can be restored (DELETE-002.12). */
+	openTrashBin?: () => void
 	/** A monotonic clock in ms, which active time is measured by (STATS-001.35). */
 	clock?: () => number
 	/** The browser's local day as YYYY-MM-DD, which the year-in-review hint shows by (STATS-001.26). */
@@ -52,6 +55,7 @@ export const BROWSER_SEAMS = {
 	onPageHide: onBrowserPageHide,
 	onHashChange: onBrowserHashChange,
 	toggleFullscreen: toggleBrowserFullscreen,
+	openTrashBin: () => window.location.assign(generateUrl('/apps/files/trashbin')),
 	clock: () => performance.now(),
 	today: browserDay,
 	now: () => Date.now() / MS_PER_SECOND,

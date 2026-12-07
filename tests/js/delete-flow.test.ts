@@ -225,6 +225,8 @@ describe('useDeleteFlow: Remove RAWs', () => {
 			loupe: ref(null),
 			toast: (message) => toasts.push(message),
 			error: (message) => toasts.push(message),
+			now: () => 0,
+			openTrashBin: () => {},
 		})
 		return { deleting, pictures, toasts, sent }
 	}
