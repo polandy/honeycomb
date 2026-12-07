@@ -6,12 +6,21 @@ import type { MtimeOffset } from '../logic/move-candidates.ts'
 import type { MoveRequestFile, Probe } from '../logic/move-plan.ts'
 import type { MoveResponseFile } from '../logic/move-report.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { PictureId } from '../logic/picture-id.ts'
 import type { ChunkLimits } from '../logic/request-chunks.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { ToastAction } from '../shared/toast.ts'
 import type { LoupeSnapshot } from '../trash/delete-flow.ts'
 
 type Pictures = readonly Picture<ListingEntry>[]
+
+/** Keeps a running move's progress across a page reload (MOVE-003.9). */
+export interface MoveRecorder {
+	readonly start: (fileIds: readonly PictureId[]) => void
+	readonly answered: (answers: readonly (readonly MoveResponseFile[])[]) => void
+	/** The move's requests ended, also by a failure. */
+	readonly end: () => void
+}
 
 /** What a move reads and changes in the cull. */
 export interface MoveFlowContext {
@@ -40,6 +49,7 @@ export interface MoveFlowContext {
 	readonly offset?: MtimeOffset
 	/** Overrides the request size of ADR 0029, for tests. */
 	readonly chunks?: ChunkLimits | undefined
+	readonly record?: MoveRecorder | undefined
 }
 
 /** The endpoints a move uses (ADR 0018). */

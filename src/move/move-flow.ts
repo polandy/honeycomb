@@ -163,8 +163,8 @@ export function useMoveFlow(context: MoveFlowContext) {
 	}
 
 	/** Sends the pictures in chunks; throws when the first request fails, logs a later failure (ADR 0029). */
-	async function send(request: readonly (readonly MoveRequestFile[])[], what: string, onProgress: (done: number) => void = () => {}) {
-		const sent = await sendInChunks(request, context.move, onProgress, context.chunks)
+	async function send(request: readonly (readonly MoveRequestFile[])[], what: string, onProgress: (done: number) => void = () => {}, move = context.move) {
+		const sent = await sendInChunks(request, move, onProgress, context.chunks)
 		if (sent.failure !== null && sent.answers.length === 0) {
 			throw sent.failure.error
 		}
@@ -174,13 +174,19 @@ export function useMoveFlow(context: MoveFlowContext) {
 		return sent
 	}
 
-	/** Sends the planned pictures and takes the moved files out of the listing and the loupe. */
+	/** Sends the planned pictures, keeping their progress in the move record, and takes the moved files out of the listing and the loupe. */
 	async function sendPlan(planned: readonly PlannedPicture[], permanent?: ReadonlySet<number>) {
 		const sent = planned.filter((picture) => picture.sent).map((picture) => picture.files.map(({ file }) => file))
 		const request = moveRequest(planned, permanent)
+		const record = context.record
+		record?.start(request.flat().map(({ fileId }) => fileId))
 		const answered = await send(request, 'move', (count) => {
 			progress.value = { done: count, total: request.length }
-		})
+		}, async (chunk) => {
+			const answers = await context.move(chunk)
+			record?.answered(answers)
+			return answers
+		}).finally(() => record?.end())
 		const done = moveReport(sent, answered.answers, stoppedResults(answered, MOVE_STOPS))
 		const replaced = context.removeFiles(new Set(done.moved.filter((file) => file.path !== file.from).map((file) => file.file.entry.fileId)))
 		const loupe = toRaw(context.loupe.value)

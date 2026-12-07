@@ -8,7 +8,7 @@ import type { FolderSet } from '../logic/folder-set.ts'
 
 import { folderLabel } from '../logic/cull.ts'
 import { badgeExtension } from '../logic/pair-badge.ts'
-import { formatFileSize } from '../shared/l10n.ts'
+import { formatFileSize, t } from '../shared/l10n.ts'
 
 /** A file of a delete, with why it stayed when it failed. */
 export interface TrashFileRow {
@@ -16,8 +16,14 @@ export interface TrashFileRow {
 	readonly reason?: string
 }
 
+/** A file the listing no longer holds, known by its file id only (MOVE-003.12). */
+export interface UnlistedFileRow {
+	readonly fileId: number
+	readonly reason?: string
+}
+
 const props = defineProps<{
-	rows: readonly TrashFileRow[]
+	rows: readonly (TrashFileRow | UnlistedFileRow)[]
 	folderSet: FolderSet
 	/** The list's accessible name. */
 	label: string
@@ -31,11 +37,14 @@ function pathOf({ entry, picture }: PictureFile): string {
 
 <template>
 	<ul class="trash-files" :aria-label="props.label">
-		<li v-for="row in props.rows" :key="row.file.entry.fileId" class="trash-files__row">
-			<span class="trash-files__kind">{{ badgeExtension(row.file.entry) }}</span>
-			<span class="trash-files__path">{{ pathOf(row.file) }}</span>
+		<li v-for="row in props.rows" :key="'file' in row ? row.file.entry.fileId : row.fileId" class="trash-files__row">
+			<template v-if="'file' in row">
+				<span class="trash-files__kind">{{ badgeExtension(row.file.entry) }}</span>
+				<span class="trash-files__path">{{ pathOf(row.file) }}</span>
+			</template>
+			<span v-else class="trash-files__path">{{ t('honeycomb', 'file no longer listed') }}</span>
 			<span v-if="row.reason" class="trash-files__reason">{{ row.reason }}</span>
-			<span class="trash-files__size">{{ formatFileSize(row.file.entry.size) }}</span>
+			<span v-if="'file' in row" class="trash-files__size">{{ formatFileSize(row.file.entry.size) }}</span>
 		</li>
 	</ul>
 </template>

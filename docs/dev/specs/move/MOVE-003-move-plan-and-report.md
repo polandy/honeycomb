@@ -10,7 +10,8 @@
 
 Turns rendered pictures and the target folders' existing names into the move request, with each
 conflict resolved by the user's choice; words nothing itself, so the move summary (M7.3) can show
-the plan and the report. The modules are pure.
+the plan and the report. The modules are pure. The move record keeps a running move's progress
+across a page reload and offers its report after it.
 
 ## Behaviour
 
@@ -48,6 +49,19 @@ a file sent again counts only by its second result, and the pictures and replace
 **Undo** is a move request that sends every moved file, by its new file id and ETag, back to its
 old path, grouped by picture; a file that stayed at its path is left out. Replaced files are not
 part of it: they stay in the trash bin, or are gone for good.
+
+**Move record** (kept across a page reload). While a move's requests run, the browser keeps its
+progress in `sessionStorage` under one key per user, so it lives per tab and no other tab merges
+it. The record holds its format version, when the move started, and each sent file's file id with
+its state: not started, moved, or failed with its result. It holds no file name and no path, and
+for 20,000 files stays under 1 MB. Each answered request updates it; a move whose requests ended,
+also by a failure, removes it. On page load a record of this format, younger than 24 hours, with a
+file not started, shows the notice *A move was interrupted: n moved, m failed, k not started* with
+**Show report** and **Dismiss**; any other record is removed. **Show report** opens the report of
+the record, naming each failed or not started file from the current listing by its file id, and a
+file the listing lacks as *file no longer listed*. Closing the report or **Dismiss** removes the
+record. Nothing continues the move. A storage error (quota, storage turned off) is logged once and
+otherwise ignored; the move runs as without the record.
 
 ## Acceptance criteria
 
@@ -115,7 +129,49 @@ part of it: they stay in the trash bin, or are gone for good.
   `replace`s; the merged report holds the third picture's moves and the second report's results
   of the files sent again, and adds up pictures and replaced files
 
+### MOVE-003.9 – The move record holds file ids and states only
+
+- **Given** a move of several pictures whose first request answers moved and failed files
+- **When** the move runs
+- **Then** the stored record names the format version, the start time and each file id with its
+  state (not started, moved, failed with its result), and no file name or path
+
+### MOVE-003.10 – The record of 20,000 files stays under 1 MB
+
+- **Given** a record of 20,000 files with ten-digit file ids, failed with the longest result
+- **When** it is stored
+- **Then** its text, counted in UTF-16 bytes, stays under 1 MB
+
+### MOVE-003.11 – A reload mid-move shows the interrupted notice
+
+- **Given** a stored record with moved, failed and not started files
+- **When** the page loads
+- **Then** the notice says how many moved, failed and were not started, and offers *Show report* and
+  *Dismiss*; nothing is sent
+
+### MOVE-003.12 – The report names listed files and marks the others
+
+- **Given** the interrupted notice, and a listing that holds some of the record's files
+- **When** *Show report* is chosen, and later the report is closed or *Dismiss* chosen
+- **Then** the report lists the failed and not started files by name with their reason, the others
+  as *file no longer listed*; closing or dismissing removes the record
+
+### MOVE-003.13 – A finished, stale or foreign record shows no notice
+
+- **Given** a record older than 24 hours, one of another format version, broken text, or one with no
+  file not started
+- **When** the page loads
+- **Then** no notice shows and the record is removed; a move whose requests ended removes its record
+
+### MOVE-003.14 – A storage error is logged once and ignored
+
+- **Given** a storage that throws on every access
+- **When** a move runs and the page loads
+- **Then** the move ends as without the record, no notice shows, and one error is logged
+
 ## Out of scope
+
+Continuing an interrupted move, a job state on the server, and a record of deletes.
 
 The dialog, the move summary's text, the undo toast and the key `M` are M7.3. The endpoints are
 MOVE-002.
@@ -127,3 +183,4 @@ MOVE-002.
 | 2026-11-10 | Written and implemented with M7.2 (ADR 0018). |
 | 2026-11-21 | The report keeps `noTrashBin` and `tooLarge` (MOVE-003.6). |
 | 2026-11-21 | Unkept replaces are sent again marked permanent (MOVE-003.8, ADR 0048). |
+| 2026-12-07 | The move record keeps a move's progress across a page reload (MOVE-003.9–.14). |

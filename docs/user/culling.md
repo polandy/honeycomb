@@ -157,6 +157,12 @@ the warning says so, offers only *Close*, and the photo stays where it is. If a 
 half-way, for example because the server restarts, a photo can stay hidden in the target folder
 until your admin restores it.
 
+If the page is reloaded or closed while a move runs, the next time you open honeycomb in that tab
+it says *A move was interrupted: n moved, m failed, k not started*. **Show report** lists the files
+that did not move, by name while they are still in the open folders, else as *file no longer
+listed*; **Dismiss** hides the message. Nothing continues the move: reload the folder and move the
+rest again. The message is gone after a day.
+
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none
 of these commands, `M` does nothing, and the settings say *Deleting and moving is turned off by the
