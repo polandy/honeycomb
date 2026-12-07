@@ -17,8 +17,8 @@ import PageLayout from './PageLayout.vue'
 import { outsideRootsNote } from '../folders/folders-text.ts'
 import { isInsideRoots, libraryFolders } from '../logic/library-roots.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
-import { useOrphanedSidecars } from '../trash/orphaned-sidecars-run.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
+import { useOrphanedSidecars } from '../trash/orphaned-sidecars-run.ts'
 import { folderText, moveText, reportText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
 
 const props = withDefaults(defineProps<{
