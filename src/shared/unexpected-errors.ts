@@ -3,7 +3,7 @@
 import type { App as VueApp } from 'vue'
 import type { ToastAction } from './toast.ts'
 
-import { internalRefOf } from '../api/core.ts'
+import { internalRefOf } from './internal-ref.ts'
 import { t } from './l10n.ts'
 
 /** What the user is told, and the action that follows it. */
