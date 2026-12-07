@@ -107,8 +107,9 @@ during a task becomes an issue as above.
   starts WebKit once before the WebKit cases, and the drain of `trackRequests` notes the requests it
   waits for as the case's `open requests` annotation.
 - Pairing and deleting cover their edge and failure cases (CLAUDE.md rules 1–2).
-- A test that proves a spec criterion carries `// spec: <ID>.<n>` on the line above it
-  (`docs/dev/specs/README.md`).
+- A test that proves a spec criterion carries `// spec: <ID>.<n>` on the line above it or inside
+  it; the marker counts only in a test that runs and asserts, and `scripts/specs.sh` fails on any
+  other (`docs/dev/specs/README.md` rule 4).
 
 ## 2.4 Before opening
 
