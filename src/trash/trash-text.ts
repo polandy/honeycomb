@@ -6,6 +6,7 @@ import type { TrashFailure, TrashReport, UnkeptFailure } from '../logic/trash-re
 
 import { isOriginalsProtected, TrashBinOffError } from '../api/index.ts'
 import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
+import { noAnswerText } from '../shared/feedback-text.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
 
@@ -26,7 +27,7 @@ export function failureReason(result: TrashFailure): string {
 		case 'skipped':
 			return t('honeycomb', 'Not tried, because another file of this photo failed')
 		case 'noAnswer':
-			return t('honeycomb', 'No answer in time: it may have run on the server')
+			return noAnswerText()
 		case 'notSent':
 			return t('honeycomb', 'Not sent: an earlier request failed')
 		default:

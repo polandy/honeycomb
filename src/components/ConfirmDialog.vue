@@ -9,7 +9,8 @@ import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import ProgressBar from './ProgressBar.vue'
-import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { countOfText } from '../shared/feedback-text.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	/** The dialog's heading. */
@@ -45,10 +46,8 @@ const emit = defineEmits<{
 	confirm: []
 }>()
 
-/** "50 of 120 photos sent". */
-const progressText = computed(() => (props.progress
-	? n('honeycomb', '{done} of {total} photo sent', '{done} of {total} photos sent', props.progress.total, { done: formatNumber(props.progress.done), total: formatNumber(props.progress.total) }, PLAIN_TEXT)
-	: ''))
+/** "50 of 120 photos": done of all (APP-005.7). */
+const progressText = computed(() => (props.progress ? countOfText(props.progress.done, props.progress.total, 'photos') : ''))
 
 const cancelButton = useTemplateRef<InstanceType<typeof NcButton>>('cancelButton')
 
@@ -73,7 +72,11 @@ onMounted(async () => {
 		<slot />
 		<template #actions>
 			<span v-if="props.progress" class="confirm-dialog__progress">
-				<ProgressBar :label="progressText" :value="props.progress.done" :max="props.progress.total" />
+				<ProgressBar
+					:label="progressText"
+					:value="props.progress.done"
+					:max="props.progress.total"
+					:valueText="progressText" />
 				{{ progressText }}
 			</span>
 			<!-- A further action before the dialog's own buttons, e.g. a link to another page. -->

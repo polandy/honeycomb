@@ -129,7 +129,7 @@ describe('App: the settings', () => {
 		const { wrapper } = mountApp({ clearCache: async () => void cleared++ })
 		await openCull(wrapper)
 
-		wrapper.findComponent(SettingsDialog).vm.$emit('clearCache')
+		await wrapper.findComponent(SettingsDialog).props('clearCache')()
 		await flushPromises()
 
 		expect(cleared).toBe(1)
@@ -143,7 +143,7 @@ describe('App: the settings', () => {
 		await openCull(wrapper)
 		expect(wrapper.findComponent(SettingsDialog).props('admin')).toBe(true)
 
-		wrapper.findComponent(SettingsDialog).vm.$emit('cleanUp')
+		await wrapper.findComponent(SettingsDialog).props('cleanUp')()
 		await flushPromises()
 
 		expect(cleanUps).toBe(1)

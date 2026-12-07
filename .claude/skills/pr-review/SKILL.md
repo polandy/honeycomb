@@ -123,6 +123,11 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
   a positive control for every "did not happen", no timing waits, the coverage gate not lowered.
 - **UI** (§5): matches the signed-off mockup, shared components and glossary words, `t()` for every
   string, Nextcloud CSS variables, touch alone, light and dark, the e2e case once e2e exists.
+- **Feedback** (ADR 0086): an action the change runs or touches follows
+  `docs/dev/ux/feedback-concept.md`: its level, busy in the first frame (`BusyButton`), counts
+  from the first frame (`RunProgress`), *Stop*, one of the four ends, the status region and the
+  Words table ("…" without a space, no "sent", plural forms); a deviation without an ADR is a
+  finding.
 - **Workflow files**: Actions pinned by full commit SHA; `scripts/verify.sh` and `ci.yml` still run
   the same tools at the same versions; no gate job dropped or made optional.
 

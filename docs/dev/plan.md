@@ -912,6 +912,10 @@ takes its sizes from the pointer type ([Control sizes](#control-sizes)), not fro
 | `PageLayout` | `AppLayout` for a page of its own, with the recent sets and the page's title row; its entries open the cull page (APP-001.26) | *Similarity*, *Statistics*, *Orphaned sidecars* | — |
 | `PhotoTile` (`tileInner`, `updateTile`) | thumbnail, pair and series badges (a complete pair quiet, a single highlighted), stars once rated, colour dot, flag mark (a bottom shade only behind these), selection check | grid | `pairing` |
 | `Tooltip` (`tip`, `tipShow`, `bindTips`) | the bubble tooltip of a control: its label in glossary words and its key from `HOTKEY`, e.g. "Pick `P`" | every icon and icon-only control on every screen | `hotkeys` |
+| `BusyButton` | a button that turns busy in the first frame of its action: busy label, `NcLoadingIcon`, `aria-busy`, focus kept, repeat press blocked (APP-005.2, ADR 0086) | settings *Clear cache* and *Clean up orphaned data*, *Stop* of `RunProgress` | `feedback` |
+| `ProgressBar` | a bar, small (80 px) or full width, determinate or indeterminate, its counts in words through `aria-valuetext` (APP-005.3) | `ConfirmDialog`, `RunProgress`, Immich write | `feedback` |
+| `RunProgress` | a run at the progress level: full-width bar with both counts from the first frame, the line, *Stop*, and one of the four ends as a note with the caller's actions (APP-005.3–.5) | runs of the feedback concept, as they move to it | `feedback` |
+| `StatusRegion` | the one visually hidden `role="status"` region of the app, fed by `statusRegion.announce` (APP-005.6) | `AppLayout`; announced by `RunProgress` | `feedback` |
 
 ### Tooltip
 
