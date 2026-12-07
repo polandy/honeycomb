@@ -15,7 +15,7 @@ const API = `${APP}api/v1`
 const PRETTY_API = '/apps/honeycomb/api/v1'
 
 /** The page's API client: direct, or through the backend behind an SSO proxy. */
-const api = (page: Page) => apiClient(page, smokeTarget().url, backendTarget(smokeTarget()))
+const api = (page: Page) => apiClient(page.request, smokeTarget().url, backendTarget(smokeTarget()))
 const LISTING_TIMEOUT_MS = 120_000
 const FOLDER_SET_VERSION = 1
 const SIDECAR_EXTENSION = /\.(xmp|dop|pp3|on1)$/i
@@ -27,8 +27,9 @@ const SETTINGS_SECTIONS = ['File types', 'Folder layout', 'Library', 'Loupe gest
 const test = base.extend<{ writes: string[] }>({
 	writes: [async ({ context, baseURL }, use) => {
 		const attempted: string[] = []
-		await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted })
+		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted })
 		await use(attempted)
+		await unroute()
 		expect(attempted, 'the acceptance suite must not send a write off the allowed list').toEqual([])
 	}, { auto: true }],
 })

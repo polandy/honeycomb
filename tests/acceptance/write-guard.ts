@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { appApiPath, isRead } from '../smoke/write-guard.ts'
 
-const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
-const API_PATH = '/index.php/apps/honeycomb/api/v1/'
+const VERSION_PATH = 'v1/'
 
 /** The only writes an acceptance run may send: reversible decisions and view state, and the reads and caches the app fills while browsing. */
 export const ALLOWED_WRITES: readonly string[] = [
 	'PUT flags',
+	'PUT flags/sidecar-etags',
+	'POST flags/take-over',
 	'PUT sidecars',
 	'PUT view-state',
 	'PUT positions',
@@ -23,11 +25,9 @@ export const ALLOWED_WRITES: readonly string[] = [
 
 /** Whether a request changes data in the app API of `baseUrl` and is not on the allowed list; the acceptance suite aborts it and fails. */
 export function isUnlistedWrite(method: string, url: string, baseUrl: string): boolean {
-	const verb = method.toUpperCase()
-	const prefix = baseUrl.replace(/\/+$/, '') + API_PATH
-	if (READ_METHODS.has(verb) || !url.startsWith(prefix)) {
+	const path = appApiPath(url, baseUrl)
+	if (isRead(method) || path === null) {
 		return false
 	}
-	const endpoint = url.slice(prefix.length).split(/[?#]/)[0]!.replace(/\/+$/, '')
-	return !ALLOWED_WRITES.includes(`${verb} ${endpoint}`)
+	return !path.startsWith(VERSION_PATH) || !ALLOWED_WRITES.includes(`${method.toUpperCase()} ${path.slice(VERSION_PATH.length)}`)
 }

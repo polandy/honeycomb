@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ApiOptions, BackendRequest, BackendResponse } from '../smoke/backend.ts'
+
 import { describe, expect, it } from 'vitest'
 import { isUnlistedWrite } from '../acceptance/write-guard.ts'
-import type { Page } from '@playwright/test'
-import type { BackendRequest, BackendResponse } from '../smoke/backend.ts'
-
 import { apiClient, BackendRequestError, matchesHost, routeDecision, sendToBackend, smokeBackend, toBackend } from '../smoke/backend.ts'
 import { isBlockedWrite } from '../smoke/write-guard.ts'
 
@@ -16,7 +15,11 @@ const OK: BackendResponse = { status: 200, headers: { 'content-type': 'applicati
 /** A sender that records each request and answers `answer`. */
 function recorder(answer: BackendResponse = OK): { sent: BackendRequest[], send: (request: BackendRequest) => Promise<BackendResponse> } {
 	const sent: BackendRequest[] = []
-	return { sent, send: async (request) => { sent.push(request); return answer } }
+	const send = async (request: BackendRequest): Promise<BackendResponse> => {
+		sent.push(request)
+		return answer
+	}
+	return { sent, send }
 }
 
 /** A sender that fails the way an HTTP client does when it prints the request it sent. */
@@ -96,13 +99,20 @@ describe('sendToBackend', () => {
 
 describe('apiClient', () => {
 	const API_URL = '/index.php/apps/honeycomb/api/v1/flags'
+	const unused = async (): Promise<never> => {
+		throw new Error('backend mode must not use the page\'s requests')
+	}
+	const UNUSED = { get: unused, put: unused }
 
 	it('sends the CSRF header OCS-APIRequest with every call without a backend', async () => {
 		const calls: unknown[] = []
-		const record = async (path: string, options: unknown) => { calls.push([path, options]); return OK }
-		const page = { request: { get: record, put: record } } as unknown as Page
-		await apiClient(page, BASE, null).put(API_URL, { data: { a: 1 }, headers: { accept: 'application/json' } })
-		await apiClient(page, BASE, null).get(API_URL)
+		const record = async (path: string, options?: ApiOptions) => {
+			calls.push([path, options])
+			return { status: () => 200, text: async () => '', json: async () => null }
+		}
+		const direct = { get: record, put: record }
+		await apiClient(direct, BASE, null).put(API_URL, { data: { a: 1 }, headers: { accept: 'application/json' } })
+		await apiClient(direct, BASE, null).get(API_URL)
 		expect(calls).toEqual([
 			[API_URL, { data: { a: 1 }, headers: { accept: 'application/json', 'OCS-APIRequest': 'true' } }],
 			[API_URL, { headers: { 'OCS-APIRequest': 'true' } }],
@@ -111,8 +121,7 @@ describe('apiClient', () => {
 
 	it('sends a call to the backend with its query, JSON body, CSRF header and Basic auth', async () => {
 		const { sent, send } = recorder()
-		const page = {} as Page
-		const response = await apiClient(page, BASE, TARGET, send).put(API_URL, { params: { path: 'a b', subfolders: true }, data: { flags: [] } })
+		const response = await apiClient(UNUSED, BASE, TARGET, send).put(API_URL, { params: { path: 'a b', subfolders: true }, data: { flags: [] } })
 		expect(response.status()).toBe(200)
 		expect(await response.json()).toEqual({ ok: true })
 		expect(await response.text()).toBe('{"ok":true}')
@@ -126,12 +135,12 @@ describe('apiClient', () => {
 
 	it('sends a read to the backend without a body', async () => {
 		const { sent, send } = recorder()
-		await apiClient({} as Page, BASE, TARGET, send).get('/index.php/apps/honeycomb/api/v1/stats')
+		await apiClient(UNUSED, BASE, TARGET, send).get('/index.php/apps/honeycomb/api/v1/stats')
 		expect(sent.map(({ method, url, body }) => ({ method, url, body }))).toEqual([{ method: 'GET', url: 'http://192.0.2.10:8080/index.php/apps/honeycomb/api/v1/stats', body: undefined }])
 	})
 
 	it('reports a failing backend call without the credential', async () => {
-		const error: unknown = await apiClient({} as Page, BASE, TARGET, failing).get('/index.php/apps/honeycomb/api/v1/stats').catch((caught: unknown) => caught)
+		const error: unknown = await apiClient(UNUSED, BASE, TARGET, failing).get('/index.php/apps/honeycomb/api/v1/stats').catch((caught: unknown) => caught)
 		expect(error).toBeInstanceOf(BackendRequestError)
 		expect(logged(error)).not.toContain(BASIC)
 		expect(logged(error)).not.toContain('app-pw')
