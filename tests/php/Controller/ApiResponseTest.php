@@ -211,11 +211,15 @@ final class ApiResponseTest extends TestCase {
 	/** @param class-string<\Throwable> $class */
 	#[DataProvider('passThroughFailures')]
 	public function testAControlFlowExceptionOfNextcloudPassesThrough(string $class): void {
-		$this->expectException($class);
+		try {
+			$this->api($this->createStub(IUser::class))->forUser(function () use ($class): Response {
+				throw new $class();
+			});
+			$this->fail('The exception was swallowed.');
+		} catch (\Throwable $passed) {
+			$this->assertInstanceOf($class, $passed);
+		}
 
-		$this->api($this->createStub(IUser::class))->forUser(function () use ($class): Response {
-			throw new $class();
-		});
 		$this->assertSame([], $this->logger->lines);
 	}
 
