@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
-import { logIn, occ } from './server.ts'
+import { leavePage, logIn, occ } from './server.ts'
 
 const SIZES = {
 	phone: { width: 390, height: 844 },
@@ -37,7 +37,8 @@ test.describe('Immich toolbar in one row', () => {
 		await resetViewState(page)
 	})
 
-	test.afterEach(() => {
+	test.afterEach(async ({ page }) => {
+		await leavePage(page)
 		occ(['user:delete', ALICE.username])
 	})
 
