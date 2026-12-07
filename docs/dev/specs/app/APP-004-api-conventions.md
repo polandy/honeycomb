@@ -100,6 +100,22 @@ and one paging loop.
 - **Then** the route answers `400` with `{"error": "request", "reason": "bad-path"}`; `a..b`,
   a trailing dot, spaces, Unicode and a literal `%2e%2e` are names and pass
 
+### APP-004.11 – An unexpected error answers `internal` with a reference
+
+- **Given** a route that fails with an exception or an `Error` no other criterion names
+- **When** it answers
+- **Then** the body is `{"error": "internal", "ref": "<8 hex characters>"}` with status `500`, nothing
+  else, and the failure is logged at `error` level with the exception, the route name and the same
+  reference; a logger that fails does not change the answer, and Nextcloud's own control-flow
+  exceptions (not logged in, CSRF, OCS) are rethrown
+
+### APP-004.12 – The browser shows the reference
+
+- **Given** an `internal` answer the browser did not handle itself
+- **When** the failure toast shows
+- **Then** it adds *Reference: <ref>* as secondary text, so a user can quote it to the admin; any other
+  error shows none
+
 ## History
 
 | Date | Change |
@@ -110,3 +126,4 @@ and one paging loop.
 | 2026-12-05 | `too-large` (`413`) for a listing over the listed file limit (LISTING-001.21) |
 | 2026-12-05 | `protected` (`403`) and the switch `protect_originals` (APP-004.8, .9, ADR 0079) |
 | 2026-12-07 | One path rule for every request path (APP-004.10) |
+| 2026-12-07 | An unexpected error answers `{"error": "internal", "ref"}` (APP-004.11, .12, arch review H22) |

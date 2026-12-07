@@ -106,3 +106,4 @@
 1 15.0 tests/e2e/folders-sort.spec.ts
 1 30.0 tests/e2e/grid-done.spec.ts
 5 15.0 tests/e2e/folders-header.spec.ts
+2 4.0 tests/e2e/opening-stop.spec.ts

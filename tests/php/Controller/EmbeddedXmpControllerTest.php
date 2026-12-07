@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\EmbeddedXmpController;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -28,7 +27,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class EmbeddedXmpControllerTest extends TestCase {
@@ -46,7 +44,7 @@ final class EmbeddedXmpControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$reader = new EmbeddedXmpReader(new UserPhotos(new UserFolderResolver($root)), new JpegXmp(), $this->createStub(LoggerInterface::class));
-		return new EmbeddedXmpController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $reader);
+		return new EmbeddedXmpController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $reader);
 	}
 
 	// spec: XMP-005.1

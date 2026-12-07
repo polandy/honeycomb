@@ -31,3 +31,8 @@ export function notOpenedText(folderSet: FolderSet, error: unknown): string {
 		? t('honeycomb', 'Could not open {name}: the server did not answer within {seconds} s.', { name, seconds: error.seconds }, undefined, PLAIN_TEXT)
 		: t('honeycomb', 'Could not open {name}.', { name }, undefined, PLAIN_TEXT)
 }
+
+/** The step of a folder set opening: "Listing photos: 1 of 3 folders…" (LISTING-003.30). */
+export function listingStepText(done: number, total: number): string {
+	return n('honeycomb', 'Listing photos: {done} of {total} folder…', 'Listing photos: {done} of {total} folders…', total, { done: formatNumber(done), total: formatNumber(total) })
+}

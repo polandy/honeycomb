@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\VisualHashController;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -28,7 +27,6 @@ use OCP\Files\Node;
 use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class VisualHashControllerTest extends TestCase {
@@ -57,7 +55,7 @@ final class VisualHashControllerTest extends TestCase {
 			$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		}
 		$folders = new UserFolderResolver($root);
-		return new VisualHashController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new VisualHashService($this->store, new UserPhotos($folders)), new MissingVisualHashes($folders, $this->store), $this->rootsGuard($roots));
+		return new VisualHashController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new VisualHashService($this->store, new UserPhotos($folders)), new MissingVisualHashes($folders, $this->store), $this->rootsGuard($roots));
 	}
 
 	// spec: SETTINGS-001.36

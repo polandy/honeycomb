@@ -23,15 +23,18 @@ use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
+use OCP\AppFramework\OCS\OCSNotFoundException;
 use OCP\Files\GenericFileException;
 use OCP\Files\InvalidPathException;
 use OCP\Files\NotPermittedException;
 use OCP\Files\StorageNotAvailableException;
+use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 final class ApiResponseTest extends TestCase {
 	private FakeLogger $logger;
@@ -44,7 +47,13 @@ final class ApiResponseTest extends TestCase {
 	private function api(?IUser $user): ApiResponse {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		return new ApiResponse($session, $this->logger);
+		return ApiResponseFixture::make($session, $this->request(), $this->logger);
+	}
+
+	private function request(string $route = 'honeycomb.entry.index'): IRequest {
+		$request = $this->createStub(IRequest::class);
+		$request->method('getParam')->willReturnMap([['_route', null, $route]]);
+		return $request;
 	}
 
 	public function testAnswersWhatTheHandlerAnswersForTheUser(): void {
@@ -138,12 +147,87 @@ final class ApiResponseTest extends TestCase {
 		$this->assertSame(['error' => 'request', 'reason' => $reason->value], json_decode($response->render(), true));
 	}
 
-	public function testAnUnknownFailureIsNotCaught(): void {
-		$this->expectException(\LogicException::class);
+	/** @return array<string, array{\Throwable}> */
+	public static function unknownFailures(): array {
+		return [
+			'an exception' => [new \LogicException('secret /alice/files/a.jpg')],
+			'an error' => [new \TypeError('secret /alice/files/a.jpg')],
+		];
+	}
 
-		$this->api($this->createStub(IUser::class))->forUser(function (): Response {
-			throw new \LogicException();
+	// spec: APP-004.11
+	#[DataProvider('unknownFailures')]
+	public function testAnUnknownFailureAnswersInternalWithOnlyItsReference(\Throwable $failure): void {
+		$response = $this->api($this->createStub(IUser::class))->forUser(function () use ($failure): Response {
+			throw $failure;
 		});
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['error' => 'internal', 'ref' => ApiResponseFixture::REFERENCE], $response->getData());
+		$this->assertStringNotContainsString('secret', $response->render());
+	}
+
+	// spec: APP-004.11
+	public function testAnUnknownFailureIsLoggedWithItsExceptionRouteAndReference(): void {
+		$failure = new \LogicException('boom');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			$this->callback('is_string'),
+			['exception' => $failure, 'route' => 'honeycomb.entry.index', 'ref' => ApiResponseFixture::REFERENCE],
+		);
+		$api = ApiResponseFixture::make($this->session(), $this->request(), $logger);
+
+		$api->forUser(function () use ($failure): Response {
+			throw $failure;
+		});
+	}
+
+	// spec: APP-004.11
+	public function testAFailingLoggerStillAnswersInternal(): void {
+		$logger = $this->createStub(LoggerInterface::class);
+		$logger->method('error')->willThrowException(new \RuntimeException('log full'));
+		$api = ApiResponseFixture::make($this->session(), $this->request(), $logger);
+
+		$response = $api->forUser(function (): Response {
+			throw new \LogicException('boom');
+		});
+
+		$this->assertSame(['error' => 'internal', 'ref' => ApiResponseFixture::REFERENCE], json_decode($response->render(), true));
+	}
+
+	/** @return array<string, array{class-string<\Throwable>}> */
+	public static function passThroughFailures(): array {
+		$security = 'OC\\AppFramework\\Middleware\\Security\\Exceptions\\SecurityException';
+		if (!class_exists($security)) {
+			class_alias(FakeSecurityException::class, $security);
+		}
+		return [
+			'a security exception' => [FakeSecurityException::class],
+			'an OCS exception' => [OCSNotFoundException::class],
+		];
+	}
+
+	// spec: APP-004.11
+	/** @param class-string<\Throwable> $class */
+	#[DataProvider('passThroughFailures')]
+	public function testAControlFlowExceptionOfNextcloudPassesThrough(string $class): void {
+		try {
+			$this->api($this->createStub(IUser::class))->forUser(function () use ($class): Response {
+				throw new $class();
+			});
+			$this->fail('The exception was swallowed.');
+		} catch (\Throwable $passed) {
+			$this->assertInstanceOf($class, $passed);
+		}
+
+		$this->assertSame([], $this->logger->lines);
+	}
+
+	private function session(): IUserSession {
+		$session = $this->createStub(IUserSession::class);
+		$session->method('getUser')->willReturn($this->createStub(IUser::class));
+		return $session;
 	}
 
 	public function testAnImmichFailureIsItsStatusWithItsErrorCode(): void {
