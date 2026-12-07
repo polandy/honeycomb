@@ -12,6 +12,7 @@ const PAGES = [
 ] as const
 
 for (const { path, title } of PAGES) {
+	// spec: APP-001.22
 	test(`${title} shows its whole title on a tablet in landscape`, async ({ page }) => {
 		await page.setViewportSize(TABLET_LANDSCAPE)
 		await page.goto(`/index.php/apps/honeycomb/${path}`)

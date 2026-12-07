@@ -28,6 +28,7 @@
 2 49.0 tests/e2e/modal-panel.spec.ts
 2 99.6 tests/e2e/navigation.spec.ts
 2 9.0 tests/e2e/page-column.spec.ts
+4 3.0 tests/e2e/page-title-clipping.spec.ts
 2 9.5 tests/e2e/series-console.spec.ts
 2 20.2 tests/e2e/series-loupe.spec.ts
 2 7.7 tests/e2e/similarity.spec.ts
