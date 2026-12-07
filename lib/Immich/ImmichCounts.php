@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Immich;
 
+use OCA\Honeycomb\Domain\ColourLabel;
 use OCA\Honeycomb\Domain\Flag;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ICache;
@@ -25,6 +26,8 @@ final class ImmichCounts {
 	/** Seconds Immich's numbers are kept per user, connection and filter (IMMICH-002.40). */
 	private const int CACHE_SECONDS = 5;
 	private const string CACHE_PREFIX = 'honeycomb-immich-counts';
+	/** The most assets one of Immich's search pages holds. */
+	private const int MEMBERS_PAGE = 1000;
 
 	private ICache $cache;
 
@@ -43,14 +46,18 @@ final class ImmichCounts {
 	 * The numbers for the filters; each facet counts under the filters of the other groups (IMMICH-002.14).
 	 * @param array<array-key, mixed> $filters
 	 * @param array<array-key, mixed> $periods each `{takenAfter, takenBefore}`
+	 * @param mixed $albumId the album counted, null for the library (ADR 0077)
 	 * @return Counts
 	 */
-	public function of(Connection $connection, array $filters, array $periods): array {
-		$checked = new ListingFilters($filters);
+	public function of(Connection $connection, array $filters, array $periods, mixed $albumId = null): array {
+		$checked = new ListingFilters($filters, $albumId);
 		$this->checkPeriods($periods);
+		if ($checked->albumId !== null) {
+			$this->client->requireAlbum($connection, $checked->albumId);
+		}
 		$now = $this->time->getTime();
 		$total = $this->total($connection, $checked, $now);
-		$groups = $this->store->groups($connection->user, $connection->id, $checked);
+		$groups = $checked->albumId === null ? $this->store->groups($connection->user, $connection->id, $checked) : $this->albumGroups($connection, $checked, $now);
 		$flags = [Flag::Picked->value => 0, Flag::Rejected->value => 0];
 		$ratings = array_fill(0, self::MAX_RATING + 1, 0);
 		$labels = [];
@@ -97,6 +104,22 @@ final class ImmichCounts {
 			}
 		}
 		return $devices;
+	}
+
+	/**
+	 * The decisions on the album's assets under the time, device and kind filters, one group each; the table knows no albums (IMMICH-005.23).
+	 * @return list<array{flag: Flag, rating: int, colourLabel: ?ColourLabel, count: int}>
+	 */
+	private function albumGroups(Connection $connection, ListingFilters $filters, int $now): array {
+		$body = ['filter' => $this->filter->of($filters, $now), 'size' => self::MEMBERS_PAGE];
+		$members = [];
+		do {
+			$page = $this->client->search($connection, $body);
+			$members = [...$members, ...array_values(array_filter(array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['id'] ?? null) : null, $page['items']), is_string(...)))];
+			$body['cursor'] = $page['nextCursor'];
+		} while ($page['nextCursor'] !== null);
+		$decisions = $members === [] ? [] : $this->store->find($connection->user, $connection->id, $members);
+		return array_map(static fn (AssetDecision $decision): array => ['flag' => $decision->flag, 'rating' => $decision->rating, 'colourLabel' => $decision->colourLabel, 'count' => 1], array_values($decisions));
 	}
 
 	/** @return array<string, int> */

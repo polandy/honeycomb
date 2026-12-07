@@ -11,6 +11,8 @@ import { matchesDecision } from './picture-filter.ts'
 export interface CountsRequest {
 	readonly filters: RequestFilters
 	readonly periods: readonly TimeRange[]
+	/** The album counted; the library sends none (ADR 0077). */
+	readonly albumId?: string
 }
 
 /** The counts endpoint's answer (ADR 0044): the toolbar's numbers and each filter option's. */

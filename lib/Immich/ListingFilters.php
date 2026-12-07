@@ -23,6 +23,8 @@ final class ListingFilters {
 	/** @var list<AssetKind> */
 	public readonly array $kinds;
 	public readonly DecisionFilter $decisions;
+	/** The album the listing is a slice of, null for the library (ADR 0077). */
+	public readonly ?string $albumId;
 	/** @var list<Flag> */
 	private readonly array $flags;
 	/** @var ?array{op: string, value: int} */
@@ -33,10 +35,15 @@ final class ListingFilters {
 	/** @param array<array-key, mixed> $raw the request's `filters` */
 	public function __construct(
 		private array $raw,
+		mixed $albumId = null,
 	) {
 		if (array_diff(array_keys($raw), self::KEYS) !== []) {
 			throw self::malformed();
 		}
+		if ($albumId !== null && (!is_string($albumId) || preg_match(AssetDecision::ASSET_ID, $albumId) !== 1)) {
+			throw self::malformed();
+		}
+		$this->albumId = $albumId;
 		$this->takenAfter = self::time($raw['takenAfter'] ?? null);
 		$this->takenBefore = self::time($raw['takenBefore'] ?? null);
 		$this->devices = self::devices($raw['devices'] ?? []);
@@ -52,7 +59,7 @@ final class ListingFilters {
 	 * @param array<string, mixed> $override
 	 */
 	public function with(array $override): self {
-		return new self([...$this->raw, ...$override]);
+		return new self([...$this->raw, ...$override], $this->albumId);
 	}
 
 	/** Whether a picture of this decision passes the flag, rating and colour label filters. */
@@ -65,14 +72,14 @@ final class ListingFilters {
 		return $this->admits(Flag::Unflagged, 0, null);
 	}
 
-	/** Equal for the same choices in any order or repetition; a cursor is bound to it. */
+	/** Equal for the same choices and album in any order or repetition; a cursor is bound to it. */
 	public function fingerprint(): string {
 		$sorted = static function (array $values): array {
 			$values = array_values(array_unique($values, SORT_REGULAR));
 			usort($values, static fn (mixed $a, mixed $b): int => $a <=> $b);
 			return $values;
 		};
-		return hash('sha256', json_encode([
+		$choices = [
 			$this->takenAfter,
 			$this->takenBefore,
 			$sorted($this->devices),
@@ -80,7 +87,9 @@ final class ListingFilters {
 			$sorted(array_map(static fn (Flag $flag): string => $flag->value, $this->flags)),
 			$this->rating,
 			$sorted(array_map(static fn (ColourLabel $label): string => $label->value, $this->colourLabels)),
-		], JSON_THROW_ON_ERROR));
+		];
+		// The library leaves the album out, so its cursors issued before albums stay valid.
+		return hash('sha256', json_encode($this->albumId === null ? $choices : [...$choices, $this->albumId], JSON_THROW_ON_ERROR));
 	}
 
 	private static function time(mixed $value): ?int {

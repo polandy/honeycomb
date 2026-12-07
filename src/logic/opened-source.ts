@@ -25,12 +25,14 @@ export interface FolderSource {
 	readonly capabilities: SourceCapabilities
 }
 
-/** One connection's upload library (ADR 0041). */
+/** One connection's upload library, or one album of it (ADR 0041, ADR 0077). */
 export interface ImmichSource {
 	readonly kind: 'immich'
 	readonly key: string
 	/** The connection's id from the connections file (ADR 0042). */
 	readonly connection: string
+	/** The album the source is a slice of; the library has none. */
+	readonly albumId?: string
 	readonly capabilities: SourceCapabilities
 }
 
@@ -50,9 +52,10 @@ export function folderSource(set: FolderSet): FolderSource {
 	return { kind: 'folders', key: `folders:${folderSetKey(set)}`, set, capabilities: EVERYTHING }
 }
 
-/** The connection as a source that allows deciding only. */
-export function immichSource(connection: string): ImmichSource {
-	return { kind: 'immich', key: `immich:${connection}`, connection, capabilities: DECISIONS_ONLY }
+/** The connection's library, or one of its albums, as a source that allows deciding only. */
+export function immichSource(connection: string, albumId: string | null = null): ImmichSource {
+	const library: ImmichSource = { kind: 'immich', key: `immich:${connection}`, connection, capabilities: DECISIONS_ONLY }
+	return albumId === null ? library : { ...library, key: `${library.key}/albums/${albumId}`, albumId }
 }
 
 /** Whether both name the same source, or both none. */

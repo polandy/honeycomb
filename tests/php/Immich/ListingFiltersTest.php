@@ -126,6 +126,24 @@ final class ListingFiltersTest extends TestCase {
 		$this->assertNotSame($one->fingerprint(), $other->fingerprint());
 	}
 
+	// spec: IMMICH-005.22
+	public function testTheLibrarysFingerprintIsTheOneOfBeforeAlbumsSoItsCursorsStayValid(): void {
+		$this->assertSame(hash('sha256', '[null,null,[],[],[],null,[]]'), (new ListingFilters([]))->fingerprint());
+		$this->assertSame((new ListingFilters([]))->fingerprint(), (new ListingFilters([], null))->fingerprint());
+	}
+
+	// spec: IMMICH-005.22
+	public function testTheFingerprintTellsTheAlbumsApartAndAFacetKeepsTheAlbum(): void {
+		$iceland = new ListingFilters(['kinds' => ['photo']], 'a1b2c3d4-0000-4000-8000-000000000001');
+		$bestOf = new ListingFilters(['kinds' => ['photo']], 'a1b2c3d4-0000-4000-8000-000000000002');
+
+		$this->assertNotSame($iceland->fingerprint(), $bestOf->fingerprint());
+		$this->assertNotSame($iceland->fingerprint(), (new ListingFilters(['kinds' => ['photo']]))->fingerprint());
+		$this->assertSame('a1b2c3d4-0000-4000-8000-000000000001', $iceland->with(['kinds' => ['video']])->albumId);
+		$this->assertSame(['any' => ['a1b2c3d4-0000-4000-8000-000000000001']], (new ImmichSearchFilter())->of($iceland, self::RECEIVED_BEFORE)['albumIds']);
+		$this->assertArrayNotHasKey('albumIds', $this->search([]));
+	}
+
 	/**
 	 * @param array<string, mixed> $raw
 	 * @return array<string, mixed>

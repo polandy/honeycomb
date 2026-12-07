@@ -392,3 +392,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 |---|---|
 | 2026-12-05 | Draft from ADR 0077 |
 | 2026-12-07 | Accepted by the owner; shared albums listed, partner shares not now; album rows in *Folders* get a small mockup before growth 3 |
+| 2026-12-07 | Growth 1: the listing and the counts take `albumId` (.22, .23), an album opens over its whole time (.24, its per-album storage with growth 2), a gone album is `unknown-album` (.42); the album list (.1-3, .5) moves to growth 2 |

@@ -34,15 +34,19 @@ final class ImmichListing {
 	 * The page after the cursor, or the first page without one; a first page from an asset starts at it and has a cursor to the newer entries (IMMICH-002.34).
 	 * @param array<array-key, mixed> $filters
 	 * @param ?array<array-key, mixed> $from `{assetId, takenAt}`, only without a cursor
+	 * @param mixed $albumId the album the listing is a slice of, null for the library (ADR 0077)
 	 * @return array{entries: list<Entry>, nextCursor: ?string, previousCursor: ?string}
 	 */
-	public function page(Connection $connection, array $filters, ?string $cursor, int $size, ?array $from = null): array {
+	public function page(Connection $connection, array $filters, ?string $cursor, int $size, ?array $from = null, mixed $albumId = null): array {
 		if ($size < 1 || $size > self::MAX_SIZE || ($from !== null && $cursor !== null)) {
 			throw new ImmichException(ImmichError::Request);
 		}
-		$checked = new ListingFilters($filters);
+		$checked = new ListingFilters($filters, $albumId);
 		$opened = $cursor === null ? null : $this->cursors->open($cursor, $connection->id, $checked);
 		$anchor = $from === null ? $opened['anchor'] ?? null : ListingAnchor::fromRequest($from);
+		if ($checked->albumId !== null) {
+			$this->client->requireAlbum($connection, $checked->albumId);
+		}
 		$newer = $opened['newer'] ?? false;
 		$receivedBefore = $opened === null ? $this->time->getTime() : $opened['receivedBefore'];
 		// Immich knows no decisions, so a filter no undecided picture passes pages the decision table instead (ADR 0044).

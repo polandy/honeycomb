@@ -34,6 +34,15 @@ final class ImmichSearchFilter {
 	}
 
 	/**
+	 * Those of the assets that are in the album, as uploads.
+	 * @param non-empty-list<string> $assetIds
+	 * @return array<string, mixed>
+	 */
+	public function inAlbum(array $assetIds, string $albumId): array {
+		return [...$this->byIds($assetIds), 'albumIds' => ['any' => [$albumId]]];
+	}
+
+	/**
 	 * The assets Immich still holds, in its trash bin or archive too, whichever library.
 	 * @param non-empty-list<string> $assetIds
 	 * @return array<string, mixed>
@@ -64,6 +73,9 @@ final class ImmichSearchFilter {
 		}
 		if ($taken !== []) {
 			$filter['takenAt'] = $taken;
+		}
+		if ($filters->albumId !== null) {
+			$filter['albumIds'] = ['any' => [$filters->albumId]];
 		}
 		$branches = $this->branches($this->deviceAtoms($filters->devices), array_map($this->kindAtom(...), $filters->kinds));
 		if ($branches !== []) {

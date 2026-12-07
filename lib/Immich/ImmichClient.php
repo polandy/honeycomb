@@ -95,6 +95,18 @@ final class ImmichClient {
 		return array_is_list($albums) ? $albums : throw $this->failure($connection, ImmichError::Version, 'the albums answer does not fit');
 	}
 
+	/** Fails with `unknown-album` unless the key's account sees the album (IMMICH-005.42). */
+	public function requireAlbum(Connection $connection, string $albumId): void {
+		$albums = $this->json($connection, 'GET', '/albums', 'album.read', ['query' => ['id' => $albumId]]);
+		if (!array_is_list($albums)) {
+			throw $this->failure($connection, ImmichError::Version, 'the albums answer does not fit');
+		}
+		$ids = array_map(static fn (mixed $album): mixed => is_array($album) ? $album['id'] ?? null : null, $albums);
+		if (!in_array($albumId, $ids, true)) {
+			throw new ImmichException(ImmichError::UnknownAlbum);
+		}
+	}
+
 	/**
 	 * Whether the key's account has albums shared with or by it; the albums themselves are asked per asset.
 	 * @return list<mixed>
