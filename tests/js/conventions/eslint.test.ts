@@ -74,6 +74,21 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 		expect(await ruleIds(code, TEST_FILE)).toEqual(expect.arrayContaining([expect.stringMatching(/^no-restricted-(syntax|properties)$/)]))
 	})
 
+	it.each([
+		['vi.mock', 'vi.mock(\'./dep.ts\')'],
+		['vi.doMock', 'vi.doMock(\'./dep.ts\')'],
+	])('forbids %s in a test', async (_name, statement) => {
+		const code = `import { vi } from 'vitest'\n\n${statement}\n`
+
+		expect(await ruleIds(code, TEST_FILE)).toContain('no-restricted-syntax')
+	})
+
+	it('allows vi.fn and vi.spyOn in a test', async () => {
+		const code = 'import { vi } from \'vitest\'\n\nexport const fake = vi.fn()\nexport const spy = vi.spyOn(console, \'info\')\n'
+
+		expect(await ruleIds(code, TEST_FILE)).toEqual([])
+	})
+
 	it('forbids writing HTML into the DOM', async () => {
 		const code = '/** Renders it. */\nexport function render(element: { innerHTML: string }): void {\n\telement.innerHTML = \'<b>x</b>\'\n}\n'
 

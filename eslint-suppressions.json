@@ -342,6 +342,111 @@
       "count": 2
     }
   },
+  "tests/js/api-cleanup.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-client-errors.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-excluded.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-folder-create.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-immich.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-library.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-move.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-orphaned-sidecars.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-positions.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-quality-values.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-series.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-sidecars-lookup.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-sidecars-save.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-tags.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-timeouts.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-view-state.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-visual-hashes.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api-warm.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/api.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/components/AppNavigation.immich.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/AppNavigation.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "tests/js/components/ImmichScreen.selection.test.ts": {
     "assertions/no-double-assertion": {
       "count": 1
@@ -350,6 +455,16 @@
   "tests/js/components/LoupeStage.test.ts": {
     "assertions/no-double-assertion": {
       "count": 4
+    }
+  },
+  "tests/js/components/OrphanedSidecarsView.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/PageLayout.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "tests/js/components/PhotoGrid.test.ts": {
@@ -367,9 +482,104 @@
       "count": 1
     }
   },
+  "tests/js/components/SimilarityView.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsCalendar.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsChart.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsHighlights.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsLibrary.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsLocation.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsOverview.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsPage.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsPeriods.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/components/StatisticsSections.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/cull-flags.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/cull-flow.self-check.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/cull-location-flow.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/fire-and-log.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/flags-api-keepalive.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/flags-api.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
   "tests/js/hash-drawing.test.ts": {
     "assertions/no-double-assertion": {
       "count": 2
+    }
+  },
+  "tests/js/hash-run.folders.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/hash-run.rate-limit.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/hash-run.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "tests/js/immich-cull-fixtures.ts": {
@@ -382,14 +592,34 @@
       "count": 1
     }
   },
+  "tests/js/logic/xmp/merge.self-check.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "tests/js/loupe-series.test.ts": {
     "assertions/no-double-assertion": {
       "count": 2
     }
   },
+  "tests/js/orphaned-sidecars-run.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "tests/js/sharpness-drawing.test.ts": {
     "assertions/no-double-assertion": {
       "count": 2
+    }
+  },
+  "tests/js/sharpness-run.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/similarity-run.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "tests/js/toasted-decisions.test.ts": {
@@ -404,6 +634,19 @@
   },
   "tests/js/unexpected-toast.test.ts": {
     "assertions/no-double-assertion": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/xmp-cache-api.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/year-review-hint.test.ts": {
+    "no-restricted-syntax": {
       "count": 1
     }
   }
