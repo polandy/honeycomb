@@ -60,7 +60,7 @@ final class RelativePathTest extends TestCase {
 			'invalid UTF-8' => ["/a\xC3\x28"],
 			'a 251-byte segment' => ['/' . str_repeat('a', 251)],
 			'a multi-byte segment over 250 bytes' => ['/' . str_repeat('ä', 126)],
-			'a path over 4,000 bytes' => ['/' . implode('/', array_fill(0, 800, 'abcd'))],
+			'a path over 4,000 bytes' => ['/' . implode('/', array_fill(0, 801, 'abcd'))],
 		];
 	}
 
@@ -75,7 +75,7 @@ final class RelativePathTest extends TestCase {
 	}
 
 	public function testAPathOfExactly4000BytesIsAccepted(): void {
-		$value = '/' . implode('/', array_fill(0, 799, 'abcd')) . '/' . str_repeat('x', 4_000 - 1 - 799 * 5 - 1);
+		$value = '/' . implode('/', array_fill(0, 800, 'abcd'));
 
 		$this->assertSame(4_000, strlen($value));
 		$this->assertSame(substr($value, 1), RelativePath::fromRequest($value)->value);
