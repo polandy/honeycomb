@@ -40,7 +40,8 @@ bar reach the states.
 | Each candidate further kind (*Screen recordings*, *RAW and other formats*, *Has a sidecar*, *Downloads and web images*, *Edited exports*) as a *Proposed* option | The *Offer* checkboxes toggle each one |
 | Further kinds empty, loading (spinner, disabled) or failed (*Could not count*, the listing fails) | *Further kinds*: *Empty*, *Loading*, *Error* |
 
-The further kinds are options the owner picked none of on 2026-12-07 (best later candidate: *RAW and other formats*), not specified: they overlap each other and the
+The further kinds are options, not specified: the owner picked none on 2026-12-07 (best later
+candidate: *RAW and other formats*), and they overlap each other and the
 kinds above, so their counts do not add up, and the facet says so.
 
 Tile, filter, chip and banner components are the ones of the library view; the only new pieces

@@ -57,7 +57,8 @@ scope (ADR 0077, item 4). The owner picked no further kind for now; the best lat
 
 ## Proposed further kinds
 
-Options, none picked on 2026-12-07 and none built or specified in the criteria; the best later candidate is *RAW and other formats*. Cost is on top of
+Options, none picked on 2026-12-07 and none built or specified in the criteria; the best later
+candidate is *RAW and other formats*. Cost is on top of
 the classification job above; accuracy is how often the rule is right without a human check.
 
 | Kind | Rule | Cost | Accuracy | The owner's choice |

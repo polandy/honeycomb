@@ -135,7 +135,9 @@ list of `{"takenAfter", "takenBefore"}` for the time options. The answer:
 ```
 
 A count of `screenshot` or `messenger` is `null` while the classification has not run yet
-(ADR 0077, IMMICH-006). `total` is Immich's count (`POST /search/statistics`) for the filters; the flag, rating and colour
+(ADR 0077, IMMICH-006).
+
+`total` is Immich's count (`POST /search/statistics`) for the filters; the flag, rating and colour
 counts are ADR 0043's grouped query, with *Unflagged* and rating 0 as `total` minus the decided
 rows. `decided` is `total` minus `undecided`, `matching` the count under the flag, rating and
 colour filters as well (the toolbar's *N of M*; the body then carries them). A facet
