@@ -43,21 +43,30 @@ only the folders of the level you see, and opening a level shows *All* again.
 
 ## Levels
 
-*Library* shows one level of your library at a time, starting at your root. The breadcrumb
-above the list names the levels above it; tap one to go up. With several roots it starts at
-*Library*, where *All* lists the roots. The card on top of a level
-counts its photos and offers *Cull the photos of this folder*, which reads *Cull the photos of
-this folder (with subfolders)* while *Include subfolders* is on.
+*Library* shows one level of your library at a time, starting at your root. The top row stays
+in view while you scroll: **Up** goes one level up, and the breadcrumb names the levels above;
+tap one to go there. On a phone *Up* is a back arrow and the breadcrumb shortens a deep path to
+its first and last levels. With several roots it starts at *Library*, where *All* lists the
+roots. Below it the title row names the level, counts its folders and offers **Cull this
+folder**.
 
 On *All*, a folder with subfolders opens its level: tap the row or its arrow. The row *Photos
 directly in* holds a level's own photos, without its subfolders. A chain of single subfolders
 shows as one row, for example *2019 / Trip*.
 
 The switch **Include subfolders**, on by default and kept for you, decides what a row and *Cull
-this level* cover: on, a folder counts and culls its subfolders too; off, only its own photos.
+this folder* cover: on, a folder counts and culls its subfolders too; off, only its own photos.
 
 *Cull* opens the folders in the grid, at the place you stopped. *Back to folders* in the cull
 returns to the same level, which keeps its scroll, filter and sort.
+
+## Hide done
+
+The chip **Hide done** in the *Filter* group hides the folders you marked done from *All*; a
+folder with subfolders hides once everything inside it is done. A line below the list says how
+many it hides, with **Show** to bring them back, or *Every folder here is done* when nothing is
+left. Done rows that show carry the *Done* badge. The chip is kept for you. *Suggested* always
+hides done folders and *New* never does, so the chip is fixed there.
 
 ## Mark done and Reopen
 

@@ -30,7 +30,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   with a bar of the fresh share, and then reads the root's pages again. A failed read says *Could
   not load the folders.* with *Try again*; a failed scan keeps the rows and says so in an error
   toast.
-- **The title row:** the chosen root's name or *Library*, and the folders the list shows with their
+- **The title row:** the shown level's name, at the start level the chosen root's name or
+  *Library*, and the folders the list shows with their
   total size, `8 folders · 29.4 GB` (FOLDERS-002.13, FOLDERS-003.6).
 - **The progress card:** the headline share with its bar, the folders done, done this month and
   the decided share; with the *Library* level and several roots, one bar per root.
@@ -224,8 +225,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 
 - **Given** a level on a phone, a tablet and a desktop
 - **When** the list scrolls
-- **Then** the title row stays at the top above the content, and the navigation toggle never
-  covers a visible crumb of the breadcrumb
+- **Then** the sticky header (FOLDERS-009.25) stays at the top above the content, and the
+  navigation toggle never covers *Up* or a visible crumb of the breadcrumb
 
 ### FOLDERS-007.23 – Folders without photos
 
@@ -256,8 +257,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **When** the screen shows
 - **Then** the progress card shows dashes instead of counters while the read loads or failed and
   *Counting…* while the scan runs, so totals never change under the eye; the title row's totals and
-  the filter chips' counts show dashes or *Counting…* alike, the level card's *Cull* is disabled
-  until the read is ready, and a failed read shows *Try again* as the filled button
+  the filter chips' counts show dashes or *Counting…* alike, the title row's *Cull this folder* is
+  disabled until the read is ready, and a failed read shows *Try again* as the filled button
 
 ### FOLDERS-007.26 – The Continue card
 
@@ -335,3 +336,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-06 | The *Continue* card (.26) |
 | 2026-12-07 | Rows added as the list scrolls, so a large library stays responsive (.30, #220) |
 | 2026-12-07 | Size column, title row totals, direction button and header row (.31, .23 counts the listed folders, #222) |
+| 2026-12-07 | The title row names the shown level and holds *Cull this folder* in place of the level card (.21 the sticky header stays, .25, #225) |

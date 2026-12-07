@@ -190,6 +190,17 @@ describe('breadcrumb', () => {
 		expect(breadcrumb('/Shared/Photos', '/Shared/Photos')).toEqual([{ kind: 'level', name: 'Photos', path: '/Shared/Photos' }])
 	})
 
+	// spec: FOLDERS-009.25
+	it('shortens from 4 levels on a phone, and keeps 3 in full', () => {
+		expect(breadcrumb('/Photos', '/Photos/2025/Sommer/Bretagne', 'phone')).toEqual([
+			crumb('/Photos'),
+			{ kind: 'gap', levels: [{ name: '2025', path: '/Photos/2025' }] },
+			crumb('/Photos/2025/Sommer'),
+			crumb('/Photos/2025/Sommer/Bretagne'),
+		])
+		expect(breadcrumb('/Photos', '/Photos/2025/Sommer', 'phone')).toEqual(['/Photos', '/Photos/2025', '/Photos/2025/Sommer'].map(crumb))
+	})
+
 	it('is empty for a path outside the root', () => {
 		expect(breadcrumb('/Photos', '/Photoshop/a')).toEqual([])
 		expect(breadcrumb('/Photos', '/')).toEqual([])

@@ -37,6 +37,9 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	/** Whether the rows of *Folders* cover their subtrees, as saved per user (FOLDERS-009.5). */
 	includeSubfolders(): boolean
 	setIncludeSubfolders(on: boolean): void
+	/** Whether *All* hides the done rows, as saved per user (FOLDERS-002). */
+	hideDone(): boolean
+	setHideDone(on: boolean): void
 	/** The current time in Unix seconds; it sets the progress card's month. */
 	now(): number
 	toast: FolderDoneOptions['toast']
@@ -169,6 +172,8 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		saveRoots: options.saveRoots,
 		includeSubfolders: computed(() => options.includeSubfolders()),
 		setIncludeSubfolders: options.setIncludeSubfolders,
+		hideDone: computed(() => options.hideDone()),
+		setHideDone: options.setHideDone,
 		now: options.now,
 	}
 }

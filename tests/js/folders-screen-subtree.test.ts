@@ -67,12 +67,12 @@ describe('FoldersScreen subtree rows', () => {
 	})
 
 	// spec: FOLDERS-009.21
-	it('adds the large-subtree line to the level card above 20,000 photos, whatever the switch says, and keeps Cull enabled', async () => {
+	it('adds the large-subtree line to the title row above 20,000 photos, whatever the switch says, and keeps Cull enabled', async () => {
 		const big = row({ fileId: 30, path: '/Photos/Big/a', photos: 20_001, undecided: 20_001, picked: 0, rejected: 0 })
 		const wrapper = mountScreen(fakeList([big, row({ fileId: 31, path: '/Photos/Big/b' })]), ['/Photos'], null, false)
 		await showAll(wrapper)
 		await wrapper.find(`[aria-label="${MARK}Open Big"]`).trigger('click')
-		const card = () => wrapper.find('.folder-level-card')
+		const card = () => wrapper.find('.folder-level-header__title')
 
 		expect(card().text()).toContain(`${MARK}A large subtree: loading it takes a while.`)
 		await wrapper.setProps({ includeSubfolders: true })
@@ -80,10 +80,10 @@ describe('FoldersScreen subtree rows', () => {
 		expect(card().find('button').attributes('disabled')).toBeUndefined()
 	})
 
-	it('adds no line to the level card of a small subtree', async () => {
+	it('adds no line to the title row of a small subtree', async () => {
 		const wrapper = mountScreen(fakeList(ROWS))
 		await openYear(wrapper)
 
-		expect(wrapper.find('.folder-level-card').text()).not.toContain('large subtree')
+		expect(wrapper.find('.folder-level-header__title').text()).not.toContain('large subtree')
 	})
 })
