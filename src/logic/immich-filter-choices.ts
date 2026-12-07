@@ -45,8 +45,7 @@ export function filterChoices(filters: ImmichFilters, counts: ImmichCounts | nul
 }
 
 /** How many filters differ from their default; the comparison counts only with a rating chosen. */
-export function changedImmichFilters(filters: ImmichFilters, now: number, calendar: Calendar): number {
-	const defaults = defaultImmichFilters(now, calendar)
+export function changedImmichFilters(filters: ImmichFilters, now: number, calendar: Calendar, defaults = defaultImmichFilters(now, calendar)): number {
 	return [
 		!sameTimeOption(filters.time, defaults.time),
 		filters.devices.size > 0,

@@ -65,13 +65,13 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** One page of the connection's uploads that pass the filters (IMMICH-002.1), from an asset on `from` (IMMICH-002.34). */
+	/** One page of the connection's uploads that pass the filters (IMMICH-002.1), from an asset on `from` (IMMICH-002.34), within an album on `albumId` (IMMICH-005.22). */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/assets')]
-	public function assets(string $connectionId, array $filters = [], ?string $cursor = null, int $size = self::PAGE_SIZE, ?array $from = null): Response {
+	public function assets(string $connectionId, array $filters = [], ?string $cursor = null, int $size = self::PAGE_SIZE, ?array $from = null, mixed $albumId = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
-			$this->source->listing($this->connections->find($user->getUID(), $connectionId), ['filters' => $filters, 'cursor' => $cursor, 'size' => $size, 'from' => $from]),
+			$this->source->listing($this->connections->find($user->getUID(), $connectionId), ['filters' => $filters, 'cursor' => $cursor, 'size' => $size, 'from' => $from, 'albumId' => $albumId]),
 		));
 	}
 
@@ -85,13 +85,13 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** The server's numbers for the toolbar, the flag chips and each filter option (IMMICH-002.13). */
+	/** The server's numbers for the toolbar, the flag chips and each filter option (IMMICH-002.13), within an album on `albumId` (IMMICH-005.23). */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/counts')]
-	public function counts(string $connectionId, array $filters = [], array $periods = []): Response {
+	public function counts(string $connectionId, array $filters = [], array $periods = [], mixed $albumId = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
-			$this->source->counts($this->connections->find($user->getUID(), $connectionId), ['filters' => $filters, 'periods' => $periods]),
+			$this->source->counts($this->connections->find($user->getUID(), $connectionId), ['filters' => $filters, 'periods' => $periods, 'albumId' => $albumId]),
 		));
 	}
 

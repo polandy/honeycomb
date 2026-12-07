@@ -105,7 +105,7 @@ final class ImmichAlbumListingTest extends TestCase {
 
 		$this->assertFailsWith(ImmichError::UnknownAlbum, fn () => $this->listing()->page($this->connection(), [], $cursor, 1, null, self::ICELAND));
 		$this->assertSame(['GET /albums'], $this->askedRoutes());
-		$this->assertSame(['id' => self::ICELAND], $this->immichRequests[0]['options']['query'] ?? null);
+		$this->assertSame([['id' => self::ICELAND]], array_map(static fn (array $request): mixed => $request['options']['query'] ?? null, $this->immichRequests));
 	}
 
 	// spec: IMMICH-005.43

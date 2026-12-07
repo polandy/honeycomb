@@ -23,7 +23,7 @@ import { assetDecision, assetPicture, decisionRow } from '../logic/immich-asset.
 import { countsAfterDecision } from '../logic/immich-counts.ts'
 import { changedImmichFilters, filterChoices } from '../logic/immich-filter-choices.ts'
 import { readImmichFilters, storedImmichFilters } from '../logic/immich-filter-storage.ts'
-import { countsRequest, defaultImmichFilters, requestFilters, timeOptions } from '../logic/immich-filters.ts'
+import { countsRequest, defaultAlbumFilters, defaultImmichFilters, requestFilters, timeOptions } from '../logic/immich-filters.ts'
 import { EMPTY_LIST, pageArrived, pageAsked, pageFailed, shownList, wantsNext, wantsPrevious } from '../logic/immich-paging.ts'
 import { resumeFilters } from '../logic/immich-position.ts'
 import { isPending } from '../logic/immich-write-plan.ts'
@@ -48,6 +48,8 @@ export interface ImmichCullContext {
 export function useImmichCull(context: ImmichCullContext) {
 	const { api, now, calendar } = context
 	const connectionId = ref<string | null>(null)
+	// The open album; its filters are not stored yet, so they never replace the library's.
+	let albumId: string | null = null
 	const filters = shallowRef<ImmichFilters>(defaultImmichFilters(now(), calendar))
 	// The loaded pages; `list` shows them without the pictures the decisions last settled let the filters refuse.
 	const loaded = shallowRef(EMPTY_LIST)
@@ -79,7 +81,7 @@ export function useImmichCull(context: ImmichCullContext) {
 	// The decisions made since the cull opened or its filters changed, by asset id, held or not (IMMICH-004.27).
 	const decidedAssets = computed(() => new Map([...core.decided.value].map(([id, decision]) => [entries.get(id)!.assetId, decision])))
 	const pictures = computed(() => list.value.entries.map(pictureOf))
-	const activeFilters = computed(() => changedImmichFilters(filters.value, now(), calendar))
+	const activeFilters = computed(() => changedImmichFilters(filters.value, now(), calendar, defaults()))
 	const filtersChanged = computed(() => activeFilters.value > 0)
 	const choices = computed(() => filterChoices(filters.value, counts.value, periodOptions.value, known.value, now(), calendar))
 
@@ -93,10 +95,16 @@ export function useImmichCull(context: ImmichCullContext) {
 		return picture
 	}
 
-	/** Opens the connection on its stored filters, the defaults for what is not stored (IMMICH-002.32). */
-	function open(id: string, stored: unknown = null) {
+	/** The defaults of the open source: an album's over its whole time (IMMICH-005.24). */
+	function defaults(): ImmichFilters {
+		return albumId === null ? defaultImmichFilters(now(), calendar) : defaultAlbumFilters(now(), calendar)
+	}
+
+	/** Opens the connection, or one album of it, on its stored filters, the defaults for what is not stored (IMMICH-002.32, IMMICH-005.22). */
+	function open(id: string, stored: unknown = null, album: string | null = null) {
 		connectionId.value = id
-		source = immichPictureSource(api, id)
+		albumId = album
+		source = immichPictureSource(api, id, album)
 		core.open(source)
 		ids.clear()
 		entries.clear()
@@ -104,20 +112,27 @@ export function useImmichCull(context: ImmichCullContext) {
 		held = false
 		forgetWrites()
 		known.value = []
-		filters.value = readImmichFilters(stored, now(), calendar)
+		filters.value = album === null ? readImmichFilters(stored, now(), calendar) : defaults()
 		restart()
 	}
 
 	/** Shows the listing under new filters from its start and keeps them for the connection (IMMICH-002.11, IMMICH-002.32). */
 	function setFilters(next: ImmichFilters) {
 		filters.value = next
-		context.saveFilters(connectionId.value!, storedImmichFilters(next, now(), calendar))
+		keep(next)
 		restart()
+	}
+
+	/** Keeps the library's filters for its next open; an album's are not kept yet. */
+	function keep(next: ImmichFilters) {
+		if (albumId === null) {
+			context.saveFilters(connectionId.value!, storedImmichFilters(next, now(), calendar))
+		}
 	}
 
 	/** Puts every filter back to its default (IMMICH-002.31). */
 	function clearFilters() {
-		setFilters(defaultImmichFilters(now(), calendar))
+		setFilters(defaults())
 	}
 
 	/** Opens the listing at the asset, under the filters unless they would hide it (IMMICH-003.14). */
@@ -125,7 +140,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		const next = resumeFilters(filters.value, anchor.takenAt, now(), calendar)
 		if (next !== filters.value) {
 			filters.value = next
-			context.saveFilters(connectionId.value!, storedImmichFilters(next, now(), calendar))
+			keep(next)
 		}
 		restart(anchor)
 	}

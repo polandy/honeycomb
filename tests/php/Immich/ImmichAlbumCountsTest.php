@@ -89,6 +89,7 @@ final class ImmichAlbumCountsTest extends TestCase {
 		$this->counts(['devices' => ['Pixel 7']], self::PERIODS, self::ICELAND);
 
 		$filters = array_map(static function (array $request): mixed {
+			/** @var mixed $body */
 			$body = json_decode((string)($request['options']['body'] ?? 'null'), true, 512, JSON_THROW_ON_ERROR);
 			return is_array($body) && is_array($body['filter']) ? $body['filter']['albumIds'] ?? null : null;
 		}, array_values(array_filter($this->immichRequests, static fn (array $request): bool => str_ends_with($request['url'], '/search/statistics'))));
