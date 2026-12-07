@@ -12,6 +12,8 @@ use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Domain\Store\FileRowCarryOver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\AuditAction;
+use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Stats\StatsCount;
@@ -52,6 +54,7 @@ final class MoveService {
 		private TrashBinGuard $trashBin,
 		private LockWait $lockWait,
 		private OriginalsGuard $originals,
+		private FileAudit $audit,
 	) {
 	}
 
@@ -112,15 +115,18 @@ final class MoveService {
 				$moved[$index] = $this->moveFile($userId, $userFolder, $move, $replaced, $created);
 				$this->carryOver($move->source->getId(), $moved[$index]);
 				$outcomes[$index] = self::moved($move, $moved[$index], $replaced);
+				$this->auditMove($userId, $move, MoveResult::Moved, $moved[$index]);
 			} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|AlreadyExistsException|DbException|NotPermittedException|LockedException|NotFoundException $e) {
 				$outcomes[$index] = ['result' => $this->failure($e, $move->source), 'replaced' => $replaced];
-				$outcomes = $this->rollBack($moved, $moves, $outcomes, $created);
+				$this->auditMove($userId, $move, $outcomes[$index]['result']);
+				$outcomes = $this->rollBack($userId, $moved, $moves, $outcomes, $created);
 				break;
 			} catch (\Throwable $e) {
 				// A bug must not strand the moved files or lose the report, so they go back and the file fails.
 				$this->logger->error('A file could not be moved', ['fileId' => $move->source->getId(), 'exception' => $e]);
 				$outcomes[$index] = ['result' => MoveResult::Failed, 'replaced' => $replaced];
-				$outcomes = $this->rollBack($moved, $moves, $outcomes, $created);
+				$this->auditMove($userId, $move, MoveResult::Failed);
+				$outcomes = $this->rollBack($userId, $moved, $moves, $outcomes, $created);
 				break;
 			}
 		}
@@ -133,9 +139,9 @@ final class MoveService {
 	 * @param array<int, array{result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}> $outcomes
 	 * @return array<int, array{result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}>
 	 */
-	private function rollBack(array $moved, array $moves, array $outcomes, CreatedFolders $created): array {
+	private function rollBack(string $userId, array $moved, array $moves, array $outcomes, CreatedFolders $created): array {
 		foreach (array_reverse($moved, true) as $back => $node) {
-			$outcomes[$back] = $this->moveBack($node, $moves[$back]) ? ['result' => MoveResult::MovedBack, 'replaced' => $outcomes[$back]['replaced']] : $outcomes[$back];
+			$outcomes[$back] = $this->moveBack($userId, $node, $moves[$back]) ? ['result' => MoveResult::MovedBack, 'replaced' => $outcomes[$back]['replaced']] : $outcomes[$back];
 		}
 		$created->removeEmpty();
 		return $outcomes;
@@ -159,7 +165,7 @@ final class MoveService {
 			$this->replaceTarget($userId, $move->replace, $move->replacesForGood, $replaced);
 			return $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $temp->move($target));
 		} catch (\Throwable $e) {
-			if (!$this->moveBack($temp, $move, $move->source->getId())) {
+			if (!$this->moveBack($userId, $temp, $move, $move->source->getId())) {
 				$this->logger->warning('A file stays under its temporary name', ['fileId' => $temp->getId(), 'sourceFileId' => $move->source->getId()]);
 			}
 			throw $e;
@@ -172,23 +178,33 @@ final class MoveService {
 	 */
 	private function replaceTarget(string $userId, File $replace, bool $forGood, bool &$replaced): void {
 		$fileId = $replace->getId();
-		$this->lockWait->run(self::LOCK_WAIT_SECONDS, $replace->delete(...));
+		try {
+			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $replace->delete(...));
+		} catch (\Throwable $e) {
+			$this->audit->record(AuditAction::Replace, $userId, $fileId, MoveResult::of($e)->value);
+			throw $e;
+		}
 		$replaced = true;
+		$this->audit->record(AuditAction::Replace, $userId, $fileId, ($forGood ? TrashResult::Deleted : TrashResult::Trashed)->value);
 		if ($forGood) {
 			$this->logger->warning('A file was replaced permanently', ['fileId' => $fileId, 'user' => $userId]);
 		}
 	}
 
 	/** @param ?int $rowsAt the file id the rows are under when it is not the node's, as for a file waiting under its temporary name */
-	private function moveBack(Node $node, CheckedMove $move, ?int $rowsAt = null): bool {
+	private function moveBack(string $userId, Node $node, CheckedMove $move, ?int $rowsAt = null): bool {
 		if ($move->stays) {
 			return true;
 		}
+		$fileId = $node->getId();
 		try {
-			$this->carryOver($rowsAt ?? $node->getId(), $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $node->move($move->from)));
+			$back = $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $node->move($move->from));
+			$this->auditMove($userId, $move, MoveResult::MovedBack, $back, $fileId);
+			$this->carryOver($rowsAt ?? $fileId, $back);
 			return true;
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException|AlreadyExistsException $e) {
-			$this->logger->warning('A moved file could not be moved back', ['fileId' => $node->getId(), 'exception' => $e]);
+			$this->auditMove($userId, $move, MoveResult::of($e), null, $fileId);
+			$this->logger->warning('A moved file could not be moved back', ['fileId' => $fileId, 'exception' => $e]);
 			return false;
 		}
 	}
@@ -204,6 +220,26 @@ final class MoveService {
 		} catch (DbException $e) {
 			// A move is not undone for lost rows.
 			$this->logger->error('The rows of a file could not follow it to a new file id', ['fileId' => $fileId, 'newFileId' => $newFileId, 'exception' => $e]);
+		}
+	}
+
+	/** Audits one move step: the file's id before the step unless `$fileId` names the one the step acts on, and the folder it went to when it did. */
+	private function auditMove(string $userId, CheckedMove $move, MoveResult $result, ?Node $moved = null, ?int $fileId = null): void {
+		if ($move->stays) {
+			return;
+		}
+		$this->audit->record(AuditAction::Move, $userId, $fileId ?? $move->source->getId(), $result->value, self::targetOf($moved));
+	}
+
+	/**
+	 * The folder id a moved file now sits in, none when it cannot be read: the audit must not fail the move.
+	 * @return array<string, int>
+	 */
+	private static function targetOf(?Node $moved): array {
+		try {
+			return $moved === null ? [] : [FileAudit::TARGET_FOLDER_ID => $moved->getParent()->getId()];
+		} catch (\Throwable) {
+			return [];
 		}
 	}
 
@@ -273,7 +309,7 @@ final class MoveService {
 			return MoveResult::NotPermitted;
 		}
 		$refusal = $this->trashBin->refusal($userId, $target);
-		if ($refusal === null || $file->replacePermanent) {
+		if ($refusal === null || ($file->replacePermanent && $this->originals->permanentAllowed())) {
 			return new CheckedMove($source, $file->path, $target, false, $refusal !== null);
 		}
 		return $refusal === TrashResult::TooLarge ? MoveResult::TooLarge : MoveResult::NoTrashBin;

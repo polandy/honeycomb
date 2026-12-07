@@ -16,9 +16,16 @@ import { AppSettingsDialogStub, AppSettingsSectionStub } from './stubs.ts'
 const MARK = TRANSLATED_MARK
 
 /** The open dialog over the given settings. */
-function mountDialog(settings: Partial<Settings> = {}, gestureGuideSeen = false, admin = false, check: (root: string) => Promise<boolean> = async () => true, originalsProtected = false) {
+interface CacheActions {
+	clearCache: () => Promise<void>
+	cleanUp: () => Promise<void>
+}
+
+const IDLE_CACHE: CacheActions = { clearCache: async () => {}, cleanUp: async () => {} }
+
+function mountDialog(settings: Partial<Settings> = {}, gestureGuideSeen = false, admin = false, check: (root: string) => Promise<boolean> = async () => true, originalsProtected = false, cache: CacheActions = IDLE_CACHE) {
 	return mount(SettingsDialog, {
-		props: { open: true, settings: { ...DEFAULT_SETTINGS, ...settings }, gestureGuideSeen, admin, listFolders: async () => [], check, originalsProtected },
+		props: { open: true, settings: { ...DEFAULT_SETTINGS, ...settings }, gestureGuideSeen, admin, listFolders: async () => [], check, originalsProtected, ...cache },
 		global: { stubs: { NcAppSettingsDialog: AppSettingsDialogStub, NcAppSettingsSection: AppSettingsSectionStub, FolderTree: true } },
 	})
 }
@@ -134,14 +141,32 @@ describe('SettingsDialog', () => {
 
 	// spec: SETTINGS-001.25
 	it('asks to clear the cache, with a hint on what that does', async () => {
-		const wrapper = mountDialog()
+		let clears = 0
+		const wrapper = mountDialog({}, false, false, undefined, false, { ...IDLE_CACHE, clearCache: async () => void clears++ })
 		const button = wrapper.findAll('button').find((item) => plain(item.text()) === 'Clear cache')!
 		expect(button.attributes('aria-describedby')).toBe('clear-cache-hint')
 		expect(plain(wrapper.find('#clear-cache-hint').text())).toBe('Removes what honeycomb remembers of the sidecars and photos it read; it reads them again on the next visit. Sidecars and decisions stay.')
 
 		await button.trigger('click')
 
-		expect(wrapper.emitted('clearCache')).toHaveLength(1)
+		expect(clears).toBe(1)
+	})
+
+	// spec: SETTINGS-001.38
+	it('shows Clear cache busy until the cache answered, and takes no second press meanwhile', async () => {
+		let release = () => {}
+		let clears = 0
+		const wrapper = mountDialog({}, false, false, undefined, false, { ...IDLE_CACHE, clearCache: () => (clears++, new Promise<void>((resolve) => (release = resolve))) })
+		const button = () => wrapper.get('button[aria-describedby="clear-cache-hint"]')
+
+		await button().trigger('click')
+		await button().trigger('click')
+
+		expect(clears).toBe(1)
+		expect([plain(button().text()), button().attributes('aria-busy')]).toEqual(['Clearing the cache…', 'true'])
+		release()
+		await flushPromises()
+		expect([plain(button().text()), button().attributes('aria-busy')]).toEqual(['Clear cache', undefined])
 	})
 
 	// spec: STATS-001.1, STATS-001.3
@@ -170,14 +195,32 @@ describe('SettingsDialog', () => {
 
 	// spec: SETTINGS-001.27
 	it('offers an admin to clean up the orphaned data, with a hint on what that does', async () => {
-		const wrapper = mountDialog({}, false, true)
+		let cleanUps = 0
+		const wrapper = mountDialog({}, false, true, undefined, false, { ...IDLE_CACHE, cleanUp: async () => void cleanUps++ })
 		const button = wrapper.findAll('button').find((item) => plain(item.text()) === 'Clean up orphaned data')!
 		expect(button.attributes('aria-describedby')).toBe('clean-up-hint')
 		expect(plain(wrapper.find('#clean-up-hint').text())).toBe('Removes the picks and rejects of files that were deleted or lie in a trash bin, for every user.')
 
 		await button.trigger('click')
 
-		expect(wrapper.emitted('cleanUp')).toHaveLength(1)
+		expect(cleanUps).toBe(1)
+	})
+
+	// spec: SETTINGS-001.38
+	it('shows Clean up orphaned data busy until the server answered, and takes no second press meanwhile', async () => {
+		let release = () => {}
+		let cleanUps = 0
+		const wrapper = mountDialog({}, false, true, undefined, false, { ...IDLE_CACHE, cleanUp: () => (cleanUps++, new Promise<void>((resolve) => (release = resolve))) })
+		const button = () => wrapper.get('button[aria-describedby="clean-up-hint"]')
+
+		await button().trigger('click')
+		await button().trigger('click')
+
+		expect(cleanUps).toBe(1)
+		expect([plain(button().text()), button().attributes('aria-busy')]).toEqual(['Cleaning up…', 'true'])
+		release()
+		await flushPromises()
+		expect([plain(button().text()), button().attributes('aria-busy')]).toEqual(['Clean up orphaned data', undefined])
 	})
 
 	// spec: DELETE-002.37

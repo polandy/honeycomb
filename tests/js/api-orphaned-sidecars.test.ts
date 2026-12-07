@@ -3,6 +3,7 @@
 import axios from '@nextcloud/axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiResponseError, listOrphanedSidecars, trashOrphanedSidecars } from '../../src/api/index.ts'
+import { RateLimitedError } from '../../src/logic/retry-after.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url: string) => `/index.php${url}` }))
@@ -46,5 +47,18 @@ describe('trashOrphanedSidecars', () => {
 		vi.mocked(axios.post).mockResolvedValue({ data: { sidecars: [] } })
 
 		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).rejects.toThrow(ApiResponseError)
+	})
+
+	it('rejects an answer that is not an object', async () => {
+		vi.mocked(axios.post).mockResolvedValue({ data: null })
+
+		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: XMP-009.16
+	it('rejects a 429 with the seconds of its Retry-After', async () => {
+		vi.mocked(axios.post).mockRejectedValue({ response: { status: 429, headers: { 'retry-after': '7' } } })
+
+		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).rejects.toEqual(new RateLimitedError(7))
 	})
 })

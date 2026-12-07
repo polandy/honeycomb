@@ -34,6 +34,7 @@ something that left data behind or failed a whole request.
 | `Could not look for files a replacing move left under their temporary name` | warning | The daily sweep could not search one user's folder; logs the user. | Check that the user's storage is available. |
 | `A stranded file could not be restored` | warning | `occ honeycomb:move:recover` could not rename one file; logs its file id, its folder's file id and the reason. | Check the file's lock and permissions, or free one of its names, and run the command again. |
 | `A moved file could not be moved back` | warning | A failed move could not undo its first files, so a picture is split over two folders. | Move the files of the picture together again. |
+| `honeycomb file action` | info | The audit line: one per file the app trashed, deleted, moved or wrote. | [What the app did to a file](#what-the-app-did-to-a-file). |
 | `A file was replaced permanently` | warning | A move replaced a file the trash bin would not keep. | None; audit trail. |
 | `The rows of a file could not follow it to a new file id` | error | A move gave a file a new file id and its picks and rejects stayed with the old one. | The user flags the file again; `occ honeycomb:cleanup` removes the old rows. |
 | `A folder the move created could not be removed` | warning | An empty folder from a failed move stays. | Delete it in the Files app. |
@@ -47,6 +48,37 @@ something that left data behind or failed a whole request.
 | `Could not remove the series without members`, `Could not remove the Immich decision rows …` | error | A step of the daily sweep hit a database error; the sweep is `failed` in `occ honeycomb:jobs`. | Check the database; the next sweep retries. |
 | `The Immich connections file cannot be read` / `is invalid`, `The key file of the Immich connection … is missing or empty`, `The Immich connection …` | error / warning | The connections file or one connection is broken. | [Immich](immich.md). |
 | `honeycomb … is not from before …` | warning | The reinstall opt-in for an old install ran on a newer one and dropped nothing. | [Release notes](release-notes.md). |
+
+## What the app did to a file
+
+After an incident, `honeycomb file action` tells what the app did to which file. It is one `info`
+line per file, written after the outcome is known, for a success and for a failure; it holds file
+ids, never a path or a file name:
+
+| Field | Value |
+|---|---|
+| `action` | `trash`, `delete` (for good, after the user's warning), `move`, `replace` (the file a move replaced, trashed or deleted for good), `sidecar-create`, `sidecar-replace` or `sidecar-trash` |
+| `user` | The user who asked; for `occ honeycomb:move:recover` the owner of the file |
+| `fileId` | The file; `0` for a sidecar that failed to be created, as no file exists. A move that fails halfway logs a `move` line with `result` `movedBack` for each file it brought back |
+| `result` | The wire result of the file, for example `trashed`, `deleted`, `moved`, `saved`, `notPermitted`, `locked`, `failed` |
+| `targetFolderId` | Only a `move` that moved a file: the folder it went to |
+
+Turn up the log to see it. Nextcloud's default level is `warning`, which hides these lines:
+
+```sh
+occ log:manage --level=info
+```
+
+A request with 1,000 sidecars writes 1,000 lines, so the cost shows only while the level is lowered
+(set it back with `occ log:manage --level=2`). Look up a file id with `occ info:file <id>` or in
+the Files app. To stop the lines even at `info` level:
+
+```sh
+occ config:app:set honeycomb audit_log --value=no
+```
+
+`occ config:app:delete honeycomb audit_log` turns them on again; any value but `no` keeps them on.
+A failing log never changes the result of the file operation.
 
 ## *Something went wrong. Reload the page before you continue.*
 

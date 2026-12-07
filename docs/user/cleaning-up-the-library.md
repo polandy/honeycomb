@@ -28,12 +28,18 @@ tick one folder in the tree and press *Add as root*, repeat for more, then press
 *Library* opens on the chip *All*, the folders of the level you see (see *Levels*). *Suggested*
 lists the folders with undecided photos, the most worthwhile first. A folder ranks higher with
 more undecided photos, with photos taken in series and with large (RAW-heavy) files. Each row
-says why in words, for example *63 % undecided · 18 in series · 4.2 GB · 2019*. A folder where
+says why in words, for example *63 % undecided · 18 in series · 2019*. A folder where
 every photo is decided, and not yet done, comes first with *Mark done* in its row.
 
-The third chip is *New photos*; *Suggested* and *New photos* sort by *Most undecided*, *Largest*,
-*Oldest*, *Newest* or *Name* too. Each chip lists only the folders of the level you see, and
-opening a level shows *All* again.
+Each row shows the folder's size at the right, with a bar against the largest folder listed, and
+the title row shows how many folders are listed and their size together.
+
+The third chip is *New photos*; *Suggested* and *New photos* sort by *Name*, *Size*, *Progress*
+(the share of decided photos), *Most undecided*, *Oldest* or *Newest* too. The button next to the
+sort turns *Name*, *Size* and *Progress* around: *A–Z* or *Z–A*, *Largest* or *Smallest* first,
+*Least done* or *Most done* first. On a wide screen the header row above the list sorts by *Name*,
+*Progress* and *Size* as well; clicking the active one again turns it around. Each chip lists
+only the folders of the level you see, and opening a level shows *All* again.
 
 ## Levels
 
@@ -59,6 +65,14 @@ Open the ⋯ menu of a folder and choose **Mark done** when you are finished wit
 first; a toast says *Marked … done* with *Undo* for a few seconds. A folder where every photo is
 decided offers *Mark done* in its row, and the *Cull finished* card offers it for the folder you
 just culled.
+
+The grid of a single folder offers **Mark done** right of the progress too. While photos are
+undecided it still marks the folder, and the toast says how many stay undecided. Once you decide the
+last photo, the button turns blue and a banner asks *Mark this folder done?*; **Not yet** hides it
+until you open the folder again. A done folder shows *Done · date* next to its name, **Reopen** in
+the toolbar and a band with the next suggested folder and **Open next folder**. The grid offers
+none of this for several folders, a folder with subfolders, a read-only folder or a folder cut to
+the first 20,000 photos.
 
 A done folder moves out of *Suggested*. **Reopen** in its ⋯ menu takes it back; a toast says
 *Reopened …*. A folder you are not allowed to change (a read-only share) offers neither.

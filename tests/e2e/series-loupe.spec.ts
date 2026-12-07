@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, resetViewState } from './cull.ts'
+import { cullFolder, resetViewState, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -137,8 +137,10 @@ test('frames a series in one across its rejected photo, and pick-rest and its un
 	}
 	await loupe.getByRole('button', { name: 'Pick this, reject the rest' }).click()
 	await expect(page.getByText('Picked 1, rejected 2')).toBeVisible()
-	await expect.poll(flags).toEqual({ IMG_0001: 'rejected', IMG_0002: 'picked', IMG_0003: 'rejected', IMG_0004: 'rejected', IMG_0005: 'unflagged', IMG_0006: 'unflagged' })
+	await writesSettled(page)
+	expect(await flags()).toEqual({ IMG_0001: 'rejected', IMG_0002: 'picked', IMG_0003: 'rejected', IMG_0004: 'rejected', IMG_0005: 'unflagged', IMG_0006: 'unflagged' })
 
 	await page.getByRole('status').getByRole('button', { name: 'Undo' }).click()
-	await expect.poll(flags).toEqual({ IMG_0001: 'unflagged', IMG_0002: 'unflagged', IMG_0003: 'rejected', IMG_0004: 'unflagged', IMG_0005: 'unflagged', IMG_0006: 'unflagged' })
+	await writesSettled(page)
+	expect(await flags()).toEqual({ IMG_0001: 'unflagged', IMG_0002: 'unflagged', IMG_0003: 'rejected', IMG_0004: 'unflagged', IMG_0005: 'unflagged', IMG_0006: 'unflagged' })
 })

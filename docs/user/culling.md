@@ -37,7 +37,9 @@ are one photo. The toolbar shows the progress (*x of y decided*) and the flag ch
 in place, dimmed, until you open another folder set or reload, and the first Reject says once
 that rejected photos are hidden. **Filters** opens the filter bar for rating, colour label,
 pairing, *Keep RAW*, tags and folder. The ⋯ menu sets the
-thumbnail size and the sort order (*File name* or *Capture time*).
+thumbnail size and the sort order (*File name* or *Capture time*). For a single folder of your
+library the toolbar also offers **Mark done**
+([Cleaning up the library](cleaning-up-the-library.md#mark-done-and-reopen)).
 
 An empty grid says why and offers a way out: *Change folders* when the folders hold no photos,
 with a pointer to the *File types* setting, *Clear filters* when a filter hides every photo, and
@@ -144,8 +146,10 @@ back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move wou
 its share or storage. *Replace* sends the old file to the Nextcloud trash bin; when the trash bin
 would not keep it (its storage has none, or it is larger than the trash bin allows), a warning names
 it first: *Replace permanently* deletes it for good and moves the photo, which *Undo* cannot bring
-back; *Cancel* leaves the photo where it is. If a replace stops half-way, for example because the
-server restarts, a photo can stay hidden in the target folder until your admin restores it.
+back; *Cancel* leaves the photo where it is. If your administrator turned permanent deletion off,
+the warning says so, offers only *Close*, and the photo stays where it is. If a replace stops
+half-way, for example because the server restarts, a photo can stay hidden in the target folder
+until your admin restores it.
 
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none

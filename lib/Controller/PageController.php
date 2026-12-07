@@ -35,7 +35,7 @@ final class PageController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The app page, its hashed script (APP-001.10) and whether the user is an admin (SETTINGS-001.27) and the originals are protected (APP-001.29); records the visit (IMAGES-001.16). */
+	/** The app page, its hashed script (APP-001.10) and whether the user is an admin (SETTINGS-001.27) the originals are protected (APP-001.29) and permanent deletion is allowed (DELETE-002.39); records the visit (IMAGES-001.16). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/')]
@@ -48,6 +48,7 @@ final class PageController extends Controller {
 			'script' => $this->scripts->script(ScriptManifest::MAIN),
 			'admin' => $this->isAdmin(),
 			'protectOriginals' => $this->originals->isOn(),
+			'permanentDelete' => $this->originals->permanentAllowed(),
 		]));
 	}
 
@@ -72,7 +73,7 @@ final class PageController extends Controller {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/orphaned-sidecars')]
 	public function orphanedSidecars(): TemplateResponse {
-		return new TemplateResponse(Application::APP_ID, 'orphaned-sidecars', ['script' => $this->scripts->script(ScriptManifest::ORPHANED_SIDECARS)]);
+		return new TemplateResponse(Application::APP_ID, 'orphaned-sidecars', ['script' => $this->scripts->script(ScriptManifest::ORPHANED_SIDECARS), 'protectOriginals' => $this->originals->isOn()]);
 	}
 
 	private function isAdmin(): bool {

@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { InjectionKey, Ref } from 'vue'
+import type { GridDone } from '../folders/grid-done-flow.ts'
 import type { useResume } from '../folders/resume.ts'
 import type { useSelectionMode } from '../grid/selection-mode.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
+import type { LoadQueue } from '../logic/load-queue.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { useLoupeOpening } from '../loupe/loupe-opening.ts'
@@ -47,8 +49,8 @@ export interface CullContext {
 	readonly tagEntry: Pick<ReturnType<typeof useTagEntryTargets>, 'open'>
 	/** Whether the toolbar and the filter bar show above the grid. */
 	readonly headerShown: Ref<boolean>
-	/** Whether the cull was opened from *Folders*, and going back to it (FOLDERS-007.14). */
-	readonly home: { readonly fromList: Readonly<Ref<boolean>>, back(): void }
+	/** Whether the cull was opened from *Folders*, going back to it (FOLDERS-007.14) and marking its folder done (FOLDERS-008.15). */
+	readonly home: { readonly fromList: Readonly<Ref<boolean>>, back(): void, readonly done: GridDone }
 	openLoupe(index: number): void
 	openSettings(): void
 	/** The open loupe: what it shows, paging, landing a compare in it and closing it. */
@@ -62,6 +64,8 @@ export interface CullContext {
 	readonly storage: BrowserStorage
 	/** The URL of a preview tier of the opened source. */
 	readonly imageUrl: ImageUrlFor
+	/** The page's image requests, which the grid's tiles share with the background work (GRID-001.31). */
+	readonly loads: LoadQueue
 	/** Whether an admin protects the originals, which hides delete, *Remove RAWs* and move (ADR 0079). */
 	readonly originalsProtected: boolean
 }

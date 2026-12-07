@@ -5,8 +5,8 @@
 
 declare(strict_types=1);
 
-/** @var array{script: string} $_ */
+/** @var array{script: string, protectOriginals: bool} $_ */
 \OCP\Util::addScript('honeycomb', $_['script']);
 
 ?>
-<div id="honeycomb-orphaned-sidecars"></div>
+<div id="honeycomb-orphaned-sidecars" data-protect-originals="<?php echo $_['protectOriginals'] ? 'true' : 'false'; ?>"></div>

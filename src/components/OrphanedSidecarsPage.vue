@@ -17,8 +17,9 @@ import PageLayout from './PageLayout.vue'
 import { outsideRootsNote } from '../folders/folders-text.ts'
 import { isInsideRoots, libraryFolders } from '../logic/library-roots.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
+import { originalsProtectedText } from '../shared/originals-protected.ts'
 import { useOrphanedSidecars } from '../trash/orphaned-sidecars-run.ts'
-import { folderText, moveText, reportText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
+import { folderText, moveText, notSentText, reportText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
 
 const props = withDefaults(defineProps<{
 	seams: OrphanedSidecarSeams
@@ -27,8 +28,11 @@ const props = withDefaults(defineProps<{
 	roots?: readonly string[]
 	/** The navigation's seams (APP-001.25). */
 	navigation: PageNavigationSeams
+	/** The admin protects the originals, so nothing moves (XMP-009.16). */
+	protectedOriginals?: boolean
 }>(), {
 	roots: () => [],
+	protectedOriginals: false,
 })
 
 /** The user's folder, which *Whole library* chooses. */
@@ -79,7 +83,7 @@ function choose(path: string) {
 				</NcButton>
 			</div>
 			<p v-if="run.status.value === 'scanning'">
-				{{ t('honeycomb', 'Looking for orphaned sidecars …') }}
+				{{ t('honeycomb', 'Looking for orphaned sidecars…') }}
 			</p>
 			<NcNoteCard v-if="run.problem.value === 'scan'" type="error">
 				{{ t('honeycomb', 'Could not look for orphaned sidecars. Try again.') }}
@@ -100,7 +104,10 @@ function choose(path: string) {
 							</li>
 						</ul>
 					</details>
-					<div class="orphaned-sidecars__actions">
+					<NcNoteCard v-if="props.protectedOriginals" type="info">
+						{{ originalsProtectedText() }}
+					</NcNoteCard>
+					<div v-else class="orphaned-sidecars__actions">
 						<NcButton variant="error" :disabled="busy" @click="run.move()">
 							<template #icon>
 								<AppIcon name="trash" />
@@ -111,11 +118,11 @@ function choose(path: string) {
 				</template>
 			</template>
 			<template v-if="run.report.value !== null">
-				<NcNoteCard :type="run.report.value.skipped.length === 0 ? 'success' : 'warning'">
+				<NcNoteCard :type="run.report.value.skipped.length === 0 && run.report.value.notSent === 0 ? 'success' : 'warning'">
 					{{ reportText(run.report.value.trashed, run.report.value.skipped.length) }}
 				</NcNoteCard>
-				<NcNoteCard v-if="run.problem.value === 'trash'" type="error">
-					{{ t('honeycomb', 'Could not reach the server; the sidecars not sent stay where they are.') }}
+				<NcNoteCard v-if="run.report.value.notSent > 0" type="error">
+					{{ notSentText(run.report.value.notSent) }}
 				</NcNoteCard>
 				<details v-if="run.report.value.skipped.length > 0" class="orphaned-sidecars__skipped" open>
 					<summary>{{ t('honeycomb', 'Sidecars that stayed') }}</summary>

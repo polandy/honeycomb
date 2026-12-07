@@ -40,7 +40,9 @@ honeycomb has these commands:
 | `occ honeycomb:delete:state <user> [<path>]` | Lists the sidecars a delete that stopped half-way left without their photo, with file id and path; changes nothing ([troubleshooting](troubleshooting.md#a-delete-that-stopped-half-way)) |
 | `occ honeycomb:immich:adopt <user> <old> <new> [--dry-run]` | Moves a user's Immich decisions and position from a connection no longer in the connections file to one in it, skipping assets the new one has a decision of; prints the counts; with `--dry-run` only prints them ([Immich](immich.md#changing-a-connection)) |
 | `occ honeycomb:immich:retired` | Lists the Immich connections gone from the connections file, with user, decision rows and the days left before the daily sweep removes them; changes nothing ([Immich](immich.md#changing-a-connection)) |
+| `occ honeycomb:cleanup --non-photos [--dry-run]` | Removes the picks and rejects of files that are no photo, such as XMP sidecars, and prints how many rows went; `--dry-run` only counts them |
 | `occ honeycomb:cleanup` | Removes the picks and rejects of files that no longer exist or lie in a trash bin, for every user, and prints how many rows went |
+| `occ honeycomb:cleanup --unflagged [--dry-run]` | Removes the flag rows that state *unflagged* without *Keep RAW*, which older versions stored when a pick or reject was undone; they do no harm. With `--dry-run` only prints how many would go |
 | `occ honeycomb:cleanup --all [--dry-run] [--force]` | Deletes every honeycomb row of every user and their honeycomb settings after a question, or without one with `--force` (needed in a script); with `--dry-run` only prints the row counts ([removing](removing.md#deleting-the-data-on-purpose)) |
 | `occ honeycomb:cleanup --all --drop [--dry-run] [--force]` | After a question, or with `--force`, drops the honeycomb tables and deletes its migrations, settings, background jobs and app config, so the app can be removed or installed fresh ([removing](removing.md#deleting-the-tables-too)) |
 
@@ -64,6 +66,22 @@ no photo). Only the value `yes` turns it on; `occ config:app:set honeycomb prote
 --value=no` or `occ config:app:delete honeycomb protect_originals` turns it off. If Nextcloud cannot
 read the value, honeycomb treats the originals as protected and logs an error. There is no setting
 in the web interface; it hides the commands that delete or move for as long as the switch is on.
+
+To forbid only the irreversible part, turn off permanent deletion:
+
+```sh
+occ config:app:set honeycomb allow_permanent_delete --value=no
+```
+
+When the trash bin cannot keep a file (too large, or no trash bin on its storage), honeycomb
+normally asks the user and may then delete the file for good, also when a move replaces a file.
+While the value is `no`, those requests are answered per file as if the user had not agreed
+(*larger than the trash bin allows*, *no trash bin on this storage*) and nothing is deleted; the
+dialogs offer no *Delete permanently* or *Replace permanently* and say *Permanent deletion is turned
+off by the administrator.* Files the trash bin keeps are trashed as before, and Immich's trash is
+never permanent. The default is `yes`; any other value, or one Nextcloud cannot read, counts as
+`no` and logs an error. With `protect_originals` on as well, that switch wins. `occ config:app:delete
+honeycomb allow_permanent_delete` restores the default.
 
 ## Background job
 

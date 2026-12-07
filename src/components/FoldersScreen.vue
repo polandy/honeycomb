@@ -6,10 +6,11 @@
 import type { Figures } from '../folders/folders-text.ts'
 import type { FolderList } from '../folders/folders.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
-import type { FolderFilter, FolderSort } from '../logic/folder-list.ts'
+import type { FolderFilter, FolderSort, SortDirection } from '../logic/folder-list.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
+import type { ObserveNear } from '../shared/observe-near.ts'
 
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -21,20 +22,24 @@ import FolderLevelList from './FolderLevelList.vue'
 import FolderListFilters from './FolderListFilters.vue'
 import FolderListRow from './FolderListRow.vue'
 import FolderMenu from './FolderMenu.vue'
+import FolderSortHeader from './FolderSortHeader.vue'
 import FolderSplitLegend from './FolderSplitLegend.vue'
 import FoldersProgress from './FoldersProgress.vue'
 import FoldersUpdating from './FoldersUpdating.vue'
 import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
 import PageTitleRow from './PageTitleRow.vue'
-import { progressSummary, progressTitle, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
+import { listedText, progressTitle, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
+import { useRowWindow } from '../folders/row-window-flow.ts'
 import { breadcrumb, buildHierarchy, startLevel } from '../logic/folder-hierarchy.ts'
-import { allRows, cullSet, flatRows, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
-import { buildFolderList, filterCounts } from '../logic/folder-list.ts'
+import { allRows, cullSet, flatRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
+import { buildFolderList, filterCounts, listTotals } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
 import { leadFolder } from '../logic/folder-row.ts'
+import { listingSize, windowListing } from '../logic/row-window.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { observeNearEnd } from '../shared/observe-near.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	folders: FolderList
 	roots: readonly string[]
 	/** The current time in Unix seconds; it sets the month of the progress card. */
@@ -47,7 +52,9 @@ const props = defineProps<{
 	originalsProtected?: boolean
 	/** The position of the folder set culled last, null for none (FOLDERS-007.26). */
 	last?: ResumePosition | null
-}>()
+	/** Reports the end of the shown rows coming near, to add more (FOLDERS-007.30). */
+	observeNear?: ObserveNear
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -70,6 +77,7 @@ const emit = defineEmits<{
 const chosen = ref<string | null>(null)
 const filter = ref<FolderFilter>('all')
 const sort = ref<FolderSort>('suggested')
+const direction = ref<SortDirection>('ascending')
 const menuRow = ref<FolderRow | null>(null)
 const scroller = useTemplateRef<HTMLElement>('scroller')
 
@@ -80,7 +88,7 @@ const level = computed(() => shownLevel(tree.value, chosen.value))
 const atStart = computed(() => level.value === null || level.value.path === startLevel(tree.value))
 const crumbs = computed(() => (level.value === null ? [] : breadcrumb(level.value.root, level.value.path)))
 const flat = computed(() => flatRows(tree.value, level.value).filter((each) => props.roots.includes(each.root)))
-const listing = computed(() => buildFolderList(flat.value, { roots: level.value === null ? props.roots : [level.value.root], root: null, filter: filter.value, sort: sort.value }))
+const listing = computed(() => buildFolderList(flat.value, { roots: level.value === null ? props.roots : [level.value.root], root: null, filter: filter.value, sort: sort.value, direction: direction.value }))
 const entries = computed(() => allRows(tree.value, level.value))
 const own = computed(() => ownRow(level.value))
 const empty = computed(() => (filter.value === 'all'
@@ -96,8 +104,22 @@ const perRoot = computed(() => (root.value === null && props.roots.length > 1 ? 
 /** Totals are final once the rows are read and no scan runs; a failed or running read shows none. */
 const figures = computed<Figures>(() => (props.folders.state.value !== 'ready' ? 'unavailable' : props.folders.updating.value !== null ? 'counting' : 'final'))
 /** The folder of the list with the one filled button (FOLDERS-007.24). */
-const lead = computed(() => leadFolder(listing.value.sections.flatMap((section) => section.groups.flatMap((group) => group.rows))))
+const listed = computed(() => listing.value.sections.flatMap((section) => section.groups.flatMap((group) => group.rows)))
+const lead = computed(() => leadFolder(listed.value))
+/** The listed folders, their size and the largest one, for the title row and the size bars (FOLDERS-002.13). */
+const totals = computed(() => listTotals(filter.value === 'all'
+	? levelBytes(entries.value, own.value, props.includeSubfolders)
+	: listed.value.map((each) => each.bytes)))
 const levelList = useTemplateRef<InstanceType<typeof FolderLevelList>>('levelList')
+const sentinel = useTemplateRef<HTMLElement>('sentinel')
+const rowWindow = useRowWindow(
+	() => (filter.value === 'all' ? entries.value.length : listingSize(listing.value)),
+	() => [filter.value, sort.value, direction.value, level.value?.path],
+	sentinel,
+	scroller,
+	props.observeNear,
+)
+const shownListing = computed(() => windowListing(listing.value, rowWindow.shown.value))
 
 /** The list stays mounted under a cull; its scroll comes back with it (FOLDERS-007.14). */
 let scrollTop = 0
@@ -162,7 +184,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 		<PageTitleRow class="page-title-row--sticky">
 			<span :translate="root === null ? undefined : 'no'">{{ progressTitle(root) }}</span>
 			<template #meta>
-				{{ figures === 'final' ? progressSummary(root, props.roots.length, progress) : unsettledText(figures) }}
+				{{ figures === 'final' ? listedText(totals.folders, totals.bytes) : unsettledText(figures) }}
 			</template>
 		</PageTitleRow>
 		<div class="folders-screen__body">
@@ -203,6 +225,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 			<FolderListFilters
 				v-model:filter="filter"
 				v-model:sort="sort"
+				v-model:direction="direction"
 				:counts="counts"
 				:settled="figures === 'final'" />
 			<FolderSplitLegend v-if="props.folders.state.value === 'ready' && !empty" />
@@ -224,7 +247,9 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:level="level"
 				:entries="entries"
 				:own="own"
+				:shown="rowWindow.shown.value"
 				:includeSubfolders="props.includeSubfolders"
+				:largest="totals.largest"
 				@cull="emit('cull', $event)"
 				@open="open"
 				@markDone="change('markDone', $event)"
@@ -233,7 +258,8 @@ function cull(row: FolderRow, subfolders: boolean) {
 				@markAllDone="emit('markAllDone', $event)"
 				@reopenAll="emit('reopenAll', $event)" />
 			<template v-else>
-				<section v-for="section in listing.sections" :key="section.root" class="folders-screen__section">
+				<FolderSortHeader v-model:sort="sort" v-model:direction="direction" />
+				<section v-for="section in shownListing.sections" :key="section.root" class="folders-screen__section">
 					<h3 v-if="listing.rootHeadings" class="folders-screen__root-heading">
 						<span translate="no">{{ section.root }}</span>
 						<span class="folders-screen__root-count">{{ formatNumber(section.count) }}</span>
@@ -247,6 +273,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 							:key="each.fileId"
 							:ref="rowRef(each.fileId)"
 							:row="each"
+							:largest="totals.largest"
 							:lead="each.fileId === lead"
 							:parent="level === null ? undefined : parentBelow(level, each.path)"
 							@cull="cull(each, false)"
@@ -256,6 +283,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 					</template>
 				</section>
 			</template>
+			<div v-if="props.folders.state.value === 'ready' && !empty && rowWindow.more.value" ref="sentinel" aria-hidden="true" />
 			<FoldersWithoutPhotos :count="progress.withoutPhotos" />
 		</div>
 		<FolderMenu

@@ -9,16 +9,25 @@ export interface QueuedLoad {
 	cancel(): void
 }
 
-/** Runs image loads a few at a time (GRID-001.15). */
+/** Runs image loads a few at a time, ahead of the background work that shares their slots (GRID-001.15, .31). */
 export interface LoadQueue {
 	/** Queues the load of `url`; `settled` hears whether it loaded, before the next load starts. */
 	enqueue(url: string, priority: number, settled: (loaded: boolean) => void): QueuedLoad
+	/** Runs `task` in a slot once no load waits, behind every load and the earlier tasks; resolves or rejects with it. */
+	background<T>(task: () => Promise<T>): Promise<T>
+}
+
+/** How many of the slots the background work may hold, and where a failing `settled` callback is reported. */
+export interface LoadQueueOptions {
+	readonly background?: number
+	readonly onError?: (error: unknown) => void
 }
 
 interface Entry {
-	readonly url: string
 	readonly order: number
+	readonly start: () => Promise<boolean>
 	readonly settled: (loaded: boolean) => void
+	readonly background: boolean
 	priority: number
 	cancelled: boolean
 }
@@ -28,28 +37,35 @@ function rethrown(error: unknown): never {
 	throw error
 }
 
-/** A queue with at most `limit` loads in flight that starts the lowest priority, then the oldest. */
-export function createLoadQueue(load: (url: string) => Promise<void>, limit: number, onError: (error: unknown) => void = rethrown): LoadQueue {
+/** A queue with at most `limit` loads and tasks in flight, at most `background` of them tasks, that starts the lowest priority, then the oldest. */
+export function createLoadQueue(load: (url: string) => Promise<void>, limit: number, { background = limit, onError = rethrown }: LoadQueueOptions = {}): LoadQueue {
 	const waiting: Entry[] = []
 	let running = 0
+	let runningBackground = 0
 	let requested = 0
 
 	const before = (a: Entry, b: Entry) => a.priority < b.priority || (a.priority === b.priority && a.order < b.order)
 
-	/** Starts waiting loads while slots are free. */
+	/** Starts waiting loads while slots are free, background tasks only within their share. */
 	function startNext(): void {
-		while (running < limit && waiting.length > 0) {
-			const first = waiting.reduce((best, entry) => (before(entry, best) ? entry : best))
+		while (running < limit) {
+			const startable = waiting.filter((entry) => !entry.background || runningBackground < background)
+			if (startable.length === 0) {
+				return
+			}
+			const first = startable.reduce((best, entry) => (before(entry, best) ? entry : best))
 			waiting.splice(waiting.indexOf(first), 1)
 			run(first).catch(onError)
 		}
 	}
 
-	/** Runs one load in a slot, reports it unless cancelled, then frees the slot. */
+	/** Runs one entry in a slot, reports it unless cancelled, then frees the slot. */
 	async function run(entry: Entry): Promise<void> {
 		running++
-		const loaded = await load(entry.url).then(() => true, () => false)
+		runningBackground += entry.background ? 1 : 0
+		const loaded = await entry.start()
 		running--
+		runningBackground -= entry.background ? 1 : 0
 		try {
 			if (!entry.cancelled) {
 				entry.settled(loaded)
@@ -59,11 +75,17 @@ export function createLoadQueue(load: (url: string) => Promise<void>, limit: num
 		}
 	}
 
+	/** Queues an entry and starts what the slots allow. */
+	function add(start: Entry['start'], priority: number, settled: Entry['settled'], isBackground: boolean): Entry {
+		const entry: Entry = { order: requested++, start, settled, background: isBackground, priority, cancelled: false }
+		waiting.push(entry)
+		startNext()
+		return entry
+	}
+
 	return {
 		enqueue(url, priority, settled) {
-			const entry: Entry = { url, order: requested++, settled, priority, cancelled: false }
-			waiting.push(entry)
-			startNext()
+			const entry = add(() => load(url).then(() => true, () => false), priority, settled, false)
 			return {
 				prioritise(next) {
 					entry.priority = next
@@ -76,6 +98,17 @@ export function createLoadQueue(load: (url: string) => Promise<void>, limit: num
 					}
 				},
 			}
+		},
+		background(task) {
+			return new Promise((resolve, reject) => {
+				add(() => task().then((value) => {
+					resolve(value)
+					return true
+				}, (error: unknown) => {
+					reject(error)
+					return false
+				}), Number.POSITIVE_INFINITY, () => undefined, true)
+			})
 		},
 	}
 }

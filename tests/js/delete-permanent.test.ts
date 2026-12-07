@@ -4,7 +4,7 @@
 import type { TrashResponseFile } from '../../src/logic/trash-report.ts'
 
 import { describe, expect, it } from 'vitest'
-import { flow, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
+import { flow, ONE_REQUEST, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
 
 type Answer = (request: { fileId: number }[][]) => Promise<TrashResponseFile[][]>
 
@@ -24,7 +24,7 @@ const ids = (files: readonly { file: { entry: { fileId: number } } }[]) => files
 describe('deleting for good', () => {
 	// spec: DELETE-002.20
 	it('warns about the files the trash bin would not keep before it reports or toasts, after the other pictures went', async () => {
-		const { deleting, pictures, toasts } = flow(answers({ 1: 'tooLarge', 2: 'skipped', 4: 'noTrashBin' }))
+		const { deleting, pictures, toasts } = flow(answers({ 1: 'tooLarge', 2: 'skipped', 4: 'noTrashBin' }), ONE_REQUEST)
 
 		deleting.summarise([PAIR!, SINGLE!, OTHER!])
 		await deleting.confirm()
@@ -38,7 +38,7 @@ describe('deleting for good', () => {
 
 	// spec: DELETE-002.21
 	it('sends the refused files\' pictures again with permanent on exactly those files, and counts both requests', async () => {
-		const { deleting, pictures, toasts, sent } = flow(answers({ 1: 'tooLarge', 2: 'skipped', 4: 'noTrashBin' }))
+		const { deleting, pictures, toasts, sent } = flow(answers({ 1: 'tooLarge', 2: 'skipped', 4: 'noTrashBin' }), ONE_REQUEST)
 		deleting.summarise([PAIR!, SINGLE!, OTHER!])
 		await deleting.confirm()
 
@@ -69,7 +69,7 @@ describe('deleting for good', () => {
 
 	// spec: DELETE-002.22
 	it('sends nothing more when cancelled, and reports the files with their reason as before', async () => {
-		const { deleting, pictures, toasts, sent } = flow(answers({ 1: 'tooLarge', 2: 'skipped' }))
+		const { deleting, pictures, toasts, sent } = flow(answers({ 1: 'tooLarge', 2: 'skipped' }), ONE_REQUEST)
 		deleting.summarise([PAIR!, OTHER!])
 		await deleting.confirm()
 

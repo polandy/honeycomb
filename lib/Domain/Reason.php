@@ -22,4 +22,5 @@ enum Reason: string {
 	case TooLarge = 'too-large';
 	case UnknownName = 'unknown-name';
 	case NotXmp = 'not-xmp';
+	case NotAPhoto = 'not-a-photo';
 }

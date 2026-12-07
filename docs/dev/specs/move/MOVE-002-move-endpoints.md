@@ -239,6 +239,13 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** a file whose name is taken gets `<base> (recovered <file id>).<extension>` instead, so
   every file keeps a name of its own and no file is overwritten
 
+### MOVE-002.21 – An admin switch forbids a permanent replace
+
+- **Given** an admin set `allow_permanent_delete` to `no` (DELETE-001.24)
+- **When** a move sends `replace.permanent: true` for a file the trash bin would not keep
+- **Then** that file is answered as without the flag (`tooLarge` or `noTrashBin`), nothing is
+  moved and no file is deleted for good
+
 ## Out of scope
 
 The name template is MOVE-001; the move plan, conflict choices, report and undo are MOVE-003; the

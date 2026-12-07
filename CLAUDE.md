@@ -81,6 +81,9 @@ Every tool result is re-read, and paid for, on each later turn.
     the last, ADR 0055); each change is a new migration (the release PR bumps `info.xml`) and a
     frozen schema fixture proved by `SchemaUpgradeTest`, idempotent, data through the
     `QueryBuilder`, with the database limits of ADR 0055.
+12. **Feedback follows the concept:** every UI change that runs an action follows
+    `docs/dev/ux/feedback-concept.md` (levels, ends, Stop, words) with its shared pieces; a
+    deviation needs an ADR (ADR 0086).
 
 ## Code style
 

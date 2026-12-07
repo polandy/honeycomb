@@ -36,11 +36,14 @@ const props = withDefaults(defineProps<{
 	imageUrl?: ImageUrlFor
 	/** Where the dialogs open, e.g. inside the loupe; the page body by default. */
 	container?: string | undefined
+	/** Whether the replace for good may be offered; true unless an admin turned it off. */
+	permanentDelete?: boolean
 }>(), {
 	listFolders: apiListFolders,
 	createFolder: apiCreateFolder,
 	imageUrl: apiImageUrl,
 	container: undefined,
+	permanentDelete: true,
 })
 
 const flow = props.flow
@@ -213,18 +216,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 	</ConfirmDialog>
 	<ConfirmDialog
 		v-else-if="flow.warning.value !== null"
-		:title="n('honeycomb', '{count} file will be replaced permanently', '{count} files will be replaced permanently', unkept, { count: formatNumber(unkept) }, PLAIN_TEXT)"
-		:confirmLabel="flow.busy.value ? t('honeycomb', 'Replacing permanently…') : t('honeycomb', 'Replace permanently')"
+		:title="props.permanentDelete
+			? n('honeycomb', '{count} file will be replaced permanently', '{count} files will be replaced permanently', unkept, { count: formatNumber(unkept) }, PLAIN_TEXT)
+			: n('honeycomb', '{count} file cannot be replaced', '{count} files cannot be replaced', unkept, { count: formatNumber(unkept) }, PLAIN_TEXT)"
+		:confirmLabel="!props.permanentDelete ? t('honeycomb', 'Close') : flow.busy.value ? t('honeycomb', 'Replacing permanently…') : t('honeycomb', 'Replace permanently')"
 		:confirmDisabled="flow.busy.value"
 		:progress="flow.progress.value"
 		:container="props.container"
-		cancel
-		danger
-		focusCancel
+		:cancel="props.permanentDelete"
+		:danger="props.permanentDelete"
+		:focusCancel="props.permanentDelete"
 		wide
 		@cancel="flow.cancelWarning()"
-		@confirm="flow.replacePermanently()">
-		<p>{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files. Replaced, they cannot be restored, and Undo does not bring them back.') }}</p>
+		@confirm="props.permanentDelete ? flow.replacePermanently() : flow.cancelWarning()">
+		<p v-if="props.permanentDelete">
+			{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files. Replaced, they cannot be restored, and Undo does not bring them back.') }}
+		</p>
+		<p v-else>
+			{{ t('honeycomb', 'The Nextcloud trash bin cannot keep these files.') }} {{ t('honeycomb', 'Permanent deletion is turned off by the administrator.') }}
+		</p>
 		<ul class="move-dialog__unkept" :aria-label="t('honeycomb', 'Files to replace permanently')">
 			<li v-for="{ replace, result } in flow.warning.value" :key="replace.fileId">
 				{{ replace.path }} <small>{{ unkeptReason(result) }}</small>

@@ -3,7 +3,7 @@
 import type { FolderRow } from './folder-row.ts'
 
 import { percent } from './folder-row.ts'
-import { formatBytes, formatCount } from './folder-texts.ts'
+import { formatCount } from './folder-texts.ts'
 import { SERIES_GAP_SECONDS } from './series.ts'
 
 /** The longest gap between a burst photo and its predecessor: the series rule's, which the PHP summary counts too (ADR 0049). */
@@ -28,13 +28,12 @@ export function folderScore(row: Pick<FolderRow, 'photos' | 'undecided' | 'burst
 	return row.undecided * burstFactor * sizeFactor
 }
 
-/** Why the folder is worth culling, as the row shows it: "63 % undecided · 18 in series · 4.2 GB · 2019". */
+/** Why the folder is worth culling, as the row shows it: "63 % undecided · 18 in series · 2019". */
 export function folderReason(row: FolderRow): string {
 	const parts = [`${percent(row.undecided, row.photos)} % undecided`]
 	if (row.bursts > 0) {
 		parts.push(`${formatCount(row.bursts)} in series`)
 	}
-	parts.push(formatBytes(row.bytes))
 	if (row.oldest !== null) {
 		parts.push(String(new Date(row.oldest * 1000).getUTCFullYear()))
 	}

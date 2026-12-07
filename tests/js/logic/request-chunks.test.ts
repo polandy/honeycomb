@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { CHUNK_LIMITS, inChunks, PACK_LIMITS, packRequests, requestChunks, ROWS_PER_REQUEST, SAVE_PACK_LIMITS, sendInChunks, SIDECAR_REQUEST_BYTES, stoppedResults } from '../../../src/logic/request-chunks.ts'
+import { ADAPTIVE_BATCHES, CHUNK_LIMITS, inChunks, nextBatchSize, PACK_LIMITS, packRequests, requestChunks, ROWS_PER_REQUEST, SAVE_PACK_LIMITS, sendInChunks, SIDECAR_REQUEST_BYTES, stoppedResults, TRASH_CHUNK_LIMITS } from '../../../src/logic/request-chunks.ts'
 import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'
 
 const LIMITS = { pictures: 2, files: 4 }
@@ -147,5 +147,119 @@ describe('inChunks', () => {
 
 	it('names the limit of 2,000 rows', () => {
 		expect(ROWS_PER_REQUEST).toBe(2000)
+	})
+})
+
+describe('nextBatchSize', () => {
+	// spec: XMP-009.15
+	it('doubles after a fast answer, keeps the size between, halves after a slow one', () => {
+		expect(nextBatchSize(25, ADAPTIVE_BATCHES.fastMs - 1)).toBe(50)
+		expect(nextBatchSize(50, ADAPTIVE_BATCHES.fastMs)).toBe(50)
+		expect(nextBatchSize(50, ADAPTIVE_BATCHES.slowMs)).toBe(50)
+		expect(nextBatchSize(100, ADAPTIVE_BATCHES.slowMs + 1)).toBe(50)
+	})
+
+	// spec: XMP-009.15
+	it('stays between the first size and the most', () => {
+		expect(ADAPTIVE_BATCHES).toMatchObject({ first: 25, most: CHUNK_LIMITS.files })
+		expect(nextBatchSize(400, 0)).toBe(CHUNK_LIMITS.files)
+		expect(nextBatchSize(CHUNK_LIMITS.files, 0)).toBe(CHUNK_LIMITS.files)
+		expect(nextBatchSize(25, ADAPTIVE_BATCHES.slowMs + 1)).toBe(25)
+		expect(nextBatchSize(31, ADAPTIVE_BATCHES.slowMs + 1)).toBe(25)
+	})
+})
+
+describe('sendInChunks: requests in parallel', () => {
+	/** A send that holds each request until the test answers or fails it, and records the most in flight. */
+	function held() {
+		const pending: { chunk: number[][], answer: () => void, fail: (error: unknown) => void }[] = []
+		let inFlight = 0
+		let most = 0
+		const send = (chunk: readonly (readonly number[])[]) => new Promise<string[][]>((resolve, reject) => {
+			inFlight++
+			most = Math.max(most, inFlight)
+			const settle = () => inFlight--
+			pending.push({
+				chunk: chunk.map((files) => [...files]),
+				answer: () => (settle(), resolve(chunk.map((files) => files.map((file) => `done-${file}`)))),
+				fail: (error) => (settle(), reject(error)),
+			})
+		})
+		return { pending, send, most: () => most }
+	}
+	const ticks = async () => {
+		for (let tick = 0; tick < 5; tick++) {
+			await Promise.resolve()
+		}
+	}
+
+	// spec: DELETE-002.40
+	it('keeps at most the limit in flight, sends each picture once, counts each answer and joins the answers in order', async () => {
+		const { pending, send, most } = held()
+		const progress: number[] = []
+
+		const running = sendInChunks([[1], [2], [3], [4], [5]], send, (done) => progress.push(done), { pictures: 1, files: 500, inFlight: 2 })
+		await ticks()
+		expect(pending.map(({ chunk }) => chunk)).toEqual([[[1]], [[2]]])
+		pending[1]!.answer()
+		await ticks()
+		expect(pending.map(({ chunk }) => chunk)).toEqual([[[1]], [[2]], [[3]]])
+		pending[0]!.answer()
+		await ticks()
+		pending[2]!.answer()
+		await ticks()
+		pending[3]!.answer()
+		await ticks()
+		pending[4]!.answer()
+		const result = await running
+
+		expect(most()).toBe(2)
+		expect(pending.flatMap(({ chunk }) => chunk.flat())).toEqual([1, 2, 3, 4, 5])
+		expect(progress).toEqual([0, 1, 2, 3, 4, 5])
+		expect(result).toEqual({ answers: [['done-1'], ['done-2'], ['done-3'], ['done-4'], ['done-5']], unanswered: [], unsent: [], failure: null })
+	})
+
+	// spec: DELETE-002.41
+	it('sends nothing more after a failure, waits for the requests in flight and keeps their answers', async () => {
+		const { pending, send } = held()
+		const error = new Error('Bad Gateway')
+
+		const running = sendInChunks([[1], [2], [3], [4], [5]], send, () => undefined, { pictures: 1, files: 500, inFlight: 3 })
+		await ticks()
+		pending[0]!.fail(error)
+		await ticks()
+		pending[2]!.answer()
+		await ticks()
+		pending[1]!.answer()
+		const result = await running
+
+		expect(pending).toHaveLength(3)
+		expect(result).toEqual({ answers: [['done-2'], ['done-3']], unanswered: [[1]], unsent: [[4], [5]], failure: { error } })
+	})
+
+	// spec: DELETE-002.41
+	it('lists the pictures of every failed request in order and lets a timeout win, as its files may have changed', async () => {
+		const { pending, send } = held()
+		const timeout = new RequestTimeoutError(90_000)
+
+		const running = sendInChunks([[1], [2], [3], [4]], send, () => undefined, { pictures: 1, files: 500, inFlight: 3 })
+		await ticks()
+		pending[2]!.fail(new Error('Bad Gateway'))
+		await ticks()
+		pending[0]!.fail(timeout)
+		await ticks()
+		pending[1]!.answer()
+		const result = await running
+
+		expect(result).toEqual({ answers: [['done-2']], unanswered: [[1], [3]], unsent: [[4]], failure: { error: timeout } })
+		expect([...stoppedResults({ ...result, unanswered: [[{ fileId: 1 }], [{ fileId: 3 }]], unsent: [[{ fileId: 4 }]] }, { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed' })]).toEqual([[1, 'noAnswer'], [3, 'noAnswer'], [4, 'notSent']])
+	})
+
+	// spec: DELETE-002.13, DELETE-002.40
+	it('starts trash requests at 1 picture, doubles up to 10 within the endpoint\'s 500 files and runs 3 at once', () => {
+		const pictures = Array.from({ length: 30 }, (_, index) => [index])
+
+		expect(TRASH_CHUNK_LIMITS).toEqual({ first: 1, pictures: 10, files: 500, inFlight: 3 })
+		expect(requestChunks(pictures, TRASH_CHUNK_LIMITS).map((chunk) => chunk.length)).toEqual([1, 2, 4, 8, 10, 5])
 	})
 })

@@ -6,6 +6,7 @@ import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { WRITE_BLOCK } from '../logic/immich-write-plan.ts'
 import { writeBlockOf } from '../logic/immich-write-run.ts'
+import { countOfText } from '../shared/feedback-text.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const count = (value: number) => ({ count: formatNumber(value) })
@@ -22,7 +23,7 @@ export function checkingText(progress: SendProgress | null): string {
 /** The write's progress (IMMICH-004.26). */
 export function writingText(progress: SendProgress): string {
 	const { block, blocks } = writeBlockOf(progress)
-	return t('honeycomb', 'Writing block {block} of {blocks} · {done} of {total} photos', { block: formatNumber(block), blocks: formatNumber(blocks), done: formatNumber(progress.done), total: formatNumber(progress.total) }, undefined, PLAIN_TEXT)
+	return `${t('honeycomb', 'Writing block {block} of {blocks}', { block: formatNumber(block), blocks: formatNumber(blocks) }, undefined, PLAIN_TEXT)} · ${countOfText(progress.done, progress.total, 'photos')}`
 }
 
 /** *Written: N*, or *Written: N · Failed: M* (IMMICH-004.10). */
@@ -44,8 +45,8 @@ export function writeButtonText(assets: number): string {
 /** The footer's hint on the blocks and what is written (IMMICH-004.5). */
 export function blocksHint(assets: number): string {
 	const blocks = Math.max(1, Math.ceil(assets / WRITE_BLOCK))
-	const sent = n('honeycomb', 'Sent in {count} block of up to {size} photos.', 'Sent in {count} blocks of up to {size} photos.', blocks, { ...count(blocks), size: formatNumber(WRITE_BLOCK) }, PLAIN_TEXT)
-	return `${sent} ${t('honeycomb', 'Only Immich’s database changes; no file and no sidecar is written.')}`
+	const written = n('honeycomb', 'Written in {count} block of up to {size} photos.', 'Written in {count} blocks of up to {size} photos.', blocks, { ...count(blocks), size: formatNumber(WRITE_BLOCK) }, PLAIN_TEXT)
+	return `${written} ${t('honeycomb', 'Only Immich’s database changes; no file and no sidecar is written.')}`
 }
 
 /** The headings of the counts per kind of change (IMMICH-004.6). */
@@ -135,7 +136,7 @@ export function conflictText(conflict: WriteConflict): string {
 		case 'shared':
 			return n('honeycomb', 'In the shared album “{album}”. The trash removes it there for {count} other person too.', 'In the shared album “{album}”. The trash removes it there for {count} other people too.', conflict.album.others, { album: conflict.album.name, ...count(conflict.album.others) }, PLAIN_TEXT)
 		case 'trashed':
-			return t('honeycomb', 'Already in the Immich trash. Counts as done; nothing is sent.')
+			return t('honeycomb', 'Already in the Immich trash. Counts as done; nothing is written.')
 		case 'stack':
 			return t('honeycomb', 'Top of a stack of {count}. Only this photo goes; Immich makes the next one the top.', count(conflict.stackSize), undefined, PLAIN_TEXT)
 	}

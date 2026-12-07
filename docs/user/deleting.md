@@ -7,7 +7,8 @@ honeycomb deletes a file for good only after you confirm a warning that names it
 An admin can turn deleting and moving photos off for everyone
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)). While it is off,
 honeycomb shows no command that deletes: no **Review rejects**, no **Delete…** in the action bar or
-the loupe, no **Remove RAWs**, and `Delete` and `Ctrl+Backspace` do nothing. Rejecting still works.
+the loupe, no **Remove RAWs**, no move of orphaned sidecars to the trash, and `Delete` and
+`Ctrl+Backspace` do nothing. Rejecting still works.
 The settings say *Deleting and moving is turned off by the administrator.*, and so does the message
 when the admin turns it off while you have honeycomb open; **Reload folder** then hides the commands.
 
@@ -32,7 +33,8 @@ Photos* and takes every rejected photo of the folders you cull, even the ones th
    be listed just then, nothing of it is deleted and the report lists its photos as skipped; when
    the request fails, nothing is deleted and the toast says so.
    While it runs, the button
-   reads *Checking the photos…*, then *Moving to trash…*, and the footer counts the photos sent.
+   reads *Checking the photos…*, then *Moving to trash…*, and the footer counts the photos done of
+   all, for example *0 of 2 photos*.
    Each file takes the server a moment, so a large delete takes a while; the toast says how many
    photos moved, and the report lists every file that could not move, with the reason.
 
@@ -47,6 +49,11 @@ No key confirms the warning: `Enter` acts on the focused **Cancel**.
 **Delete permanently** deletes them for good, with the other files of their photos; they cannot be
 restored. The toast then also counts the files deleted permanently. Team folders have their own
 trash bin and keep every file.
+
+If your administrator turned permanent deletion off, the dialog is *N files cannot be deleted*:
+it lists the files with their reasons, says *Permanent deletion is turned off by the
+administrator.* and offers only **Close**. The files stay, and replacing a file in a move that
+the trash bin cannot keep is refused the same way.
 
 ## Delete the photos you choose
 

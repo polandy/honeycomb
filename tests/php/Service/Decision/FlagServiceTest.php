@@ -36,7 +36,7 @@ final class FlagServiceTest extends TestCase {
 
 	private const int NOW = 1_800_000_000;
 	/** A file id every user reaches, but as a text file. */
-	private const int TEXT_FILE = 50;
+	private const int TEXT_FILE = 5_000;
 	private const int RATEABLE = Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE | Constants::PERMISSION_CREATE;
 
 	private FakeFlagStore $store;
@@ -100,14 +100,14 @@ final class FlagServiceTest extends TestCase {
 		return ['fileId' => $fileId, 'flag' => $flag, 'keepRaw' => $keepRaw];
 	}
 
-	// spec: DECISIONS-001.23
-	public function testASaveReplacesTheWholeStateAndKeepsADefaultRow(): void {
+	// spec: DECISIONS-001.23, DECISIONS-001.47
+	public function testASaveReplacesTheWholeStateAndRemovesTheRowOfADefault(): void {
 		$this->store->rows[7] = new FileFlag(7, Flag::Rejected, true, 100);
 		$service = $this->service([7 => ['/Photos', self::RATEABLE], 8 => ['/Photos', self::RATEABLE]]);
 
 		$answer = $service->save($this->user(), [self::item(7, 'unflagged'), self::item(8, 'picked', true)]);
 
-		$this->assertEquals([7 => new FileFlag(7, Flag::Unflagged, false, self::NOW, 'alice'), 8 => new FileFlag(8, Flag::Picked, true, self::NOW, 'alice')], $this->store->rows);
+		$this->assertEquals([8 => new FileFlag(8, Flag::Picked, true, self::NOW, 'alice')], $this->store->rows);
 		$this->assertSame(['saved' => [7, 8], 'skipped' => []], $answer->jsonSerialize());
 	}
 
@@ -130,7 +130,7 @@ final class FlagServiceTest extends TestCase {
 			10 => ['/NoCreate', Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE],
 		]);
 
-		$answer = $service->save($this->user(), [self::item(7), self::item(8), self::item(9, 'rejected'), self::item(10), self::item(self::TEXT_FILE)]);
+		$answer = $service->save($this->user(), [self::item(7), self::item(8), self::item(9, 'rejected'), self::item(10)]);
 
 		$this->assertEqualsCanonicalizing([7, 9], array_keys($this->store->rows));
 		$this->assertEquals(new FileFlag(9, Flag::Picked, false, 100), $this->store->rows[9]);
@@ -138,7 +138,6 @@ final class FlagServiceTest extends TestCase {
 			['fileId' => 8, 'reason' => 'notFound'],
 			['fileId' => 9, 'reason' => 'notPermitted'],
 			['fileId' => 10, 'reason' => 'notPermitted'],
-			['fileId' => self::TEXT_FILE, 'reason' => 'notFound'],
 		]], $answer->jsonSerialize());
 	}
 

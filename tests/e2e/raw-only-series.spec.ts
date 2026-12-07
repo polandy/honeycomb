@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, resetViewState } from './cull.ts'
+import { cullFolder, resetViewState, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, rawWithCaptureTime, upload, withCaptureTime } from './files.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -35,5 +35,6 @@ test('puts a RAW-only shot into its burst\'s series by the capture time in its h
 		const byId = new Map(entries.map(({ fileId, flag }) => [fileId, flag ?? 'unflagged']))
 		return Object.fromEntries([...ids].map(([name, fileId]) => [name, byId.get(fileId)]))
 	}
-	await expect.poll(flags).toEqual({ IMG_0001: 'picked', IMG_0002: 'rejected', IMG_0003: 'rejected' })
+	await writesSettled(page)
+	expect(await flags()).toEqual({ IMG_0001: 'picked', IMG_0002: 'rejected', IMG_0003: 'rejected' })
 })

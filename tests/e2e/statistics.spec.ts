@@ -14,6 +14,16 @@ import { expectTouchTargets } from './touch-targets.ts'
 const API = '/index.php/apps/honeycomb/api/v1'
 const PHONE = { width: 390, height: 844 }
 
+/** Resolves once the server answered the app's write of the closed year-in-review hint. */
+function hintClosed(page: Page): Promise<unknown> {
+	return page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.request().postData()?.includes('year_review_hint_closed') === true)
+}
+
+/** The year whose year-in-review hint the server holds as closed. */
+async function closedYear(page: Page): Promise<unknown> {
+	return (await (await page.request.get(`${API}/view-state`, { headers: await apiHeaders(page) })).json()).viewState.year_review_hint_closed
+}
+
 test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)
 })
@@ -142,6 +152,7 @@ test('shows the year in review above the periods on the desktop', async ({ page 
 
 	const review = page.getByRole('region', { name: 'Your 2026 in honeycomb' })
 	await expect(review).toContainText('70 photos decided')
+	const closed = hintClosed(page)
 	await review.getByRole('button', { name: 'Show the year in review' }).click()
 	await expect(review.locator('.year-review__tile', { hasText: 'Busiest day' })).toContainText('40 photos decided')
 	await expect(review.locator('.year-review__tile', { hasText: 'Longest streak' })).toContainText('2 days in a row')
@@ -149,7 +160,8 @@ test('shows the year in review above the periods on the desktop', async ({ page 
 	await expect(review.locator('.year-review__day')).toHaveCount(365)
 	await expect(review.locator('.year-review__day[data-shade="3"]')).toHaveCount(1)
 	await expect(review).toContainText('Counted since Jan 1, 2026')
-	await expect.poll(async () => (await (await page.request.get(`${API}/view-state`, { headers: await apiHeaders(page) })).json()).viewState.year_review_hint_closed).toBe(2026)
+	await closed
+	expect(await closedYear(page)).toBe(2026)
 	await page.screenshot({ path: testInfo.outputPath('year-review-desktop.png'), animations: 'disabled' })
 })
 
@@ -182,9 +194,11 @@ test('shows the hint from 1 December, closes it for good', async ({ page }, test
 	const hint = page.locator('.app-navigation__hint')
 	await expect(hint).toContainText('Your 2026 in honeycomb')
 	await page.screenshot({ path: testInfo.outputPath('year-review-hint.png'), animations: 'disabled' })
+	const saved = hintClosed(page)
 	await hint.getByRole('button', { name: 'Close' }).click()
 	await expect(hint).toHaveCount(0)
-	await expect.poll(async () => (await (await page.request.get(`${API}/view-state`, { headers: await apiHeaders(page) })).json()).viewState.year_review_hint_closed).toBe(2026)
+	await saved
+	expect(await closedYear(page)).toBe(2026)
 })
 
 // spec: STATS-001.42, STATS-001.50

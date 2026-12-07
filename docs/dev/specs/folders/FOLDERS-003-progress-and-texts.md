@@ -65,8 +65,9 @@ everywhere: picked or rejected, over all photos of the folder.
 - **When** the texts are built
 - **Then** they read as the mockup: the chip and sort labels, `590 of 1,000 photos open, 1 of 18
   folders done`, `2 this month`, `41 % of all photos decided`, `Complete · not marked
-  done`, `Done 2026-11-02 · by Andy`, `Read-only`, `Updating 12 folders`, `No folders here.`, and
-  `2 roots · 18 folders · 14,120 photos` (singular for one)
+  done`, `Done 2026-11-02 · by Andy`, `Read-only`, `Updating 12 folders`, `No folders here.`,
+  `2 roots · 18 folders · 14,120 photos` (singular for one), `8 folders · 29.4 GB` (singular for
+  one) and the direction labels `A–Z`, `Z–A`, `Largest`, `Smallest`, `Least done`, `Most done`
 
 ## Out of scope
 
@@ -79,3 +80,4 @@ Rendering and the statistics page: the *Folders* screen and STATS-001.
 | 2026-11-22 | Written with M12 PR 4 |
 | 2026-12-03 | Folders without photos are counted (review 2026-12-02 U2) |
 | 2026-12-05 | The headline is one sentence of open photos and done folders (.6; review 2026-12-02 D2) |
+| 2026-12-07 | The listed folders' totals and the direction labels (.6, #222) |

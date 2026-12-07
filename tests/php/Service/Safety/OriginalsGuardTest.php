@@ -69,4 +69,36 @@ final class OriginalsGuardTest extends TestCase {
 		$this->expectException(OriginalsProtectedException::class);
 		$guard->refuse();
 	}
+
+	/** A guard over the stored `allow_permanent_delete`; null is a missing key. */
+	private function permanentGuard(?string $stored): OriginalsGuard {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(static function (string $app, string $key, string $default = '') use ($stored): string {
+			return $app === Application::APP_ID && $key === 'allow_permanent_delete' && $stored !== null ? $stored : $default;
+		});
+		return new OriginalsGuard($config, $this->logger);
+	}
+
+	/** @return array<string, array{?string, bool}> */
+	public static function permanentValues(): array {
+		return ['missing' => [null, true], 'yes' => ['yes', true], 'no' => ['no', false], 'empty' => ['', false], 'capital no' => ['No', false]];
+	}
+
+	// spec: DELETE-001.24
+	#[DataProvider('permanentValues')]
+	public function testPermanentDeleteIsAllowedByDefaultAndOnlyOnYes(?string $stored, bool $allowed): void {
+		$this->assertSame($allowed, $this->permanentGuard($stored)->permanentAllowed());
+		$this->assertSame([], $this->logger->lines);
+	}
+
+	// spec: DELETE-001.24
+	public function testAConfigThatCannotBeReadForbidsPermanentDeleteAndLogsOnce(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->expects($this->once())->method('getValueString')->willThrowException(new AppConfigTypeConflictException('stored as an integer'));
+		$guard = new OriginalsGuard($config, $this->logger);
+
+		$this->assertFalse($guard->permanentAllowed());
+		$this->assertFalse($guard->permanentAllowed());
+		$this->assertSame(['error'], array_column($this->logger->lines, 'level'));
+	}
 }

@@ -86,7 +86,7 @@ final class ApiResponse {
 		} catch (ImmichException $failure) {
 			return $this->immichResponse($failure);
 		} catch (InvalidRequestException $refused) {
-			return ApiError::Request->response(['reason' => $refused->reason->value]);
+			return ApiError::Request->response(['reason' => $refused->reason->value, ...($refused->fileId === null ? [] : ['fileId' => $refused->fileId])]);
 		} catch (\Throwable $failure) {
 			return $this->errorOf($failure);
 		}

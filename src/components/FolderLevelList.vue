@@ -22,7 +22,11 @@ const props = defineProps<{
 	level: FolderNode | null
 	entries: readonly LevelRow[]
 	own: FolderRow | null
+	/** How many entries show, the rest added as the list scrolls (FOLDERS-007.30). */
+	shown: number
 	includeSubfolders: boolean
+	/** The largest listed folder's bytes, the full width of the size bars. */
+	largest: number
 }>()
 
 const emit = defineEmits<{
@@ -45,6 +49,9 @@ const anyOpens = computed(() => props.entries.some(opensLevel))
 
 /** Each entry with the row it shows as one folder, null for a row of its subtree. */
 const items = computed(() => props.entries.map((entry) => ({ entry, single: singleRow(entry.node, props.includeSubfolders) })))
+
+/** The entries that show. */
+const shownItems = computed(() => items.value.slice(0, props.shown))
 
 /** The folder with the one filled button among the rows shown as one folder (FOLDERS-007.24). */
 const lead = computed(() => leadFolder([...(props.own === null ? [] : [props.own]), ...items.value.flatMap(({ single }) => (single === null ? [] : [single]))]))
@@ -91,6 +98,7 @@ defineExpose({ focus })
 			v-if="props.own !== null && props.level !== null"
 			:ref="rowRef(props.own.fileId)"
 			:row="props.own"
+			:largest="props.largest"
 			:label="t('honeycomb', 'Photos directly in {name}', { name: props.level.name }, undefined, PLAIN_TEXT)"
 			parent=""
 			own
@@ -102,7 +110,7 @@ defineExpose({ focus })
 			<span v-if="anyOpens" class="folder-level-list__slot" />
 		</FolderListRow>
 		<div
-			v-for="{ entry, single } in items"
+			v-for="{ entry, single } in shownItems"
 			:key="entry.node.path"
 			:class="{ 'folder-level-list__opens': opensLevel(entry) }"
 			@click="tap($event, entry)">
@@ -110,6 +118,7 @@ defineExpose({ focus })
 				v-if="single !== null"
 				:ref="rowRef(single.fileId)"
 				:row="single"
+				:largest="props.largest"
 				:label="entry.label"
 				parent=""
 				:lead="single.fileId === lead"
@@ -134,6 +143,7 @@ defineExpose({ focus })
 				:node="entry.node"
 				:label="entry.label"
 				:includeSubfolders="props.includeSubfolders"
+				:largest="props.largest"
 				@cull="emit('cull', cullSet(entry.node, props.includeSubfolders))"
 				@cullNew="emit('cullNew', cullSet(entry.node, props.includeSubfolders))"
 				@markAllDone="emit('markAllDone', entry.node)"

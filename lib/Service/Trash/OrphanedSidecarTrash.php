@@ -13,6 +13,10 @@ use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\OrphanedSidecarRule;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\AuditAction;
+use OCA\Honeycomb\Service\Safety\FileAudit;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCP\App\IAppManager;
 use OCP\Files\File;
@@ -37,6 +41,8 @@ final class OrphanedSidecarTrash {
 		private TrashNameSpacing $spacing,
 		private LoggerInterface $logger,
 		private LockWait $lockWait,
+		private FileAudit $audit,
+		private OriginalsGuard $originals,
 	) {
 	}
 
@@ -44,10 +50,12 @@ final class OrphanedSidecarTrash {
 	 * Trashes each sidecar that is still unchanged and orphaned, and reports each in the order sent.
 	 * @param array<array-key, mixed> $sidecars
 	 * @return list<array{fileId: int, result: TrashResult}>
+	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
 	 * @throws TrashBinDisabledException when deleting would not be restorable; nothing is touched
 	 */
 	public function trash(IUser $user, array $sidecars): array {
+		$this->originals->refuse();
 		$sidecars = self::parse($sidecars);
 		if (!$this->appManager->isEnabledForUser('files_trashbin', $user)) {
 			throw new TrashBinDisabledException('The trash bin is disabled for the user');
@@ -58,7 +66,9 @@ final class OrphanedSidecarTrash {
 			$file = $this->photos->sidecar($userFolder, $sidecar['fileId']);
 			$result = $file === null ? TrashResult::NotFound : $this->check($user, $file, $sidecar['etag']);
 			if ($file !== null && $result === TrashResult::Trashed) {
+				$fileId = $file->getId();
 				$result = $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->delete($file));
+				$this->audit->record(AuditAction::SidecarTrash, $user->getUID(), $fileId, $result->value);
 			}
 			$results[] = ['fileId' => $sidecar['fileId'], 'result' => $result];
 		}

@@ -3,14 +3,18 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { FolderFilter, FolderSort } from '../logic/folder-list.ts'
+import type { FolderFilter, FolderSort, SortDirection } from '../logic/folder-list.ts'
 
-import { DASH, filterLabel, sortLabel } from '../folders/folders-text.ts'
+import { computed } from 'vue'
+import { DASH, directionLabel, filterLabel, sortLabel } from '../folders/folders-text.ts'
+import { chooseSort, defaultDirection, FOLDER_SORTS } from '../logic/folder-list.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 
 const filter = defineModel<FolderFilter>('filter', { required: true })
 
 const sort = defineModel<FolderSort>('sort', { required: true })
+
+const direction = defineModel<SortDirection>('direction', { required: true })
 
 const props = defineProps<{
 	/** How many rows each filter keeps. */
@@ -20,7 +24,21 @@ const props = defineProps<{
 }>()
 
 const FILTERS: readonly FolderFilter[] = ['all', 'suggested', 'new']
-const SORTS: readonly FolderSort[] = ['suggested', 'undecided', 'largest', 'oldest', 'newest', 'name']
+
+/** The direction button's text, a dash for a sort without a direction (FOLDERS-002.11). */
+const directionText = computed(() => directionLabel(sort.value, direction.value) ?? DASH)
+const fixed = computed(() => defaultDirection(sort.value) === null)
+
+/** A sort from the menu starts in its default direction. */
+function chooseFromMenu(chosen: FolderSort) {
+	sort.value = chosen
+	direction.value = defaultDirection(chosen) ?? 'ascending'
+}
+
+/** Flips the direction of *Name*, *Size* and *Progress*. */
+function flip() {
+	direction.value = chooseSort({ sort: sort.value, direction: direction.value }, sort.value).direction
+}
 </script>
 
 <template>
@@ -40,12 +58,23 @@ const SORTS: readonly FolderSort[] = ['suggested', 'undecided', 'largest', 'olde
 				</button>
 			</div>
 		</div>
-		<label v-if="filter !== 'all'" class="folder-filters__sort">
-			<span>{{ t('honeycomb', 'Sort') }}</span>
-			<select v-model="sort">
-				<option v-for="each in SORTS" :key="each" :value="each">{{ sortLabel(each) }}</option>
-			</select>
-		</label>
+		<div v-if="filter !== 'all'" class="folder-filters__sort">
+			<label class="folder-filters__sort-label">
+				<span>{{ t('honeycomb', 'Sort') }}</span>
+				<select :value="sort" @change="chooseFromMenu(($event.target as HTMLSelectElement).value as FolderSort)">
+					<option v-for="each in FOLDER_SORTS" :key="each" :value="each">{{ sortLabel(each) }}</option>
+				</select>
+			</label>
+			<button
+				type="button"
+				class="folder-filters__direction"
+				:disabled="fixed"
+				:aria-label="t('honeycomb', 'Sort direction: {direction}', { direction: directionText })"
+				@click="flip">
+				<span v-if="!fixed" aria-hidden="true">{{ direction === 'ascending' ? '↑' : '↓' }}</span>
+				{{ directionText }}
+			</button>
+		</div>
 	</div>
 </template>
 
@@ -75,6 +104,19 @@ const SORTS: readonly FolderSort[] = ['suggested', 'undecided', 'largest', 'olde
 	gap: calc(2 * var(--default-grid-baseline));
 	margin-inline-start: auto;
 	color: var(--color-text-maxcontrast);
+}
+
+.folder-filters__sort-label {
+	display: flex;
+	align-items: center;
+	gap: calc(2 * var(--default-grid-baseline));
+}
+
+.folder-filters__direction {
+	min-height: var(--default-clickable-area);
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .folder-filters__sort select {

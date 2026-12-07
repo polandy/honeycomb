@@ -16,6 +16,8 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\AuditAction;
+use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Stats\StatsService;
@@ -48,6 +50,7 @@ final class TrashService {
 		private LockWait $lockWait,
 		private StorageFreshness $freshness,
 		private OriginalsGuard $originals,
+		private FileAudit $audit,
 	) {
 	}
 
@@ -198,9 +201,16 @@ final class TrashService {
 		}
 	}
 
-	/** Deletes the file, which the trash bin keeps unless `$done` is `Deleted`, and returns `$done` or the failure; a delete for good is logged without the path (DELETE-001.14). */
+	/** Deletes the file, which the trash bin keeps unless `$done` is `Deleted`, and returns `$done` or the failure, audited once. */
 	private function deleteFile(IUser $user, File $file, TrashResult $done): TrashResult {
 		$fileId = $file->getId();
+		$result = $this->tryDelete($user, $file, $fileId, $done);
+		$this->audit->record($done === TrashResult::Deleted ? AuditAction::Delete : AuditAction::Trash, $user->getUID(), $fileId, $result->value);
+		return $result;
+	}
+
+	/** The delete itself; one for good is logged without the path (DELETE-001.14). */
+	private function tryDelete(IUser $user, File $file, int $fileId, TrashResult $done): TrashResult {
 		try {
 			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $file->delete(...));
 			if ($done === TrashResult::Deleted) {
@@ -259,7 +269,7 @@ final class TrashService {
 		if ($refusal === null) {
 			return [$node, TrashResult::Trashed];
 		}
-		if (!$file['permanent']) {
+		if (!$file['permanent'] || !$this->originals->permanentAllowed()) {
 			return $refusal;
 		}
 		return $this->freshness->rescan($node) === $file['etag'] ? [$node, TrashResult::Deleted] : TrashResult::Changed;

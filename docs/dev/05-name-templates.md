@@ -19,7 +19,7 @@ are written so Framehive can adopt them; what honeycomb adds or restricts is mar
 
 | Token | Value |
 |---|---|
-| `{date:<fmt>}` | Capture time. Codes `%Y` `%y` `%m` `%d` `%j` `%H` `%M` `%S`. A format may not contain `/`. *Restricts Framehive:* no `%%`. |
+| `{date:<fmt>}` | Capture time. Codes `%Y` `%y` `%m` `%d` `%j` `%H` `%M` `%S` and `%B`, the full month name in the user's Nextcloud language (`Januar`, `January`), sanitised like any value (`März` becomes `Maerz`); where that leaves no Latin letter (Russian, Japanese), the English name. A format may not contain `/`. *Restricts Framehive:* no `%%`. *Added; Framehive does not support `%B`.* |
 | `{name}` | The original base name, e.g. `DSCF1234`. |
 | `{ext}` | Each file's own extension, e.g. `RAF`, `JPG`, `NEF.xmp`. |
 | `{number}`, `{number:N}` | The trailing digits of the original name; `N` (1–6) keeps the last N digits, zero-padded. A name without trailing digits takes the sequence instead, and the move dialog notes it (ADR 0064). |
@@ -28,7 +28,9 @@ are written so Framehive can adopt them; what honeycomb adds or restricts is mar
 | `{make}` | EXIF `Make`, e.g. `FUJIFILM`. *Added; Framehive lacks it.* |
 | `{job}` | The job code typed in the move dialog, e.g. `Hochzeit-Mueller` (MOVE-005). The settings preview shows `Job`. |
 
-`{name}`, `{ext}`, `{camera}`, `{make}` and `{job}` take `:lower` or `:upper`. Framehive's
+`{name}`, `{ext}`, `{camera}`, `{make}`, `{job}` and `{date:<fmt>}` take `:lower` or
+`:upper`, which cases the whole rendered date (`{date:%m_%B:lower}` gives `01_januar`,
+`{date:%B:upper}` gives `JANUAR`). Framehive's
 import-only tokens (`{imported}`, its stored sequence counters) are not offered.
 
 ## Values
@@ -66,6 +68,10 @@ Paths are compared case-insensitively.
 | By day | `{date:%Y}/{date:%Y-%m-%d}/{date:%H%M%S}_{camera}_{name}.{ext}` | `2026/2026-11-09/143205_X-T5_DSCF1234.RAF` |
 | Job and number | `{job}/{job}_{seq:3}_{number}.{ext}` | `Zoo/Zoo_007_1234.RAF` |
 | Keep names | `{name}.{ext}` | `DSCF1234.RAF` |
+
+A template with the month name, for a German user and a photo of 2026-01-06 10:15:
+`{date:%Y}/{date:%m}_{date:%B}/{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number}.{ext}` gives
+`2026/01_Januar/3_koenigs-tag/20260106-101500_3_koenigs-tag_1234.jpg`.
 
 The default keeps the job code and the camera's original number in the file name, so a file
 still names its shoot and can be found by its number after it leaves the folder (ADR 0064). Two

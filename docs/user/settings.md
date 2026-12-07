@@ -61,6 +61,8 @@ Changing a list pairs the open folders again at once; your decisions stay.
   of a photo, sidecars included, get the same new name. Choose a preset (*By day and job*, *By
   job*, *By day*, *Job and number*, *Keep names*) or type your own. A template is text and
   `{tokens}` such as `{name}`, `{number}`, `{seq:3}`, `{date:%Y-%m-%d}`, `{camera}` and `{ext}`,
+  `{date:%B}` writes the month name in your language (`Januar`, `Maerz`; `{date:%B:lower}` gives
+  `januar`; other scripts fall back to English),
   and `/` starts a new folder. A valid template is saved as you type. An invalid one is marked
   where the problem is, and moving keeps using the last valid template. The move dialog offers
   the same choice for each move and saves it here unless you turn *Remember* off. With `{job}` in
@@ -91,7 +93,9 @@ Changing a list pairs the open folders again at once; your decisions stay.
 - **Clear cache:** honeycomb remembers what it read from your XMP sidecars and JPEGs, so a folder
   opens fast. *Clear cache* removes that at once; the next visit of a folder reads its files
   again. The visual hashes and sharpness values of your photos stay, as every user who reaches
-  a photo shares them. Your sidecars, decisions and tags stay. A message
-  says when the cache is cleared or could not be.
+  a photo shares them. Your sidecars, decisions and tags stay. While it works the button says
+  *Clearing the cache…* and takes no second press; a message says when the cache is cleared or
+  could not be.
 - **Clean up orphaned data** (admins only): removes the picks and rejects of files that were
-  deleted or lie in a trash bin, for every user, and says how many entries went.
+  deleted or lie in a trash bin, for every user, and says how many entries went. While it works
+  the button says *Cleaning up…*.

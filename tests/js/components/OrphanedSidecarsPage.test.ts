@@ -9,7 +9,7 @@ import FolderTree from '../../../src/components/FolderTree.vue'
 import OrphanedSidecarsPage from '../../../src/components/OrphanedSidecarsPage.vue'
 import { fakePageNavigation } from '../page-navigation.ts'
 
-vi.mock('../../../src/shared/logger.ts', () => ({ logger: { error: vi.fn() } }))
+vi.mock('../../../src/shared/logger.ts', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 
 const sidecar = (fileId: number, path: string, size: number): OrphanedSidecar => ({ fileId, etag: `etag-${fileId}`, path, size })
 
@@ -20,11 +20,13 @@ function seams() {
 			? { sidecars: [sidecar(1, '/Photos/a.xmp', 1024), sidecar(2, '/Photos/b.CR2.xmp', 1024)], nextCursor: '/' }
 			: { sidecars: [sidecar(3, '/Photos/2024/c.xmp', 2048)], nextCursor: null })),
 		trash: vi.fn(async (sidecars: readonly { fileId: number }[]): Promise<OrphanedSidecarAnswer[]> => sidecars.map(({ fileId }) => ({ fileId, result: fileId === 2 ? 'notOrphaned' : 'trashed' }))),
+		wait: vi.fn(async () => {}),
+		now: () => 0,
 	}
 }
 
-function mountPage(fake = seams(), roots: string[] = []) {
-	return mount(OrphanedSidecarsPage, { props: { seams: fake, listFolders: async () => [], roots, navigation: fakePageNavigation().seams } })
+function mountPage(fake = seams(), roots: string[] = [], protectedOriginals = false) {
+	return mount(OrphanedSidecarsPage, { props: { seams: fake, listFolders: async () => [], roots, protectedOriginals, navigation: fakePageNavigation().seams } })
 }
 
 const button = (wrapper: ReturnType<typeof mountPage>, label: string) => wrapper.findAll('button').find((each) => each.text() === label)
@@ -36,6 +38,27 @@ async function scanIn(wrapper: ReturnType<typeof mountPage>, path = '/Photos') {
 }
 
 describe('OrphanedSidecarsPage', () => {
+	// spec: XMP-009.18
+	it('does not offer the move while the admin protects the originals, and says why', async () => {
+		const wrapper = mountPage(seams(), [], true)
+
+		await scanIn(wrapper)
+
+		expect(wrapper.text()).toContain('3 orphaned sidecars, 4 kB')
+		expect(wrapper.findAll('button').some((each) => each.text().startsWith('Move'))).toBe(false)
+		expect(wrapper.text()).toContain('Deleting and moving is turned off by the administrator.')
+	})
+
+	// spec: XMP-009.18
+	it('offers the move while the originals are not protected', async () => {
+		const wrapper = mountPage()
+
+		await scanIn(wrapper)
+
+		expect(wrapper.findAll('button').some((each) => each.text().startsWith('Move'))).toBe(true)
+		expect(wrapper.text()).not.toContain('turned off by the administrator')
+	})
+
 	// spec: XMP-009.11
 	it('lists the orphans of a chosen folder by folder with count and size, and the total', async () => {
 		const fake = seams()
@@ -100,16 +123,17 @@ describe('OrphanedSidecarsPage', () => {
 	// spec: XMP-009.12
 	it('says when a request failed', async () => {
 		const fake = seams()
-		fake.trash.mockRejectedValueOnce(new Error('offline'))
+		fake.trash.mockRejectedValue(new Error('offline'))
 		const wrapper = mountPage(fake)
 		await scanIn(wrapper)
 
 		await button(wrapper, 'Move 3 sidecars to trash')!.trigger('click')
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('0 moved to the trash bin, 3 skipped')
-		expect(wrapper.text()).toContain('Could not reach the server; the sidecars not sent stay where they are.')
-		expect(wrapper.find('.orphaned-sidecars__skipped').text()).toContain('Not sent, because a request failed')
+		expect(fake.trash).toHaveBeenCalledTimes(2)
+		expect(wrapper.text()).toContain('0 moved to the trash bin, 0 skipped')
+		expect(wrapper.text()).toContain('3 sidecars got no answer from the server; find orphaned sidecars again to see which stayed.')
+		expect(wrapper.find('.orphaned-sidecars__skipped').exists()).toBe(false)
 	})
 
 	// spec: XMP-009.11

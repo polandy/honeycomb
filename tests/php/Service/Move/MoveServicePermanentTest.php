@@ -44,7 +44,7 @@ final class MoveServicePermanentTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string|\Stringable $message, array $context = []): void {
 			$this->warnings[] = [(string)$message, $context];
 		});
-		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $logger, $this->stats(), $this->treeTrashBin('800'), new LockWait(new FakeClock()), $this->originalsGuard());
+		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $logger, $this->stats(), $this->treeTrashBin('800'), new LockWait(new FakeClock()), $this->originalsGuard(), $this->fileAudit());
 	}
 
 	/** @return array{fileId: int, etag: string, path: string, replace: array{fileId: int, etag: string, permanent: bool}} */
@@ -102,5 +102,31 @@ final class MoveServicePermanentTest extends TestCase {
 			$this->assertSame([], $this->trashed);
 			$this->assertSame('/In/A.JPG', $this->files[2]);
 		}
+	}
+
+	// spec: MOVE-002.21
+	public function testWhilePermanentDeleteIsOffAReplaceMarkedPermanentIsRefusedLikeOneWithoutTheFlagAndNothingIsDeleted(): void {
+		$this->allowPermanentDelete = 'no';
+		$this->addFiles([2 => '/In/A.JPG', 9 => '/Out/A.JPG']);
+		$this->noTrashBin[9] = true;
+
+		$results = $this->service()->move($this->treeUser(), [[self::replacing(2, '/Out/A.JPG', 9)]]);
+
+		$this->assertSame([[['fileId' => 2, 'result' => 'noTrashBin', 'replaced' => false]]], json_decode(json_encode($results, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR));
+		$this->assertSame([], $this->trashed);
+		$this->assertSame('/In/A.JPG', $this->files[2]);
+		$this->assertSame([], $this->warnings);
+	}
+
+	// spec: MOVE-002.21
+	public function testWhilePermanentDeleteIsOnTheSameReplaceDeletesForGood(): void {
+		$this->allowPermanentDelete = 'yes';
+		$this->addFiles([2 => '/In/A.JPG', 9 => '/Out/A.JPG']);
+		$this->noTrashBin[9] = true;
+
+		$results = $this->service()->move($this->treeUser(), [[self::replacing(2, '/Out/A.JPG', 9)]]);
+
+		$this->assertSame([[self::replaced(2, '/Out/A.JPG')]], json_decode(json_encode($results, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR));
+		$this->assertSame([9], $this->trashed);
 	}
 }

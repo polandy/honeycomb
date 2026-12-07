@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, resetViewState } from './cull.ts'
+import { cullFolder, resetViewState, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -62,12 +62,14 @@ test('picks the shown photo by Shift+P, rejects every other photo of its series,
 		const byId = new Map(entries.map(({ fileId, flag }) => [fileId, flag ?? 'unflagged']))
 		return Object.fromEntries([...ids].map(([name, fileId]) => [name, byId.get(fileId)]))
 	}
-	await expect.poll(flags).toEqual({ IMG_0001: 'rejected', IMG_0002: 'picked', IMG_0003: 'rejected', IMG_0004: 'unflagged' })
+	await writesSettled(page)
+	expect(await flags()).toEqual({ IMG_0001: 'rejected', IMG_0002: 'picked', IMG_0003: 'rejected', IMG_0004: 'unflagged' })
 
 	await page.keyboard.press('Control+z')
 
 	await expect.poll(() => tileFlags(page)).toEqual({ IMG_0001: 'picked', IMG_0002: 'none', IMG_0003: 'none', IMG_0004: 'none' })
-	await expect.poll(flags).toEqual({ IMG_0001: 'picked', IMG_0002: 'unflagged', IMG_0003: 'unflagged', IMG_0004: 'unflagged' })
+	await writesSettled(page)
+	expect(await flags()).toEqual({ IMG_0001: 'picked', IMG_0002: 'unflagged', IMG_0003: 'unflagged', IMG_0004: 'unflagged' })
 })
 
 // spec: KEYS-001.13

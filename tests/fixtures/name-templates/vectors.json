@@ -11,6 +11,8 @@
   "valid": [
     "{date:%Y}/{date:%Y-%m-%d}/{date:%H%M%S}_{camera}_{name}.{ext}",
     "{date:%Y}/{date:%Y-%m-%d}/{date:%Y%m%d-%H%M%S}_{camera}_{name}.{ext}",
+    "{date:%Y}/{date:%m}_{date:%B}/{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number}.{ext}",
+    "{date:%m_%B:lower}/{date:%B:upper}/{name}.{ext}",
     "{name}.{ext}",
     "{date:%y%j}/{make:upper}-{camera:lower}_{number:4}.{ext:lower}",
     "{ext}/{name:upper}_{number}.{ext:upper}",
@@ -50,6 +52,9 @@
     { "name": "a date without format", "template": "{date}/{name}.{ext}", "problem": "date-format", "column": 1 },
     { "name": "an empty date format", "template": "{date:}/{name}.{ext}", "problem": "date-format", "column": 1 },
     { "name": "a literal percent sign", "template": "x{date:%Y%%}/{name}.{ext}", "problem": "date-format", "column": 10 },
+    { "name": "an unknown date modifier", "template": "{date:%Y:title}/{name}.{ext}", "problem": "character", "column": 9 },
+    { "name": "a date modifier without format", "template": "{date::lower}/{name}.{ext}", "problem": "date-format", "column": 1 },
+    { "name": "a lowercase month code", "template": "{date:%b}/{name}.{ext}", "problem": "date-format", "column": 7 },
     { "name": "an unknown date code", "template": "{date:%Q}/{name}.{ext}", "problem": "date-format", "column": 7 },
     { "name": "a trailing percent sign", "template": "{date:%Y%}/{name}.{ext}", "problem": "date-format", "column": 9 },
     { "name": "a slash in a date format", "template": "{date:%Y/%m}/{name}.{ext}", "problem": "date-format", "column": 9 },

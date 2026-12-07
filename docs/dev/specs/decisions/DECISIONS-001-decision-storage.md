@@ -26,8 +26,10 @@ ADR 0054 moved the rows into `honeycomb_decisions`, the decision table that the 
   the injected clock, one row per member file id, shared by every user, of the source `file`. It
   notes in `updated_by` who saved or took it over last, for information only: nothing reads it to
   decide what a user sees, and deleting that user empties it and keeps the row (.37). The flags
-  never read, change, carry or sweep a row of another source (.36). A row is never removed because
-  it is back at the default: an *unflagged* row says the photo was taken over (XMP-003.1).
+  never read, change, carry or sweep a row of another source (.36). A save of *unflagged* without
+  *Keep RAW*, the default, removes the row instead of storing it (.47); a take-over still stores an
+  *unflagged* row (XMP-003.34), and a row stating *unflagged* from an older version reads like a
+  missing one.
 - The listing carries each entry's `flag`, `keepRaw`, `flagUpdated` and `sidecarEtag`, `null`
   without a row (LISTING-001.18). There is no lookup of arbitrary file ids.
 - `sidecar_etag` is the ETag of the member's sidecar as honeycomb last knew it (ADR 0056). A save
@@ -387,6 +389,26 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   the given order, and nothing of the others; more than 60,000 ids, a file id given twice or one
   that is not a positive integer answers `400`
 
+### DECISIONS-001.49 – A save refuses an entry that is no photo
+
+- **Given** a save through `PUT /api/v1/flags` with a photo and an entry the user reaches that is
+  no photo (an XMP sidecar or a text file)
+- **When** it is sent
+- **Then** the answer is `400` with `{"error": "request", "reason": "not-a-photo", "fileId": <the
+  entry's id>}` and nothing of the request is written; a file id the user does not reach stays a
+  `notFound` skip
+
+### DECISIONS-001.50 – Cleaning up flags of files that are no photo
+
+- **Given** flag rows of an XMP sidecar, of a text file and of a photo
+- **When** an admin runs `occ honeycomb:cleanup --non-photos --dry-run`
+- **Then** it prints how many rows it would remove (the first two) and removes none
+
+- **Given** the same rows
+- **When** an admin runs `occ honeycomb:cleanup --non-photos`
+- **Then** the first two rows are gone, the photo's stays, and the command prints how many it
+  removed; run again it removes none
+
 ### DECISIONS-001.46 – Deleting everything needs a yes or --force
 
 - **Given** rows in the honeycomb tables
@@ -400,6 +422,30 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
 - **Then** nothing is deleted, one line names `--force` and the command exits `1`; with `--force`
   it deletes without asking, and `--dry-run` never asks; `occ honeycomb:stats:reset` asks
   through the same class (STATS-001.3)
+
+### DECISIONS-001.47 – Unflagging removes the row
+
+- **Given** rows for a rejected file with *Keep RAW*, a picked file and a picked file with *Keep RAW*
+- **When** the user saves *unflagged* without *Keep RAW* for the first, and *unflagged* with
+  *Keep RAW* for the third
+- **Then** the first row is gone, the second stays, the third keeps its row stating *unflagged* and
+  *Keep RAW*; saving it for a file without a row stores none; a row stating *unflagged* that an older
+  version stored reads as *unflagged*, the same as a missing row. The sidecar writer is unchanged
+  (XMP-003.40): *unflagged* removes the flag fields from the sidecar. With the setting off or a
+  failed sidecar write the sidecar keeps its pick, which the cull takes over again as long as the
+  file has no row (XMP-003.34)
+
+### DECISIONS-001.48 – Cleaning up the stored unflagged rows
+
+- **Given** rows stating *unflagged* without *Keep RAW*, one stating *unflagged* with *Keep RAW*, one
+  picked, and an Immich row stating *unflagged*
+- **When** an admin runs `occ honeycomb:cleanup --unflagged --dry-run`, then without `--dry-run`
+- **Then** the dry run prints how many rows would go and removes none; the real run removes the
+  first kind only and prints how many it removed; no migration or job does this
+- **Given** `--unflagged` together with `--all` or `--drop`, or `--dry-run` alone
+- **When** an admin runs the command
+- **Then** it fails naming the rule (*--unflagged cannot go with --all or --drop.*, *--dry-run needs
+  --all or --unflagged.*) and removes nothing
 
 ## Out of scope
 
@@ -431,3 +477,5 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-05 | A large save is sent in requests of at most 2,000 files (.43, review H11) |
 | 2026-12-06 | A save without an answer is settled by looking up the server's flags (.44, .45, arch review H17) |
 | 2026-12-06 | `cleanup --all` and `--drop` ask first and need `--force` without a terminal (.46, arch review H20) |
+| 2026-12-06 | A save refuses an entry that is no photo whole with `not-a-photo`; `cleanup --non-photos` removes such rows (.49, .50) |
+| 2026-12-06 | A save of *unflagged* removes the row; `cleanup --unflagged` removes the stored ones (.47, .48) |
