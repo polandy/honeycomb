@@ -54,7 +54,7 @@ describe('useMoveFlow: replace for good', () => {
 
 	// spec: MOVE-004.23
 	it('keeps the photo on Cancel and reports it', async () => {
-		const { moving, pictures, single, sunset, sent, toasts } = await confirmed()
+		const { moving, pictures, single, sunset, sent, errors } = await confirmed()
 
 		moving.cancelWarning()
 
@@ -62,7 +62,7 @@ describe('useMoveFlow: replace for good', () => {
 		expect(moving.warning.value).toBeNull()
 		expect(pictures.value).toEqual([single, sunset])
 		expect(moving.report.value!.failed).toEqual([expect.objectContaining({ result: 'tooLarge' })])
-		expect(toasts.at(-1)!.message).toBe('Moved 2 files to Out · 1 failed')
+		expect(errors).toEqual(['Moved 2 files to Out · 1 failed'])
 	})
 
 	// spec: MOVE-004.22

@@ -20,6 +20,13 @@ const emit = defineEmits<{
 	/** Opens the view of the job of the kind. */
 	open: [kind: JobKind]
 }>()
+
+/** A job with a result of its own shows it; the others open their view. */
+function open(kind: JobKind) {
+	if (!props.jobs.open(kind)) {
+		emit('open', kind)
+	}
+}
 </script>
 
 <template>
@@ -39,7 +46,7 @@ const emit = defineEmits<{
 				:indeterminate="row.total === null" />
 			<span v-if="row.detail !== ''" class="job-list__detail">{{ row.detail }}</span>
 			<div class="job-list__actions">
-				<NcButton v-if="row.status === 'running' && row.pausable !== false" size="small" @click="props.jobs.pause(row.kind)">
+				<NcButton v-if="row.status === 'running' && row.pausable !== false && props.jobs.canPause(row.kind)" size="small" @click="props.jobs.pause(row.kind)">
 					{{ t('honeycomb', 'Pause') }}
 				</NcButton>
 				<NcButton v-if="row.status === 'paused'" size="small" @click="props.jobs.resume(row.kind)">
@@ -48,7 +55,7 @@ const emit = defineEmits<{
 				<NcButton v-if="['running', 'pausing', 'paused'].includes(row.status)" size="small" @click="props.jobs.stop(row.kind)">
 					{{ t('honeycomb', 'Stop') }}
 				</NcButton>
-				<NcButton size="small" variant="tertiary" @click="emit('open', row.kind)">
+				<NcButton size="small" variant="tertiary" @click="open(row.kind)">
 					{{ t('honeycomb', 'Open') }}
 				</NcButton>
 				<NcButton

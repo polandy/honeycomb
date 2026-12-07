@@ -38,8 +38,10 @@ export function moveFlow(answer: Answer = allMoved(), { held = [] as string[], t
 	const settings = shallowRef<Settings>({ ...DEFAULT_SETTINGS, moveFavourites: ['/Fav'], moveRecent: recent, moveTemplate: template })
 	const toasts: { message: string, action: ToastAction | null }[] = []
 	const errors: string[] = []
+	const errorActions: (ToastAction | null)[] = []
 	const sent: MoveRequestFile[][][] = []
 	const probed: string[][] = []
+	const reloads: true[] = []
 	const sources: string[][] = []
 	const storageOf = (path: string) => storages[path] ?? '/'
 	const listing = ref<object>({})
@@ -77,12 +79,16 @@ export function moveFlow(answer: Answer = allMoved(), { held = [] as string[], t
 		loupe,
 		listing: () => listing.value,
 		toast: (message, action = null) => toasts.push({ message, action }),
-		error: (message) => errors.push(message),
+		error: (message, action = null) => {
+			errors.push(message)
+			errorActions.push(action)
+		},
+		reload: () => reloads.push(true),
 		blocked: () => blocked,
 		offset: () => 0,
 		chunks,
 		record,
 	})
 	const [pair, single, sunset] = pictures.value as [Picture<ListingEntry>, Picture<ListingEntry>, Picture<ListingEntry>]
-	return { moving, pictures, entries, settings, toasts, errors, sent, probed, sources, loupe, listing, pair, single, sunset }
+	return { moving, pictures, entries, settings, toasts, errors, errorActions, reloads, sent, probed, sources, loupe, listing, pair, single, sunset }
 }

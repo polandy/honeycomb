@@ -158,6 +158,8 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
 				const report = page.getByRole('dialog', { name: 'Move finished with errors' })
 				await expect(report).toBeVisible()
 				await expect(report).toContainText('IMG_0002')
+				// The error toast of the partial move stays and covers the footer on a phone.
+				await page.getByRole('alert').filter({ hasText: '1 failed' }).getByRole('button', { name: 'Close' }).click()
 				await report.getByRole('button', { name: 'Close' }).click()
 				await expect(report).toBeHidden()
 			})

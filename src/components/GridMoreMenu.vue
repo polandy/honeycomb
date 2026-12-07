@@ -28,6 +28,8 @@ const props = withDefaults(defineProps<{
 	xmpToWrite: number
 	/** How many pictures the move item opens the move dialog on. */
 	movable: number
+	/** Why the move items wait, shown as their title; null when they may run. */
+	moveBlocked?: string | null
 	/** How many pictures of the folder set *Move all* opens the move dialog on. */
 	allMovable: number
 	/** Whether a filter is on, which makes *Move picks* *Move filtered*. */
@@ -149,7 +151,8 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="movable === 0"
+					:disabled="movable === 0 || moveBlocked !== null"
+					:title="moveBlocked ?? undefined"
 					@click="emit('move')">
 					<template #icon>
 						<AppIcon name="folder" />
@@ -161,7 +164,8 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="allMovable === 0"
+					:disabled="allMovable === 0 || moveBlocked !== null"
+					:title="moveBlocked ?? undefined"
 					@click="emit('moveAll')">
 					<template #icon>
 						<AppIcon name="folder" />

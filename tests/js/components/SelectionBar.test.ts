@@ -18,6 +18,21 @@ describe('SelectionBar', () => {
 		expect(enabled).toEqual(['Move…', 'Delete…'])
 		expect(wrapper.find('.action-bar__note').exists()).toBe(true)
 	})
+	// spec: MOVE-004.41
+	it('disables Move and Delete with the reason while a move runs', () => {
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, moveBlocked: 'Moving is running', deleteBlocked: 'Moving is running', seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
+		const blocked = wrapper.findAll('button').filter((found) => found.attributes('title') === 'Moving is running')
+
+		expect(blocked.map((found) => [found.text(), found.attributes('disabled') !== undefined])).toEqual([['Move…', true], ['Delete…', true]])
+	})
+	// spec: MOVE-004.41
+	it('keeps Delete usable when only Move waits', () => {
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, moveBlocked: 'Moving is running', deleteBlocked: null, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
+		const enabled = wrapper.findAll('button').filter((found) => found.attributes('disabled') === undefined).map((found) => found.text())
+
+		expect(enabled).toContain('Delete…')
+		expect(enabled).not.toContain('Move…')
+	})
 	// spec: DELETE-002.37, MOVE-004.31
 	it('shows no Move or Delete while originals are protected', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, originalsProtected: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })

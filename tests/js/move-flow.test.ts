@@ -214,7 +214,7 @@ describe('useMoveFlow: moving and undo', () => {
 
 	// spec: MOVE-004.12
 	it('reports the files that failed', async () => {
-		const { moving, pair, single, pictures, toasts } = moveFlow(async (request) => request.map((files) => files.map(({ fileId, path }) => (fileId === 4 ? { fileId, result: 'locked', replaced: false } : { fileId, result: 'moved', replaced: false, path, newFileId: fileId, etag: 'm' }))))
+		const { moving, pair, single, pictures, errors } = moveFlow(async (request) => request.map((files) => files.map(({ fileId, path }) => (fileId === 4 ? { fileId, result: 'locked', replaced: false } : { fileId, result: 'moved', replaced: false, path, newFileId: fileId, etag: 'm' }))))
 		moving.open([pair, single])
 		moving.choose('/Out')
 		await flushPromises()
@@ -223,7 +223,7 @@ describe('useMoveFlow: moving and undo', () => {
 
 		expect(pictures.value.map((picture) => picture.baseName)).toEqual(['IMG_2', 'sunset'])
 		expect(moving.report.value!.failed).toEqual([expect.objectContaining({ result: 'locked' })])
-		expect(toasts.at(-1)!.message).toBe('Moved 2 files to Out · 1 failed')
+		expect(errors).toEqual(['Moved 2 files to Out · 1 failed'])
 
 		moving.closeReport()
 		expect(moving.report.value).toBeNull()
@@ -231,14 +231,14 @@ describe('useMoveFlow: moving and undo', () => {
 
 	// spec: MOVE-004.12
 	it('offers no Undo when nothing moved', async () => {
-		const { moving, single, toasts, settings } = moveFlow(async (request) => request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'locked', replaced: false }))))
+		const { moving, single, errorActions, settings } = moveFlow(async (request) => request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'locked', replaced: false }))))
 		moving.open([single])
 		moving.choose('/Out')
 		await flushPromises()
 
 		await moving.confirm()
 
-		expect(toasts.at(-1)!.action).toBeNull()
+		expect(errorActions.at(-1)).toBeNull()
 		expect(settings.value.moveRecent).toEqual(['/Old', '/Fav'])
 	})
 
