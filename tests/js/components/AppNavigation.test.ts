@@ -274,7 +274,9 @@ describe('AppNavigation', () => {
 		expect(indicator.props('narrow')).toBe(false)
 		expect(wrapper.find('.app-navigation__footer').html().indexOf('data-jobs-trigger')).toBeLessThan(wrapper.find('.app-navigation__footer').html().indexOf(`${MARK}Settings`))
 		indicator.vm.$emit('open', 'similarity')
-		expect(wrapper.emitted('openJob')).toEqual([['similarity']])
+		expect(wrapper.emitted('openPage')).toEqual([['similarity']])
+		indicator.vm.$emit('open', 'trash')
+		expect(wrapper.emitted('openJob')).toEqual([['trash']])
 		isMobile.value = true
 		await wrapper.vm.$nextTick()
 		expect(indicator.props('narrow')).toBe(true)

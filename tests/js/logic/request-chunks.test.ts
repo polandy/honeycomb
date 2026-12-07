@@ -97,7 +97,7 @@ describe('sendInChunks: Stop', () => {
 
 	// spec: MOVE-004.38
 	it('sends everything when Stop is never pressed', async () => {
-		const result = await sendInChunks([[1], [2]], answer, () => undefined, { pictures: 1, files: 4 }, () => false)
+		const result = await sendInChunks([[1], [2]], answer, () => undefined, { pictures: 1, files: 4 }, { stopped: () => false })
 
 		expect(result.answers).toEqual([['done-1'], ['done-2']])
 		expect(result.unsent).toEqual([])

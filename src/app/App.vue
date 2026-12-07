@@ -223,12 +223,10 @@ function leaveToFolders() {
 	recent.cancel()
 	home.back()
 }
-/** Opens the view of a background job: the trash run's dialog, else its in-app page. */
+/** Opens the trash run's dialog from its job row. */
 function openJob(kind: JobKind) {
 	if (kind === 'trash') {
 		deleting.showRun()
-	} else {
-		openPage(kind)
 	}
 }
 

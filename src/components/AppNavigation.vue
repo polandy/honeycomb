@@ -99,8 +99,13 @@ function closeOnNarrowScreen() {
 /** The page of a job that has one; a move has none. */
 const JOB_PAGES: Readonly<Partial<Record<JobKind, Page>>> = { similarity: 'similarity', 'orphaned-sidecars': 'orphaned-sidecars' }
 
-/** Opens the page of a job. */
+/** Opens the page of a job; the trash run has none, so its dialog opens through the app. */
 function openJob(kind: JobKind) {
+	if (kind === 'trash') {
+		closeOnNarrowScreen()
+		emit('openJob', kind)
+		return
+	}
 	const page = JOB_PAGES[kind]
 	if (page !== undefined) {
 		closeOnNarrowScreen()
