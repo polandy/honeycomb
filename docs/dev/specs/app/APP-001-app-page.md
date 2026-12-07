@@ -9,7 +9,8 @@
 
 honeycomb is a Nextcloud app with one cull page and three pages of their own: *Similarity*,
 *Statistics* and *Orphaned sidecars*, of which *Similarity* and *Orphaned sidecars* are views
-inside the app. A user reaches it from Nextcloud's navigation and starts on *Folders*; every page shares one layout with the honeycomb navigation beside it.
+inside the app. A user reaches it from Nextcloud's navigation and starts on
+*Folders*; every page shares one layout with the honeycomb navigation beside it.
 
 ## Behaviour
 
