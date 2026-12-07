@@ -3,8 +3,8 @@
 import type { ImmichFilters } from '../../../src/logic/immich-filters.ts'
 
 import { describe, expect, it } from 'vitest'
-import { readImmichFilters, storedFiltersOf, storedImmichFilters } from '../../../src/logic/immich-filter-storage.ts'
-import { defaultImmichFilters } from '../../../src/logic/immich-filters.ts'
+import { filtersPatch, readImmichFilters, storedFiltersOf, storedImmichFilters } from '../../../src/logic/immich-filter-storage.ts'
+import { defaultAlbumFilters, defaultImmichFilters } from '../../../src/logic/immich-filters.ts'
 import { NOW, UTC_CALENDAR } from './immich-fixtures.ts'
 
 const DEFAULTS = defaultImmichFilters(NOW, UTC_CALENDAR)
@@ -50,6 +50,14 @@ describe('storedImmichFilters and readImmichFilters', () => {
 		expect(readImmichFilters(stored, NOW, UTC_CALENDAR)).toEqual({ ...DEFAULTS, kinds: new Set(['video']), colourLabels: new Set(['red']) })
 	})
 
+	// spec: IMMICH-005.24
+	it('takes the given defaults, an album\'s, for what is not stored', () => {
+		const album = defaultAlbumFilters(NOW, UTC_CALENDAR)
+
+		expect(readImmichFilters(null, NOW, UTC_CALENDAR, album)).toEqual(album)
+		expect(readImmichFilters({ kinds: ['video'], time: 'never' }, NOW, UTC_CALENDAR, album)).toEqual({ ...album, kinds: new Set(['video']) })
+	})
+
 	// spec: IMMICH-002.32
 	it('drops device entries that are neither a model nor no camera data, and keeps no flag pressed', () => {
 		const stored = { devices: ['Pixel 9 Pro', null, 4, ''], flags: [], time: { year: 2026, month: 13 }, rating: 2.5 }
@@ -68,5 +76,27 @@ describe('storedFiltersOf', () => {
 		expect(storedFiltersOf({ immich_filters: null }, 'phone')).toBeNull()
 		expect(storedFiltersOf({ immich_filters: ['x'] }, '0')).toBeNull()
 		expect(storedFiltersOf(null, 'phone')).toBeNull()
+	})
+})
+
+describe('storedFiltersOf an album and filtersPatch', () => {
+	const ICELAND = 'a1b2c3d4-0000-4000-8000-000000000001'
+
+	// spec: IMMICH-005.24
+	it('keeps an album\'s filters apart from its connection\'s and from the same album on another connection', () => {
+		const answer = { immich_filters: { phone: { time: 'all' } }, immich_album_filters: { [`phone/${ICELAND}`]: { kinds: ['video'] }, [`tablet/${ICELAND}`]: { kinds: ['live'] } } }
+
+		expect(storedFiltersOf(answer, 'phone', ICELAND)).toEqual({ kinds: ['video'] })
+		expect(storedFiltersOf(answer, 'phone')).toEqual({ time: 'all' })
+		expect(storedFiltersOf(answer, 'camera', ICELAND)).toBeNull()
+		expect(storedFiltersOf({ immich_album_filters: null }, 'phone', ICELAND)).toBeNull()
+	})
+
+	// spec: IMMICH-002.32, IMMICH-005.24
+	it('writes the library\'s filters per connection and an album\'s per connection and album', () => {
+		const stored = storedImmichFilters(DEFAULTS, NOW, UTC_CALENDAR)
+
+		expect(filtersPatch('phone', null, stored)).toEqual({ immich_filters: { phone: stored } })
+		expect(filtersPatch('phone', ICELAND, stored)).toEqual({ immich_album_filters: { [`phone/${ICELAND}`]: stored } })
 	})
 })

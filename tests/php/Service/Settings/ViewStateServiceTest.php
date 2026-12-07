@@ -15,6 +15,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ViewStateServiceTest extends TestCase {
+	private const string ALBUM = 'a1b2c3d4-0000-4000-8000-000000000001';
+
 	/** @var array<string, mixed> */
 	private array $stored = [];
 
@@ -61,7 +63,7 @@ final class ViewStateServiceTest extends TestCase {
 
 	// spec: LOUPE-003.1
 	public function testAKeyNeverStoredIsNull(): void {
-		$this->assertSame(['info_panel_open' => null, 'gesture_guide_seen' => null, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null], $this->service()->get($this->user()));
+		$this->assertSame(['info_panel_open' => null, 'gesture_guide_seen' => null, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null], $this->service()->get($this->user()));
 	}
 
 	// spec: LOUPE-003.1
@@ -69,7 +71,7 @@ final class ViewStateServiceTest extends TestCase {
 		$this->stored['alice/honeycomb/info_panel_open'] = false;
 		$this->stored['alice/honeycomb/gesture_guide_seen'] = true;
 
-		$this->assertSame(['info_panel_open' => false, 'gesture_guide_seen' => true, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null], $this->service()->get($this->user()));
+		$this->assertSame(['info_panel_open' => false, 'gesture_guide_seen' => true, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null], $this->service()->get($this->user()));
 	}
 
 	// spec: LOUPE-003.2
@@ -78,15 +80,15 @@ final class ViewStateServiceTest extends TestCase {
 
 		$answer = $this->service()->save($this->user(), ['gesture_guide_seen' => false]);
 
-		$this->assertSame(['info_panel_open' => true, 'gesture_guide_seen' => false, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null], $answer);
+		$this->assertSame(['info_panel_open' => true, 'gesture_guide_seen' => false, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null], $answer);
 		$this->assertSame(['alice/honeycomb/info_panel_open' => true, 'alice/honeycomb/gesture_guide_seen' => false], $this->stored);
 	}
 
 	// spec: LOUPE-003.2
 	public function testStoresEveryKey(): void {
-		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']]]);
+		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']], 'immich_album_filters' => ['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']]]);
 
-		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']]], $answer);
+		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']]], $answer);
 	}
 
 	// spec: LOUPE-003.1
@@ -119,6 +121,12 @@ final class ViewStateServiceTest extends TestCase {
 			'Immich filters as text per connection' => [['immich_filters' => ['phone' => 'all']]],
 			'Immich filters of a too long connection id' => [['immich_filters' => [str_repeat('a', 65) => ['time' => 'all']]]],
 			'Immich filters over 4096 bytes' => [['immich_filters' => ['phone' => ['devices' => [str_repeat('a', 4096)]]]]],
+			'album filters without the album' => [['immich_album_filters' => ['phone' => ['time' => 'all']]]],
+			'album filters of a malformed album id' => [['immich_album_filters' => ['phone/Iceland' => ['time' => 'all']]]],
+			'album filters of a connection id outside the connections file\'s' => [['immich_album_filters' => ['Phone 1/' . self::ALBUM => ['time' => 'all']]]],
+			'album filters without an album' => [['immich_album_filters' => []]],
+			'album filters of a list' => [['immich_album_filters' => ['phone/' . self::ALBUM => ['all']]]],
+			'album filters over 4096 bytes' => [['immich_album_filters' => ['phone/' . self::ALBUM => ['devices' => [str_repeat('a', 4096)]]]]],
 		];
 	}
 
@@ -169,5 +177,30 @@ final class ViewStateServiceTest extends TestCase {
 		} catch (InvalidRequestException) {
 			$this->assertSame($stored, $this->stored);
 		}
+	}
+
+	// spec: IMMICH-005.24
+	public function testMergesTheFiltersOfTheAlbumsGivenPerConnectionAndAlbum(): void {
+		$this->stored['alice/honeycomb/immich_album_filters'] = ['phone/' . self::ALBUM => ['time' => 'all'], 'tablet/' . self::ALBUM => ['kinds' => ['video']]];
+
+		$answer = $this->service()->save($this->user(), ['immich_album_filters' => ['phone/' . self::ALBUM => ['time' => 'current']]]);
+
+		$expected = ['tablet/' . self::ALBUM => ['kinds' => ['video']], 'phone/' . self::ALBUM => ['time' => 'current']];
+		$this->assertEquals((object)$expected, $answer['immich_album_filters']);
+		$this->assertSame($expected, $this->stored['alice/honeycomb/immich_album_filters']);
+	}
+
+	// spec: IMMICH-005.24
+	public function testKeepsTheTwoHundredAlbumsSavedLastDroppingTheOldest(): void {
+		$albums = array_map(static fn (int $at): string => sprintf('phone/a1b2c3d4-0000-4000-8000-%012d', $at), range(1, 200));
+		$this->stored['alice/honeycomb/immich_album_filters'] = array_fill_keys($albums, []);
+
+		$this->service()->save($this->user(), ['immich_album_filters' => ['tablet/' . self::ALBUM => ['time' => 'all']]]);
+
+		/** @var array<string, mixed> $kept */
+		$kept = $this->stored['alice/honeycomb/immich_album_filters'];
+		$this->assertCount(200, $kept);
+		$this->assertArrayNotHasKey($albums[0], $kept);
+		$this->assertSame(['time' => 'all'], $kept['tablet/' . self::ALBUM]);
 	}
 }

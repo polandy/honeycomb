@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import AppNavigation from '../../../src/components/AppNavigation.vue'
+import ImmichAlbums from '../../../src/components/ImmichAlbums.vue'
+import { useImmichAlbums } from '../../../src/immich/immich-albums.ts'
 import RecentFolderSets from '../../../src/components/RecentFolderSets.vue'
 import { fakeStorage } from '../app-cull.ts'
 
@@ -103,5 +105,26 @@ describe('AppNavigation: the sources', () => {
 		await button(wrapper, 'Kids').trigger('click')
 
 		expect(wrapper.emitted('openRecentConnection')).toEqual([['kids']])
+	})
+
+	// spec: IMMICH-005.4, IMMICH-005.21
+	it('lists the opened connection\'s albums under its connections and opens one', async () => {
+		const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' }
+		const albums = useImmichAlbums({ albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined) })
+		albums.show('andy-phone')
+		const wrapper = mountNavigation({ source: 'immich', connections: LINES, connectionId: 'andy-phone', albums, albumId: ICELAND.albumId })
+		await flushPromises()
+
+		const list = wrapper.getComponent(ImmichAlbums)
+		expect(list.props('albumId')).toBe(ICELAND.albumId)
+		expect(wrapper.text()).toContain('Iceland')
+		list.vm.$emit('open', null)
+
+		expect(wrapper.emitted('openAlbum')).toEqual([[null]])
+	})
+
+	it('lists no albums on Nextcloud or before a connection opened', () => {
+		expect(mountNavigation().findComponent(ImmichAlbums).exists()).toBe(false)
+		expect(mountNavigation({ source: 'immich', connections: LINES, connectionId: null }).findComponent(ImmichAlbums).exists()).toBe(false)
 	})
 })
