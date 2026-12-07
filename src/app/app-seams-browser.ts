@@ -24,6 +24,10 @@ const MS_PER_SECOND = 1000
 /** The seams of the browser: storage, timers, page events, full screen and the clocks. */
 export interface BrowserSeams {
 	storage?: BrowserStorage
+	/** The tab's own storage, which the move record lives in (MOVE-003.9). */
+	sessionStorage?: BrowserStorage
+	/** The logged-in user, whom the move record is kept for. */
+	user?: () => string | null
 	schedule?: Schedule
 	/** Writes the waiting sidecars when the page hides (XMP-003.29). */
 	onPageHide?: OnPageHide
@@ -41,6 +45,9 @@ export interface BrowserSeams {
 /** The browser seams the app uses in production. */
 export const BROWSER_SEAMS = {
 	storage: () => window.localStorage,
+	sessionStorage: () => window.sessionStorage,
+	// Nextcloud names the logged-in user on the page's head, as @nextcloud/auth reads it.
+	user: () => document.head.dataset.user ?? null,
 	schedule: browserSchedule,
 	onPageHide: onBrowserPageHide,
 	onHashChange: onBrowserHashChange,
