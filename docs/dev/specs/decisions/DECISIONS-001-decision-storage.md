@@ -422,6 +422,10 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
 - **When** an admin runs `occ honeycomb:cleanup --unflagged --dry-run`, then without `--dry-run`
 - **Then** the dry run prints how many rows would go and removes none; the real run removes the
   first kind only and prints how many it removed; no migration or job does this
+- **Given** `--unflagged` together with `--all` or `--drop`, or `--dry-run` alone
+- **When** an admin runs the command
+- **Then** it fails naming the rule (*--unflagged cannot go with --all or --drop.*, *--dry-run needs
+  --all or --unflagged.*) and removes nothing
 
 ## Out of scope
 

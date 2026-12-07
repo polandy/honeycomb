@@ -16,6 +16,7 @@ use OCA\Honeycomb\Domain\Store\AppRemoval;
 use OCA\Honeycomb\Service\Lifecycle\OrphanedFlags;
 use OCA\Honeycomb\Tests\Service\FakeExistingFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -216,6 +217,29 @@ final class CleanupTest extends TestCase {
 		$this->assertSame(Command::FAILURE, $tester->execute(['--drop' => true]));
 		$this->assertStringContainsString('--drop needs --all', $tester->getDisplay());
 		$this->assertSame(['honeycomb_decisions', 'honeycomb_flags'], $removal->tables);
+	}
+
+	/** @return array<string, array{array<string, bool>, string}> */
+	public static function refusedUnflaggedOptions(): array {
+		return [
+			'with --all' => [['--unflagged' => true, '--all' => true], '--unflagged cannot go with --all or --drop.'],
+			'with --drop' => [['--unflagged' => true, '--drop' => true], '--unflagged cannot go with --all or --drop.'],
+			'dry run alone' => [['--dry-run' => true], '--dry-run needs --all or --unflagged.'],
+		];
+	}
+
+	/** @param array<string, bool> $options */
+	#[DataProvider('refusedUnflaggedOptions')]
+	// spec: DECISIONS-001.48
+	public function testRefusesAnOptionMixThatMakesNoSenseAndRemovesNothing(array $options, string $message): void {
+		$data = $this->data();
+		$tester = new CommandTester($this->command($data));
+		$rows = $this->store->rows;
+
+		$this->assertSame(Command::FAILURE, $tester->execute($options + ['--force' => true]));
+		$this->assertStringContainsString($message, $tester->getDisplay());
+		$this->assertSame($rows, $this->store->rows);
+		$this->assertSame(5, $data->rows['honeycomb_decisions']);
 	}
 
 	// spec: DECISIONS-001.46
