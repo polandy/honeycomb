@@ -833,12 +833,12 @@ and the loupe's title row, on the key `M` (dialog and summary: MOVE-004).
    since it would be copy and delete and take the files from their owner (MOVE-002.11).
 4. **New names.** The move dialog guides through three steps: *Destination* (an inline
    folder tree, the folder pattern and the job code), *New names* (the file pattern, a preset or
-   *Custom pattern*, ADR 0064, and the move summary) and *Confirm*. *New names* lists every picture by target subfolder with its
-   new name and, opened, each file's path. Filters show all, the conflicts or the pictures not
-   moved. A conflict (the target name already exists) is resolved
-   per picture or for all at once: *Add suffix* (default), *Skip* or *Replace*. *Replace* sends
-   the existing file to the trash bin; one the trash bin would not keep is replaced for good only
-   after the permanent replace warning (ADR 0048).
+   *Custom pattern*, ADR 0064, and the move summary) and *Confirm*. *New names* lists every
+   picture by target subfolder with its new name and, opened, each file's path. Filters show all,
+   the conflicts or the pictures not moved. A conflict (the target name already exists) is resolved
+   per picture or for all at once: *Add suffix* (default), *Skip* or *Replace*. *Replace* sends the
+   existing file to the trash bin; one the trash bin would not keep is replaced for good only after
+   the permanent replace warning (ADR 0048).
 5. **Undo.** The toast's *Undo* moves the files back to their old names; `Ctrl+Z` undoes
    decisions only. Replaced files stay in the
    trash bin, restorable there, since restoring is not public API (ADR 0018); a file replaced for

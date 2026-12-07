@@ -145,6 +145,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** the chips show the favourites with ★ first, then the recent targets that are not
   favourites, at most 9, numbered from 1, and the second chip's folder is the target; the same key
   with the focus outside the dialog chooses nothing
+
 ### MOVE-004.4 – The inline folder tree
 
 - **Given** the move dialog on *Destination*
@@ -152,11 +153,13 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** the tree shows a radio mark per row, tints the chosen row with *Target*, the breadcrumb
   starts with that folder, and the open folder set's folders cannot be chosen; no second dialog
   opens
+
 ### MOVE-004.5 – Add and remove a favourite target
 
 - **Given** a chosen target that is not a favourite
 - **When** the user taps *☆ Add to favourites* below the tree and then *★ Favourite*
 - **Then** the target is added to the stored favourite targets and then removed again
+
 ### MOVE-004.6 – The move summary
 
 - **Given** a chosen target and pictures with a RAW member, a rendered member and sidecars
@@ -179,6 +182,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **When** it is shown
 - **Then** the button says "Move *N* files" and `Enter` moves them, the note names *Undo*, the trash
   bin for replaced files and the shares that stay; with every picture skipped it is disabled
+
 ### MOVE-004.9 – The move and its toast
 
 - **Given** a move the server answers with every file moved
@@ -305,6 +309,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** the step bar shows *Destination*, *New names* and *Confirm* numbered 1–3 with only the
   current step's content on screen, *Back* returns one step and keeps every input; at 390 px it
   is a full-height bottom sheet whose buttons and chips are at least 44 px high
+
 ### MOVE-004.25 – Patterns per move and Remember
 
 - **Given** the dialog with the user's template
@@ -312,6 +317,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   these patterns for the next move* on, and another time with it off
 - **Then** the presets are chosen, the breadcrumb and *New names* follow them; the first move saves
   the joined template as the setting, the second leaves the setting as it was
+
 ### MOVE-004.26 – The pattern editors
 
 - **Given** *Custom pattern* in *New names* and *Advanced: edit the folder pattern* in *Destination*
@@ -320,6 +326,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** the token goes in at the caret, or before `.{ext}` when the caret is after it; each
   invalid pattern shows the caret line and its problem, and pressing *Next* says *Fix the file
   name pattern first.* or *Fix the folder pattern first.* (.30)
+
 ### MOVE-004.27 – Filter chips
 
 - **Given** a move with conflicts, a skipped photo and a photo that would leave its storage
@@ -333,6 +340,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **When** the user changes the job code
 - **Then** the new target folders are probed, the breadcrumb tags and the move button wait for the
   answer, and the conflicts follow the new folders
+
 ### MOVE-004.29 – A partial failure tells failed from not sent; a running move guards the window
 
 - **Given** a move whose first requests were answered
@@ -352,6 +360,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   file name pattern first.*, the first missing in that order; the job code field also shows its
   error (MOVE-005.6). The button is disabled only at 0 files and while a probe runs (owner
   decision, review 2026-12-02 U6)
+
 ### MOVE-004.31 – Protected originals offer no move
 
 - **Given** an admin turned the switch `protect_originals` on before the page loaded (ADR 0079)

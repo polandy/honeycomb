@@ -129,8 +129,8 @@ bin.
 **⋯ → Move picks…** moves every picked photo, **⋯ → Move all…** every photo of the open folders, the
 hidden ones too, **Move…** in the action bar or `M` the selection. **Move folder…** in a folder's ⋯
 menu on *Folders* opens that folder, without its subfolders, and moves all of it the same way. Files
-that are not part of a photo and the folder itself stay where they are. The move dialog guides you in three
-steps. **Destination:** choose the target folder in the folder tree; your last target is already
+that are not part of a photo and the folder itself stay where they are. The move dialog guides you in
+three steps. **Destination:** choose the target folder in the folder tree; your last target is already
 chosen, favourites and recent folders stand above the tree as buttons with keys `1`–`9`, and *New
 folder* creates one. Beside it choose the subfolders each photo goes into (*Year / Day and job*,
 *Year / Month / Job*, *Job only* or *Directly in this folder*; *Advanced* edits the folder pattern)

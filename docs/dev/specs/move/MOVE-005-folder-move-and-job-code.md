@@ -22,16 +22,17 @@ screen opens the grid of that folder without its subfolders, from its start and 
 folders*, and then the same dialog as *Move all*; it is disabled for a read-only folder.
 
 **Job code.** The name template knows the token `{job}`, with `:lower` and `:upper` like the other
-text tokens. The move dialog's *Destination* step always shows the *Job code* field (MOVE-004.24), prefilled with the
-last job code used, the recent job codes as chips below it (a tap puts one into the field), and a
-hint with the sanitised form the names will carry. The value is sanitised like every token value
-(MOVE-001.11) and may hold at most 40 characters; the new names render it live. When the
-patterns have no `{job}`, the hint says the code is not part of the names and offers *Add {job} to
-the name*, which puts `_{job}` before the file pattern's final `.{ext}`. When a pattern uses
-`{job}` and the sanitised value is empty, the field says "Enter a job code" once it loses focus or
-*Next* or *Move* is pressed, and those send nothing (MOVE-004.30). The settings' template preview
-renders `{job}` as `Job`. A move that moved a file with `{job}` in its template stores its job code
-as typed first in the recent job codes (5 kept, the settings list `moveJobCodes`).
+text tokens. The move dialog's *Destination* step always shows the *Job code* field
+(MOVE-004.24), prefilled with the last job code used, the recent job codes as chips below it (a tap
+puts one into the field), and a hint with the sanitised form the names will carry. The value is
+sanitised like every token value (MOVE-001.11) and may hold at most 40 characters; the new names
+render it live. When the patterns have no `{job}`, the hint says the code is not part of the names
+and offers *Add {job} to the name*, which puts `_{job}` before the file pattern's final `.{ext}`.
+When a pattern uses `{job}` and the sanitised value is empty, the field says "Enter a job code" once
+it loses focus or *Next* or *Move* is pressed, and those send nothing (MOVE-004.30). The settings'
+template preview renders `{job}` as `Job`. A move that moved a file with `{job}` in its template
+stores its job code as typed first in the recent job codes (5 kept, the settings list
+`moveJobCodes`).
 
 **Sidecars, collisions, trash bin and undo** are those of every move: each sidecar moves with its
 picture under its own form (MOVE-001.16, MOVE-001.17), conflicts offer *Add suffix* · *Skip* ·
