@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { Page } from '../folders/navigation-items.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
@@ -26,7 +27,9 @@ import ImmichState from '../components/ImmichState.vue'
 import LeaveCullDialog from '../components/LeaveCullDialog.vue'
 import ListFailedState from '../components/ListFailedState.vue'
 import LoupeScreen from '../components/LoupeScreen.vue'
+import MoveInterrupted from '../components/MoveInterrupted.vue'
 import NoFolderState from '../components/NoFolderState.vue'
+import OrphanedSidecarsView from '../components/OrphanedSidecarsView.vue'
 import SeriesCompareScreen from '../components/SeriesCompareScreen.vue'
 import SettingsDialog from '../components/SettingsDialog.vue'
 import ShortcutSheet from '../components/ShortcutSheet.vue'
@@ -54,6 +57,7 @@ import { useImmichApp } from '../immich/immich-app.ts'
 import { useImmichOnly } from '../immich/immich-only-flow.ts'
 import { connectionLines } from '../immich/immich-text.ts'
 import { locationHash } from '../logic/cull-location.ts'
+import { filesOf } from '../logic/delete-summary.ts'
 import { isListingPicture } from '../logic/listing.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
@@ -62,6 +66,7 @@ import { immichHiddenKeys, protectedHiddenKeys } from '../logic/source-keys.ts'
 import { pictureState } from '../logic/xmp-cache.ts'
 import { useLoupeOpening } from '../loupe/loupe-opening.ts'
 import { useMoveFlow } from '../move/move-flow.ts'
+import { useMoveRecord } from '../move/move-record-flow.ts'
 import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useRestOffer } from '../series/rest-offer.ts'
 import { useSeriesCompare } from '../series/series-compare.ts'
@@ -69,7 +74,9 @@ import { useSettings } from '../settings/settings-flow.ts'
 import { readOnce, useViewState } from '../settings/view-state-flow.ts'
 import { freshCheck } from '../shared/fresh-check-run.ts'
 import { useHotkeys } from '../shared/hotkeys-flow.ts'
+import { useJobs } from '../shared/jobs.ts'
 import { useLeaveGuard } from '../shared/leave-guard.ts'
+import { loggedStorage } from '../shared/logged-storage.ts'
 import { useToast } from '../shared/toast.ts'
 import { useBundledSidecars } from '../sidecars/sidecar-bundle.ts'
 import { useSidecarFlow } from '../sidecars/sidecar-flow.ts'
@@ -78,6 +85,7 @@ import { useActiveTime } from '../statistics/active-time-run.ts'
 import { useYearReviewHint } from '../statistics/year-review-hint.ts'
 import { useDeleteFlow } from '../trash/delete-flow.ts'
 import { useAppDialogs } from './app-dialogs.ts'
+import { useAppOrphanedSidecars } from './app-orphaned-sidecars.ts'
 import { APP_SEAMS } from './app-seams.ts'
 import { IN_APP_PAGES, useAppSimilarity } from './app-similarity.ts'
 import { useFolderSetOpening } from './app-source.ts'
@@ -97,7 +105,21 @@ const { settingsOpen, shortcutsOpen, connectionOpen, toggleShortcuts } = dialogs
 const sidecarFlow = useSidecarFlow(props.sidecars, toast.show, toast.showError)
 const sidecars = useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide)
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: (items, options) => props.flags.save(items, options) })
-const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock })
+const jobs = useJobs()
+const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
+const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
+/** Shows the in-app page, one at a time. */
+function openPage(page: Page) {
+	similarity.close()
+	orphaned.close()
+	;(page === 'similarity' ? similarity : orphaned).open()
+}
+/** Closes the in-app pages, so a folder choice shows the grid again. */
+function closePages() {
+	similarity.close()
+	orphaned.close()
+}
+const pageShown = computed(() => similarity.shown.value || orphaned.shown.value)
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
 const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos, tryAgain) => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
@@ -141,10 +163,11 @@ async function flushWrites() {
 	await cull.flushFlags()
 }
 const xmpExport = useXmpExport(sidecarFlow, { pictures: () => pictures.value.filter((picture) => cull.writabilityOf(picture) === 'writable'), decisionOf: cull.decisionOf, flush: flushWrites })
-const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: similarity.jobs, openTrashBin: props.openTrashBin })
+const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs, openTrashBin: props.openTrashBin })
 const { dialog: deleteDialog } = deleting
 cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || deleteDialog.value !== null || deleting.busy.value)
-const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder })
+const moveRecord = useMoveRecord({ store: loggedStorage(props.sessionStorage), user: props.user(), now: props.now, listed: () => pictures.value.flatMap(filesOf) })
+const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, record: moveRecord })
 const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value }, toast.showError)
 const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
@@ -172,8 +195,8 @@ const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownIn
 const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, shownFileId: shownFile, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
 	pickerOpen.value = false
 	home.hide()
-}, choose: (target) => (target === 'similarity' ? similarity.open() : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
-watch(folderSet, similarity.close)
+}, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
+watch(folderSet, closePages)
 const { openFolderSet } = source
 useCullBack({
 	listen: props.onHashChange,
@@ -199,12 +222,12 @@ function leaveToFolders() {
 	recent.cancel()
 	home.back()
 }
-/** Opens the view of a background job: the trash run's dialog, else the similarity page. */
+/** Opens the view of a background job: the trash run's dialog, else its in-app page. */
 function openJob(kind: JobKind) {
 	if (kind === 'trash') {
 		deleting.showRun()
 	} else {
-		similarity.open()
+		openPage(kind)
 	}
 }
 
@@ -249,20 +272,21 @@ useHotkeys(() => {
 		:connections="connectionLines(immich.connections.value, immich.statusOf)"
 		:connectionId="opened?.id ?? null"
 		:inAppPages="IN_APP_PAGES"
-		:jobs="similarity.jobs"
-		@openPage="similarity.open()"
+		:jobs="jobs"
+		@openPage="openPage"
 		@openJob="openJob"
 		@chooseSource="immich.choose"
 		@openConnection="openConnection"
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
-		@openFolders="similarity.close(); leavePrompt.request(leaveToFolders)"
+		@openFolders="closePages(); leavePrompt.request(leaveToFolders)"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
 		@openSettings="settingsOpen = true">
+		<MoveInterrupted :record="moveRecord" :folderSet="folderSet" />
 		<FoldersHome
-			v-show="immichOnly.started.value && home.shown.value && !immichShown && !similarity.shown.value"
+			v-show="immichOnly.started.value && home.shown.value && !immichShown && !pageShown"
 			:home="home"
 			:listFolders="listFolders"
 			:originalsProtected="originalsProtected" />
@@ -272,6 +296,13 @@ useHotkeys(() => {
 			:listFolders="listFolders"
 			:roots="settings.libraryRoots"
 			@back="similarity.close()" />
+		<OrphanedSidecarsView
+			v-else-if="orphaned.shown.value"
+			:run="orphaned.run"
+			:listFolders="listFolders"
+			:roots="settings.libraryRoots"
+			:protectedOriginals="originalsProtected"
+			@back="orphaned.close()" />
 		<ImmichScreen
 			v-else-if="immichShown && openedStatus?.state === 'ok'"
 			ref="immichScreen"

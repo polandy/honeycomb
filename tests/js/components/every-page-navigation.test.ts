@@ -7,7 +7,6 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import AppLayout from '../../../src/components/AppLayout.vue'
 import AppNavigation from '../../../src/components/AppNavigation.vue'
-import OrphanedSidecarsPage from '../../../src/components/OrphanedSidecarsPage.vue'
 import StatisticsPage from '../../../src/components/StatisticsPage.vue'
 import { mountApp } from '../app-cull.ts'
 import { fakePageNavigation } from '../page-navigation.ts'
@@ -20,7 +19,6 @@ const noAnswer = () => new Promise<never>(() => {})
 const ROUTES: [string, () => VueWrapper][] = [
 	['/apps/honeycomb/', () => mountApp({}, [], { AppNavigation: false }).wrapper],
 	['/apps/honeycomb/statistics', () => mount(StatisticsPage, { props: { seams: { loadStatistics: noAnswer, loadLibraryFolders: noAnswer, loadSettings: noAnswer, saveViewState: noAnswer, firstWeekDay: () => 0, location: fakeLocation() }, navigation: navigation() } })],
-	['/apps/honeycomb/orphaned-sidecars', () => mount(OrphanedSidecarsPage, { props: { seams: { scan: noAnswer, trash: noAnswer, wait: noAnswer, now: () => 0 }, listFolders: noAnswer, roots: [], navigation: navigation(), now: () => 0 } })],
 ]
 
 enableAutoUnmount(afterEach)

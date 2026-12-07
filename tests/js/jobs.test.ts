@@ -46,6 +46,14 @@ describe('useJobs', () => {
 		expect(jobs.running.value).toBe(2)
 	})
 
+	// spec: XMP-009.21
+	it('lists a row without a total and one that cannot pause as they are', () => {
+		const jobs = useJobs()
+		jobs.register(fakeJob('orphaned-sidecars', { title: 'Sidecar scan', status: 'running', done: 12, total: null, detail: '/P', pausable: false }).job)
+
+		expect(jobs.rows.value).toEqual([{ kind: 'orphaned-sidecars', title: 'Sidecar scan', status: 'running', done: 12, total: null, detail: '/P', pausable: false }])
+	})
+
 	// spec: APP-001.34
 	it('holds one job per kind', () => {
 		const jobs = useJobs()

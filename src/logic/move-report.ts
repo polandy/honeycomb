@@ -46,6 +46,19 @@ export interface MoveReport {
 
 const FAILURES: ReadonlySet<string> = new Set<Exclude<MoveFailure, 'noAnswer' | 'notSent'>>(['notFound', 'changed', 'notPermitted', 'locked', 'exists', 'failed', 'skipped', 'movedBack', 'otherStorage', 'noTrashBin', 'tooLarge'])
 
+/** Whether the text is a result the move endpoint names a failure by. */
+export function isMoveFailure(result: string): result is MoveFailure {
+	return FAILURES.has(result) || result === MOVE_STOPS.noAnswer || result === MOVE_STOPS.notSent
+}
+
+/** Why the answered file did not move, or null when it moved with its new place; an unknown result is `failed`. */
+export function moveFailureOf(answer: MoveResponseFile): MoveFailure | null {
+	if (answer.result === 'moved' && answer.path !== undefined && answer.newFileId !== undefined && answer.etag !== undefined) {
+		return null
+	}
+	return FAILURES.has(answer.result) ? answer.result as MoveFailure : 'failed'
+}
+
 /** The report of a response; a file it leaves out counts as `missing` says, else failed, and so does one it answers with an unknown result or moves without its new place. */
 export function moveReport(sent: readonly (readonly PictureFile[])[], response: readonly (readonly MoveResponseFile[])[], missing: ReadonlyMap<PictureId, MoveFailure> = new Map()): MoveReport {
 	const answers = new Map(response.flat().map((answer) => [answer.fileId, answer]))
@@ -58,12 +71,13 @@ export function moveReport(sent: readonly (readonly PictureFile[])[], response: 
 		for (const file of files) {
 			const answer = answers.get(file.entry.fileId)
 			replaced += answer?.replaced === true ? 1 : 0
-			if (answer?.result === 'moved' && answer.path !== undefined && answer.newFileId !== undefined && answer.etag !== undefined) {
-				moved.push({ file, from: file.entry.path, path: answer.path, fileId: answer.newFileId, etag: answer.etag })
+			const failure = answer === undefined ? missing.get(file.entry.fileId) ?? 'failed' : moveFailureOf(answer)
+			if (failure === null) {
+				moved.push({ file, from: file.entry.path, path: answer!.path!, fileId: answer!.newFileId!, etag: answer!.etag! })
 				continue
 			}
 			whole = false
-			failed.push({ file, result: answer === undefined ? missing.get(file.entry.fileId) ?? 'failed' : FAILURES.has(answer.result) ? answer.result as MoveFailure : 'failed' })
+			failed.push({ file, result: failure })
 		}
 		pictures += whole ? 1 : 0
 	}
