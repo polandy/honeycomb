@@ -62,7 +62,12 @@ runs its checks on all three sizes.
 - Never trash, move, delete, clean up, create a folder, write to Immich or clear a cache.
 - The harness enforces it: it aborts every non-`GET` request to the honeycomb API that is not on
   the explicit list `ALLOWED_WRITES` in `tests/acceptance/write-guard.ts`, and fails the test that
-  sent it. A hand run follows the same rule.
+  sent it. It matches the API with and without `/index.php`, as an instance with pretty URLs calls
+  it without. The list holds the bookkeeping writes a folder open sends (`flags/sidecar-etags`,
+  `flags/take-over`). A hand run follows the same rule.
+- To try the harness on a production-like instance, start the e2e Nextcloud with pretty URLs
+  (`HONEYCOMB_E2E_PRETTY_URLS=1 scripts/e2e-server.sh <port> admin <password>`) and point the
+  variables below at it.
 - Keep a list of every write and how it was undone for the report.
 
 ## Core scenarios

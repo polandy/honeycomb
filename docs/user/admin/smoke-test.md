@@ -2,8 +2,10 @@
 
 For Nextcloud admins. A read-only check that a freshly installed or updated honeycomb works on
 your server. It is a Playwright suite that logs in as one account, opens the app in a phone and a
-desktop window and reads. It never writes: the harness aborts any non-`GET` request to the
-honeycomb API and fails the test that sent it. It is not part of the normal CI run.
+desktop window and reads. It never decides: the harness aborts any write to the honeycomb API
+and fails the test that sent it. Only the bookkeeping the app writes on its own while it lists and
+shows photos goes through (positions, caches, previews, the library scan); decisions, view state,
+settings, moves and the trash stay blocked. It is not part of the normal CI run.
 
 ## What it checks
 
@@ -18,8 +20,8 @@ honeycomb API and fails the test that sent it. It is not part of the normal CI r
 ## Run it
 
 You need Node.js, the repository checkout and a browser for Playwright
-(`npm ci && npx playwright install chromium`). Use an account that has opened honeycomb once and
-has a library root in its honeycomb settings; an app password
+(`npm ci && npx playwright install chromium`). Use an account that has opened honeycomb once,
+has decided at least one picture and has a library root in its honeycomb settings; an app password
 (*Settings → Security → Devices & sessions*) works in place of the password. The suite reads the
 English interface, so give the account the English language.
 
@@ -48,7 +50,9 @@ npm run test:smoke
 Playwright then sends every request for the `HONEYCOMB_SMOKE_URL` host to that backend, keeps the
 original `Host` header, sets `x-forwarded-proto: https` and signs in with the app password as HTTP
 Basic auth instead of the login form. The backend must list `HONEYCOMB_SMOKE_URL`'s host as a trusted
-domain. The suite still refuses every write to the app API.
+domain. The suite still refuses every write to the app API, with or without `/index.php` in its
+address. Node sends the requests to the backend, not Playwright, so the app password never shows in
+a Playwright call log or trace, and an error names the request with the credential blanked out.
 
 ### In the Playwright container
 
