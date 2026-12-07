@@ -11,6 +11,13 @@ not be loaded, and "Counting…" while honeycomb is still summarising folders, s
 changes under your eye. After a failure, **Try again** reads the folders again, and the cull
 button of a folder stays disabled until they are read.
 
+## A large library
+
+The *Library* screen shows the first 40 folders of a filter, a sort or a level at once and adds
+40 more each time you scroll near the end, so switching between *All* and *Suggested* stays quick
+on a library of thousands of folders. Every folder is reached by scrolling, and the counts on the
+filters and headings always count every folder.
+
 ## The folder tree
 
 The picker shows your Nextcloud folders as a tree, starting with the folders in your home
