@@ -78,6 +78,19 @@ final class UserPhotosSearchTest extends DbTestCase {
 		return $folder->newFile(basename($path), 'x')->getId();
 	}
 
+	// spec: DECISIONS-001.49
+	public function testReachSeparatesPhotosFromFilesThatAreNoPhotoAndLeavesOutUnreachedIds(): void {
+		$home = $this->home($this->uid);
+		$photo = $this->newFile($home, 'Photos/a.jpg');
+		$sidecar = $this->newFile($home, 'Photos/a.xmp');
+		$text = $this->newFile($home, 'Photos/notes.txt');
+
+		$reach = $this->photos()->reach($this->user(), [$text, self::UNKNOWN_ID, $photo, $sidecar]);
+
+		$this->assertSame([$text, $sidecar], $reach->nonPhotos);
+		$this->assertSame([$photo => true], $reach->rateable);
+	}
+
 	private function share(Folder $folder): void {
 		$shares = Server::get(IShareManager::class);
 		$share = $shares->newShare();

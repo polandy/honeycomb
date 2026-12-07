@@ -36,7 +36,7 @@ final class FlagServiceTest extends TestCase {
 
 	private const int NOW = 1_800_000_000;
 	/** A file id every user reaches, but as a text file. */
-	private const int TEXT_FILE = 50;
+	private const int TEXT_FILE = 5_000;
 	private const int RATEABLE = Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE | Constants::PERMISSION_CREATE;
 
 	private FakeFlagStore $store;
@@ -130,7 +130,7 @@ final class FlagServiceTest extends TestCase {
 			10 => ['/NoCreate', Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE],
 		]);
 
-		$answer = $service->save($this->user(), [self::item(7), self::item(8), self::item(9, 'rejected'), self::item(10), self::item(self::TEXT_FILE)]);
+		$answer = $service->save($this->user(), [self::item(7), self::item(8), self::item(9, 'rejected'), self::item(10)]);
 
 		$this->assertEqualsCanonicalizing([7, 9], array_keys($this->store->rows));
 		$this->assertEquals(new FileFlag(9, Flag::Picked, false, 100), $this->store->rows[9]);
@@ -138,7 +138,6 @@ final class FlagServiceTest extends TestCase {
 			['fileId' => 8, 'reason' => 'notFound'],
 			['fileId' => 9, 'reason' => 'notPermitted'],
 			['fileId' => 10, 'reason' => 'notPermitted'],
-			['fileId' => self::TEXT_FILE, 'reason' => 'notFound'],
 		]], $answer->jsonSerialize());
 	}
 

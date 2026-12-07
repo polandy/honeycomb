@@ -389,6 +389,26 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   the given order, and nothing of the others; more than 60,000 ids, a file id given twice or one
   that is not a positive integer answers `400`
 
+### DECISIONS-001.49 – A save refuses an entry that is no photo
+
+- **Given** a save through `PUT /api/v1/flags` with a photo and an entry the user reaches that is
+  no photo (an XMP sidecar or a text file)
+- **When** it is sent
+- **Then** the answer is `400` with `{"error": "request", "reason": "not-a-photo", "fileId": <the
+  entry's id>}` and nothing of the request is written; a file id the user does not reach stays a
+  `notFound` skip
+
+### DECISIONS-001.50 – Cleaning up flags of files that are no photo
+
+- **Given** flag rows of an XMP sidecar, of a text file and of a photo
+- **When** an admin runs `occ honeycomb:cleanup --non-photos --dry-run`
+- **Then** it prints how many rows it would remove (the first two) and removes none
+
+- **Given** the same rows
+- **When** an admin runs `occ honeycomb:cleanup --non-photos`
+- **Then** the first two rows are gone, the photo's stays, and the command prints how many it
+  removed; run again it removes none
+
 ### DECISIONS-001.46 – Deleting everything needs a yes or --force
 
 - **Given** rows in the honeycomb tables
@@ -457,4 +477,5 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-05 | A large save is sent in requests of at most 2,000 files (.43, review H11) |
 | 2026-12-06 | A save without an answer is settled by looking up the server's flags (.44, .45, arch review H17) |
 | 2026-12-06 | `cleanup --all` and `--drop` ask first and need `--force` without a terminal (.46, arch review H20) |
+| 2026-12-06 | A save refuses an entry that is no photo whole with `not-a-photo`; `cleanup --non-photos` removes such rows (.49, .50) |
 | 2026-12-06 | A save of *unflagged* removes the row; `cleanup --unflagged` removes the stored ones (.47, .48) |
