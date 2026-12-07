@@ -124,6 +124,48 @@ final class ImmichAlbumCountsTest extends TestCase {
 		$this->assertFailsWith(ImmichError::Unreachable, fn () => $this->counts([], [], self::ICELAND));
 	}
 
+	// spec: IMMICH-005.8
+	public function testTheSummaryCountsTheAlbumsAssetsAndTheirDecisions(): void {
+		$this->assertSame(['assetCount' => 3, 'picked' => 1, 'rejected' => 1, 'undecided' => 1, 'newestAt' => self::NOW - self::HOUR], $this->summary(self::ICELAND));
+	}
+
+	// spec: IMMICH-005.2
+	public function testTheSummaryCountsOnlyTheAssetsHoneycombLists(): void {
+		$this->library->add(self::id(6), self::NOW - 60, 0, ['albums' => [self::ICELAND], 'trashedAt' => '2026-11-19T08:00:00.000Z']);
+
+		$this->assertSame(3, $this->summary(self::ICELAND)['assetCount']);
+	}
+
+	// spec: IMMICH-005.10
+	public function testTheSummaryOfAnEmptyAlbumIsZerosWithoutANewestDate(): void {
+		$this->library->albums['a1b2c3d4-0000-4000-8000-000000000009'] = 'Winter 2025';
+
+		$this->assertSame(['assetCount' => 0, 'picked' => 0, 'rejected' => 0, 'undecided' => 0, 'newestAt' => null], $this->summary('a1b2c3d4-0000-4000-8000-000000000009'));
+	}
+
+	// spec: IMMICH-005.9
+	public function testAnAssetInTwoAlbumsCountsItsOneDecisionInBoth(): void {
+		$this->library->albums['a1b2c3d4-0000-4000-8000-000000000002'] = 'Best of 2024';
+		$assets = $this->library->assets;
+		$assets[1]['albums'] = [self::ICELAND, 'a1b2c3d4-0000-4000-8000-000000000002'];
+		$this->library->assets = array_values($assets);
+
+		$this->assertSame(['assetCount' => 1, 'picked' => 0, 'rejected' => 1, 'undecided' => 0, 'newestAt' => self::NOW - self::HOUR], $this->summary('a1b2c3d4-0000-4000-8000-000000000002'));
+		$this->assertSame(1, $this->summary(self::ICELAND)['rejected']);
+	}
+
+	// spec: IMMICH-005.42
+	public function testTheSummaryOfAnAlbumImmichNoLongerHoldsIsUnknown(): void {
+		unset($this->library->albums[self::ICELAND]);
+
+		$this->assertFailsWith(ImmichError::UnknownAlbum, fn () => $this->summary(self::ICELAND));
+	}
+
+	public function testTheSummaryOfAMalformedAlbumIsABadRequestThatAsksNothing(): void {
+		$this->assertFailsWith(ImmichError::Request, fn () => $this->summary(null));
+		$this->assertSame([], $this->immichRequests);
+	}
+
 	public function testAMalformedAlbumIsABadRequestThatAsksNothing(): void {
 		$this->assertFailsWith(ImmichError::Request, fn () => $this->counts([], [], 'iceland'));
 		$this->assertSame([], $this->immichRequests);
@@ -140,6 +182,13 @@ final class ImmichAlbumCountsTest extends TestCase {
 		$counts = (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $time, new FakeCacheFactory()))->of($this->connection(), $filters, $periods, $albumId);
 		/** @var array{total: int, matching: int, flags: array<string, int>, ...<string, mixed>} */
 		return json_decode(json_encode($counts, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	/** @return array{assetCount: int, picked: int, rejected: int, undecided: int, newestAt: ?int} */
+	private function summary(mixed $albumId): array {
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturn(self::NOW);
+		return (new ImmichCounts($this->client(), new ImmichSearchFilter(), $this->decisions, $time, new FakeCacheFactory()))->summary($this->connection(), $albumId);
 	}
 
 	/** @return array<string, mixed> */

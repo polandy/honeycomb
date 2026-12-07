@@ -5,19 +5,21 @@ import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { WrittenState } from '../logic/immich-write-plan.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
+import type { ImmichAlbumsApi } from './immich-album-list.ts'
 import type { ImmichCullContext } from './immich-cull.ts'
 import type { ImmichCullApi } from './immich-picture-source.ts'
 import type { ImmichPositionApi } from './immich-resume.ts'
 import type { ImmichApi } from './immich-source.ts'
 import type { ImmichWriteApi } from './immich-write.ts'
 
-import { computed, watch } from 'vue'
-import { IMMICH_FILTERS_KEY, storedFiltersOf } from '../logic/immich-filter-storage.ts'
+import { computed, ref, watch } from 'vue'
+import { filtersKey, filtersPatch, storedFiltersOf } from '../logic/immich-filter-storage.ts'
 import { browserCalendar } from '../logic/immich-filters.ts'
 import { immichOnlyOffer } from '../logic/immich-only.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatCaptureDay } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { useImmichAlbums } from './immich-album-list.ts'
 import { useImmichCull } from './immich-cull.ts'
 import { useImmichResume } from './immich-resume.ts'
 import { useImmichSource } from './immich-source.ts'
@@ -28,6 +30,7 @@ import { useImmichWrite } from './immich-write.ts'
 export interface ImmichAppContext {
 	readonly source: ImmichApi
 	readonly cull: ImmichCullApi
+	readonly albums: ImmichAlbumsApi
 	readonly positions: ImmichPositionApi
 	readonly write: ImmichWriteApi
 	readonly storage: BrowserStorage
@@ -49,43 +52,62 @@ export function useImmichApp(context: ImmichAppContext) {
 	// The view state is read once per visit, so the filters written since overlay its answer.
 	const written = new Map<string, StoredImmichFilters>()
 	let opening = 0
+	// The opened album of the opened connection, null for its library (IMMICH-005.21).
+	const album = ref<string | null>(null)
+	const albums = useImmichAlbums(context.albums)
+	watch(() => (shown.value ? opened.value?.id ?? null : null), (id) => (id === null ? albums.close() : albums.show(id)), { immediate: true })
 	const cull = useImmichCull({ api: context.cull, now: context.now, calendar: browserCalendar, dayLabel: formatCaptureDay, toast: context.toast, saveFilters })
 	const resume = useImmichResume({ api: context.positions, cull, toast: (message, action) => context.toast.show(message, action), connections: () => immich.connections.value, now: context.now })
 	// The pictures show once the shown connection answers ok, and start over whenever it opens again.
 	watch(() => (shown.value && openedStatus.value?.state === 'ok' ? opened.value!.id : null), (id) => {
 		opening += 1
 		if (id !== null) {
-			fireAndLog(openOnStoredFilters(id, opening), 'Could not open the Immich connection')
+			fireAndLog(openOnStoredFilters(id, opening, album.value), 'Could not open the Immich connection')
 		}
 	})
 
-	/** Opens the cull on the connection's stored filters, unless another open came since (IMMICH-002.32). */
-	async function openOnStoredFilters(id: string, asked: number) {
-		const stored = await storedFilters(id)
+	/** Opens the cull on the stored filters of the connection or its album, unless another open came since (IMMICH-002.32, IMMICH-005.24). */
+	async function openOnStoredFilters(id: string, asked: number, albumId: string | null) {
+		const stored = await storedFilters(id, albumId)
 		if (asked === opening) {
-			cull.open(id, written.get(id) ?? stored)
-			resume.offer(id)
+			cull.open(id, written.get(filtersKey(id, albumId)) ?? stored, albumId)
+			if (albumId === null) {
+				resume.offer(id)
+			}
 		}
 	}
 
-	/** The connection's filters in the view state; `null`, so the defaults apply, when it cannot be read. */
-	async function storedFilters(id: string): Promise<unknown> {
+	/** Opens an album of the opened connection as a cull, null its library (IMMICH-005.21). */
+	function openAlbum(albumId: string | null) {
+		album.value = albumId
+		opening += 1
+		if (shown.value && openedStatus.value?.state === 'ok') {
+			fireAndLog(openOnStoredFilters(opened.value!.id, opening, albumId), 'Could not open the Immich album')
+		}
+	}
+
+	/** The filters of the connection or its album in the view state; `null`, so the defaults apply, when it cannot be read. */
+	async function storedFilters(id: string, albumId: string | null): Promise<unknown> {
 		try {
-			return storedFiltersOf(await context.viewState.loadViewState(), id)
+			return storedFiltersOf(await context.viewState.loadViewState(), id, albumId)
 		} catch (error) {
 			logger.error('Could not read the stored Immich filters; the defaults apply.', { error })
 			return null
 		}
 	}
 
-	/** Keeps the connection's filters for its next open. */
-	function saveFilters(id: string, stored: StoredImmichFilters) {
-		written.set(id, stored)
-		fireAndLog(context.viewState.saveViewState({ [IMMICH_FILTERS_KEY]: { [id]: stored } }), 'Could not keep the Immich filters')
+	/** Keeps the filters of the connection or its album for its next open. */
+	function saveFilters(id: string, stored: StoredImmichFilters, albumId: string | null) {
+		written.set(filtersKey(id, albumId), stored)
+		fireAndLog(context.viewState.saveViewState(filtersPatch(id, albumId, stored)), 'Could not keep the Immich filters')
 	}
 
-	/** Opens the connection and asks its status again. */
+	/** Opens the connection's library and asks its status again. */
 	function openConnection(connectionId: string) {
+		if (album.value !== null && opened.value?.id === connectionId) {
+			openAlbum(null)
+		}
+		album.value = null
 		immich.open(connectionId)
 		fireAndLog(immich.check(connectionId), 'Could not check the Immich connection')
 	}
@@ -122,5 +144,5 @@ export function useImmichApp(context: ImmichAppContext) {
 		}
 	}
 
-	return { immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, openConnection, checkOpened }
+	return { immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, openAlbum, openConnection, checkOpened }
 }

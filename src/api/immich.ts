@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { AlbumPage, AlbumsFailure, AlbumSummary, ImmichAlbum } from '../logic/immich-albums.ts'
 import type { DecisionRow, ImmichImageSize } from '../logic/immich-asset.ts'
 import type { ConnectionState, ConnectionStatus, FailedState, ImmichAvailability, ImmichConnection } from '../logic/immich-connections.ts'
 import type { CountsRequest, ImmichCounts } from '../logic/immich-counts.ts'
@@ -22,6 +23,16 @@ function immichError(error: unknown): unknown {
 export function immichFailureState(error: unknown): FailedState | null {
 	const code = immichError(error)
 	return code !== 'ok' && CONNECTION_STATES.includes(code as ConnectionState) ? code as FailedState : null
+}
+
+/** Why the album list failed: a connection state, `scope` for a key without `album.read`, null for any other failure (IMMICH-005.32, .38). */
+export function immichAlbumsFailure(error: unknown): AlbumsFailure {
+	return immichError(error) === 'scope' ? 'scope' : immichFailureState(error)
+}
+
+/** Whether the request failed as Immich no longer holds the album (IMMICH-005.42). */
+export function isUnknownAlbum(error: unknown): boolean {
+	return immichError(error) === 'unknown-album'
 }
 
 /** The user's connections, or why there are none to offer (IMMICH-001.1 to IMMICH-001.4). */
@@ -90,6 +101,30 @@ export async function immichWriteCandidates(connectionId: string): Promise<Write
 		cursor = data.nextCursor
 	}
 	return candidates
+}
+
+/** One page of the connection's albums after the cursor, the first for none (IMMICH-005.1). */
+export async function immichAlbums(connectionId: string, cursor: string | null): Promise<AlbumPage> {
+	const { data } = await axios.get<unknown>(generateUrl(`${API}/immich/{connectionId}/albums`, { connectionId }), { params: { cursor } })
+	if (!isRecord(data) || !Array.isArray(data.albums) || !data.albums.every(isAlbum) || !(data.nextCursor === null || typeof data.nextCursor === 'string')) {
+		throw new ApiResponseError('The Immich albums came without an albums array and nextCursor; check the server\'s version.')
+	}
+	return { albums: data.albums, nextCursor: data.nextCursor }
+}
+
+/** An album as the album list answers it. */
+function isAlbum(value: unknown): value is ImmichAlbum {
+	return isRecord(value) && typeof value.albumId === 'string' && typeof value.name === 'string' && typeof value.shared === 'boolean' && typeof value.owned === 'boolean' && typeof value.updatedAt === 'string'
+}
+
+/** An album's numbers, counted per request (IMMICH-005.8). */
+export async function immichAlbumSummary(connectionId: string, albumId: string): Promise<AlbumSummary> {
+	const { data } = await axios.get<unknown>(generateUrl(`${API}/immich/{connectionId}/albums/{albumId}/summary`, { connectionId, albumId }))
+	if (!isRecord(data) || typeof data.assetCount !== 'number' || typeof data.undecided !== 'number') {
+		throw new ApiResponseError('The Immich album summary came without assetCount and undecided; check the server\'s version.')
+	}
+	const count = (value: unknown) => (typeof value === 'number' ? value : 0)
+	return { assetCount: data.assetCount, picked: count(data.picked), rejected: count(data.rejected), undecided: data.undecided, newestAt: typeof data.newestAt === 'number' ? data.newestAt : null }
 }
 
 /** Immich's state of one block of at most 100 assets, for the write plan's conflicts, and whether the key may trash (IMMICH-004.18, .30). */

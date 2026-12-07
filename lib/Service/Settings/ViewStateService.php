@@ -10,11 +10,12 @@ namespace OCA\Honeycomb\Service\Settings;
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\ConnectionsFileShape;
 use OCP\Config\IUserConfig;
 use OCP\IUser;
 
-/** Keeps each user's view state as one bool per key, one year and the Immich filters per connection, null while never stored (ADR 0019). */
+/** Keeps each user's view state as one bool per key, one year and the Immich filters per connection and per album, null while never stored (ADR 0019). */
 final class ViewStateService {
 	/** The keys of the view state. */
 	public const array KEYS = ['info_panel_open', 'gesture_guide_seen', 'series_hint_seen', 'reject_hint_seen', 'xmp_setup_seen'];
@@ -25,10 +26,15 @@ final class ViewStateService {
 	/** The key that holds the Immich filters per connection id. */
 	public const string IMMICH_FILTERS_KEY = 'immich_filters';
 
+	/** The key that holds the Immich filters per `<connectionId>/<albumId>` (IMMICH-005.24). */
+	public const string IMMICH_ALBUM_FILTERS_KEY = 'immich_album_filters';
+
 	private const int FIRST_YEAR = 1970;
 	private const int LAST_YEAR = 9999;
 	private const int MAX_FILTERS_BYTES = 4096;
 	private const int MAX_CONNECTIONS = 50;
+	/** The albums whose filters are kept; the one saved longest ago goes first. */
+	private const int MAX_ALBUMS = 200;
 
 	public function __construct(
 		private IUserConfig $config,
@@ -49,10 +55,12 @@ final class ViewStateService {
 		$state[self::YEAR_KEY] = $this->config->hasKey($user->getUID(), Application::APP_ID, self::YEAR_KEY)
 			? $this->config->getValueInt($user->getUID(), Application::APP_ID, self::YEAR_KEY)
 			: null;
-		$state[self::IMMICH_FILTERS_KEY] = $this->config->hasKey($user->getUID(), Application::APP_ID, self::IMMICH_FILTERS_KEY)
-			// An object, so the filters of a numeric connection id do not answer as a JSON list.
-			? (object)$this->config->getValueArray($user->getUID(), Application::APP_ID, self::IMMICH_FILTERS_KEY)
-			: null;
+		foreach ([self::IMMICH_FILTERS_KEY, self::IMMICH_ALBUM_FILTERS_KEY] as $key) {
+			$state[$key] = $this->config->hasKey($user->getUID(), Application::APP_ID, $key)
+				// An object, so the filters of a numeric connection id do not answer as a JSON list.
+				? (object)$this->config->getValueArray($user->getUID(), Application::APP_ID, $key)
+				: null;
+		}
 		return $state;
 	}
 
@@ -68,7 +76,7 @@ final class ViewStateService {
 		/** @var array<string, bool|int|array<string, array<mixed>>> $valid */
 		$valid = array_filter($viewState, fn (mixed $value, int|string $key): bool => $this->isValid($key, $value), ARRAY_FILTER_USE_BOTH);
 		if (count($valid) !== count($viewState)) {
-			throw InvalidRequestException::because(Reason::BadValue, 'viewState takes only ' . implode(', ', self::KEYS) . ', each a boolean, ' . self::YEAR_KEY . ', a year, and ' . self::IMMICH_FILTERS_KEY . ', an object of filters per connection');
+			throw InvalidRequestException::because(Reason::BadValue, 'viewState takes only ' . implode(', ', self::KEYS) . ', each a boolean, ' . self::YEAR_KEY . ', a year, ' . self::IMMICH_FILTERS_KEY . ', an object of filters per connection, and ' . self::IMMICH_ALBUM_FILTERS_KEY . ', an object of filters per connection and album');
 		}
 		$merged = null;
 		if (isset($valid[self::IMMICH_FILTERS_KEY])) {
@@ -82,6 +90,12 @@ final class ViewStateService {
 		}
 		if ($merged !== null) {
 			$this->config->setValueArray($user->getUID(), Application::APP_ID, self::IMMICH_FILTERS_KEY, $merged);
+		}
+		if (isset($valid[self::IMMICH_ALBUM_FILTERS_KEY])) {
+			/** @var array<string, array<mixed>> $albums */
+			$albums = $valid[self::IMMICH_ALBUM_FILTERS_KEY];
+			$this->config->setValueArray($user->getUID(), Application::APP_ID, self::IMMICH_ALBUM_FILTERS_KEY, $this->lastSaved($user, $albums));
+			unset($valid[self::IMMICH_ALBUM_FILTERS_KEY]);
 		}
 		foreach ($valid as $key => $value) {
 			if (is_array($value)) {
@@ -101,18 +115,33 @@ final class ViewStateService {
 			return is_int($value) && $value >= self::FIRST_YEAR && $value <= self::LAST_YEAR;
 		}
 		if ($key === self::IMMICH_FILTERS_KEY) {
-			return $this->isImmichFilters($value);
+			return $this->isImmichFilters($value, false);
+		}
+		if ($key === self::IMMICH_ALBUM_FILTERS_KEY) {
+			return $this->isImmichFilters($value, true);
 		}
 		return in_array($key, self::KEYS, true) && is_bool($value);
 	}
 
-	/** A non-empty object of connection ids, each holding an object of filters of bounded size; a numeric id decodes as an int key. */
-	private function isImmichFilters(mixed $value): bool {
+	/**
+	 * The stored album filters with the given ones saved last, without the oldest beyond the bound.
+	 * @param array<string, array<mixed>> $albums
+	 * @return array<array-key, mixed>
+	 */
+	private function lastSaved(IUser $user, array $albums): array {
+		$stored = array_diff_key($this->config->getValueArray($user->getUID(), Application::APP_ID, self::IMMICH_ALBUM_FILTERS_KEY), $albums);
+		return array_slice([...$stored, ...$albums], -self::MAX_ALBUMS, null, true);
+	}
+
+	/** A non-empty object of connection ids, or of `<connectionId>/<albumId>` keys, each holding an object of filters of bounded size; a numeric id decodes as an int key. */
+	private function isImmichFilters(mixed $value, bool $perAlbum): bool {
 		if (!is_array($value) || $value === []) {
 			return false;
 		}
-		foreach ($value as $connectionId => $filters) {
-			if (preg_match(ConnectionsFileShape::ID, (string)$connectionId) !== 1
+		foreach ($value as $key => $filters) {
+			[$connectionId, $albumId] = $perAlbum ? explode('/', (string)$key, 2) + [1 => ''] : [(string)$key, null];
+			if (preg_match(ConnectionsFileShape::ID, $connectionId) !== 1
+				|| ($albumId !== null && preg_match(AssetDecision::ASSET_ID, $albumId) !== 1)
 				|| !is_array($filters) || ($filters !== [] && array_is_list($filters))
 				|| strlen((string)json_encode($filters)) > self::MAX_FILTERS_BYTES) {
 				return false;
