@@ -34,6 +34,7 @@ describe('GridScreen', () => {
 			progress: { decided: 0, total: 3, shown: null, cut: false },
 			selection: { selecting: false, selected: 0 },
 			tasks: { rejected: 1, series: 0, reducible: 0, rawRemovable: 1, movable: 0, allMovable: 3, clearable: 0, xmpToWrite: 5, resumeName: 'IMG_9', resumeOffered: true, originalsProtected: false },
+			done: null,
 		})
 	})
 

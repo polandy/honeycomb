@@ -56,6 +56,24 @@ describe('useFolderDone', () => {
 		expect(done.changed.value).toEqual({ fileId: 7 })
 	})
 
+	// spec: FOLDERS-008.15
+	it('marks the grid\'s folder with the cull\'s photos and says how many stay undecided, with Undo', async () => {
+		const { done, calls, toasts } = flow()
+
+		await done.markDone(row({ fileId: 7, path: '/Photos/Trip', photos: 400 }), 412, 98)
+
+		expect(calls).toEqual(['PUT 7 412'])
+		expect(toasts).toEqual([{ message: 'Marked done with 98 photos undecided', action: { label: 'Undo', run: expect.any(Function) }, duration: UNDO_MS }])
+	})
+
+	it('says one undecided photo in the singular', async () => {
+		const { done, toasts } = flow()
+
+		await done.markDone(TRIP, 412, 1)
+
+		expect(toasts[0]!.message).toBe('Marked done with 1 photo undecided')
+	})
+
 	// spec: FOLDERS-008.3
 	it('reopens the folder by Undo, without a toast of its own, and asks for the row\'s focus again', async () => {
 		const { done, calls, shown, toasts } = flow()

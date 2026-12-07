@@ -37,7 +37,9 @@ are one photo. The toolbar shows the progress (*x of y decided*) and the flag ch
 in place, dimmed, until you open another folder set or reload, and the first Reject says once
 that rejected photos are hidden. **Filters** opens the filter bar for rating, colour label,
 pairing, *Keep RAW*, tags and folder. The ⋯ menu sets the
-thumbnail size and the sort order (*File name* or *Capture time*).
+thumbnail size and the sort order (*File name* or *Capture time*). For a single folder of your
+library the toolbar also offers **Mark done**
+([Cleaning up the library](cleaning-up-the-library.md#mark-done-and-reopen)).
 
 An empty grid says why and offers a way out: *Change folders* when the folders hold no photos,
 with a pointer to the *File types* setting, *Clear filters* when a filter hides every photo, and

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { InjectionKey, Ref } from 'vue'
+import type { GridDone } from '../folders/grid-done-flow.ts'
 import type { useResume } from '../folders/resume.ts'
 import type { useSelectionMode } from '../grid/selection-mode.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
@@ -48,8 +49,8 @@ export interface CullContext {
 	readonly tagEntry: Pick<ReturnType<typeof useTagEntryTargets>, 'open'>
 	/** Whether the toolbar and the filter bar show above the grid. */
 	readonly headerShown: Ref<boolean>
-	/** Whether the cull was opened from *Folders*, and going back to it (FOLDERS-007.14). */
-	readonly home: { readonly fromList: Readonly<Ref<boolean>>, back(): void }
+	/** Whether the cull was opened from *Folders*, going back to it (FOLDERS-007.14) and marking its folder done (FOLDERS-008.15). */
+	readonly home: { readonly fromList: Readonly<Ref<boolean>>, back(): void, readonly done: GridDone }
 	openLoupe(index: number): void
 	openSettings(): void
 	/** The open loupe: what it shows, paging, landing a compare in it and closing it. */

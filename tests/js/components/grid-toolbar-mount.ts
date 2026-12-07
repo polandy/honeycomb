@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ToolbarDone } from '../../../src/grid/grid-toolbar.ts'
 import type { Flag } from '../../../src/logic/decision.ts'
 import type { FolderSet } from '../../../src/logic/folder-set.ts'
 import type { SortOrder } from '../../../src/logic/picture-order.ts'
@@ -32,8 +33,8 @@ const CULL: { flags: ReadonlySet<Flag>, decided: number, total: number, shown: n
 	sortOrder: 'file-name',
 }
 
-/** Mounts the toolbar on the folder set with the cull changed by `cull`, the popover in place; `back` for a cull opened from *Folders*. */
-export function mountToolbar(folderSet: FolderSet, folders = 1, cull: Partial<typeof CULL> = {}, back = false) {
+/** Mounts the toolbar on the folder set with the cull changed by `cull`, the popover in place; `back` for a cull opened from *Folders*, `done` for its folder's done controls. */
+export function mountToolbar(folderSet: FolderSet, folders = 1, cull: Partial<typeof CULL> = {}, back = false, done: ToolbarDone | null = null) {
 	const { flags, decided, total, shown, activeFilters, filtersOpen, sortOrder, selecting, selected, ...tasks } = { ...CULL, ...cull }
 	return mount(GridToolbar, {
 		props: {
@@ -42,6 +43,7 @@ export function mountToolbar(folderSet: FolderSet, folders = 1, cull: Partial<ty
 			progress: { decided, total, shown },
 			selection: { selecting, selected },
 			tasks,
+			done,
 		},
 		global: { stubs: { NcPopover: PopoverStub } },
 	})
