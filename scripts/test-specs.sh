@@ -17,7 +17,10 @@ spec() {
     printf '# GRID-001 – Grid\n\n- Status: %s\n- Area: grid\n- Origin: plan.md\n- Depends on: –\n\n' "$status"
     for suffix in "$@"; do n=$((n + 1)); printf '### GRID-001.%d – Rule%s\n\n' "$n" "$suffix"; done
   } >"$work/case/docs/dev/specs/grid/GRID-001-grid.md"
+  index '[GRID-001](grid/GRID-001-grid.md)'
 }
+# index <cell>: writes the README.md index with one row holding the given links.
+index() { printf '| Area | Specs |\n|---|---|\n| `grid/` | %s |\n' "$*" >"$work/case/docs/dev/specs/README.md"; }
 markers() { mkdir -p "$work/case/tests"; printf '%s\n' "$@" >"$work/case/tests/grid.test.ts"; }
 todo() { printf '%s\n' "$@" >"$work/case/TODO.md"; }
 
@@ -54,5 +57,13 @@ expect bad-heading fail
 spec implemented ''; markers '// spec: GRID-001.1'; todo
 sed -i '/^- Origin/d' "$work/case/docs/dev/specs/grid/GRID-001-grid.md"
 expect missing-field fail
+
+spec implemented ''; markers '// spec: GRID-001.1'; todo; index 'none'
+expect spec-missing-from-index fail
+spec implemented ''; markers '// spec: GRID-001.1'; todo
+index '[GRID-001](grid/GRID-001-grid.md), [GRID-002](grid/GRID-002-gone.md)'
+expect index-names-missing-file fail
+spec implemented ''; markers '// spec: GRID-001.1'; todo; rm "$work/case/docs/dev/specs/README.md"
+expect index-file-missing fail
 
 exit $failed
