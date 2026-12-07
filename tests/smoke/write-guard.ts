@@ -4,6 +4,23 @@
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const API_PATH = '/apps/honeycomb/api/'
 const FRONT_CONTROLLER = /^\/index\.php(?=\/)/
+const VERSION_PATH = 'v1/'
+
+/** The writes the app sends on its own while it lists and shows photos: lookups, caches, the library index and the flag rows of pictures seen for the first time. */
+export const BOOKKEEPING_WRITES: readonly string[] = [
+	'PUT flags/sidecar-etags',
+	'POST flags/take-over',
+	'PUT positions',
+	'PUT quality-values',
+	'PUT visual-hashes',
+	'PUT xmp-cache',
+	'POST sidecars/lookup',
+	'POST xmp-cache/lookup',
+	'POST embedded-xmp/lookup',
+	'POST series/lookup',
+	'POST previews',
+	'POST library/scan',
+]
 
 /** Whether `method` only reads. */
 export function isRead(method: string): boolean {
@@ -20,7 +37,13 @@ export function appApiPath(url: string, baseUrl: string): string | null {
 	return path.startsWith(API_PATH) ? path.slice(API_PATH.length).replace(/\/+$/, '') : null
 }
 
-/** Whether a request changes data in the app API of `baseUrl`, which the smoke suite refuses to send. */
+/** Whether `method` and the app API `path` make one of the `listed` writes. */
+export function isListed(method: string, path: string, listed: readonly string[]): boolean {
+	return path.startsWith(VERSION_PATH) && listed.includes(`${method.toUpperCase()} ${path.slice(VERSION_PATH.length)}`)
+}
+
+/** Whether a request changes data in the app API of `baseUrl` beyond the app's bookkeeping, which the smoke suite refuses to send. */
 export function isBlockedWrite(method: string, url: string, baseUrl: string): boolean {
-	return !isRead(method) && appApiPath(url, baseUrl) !== null
+	const path = appApiPath(url, baseUrl)
+	return !isRead(method) && path !== null && !isListed(method, path, BOOKKEEPING_WRITES)
 }
