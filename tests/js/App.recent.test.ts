@@ -147,6 +147,32 @@ describe('App: Recent', () => {
 		expect(wrapper.findComponent(FoldersHome).isVisible()).toBe(true)
 	})
 
+	// spec: LISTING-003.29
+	it('keeps opening a recent folder set when its link empties the address of the open cull', async () => {
+		const answers: (() => void)[] = []
+		let hashChanged = () => {}
+		const wrapper = mountApp({
+			positions: { loadPositions: async () => [trip, other], savePosition: async () => undefined },
+			listEntries: (path: string) => (path === '/Other'
+				? new Promise((resolve) => answers.push(() => resolve({ entries: [listingEntry(7, '/Other/IMG_7.JPG')], truncated: false, folders: [] })))
+				: Promise.resolve({ entries: ENTRIES, truncated: false, folders: [] })),
+			onHashChange: (run: () => void) => {
+				hashChanged = run
+				return () => undefined
+			},
+		}).wrapper
+		await openCull(wrapper)
+
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', other)
+		await flushPromises()
+		hashChanged()
+		await flushPromises()
+		answers.forEach((answer) => answer())
+		await flushPromises()
+
+		expect(shownNames(wrapper)).toEqual(['IMG_7'])
+	})
+
 	// spec: GRID-001.11
 	it('reopens a recent folder set the server cut with the notice naming how many photos it shows', async () => {
 		const wrapper = mountApp({
