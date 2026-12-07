@@ -12,7 +12,7 @@ import type { FolderListing } from './folder-count.ts'
 import type { ResumeApi } from './resume.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { folderSetKey } from '../logic/folder-set.ts'
+import { folderListings, folderSetKey } from '../logic/folder-set.ts'
 import { recentFolderSets, withPosition } from '../logic/recent.ts'
 import { parsePositions, positionOf } from '../logic/resume-position.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -41,11 +41,14 @@ export interface RecentOpener {
 export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCull, toast: (message: string, action: ToastAction) => void) {
 	const positions = shallowRef<ResumePosition[]>([])
 	let reading = 0
-	let opening = 0
+	/** The open on its way, aborted by Stop, the folders screen or a later open (LISTING-003.29). */
+	let running: AbortController | null = null
 	/** Whether a folder set from *Recent* is being listed (GRID-001.13). */
 	const listing = ref(false)
 	/** The folder set that could not be listed, with why and how to list it again (APP-001.28). */
 	const failed = shallowRef<{ text: string, retry: () => void } | null>(null)
+	/** The folders the open has listed of all, null while none opens (LISTING-003.30). */
+	const openProgress = shallowRef<{ done: number, total: number } | null>(null)
 
 	/** Reads the stored positions again; a failed read keeps the list. */
 	function refresh() {
@@ -75,31 +78,56 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 		}
 	}
 
-	/** Lists the folder set and opens its cull, unless another was chosen meanwhile; a failure keeps the cull. */
+	/** Lists the folder set and opens its cull, unless the open was stopped or replaced meanwhile; a failure keeps the cull. */
 	async function list(folderSet: FolderSet, openCull: RecentOpener['open'], opened: () => void) {
-		const listed = ++opening
+		running?.abort()
+		const run = new AbortController()
+		running = run
+		const { signal } = run
+		const total = folderListings(folderSet).length
+		let done = 0
 		listing.value = true
 		failed.value = null
+		openProgress.value = { done, total }
 		try {
-			const { listings } = await source.list(folderSet, null, { pairing: cull.pairing() })
+			const onListed = () => {
+				if (!signal.aborted) {
+					openProgress.value = { done: ++done, total }
+				}
+			}
+			const { listings } = await source.list(folderSet, null, { pairing: cull.pairing(), signal, onListed })
 			const { entries, access } = await source.counts({ listings, pairing: cull.pairing() })
-			if (listed === opening) {
+			if (!signal.aborted) {
 				openCull(folderSet, entries, access)
 				opened()
 			}
 		} catch (error) {
+			if (signal.aborted) {
+				return
+			}
 			logger.error('Could not list the recent folder set', { error })
 			const text = notOpenedText(folderSet, error)
 			const retry = () => fireAndLog(list(folderSet, openCull, opened), 'Could not list the folder set again')
-			if (listed === opening) {
-				failed.value = { text, retry }
-			}
+			failed.value = { text, retry }
 			toast(text, { label: t('honeycomb', 'Try again'), run: retry })
 		} finally {
-			if (listed === opening) {
-				listing.value = false
+			if (running === run) {
+				end()
 			}
 		}
+	}
+
+	/** Leaves the loading state of the open. */
+	function end() {
+		running = null
+		listing.value = false
+		openProgress.value = null
+	}
+
+	/** Stops the open on its way: its listings are aborted and nothing of it is shown (LISTING-003.29). */
+	function cancel() {
+		running?.abort()
+		end()
 	}
 
 	return {
@@ -108,7 +136,9 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 		open,
 		openSet,
 		list,
+		cancel,
 		listing,
+		openProgress,
 		failed,
 		/** Leaves the error state, to choose another folder set. */
 		dismissFailure: () => {

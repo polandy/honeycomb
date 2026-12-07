@@ -66,6 +66,7 @@ watch(announced, () => statusRegion.announce(props.text), { immediate: true })
 					:valueText="valueText" />
 				<BusyButton
 					v-if="props.stoppable"
+					class="run-progress__stop"
 					:busyLabel="stoppingText()"
 					:busy="props.state === 'stopping'"
 					@click="emit('stop')">
@@ -81,6 +82,10 @@ watch(announced, () => statusRegion.announce(props.text), { immediate: true })
 	display: flex;
 	align-items: center;
 	gap: calc(2 * var(--default-grid-baseline));
+}
+
+.run-progress__stop {
+	flex-shrink: 0;
 }
 
 .run-progress__actions {

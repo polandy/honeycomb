@@ -5,6 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FolderPicker from '../../src/components/FolderPicker.vue'
+import FoldersHome from '../../src/components/FoldersHome.vue'
 import GridNotices from '../../src/components/GridNotices.vue'
 import GridSkeleton from '../../src/components/GridSkeleton.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
@@ -102,6 +103,74 @@ describe('App: Recent', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(GridSkeleton).exists()).toBe(false)
 		expect(wrapper.findComponent(PhotoGrid).exists()).toBe(true)
+	})
+
+	// spec: LISTING-003.29
+	it('stops a listing folder set on Stop and shows the folders screen, opening nothing', async () => {
+		const answers: (() => void)[] = []
+		const wrapper = mountApp({
+			positions: { loadPositions: async () => [trip], savePosition: async () => undefined },
+			listEntries: (path: string) => new Promise((resolve) => answers.push(() => resolve({ entries: path === '/Trip' ? ENTRIES : [], truncated: false, folders: [] }))),
+		}).wrapper
+		await flushPromises()
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', trip)
+		await flushPromises()
+
+		wrapper.findComponent(GridSkeleton).vm.$emit('stop')
+		await flushPromises()
+		answers.forEach((answer) => answer())
+		await flushPromises()
+
+		expect(wrapper.findComponent(GridSkeleton).exists()).toBe(false)
+		expect(wrapper.findComponent(PhotoGrid).exists()).toBe(false)
+		expect(wrapper.findComponent(FoldersHome).isVisible()).toBe(true)
+		expect(wrapper.findComponent(UndoToast).props('toast')).toBeNull()
+	})
+
+	// spec: LISTING-003.29
+	it('stops a listing folder set when the user goes to the folders screen', async () => {
+		const answers: (() => void)[] = []
+		const wrapper = mountApp({
+			positions: { loadPositions: async () => [trip], savePosition: async () => undefined },
+			listEntries: (path: string) => new Promise((resolve) => answers.push(() => resolve({ entries: path === '/Trip' ? ENTRIES : [], truncated: false, folders: [] }))),
+		}).wrapper
+		await flushPromises()
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', trip)
+		await flushPromises()
+
+		wrapper.findComponent(AppNavigation).vm.$emit('openFolders')
+		await flushPromises()
+		answers.forEach((answer) => answer())
+		await flushPromises()
+
+		expect(wrapper.findComponent(PhotoGrid).exists()).toBe(false)
+		expect(wrapper.findComponent(FoldersHome).isVisible()).toBe(true)
+	})
+
+	// spec: LISTING-003.29
+	it('keeps opening a recent folder set when its link empties the address of the open cull', async () => {
+		const answers: (() => void)[] = []
+		let hashChanged = () => {}
+		const wrapper = mountApp({
+			positions: { loadPositions: async () => [trip, other], savePosition: async () => undefined },
+			listEntries: (path: string) => (path === '/Other'
+				? new Promise((resolve) => answers.push(() => resolve({ entries: [listingEntry(7, '/Other/IMG_7.JPG')], truncated: false, folders: [] })))
+				: Promise.resolve({ entries: ENTRIES, truncated: false, folders: [] })),
+			onHashChange: (run: () => void) => {
+				hashChanged = run
+				return () => undefined
+			},
+		}).wrapper
+		await openCull(wrapper)
+
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', other)
+		await flushPromises()
+		hashChanged()
+		await flushPromises()
+		answers.forEach((answer) => answer())
+		await flushPromises()
+
+		expect(shownNames(wrapper)).toEqual(['IMG_7'])
 	})
 
 	// spec: GRID-001.11
