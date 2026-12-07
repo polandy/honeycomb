@@ -10,6 +10,7 @@ import type { FolderFilter, FolderSort } from '../logic/folder-list.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
+import type { ObserveNear } from '../shared/observe-near.ts'
 
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -27,14 +28,17 @@ import FoldersUpdating from './FoldersUpdating.vue'
 import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { progressSummary, progressTitle, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
+import { useRowWindow } from '../folders/row-window-flow.ts'
 import { breadcrumb, buildHierarchy, startLevel } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
 import { leadFolder } from '../logic/folder-row.ts'
+import { listingSize, windowListing } from '../logic/row-window.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { observeNearEnd } from '../shared/observe-near.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	folders: FolderList
 	roots: readonly string[]
 	/** The current time in Unix seconds; it sets the month of the progress card. */
@@ -47,7 +51,9 @@ const props = defineProps<{
 	originalsProtected?: boolean
 	/** The position of the folder set culled last, null for none (FOLDERS-007.26). */
 	last?: ResumePosition | null
-}>()
+	/** Reports the end of the shown rows coming near, to add more (FOLDERS-007.30). */
+	observeNear?: ObserveNear
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -98,6 +104,15 @@ const figures = computed<Figures>(() => (props.folders.state.value !== 'ready' ?
 /** The folder of the list with the one filled button (FOLDERS-007.24). */
 const lead = computed(() => leadFolder(listing.value.sections.flatMap((section) => section.groups.flatMap((group) => group.rows))))
 const levelList = useTemplateRef<InstanceType<typeof FolderLevelList>>('levelList')
+const sentinel = useTemplateRef<HTMLElement>('sentinel')
+const rowWindow = useRowWindow(
+	() => (filter.value === 'all' ? entries.value.length : listingSize(listing.value)),
+	() => [filter.value, sort.value, level.value?.path],
+	sentinel,
+	scroller,
+	props.observeNear,
+)
+const shownListing = computed(() => windowListing(listing.value, rowWindow.shown.value))
 
 /** The list stays mounted under a cull; its scroll comes back with it (FOLDERS-007.14). */
 let scrollTop = 0
@@ -224,6 +239,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:level="level"
 				:entries="entries"
 				:own="own"
+				:shown="rowWindow.shown.value"
 				:includeSubfolders="props.includeSubfolders"
 				@cull="emit('cull', $event)"
 				@open="open"
@@ -233,7 +249,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				@markAllDone="emit('markAllDone', $event)"
 				@reopenAll="emit('reopenAll', $event)" />
 			<template v-else>
-				<section v-for="section in listing.sections" :key="section.root" class="folders-screen__section">
+				<section v-for="section in shownListing.sections" :key="section.root" class="folders-screen__section">
 					<h3 v-if="listing.rootHeadings" class="folders-screen__root-heading">
 						<span translate="no">{{ section.root }}</span>
 						<span class="folders-screen__root-count">{{ formatNumber(section.count) }}</span>
@@ -256,6 +272,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 					</template>
 				</section>
 			</template>
+			<div v-if="props.folders.state.value === 'ready' && !empty && rowWindow.more.value" ref="sentinel" aria-hidden="true" />
 			<FoldersWithoutPhotos :count="progress.withoutPhotos" />
 		</div>
 		<FolderMenu

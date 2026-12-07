@@ -22,6 +22,8 @@ const props = defineProps<{
 	level: FolderNode | null
 	entries: readonly LevelRow[]
 	own: FolderRow | null
+	/** How many entries show, the rest added as the list scrolls (FOLDERS-007.30). */
+	shown: number
 	includeSubfolders: boolean
 }>()
 
@@ -45,6 +47,9 @@ const anyOpens = computed(() => props.entries.some(opensLevel))
 
 /** Each entry with the row it shows as one folder, null for a row of its subtree. */
 const items = computed(() => props.entries.map((entry) => ({ entry, single: singleRow(entry.node, props.includeSubfolders) })))
+
+/** The entries that show. */
+const shownItems = computed(() => items.value.slice(0, props.shown))
 
 /** The folder with the one filled button among the rows shown as one folder (FOLDERS-007.24). */
 const lead = computed(() => leadFolder([...(props.own === null ? [] : [props.own]), ...items.value.flatMap(({ single }) => (single === null ? [] : [single]))]))
@@ -102,7 +107,7 @@ defineExpose({ focus })
 			<span v-if="anyOpens" class="folder-level-list__slot" />
 		</FolderListRow>
 		<div
-			v-for="{ entry, single } in items"
+			v-for="{ entry, single } in shownItems"
 			:key="entry.node.path"
 			:class="{ 'folder-level-list__opens': opensLevel(entry) }"
 			@click="tap($event, entry)">
