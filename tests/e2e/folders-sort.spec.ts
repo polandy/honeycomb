@@ -39,8 +39,8 @@ async function openSuggested(page: Page): Promise<Locator> {
 }
 
 /** The rows' names from top to bottom. */
-function order(screen: Locator): Promise<string[]> {
-	return screen.locator('.folder-row__name').allTextContents()
+function names(screen: Locator): Locator {
+	return screen.locator('.folder-row__name')
 }
 
 test.afterEach(async ({ page }) => {
@@ -55,21 +55,21 @@ for (const viewport of VIEWPORTS) {
 
 		await expect(screen.locator('.page-title-row')).toContainText('3 folders · 14 GB')
 		await screen.getByRole('combobox', { name: 'Sort' }).selectOption('size')
-		await expect.poll(() => order(screen)).toEqual(['Beach', 'Coast', 'Alps'])
+		await expect(names(screen)).toHaveText(['Beach', 'Coast', 'Alps'])
 		await expect(screen.locator('.folder-size__value').first()).toHaveText('8 GB')
 		await expect(screen.locator('.folder-size__value').first()).toBeVisible()
 
 		await screen.locator('.folder-filters__direction').click()
-		await expect.poll(() => order(screen)).toEqual(['Alps', 'Coast', 'Beach'])
+		await expect(names(screen)).toHaveText(['Alps', 'Coast', 'Beach'])
 
 		const header = screen.locator('.folder-sort-header')
 		if (viewport.header) {
 			await expect(header.getByRole('columnheader', { name: 'Size' })).toHaveAttribute('aria-sort', 'ascending')
 			await header.getByRole('button', { name: 'Progress' }).click()
-			await expect.poll(() => order(screen)).toEqual(['Alps', 'Coast', 'Beach'])
+			await expect(names(screen)).toHaveText(['Alps', 'Coast', 'Beach'])
 			await header.getByRole('button', { name: 'Progress' }).click()
 			await expect(header.getByRole('columnheader', { name: 'Progress' })).toHaveAttribute('aria-sort', 'descending')
-			await expect.poll(() => order(screen)).toEqual(['Beach', 'Alps', 'Coast'])
+			await expect(names(screen)).toHaveText(['Beach', 'Alps', 'Coast'])
 		} else {
 			await expect(header).toBeHidden()
 			const scroll = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
