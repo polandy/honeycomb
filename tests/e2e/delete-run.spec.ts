@@ -8,7 +8,8 @@ import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { createFolder, JPEG, pickLabel, upload } from './files.ts'
 
 const TRASH = '**/apps/honeycomb/api/v1/trash'
-const NAMES = ['IMG_0001', 'IMG_0002', 'IMG_0003', 'IMG_0004']
+/** Photo names: the first run sends 1, 2 and 4 photos at once (3 in flight), so a larger set keeps some unsent. */
+const names = (count: number) => Array.from({ length: count }, (_, index) => `IMG_${String(index + 1).padStart(4, '0')}`)
 
 type Wire = { pictures: { fileId: number }[][] }
 type Held = { route: Route, wire: Wire, answer: (result?: string) => Promise<void> }
@@ -47,23 +48,23 @@ async function answerUntil({ held, arrived, answered }: Server, photos: number):
 	}
 }
 
-/** Four rejected photos, opened up to the confirm of their delete summary. */
-async function openSummary(page: Page): Promise<void> {
+/** Rejected photos, opened up to the confirm of their delete summary. */
+async function openSummary(page: Page, count = 4): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await putSettings(page, { ...E2E_SETTINGS, writeFlagsToXmp: false })
 	const folder = `Run ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
-	for (const name of NAMES) {
+	for (const name of names(count)) {
 		await upload(page, `${folder}/${name}.jpg`, JPEG)
 		await upload(page, `${folder}/${name}.jpg.xmp`, pickLabel(1))
 	}
 	await cullFolder(page, folder)
 	await page.getByRole('button', { name: /^Review rejects/ }).first().click()
-	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: 'Continue: delete 4' }).click()
+	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: `Continue: delete ${count}` }).click()
 }
 
-const confirm = (page: Page) => page.getByRole('dialog', { name: 'Delete 4 photos' }).getByRole('button', { name: /^Move \d+ files to trash$/ }).click()
-const run = (page: Page) => page.getByRole('dialog', { name: 'Moving 4 photos to trash' })
+const confirm = (page: Page, count = 4) => page.getByRole('dialog', { name: `Delete ${count} photos` }).getByRole('button', { name: /^Move \d+ files to trash$/ }).click()
+const run = (page: Page, count = 4) => page.getByRole('dialog', { name: `Moving ${count} photos to trash` })
 
 test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)
@@ -109,17 +110,16 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 		// spec: DELETE-002.44
 		test('stops after the photo in progress and offers the remaining photos', async ({ page }) => {
 			const server = await fakeServer(page)
-			await openSummary(page)
-			await confirm(page)
-			await server.arrived(2)
+			await openSummary(page, 8)
+			await confirm(page, 8)
+			await server.arrived(3)
 
-			await run(page).getByRole('button', { name: 'Stop' }).click()
-			await expect(run(page)).toContainText('Stopping after the photo in progress')
-			const moved = server.held.reduce((sum, { wire }) => sum + wire.pictures.length, 0)
-			await answerUntil(server, moved)
-			await expect(page.getByRole('dialog', { name: `Stopped after ${moved} of 4` })).toBeVisible()
-			await expect(page.getByRole('button', { name: `Move the remaining ${4 - moved}` })).toBeVisible()
-			expect(server.held).toHaveLength(2)
+			await run(page, 8).getByRole('button', { name: 'Stop' }).click()
+			await expect(run(page, 8)).toContainText('Stopping after the photo in progress')
+			await answerUntil(server, 7)
+			await expect(page.getByRole('dialog', { name: 'Stopped after 7 of 8' })).toBeVisible()
+			await expect(page.getByRole('button', { name: 'Move the remaining 1' })).toBeVisible()
+			expect(server.held).toHaveLength(3)
 		})
 
 		// spec: DELETE-002.46
