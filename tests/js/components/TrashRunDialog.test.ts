@@ -14,7 +14,7 @@ describe('TrashRunDialog', () => {
 	// spec: DELETE-002.13
 	it('shows 0 of N, the title and a busy confirm button in the first frame', () => {
 		const wrapper = mountRun()
-		expect(wrapper.text()).toContain('Moving 340 photos to trash')
+		expect(wrapper.get('[role="dialog"]').attributes('name')).toBe('Moving 340 photos to trash')
 		expect(wrapper.text()).toContain('Moving 0 of 340 photos to trash…')
 		expect(wrapper.get('[role="progressbar"]').attributes()).toMatchObject({ 'aria-valuenow': '0', 'aria-valuemax': '340', 'aria-valuetext': '0 of 340 photos' })
 		const confirm = wrapper.findAll('button').find((button) => button.attributes('aria-busy') === 'true')

@@ -8,6 +8,7 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
+import type { JobKind } from '../shared/jobs.ts'
 import type { AppSeams } from './app-seams.ts'
 
 import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
@@ -140,7 +141,7 @@ async function flushWrites() {
 	await cull.flushFlags()
 }
 const xmpExport = useXmpExport(sidecarFlow, { pictures: () => pictures.value.filter((picture) => cull.writabilityOf(picture) === 'writable'), decisionOf: cull.decisionOf, flush: flushWrites })
-const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected })
+const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: similarity.jobs, openTrashBin: props.openTrashBin })
 const { dialog: deleteDialog } = deleting
 cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || deleteDialog.value !== null || deleting.busy.value)
 const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder })
@@ -199,6 +200,18 @@ function leaveToFolders() {
 	home.back()
 }
 /** Opens a folder set under *Recent* at its resume position. */
+/** Opens the view of a background job: the trash run's dialog, else the similarity page. */
+function openJob(kind: JobKind) {
+	if (kind === 'trash') {
+		deleting.showRun()
+	} else {
+		similarity.open()
+	}
+}
+
+/**
+ *
+ */
 function openRecent(position: ResumePosition) {
 	source.openRecent(position)
 }
@@ -241,6 +254,7 @@ useHotkeys(() => {
 		:inAppPages="IN_APP_PAGES"
 		:jobs="similarity.jobs"
 		@openPage="similarity.open()"
+		@openJob="openJob"
 		@chooseSource="immich.choose"
 		@openConnection="openConnection"
 		@connectionDetails="connectionOpen = true"

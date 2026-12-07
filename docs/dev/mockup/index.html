@@ -905,6 +905,12 @@ const DE = {
   'Files that will be deleted': 'Dateien, die gelöscht werden',
   'Files move to the Nextcloud trash bin and can be restored from there until it empties itself: after its retention time, or sooner when space runs short. Keep a backup of photos you cannot afford to lose.': 'Dateien wandern in den Nextcloud-Papierkorb und lassen sich von dort wiederherstellen, bis er sich selbst leert: nach seiner Aufbewahrungszeit oder früher, wenn der Platz knapp wird. Sichere Fotos, die du nicht verlieren darfst, zusätzlich in einem Backup.',
   'Back to review': 'Zurück zur Prüfung',
+  'Moving %n photo to trash': ['%n Foto wird in den Papierkorb verschoben', '%n Fotos werden in den Papierkorb verschoben'],
+  '{done} of {total} to trash…': ['{done} von {total} in den Papierkorb…'],
+  'Stopping after the photo in progress…': ['Stoppt nach dem Foto in Arbeit…'],
+  'Keep this tab open until it ends': ['Lass diesen Tab offen, bis es fertig ist'],
+  'Keep working': ['Weiterarbeiten'],
+  'Stop after this photo': ['Nach diesem Foto stoppen'],
   'Move %n file to trash': ['%n Datei in den Papierkorb verschieben', '%n Dateien in den Papierkorb verschieben'],
   'Deletion finished with errors': 'Löschen mit Fehlern beendet',
   'file moved to trash': ['Datei in den Papierkorb verschoben', 'Dateien in den Papierkorb verschoben'],
@@ -1937,7 +1943,7 @@ function dlgShell(title, body, foot, wide, canClose = true){
 function renderDlg(){
   const d = S.dlg, root = $('dlgRoot'); if (!d){ root.replaceChildren(); return; }
   const old = root.querySelector('.dlg-b'), top = old ? old.scrollTop : 0;
-  const map = {picker:dlgPicker, del:dlgDelete, settings:dlgSettings, keys:dlgKeys, report:dlgReport, review:dlgReview, rawrm:dlgRawRm, burst:dlgBurst, move:dlgMove, xmpReport:dlgXmpReport, tags:dlgTags, xmpSetup:dlgXmpSetup};
+  const map = {picker:dlgPicker, del:dlgDelete, settings:dlgSettings, keys:dlgKeys, report:dlgReport, review:dlgReview, rawrm:dlgRawRm, burst:dlgBurst, move:dlgMove, delRun:dlgDelRun, xmpReport:dlgXmpReport, tags:dlgTags, xmpSetup:dlgXmpSetup};
   root.innerHTML = map[d.type](d);
   const nb = root.querySelector('.dlg-b'); if (nb) nb.scrollTop = top;
   if (d.refocus){ const i = root.querySelector(d.refocus); i && i.focus(); d.refocus = null; }
@@ -2233,6 +2239,24 @@ function dlgDelete(d){
     <div class="fl-list" tabindex="0" aria-label="${esc(t('Files that will be deleted'))}">${files.map(f => `<div><span class="k">${f.kind}</span><span class="n"><i>${esc(f.dir.replace('/Photos/', '…/'))}</i>${esc(f.name)}</span><span>${fmtSize(f.size)}</span></div>`).join('')}</div>
     <div class="note">${ic('trash')}<span>${t('Files move to the Nextcloud trash bin and can be restored from there until it empties itself: after its retention time, or sooner when space runs short. Keep a backup of photos you cannot afford to lose.')}</span></div>`,
     {back:d.from === 'review' ? {act:'reviewBack', label:t('Back to review')} : null, cancel:t('Cancel'), confirm:{act:'delConfirm', label:n('Move %n file to trash', 'Move %n files to trash', files.length), icon:'trash', kind:'danger'}});
+}
+/* The trash run (DELETE-002.13): the dialog counts the photos as each answer arrives; Keep working closes it, the run goes on */
+function dlgDelRun(d){
+  const r = S.run, total = r.ids.length, pct = Math.round(r.done / total * 100);
+  return dlgShell(n('Moving %n photo to trash', 'Moving %n photos to trash', total),
+    `<p role="status">${t('{done} of {total} to trash…', {done:nf(r.done), total:n('%n photo', '%n photos', total)})}</p>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${r.done}" style="height:8px;border-radius:4px;background:var(--card-2)"><div style="width:${pct}%;height:100%;border-radius:4px;background:var(--honey)"></div></div>
+    <p class="hint">${r.stop ? t('Stopping after the photo in progress…') : t('Keep this tab open until it ends')}</p>`,
+    `<button class="btn ghost" data-act="delBackground">${t('Keep working')}</button><button class="btn ghost" data-act="delStop" ${r.stop ? 'disabled' : ''}>${t('Stop after this photo')}</button>`, false, true);
+}
+function stepDelRun(){
+  const r = S.run; if (!r) return;
+  if (r.done >= r.ids.length || r.stop){ const res = r.res; S.run = null; S.lastFailed = res.failed; finishDelete(res); return; }
+  const one = doDelete([r.ids[r.done]], S.mock.fail && r.done === 0);
+  r.res.done.push(...one.done); r.res.failed.push(...one.failed); r.res.removed += one.removed; r.done++;
+  if (S.dlg && S.dlg.type === 'delRun') renderDlg();
+  refreshView();
+  setTimeout(stepDelRun, 400);
 }
 function doDelete(ids, failFirst){
   const done = [], failed = [], removedIds = [];
@@ -2851,7 +2875,9 @@ const A = {
   svClose(){ closeSerie(); }, svZoom(){ serieZoom(); }, svStep(el){ serieStep(+el.dataset.v); },
   mockDevice(){ closeDlg(); closeSerie(); if (S.loupe) closeLoupe(); S.folderPath = null; S.set = null; S.items = []; S.byId = new Map(); S.sel.clear(); S.selMode = false; S.focusId = null; S.undo = []; S.redo = []; S.filters = DEF_FILTERS(); S.bursts = null;
     refreshView(); openDlg({type:'picker', cwd:'/Photos/2026', sel:null}); toast(t('New device: no local state. Decisions and position come from the server')); },
-  delConfirm(){ const ids = S.dlg.ids; const res = doDelete(ids, S.mock.fail); S.lastFailed = res.failed; finishDelete(res); },
+  delConfirm(){ S.run = {ids:[...S.dlg.ids], done:0, stop:false, res:{done:[], failed:[], removed:0}}; openDlg({type:'delRun'}); setTimeout(stepDelRun, 400); },
+  delStop(){ if (S.run){ S.run.stop = true; renderDlg(); } },
+  delBackground(){ closeDlg(); },
   reloadFolder(){ closeDlg(); refreshView(); renderHeader(); toast(t('Reloaded the folder')); S.lastFailed = []; },
   retrySave(){ const r = S.lastSave; if (!r) return; S.mock.saveFail = false; change(r.ids, 'flag', r.value); },
   retryFailed(){ const f = S.lastFailed || []; f.forEach(x => { const it = S.byId.get(x.it.id); if (!it) return; it[x.kind === 'JPEG' ? 'jpg' : 'raw'] = null; if (!it.jpg && !it.raw){ S.items = S.items.filter(i => i !== it); S.byId.delete(it.id); } });

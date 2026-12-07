@@ -32,7 +32,7 @@ describe('useJobs', () => {
 
 		shown.value = running('Similarity')
 
-		expect(jobs.rows.value).toEqual([{ kind: 'similarity', ...running('Similarity') }])
+		expect(jobs.rows.value).toEqual([{ kind: 'similarity', pausable: true, ...running('Similarity') }])
 		expect(jobs.running.value).toBe(1)
 	})
 

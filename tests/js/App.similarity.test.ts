@@ -39,7 +39,7 @@ async function openApp(hash = '', hashes = similarityHashes()) {
 
 /** Opens the Similarity view from the navigation, ticks /Trip and starts the run. */
 async function startRun(wrapper: Awaited<ReturnType<typeof openApp>>['wrapper']) {
-	wrapper.findComponent(AppNavigation).vm.$emit('openPage', 'similarity')
+	wrapper.findComponent(AppNavigation).vm.$emit('openJob', 'similarity')
 	await flushPromises()
 	await wrapper.findComponent(SimilarityView).findComponent(FolderTree).vm.$emit('toggle', '/Trip')
 	await wrapper.findComponent(SimilarityView).findAll('button').find((each) => each.text() === 'Start')!.trigger('click')

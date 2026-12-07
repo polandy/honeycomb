@@ -5,8 +5,8 @@ import type { TrashResponseFile } from '../../src/logic/trash-report.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { logger } from '../../src/shared/logger.ts'
 import { useJobs } from '../../src/shared/jobs.ts'
+import { logger } from '../../src/shared/logger.ts'
 import { allTrashed, flow, OTHER, PAIR, SINGLE } from './delete-fixtures.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
 
@@ -33,17 +33,17 @@ describe('useDeleteFlow: the run', () => {
 	})
 
 	// spec: DELETE-002.42
-	it('takes each photo out of the grid when its answer arrives and marks the others pending', async () => {
+	it('takes each photo out of the grid when its answer arrives and spins on the next one', async () => {
 		const { answer, pending } = held()
 		const { deleting, pictures } = flow(answer, ONE_PICTURE)
 		deleting.summarise([PAIR!, SINGLE!])
 		const done = deleting.confirm()
 		await flushPromises()
-		expect([deleting.markOf(PAIR!), deleting.markOf(SINGLE!), deleting.markOf(OTHER!)]).toEqual(['pending', 'pending', null])
+		expect([deleting.markOf(PAIR!), deleting.markOf(SINGLE!), deleting.markOf(OTHER!)]).toEqual(['current', 'pending', null])
 		pending.shift()!()
 		await flushPromises()
 		expect(pictures.value).toEqual([SINGLE, OTHER])
-		expect(deleting.markOf(SINGLE!)).toBe('pending')
+		expect(deleting.markOf(SINGLE!)).toBe('current')
 		expect(deleting.run.value?.recent).toEqual(['IMG_1'])
 		pending.shift()!()
 		await done

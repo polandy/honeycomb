@@ -38,7 +38,7 @@ const emit = defineEmits<{
 				:max="row.total" />
 			<span v-if="row.detail !== ''" class="job-list__detail">{{ row.detail }}</span>
 			<div class="job-list__actions">
-				<NcButton v-if="row.status === 'running'" size="small" @click="props.jobs.pause(row.kind)">
+				<NcButton v-if="row.pausable && row.status === 'running'" size="small" @click="props.jobs.pause(row.kind)">
 					{{ t('honeycomb', 'Pause') }}
 				</NcButton>
 				<NcButton v-if="row.status === 'paused'" size="small" @click="props.jobs.resume(row.kind)">

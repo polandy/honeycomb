@@ -10,7 +10,7 @@ import type { RecentConnection } from '../logic/immich-position.ts'
 import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
-import type { Jobs } from '../shared/jobs.ts'
+import type { JobKind, Jobs } from '../shared/jobs.ts'
 
 import { emit as emitEvent } from '@nextcloud/event-bus'
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
@@ -80,6 +80,7 @@ const emit = defineEmits<{
 	connectionDetails: []
 	/** Opens a page shown inside the app. */
 	openPage: [page: Page]
+	openJob: [kind: JobKind]
 }>()
 
 const isMobile = useIsMobile()
@@ -172,7 +173,7 @@ function openInApp(page: Page) {
 					v-if="props.jobs !== null"
 					:jobs="props.jobs"
 					:narrow="isMobile"
-					@open="closeOnNarrowScreen(); emit('openPage', $event)" />
+					@open="closeOnNarrowScreen(); emit('openJob', $event)" />
 				<NcAppNavigationItem :name="t('honeycomb', 'Settings')" @click="closeOnNarrowScreen(); emit('openSettings')">
 					<template #icon>
 						<AppIcon name="settings" />

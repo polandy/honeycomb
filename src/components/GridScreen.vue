@@ -169,6 +169,7 @@ defineExpose({ grid, filterBar })
 			:decisionOf="cull.decisionOf"
 			:tagsOf="cull.tags.tagsOf"
 			:readOnly="(picture) => cull.writabilityOf(picture) === 'readOnly'"
+			:trashMarkOf="deleting.markOf"
 			:seriesOf="cull.seriesOf.value"
 			:offeredSeries="offeredSeries"
 			:openSeries="cull.openSeries.value"
