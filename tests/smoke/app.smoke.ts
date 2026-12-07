@@ -16,8 +16,8 @@ const api = (page: Page) => apiClient(page, smokeTarget().url, backendTarget(smo
 const COUNT_TIMEOUT_MS = 120_000
 const BROKEN_NUMBER = /&#|&amp;|&lt;|&quot;|NaN|undefined|\[object/
 const FOLDER_SET_VERSION = 1
-// Any grouping separator: comma, dot, apostrophe, (narrow) no-break space.
-const COUNT_LINE = /^\d[\d,.'\u2019\s\u00a0\u202f]* photos? in \d[\d,.'\u2019\s\u00a0\u202f]* folders?$/
+// Any grouping separator: comma, dot, apostrophe, a space of any width.
+const COUNT_LINE = /^\d[\d,.'\u2019\s\u00a0\u202f]* photos? in \d[\d,.'\u2019\s\u00a0\u202f]* folders?$/u
 
 /** The smoke suite only reads: a write to the app API is aborted and fails the test that sent it. */
 const test = base.extend<{ writes: string[] }>({
