@@ -36,6 +36,10 @@ const props = defineProps<{
 	originalsProtected: boolean
 	listFolders: (path: string) => Promise<Folder[]>
 	check: (root: string) => Promise<boolean>
+	/** Forgets the sidecars and photos honeycomb read; the button is busy until it answered. */
+	clearCache: () => Promise<void>
+	/** Removes the flags of deleted and trashed files, for an admin; busy until it answered. */
+	cleanUp: () => Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -44,10 +48,6 @@ const emit = defineEmits<{
 	update: [patch: Partial<Settings>]
 	/** The user wants the gesture guide on the next loupe opening. */
 	showGestureGuide: []
-	/** The user wants honeycomb to forget the sidecars and photos it read. */
-	clearCache: []
-	/** The admin wants the flags of deleted and trashed files removed. */
-	cleanUp: []
 	/** The user confirmed that their statistics go. */
 }>()
 
@@ -239,7 +239,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 			<StatisticsSettings :settings="settings" @update="emit('update', $event)" />
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="cache" :name="t('honeycomb', 'Cache')">
-			<CacheSettings :admin="admin" @clearCache="emit('clearCache')" @cleanUp="emit('cleanUp')" />
+			<CacheSettings :admin="admin" :clearCache="props.clearCache" :cleanUp="props.cleanUp" />
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>
