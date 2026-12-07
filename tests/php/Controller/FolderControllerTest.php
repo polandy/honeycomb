@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\FolderController;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Folder\FolderCreator;
@@ -25,7 +24,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class FolderControllerTest extends TestCase {
@@ -38,7 +36,7 @@ final class FolderControllerTest extends TestCase {
 		$request = $this->createStub(IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $params[$key] ?? $default);
 		$folders = new FolderService(new UserFolderResolver($root), new FakePicturesBelow(), $this->createStub(LoggerInterface::class));
-		return new FolderController(Application::APP_ID, $request, new ApiResponse($session, new NullLogger()), $folders, new FolderCreator(new UserFolderResolver($root)));
+		return new FolderController(Application::APP_ID, $request, ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $folders, new FolderCreator(new UserFolderResolver($root)));
 	}
 
 	// spec: LISTING-003.1

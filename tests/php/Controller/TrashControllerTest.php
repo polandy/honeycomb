@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\TrashController;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -42,7 +41,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class TrashControllerTest extends TestCase {
@@ -79,7 +77,7 @@ final class TrashControllerTest extends TestCase {
 		$guard = new TrashBinGuard($userConfig, $appConfig);
 		$spacing = new TrashNameSpacing($this->createStub(ITimeFactory::class), new FakeClock(), new FakeLocks(), new FakeCacheFactory());
 		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit());
-		return new TrashController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $trash);
+		return new TrashController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $trash);
 	}
 
 	// spec: DELETE-001.1

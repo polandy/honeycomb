@@ -6,6 +6,13 @@ file. Raw error text never reaches a user, so the log is where to look when a us
 *Something went wrong*. [Apps and commands](apps-and-commands.md) lists the `occ` commands used
 below; Immich lines are explained in [Immich](immich.md).
 
+## Find a reference in the log
+
+When a request fails in a way honeycomb does not know, the failure toast shows *Reference:* and
+eight characters, for example `a1b2c3d4`. Search `nextcloud.log` for that text: the `error` line
+*A route failed unexpectedly* holds the same `ref`, the route and the exception with its trace.
+The user never sees more than the reference.
+
 ## Which log lines mean what
 
 `warning` lines name something that went wrong for one file and was handled; `error` lines name
@@ -13,6 +20,7 @@ something that left data behind or failed a whole request.
 
 | Log line | Level | Meaning | What to do |
 |---|---|---|---|
+| `A route failed unexpectedly` | error | A request hit an error honeycomb does not know and answered *Something went wrong* with a reference. The line names the route and the same `ref`. | [Find a reference in the log](#find-a-reference-in-the-log). |
 | `A route failed in the storage` | error | A request hit a storage error (unreachable external storage, a full disk) and answered *Something went wrong*. | Fix the storage; the user retries. |
 | `A file could not be moved to the trash bin` | warning / error | The delete of one file failed; the picture stopped there and its other files were *skipped*. | [A delete that stopped half-way](#a-delete-that-stopped-half-way). |
 | `A file could not be checked for the trash bin` | warning | The check before a delete failed for one file; nothing of its picture was touched. | Retry the delete; check the storage. |
