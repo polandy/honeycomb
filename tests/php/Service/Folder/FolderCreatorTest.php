@@ -124,6 +124,8 @@ final class FolderCreatorTest extends TestCase {
 			'trailing byte order mark' => ["a\u{FEFF}"],
 			'only a no-break space' => ["\u{00A0}"],
 			'too long' => [str_repeat('a', 256)],
+			'251 bytes' => [str_repeat('a', 251)],
+			'252 bytes in 126 letters' => [str_repeat('ä', 126)],
 		];
 	}
 

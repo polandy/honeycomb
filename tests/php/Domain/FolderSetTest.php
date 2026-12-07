@@ -91,4 +91,12 @@ final class FolderSetTest extends TestCase {
 	public function testReadsAListOfFolderPaths(mixed $value, ?array $expected): void {
 		$this->assertSame($expected, FolderSet::folderPaths($value));
 	}
+
+	// spec: APP-004.10
+	public function testFolderPathsFollowTheOnePathRule(): void {
+		foreach (['/a/../b', "/a\nb", '/a//b', '/a\\b'] as $path) {
+			$this->assertNull(FolderSet::folderPaths([$path]), $path);
+		}
+		$this->assertSame(['/', '/Trip'], FolderSet::folderPaths(['/', '/Trip']));
+	}
 }
