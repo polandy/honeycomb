@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Page } from '../folders/navigation-items.ts'
+import type { ImmichAlbums as AlbumsShown } from '../immich/immich-albums.ts'
 import type { SourceKind } from '../immich/immich-source.ts'
 import type { ConnectionLine } from '../immich/immich-text.ts'
 import type { RecentConnection } from '../logic/immich-position.ts'
@@ -19,6 +20,7 @@ import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCap
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import ImmichAlbums from './ImmichAlbums.vue'
 import ImmichConnections from './ImmichConnections.vue'
 import JobsIndicator from './JobsIndicator.vue'
 import RecentFolderSets from './RecentFolderSets.vue'
@@ -45,6 +47,10 @@ const props = withDefaults(defineProps<{
 	connections?: readonly ConnectionLine[]
 	/** The opened connection's id. */
 	connectionId?: string | null
+	/** The opened connection's albums, none outside the Immich source (IMMICH-005.4). */
+	albums?: AlbumsShown | null
+	/** The opened album, null for the library. */
+	albumId?: string | null
 	/** The page of its own shown, none on the cull page. */
 	page?: Page | null
 	/** The Nextcloud user whose navigation choice is kept, none when unknown; the logged-in user by default. */
@@ -61,6 +67,8 @@ const props = withDefaults(defineProps<{
 	offersImmich: false,
 	connections: () => [],
 	connectionId: null,
+	albums: null,
+	albumId: null,
 	page: null,
 	user: undefined,
 	inAppPages: () => [],
@@ -77,6 +85,8 @@ const emit = defineEmits<{
 	closeHint: []
 	chooseSource: [source: SourceKind]
 	openConnection: [connectionId: string]
+	/** Opens an album of the opened connection, null for its library (IMMICH-005.21). */
+	openAlbum: [albumId: string | null]
 	connectionDetails: []
 	/** Opens a page shown inside the app. */
 	openPage: [page: Page]
@@ -130,12 +140,21 @@ function openInApp(page: Page) {
 			<li v-if="props.offersImmich">
 				<SourceSwitcher :source="props.source" @choose="emit('chooseSource', $event)" />
 			</li>
-			<ImmichConnections
-				v-if="props.source === 'immich'"
-				:connections="props.connections"
-				:connectionId="props.connectionId"
-				@open="closeOnNarrowScreen(); emit('openConnection', $event)"
-				@details="closeOnNarrowScreen(); emit('connectionDetails')" />
+			<template v-if="props.source === 'immich'">
+				<ImmichConnections
+					:connections="props.connections"
+					:connectionId="props.connectionId"
+					@open="closeOnNarrowScreen(); emit('openConnection', $event)"
+					@details="closeOnNarrowScreen(); emit('connectionDetails')" />
+				<ImmichAlbums
+					v-if="props.connectionId !== null && props.albums !== null"
+					:list="props.albums.list.value"
+					:summaries="props.albums.summaries.value"
+					:albumId="props.albumId"
+					@open="closeOnNarrowScreen(); emit('openAlbum', $event)"
+					@more="props.albums.more()"
+					@retry="props.albums.retry()" />
+			</template>
 			<template v-else>
 				<NcAppNavigationItem :name="t('honeycomb', 'Library')" @click="closeOnNarrowScreen(); emit('openFolders')">
 					<template #icon>

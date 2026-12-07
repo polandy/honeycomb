@@ -16,7 +16,7 @@ import type { useToast } from '../shared/toast.ts'
 import type { ImmichCullApi, ImmichShape } from './immich-picture-source.ts'
 
 import { computed, readonly, ref, shallowRef } from 'vue'
-import { immichFailureState } from '../api/index.ts'
+import { immichFailureState, isUnknownAlbum } from '../api/index.ts'
 import { useCullCore } from '../cull/cull-core.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assetDecision, assetPicture, decisionRow } from '../logic/immich-asset.ts'
@@ -40,16 +40,17 @@ export interface ImmichCullContext {
 	/** The day group's header of a time in Unix seconds. */
 	readonly dayLabel: (seconds: number) => string
 	readonly toast: Pick<ReturnType<typeof useToast>, 'show' | 'showError'>
-	/** Keeps a connection's filters for its next open (IMMICH-002.32). */
-	readonly saveFilters: (connectionId: string, stored: StoredImmichFilters) => void
+	/** Keeps the filters of a connection's library, or of one album of it, for its next open (IMMICH-002.32, IMMICH-005.24). */
+	readonly saveFilters: (connectionId: string, stored: StoredImmichFilters, albumId: string | null) => void
 }
 
 /** The cull of an Immich connection: the paged listing, its counts and the decisions (IMMICH-002, IMMICH-003). */
 export function useImmichCull(context: ImmichCullContext) {
 	const { api, now, calendar } = context
 	const connectionId = ref<string | null>(null)
-	// The open album; its filters are not stored yet, so they never replace the library's.
-	let albumId: string | null = null
+	// The open album, null for the library, and whether Immich no longer holds it (IMMICH-005.42).
+	const album = ref<string | null>(null)
+	const albumGone = ref(false)
 	const filters = shallowRef<ImmichFilters>(defaultImmichFilters(now(), calendar))
 	// The loaded pages; `list` shows them without the pictures the decisions last settled let the filters refuse.
 	const loaded = shallowRef(EMPTY_LIST)
@@ -97,14 +98,15 @@ export function useImmichCull(context: ImmichCullContext) {
 
 	/** The defaults of the open source: an album's over its whole time (IMMICH-005.24). */
 	function defaults(): ImmichFilters {
-		return albumId === null ? defaultImmichFilters(now(), calendar) : defaultAlbumFilters(now(), calendar)
+		return album.value === null ? defaultImmichFilters(now(), calendar) : defaultAlbumFilters(now(), calendar)
 	}
 
 	/** Opens the connection, or one album of it, on its stored filters, the defaults for what is not stored (IMMICH-002.32, IMMICH-005.22). */
-	function open(id: string, stored: unknown = null, album: string | null = null) {
+	function open(id: string, stored: unknown = null, albumId: string | null = null) {
 		connectionId.value = id
-		albumId = album
-		source = immichPictureSource(api, id, album)
+		album.value = albumId
+		albumGone.value = false
+		source = immichPictureSource(api, id, albumId)
 		core.open(source)
 		ids.clear()
 		entries.clear()
@@ -112,7 +114,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		held = false
 		forgetWrites()
 		known.value = []
-		filters.value = album === null ? readImmichFilters(stored, now(), calendar) : defaults()
+		filters.value = readImmichFilters(stored, now(), calendar, defaults())
 		restart()
 	}
 
@@ -123,11 +125,9 @@ export function useImmichCull(context: ImmichCullContext) {
 		restart()
 	}
 
-	/** Keeps the library's filters for its next open; an album's are not kept yet. */
+	/** Keeps the filters of the open library or album for its next open. */
 	function keep(next: ImmichFilters) {
-		if (albumId === null) {
-			context.saveFilters(connectionId.value!, storedImmichFilters(next, now(), calendar))
-		}
+		context.saveFilters(connectionId.value!, storedImmichFilters(next, now(), calendar), album.value)
 	}
 
 	/** Puts every filter back to its default (IMMICH-002.31). */
@@ -191,6 +191,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		} catch (error) {
 			if (asked === generation) {
 				loaded.value = pageFailed(loaded.value, 'next', immichFailureState(error))
+				albumGone.value = album.value !== null && isUnknownAlbum(error)
 				logger.error('Could not load an Immich page', { error })
 			}
 		}
@@ -323,5 +324,5 @@ export function useImmichCull(context: ImmichCullContext) {
 		settle()
 	}
 
-	return { connectionId: readonly(connectionId), filters, filtersChanged, activeFilters, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, writeStateOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
+	return { connectionId: readonly(connectionId), album: readonly(album), albumGone: readonly(albumGone), filters, filtersChanged, activeFilters, choices, list, counts, pictures, open, resumeFrom, setFilters, clearFilters, loadNext, loadPrevious, retry, hold, decisionOf: core.decisionOf, decidedAssets, common: core.common, imageUrl, decide: core.decide, adopt, restored, pendingOf, writeStateOf, wrote, removeAssets, undo: core.undo, redo: core.redo }
 }

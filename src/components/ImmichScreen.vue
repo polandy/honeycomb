@@ -57,9 +57,11 @@ const emit = defineEmits<{
 	'update:tileSize': [size: number]
 	updateSettings: [patch: Partial<Settings>]
 	toast: [toast: Toast]
+	/** Goes back to the connection's library when the open album is gone (IMMICH-005.42). */
+	leaveAlbum: []
 }>()
 
-const { list, counts, pictures, filters, choices, filtersChanged, activeFilters, connectionId } = props.cull
+const { list, counts, pictures, filters, choices, filtersChanged, activeFilters, connectionId, album, albumGone } = props.cull
 const loupeIndex = ref<number | null>(null)
 const filtersOpen = ref(true)
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
@@ -70,6 +72,8 @@ const { selecting, selected } = selection
 
 // The counts say 0, or the listing ended without an entry before they arrived (IMMICH-002.18).
 const empty = computed(() => counts.value?.matching === 0 || (list.value.started && list.value.entries.length === 0 && list.value.nextCursor === null && list.value.next === 'idle'))
+// An album that holds nothing says so, whatever the filters (IMMICH-005.33).
+const emptyAlbum = computed(() => album.value !== null && counts.value?.total === 0)
 const counter = computed(() => loupeIndex.value === null ? null : loupeCounter(list.value, loupeIndex.value, counts.value?.matching ?? list.value.entries.length))
 
 // A newer page goes before the shown pictures, so the loupe follows its picture (IMMICH-002.34).
@@ -166,11 +170,11 @@ defineExpose({
 		<NcEmptyContent
 			v-if="empty"
 			class="immich-screen__empty"
-			:name="t('honeycomb', 'No photos match. Change the time, device or flag filter.')">
+			:name="emptyAlbum ? t('honeycomb', 'This album has no photos yet.') : t('honeycomb', 'No photos match. Change the time, device or flag filter.')">
 			<template #icon>
 				<AppIcon name="server" />
 			</template>
-			<template v-if="filtersChanged" #action>
+			<template v-if="filtersChanged && !emptyAlbum" #action>
 				<NcButton @click="props.cull.clearFilters">
 					{{ t('honeycomb', 'Clear filters') }}
 				</NcButton>
@@ -202,7 +206,13 @@ defineExpose({
 				@open="openLoupe"
 				@shown="props.cull.loadNext($event, 1)" />
 			<div v-if="list.next !== 'idle'" class="immich-screen__footer">
-				<template v-if="list.next === 'failed'">
+				<template v-if="list.next === 'failed' && albumGone">
+					<span>{{ t('honeycomb', 'This album no longer exists in Immich.') }}</span>
+					<NcButton @click="emit('leaveAlbum')">
+						{{ t('honeycomb', 'Back to the source list') }}
+					</NcButton>
+				</template>
+				<template v-else-if="list.next === 'failed'">
 					<span>{{ pageFailedText(list.failure) }}</span>
 					<NcButton @click="props.cull.retry">
 						{{ t('honeycomb', 'Try again') }}

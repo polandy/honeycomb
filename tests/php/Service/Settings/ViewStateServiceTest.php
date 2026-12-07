@@ -187,7 +187,9 @@ final class ViewStateServiceTest extends TestCase {
 
 		$expected = ['tablet/' . self::ALBUM => ['kinds' => ['video']], 'phone/' . self::ALBUM => ['time' => 'current']];
 		$this->assertEquals((object)$expected, $answer['immich_album_filters']);
-		$this->assertSame($expected, $this->stored['alice/honeycomb/immich_album_filters']);
+		/** @var mixed $stored */
+		$stored = $this->stored['alice/honeycomb/immich_album_filters'];
+		$this->assertSame($expected, $stored);
 	}
 
 	// spec: IMMICH-005.24

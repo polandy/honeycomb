@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import AppNavigation from '../../../src/components/AppNavigation.vue'
 import ImmichAlbums from '../../../src/components/ImmichAlbums.vue'
-import { useImmichAlbums } from '../../../src/immich/immich-albums.ts'
 import RecentFolderSets from '../../../src/components/RecentFolderSets.vue'
+import { useImmichAlbums } from '../../../src/immich/immich-albums.ts'
 import { fakeStorage } from '../app-cull.ts'
 
 vi.mock('@nextcloud/vue/composables/useIsMobile', () => ({ useIsMobile: () => ref(false) }))

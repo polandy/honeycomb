@@ -182,7 +182,7 @@ const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => hom
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
 
-const { immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
+const { immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
 const IMMICH_HIDDEN_KEYS = immichHiddenKeys()
 const FOLDER_HIDDEN_KEYS = originalsProtected ? protectedHiddenKeys() : undefined
@@ -279,12 +279,15 @@ useHotkeys(() => {
 		:offersImmich="immich.offered.value"
 		:connections="connectionLines(immich.connections.value, immich.statusOf)"
 		:connectionId="opened?.id ?? null"
+		:albums="immichAlbums"
+		:albumId="immichAlbum"
 		:inAppPages="IN_APP_PAGES"
 		:jobs="jobs"
 		@openPage="openPage"
 		@openJob="openJob"
 		@chooseSource="immich.choose"
 		@openConnection="openConnection"
+		@openAlbum="openAlbum"
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
 		@openFolders="closePages(); leavePrompt.request(leaveToFolders)"
@@ -324,7 +327,8 @@ useHotkeys(() => {
 			:toggleFullscreen="props.toggleFullscreen"
 			@update:tileSize="cull.setTileSize"
 			@updateSettings="updateSettings"
-			@toast="toast.show($event.message, $event.action)" />
+			@toast="toast.show($event.message, $event.action)"
+			@leaveAlbum="openAlbum(null)" />
 		<ImmichState
 			v-else-if="immichShown"
 			:connection="opened"

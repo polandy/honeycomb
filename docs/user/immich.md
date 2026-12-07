@@ -78,6 +78,17 @@ decides every selected upload in one step that one `Ctrl+Z` undoes. It has no *K
 tags, since Immich keeps neither. *Select all (loaded)* and `Ctrl+A` take the uploads the grid has
 loaded so far, not the whole library. A filter change, `Esc` or **Done** ends selection mode.
 
+## Albums
+
+Below a connection, the source list shows **Library**, all your phone uploads, and then your Immich
+albums, the most recently changed first; more load as you scroll. Each album row shows how many
+photos it holds, how many are still undecided and the day of its newest photo, *Complete* once
+every photo is decided, and *Shared* for an album shared with you or by you. Select an album to cull
+just its photos: it opens on all of them, whatever month you chose in the library, and keeps its
+own filters. Your decisions are the same everywhere, so a photo in two albums is decided once. If an
+album is deleted in Immich while you cull it, honeycomb says so and **Back to the source list**
+takes you to the library.
+
 ## Kept per connection
 
 honeycomb keeps each connection's filters for you on the server, so they are back the next time you

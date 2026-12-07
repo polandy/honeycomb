@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { ImmichAlbumsApi } from '../../src/immich/immich-albums.ts'
 import type { AlbumPage, AlbumSummary, ImmichAlbum } from '../../src/logic/immich-albums.ts'
 
@@ -13,7 +14,10 @@ const SUMMARY: AlbumSummary = { assetCount: 3, picked: 1, rejected: 1, undecided
 function deferred<T>() {
 	let resolve!: (value: T) => void
 	let reject!: (error: unknown) => void
-	const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no })
+	const promise = new Promise<T>((yes, no) => {
+		resolve = yes
+		reject = no
+	})
 	return { promise, resolve, reject }
 }
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, immichAlbums, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, isUnknownAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
+import { ApiResponseError, immichAlbums, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, isUnknownAlbum, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
 import { immichEntry } from './logic/immich-fixtures.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))

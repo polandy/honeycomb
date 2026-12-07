@@ -5,6 +5,8 @@ import { albumLine, albumsFailedText } from '../../src/immich/immich-album-text.
 import { installMarkedCatalogue, TRANSLATED_MARK as MARK, uninstallMarkedCatalogue } from './l10n/marked-catalogue.ts'
 
 const day = (seconds: number) => `day ${seconds}`
+// The stub catalogue marks a plural form, and Nextcloud's n() then translates that form once more.
+const PLURAL = MARK + MARK
 
 describe('immich-album-text', () => {
 	beforeEach(installMarkedCatalogue)
@@ -12,13 +14,13 @@ describe('immich-album-text', () => {
 
 	// spec: IMMICH-005.8
 	it('says an album\'s photos, the undecided ones and its newest day', () => {
-		expect(albumLine({ kind: 'counted', count: 1214, undecided: 37, newestAt: 5, complete: false }, day)).toBe(`${MARK}1,214 photos · ${MARK}37 undecided · day 5`)
-		expect(albumLine({ kind: 'counted', count: 1, undecided: 1, newestAt: 5, complete: false }, day)).toBe(`${MARK}1 photo · ${MARK}1 undecided · day 5`)
+		expect(albumLine({ kind: 'counted', count: 1214, undecided: 37, newestAt: 5, complete: false }, day)).toBe(`${PLURAL}1,214 photos · ${PLURAL}37 undecided · day 5`)
+		expect(albumLine({ kind: 'counted', count: 1, undecided: 1, newestAt: 5, complete: false }, day)).toBe(`${PLURAL}1 photo · ${PLURAL}1 undecided · day 5`)
 	})
 
 	// spec: IMMICH-005.11
 	it('leaves the undecided count out of a complete album', () => {
-		expect(albumLine({ kind: 'counted', count: 3, undecided: 0, newestAt: 5, complete: true }, day)).toBe(`${MARK}3 photos · day 5`)
+		expect(albumLine({ kind: 'counted', count: 3, undecided: 0, newestAt: 5, complete: true }, day)).toBe(`${PLURAL}3 photos · day 5`)
 	})
 
 	// spec: IMMICH-005.10, IMMICH-005.39

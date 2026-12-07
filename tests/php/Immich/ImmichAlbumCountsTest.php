@@ -146,7 +146,9 @@ final class ImmichAlbumCountsTest extends TestCase {
 	// spec: IMMICH-005.9
 	public function testAnAssetInTwoAlbumsCountsItsOneDecisionInBoth(): void {
 		$this->library->albums['a1b2c3d4-0000-4000-8000-000000000002'] = 'Best of 2024';
-		$this->library->assets[1]['albums'] = [self::ICELAND, 'a1b2c3d4-0000-4000-8000-000000000002'];
+		$assets = $this->library->assets;
+		$assets[1]['albums'] = [self::ICELAND, 'a1b2c3d4-0000-4000-8000-000000000002'];
+		$this->library->assets = array_values($assets);
 
 		$this->assertSame(['assetCount' => 1, 'picked' => 0, 'rejected' => 1, 'undecided' => 0, 'newestAt' => self::NOW - self::HOUR], $this->summary('a1b2c3d4-0000-4000-8000-000000000002'));
 		$this->assertSame(1, $this->summary(self::ICELAND)['rejected']);

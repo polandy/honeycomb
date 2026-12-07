@@ -9,6 +9,8 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\Connections;
+use OCA\Honeycomb\Immich\ImmichAlbums;
+use OCA\Honeycomb\Immich\ImmichCounts;
 use OCA\Honeycomb\Immich\ImmichImages;
 use OCA\Honeycomb\Immich\ImmichPictureSource;
 use OCA\Honeycomb\Immich\ImmichStatus;
@@ -41,6 +43,8 @@ final class ImmichController extends Controller {
 		private ImmichWriteCheck $writeCheck,
 		private ImmichWriteCandidates $writeCandidates,
 		private ImmichWrite $write,
+		private ImmichAlbums $albums,
+		private ImmichCounts $counts,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -102,6 +106,26 @@ final class ImmichController extends Controller {
 	public function writeCheck(string $connectionId, mixed $assetIds = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
 			$this->writeCheck->check($this->connections->find($user->getUID(), $connectionId), $assetIds),
+		));
+	}
+
+	/** One page of the connection's albums, the most recently modified first (IMMICH-005.1). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums')]
+	public function albums(string $connectionId, mixed $cursor = null, ?int $size = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
+			$this->albums->page($this->connections->find($user->getUID(), $connectionId), $cursor, $size),
+		));
+	}
+
+	/** An album's assets, picked, rejected and undecided ones and its newest capture time (IMMICH-005.8). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums/{albumId}/summary')]
+	public function albumSummary(string $connectionId, string $albumId): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
+			$this->counts->summary($this->connections->find($user->getUID(), $connectionId), $albumId),
 		));
 	}
 
