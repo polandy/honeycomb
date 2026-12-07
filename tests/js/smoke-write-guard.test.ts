@@ -24,6 +24,16 @@ describe('isBlockedWrite', () => {
 		expect(isBlockedWrite('POST', 'https://other.example.org/index.php/apps/honeycomb/api/v1/settings', BASE)).toBe(false)
 	})
 
+	it.each(['POST', 'PUT', 'DELETE'])('blocks a %s to the app API under pretty URLs', (method) => {
+		expect(isBlockedWrite(method, `${BASE}/apps/honeycomb/api/v1/settings`, BASE)).toBe(true)
+	})
+
+	it('lets a read under pretty URLs and a write to another app through', () => {
+		expect(isBlockedWrite('GET', `${BASE}/apps/honeycomb/api/v1/stats`, BASE)).toBe(false)
+		expect(isBlockedWrite('PUT', `${BASE}/apps/honeycombx/api/v1/settings`, BASE)).toBe(false)
+		expect(isBlockedWrite('PUT', 'https://cloud.example.org/nc2/apps/honeycomb/api/v1/settings', BASE)).toBe(false)
+	})
+
 	it('blocks the app API under a base URL with a trailing slash', () => {
 		expect(isBlockedWrite('DELETE', `${API}/library/folders/7/done`, `${BASE}/`)).toBe(true)
 	})
