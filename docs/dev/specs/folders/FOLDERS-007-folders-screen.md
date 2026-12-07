@@ -232,7 +232,7 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **Given** a level with folders that hold no photos
 - **When** the list shows
 - **Then** they get no card, and a note below the list says "2 folders without photos" (singular
-  for one); the folder count of the summary still includes them; no note without such folders
+  for one); the title row counts only the listed folders; no note without such folders
 
 ### FOLDERS-007.24 – One main button, the whole card clickable
 
@@ -334,4 +334,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-06 | Failure and counting states of the progress card, chips and level card (FOLDERS-007.25) |
 | 2026-12-06 | The *Continue* card (.26) |
 | 2026-12-07 | Rows added as the list scrolls, so a large library stays responsive (.30, #220) |
-| 2026-12-07 | Size column, title row totals, direction button and header row (.31, #222) |
+| 2026-12-07 | Size column, title row totals, direction button and header row (.31, .23 counts the listed folders, #222) |
