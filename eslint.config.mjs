@@ -12,6 +12,7 @@ const TEST_FILES = ['tests/**/*.ts']
 
 // The folders of src/ a folder may import besides itself and the layers (docs/dev/03-coding-standards.md §3.6).
 const LAYERS = ['logic', 'api', 'shared', 'components']
+const DOMAINS = ['cull', 'folders', 'grid', 'hashes', 'immich', 'loupe', 'move', 'series', 'settings', 'sidecars', 'statistics', 'trash']
 const FOLDER_IMPORTS = {
 	logic: [],
 	shared: ['logic'],
@@ -25,11 +26,12 @@ const FOLDER_IMPORTS = {
 	move: [...LAYERS, 'trash'],
 	series: [...LAYERS, 'hashes'],
 	settings: LAYERS,
-	sidecars: [...LAYERS, 'cull'],
+	sidecars: LAYERS,
 	statistics: [...LAYERS, 'settings'],
 	trash: LAYERS,
+	components: ['logic', 'api', 'shared', ...DOMAINS],
 }
-const FOLDERS = ['app', 'components', ...Object.keys(FOLDER_IMPORTS)]
+const FOLDERS = ['app', ...Object.keys(FOLDER_IMPORTS)]
 
 /**
  * The import pattern that keeps a folder out of the folders it does not list.

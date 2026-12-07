@@ -12,6 +12,7 @@ use OCA\Honeycomb\Service\App\AppVisits;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Move\StrandedMoves;
 use OCA\Honeycomb\Tests\Service\FakeTree;
+use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCP\Config\IUserConfig;
 use OCP\Files\IMimeTypeDetector;
 use OCP\Files\NotPermittedException;
@@ -23,6 +24,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 final class MoveRecoverTest extends TestCase {
 	use FakeTree;
+	use RecordsAudit;
 
 	/** @var list<array{string, array<array-key, mixed>}> */
 	private array $logged = [];
@@ -43,7 +45,7 @@ final class MoveRecoverTest extends TestCase {
 			unset($context['exception']);
 			$this->logged[] = [$message, $context];
 		});
-		return new CommandTester(new MoveRecover($users, new AppVisits($config), new StrandedMoves(new UserFolderResolver($this->treeRoot()), $mimeTypes), $logger));
+		return new CommandTester(new MoveRecover($users, new AppVisits($config), new StrandedMoves(new UserFolderResolver($this->treeRoot()), $mimeTypes, $this->fileAudit()), $logger));
 	}
 
 	private function strand(): void {
@@ -154,7 +156,7 @@ final class MoveRecoverTest extends TestCase {
 
 	// spec: MOVE-002.19
 	public function testTheHelpSaysItRestoresWhileTheOriginalsAreProtected(): void {
-		$command = new MoveRecover($this->createStub(IUserManager::class), new AppVisits($this->createStub(IUserConfig::class)), new StrandedMoves(new UserFolderResolver($this->treeRoot()), $this->createStub(IMimeTypeDetector::class)), $this->createStub(LoggerInterface::class));
+		$command = new MoveRecover($this->createStub(IUserManager::class), new AppVisits($this->createStub(IUserConfig::class)), new StrandedMoves(new UserFolderResolver($this->treeRoot()), $this->createStub(IMimeTypeDetector::class), $this->fileAudit()), $this->createStub(LoggerInterface::class));
 
 		$this->assertSame('honeycomb:move:recover', $command->getName());
 		$this->assertStringContainsString('also while the originals are protected', $command->getDescription());

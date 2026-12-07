@@ -13,6 +13,8 @@ use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\OrphanedSidecarRule;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\AuditAction;
+use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCP\App\IAppManager;
 use OCP\Files\File;
@@ -37,6 +39,7 @@ final class OrphanedSidecarTrash {
 		private TrashNameSpacing $spacing,
 		private LoggerInterface $logger,
 		private LockWait $lockWait,
+		private FileAudit $audit,
 	) {
 	}
 
@@ -58,7 +61,9 @@ final class OrphanedSidecarTrash {
 			$file = $this->photos->sidecar($userFolder, $sidecar['fileId']);
 			$result = $file === null ? TrashResult::NotFound : $this->check($user, $file, $sidecar['etag']);
 			if ($file !== null && $result === TrashResult::Trashed) {
+				$fileId = $file->getId();
 				$result = $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->delete($file));
+				$this->audit->record(AuditAction::SidecarTrash, $user->getUID(), $fileId, $result->value);
 			}
 			$results[] = ['fileId' => $sidecar['fileId'], 'result' => $result];
 		}

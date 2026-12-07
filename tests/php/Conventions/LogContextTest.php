@@ -10,9 +10,9 @@ namespace OCA\Honeycomb\Tests\Conventions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** A log call never carries a path or a file name, only ids (docs/dev/conventions.md §3). */
+/** A log call or an audit record never carries a path or a file name, only ids (docs/dev/conventions.md §3). */
 final class LogContextTest extends TestCase {
-	private const LOG_CALL = '/->logger->\w+\((.*?)\);/s';
+	private const LOG_CALL = '/->(?:logger->\w+|audit->record)\((.*?)\);/s';
 
 	private const PATH_IN_A_CALL = '/\'(?:path|paths|name|filename|folder|keyFile|file)\'\s*=>|\{(?:path|name|filename|folder|keyFile|file)\}|\$\w*[pP]ath\b|->(?:getPath|getName|getInternalPath)\(/';
 
@@ -33,6 +33,7 @@ final class LogContextTest extends TestCase {
 			'a path key' => ["\$this->logger->warning('Saved', ['path' => \$path]);"],
 			'a placeholder' => ["\$this->logger->error('Cannot read {path}', ['id' => 1]);"],
 			'a node path' => ["\$this->logger->warning('Moved', ['fileId' => \$node->getPath()]);"],
+			'an audit record with a node name' => ["\$this->audit->record(AuditAction::Move, \$uid, \$id, 'moved', ['targetFolderId' => \$node->getName()]);"],
 			'a node name on two lines' => ["\$this->logger->info(\n\t'Moved',\n\t['fileId' => \$node->getName()],\n);"],
 		];
 	}
@@ -44,6 +45,12 @@ final class LogContextTest extends TestCase {
 
 	public function testAnIdOnlyLineIsAccepted(): void {
 		$line = "\$this->logger->warning('A file could not be moved', ['fileId' => \$source->getId(), 'exception' => \$e]);";
+
+		$this->assertSame([], $this->violations($line));
+	}
+
+	public function testAnIdOnlyAuditRecordIsAccepted(): void {
+		$line = "\$this->audit->record(AuditAction::Move, \$userId, \$source->getId(), 'moved', [FileAudit::TARGET_FOLDER_ID => \$folder->getId()]);";
 
 		$this->assertSame([], $this->violations($line));
 	}
