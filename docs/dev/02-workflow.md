@@ -71,6 +71,17 @@ during a task becomes an issue as above.
   - **The mutation report** (`scripts/mutation.sh php|ts`) runs Infection on `lib/` and StrykerJS on
     `src/logic/` in the nightly workflow, allowed to fail and gating nothing; the job summary shows
     the score, the artifact the full report (ADR 0078).
+  - **The mutation floor** (`scripts/mutation.sh safety`) runs both tools on the file-safety code
+    alone: Infection on `lib/Service/{Sidecar,Trash,Move,Safety}` (`infection-safety.json5`,
+    `minMsi` and `minCoveredMsi`) and StrykerJS on `src/logic/xmp/`, `save-queue.ts` and
+    `picture-bundle.ts` with their own unit tests (`stryker-safety.config.json`,
+    `thresholds.break`). Each floor is the score measured when it was set, rounded down to a
+    multiple of 5 and never below 80; raise it when the score climbs, never lower it (ADR 0088).
+    It blocks in the nightly `mutation-safety` job and, because it took about six minutes on four
+    workers when measured, also in the CI job of that name on a pull request that touches those
+    paths or their tests (`scripts/ci-changes.sh`, group `safety`). An equivalent mutant is annotated with a one-line
+    reason: `// Stryker disable next-line <mutator>: <reason>` in TypeScript, an
+    `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5` for PHP.
   - **The scale budgets** (`tests/php-db/ListingScaleTest.php`, group `scale`,
     `HONEYCOMB_DB_GROUP=scale scripts/php-db-tests.sh`) run nightly on SQLite, MariaDB and
     PostgreSQL, blocking: queries and peak memory over 50,000 files (`docs/dev/performance.md`).

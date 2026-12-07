@@ -1,0 +1,11 @@
+{
+	"$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+	"testRunner": "vitest",
+	"vitest": { "configFile": "vitest.safety.config.ts" },
+	"mutate": ["src/logic/xmp/**/*.ts", "src/logic/save-queue.ts", "src/logic/picture-bundle.ts"],
+	"coverageAnalysis": "perTest",
+	"reporters": ["clear-text", "json"],
+	"jsonReporter": { "fileName": "reports/mutation/stryker-safety.json" },
+	"thresholds": { "break": 85 },
+	"cleanTempDir": true
+}
