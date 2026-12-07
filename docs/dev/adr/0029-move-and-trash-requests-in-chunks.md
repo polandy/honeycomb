@@ -100,3 +100,29 @@ The three-times rule above sizes a timeout; half of it is the alarm line for a r
 fixture here has 4,000 files in the folder of 2,000 pairs, unlike the 3,200 files before. Every
 value lies below that line, so 30 s and 90 s stay. Re-measure on nc-test when it is reachable; a
 value above half its timeout there would raise the timeout.
+
+## Amendment 2026-12-07: trash requests start at 1 picture, stay small and run 3 at once
+
+The owner saw a delete of selected photos read *Moving to trash…* with the count standing still
+for long, and the whole delete was slow. Measured on the e2e container (Nextcloud 35, SQLite, no
+Redis; photo, RAW and sidecar per picture), honeycomb's own checks cost 0.3 ms a file, Nextcloud's
+`File::delete()` into the trash bin 50–90 ms a file. Requests went one after another and grew to
+50 pictures, so the count moved once per 5–12 s late in a large delete.
+
+| Pictures | Before: 5 doubling to 50, one at a time | After: 1 doubling to 10, 3 at once |
+|---|---|---|
+| 1 | first count 0.28–0.45 s | first count 0.28–0.41 s |
+| 50 | first count 0.83–1.04 s, total 7.4–10.8 s, longest still 2.7–5.3 s | first count 0.46–0.91 s, total 7.4–11.1 s, longest still 2.6–4.9 s |
+| 500 | first count 1.0–1.1 s, total 90–101 s, longest still 10.8–11.9 s | first count 0.48 s, total 75 s, longest still 3.5 s |
+
+Small requests one at a time made 500 pictures slower (114 s): the parallel requests pay for the
+smaller ones. SQLite lets one writer at a time, so the gain there is small; MySQL and PostgreSQL
+run the requests' deletes side by side.
+
+- A delete, *Remove RAWs* and a retry send 1 picture first, then twice as many up to 10, and keep
+  up to 3 requests in flight; the count rises with each answer. A move keeps 5 to 50, one at a time.
+- After a failed request no further request is sent; the requests in flight are waited for and
+  what they did is kept. The files of every failed request count as failed, as *No answer in time*
+  when any of them timed out, since their files may have moved.
+- Parallel requests of one user are safe on the server: the files differ, files of one name wait
+  for the next second across requests (ADR 0037), and the statistics retry a conflict.

@@ -24,6 +24,9 @@ export const [PAIR, SINGLE, OTHER] = picturesOf([
 ]) as Picture<ListingEntry>[]
 
 /** A check that lets every picture go. */
+/** Limits that send every picture of these tests in one request. */
+export const ONE_REQUEST: ChunkLimits = { pictures: 50, files: 500 }
+
 export const allPass = async (pictures: readonly Picture<ListingEntry>[]): Promise<FreshCheck> => ({ passed: pictures, skipped: [] })
 
 /** A flow over the three pictures, PAIR and OTHER rejected, with a trash endpoint answering `answer`, `flush` writing the waiting sidecars, `current` giving a picture as honeycomb saved its sidecars and `check` checking them afresh. */
