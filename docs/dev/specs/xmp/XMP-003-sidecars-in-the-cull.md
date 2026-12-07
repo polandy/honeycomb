@@ -316,7 +316,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 ### XMP-003.30 – Deleting and moving write first
 
-- **Given** a step waiting on one picture, or a write in flight
+- **Given** a step waiting on one picture, a rating or colour label waiting for its sidecar read
+  (.55), or a write in flight
 - **When** the user confirms a delete, *Remove RAWs* or a move
 - **Then** the waiting picture is written and every write has finished before the trash or move
   request is sent
@@ -589,3 +590,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-06 | Arch review H06c: hiding the page writes only pictures whose sidecar bytes are known (.29; XMP-008.21) |
 | 2026-12-06 | A rating or label waits for the sidecar read; unread photos show loading; the shown photo is read first (.55) |
 | 2026-12-06 | Arch review H16: saves at most two packs at once, pause and retry a `429`, time out after 30 s (.53 changed, .56) |
+| 2026-12-07 | A delete or move also waits for a rating or label waiting for its sidecar read (.30) |
