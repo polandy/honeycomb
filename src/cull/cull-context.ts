@@ -5,6 +5,7 @@ import type { useResume } from '../folders/resume.ts'
 import type { useSelectionMode } from '../grid/selection-mode.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
+import type { LoadQueue } from '../logic/load-queue.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { useLoupeOpening } from '../loupe/loupe-opening.ts'
@@ -62,6 +63,8 @@ export interface CullContext {
 	readonly storage: BrowserStorage
 	/** The URL of a preview tier of the opened source. */
 	readonly imageUrl: ImageUrlFor
+	/** The page's image requests, which the grid's tiles share with the background work (GRID-001.31). */
+	readonly loads: LoadQueue
 	/** Whether an admin protects the originals, which hides delete, *Remove RAWs* and move (ADR 0079). */
 	readonly originalsProtected: boolean
 }

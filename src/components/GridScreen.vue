@@ -28,7 +28,7 @@ import { DEFAULT_FILTERS, flagCounts } from '../logic/picture-filter.ts'
 import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, saves, settings, updateSettings, imageUrl, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
@@ -161,6 +161,7 @@ defineExpose({ grid, filterBar })
 			:busy="cull.seriesLoading.value"
 			:unsaved="unsaved"
 			:imageUrl="imageUrl"
+			:loads="loads"
 			@update:tileSize="cull.setTileSize"
 			@update:selecting="selection.setSelecting"
 			@update:selection="selection.select"
@@ -194,6 +195,7 @@ defineExpose({ grid, filterBar })
 			v-if="reduction !== null"
 			:plan="reduction"
 			:imageUrl="imageUrl"
+			:loads="loads"
 			@confirm="onReduce"
 			@cancel="reduction = null" />
 	</template>
