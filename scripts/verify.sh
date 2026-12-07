@@ -32,6 +32,7 @@ step "e2e shards" scripts/e2e-shards.sh check
 step "e2e waits" scripts/e2e-waits.sh
 step words scripts/words.sh
 step specs scripts/specs.sh
+step "union lists" scripts/unique-lines.sh
 step "adr numbers" scripts/adr-numbers.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
 step "release version" scripts/release-version.sh

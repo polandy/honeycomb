@@ -271,6 +271,9 @@ Rebase a feature branch only where it pays, such as restoring the test-first com
 push it with `git push --force-with-lease`, never `--force`; `main` is protected and never
 force-pushed. A review must be newer than the rewritten head.
 
+`TODO.md` merges with Git's union driver (`.gitattributes`), so parallel pull requests that each
+append an item do not conflict; `scripts/unique-lines.sh` fails on a duplicated entry line.
+
 ## 2.9 Merge
 
 Agents never merge. The owner, or the orchestrator acting for them, squash-merges

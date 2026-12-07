@@ -166,7 +166,7 @@ The procedure — test first as its own commit, layers, coverage gate — is
 | The release tarball unpacks into a clean Nextcloud and the app enables | `scripts/package-install.sh` | `Release tarball installs` job |
 | PHP format (PSR-12 via `nextcloud/coding-standard`) | php-cs-fixer | `PHP` job |
 | PHP types, unused code, forbidden functions | psalm (`psalm.xml`) | `PHP` job |
-| File size, pins | `scripts/source-sizes.sh`, `scripts/pins.sh` | `Convention gates` job |
+| File size, pins, union-merged lists | `scripts/source-sizes.sh`, `scripts/pins.sh`, `scripts/unique-lines.sh` | `Convention gates` job |
 | Known advisories in the locked dependencies | `scripts/audit.sh` | `Convention gates` job, nightly |
 | Mutation score of the tests (report only, no threshold) | `scripts/mutation.sh` (Infection, StrykerJS) | nightly |
 | UI and doc words | `scripts/words.sh` | `Convention gates` job |

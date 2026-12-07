@@ -97,6 +97,7 @@ jobs:
       - run: scripts/e2e-waits.sh
       - run: scripts/words.sh
       - run: scripts/specs.sh
+      - run: scripts/unique-lines.sh
       - run: scripts/adr-numbers.sh
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
