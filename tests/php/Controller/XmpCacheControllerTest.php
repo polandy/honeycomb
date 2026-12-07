@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\XmpCacheController;
 use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Domain\XmpCacheRow;
@@ -35,7 +34,6 @@ use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class XmpCacheControllerTest extends TestCase {
@@ -60,7 +58,7 @@ final class XmpCacheControllerTest extends TestCase {
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$service = new XmpCacheService($this->store, new FakeTagStore(), new UserPhotos(new UserFolderResolver($root)));
-		return new XmpCacheController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $service, new CacheClear($this->store, $this->visualHashes, new FakeQualityStore()));
+		return new XmpCacheController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service, new CacheClear($this->store, $this->visualHashes, new FakeQualityStore()));
 	}
 
 	// spec: XMP-006.1

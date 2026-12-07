@@ -4,6 +4,7 @@ import type { ILogger } from '@nextcloud/logger'
 import type { App as VueApp } from 'vue'
 
 import { browserSchedule } from './browser-schedule.ts'
+import { t } from './l10n.ts'
 import { useToast } from './toast.ts'
 import { installUnexpectedErrors } from './unexpected-errors.ts'
 
@@ -13,7 +14,7 @@ export const unexpectedToast = useToast(browserSchedule)
 /** Installs the unexpected-error handlers of the page: the log and `unexpectedToast`. */
 export function installUnexpectedToast(app: VueApp, logger: ILogger): void {
 	installUnexpectedErrors(app, {
-		notify: ({ message, action }) => unexpectedToast.showError(message, action),
+		notify: ({ message, action, reference }) => unexpectedToast.showError(message, action, reference === null ? [] : [t('honeycomb', 'Reference: {reference}', { reference })]),
 		log: (message, context) => logger.error(message, context),
 	})
 }

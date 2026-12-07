@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\OrphanedSidecarController;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -62,7 +61,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(static fn (): int => $clock->now);
 		$trash = new OrphanedSidecarTrash(new UserPhotos($folders), $apps, new TrashBinGuard($userConfig, $appConfig), new TrashNameSpacing($time, $clock, new FakeLocks(), new FakeCacheFactory()), $this->createStub(LoggerInterface::class), new LockWait($clock), $this->fileAudit(), new OriginalsGuard($guardConfig, new NullLogger()));
-		return new OrphanedSidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new OrphanedSidecarScan($folders), $trash, $this->rootsGuard($roots));
+		return new OrphanedSidecarController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new OrphanedSidecarScan($folders), $trash, $this->rootsGuard($roots));
 	}
 
 	// spec: SETTINGS-001.36

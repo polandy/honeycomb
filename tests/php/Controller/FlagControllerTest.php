@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\FlagController;
 use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Service\Decision\FlagService;
@@ -27,7 +26,6 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class FlagControllerTest extends TestCase {
@@ -50,7 +48,7 @@ final class FlagControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$service = new FlagService($this->store, $this->userPhotos(7), $this->createStub(ITimeFactory::class), $this->stats());
-		return new FlagController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), $service, $this->folderSource(flags: $service), new FlagLookup($this->store, $this->userPhotos(7)));
+		return new FlagController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service, $this->folderSource(flags: $service), new FlagLookup($this->store, $this->userPhotos(7)));
 	}
 
 	// spec: DECISIONS-001.23

@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Controller;
 
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\ImmichController;
 use OCA\Honeycomb\Immich\AssetEntries;
 use OCA\Honeycomb\Immich\Connections;
@@ -286,7 +285,7 @@ final class ImmichControllerTest extends TestCase {
 		return new ImmichController(
 			'honeycomb',
 			$this->createStub(IRequest::class),
-			new ApiResponse($session, new \Psr\Log\NullLogger()),
+			ApiResponseFixture::make($session, $this->createStub(IRequest::class)),
 			new Connections($config, $this->files, new ConnectionsFileShape(), $logger),
 			new ImmichStatus($client, $filter),
 			new ImmichPictureSource(
