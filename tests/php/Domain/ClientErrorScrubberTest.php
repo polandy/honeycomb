@@ -43,9 +43,14 @@ final class ClientErrorScrubberTest extends TestCase {
 		$this->assertSame($logged, ClientErrorScrubber::scrub($text));
 	}
 
+	/** @return array<string, array{string}> the text an error carries, without what reaches the log */
+	public static function rawTexts(): array {
+		return array_map(static fn (array $row): array => [$row[0]], self::texts());
+	}
+
 	// spec: APP-004.14
-	#[DataProvider('texts')]
-	public function testLeavesNoSlashOutsideTheAppScripts(string $text, string $logged): void {
+	#[DataProvider('rawTexts')]
+	public function testLeavesNoSlashOutsideTheAppScripts(string $text): void {
 		$left = preg_replace('~honeycomb/js/[\w.\-]+\.m?js~', '', ClientErrorScrubber::scrub($text));
 
 		$this->assertDoesNotMatchRegularExpression('~[/\\\\?=]~', (string)$left);
