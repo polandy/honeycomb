@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { acceptanceFolder, largeFolder } from '../acceptance/environment.ts'
 import { ALLOWED_WRITES, isUnlistedWrite } from '../acceptance/write-guard.ts'
+import { BOOKKEEPING_WRITES } from '../smoke/write-guard.ts'
 
 const BASE = 'https://cloud.example.org/nc'
 const API = `${BASE}/index.php/apps/honeycomb/api/v1`
@@ -73,6 +74,10 @@ describe('isUnlistedWrite', () => {
 	it('lets a write outside the app API through', () => {
 		expect(isUnlistedWrite('POST', `${BASE}/index.php/login`, BASE)).toBe(false)
 		expect(isUnlistedWrite('POST', 'https://cloud.example.org/nc2/apps/honeycomb/api/v1/trash', BASE)).toBe(false)
+	})
+
+	it('allows the app\'s own bookkeeping and the reversible decisions', () => {
+		expect(ALLOWED_WRITES).toEqual(expect.arrayContaining([...BOOKKEEPING_WRITES, 'PUT flags', 'PUT sidecars', 'PUT view-state']))
 	})
 
 	it('lists no destructive endpoint', () => {
