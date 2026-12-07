@@ -14,10 +14,8 @@ import type { ObserveNear } from '../shared/observe-near.ts'
 
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ContinueCard from './ContinueCard.vue'
-import FolderBreadcrumb from './FolderBreadcrumb.vue'
-import FolderLevelCard from './FolderLevelCard.vue'
+import FolderLevelHeader from './FolderLevelHeader.vue'
 import FolderLevelList from './FolderLevelList.vue'
 import FolderListFilters from './FolderListFilters.vue'
 import FolderListRow from './FolderListRow.vue'
@@ -27,12 +25,11 @@ import FolderSplitLegend from './FolderSplitLegend.vue'
 import FoldersProgress from './FoldersProgress.vue'
 import FoldersUpdating from './FoldersUpdating.vue'
 import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
-import PageTitleRow from './PageTitleRow.vue'
-import { listedText, progressTitle, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
+import { hiddenDoneText, listedText, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
 import { useRowWindow } from '../folders/row-window-flow.ts'
-import { breadcrumb, buildHierarchy, startLevel } from '../logic/folder-hierarchy.ts'
-import { allRows, cullSet, flatRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
-import { buildFolderList, filterCounts, listTotals } from '../logic/folder-list.ts'
+import { buildHierarchy, startLevel } from '../logic/folder-hierarchy.ts'
+import { allRows, cullSet, flatRows, hideDoneRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
+import { buildFolderList, filterCounts, hiddenLine, hideDoneToggle, listTotals } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
 import { leadFolder } from '../logic/folder-row.ts'
 import { listingSize, windowListing } from '../logic/row-window.ts'
@@ -54,7 +51,9 @@ const props = withDefaults(defineProps<{
 	last?: ResumePosition | null
 	/** Reports the end of the shown rows coming near, to add more (FOLDERS-007.30). */
 	observeNear?: ObserveNear
-}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd })
+	/** Whether *All* hides the done rows, as saved per user (FOLDERS-002.17). */
+	hideDone?: boolean
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -71,6 +70,7 @@ const emit = defineEmits<{
 	/** Continue the folder set culled last at its first undecided photo (FOLDERS-007.26). */
 	continue: []
 	'update:includeSubfolders': [on: boolean]
+	'update:hideDone': [on: boolean]
 }>()
 
 /** The level the user opened, null for the start. */
@@ -86,11 +86,14 @@ const tree = computed(() => buildHierarchy(props.roots, rows.value))
 const level = computed(() => shownLevel(tree.value, chosen.value))
 /** Whether the shown level is the one *Folders* opens on (FOLDERS-007.26). */
 const atStart = computed(() => level.value === null || level.value.path === startLevel(tree.value))
-const crumbs = computed(() => (level.value === null ? [] : breadcrumb(level.value.root, level.value.path)))
 const flat = computed(() => flatRows(tree.value, level.value).filter((each) => props.roots.includes(each.root)))
 const listing = computed(() => buildFolderList(flat.value, { roots: level.value === null ? props.roots : [level.value.root], root: null, filter: filter.value, sort: sort.value, direction: direction.value }))
-const entries = computed(() => allRows(tree.value, level.value))
-const own = computed(() => ownRow(level.value))
+const toggle = computed(() => hideDoneToggle(filter.value, props.hideDone))
+/** The rows of *All* left by *Hide done* (FOLDERS-002.14). */
+const allShown = computed(() => hideDoneRows(allRows(tree.value, level.value), ownRow(level.value), props.includeSubfolders, toggle.value.on))
+const entries = computed(() => allShown.value.entries)
+const own = computed(() => allShown.value.own)
+const hidden = computed(() => (filter.value === 'all' ? hiddenLine(allShown.value.hidden, entries.value.length + (own.value === null ? 0 : 1)) : 'none'))
 const empty = computed(() => (filter.value === 'all'
 	? entries.value.length === 0 && own.value === null
 	: listing.value.sections.every((section) => section.groups.every((group) => group.rows.length === 0))))
@@ -172,6 +175,13 @@ function open(path: string | null) {
 	filter.value = 'all'
 }
 
+/** Culls the shown level with the switch's scope (FOLDERS-009.27). */
+function cullLevel() {
+	if (level.value !== null) {
+		emit('cull', cullSet(level.value, props.includeSubfolders))
+	}
+}
+
 /** Close the menu and open the folder in the grid. */
 function cull(row: FolderRow, subfolders: boolean) {
 	menuRow.value = null
@@ -181,12 +191,17 @@ function cull(row: FolderRow, subfolders: boolean) {
 
 <template>
 	<div ref="scroller" class="folders-screen" tabindex="-1">
-		<PageTitleRow class="page-title-row--sticky">
-			<span :translate="root === null ? undefined : 'no'">{{ progressTitle(root) }}</span>
-			<template #meta>
-				{{ figures === 'final' ? listedText(totals.folders, totals.bytes) : unsettledText(figures) }}
-			</template>
-		</PageTitleRow>
+		<FolderLevelHeader
+			:tree="tree"
+			:level="level"
+			:root="root"
+			:atStart="atStart"
+			:meta="figures === 'final' ? listedText(totals.folders, totals.bytes) : unsettledText(figures)"
+			:includeSubfolders="props.includeSubfolders"
+			:loading="props.folders.state.value !== 'ready'"
+			@open="open"
+			@cull="cullLevel"
+			@update:includeSubfolders="emit('update:includeSubfolders', $event)" />
 		<div class="folders-screen__body">
 			<ContinueCard
 				v-if="atStart && props.last != null && props.last.decided < props.last.total"
@@ -206,28 +221,20 @@ function cull(row: FolderRow, subfolders: boolean) {
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
 			</div>
-			<div class="folders-screen__header">
-				<FolderBreadcrumb :crumbs="crumbs" :library="tree.length > 1" @open="open" />
-				<NcCheckboxRadioSwitch
-					class="folders-screen__subfolders"
-					type="switch"
-					:modelValue="props.includeSubfolders"
-					@update:modelValue="emit('update:includeSubfolders', $event)">
-					{{ t('honeycomb', 'Include subfolders') }}
-				</NcCheckboxRadioSwitch>
-			</div>
-			<FolderLevelCard
-				v-if="level !== null"
-				:level="level"
-				:includeSubfolders="props.includeSubfolders"
-				:loading="props.folders.state.value !== 'ready'"
-				@cull="emit('cull', cullSet(level, props.includeSubfolders))" />
 			<FolderListFilters
 				v-model:filter="filter"
 				v-model:sort="sort"
 				v-model:direction="direction"
 				:counts="counts"
-				:settled="figures === 'final'" />
+				:settled="figures === 'final'"
+				:hideDone="toggle"
+				@update:hideDone="emit('update:hideDone', $event)" />
+			<p v-if="props.folders.state.value === 'ready' && hidden !== 'none'" class="folders-screen__hidden">
+				<span>{{ hidden === 'all' ? t('honeycomb', 'Every folder here is done.') : hiddenDoneText(allShown.hidden) }}</span>
+				<NcButton variant="tertiary" @click="emit('update:hideDone', false)">
+					{{ hidden === 'all' ? t('honeycomb', 'Show done folders') : t('honeycomb', 'Show') }}
+				</NcButton>
+			</p>
 			<FolderSplitLegend v-if="props.folders.state.value === 'ready' && !empty" />
 			<p v-if="props.folders.state.value === 'loading'" class="folders-screen__state">
 				{{ t('honeycomb', 'Loading the folders…') }}
@@ -238,11 +245,11 @@ function cull(row: FolderRow, subfolders: boolean) {
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
 			</div>
-			<p v-else-if="empty" class="folders-screen__state">
+			<p v-else-if="empty && hidden !== 'all'" class="folders-screen__state">
 				{{ t('honeycomb', 'No folders here.') }}
 			</p>
 			<FolderLevelList
-				v-else-if="filter === 'all'"
+				v-else-if="filter === 'all' && !empty"
 				ref="levelList"
 				:level="level"
 				:entries="entries"
@@ -257,7 +264,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				@menu="menuRow = $event"
 				@markAllDone="emit('markAllDone', $event)"
 				@reopenAll="emit('reopenAll', $event)" />
-			<template v-else>
+			<template v-else-if="filter !== 'all'">
 				<FolderSortHeader v-model:sort="sort" v-model:direction="direction" />
 				<section v-for="section in shownListing.sections" :key="section.root" class="folders-screen__section">
 					<h3 v-if="listing.rootHeadings" class="folders-screen__root-heading">
@@ -315,12 +322,13 @@ function cull(row: FolderRow, subfolders: boolean) {
 	padding: 0 calc(4 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
 }
 
-.folders-screen__header {
+.folders-screen__hidden {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	justify-content: space-between;
-	gap: calc(2 * var(--default-grid-baseline));
+	gap: var(--default-grid-baseline);
+	margin: 0;
+	color: var(--color-text-maxcontrast);
 }
 
 .folders-screen__state {

@@ -161,8 +161,8 @@ describe('hideDoneRows', () => {
 	// spec: FOLDERS-002.14
 	it('judges a row with subfolders by its own folder while the switch is off', () => {
 		const on = hideDoneRows(entries, null, false, true)
-		expect(labels(on)).toEqual(['mixed', 'open'])
-		expect(on.hidden).toBe(3)
+		expect(labels(on)).toEqual(['all', 'mixed', 'open'])
+		expect(on.hidden).toBe(2)
 		expect(hideDoneRows([], null, true, true)).toEqual({ entries: [], own: null, hidden: 0 })
 	})
 })

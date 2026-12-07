@@ -251,7 +251,7 @@ describe('FoldersScreen levels', () => {
 	it('asks to turn the switch Include subfolders off', async () => {
 		const wrapper = mountScreen(fakeList(ROWS))
 
-		await wrapper.find('.folders-screen__subfolders input').setValue(false)
+		await wrapper.find('.folder-level-header__subfolders input').setValue(false)
 
 		expect(wrapper.emitted('update:includeSubfolders')).toEqual([[false]])
 	})

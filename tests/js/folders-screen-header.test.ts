@@ -17,9 +17,9 @@ const ROWS = [
 	row({ fileId: 8, path: '/Photos/Summer/Alps' }),
 ]
 
-const up = (wrapper: ReturnType<typeof mountScreen>) => wrapper.find(`.folders-screen__top [aria-label="${MARK}Up"]`)
-const title = (wrapper: ReturnType<typeof mountScreen>) => wrapper.find('.folders-screen__top .page-title-row__title')
-const cullLevel = (wrapper: ReturnType<typeof mountScreen>) => wrapper.find('.folders-screen__top .page-title-row__actions button')
+const up = (wrapper: ReturnType<typeof mountScreen>) => wrapper.find(`.folder-level-header [aria-label="${MARK}Up"]`)
+const title = (wrapper: ReturnType<typeof mountScreen>) => wrapper.find('.folder-level-header .page-title-row__title')
+const cullLevel = (wrapper: ReturnType<typeof mountScreen>) => wrapper.find('.folder-level-header .page-title-row__actions button')
 
 async function open(wrapper: ReturnType<typeof mountScreen>, label: string) {
 	await wrapper.find(`[aria-label="${MARK}Open ${label}"]`).trigger('click')
@@ -38,7 +38,7 @@ describe('FoldersScreen header', () => {
 		const wrapper = mountScreen(fakeList(ROWS))
 		await showAll(wrapper)
 
-		expect(wrapper.find('.folders-screen__top .folder-breadcrumb').exists()).toBe(true)
+		expect(wrapper.find('.folder-level-header .folder-breadcrumb').exists()).toBe(true)
 		expect(up(wrapper).attributes('disabled')).toBe('')
 		await open(wrapper, '2024')
 		await open(wrapper, 'Iceland')
@@ -103,8 +103,8 @@ describe('FoldersScreen header', () => {
 		await open(wrapper, 'Coast')
 
 		expect(crumbs(wrapper)).toEqual(['Photos', `${MARK}More levels`, 'Brittany', 'Coast'])
-		expect(wrapper.find('.folders-screen__top .folders-screen__subfolders').exists()).toBe(false)
-		expect(wrapper.find('.folders-screen__subfolders').exists()).toBe(true)
+		expect(wrapper.find('.folder-level-header .folder-level-header__subfolders').exists()).toBe(false)
+		expect(wrapper.find('.folder-level-header__subfolders').exists()).toBe(true)
 	})
 
 	it('keeps the breadcrumb of 4 levels in full and the switch in the sticky top on a desktop', async () => {
@@ -115,6 +115,6 @@ describe('FoldersScreen header', () => {
 		await open(wrapper, 'Coast')
 
 		expect(crumbs(wrapper)).toEqual(['Photos', 'Summer', 'Brittany', 'Coast'])
-		expect(wrapper.find('.folders-screen__top .folders-screen__subfolders').exists()).toBe(true)
+		expect(wrapper.find('.folder-level-header .folder-level-header__subfolders').exists()).toBe(true)
 	})
 })

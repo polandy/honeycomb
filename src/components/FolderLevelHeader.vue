@@ -1,0 +1,134 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { FolderNode } from '../logic/folder-hierarchy.ts'
+
+import { computed, h } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import AppIcon from './AppIcon.vue'
+import FolderBreadcrumb from './FolderBreadcrumb.vue'
+import PageTitleRow from './PageTitleRow.vue'
+import { largeSubtreeText, progressTitle } from '../folders/folders-text.ts'
+import { breadcrumb, isLargeSubtree, scopeSums } from '../logic/folder-hierarchy.ts'
+import { upLevel } from '../logic/folder-level.ts'
+import { t } from '../shared/l10n.ts'
+import { useMediaQuery } from '../shared/media-query.ts'
+
+/** The sticky top of *Folders*: *Up*, the breadcrumb and the switch, then the title row with *Cull this folder* (FOLDERS-009). */
+const props = defineProps<{
+	tree: readonly FolderNode[]
+	/** The shown level, null for the *Library*. */
+	level: FolderNode | null
+	/** The root of the progress card, null for the whole library. */
+	root: string | null
+	/** Whether the level is the one *Folders* opens on; it keeps the progress title. */
+	atStart: boolean
+	/** The listed folders and their size, or why they are not known. */
+	meta: string
+	includeSubfolders: boolean
+	/** True until the folders are read. */
+	loading: boolean
+}>()
+
+const emit = defineEmits<{
+	/** Show the level at the path, null for the *Library*. */
+	open: [path: string | null]
+	/** Cull the level with the switch's scope. */
+	cull: []
+	'update:includeSubfolders': [on: boolean]
+}>()
+
+const PHONE_QUERY = '(max-width: 520px)'
+const phone = useMediaQuery(PHONE_QUERY)
+const crumbs = computed(() => (props.level === null ? [] : breadcrumb(props.level.root, props.level.path, phone.value ? 'phone' : 'wide')))
+const up = computed(() => upLevel(props.tree, props.level))
+/** A level below the start or a root is named by its folder; the others keep the progress title. */
+const folder = computed(() => (props.level !== null && !props.atStart && props.level.path !== props.level.root ? props.level : null))
+const title = computed(() => folder.value?.name ?? progressTitle(props.root))
+const large = computed(() => props.level !== null && !props.loading && isLargeSubtree(scopeSums(props.level, true)))
+const cullable = computed(() => props.level !== null && !props.loading && scopeSums(props.level, props.includeSubfolders).photos > 0)
+
+/** The switch *Include subfolders*: in the top row on a desktop, below the sticky top on a phone. */
+function SubfoldersSwitch() {
+	return h(NcCheckboxRadioSwitch, {
+		class: 'folder-level-header__subfolders',
+		type: 'switch',
+		modelValue: props.includeSubfolders,
+		'onUpdate:modelValue': (on: boolean) => emit('update:includeSubfolders', on),
+	}, () => t('honeycomb', 'Include subfolders'))
+}
+</script>
+
+<template>
+	<div class="folder-level-header">
+		<div class="page-title-row folder-level-header__nav">
+			<NcButton
+				class="folder-level-header__up"
+				variant="tertiary"
+				:aria-label="t('honeycomb', 'Up')"
+				:disabled="up === undefined"
+				@click="emit('open', up ?? null)">
+				<template #icon>
+					<AppIcon :name="phone ? 'back' : 'up'" />
+				</template>
+			</NcButton>
+			<FolderBreadcrumb
+				class="folder-level-header__crumbs"
+				:crumbs="crumbs"
+				:library="props.tree.length > 1"
+				@open="emit('open', $event)" />
+			<SubfoldersSwitch v-if="!phone" />
+		</div>
+		<PageTitleRow class="folder-level-header__title">
+			<span :translate="folder !== null || props.root !== null ? 'no' : undefined">{{ title }}</span>
+			<template #meta>
+				{{ props.meta }}<template v-if="large">
+					· {{ largeSubtreeText() }}
+				</template>
+			</template>
+			<template v-if="props.level !== null" #actions>
+				<NcButton variant="primary" :disabled="!cullable" @click="emit('cull')">
+					{{ t('honeycomb', 'Cull this folder') }}
+				</NcButton>
+			</template>
+		</PageTitleRow>
+	</div>
+	<SubfoldersSwitch v-if="phone" class="folder-level-header__below" />
+</template>
+
+<style scoped>
+.folder-level-header {
+	position: sticky;
+	z-index: 1;
+	top: 0;
+	border-bottom: 1px solid var(--color-border);
+	background: var(--color-main-background);
+}
+
+.folder-level-header__nav {
+	justify-content: flex-start;
+	flex-wrap: wrap;
+}
+
+.folder-level-header__crumbs {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.folder-level-header__below {
+	width: min(960px, 100%);
+	margin-inline: auto;
+	padding-inline: calc(4 * var(--default-grid-baseline));
+	box-sizing: border-box;
+}
+
+@media (max-width: 520px) {
+	.folder-level-header__up {
+		min-width: 44px;
+		min-height: 44px;
+	}
+}
+</style>

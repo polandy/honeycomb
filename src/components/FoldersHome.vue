@@ -31,6 +31,7 @@ const props = defineProps<{
 			:now="props.home.now"
 			:focusRow="props.home.changed.value"
 			:includeSubfolders="props.home.includeSubfolders.value"
+			:hideDone="props.home.hideDone.value"
 			:originalsProtected="props.originalsProtected"
 			:last="props.home.last.value"
 			@cull="props.home.cull"
@@ -41,7 +42,8 @@ const props = defineProps<{
 			@cullNew="props.home.cullNew"
 			@moveFolder="props.home.moveFolder"
 			@continue="props.home.continueLast"
-			@update:includeSubfolders="props.home.setIncludeSubfolders" />
+			@update:includeSubfolders="props.home.setIncludeSubfolders"
+			@update:hideDone="props.home.setHideDone" />
 	</div>
 </template>
 

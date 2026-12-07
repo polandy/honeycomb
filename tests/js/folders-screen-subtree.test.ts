@@ -72,7 +72,7 @@ describe('FoldersScreen subtree rows', () => {
 		const wrapper = mountScreen(fakeList([big, row({ fileId: 31, path: '/Photos/Big/b' })]), ['/Photos'], null, false)
 		await showAll(wrapper)
 		await wrapper.find(`[aria-label="${MARK}Open Big"]`).trigger('click')
-		const card = () => wrapper.find('.folders-screen__top .page-title-row')
+		const card = () => wrapper.find('.folder-level-header__title')
 
 		expect(card().text()).toContain(`${MARK}A large subtree: loading it takes a while.`)
 		await wrapper.setProps({ includeSubfolders: true })
@@ -84,6 +84,6 @@ describe('FoldersScreen subtree rows', () => {
 		const wrapper = mountScreen(fakeList(ROWS))
 		await openYear(wrapper)
 
-		expect(wrapper.find('.folders-screen__top .page-title-row').text()).not.toContain('large subtree')
+		expect(wrapper.find('.folder-level-header__title').text()).not.toContain('large subtree')
 	})
 })

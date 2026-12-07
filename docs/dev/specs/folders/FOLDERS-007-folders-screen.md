@@ -225,8 +225,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 
 - **Given** a level on a phone, a tablet and a desktop
 - **When** the list scrolls
-- **Then** the title row stays at the top above the content, and the navigation toggle never
-  covers a visible crumb of the breadcrumb
+- **Then** the sticky header (FOLDERS-009.25) stays at the top above the content, and the
+  navigation toggle never covers *Up* or a visible crumb of the breadcrumb
 
 ### FOLDERS-007.23 – Folders without photos
 
@@ -336,4 +336,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-06 | The *Continue* card (.26) |
 | 2026-12-07 | Rows added as the list scrolls, so a large library stays responsive (.30, #220) |
 | 2026-12-07 | Size column, title row totals, direction button and header row (.31, .23 counts the listed folders, #222) |
-| 2026-12-07 | The title row names the shown level and holds *Cull this folder* in place of the level card (.25, #225) |
+| 2026-12-07 | The title row names the shown level and holds *Cull this folder* in place of the level card (.21 the sticky header stays, .25, #225) |

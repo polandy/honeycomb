@@ -23,7 +23,7 @@ describe('FoldersScreen failure and counting states', () => {
 		expect(card.text()).toContain('–')
 		expect(card.text()).not.toMatch(NO_TOTAL)
 		expect(card.find('[role="progressbar"]').exists()).toBe(false)
-		expect(wrapper.find('.page-title-row').text()).not.toMatch(/photos?/)
+		expect(wrapper.find('.folder-level-header__title').text()).not.toMatch(/photos?/)
 		expect(chip(wrapper, 'Filter', 'All').find('.folder-filters__count').text()).toBe('–')
 		expect(chip(wrapper, 'Filter', 'Suggested').find('.folder-filters__count').text()).toBe('–')
 	})
@@ -42,7 +42,7 @@ describe('FoldersScreen failure and counting states', () => {
 		const list = fakeList([OPEN])
 		const wrapper = mountScreen(list)
 		await showAll(wrapper)
-		const cull = () => wrapper.find('.folders-screen__top .page-title-row__actions button')
+		const cull = () => wrapper.find('.folder-level-header .page-title-row__actions button')
 		expect(cull().attributes('disabled')).toBeUndefined()
 
 		list.state.value = 'failed'
@@ -63,7 +63,7 @@ describe('FoldersScreen failure and counting states', () => {
 
 		expect(wrapper.find('.folders-progress').text()).toContain(`${MARK}Counting…`)
 		expect(wrapper.find('.folders-progress').text()).not.toMatch(NO_TOTAL)
-		expect(wrapper.find('.page-title-row').text()).toContain(`${MARK}Counting…`)
+		expect(wrapper.find('.folder-level-header__title').text()).toContain(`${MARK}Counting…`)
 
 		list.updating.value = null
 		await flushPromises()
