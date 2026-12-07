@@ -28,7 +28,9 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
   connection is one more root named after its label, its albums rows in the language of folder
   rows (FOLDERS-007), ranked by the score of FOLDERS-001 without the burst term.
 - **The summary** of an album (`assetCount`, `picked`, `rejected`, `undecided`, `newestAt`) is
-  computed per request from Immich and the user's decisions, with no stored summary.
+  computed per request from Immich and the user's decisions, with no stored summary. The album
+  list carries no count; the source list asks `GET …/albums/{albumId}/summary` per listed album,
+  one at a time, and shows *Counting…* until it arrives.
 - **The done status** is the user's own statement about an album, stored per user and connection
   (`PUT|DELETE …/albums/{albumId}/done`). *Complete* is derived, *done* is marked; marking asks
   nothing of Immich and writes nothing to it. *n new* is `max(0, assets now − assets at Mark
@@ -393,3 +395,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-05 | Draft from ADR 0077 |
 | 2026-12-07 | Accepted by the owner; shared albums listed, partner shares not now; album rows in *Folders* get a small mockup before growth 3 |
 | 2026-12-07 | Growth 1: the listing and the counts take `albumId` (.22, .23), an album opens over its whole time (.24, its per-album storage with growth 2), a gone album is `unknown-album` (.42); the album list (.1-3, .5) moves to growth 2 |
+| 2026-12-07 | Growth 2: the album list and its summary route (.1-5, .8-11), the source list with *Library* first and the albums, *Shared* and *Complete* (.4, .29), an album opens as a cull with its filters kept per album (.21, .24), the empty album (.33) and *Back to the source list* (.42) |

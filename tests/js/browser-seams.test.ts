@@ -5,7 +5,7 @@ import { setLanguage } from '@nextcloud/l10n'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { APP_SEAMS } from '../../src/app/app-seams.ts'
 import { fullscreenAvailable, toggleBrowserFullscreen } from '../../src/shared/fullscreen.ts'
-import { formatCaptureDay, formatDateTime, formatDateTimeSeconds, formatDay, formatDuration, formatFileSize, formatMonth, formatTime } from '../../src/shared/l10n.ts'
+import { formatCaptureDate, formatCaptureDay, formatDateTime, formatDateTimeSeconds, formatDay, formatDuration, formatFileSize, formatMonth, formatTime } from '../../src/shared/l10n.ts'
 import { observeElementSize } from '../../src/shared/observe-size.ts'
 
 afterEach(() => {
@@ -118,6 +118,11 @@ describe('formatFileSize, formatDuration, formatDateTime and formatTime', () => 
 
 	it('names a day for the Immich grid\'s day headers with its weekday and year', () => {
 		expect(formatCaptureDay(Date.UTC(2026, 10, 20, 12) / 1000)).toMatch(/Friday.*2026|2026.*Friday/)
+	})
+
+	// spec: IMMICH-005.8
+	it('names an album\'s newest day short, with its year', () => {
+		expect(formatCaptureDate(Date.UTC(2026, 10, 20, 12) / 1000)).toMatch(/Nov.*20.*2026|20.*Nov.*2026/)
 	})
 
 	it('shows a time of day with its seconds, which tell the shots of a burst apart', () => {

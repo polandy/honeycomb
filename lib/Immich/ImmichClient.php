@@ -108,6 +108,26 @@ final class ImmichClient {
 	}
 
 	/**
+	 * The albums the key's account owns or that are shared with it, or only those it owns, with their last modified time in milliseconds (IMMICH-005.1).
+	 * @return list<array{albumId: string, name: string, shared: bool, updatedAt: string, at: int}>
+	 */
+	public function albumList(Connection $connection, bool $ownedOnly): array {
+		$albums = $this->json($connection, 'GET', '/albums', 'album.read', $ownedOnly ? ['query' => ['isOwned' => 'true']] : []);
+		if (!array_is_list($albums)) {
+			throw $this->failure($connection, ImmichError::Version, 'the albums answer does not fit');
+		}
+		return array_map(function (mixed $album) use ($connection): array {
+			$album = is_array($album) ? $album : [];
+			['id' => $id, 'albumName' => $name, 'shared' => $shared, 'updatedAt' => $updatedAt] = $album + ['id' => null, 'albumName' => null, 'shared' => null, 'updatedAt' => null];
+			$at = is_string($updatedAt) ? \DateTimeImmutable::createFromFormat(\DateTimeInterface::RFC3339_EXTENDED, $updatedAt) : false;
+			if (!is_string($id) || !is_string($name) || !is_bool($shared) || !is_string($updatedAt) || $at === false) {
+				throw $this->failure($connection, ImmichError::Version, 'an album does not fit');
+			}
+			return ['albumId' => $id, 'name' => $name, 'shared' => $shared, 'updatedAt' => $updatedAt, 'at' => (int)$at->format('Uv')];
+		}, $albums);
+	}
+
+	/**
 	 * Whether the key's account has albums shared with or by it; the albums themselves are asked per asset.
 	 * @return list<mixed>
 	 */
