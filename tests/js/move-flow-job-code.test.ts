@@ -18,21 +18,21 @@ describe('useMoveFlow: the job code', () => {
 		const { moving, pair } = jobFlow(['Last shoot', 'Older'])
 		moving.open([pair])
 
-		expect(moving.job.needed.value).toBe(true)
-		expect(moving.job.code.value).toBe('Last shoot')
-		expect(moving.job.recent.value).toEqual(['Last shoot', 'Older'])
+		expect(moving.jobCode.needed.value).toBe(true)
+		expect(moving.jobCode.code.value).toBe('Last shoot')
+		expect(moving.jobCode.recent.value).toEqual(['Last shoot', 'Older'])
 
 		const plain = jobFlow(['Last shoot'], '{name}.{ext}')
 		plain.moving.open([plain.pair])
-		expect(plain.moving.job.needed.value).toBe(false)
-		expect(plain.moving.job.ready.value).toBe(true)
+		expect(plain.moving.jobCode.needed.value).toBe(false)
+		expect(plain.moving.jobCode.ready.value).toBe(true)
 	})
 
 	// spec: MOVE-005.4
 	it('renders the typed job code live in the summary', async () => {
 		const { moving, pair } = jobFlow([])
 		moving.open([pair])
-		moving.job.type('Hochzeit Müller')
+		moving.jobCode.type('Hochzeit Müller')
 		moving.choose('/Out')
 		await flushPromises()
 
@@ -43,11 +43,11 @@ describe('useMoveFlow: the job code', () => {
 	it('sends nothing while the job code is empty after sanitising', async () => {
 		const { moving, pair, sent } = jobFlow([])
 		moving.open([pair])
-		moving.job.type(' ?! ')
+		moving.jobCode.type(' ?! ')
 		moving.choose('/Out')
 		await flushPromises()
 
-		expect(moving.job.ready.value).toBe(false)
+		expect(moving.jobCode.ready.value).toBe(false)
 		await moving.confirm()
 
 		expect(sent).toEqual([])
@@ -58,30 +58,30 @@ describe('useMoveFlow: the job code', () => {
 	it('keeps the first 40 characters typed', () => {
 		const { moving, pair } = jobFlow([])
 		moving.open([pair])
-		moving.job.type('x'.repeat(45))
+		moving.jobCode.type('x'.repeat(45))
 
-		expect(moving.job.code.value).toBe('x'.repeat(40))
+		expect(moving.jobCode.code.value).toBe('x'.repeat(40))
 	})
 
 	// spec: MOVE-005.8
 	it('remembers the job code first once a file moved, and offers it at the next open', async () => {
 		const { moving, pair, single, settings } = jobFlow(['Older'])
 		moving.open([pair])
-		moving.job.type('New shoot')
+		moving.jobCode.type('New shoot')
 		moving.choose('/Out')
 		await flushPromises()
 		await moving.confirm()
 
 		expect(settings.value.moveJobCodes).toEqual(['New shoot', 'Older'])
 		moving.open([single])
-		expect(moving.job.code.value).toBe('New shoot')
+		expect(moving.jobCode.code.value).toBe('New shoot')
 	})
 
 	// spec: MOVE-005.8
 	it('keeps the recent job codes when nothing moved or the template does not use one', async () => {
 		const failed = jobFlow(['Older'], '{job}_{name}.{ext}', async (request) => request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'not-found' as const, replaced: false }))))
 		failed.moving.open([failed.pair])
-		failed.moving.job.type('New shoot')
+		failed.moving.jobCode.type('New shoot')
 		failed.moving.choose('/Out')
 		await flushPromises()
 		await failed.moving.confirm()

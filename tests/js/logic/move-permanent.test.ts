@@ -7,7 +7,7 @@ import type { Picture } from '../../../src/logic/pairing.ts'
 
 import { describe, expect, it } from 'vitest'
 import { filesOf } from '../../../src/logic/delete-summary.ts'
-import { mergeMoveReports, permanentPlan, unkeptReplaces } from '../../../src/logic/move-permanent.ts'
+import { mergeMoveReports, permanentPlan, retryPlan, unkeptReplaces } from '../../../src/logic/move-permanent.ts'
 import { moveRequest } from '../../../src/logic/move-plan.ts'
 import { moveReport } from '../../../src/logic/move-report.ts'
 import { listingEntry, picturesOf } from './listing-entries.ts'
@@ -71,6 +71,15 @@ describe('replace for good', () => {
 		expect(merged.moved.map(({ fileId }) => fileId)).toEqual([5, 2, 1])
 		expect(merged.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'changed']])
 		expect(merged).toMatchObject({ pictures: 2, replaced: 3 })
+	})
+
+	// spec: MOVE-004.40
+	it('sends again only the failed files of the pictures that hold one, not the moved ones', () => {
+		const retry = retryPlan(PLAN, FIRST)
+
+		expect(retry.map((picture) => picture.files.map(({ file }) => file.entry.fileId))).toEqual([[2, 1], [4]])
+		expect(retryPlan(PLAN, moveReport(SENT.slice(2), [[moved(5, '/Out/C.JPG')]]))).toEqual([])
+		expect(retryPlan(PLAN.map((picture) => ({ ...picture, sent: false })), FIRST)).toEqual([])
 	})
 
 	// spec: MOVE-003.8

@@ -135,7 +135,7 @@ describe('MoveDialogs: job code', () => {
 
 		await wrapper.findAll('[aria-label="Recent job codes"] button')[1]!.trigger('click')
 
-		expect(moving.job.code.value).toBe('Older')
+		expect(moving.jobCode.code.value).toBe('Older')
 		expect(field(wrapper).element.value).toBe('Older')
 		wrapper.unmount()
 	})
