@@ -79,6 +79,14 @@ during a task becomes an issue as above.
   components and the glue modules (`src/<folder>/*.ts`) in every file at least 75 % lines and 75 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not
   lower any of them.
+- PHP line-coverage gate in CI (job `PHP line coverage`, PHPUnit with `pcov`, Clover report):
+  `scripts/php-coverage.sh` fails when `lib/Service/Sidecar/`, `Trash/`, `Move/` or `Safety/` is
+  below 95 %, or `lib/` as a whole below its measured base minus 2 points (`LIB_BASE` in the
+  script; raise it when coverage grows). A listed directory that does not exist yet is skipped; a
+  report without the Clover root fails. `scripts/verify.sh` runs it after PHPUnit when `pcov` is
+  loaded (`php -m`); else it lists it as skipped. By hand:
+  `php -d pcov.directory=lib vendor/bin/phpunit --coverage-clover build/coverage/clover.xml`, then
+  `scripts/php-coverage.sh build/coverage/clover.xml`.
 - Test vectors shared with Framehive (pairing, XMP, name templates) are data files under
   `tests/fixtures/`, read by the tests rather than copied into them.
 - Tests are deterministic: no sleep, no timing waits, no wall clock (inject a clock), no
