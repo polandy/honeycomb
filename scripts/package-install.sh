@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Unpacks the release tarball into a clean Nextcloud and enables the app, so a file missing from the package fails here, not for a user.
+# Installs the release tarball into a clean Nextcloud and runs scripts/package-smoke.sh against it, so a file missing from the package fails here, not for a user.
 # Usage: scripts/package-install.sh <tarball>; HONEYCOMB_E2E_NEXTCLOUD=oldest|newest picks the image, HONEYCOMB_E2E_IMAGE (CI) a loaded tag.
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -17,9 +17,10 @@ container=honeycomb-package-install-$$
 INSTALL_ATTEMPTS=120
 occ() { docker exec -u www-data "$container" php /var/www/html/occ "$@"; }
 
-docker run --detach --rm --name "$container" -e SQLITE_DATABASE=nextcloud \
+bin=$(mktemp -d)
+docker run --detach --rm --name "$container" --publish 127.0.0.1::80 -e SQLITE_DATABASE=nextcloud \
   -e NEXTCLOUD_ADMIN_USER=admin -e NEXTCLOUD_ADMIN_PASSWORD=admin "${image[@]}" >/dev/null
-trap 'docker rm --force --volumes "$container" >/dev/null 2>&1 || true' EXIT
+trap 'docker rm --force --volumes "$container" >/dev/null 2>&1 || true; rm -rf "${bin:?}"' EXIT
 
 # occ status reports installed only once the entrypoint's install has finished.
 for _ in $(seq "$INSTALL_ATTEMPTS"); do
@@ -33,17 +34,11 @@ grep -q 'installed: true' <<<"$status" || {
   exit 1
 }
 
-docker exec -i -u www-data "$container" tar -xzf - -C /var/www/html/custom_apps <"$tarball"
-occ app:enable honeycomb
-apps=$(occ app:list)
-grep -q '^  - honeycomb:' <<<"$apps" || {
-  echo "honeycomb is not in the enabled apps." >&2
-  exit 1
-}
-# Listing the commands info.xml registers loads their classes from the tarball.
-commands=$(occ list honeycomb --raw)
-grep -q '^honeycomb:' <<<"$commands" || {
-  echo "The package registers no honeycomb occ command." >&2
-  exit 1
-}
-echo "$tarball installs and enables on $(sed -n 's/^  - version: //p' <<<"$status")."
+# The smoke steps reach the container through these; unpack-app first removes the old app, so its files cannot stand in for missing ones.
+printf '#!/bin/sh\nexec docker exec -u www-data %s php /var/www/html/occ "$@"\n' "$container" >"$bin/occ"
+printf '#!/bin/sh\ndocker exec -u www-data %s rm -rf /var/www/html/custom_apps/honeycomb &&\n  exec docker exec -i -u www-data %s tar -xzf - -C /var/www/html/custom_apps <"$1"\n' \
+  "$container" "$container" >"$bin/unpack-app"
+chmod +x "$bin/occ" "$bin/unpack-app"
+port=$(docker port "$container" 80/tcp | head -n 1)
+PATH="$bin:$PATH" HONEYCOMB_SMOKE_URL="http://localhost:${port##*:}" scripts/package-smoke.sh "$tarball"
+echo "$tarball installs, upgrades and serves on $(sed -n 's/^  - version: //p' <<<"$status")."

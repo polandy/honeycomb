@@ -164,7 +164,7 @@ The procedure — test first as its own commit, layers, coverage gate — is
 | `info.xml` declares only the Nextcloud versions e2e runs | `scripts/nextcloud-versions.sh` | `Convention gates` job |
 | `info.xml` and `package.json` carry the release manifest's version, never a hand-bumped one | `scripts/release-version.sh` | `Convention gates` job |
 | The released version has its schema and rows fixtures in `tests/fixtures/schema/` | `scripts/release-fixture.sh` | `Convention gates` job |
-| The release tarball unpacks into a clean Nextcloud and the app enables | `scripts/package-install.sh` | `Release tarball installs` job |
+| The release tarball upgrades the previous release, and its page, WebDAV and API answer | `scripts/package-install.sh` | `Release tarball installs` job |
 | PHP format (PSR-12 via `nextcloud/coding-standard`) | php-cs-fixer | `PHP` job |
 | PHP types, unused code, forbidden functions | psalm (`psalm.xml`) | `PHP` job |
 | File size, pins | `scripts/source-sizes.sh`, `scripts/pins.sh` | `Convention gates` job |
