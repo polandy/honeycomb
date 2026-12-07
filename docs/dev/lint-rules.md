@@ -127,3 +127,25 @@ The existing findings are the baseline `eslint-suppressions.json` (ESLint bulk s
 baseline holds the lint green and may only shrink. `scripts/assertion-baseline.sh` fails when it
 grows against `origin/main`. After removing a cast run `npx eslint --prune-suppressions`; never run
 `--suppress-all` to hide a new finding.
+
+## magic-string
+
+Why: a string that is compared, switched on or repeated across files has no single owner; a typo
+or a rename breaks it silently (conventions §2, "No magic strings or numbers").
+`scripts/eslint-rules/no-magic-string.mjs` warns in `src/` on a string literal that is compared
+with `===`, `!==`, `==`, `!=` or used as a `case` label, or whose value (three characters or more)
+appears in another file under `src/`. The fix is a named exported `UPPER_SNAKE_CASE` constant in
+the module that owns the concept, never a `constants` grab-bag.
+
+```ts
+if (flag === 'pick') { } // bad
+export const PICK = 'pick' // good: in the module that owns flags
+if (flag === PICK) { }
+```
+
+Not reported: tests, the arguments of `t()` and `n()`, import paths, object keys (also `obj['key']`
+and `'key' in obj`), literal types, directives, an empty string, a `typeof` check, and a constant
+definition itself (a `const` that is exported, named `UPPER_SNAKE_CASE` or ends in `as const`). A
+definition still counts, so the same value elsewhere is reported. Vue templates are not read, so
+CSS class names there stay. The rule warns until the cleanup tasks remove the findings; then it
+becomes an error.
