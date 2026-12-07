@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test'
 import { test as base, expect } from '@playwright/test'
 import { apiClient, backendTarget, routeContext } from './backend.ts'
 import { smokeTarget } from './environment.ts'
+import { countsIn } from './numbers.ts'
 import { isBlockedWrite } from './write-guard.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -15,6 +16,8 @@ const api = (page: Page) => apiClient(page, smokeTarget().url, backendTarget(smo
 const COUNT_TIMEOUT_MS = 120_000
 const BROKEN_NUMBER = /&#|&amp;|&lt;|&quot;|NaN|undefined|\[object/
 const FOLDER_SET_VERSION = 1
+// Any grouping separator: comma, dot, apostrophe, (narrow) no-break space.
+const COUNT_LINE = /^\d[\d,.'\u2019\s\u00a0\u202f]* photos? in \d[\d,.'\u2019\s\u00a0\u202f]* folders?$/
 
 /** The smoke suite only reads: a write to the app API is aborted and fails the test that sent it. */
 const test = base.extend<{ writes: string[] }>({
@@ -30,7 +33,8 @@ const test = base.extend<{ writes: string[] }>({
 async function libraryRoot(page: Page): Promise<string> {
 	const response = await api(page).get(`${API}/settings`)
 	expect(response.status(), await response.text()).toBe(200)
-	const { libraryRoots } = await response.json() as { libraryRoots?: string[] }
+	const { settings } = await response.json() as { settings?: { libraryRoots?: string[] } }
+	const libraryRoots = settings?.libraryRoots
 	expect(libraryRoots?.length ?? 0, 'the smoke account needs a library root in the honeycomb settings').toBeGreaterThan(0)
 	return libraryRoots![0]!
 }
@@ -65,7 +69,7 @@ test('shows the statistics with real numbers', async ({ page }) => {
 	const hero = page.locator('.statistics-hero')
 	await expect(hero.locator('.statistics-hero__value')).toHaveText(/^\d/)
 	await expect(page.getByRole('alert')).toBeHidden()
-	await expect(page.locator('main, #content')).not.toContainText(BROKEN_NUMBER)
+	await expect(page.locator('#content-vue')).not.toContainText(BROKEN_NUMBER)
 })
 
 test('opens the folder picker and counts a folder', async ({ page }) => {
@@ -80,7 +84,8 @@ test('opens the folder picker and counts a folder', async ({ page }) => {
 	await picker.getByRole('treeitem').first().click()
 
 	const status = picker.locator('.folder-picker__count')
-	await expect(status).toHaveText(/^\d[\d,]* photos? in \d[\d,]* folders?$/, { timeout: COUNT_TIMEOUT_MS })
+	await expect(status).toHaveText(COUNT_LINE, { timeout: COUNT_TIMEOUT_MS })
+	expect(countsIn((await status.textContent())!), 'the count line holds photos and folders').toHaveLength(2)
 	await expect(status).not.toContainText(BROKEN_NUMBER)
 })
 
