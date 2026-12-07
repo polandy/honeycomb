@@ -199,7 +199,6 @@ function leaveToFolders() {
 	recent.cancel()
 	home.back()
 }
-/** Opens a folder set under *Recent* at its resume position. */
 /** Opens the view of a background job: the trash run's dialog, else the similarity page. */
 function openJob(kind: JobKind) {
 	if (kind === 'trash') {
@@ -209,9 +208,7 @@ function openJob(kind: JobKind) {
 	}
 }
 
-/**
- *
- */
+/** Opens a folder set under *Recent* at its resume position. */
 function openRecent(position: ResumePosition) {
 	source.openRecent(position)
 }

@@ -34,6 +34,7 @@ const props = withDefaults(defineProps<{
 	progress?: SendProgress | null | undefined
 	/** The trash run, shown in place of the open step while it goes in the foreground (DELETE-002.13). */
 	run?: TrashRun | null
+	/** Whether the run's dialog is shown; a background run hides it. */
 	runVisible?: boolean
 	/** Whether the run has had no answer for 10 s. */
 	stalled?: boolean

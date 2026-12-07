@@ -38,8 +38,8 @@ Photos* and takes every rejected photo of the folders you cull, even the ones th
    photos still waiting are dimmed, and one that could not move stays with a red *Not moved*
    badge. After 10 seconds without an answer a calm note says it is still working and nothing is
    lost.
-   **Stop after this photo** ends the run after the photo in progress: *Stopped after 12 of 340*,
-   with *Move the remaining 328*. **Keep working** (or the ✕) closes the dialog and lets the run
+   **Stop** ends the run after the photo in progress: *Stopped after 12 of 340*,
+   with *Move the remaining 328*. **Run in background** (or the ✕) closes the dialog and lets the run
    go on as the job *Moving to trash* in the navigation, where *Open* brings the dialog back;
    keep the tab open until it ends. At the end a toast offers **Open trash bin** or **Show
    report**. There is no undo: restore photos from the trash bin.

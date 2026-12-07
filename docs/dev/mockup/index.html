@@ -909,8 +909,8 @@ const DE = {
   '{done} of {total} to trash…': ['{done} von {total} in den Papierkorb…'],
   'Stopping after the photo in progress…': ['Stoppt nach dem Foto in Arbeit…'],
   'Keep this tab open until it ends': ['Lass diesen Tab offen, bis es fertig ist'],
-  'Keep working': ['Weiterarbeiten'],
-  'Stop after this photo': ['Nach diesem Foto stoppen'],
+  'Run in background': ['Im Hintergrund ausführen'],
+  'Stop': ['Stopp'],
   'Move %n file to trash': ['%n Datei in den Papierkorb verschieben', '%n Dateien in den Papierkorb verschieben'],
   'Deletion finished with errors': 'Löschen mit Fehlern beendet',
   'file moved to trash': ['Datei in den Papierkorb verschoben', 'Dateien in den Papierkorb verschoben'],
@@ -2240,14 +2240,14 @@ function dlgDelete(d){
     <div class="note">${ic('trash')}<span>${t('Files move to the Nextcloud trash bin and can be restored from there until it empties itself: after its retention time, or sooner when space runs short. Keep a backup of photos you cannot afford to lose.')}</span></div>`,
     {back:d.from === 'review' ? {act:'reviewBack', label:t('Back to review')} : null, cancel:t('Cancel'), confirm:{act:'delConfirm', label:n('Move %n file to trash', 'Move %n files to trash', files.length), icon:'trash', kind:'danger'}});
 }
-/* The trash run (DELETE-002.13): the dialog counts the photos as each answer arrives; Keep working closes it, the run goes on */
+/* The trash run (DELETE-002.13): the dialog counts the photos as each answer arrives; Run in background closes it, the run goes on */
 function dlgDelRun(d){
   const r = S.run, total = r.ids.length, pct = Math.round(r.done / total * 100);
   return dlgShell(n('Moving %n photo to trash', 'Moving %n photos to trash', total),
     `<p role="status">${t('{done} of {total} to trash…', {done:nf(r.done), total:n('%n photo', '%n photos', total)})}</p>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${r.done}" style="height:8px;border-radius:4px;background:var(--card-2)"><div style="width:${pct}%;height:100%;border-radius:4px;background:var(--honey)"></div></div>
     <p class="hint">${r.stop ? t('Stopping after the photo in progress…') : t('Keep this tab open until it ends')}</p>`,
-    `<button class="btn ghost" data-act="delBackground">${t('Keep working')}</button><button class="btn ghost" data-act="delStop" ${r.stop ? 'disabled' : ''}>${t('Stop after this photo')}</button>`, false, true);
+    `<button class="btn ghost" data-act="delBackground">${t('Run in background')}</button><button class="btn ghost" data-act="delStop" ${r.stop ? 'disabled' : ''}>${t('Stop')}</button>`, false, true);
 }
 function stepDelRun(){
   const r = S.run; if (!r) return;
