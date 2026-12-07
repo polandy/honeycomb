@@ -1,12 +1,37 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ApiOptions, BackendRequest, BackendResponse } from '../smoke/backend.ts'
+
 import { describe, expect, it } from 'vitest'
 import { isUnlistedWrite } from '../acceptance/write-guard.ts'
-import { matchesHost, routeDecision, smokeBackend, toBackend } from '../smoke/backend.ts'
+import { apiClient, BackendRequestError, matchesHost, routeDecision, sendToBackend, smokeBackend, toBackend } from '../smoke/backend.ts'
 import { isBlockedWrite } from '../smoke/write-guard.ts'
 
 const BASE = 'https://cloud.example.org'
 const TARGET = { backend: 'http://192.0.2.10:8080', user: 'andy', password: 'app-pw' }
+const BASIC = Buffer.from('andy:app-pw').toString('base64')
+const OK: BackendResponse = { status: 200, headers: { 'content-type': 'application/json' }, body: Buffer.from('{"ok":true}') }
+
+/** A sender that records each request and answers `answer`. */
+function recorder(answer: BackendResponse = OK): { sent: BackendRequest[], send: (request: BackendRequest) => Promise<BackendResponse> } {
+	const sent: BackendRequest[] = []
+	const send = async (request: BackendRequest): Promise<BackendResponse> => {
+		sent.push(request)
+		return answer
+	}
+	return { sent, send }
+}
+
+/** A sender that fails the way an HTTP client does when it prints the request it sent. */
+async function failing(request: BackendRequest): Promise<BackendResponse> {
+	throw new Error(`connect ECONNREFUSED; ${Object.entries(request.headers).map(([name, value]) => `${name}: ${value}`).join('; ')}`)
+}
+
+/** Every text a failing request leaves in a log: message, stack, cause and serialisation. */
+function logged(error: unknown): string {
+	const { message, stack, cause } = error as Error
+	return [message, stack, String(cause), JSON.stringify(error)].join('\n')
+}
 
 describe('smokeBackend', () => {
 	it('is null when unset or empty', () => {
@@ -33,6 +58,11 @@ describe('matchesHost', () => {
 })
 
 describe('toBackend', () => {
+	it('drops the HTTP/2 pseudo-headers a browser reports', () => {
+		const routed = toBackend(`${BASE}/a`, { ':authority': 'cloud.example.org', ':method': 'GET', accept: '*/*' }, TARGET)
+		expect(Object.keys(routed.headers)).toEqual(['accept', 'host', 'x-forwarded-proto', 'authorization'])
+	})
+
 	it('keeps path and query, sets Host, https and Basic auth, and replaces a sent Authorization', () => {
 		const routed = toBackend(`${BASE}/index.php/apps/honeycomb/?a=1`, { Accept: 'text/html', Authorization: 'Bearer x', Host: 'wrong', 'X-Forwarded-Proto': 'http' }, TARGET)
 		expect(routed.url).toBe('http://192.0.2.10:8080/index.php/apps/honeycomb/?a=1')
@@ -42,6 +72,78 @@ describe('toBackend', () => {
 			'x-forwarded-proto': 'https',
 			authorization: `Basic ${Buffer.from('andy:app-pw').toString('base64')}`,
 		})
+	})
+})
+
+describe('sendToBackend', () => {
+	it('sends the request to the backend with Host and Basic auth and hands the answer back', async () => {
+		const { sent, send } = recorder()
+		const response = await sendToBackend({ method: 'POST', url: `${BASE}/index.php/login?a=1`, headers: { accept: 'text/html' }, body: Buffer.from('x') }, TARGET, send)
+		expect(response).toBe(OK)
+		expect(sent).toEqual([{
+			method: 'POST',
+			url: 'http://192.0.2.10:8080/index.php/login?a=1',
+			headers: { accept: 'text/html', host: 'cloud.example.org', 'x-forwarded-proto': 'https', authorization: `Basic ${BASIC}` },
+			body: Buffer.from('x'),
+		}])
+	})
+
+	it('reports a failing request by method and URL, without the Authorization value or the password', async () => {
+		const error: unknown = await sendToBackend({ method: 'GET', url: `${BASE}/index.php/apps/honeycomb/`, headers: {} }, TARGET, failing).catch((caught: unknown) => caught)
+		expect(error).toBeInstanceOf(BackendRequestError)
+		expect((error as Error).message).toBe('GET http://192.0.2.10:8080/index.php/apps/honeycomb/ failed: connect ECONNREFUSED; host: cloud.example.org; x-forwarded-proto: https; authorization: Basic ***')
+		expect(logged(error)).not.toContain(BASIC)
+		expect(logged(error)).not.toContain('app-pw')
+	})
+})
+
+describe('apiClient', () => {
+	const API_URL = '/index.php/apps/honeycomb/api/v1/flags'
+	const unused = async (): Promise<never> => {
+		throw new Error('backend mode must not use the page\'s requests')
+	}
+	const UNUSED = { get: unused, put: unused }
+
+	it('sends the CSRF header OCS-APIRequest with every call without a backend', async () => {
+		const calls: unknown[] = []
+		const record = async (path: string, options?: ApiOptions) => {
+			calls.push([path, options])
+			return { status: () => 200, text: async () => '', json: async () => null }
+		}
+		const direct = { get: record, put: record }
+		await apiClient(direct, BASE, null).put(API_URL, { data: { a: 1 }, headers: { accept: 'application/json' } })
+		await apiClient(direct, BASE, null).get(API_URL)
+		expect(calls).toEqual([
+			[API_URL, { data: { a: 1 }, headers: { accept: 'application/json', 'OCS-APIRequest': 'true' } }],
+			[API_URL, { headers: { 'OCS-APIRequest': 'true' } }],
+		])
+	})
+
+	it('sends a call to the backend with its query, JSON body, CSRF header and Basic auth', async () => {
+		const { sent, send } = recorder()
+		const response = await apiClient(UNUSED, BASE, TARGET, send).put(API_URL, { params: { path: 'a b', subfolders: true }, data: { flags: [] } })
+		expect(response.status()).toBe(200)
+		expect(await response.json()).toEqual({ ok: true })
+		expect(await response.text()).toBe('{"ok":true}')
+		expect(sent).toEqual([{
+			method: 'PUT',
+			url: 'http://192.0.2.10:8080/index.php/apps/honeycomb/api/v1/flags?path=a+b&subfolders=true',
+			headers: { 'OCS-APIRequest': 'true', 'content-type': 'application/json', host: 'cloud.example.org', 'x-forwarded-proto': 'https', authorization: `Basic ${BASIC}` },
+			body: Buffer.from('{"flags":[]}'),
+		}])
+	})
+
+	it('sends a read to the backend without a body', async () => {
+		const { sent, send } = recorder()
+		await apiClient(UNUSED, BASE, TARGET, send).get('/index.php/apps/honeycomb/api/v1/stats')
+		expect(sent.map(({ method, url, body }) => ({ method, url, body }))).toEqual([{ method: 'GET', url: 'http://192.0.2.10:8080/index.php/apps/honeycomb/api/v1/stats', body: undefined }])
+	})
+
+	it('reports a failing backend call without the credential', async () => {
+		const error: unknown = await apiClient(UNUSED, BASE, TARGET, failing).get('/index.php/apps/honeycomb/api/v1/stats').catch((caught: unknown) => caught)
+		expect(error).toBeInstanceOf(BackendRequestError)
+		expect(logged(error)).not.toContain(BASIC)
+		expect(logged(error)).not.toContain('app-pw')
 	})
 })
 
