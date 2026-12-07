@@ -4,8 +4,8 @@
 # Fails on a UI or doc word the glossary replaced: picture, Retry, display-only Done, honey frame.
 set -uo pipefail
 
-# Buttons that leave a mode keep "Done"; every display-only dialog says "Close".
-DONE_OK='/(SelectionRow|TagEntry)\.vue$'
+# Buttons that leave a mode and a job's status word keep "Done"; every display-only dialog says "Close".
+DONE_OK='/((SelectionRow|TagEntry)\.vue|feedback-text\.ts)$'
 
 PICTURE='(^|[^[:alnum:]])[Pp]ictures?([^[:alnum:]]|$)'
 RETRY='(^|[^[:alnum:]])[Rr]etry([^[:alnum:]]|$)'

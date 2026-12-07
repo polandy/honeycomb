@@ -33,7 +33,8 @@ Photos* and takes every rejected photo of the folders you cull, even the ones th
    be listed just then, nothing of it is deleted and the report lists its photos as skipped; when
    the request fails, nothing is deleted and the toast says so.
    While it runs, the button
-   reads *Checking the photos…*, then *Moving to trash…*, and the footer counts the photos sent.
+   reads *Checking the photos…*, then *Moving to trash…*, and the footer counts the photos done of
+   all, for example *0 of 2 photos*.
    Each file takes the server a moment, so a large delete takes a while; the toast says how many
    photos moved, and the report lists every file that could not move, with the reason.
 

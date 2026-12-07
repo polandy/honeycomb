@@ -71,7 +71,7 @@ flag save waits in a queue, and the sidecar write is held for up to two seconds,
 leave the picture. A small status next to the progress in the grid's toolbar, and in the loupe's
 top bar, tells you where it stands:
 
-- **Saving …** while at least one write is open.
+- **Saving…** while at least one write is open.
 - **All saved** once every write has answered.
 - **Not saved**, in the warning colour, when the last write that answered failed and the photo is
   back as it was. It stays until the next write succeeds; the error message and the marks on the
