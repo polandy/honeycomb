@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\ImageController;
 use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;

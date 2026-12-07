@@ -10,7 +10,6 @@ namespace OCA\Honeycomb\Tests\Controller;
 use DateTime;
 use DateTimeZone;
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\StatsController;
 use OCA\Honeycomb\Domain\SeriesStatus;
 use OCA\Honeycomb\Service\Settings\SettingsService;

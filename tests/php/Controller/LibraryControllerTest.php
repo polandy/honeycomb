@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\LibraryController;
 use OCA\Honeycomb\Domain\FolderDone;
 use OCA\Honeycomb\Domain\FolderSummary;

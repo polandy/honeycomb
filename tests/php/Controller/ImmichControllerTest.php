@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Controller;
 
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\ImmichController;
 use OCA\Honeycomb\Immich\AssetEntries;
 use OCA\Honeycomb\Immich\Connections;

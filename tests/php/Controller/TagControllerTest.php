@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\TagController;
 use OCA\Honeycomb\Service\Decision\TagService;
 use OCA\Honeycomb\Tests\Service\FakeTagStore;
