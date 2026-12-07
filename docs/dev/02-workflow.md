@@ -198,7 +198,8 @@ commit body, word for word. So:
   release-please pull requests (same-repository branch `release-please--branches--*`) are exempt.
   A path listed in `docs/dev/doc-duty.map` changes with its document, or a line
   `Docs-Unchanged: <document> <reason>` says why not (`scripts/doc-duty.sh`, same workflow).
-  The description must say what and why (trailers alone do not count) (a `## Screenshots` section is allowed, §2.7).
+  The description must say what and why (trailers alone do not count); a `## Screenshots`
+  section is allowed (§2.7).
   `scripts/check-pr-body.sh` checks it; release-please and Dependabot pull requests are exempt.
 - **Dependabot auto-merge needs the gate.** The workflow turns it on for a patch or minor update only
   while `main` requires the `CI gate` check (`scripts/main-requires-gate.sh`); otherwise it skips
@@ -214,8 +215,8 @@ commit body, word for word. So:
 - **`scripts/pre-push-check.sh [title]` runs green before the first push** (`scripts/verify.sh` runs
   it too): the title, the test-first commit order, markdownlint on the changed Markdown, and docs or
   `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). A pull request that changes
-  the UI also has a `## Screenshots` section in its description (§2.7). Start `/pr-review` only after the local
-  verify is green and never while CI is pending.
+  the UI also has a `## Screenshots` section in its description (§2.7). Start `/pr-review` only
+  after the local verify is green and never while CI is pending.
 
 ## 2.6 CI and review
 
