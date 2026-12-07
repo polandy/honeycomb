@@ -113,9 +113,19 @@ function SubfoldersSwitch() {
 	flex-wrap: wrap;
 }
 
+/* A zero basis lets the breadcrumb wrap inside its own box instead of pushing itself below Up. */
 .folder-level-header__crumbs {
-	flex: 1 1 auto;
+	flex: 1 1 0;
 	min-width: 0;
+}
+
+/* A narrow row moves *Cull this folder* below the name instead of breaking the name mid-word. */
+.folder-level-header__title {
+	flex-wrap: wrap;
+}
+
+.folder-level-header__title :deep(.page-title-row__title) {
+	overflow-wrap: break-word;
 }
 
 .folder-level-header__below {
