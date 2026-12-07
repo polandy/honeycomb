@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Fails when the changed paths on stdin touch the UI and neither the description (PULL_REQUEST_BODY) nor a comment (SCREENSHOT_COMMENTS, else PR's via gh) has a `## Screenshots` section with an image (docs/dev/02-workflow.md §2.7).
+# Fails when the changed paths on stdin touch the UI and neither the description (PULL_REQUEST_BODY) nor a comment (SCREENSHOT_COMMENTS, else PR's via gh) has a `## Screenshots` section with an image (docs/dev/02-workflow.md §2.7), and every linked image answers 200 with an image content type.
 set -uo pipefail
 
 # Stdin is drained first so the producer is not killed by SIGPIPE.
@@ -32,8 +32,30 @@ if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -z "${PULL_REQUEST_BODY+x}" ]; then
   echo "UI paths changed: put a '## Screenshots' section with an image into the PR description (§2.7)."
   exit 0
 fi
+# The URL of every image in the sections: Markdown `![alt](url)` and `<img src="url">`.
+image_urls() {
+  sections "$1" | grep -oE '!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+' | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//'
+}
+# Prints the URLs that are not an image answering 200.
+broken_urls() {
+  local url answer
+  while IFS= read -r url; do
+    [ -n "$url" ] || continue
+    case $url in
+      http://* | https://*)
+        answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer=
+        case $answer in "200 image/"*) continue ;; esac
+        ;;
+    esac
+    echo "$url"
+  done
+}
 if has_image "${PULL_REQUEST_BODY-}" || has_image "${SCREENSHOT_COMMENTS-}"; then
-  exit 0
+  broken=$({ image_urls "${PULL_REQUEST_BODY-}"; image_urls "${SCREENSHOT_COMMENTS-}"; } | sort -u | broken_urls)
+  [ -z "$broken" ] && exit 0
+  echo "A '## Screenshots' image does not answer 200 with an image content type (push it, or fix the URL):"
+  printf '  %s\n' "$broken"
+  exit 1
 fi
 echo "UI paths changed but no '## Screenshots' section with an image in the description or a comment."
 echo "Add 2-3 PNGs cropped to the change under '## Screenshots' in the PR description (docs/dev/02-workflow.md §2.7)."
