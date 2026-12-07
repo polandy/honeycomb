@@ -12,28 +12,21 @@ use OC\DB\MigrationService;
 use OC\DB\SchemaWrapper;
 use OCA\Honeycomb\Db\AppRemovalMapper;
 use OCP\BackgroundJob\IJobList;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\Server;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An instance of the last release reaches the schema of a fresh install by the migrations since (ADR 0055).
+ * An instance of every release since 0.2.0, with a row in each table, reaches the schema of a fresh install by the migrations since (ADR 0055).
  * @psalm-suppress UndefinedClass, InternalClass, InternalMethod, MixedAssignment, MixedMethodCall The migration runner and schema wrapper are not public API.
  */
 final class SchemaUpgradeTest extends TestCase {
 	private const string APP = 'honeycomb';
-	/** The migrations 0.2.0 ran; the squash of 2026-12-03 deleted the other five it shipped. */
-	private const array RELEASE_MIGRATIONS = [
-		'000200Date20261123200000',
-		'000200Date20261125120000',
-		'000200Date20261125150000',
-		'000200Date20261127120000',
-		'000200Date20261127180000',
-		'000200Date20261128120000',
-	];
-	/** The schema of the last release; it never changes, a later release adds a fixture beside it. */
-	private const string RELEASE = __DIR__ . '/../fixtures/schema/honeycomb-0.2.0.json';
+	/** A release's schema never changes, a later release adds its fixture beside it; `release-<version>.php` holds its migrations and rows. */
+	private const string FIXTURES = __DIR__ . '/../fixtures/schema';
 	/** `string(64) null default x autoincrement`: the type, its length, the null rule and the rest. */
 	private const string COLUMN = '/^(\w+)(?:\((\d+)\))? (notnull|null)(?: default (\S+))?( autoincrement)?$/';
 	/** `unique(a, b)`: the kind and its columns. */
@@ -56,24 +49,36 @@ final class SchemaUpgradeTest extends TestCase {
 		$this->migrate();
 	}
 
-	public function testTheUpgradeFromTheLastReleaseEndsInTheSchemaOfAFreshInstall(): void {
+	/**
+	 * @return array<string, array{string}> every released version with a schema fixture, oldest first
+	 * @psalm-suppress ForbiddenCode, PossiblyFalseIterator Lists the frozen schema fixtures, not a user file.
+	 */
+	public static function releases(): array {
+		$versions = [];
+		foreach (glob(self::FIXTURES . '/honeycomb-*.json') as $path) {
+			$versions[] = substr(basename($path, '.json'), strlen('honeycomb-'));
+		}
+		sort($versions, SORT_NATURAL);
+		return array_combine($versions, array_map(static fn (string $version): array => [$version], $versions));
+	}
+
+	#[DataProvider('releases')]
+	public function testTheUpgradeFromAReleaseEndsInTheSchemaOfAFreshInstallAndKeepsItsRows(string $version): void {
 		$this->removal()->dropTables();
 		$this->migrate();
 		$fresh = SchemaSnapshot::live();
 
-		$this->installRelease();
+		['migrations' => $migrations, 'rows' => $rows] = $this->release($version);
+		$this->installRelease($version, $migrations);
+		foreach ($rows as $table => $row) {
+			$this->insert($table, $row);
+		}
 		$this->migrate();
 
 		$this->assertSame(json_encode($fresh, JSON_PRETTY_PRINT), json_encode(SchemaSnapshot::live(), JSON_PRETTY_PRINT));
-	}
-
-	public function testTheRowsOfTheLastReleaseSurviveTheUpgradeWithoutTheBaselineRunningAgain(): void {
-		$this->installRelease();
-		$this->db->executeStatement("INSERT INTO *PREFIX*honeycomb_decisions (source, file_id, user_id, flag, updated_at) VALUES ('files', 7, 'alice', 'pick', 100)");
-
-		$this->migrate();
-
-		$this->assertSame(['file_id' => 7, 'flag' => 'pick'], $this->row('SELECT file_id, flag FROM *PREFIX*honeycomb_decisions'));
+		foreach ($rows as $table => $row) {
+			$this->assertSame([$this->expectedRow($table, $row, $fresh[$table]['columns'])], $this->rows($table, $fresh[$table]['columns']), $table);
+		}
 	}
 
 	private function removal(): AppRemovalMapper {
@@ -84,12 +89,15 @@ final class SchemaUpgradeTest extends TestCase {
 		(new MigrationService(self::APP, Server::get(Connection::class)))->migrate();
 	}
 
-	/** Drops today's tables and creates those of the last release, with the migrations it ran recorded. */
-	private function installRelease(): void {
+	/**
+	 * Drops today's tables and creates those of the release, with the migrations it ran recorded.
+	 * @param list<string> $migrations
+	 */
+	private function installRelease(string $version, array $migrations): void {
 		$this->removal()->dropTables();
 		$connection = Server::get(Connection::class);
 		$schema = new SchemaWrapper($connection);
-		foreach ($this->fixture(self::RELEASE) as $name => ['columns' => $columns, 'indexes' => $indexes]) {
+		foreach ($this->fixture(self::FIXTURES . '/honeycomb-' . $version . '.json') as $name => ['columns' => $columns, 'indexes' => $indexes]) {
 			$table = $schema->createTable($name);
 			foreach ($columns as $column => $description) {
 				self::assertSame(1, preg_match(self::COLUMN, $description, $match), $description);
@@ -111,8 +119,8 @@ final class SchemaUpgradeTest extends TestCase {
 			}
 		}
 		$connection->migrateToSchema($schema->getWrappedSchema());
-		foreach (self::RELEASE_MIGRATIONS as $version) {
-			$this->db->executeStatement('INSERT INTO *PREFIX*migrations (app, version) VALUES (?, ?)', [self::APP, $version]);
+		foreach ($migrations as $migration) {
+			$this->db->executeStatement('INSERT INTO *PREFIX*migrations (app, version) VALUES (?, ?)', [self::APP, $migration]);
 		}
 	}
 
@@ -134,10 +142,79 @@ final class SchemaUpgradeTest extends TestCase {
 		return json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 	}
 
-	/** @return array<string, mixed> the one row the query answers, numbers as integers */
-	private function row(string $sql): array {
-		$row = $this->db->executeQuery($sql)->fetch();
-		self::assertIsArray($row);
-		return array_map(static fn (mixed $value): mixed => is_string($value) && ctype_digit($value) ? (int)$value : $value, $row);
+	/**
+	 * @return array{migrations: list<string>, rows: array<string, array<string, bool|int|float|string|null>>}
+	 * @psalm-suppress UnresolvableInclude The path is a frozen fixture chosen by the data provider.
+	 */
+	private function release(string $version): array {
+		/** @var array{migrations: list<string>, rows: array<string, array<string, bool|int|float|string|null>>} */
+		return require self::FIXTURES . '/release-' . $version . '.php';
+	}
+
+	/** @param array<string, bool|int|float|string|null> $row */
+	private function insert(string $table, array $row): void {
+		$query = $this->db->getQueryBuilder();
+		$values = [];
+		foreach ($row as $column => $value) {
+			$values[$column] = $query->createNamedParameter($value, match (true) {
+				is_bool($value) => IQueryBuilder::PARAM_BOOL,
+				is_int($value) => IQueryBuilder::PARAM_INT,
+				default => IQueryBuilder::PARAM_STR,
+			});
+		}
+		$query->insert($table)->values($values)->executeStatement();
+	}
+
+	/**
+	 * The inserted row plus every column the migrations added, at its default.
+	 * @param array<string, bool|int|float|string|null> $row
+	 * @param array<string, string> $columns the live columns, described
+	 * @return array<string, bool|int|float|string|null>
+	 */
+	private function expectedRow(string $table, array $row, array $columns): array {
+		$expected = [];
+		foreach ($columns as $column => $description) {
+			if ($column === 'id') {
+				continue;
+			}
+			self::assertSame(1, preg_match(self::COLUMN, $description, $match), $description);
+			$expected[$column] = array_key_exists($column, $row) ? $row[$column] : self::value($match[1], $match[4] ?? '');
+		}
+		return $expected;
+	}
+
+	/**
+	 * The rows of the table, every column but the id, typed as the column description says.
+	 * @param array<string, string> $columns
+	 * @return list<array<string, bool|int|float|string|null>>
+	 */
+	private function rows(string $table, array $columns): array {
+		$query = $this->db->getQueryBuilder();
+		$result = $query->select('*')->from($table)->executeQuery();
+		$rows = [];
+		while (is_array($row = $result->fetch())) {
+			$typed = [];
+			foreach ($columns as $column => $description) {
+				if ($column !== 'id') {
+					$typed[$column] = self::value((string)strtok($description, '( '), $row[$column]);
+				}
+			}
+			$rows[] = $typed;
+		}
+		$result->closeCursor();
+		return $rows;
+	}
+
+	/** A database answer or a default (`''` for none) as the PHP value of a column type. */
+	private static function value(string $type, mixed $raw): bool|int|float|string|null {
+		if ($raw === null || $raw === '') {
+			return null;
+		}
+		return match ($type) {
+			'boolean' => in_array(strtolower((string)$raw), ['1', 'true', 't'], true),
+			'bigint', 'smallint', 'integer' => (int)$raw,
+			'float' => round((float)$raw, 6),
+			default => (string)$raw,
+		};
 	}
 }

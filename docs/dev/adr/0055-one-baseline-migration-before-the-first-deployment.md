@@ -165,6 +165,13 @@ frozen.
 connection gone from the connections file (ADR 0085). The fixture `honeycomb.json` gains the
 table and `honeycomb-0.2.0.json` stays frozen.
 
+## Amendment 2026-12-07: a fixture for every release
+
+`tests/fixtures/schema/honeycomb-<version>.json` is frozen for every release since 0.2.0, made by
+`scripts/schema-fixture.sh` from the release's tag, and `SchemaUpgradeTest` upgrades from each with
+a row per table (`release-<version>.php`) on all three databases. The release pull request adds the
+fixtures of its version (`docs/dev/releasing.md`); `scripts/release-fixture.sh` fails without them.
+
 ## Consequences
 
 - A fresh install runs one migration.

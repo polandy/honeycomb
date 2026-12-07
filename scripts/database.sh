@@ -2,14 +2,32 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Sourced by scripts/php-db-tests.sh: the database of one Nextcloud container, by HONEYCOMB_DB.
-MARIADB_IMAGE=mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
-POSTGRES_IMAGE=postgres:17@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
+source "$(dirname "${BASH_SOURCE[0]}")/database-images.sh"
 DATABASE_NAME=nextcloud
 DATABASE_PASSWORD=nextcloud
 DATABASE_START_SECONDS=120
+DATABASE_PULL_ATTEMPTS=3
+DATABASE_PULL_SECONDS=120
+DATABASE_PULL_FAILED=75
 
 database_engine() { echo "${HONEYCOMB_DB:-sqlite}"; }
 database_container() { echo "honeycomb-db-$1"; }
+
+# Makes the pinned <image> available as its cache tag: a cached tag is used as is, else a bounded pull.
+# Not a test retry: no test runs before the image is present. Returns DATABASE_PULL_FAILED when the registry stays silent.
+database_ensure_image() {
+  local image=$1 tag attempt
+  tag=$(database_cache_tag "$image")
+  docker image inspect "$tag" >/dev/null 2>&1 && return 0
+  for ((attempt = 1; attempt <= DATABASE_PULL_ATTEMPTS; attempt++)); do
+    if timeout "$DATABASE_PULL_SECONDS" docker pull "$image" >&2; then
+      docker tag "$image" "$tag"
+      return 0
+    fi
+  done
+  echo "$image: the registry did not answer after $DATABASE_PULL_ATTEMPTS attempts" >&2
+  return "$DATABASE_PULL_FAILED"
+}
 
 # Runs database container <id> until healthy, on no network so the host's addresses stay (docs/dev/02-workflow.md §2.4).
 database_run() {
@@ -17,6 +35,8 @@ database_run() {
   shift 3
   local name tries
   name=$(database_container "$id")
+  database_ensure_image "$image" || return $?
+  image=$(database_cache_tag "$image")
   docker run --detach --name "$name" --network none --label "$(e2e_owner_label)" \
     --health-cmd "$health" --health-interval 2s "$@" "$image" "${DATABASE_COMMAND[@]}" >/dev/null || return 1
   for ((tries = 0; tries < DATABASE_START_SECONDS; tries++)); do
@@ -37,7 +57,7 @@ database_start() {
       DATABASE_COMMAND=(--transaction-isolation=READ-COMMITTED)
       database_run "$id" "$MARIADB_IMAGE" 'healthcheck.sh --connect --innodb_initialized' \
         -e "MARIADB_DATABASE=$DATABASE_NAME" -e "MARIADB_USER=$DATABASE_NAME" \
-        -e "MARIADB_PASSWORD=$DATABASE_PASSWORD" -e MARIADB_RANDOM_ROOT_PASSWORD=1 || return 1
+        -e "MARIADB_PASSWORD=$DATABASE_PASSWORD" -e MARIADB_RANDOM_ROOT_PASSWORD=1 || return $?
       DATABASE_DOCKER_ARGS=(--network "container:$name" -e MYSQL_HOST=127.0.0.1 -e "MYSQL_DATABASE=$DATABASE_NAME" \
         -e "MYSQL_USER=$DATABASE_NAME" -e "MYSQL_PASSWORD=$DATABASE_PASSWORD")
       ;;
@@ -45,7 +65,7 @@ database_start() {
       DATABASE_COMMAND=()
       database_run "$id" "$POSTGRES_IMAGE" "pg_isready -h 127.0.0.1 -U $DATABASE_NAME" \
         -e "POSTGRES_DB=$DATABASE_NAME" -e "POSTGRES_USER=$DATABASE_NAME" \
-        -e "POSTGRES_PASSWORD=$DATABASE_PASSWORD" || return 1
+        -e "POSTGRES_PASSWORD=$DATABASE_PASSWORD" || return $?
       DATABASE_DOCKER_ARGS=(--network "container:$name" -e POSTGRES_HOST=127.0.0.1 -e "POSTGRES_DB=$DATABASE_NAME" \
         -e "POSTGRES_USER=$DATABASE_NAME" -e "POSTGRES_PASSWORD=$DATABASE_PASSWORD")
       ;;

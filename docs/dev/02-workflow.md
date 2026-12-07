@@ -150,6 +150,10 @@ during a task becomes an issue as above.
   miss it pulls once, saves the archive and loads it back, so the server starts from what the
   cache holds; `scripts/e2e-server.sh` runs that tag with `--pull never`
   (`scripts/test-e2e-image.sh`). Local runs keep pulling the pinned image.
+- The MariaDB and PostgreSQL images of the php-db job are pinned in `scripts/database-images.sh` and
+  cached the same way (`scripts/database-image.sh`, keyed by that file); a pull in
+  `scripts/database.sh` has 3 attempts of 120 s and exits 75 naming the image
+  (`scripts/test-database.sh`).
 - The e2e shards are balanced by measured duration, not by file count: `tests/e2e/shards.txt`
   lists `<shard> <seconds> <spec file>` and CI runs `npx playwright test` on the files of its
   shard (`scripts/e2e-shards.sh files <n>`). `scripts/e2e-shards.sh check` fails when a spec

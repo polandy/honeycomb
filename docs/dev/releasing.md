@@ -5,7 +5,13 @@ For the maintainer. How a release becomes a tarball on GitHub and in the Nextclo
 ## What happens on a release
 
 Merging the release pull request makes release-please tag the release and publish it on GitHub.
-The `package and publish` job of `.github/workflows/release-please.yml` then:
+The `package and publish` job of `.github/workflows/release-please.yml` first runs
+`scripts/release-gate.sh`: the released commit must have a successful `CI gate` check run (the
+newest one decides), or the job fails and publishes nothing. A pending gate fails with "CI gate has
+not finished": re-run the job once CI is done. A commit without a gate run, for example because the
+release pull request was opened without CI, gets one by running the CI workflow on it by hand
+(*Actions → CI → Run workflow*, or `gh workflow run ci.yml --ref <branch>`) and then re-running the
+job. The job then:
 
 1. builds the frontend (`npm ci`, `npm run build`) and runs `scripts/package.sh`, which packs
    `appinfo`, `img`, `js`, `l10n`, `lib`, `templates`, `CHANGELOG.md`, `LICENSE` and `README.md`
@@ -23,6 +29,23 @@ Every pull request that touches the app also runs `scripts/package-install.sh` i
 the tarball into a clean Nextcloud and enables the app, so the release path is exercised before
 the release. Never bump `appinfo/info.xml` by hand; the release pull request does, and
 `scripts/release-version.sh` guards it.
+
+## The schema fixture of a release
+
+`SchemaUpgradeTest` upgrades from the schema of every release since 0.2.0, with one row per table,
+on SQLite, MariaDB and PostgreSQL. A release therefore adds two files to its release pull request,
+and `scripts/release-fixture.sh` (the `Convention gates` job) stays red on it until both exist:
+
+1. `scripts/schema-fixture.sh <version>` writes
+   `tests/fixtures/schema/honeycomb-<version>.json`: it runs the migrations of tag `v<version>`
+   (of `HEAD` while the tag does not exist yet) in a throwaway Nextcloud container. Run it for the
+   version the pull request releases.
+2. `tests/fixtures/schema/release-<version>.php` lists the migrations that release ran and one row per
+   table with only the columns that release had. A release without a schema change keeps the file
+   and returns its predecessor's: `return require __DIR__ . '/release-<previous>.php';`.
+
+A fixture is never edited afterwards. Run `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with
+`HONEYCOMB_DB=mariadb` or `postgres` for the others) before pushing.
 
 ## After the install
 
@@ -60,6 +83,11 @@ else in the repository has to change.
    | `APP_SIGNING_KEY` | the content of `honeycomb.key` |
    | `APP_SIGNING_CERT` | the content of `honeycomb.crt` |
    | `APPSTORE_TOKEN` | the API token from the App Store account page |
+   | `RELEASE_APP_ID` | the ID of the GitHub App that opens the release pull request |
+   | `RELEASE_APP_PRIVATE_KEY` | that App's private key (PEM) |
+
+   The App needs *Contents* and *Pull requests* write access. `release-please` fails loudly
+   without both secrets: a pull request opened with the default token would run no CI.
 
 4. **Publish the latest release.** Rerun its `release-please` run in *Actions* (*Re-run all
    jobs*), or package it by hand (below) and upload it on the App Store's *Upload app release*

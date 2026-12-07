@@ -35,6 +35,7 @@ step specs scripts/specs.sh
 step "adr numbers" scripts/adr-numbers.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
 step "release version" scripts/release-version.sh
+step "release fixture" scripts/release-fixture.sh
 step audit scripts/audit.sh
 # The branch's commits stand in for the PR title and description CI judges (docs/dev/02-workflow.md §2.5).
 step "pull request message" scripts/check-pr-message.sh
