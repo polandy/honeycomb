@@ -4,37 +4,47 @@ honeycomb groups photos taken one after another into **series** when they look a
 needs the similarity of every photo, which the grid computes while you cull. For a large folder you
 can compute it ahead of the cull, once, so series show at once on every device.
 
-## Compute the similarity of a folder
+## Compute the similarity of folders
 
-1. Open **Similarity** in the navigation.
-2. Choose a folder. Its subfolders are always included.
-3. Press **Start**. The page shows how many photos it found, how many are done, how many failed and
-   how many are left. *Found* ends in `+` while the page is still looking for more.
+1. Open **Similarity** in the navigation. It opens inside honeycomb, in place of the cull.
+2. Tick one folder or several in the tree. Their subfolders are always included. The ticked
+   folders show on the *Chosen folders* card; **×** lets one go and **Clear all** lets every one
+   go. A folder inside another chosen one says *covered by* that folder: it is done with it. The
+   choice is remembered for your next visit.
+3. Press **Start**. The folders are done one after the other. A row per folder says whether it is
+   waiting, in work, done or stopped, and how many of its photos are done. Above, the view shows
+   how many photos it found, how many are done, how many failed and how many are left. *Found*
+   ends in `+` while it is still looking for more.
 
-The similarity is computed in your browser, so it only advances while a honeycomb tab is open;
-nothing computes it in the background. (The folder summaries of *Folders* are different: the
-server refreshes them every hour, with or without a tab.)
+While a run goes the choice stays as it is. **Back to the cull** or **Keep culling** closes the
+view and the run goes on: *Background jobs* at the foot of the navigation shows where it stands,
+with **Pause**, **Resume**, **Stop** and **Open**, and on a phone a dot on the menu button says a
+job is running. While the run computes the similarity, the grid computes none itself and says so;
+it picks up again once the run moves on to the sharpness.
+
+The similarity is computed in your browser, so it only advances while a honeycomb tab is open.
+Opening *Statistics* or *Orphaned sidecars*, or closing the tab, stops it. On your next visit the
+view offers **Resume run** with the same folders. (The folder summaries of *Folders* are
+different: the server refreshes them every hour, with or without a tab.)
 
 Only your own photos count: shared folders, group folders and external storage are skipped. Photos
 whose similarity is already known are skipped too, so a second run is quick.
 
-Once the similarity is done, the page measures how sharp each photo of a series is, so the series
-compare marks the sharpest at once. *Sharpness* shows how many photos it has to measure, how many
-are done, how many failed and how many are left. Photos outside a series and photos already
-measured are skipped.
+Once the similarity is done, the view measures how sharp each photo of a series is, over every
+chosen folder, so the series compare marks the sharpest at once. *Sharpness* shows how many photos
+it has to measure, how many are done, how many failed and how many are left. Photos outside a
+series and photos already measured are skipped.
 
 ## Pause, resume and failures
 
-- **Pause** stops handing out photos; the page finishes the ones in work and saves them first.
+- **Pause** stops handing out photos; the run finishes the ones in work and saves them first.
   **Resume** goes on. It pauses the sharpness the same way.
-- If you close the page, start again on the same folder: only the photos still missing are done.
-- **Cancel** ends the pass the same way. What is saved stays, and **Start** goes on where it
-  stopped.
-- While a pass runs the page shows about how long it still takes. **Keep culling** opens the cull
-  in a new tab, and the run goes on here; reload the folder there to see what it has saved.
+- **Stop** ends the run the same way. What is saved stays, and **Start** goes on where it stopped.
+- While a run goes the view shows about how long it still takes.
 - If saving or loading fails, the run pauses and says so. **Resume** tries again.
 - A photo that cannot be compared, for example because it has no preview, is listed under
   *Photos that could not be compared* and is not tried again in this run.
+- The old address `/apps/honeycomb/similarity` opens the view inside honeycomb.
 
 ## Correct a series
 

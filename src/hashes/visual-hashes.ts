@@ -36,6 +36,8 @@ export interface VisualHashApi {
 	readonly hashImage: HashImage
 	readonly saveVisualHashes: SaveVisualHashes
 	readonly wait: (seconds: number) => Promise<void>
+	/** Whether the cull hashes nothing for now, while a Similarity run hashes (SERIES-003.33). */
+	readonly paused?: () => boolean
 }
 
 /** A hasher that hands the small grid preview's URL, already in the browser's cache, to the hash workers (SERIES-003.26). */
@@ -73,7 +75,7 @@ export function useVisualHashes(api: VisualHashApi, storage: BrowserStorage, pic
 			}
 		},
 		concurrency,
-	}, () => hashable.value)
+	}, () => hashable.value, () => !(api.paused?.() ?? false))
 
 	/** Makes the hashes computed since the last step count for the series, in one step (SERIES-003.32). */
 	function publish() {

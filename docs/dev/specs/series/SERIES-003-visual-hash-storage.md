@@ -275,6 +275,14 @@ server keeps the hashes the browser computed and hands them out with the listing
 - **And** once the folder set is closed, no further hash starts and no hash still running
   counts for the series
 
+### SERIES-003.33 – No hashing in the grid while the Similarity view hashes
+
+- **Given** a Similarity run whose hashes go (SERIES-004.34)
+- **When** the user culls a folder set
+- **Then** the grid hashes no picture itself and its notices say *While the Similarity run is
+  going, the grid does not compare photos itself.*; once the run's hashes are done or stopped, the
+  grid hashes what is still missing
+
 ## Out of scope
 
 - The hash, the link rule and when a picture is hashed: SERIES-001.
@@ -294,3 +302,4 @@ server keeps the hashes the browser computed and hands them out with the listing
 | 2026-12-04 | Only a user with write permission saves a hash, and the row notes who (.31, review 2026-12-02 B6) |
 | 2026-11-24 | A hash carries its method; another method counts as missing (.30, ADR 0055) |
 | 2026-12-06 | Up to four hashes at once, shown in steps of 200 (.32, architecture review H15) |
+| 2026-12-07 | The grid pauses its hashing while a Similarity run hashes (.33, #231) |

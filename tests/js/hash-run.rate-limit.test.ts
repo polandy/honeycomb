@@ -18,7 +18,7 @@ describe('useHashRun when the server limits the saves', () => {
 		fake.save.mockRejectedValueOnce(new RateLimitedError(42))
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 		expect(fake.wait).toHaveBeenCalledWith(42)
 		expect(run.waiting.value).toBe(42)
@@ -42,7 +42,7 @@ describe('useHashRun when the server limits the saves', () => {
 		fake.save.mockRejectedValueOnce(new RateLimitedError(60))
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 		expect(fake.hash).toHaveBeenCalledTimes(4)
 		expect(fake.save).toHaveBeenCalledTimes(1)
@@ -59,7 +59,7 @@ describe('useHashRun when the server limits the saves', () => {
 		fake.save.mockRejectedValueOnce(new RateLimitedError(60)).mockRejectedValueOnce(new RateLimitedError(5))
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 
 		expect(fake.wait.mock.calls).toEqual([[60], [5]])
@@ -73,7 +73,7 @@ describe('useHashRun when the server limits the saves', () => {
 		const fake = seams({ '': { pictures: pictures(1, 2), nextCursor: null } }, { wait: vi.fn(() => wait.promise) })
 		fake.save.mockRejectedValueOnce(new RateLimitedError(60))
 		const run = useHashRun(fake)
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 
 		run.pause()
@@ -92,10 +92,10 @@ describe('useHashRun when the server limits the saves', () => {
 		const fake = seams({ '': { pictures: pictures(1, 1), nextCursor: null } }, { wait: vi.fn(() => wait.promise) })
 		fake.save.mockRejectedValueOnce(new RateLimitedError(60))
 		const run = useHashRun(fake)
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 
-		run.start('/Other')
+		run.start(['/Other'])
 		await flushPromises()
 		expect(run.waiting.value).toBeNull()
 		wait.resolve()

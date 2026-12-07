@@ -9,18 +9,18 @@ const TOLERANCE_PX = 1
 const HEIGHT = 900
 
 const PAGES = [
-	{ path: 'similarity', title: 'Similarity', column: '.similarity-page' },
-	{ path: 'orphaned-sidecars', title: 'Orphaned sidecars', column: '.orphaned-sidecars' },
-]
+	{ path: 'similarity', title: 'Similarity', column: '.similarity-view', back: 'button' },
+	{ path: 'orphaned-sidecars', title: 'Orphaned sidecars', column: '.orphaned-sidecars', back: 'link' },
+] as const
 
-for (const { path, title, column } of PAGES) {
+for (const { path, title, column, back: backRole } of PAGES) {
 	for (const width of [1440, 390]) {
 		// spec: STATS-001.88
 		test(`${title} shares one centred column with its title row at ${width} px ${WEBKIT}`, async ({ page }) => {
 			await page.setViewportSize({ width, height: HEIGHT })
 			await page.goto(`/index.php/apps/honeycomb/${path}`)
-			const row = page.locator('.page-title-row')
-			const back = row.getByRole('link', { name: 'Back to the cull' })
+			const row = page.locator('.page-title-row:visible')
+			const back = row.getByRole(backRole, { name: 'Back to the cull' })
 			await expect(back).toBeVisible()
 
 			const heading = await row.getByRole('heading', { name: title }).evaluate((element) => {

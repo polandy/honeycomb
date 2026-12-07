@@ -342,6 +342,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		seriesLoading: storedSeries.loading,
 		holdHashes: seriesState.holdHashes,
 		hashProgress: seriesState.hashProgress,
+		/** Whether the grid hashes nothing while a Similarity run hashes (SERIES-003.33). */
+		hashesPaused: computed(() => api.paused?.() ?? false),
 		decide,
 		pickRest,
 		clearable,
