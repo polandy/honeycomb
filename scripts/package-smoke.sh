@@ -96,12 +96,16 @@ create_decision() {
 
 enable() {
   quiet occ app:enable honeycomb || return 1
-  occ app:list | grep -q '^  - honeycomb:' || {
+  local out
+  # Captured first: grep -q closing the pipe early would fail occ under pipefail.
+  out=$(occ app:list) || return 1
+  grep -q '^  - honeycomb:' <<<"$out" || {
     echo "honeycomb is not in the enabled apps"
     return 1
   }
   # Listing the commands info.xml registers loads their classes from the package.
-  occ list honeycomb --raw | grep -q '^honeycomb:' || {
+  out=$(occ list honeycomb --raw) || return 1
+  grep -q '^honeycomb:' <<<"$out" || {
     echo "the package registers no honeycomb occ command"
     return 1
   }
