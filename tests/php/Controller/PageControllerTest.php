@@ -55,7 +55,7 @@ final class PageControllerTest extends TestCase {
 		$this->assertSame('honeycomb-main-Ab1_cD2e', $controller->index()->getParams()['script']);
 		$this->assertSame(['script' => 'honeycomb-similarity-Xy9-Zw8v'], $controller->similarity()->getParams());
 		$this->assertSame(['script' => 'honeycomb-statistics-Qr7_St6u'], $controller->statistics()->getParams());
-		$this->assertSame(['script' => 'honeycomb-orphaned-sidecars-Mn4_Op5q'], $controller->orphanedSidecars()->getParams());
+		$this->assertSame(['script' => 'honeycomb-orphaned-sidecars-Mn4_Op5q', 'protectOriginals' => false], $controller->orphanedSidecars()->getParams());
 	}
 
 	// spec: XMP-009.13
@@ -92,6 +92,13 @@ final class PageControllerTest extends TestCase {
 		$this->assertFalse($this->controller()->index()->getParams()['protectOriginals']);
 		$this->protectOriginals = 'yes';
 		$this->assertTrue($this->controller()->index()->getParams()['protectOriginals']);
+	}
+
+	// spec: XMP-009.16
+	public function testOrphanedSidecarsTellsThePageWhetherTheOriginalsAreProtected(): void {
+		$this->assertFalse($this->controller()->orphanedSidecars()->getParams()['protectOriginals']);
+		$this->protectOriginals = 'yes';
+		$this->assertTrue($this->controller()->orphanedSidecars()->getParams()['protectOriginals']);
 	}
 
 	// spec: DELETE-002.39
