@@ -7,6 +7,8 @@ set -uo pipefail
 SPECS=${SPECS_DIR:-docs/dev/specs}
 TESTS=${TESTS_DIR:-tests}
 TODO=${TODO_FILE:-TODO.md}
+ALLOWED=$SPECS/markers-allowed.txt
+BASE=${SPECS_BASE:-origin/main}
 STATUSES='draft|accepted|implemented|removed'
 ID='[A-Z]+-[0-9]{3}'
 
@@ -92,5 +94,10 @@ while read -r criterion status kind file; do
     gap) grep -qwF "$criterion" "$TODO" || fail "$file: $criterion is a (gap) with no $TODO item naming it" ;;
   esac
 done <"$work/criteria"
+
+# A marker counts only in a test that runs and asserts; the allow-list never grows past the base branch's.
+base_allowed=
+git show "$BASE:$ALLOWED" >"$work/base-allowed" 2>/dev/null && base_allowed=$work/base-allowed
+node "$(dirname "$0")/spec-markers.mjs" "$TESTS" "$ALLOWED" $base_allowed || failed=1
 
 exit $failed

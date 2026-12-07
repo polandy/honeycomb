@@ -25,6 +25,7 @@ path = [
     "tests/fixtures/**",
     "tests/e2e/shards.txt",
     "stryker.config.json",
+    "stryker-safety.config.json",
     "eslint-suppressions.json",
     "lib/Domain/pairing-extensions.json",
     ".tx/config",
