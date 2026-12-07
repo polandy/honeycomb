@@ -24,7 +24,7 @@ const state = (wrapper: ReturnType<typeof mountApp>['wrapper']) => wrapper.find(
 
 describe('App: the save state', () => {
 	// spec: XMP-008.22
-	it('says Saving … until the held flag save answers, then All saved', async () => {
+	it('says Saving… until the held flag save answers, then All saved', async () => {
 		let answer = () => {}
 		const scheduler = fakeScheduler()
 		const { wrapper } = mountApp({ sidecars: sidecarApi(), schedule: scheduler.schedule, flags: { save: () => new Promise((resolve) => (answer = () => resolve({ saved: [], skipped: [] }))), takeOver: async () => ({ saved: [], skipped: [] }) } }, [], { GridToolbar: ToolbarSlot })
@@ -33,12 +33,12 @@ describe('App: the save state', () => {
 
 		await press('ArrowRight')
 		await press('p')
-		expect(state(wrapper).text()).toContain('Saving …')
+		expect(state(wrapper).text()).toContain('Saving…')
 		expect(state(wrapper).attributes('data-settled')).toBeUndefined()
 
 		answer()
 		await flushPromises()
-		expect(state(wrapper).text()).toContain('Saving …')
+		expect(state(wrapper).text()).toContain('Saving…')
 
 		scheduler.fire()
 		await flushPromises()

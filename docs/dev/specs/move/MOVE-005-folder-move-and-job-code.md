@@ -43,8 +43,8 @@ folder, and the source folder stays, even when the move empties it.
 **Big folders.** The move summary lists the first 200 pictures and *Show 200 more* below them,
 which lists the next 200 (*Show N more* when fewer are left); counts, conflicts and *All
 conflicts:* cover every picture, listed or not. The move goes out in the requests of ADR 0029,
-the dialog counts the photos sent, and the toast's *Undo* sends every moved file of every request
-back, in requests of its own.
+the dialog counts the photos done of all (*12 of 340 photos*), and the toast's *Undo* sends every
+moved file of every request back, in requests of its own.
 
 ## Acceptance criteria
 

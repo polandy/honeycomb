@@ -64,7 +64,7 @@ describe('ImmichWriteDialog', () => {
 
 		await answer()
 
-		for (const shown of ['4 photos change.', '2 rejected', '1 picked', '1 rating', 'Immich has no pick; on this connection picks stay in honeycomb.', 'Move to Immich trash', 'Archive', 'Rating “rejected” only', '1 to check before writing', 'Top of a stack of 3.', 'Sent in 1 block of up to 100 photos.']) {
+		for (const shown of ['4 photos change.', '2 rejected', '1 picked', '1 rating', 'Immich has no pick; on this connection picks stay in honeycomb.', 'Move to Immich trash', 'Archive', 'Rating “rejected” only', '1 to check before writing', 'Top of a stack of 3.', 'Written in 1 block of up to 100 photos.']) {
 			expect(text()).toContain(shown)
 		}
 		expect(text()).not.toContain('no longer rejected')

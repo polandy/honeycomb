@@ -14,6 +14,7 @@ describe('immich-write-text', () => {
 	// spec: IMMICH-004.26
 	it('names the write\'s block and how many photos are written', () => {
 		expect(writingText({ done: 200, total: 250 })).toBe('Writing block 3 of 3 · 200 of 250 photos')
+		expect(writingText({ done: 0, total: 1 })).toBe('Writing block 1 of 1 · 0 of 1 photo')
 	})
 
 	// spec: IMMICH-004.26
@@ -49,9 +50,9 @@ describe('immich-write-text', () => {
 
 	// spec: IMMICH-004.5
 	it('names the blocks a write is sent in, one up to 100', () => {
-		expect(blocksHint(100)).toBe('Sent in 1 block of up to 100 photos. Only Immich’s database changes; no file and no sidecar is written.')
-		expect(blocksHint(101)).toMatch(/^Sent in 2 blocks of up to 100 photos\./)
-		expect(blocksHint(0)).toMatch(/^Sent in 1 block /)
+		expect(blocksHint(100)).toBe('Written in 1 block of up to 100 photos. Only Immich’s database changes; no file and no sidecar is written.')
+		expect(blocksHint(101)).toMatch(/^Written in 2 blocks of up to 100 photos\./)
+		expect(blocksHint(0)).toMatch(/^Written in 1 block /)
 	})
 
 	// spec: IMMICH-004.3, IMMICH-004.4
@@ -69,7 +70,7 @@ describe('immich-write-text', () => {
 		expect(conflictText({ kind: 'rating', assetId: 'a', immichRating: null, honeycombRating: 0 })).toBe('Rating changed in Immich since you decided: Immich none, honeycomb none.')
 		expect(conflictText({ kind: 'shared', assetId: 'a', album: { name: 'Family', others: 1 } })).toBe('In the shared album “Family”. The trash removes it there for 1 other person too.')
 		expect(conflictText({ kind: 'shared', assetId: 'a', album: { name: 'Family', others: 3 } })).toMatch(/for 3 other people too\.$/)
-		expect(conflictText({ kind: 'trashed', assetId: 'a' })).toBe('Already in the Immich trash. Counts as done; nothing is sent.')
+		expect(conflictText({ kind: 'trashed', assetId: 'a' })).toBe('Already in the Immich trash. Counts as done; nothing is written.')
 		expect(conflictText({ kind: 'stack', assetId: 'a', stackSize: 4 })).toBe('Top of a stack of 4. Only this photo goes; Immich makes the next one the top.')
 	})
 })

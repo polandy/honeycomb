@@ -341,6 +341,14 @@ Withdrawn by ADR 0040 (M8 PR 3); there is no sidecar switch (.28).
   it), no folder outside them; with exactly one root it is chosen already and a line *Folder:
   {path}* names it, so *Start* works at once; with several roots or none nothing is chosen
 
+### SETTINGS-001.38 – Clear cache and Clean up are busy until answered
+
+- **Given** the *Cache* section
+- **When** the user taps *Clear cache* or, as an admin, *Clean up orphaned data*
+- **Then** the button turns busy at once (APP-005.2): *Clearing the cache…* or *Cleaning up…*,
+  the busy icon and `aria-busy`; another tap starts nothing until the server answered, then the
+  button is back and the toast reports as before
+
 ## Out of scope
 
 What the swipes, auto-advance and flag buttons do in the loupe: LOUPE-002. The vi keys: KEYS-001.
@@ -375,3 +383,4 @@ Pairing itself: LISTING-002.
 | 2026-11-30 | .17 five presets, *By day and job* the default; .19 marks a sequence number; .21 the move dialog chooses the template per move (ADR 0064, MOVE-004) |
 | 2026-12-03 | .11 saves are serialised, the newest value last (ADR 0058) |
 | 2026-12-04 | The scan pages hide folders outside the roots and choose the single root (.37; review 2026-12-02 U9) |
+| 2026-12-07 | .38 *Clear cache* and *Clean up orphaned data* are busy until answered (APP-005, #230) |

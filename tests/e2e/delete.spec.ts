@@ -70,7 +70,7 @@ test('reviews the rejects, rescues one and moves the rest to the Nextcloud trash
 	})
 	await summary.getByRole('button', { name: 'Move 3 files to trash' }).click()
 	await expect(summary.getByRole('button', { name: 'Moving to trash…' })).toBeDisabled()
-	await expect(summary.getByText('0 of 2 photos sent')).toBeVisible()
+	await expect(summary.getByText('0 of 2 photos', { exact: true })).toBeVisible()
 	release()
 
 	await expect(summary).toBeHidden()
