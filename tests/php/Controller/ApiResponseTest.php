@@ -173,7 +173,7 @@ final class ApiResponseTest extends TestCase {
 		$failure = new \LogicException('boom');
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with(
-			$this->isType('string'),
+			$this->callback('is_string'),
 			['exception' => $failure, 'route' => 'honeycomb.entry.index', 'ref' => ApiResponseFixture::REFERENCE],
 		);
 		$api = ApiResponseFixture::make($this->session(), $this->request(), $logger);
