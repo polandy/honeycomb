@@ -53,6 +53,7 @@ const width = computed(() => `${sizeShare(props.bytes, props.largest)}%`)
 
 .folder-size__bar {
 	border-radius: 2px;
-	background: var(--color-warning);
+	/* The strong warning colour; the plain one is a pale background from Nextcloud 31. */
+	background: var(--color-element-warning, var(--color-warning));
 }
 </style>
