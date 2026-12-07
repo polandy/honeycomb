@@ -4,6 +4,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
+import { formatFileSize } from '../../src/shared/l10n.ts'
 import { chip, COMPLETE, crumbs, dialogButton, DONE, fakeList, MARK, mountScreen, names, OPEN, PHONE, READ_ONLY, row_, showSuggested } from './folders-screen-fixture.ts'
 import { installMarkedCatalogue, uninstallMarkedCatalogue, untranslatedText } from './l10n/marked-catalogue.ts'
 import { row } from './logic/folder-fixtures.ts'
@@ -35,7 +36,7 @@ describe('FoldersScreen', () => {
 
 		return nextTick().then(() => {
 			const trip = row_(wrapper, '2019 / Trip')
-			expect(trip.text()).toContain(`${MARK}63 % undecided · ${MARK}18 in series · 500 MB · 2019`)
+			expect(trip.text()).toContain(`${MARK}63 % undecided · ${MARK}18 in series · 2019`)
 			expect(trip.find('.folder-row__parent').exists()).toBe(false)
 			expect(trip.text()).toContain(`${MARK}100 photos`)
 			expect(trip.text()).toContain(`${MARK}63 undecided`)
@@ -163,15 +164,15 @@ describe('FoldersScreen', () => {
 		await flushPromises()
 	})
 
-	// spec: FOLDERS-007.9
-	it('shows the library\'s progress with a bar per root, and one root\'s alone', async () => {
+	// spec: FOLDERS-007.9, FOLDERS-002.12
+	it('shows the listed folders and their size, the library\'s progress with a bar per root, and one root\'s alone', async () => {
 		const wrapper = mountScreen(fakeList([OPEN, DONE, PHONE]), ['/Photos', '/Phone'])
 		const card = () => wrapper.find('.folders-progress')
 		const title = () => wrapper.find('.page-title-row')
 
 		expect(title().find('.page-title-row__title').text()).toBe(`${MARK}Library`)
 		expect(card().find('.folders-progress__name').exists()).toBe(false)
-		expect(title().text()).toContain(`${MARK}${MARK}2 roots · ${MARK}${MARK}3 folders · ${MARK}${MARK}304 photos`)
+		expect(title().text()).toContain(`${MARK}${MARK}2 folders · ${formatFileSize(OPEN.bytes + DONE.bytes + PHONE.bytes)}`)
 		expect(card().text()).toMatch(/200 of 304 photos open, .*1 of 3 folders done/)
 		expect(card().text()).toContain(`${MARK}1 this month`)
 		expect(card().findAll('.folders-progress__root')).toHaveLength(2)
@@ -181,7 +182,7 @@ describe('FoldersScreen', () => {
 		await chip(wrapper, 'Filter', 'Suggested').trigger('click')
 
 		expect(title().find('.page-title-row__title').text()).toBe('/Phone')
-		expect(title().text()).toContain(`${MARK}${MARK}1 folder · ${MARK}${MARK}100 photos`)
+		expect(title().text()).toContain(`${MARK}${MARK}1 folder · ${formatFileSize(PHONE.bytes)}`)
 		expect(card().findAll('.folders-progress__root')).toHaveLength(0)
 		expect(names(wrapper)).toEqual(['Camera'])
 	})
@@ -210,12 +211,69 @@ describe('FoldersScreen', () => {
 		expect(names(wrapper)).toEqual(['/Photos', '/Phone'])
 
 		await chip(wrapper, 'Filter', 'Suggested').trigger('click')
-		await wrapper.find('select').setValue('largest')
+		await wrapper.find('select').setValue('size')
 		expect(names(wrapper)).toEqual(['Big', 'Trip', 'Camera'])
 
 		await wrapper.find('select').setValue('oldest')
 		expect(wrapper.findAll('.folders-screen__year').map((each) => each.text())).toEqual(['2019', '2020', '2020'])
 		expect(untranslatedText(wrapper.element)).toEqual([])
+	})
+
+	// spec: FOLDERS-007.31, FOLDERS-002.10
+	it('flips the direction by its button, disabled for a fixed sort, and shows each row\'s size with a bar', async () => {
+		const big = row({ fileId: 6, path: '/Photos/Big', bytes: 2 * 1024 ** 3, undecided: 10, picked: 90, rejected: 0 })
+		const small = row({ fileId: 7, path: '/Photos/Small', bytes: 512 * 1024 ** 2 })
+		const wrapper = mountScreen(fakeList([big, small]))
+		await showSuggested(wrapper)
+		const direction = () => wrapper.find('.folder-filters__direction')
+
+		await wrapper.find('select').setValue('size')
+		expect(direction().text()).toContain(`${MARK}Largest`)
+		expect(names(wrapper)).toEqual(['Big', 'Small'])
+		expect(wrapper.findAll('.folder-size__value').map((each) => each.text())).toEqual(['2 GB', '512 MB'])
+		expect(wrapper.findAll('.folder-size__bar').map((each) => each.attributes('style'))).toEqual(['width: 100%;', 'width: 25%;'])
+
+		await direction().trigger('click')
+		expect(direction().text()).toContain(`${MARK}Smallest`)
+		expect(names(wrapper)).toEqual(['Small', 'Big'])
+
+		await wrapper.find('select').setValue('name')
+		expect(direction().text()).toContain(`${MARK}A–Z`)
+		expect(names(wrapper)).toEqual(['Big', 'Small'])
+
+		await wrapper.find('select').setValue('oldest')
+		expect(direction().attributes('disabled')).toBeDefined()
+		expect(untranslatedText(wrapper.element)).toEqual([])
+	})
+
+	// spec: FOLDERS-007.31
+	it('sorts by the header row: the active column flips, another starts at its default, aria-sort follows', async () => {
+		const big = row({ fileId: 6, path: '/Photos/Big', bytes: 2 * 1024 ** 3, undecided: 10, picked: 90, rejected: 0 })
+		const small = row({ fileId: 7, path: '/Photos/Small', bytes: 512 * 1024 ** 2 })
+		const wrapper = mountScreen(fakeList([small, big]))
+		await showSuggested(wrapper)
+		const header = (label: string) => wrapper.findAll('.folder-sort-header [role="columnheader"]').find((each) => each.text().includes(label))!
+		const sorts = () => wrapper.findAll('.folder-sort-header [role="columnheader"]').map((each) => each.attributes('aria-sort'))
+
+		expect(sorts()).toEqual(['none', 'none', 'none'])
+		await header('Size').find('button').trigger('click')
+		expect(sorts()).toEqual(['none', 'none', 'descending'])
+		expect(names(wrapper)).toEqual(['Big', 'Small'])
+		expect((wrapper.find('select').element as HTMLSelectElement).value).toBe('size')
+
+		await header('Size').find('button').trigger('click')
+		expect(sorts()).toEqual(['none', 'none', 'ascending'])
+		expect(names(wrapper)).toEqual(['Small', 'Big'])
+
+		await header('Progress').find('button').trigger('click')
+		expect(sorts()).toEqual(['none', 'ascending', 'none'])
+		expect(names(wrapper)).toEqual(['Small', 'Big'])
+
+		await header('Name').find('button').trigger('click')
+		expect(sorts()).toEqual(['ascending', 'none', 'none'])
+		await header('Name').find('button').trigger('click')
+		expect(sorts()).toEqual(['descending', 'none', 'none'])
+		expect(names(wrapper)).toEqual(['Small', 'Big'])
 	})
 
 	// spec: FOLDERS-007.10

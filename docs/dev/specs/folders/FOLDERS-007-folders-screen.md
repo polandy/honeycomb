@@ -30,17 +30,24 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   with a bar of the fresh share, and then reads the root's pages again. A failed read says *Could
   not load the folders.* with *Try again*; a failed scan keeps the rows and says so in an error
   toast.
-- **The progress card:** the chosen root's name or *Library*, its summary line (FOLDERS-003.6),
-  the headline share with its bar, the folders done, done this month and the decided share; with
+- **The title row:** the chosen root's name or *Library*, and the folders the list shows with their
+  total size, `8 folders · 29.4 GB` (FOLDERS-002.12, FOLDERS-003.6).
+- **The progress card:** the headline share with its bar, the folders done, done this month and the decided share; with
   the *Library* level and several roots, one bar per root.
 - **Chips and sort.** The levels of FOLDERS-009 choose the root of the list and the progress. The
   filter chips *All*, *Suggested* and *New photos* carry their counts; the *Sort* menu offers the
-  sorts of FOLDERS-002. Year and root headings as FOLDERS-002; *All* lists a level (FOLDERS-009).
+  sorts of FOLDERS-002, and a direction button beside it shows and flips the direction (*A–Z*,
+  *Largest*, *Least done* …; disabled for a sort without one). From 720 px a header row above the
+  rows has *Name*, *Progress* and *Size* as buttons: the active one flips the direction, another
+  one chooses its sort with the default direction, and `aria-sort` says the state. Narrower
+  screens have no header row. Year and root headings as FOLDERS-002; *All* lists a level (FOLDERS-009).
 - **A row's cover:** left of the name, the folder's `previews` (FOLDERS-005) as thumbnails, one
   square for one, a large and a small one side by side for two, a large one and two stacked for
   three, each the small preview tier loaded lazily; a done folder keeps a check mark over the
   cover. A folder without previews, or whose previews all fail to load, shows the folder icon (the
   check icon when done) instead.
+- **Size column:** every row shows its size, bold and right-aligned, over a thin bar of its share
+  of the largest row the list shows (FOLDERS-002.12); on a phone the size stands beside the name.
 - **A row:** the folder's name and its parent path, its photos and undecided photos on one line
   below them, a bar split into picked, undecided and rejected, which a legend above the rows names,
   and one state line: the reason (FOLDERS-001), *Complete ·
@@ -127,8 +134,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 
 - **Given** rows below two roots
 - **When** the *Library* level shows, then a root's level
-- **Then** the page's title row (APP-001.22) shows *Library* with the totals, and the card one bar
-  per root; for the root its own title, numbers and no root bars
+- **Then** the page's title row (APP-001.22) shows *Library* with the listed folders and their
+  size, and the card one bar per root; for the root its own title, numbers and no root bars
 
 ### FOLDERS-007.10 – Filter chips and sort
 
@@ -299,6 +306,16 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
   folder is reached by scrolling, the filter counts and the section counts stay those of every
   row, and a list of 40 rows or fewer shows whole
 
+### FOLDERS-007.31 – Sort, direction and size column
+
+- **Given** the list with *Suggested* at 1280 px and at 390 px
+- **When** the sort changes to *Size*, *Name* and *Progress* and the direction flips, by the menu and
+  its button and, at 1280 px, by the header row
+- **Then** the rows reorder as FOLDERS-002.10 says, the header button of the active sort has
+  `aria-sort` ascending or descending and the others none, every row shows its size and size bar,
+  the title row shows the folders and their size, and at 390 px there is no header row and no
+  horizontal scroll
+
 ## History
 
 | Date | Change |
@@ -317,3 +334,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-06 | Failure and counting states of the progress card, chips and level card (FOLDERS-007.25) |
 | 2026-12-06 | The *Continue* card (.26) |
 | 2026-12-07 | Rows added as the list scrolls, so a large library stays responsive (.30, #220) |
+| 2026-12-07 | Size column, title row totals, direction button and header row (.31, #222) |

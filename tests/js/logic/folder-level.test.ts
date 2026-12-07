@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { buildHierarchy, findLevel } from '../../../src/logic/folder-hierarchy.ts'
-import { allRows, cullSet, flatRows, opensLevel, ownRow, parentBelow, shownLevel, singleRow } from '../../../src/logic/folder-level.ts'
+import { allRows, cullSet, flatRows, levelBytes, opensLevel, ownRow, parentBelow, shownLevel, singleRow } from '../../../src/logic/folder-level.ts'
 import { row } from './folder-fixtures.ts'
 
 const ROWS = [
@@ -37,6 +37,19 @@ describe('allRows', () => {
 	it('lists the level\'s subfolders, a chain as one row', () => {
 		const tree = buildHierarchy(['/Photos'], [row({ path: '/Photos/Archive/Analog/Scans' }), row({ fileId: 2, path: '/Photos/2024' })])
 		expect(allRows(tree, findLevel(tree, '/Photos')).map((each) => [each.label, each.node.path])).toEqual([['2024', '/Photos/2024'], ['Archive / Analog / Scans', '/Photos/Archive/Analog/Scans']])
+	})
+})
+
+describe('levelBytes', () => {
+	const tree = buildHierarchy(['/Photos'], [row({ fileId: 1, path: '/Photos/2024', bytes: 10 }), row({ fileId: 2, path: '/Photos/2024/Jura', bytes: 200 }), row({ fileId: 3, path: '/Photos/2024/Iceland', bytes: 3000 })])
+	const level = findLevel(tree, '/Photos/2024')!
+
+	// spec: FOLDERS-002.12
+	it('gives the own row and each subfolder row the bytes it shows', () => {
+		expect(levelBytes(allRows(tree, level), ownRow(level), true)).toEqual([10, 3000, 200])
+		expect(levelBytes(allRows(tree, findLevel(tree, '/Photos')), null, true)).toEqual([3210])
+		expect(levelBytes(allRows(tree, findLevel(tree, '/Photos')), null, false)).toEqual([10])
+		expect(levelBytes([], null, true)).toEqual([])
 	})
 })
 

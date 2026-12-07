@@ -24,13 +24,17 @@ photos when it is done and has more photos than at *Mark done*: `n = max(0, phot
 | Sort | Order |
 |---|---|
 | *Suggested* | as the filter *Suggested*; done folders score 0 and come last |
+| *Name* | folder path in natural order (2 before 10), case-insensitive; *A–Z* or *Z–A* |
+| *Size* | bytes; *Largest* (descending) or *Smallest* first |
+| *Progress* | decided photos ÷ photos; *Least done* (ascending) or *Most done* first; folders without photos last |
 | *Most undecided* | undecided photos descending |
-| *Largest* | bytes descending |
 | *Oldest* | oldest capture time ascending; folders without one last |
 | *Newest* | newest capture time descending; folders without one last |
-| *Name* | folder path in natural order (2 before 10), case-insensitive |
 
-Every sort breaks ties by path. *Oldest* and *Newest* group the rows under sticky year headings,
+*Name*, *Size* and *Progress* have a direction, ascending or descending; choosing one of them sets
+its default direction (*A–Z*, *Largest*, *Least done*), and the direction button flips it. The
+other sorts have one fixed order. Every sort breaks ties by path in natural order, ascending in
+both directions. *Oldest* and *Newest* group the rows under sticky year headings,
 the year of the sorted capture time (UTC), and a heading *Unknown year* for folders without one.
 
 The rows are grouped by library root, in the order of the roots, when all roots are shown and there
@@ -97,6 +101,27 @@ are several; one root chosen shows its rows ungrouped. A root without a row show
 - **When** its badge is built
 - **Then** it reads `12 new`; a folder without new photos has none
 
+### FOLDERS-002.10 – Direction
+
+- **Given** rows with different names, bytes and decided shares, two of them tied
+- **When** *Name*, *Size* and *Progress* apply ascending and descending
+- **Then** each direction reverses the order of the sort key, the tied rows stay in natural path
+  order (2 before 10) in both; the defaults are *A–Z*, *Largest* and *Least done*, and the other
+  sorts have no direction
+
+### FOLDERS-002.11 – Progress without photos
+
+- **Given** rows with 0 %, 50 % and 100 % decided photos and one without photos
+- **When** *Progress* applies in either direction
+- **Then** the folder without photos comes last both times
+
+### FOLDERS-002.12 – Size share and totals
+
+- **Given** the rows the list shows, the largest of 8 GB, one of 2 GB and one of 0 bytes
+- **When** the size bars and the totals are built
+- **Then** each bar is the row's share of the largest row (100 %, 25 %, 0 %), all bars are 0 when
+  every row is empty, and the totals count the rows and add their bytes
+
 ## Out of scope
 
 The score: FOLDERS-001. Marking done and the endpoints: the folder summary and done status
@@ -107,3 +132,4 @@ specs. Rendering: the *Folders* screen.
 | Date | Change |
 |---|---|
 | 2026-11-22 | Written with M12 PR 4 |
+| 2026-12-07 | *Largest* became *Size*; *Progress*; a direction for *Name*, *Size*, *Progress*; size share and totals (.10–.12, #222) |
