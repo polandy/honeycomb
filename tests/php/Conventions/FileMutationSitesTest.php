@@ -38,13 +38,13 @@ final class FileMutationSitesTest extends TestCase {
 		'lib/Controller/MoveController.php' => 'calls MoveService, the reviewed site',
 	];
 
-	private const MUTATING_METHOD = '/->\s*(delete|move|putContent|newFile|newFolder|copy|touch)\s*\(/';
+	private const MUTATING_METHOD = '/->\s*(delete|move|putContent|newFile|newFolder|copy|touch|unlink|rename|mkdir|rmdir|file_put_contents)\s*\(/';
 
 	private const COMMENT = '#/\*.*?\*/|^\s*//[^\n]*#sm';
 
 	private const WRITING_FOPEN = '/->\s*(fopen)\s*\((?!\s*[\'"]rb?[\'"])/';
 
-	private const WRITING_FUNCTION = '/(?<![\w>:$])(?:unlink|rename|rmdir|copy|file_put_contents|fwrite|touch|mkdir|exec|shell_exec|proc_open|system|passthru)\s*\(/';
+	private const WRITING_FUNCTION = '/(?<![\w>:$])(?:unlink|rename|rmdir|copy|file_put_contents|fwrite|fputs|ftruncate|symlink|link|chmod|chown|chgrp|touch|mkdir|exec|shell_exec|proc_open|system|passthru)\s*\(|(?<![\w>:$])fopen\s*\((?![^)]*,\s*[\'"]rb?[\'"]\s*\))/';
 
 	public function testOnlyTheListedFilesMutateFiles(): void {
 		$found = [];
@@ -193,7 +193,7 @@ final class FileMutationSitesTest extends TestCase {
 	public static function readingFunctionSnippets(): array {
 		return [
 			'a plain read fopen' => ["fopen(\$p, 'r');"],
-			'a plain binary read fopen' => ["fopen(\$p, \"rb\");"],
+			'a plain binary read fopen' => ['fopen($p, "rb");'],
 			'a method named fopen' => ["\$file->fopen('r');"],
 			'a method named symlink' => ['$this->symlink($a); $x->chmod($y);'],
 			'a name ending in link' => ['$a = hyperlink($b); $c = unlinkAll($d);'],
