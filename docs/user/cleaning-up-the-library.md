@@ -28,12 +28,18 @@ tick one folder in the tree and press *Add as root*, repeat for more, then press
 *Library* opens on the chip *All*, the folders of the level you see (see *Levels*). *Suggested*
 lists the folders with undecided photos, the most worthwhile first. A folder ranks higher with
 more undecided photos, with photos taken in series and with large (RAW-heavy) files. Each row
-says why in words, for example *63 % undecided · 18 in series · 4.2 GB · 2019*. A folder where
+says why in words, for example *63 % undecided · 18 in series · 2019*. A folder where
 every photo is decided, and not yet done, comes first with *Mark done* in its row.
 
-The third chip is *New photos*; *Suggested* and *New photos* sort by *Most undecided*, *Largest*,
-*Oldest*, *Newest* or *Name* too. Each chip lists only the folders of the level you see, and
-opening a level shows *All* again.
+Each row shows the folder's size at the right, with a bar against the largest folder listed, and
+the title row shows how many folders are listed and their size together.
+
+The third chip is *New photos*; *Suggested* and *New photos* sort by *Name*, *Size*, *Progress*
+(the share of decided photos), *Most undecided*, *Oldest* or *Newest* too. The button next to the
+sort turns *Name*, *Size* and *Progress* around: *A–Z* or *Z–A*, *Largest* or *Smallest* first,
+*Least done* or *Most done* first. On a wide screen the header row above the list sorts by *Name*,
+*Progress* and *Size* as well; clicking the active one again turns it around. Each chip lists
+only the folders of the level you see, and opening a level shows *All* again.
 
 ## Levels
 

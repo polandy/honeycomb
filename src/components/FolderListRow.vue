@@ -9,6 +9,7 @@ import { computed, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FolderCover from './FolderCover.vue'
+import FolderSize from './FolderSize.vue'
 import { imageUrl } from '../api/index.ts'
 import { doneText, newBadgeText, photosText, reasonText, splitText, undecidedText } from '../folders/folders-text.ts'
 import { folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
@@ -16,6 +17,8 @@ import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	row: FolderRow
+	/** The largest listed folder's bytes, the full width of the size bar. */
+	largest: number
 	/** Shown in place of the folder's name, as a chain's names or *Photos directly in* (FOLDERS-009). */
 	label?: string | undefined
 	/** The parent line, the parent's path when left out; empty hides it. */
@@ -87,6 +90,7 @@ defineExpose({ focus })
 			<span :id="nameId" class="folder-row__name" translate="no">{{ name }}</span>
 			<span v-if="parent !== ''" class="folder-row__parent" translate="no">{{ parent }}</span>
 		</div>
+		<FolderSize class="folder-row__size" :bytes="props.row.bytes" :largest="props.largest" />
 		<div class="folder-row__counts">
 			<span>{{ photosText(props.row.photos) }}</span>
 			<span v-if="open && props.row.undecided > 0">{{ undecidedText(props.row.undecided) }}</span>
