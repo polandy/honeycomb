@@ -109,9 +109,9 @@ test('keeps the navigation open on every page once the user opened it on an iPad
 // spec: APP-001.25, APP-001.26
 test('marks the page shown and opens the cull page\'s settings from a page of its own on a phone', async ({ page }) => {
 	await page.setViewportSize(PHONE)
-	await page.goto('/index.php/apps/honeycomb/orphaned-sidecars')
+	await page.goto('/index.php/apps/honeycomb/statistics')
 	await page.locator('.app-navigation-toggle').click()
-	await expect(navigationOf(page).locator('.active')).toHaveText('Orphaned sidecars')
+	await expect(navigationOf(page).locator('.active')).toHaveText('Statistics')
 
 	await navigationOf(page).getByRole('link', { name: 'Settings' }).click()
 
