@@ -32,7 +32,7 @@ async function cullTrip(page: Page) {
 	return grid
 }
 
-/** Picks both photos of the grid and closes *Cull finished*. */
+/** Picks both photos of the grid, closes *Cull finished* and leaves selection mode. */
 async function decideAll(page: Page) {
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
@@ -43,6 +43,8 @@ async function decideAll(page: Page) {
 	const card = page.getByRole('dialog', { name: 'Cull finished' })
 	await card.getByRole('button', { name: 'Close' }).click()
 	await expect(card).toBeHidden()
+	await page.getByRole('button', { name: 'Done', exact: true }).click()
+	await expect(page.getByRole('button', { name: 'Select all (filtered)' })).toBeHidden()
 }
 
 /** Asks to mark Trip done once both photos are decided, marks it, undoes, marks again and reopens. */

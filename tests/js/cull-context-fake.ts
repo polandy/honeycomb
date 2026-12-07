@@ -10,6 +10,7 @@ import { computed, defineComponent, h, ref, shallowRef } from 'vue'
 import { imageUrl } from '../../src/api/index.ts'
 import { provideCullContext } from '../../src/cull/cull-context.ts'
 import { useCull } from '../../src/cull/cull-flow.ts'
+import { useGridDone } from '../../src/folders/grid-done-flow.ts'
 import { useSelectionMode } from '../../src/grid/selection-mode.ts'
 import { IMAGE_LOADS_IN_FLIGHT } from '../../src/logic/image-tiers.ts'
 import { createLoadQueue } from '../../src/logic/load-queue.ts'
@@ -77,7 +78,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 			return true
 		} },
 		headerShown: ref(true),
-		home: { fromList: ref(false), back: record('backToFolders') },
+		home: { fromList: ref(false), back: record('backToFolders'), done: useGridDone({ folderSet: () => null, rows: () => [], progress: () => ({ decided: 0, total: 0 }), cut: () => false, markDone: async () => undefined, reopen: async () => undefined, cull: record('cull') }) },
 		openLoupe: record('openLoupe'),
 		openSettings: record('openSettings'),
 		loupe: opening,

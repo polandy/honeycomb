@@ -43,6 +43,7 @@ import { useLeavePrompt } from '../cull/leave-prompt.ts'
 import { useTagEntryTargets } from '../cull/tag-entry-targets.ts'
 import { useToastedDecisions } from '../cull/toasted-decisions.ts'
 import { useFoldersHome } from '../folders/folders-home.ts'
+import { useGridDone } from '../folders/grid-done-flow.ts'
 import { useRecent } from '../folders/recent-flow.ts'
 import { useResume } from '../folders/resume.ts'
 import { gridHotkeys } from '../grid/grid-hotkeys.ts'
@@ -148,6 +149,7 @@ useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.va
 const leavePrompt = useLeavePrompt(() => pendingWrites.value)
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value), openFirstUndecided })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
+const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
 
@@ -158,7 +160,7 @@ const FOLDER_HIDDEN_KEYS = originalsProtected ? protectedHiddenKeys() : undefine
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
+provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
 
 /** The file the loupe shows, null while it is closed. */
 const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))

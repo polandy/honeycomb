@@ -1,12 +1,12 @@
+import type { FolderRow } from '../../src/logic/folder-row.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { FolderSet } from '../../src/logic/folder-set.ts'
-import type { FolderRow } from '../../src/logic/folder-row.ts'
 
-import { nextTick, ref, shallowRef } from 'vue'
 import { describe, expect, it } from 'vitest'
-import { useGridDone } from '../../src/folders/grid-done.ts'
+import { nextTick, ref, shallowRef } from 'vue'
+import { useGridDone } from '../../src/folders/grid-done-flow.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
 
 const TRIP = row({ fileId: 7, path: '/Photos/Trip', photos: 400 })

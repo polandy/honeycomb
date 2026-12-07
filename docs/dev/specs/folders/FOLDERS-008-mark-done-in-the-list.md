@@ -9,7 +9,8 @@
 ## Purpose
 
 The user marks a folder done where they see it, in the list, in the grid or on the *Cull finished*
-card, without a dialog; a toast offers *Undo* for a while. A done folder with new photos offers to cull just those.
+card, without a dialog; a toast offers *Undo* for a while. A done folder with new photos offers to
+cull just those.
 
 ## Behaviour
 
