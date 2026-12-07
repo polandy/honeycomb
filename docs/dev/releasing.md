@@ -25,9 +25,24 @@ job. The job then:
 
 Until the secrets exist, releases are unsigned tarballs on GitHub only.
 
-Every pull request that touches the app also runs `scripts/package-install.sh` in CI: it unpacks
-the tarball into a clean Nextcloud and enables the app, so the release path is exercised before
-the release. Never bump `appinfo/info.xml` by hand; the release pull request does, and
+Every pull request that touches the app also runs `scripts/package-install.sh` in CI, against the
+packaged tarball only: it starts a clean Nextcloud and runs `scripts/package-smoke.sh`, which
+prints one line per step and ends on the first that fails, with its name:
+
+1. installs the previous release (the version in `.release-please-manifest.json`, downloaded from
+   its GitHub release), saves one decision through the API, unpacks the new tarball over it (the old
+   app folder is removed first) and runs `occ upgrade`; offline or without that release it says
+   `skip` and goes on;
+2. requests the app page and every script and stylesheet it references, each must answer 200;
+3. uploads a JPEG through WebDAV, finds it in the entries API, saves the sidecar
+   `tests/fixtures/package-smoke/rating.xmp` through `PUT /api/v1/sidecars` and reads it back
+   through WebDAV with its rating;
+4. checks the decision from step 1 survived the upgrade (skipped with step 1).
+
+A file missing from the package, such as a controller that carries a route, turns it red.
+`scripts/test-package-install.sh` runs the steps against a fake `curl`, `occ` and `unpack-app`.
+
+Never bump `appinfo/info.xml` by hand; the release pull request does, and
 `scripts/release-version.sh` guards it.
 
 ## The schema fixture of a release

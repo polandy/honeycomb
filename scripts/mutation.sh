@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Mutation-testing report (ADR 0078): `php` runs Infection on lib/, `ts` runs StrykerJS on src/logic/. Reports, never gates.
+# Mutation testing (ADR 0078): `php` runs Infection on lib/, `ts` runs StrykerJS on src/logic/, both report only.
+# `safety` runs both on the file-safety code alone and fails below their floors (ADR 0088).
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -16,24 +17,41 @@ summarise() {
   { echo "### $1"; echo '```'; tail -n 60 "$2"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
 }
 
+# infection <config> <title>: installs Infection and runs it with that configuration.
+infection() {
+  "$COMPOSER" global config --no-plugins allow-plugins.infection/extension-installer true || return 1
+  "$COMPOSER" global require --no-interaction --no-progress "infection/infection:$INFECTION_VERSION" || return 1
+  # Without pcov.directory, pcov may guess a directory outside the checkout and see no line covered.
+  "$COMPOSER" global exec infection -- --threads=max --no-progress --initial-tests-php-options='-d pcov.directory=lib' \
+    --configuration="$PWD/$1" | tee "$OUT/${1%%.*}.txt"
+  local status=${PIPESTATUS[0]}
+  summarise "$2" "$OUT/${1%%.*}.txt"
+  return "$status"
+}
+
+# stryker <title> [config]: installs StrykerJS and runs it, with the default configuration when none is given.
+stryker() {
+  npm install --no-save --no-package-lock "@stryker-mutator/core@$STRYKER_VERSION" "@stryker-mutator/vitest-runner@$STRYKER_VERSION" || return 1
+  local log=$OUT/${2:-stryker}
+  npx stryker run ${2:+"$2"} | tee "${log%%.*}.txt"
+  local status=${PIPESTATUS[0]}
+  summarise "$1" "${log%%.*}.txt"
+  return "$status"
+}
+
 mkdir -p "$OUT"
 case ${1-} in
-  php)
-    "$COMPOSER" global require --no-interaction --no-progress "infection/infection:$INFECTION_VERSION" || exit 1
-    "$COMPOSER" global exec infection -- --threads=max --no-progress --configuration="$PWD/infection.json5" \
-      | tee "$OUT/infection.txt"
-    status=${PIPESTATUS[0]}
-    summarise "Infection (PHP, lib/)" "$OUT/infection.txt"
-    ;;
-  ts)
-    npm install --no-save --no-package-lock "@stryker-mutator/core@$STRYKER_VERSION" "@stryker-mutator/vitest-runner@$STRYKER_VERSION" || exit 1
-    npx stryker run | tee "$OUT/stryker.txt"
-    status=${PIPESTATUS[0]}
-    summarise "StrykerJS (TypeScript, src/logic/)" "$OUT/stryker.txt"
+  php) infection infection.json5 "Infection (PHP, lib/)" ;;
+  ts) stryker "StrykerJS (TypeScript, src/logic/)" ;;
+  safety)
+    infection infection-safety.json5 "Infection (PHP, file safety)"
+    php=$?
+    stryker "StrykerJS (TypeScript, file safety)" stryker-safety.config.json
+    ts=$?
+    [ "$php" = 0 ] && [ "$ts" = 0 ]
     ;;
   *)
-    echo "usage: $0 php|ts" >&2
+    echo "usage: $0 php|ts|safety" >&2
     exit 2
     ;;
 esac
-exit "$status"

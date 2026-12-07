@@ -31,6 +31,7 @@ jobs:
       ts: ${{ steps.groups.outputs.ts }}
       app: ${{ steps.groups.outputs.app }}
       scripts: ${{ steps.groups.outputs.scripts }}
+      safety: ${{ steps.groups.outputs.safety }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -141,6 +142,36 @@ jobs:
         run: vendor/bin/php-cs-fixer fix --dry-run --diff
       - run: vendor/bin/psalm --no-cache --threads=1 --no-progress
       - run: vendor/bin/phpunit
+
+  php-coverage:
+    name: PHP line coverage
+    needs: changes
+    if: needs.changes.outputs.php == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: pcov
+          tools: none
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-8.3-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-8.3-
+      - run: composer install --no-interaction --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      - run: php -d pcov.directory=lib vendor/bin/phpunit --coverage-clover build/coverage/clover.xml
+      - run: |
+          set -o pipefail
+          scripts/php-coverage.sh build/coverage/clover.xml | tee -a "$GITHUB_STEP_SUMMARY"
 
   php-db:
     name: PHP mappers on ${{ matrix.db }}
@@ -349,9 +380,41 @@ jobs:
       - run: scripts/package.sh
       - run: scripts/package-install.sh build/artifacts/*.tar.gz
 
+  mutation-safety:
+    name: Mutation floor, file-safety code
+    needs: changes
+    if: needs.changes.outputs.safety == 'true'
+    runs-on: ubuntu-24.04
+    # Measured 2026-12-07: about 6 minutes at four workers, so it runs on the pull requests that touch its paths.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: pcov
+          tools: none
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: composer install --no-interaction --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - run: scripts/mutation.sh safety
+
   gate:
     name: CI gate
-    needs: [changes, markdown, workflows, reuse, conventions, php, php-db, typescript, xmp-interop, e2e, package-install]
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript, xmp-interop, e2e, package-install, mutation-safety]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -69,6 +69,7 @@ function refuseDoctype(source: string): void {
 /** The line and column of an offset in a text. */
 function positionOf(source: string, offset: number): XmlPosition {
 	const before = source.slice(0, offset).split('\n')
+	// Stryker disable next-line OptionalChaining: split always returns at least one part, so the chain never short-circuits.
 	return { line: before.length, column: (before.at(-1)?.length ?? 0) + 1 }
 }
 

@@ -48,7 +48,14 @@ step reuse uvx --from "reuse==$REUSE_VERSION" reuse lint
 step "composer install" scripts/php.sh composer install --no-interaction --no-progress
 step php-cs-fixer scripts/php.sh vendor/bin/php-cs-fixer fix --dry-run --diff
 step psalm scripts/php.sh vendor/bin/psalm --no-cache --threads=$PSALM_THREADS --no-progress
-step phpunit scripts/php.sh vendor/bin/phpunit
+# With pcov loaded the unit run also writes the Clover report the coverage floors judge; CI always has it.
+if scripts/php.sh php -m 2>/dev/null | grep -qx pcov; then
+  step phpunit scripts/php.sh php -d pcov.directory=lib vendor/bin/phpunit --coverage-clover build/coverage/clover.xml
+  step "php coverage" scripts/php-coverage.sh build/coverage/clover.xml
+else
+  step phpunit scripts/php.sh vendor/bin/phpunit
+  skip "php coverage (no pcov)"
+fi
 step "npm ci" npm ci
 step unused-exports scripts/unused-exports.sh
 parallel_step eslint npx eslint

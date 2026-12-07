@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0088). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0089). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -52,7 +52,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Immich contract run | [0069](0069-immich-contract-run-and-stateful-stub.md) |
 | Accessibility scan in e2e | [0073](0073-axe-core-accessibility-scan-in-e2e.md) |
 | Nextcloud support window, nightly canary | [0070](0070-next-major-nightly-and-support-window.md) |
-| Nightly mutation-testing report | [0078](0078-nightly-mutation-testing-report.md) |
+| Nightly mutation-testing report, floor for the file-safety code | [0078](0078-nightly-mutation-testing-report.md), [0088](0088-mutation-floor-for-file-safety-code.md) |
 | A switch that protects the originals from trash and move | [0079](0079-protect-originals-switch.md) |
 | What a sidecar save guarantees and what it does not | [0080](0080-sidecar-write-guarantees.md) |
 | Feedback for actions that take time | [0086](0086-one-feedback-concept-for-actions-that-take-time.md) |
