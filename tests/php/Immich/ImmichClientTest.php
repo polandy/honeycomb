@@ -22,6 +22,7 @@ final class ImmichClientTest extends TestCase {
 	private const string KEY = 'k3y-Of-Alice';
 	private const string KEY_FILE = '/run/secrets/honeycomb/alice-phone.key';
 	private const string ASSET = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+	private const int LIMIT = 10 * 1024 * 1024;
 
 	private FakeLocalFiles $files;
 	private FakeLogger $logger;
@@ -217,6 +218,73 @@ final class ImmichClientTest extends TestCase {
 
 		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, str_repeat('x', $limit + 1), 'image/png']);
 		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail'));
+	}
+
+	// spec: IMMICH-001.32
+	public function testAnEndlessImageWithoutContentLengthIsReadOnlyUpToTheLimitAndOneChunk(): void {
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, CountingStream::open(null), 'image/png']);
+
+		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail'));
+
+		$this->assertGreaterThan(self::LIMIT, CountingStream::$bytesRead);
+		$this->assertLessThanOrEqual(self::LIMIT + ImmichClient::CHUNK, CountingStream::$bytesRead);
+	}
+
+	// spec: IMMICH-001.32
+	public function testAnEndlessJsonAnswerIsReadOnlyUpToTheLimitAndOneChunk(): void {
+		$this->immichRoute('GET /users/me', static fn (): array => [200, CountingStream::open(null), 'application/json']);
+
+		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->account($this->connection()));
+
+		$this->assertGreaterThan(self::LIMIT, CountingStream::$bytesRead);
+		$this->assertLessThanOrEqual(self::LIMIT + ImmichClient::CHUNK, CountingStream::$bytesRead);
+	}
+
+	// spec: IMMICH-001.32
+	public function testAContentLengthAboveTheLimitIsRefusedBeforeAnyByteIsRead(): void {
+		foreach (['GET /assets/' . self::ASSET . '/thumbnail' => 'image/png', 'GET /users/me' => 'application/json'] as $route => $type) {
+			$this->immichRoute($route, static fn (): array => [200, CountingStream::open(self::LIMIT + 1), $type, (string)(self::LIMIT + 1)]);
+		}
+
+		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail'));
+		$this->assertSame(0, CountingStream::$bytesRead);
+		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->account($this->connection()));
+		$this->assertSame(0, CountingStream::$bytesRead);
+	}
+
+	// spec: IMMICH-001.32
+	public function testAStreamedBodyExactlyAtTheLimitIsAccepted(): void {
+		$image = fopen('php://temp', 'r+');
+		fwrite($image, str_repeat('x', self::LIMIT));
+		rewind($image);
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, $image, 'image/png', (string)self::LIMIT]);
+		$json = '{"id":"a","name":"' . str_repeat('n', self::LIMIT - strlen('{"id":"a","name":""}')) . '"}';
+		$stream = fopen('php://temp', 'r+');
+		fwrite($stream, $json);
+		rewind($stream);
+		$this->immichRoute('GET /users/me', static fn (): array => [200, $stream, 'application/json']);
+
+		$this->assertSame(self::LIMIT, strlen($this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail')['body']));
+		$this->assertSame(self::LIMIT, strlen($json));
+		$this->assertSame('a', $this->client()->account($this->connection())['id']);
+	}
+
+	// spec: IMMICH-001.32
+	public function testAnImageAndAJsonAnswerAreRequestedAsStreams(): void {
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, 'bytes', 'image/png']);
+		$this->immichAnswers('GET /users/me', 200, ['id' => 'a', 'name' => 'Alice']);
+
+		$this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail');
+		$this->client()->account($this->connection());
+
+		$this->assertSame([true, true], array_map(static fn (array $request): mixed => $request['options']['stream'] ?? null, $this->immichRequests));
+	}
+
+	// spec: IMMICH-001.32
+	public function testAStreamFailingMidWayIsImmichNotAnswering(): void {
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, CountingStream::open(null, fails: true), 'image/png']);
+
+		$this->assertFailsWith(ImmichError::Unreachable, fn () => $this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail'));
 	}
 
 	// spec: IMMICH-002.20
