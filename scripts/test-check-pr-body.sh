@@ -5,6 +5,22 @@
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
 
+# A curl stub answers per URL: `*/missing*` 404, `*/page*` 200 text/html, anything else 200 image/png.
+curlstub=$(mktemp -d)
+trap 'rm -rf "$curlstub"' EXIT
+cat >"$curlstub/curl" <<'STUB'
+#!/usr/bin/env bash
+for last; do :; done
+case $last in
+  */missing*) printf '404 text/html' ;;
+  */page*) printf '200 text/html' ;;
+  */unreachable*) exit 6 ;;
+  *) printf '200 image/png' ;;
+esac
+STUB
+chmod +x "$curlstub/curl"
+export PATH="$curlstub:$PATH"
+
 failed=0
 check() {
   local name=$1 want=$2 got=$3
@@ -45,15 +61,21 @@ shots no-ui pass '' src/logic/cull.ts lib/Service/Trash/TrashService.php docs/de
 shots ui-without-comment fail '' src/components/Grid.vue
 shots ui-unrelated-comment fail $'## 🤖 PR quality review\nready' src/components/Grid.vue
 shots ui-with-comment pass $'## Screenshots\n\n![a](https://example.org/a.png)' src/components/Grid.vue
-shots ui-comment-among-others pass $'first\n## Screenshots\n![a](x.png)' src/components/Grid.vue
+shots ui-comment-among-others pass $'first\n## Screenshots\n![a](https://example.org/x.png)' src/components/Grid.vue
 shots ui-comment-without-image fail $'## Screenshots\nimages follow' src/components/Grid.vue
-shots ui-comment-html-image pass $'## Screenshots\n<img src="x.png">' src/components/Grid.vue
-shots ui-comment-image-after-next-heading fail $'## Screenshots\ntext\n## Notes\n![a](x.png)' src/components/Grid.vue
-SHOTS_BODY=$'Why.\n\n## Screenshots\n\n![a](x.png)' shots ui-body-only pass '' src/components/Grid.vue
+shots ui-comment-html-image pass $'## Screenshots\n<img src="https://example.org/x.png">' src/components/Grid.vue
+shots ui-comment-image-after-next-heading fail $'## Screenshots\ntext\n## Notes\n![a](https://example.org/x.png)' src/components/Grid.vue
+SHOTS_BODY=$'Why.\n\n## Screenshots\n\n![a](https://example.org/x.png)' shots ui-body-only pass '' src/components/Grid.vue
 SHOTS_BODY=$'Why.\n\n## Screenshots\n\nsoon' shots ui-body-without-image fail '' src/components/Grid.vue
-SHOTS_BODY=$'Why.\n\n## Screenshots\n\nsoon' shots ui-body-section-comment-image pass $'## Screenshots\n![a](x.png)' src/components/Grid.vue
+SHOTS_BODY=$'Why.\n\n## Screenshots\n\nsoon' shots ui-body-section-comment-image pass $'## Screenshots\n![a](https://example.org/x.png)' src/components/Grid.vue
 SHOTS_BODY='Why only.' shots ui-body-no-section fail 'prose' src/components/Grid.vue
-SHOTS_BODY=$'## Screenshots\n![a](x.png)' shots no-ui-body pass '' src/logic/cull.ts
+SHOTS_BODY=$'## Screenshots\n![a](https://example.org/x.png)' shots no-ui-body pass '' src/logic/cull.ts
+shots ui-image-404 fail $'## Screenshots\n![a](https://example.org/ok.png)\n![b](https://example.org/missing.png)' src/components/Grid.vue
+shots ui-image-not-an-image fail $'## Screenshots\n![a](https://example.org/page)' src/components/Grid.vue
+shots ui-image-unreachable fail $'## Screenshots\n<img src="https://example.org/unreachable.png">' src/components/Grid.vue
+shots ui-image-relative-url fail $'## Screenshots\n![a](x.png)' src/components/Grid.vue
+shots ui-images-all-reachable pass $'## Screenshots\n![a](https://example.org/a.png)\n<img alt="b" src="https://example.org/b.png">' src/components/Grid.vue
+SHOTS_BODY=$'## Screenshots\n![a](https://example.org/missing.png)' shots ui-body-image-404 fail '' src/components/Grid.vue
 shots heading-in-prose fail 'see ## Screenshots later' src/components/Grid.vue
 shots css fail '' src/css/grid.css
 shots scss fail '' src/styles/grid.scss
@@ -66,7 +88,7 @@ HEAD_REF=dependabot/npm_and_yarn/vite-7 shots dependabot-exempt pass '' src/comp
 
 # With PR set the check lists the comments through gh itself; a stub stands in for the API.
 stub=$(mktemp -d)
-trap 'rm -rf "$stub"' EXIT
+trap 'rm -rf "$stub" "$curlstub"' EXIT
 listed() {
   local name=$1 want=$2 hint=$3 comments=$4 status=$5 out code
   shift 5
@@ -78,8 +100,9 @@ listed() {
   check "listed $name exit" "$want" "$code"
   case $out in *"$hint"*) ;; *) echo "FAIL listed $name: output lacks '$hint': $out"; failed=1 ;; esac
 }
-listed ui-with-comment 0 '' $'## Screenshots\n![a](x.png)' 0 src/components/Grid.vue
+listed ui-with-comment 0 '' $'## Screenshots\n![a](https://example.org/x.png)' 0 src/components/Grid.vue
 listed ui-without-comment 1 "section with an image" 'just prose' 0 src/components/Grid.vue
+listed image-404-named 1 'https://example.org/missing.png' $'## Screenshots\n![a](https://example.org/missing.png)' 0 src/components/Grid.vue
 listed no-ui 0 '' '' 0 src/logic/cull.ts
 listed listing-fails 2 'could not list the comments' '## Screenshots' 1 src/components/Grid.vue
 
