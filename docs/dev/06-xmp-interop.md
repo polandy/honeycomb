@@ -202,14 +202,14 @@ Camera Raw settings and unknown namespaces (CORE-009.3, .23).
 
 | Property | Written | Value |
 |---|---|---|
-| `xmp:Rating` | always | rating 0–5, also when *rejected*; never −1 (ADR 0032) |
+| `xmp:Rating` | when the rating changes, a darktable −1 is moved, or into a new sidecar | rating 0–5, also when *rejected*; never −1 (ADR 0032) |
 | `digiKam:PickLabel` | with a flag step (ADR 0056); with that setting off only by *Write picks/rejects to XMP* | 3 *picked*, 1 *rejected*; *unflagged* removes it, but an existing 2 (pending) stays |
 | `xmpDM:pick` | as `digiKam:PickLabel` | 1 *picked*, −1 *rejected*; removed when *unflagged*, as digiKam does |
 | `xmpDM:good` | as `digiKam:PickLabel` | `True` *picked*, `False` *rejected*; removed when *unflagged* |
-| `digiKam:ColorLabel` | always | 0–9; 0 for none, so digiKam does not fall through to `photoshop:Urgency` |
-| `xmp:Label` | always, except in a darktable sidecar that lacks it | digiKam's text (`Purple` for magenta); removed for none |
+| `digiKam:ColorLabel` | when the colour label changes, or into a new sidecar | 0–9; 0 for none, so digiKam does not fall through to `photoshop:Urgency` |
+| `xmp:Label` | as `digiKam:ColorLabel`, except in a darktable sidecar that lacks it | digiKam's text (`Purple` for magenta); removed for none |
 | `darktable:colorlabels` | only in a darktable sidecar, only when the colour label changed | a `rdf:Seq` with the one darktable index; removed for none and for orange, gray, black and white |
-| `honeycomb:KeepRaw` | always, for a pair; from M8 PR 6 as `digiKam:PickLabel` | `True` when marked *Keep RAW*; removed when not marked |
+| `honeycomb:KeepRaw` | for a pair, when *Keep RAW* changes or into a new sidecar; from M8 PR 6 as `digiKam:PickLabel` | `True` when marked *Keep RAW*; removed when not marked |
 | tags | with a tag change, to every sidecar of the picture (XMP-004) | `digiKam:TagsList`, `lr:hierarchicalSubject`, `dc:subject`, plus digiKam's copies kept in step ([`07-tags.md`](07-tags.md)) |
 
 A rating, colour label or tag write leaves the three flag fields and `honeycomb:KeepRaw` as the
@@ -245,8 +245,11 @@ because digiKam is the target of M5; darktable's only where darktable already wr
   2026-11-15). A sidecar with `xmp:Rating` −1 gets the picture's stars 0–5 on any write, and a
   reject that stays moves to the pick fields.
 - **Deltas** (ADR 0032): a change carries only the fields it sets; per sidecar it is applied
-  to the decision that sidecar reads as, and the whole set above is written from the result, so
-  fields the change does not touch keep each sidecar's own value. A new sidecar reads as what the
+  to the decision that sidecar reads as, and only the field groups whose value changes are written
+  from the result (rating, flag, colour label, *Keep RAW*; ADR 0089), so fields the change does not
+  touch keep each sidecar's own value and form. The flag group updates only the flag fields the
+  sidecar already holds, and adds digiKam's three when it holds none. A sidecar without properties
+  gets the whole set. A new sidecar reads as what the
   picture's sources state; the JPEG's new sidecar reads as its embedded XMP, while that has a
   packet. A new sidecar gets the decision fields also from a tag change.
 
@@ -267,9 +270,21 @@ the bytes read, which would cost a second read of every sidecar.
 its first value, for display; the packet then refuses writing with the conflict, so no value is
 lost (XMP-001.6). XML nested deeper than 64 levels is refused as not XMP (XMP-001.27).
 
-**Serializing and saving** follow CORE-009 "Writing" and "Saving", so honeycomb and Framehive write
-the same bytes for the same model: Framehive's canonical form (CORE-009.4, .5), preferred prefixes
-and a clashing prefix renamed (CORE-009.6, .7), `xmp:MetadataDate` set on every write from the
+**Patching an existing sidecar** (ADR 0089): only the properties whose value changed are rewritten,
+in place and in the form the file gives them. An attribute stays an attribute with its quote, an
+element stays an element; a new property is an attribute where the `rdf:Description` holds property
+attributes or no children, else an element after its last child with the same indent. A new
+namespace is declared after the Description's last declaration, and a declaration nothing uses any
+more after a removal is dropped. The XML declaration, `<?xpacket?>`, comments and the order of
+everything else stay, and no `xmp:MetadataDate` is added, so a flag write and its undo give the
+original bytes (XMP-001.33, .34). A removed property that comes back is written at the end of its
+Description, so undoing a removal can move it. A sidecar that binds the RDF namespace to another
+prefix than `rdf`, states a changed property twice, or has no `rdf:Description` is written in the
+canonical form instead (XMP-001.36).
+
+**Serializing and saving** follow CORE-009 "Writing" and "Saving" for a new sidecar, so honeycomb
+and Framehive write the same bytes for the same model: Framehive's canonical form (CORE-009.4, .5),
+preferred prefixes and a clashing prefix renamed (CORE-009.6, .7), `xmp:MetadataDate` set from the
 injected clock, never `xmp:CreatorTool`, `xmp:ModifyDate` or `xmpMM:History` (CORE-009.10). Saving
 goes through `OCP\Files` (CLAUDE.md rule 1): check the target has not appeared or changed since it
 was read, then write it in place (ADR 0017). Until M8 PR 3 an existing sidecar is replaced only
@@ -282,19 +297,19 @@ size in place of BLAKE3, and the write is no part file and rename (CORE-009.16�
 **Only characters XML allows are written.** Text and attribute values lose every character outside
 XML 1.0's `Char` (control characters but tab, line feed and carriage return, U+FFFE, U+FFFF, a lone
 surrogate; `xmlSafe` in `serialize.ts`), as Exiv2 and ExifTool refuse a sidecar holding one, and
-with it every foreign field (XMP-001.31). **The written bytes are read back before they are
-sent:** they must parse and state the decision and the tags that were merged, or the write fails as
+with it every foreign field (XMP-001.31). **The written bytes are read back before they are sent:**
+they must parse and state the decision and the tags that were merged, or the write fails as
 `selfCheck` without a save, is taken back as any failed write and is logged once with the picture's
-file ids, never with content (XMP-001.32). The bytes sent are the serializer's, unchanged. Reading,
-the mapping and serializing are a pure TypeScript module, `src/logic/xmp/` (XMP-001); the backend
-only reads the bytes and does the checked save (ADR 0006, endpoints in ADR 0017 and XMP-002). The
-server parses no XMP, but refuses the whole save when a sidecar's bytes cannot be a packet (not
-UTF-8, a DOCTYPE, no `rdf:RDF` element or not ending in `>`; `not-xmp`, XMP-002.14), so a broken
-body never replaces a sidecar another tool wrote.
-`@xmldom/xmldom` turns the bytes into an element tree (ADR 0016). In it, `parse.ts` (the only
-importer of xmldom) and `rdf.ts` read, `decision.ts` maps a packet to a decision and picks the
-deciding sidecar, `merge.ts` merges and writes, `serialize.ts` writes the canonical form and
-`targets.ts` names the sidecars a write goes to.
+file ids, never with content (XMP-001.32). The bytes sent are the patch's or the serializer's,
+unchanged. Reading, the mapping and serializing are a pure TypeScript module, `src/logic/xmp/`
+(XMP-001); the backend only reads the bytes and does the checked save (ADR 0006, endpoints in ADR
+0017 and XMP-002). The server parses no XMP, but refuses the whole save when a sidecar's bytes
+cannot be a packet (not UTF-8, a DOCTYPE, no `rdf:RDF` element or not ending in `>`; `not-xmp`,
+XMP-002.14), so a broken body never replaces a sidecar another tool wrote. `@xmldom/xmldom` turns
+the bytes into an element tree (ADR 0016). In it, `parse.ts` (the only importer of xmldom) and
+`rdf.ts` read, `decision.ts` maps a packet to a decision and picks the deciding sidecar, `merge.ts`
+merges and writes, `patch.ts` patches an existing sidecar on the offsets `source.ts` scans,
+`serialize.ts` writes the canonical form and `targets.ts` names the sidecars a write goes to.
 
 ### Request limits
 

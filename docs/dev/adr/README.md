@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0089). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0090). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -25,7 +25,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Decision table for files and Immich assets | [0054](0054-one-decision-table-for-files-and-immich-assets.md) |
 | Baseline migration, append-only migrations | [0055](0055-one-baseline-migration-before-the-first-deployment.md) |
 | Keep RAW marker | [0008](0008-keep-raw-marker-in-honeycomb-xmp-namespace.md) |
-| XMP parsing | [0016](0016-xmp-parsed-with-xmldom.md), [0023](0023-embedded-xmp-endpoint.md), [0061](0061-raw-capture-time-and-camera-read-by-honeycomb.md) |
+| XMP parsing | [0016](0016-xmp-parsed-with-xmldom.md), [0023](0023-embedded-xmp-endpoint.md), [0061](0061-raw-capture-time-and-camera-read-by-honeycomb.md), [0089](0089-patch-existing-sidecars-in-place.md) |
 | digiKam compatibility notes | [0067](0067-digikam-strict-first-sidecar-notes.md) |
 | Tags | [0022](0022-tag-storage.md) |
 | Quality values | [0046](0046-quality-values-per-file-version.md) |

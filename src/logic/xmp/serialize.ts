@@ -19,6 +19,12 @@ const MAX_YEAR = 9999
 const MS_PER_MINUTE = 60_000
 const END: XmlEvent = { kind: 'end' }
 
+/** The prefix of each namespace and the line break and indent of each depth. */
+interface Layout {
+	readonly prefixes: ReadonlyMap<string, string>
+	readonly indent: (depth: number) => XmlEvent
+}
+
 /** What XML 1.0's `Char` production leaves out, a lone surrogate included; astral pairs stay. */
 const XML_FORBIDDEN = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu
 
@@ -44,10 +50,17 @@ export function serializeXmp(packet: XmpPacket, time: XmpTime): Uint8Array {
 		indent(2),
 		start('rdf:Description', [['rdf:about', ''], ...declarations]),
 	]
-	writeFields(events, properties, 3, prefixes)
+	writeFields(events, properties, 3, { prefixes, indent })
 	events.push(END, indent(1), END, indent(0), END)
 	const body = written(events)
 	return new TextEncoder().encode(xpacket === null ? `${body}\n` : `${xpacket.begin}\n${body}\n${xpacket.end}\n`)
+}
+
+/** One property element in a file's layout: `margin` before its lines, `unit` per level; `prefixes` must name every namespace it uses. */
+export function serializeProperty(name: string, node: XmpNode, margin: string, unit: string, prefixes: ReadonlyMap<string, string>): string {
+	const events: XmlEvent[] = []
+	writeNode(events, name, node, 0, { prefixes, indent: (depth) => ({ kind: 'text', text: `\n${margin}${unit.repeat(depth)}` }) })
+	return written(events)
 }
 
 /** An XMP date with seconds and offset, such as `2026-11-08T14:03:12+01:00`. */
@@ -116,22 +129,22 @@ function collectNodeNamespaces(node: XmpNode, namespaces: Set<string>): void {
 }
 
 /** Writes fields by prefix, then name, each on its own line, then the line break before the parent's end tag. */
-function writeFields(events: XmlEvent[], fields: XmpFields, depth: number, prefixes: ReadonlyMap<string, string>): void {
+function writeFields(events: XmlEvent[], fields: XmpFields, depth: number, layout: Layout): void {
 	const named = [...fields].map(([key, node]) => {
 		const { namespace, local } = xmpName(key)
-		return { prefix: prefixes.get(namespace) ?? '', local, node }
+		return { prefix: layout.prefixes.get(namespace) ?? '', local, node }
 	}).sort((left, right) => compare(left.prefix, right.prefix) || compare(left.local, right.local))
 	for (const { prefix, local, node } of named) {
-		events.push(indent(depth))
-		writeNode(events, `${prefix}:${local}`, node, depth, prefixes)
+		events.push(layout.indent(depth))
+		writeNode(events, `${prefix}:${local}`, node, depth, layout)
 	}
 	if (named.length > 0) {
-		events.push(indent(depth - 1))
+		events.push(layout.indent(depth - 1))
 	}
 }
 
 /** Writes a node: language as `xml:lang`, other qualifiers in the `rdf:value` form. */
-function writeNode(events: XmlEvent[], name: string, node: XmpNode, depth: number, prefixes: ReadonlyMap<string, string>): void {
+function writeNode(events: XmlEvent[], name: string, node: XmpNode, depth: number, layout: Layout): void {
 	const language = node.qualifiers.get(LANGUAGE)
 	const attributes: (readonly [string, string])[] = language?.value.kind === 'text' ? [['xml:lang', language.value.text]] : []
 	const qualifiers = new Map(node.qualifiers)
@@ -139,17 +152,17 @@ function writeNode(events: XmlEvent[], name: string, node: XmpNode, depth: numbe
 		qualifiers.delete(LANGUAGE)
 	}
 	if (qualifiers.size === 0) {
-		writeValue(events, name, attributes, node.value, depth, prefixes)
+		writeValue(events, name, attributes, node.value, depth, layout)
 		return
 	}
-	events.push(start(name, [...attributes, ['rdf:parseType', 'Resource']]), indent(depth + 1))
-	writeValue(events, 'rdf:value', [], node.value, depth + 1, prefixes)
-	writeFields(events, qualifiers, depth + 1, prefixes)
+	events.push(start(name, [...attributes, ['rdf:parseType', 'Resource']]), layout.indent(depth + 1))
+	writeValue(events, 'rdf:value', [], node.value, depth + 1, layout)
+	writeFields(events, qualifiers, depth + 1, layout)
 	events.push(END)
 }
 
 /** Writes a value: text as content, a URI as `rdf:resource`, a struct as a resource, an array with its items. */
-function writeValue(events: XmlEvent[], name: string, attributes: readonly (readonly [string, string])[], value: XmpValue, depth: number, prefixes: ReadonlyMap<string, string>): void {
+function writeValue(events: XmlEvent[], name: string, attributes: readonly (readonly [string, string])[], value: XmpValue, depth: number, layout: Layout): void {
 	switch (value.kind) {
 		case 'text':
 			events.push(start(name, attributes), { kind: 'text', text: value.text })
@@ -159,18 +172,18 @@ function writeValue(events: XmlEvent[], name: string, attributes: readonly (read
 			break
 		case 'struct':
 			events.push(start(name, [...attributes, ['rdf:parseType', 'Resource']]))
-			writeFields(events, value.fields, depth + 1, prefixes)
+			writeFields(events, value.fields, depth + 1, layout)
 			break
 		case 'array':
-			events.push(start(name, attributes), indent(depth + 1), start(`rdf:${value.array}`, []))
+			events.push(start(name, attributes), layout.indent(depth + 1), start(`rdf:${value.array}`, []))
 			for (const item of value.items) {
-				events.push(indent(depth + 2))
-				writeNode(events, 'rdf:li', item, depth + 2, prefixes)
+				events.push(layout.indent(depth + 2))
+				writeNode(events, 'rdf:li', item, depth + 2, layout)
 			}
 			if (value.items.length > 0) {
-				events.push(indent(depth + 1))
+				events.push(layout.indent(depth + 1))
 			}
-			events.push(END, indent(depth))
+			events.push(END, layout.indent(depth))
 			break
 	}
 	events.push(END)
@@ -196,14 +209,15 @@ function written(events: readonly XmlEvent[]): string {
 }
 
 /** Escapes what would end or change text content. */
-function escapeText(text: string): string {
+export function escapeText(text: string): string {
 	return xmlSafe(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r', '&#13;')
 }
 
-/** Escapes what attribute-value normalization would change, so the value reads back as written. */
-function escapeAttribute(value: string): string {
-	return xmlSafe(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+/** Escapes what attribute-value normalization would change, so the value reads back as written between `quote`s. */
+export function escapeAttribute(value: string, quote = '"'): string {
+	const escaped = xmlSafe(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
 		.replaceAll('\t', '&#9;').replaceAll('\n', '&#10;').replaceAll('\r', '&#13;')
+	return quote === '"' ? escaped : escaped.replaceAll(quote, '&apos;')
 }
 
 /** A start tag. */
