@@ -9,7 +9,7 @@ Every write serialized the whole sidecar in honeycomb's canonical form (ADR 0016
 wrote digiKam's whole field set (ADR 0032). A flag written into a darktable sidecar therefore
 turned its attributes into elements, dropped the XML declaration, and added `digiKam:ColorLabel`
 and `xmp:MetadataDate`. Undo restored the values but not the bytes, so darktable, digiKam and the
-Nextcloud versions all saw a rewritten file for a single click (issue 254).
+Nextcloud versions all saw a rewritten file for a single click.
 
 ## Decision
 
