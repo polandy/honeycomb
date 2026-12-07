@@ -321,7 +321,8 @@ jobs:
       # WebKit's system libraries are not on the runner image; apt mirrors answered 503, stalled or lacked the packages.
       - if: steps.webkit.outputs.needed == 'true'
         run: |
-          if compgen -G "$HOME/webkit-debs/*.deb" > /dev/null && sudo dpkg -i "$HOME"/webkit-debs/*.deb; then
+          if compgen -G "$HOME/webkit-debs/*.deb" > /dev/null; then
+            sudo dpkg --install --auto-deconfigure "$HOME"/webkit-debs/*.deb
             npx playwright install webkit
           else
             echo 'Acquire::http::Timeout "20"; Acquire::https::Timeout "20"; Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/99-ci-network
