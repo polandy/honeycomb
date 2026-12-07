@@ -251,6 +251,9 @@ final class ImmichClient {
 		if (is_string($body)) {
 			return strlen($body) > $limit ? throw $this->failure($connection, ImmichError::Version, "$what is over the limit of $limit bytes") : $body;
 		}
+		if (!is_resource($body)) {
+			throw $this->failure($connection, ImmichError::Version, "$what answered no body");
+		}
 		$text = '';
 		try {
 			while (!feof($body)) {

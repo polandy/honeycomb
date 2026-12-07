@@ -246,22 +246,21 @@ final class ImmichClientTest extends TestCase {
 			$this->immichRoute($route, static fn (): array => [200, CountingStream::open(self::LIMIT + 1), $type, (string)(self::LIMIT + 1)]);
 		}
 
+		$read = [];
 		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail'));
-		$this->assertSame(0, CountingStream::$bytesRead);
+		$read[] = CountingStream::$bytesRead;
 		$this->assertFailsWith(ImmichError::Version, fn () => $this->client()->account($this->connection()));
-		$this->assertSame(0, CountingStream::$bytesRead);
+		$read[] = CountingStream::$bytesRead;
+
+		$this->assertSame([0, 0], $read);
 	}
 
 	// spec: IMMICH-001.32
 	public function testAStreamedBodyExactlyAtTheLimitIsAccepted(): void {
-		$image = fopen('php://temp', 'r+');
-		fwrite($image, str_repeat('x', self::LIMIT));
-		rewind($image);
+		$image = CountingStream::holding(str_repeat('x', self::LIMIT));
 		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, $image, 'image/png', (string)self::LIMIT]);
 		$json = '{"id":"a","name":"' . str_repeat('n', self::LIMIT - strlen('{"id":"a","name":""}')) . '"}';
-		$stream = fopen('php://temp', 'r+');
-		fwrite($stream, $json);
-		rewind($stream);
+		$stream = CountingStream::holding($json);
 		$this->immichRoute('GET /users/me', static fn (): array => [200, $stream, 'application/json']);
 
 		$this->assertSame(self::LIMIT, strlen($this->client()->thumbnail($this->connection(), self::ASSET, 'thumbnail')['body']));
