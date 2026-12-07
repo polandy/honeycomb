@@ -831,8 +831,9 @@ and the loupe's title row, on the key `M` (dialog and summary: MOVE-004).
    is a rename, so file ids, shares, tags, comments and decisions are kept. A move to another
    storage (out of or into an incoming share, a group folder or external storage) is refused,
    since it would be copy and delete and take the files from their owner (MOVE-002.11).
-4. **New names.** The move dialog has four steps: *To*, *Job code*, *Name template* (a preset
-   or *Custom*, ADR 0064) and *New names*, which lists every picture by target subfolder with its
+4. **New names.** The move dialog guides through three steps: *Destination* (an inline
+   folder tree, the folder pattern and the job code), *New names* (the file pattern, a preset or
+   *Custom pattern*, ADR 0064, and the move summary) and *Confirm*. *New names* lists every picture by target subfolder with its
    new name and, opened, each file's path. Filters show all, the conflicts or the pictures not
    moved. A conflict (the target name already exists) is resolved
    per picture or for all at once: *Add suffix* (default), *Skip* or *Replace*. *Replace* sends
