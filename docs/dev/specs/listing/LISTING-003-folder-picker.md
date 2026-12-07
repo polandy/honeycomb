@@ -342,9 +342,28 @@ that folder set and *Cancel* returns to it.
   tick switches it on for that folder set only, without saving it, and a folder with photos of its
   own, or a second tick, leaves it as it is
 
+### LISTING-003.29 – Opening can be cancelled
+
+- **Given** a folder set opening, its listing on its way
+- **When** the user presses *Stop* in the loading view, goes to the folders screen, or opens
+  another folder set
+- **Then** that open sends no further request and its listings are aborted; even an answer that
+  arrives before the cull would open is dropped; the cull shown before, its filters and its
+  decisions stay as they were, and no error is shown; *Stop* leads to the folders screen; an open
+  that fails without a stop still reports its error (APP-001.28)
+
+### LISTING-003.30 – Opening shows its step
+
+- **Given** a folder set opening
+- **When** the loading view shows
+- **Then** above its skeleton tiles it names the step with the folders listed so far, "Listing
+  photos: 1 of 3 folders…", and a determinate bar of the folders, with *Stop* beside it
+
 ## Out of scope
 
 - The grid and its folder headers: GRID-001. The resume position: DECISIONS-002.
+- Resuming a stopped open, prefetching a folder set. The sidecars are read after the grid opens
+  (XMP-003.55), not while it opens.
 
 ## History
 
@@ -370,3 +389,4 @@ that folder set and *Cancel* returns to it.
 | 2026-12-04 | The counts below all children of a folder come from one read (LISTING-003.20, review 2026-12-02 B7) |
 | 2026-12-04 | .25 the footer shows counting, the count and a retry; a replaced count is aborted (owner, production 0.3.0) |
 | 2026-12-06 | .26 *Cull n photos* and *Turn on Include subfolders*, .27 library roots first, .28 *Include subfolders* remembered like the library page (owner, #120) |
+| 2026-12-07 | .29 opening can be stopped, .30 opening shows its step (arch review H38) |
