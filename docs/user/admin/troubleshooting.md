@@ -34,6 +34,7 @@ something that left data behind or failed a whole request.
 | `Could not look for files a replacing move left under their temporary name` | warning | The daily sweep could not search one user's folder; logs the user. | Check that the user's storage is available. |
 | `A stranded file could not be restored` | warning | `occ honeycomb:move:recover` could not rename one file; logs its file id, its folder's file id and the reason. | Check the file's lock and permissions, or free one of its names, and run the command again. |
 | `A moved file could not be moved back` | warning | A failed move could not undo its first files, so a picture is split over two folders. | Move the files of the picture together again. |
+| `honeycomb client error` | warning | An unexpected error in a user's browser (the *Something went wrong* message). The data names `userId`, `errorName`, `errorMessage`, `stack`, `appVersion` and `count` (how often it repeated), with paths and web addresses replaced by `<path>`, `<url>` and `<query>`. | [*Something went wrong*](#something-went-wrong-reload-the-page-before-you-continue); include the line when reporting the problem. |
 | `honeycomb file action` | info | The audit line: one per file the app trashed, deleted, moved or wrote. | [What the app did to a file](#what-the-app-did-to-a-file). |
 | `A file was replaced permanently` | warning | A move replaced a file the trash bin would not keep. | None; audit trail. |
 | `The rows of a file could not follow it to a new file id` | error | A move gave a file a new file id and its picks and rejects stayed with the old one. | The user flags the file again; `occ honeycomb:cleanup` removes the old rows. |
@@ -86,7 +87,9 @@ honeycomb shows this error message once when something in the page failed that i
 (a bug, not a failed request, which has its own message). Repeats of the same error do not show
 it again. The page may no longer save what the user decides, so they press *Reload* before they
 continue. The details are in the browser's developer console (the line *Unhandled error in the
-honeycomb UI*); include them when reporting the problem.
+honeycomb UI*), and the same error reaches the Nextcloud log as the line `honeycomb client
+error` unless [its report is turned off](apps-and-commands.md#report-browser-errors); include
+either when reporting the problem.
 
 ## A move that stopped half-way
 

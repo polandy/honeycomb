@@ -54,6 +54,14 @@ While a move runs, your browser keeps its progress in the tab's session storage:
 and whether it moved, failed or was not started, no names or paths. A finished move removes it,
 closing the tab clears it, and honeycomb ignores it after a day.
 
+When something in the page fails unexpectedly, your browser reports it to your own Nextcloud
+server, never anywhere else: the error's name and message, where in honeycomb's code it happened
+(the stack), the app version and how often it happened. Nothing is stored in the database; the
+server writes one line with your user id to the Nextcloud log, after removing every web address,
+query and folder or file path from the message and stack. A file name written without a folder
+can remain. Each error is sent once per page load, its repeats when you leave the page. Your admin
+can turn this off; see [apps and commands](admin/apps-and-commands.md#report-browser-errors).
+
 It stores file ids and Immich asset ids, not file names. The Nextcloud log can contain full file
 paths when a sidecar cannot be saved, so remove them before you share a log. Deleting a user
 deletes their honeycomb data. There is no per-user export. `occ app:remove` leaves the tables in
