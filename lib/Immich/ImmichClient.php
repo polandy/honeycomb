@@ -18,6 +18,10 @@ final class ImmichClient {
 	private const int CONNECT_TIMEOUT = 5;
 	private const int TIMEOUT = 30;
 	private const string JSON = 'application/json';
+	/** The bytes read from an answer's stream at a time. */
+	public const int CHUNK = 64 * 1024;
+	/** The most bytes of a JSON answer read (IMMICH-001.32). */
+	private const int JSON_LIMIT = 10 * 1024 * 1024;
 	/** The scope of a route that takes the key whatever scopes it holds. */
 	private const string ANY_SCOPE = '';
 	/** Immich's rate limit and its overload. */
@@ -166,15 +170,20 @@ final class ImmichClient {
 	 * @return array{body: string, type: string}
 	 */
 	public function thumbnail(Connection $connection, string $assetId, string $size): array {
-		$response = $this->send($connection, 'GET', '/assets/' . rawurlencode($assetId) . '/thumbnail', 'asset.view', ['query' => ['size' => $size]]);
+		$response = $this->send($connection, 'GET', '/assets/' . rawurlencode($assetId) . '/thumbnail', 'asset.view', ['query' => ['size' => $size], 'stream' => true]);
 		$status = $response->getStatusCode();
 		if ($status === 400 || $status === 404) {
+			$this->discard($response);
 			throw $this->failure($connection, ImmichError::UnknownAsset, "the image of asset $assetId answered $status");
 		}
-		$body = $response->getBody();
-		$type = is_string($body) ? PreviewImage::typeOf($response->getHeader('Content-Type'), $body) : null;
-		if ($status !== 200 || $type === null || !is_string($body)) {
+		if ($status !== 200) {
+			$this->discard($response);
 			throw $this->failure($connection, ImmichError::Version, "the image of asset $assetId answered $status");
+		}
+		$body = $this->read($connection, $response, PreviewImage::LIMIT, "the image of asset $assetId");
+		$type = PreviewImage::typeOf($response->getHeader('Content-Type'), $body);
+		if ($type === null) {
+			throw $this->failure($connection, ImmichError::Version, "the image of asset $assetId is no allowed image");
 		}
 		return ['body' => $body, 'type' => $type];
 	}
@@ -211,16 +220,17 @@ final class ImmichClient {
 	 * @return array<array-key, mixed>
 	 */
 	private function json(Connection $connection, string $method, string $path, ?string $scope, array $request): array {
-		$options = isset($request['query']) ? ['query' => $request['query']] : [];
+		$options = isset($request['query']) ? ['query' => $request['query'], 'stream' => true] : ['stream' => true];
 		if (isset($request['body'])) {
 			$options = [...$options, ...self::jsonBody($request['body'])];
 		}
 		$response = $this->send($connection, $method, $path, $scope, $options);
 		$status = $response->getStatusCode();
-		$body = $response->getBody();
-		if ($status < 200 || $status > 299 || !is_string($body)) {
+		if ($status < 200 || $status > 299) {
+			$this->discard($response);
 			throw $this->failure($connection, ImmichError::Version, "$method $path answered $status");
 		}
+		$body = $this->read($connection, $response, self::JSON_LIMIT, "$method $path");
 		try {
 			/** @var mixed $answer */
 			$answer = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
@@ -228,6 +238,47 @@ final class ImmichClient {
 			throw $this->failure($connection, ImmichError::Version, "$method $path answered no JSON");
 		}
 		return is_array($answer) ? $answer : throw $this->failure($connection, ImmichError::Version, "$method $path answered no object");
+	}
+
+	/** The answer's body, read in chunks; one over the limit by its `Content-Length` or while reading fails, a stream that breaks is Immich not answering. */
+	private function read(Connection $connection, IResponse $response, int $limit, string $what): string {
+		$length = $response->getHeader('Content-Length');
+		if (ctype_digit($length) && (int)$length > $limit) {
+			$this->discard($response);
+			throw $this->failure($connection, ImmichError::Version, "$what announces $length bytes, over the limit of $limit");
+		}
+		$body = $response->getBody();
+		if (is_string($body)) {
+			return strlen($body) > $limit ? throw $this->failure($connection, ImmichError::Version, "$what is over the limit of $limit bytes") : $body;
+		}
+		$text = '';
+		try {
+			while (!feof($body)) {
+				$chunk = fread($body, self::CHUNK);
+				if ($chunk === false) {
+					throw $this->failure($connection, ImmichError::Unreachable, "$what broke off while reading");
+				}
+				$text .= $chunk;
+				if (strlen($text) > $limit) {
+					throw $this->failure($connection, ImmichError::Version, "$what is over the limit of $limit bytes");
+				}
+			}
+		} catch (ImmichException $failure) {
+			throw $failure;
+		} catch (\Exception $failure) {
+			throw $this->failure($connection, ImmichError::Unreachable, "$what broke off while reading: " . $failure->getMessage());
+		} finally {
+			fclose($body);
+		}
+		return $text;
+	}
+
+	/** Closes the stream of a body that is not read. */
+	private function discard(IResponse $response): void {
+		$body = $response->getBody();
+		if (is_resource($body)) {
+			fclose($body);
+		}
 	}
 
 	/**
