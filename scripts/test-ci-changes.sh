@@ -49,7 +49,7 @@ expect safety-php-test "markdown=false php=true ts=false app=true scripts=false 
 expect safety-xmp "markdown=false php=false ts=true app=true scripts=false safety=true" src/logic/xmp/serialize.ts
 expect safety-save-queue "markdown=false php=false ts=true app=true scripts=false safety=true" src/logic/save-queue.ts
 expect safety-ts-test "markdown=false php=false ts=true app=true scripts=false safety=true" tests/js/logic/picture-bundle.test.ts
-expect safety-vitest-config "markdown=false php=false ts=true app=true scripts=false safety=true" vitest.safety.config.ts
+expect safety-vitest-config "markdown=false php=false ts=true app=true scripts=false safety=true" tests/js/vitest.safety.config.ts
 expect other-service "markdown=false php=true ts=false app=true scripts=false safety=false" lib/Service/TrashBin/Other.php
 expect other-logic "markdown=false php=false ts=true app=true scripts=false safety=false" src/logic/save-queue-view.ts
 expect workflow "markdown=true php=true ts=true app=true scripts=true safety=true" .github/workflows/ci.yml
