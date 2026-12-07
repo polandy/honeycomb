@@ -1,5 +1,57 @@
 # Changelog
 
+## [0.7.0](https://github.com/polandy/honeycomb/compare/v0.6.0...v0.7.0) (2026-12-07)
+
+
+### Features
+
+* **cull:** opening a folder set can be stopped and shows its step ([#670](https://github.com/polandy/honeycomb/issues/670)) ([81c3529](https://github.com/polandy/honeycomb/commit/81c3529682ab28e8a1bad95738dd190afe960c51))
+* **folders:** hide done folders in the library and keep the breadcrumb as the sticky top row ([#667](https://github.com/polandy/honeycomb/issues/667)) ([f22d5bb](https://github.com/polandy/honeycomb/commit/f22d5bb4b369cf8f2cd062cf41f4be512d237e42))
+* **folders:** show folder size and sort the library by name, size and progress with a direction ([#663](https://github.com/polandy/honeycomb/issues/663)) ([68bca17](https://github.com/polandy/honeycomb/commit/68bca17a6714240d3aa40d50501b95eb016ce839))
+* **grid:** mark the open folder done from the grid toolbar ([#664](https://github.com/polandy/honeycomb/issues/664)) ([8acf3d5](https://github.com/polandy/honeycomb/commit/8acf3d5695d77359637628e82d58e17b9e1da8f4))
+* **images:** serve images on one fixed path so crawl detection does not ban a grid load ([#626](https://github.com/polandy/honeycomb/issues/626)) ([b896829](https://github.com/polandy/honeycomb/commit/b89682920a08e1f6a8004b9ec68f2735ee60dbe8)), closes [#210](https://github.com/polandy/honeycomb/issues/210)
+* **immich:** the loupe says whether the photo is written to Immich (IMMICH-004.44) ([#642](https://github.com/polandy/honeycomb/issues/642)) ([def9f24](https://github.com/polandy/honeycomb/commit/def9f247c5dd6b720c61ad4b5ee4c1e8a5499d15))
+* **lint:** warn on magic strings compared, switched on or repeated across files ([#689](https://github.com/polandy/honeycomb/issues/689)) ([2fa5283](https://github.com/polandy/honeycomb/commit/2fa5283177fad2ca4b4433987d22bc09286331a8))
+* **log:** one audit line per trash, delete, move and sidecar write ([#646](https://github.com/polandy/honeycomb/issues/646)) ([9908112](https://github.com/polandy/honeycomb/commit/99081129464a82269b7da3468f92136d6fc64116))
+* **log:** report unexpected browser errors to the server log ([#680](https://github.com/polandy/honeycomb/issues/680)) ([4edc255](https://github.com/polandy/honeycomb/commit/4edc25538300cbfdfb7c5455def49b59054d5441))
+* **move:** guide the move dialog in three steps ([#666](https://github.com/polandy/honeycomb/issues/666)) ([eca0d01](https://github.com/polandy/honeycomb/commit/eca0d0151b4e26a5d289df1746e75cee4e79e732))
+* **move:** keep the move report across a page reload ([#674](https://github.com/polandy/honeycomb/issues/674)) ([1777523](https://github.com/polandy/honeycomb/commit/17775231b53e8c706119f50dc9ee92286f0cff61))
+* **move:** the name template can write the month name, e.g. "01_Januar" or "01_januar" ([#662](https://github.com/polandy/honeycomb/issues/662)) ([7371278](https://github.com/polandy/honeycomb/commit/7371278b7f345fb74a6a57efacc6be0bae1babeb))
+* **safety:** admin switch that forbids permanent deletion ([#647](https://github.com/polandy/honeycomb/issues/647)) ([55e0db2](https://github.com/polandy/honeycomb/commit/55e0db2d217cc265dd81fa0c78d1043b2d21584b))
+* **smoke:** run the smoke and acceptance suites behind an SSO proxy ([#644](https://github.com/polandy/honeycomb/issues/644)) ([7c660da](https://github.com/polandy/honeycomb/commit/7c660da4784287990ddb1dbce380b75fa33fadab))
+* **trash:** show the trash run as a counted progress view with stop and background ([#673](https://github.com/polandy/honeycomb/issues/673)) ([46e0fd4](https://github.com/polandy/honeycomb/commit/46e0fd49560be9c5cc3b66757ae28d5bba3412e9))
+* **ux:** background jobs in the app shell; Similarity becomes an in-app view that takes several folders ([#665](https://github.com/polandy/honeycomb/issues/665)) ([e26ba15](https://github.com/polandy/honeycomb/commit/e26ba15a8bfa11d348afd9abbe66b947af372f32))
+* **ux:** land the binding feedback concept and its shared building blocks ([#660](https://github.com/polandy/honeycomb/issues/660)) ([8ef9cdc](https://github.com/polandy/honeycomb/commit/8ef9cdc95107c2762b3ee868593e89177a29873b))
+* **ux:** move shows progress from the first frame, Stop and background; the grid dims photos ([#671](https://github.com/polandy/honeycomb/issues/671)) ([f33f43c](https://github.com/polandy/honeycomb/commit/f33f43c8216f5993533d68bfd0c6713b230b8ae9))
+* **ux:** orphaned sidecars as an in-app view with scan and trash as background jobs ([#672](https://github.com/polandy/honeycomb/issues/672)) ([5794127](https://github.com/polandy/honeycomb/commit/5794127d4052d3f0d2ab90e3eedfac425aa17b0d))
+
+
+### Bug Fixes
+
+* **api:** answer unknown server errors as JSON with a logged reference ([#668](https://github.com/polandy/honeycomb/issues/668)) ([f0fdd5e](https://github.com/polandy/honeycomb/commit/f0fdd5e826463bdf01c87baf275075b7c2aad177))
+* **api:** PUT /flags rejects entries that are not images ([#653](https://github.com/polandy/honeycomb/issues/653)) ([e90ce08](https://github.com/polandy/honeycomb/commit/e90ce08de53733bc471679b7dbbd7a630afbc43d))
+* **e2e:** leave the page before the Immich toolbar test deletes its user ([#690](https://github.com/polandy/honeycomb/issues/690)) ([f490392](https://github.com/polandy/honeycomb/commit/f490392824058cb24078d76b9d89c7c3306cc9ac))
+* **e2e:** leave the page before the other Immich specs delete their user ([#692](https://github.com/polandy/honeycomb/issues/692)) ([2b5d2f4](https://github.com/polandy/honeycomb/commit/2b5d2f46e9ccd4c33804777c166182f7df9abd40))
+* **e2e:** root-cause the recurring red e2e cases; the Immich resume position saves one at a time ([#688](https://github.com/polandy/honeycomb/issues/688)) ([3dd81ba](https://github.com/polandy/honeycomb/commit/3dd81ba0708a573286fdeba7f75ac689b71f11fb))
+* **flags:** unflag removes the flag row instead of storing "unflagged" ([#654](https://github.com/polandy/honeycomb/issues/654)) ([fc5a296](https://github.com/polandy/honeycomb/commit/fc5a2967d55b12e7700337f4dea8386fd9e58f9b))
+* **folders:** choosing the filter All or Suggested no longer freezes a large library ([#658](https://github.com/polandy/honeycomb/issues/658)) ([66ff867](https://github.com/polandy/honeycomb/commit/66ff8679372f5ba920ad71b943497c95d5681bd5))
+* **grid:** visible tiles get their previews first while the similarity comparison runs ([#652](https://github.com/polandy/honeycomb/issues/652)) ([3363a89](https://github.com/polandy/honeycomb/commit/3363a8967db470399fcb30b9b20e3962e047c2ed))
+* **immich:** cut off oversized Immich answers while reading and key cached images by asset version ([#685](https://github.com/polandy/honeycomb/issues/685)) ([be0de4a](https://github.com/polandy/honeycomb/commit/be0de4a93d934286bbdc525472511ed6d983d594))
+* **immich:** keep the decisions of a removed connection for 30 days ([#645](https://github.com/polandy/honeycomb/issues/645)) ([a2bc27b](https://github.com/polandy/honeycomb/commit/a2bc27b7c216bc65075fb44b5ace0c7ef344991a))
+* **immich:** never drop decisions on an empty Immich answer ([#641](https://github.com/polandy/honeycomb/issues/641)) ([5c45836](https://github.com/polandy/honeycomb/commit/5c45836ad9087f5ab41a77d7f4eeff499b7700d5))
+* **occ:** honeycomb:cleanup --all and --drop ask before they delete ([#639](https://github.com/polandy/honeycomb/issues/639)) ([5c83a97](https://github.com/polandy/honeycomb/commit/5c83a972ca98232a030eae915b1db7c49503581f))
+* **preview:** refuse embedded RAW previews above a pixel limit ([#640](https://github.com/polandy/honeycomb/issues/640)) ([bc481f1](https://github.com/polandy/honeycomb/commit/bc481f164309ad17e130c3ddc8ee6d1fde8721ac))
+* **sidecars:** trashing orphaned sidecars fails on the first request and reports every sidecar as skipped ([#656](https://github.com/polandy/honeycomb/issues/656)) ([ebf12e3](https://github.com/polandy/honeycomb/commit/ebf12e3b09ad62ed8d410eafb5a4f98029004f36))
+* **similarity:** the orphaned-sidecars action obeys protect-originals ([#659](https://github.com/polandy/honeycomb/issues/659)) ([322f2f6](https://github.com/polandy/honeycomb/commit/322f2f6d4a9218e42f8466ba94dbfff60d37526c))
+* **ui:** the page title clears the navigation toggle beside an open navigation ([#677](https://github.com/polandy/honeycomb/issues/677)) ([5b8b13e](https://github.com/polandy/honeycomb/commit/5b8b13eba28d2c7684a8c8490f6ef24f97302d15))
+
+
+### Performance Improvements
+
+* **cull:** stop copying the decisions map on every decision ([#638](https://github.com/polandy/honeycomb/issues/638)) ([c6bacee](https://github.com/polandy/honeycomb/commit/c6bacee3c2b12655ee0f43c2e6658f64377fb61d))
+* **hashes:** compute visual hashes in parallel, publish batched ([#636](https://github.com/polandy/honeycomb/issues/636)) ([a5bd0ed](https://github.com/polandy/honeycomb/commit/a5bd0ed3dbcc1e9b4ae44a6280c1c4b6ab81466f))
+* **trash:** send small trash requests three at a time so progress moves at once ([#657](https://github.com/polandy/honeycomb/issues/657)) ([d119fe0](https://github.com/polandy/honeycomb/commit/d119fe05a4d2cb8f6de37f0c5c816c8ed2e4e46d))
+
 ## [0.6.0](https://github.com/polandy/honeycomb/compare/v0.5.0...v0.6.0) (2026-12-06)
 
 
