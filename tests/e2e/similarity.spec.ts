@@ -10,7 +10,7 @@ const HASH = /^[0-9a-f]{16}$/
 const SOFT = readFileSync('tests/fixtures/images/series-soft.jpg')
 const SHARP = readFileSync('tests/fixtures/images/series-sharp.jpg')
 
-// spec: SERIES-004.13, SERIES-004.1
+// spec: SERIES-004.13, SERIES-004.1, SERIES-004.36
 test('computes the missing hashes of a folder tree in workers and stores them', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/similarity')
 	const folder = `Similarity ${randomUUID().slice(0, 8)}`
@@ -29,7 +29,7 @@ test('computes the missing hashes of a folder tree in workers and stores them', 
 	await page.getByRole('treeitem', { name: folder }).click()
 	await page.getByRole('button', { name: 'Start' }).click()
 
-	await expect(page.getByText('Done: every photo in this folder has its similarity.')).toBeVisible()
+	await expect(page.getByText('Done: every photo in the chosen folders has its similarity.')).toBeVisible()
 	expect(await missing()).toEqual({ pictures: [], nextCursor: null })
 	const listing = await page.request.get(`${API}/entries`, { params: { path: `/${folder}/2026` }, headers: await apiHeaders(page) })
 	const entries = (await listing.json() as { entries: { visualHash: { method: number, hash: string } | null }[] }).entries
@@ -51,9 +51,9 @@ test('measures the sharpness of the series members of a folder tree once their h
 	await page.getByRole('treeitem', { name: folder }).click()
 	await page.getByRole('button', { name: 'Start' }).click()
 
-	await expect(page.getByText('Done: every photo of a series in this folder has its sharpness.')).toBeVisible()
-	await expect(page.locator('.similarity-page__counts').nth(1)).toHaveText('To measure2Measured2Failed0Left0')
-	await page.locator('.similarity-page__counts').nth(1).scrollIntoViewIfNeeded()
+	await expect(page.getByText('Done: every photo of a series in the chosen folders has its sharpness.')).toBeVisible()
+	await expect(page.locator('.similarity-view__counts').nth(1)).toHaveText('To measure2Measured2Failed0Left0')
+	await page.locator('.similarity-view__counts').nth(1).scrollIntoViewIfNeeded()
 	await page.screenshot({ path: testInfo.outputPath('similarity-sharpness.png'), animations: 'disabled' })
 	await saved
 	const listing = await page.request.get(`${API}/entries`, { params: { path: `/${folder}`, subfolders: 1 }, headers: await apiHeaders(page) })
@@ -62,4 +62,26 @@ test('measures the sharpness of the series members of a folder tree once their h
 	expect(quality('IMG_0001.jpg')).toEqual({ method: 1, sharpness: expect.any(Number), focusTile: expect.any(Number) })
 	expect(quality('IMG_0002.jpg')!.sharpness).toBeGreaterThan(quality('IMG_0001.jpg')!.sharpness)
 	expect(quality('IMG_0003.jpg')).toBeNull()
+})
+
+// spec: SERIES-004.34, APP-001.32
+test('keeps the run going while the cull is shown and back in the view', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/similarity')
+	const folder = `Background ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	await upload(page, `${folder}/IMG_0001.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:00'))
+	await upload(page, `${folder}/IMG_0002.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:10'))
+	await page.reload()
+	const navigation = page.getByRole('navigation', { name: 'honeycomb navigation' })
+
+	await page.getByRole('treeitem', { name: folder }).click()
+	await page.getByRole('button', { name: 'Start' }).click()
+	await page.getByRole('button', { name: 'Back to the cull' }).click()
+
+	await expect(page.locator('.similarity-view')).toHaveCount(0)
+	await expect(navigation.getByRole('button', { name: /Background jobs/ })).toBeVisible()
+	await navigation.getByRole('link', { name: 'Similarity', exact: true }).click()
+	await expect(page.getByText('Done: every photo in the chosen folders has its similarity.')).toBeVisible()
+	await expect(page.locator('[data-folder-row]')).toContainText('Done')
+	await expect(page).toHaveURL(/\/apps\/honeycomb\/(#.*)?$/)
 })
