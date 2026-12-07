@@ -23,6 +23,19 @@ describe('immichSource', () => {
 	})
 })
 
+describe('immichSource of an album', () => {
+	// spec: IMMICH-005.22
+	it('keys the album apart from its library and from the same album id of another connection', () => {
+		const album = immichSource('family-phone', 'iceland-id')
+
+		expect(album).toEqual({ ...immichSource('family-phone'), key: 'immich:family-phone/albums/iceland-id', albumId: 'iceland-id' })
+		expect(sameSource(album, immichSource('family-phone'))).toBe(false)
+		expect(sameSource(album, immichSource('andy-phone', 'iceland-id'))).toBe(false)
+		expect(sameSource(album, immichSource('family-phone', 'iceland-id'))).toBe(true)
+		expect(immichSource('family-phone', null)).toEqual(immichSource('family-phone'))
+	})
+})
+
 describe('sameSource', () => {
 	it('takes folder sets with their paths in another order as the same source', () => {
 		expect(sameSource(folderSource(SET), folderSource({ ...SET, paths: [...SET.paths].reverse() }))).toBe(true)

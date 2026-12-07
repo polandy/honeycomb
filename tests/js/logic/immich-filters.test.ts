@@ -3,7 +3,7 @@
 import type { ImmichFilters, TimeOption } from '../../../src/logic/immich-filters.ts'
 
 import { describe, expect, it } from 'vitest'
-import { browserCalendar, countsRequest, defaultImmichFilters, requestFilters, shownTimeOptions, timeOptions, timeRange } from '../../../src/logic/immich-filters.ts'
+import { browserCalendar, countsRequest, defaultAlbumFilters, defaultImmichFilters, requestFilters, shownTimeOptions, timeOptions, timeRange } from '../../../src/logic/immich-filters.ts'
 import { NOW, UTC_CALENDAR } from './immich-fixtures.ts'
 
 const DAY = 86400
@@ -20,6 +20,13 @@ describe('defaultImmichFilters', () => {
 		expect(filters.kinds.size).toBe(0)
 		expect([...filters.flags]).toEqual(['picked', 'unflagged'])
 		expect(filters.rating).toBeNull()
+	})
+})
+
+describe('defaultAlbumFilters', () => {
+	// spec: IMMICH-005.24
+	it('chooses the whole time and otherwise the library\'s defaults', () => {
+		expect(defaultAlbumFilters(NOW, UTC_CALENDAR)).toEqual({ ...defaultImmichFilters(NOW, UTC_CALENDAR), time: { kind: 'all' } })
 	})
 })
 

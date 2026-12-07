@@ -170,6 +170,22 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->assets('alice-phone', [], null, 251));
 	}
 
+	// spec: IMMICH-005.42
+	public function testAnAlbumImmichNoLongerHoldsIsUnknownOnTheListingAndTheCounts(): void {
+		$this->immichAnswers('GET /albums', 200, []);
+		$album = 'a1b2c3d4-0000-4000-8000-000000000001';
+
+		$this->assertAnswer(Http::STATUS_NOT_FOUND, ['error' => 'unknown-album'], $this->controller()->assets('alice-phone', [], null, 100, null, $album));
+		$this->assertAnswer(Http::STATUS_NOT_FOUND, ['error' => 'unknown-album'], $this->controller()->counts('alice-phone', [], [], $album));
+	}
+
+	// spec: IMMICH-005.22
+	public function testAMalformedAlbumIsABadRequest(): void {
+		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->assets('alice-phone', [], null, 100, null, 'Iceland'));
+		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->counts('alice-phone', [], [], ['x']));
+		$this->assertSame([], $this->immichRequests);
+	}
+
 	// spec: IMMICH-002.35
 	public function testAMalformedFromIsABadRequest(): void {
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->assets('alice-phone', [], null, 10, ['assetId' => 'not-an-id', 'takenAt' => 1]));
