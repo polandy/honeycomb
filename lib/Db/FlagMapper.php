@@ -55,12 +55,43 @@ final class FlagMapper implements FlagStore {
 
 	#[\Override]
 	public function save(array $flags): void {
+		$cleared = array_values(array_filter($flags, self::isDefault(...)));
+		$flags = array_values(array_filter($flags, static fn (FileFlag $flag): bool => !self::isDefault($flag)));
 		// Write first, so SQLite takes the write lock at once; the updated rows keep their sidecar ETag.
-		$this->atomic(function () use ($flags): void {
+		$this->atomic(function () use ($flags, $cleared): void {
+			$this->deleteFileRows(null, array_map(static fn (FileFlag $flag): int => $flag->fileId, $cleared));
 			$this->updateFlags($flags);
 			$existing = $this->find(array_map(static fn (FileFlag $flag): int => $flag->fileId, $flags));
 			$this->insert(array_values(array_filter($flags, static fn (FileFlag $flag): bool => !isset($existing[$flag->fileId]))));
 		}, $this->db);
+	}
+
+	#[\Override]
+	public function countUnflagged(): int {
+		$query = $this->db->getQueryBuilder();
+		$query->select($query->func()->count('*', 'rows'))->from(self::TABLE);
+		$this->whereUnflagged($query);
+		return (int)$query->executeQuery()->fetchOne();
+	}
+
+	#[\Override]
+	public function removeUnflagged(): int {
+		$query = $this->db->getQueryBuilder();
+		$query->delete(self::TABLE);
+		$this->whereUnflagged($query);
+		return $query->executeStatement();
+	}
+
+	/** The rows of this source stating nothing: unflagged and without Keep RAW. */
+	private function whereUnflagged(IQueryBuilder $query): void {
+		$query->where($query->expr()->eq('source', $query->createNamedParameter(self::SOURCE)))
+			->andWhere($query->expr()->eq('flag', $query->createNamedParameter(Flag::Unflagged->value)))
+			->andWhere($query->expr()->eq('keep_raw', $query->createNamedParameter(false, IQueryBuilder::PARAM_BOOL)));
+	}
+
+	/** Whether the state is the default, which has no row. */
+	private static function isDefault(FileFlag $flag): bool {
+		return $flag->flag === Flag::Unflagged && !$flag->keepRaw;
 	}
 
 	#[\Override]

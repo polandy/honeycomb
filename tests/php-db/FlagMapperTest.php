@@ -52,9 +52,51 @@ final class FlagMapperTest extends DbTestCase {
 	// spec: DECISIONS-001.23
 	public function testSavesWholeStatesOverTheEarlierRows(): void {
 		$this->flags->save([self::flag(7, Flag::Rejected, true), self::flag(8)]);
-		$this->flags->save([self::flag(7, Flag::Unflagged, false, 200)]);
+		$this->flags->save([self::flag(7, Flag::Picked, false, 200)]);
 
-		$this->assertEquals([7 => self::flag(7, Flag::Unflagged, false, 200), 8 => self::flag(8)], $this->flags->find([7, 8, 9]));
+		$this->assertEquals([7 => self::flag(7, Flag::Picked, false, 200), 8 => self::flag(8)], $this->flags->find([7, 8, 9]));
+	}
+
+	// spec: DECISIONS-001.47
+	public function testUnflaggingWithoutKeepRawRemovesTheRowAndKeepsTheOthers(): void {
+		$this->flags->save([self::flag(7, Flag::Rejected, true), self::flag(8), self::flag(9, Flag::Picked, true)]);
+		$before = count($this->sourceRows());
+
+		$this->flags->save([self::flag(7, Flag::Unflagged, false, 200), self::flag(9, Flag::Unflagged, true, 200)]);
+
+		$this->assertSame(3, $before);
+		$this->assertCount(2, $this->sourceRows());
+		$this->assertEquals([8 => self::flag(8), 9 => self::flag(9, Flag::Unflagged, true, 200)], $this->flags->find([7, 8, 9]));
+	}
+
+	// spec: DECISIONS-001.47
+	public function testUnflaggingAFileWithoutARowStoresNone(): void {
+		$this->flags->save([self::flag(7, Flag::Unflagged)]);
+
+		$this->assertSame([], $this->sourceRows());
+	}
+
+	// spec: DECISIONS-001.47
+	public function testAnOldUnflaggedRowReadsAsUnflaggedAndAMissingRowAsNone(): void {
+		$this->flags->takeOver([self::flag(7, Flag::Unflagged)]);
+
+		$this->assertEquals([7 => self::flag(7, Flag::Unflagged)], $this->flags->find([7, 8]));
+		$this->flags->save([self::flag(7, Flag::Picked, false, 200)]);
+		$this->flags->save([self::flag(7, Flag::Unflagged, false, 300)]);
+		$this->assertSame([], $this->flags->find([7]));
+	}
+
+	// spec: DECISIONS-001.48
+	public function testCountsAndRemovesOnlyTheUnflaggedRowsWithoutKeepRaw(): void {
+		$this->flags->takeOver([self::flag(7, Flag::Unflagged), self::flag(8, Flag::Picked), self::flag(9, Flag::Unflagged, true), self::flag(10, Flag::Unflagged)]);
+		$this->insertImmichRow('unflagged');
+
+		$this->assertSame(2, $this->flags->countUnflagged());
+		$this->assertSame(2, $this->flags->removeUnflagged());
+
+		$this->assertSame(0, $this->flags->countUnflagged());
+		$this->assertSame([8, 9], array_keys($this->flags->find([7, 8, 9, 10])));
+		$this->assertCount(3, $this->sourceRows());
 	}
 
 	// spec: DELETE-001.15
@@ -169,7 +211,7 @@ final class FlagMapperTest extends DbTestCase {
 	}
 
 	/** An Immich decision row as ADR 0054 shapes it. */
-	private function insertImmichRow(): void {
+	private function insertImmichRow(string $flag = 'rejected'): void {
 		$query = $this->db->getQueryBuilder();
 		$query->insert('honeycomb_decisions')->values([
 			'source' => $query->createNamedParameter('immich'),
@@ -177,7 +219,7 @@ final class FlagMapperTest extends DbTestCase {
 			'asset_id' => $query->createNamedParameter(self::ASSET),
 			'user_id' => $query->createNamedParameter(self::USER),
 			'updated_by' => $query->createNamedParameter(self::USER),
-			'flag' => $query->createNamedParameter('rejected'),
+			'flag' => $query->createNamedParameter($flag),
 			'keep_raw' => $query->createNamedParameter(false, IQueryBuilder::PARAM_BOOL),
 			'rating' => $query->createNamedParameter(3, IQueryBuilder::PARAM_INT),
 			'colour_label' => $query->createNamedParameter('red'),

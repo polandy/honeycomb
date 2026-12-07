@@ -16,18 +16,26 @@ use OCA\Honeycomb\Domain\Store\AppRemoval;
 use OCA\Honeycomb\Service\Lifecycle\OrphanedFlags;
 use OCA\Honeycomb\Tests\Service\FakeExistingFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class CleanupTest extends TestCase {
+	private FakeFlagStore $store;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->store = new FakeFlagStore();
+	}
+
 	private function command(?AppData $data = null, ?AppRemoval $removal = null): Cleanup {
-		$store = new FakeFlagStore();
+		$store = $this->store;
 		$store->rows = [7 => new FileFlag(7, Flag::Picked, false, 100), 8 => new FileFlag(8, Flag::Rejected, true, 100), 9 => new FileFlag(9, Flag::Unflagged, false, 100)];
 		$files = new FakeExistingFiles();
 		$files->vanished = [7];
 		$files->trashed = [8];
-		return new Cleanup(new OrphanedFlags($store, $files), $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
+		return new Cleanup(new OrphanedFlags($store, $files), $store, $data ?? new FakeAppData([]), $removal ?? new FakeAppRemoval([]), new DeletionConfirm());
 	}
 
 	// spec: DECISIONS-001.32
@@ -43,6 +51,45 @@ final class CleanupTest extends TestCase {
 		$this->assertStringContainsString('Removed 2 orphaned flag rows.', $tester->getDisplay());
 		$this->assertSame(Command::SUCCESS, $tester->execute([]));
 		$this->assertStringContainsString('Removed 0 orphaned flag rows.', $tester->getDisplay());
+	}
+
+	// spec: DECISIONS-001.48
+	public function testUnflaggedDryRunCountsTheRowsAndWritesNothing(): void {
+		$tester = new CommandTester($this->command());
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--unflagged' => true, '--dry-run' => true]));
+		$this->assertStringContainsString('Dry run: 1 unflagged row would be removed, nothing was removed.', $tester->getDisplay());
+		$this->assertSame([7, 8, 9], array_keys($this->store->rows));
+		$this->assertSame(0, $this->store->writeCalls);
+	}
+
+	// spec: DECISIONS-001.48
+	public function testUnflaggedRemovesOnlyTheUnflaggedRowsWithoutKeepRaw(): void {
+		$tester = new CommandTester($this->command());
+		$this->store->rows[10] = new FileFlag(10, Flag::Unflagged, true, 100);
+
+		$this->assertSame(Command::SUCCESS, $tester->execute(['--unflagged' => true]));
+		$this->assertStringContainsString('Removed 1 unflagged row.', $tester->getDisplay());
+		$this->assertSame([7, 8, 10], array_keys($this->store->rows));
+		$this->assertSame(Flag::Picked, $this->store->rows[7]->flag);
+	}
+
+	// spec: DECISIONS-001.48
+	public function testUnflaggedLeavesTheOrphansAlone(): void {
+		$tester = new CommandTester($this->command());
+
+		$tester->execute(['--unflagged' => true]);
+
+		$this->assertStringNotContainsString('orphaned', $tester->getDisplay());
+	}
+
+	// spec: DECISIONS-001.48
+	public function testUnflaggedNamesAFailureAndFails(): void {
+		$tester = new CommandTester($this->command());
+		$this->store->readFails = true;
+
+		$this->assertSame(Command::FAILURE, $tester->execute(['--unflagged' => true]));
+		$this->assertStringContainsString('Could not remove the unflagged rows', $tester->getDisplay());
 	}
 
 	private function data(): FakeAppData {
@@ -170,6 +217,29 @@ final class CleanupTest extends TestCase {
 		$this->assertSame(Command::FAILURE, $tester->execute(['--drop' => true]));
 		$this->assertStringContainsString('--drop needs --all', $tester->getDisplay());
 		$this->assertSame(['honeycomb_decisions', 'honeycomb_flags'], $removal->tables);
+	}
+
+	/** @return array<string, array{array<string, bool>, string}> */
+	public static function refusedUnflaggedOptions(): array {
+		return [
+			'with --all' => [['--unflagged' => true, '--all' => true], '--unflagged cannot go with --all or --drop.'],
+			'with --drop' => [['--unflagged' => true, '--drop' => true], '--unflagged cannot go with --all or --drop.'],
+			'dry run alone' => [['--dry-run' => true], '--dry-run needs --all or --unflagged.'],
+		];
+	}
+
+	/** @param array<string, bool> $options */
+	#[DataProvider('refusedUnflaggedOptions')]
+	// spec: DECISIONS-001.48
+	public function testRefusesAnOptionMixThatMakesNoSenseAndRemovesNothing(array $options, string $message): void {
+		$data = $this->data();
+		$tester = new CommandTester($this->command($data));
+		$rows = $this->store->rows;
+
+		$this->assertSame(Command::FAILURE, $tester->execute($options + ['--force' => true]));
+		$this->assertStringContainsString($message, $tester->getDisplay());
+		$this->assertSame($rows, $this->store->rows);
+		$this->assertSame(5, $data->rows['honeycomb_decisions']);
 	}
 
 	// spec: DECISIONS-001.46
