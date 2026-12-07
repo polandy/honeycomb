@@ -110,6 +110,32 @@ describe('useCull: a photo whose sidecars are not read yet', () => {
 		expect(cull.decisionOf(picture('IMG_10')).rating).toBe(0)
 	})
 
+	// spec: XMP-003.30
+	it('flushes a waiting rating only once its read answered and it is written', async () => {
+		const { cull, open, picture, answer, writes } = pendingCull()
+		open(SET, ENTRIES)
+		await flushPromises()
+		cull.decide({ kind: 'rating', rating: 2 }, [picture('IMG_10')])
+
+		let flushed = false
+		const flushing = cull.flushSteps().then(() => (flushed = true))
+		await flushPromises()
+		expect(flushed).toBe(false)
+		answer(new Map())
+		await flushing
+
+		expect(writes.map((write) => write.map(({ name, decision }) => [name, decision.rating]))).toEqual([[['IMG_10', 2]]])
+	})
+
+	// spec: XMP-003.30
+	it('flushes at once when no step waits', async () => {
+		const { cull, writes } = pendingCull()
+
+		await cull.flushSteps()
+
+		expect(writes).toEqual([])
+	})
+
 	// spec: XMP-003.55
 	it('does not wait for a flag step', async () => {
 		const { cull, open, picture } = pendingCull()

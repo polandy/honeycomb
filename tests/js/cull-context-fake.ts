@@ -11,6 +11,8 @@ import { imageUrl } from '../../src/api/index.ts'
 import { provideCullContext } from '../../src/cull/cull-context.ts'
 import { useCull } from '../../src/cull/cull-flow.ts'
 import { useSelectionMode } from '../../src/grid/selection-mode.ts'
+import { IMAGE_LOADS_IN_FLIGHT } from '../../src/logic/image-tiers.ts'
+import { createLoadQueue } from '../../src/logic/load-queue.ts'
 import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
 import { useLoupeOpening } from '../../src/loupe/loupe-opening.ts'
 import { useSeriesCompare } from '../../src/series/series-compare.ts'
@@ -92,6 +94,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 		viewState: fakeViewState(),
 		storage: fakeStorage(),
 		imageUrl,
+		loads: createLoadQueue(() => new Promise<void>(() => undefined), IMAGE_LOADS_IN_FLIGHT),
 	}
 	return { context, calls, counts, opening, flow }
 }
