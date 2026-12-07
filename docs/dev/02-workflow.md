@@ -198,7 +198,8 @@ commit body, word for word. So:
   release-please pull requests (same-repository branch `release-please--branches--*`) are exempt.
   A path listed in `docs/dev/doc-duty.map` changes with its document, or a line
   `Docs-Unchanged: <document> <reason>` says why not (`scripts/doc-duty.sh`, same workflow).
-  The description must say what and why (trailers alone do not count) and holds no screenshots.
+  The description must say what and why (trailers alone do not count); a `## Screenshots`
+  section is allowed (§2.7).
   `scripts/check-pr-body.sh` checks it; release-please and Dependabot pull requests are exempt.
 - **Dependabot auto-merge needs the gate.** The workflow turns it on for a patch or minor update only
   while `main` requires the `CI gate` check (`scripts/main-requires-gate.sh`); otherwise it skips
@@ -214,8 +215,8 @@ commit body, word for word. So:
 - **`scripts/pre-push-check.sh [title]` runs green before the first push** (`scripts/verify.sh` runs
   it too): the title, the test-first commit order, markdownlint on the changed Markdown, and docs or
   `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). A pull request that changes
-  the UI also gets its `## Screenshots` comment (§2.7). Start `/pr-review` only after the local
-  verify is green and never while CI is pending.
+  the UI also has a `## Screenshots` section in its description (§2.7). Start `/pr-review` only
+  after the local verify is green and never while CI is pending.
 
 ## 2.6 CI and review
 
@@ -249,17 +250,17 @@ commit body, word for word. So:
 
 ## 2.7 Screenshots for UI changes
 
-A pull request that changes the UI adds a `## Screenshots` comment before it is reviewed: 2–3
-PNGs cropped to the change, at most 1200 px wide, on the
+A pull request that changes the UI puts a `## Screenshots` section into its description when it
+is opened: 2–3 PNGs cropped to the change, at most 1200 px wide, on the
 [reference devices](plan.md#reference-devices) in landscape and portrait, light and dark when
 colours change. The images live in a separate public repository `polandy/honeycomb-assets` under
-`pr-<n>/`, never in this one, and never in the description (it becomes the squash commit, and the
-links would break once the images are pruned). A new revision replaces the files and edits the
-same comment. The `Pull request message` workflow fails a pull request that changes `*.vue`,
-`*.css`, `*.scss`, `templates/` or `css/` outside `tests/` while no comment starts with
-`## Screenshots` (`scripts/check-pr-screenshots.sh`). The comment may follow the pull request:
-creating or editing any comment on it reruns the check (the `Screenshots comment` workflow) and
-reports the result on the head commit, so no edit of the title or description is needed.
+`pr-<n>/`, never in this one. The merger hand-writes the squash commit, so the section stays out
+of it. A new revision replaces the files; a later `## Screenshots` comment still counts. The
+`Pull request message` workflow fails a pull request that changes `*.vue`, `*.css`, `*.scss`,
+`templates/` or `css/` outside `tests/` while neither the description nor a comment has a
+`## Screenshots` section with an image (`scripts/check-pr-screenshots.sh`). Editing the
+description reruns it; creating or editing a comment reruns it too (the `Screenshots comment`
+workflow) and reports on the head commit.
 
 ## 2.8 Keep it up to date
 

@@ -10,6 +10,7 @@ if [ $# -gt 0 ]; then
   body=$(gh pr view "$1" --json body --jq .body)
   files=$(gh pr diff "$1" --name-only)
   head_ref=$(gh pr view "$1" --json headRefName --jq .headRefName)
+  export PULL_REQUEST_BODY=$body
   export SCREENSHOT_COMMENTS=$(gh pr view "$1" --json comments --jq '.comments[].body')
 else
   subjects=$(git log --no-merges --reverse --format=%s "$base..HEAD")
