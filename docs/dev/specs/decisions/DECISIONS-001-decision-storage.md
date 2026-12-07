@@ -26,8 +26,10 @@ ADR 0054 moved the rows into `honeycomb_decisions`, the decision table that the 
   the injected clock, one row per member file id, shared by every user, of the source `file`. It
   notes in `updated_by` who saved or took it over last, for information only: nothing reads it to
   decide what a user sees, and deleting that user empties it and keeps the row (.37). The flags
-  never read, change, carry or sweep a row of another source (.36). A row is never removed because
-  it is back at the default: an *unflagged* row says the photo was taken over (XMP-003.1).
+  never read, change, carry or sweep a row of another source (.36). A save of *unflagged* without
+  *Keep RAW*, the default, removes the row instead of storing it (.47); a take-over still stores an
+  *unflagged* row (XMP-003.34), and a row stating *unflagged* from an older version reads like a
+  missing one.
 - The listing carries each entry's `flag`, `keepRaw`, `flagUpdated` and `sidecarEtag`, `null`
   without a row (LISTING-001.18). There is no lookup of arbitrary file ids.
 - `sidecar_etag` is the ETag of the member's sidecar as honeycomb last knew it (ADR 0056). A save
@@ -401,6 +403,30 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   it deletes without asking, and `--dry-run` never asks; `occ honeycomb:stats:reset` asks
   through the same class (STATS-001.3)
 
+### DECISIONS-001.47 – Unflagging removes the row
+
+- **Given** rows for a rejected file with *Keep RAW*, a picked file and a picked file with *Keep RAW*
+- **When** the user saves *unflagged* without *Keep RAW* for the first, and *unflagged* with
+  *Keep RAW* for the third
+- **Then** the first row is gone, the second stays, the third keeps its row stating *unflagged* and
+  *Keep RAW*; saving it for a file without a row stores none; a row stating *unflagged* that an older
+  version stored reads as *unflagged*, the same as a missing row. The sidecar writer is unchanged
+  (XMP-003.40): *unflagged* removes the flag fields from the sidecar. With the setting off or a
+  failed sidecar write the sidecar keeps its pick, which the cull takes over again as long as the
+  file has no row (XMP-003.34)
+
+### DECISIONS-001.48 – Cleaning up the stored unflagged rows
+
+- **Given** rows stating *unflagged* without *Keep RAW*, one stating *unflagged* with *Keep RAW*, one
+  picked, and an Immich row stating *unflagged*
+- **When** an admin runs `occ honeycomb:cleanup --unflagged --dry-run`, then without `--dry-run`
+- **Then** the dry run prints how many rows would go and removes none; the real run removes the
+  first kind only and prints how many it removed; no migration or job does this
+- **Given** `--unflagged` together with `--all` or `--drop`, or `--dry-run` alone
+- **When** an admin runs the command
+- **Then** it fails naming the rule (*--unflagged cannot go with --all or --drop.*, *--dry-run needs
+  --all or --unflagged.*) and removes nothing
+
 ## Out of scope
 
 Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XMP sidecars (M5).
@@ -431,3 +457,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-05 | A large save is sent in requests of at most 2,000 files (.43, review H11) |
 | 2026-12-06 | A save without an answer is settled by looking up the server's flags (.44, .45, arch review H17) |
 | 2026-12-06 | `cleanup --all` and `--drop` ask first and need `--force` without a terminal (.46, arch review H20) |
+| 2026-12-06 | A save of *unflagged* removes the row; `cleanup --unflagged` removes the stored ones (.47, .48) |
