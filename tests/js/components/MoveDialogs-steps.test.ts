@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { confirmButton, mountDialogs } from './mount-move-dialogs.ts'
 
 /** The dialogs over `template` with the recent job code `Zoo`, open on the pair and the single. */
-async function openOnTwo(template = '{name}.{ext}') {
-	const mounted = mountDialogs({ template })
+async function openOnTwo(template = '{name}.{ext}', recent = ['/Out']) {
+	const mounted = mountDialogs({ template, recent })
 	mounted.settings.value = { ...mounted.settings.value, moveJobCodes: ['Zoo'] }
 	mounted.moving.open([mounted.pair, mounted.single])
 	await flushPromises()
@@ -16,74 +16,125 @@ async function openOnTwo(template = '{name}.{ext}') {
 
 type Wrapper = Awaited<ReturnType<typeof openOnTwo>>['wrapper']
 
-const presets = (wrapper: Wrapper) => wrapper.findAll('.move-template__chip')
-const presetOf = (wrapper: Wrapper, label: string) => presets(wrapper).find((chip) => chip.text() === label)!
+const buttonOf = (wrapper: Wrapper, label: string) => wrapper.findAll('[role="dialog"] button').find((button) => button.text() === label)!
+const presetOf = (wrapper: Wrapper, label: string) => wrapper.findAll('.move-template__chip').find((chip) => chip.text() === label)!
+const folderPreset = (wrapper: Wrapper, label: string) => wrapper.findAll('.move-folder__preset').find((row) => row.find('.move-folder__label').text() === label)!
 const field = (wrapper: Wrapper) => wrapper.find<HTMLInputElement>('.move-template__field')
 
 describe('MoveDialogs: steps', () => {
 	// spec: MOVE-004.24
-	it('shows the four numbered steps, the first three left of New names', async () => {
-		const { wrapper } = await openOnTwo()
+	it('shows one step at a time under the step bar, Next and Back keeping every input', async () => {
+		const { wrapper, moving } = await openOnTwo()
+		const current = () => wrapper.find('.move-steps [aria-current="step"]').text()
 
-		expect(wrapper.findAll('.move-step__title').map((title) => title.text())).toEqual(['1To', '2Job code', '3Name template', '4New names'])
-		expect(wrapper.findAll('.move-dialog__inputs .move-step__title').map((title) => title.text())).toEqual(['1To', '2Job code', '3Name template'])
-		expect(wrapper.find('.move-dialog__names .move-step__title').text()).toBe('4New names')
-		expect(wrapper.find('.new-names__empty').text()).toBe('Choose a folder to see the new names.')
+		expect(wrapper.findAll('.move-steps__step').map((step) => step.text())).toEqual(['1Destination', '2New names', '3Confirm'])
+		expect(current()).toBe('1Destination')
+		expect(wrapper.find('.move-destination').exists()).toBe(true)
+		expect(wrapper.find('.move-names').exists()).toBe(false)
+		expect(buttonOf(wrapper, 'Back')).toBeUndefined()
+		expect(confirmButton(wrapper).text()).toBe('Next: new names')
+
+		await confirmButton(wrapper).trigger('click')
+		expect(current()).toBe('2New names')
+		expect(wrapper.find('.move-destination').exists()).toBe(false)
+		expect(confirmButton(wrapper).text()).toBe('Next: confirm')
+		await confirmButton(wrapper).trigger('click')
+		expect(current()).toBe('3Confirm')
+		expect(confirmButton(wrapper).text()).toBe('Move 3 files')
+
+		await buttonOf(wrapper, 'Back').trigger('click')
+		expect(current()).toBe('2New names')
+		await wrapper.findAll('.move-steps__step')[0]!.trigger('click')
+		expect(current()).toBe('1Destination')
+		expect(moving.target.value).toBe('/Out')
+		expect(moving.job.code.value).toBe('Zoo')
+		wrapper.unmount()
+	})
+
+	// spec: MOVE-004.30
+	it('says nothing before Next, then names the missing folder and opens its step', async () => {
+		const { wrapper, moving, sent } = await openOnTwo('{name}.{ext}', [])
+		moving.go(2)
+		await flushPromises()
+		expect(wrapper.find('.move-dialog__missing').exists()).toBe(false)
+
+		await confirmButton(wrapper).trigger('click')
+
+		expect(sent).toEqual([])
+		expect(wrapper.find('.move-steps [aria-current="step"]').text()).toBe('1Destination')
+		expect(wrapper.find('.move-dialog__missing').text()).toBe('Choose a folder first.')
 		wrapper.unmount()
 	})
 })
 
-describe('MoveDialogs: name template', () => {
+describe('MoveDialogs: folder pattern', () => {
 	// spec: MOVE-004.25
-	it('offers the presets and Custom, shows the first photo\'s example and follows a preset', async () => {
+	it('offers the folder presets with their example for the first photo and follows one', async () => {
 		const { wrapper, moving } = await openOnTwo()
 
-		expect(presets(wrapper).map((chip) => [chip.text(), chip.attributes('aria-checked')])).toEqual([
-			['By day and job', 'false'],
-			['By job', 'false'],
-			['By day', 'false'],
-			['Job and number', 'false'],
-			['Keep names', 'true'],
-			['Custom', 'false'],
+		expect(wrapper.findAll('.move-folder__preset').map((row) => [row.find('.move-folder__label').text(), row.find('.move-folder__example').text(), row.find('input').element.checked])).toEqual([
+			['Year / Day and job', '1970/1970-01-01_Zoo/', false],
+			['Year / Month / Job', '1970/01/Zoo/', false],
+			['Job only', 'Zoo/', false],
+			['Directly in this folder', '', true],
 		])
-		expect(wrapper.find('.move-template__example').text()).toBe('IMG_1.JPG')
-
-		await presetOf(wrapper, 'By job').trigger('click')
-		moving.choose('/Out')
+		await folderPreset(wrapper, 'Job only').find('input').setValue(true)
 		await flushPromises()
 
-		expect(presetOf(wrapper, 'By job').attributes('aria-checked')).toBe('true')
-		expect(wrapper.find('.move-template__example').text()).toBe('Zoo/19700101_Zoo_1.JPG')
-		expect(wrapper.findAll('.move-template__example .move-template__job').map((job) => job.text())).toEqual(['Zoo', 'Zoo'])
-		expect(wrapper.findAll('.new-name__new').map((name) => name.text())).toEqual(['19700101_Zoo_1', '19700101_Zoo_2'])
-		wrapper.unmount()
-	})
-
-	// spec: MOVE-004.25
-	it('remembers the template for the next move unless the switch is turned off', async () => {
-		const { wrapper, moving } = await openOnTwo()
-		const remember = wrapper.find<HTMLInputElement>('.move-template__remember input')
-
-		expect(wrapper.find('.move-template__remember').text()).toBe('Remember as my template for the next move')
-		expect(remember.element.checked).toBe(true)
-		await remember.setValue(false)
-
-		expect(moving.template.remember.value).toBe(false)
+		expect(moving.template.folder.value).toBe('{job}')
+		expect(wrapper.findAll('.move-landing__name').map((name) => name.text())).toEqual(['Out', 'Zoo'])
 		wrapper.unmount()
 	})
 
 	// spec: MOVE-004.26
-	it('edits a custom template, a token at the caret or before .{ext}, and previews three photos', async () => {
-		const mounted = mountDialogs({ template: '{name}.{ext}' })
-		const { wrapper, moving, pictures } = mounted
-		moving.open(pictures.value)
+	it('edits the folder pattern under Advanced, names its problem and says it on Next', async () => {
+		const { wrapper, moving } = await openOnTwo()
+		const advanced = wrapper.find('.move-folder__advanced')
+		expect(advanced.find('summary').text()).toBe('Advanced: edit the folder pattern')
+
+		await advanced.find<HTMLInputElement>('.move-folder__field').setValue('{job}/')
 		await flushPromises()
 
-		await presetOf(wrapper, 'Custom').trigger('click')
-		expect(presetOf(wrapper, 'Custom').attributes('aria-checked')).toBe('true')
-		expect(field(wrapper).element.value).toBe('{name}.{ext}')
+		expect(wrapper.find('.move-folder__custom').text()).toBe('Custom pattern in use')
+		expect(advanced.find('[role="alert"]').text()).toContain('^')
+		await confirmButton(wrapper).trigger('click')
+		expect(moving.step.value).toBe(1)
+		expect(wrapper.find('.move-dialog__missing').text()).toBe('Fix the folder pattern first.')
+		wrapper.unmount()
+	})
+})
+
+describe('MoveDialogs: file pattern', () => {
+	// spec: MOVE-004.25
+	it('offers the file presets and Custom pattern and follows a preset in the new names', async () => {
+		const { wrapper, moving } = await openOnTwo()
+		moving.go(2)
+		await flushPromises()
+
+		expect(wrapper.findAll('.move-template__chip').map((chip) => [chip.text(), chip.attributes('aria-checked')])).toEqual([
+			['Date, time, job, number', 'false'],
+			['Keep names', 'true'],
+			['Job and sequence', 'false'],
+			['Custom pattern', 'false'],
+		])
+		await presetOf(wrapper, 'Job and sequence').trigger('click')
+		await flushPromises()
+
+		expect(presetOf(wrapper, 'Job and sequence').attributes('aria-checked')).toBe('true')
+		expect(wrapper.findAll('.new-name__new').map((name) => name.text())).toEqual(['Zoo_001_1', 'Zoo_002_2'])
+		expect(wrapper.findAll('.new-name__job').map((job) => job.text())).toEqual(['Zoo', 'Zoo'])
+		wrapper.unmount()
+	})
+
+	// spec: MOVE-004.26
+	it('puts a token at the caret or before .{ext}, and names a / in the file pattern on Next', async () => {
+		const { wrapper, moving } = await openOnTwo()
+		moving.go(2)
+		await flushPromises()
+		await presetOf(wrapper, 'Custom pattern').trigger('click')
 		const token = (text: string) => wrapper.findAll('.move-template__token').find((chip) => chip.text() === text)!
 
+		expect(field(wrapper).element.value).toBe('{name}.{ext}')
 		field(wrapper).element.setSelectionRange(6, 6)
 		await token('{number}').trigger('click')
 		expect(field(wrapper).element.value).toBe('{name}{number}.{ext}')
@@ -91,31 +142,27 @@ describe('MoveDialogs: name template', () => {
 		await token('{job}').trigger('click')
 		expect(field(wrapper).element.value).toBe('{name}{number}{job}.{ext}')
 
-		await field(wrapper).setValue('{name}_{seq:2}.{ext}')
-		expect(wrapper.findAll('.move-template__preview li').map((row) => row.text())).toEqual([
-			'IMG_1IMG_1_01.JPGIMG_1_01.CR3',
-			'IMG_2IMG_2_02.JPG',
-			'sunsetsunset_03.JPG',
-		])
+		await field(wrapper).setValue('a/{name}.{ext}')
+		await flushPromises()
+		expect(wrapper.find('.move-names [role="alert"]').text()).toBe('a/{name}.{ext}\n ^ A file name cannot contain /; use the folder pattern')
+		expect(wrapper.find('.new-names__empty').text()).toBe('Fix the file name pattern to see the new names.')
+		await confirmButton(wrapper).trigger('click')
+		expect(moving.step.value).toBe(2)
+		expect(wrapper.find('.move-dialog__missing').text()).toBe('Fix the file name pattern first.')
 		wrapper.unmount()
 	})
 
-	// spec: MOVE-004.26
-	it('shows an invalid template with a caret under its problem and names it when Move is pressed', async () => {
+	// spec: MOVE-004.25
+	it('remembers the patterns unless the switch on Confirm is turned off', async () => {
 		const { wrapper, moving } = await openOnTwo()
-		await presetOf(wrapper, 'Custom').trigger('click')
-		moving.choose('/Out')
+		moving.go(3)
 		await flushPromises()
+		const remember = wrapper.find<HTMLInputElement>('.move-confirm__remember input')
 
-		await field(wrapper).setValue('{name} .{ext}')
-		await flushPromises()
+		expect(remember.element.checked).toBe(true)
+		await remember.setValue(false)
 
-		expect(wrapper.find('[role="alert"]').text()).toBe('{name} .{ext}\n      ^ Whitespace is not allowed; use - or _')
-		expect(wrapper.find('.move-template__preview').exists()).toBe(false)
-		expect(wrapper.find('.new-names__empty').text()).toBe('Fix the name template to see the new names.')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeUndefined()
-		await confirmButton(wrapper).trigger('click')
-		expect(wrapper.find('.move-dialog__missing').text()).toBe('Fix the name template first.')
+		expect(moving.template.remember.value).toBe(false)
 		wrapper.unmount()
 	})
 })
