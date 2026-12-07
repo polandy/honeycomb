@@ -46,9 +46,17 @@ without changing anything, and moves them to the trash bin only after the user c
   would not keep is never deleted for good. Files of one name go to the trash bin in different
   seconds (ADR 0037). `409` when the trash bin app is off for the user, `400` for a malformed
   request; nothing is touched then.
-- The page sends the sidecars in requests of at most 500 and then says *N moved to the trash bin,
-  M skipped*; the skipped ones are listed with their path and reason. A failed request stops the
-  run; the sidecars not sent count as skipped.
+- The page sends the sidecars in requests sized to answer well inside a server's time limit:
+  Nextcloud's own move into the trash bin takes about 75 ms per sidecar (measured 2026-12-07), so
+  500 in one request ran 37 s and a proxy's or PHP's limit cut it off. The first request carries
+  25 sidecars; one answered within 5 s doubles the next, one over 15 s halves it, between 25 and 500.
+  A `429` is waited out for its `Retry-After`, at most 60 s, and sent again. A failed request is
+  sent once more, and the requests after it start again at 25; a second failure stops the run.
+- Then the page says *N moved to the trash bin, M skipped*: the skipped ones are those the server
+  answered with another result, listed with their path and reason. After a stopped run it also says
+  how many sidecars got no answer, the failed request's and those never sent; they are never counted
+  as skipped. A retried request's sidecars that its lost first answer had already moved come back
+  `notFound`.
 
 ## Acceptance criteria
 
@@ -135,19 +143,36 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Then** the page shows each folder with its count and size, each file, and the total count and
   size
 
-### XMP-009.12 – The page reports what was moved and what was skipped
+### XMP-009.12 – The page reports what was moved, what was skipped and what got no answer
 
 - **Given** a confirmed list of which the server trashes some and skips others, or whose second
-  request fails
+  request fails twice
 - **When** the move is through
-- **Then** the page says how many moved to the trash bin and how many were skipped, and lists each
-  skipped sidecar with its reason; after a failed request, the sidecars not sent count as skipped
+- **Then** the page says how many moved to the trash bin and how many the server skipped, and lists
+  each skipped sidecar with its reason; after the failed request, the sidecars without an answer
+  are counted on their own, never as skipped
 
 ### XMP-009.13 – The page opens from the navigation
 
 - **Given** the app
 - **When** the user opens the navigation
 - **Then** *Orphaned sidecars* is listed after *Statistics* and opens the page
+
+### XMP-009.15 – A library-sized move answers request by request inside the time limit
+
+- **Given** 2,000 orphaned sidecars, a server that moves one in 75 ms and cuts off a request after
+  30 s
+- **When** the user moves them to the trash bin
+- **Then** the first request carries 25, each answered within 5 s doubles the next, one over 15 s
+  halves it, no request reaches the limit, and all 2,000 are moved
+
+### XMP-009.16 – A limited or failed request is sent again
+
+- **Given** a move whose first request fails or answers `429` with `Retry-After`
+- **When** the move goes on
+- **Then** a `429` is sent again after its wait, at most 60 s, as often as it comes; a failed request
+  is sent once more and, if it answers, the run goes on from 25 sidecars per request; a request that
+  fails twice stops the run
 
 ## Out of scope
 
@@ -161,3 +186,4 @@ without changing anything, and moves them to the trash bin only after the user c
 |---|---|
 | 2026-11-21 | Created with the feature (owner request for 0.2.0). |
 | 2026-12-04 | A trash of an orphaned sidecar waits for a lock (XMP-009.14, review 2026-12-02 B7) |
+| 2026-12-07 | Requests sized by their answer time, a `429` waited out, a failed request sent once more, the sidecars without an answer counted apart from the skipped (XMP-009.12, .15, .16; owner task 229) |

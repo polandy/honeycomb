@@ -16,6 +16,23 @@ export interface ChunkLimits {
 /** 5 pictures first, doubling up to 50, and the endpoints' 500 files, so a request ends well inside a timeout and the count moves early (ADR 0029). */
 export const CHUNK_LIMITS: ChunkLimits = { first: 5, pictures: 50, files: 500 }
 
+/** A request size that adapts to the answer time: `first` to start, doubled after an answer within `fastMs`, halved after one over `slowMs`, never below `first` nor above `most`. */
+export interface AdaptiveBatches {
+	readonly first: number
+	readonly most: number
+	readonly fastMs: number
+	readonly slowMs: number
+}
+
+/** A request of these answers well inside a 30 s server limit at the measured 75 ms per trashed file (XMP-009.15). */
+export const ADAPTIVE_BATCHES: AdaptiveBatches = { first: 25, most: CHUNK_LIMITS.files, fastMs: 5_000, slowMs: 15_000 }
+
+/** The size of the next request after one of `size` answered in `elapsedMs`. */
+export function nextBatchSize(size: number, elapsedMs: number, batches: AdaptiveBatches = ADAPTIVE_BATCHES): number {
+	const next = elapsedMs < batches.fastMs ? size * 2 : elapsedMs > batches.slowMs ? Math.floor(size / 2) : size
+	return Math.min(batches.most, Math.max(batches.first, next))
+}
+
 /** Trash requests start at 1 picture and stay at 10, 3 in flight: Nextcloud's own delete costs 50–90 ms a file, so the count moves within a second and often (ADR 0029). */
 export const TRASH_CHUNK_LIMITS: ChunkLimits = { first: 1, pictures: 10, files: 500, inFlight: 3 }
 
