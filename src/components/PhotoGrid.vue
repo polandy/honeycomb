@@ -42,6 +42,7 @@ const props = withDefaults(defineProps<PhotoGridProps>(), {
 	trashMarkOf: () => null,
 	badgesOf: () => null,
 	unsaved: null,
+	inFlight: () => new Set(),
 	busy: false,
 	fileNames: false,
 	touch: () => window.matchMedia('(pointer: coarse)').matches,
@@ -270,6 +271,7 @@ defineExpose({
 							:decision="props.decisionOf(picture)"
 							:tags="props.tagsOf(picture).length"
 							:unsaved="picture === props.unsaved"
+							:inFlight="props.inFlight.has(picture)"
 							:readOnly="props.readOnly(picture)"
 							:trashMark="props.trashMarkOf(picture)"
 							:badges="props.badgesOf(picture)"

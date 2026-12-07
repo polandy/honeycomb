@@ -58,6 +58,8 @@ export interface PhotoGridProps {
 	busy?: boolean
 	/** The picture whose sidecar writes still wait (XMP-003.28). */
 	unsaved?: Picture<SourceEntry> | null
+	/** The pictures a running move holds, which the tiles dim (MOVE-004.41). */
+	inFlight?: ReadonlySet<Picture<SourceEntry>>
 	/** Shows a name bar above each tile (GRID-004.4). */
 	fileNames?: boolean
 	/** Whether the pointer is coarse, so the name bar offers the ⓘ button (GRID-004.12). */

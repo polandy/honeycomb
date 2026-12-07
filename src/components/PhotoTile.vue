@@ -56,6 +56,8 @@ const props = withDefaults(defineProps<{
 	tags?: number
 	/** Whether the picture's sidecar writes still wait (XMP-003.28). */
 	unsaved?: boolean
+	/** Whether a move runs on the picture, which dims it (MOVE-004.41). */
+	inFlight?: boolean
 	/** Whether the user may not change the picture, which the lock shows (GRID-001.20). */
 	readOnly?: boolean
 	/** Whether the name bar above the photo shows the base name (GRID-004.4). */
@@ -76,6 +78,7 @@ const props = withDefaults(defineProps<{
 	tags: 0,
 	unsaved: false,
 	trashMark: null,
+	inFlight: false,
 	readOnly: false,
 	nameBar: false,
 	infoButton: false,
@@ -230,8 +233,9 @@ onBeforeUnmount(() => {
 <template>
 	<div
 		class="photo-tile"
-		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'photo-tile--trashing': props.trashMark === 'pending' || props.trashMark === 'current', 'photo-tile--rejected': props.decision.flag === 'rejected', 'skeleton-tile': waiting }"
+		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'photo-tile--trashing': props.trashMark === 'pending' || props.trashMark === 'current', 'photo-tile--rejected': props.decision.flag === 'rejected', 'photo-tile--in-flight': props.inFlight, 'skeleton-tile': waiting }"
 		:aria-label="label"
+		:aria-busy="props.inFlight ? true : undefined"
 		data-tip-hover-only
 		:aria-selected="props.selecting ? props.selected : undefined">
 		<div

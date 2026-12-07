@@ -7,14 +7,14 @@ import type { MoveReport } from '../logic/move-report.ts'
 import type { MoveMissing, MoveStep } from '../logic/move-steps.ts'
 import type { NewNamesFilter } from '../logic/new-names.ts'
 import type { Picture } from '../logic/pairing.ts'
-import type { SendProgress } from '../logic/request-chunks.ts'
+import type { RunEnd } from '../shared/feedback.ts'
 import type { MoveFlowContext } from './move-flow-context.ts'
 
 import { computed, ref, shallowRef, toRaw } from 'vue'
 import { TrashBinOffError } from '../api/index.ts'
 import { browserOffset, inViewOrder, moveCounts, nameCandidates } from '../logic/move-candidates.ts'
 import { landingSegments } from '../logic/move-landing.ts'
-import { mergeMoveReports, permanentPlan, unkeptReplaces } from '../logic/move-permanent.ts'
+import { mergeMoveReports, permanentPlan, retryPlan, unkeptReplaces } from '../logic/move-permanent.ts'
 import { moveRequest, planMove } from '../logic/move-plan.ts'
 import { MOVE_STOPS, moveReport, undoneEntries, undoRequest } from '../logic/move-report.ts'
 import { advance, preselectedTarget } from '../logic/move-steps.ts'
@@ -23,14 +23,16 @@ import { parseNameTemplate } from '../logic/name-template/parse.ts'
 import { FOLDER_PRESETS, joinTemplate } from '../logic/name-template/patterns.ts'
 import { sendInChunks, stoppedResults } from '../logic/request-chunks.ts'
 import { followReplaced } from '../logic/trash-report.ts'
+import { noAnswerText, stoppedText } from '../shared/feedback-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t, uiLanguage } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { reloadAction } from '../shared/reload-action.ts'
 import { useJobCode } from './job-code.ts'
+import { useMoveRun } from './move-run.ts'
 import { useMoveTarget } from './move-target.ts'
 import { useMoveTemplate } from './move-template.ts'
-import { movedBackText, movedText, moveFailedText } from './move-text.ts'
+import { movedBackText, movedOfText, movedText, moveFailedText, movingRunsText } from './move-text.ts'
 
 type Pictures = readonly Picture<ListingEntry>[]
 
@@ -42,7 +44,13 @@ export function useMoveFlow(context: MoveFlowContext) {
 	const filter = ref<NewNamesFilter>('all')
 	const report = shallowRef<MoveReport | null>(null)
 	const busy = ref(false)
-	const progress = shallowRef<SendProgress | null>(null)
+	let held: MoveReport | null = null
+	let last: { plan: readonly PlannedPicture[], to: string, listing: unknown } | null = null
+	const run = useMoveRun({ open: () => {
+		report.value = held
+		held = null
+	} })
+	const { progress } = run
 	const warning = shallowRef<UnkeptReplace[] | null>(null)
 	let pending: { done: MoveReport, plan: readonly PlannedPicture[], to: string, listing: unknown } | null = null
 
@@ -90,6 +98,10 @@ export function useMoveFlow(context: MoveFlowContext) {
 	/** Opens the dialog on the pictures in view order, if any. */
 	function open(chosen: Pictures) {
 		if (chosen.length === 0) {
+			return
+		}
+		if (run.state.value !== null) {
+			context.toast(movingRunsText())
 			return
 		}
 		pictures.value = inViewOrder(chosen, context.view())
@@ -158,13 +170,15 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Closes the dialog and says why nothing moved. */
 	function fail(error: unknown) {
+		const said = moveFailedText(error)
+		run.end('failed', said)
 		close()
-		context.error(moveFailedText(error), error instanceof TrashBinOffError ? null : reloadAction(context.reload))
+		context.error(said, error instanceof TrashBinOffError ? null : reloadAction(context.reload))
 	}
 
 	/** Sends the pictures in chunks; throws when the first request fails, logs a later failure (ADR 0029). */
 	async function send(request: readonly (readonly MoveRequestFile[])[], what: string, onProgress: (done: number) => void = () => {}, move = context.move) {
-		const sent = await sendInChunks(request, move, onProgress, context.chunks)
+		const sent = await sendInChunks(request, move, onProgress, context.chunks, { stopped: () => run.state.value === 'stopping' })
 		if (sent.failure !== null && sent.answers.length === 0) {
 			throw sent.failure.error
 		}
@@ -180,9 +194,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		const request = moveRequest(planned, permanent)
 		const record = context.record
 		record?.start(request.flat().map(({ fileId }) => fileId))
-		const answered = await send(request, 'move', (count) => {
-			progress.value = { done: count, total: request.length }
-		}, async (chunk) => {
+		const answered = await send(request, 'move', run.tick, async (chunk) => {
 			const answers = await context.move(chunk)
 			record?.answered(answers)
 			return answers
@@ -194,6 +206,11 @@ export function useMoveFlow(context: MoveFlowContext) {
 		return done
 	}
 
+	/** The pictures a plan sends, which the grid dims while they are in flight. */
+	function pictureSet(planned: readonly PlannedPicture[]) {
+		return new Set(candidates.value.filter((_, index) => planned[index]?.sent === true).map((each) => each.picture))
+	}
+
 	/** Sends the plan; warns first about a replace the trash bin would not keep (ADR 0048), else finishes. */
 	async function confirm() {
 		if (!passes(4) || !ready.value) {
@@ -202,10 +219,13 @@ export function useMoveFlow(context: MoveFlowContext) {
 		busy.value = true
 		const to = target.value!
 		const listing = context.listing?.()
+		const first = plan.value!
+		run.begin(pictureSet(first), first.filter((picture) => picture.sent).length, to)
 		try {
 			await context.flush()
 			refresh()
 			const planned = plan.value!
+			last = { plan: planned, to, listing }
 			const done = await sendPlan(planned)
 			close()
 			const unkept = unkeptReplaces(planned, done)
@@ -220,7 +240,31 @@ export function useMoveFlow(context: MoveFlowContext) {
 			fail(error)
 		} finally {
 			busy.value = false
-			progress.value = null
+			run.clear()
+		}
+	}
+
+	/** Sends the failed and unsent files of the report again, as a run in the background, and finishes with both reports. */
+	async function retry() {
+		const done = report.value ?? held
+		if (busy.value || last === null || done === null || done.failed.length === 0) {
+			return
+		}
+		const { plan: planned, to, listing } = last
+		const again = retryPlan(planned, done)
+		report.value = null
+		held = null
+		busy.value = true
+		run.begin(new Set(again.flatMap((picture) => picture.files.map(({ file }) => file.picture))), again.length, to, true)
+		try {
+			finish(mergeMoveReports(done, await sendPlan(again)), to, listing)
+		} catch (error) {
+			logger.error('Could not move the failed files again', { error })
+			finish(done, to, listing)
+			fail(error)
+		} finally {
+			busy.value = false
+			run.clear()
 		}
 	}
 
@@ -232,16 +276,18 @@ export function useMoveFlow(context: MoveFlowContext) {
 		busy.value = true
 		const { done, plan: planned, to, listing } = pending
 		const unkept = warning.value!
+		const again = permanentPlan(planned, unkept)
+		run.begin(new Set(), again.length, to)
 		try {
-			const again = await sendPlan(permanentPlan(planned, unkept), new Set(unkept.map(({ file }) => file.entry.fileId)))
-			finish(mergeMoveReports(done, again), to, listing)
+			const resent = await sendPlan(again, new Set(unkept.map(({ file }) => file.entry.fileId)))
+			finish(mergeMoveReports(done, resent), to, listing)
 		} catch (error) {
 			logger.error('Could not replace the files permanently', { error })
 			finish(done, to, listing)
 			fail(error)
 		} finally {
 			busy.value = false
-			progress.value = null
+			run.clear()
 		}
 	}
 
@@ -253,15 +299,41 @@ export function useMoveFlow(context: MoveFlowContext) {
 		finish(pending.done, pending.to, pending.listing)
 	}
 
-	/** Remembers the target, keeps a report with failures and toasts the move with *Undo*. */
+	/** Remembers the target, ends the run done, partial, stopped or failed, and says so with *Undo* where the way back exists (MOVE-004.40). */
 	function finish(done: MoveReport, to: string, listing: unknown) {
 		pending = null
 		warning.value = null
 		if (done.moved.length > 0) {
 			context.updateSettings({ moveRecent: addRecent(context.settings().moveRecent, to), ...job.remembered(), ...template.remembered() })
 		}
-		report.value = done.failed.length > 0 ? done : null
-		context.toast(movedText(done, to), done.moved.length > 0 ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(undo(done, listing), 'Could not undo the move') } : null)
+		const undoing = done.moved.length > 0 ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(undo(done, listing), 'Could not undo the move') } : null
+		const ended = endOf(done)
+		if (ended === 'done') {
+			report.value = null
+			context.toast(movedText(done, to), undoing)
+			run.end(ended, movedText(done, to))
+			return
+		}
+		const unanswered = done.failed.some(({ result }) => result === 'noAnswer')
+		const said = ended === 'stopped' ? stoppedText(movedOfText(done.pictures, last?.plan.filter((picture) => picture.sent).length ?? run.total(), to)) : movedText(done, to)
+		if (run.background.value) {
+			held = done
+		} else {
+			report.value = done
+		}
+		context.error(unanswered ? `${said}. ${noAnswerText()}` : said, unanswered ? reloadAction(context.reload) : undoing)
+		run.end(ended, said)
+	}
+
+	/** How a move ended: stopped when Stop left files unsent, failed when nothing moved, else partial. */
+	function endOf(done: MoveReport): RunEnd {
+		if (done.failed.length === 0) {
+			return 'done'
+		}
+		if (run.stopped() && done.failed.some(({ result }) => result === 'notSent')) {
+			return 'stopped'
+		}
+		return done.moved.length === 0 ? 'failed' : 'partial'
 	}
 
 	/** Moves the files of the move back and shows them again, if the listing is still the one they left. */
@@ -296,7 +368,24 @@ export function useMoveFlow(context: MoveFlowContext) {
 		warning,
 		busy,
 		progress,
-		job,
+		state: run.state,
+		runText: run.text,
+		inFlight: run.inFlight,
+		job: run.job,
+		stop: run.stop,
+		/** Closes the dialog and lets the running move go on as a job (MOVE-004.39). */
+		background: () => {
+			if (run.state.value !== null) {
+				run.background.value = true
+				close()
+			}
+		},
+		retry,
+		/** Why a move cannot start now: one runs already. */
+		blockedReason: computed(() => (run.state.value === null ? null : movingRunsText())),
+		/** Why an action on the pictures must wait: a photo is in flight. */
+		conflict: (chosen: Pictures) => (chosen.some((picture) => run.inFlight.value.has(picture)) ? movingRunsText() : null),
+		jobCode: job,
 		template,
 		probing: moving.probing,
 		ready,

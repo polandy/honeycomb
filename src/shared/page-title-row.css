@@ -7,7 +7,7 @@
 	--honeycomb-page-width: 1040px;
 }
 
-/* The title row is as tall as the toggle's row; the title steps aside only where the floating toggle does not fit in the margin. */
+/* The title row is as tall as the toggle's row; the title steps aside only where the floating toggle does not fit in the margin, beside an open navigation too. */
 .page-title-row {
 	display: flex;
 	align-items: center;
@@ -31,13 +31,6 @@
 
 .page-title-row--page-width {
 	--page-title-width: var(--honeycomb-page-width);
-}
-
-/* From 1024 px the open navigation sits beside the content, and its toggle on the navigation's edge. */
-@media (min-width: 1024px) {
-	.app-navigation:not(.app-navigation--closed) ~ .app-content .page-title-row {
-		padding-inline-start: calc(4 * var(--default-grid-baseline));
-	}
 }
 
 /* A scrolling page keeps its title row, and with it the toggle's gutter, above the content. */

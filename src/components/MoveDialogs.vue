@@ -10,11 +10,13 @@ import type { MoveMissing, MoveStep } from '../logic/move-steps.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 
 import { computed } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import MoveConfirm from './MoveConfirm.vue'
 import MoveDestination from './MoveDestination.vue'
 import MoveFileNames from './MoveFileNames.vue'
+import RunProgress from './RunProgress.vue'
 import TrashFileList from './TrashFileList.vue'
 import { createFolder as apiCreateFolder, listFolders as apiListFolders } from '../api/index.ts'
 import { imageUrl as apiImageUrl } from '../api/listing.ts'
@@ -49,6 +51,9 @@ const STEPS: readonly { step: MoveStep, label: () => string }[] = [
 	{ step: 3, label: () => t('honeycomb', 'Confirm') },
 ]
 const confirmLabel = computed(() => {
+	if (flow.busy.value) {
+		return t('honeycomb', 'Moving…')
+	}
 	if (flow.step.value === 1) {
 		return t('honeycomb', 'Next: new names')
 	}
@@ -66,10 +71,6 @@ const MISSING_TEXT: Record<MoveMissing, () => string> = {
 	folder: () => t('honeycomb', 'Fix the folder pattern first.'),
 	file: () => t('honeycomb', 'Fix the file name pattern first.'),
 }
-const sending = computed(() => {
-	const progress = flow.progress.value
-	return progress === null ? '' : n('honeycomb', '{done} of {total} photo sent', '{done} of {total} photos sent', progress.total, { done: formatNumber(progress.done), total: formatNumber(progress.total) }, PLAIN_TEXT)
-})
 const unkept = computed(() => flow.warning.value?.length ?? 0)
 const reportRows = computed(() => (flow.report.value?.failed ?? []).map(({ file, result }) => ({ file, reason: moveFailureReason(result) })))
 const reportStats = computed(() => {
@@ -112,7 +113,6 @@ function onKey(event: KeyboardEvent) {
 		v-if="flow.pictures.value !== null"
 		:title="n('honeycomb', 'Move {count} photo', 'Move {count} photos', pictures, { count: formatNumber(pictures) }, PLAIN_TEXT)"
 		:confirmLabel="confirmLabel"
-		:progress="flow.progress.value"
 		:confirmDisabled="confirmDisabled"
 		:container="props.container"
 		:back="flow.step.value > 1 && !flow.busy.value"
@@ -121,9 +121,24 @@ function onKey(event: KeyboardEvent) {
 		@back="flow.back()"
 		@cancel="flow.close()"
 		@confirm="onConfirm()">
+		<template v-if="flow.state.value !== null" #actions>
+			<RunProgress
+				class="move-run"
+				:label="t('honeycomb', 'Moving photos')"
+				:state="flow.state.value"
+				:done="flow.progress.value?.done ?? 0"
+				:total="flow.progress.value?.total ?? null"
+				unit="photos"
+				:text="flow.runText.value"
+				stoppable
+				@stop="flow.stop()" />
+			<NcButton variant="tertiary" @click="flow.background()">
+				{{ t('honeycomb', 'Run in background') }}
+			</NcButton>
+		</template>
 		<div class="move-dialog" @keydown="onKey">
-			<p v-if="flow.busy.value" class="move-sending" role="status">
-				{{ sending }} {{ t('honeycomb', 'Closing or reloading the window asks first while the move runs.') }}
+			<p v-if="flow.busy.value" class="move-sending">
+				{{ t('honeycomb', 'Closing or reloading the window asks first while the move runs.') }}
 			</p>
 			<template v-else>
 				<nav class="move-steps" :aria-label="t('honeycomb', 'Steps')">
@@ -162,7 +177,6 @@ function onKey(event: KeyboardEvent) {
 			: n('honeycomb', '{count} file cannot be replaced', '{count} files cannot be replaced', unkept, { count: formatNumber(unkept) }, PLAIN_TEXT)"
 		:confirmLabel="!props.permanentDelete ? t('honeycomb', 'Close') : flow.busy.value ? t('honeycomb', 'Replacing permanently…') : t('honeycomb', 'Replace permanently')"
 		:confirmDisabled="flow.busy.value"
-		:progress="flow.progress.value"
 		:container="props.container"
 		:cancel="props.permanentDelete"
 		:danger="props.permanentDelete"
@@ -189,6 +203,11 @@ function onKey(event: KeyboardEvent) {
 		:container="props.container"
 		wide
 		@confirm="flow.closeReport()">
+		<template #actions>
+			<NcButton variant="secondary" @click="fireAndLog(flow.retry(), 'Could not move the failed files again')">
+				{{ t('honeycomb', 'Retry') }}
+			</NcButton>
+		</template>
 		<DeleteStats :stats="reportStats" />
 		<TrashFileList :rows="reportRows" :folderSet="props.folderSet" :label="t('honeycomb', 'Files that failed')" />
 		<p>{{ t('honeycomb', 'The failed files stay where they were and in the grid.') }}</p>
@@ -198,6 +217,11 @@ function onKey(event: KeyboardEvent) {
 <style scoped src="./move-dialogs.css" />
 
 <style>
+.move-run {
+	flex: 1;
+	min-width: 0;
+}
+
 /* Unscoped: the panel is teleported out of this component; on a phone the move dialog is a full-height sheet (MOVE-004.24). */
 @media only screen and (max-width: 520px) {
 	.modal-panel--sheet.modal-mask:has(.move-dialog) .modal-wrapper .modal-container {

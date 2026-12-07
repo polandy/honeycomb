@@ -235,6 +235,7 @@ const setName = computed(() => {
 				:clearable="props.tasks.clearable"
 				:xmpToWrite="props.tasks.xmpToWrite"
 				:movable="props.tasks.movable"
+				:moveBlocked="props.tasks.moveBlocked"
 				:allMovable="props.tasks.allMovable"
 				:moveFiltered="props.view.activeFilters > 0"
 				:resumeName="props.tasks.resumeName"

@@ -63,6 +63,7 @@ const toolbarTasks = computed<ToolbarTasks>(() => ({
 	clearable: cull.clearable.value,
 	xmpToWrite: xmpExport.count.value,
 	movable: movable.value.length,
+	moveBlocked: moving.blockedReason.value,
 	allMovable: pictures.value.length,
 	resumeName: resume.resumeName.value,
 	resumeOffered: resume.offered.value,
@@ -175,6 +176,7 @@ defineExpose({ grid, filterBar })
 			:openSeries="cull.openSeries.value"
 			:busy="cull.seriesLoading.value"
 			:unsaved="unsaved"
+			:inFlight="moving.inFlight.value"
 			:imageUrl="imageUrl"
 			:loads="loads"
 			@update:tileSize="cull.setTileSize"
@@ -200,6 +202,8 @@ defineExpose({ grid, filterBar })
 			:selected="selected.length"
 			:readOnly="selected.length > 0 && selected.every((picture) => cull.writabilityOf(picture) === 'readOnly')"
 			:seriesOffer="offer"
+			:moveBlocked="moving.blockedReason.value"
+			:deleteBlocked="moving.conflict(selected)"
 			:originalsProtected="originalsProtected"
 			@decide="decide($event, selected)"
 			@tag="tagEntry.open(selected)"

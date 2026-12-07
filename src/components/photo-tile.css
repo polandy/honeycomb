@@ -287,6 +287,11 @@
 	opacity: 0.4;
 }
 
+/* A tile a running move holds is dimmed until its answer comes (MOVE-004.41). */
+.photo-tile--in-flight .photo-tile__photo {
+	opacity: 0.5;
+}
+
 /* A tile whose preview failed is dimmed, and its glyph and name stay legible (GRID-001.23). */
 .photo-tile--failed .photo-tile__photo {
 	opacity: 0.6;

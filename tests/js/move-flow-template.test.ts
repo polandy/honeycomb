@@ -54,7 +54,7 @@ describe('useMoveFlow: the patterns per move', () => {
 		moving.open([pair])
 		moving.template.chooseFolder('year-month-job')
 		moving.template.remember.value = false
-		moving.job.type('Zoo')
+		moving.jobCode.type('Zoo')
 		moving.choose('/Out')
 		await flushPromises()
 		await moving.confirm()
@@ -106,13 +106,13 @@ describe('useMoveFlow: the patterns per move', () => {
 	it('adds {job} before .{ext} of the file pattern and shows the sanitised job code', () => {
 		const { moving, pair } = moveFlow(allMoved(), { template: '{name}.{ext}', ...noRecent })
 		moving.open([pair])
-		moving.job.type('Hochzeit Müller')
+		moving.jobCode.type('Hochzeit Müller')
 
-		expect(moving.job.needed.value).toBe(false)
-		expect(moving.job.sanitised.value).toBe('Hochzeit-Mueller')
+		expect(moving.jobCode.needed.value).toBe(false)
+		expect(moving.jobCode.sanitised.value).toBe('Hochzeit-Mueller')
 		moving.template.addJob()
 		expect(moving.template.file.value).toBe('{name}_{job}.{ext}')
-		expect(moving.job.needed.value).toBe(true)
+		expect(moving.jobCode.needed.value).toBe(true)
 	})
 })
 
@@ -127,7 +127,7 @@ describe('useMoveFlow: probing again', () => {
 		expect(probed).toEqual([['/Out/A', '/Out']])
 		moving.setChoice(pair, 'skip')
 
-		moving.job.type('B')
+		moving.jobCode.type('B')
 		await Promise.resolve()
 		expect(moving.probing.value).toBe(true)
 		expect(moving.ready.value).toBe(false)
@@ -148,9 +148,9 @@ describe('useMoveFlow: probing again', () => {
 		expect(probed).toEqual([])
 		expect(moving.plan.value).toBeNull()
 
-		moving.job.type('A')
+		moving.jobCode.type('A')
 		await flushPromises()
-		moving.job.type('A ')
+		moving.jobCode.type('A ')
 		await flushPromises()
 
 		expect(probed).toEqual([['/Out/A', '/Out']])

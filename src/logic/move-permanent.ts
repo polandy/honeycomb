@@ -29,6 +29,15 @@ export function permanentPlan(plan: readonly PlannedPicture[], unkept: readonly 
 	return plan.filter((picture) => picture.sent && picture.files.some(({ file }) => entries.has(file.entry)))
 }
 
+/** The planned pictures with only the failed files of the report, to send again. */
+export function retryPlan(plan: readonly PlannedPicture[], report: MoveReport): PlannedPicture[] {
+	const entries = new Set(report.failed.map(({ file }) => file.entry))
+	return plan.flatMap((picture) => {
+		const files = picture.files.filter(({ file }) => entries.has(file.entry))
+		return picture.sent && files.length > 0 ? [{ ...picture, files }] : []
+	})
+}
+
 /** Both requests of a move as one report; a file sent again counts only by its second result. */
 export function mergeMoveReports(first: MoveReport, second: MoveReport): MoveReport {
 	const resent = new Set([...second.moved, ...second.failed].map(({ file }) => file.entry))

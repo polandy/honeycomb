@@ -6,7 +6,7 @@ import { computed, shallowRef } from 'vue'
 import { isRunEnd } from './feedback.ts'
 
 /** The kinds of background job; at most one job of each kind runs (APP-001.34). */
-export type JobKind = 'similarity' | 'orphaned-sidecars' | 'trash'
+export type JobKind = 'similarity' | 'orphaned-sidecars' | 'move' | 'trash'
 
 /** What the navigation shows of a job: its title, where it is, items done of total and a detail. */
 export interface JobRow {
@@ -27,6 +27,8 @@ export interface Job {
 	readonly pause?: () => void
 	readonly resume?: () => void
 	readonly stop: () => void
+	/** Shows the job's result, where it has no page of its own. */
+	readonly open?: () => void
 	readonly dismiss: () => void
 }
 
@@ -74,6 +76,14 @@ export function useJobs() {
 		pause: (kind: JobKind) => jobOf(kind)?.pause?.(),
 		resume: (kind: JobKind) => jobOf(kind)?.resume?.(),
 		stop: (kind: JobKind) => jobOf(kind)?.stop(),
+		/** Whether the job of `kind` can pause. */
+		canPause: (kind: JobKind) => jobOf(kind)?.pause !== undefined,
+		/** Shows the result of a job that has no page of its own; false when it has none. */
+		open: (kind: JobKind) => {
+			const show = jobOf(kind)?.open
+			show?.()
+			return show !== undefined
+		},
 		dismiss,
 	}
 }

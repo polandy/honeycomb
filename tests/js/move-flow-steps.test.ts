@@ -51,11 +51,11 @@ describe('useMoveFlow: the steps', () => {
 		expect(sent).toEqual([])
 		expect(moving.step.value).toBe(1)
 		expect(moving.notice.value).toBe('target')
-		expect(moving.job.missing.value).toBe(true)
+		expect(moving.jobCode.missing.value).toBe(true)
 
 		moving.choose('/Out')
 		expect(moving.notice.value).toBe('job')
-		moving.job.type('A')
+		moving.jobCode.type('A')
 		expect(moving.notice.value).toBe('file')
 		moving.next()
 		expect(moving.step.value).toBe(2)
@@ -147,7 +147,7 @@ describe('useMoveFlow: failures while sending', () => {
 		expect(moving.progress.value).toBeNull()
 		expect(moving.report.value!.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'failed']])
 		expect(pictures.value.map((picture) => picture.baseName)).toEqual(['IMG_2', 'sunset'])
-		expect(errors).toEqual([])
+		expect(errors).toEqual(['Moved 2 files to Out · 1 failed'])
 	})
 
 	// spec: MOVE-004.32
