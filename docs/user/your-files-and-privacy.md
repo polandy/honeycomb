@@ -50,6 +50,10 @@ database:
 For every user who reaches a photo in a Nextcloud folder it stores the photo's visual hash and, for
 a photo in a series, its sharpness; deleting a user leaves them while the photo exists.
 
+While a move runs, your browser keeps its progress in the tab's session storage: each file's id
+and whether it moved, failed or was not started, no names or paths. A finished move removes it,
+closing the tab clears it, and honeycomb ignores it after a day.
+
 It stores file ids and Immich asset ids, not file names. The Nextcloud log can contain full file
 paths when a sidecar cannot be saved, so remove them before you share a log. Deleting a user
 deletes their honeycomb data. There is no per-user export. `occ app:remove` leaves the tables in

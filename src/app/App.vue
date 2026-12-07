@@ -25,6 +25,7 @@ import ImmichState from '../components/ImmichState.vue'
 import LeaveCullDialog from '../components/LeaveCullDialog.vue'
 import ListFailedState from '../components/ListFailedState.vue'
 import LoupeScreen from '../components/LoupeScreen.vue'
+import MoveInterrupted from '../components/MoveInterrupted.vue'
 import NoFolderState from '../components/NoFolderState.vue'
 import SeriesCompareScreen from '../components/SeriesCompareScreen.vue'
 import SettingsDialog from '../components/SettingsDialog.vue'
@@ -53,6 +54,7 @@ import { useImmichApp } from '../immich/immich-app.ts'
 import { useImmichOnly } from '../immich/immich-only-flow.ts'
 import { connectionLines } from '../immich/immich-text.ts'
 import { locationHash } from '../logic/cull-location.ts'
+import { filesOf } from '../logic/delete-summary.ts'
 import { isListingPicture } from '../logic/listing.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
@@ -61,6 +63,7 @@ import { immichHiddenKeys, protectedHiddenKeys } from '../logic/source-keys.ts'
 import { pictureState } from '../logic/xmp-cache.ts'
 import { useLoupeOpening } from '../loupe/loupe-opening.ts'
 import { useMoveFlow } from '../move/move-flow.ts'
+import { useMoveRecord } from '../move/move-record-flow.ts'
 import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useRestOffer } from '../series/rest-offer.ts'
 import { useSeriesCompare } from '../series/series-compare.ts'
@@ -69,6 +72,7 @@ import { readOnce, useViewState } from '../settings/view-state-flow.ts'
 import { freshCheck } from '../shared/fresh-check-run.ts'
 import { useHotkeys } from '../shared/hotkeys-flow.ts'
 import { useLeaveGuard } from '../shared/leave-guard.ts'
+import { loggedStorage } from '../shared/logged-storage.ts'
 import { useToast } from '../shared/toast.ts'
 import { useBundledSidecars } from '../sidecars/sidecar-bundle.ts'
 import { useSidecarFlow } from '../sidecars/sidecar-flow.ts'
@@ -143,7 +147,8 @@ const xmpExport = useXmpExport(sidecarFlow, { pictures: () => pictures.value.fil
 const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected })
 const { dialog: deleteDialog } = deleting
 cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || deleteDialog.value !== null || deleting.busy.value)
-const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder })
+const moveRecord = useMoveRecord({ store: loggedStorage(props.sessionStorage), user: props.user(), now: props.now, listed: () => pictures.value.flatMap(filesOf) })
+const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, record: moveRecord })
 const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value }, toast.showError)
 const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
@@ -260,6 +265,7 @@ useHotkeys(() => {
 		@openRecent="openRecent"
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
 		@openSettings="settingsOpen = true">
+		<MoveInterrupted :record="moveRecord" :folderSet="folderSet" />
 		<FoldersHome
 			v-show="immichOnly.started.value && home.shown.value && !immichShown && !similarity.shown.value"
 			:home="home"

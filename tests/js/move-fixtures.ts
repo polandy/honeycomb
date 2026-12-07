@@ -6,6 +6,7 @@ import type { MoveResponseFile } from '../../src/logic/move-report.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
 import type { ChunkLimits } from '../../src/logic/request-chunks.ts'
 import type { Settings } from '../../src/logic/settings.ts'
+import type { MoveRecorder } from '../../src/move/move-flow-context.ts'
 import type { ToastAction } from '../../src/shared/toast.ts'
 
 import { ref, shallowRef } from 'vue'
@@ -30,8 +31,8 @@ export const allMoved = (newId = (fileId: number) => fileId): Answer => async (r
 /** The folder below `/Out` a held file `A/IMG_1.JPG` is in. */
 const heldFolder = (name: string) => (name.includes('/') ? `/Out/${name.slice(0, name.lastIndexOf('/'))}` : '/Out')
 
-/** A flow over the pictures of `listed` (the fixture's entries by default), the folder `/Out` holding `held` (a path below it puts the file in that subfolder), folders on the `storages` named (else `/`), with a move endpoint answering `answer`, `recent` targets and the open folder set's `blocked` folders, `flush` writing the waiting sidecars and `current` giving honeycomb's sidecar saves. */
-export function moveFlow(answer: Answer = allMoved(), { held = [] as string[], template = '{name}.{ext}', probe = undefined as (() => Promise<never>) | undefined, chunks = undefined as ChunkLimits | undefined, storages = {} as Record<string, string>, flush = async () => {}, current = (picture: Picture<ListingEntry>) => picture, listed = ENTRIES, recent = ['/Old', '/Fav'], blocked = ['/Trip'] } = {}) {
+/** A flow over the pictures of `listed` (the fixture's entries by default), the folder `/Out` holding `held` (a path below it puts the file in that subfolder), folders on the `storages` named (else `/`), with a move endpoint answering `answer`, `recent` targets and the open folder set's `blocked` folders, `record` keeping its progress, `flush` writing the waiting sidecars and `current` giving honeycomb's sidecar saves. */
+export function moveFlow(answer: Answer = allMoved(), { held = [] as string[], template = '{name}.{ext}', probe = undefined as (() => Promise<never>) | undefined, chunks = undefined as ChunkLimits | undefined, storages = {} as Record<string, string>, flush = async () => {}, current = (picture: Picture<ListingEntry>) => picture, listed = ENTRIES, recent = ['/Old', '/Fav'], blocked = ['/Trip'], record = undefined as MoveRecorder | undefined } = {}) {
 	const entries = shallowRef<ListingEntry[]>(listed)
 	const pictures = shallowRef<Picture<ListingEntry>[]>(pairPictures(listed, DEFAULT_PAIRING_SETTINGS))
 	const settings = shallowRef<Settings>({ ...DEFAULT_SETTINGS, moveFavourites: ['/Fav'], moveRecent: recent, moveTemplate: template })
@@ -86,6 +87,7 @@ export function moveFlow(answer: Answer = allMoved(), { held = [] as string[], t
 		blocked: () => blocked,
 		offset: () => 0,
 		chunks,
+		record,
 	})
 	const [pair, single, sunset] = pictures.value as [Picture<ListingEntry>, Picture<ListingEntry>, Picture<ListingEntry>]
 	return { moving, pictures, entries, settings, toasts, errors, errorActions, reloads, sent, probed, sources, loupe, listing, pair, single, sunset }
