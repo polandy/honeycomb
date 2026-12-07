@@ -29,6 +29,7 @@ final class RelativePathTest extends TestCase {
 		];
 	}
 
+	// spec: APP-004.10
 	#[DataProvider('accepted')]
 	public function testAcceptsAWellFormedPath(mixed $value, string $relative): void {
 		$path = RelativePath::fromRequest($value);
@@ -64,6 +65,7 @@ final class RelativePathTest extends TestCase {
 		];
 	}
 
+	// spec: APP-004.10
 	#[DataProvider('refused')]
 	public function testRefusesAMalformedPathAsBadPath(mixed $value): void {
 		try {
@@ -74,6 +76,7 @@ final class RelativePathTest extends TestCase {
 		}
 	}
 
+	// spec: APP-004.10
 	public function testAPathOfExactly4000BytesIsAccepted(): void {
 		$value = '/' . implode('/', array_fill(0, 800, 'abcd'));
 
@@ -81,12 +84,14 @@ final class RelativePathTest extends TestCase {
 		$this->assertSame(substr($value, 1), RelativePath::fromRequest($value)->value);
 	}
 
+	// spec: APP-004.10
 	public function testAnAbsolutePathNeedsItsLeadingSlash(): void {
 		$this->assertSame('a/b', RelativePath::fromAbsoluteRequest('/a/b')->value);
 		$this->expectException(InvalidRequestException::class);
 		RelativePath::fromAbsoluteRequest('a/b');
 	}
 
+	// spec: APP-004.10
 	public function testAFolderMayBeTheRoot(): void {
 		$this->assertSame('', RelativePath::fromFolderRequest('/')->value);
 		$this->assertSame('', RelativePath::fromFolderRequest('')->value);
@@ -112,6 +117,7 @@ final class RelativePathTest extends TestCase {
 		];
 	}
 
+	// spec: APP-004.10
 	#[DataProvider('badSegments')]
 	public function testRefusesABadSegment(mixed $value): void {
 		try {
@@ -122,6 +128,7 @@ final class RelativePathTest extends TestCase {
 		}
 	}
 
+	// spec: APP-004.10
 	public function testAcceptsASegmentWithDotsAndSpaces(): void {
 		$this->assertSame('01 a..b.', RelativePath::segment('01 a..b.'));
 		$this->assertSame(str_repeat('a', 250), RelativePath::segment(str_repeat('a', 250)));
