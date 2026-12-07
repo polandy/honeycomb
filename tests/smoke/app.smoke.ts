@@ -12,7 +12,7 @@ const APP = '/index.php/apps/honeycomb/'
 const API = `${APP}api/v1`
 
 /** The page's API client: direct, or through the backend behind an SSO proxy. */
-const api = (page: Page) => apiClient(page, smokeTarget().url, backendTarget(smokeTarget()))
+const api = (page: Page) => apiClient(page.request, smokeTarget().url, backendTarget(smokeTarget()))
 const COUNT_TIMEOUT_MS = 120_000
 const BROKEN_NUMBER = /&#|&amp;|&lt;|&quot;|NaN|undefined|\[object/
 const FOLDER_SET_VERSION = 1
@@ -23,8 +23,9 @@ const COUNT_LINE = /^\d[\d,.'\u2019\s\u00a0\u202f]* photos? in \d[\d,.'\u2019\s\
 const test = base.extend<{ writes: string[] }>({
 	writes: [async ({ context, baseURL }, use) => {
 		const attempted: string[] = []
-		await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isBlockedWrite, attempted })
+		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isBlockedWrite, attempted })
 		await use(attempted)
+		await unroute()
 		expect(attempted, 'the smoke suite must not write').toEqual([])
 	}, { auto: true }],
 })
