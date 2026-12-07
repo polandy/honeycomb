@@ -36,13 +36,13 @@ describe('moveReport', () => {
 
 		const report = moveReport(sent, [{ fileId: 1, result: 'trashed' }, { fileId: 2, result: 'notOrphaned' }, { fileId: 3, result: 'changed' }])
 
-		expect(report).toEqual({ trashed: 1, skipped: [{ path: '/P/b.xmp', reason: 'notOrphaned' }, { path: '/P/c.xmp', reason: 'changed' }] })
+		expect(report).toEqual({ trashed: 1, skipped: [{ path: '/P/b.xmp', reason: 'notOrphaned' }, { path: '/P/c.xmp', reason: 'changed' }], notSent: 0 })
 	})
 
 	// spec: XMP-009.12
-	it('counts a sidecar without an answer as not sent', () => {
-		const report = moveReport([sidecar(1, '/P/a.xmp'), sidecar(2, '/P/b.xmp')], [{ fileId: 1, result: 'trashed' }])
+	it('counts a sidecar without an answer as not sent, never as skipped', () => {
+		const report = moveReport([sidecar(1, '/P/a.xmp'), sidecar(2, '/P/b.xmp'), sidecar(3, '/P/c.xmp')], [{ fileId: 1, result: 'trashed' }])
 
-		expect(report).toEqual({ trashed: 1, skipped: [{ path: '/P/b.xmp', reason: 'notSent' }] })
+		expect(report).toEqual({ trashed: 1, skipped: [], notSent: 2 })
 	})
 })

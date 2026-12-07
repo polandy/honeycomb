@@ -25,6 +25,11 @@ export function reportText(trashed: number, skipped: number): string {
 	return t('honeycomb', '{trashed} moved to the trash bin, {skipped} skipped', { trashed: formatNumber(trashed), skipped: formatNumber(skipped) }, undefined, PLAIN_TEXT)
 }
 
+/** "3 sidecars got no answer from the server; …", after a move that stopped (XMP-009.12). */
+export function notSentText(count: number): string {
+	return n('honeycomb', '{count} sidecar got no answer from the server; find orphaned sidecars again to see which stayed.', '{count} sidecars got no answer from the server; find orphaned sidecars again to see which stayed.', count, { count: formatNumber(count) }, PLAIN_TEXT)
+}
+
 /** Why a sidecar stayed, in the user's words. */
 export function skipReason(reason: OrphanedSidecarSkip): string {
 	switch (reason) {
@@ -41,8 +46,6 @@ export function skipReason(reason: OrphanedSidecarSkip): string {
 			return unkeptReason(reason)
 		case 'locked':
 			return t('honeycomb', 'File is locked (another process is writing to it)')
-		case 'notSent':
-			return t('honeycomb', 'Not sent, because a request failed')
 		default:
 			return t('honeycomb', 'Could not move the file to the trash bin')
 	}
