@@ -111,6 +111,55 @@ describe('useMoveFlow: the run', () => {
 		expect(toasts.at(-1)!.message).toBe('Moved 3 photos to Out')
 	})
 
+	// spec: MOVE-004.38
+	it('counts a stop during Retry against the whole move, not the retry alone', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const { answer, release } = held()
+		let calls = 0
+		const { moving, pair, single, sunset, errors } = moveFlow(async (request) => {
+			calls++
+			if (calls === 2) {
+				throw new Error('boom')
+			}
+			return calls === 1 ? allMoved()(request) : answer(request)
+		}, { recent: ['/Out'], chunks: ONE_PICTURE })
+		moving.open([pair, single, sunset])
+		await flushPromises()
+		await moving.confirm()
+		const retrying = moving.retry()
+		await flushPromises()
+
+		moving.stop()
+		await release()
+		await retrying
+
+		expect(errors.at(-1)).toBe('Stopped: moved 2 of 3 photos to Out')
+		expect(moving.job.row()).toMatchObject({ status: 'stopped' })
+	})
+
+	// spec: MOVE-004.40
+	it('ends the retry failed and keeps both reports when its first request throws', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		let calls = 0
+		const { moving, pair, single, sunset, errors } = moveFlow(async (request) => {
+			calls++
+			if (calls >= 2) {
+				throw new Error('boom')
+			}
+			return allMoved()(request)
+		}, { recent: ['/Out'], chunks: ONE_PICTURE })
+		moving.open([pair, single, sunset])
+		await flushPromises()
+		await moving.confirm()
+
+		await moving.retry()
+
+		expect(errors).toHaveLength(3)
+		expect(moving.job.row()).toMatchObject({ status: 'failed' })
+		expect(moving.state.value).toBeNull()
+		expect(moving.busy.value).toBe(false)
+	})
+
 	// spec: MOVE-004.40
 	it('offers nothing to retry without a report', async () => {
 		const { moving, sent } = moveFlow()
@@ -220,6 +269,30 @@ describe('useMoveFlow: in the background', () => {
 		expect(toasts.at(-1)!.message).toBe('Moving is running')
 		await release()
 		await running
+	})
+})
+
+describe('useMoveFlow: a background move that fails', () => {
+	// spec: MOVE-004.40
+	it('keeps a failed job row when the first request throws', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const failing = Object.assign(new Error('Forbidden'), { response: { status: 403, data: { error: 'protected' } } })
+		const { answer, release } = held()
+		const { moving, pair, errors } = moveFlow(async (request) => {
+			await answer(request)
+			throw failing
+		}, { recent: ['/Out'], chunks: ONE_PICTURE })
+		moving.open([pair])
+		await flushPromises()
+		const running = moving.confirm()
+		await flushPromises()
+		moving.background()
+
+		await release()
+		await running
+
+		expect(errors).toEqual(['Deleting and moving is turned off by the administrator.'])
+		expect(moving.job.row()).toMatchObject({ status: 'failed', detail: 'Deleting and moving is turned off by the administrator.' })
 	})
 })
 
