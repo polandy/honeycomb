@@ -109,6 +109,12 @@ final class FileMutationSitesTest extends TestCase {
 			'a touch' => ['$node->touch();', ['touch']],
 			'a write stream' => ["\$file->fopen('w');", ['fopen']],
 			'a stream without a mode' => ['$file->fopen($mode);', ['fopen']],
+			'a storage unlink' => ['$storage->unlink($path);', ['unlink']],
+			'a storage rename' => ['$storage->rename($a, $b);', ['rename']],
+			'a storage mkdir' => ['$storage->mkdir($path);', ['mkdir']],
+			'a storage rmdir' => ['$storage->rmdir($path);', ['rmdir']],
+			'a storage file_put_contents' => ['$storage->file_put_contents($p, $d);', ['file_put_contents']],
+			'a storage call on the next line' => ["\$storage\n\t->unlink(\$p);", ['unlink']],
 			'two methods sorted' => ['$a->move($t); $b->delete();', ['delete', 'move']],
 		];
 	}
@@ -126,6 +132,7 @@ final class FileMutationSitesTest extends TestCase {
 			'a binary read stream' => ["\$file->fopen('rb');"],
 			'a read' => ['$file->getContent();'],
 			'a method of another name' => ['$this->moves->removeAll();'],
+			'a storage read' => ['$storage->file_get_contents($p);'],
 		];
 	}
 
@@ -150,6 +157,17 @@ final class FileMutationSitesTest extends TestCase {
 			'proc_open' => ['proc_open($cmd, $spec, $pipes);'],
 			'system' => ['system($cmd);'],
 			'passthru' => ['passthru($cmd);'],
+			'fputs' => ['fputs($h, $d);'],
+			'ftruncate' => ['ftruncate($h, 0);'],
+			'symlink' => ['symlink($target, $link);'],
+			'link' => ['link($target, $link);'],
+			'chmod' => ['chmod($p, 0644);'],
+			'chown' => ['chown($p, $user);'],
+			'chgrp' => ['chgrp($p, $group);'],
+			'a plain fopen for writing' => ["fopen(\$p, 'w');"],
+			'a plain fopen for appending' => ["fopen(\$p, 'a+');"],
+			'a plain fopen read and write' => ["fopen(\$p, 'r+');"],
+			'a plain fopen without a mode' => ['fopen($p, $mode);'],
 			'a leading backslash' => ['\\unlink($path);'],
 			'a space before the bracket' => ['unlink ($path);'],
 		];
@@ -169,6 +187,22 @@ final class FileMutationSitesTest extends TestCase {
 
 	public function testAMethodNamedLikeAFunctionIsAccepted(): void {
 		$this->assertSame([], $this->writingFunctions('$this->copy($a); self::touch(); $x->system($y);'));
+	}
+
+	/** @return array<string, array{string}> */
+	public static function readingFunctionSnippets(): array {
+		return [
+			'a plain read fopen' => ["fopen(\$p, 'r');"],
+			'a plain binary read fopen' => ["fopen(\$p, \"rb\");"],
+			'a method named fopen' => ["\$file->fopen('r');"],
+			'a method named symlink' => ['$this->symlink($a); $x->chmod($y);'],
+			'a name ending in link' => ['$a = hyperlink($b); $c = unlinkAll($d);'],
+		];
+	}
+
+	#[DataProvider('readingFunctionSnippets')]
+	public function testAReadingFunctionIsAccepted(string $code): void {
+		$this->assertSame([], $this->writingFunctions($code));
 	}
 
 	private function audits(string $code): bool {
