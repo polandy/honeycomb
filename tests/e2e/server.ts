@@ -32,6 +32,11 @@ export function occ(args: string[], env: Record<string, string> = {}): string {
 	return result.stdout
 }
 
+/** Drops the page's open requests, so no request still writes to the SQLite database when `occ` deletes the user (SQLSTATE 5, database is locked). */
+export async function leavePage(page: Page): Promise<void> {
+	await page.goto('about:blank')
+}
+
 /** Runs a shell script in the e2e container as the web server user; a failure names the exit code and stderr. */
 export function containerShell(script: string): void {
 	const result = spawnSync('docker', ['exec', '-u', 'www-data', CONTAINER, 'sh', '-c', script], { encoding: 'utf8' })
