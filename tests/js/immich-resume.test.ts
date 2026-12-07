@@ -53,7 +53,7 @@ describe('useImmichResume', () => {
 		resume.track(1)
 		await nextTick()
 		resume.track(1)
-		await nextTick()
+		await flushPromises()
 
 		expect(saved).toEqual([{ connectionId: 'andy-phone', assetId: 'a2', takenAt: NOW, decided: 4, total: 1000 }])
 		expect(resume.recent.value).toEqual([{ connectionId: 'andy-phone', label: 'Andy’s phone', decided: 4, total: 1000 }])
