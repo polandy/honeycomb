@@ -9,7 +9,6 @@ Add items with `/todo`.
 
 ## Milestones
 
-- [ ] Immich (M10, ADR 0041): owner: Phase 1 hand test on the test server with two real accounts and read-only keys, steps in `docs/dev/plans/immich-phase1-manual-test.md` (2026-11-19)
 - [ ] Immich growth (M10, ADR 0077): owner: sign off ADR 0077, IMMICH-005, IMMICH-006 and the albums and kinds mockup (`docs/dev/mockup/immich/index.html`), answer the questions of the sign-off list in `docs/dev/plan.md` M10 (the PR description of #81 repeats it), then drop `needs-owner` from the four items below in the pull request that records the approval (2026-12-05)
 - [ ] Immich growth 1 (M10, ADR 0077 item 3): `albumId` through TypeScript and PHP with the stub serving albums, behaviour-neutral for the library; spec IMMICH-005.1-3, 5, 22-24; mockup `docs/dev/mockup/immich/index.html`; after Phase 2 write; `needs-owner` (2026-12-05)
 - [ ] Immich growth 2 (M10, ADR 0077 item 1): the album list and the picker, albums open as a cull; spec IMMICH-005.4, 21, 25-34; mockup `docs/dev/mockup/immich/index.html`; after growth 1; `needs-owner` (2026-12-05)
