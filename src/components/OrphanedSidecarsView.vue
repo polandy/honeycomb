@@ -64,6 +64,8 @@ const listShown = computed(() => run.phase.value === 'scan' && (run.status.value
 const trashEnded = computed(() => run.phase.value === 'trash' && runState.value !== null && isRunEnd(runState.value))
 const interruptedText = computed(() => (run.interrupted.value === null ? '' : interruptedScanText(run.interrupted.value.sidecars.length, run.interrupted.value.path)))
 const moveTotal = computed(() => run.trashProgress.value.total)
+/** Every sidecar of the move, also after a Retry that sent only part of them. */
+const moveAll = computed(() => run.report.value === null ? 0 : run.report.value.trashed + run.report.value.skipped.length + run.report.value.notSent)
 
 /** Chooses a folder, or lets go of the chosen one; the list of another folder goes (XMP-009.10). */
 function choose(path: string) {
@@ -197,7 +199,7 @@ function choose(path: string) {
 					:done="run.trashProgress.value.answered"
 					:total="moveTotal"
 					unit="sidecars"
-					:text="moveEndText(runState as 'done' | 'partial' | 'stopped' | 'failed', run.report.value, run.freed.value, moveTotal)">
+					:text="moveEndText(runState as 'done' | 'partial' | 'stopped' | 'failed', run.report.value, run.freed.value, moveAll)">
 					<template #actions>
 						<NcButton v-if="run.retriable.value.length > 0" variant="primary" @click="run.retry()">
 							{{ t('honeycomb', 'Retry') }}

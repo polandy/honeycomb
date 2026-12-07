@@ -205,6 +205,29 @@ describe('OrphanedSidecarsView', () => {
 	})
 
 	// spec: XMP-009.22
+	it('counts the whole list, not the retried part, when a Retry is stopped', async () => {
+		const fake = seams()
+		const list = Array.from({ length: 10 }, (_, index) => sidecar(index + 1, `/Photos/s${index}.xmp`, 10))
+		fake.scan.mockImplementation(async () => ({ sidecars: list, nextCursor: null }))
+		fake.trash.mockImplementationOnce(async () => list.map(({ fileId }) => ({ fileId, result: fileId <= 7 ? 'trashed' as const : 'locked' as const })))
+		let release!: (answers: OrphanedSidecarAnswer[]) => void
+		fake.trash.mockImplementationOnce(() => new Promise((resolve) => {
+			release = resolve
+		}))
+		const { wrapper } = mountView(fake)
+		await scanIn(wrapper)
+		await button(wrapper, 'Move 10 sidecars to trash')!.trigger('click')
+		await flushPromises()
+		await button(wrapper, 'Retry')!.trigger('click')
+
+		await button(wrapper, 'Stop')!.trigger('click')
+		release([{ fileId: 8, result: 'trashed' }])
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Stopped: moved 8 of 10 sidecars to trash')
+	})
+
+	// spec: XMP-009.22
 	it('ends stopped with what moved of the total and goes on with Retry', async () => {
 		const fake = seams()
 		const list = Array.from({ length: 100 }, (_, index) => sidecar(index + 1, `/Photos/s${index}.xmp`, 10))

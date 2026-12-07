@@ -8,8 +8,8 @@
 ## Purpose
 
 honeycomb is a Nextcloud app with one cull page and three pages of their own: *Similarity*,
-*Statistics* and *Orphaned sidecars*. A user reaches it from Nextcloud's navigation and starts on
-*Folders*; every page shares one layout with the honeycomb navigation beside it.
+*Statistics* and *Orphaned sidecars*, of which *Similarity* and *Orphaned sidecars* are views
+inside the app. A user reaches it from Nextcloud's navigation and starts on *Folders*; every page shares one layout with the honeycomb navigation beside it.
 
 ## Behaviour
 
@@ -249,7 +249,7 @@ stays the same.
 ### APP-001.25 – Every page has the navigation
 
 - **Given** any page of the app: the cull page with *Folders*, the library setup, the grid or
-  Immich, and the pages *Similarity*, *Statistics* and *Orphaned sidecars*
+  Immich, and the pages and views *Similarity*, *Statistics* and *Orphaned sidecars*
 - **When** it renders, on a phone, an iPad or a desktop
 - **Then** it shows the honeycomb navigation with its toggle; the toggle opens and closes it,
   beside the page from 1024 px on and as a drawer over the page below; on a page of its own the

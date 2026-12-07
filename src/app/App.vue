@@ -109,9 +109,7 @@ function openPage(page: Page) {
 	orphaned.close()
 	;(page === 'similarity' ? similarity : orphaned).open()
 }
-/**
- *
- */
+/** Closes the in-app pages, so a folder choice shows the grid again. */
 function closePages() {
 	similarity.close()
 	orphaned.close()

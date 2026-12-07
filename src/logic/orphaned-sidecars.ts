@@ -79,9 +79,7 @@ export interface InterruptedScan {
 	readonly sidecars: readonly OrphanedSidecar[]
 }
 
-/**
- *
- */
+/** Whether a parsed value has every field of a listed sidecar. */
 function isSidecar(value: unknown): value is OrphanedSidecar {
 	const each = value as Partial<OrphanedSidecar> | null
 	return typeof each === 'object' && each !== null && Number.isInteger(each.fileId) && typeof each.etag === 'string' && typeof each.path === 'string' && typeof each.size === 'number'
