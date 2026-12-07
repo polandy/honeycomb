@@ -28,16 +28,15 @@ describe('folderScore', () => {
 
 describe('folderReason', () => {
 	// spec: FOLDERS-001.4
-	it('words the undecided share, bursts, size and year, never the score', () => {
+	it('words the undecided share, bursts and year, never the score or the size', () => {
 		const folder = row({ photos: 100, undecided: 63, bursts: 18, bytes: 4.2 * GB, oldest: Date.UTC(2019, 6, 1) / 1000 })
-		expect(folderReason(folder)).toBe('63 % undecided · 18 in series · 4.2 GB · 2019')
+		expect(folderReason(folder)).toBe('63 % undecided · 18 in series · 2019')
 	})
 
 	// spec: FOLDERS-001.5
-	it('leaves out bursts and year without a value and shows MB below 1 GB', () => {
-		expect(folderReason(row({ photos: 200, undecided: 100, bursts: 0, bytes: 300 * MB, oldest: null }))).toBe('50 % undecided · 300 MB')
-		expect(folderReason(row({ bytes: 12 * GB, oldest: null }))).toBe('40 % undecided · 12 GB')
-		expect(folderReason(row({ photos: 0, undecided: 0, bytes: 0, oldest: null }))).toBe('0 % undecided · 0 MB')
+	it('leaves out bursts and year without a value', () => {
+		expect(folderReason(row({ photos: 200, undecided: 100, bursts: 0, bytes: 300 * MB, oldest: null }))).toBe('50 % undecided')
+		expect(folderReason(row({ photos: 0, undecided: 0, bytes: 0, oldest: null }))).toBe('0 % undecided')
 	})
 })
 

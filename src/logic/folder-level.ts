@@ -4,7 +4,7 @@ import type { FolderNode, LevelRow } from './folder-hierarchy.ts'
 import type { FolderRow } from './folder-row.ts'
 import type { FolderSet } from './folder-set.ts'
 
-import { findLevel, levelRows, startLevel, subtreeRows } from './folder-hierarchy.ts'
+import { findLevel, levelRows, scopeSums, startLevel, subtreeRows } from './folder-hierarchy.ts'
 
 /** The level *Folders* shows: the chosen one while the tree holds it, else the start; null for the *Library*. */
 export function shownLevel(tree: readonly FolderNode[], chosen: string | null): FolderNode | null {
@@ -57,4 +57,9 @@ export function parentBelow(level: FolderNode, path: string): string {
 	const below = path.slice(level.path.length + 1)
 	const slash = below.lastIndexOf('/')
 	return slash < 0 ? '' : below.slice(0, slash)
+}
+
+/** The bytes each row of the level shows: the own row first, then each entry with or without its subfolders. */
+export function levelBytes(entries: readonly LevelRow[], own: FolderRow | null, includeSubfolders: boolean): number[] {
+	return [...(own === null ? [] : [own.bytes]), ...entries.map((entry) => scopeSums(entry.node, includeSubfolders).bytes)]
 }

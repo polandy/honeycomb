@@ -248,7 +248,8 @@ describe('FoldersScreen levels', () => {
 		await showAll(wrapper)
 		await open(wrapper, '2024')
 		await chip(wrapper, 'Filter', 'Suggested').trigger('click')
-		await wrapper.find('select').setValue('largest')
+		await wrapper.find('select').setValue('size')
+		await wrapper.find('.folder-filters__direction').trigger('click')
 
 		list.shown.value = false
 		await nextTick()
@@ -257,7 +258,8 @@ describe('FoldersScreen levels', () => {
 
 		expect(crumbs(wrapper)).toEqual(['Photos', '2024'])
 		expect(chip(wrapper, 'Filter', 'Suggested').attributes('aria-pressed')).toBe('true')
-		expect((wrapper.find('select').element as HTMLSelectElement).value).toBe('largest')
+		expect((wrapper.find('select').element as HTMLSelectElement).value).toBe('size')
+		expect(wrapper.find('.folder-filters__direction').text()).toContain('Smallest')
 	})
 
 	it('goes back to the start when the shown level is gone from the rows', async () => {
