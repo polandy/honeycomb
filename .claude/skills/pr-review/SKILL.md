@@ -61,8 +61,8 @@ higher one.
   because both become the squash commit (`docs/dev/02-workflow.md` §2.5). The type follows
   *user-facing* impact: a user-visible change as `chore:` or `docs:` vanishes from the release
   notes (§2.10).
-- A UI change needs its `## Screenshots` comment (§2.7); missing screenshots, or a Screenshots image that does not
-  resolve (open each URL: 200 and an image), block the verdict.
+- A UI change needs its `## Screenshots` comment (§2.7); missing screenshots, or a Screenshots
+  image that does not resolve (open each URL: 200 and an image), block the verdict.
 
 ## 4.0 Tests against the diff — build the table first (Standard, Full)
 
