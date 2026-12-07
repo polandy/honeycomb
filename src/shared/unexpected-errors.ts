@@ -21,6 +21,8 @@ export type ErrorTarget = Pick<EventTarget, 'addEventListener'> & { readonly loc
 export interface UnexpectedErrorSeams {
 	readonly notify: (toast: UnexpectedToast) => void
 	readonly log: (message: string, context: { error: unknown, info: string }) => void
+	/** Takes every counted occurrence with the key of its kind, to report it to the server (APP-001.35). */
+	readonly report?: (error: unknown, key: string) => void
 	readonly target?: ErrorTarget
 }
 
@@ -35,8 +37,8 @@ function errorKey(error: unknown): string {
 	return `non-error\n${String(error)}`
 }
 
-/** Shows each distinct unexpected error once and logs it once (APP-001.31); returns how often each was seen. */
-export function installUnexpectedErrors(app: VueApp, { notify, log, target = window }: UnexpectedErrorSeams): () => ReadonlyMap<string, number> {
+/** Shows each distinct unexpected error once, logs it once (APP-001.31) and hands every occurrence to `report`; returns how often each was seen. */
+export function installUnexpectedErrors(app: VueApp, { notify, log, report = () => {}, target = window }: UnexpectedErrorSeams): () => ReadonlyMap<string, number> {
 	const counts = new Map<string, number>()
 	let notifying = false
 
@@ -53,6 +55,7 @@ export function installUnexpectedErrors(app: VueApp, { notify, log, target = win
 		const key = errorKey(error)
 		const seen = counts.get(key) ?? 0
 		counts.set(key, seen + 1)
+		report(error, key)
 		if (seen > 0) {
 			return
 		}

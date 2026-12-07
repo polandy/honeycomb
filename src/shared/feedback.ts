@@ -10,6 +10,12 @@ export const PROGRESS_LIMIT_MS = 2000
 /** Past this, a run is a job of its own (F3). */
 export const BACKGROUND_LIMIT_MS = 30_000
 
+/** A run that has had no answer for this long says it is still working (DELETE-002.47). */
+export const STALL_MS = 10_000
+
+/** A run names the time left only from this many answered items on (DELETE-002.45). */
+export const ETA_MIN_ITEMS = 30
+
 /** From this many items an action shows progress. */
 export const PROGRESS_MIN_ITEMS = 20
 

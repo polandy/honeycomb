@@ -40,6 +40,15 @@ export function containerShell(script: string): void {
 	}
 }
 
+/** The container's output so far: the Nextcloud log (`log_type` `errorlog`) and Apache's request lines. */
+export function serverLog(): string {
+	const result = spawnSync('docker', ['logs', CONTAINER], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+	if (result.status !== 0) {
+		throw new Error(`docker logs exited with ${result.status ?? result.signal}\nstderr: ${result.stderr}`)
+	}
+	return result.stdout + result.stderr
+}
+
 /** How many preview files core has stored for each of the files, by the folder of its file id. */
 export function previewFiles(fileIds: number[]): number {
 	const paths = fileIds.flatMap((id) => ['-o', '-path', `*/preview/*/${id}/*`]).slice(1)

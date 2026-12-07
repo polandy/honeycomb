@@ -3,14 +3,28 @@
 // @vitest-environment happy-dom
 import type { App as VueApp } from 'vue'
 
-import { describe, expect, it, vi } from 'vitest'
-import { ApiStatusError } from '../../src/api/index.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiStatusError, reportClientError } from '../../src/api/index.ts'
 import { installUnexpectedToast, unexpectedToast } from '../../src/shared/unexpected-toast.ts'
+
+vi.mock('@nextcloud/router', () => ({ generateUrl: (url: string) => `/index.php${url}` }))
+
+afterEach(() => {
+	document.body.replaceChildren()
+	vi.unstubAllGlobals()
+})
+
+/** A page whose data says whether to report and the version of its scripts. */
+function page(clientErrorLog: string) {
+	const root = document.createElement('div')
+	Object.assign(root.dataset, { clientErrorLog, version: '0.6.0' })
+	document.body.append(root)
+}
 
 function raise(error: unknown) {
 	const app = { config: {} } as unknown as VueApp
 	const logger = { error: vi.fn() }
-	installUnexpectedToast(app, logger as never)
+	installUnexpectedToast(app, logger as never, reportClientError)
 	app.config.errorHandler?.(error, null, 'render function')
 	return logger
 }
@@ -31,5 +45,24 @@ describe('installUnexpectedToast', () => {
 
 		expect(unexpectedToast.current.value?.message).toBe('Something went wrong. Reload the page before you continue.')
 		expect(unexpectedToast.current.value?.details).toBeUndefined()
+	})
+
+	// spec: APP-001.35, APP-001.37
+	it('reports an error to the server only when the page data says so, and shows the toast either way', () => {
+		const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+		vi.stubGlobal('fetch', fetchMock)
+
+		page('false')
+		raise(new Error('off'))
+		expect(fetchMock).not.toHaveBeenCalled()
+		expect(unexpectedToast.current.value?.message).toBe('Something went wrong. Reload the page before you continue.')
+
+		document.body.replaceChildren()
+		page('true')
+		raise(new Error('on'))
+		expect(fetchMock).toHaveBeenCalledTimes(1)
+		const [url, init] = fetchMock.mock.calls[0]!
+		expect(url).toBe('/index.php/apps/honeycomb/api/v1/client-errors')
+		expect(JSON.parse((init as RequestInit).body as string)).toMatchObject({ name: 'Error', message: 'on', version: '0.6.0', count: 1 })
 	})
 })

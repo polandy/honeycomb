@@ -90,14 +90,14 @@ describe('sendInChunks: Stop', () => {
 		const result = await sendInChunks([[1], [2], [3]], async (chunk) => {
 			stopped = true
 			return answer(chunk)
-		}, () => undefined, { pictures: 1, files: 4 }, () => stopped)
+		}, () => undefined, { pictures: 1, files: 4 }, { stopped: () => stopped })
 
 		expect(result).toEqual({ answers: [['done-1']], unanswered: [], unsent: [[2], [3]], failure: null })
 	})
 
 	// spec: MOVE-004.38
 	it('sends everything when Stop is never pressed', async () => {
-		const result = await sendInChunks([[1], [2]], answer, () => undefined, { pictures: 1, files: 4 }, () => false)
+		const result = await sendInChunks([[1], [2]], answer, () => undefined, { pictures: 1, files: 4 }, { stopped: () => false })
 
 		expect(result.answers).toEqual([['done-1'], ['done-2']])
 		expect(result.unsent).toEqual([])

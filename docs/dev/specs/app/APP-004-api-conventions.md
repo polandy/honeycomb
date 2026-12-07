@@ -116,6 +116,42 @@ and one paging loop.
 - **Then** it adds *Reference: <ref>* as secondary text, so a user can quote it to the admin; any other
   error shows none
 
+### APP-004.13 – A browser error is written to the server log
+
+- **Given** a logged-in user and the route `POST /api/v1/client-errors` with the body `{"name",
+  "message", "stack", "version", "count"}`
+- **When** the user sends a report
+- **Then** the answer is `204` without a body, and one `warning` line `honeycomb client error` is
+  logged with the data `userId`, `errorName`, `errorMessage`, `stack`, `appVersion` and `count`
+  (renamed where Nextcloud's log has its own key), `message` and `stack` scrubbed as APP-004.14
+  says; nothing is stored in the database. The route needs no admin and allows 10 requests a
+  minute per user; more answer `429`
+
+### APP-004.14 – The report reaches the log without a user path or query
+
+- **Given** a `message` or `stack` holding a URL, a URL query, a fragment, a relative URL, a
+  quoted or unquoted file path of the user (`/Photos/Trip/IMG_1.jpg`, `Photos/A B/x.jpg` in quotes,
+  `C:\Users\x`) or a script URL of the app
+- **When** it is logged
+- **Then** each URL becomes `<url>`, each path `<path>` and each query `<query>`, except a script of
+  the app, which keeps only `honeycomb/js/<file>` and its line and column; the other text stays
+
+### APP-004.15 – The switch `client_error_log` turns the route off
+
+- **Given** the app config value `honeycomb` / `client_error_log`
+- **When** a report is sent
+- **Then** with `no`, or a value that cannot be read, the route answers `204` and logs nothing,
+  and the page data tells the browser not to report; a missing key, `yes` or any other value logs
+
+### APP-004.16 – A malformed report is refused
+
+- **Given** a report with a field missing or of the wrong type (a number for a text, a text or a
+  fraction for `count`, a `count` below 1), or a text over its limit: `name` 100, `message` 500,
+  `stack` 4,000, `version` 20 characters
+- **When** it is sent
+- **Then** the route answers `400` with `{"error": "request", "reason": "bad-value"}` or `"too-large"`,
+  and nothing is logged
+
 ## History
 
 | Date | Change |
@@ -127,3 +163,4 @@ and one paging loop.
 | 2026-12-05 | `protected` (`403`) and the switch `protect_originals` (APP-004.8, .9, ADR 0079) |
 | 2026-12-07 | One path rule for every request path (APP-004.10) |
 | 2026-12-07 | An unexpected error answers `{"error": "internal", "ref"}` (APP-004.11, .12, arch review H22) |
+| 2026-12-07 | Browser errors reach the server log through `/api/v1/client-errors` (APP-004.13–.16, ADR 0087, arch review H42) |

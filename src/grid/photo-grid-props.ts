@@ -13,6 +13,7 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { Selection } from '../logic/selection.ts'
 import type { Series } from '../logic/series.ts'
 import type { Tag } from '../logic/tag.ts'
+import type { TrashMark } from '../logic/trash-mark.ts'
 import type { Frame } from '../shared/auto-scroll-run.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
@@ -41,6 +42,8 @@ export interface PhotoGridProps {
 	badgesOf?: (picture: Picture<SourceEntry>) => TileBadges | null
 	/** Whether the user may not change the picture, so its tile carries the lock (GRID-001.20). */
 	readOnly?: (picture: Picture<SourceEntry>) => boolean
+	/** The picture's place in a running trash run, null outside one (GRID-001.32). */
+	trashMarkOf?: (picture: Picture<SourceEntry>) => TrashMark | null
 	/** Times the long-press and the tile info's delay. */
 	schedule?: Schedule
 	/** Times the auto-scroll of a drag selection. */

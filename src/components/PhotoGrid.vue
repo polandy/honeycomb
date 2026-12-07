@@ -39,6 +39,7 @@ const props = withDefaults(defineProps<PhotoGridProps>(), {
 	decisionOf: () => UNDECIDED,
 	tagsOf: () => [],
 	readOnly: () => false,
+	trashMarkOf: () => null,
 	badgesOf: () => null,
 	unsaved: null,
 	inFlight: () => new Set(),
@@ -272,6 +273,7 @@ defineExpose({
 							:unsaved="picture === props.unsaved"
 							:inFlight="props.inFlight.has(picture)"
 							:readOnly="props.readOnly(picture)"
+							:trashMark="props.trashMarkOf(picture)"
 							:badges="props.badgesOf(picture)"
 							:rawInSet="rawInSet"
 							:selecting="props.selecting"

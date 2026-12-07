@@ -321,3 +321,44 @@
 	white-space: nowrap;
 	font-size: 12px;
 }
+
+/* A photo waiting for its answer in a trash run is dimmed; the next one spins (GRID-001.32). */
+.photo-tile--trashing .photo-tile__image {
+	opacity: 0.45;
+}
+
+.photo-tile__trash-spinner {
+	position: absolute;
+	inset: 50% auto auto 50%;
+	width: 24px;
+	height: 24px;
+	margin: -12px 0 0 -12px;
+	border: 3px solid rgb(255 255 255 / 40%);
+	border-top-color: #fff;
+	border-radius: 50%;
+	animation: photo-tile-spin 0.9s linear infinite;
+}
+
+@keyframes photo-tile-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.photo-tile__trash-spinner {
+		animation: none;
+	}
+}
+
+.photo-tile__trash {
+	position: absolute;
+	right: calc(var(--default-grid-baseline));
+	bottom: calc(var(--default-grid-baseline));
+	padding: 2px 6px;
+	border-radius: var(--border-radius-small);
+	background: var(--color-error);
+	color: var(--color-primary-element-text);
+	font-size: 12px;
+	font-weight: 600;
+}

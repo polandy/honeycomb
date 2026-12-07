@@ -23,7 +23,7 @@ merged code does. Spec, tests and code change in the same pull request.
 | `stats/` | [STATS-001](stats/STATS-001-statistics.md) statistics |
 | `xmp/` | [XMP-001](xmp/XMP-001-sidecar-model-and-mapping.md) sidecar model and decision mapping, [XMP-002](xmp/XMP-002-sidecar-endpoints.md) sidecar endpoints, [XMP-003](xmp/XMP-003-sidecars-in-the-cull.md) sidecars in the cull, [XMP-004](xmp/XMP-004-tags-in-sidecars.md) tags in sidecars, [XMP-005](xmp/XMP-005-embedded-xmp-endpoint.md) embedded XMP endpoint, [XMP-006](xmp/XMP-006-xmp-cache.md) XMP cache, [XMP-007](xmp/XMP-007-legacy-migration.md) migration of the old rows (removed), [XMP-008](xmp/XMP-008-deciding-needs-writing.md) rateable and read only, [XMP-009](xmp/XMP-009-orphaned-sidecars.md) orphaned sidecars |
 | `folders/` | [FOLDERS-001](folders/FOLDERS-001-score-and-reason.md) score and reason line, [FOLDERS-002](folders/FOLDERS-002-folder-list.md) filters, sorts and groups, [FOLDERS-003](folders/FOLDERS-003-progress-and-texts.md) library progress and texts, [FOLDERS-004](folders/FOLDERS-004-library-roots.md) library roots, [FOLDERS-005](folders/FOLDERS-005-folder-summaries.md) folder summaries and the library endpoints, [FOLDERS-006](folders/FOLDERS-006-done-status.md) mark done and reopen, [FOLDERS-007](folders/FOLDERS-007-folders-screen.md) the *Folders* screen and the library setup, [FOLDERS-008](folders/FOLDERS-008-mark-done-in-the-list.md) *Mark done*, *Reopen* and *Cull new* in the list, [FOLDERS-009](folders/FOLDERS-009-folder-hierarchy.md) folder hierarchy, scope and the derived done |
-| `immich/` | [IMMICH-001](immich/IMMICH-001-connections.md) connections, [IMMICH-002](immich/IMMICH-002-listing-and-filters.md) listing, filters and counts, [IMMICH-003](immich/IMMICH-003-decisions-per-connection.md) decisions per connection, [IMMICH-004](immich/IMMICH-004-write-to-immich.md) *Write to Immich* |
+| `immich/` | [IMMICH-001](immich/IMMICH-001-connections.md) connections, [IMMICH-002](immich/IMMICH-002-listing-and-filters.md) listing, filters and counts, [IMMICH-003](immich/IMMICH-003-decisions-per-connection.md) decisions per connection, [IMMICH-004](immich/IMMICH-004-write-to-immich.md) *Write to Immich*, [IMMICH-005](immich/IMMICH-005-immich-albums.md) albums, [IMMICH-006](immich/IMMICH-006-immich-kinds.md) kinds |
 
 ## IDs and status
 
@@ -53,7 +53,8 @@ merged code does. Spec, tests and code change in the same pull request.
 
 ## Checks
 
-- `scripts/specs.sh`: required fields, unique IDs and criteria, every marker names a criterion of
+- `scripts/specs.sh`: every spec file is in the index above and the index names no missing file,
+  required fields, unique IDs and criteria, every marker names a criterion of
   an `accepted` or `implemented` spec, every open criterion of an `implemented` spec has a test,
   every gap has its `TODO.md` item.
 - `scripts/spec-trailers.sh`: rule 5, on the pull request's changed files and its description

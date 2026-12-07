@@ -6,7 +6,7 @@ import type { TrashFailure, TrashReport, UnkeptFailure } from '../logic/trash-re
 
 import { isOriginalsProtected, TrashBinOffError } from '../api/index.ts'
 import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
-import { noAnswerText } from '../shared/feedback-text.ts'
+import { noAnswerText, stoppedText } from '../shared/feedback-text.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
 
@@ -142,4 +142,19 @@ export function deleteFailedText(error: unknown): string {
 	return error instanceof RequestTimeoutError
 		? t('honeycomb', 'The server did not answer within {seconds} s; reload the folder to see what was deleted.', { seconds: error.seconds }, undefined, PLAIN_TEXT)
 		: t('honeycomb', 'Could not delete the photos; reload the folder to see what changed.')
+}
+
+/** "Stopped: moved 2 of 5 photos to trash", the end of a stopped run (DELETE-002.44). */
+export function trashStoppedText(moved: number, total: number): string {
+	return stoppedText(t('honeycomb', 'moved {moved} of {total} to trash', { moved: formatNumber(moved), total: photosText(total) }, undefined, PLAIN_TEXT))
+}
+
+/** "Moving 12 of 340 photos to trash…", the run view's line; "…" follows with no space (feedback concept). */
+export function movingLineText(done: number, total: number): string {
+	return t('honeycomb', 'Moving {done} of {total} to trash…', { done: formatNumber(done), total: photosText(total) }, undefined, PLAIN_TEXT)
+}
+
+/** "Moving 340 photos to trash", the run dialog's title. */
+export function movingTitleText(total: number): string {
+	return t('honeycomb', 'Moving {photos} to trash', { photos: photosText(total) }, undefined, PLAIN_TEXT)
 }

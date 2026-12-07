@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Controller;
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\PageController;
 use OCA\Honeycomb\Service\App\AppVisits;
+use OCA\Honeycomb\Service\App\ClientErrorLog;
 use OCA\Honeycomb\Service\App\ScriptManifest;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCP\App\IAppManager;
@@ -18,12 +19,14 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\Config\IUserConfig;
+use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class PageControllerTest extends TestCase {
@@ -31,6 +34,9 @@ final class PageControllerTest extends TestCase {
 
 	/** @var list<string> the users whose visit was stored */
 	private array $visited = [];
+
+	/** The stored `client_error_log` value; null is a missing key. */
+	private ?string $clientErrorLog = null;
 
 	// spec: IMAGES-001.16
 	public function testIndexRemembersThatTheUserOpenedHoneycomb(): void {
@@ -54,7 +60,7 @@ final class PageControllerTest extends TestCase {
 		$controller = $this->controller();
 
 		$this->assertSame('honeycomb-main-Ab1_cD2e', $controller->index()->getParams()['script']);
-		$this->assertSame(['script' => 'honeycomb-statistics-Qr7_St6u'], $controller->statistics()->getParams());
+		$this->assertSame('honeycomb-statistics-Qr7_St6u', $controller->statistics()->getParams()['script']);
 	}
 
 	// spec: XMP-009.19
@@ -106,10 +112,23 @@ final class PageControllerTest extends TestCase {
 		$this->assertFalse($this->controller()->index()->getParams()['permanentDelete']);
 	}
 
+	// spec: APP-001.37, APP-004.15
+	public function testEveryPageTellsTheBrowserWhetherToReportErrorsAndItsVersion(): void {
+		foreach (['index', 'statistics'] as $page) {
+			$this->clientErrorLog = null;
+			$this->assertSame(['clientErrorLog' => true, 'version' => '0.6.0'], array_intersect_key($this->controller()->$page()->getParams(), ['clientErrorLog' => 0, 'version' => 0]), $page);
+			$this->clientErrorLog = 'no';
+			$this->assertFalse($this->controller()->$page()->getParams()['clientErrorLog'], $page);
+		}
+	}
+
 	/** The controller over the built script manifest of the fixtures, for a user who is an admin or not. */
 	private function controller(bool $admin = false, bool $signedIn = true): PageController {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppPath')->willReturn(__DIR__ . '/../../fixtures/script-manifest/built');
+		$apps->method('getAppVersion')->willReturn('0.6.0');
+		$clientErrorConfig = $this->createStub(IAppConfig::class);
+		$clientErrorConfig->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $this->clientErrorLog ?? $default);
 		$user = $this->createStub(IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$session = $this->createStub(IUserSession::class);
@@ -123,7 +142,7 @@ final class PageControllerTest extends TestCase {
 		});
 		$urls = $this->createStub(IURLGenerator::class);
 		$urls->method('linkToRoute')->willReturnMap([['honeycomb.page.index', [], '/index.php/apps/honeycomb/']]);
-		return new PageController(Application::APP_ID, $this->createStub(IRequest::class), new ScriptManifest($apps), $session, $groups, new AppVisits($config), $this->originalsGuard(), $urls);
+		return new PageController(Application::APP_ID, $this->createStub(IRequest::class), new ScriptManifest($apps), $session, $groups, new AppVisits($config), $this->originalsGuard(), $urls, new ClientErrorLog($clientErrorConfig, new NullLogger()), $apps);
 	}
 
 	// spec: APP-001.1

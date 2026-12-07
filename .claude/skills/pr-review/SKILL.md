@@ -145,10 +145,11 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
 ## 7. Freshness
 
 `git fetch origin && git rev-list --count <head>..origin/main`. When behind, merge `origin/main`
-into the branch and push; never rebase. Then repeat your tier's checks and §6, because `main` may
-have brought a decision the pull request now contradicts. Git flags none of these: a **taken ADR
-number**, **two migrations with the same version**, a **duplicate e2e case or fixture name**, and
-a `TODO.md` item finished twice.
+into the branch and push; the author may rebase a feature branch only where it pays and
+push it with `--force-with-lease`, and a rewritten head needs a new review. Then repeat your
+tier's checks and §6, because `main` may have brought a decision the pull request now
+contradicts. Git flags none of these: a **taken ADR number**, **two migrations with the same
+version**, a **duplicate e2e case or fixture name**, and a `TODO.md` item finished twice.
 
 ## 8. Verdict
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+export * from './client-errors.ts'
 export * from './core.ts'
 export * from './folder-create.ts'
 export * from './files.ts'

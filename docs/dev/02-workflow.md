@@ -269,9 +269,14 @@ workflow) and reports on the head commit.
 
 ## 2.8 Keep it up to date
 
-When the branch is behind `main`, merge `origin/main` into it and push. Do not rebase a pushed
-branch: a merge needs no force push and keeps review comments anchored, and the squash merge
-removes the merge commit anyway.
+When the branch is behind `main`, merge `origin/main` into it and push: a merge needs no force
+push and keeps review comments anchored, and the squash merge removes the merge commit anyway.
+Rebase a feature branch only where it pays, such as restoring the test-first commit order, and
+push it with `git push --force-with-lease`, never `--force`; `main` is protected and never
+force-pushed. A review must be newer than the rewritten head.
+
+`TODO.md` merges with Git's union driver (`.gitattributes`), so parallel pull requests that each
+append an item do not conflict; `scripts/unique-lines.sh` fails on a duplicated entry line.
 
 ## 2.9 Merge
 

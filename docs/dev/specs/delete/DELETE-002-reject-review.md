@@ -108,8 +108,9 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 - **Given** the summary of pictures whose files all pass
 - **When** the user confirms
 - **Then** every file is sent with its listing ETag, the pictures leave the grid and the loupe
-  (which shows the next photo, the previous at the end, or closes when none is left), and a toast
-  says *Moved N photos · M files · X freed to the Nextcloud trash bin*
+  (which shows the next photo, the previous at the end, or closes when none is left) as each
+  answer confirms them (DELETE-002.42), and a toast says *Moved N photos · M files · X freed to the
+  Nextcloud trash bin* with *Open trash bin*, which links to Nextcloud's trash bin
 
 ### DELETE-002.9 – The delete report
 
@@ -143,18 +144,19 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 - **When** the user confirms
 - **Then** the first request carries 1 whole picture and each next one twice as many, up to 10
   pictures and 500 files, a picture never spans two requests, and at most 3 requests are in flight,
-  the next sent when one is answered; the confirm button is held and reads *Checking the photos…*
-  while the waiting sidecars are written and the photos checked, then *Moving to trash…*, and the
-  dialog shows how many of the photos that passed were answered, rising with each answer, until
-  the last answer arrives
+  the next sent when one is answered; in the same frame as the press (before any `await`) the
+  dialog shows the run: the title *Moving N photos to trash*, the confirm button held and busy, and
+  *Moving 0 of N photos to trash…* with a determinate bar, also while the waiting sidecars are
+  written and the photos checked; the count rises with each answer until the last arrives
+  (DELETE-002.45)
 
 ### DELETE-002.14 – A later request fails
 
 - **Given** a delete whose first requests were answered
 - **When** a later request fails
-- **Then** what was trashed leaves the grid, the pictures not sent stay whole, the error is logged,
-  the delete report lists their files as failed for *Try failed files again*, and the toast counts
-  moved and failed files
+- **Then** what was trashed has left the grid, the pictures not sent stay whole, the error is
+  logged, the run ends *partial* (DELETE-002.46), the delete report lists their files as failed for
+  *Try failed files again*, and the toast counts moved and failed files
 
 ### DELETE-002.15 – Only what every sidecar rejects (removed)
 
@@ -299,9 +301,11 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 
 ### DELETE-002.34 – Closing the window mid-run asks first
 
-- **Given** a delete (or a move, MOVE-004.29) that is sending requests or checking the photos
+- **Given** a delete (or a move, MOVE-004.29) that is sending requests or checking the photos,
+  also while it runs in the background (DELETE-002.43)
 - **When** the user closes or reloads the window
-- **Then** the browser asks before it leaves, and asks no more once the run is over
+- **Then** the browser asks before it leaves, and asks no more once the run is over; the run view
+  says *Keep this tab open until it ends*
 
 ### DELETE-002.35 – A tile says why and names its files once
 
@@ -359,6 +363,55 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
   answer in time* when any of them timed out), and those of the requests never sent as *Not sent*;
   no picture is lost from the report
 
+### DELETE-002.42 – Photos leave the grid as they are answered
+
+- **Given** a delete that is running
+- **When** a request is answered
+- **Then** the photos it moved leave the grid and the loupe at once, the photos not yet answered
+  are dimmed, and a photo whose files failed stays with a *Not moved* badge until the report closes
+
+### DELETE-002.43 – Run in background
+
+- **Given** a delete that is running
+- **When** the user presses *Run in background* or closes the dialog
+- **Then** the dialog closes and the run is the job *Moving to trash* in the Background jobs list
+  (APP-001.34) with its counts, *Stop* and *Open*, which shows the run again; its end is a toast
+  (success, with *Open trash bin*) or a toast that stays with *Show report* (partial, stopped); the
+  warning about files the trash bin would not keep ends the run the same way, with a toast that
+  says a decision waits
+
+### DELETE-002.44 – Stop after the photo in progress
+
+- **Given** a delete that is running
+- **When** the user presses *Stop*
+- **Then** the button reads *Stopping…* at once, no further request is sent, the requests in flight
+  finish, and the run ends *stopped*: *Stopped: moved X of N photos to trash*, with the report
+  offering *Move the remaining M* for the photos not sent; what moved stays moved
+
+### DELETE-002.45 – The run view counts
+
+- **Given** a delete that is running
+- **When** the run view shows
+- **Then** it shows *X of N photos* with a bar and percent, *Estimating time left* until 30 photos
+  are answered and the time left after, the files moved, the space freed, the elapsed time and the
+  names of the photos just moved; a run that ends before the first frame settles still shows the
+  view once before the result
+
+### DELETE-002.46 – The four ends
+
+- **Given** a delete that ended
+- **Then** it is *done* (every photo moved: toast with *Open trash bin*), *partial* (some files
+  failed or were not sent: the report with *Moved / failed / not sent* and the reasons, *Try
+  failed files again*, or *Reload folder* after a connection loss), *stopped* (DELETE-002.44) or
+  *failed* (nothing was answered: the toast of DELETE-002.11); no end offers an Undo (DELETE-002.12)
+
+### DELETE-002.47 – A stalled run says so
+
+- **Given** a delete that is running
+- **When** 10 s pass without an answer
+- **Then** the run view adds *Still working — nothing is lost*, and the note goes with the next
+  answer
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -389,4 +442,5 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-11-29 | A reject tile frames in the element error colour, 3:1 against the dialog (.30) |
 | 2026-12-04 | Neutral tile frame, reason and kind counts on a tile, solid destructive button (.30, .35, .36; review 2026-12-02 D8) |
 | 2026-12-05 | Protected originals hide the delete and map a `protected` answer (.37, .38, ADR 0079, arch review H02b) |
+| 2026-12-07 | Trash run UI by the feedback concept: counts from the first frame, per-answer grid removal, background job, Stop, stalled hint, four ends (.8, .13, .14, .34, .42 to .47, honeycomb-234) |
 | 2026-12-07 | Requests start at 1 picture, double up to 10 and run 3 at once, so the count moves within a second and a large delete takes less time (.13, .40, .41, ADR 0029) |

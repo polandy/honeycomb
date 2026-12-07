@@ -10,8 +10,7 @@ import type { RecentConnection } from '../logic/immich-position.ts'
 import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
-import type { JobKind } from '../shared/jobs.ts'
-import type { Jobs } from '../shared/jobs.ts'
+import type { JobKind, Jobs } from '../shared/jobs.ts'
 
 import { emit as emitEvent } from '@nextcloud/event-bus'
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
@@ -81,6 +80,7 @@ const emit = defineEmits<{
 	connectionDetails: []
 	/** Opens a page shown inside the app. */
 	openPage: [page: Page]
+	openJob: [kind: JobKind]
 }>()
 
 const isMobile = useIsMobile()
@@ -99,8 +99,13 @@ function closeOnNarrowScreen() {
 /** The page of a job that has one; a move has none. */
 const JOB_PAGES: Readonly<Partial<Record<JobKind, Page>>> = { similarity: 'similarity', 'orphaned-sidecars': 'orphaned-sidecars' }
 
-/** Opens the page of a job. */
+/** Opens the page of a job; the trash run has none, so its dialog opens through the app. */
 function openJob(kind: JobKind) {
+	if (kind === 'trash') {
+		closeOnNarrowScreen()
+		emit('openJob', kind)
+		return
+	}
 	const page = JOB_PAGES[kind]
 	if (page !== undefined) {
 		closeOnNarrowScreen()
