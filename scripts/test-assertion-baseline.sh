@@ -31,7 +31,7 @@ expect count-grew fail "src/a.ts: $plain 3 -> 10" "$(entry $plain 3)" "$(entry $
 expect multi-digit-grew fail "$plain 9 -> 10" "$(entry $plain 9)" "$(entry $plain 10)"
 expect new-file fail "src/b.ts: $plain 0 -> 1" "$(entry $plain 1)" "{\"src/a.ts\":{\"$plain\":{\"count\":1}},\"src/b.ts\":{\"$plain\":{\"count\":1}}}"
 expect new-rule fail 'assertions/no-double-assertion 0 -> 1' "$(entry $plain 1)" "{\"src/a.ts\":{\"$plain\":{\"count\":1},\"assertions/no-double-assertion\":{\"count\":1}}}"
-expect mock-grew fail 'inject the dependency' "$(entry no-restricted-syntax 1)" "$(entry no-restricted-syntax 2)"
+expect mock-grew fail 'Inject the dependency' "$(entry no-restricted-syntax 1)" "$(entry no-restricted-syntax 2)"
 expect mock-new-file fail 'src/b.ts: no-restricted-syntax 0 -> 1' "$(entry no-restricted-syntax 1)" '{"src/a.ts":{"no-restricted-syntax":{"count":1}},"src/b.ts":{"no-restricted-syntax":{"count":1}}}'
 expect empty-base fail "$plain 0 -> 1" '{}' "$(entry $plain 1)"
 expect both-empty pass '' '{}' '{}'
