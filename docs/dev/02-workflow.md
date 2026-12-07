@@ -258,7 +258,8 @@ colours change. The images live in a separate public repository `polandy/honeyco
 of it. A new revision replaces the files; a later `## Screenshots` comment still counts. The
 `Pull request message` workflow fails a pull request that changes `*.vue`, `*.css`, `*.scss`,
 `templates/` or `css/` outside `tests/` while neither the description nor a comment has a
-`## Screenshots` section with an image (`scripts/check-pr-screenshots.sh`). Editing the
+`## Screenshots` section with an image, or whose linked image does not answer 200 with an image
+content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones). Editing the
 description reruns it; creating or editing a comment reruns it too (the `Screenshots comment`
 workflow) and reports on the head commit.
 
