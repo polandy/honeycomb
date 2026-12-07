@@ -32,13 +32,14 @@ the release. Never bump `appinfo/info.xml` by hand; the release pull request doe
 
 ## The schema fixture of a release
 
-`SchemaUpgradeTest` upgrades from the schema of every release since 0.2.0, with one row per table, on
-SQLite, MariaDB and PostgreSQL. A release therefore adds two files to its release pull request, and
-`scripts/release-fixture.sh` (the `Convention gates` job) stays red on that pull request until both exist:
+`SchemaUpgradeTest` upgrades from the schema of every release since 0.2.0, with one row per table,
+on SQLite, MariaDB and PostgreSQL. A release therefore adds two files to its release pull request,
+and `scripts/release-fixture.sh` (the `Convention gates` job) stays red on it until both exist:
 
-1. `scripts/schema-fixture.sh <version>` writes `tests/fixtures/schema/honeycomb-<version>.json`: it runs
-   the migrations of tag `v<version>` (of `HEAD` while the tag does not exist yet) in a throwaway
-   Nextcloud container. Run it for the version the pull request releases.
+1. `scripts/schema-fixture.sh <version>` writes
+   `tests/fixtures/schema/honeycomb-<version>.json`: it runs the migrations of tag `v<version>`
+   (of `HEAD` while the tag does not exist yet) in a throwaway Nextcloud container. Run it for the
+   version the pull request releases.
 2. `tests/fixtures/schema/release-<version>.php` lists the migrations that release ran and one row per
    table with only the columns that release had. A release without a schema change keeps the file
    and returns its predecessor's: `return require __DIR__ . '/release-<previous>.php';`.
