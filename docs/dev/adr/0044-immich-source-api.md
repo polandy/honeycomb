@@ -4,7 +4,9 @@
 - Date: 2026-11-20, amended 2026-11-20 by M10 PR 6 (the listing on Immich's v3 search filter)
   and by M10 PR 10 (`GET /connections` answers `[]` when not configured), and by M10 PR 13 step 6
   (`GET /connections` names `picksAsFavorites`, which the write plan needs), and by M10 PR 13
-  Phase 2 (`write` takes `keptUpdatedAt` for *Keep Immich’s*, and `unflag` for the undo of a trash)
+  Phase 2 (`write` takes `keptUpdatedAt` for *Keep Immich’s*, and `unflag` for the undo of a trash),
+  and by [0077](0077-immich-as-a-growing-data-source.md) on 2026-12-07 (the kinds `screenshot` and
+  `messenger`, and a count that may be `null` while not known yet; IMMICH-006)
 - Extends: [0041](0041-immich-as-an-external-picture-source.md),
   [0042](0042-declarative-immich-connections.md),
   [0043](0043-immich-decisions-per-connection-and-asset.md)
@@ -71,7 +73,7 @@ the state ADR 0042 lists; the code never carries a path, a key or Immich's own t
 
 The body is `{"filters", "cursor", "from", "size"}`. `filters` holds `takenAfter` and
 `takenBefore` (either `null`), `devices` (camera models, `null` standing for *no camera data*),
-`kinds` (`photo`, `live`, `video`), `flags`, `rating` (`{"op": "atLeast"|"atMost"|"exactly",
+`kinds` (`photo`, `live`, `video`, `screenshot`, `messenger`), `flags`, `rating` (`{"op": "atLeast"|"atMost"|"exactly",
 "value"}` or `null`) and `colourLabels`; an empty list does not filter. `size` is 1 to 250,
 default 100. The answer is `{"entries", "nextCursor", "previousCursor"}`, newest capture time
 first, ties by asset id; a cursor is `null` at the end it names.
@@ -127,12 +129,13 @@ list of `{"takenAfter", "takenBefore"}` for the time options. The answer:
   "ratings": {"0": 3500, "1": 0, "2": 40, "3": 80, "4": 30, "5": 10},
   "colourLabels": {"red": 4},
   "devices": [{"model": "Pixel 9 Pro", "count": 2810}, {"model": null, "count": 112}],
-  "kinds": {"photo": 3100, "live": 400, "video": 160},
+  "kinds": {"photo": 3100, "live": 400, "video": 160, "screenshot": 85, "messenger": null},
   "periods": [1204, 318]
 }
 ```
 
-`total` is Immich's count (`POST /search/statistics`) for the filters; the flag, rating and colour
+A count of `screenshot` or `messenger` is `null` while the classification has not run yet
+(ADR 0077, IMMICH-006). `total` is Immich's count (`POST /search/statistics`) for the filters; the flag, rating and colour
 counts are ADR 0043's grouped query, with *Unflagged* and rating 0 as `total` minus the decided
 rows. `decided` is `total` minus `undecided`, `matching` the count under the flag, rating and
 colour filters as well (the toolbar's *N of M*; the body then carries them). A facet
@@ -191,6 +194,6 @@ is `immich:<connectionId>`; `honeycomb_positions` gains a nullable `asset_id` (s
 - Counts cost one Immich statistics call per facet option, a dozen per change of filter; the
   browser asks again only when a filter changes, a decision updates its counts locally.
 - Screenshots and messenger images, which the mockup shows as kinds, are not in Phase 1: Immich
-  cannot filter them, so the server could not count them without paging the library. They are a
-  `TODO.md` item.
+  cannot filter them, so the server could not count them without paging the library. They came
+  later through ADR 0077's classification (IMMICH-006).
 - The positions table gets one nullable column; a folder set's position is unchanged.

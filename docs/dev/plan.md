@@ -194,18 +194,17 @@ classification job.
    rows in *Folders* with `honeycomb_album_done`, then the classification job and the two kinds.
    One pull request each, in this order.
 
-No growth item starts before the owner has signed off the list below; until then each is tagged
-`needs-owner` in `TODO.md` and is skipped. Approval is recorded in one pull request that sets
-the specs to `accepted` and drops the tag.
+The owner signed off the list below on 2026-12-07: ADR 0077, IMMICH-005 (albums), IMMICH-006
+(kinds), the mockup `docs/dev/mockup/immich/index.html` and the amendment of ADR 0044. The growth
+items are no longer tagged `needs-owner`.
 
-*Sign-off list.* ADR 0077; IMMICH-005 (albums); IMMICH-006 (kinds); the mockup
-`docs/dev/mockup/immich/index.html`, its albums part and its kinds part. Questions for the owner:
+*Answers of 2026-12-07.*
 
-- Are partner-shared albums listed at all (ADR 0077, *Open*)?
-- Which of the proposed further kinds of IMMICH-006 are built, if any?
-- Albums as rows in *Folders* have no mockup of their own; is the source list's row enough, or
-  should `docs/dev/mockup/folders/` show them first?
-- May album scope (growth 1) come before Phase 2 write, as ADR 0077 item 5 allows?
+- Shared albums are listed with a *Shared* hint, and the delete-in-Immich dialog asks again.
+  Partner shares (a partner's whole library): not now, a possible later source.
+- Further kinds of IMMICH-006: none for now; the best later candidate is *RAW and other formats*.
+- Albums as rows in *Folders*: a small mockup in `docs/dev/mockup/folders/` goes to the owner
+  before growth 3; growth 1 and 2 start without it.
 
 ### M11 – Culling aids
 

@@ -144,7 +144,9 @@ here relies on it; if its text names a requirement, this ADR is amended.
 
 `docs/dev/plan.md` M10 carries the same order. The owner approved this ADR on
 2026-12-05; the specs IMMICH-005 (albums) and IMMICH-006 (kinds) are written in the first PR of
-each (ADR 0015).
+each (ADR 0015). The owner accepted both specs, the mockup and the amendment of ADR 0044 (the two
+kinds, a count that may be `null`) on 2026-12-07; shared albums are listed, partner shares are not
+now.
 
 ## Options considered
 
@@ -180,5 +182,5 @@ each (ADR 0015).
   shown and a data row corrects it.
 - The progress headline gets a separate *Immich albums done* line, not a share of the library.
 - Immich's own albums stay the authority for membership: honeycomb never edits an album.
-- Open: the specs IMMICH-005 and IMMICH-006, the album list's performance on a large
-  connection, and the question whether the owner wants partner-shared albums listed at all.
+- Open: the album list's performance on a large connection. Partner shares (a partner's whole
+  library) stay out, a possible later source (owner, 2026-12-07).

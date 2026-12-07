@@ -1,6 +1,6 @@
 # IMMICH-005 – Immich albums
 
-- Status: draft
+- Status: accepted
 - Area: immich
 - Origin: ADR 0077 (items 1 to 3), ADR 0049, ADR 0041; `TODO.md` item *Folders phase 2*
 - Depends on: IMMICH-001, IMMICH-002, IMMICH-003, IMMICH-004, FOLDERS-005, FOLDERS-006, FOLDERS-007
@@ -11,9 +11,8 @@ An Immich album is a scope of one connection: the user culls it like a folder, f
 list and from *Folders*, with its own summary and a done status. Decisions stay one per asset, so
 an asset in two albums never disagrees with itself.
 
-Not built yet: this draft is not binding. It becomes `accepted` when the owner approves ADR 0077,
-after IMMICH-004 (ADR 0077, order of work), and its criteria are then marked `(gap)` until each is
-built and tested.
+Accepted by the owner on 2026-12-07 (ADR 0077); its criteria are marked `(gap)` until each is
+built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 ## Behaviour
 
@@ -35,8 +34,9 @@ built and tested.
   nothing of Immich and writes nothing to it. *n new* is `max(0, assets now − assets at Mark
   done)`. A separate headline line *Immich albums done* counts them, outside the folder share.
 - **Decisions** are per (connection, asset id) as in IMMICH-003, whatever album shows the asset.
-- **Shared albums** are listed and culled like others; *Shared* marks them, and the reject dialog
-  of IMMICH-004.8 applies when writing.
+- **Shared albums** are listed and culled like others (owner, 2026-12-07); *Shared* marks them, and
+  the delete-in-Immich dialog of IMMICH-004.8 asks again for them. Partner shares (a partner's
+  whole library) are not listed now; they are a possible later source.
 - **UI words:** *Album* is the Immich word and is new in the glossary; the strings *Shared*,
   *Empty*, *Could not count*, *Immich albums done* and *Back to the source list* are new UI words
   to add to `docs/dev/04-glossary.md` when this spec is accepted. *Done*, *Reopen*, *Mark done*,
@@ -381,6 +381,7 @@ built and tested.
 - The kinds *Screenshots* and *Messenger images*: IMMICH-006 (ADR 0077, item 4).
 - Creating, renaming or deleting an album, or adding an asset to one, in Immich: honeycomb never
   changes albums.
+- Partner shares (a partner's whole library): not now, a possible later source (owner, 2026-12-07).
 - Nested albums: Immich has none.
 - A stored album summary table: only if measured slow (ADR 0077).
 
@@ -389,3 +390,4 @@ built and tested.
 | Date | Change |
 |---|---|
 | 2026-12-05 | Draft from ADR 0077 |
+| 2026-12-07 | Accepted by the owner; shared albums listed, partner shares not now; album rows in *Folders* get a small mockup before growth 3 |
