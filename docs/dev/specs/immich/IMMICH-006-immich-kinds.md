@@ -53,7 +53,8 @@ scope (ADR 0077, item 4). The owner picked no further kind for now; the best lat
   already decides the classification, so a short amendment to ADR 0044 pointing to ADR 0077 and
   this spec is enough, no new ADR. The owner approved the amendment on 2026-12-07.
 - **UI words:** *Screenshots* and *Messenger images* are the mockup's labels, and *Not available
-  yet* is new; all to add to `docs/dev/04-glossary.md` when this spec is accepted.
+  yet* is new; all to add to `docs/dev/04-glossary.md` in the growth PR that builds the kind filter
+  (growth 4).
 
 ## Proposed further kinds
 

@@ -39,7 +39,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
   whole library) are not listed now; they are a possible later source.
 - **UI words:** *Album* is the Immich word and is new in the glossary; the strings *Shared*,
   *Empty*, *Could not count*, *Immich albums done* and *Back to the source list* are new UI words
-  to add to `docs/dev/04-glossary.md` when this spec is accepted. *Done*, *Reopen*, *Mark done*,
+  to add to `docs/dev/04-glossary.md` in the growth PR that builds the UI showing each.
+  *Done*, *Reopen*, *Mark done*,
   *n new* and *complete* are the existing words of FOLDERS-006 and FOLDERS-008.
 
 ## Acceptance criteria
