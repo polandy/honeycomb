@@ -21,6 +21,13 @@ const presetOf = (wrapper: Wrapper, label: string) => wrapper.findAll('.move-tem
 const folderPreset = (wrapper: Wrapper, label: string) => wrapper.findAll('.move-folder__preset').find((row) => row.find('.move-folder__label').text() === label)!
 const field = (wrapper: Wrapper) => wrapper.find<HTMLInputElement>('.move-template__field')
 
+/** Opens Advanced as a click on its summary does, which fires `toggle`. */
+async function openAdvanced(wrapper: Wrapper) {
+	const advanced = wrapper.find<HTMLDetailsElement>('.move-folder__advanced')
+	advanced.element.open = true
+	await advanced.trigger('toggle')
+}
+
 describe('MoveDialogs: steps', () => {
 	// spec: MOVE-004.24
 	it('shows one step at a time under the step bar, Next and Back keeping every input', async () => {
@@ -91,7 +98,9 @@ describe('MoveDialogs: folder pattern', () => {
 		const { wrapper, moving } = await openOnTwo()
 		const advanced = wrapper.find('.move-folder__advanced')
 		expect(advanced.find('summary').text()).toBe('Advanced: edit the folder pattern')
+		expect(advanced.find('.move-folder__field').exists()).toBe(false)
 
+		await openAdvanced(wrapper)
 		await advanced.find<HTMLInputElement>('.move-folder__field').setValue('{job}/')
 		await flushPromises()
 
@@ -105,6 +114,7 @@ describe('MoveDialogs: folder pattern', () => {
 	// spec: MOVE-004.26
 	it('puts a folder token at the caret, offers no {name} and keeps the caret after the token', async () => {
 		const { wrapper, moving } = await openOnTwo()
+		await openAdvanced(wrapper)
 		const input = wrapper.find<HTMLInputElement>('.move-folder__field')
 		const tokens = wrapper.findAll('.move-folder .move-template__token')
 		const token = (text: string) => tokens.find((chip) => chip.text() === text)!

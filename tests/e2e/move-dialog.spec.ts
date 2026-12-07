@@ -56,7 +56,7 @@ async function moveFixture(page: Page) {
 	await upload(page, `${folder}/IMG_0001.NEF`, RAW)
 	await upload(page, `${folder}/IMG_0002.jpg`, JPEG)
 	await upload(page, `${target}/Wedding/Wedding_002_0002.jpg`, JPEG)
-	await putSettings(page, { moveTemplate: '{job}/{job}_{seq:3}_{number}.{ext}', moveRecent: [other, target], moveJobCodes: JOB_CODES })
+	await putSettings(page, { moveTemplate: '{job}/{job}_{seq:3}_{number}.{ext}', moveRecent: [`/${other}`, `/${target}`], moveJobCodes: JOB_CODES })
 	return { folder, target, other }
 }
 
@@ -95,7 +95,7 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
 			const recent = dialog.getByRole('group', { name: 'Recent job codes' })
 			if (screen === 'phone') {
 				await oneScrollingRow(recent, recent.getByRole('button'), 44)
-				const sheet = await dialog.evaluate((node) => node.closest('.modal-container')!.getBoundingClientRect().height)
+				const sheet = (await dialog.locator('.modal-container').boundingBox())!.height
 				expect(sheet).toBeGreaterThan(viewport.height * 0.9)
 				for (const button of await dialog.locator('.move-steps__step, .move-dialog__chip').all()) {
 					expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
