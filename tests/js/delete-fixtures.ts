@@ -7,7 +7,7 @@ import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
 import type { ChunkLimits } from '../../src/logic/request-chunks.ts'
 import type { TrashExpectation, TrashReport, TrashResponseFile } from '../../src/logic/trash-report.ts'
-import type { FreshCheck } from '../../src/trash/delete-flow.ts'
+import type { DeleteFlowContext, FreshCheck } from '../../src/trash/delete-flow.ts'
 
 import { ref, shallowRef } from 'vue'
 import { UNDECIDED } from '../../src/logic/decision.ts'
@@ -30,7 +30,7 @@ export const ONE_REQUEST: ChunkLimits = { pictures: 50, files: 500 }
 export const allPass = async (pictures: readonly Picture<ListingEntry>[]): Promise<FreshCheck> => ({ passed: pictures, skipped: [] })
 
 /** A flow over the three pictures, PAIR and OTHER rejected, with a trash endpoint answering `answer`, `flush` writing the waiting sidecars, `current` giving a picture as honeycomb saved its sidecars and `check` checking them afresh. */
-export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashResponseFile[][]>, chunks?: ChunkLimits, flush = async () => {}, check: (pictures: readonly Picture<ListingEntry>[], flow: DecisionFlow) => Promise<FreshCheck> = allPass, current = (picture: Picture<ListingEntry>) => picture) {
+export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashResponseFile[][]>, chunks?: ChunkLimits, flush = async () => {}, check: (pictures: readonly Picture<ListingEntry>[], flow: DecisionFlow) => Promise<FreshCheck> = allPass, current = (picture: Picture<ListingEntry>) => picture, extra: Partial<DeleteFlowContext> = {}) {
 	const pictures = shallowRef<readonly Picture<ListingEntry>[]>([PAIR!, SINGLE!, OTHER!])
 	const flags = new Map([[PAIR, 'rejected'], [OTHER, 'rejected']])
 	const toasts: string[] = []
@@ -69,6 +69,9 @@ export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashR
 		error: (message) => errors.push(message),
 		chunks,
 		onDeleted: (report, expect) => deletes.push([report, expect]),
+		now: () => 0,
+		openTrashBin: () => {},
+		...extra,
 	})
 	return { deleting, pictures, toasts, actions, reloads, errors, decided, sent, expectations, loupe, deletes }
 }
