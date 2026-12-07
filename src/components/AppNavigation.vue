@@ -10,6 +10,7 @@ import type { RecentConnection } from '../logic/immich-position.ts'
 import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
+import type { Jobs } from '../shared/jobs.ts'
 
 import { emit as emitEvent } from '@nextcloud/event-bus'
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
@@ -19,6 +20,7 @@ import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import ImmichConnections from './ImmichConnections.vue'
+import JobsIndicator from './JobsIndicator.vue'
 import RecentFolderSets from './RecentFolderSets.vue'
 import SourceSwitcher from './SourceSwitcher.vue'
 import { useNavigationChoice } from '../folders/navigation-choice.ts'
@@ -47,6 +49,10 @@ const props = withDefaults(defineProps<{
 	page?: Page | null
 	/** The Nextcloud user whose navigation choice is kept, none when unknown; the logged-in user by default. */
 	user?: string | null | undefined
+	/** The pages shown inside the app: their entries open them without a page load (SERIES-004.34). */
+	inAppPages?: readonly Page[]
+	/** The background jobs of the app shell, none on a page of its own (APP-001.32). */
+	jobs?: Jobs | null
 }>(), {
 	recentConnections: () => [],
 	viewportWidth: () => window.innerWidth,
@@ -57,6 +63,8 @@ const props = withDefaults(defineProps<{
 	connectionId: null,
 	page: null,
 	user: undefined,
+	inAppPages: () => [],
+	jobs: null,
 })
 
 const emit = defineEmits<{
@@ -70,6 +78,8 @@ const emit = defineEmits<{
 	chooseSource: [source: SourceKind]
 	openConnection: [connectionId: string]
 	connectionDetails: []
+	/** Opens a page shown inside the app. */
+	openPage: [page: Page]
 }>()
 
 const isMobile = useIsMobile()
@@ -84,10 +94,20 @@ function closeOnNarrowScreen() {
 		emitEvent('toggle-navigation', { open: false })
 	}
 }
+
+/** Opens a page shown inside the app; a page of its own follows its link. */
+function openInApp(page: Page) {
+	if (props.inAppPages.includes(page)) {
+		closeOnNarrowScreen()
+		emit('openPage', page)
+	}
+}
 </script>
 
 <template>
-	<NcAppNavigation :ariaLabel="t('honeycomb', 'honeycomb navigation')">
+	<NcAppNavigation
+		:ariaLabel="t('honeycomb', 'honeycomb navigation')"
+		:class="{ 'app-navigation--jobs-running': (props.jobs?.running.value ?? 0) > 0 }">
 		<template #list>
 			<li v-if="props.offersImmich">
 				<SourceSwitcher :source="props.source" @choose="emit('chooseSource', $event)" />
@@ -114,8 +134,9 @@ function closeOnNarrowScreen() {
 				v-for="item in pageItems"
 				:key="item.page"
 				:name="item.name"
-				:href="item.href"
-				:active="item.page === props.page">
+				v-bind="props.inAppPages.includes(item.page) ? {} : { href: item.href }"
+				:active="item.page === props.page"
+				@click="openInApp(item.page)">
 				<template #icon>
 					<AppIcon :name="item.icon" />
 				</template>
@@ -147,6 +168,11 @@ function closeOnNarrowScreen() {
 		</template>
 		<template #footer>
 			<ul class="app-navigation__footer">
+				<JobsIndicator
+					v-if="props.jobs !== null"
+					:jobs="props.jobs"
+					:narrow="isMobile"
+					@open="closeOnNarrowScreen(); emit('openPage', $event)" />
 				<NcAppNavigationItem :name="t('honeycomb', 'Settings')" @click="closeOnNarrowScreen(); emit('openSettings')">
 					<template #icon>
 						<AppIcon name="settings" />

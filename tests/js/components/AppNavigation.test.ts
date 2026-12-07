@@ -7,9 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import AppNavigation from '../../../src/components/AppNavigation.vue'
+import JobsIndicator from '../../../src/components/JobsIndicator.vue'
 import RecentFolderSets from '../../../src/components/RecentFolderSets.vue'
 import { NAVIGATION_OPEN_KEY } from '../../../src/folders/navigation-choice.ts'
 import { useNavigationItems } from '../../../src/folders/navigation-items.ts'
+import { useJobs } from '../../../src/shared/jobs.ts'
 import { fakeStorage } from '../app-cull.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue, untranslatedText } from '../l10n/marked-catalogue.ts'
 
@@ -236,5 +238,47 @@ describe('AppNavigation', () => {
 	// spec: APP-001.4
 	it('renders no text that bypasses the catalogue but the toggle, which @nextcloud/vue translates', () => {
 		expect(untranslatedText(mountNavigation().element)).toEqual(['Open navigation', 'Open navigation'])
+	})
+
+	// spec: SERIES-004.34
+	it('opens a page shown inside the app without leaving it', async () => {
+		const wrapper = mount(AppNavigation, { props: { items: ITEMS, storage: fakeStorage(), inAppPages: ['similarity'] } })
+		const similarity = wrapper.findAllComponents(NcAppNavigationItem).find((item) => item.props('name') === `${MARK}Similarity`)!
+
+		expect(similarity.props('href')).toBeNull()
+		await similarity.find('a').trigger('click')
+
+		expect(wrapper.emitted('openPage')).toEqual([['similarity']])
+		expect(wrapper.findAll('a[href]:not([href="#"])').map((link) => link.text())).toEqual([`${MARK}Statistics`, `${MARK}Orphaned sidecars`])
+	})
+
+	// spec: APP-001.32, APP-001.33
+	it('shows the background jobs above Settings and opens the view of a job', async () => {
+		const jobs = useJobs()
+		jobs.register({ kind: 'similarity', row: () => ({ title: 'Similarity', status: 'running', done: 1, total: 4, detail: '' }), stop: vi.fn(), dismiss: vi.fn() })
+		isMobile.value = false
+		const wrapper = mount(AppNavigation, { props: { items: ITEMS, storage: fakeStorage(), jobs } })
+		const indicator = wrapper.findComponent(JobsIndicator)
+
+		expect(indicator.props('narrow')).toBe(false)
+		expect(wrapper.find('.app-navigation__footer').html().indexOf('data-jobs-trigger')).toBeLessThan(wrapper.find('.app-navigation__footer').html().indexOf(`${MARK}Settings`))
+		indicator.vm.$emit('open', 'similarity')
+		expect(wrapper.emitted('openPage')).toEqual([['similarity']])
+		isMobile.value = true
+		await wrapper.vm.$nextTick()
+		expect(indicator.props('narrow')).toBe(true)
+	})
+
+	// spec: APP-001.33
+	it('marks the toggle while a job runs, and not once it ended', async () => {
+		const status = ref<'running' | 'done'>('running')
+		const jobs = useJobs()
+		jobs.register({ kind: 'similarity', row: () => ({ title: 'Similarity', status: status.value, done: 1, total: 4, detail: '' }), stop: vi.fn(), dismiss: vi.fn() })
+		const wrapper = mount(AppNavigation, { props: { items: ITEMS, storage: fakeStorage(), jobs } })
+
+		expect(wrapper.find('.app-navigation--jobs-running').exists()).toBe(true)
+		status.value = 'done'
+		await wrapper.vm.$nextTick()
+		expect(wrapper.find('.app-navigation--jobs-running').exists()).toBe(false)
 	})
 })

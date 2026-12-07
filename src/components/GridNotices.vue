@@ -15,6 +15,8 @@ const props = defineProps<{
 	pictures: readonly Picture<unknown>[]
 	/** How many of how many photos the grid shows when the picture cap cut the cull, else null. */
 	capped?: { shown: number, total: number } | null
+	/** Whether a Similarity run hashes, so the grid does not (SERIES-003.33). */
+	hashesPaused?: boolean
 }>()
 
 const ambiguous = computed(() => ambiguousNames(props.pictures).map(({ folder, baseName, count }) => ({
@@ -33,6 +35,11 @@ const cappedText = computed(() => props.capped ? t('honeycomb', 'Showing the fir
 		data-capped-notice
 		type="warning"
 		:text="cappedText" />
+	<NcNoteCard
+		v-if="props.hashesPaused"
+		data-hashes-paused-notice
+		type="info"
+		:text="t('honeycomb', 'While the Similarity run is going, the grid does not compare photos itself.')" />
 	<NcNoteCard
 		v-if="ambiguous.length > 0"
 		data-ambiguous-notice

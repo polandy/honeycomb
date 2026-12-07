@@ -1,4 +1,4 @@
-# SERIES-004 – Similarity page
+# SERIES-004 – Similarity view
 
 - Status: implemented
 - Area: series
@@ -7,14 +7,22 @@
 
 ## Purpose
 
-A strong computer computes the visual hashes of a whole folder tree at once, and then the sharpness
-of its series members, so a later cull on any device finds them stored, links series and marks the
-sharpest at once.
+A strong computer computes the visual hashes of whole folder trees at once, and then the sharpness
+of their series members, so a later cull on any device finds them stored, links series and marks
+the sharpest at once. The run is a background job of the app (APP-001.34): it goes on while the
+user culls.
 
 ## Behaviour
 
-- The page *Similarity* (`/apps/honeycomb/similarity`) opens from the navigation. It shows the
-  user's folders to choose one; its subfolders are always included.
+- The view *Similarity* opens from the navigation inside the app, without a page load, and also by
+  `#open=similarity` (APP-001.26); the old address `/apps/honeycomb/similarity` redirects there.
+  *Back to the cull* in its title row closes it; the cull underneath kept its state.
+- The view shows the user's folders with a checkbox each; the subfolders of a ticked folder are
+  always included. A card *Chosen folders (n)* lists the ticked folders, each with × to remove it,
+  and *Clear all*. A folder inside another ticked folder shows *covered by /Photos*: it is scanned
+  once, with its outer folder, and counted once. *Start* is disabled while no folder is ticked.
+  The choice is kept in the browser for the next visit; with no choice and a single folder root
+  that root is ticked. While a run goes or is paused the choice is locked.
 - `GET /apps/honeycomb/api/v1/visual-hashes/missing?path=/Photos&cursor=<cursor>&method=1` answers
   `{"pictures": [{"fileId": 9, "etag": "…", "mtime": 1700000000, "path": "/Photos/a.jpg"}],
   "nextCursor": "<cursor>"}`: the user's own photos (PhotoFiles::isPhoto) in the folder and
@@ -25,12 +33,12 @@ sharpest at once.
   folders, and folders of another mount (a share, a group folder, external storage), are skipped.
   `404` for a path that is not the user's folder, `403` when it is not readable, `400` for a cursor
   that is not a relative path or a method that is not an integer from 1 to 255.
-- *Start* asks for the pages one after another and hashes their pictures, each the way the grid
-  hashes it (SERIES-003.22): the same URL of the small grid tier and the same drawing and hash
-  code, in Web Workers, as many as the processor's cores less one, at least one, at most eight.
-  A worker starts when a picture needs one and no started worker is idle, not when the page
-  opens. A worker that crashes fails the picture it was hashing; it is ended, and the next
-  picture starts a new one.
+- *Start* asks for the pages of one folder after the other, each folder from its start, and
+  hashes their pictures, each the way the grid hashes it (SERIES-003.22): the same URL of the
+  small grid tier and the same drawing and hash code, in Web Workers, as many as the processor's
+  cores less one, at least one, at most eight. A worker starts when a picture needs one and no
+  started worker is idle, not when the view opens. A worker that crashes fails the picture it
+  was hashing; it is ended, and the next picture starts a new one.
 - The hashes are saved in requests of at most 250, when 250 are computed, once no picture is
   left and when the run pauses.
 - *Pause* hands no further picture to a worker; the pictures being hashed and a save in flight
@@ -45,37 +53,46 @@ sharpest at once.
   preview cannot be loaded or hashed, or that the server skips on save, counts as failed and is
   not tried again in this run; its path is listed under the progress.
 - The progress uses the hash states of SERIES-003.16: *hashed*, *pending*, *failed*. It shows
-  the photos found, hashed, failed and left, and a bar; while pages are still coming, the photos
-  found are a lower bound.
+  the photos found, hashed, failed and left, and a bar, as totals over every folder; while pages are
+  still coming, the photos found are a lower bound. Under the totals each chosen folder has a row:
+  *Waiting*, *In work* with its photos done of found, *Done*, *Stopped* or *Covered by /Photos*.
 - A run that stops, by a reload or a closed tab, starts again where it stopped: the server
-  delivers only the photos still without a hash. Failed photos are tried once more.
-- **Sharpness.** Once the hashes are done, the page lists the folder with every folder below it
-  (LISTING-001, `subfolders=1`), pairs the files by the user's pairing settings and links the
-  series candidates by capture time and the listed visual hashes (SERIES-001). It measures the
-  shown member of each candidate's pictures that has no `quality` of the current method, as the
+  delivers only the photos still without a hash. Failed photos are tried once more. Leaving
+  honeycomb stops a going run; the browser keeps its folders and counts, and the next open of
+  honeycomb shows the job as stopped and the view says *The last run stopped when honeycomb was
+  left, at 12 of 40 photos.* with *Resume run*, which starts the same folders again.
+- **Sharpness.** Once the hashes are done, the view lists each scanned folder with every folder
+  below it (LISTING-001, `subfolders=1`), pairs the files by the user's pairing settings and
+  links the series candidates by capture time and the listed visual hashes (SERIES-001). It
+  measures the shown member of each candidate's pictures that has no `quality` of the current
+  method, as the
   cull measures (SERIES-006): one photo at a time in a worker of the pool, from the loupe tier,
   saved every 100 values and when none is left, a limited save sent again, a failed save logged.
   The page knows no decisions and no stored series: a rejected picture of a candidate is measured
   too, a picture only a stored series holds is left to the cull. Of a listing cut at 60,000
   entries the listed part is measured.
 - The sharpness progress shows the photos to measure, measured, failed and left, and a bar; once
-  none is left the page says *Done: every photo of a series in this folder has its sharpness.*
+  none is left the view says *Done: every photo of a series in the chosen folders has its
+  sharpness.* The sharpness shows totals only, no row per folder.
   *Pause* hands no further photo to the worker, the one being measured finishes; *Resume* goes on.
   A photo whose measure fails counts as failed and is not measured again on this page. A listing or
   pairing settings that cannot be loaded pause the sharpness with *Could not list the series of
-  this folder. Resume to try again.*; *Resume* lists again.
+  the chosen folders. Resume to try again.*; *Resume* lists again.
 
 - **Estimate.** While a pass runs or is paused the page shows how long it still takes, as
   *About 12 min left*: the time the pass has run, paused time not counted, divided by the photos
   done, times the photos left. No estimate shows before the first photo is done, once none is
   left, or while the photos found are still a lower bound.
-- **Cancel.** *Cancel* ends the pass that runs or paused: like *Pause* it hands out nothing
-  further, the work in flight and its save finish, and then the page says *Cancelled. Start again
+- **Stop.** *Stop* ends the pass that runs or paused: like *Pause* it hands out nothing
+  further, the work in flight and its save finish, and then the view says *Stopped. Start again
   to go on where it stopped.* Saved hashes and values stay; *Start* begins a new run, which
-  delivers only the photos still without a hash. A cancelled hash pass starts no sharpness pass.
-- **Keep culling.** While a pass runs or is paused the page offers *Keep culling*, which opens the
-  cull in a new tab; the run goes on in this tab and what it saved shows in the cull after a
-  reload of the folder.
+  delivers only the photos still without a hash. A stopped hash pass starts no sharpness pass.
+- **Keep culling.** While a pass runs or is paused the view offers *Keep culling*, which closes the
+  view like *Back to the cull*; the run goes on as a background job, the cull pauses its own
+  hashing meanwhile (SERIES-003.33), and what the run saved shows after a reload of the folder.
+- **Background job.** The run shows in the background jobs of the navigation (APP-001.32) as
+  *Similarity* with photos done of total and the folder in work, or *Sharpness*; *Open* there
+  opens the view.
 
 ## Acceptance criteria
 
@@ -161,7 +178,7 @@ sharpest at once.
 - **When** a page of missing hashes cannot be loaded
 - **Then** the run pauses with the failure shown, and *Resume* asks for the same page again
 
-### SERIES-004.13 – The page in Nextcloud
+### SERIES-004.13 – The view in Nextcloud
 
 - **Given** a user with photos without a stored hash
 - **When** they open *Similarity*, choose the folder and start
@@ -238,29 +255,94 @@ sharpest at once.
 - **Then** it shows the time left as the run time divided by the photos done times the photos left,
   and none before the first photo is done, with none left or while pages are still coming
 
-### SERIES-004.24 – Cancel the hashes
+### SERIES-004.24 – Stop the hashes
 
 - **Given** a hash run with a save in flight, or paused
-- **When** the user cancels
-- **Then** no further picture is hashed, the save finishes, the run is *cancelled* and no sharpness
+- **When** the user stops it
+- **Then** no further picture is hashed, the save finishes, the run is stopped and no sharpness
   pass starts; *Start* hashes only the photos still without a hash
 
-### SERIES-004.25 – Cancel the sharpness
+### SERIES-004.25 – Stop the sharpness
 
 - **Given** a sharpness pass measuring a photo
-- **When** the user cancels
-- **Then** the photo in work finishes, no further one is measured and the page says it is cancelled
+- **When** the user stops it
+- **Then** the photo in work finishes, no further one is measured and the view says it stopped
 
 ### SERIES-004.26 – Keep culling
 
 - **Given** a pass that runs or is paused
-- **When** the page shows
-- **Then** it offers *Keep culling*, a link to the cull that opens in a new tab
+- **When** the view shows
+- **Then** it offers *Keep culling*, and it and *Back to the cull* close the view in the same tab
+
+### SERIES-004.27 – Several folders
+
+- **Given** the folder tree of the view
+- **When** the user ticks folders, removes one with × and clears all
+- **Then** the card *Chosen folders (n)* lists the ticked folders with their count, *Clear all*
+  shows only with a folder chosen, and *Start* is disabled while none is
+
+### SERIES-004.28 – A nested folder is scanned once
+
+- **Given** a chosen folder inside another chosen folder
+- **When** the run starts
+- **Then** the inner folder shows *covered by* the outer one and is neither listed nor measured on
+  its own
+
+### SERIES-004.29 – The choice is remembered
+
+- **Given** chosen folders
+- **When** the view opens again in a later visit
+- **Then** the same folders are chosen
+
+### SERIES-004.30 – One folder after the other
+
+- **Given** two scanned folders, the first with two pages
+- **When** the run starts
+- **Then** the pages of the first folder are asked for, then those of the second from its start,
+  and the photos found stay a lower bound until the last folder is listed
+
+### SERIES-004.31 – A row per folder
+
+- **Given** a run over several folders
+- **When** the view shows
+- **Then** each chosen folder has a row: *Waiting*, *In work* with photos done of found, *Done*,
+  *Stopped* once the run stopped before it was done, or *Covered by* its outer folder
+
+### SERIES-004.32 – The choice is locked during a run
+
+- **Given** a run that goes or is paused
+- **When** the user ticks or removes a folder
+- **Then** the choice stays as it is, the tree says why, and once the run stopped it can change
+
+### SERIES-004.33 – The sharpness over every folder
+
+- **Given** a run over two folders whose hashes are done
+- **When** the sharpness pass runs
+- **Then** it lists each folder and shows totals over both
+
+### SERIES-004.34 – The run goes on outside the view
+
+- **Given** a run that goes
+- **When** the user goes back to the cull and opens the view again
+- **Then** the run went on, the background jobs show it, and the view shows its progress
+
+### SERIES-004.35 – Resume after leaving honeycomb
+
+- **Given** a run that went when honeycomb was left
+- **When** honeycomb opens again
+- **Then** the job shows as stopped, the view offers *Resume run* with the photos done of total,
+  and *Resume run* starts the same folders; a finished, stopped or dismissed run leaves no offer
+
+### SERIES-004.36 – The old address
+
+- **Given** the address `/apps/honeycomb/similarity` or `#open=similarity`
+- **When** it opens
+- **Then** the app opens with the Similarity view shown
 
 ## Out of scope
 
-- Analysing one series on demand from the cull, and a run that goes on inside the cull page
-  (TODO.md).
+- Analysing one series on demand from the cull (TODO.md).
+- A run that survives leaving honeycomb: the browser holds it, so leaving stops it (SERIES-004.35).
 
 - The hash and the link rule: SERIES-001. Storing and delivering the hashes: SERIES-003.
 - Telling a pair's RAW from a RAW-only picture: the server knows no pairing, so every photo
@@ -277,3 +359,4 @@ sharpest at once.
 | 2026-11-24 | The missing hashes are asked for one method (SERIES-003.30) |
 | 2026-11-28 | The page measures the sharpness of its series members after the hashes (ADR 0046) |
 | 2026-12-06 | Estimate, cancel and keep culling (SERIES-004.23–.26) |
+| 2026-12-07 | An in-app view over several folders, run as a background job (SERIES-004.27–.36, #231) |

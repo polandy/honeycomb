@@ -82,6 +82,9 @@ function limitPauseMs(error: unknown): number | null {
 function pause(ms: number, signal?: AbortSignal): Promise<void> {
 	return new Promise((resolve) => {
 		const timer = setTimeout(done, ms)
+		/**
+		 *
+		 */
 		function done(): void {
 			clearTimeout(timer)
 			signal?.removeEventListener('abort', done)

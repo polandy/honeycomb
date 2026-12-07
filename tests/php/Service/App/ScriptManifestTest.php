@@ -21,7 +21,7 @@ final class ScriptManifestTest extends TestCase {
 		$manifest = $this->manifest('built');
 
 		$this->assertSame('honeycomb-main-Ab1_cD2e', $manifest->script(ScriptManifest::MAIN));
-		$this->assertSame('honeycomb-similarity-Xy9-Zw8v', $manifest->script(ScriptManifest::SIMILARITY));
+		$this->assertSame('honeycomb-statistics-Qr7_St6u', $manifest->script(ScriptManifest::STATISTICS));
 	}
 
 	// spec: APP-001.10

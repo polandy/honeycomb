@@ -154,7 +154,7 @@ defineExpose({ grid, filterBar })
 			@markDone="home.done.markDone"
 			@notYet="home.done.notYet"
 			@openNext="home.done.openNext" />
-		<GridNotices :pictures="view" :capped="capped" />
+		<GridNotices :pictures="view" :capped="capped" :hashesPaused="cull.hashesPaused.value" />
 		<PhotoGrid
 			v-if="view.length > 0"
 			ref="grid"
