@@ -118,6 +118,9 @@ during a task becomes an issue as above.
   after its first WebKit context of the job took 20.7 s. The `webkit-start` setup project therefore
   starts WebKit once before the WebKit cases, and the drain of `trackRequests` notes the requests it
   waits for as the case's `open requests` annotation.
+- An e2e case red on `main` or on unrelated branches with the same error is a race; find it in the
+  log, never rerun it. Saves of one key go through `saveQueue`, one at a time: two parallel saves
+  of the Immich position answered out of order on `main` (12-06) and stored the older one.
 - Pairing and deleting cover their edge and failure cases (CLAUDE.md rules 1–2).
 - A test that proves a spec criterion carries `// spec: <ID>.<n>` on the line above it or inside
   it; the marker counts only in a test that runs and asserts, and `scripts/specs.sh` fails on any
