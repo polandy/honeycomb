@@ -161,13 +161,16 @@ decision_kept() {
 }
 
 version=$(sed -n 's/^ *"\.": *"\([^"]*\)".*/\1/p' .release-please-manifest.json)
+# On the release pull request the manifest names the unpublished version; its CHANGELOG.md entry compares against the previous one.
+predecessor=$(sed -n "s#^\#\# \[$version\](.*/compare/v\([^.]*\.[^.]*\.[^.]*\)\.\.\.v$version).*#\1#p" CHANGELOG.md)
 previous=
-if [ -n "$version" ] && curl -fsSL -o "$work/previous.tar.gz" "$RELEASES/v$version/honeycomb-$version.tar.gz" 2>/dev/null; then
-  echo "ok   previous release: $version"
+for candidate in $version $predecessor; do
+  curl -fsSL -o "$work/previous.tar.gz" "$RELEASES/v$candidate/honeycomb-$candidate.tar.gz" 2>/dev/null || continue
+  echo "ok   previous release: $candidate"
   previous=1
-else
-  echo "skip previous release: v$version is not downloadable (offline or not published)"
-fi
+  break
+done
+[ -n "$previous" ] || echo "skip previous release: neither v$version nor ${predecessor:-its predecessor} is downloadable (offline or not published)"
 if [ -n "$previous" ]; then
   step "install previous" install_previous
   step "create decision" create_decision

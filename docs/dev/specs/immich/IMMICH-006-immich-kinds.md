@@ -1,6 +1,6 @@
 # IMMICH-006 – Immich kinds
 
-- Status: draft
+- Status: accepted
 - Area: immich
 - Origin: ADR 0077 (`0077-immich-as-a-growing-data-source.md`, items 3 and 4), ADR 0044,
   ADR 0041; `TODO.md` item *Immich kinds*
@@ -13,10 +13,10 @@ which Immich cannot filter itself. A server-side classification makes them count
 can cull the phone's clutter apart from its photos. Further kinds are proposed here for the owner
 to pick.
 
-Not built yet: this draft is not binding. It becomes `accepted` when the owner approves ADR 0077,
-after IMMICH-005 (ADR 0077, order of work), and its criteria are then marked `(gap)` until each is
-built and tested. Criteria 1 to 14 are the chosen scope (ADR 0077, item 4); the further kinds of
-*Proposed further kinds* are options and carry no criterion until the owner picks them.
+Accepted by the owner on 2026-12-07 (ADR 0077); its criteria are marked `(gap)` until each is
+built and tested, after IMMICH-005 (ADR 0077, order of work). Criteria 1 to 14 are the chosen
+scope (ADR 0077, item 4). The owner picked no further kind for now; the best later candidate is
+*RAW and other formats* (2026-12-07).
 
 ## Behaviour
 
@@ -51,13 +51,15 @@ built and tested. Criteria 1 to 14 are the chosen scope (ADR 0077, item 4); the 
   body, cursor and paging modes are unchanged. **ADR amendment:** the enumeration of `kinds`, the
   counts example and the entry fields in ADR 0044 change, and the nullable count is new; ADR 0077
   already decides the classification, so a short amendment to ADR 0044 pointing to ADR 0077 and
-  this spec is enough, no new ADR. To be settled by the owner with ADR 0077.
+  this spec is enough, no new ADR. The owner approved the amendment on 2026-12-07.
 - **UI words:** *Screenshots* and *Messenger images* are the mockup's labels, and *Not available
-  yet* is new; all to add to `docs/dev/04-glossary.md` when this spec is accepted.
+  yet* is new; all to add to `docs/dev/04-glossary.md` in the growth PR that builds the kind filter
+  (growth 4).
 
 ## Proposed further kinds
 
-Options for the owner. None is built or specified in the criteria until picked. Cost is on top of
+Options, none picked on 2026-12-07 and none built or specified in the criteria; the best later
+candidate is *RAW and other formats*. Cost is on top of
 the classification job above; accuracy is how often the rule is right without a human check.
 
 | Kind | Rule | Cost | Accuracy | The owner's choice |
@@ -165,7 +167,7 @@ the classification job above; accuracy is how often the rule is right without a 
 
 ## Out of scope
 
-- The further kinds of *Proposed further kinds*, until the owner picks them.
+- The further kinds of *Proposed further kinds*: none picked for now (owner, 2026-12-07).
 - Classification by Immich's machine learning, or at request time with Immich's search filters
   (rejected, ADR 0077).
 - Changing or hiding an asset in Immich by its kind: honeycomb never writes a kind (IMMICH-004).
@@ -176,3 +178,4 @@ the classification job above; accuracy is how often the rule is right without a 
 | Date | Change |
 |---|---|
 | 2026-12-05 | Draft from ADR 0077 |
+| 2026-12-07 | Accepted by the owner; no further kind picked for now, the ADR 0044 amendment approved |

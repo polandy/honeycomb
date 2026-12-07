@@ -30,6 +30,7 @@ url=$1 path=${1#"$HONEYCOMB_SMOKE_URL"}
 if [ -z "$write" ]; then
   [ -n "${FAKE_OFFLINE-}" ] && exit 6
   [ -n "${FAKE_NO_RELEASE-}" ] && exit 22
+  [[ -n ${FAKE_UNPUBLISHED-} && $url == */v$FAKE_UNPUBLISHED/* ]] && exit 22
   echo "archive of $url" >"$out"
   exit 0
 fi
@@ -107,10 +108,15 @@ logged() {
   grep -qE "$2" "$work/log" || { echo "FAIL $1: log lacks '$2': $(cat "$work/log")"; failed=1; }
 }
 
-check all-steps 0 '^ok +previous release: 0\.6\.0$' '^ok +install previous$' '^ok +create decision$' '^ok +install new$' \
+# The versions the repository names: the manifest's and the one its CHANGELOG.md entry compares against.
+version=$(sed -n 's/^ *"\.": *"\([^"]*\)".*/\1/p' .release-please-manifest.json)
+base=$(sed -n "s#^\#\# \[$version\](.*/compare/v\([^.]*\.[^.]*\.[^.]*\)\.\.\.v$version).*#\1#p" CHANGELOG.md)
+[ -n "$version" ] && [ -n "$base" ] || { echo "FAIL versions: manifest '$version', CHANGELOG.md base '$base'"; failed=1; }
+
+check all-steps 0 "^ok +previous release: ${version//./\\.}\$" '^ok +install previous$' '^ok +create decision$' '^ok +install new$' \
   '^ok +upgrade$' '^ok +enable$' '^ok +app page: 2 assets$' '^ok +upload photo$' '^ok +entries$' '^ok +save sidecar$' \
   '^ok +read sidecar$' '^ok +decision kept$'
-logged previous-from-manifest '^curl .*releases/download/v0\.6\.0/honeycomb-0\.6\.0\.tar\.gz$'
+logged previous-from-manifest "^curl .*releases/download/v$version/honeycomb-$version\\.tar\\.gz\$"
 [ "$(grep -E '^(unpack-app|occ upgrade)' "$work/log" | sed 's/ .*//' | tr '\n' ' ')" = "unpack-app unpack-app occ " ] \
   || { echo "FAIL upgrade-order: want previous, new, upgrade: $(cat "$work/log")"; failed=1; }
 grep -q '^unpack-app .*new\.tar\.gz$' <(grep '^unpack-app' "$work/log" | tail -n 1) \
@@ -119,7 +125,10 @@ cmp -s "$work/state/dav/package-smoke/photo.jpg.xmp" tests/fixtures/package-smok
   || { echo "FAIL sidecar-is-fixture: the saved sidecar is not tests/fixtures/package-smoke/rating.xmp"; failed=1; }
 grep -q '"flag":"picked"' "$work/state/flags" || { echo "FAIL decision-is-picked: $(cat "$work/state/flags")"; failed=1; }
 
-FAKE_NO_RELEASE=1 check no-previous-release 0 '^skip +previous release: .*0\.6\.0' '^skip +decision kept' '^ok +read sidecar$'
+# The release pull request: the manifest names the version it releases, so the previous one is CHANGELOG.md's base.
+FAKE_UNPUBLISHED=$version check release-pull-request 0 "^ok +previous release: ${base//./\\.}\$" '^ok +decision kept$'
+logged previous-from-changelog "^curl .*releases/download/v$base/honeycomb-$base\\.tar\\.gz\$"
+FAKE_NO_RELEASE=1 check no-previous-release 0 '^skip +previous release' '^skip +decision kept' '^ok +read sidecar$'
 ! grep -qE 'install previous|create decision' "$work/out" || { echo "FAIL no-previous-release: ran a step 1 part: $(cat "$work/out")"; failed=1; }
 FAKE_OFFLINE=1 check offline 0 '^skip +previous release' '^skip +decision kept'
 

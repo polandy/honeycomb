@@ -51,6 +51,7 @@ const WALL_CLOCK = [
 ]
 
 const RANDOMNESS = { selector: 'CallExpression[callee.object.name="Math"][callee.property.name="random"]', message: `Do not call Math.random. Use an injected random source instead (${DOC}#randomness).` }
+const MODULE_MOCK = { selector: 'CallExpression[callee.object.name="vi"][callee.property.name=/^(mock|doMock)$/]', message: `Do not mock a module. Inject the dependency and use a fake instead, as tests/js/cull-flow.flag-sync.test.ts does with cullWith (${DOC}#module-mocks).` }
 const TIMERS = { selector: 'CallExpression[callee.name=/^set(Timeout|Interval)$/]', message: `Do not wait on a timer in a test. Use fake timers or a wait on a visible state instead (${DOC}#timing-waits).` }
 
 // The l10n extractor reads only literals, and a message function must get a translated string (ADR 0007).
@@ -147,7 +148,7 @@ export default checkMessageForm([
 	{
 		files: TEST_FILES,
 		rules: {
-			'no-restricted-syntax': ['error', ...WALL_CLOCK, TIMERS],
+			'no-restricted-syntax': ['error', ...WALL_CLOCK, TIMERS, MODULE_MOCK],
 		},
 	},
 	{

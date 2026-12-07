@@ -30,9 +30,12 @@ packaged tarball only: it starts a clean Nextcloud and runs `scripts/package-smo
 prints one line per step and ends on the first that fails, with its name:
 
 1. installs the previous release (the version in `.release-please-manifest.json`, downloaded from
-   its GitHub release), saves one decision through the API, unpacks the new tarball over it (the old
-   app folder is removed first) and runs `occ upgrade`; offline or without that release it says
-   `skip` and goes on;
+   its GitHub release; on the release pull request, where the manifest names the unpublished
+   version, the version its `CHANGELOG.md` entry compares against), saves one decision through the
+   API, unpacks the new tarball over it (the old app folder is removed first) and runs
+   `occ upgrade`; offline or without that release it says `skip` and goes on. Skipped, the app
+   page can answer 404: Nextcloud's web server keeps the enabled apps for 3 seconds in its local
+   cache, so a request right after `occ app:enable` builds routes without honeycomb;
 2. requests the app page and every script and stylesheet it references, each must answer 200;
 3. uploads a JPEG through WebDAV, finds it in the entries API, saves the sidecar
    `tests/fixtures/package-smoke/rating.xmp` through `PUT /api/v1/sidecars` and reads it back
