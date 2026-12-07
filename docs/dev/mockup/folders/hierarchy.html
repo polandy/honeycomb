@@ -65,10 +65,10 @@ tr:last-child td{border-bottom:0}
 
 /* ---------- mock frame ---------- */
 .mock{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-top:14px;overflow:hidden}
-.mock-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.mock-head{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface-2)}
 .mock-title{font-weight:600;font-size:14px}
 .mock-body{padding:12px;min-height:200px}
-.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:14px;min-width:0}
+.crumbs{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:14px;min-width:0}
 .crumb{background:none;border:0;color:var(--primary);font:inherit;cursor:pointer;padding:8px 4px;min-height:36px;border-radius:6px}
 .crumb[aria-current]{color:var(--text);font-weight:600;cursor:default}
 .sep{color:var(--muted)}
@@ -80,9 +80,10 @@ tr:last-child td{border-bottom:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .chip{font:inherit;font-size:13px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
-.levelcard{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.levelcard .t{font-size:13px;color:var(--muted)}
-.levelcard strong{font-size:15px;color:var(--text)}
+.titlerow{padding:6px 0 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.titlerow .t{font-size:13px;color:var(--muted)}
+.titlerow strong{font-size:15px;color:var(--text)}
+.chip:disabled{opacity:.5;cursor:default}
 
 .rows{display:flex;flex-direction:column;gap:6px}
 .row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
@@ -132,9 +133,10 @@ tr:last-child td{border-bottom:0}
 <ul>
   <li><strong>Drill-down with breadcrumb</strong> on every width. A chain of folders without photos of their own and with one subfolder shows as one row (<em>Archive / Analog / Scans 1998</em>); a breadcrumb of more than 4 levels shows the first, “…” and the last two.</li>
   <li><strong>Include subfolders</strong>: on by default, saved per user. <em>Cull</em> opens <code>{paths:[path], subfolders:true}</code> or <code>false</code>.</li>
-  <li><strong>The level card</strong> above the rows: <em>Cull this level</em>. A folder with photos of its own and subfolders also gets a grey row <em>Photos directly in ⟨folder⟩</em>, which culls only those.</li>
+  <li><strong>The sticky header</strong> (#225): <em>Up</em>, the breadcrumb and <em>Include subfolders</em> stay at the top; below it a title row names the level, counts its folders and offers <em>Cull this folder</em>. A folder with photos of its own and subfolders also gets a grey row <em>Photos directly in ⟨folder⟩</em>, which culls only those.</li>
   <li><strong>Done stays per folder.</strong> A parent row shows a derived line: <em>Done · all n folders</em>, or <em>k of n folders done</em>. Read-only folders count for neither k nor n.</li>
   <li><strong>Filters</strong> <em>Suggested</em> and <em>New photos</em> list the folders below the level flat, one row each with its own photos; <em>All</em> lists the direct subfolders.</li>
+  <li><strong>Hide done</strong> (#225), a chip in <em>Filter</em> saved per user, hides done rows from <em>All</em>; a subtree row hides once everything in it is done. A line says <em>n done folders hidden · Show</em>. <em>Suggested</em> fixes it on, <em>New photos</em> off.</li>
   <li><strong>Folders without photos</strong> anywhere below are not shown, and nothing says they are hidden.</li>
   <li><strong>The folder picker stays</strong> for folder sets of several paths.</li>
 </ul>
@@ -271,7 +273,7 @@ tr:last-child td{border-bottom:0}
   }
   const byPath = p => { let hit = null; (function f(n) { if (n.path === p) hit = n; n.c.forEach(f) })(LIB); return hit }
 
-  const A = { at: '/Photos', rec: true, filter: 'all', menu: null }
+  const A = { at: '/Photos', rec: true, filter: 'all', menu: null, hideDone: false }
   function crumbsHtml(node) {
     const chain = []; for (let n = node; n; n = n.parent) chain.unshift(n)
     let items = chain.map((n, i) => ({ n, last: i === chain.length - 1 }))
@@ -306,16 +308,20 @@ tr:last-child td{border-bottom:0}
     const el = document.getElementById('mockA'), node = byPath(A.at) || LIB, rec = A.rec
     const s = agg(node), own = ownStats(node)
     let body = ''
-    if (node !== LIB) {
-      body += `<div class="levelcard"><div><div class="t">Level</div><strong>${node.n}</strong>
-        <div class="t">${fmt(s.photos)} photos with subfolders${own ? ` · ${fmt(own.photos)} directly in it` : ''} · ${fmt(undecided(s))} open</div></div>
-        <button class="btn primary" type="button" data-cull="${node.path}" data-rec="${rec}" ${stats(node, rec).photos ? '' : 'disabled'}>Cull this level${rec ? ' (with subfolders)' : ''}</button></div>`
-    }
-    body += `<div class="chips" role="group" aria-label="Filter">${[['all', 'All'], ['sugg', 'Suggested'], ['new', 'New photos']].map(([k, t]) => `<button class="chip" type="button" data-filter="${k}" aria-pressed="${A.filter === k}">${t}</button>`).join('')}</div>`
+    body += `<div class="titlerow"><div><strong>${node.n}</strong>
+      <div class="t">${kids(node).length} folders · ${fmt(s.photos)} photos · ${fmt(undecided(s))} open</div></div>
+      ${node !== LIB ? `<button class="btn primary" type="button" data-cull="${node.path}" data-rec="${rec}" ${stats(node, rec).photos ? '' : 'disabled'}>Cull this folder</button>` : ''}</div>`
+    const hideOn = A.filter === 'all' ? A.hideDone : A.filter === 'sugg'
+    body += `<div class="chips" role="group" aria-label="Filter">${[['all', 'All'], ['sugg', 'Suggested'], ['new', 'New photos']].map(([k, t]) => `<button class="chip" type="button" data-filter="${k}" aria-pressed="${A.filter === k}">${t}</button>`).join('')}
+      <button class="chip" type="button" data-hide-done aria-pressed="${hideOn}" ${A.filter === 'all' ? '' : 'disabled'}>${hideOn ? '✓ ' : ''}Hide done</button></div>`
     let rows = ''
     if (A.filter === 'all') {
-      if (own && node.c.length) rows += rowHtml(node, false, { own: true, label: `Photos directly in ${node.n}` })
-      for (const ch of kids(node)) { const c = compact(ch); rows += rowHtml(c.node, rec, { label: c.label, goTo: c.node.path }) }
+      const entries = []
+      if (own && node.c.length) entries.push([node, false, { own: true, label: `Photos directly in ${node.n}` }])
+      for (const ch of kids(node)) { const c = compact(ch); entries.push([c.node, rec, { label: c.label, goTo: c.node.path }]) }
+      const shown = entries.filter(([n, r]) => !A.hideDone || stateOf(n, r).kind !== 'done'), hidden = entries.length - shown.length
+      rows += shown.map(args => rowHtml(...args)).join('')
+      if (hidden) rows += `<div class="note">${shown.length ? `${hidden} done folder${hidden === 1 ? '' : 's'} hidden · ` : 'Every folder here is done. '}<button class="btn small" type="button" data-show-done>${shown.length ? 'Show' : 'Show done folders'}</button></div>`
     } else {
       const all = folderNodes(node).filter(f => A.filter === 'sugg' ? f.d == null && !f.ro : f.d != null && f.p > f.d)
       const ua = f => undecided(ownStats(f))
@@ -323,7 +329,7 @@ tr:last-child td{border-bottom:0}
       rows += all.map(f => rowHtml(f, false, { via: f === node ? 'directly here' : f.parent === node ? node.n : f.parent.path.slice(node.path.length + 1) })).join('')
       if (!all.length) rows += '<div class="note">No folders on this level.</div>'
     }
-    el.innerHTML = `<div class="mock-head"><nav class="crumbs" aria-label="Level">${crumbsHtml(node)}</nav>
+    el.innerHTML = `<div class="mock-head"><button class="btn small" type="button" ${node.parent ? `data-go="${node.parent.path}"` : 'disabled'} aria-label="Up">↑</button><nav class="crumbs" aria-label="Level">${crumbsHtml(node)}</nav>
       <label class="switch"><input type="checkbox" ${rec ? 'checked' : ''} data-rec-toggle> Include subfolders</label></div>
       <div class="mock-body">${body}<div class="rows">${rows}</div></div>`
   }
@@ -332,6 +338,8 @@ tr:last-child td{border-bottom:0}
     const t = e.target.closest('button,[data-go],input'); if (!t) return
     if (t.dataset.recToggle !== undefined) { A.rec = t.checked; A.menu = null; renderA(); return }
     if (t.dataset.filter) { A.filter = t.dataset.filter; renderA(); return }
+    if (t.dataset.hideDone !== undefined) { A.hideDone = !A.hideDone; renderA(); return }
+    if (t.dataset.showDone !== undefined) { A.hideDone = false; renderA(); return }
     if (t.dataset.menu) { A.menu = A.menu === t.dataset.menu ? null : t.dataset.menu; renderA(); return }
     if (t.dataset.cull) { cull(byPath(t.dataset.cull), t.dataset.rec === 'true', t.dataset.fresh !== undefined); return }
     if (t.dataset.done) { A.menu = null; markDone(byPath(t.dataset.done), t.dataset.rec === 'true'); return }

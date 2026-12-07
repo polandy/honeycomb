@@ -48,6 +48,11 @@ const PAGES = [
 	},
 ]
 
+/** The row with the title; on *Folders* the top row above it holds *Up* and the breadcrumb (FOLDERS-009.25). */
+function titleRow(page: Page) {
+	return page.locator('.page-title-row').filter({ has: page.getByRole('heading') })
+}
+
 /** The title's text box, which is what the toggle must not cover. */
 function titleBox(row: Locator) {
 	return row.getByRole('heading').evaluate((heading) => {
@@ -63,13 +68,13 @@ for (const shown of PAGES) {
 	test(`keeps the ${shown.name} title clear of the navigation toggle on a phone`, async ({ page }) => {
 		await page.setViewportSize(PHONE)
 		await shown.open(page)
-		const row = page.locator('.page-title-row')
+		const row = titleRow(page)
 		await expect(row.getByRole('heading', { name: shown.title })).toBeVisible()
 
 		const toggle = (await page.locator('.app-navigation-toggle').boundingBox())!
 		const title = await titleBox(row)
 		expect(title.left).toBeGreaterThanOrEqual(toggle.x + toggle.width)
-		const rowBox = (await row.boundingBox())!
+		const rowBox = (await page.locator('.page-title-row').first().boundingBox())!
 		expect(rowBox.y).toBeLessThanOrEqual(toggle.y)
 		expect(rowBox.y + rowBox.height).toBeGreaterThanOrEqual(toggle.y + toggle.height)
 	})
@@ -80,7 +85,7 @@ for (const shown of PAGES) {
 		await shown.open(page)
 		const toggle = page.locator('.app-navigation-toggle')
 		await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-		const row = page.locator('.page-title-row')
+		const row = titleRow(page)
 		await expect(row.getByRole('heading', { name: shown.title })).toBeVisible()
 
 		const { start, end } = await row.evaluate((element) => ({ start: getComputedStyle(element).paddingInlineStart, end: getComputedStyle(element).paddingInlineEnd }))

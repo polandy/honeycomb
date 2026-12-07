@@ -141,7 +141,7 @@ for (const viewport of VIEWPORTS) {
 			})
 
 			// spec: FOLDERS-007.21
-			test('keeps the title row above the content and the navigation toggle off the breadcrumb', async ({ page }, testInfo) => {
+			test('keeps the header above the content and the navigation toggle off Up and the breadcrumb', async ({ page }, testInfo) => {
 				await page.setViewportSize({ width: viewport.width, height: SCROLL_HEIGHT_PX })
 				const screen = await openLevel(page)
 				await screen.evaluate((element, top) => element.scrollTo({ top }), SCROLL_PX)
@@ -149,19 +149,15 @@ for (const viewport of VIEWPORTS) {
 				await page.screenshot({ path: testInfo.outputPath('folders-scrolled.png') })
 
 				const view = (await screen.boundingBox())!
-				const title = (await screen.locator('.page-title-row').boundingBox())!
-				expect(Math.abs(title.y - view.y)).toBeLessThanOrEqual(TOLERANCE_PX)
+				const header = (await screen.locator('.folder-level-header').boundingBox())!
+				expect(Math.abs(header.y - view.y)).toBeLessThanOrEqual(TOLERANCE_PX)
 				const toggle = page.getByRole('button', { name: /navigation$/ })
 				const crumb = (await screen.getByRole('navigation', { name: 'Level' }).getByRole('button', { name: 'Photos' }).boundingBox())!
-				const covered = (await toggle.isVisible()) ? intersection(crumb, (await toggle.boundingBox())!) : null
-				// On touch widths the toggle floats over the crumb, as on the owner's phone, so the check below runs there.
-				expect(covered !== null).toBe(viewport.touch)
-				if (covered !== null) {
-					// Where the toggle meets the crumb, the title row lies over the crumb: beside the toggle the crumb is hidden too.
-					const x = crumb.x + crumb.width - TOLERANCE_PX
-					const y = covered.y + covered.height / 2
-					expect(y >= title.y && y <= title.y + title.height).toBe(true)
-					expect(await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.closest('.folder-breadcrumb') ?? null, { px: x, py: y })).toBeNull()
+				const up = (await screen.getByRole('button', { name: 'Up' }).boundingBox())!
+				if (await toggle.isVisible()) {
+					const box = (await toggle.boundingBox())!
+					expect(intersection(crumb, box)).toBeNull()
+					expect(intersection(up, box)).toBeNull()
 				}
 			})
 		})

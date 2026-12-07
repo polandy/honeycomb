@@ -106,7 +106,7 @@ defineExpose({ focus })
 			<p class="folder-row__state">
 				<template v-if="!open">
 					<span v-if="newBadgeText(props.row) !== null" class="folder-row__badge">{{ newBadgeText(props.row) }}</span>
-					<span>{{ doneText(props.row) }}</span>
+					<span class="folder-row__badge">{{ doneText(props.row) }}</span>
 				</template>
 				<span v-else-if="rateable && isComplete(props.row)">{{ t('honeycomb', 'Complete · not marked done') }}</span>
 				<template v-else>

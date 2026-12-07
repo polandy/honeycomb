@@ -4,7 +4,8 @@ import type { FolderNode, LevelRow } from './folder-hierarchy.ts'
 import type { FolderRow } from './folder-row.ts'
 import type { FolderSet } from './folder-set.ts'
 
-import { findLevel, levelRows, scopeSums, startLevel, subtreeRows } from './folder-hierarchy.ts'
+import { findLevel, levelRows, scopeSums, startLevel, subtreeRows, subtreeState } from './folder-hierarchy.ts'
+import { hideDone } from './folder-list.ts'
 
 /** The level *Folders* shows: the chosen one while the tree holds it, else the start; null for the *Library*. */
 export function shownLevel(tree: readonly FolderNode[], chosen: string | null): FolderNode | null {
@@ -62,4 +63,31 @@ export function parentBelow(level: FolderNode, path: string): string {
 /** The bytes each row of the level shows: the own row first, then each entry with or without its subfolders. */
 export function levelBytes(entries: readonly LevelRow[], own: FolderRow | null, includeSubfolders: boolean): number[] {
 	return [...(own === null ? [] : [own.bytes]), ...entries.map((entry) => scopeSums(entry.node, includeSubfolders).bytes)]
+}
+
+/** The level *Up* opens: the parent folder, null for the *Library* above a root of several, undefined at the top. */
+export function upLevel(tree: readonly FolderNode[], level: FolderNode | null): string | null | undefined {
+	if (level === null) {
+		return undefined
+	}
+	if (level.path === level.root) {
+		return tree.length > 1 ? null : undefined
+	}
+	return level.path.slice(0, level.path.lastIndexOf('/'))
+}
+
+/** Whether a row is done as it shows: its folder, or with the switch on every rateable folder below it (FOLDERS-002.14). */
+export function entryDone(node: FolderNode, includeSubfolders: boolean): boolean {
+	const single = singleRow(node, includeSubfolders)
+	if (single !== null) {
+		return single.done !== null
+	}
+	return subtreeState(scopeSums(node, includeSubfolders)) === 'done'
+}
+
+/** The rows of *All* left while *Hide done* is on, the own row among them, and how many it hid. */
+export function hideDoneRows(entries: readonly LevelRow[], own: FolderRow | null, includeSubfolders: boolean, on: boolean): { entries: LevelRow[], own: FolderRow | null, hidden: number } {
+	const rows = hideDone(entries, (entry) => entryDone(entry.node, includeSubfolders), on)
+	const ownHidden = on && own !== null && own.done !== null
+	return { entries: rows.shown, own: ownHidden ? null : own, hidden: rows.hidden + (ownHidden ? 1 : 0) }
 }

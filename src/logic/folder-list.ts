@@ -172,6 +172,25 @@ export function listTotals(bytes: readonly number[]): { folders: number, bytes: 
 	return { folders: bytes.length, bytes: bytes.reduce((sum, each) => sum + each, 0), largest: bytes.reduce((most, each) => Math.max(most, each), 0) }
 }
 
+/** The *Hide done* chip under the filter: the saved state under *All*, locked on or off under the others (FOLDERS-002.15). */
+export function hideDoneToggle(filter: FolderFilter, stored: boolean): { on: boolean, locked: boolean } {
+	return filter === 'all' ? { on: stored, locked: false } : { on: filter === 'suggested', locked: true }
+}
+
+/** The items left while *Hide done* is on, and how many it hid. */
+export function hideDone<T>(items: readonly T[], isDone: (item: T) => boolean, on: boolean): { shown: T[], hidden: number } {
+	const shown = on ? items.filter((item) => !isDone(item)) : [...items]
+	return { shown, hidden: items.length - shown.length }
+}
+
+/** The line under the filters: some rows hidden, every row hidden, or none (FOLDERS-002.16). */
+export function hiddenLine(hidden: number, shown: number): 'none' | 'some' | 'all' {
+	if (hidden === 0) {
+		return 'none'
+	}
+	return shown === 0 ? 'all' : 'some'
+}
+
 /** The filtered and sorted rows per root, each root's rows under year headings for *Oldest* and *Newest*. */
 export function buildFolderList(rows: readonly FolderRow[], view: FolderListView): FolderListing {
 	const shown = sortRows(filterRows(rows, view.filter), view.sort, view.direction)

@@ -46,6 +46,8 @@ function fakeHome(roots: readonly string[]) {
 		saveRoots: vi.fn(),
 		includeSubfolders: computed(() => false),
 		setIncludeSubfolders: vi.fn(),
+		hideDone: computed(() => true),
+		setHideDone: vi.fn(),
 		now: () => 0,
 	} satisfies Home
 }
@@ -123,5 +125,16 @@ describe('FoldersHome', () => {
 		screen.vm.$emit('update:includeSubfolders', true)
 
 		expect(home.setIncludeSubfolders).toHaveBeenCalledWith(true)
+	})
+
+	// spec: FOLDERS-002.17
+	it('hands the screen the saved toggle Hide done and saves its change', () => {
+		const home = fakeHome(['/Photos'])
+		const screen = mountHome(home).findComponent(FoldersScreen)
+
+		expect(screen.props('hideDone')).toBe(true)
+		screen.vm.$emit('update:hideDone', false)
+
+		expect(home.setHideDone).toHaveBeenCalledWith(false)
 	})
 })
