@@ -9,7 +9,7 @@ import { readonly, shallowRef } from 'vue'
 import { batchMarks } from '../logic/folder-hierarchy.ts'
 import { folderName } from '../logic/folder-row.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { markedAllText, reopenedAllText } from './folders-text.ts'
 
@@ -37,11 +37,11 @@ export function useFolderDone(api: FolderDoneApi, options: FolderDoneOptions) {
 	/** The row whose status changed last, a new object each time, so the list moves the focus to it. */
 	const changed = shallowRef<{ fileId: number } | null>(null)
 
-	/** Marks the folder done as of its photos and offers *Undo*. */
-	async function markDone(row: FolderRow): Promise<void> {
+	/** Marks the folder done as of `photos` and offers *Undo*; the toast names the `undecided` photos left (FOLDERS-008.15). */
+	async function markDone(row: FolderRow, photos = row.photos, undecided = 0): Promise<void> {
 		const name = folderName(row)
 		try {
-			options.setDone(row.fileId, await api.markFolderDone(row.fileId, row.photos))
+			options.setDone(row.fileId, await api.markFolderDone(row.fileId, photos))
 		} catch (error: unknown) {
 			logger.error('Could not mark the folder done', { error })
 			options.toastError(t('honeycomb', 'Could not mark {folder} done.', { folder: name }, undefined, PLAIN_TEXT))
@@ -49,7 +49,10 @@ export function useFolderDone(api: FolderDoneApi, options: FolderDoneOptions) {
 		}
 		changed.value = { fileId: row.fileId }
 		const undo = { label: t('honeycomb', 'Undo'), run: () => fireAndLog(write(row), 'Could not write the folder done row') }
-		options.toast(t('honeycomb', 'Marked {folder} done', { folder: name }, undefined, PLAIN_TEXT), undo, undefined, [], UNDO_MS)
+		const message = undecided > 0
+			? n('honeycomb', 'Marked done with {count} photo undecided', 'Marked done with {count} photos undecided', undecided, { count: formatNumber(undecided) })
+			: t('honeycomb', 'Marked {folder} done', { folder: name }, undefined, PLAIN_TEXT)
+		options.toast(message, undo, undefined, [], UNDO_MS)
 	}
 
 	/** Reopens the folder and says so. */

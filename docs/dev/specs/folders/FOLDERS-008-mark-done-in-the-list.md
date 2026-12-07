@@ -2,13 +2,15 @@
 
 - Status: implemented
 - Area: folders
-- Origin: ADR 0049 The done status, New photos (N1); `docs/dev/mockup/folders/index.html`
-- Depends on: FOLDERS-006, FOLDERS-007, APP-001, STATS-001
+- Origin: ADR 0049 The done status, New photos (N1); `docs/dev/mockup/folders/index.html`,
+  `docs/dev/mockup/folders/grid-done.html`
+- Depends on: FOLDERS-002, FOLDERS-006, FOLDERS-007, GRID-001, APP-001, STATS-001
 
 ## Purpose
 
-The user marks a folder done where they see it, in the list or on the *Cull finished* card, without
-a dialog; a toast offers *Undo* for a while. A done folder with new photos offers to cull just those.
+The user marks a folder done where they see it, in the list, in the grid or on the *Cull finished*
+card, without a dialog; a toast offers *Undo* for a while. A done folder with new photos offers to
+cull just those.
 
 ## Behaviour
 
@@ -37,6 +39,21 @@ a dialog; a toast offers *Undo* for a while. A done folder with new photos offer
   folder without subfolders, that folder is a row of the list (below a library root), rateable and
   not done. It marks the folder as *Mark done* does, closes the card, shows the toast and, for a
   cull opened from *Folders*, shows the list again.
+- **In the grid.** The grid of a folder set that is exactly one folder without subfolders, whose
+  folder is a rateable row of the list, not cut by the picture cap (GRID-001.11) and with photos,
+  offers *Mark done* in the toolbar right of the cull progress, or *Reopen* once the folder is done.
+  No other folder set offers either. While photos are undecided *Mark done* is a quiet button whose
+  tooltip names how many; it still marks, and the toast says *Marked done with n photos undecided*.
+  With every photo decided it is a primary button, and a banner under the toolbar says *All n
+  photos decided* and asks *Mark this folder done?* with *Not yet* and *Mark done*; *Not yet* hides
+  the banner until a folder set is opened again. *Mark done* sends `PUT …/done` with the photos of
+  the cull, keeps the grid and shows the toast with *Undo* for 8 s, as in the list. A done folder
+  shows the badge *Done · ⟨date⟩* next to its name, *Reopen* (no dialog, a toast without *Undo*)
+  and a band with its done line (FOLDERS-006.14), how many photos stay undecided and the next
+  folder of the *Suggested* order (FOLDERS-002) with *Open next folder*, which culls that folder
+  as *Cull* in the list does. A failed write leaves the grid as it was and shows the error toast of
+  the list. On a phone the button is 44 px high in the progress row, the banner is a card at the
+  bottom with 48 px buttons and the band is a card with a 44 px *Open next folder*.
 
 ## Acceptance criteria
 
@@ -134,6 +151,64 @@ a dialog; a toast offers *Undo* for a while. A done folder with new photos offer
 - **When** every shown picture is decided and the card shows
 - **Then** it offers no *Mark folder done*, as the pictures not shown are not decided
 
+### FOLDERS-008.15 – Mark done in the grid while photos are undecided
+
+- **Given** the grid of a rateable folder with 412 photos, 98 of them undecided
+- **When** the user presses *Mark done* in the toolbar
+- **Then** `PUT …/done` carries `{"photos": 412}`, the grid stays and a toast says *Marked done
+  with 98 photos undecided* with *Undo*; before, the button was quiet and its tooltip named the 98
+
+### FOLDERS-008.16 – The banner once every photo is decided
+
+- **Given** the grid of a rateable folder that is not done, with one photo undecided
+- **When** the user decides it
+- **Then** *Mark done* turns primary and a banner says *All 412 photos decided* with *Not yet* and
+  *Mark done*; *Not yet* hides the banner until a folder set opens again
+
+### FOLDERS-008.17 – A done folder in the grid
+
+- **Given** the grid of a folder just marked done
+- **When** the toast shows
+- **Then** the grid stays, the badge *Done · ⟨date⟩* stands next to the folder's name, the toolbar
+  offers *Reopen* and a band shows the done line and the next *Suggested* folder with *Open next
+  folder*; *Undo* removes badge and band again
+
+### FOLDERS-008.18 – Reopen in the grid
+
+- **Given** the grid of a done folder
+- **When** the user presses *Reopen*
+- **Then** `DELETE …/done` is sent without a dialog, badge and band go, and a toast says *Reopened
+  ⟨folder⟩* without *Undo*
+
+### FOLDERS-008.19 – No Mark done in the grid elsewhere
+
+- **Given** the grid of two folders, of a folder with subfolders, of a folder outside the library
+  roots, of a read-only folder, of a folder without photos, or of a folder cut by the picture cap
+- **When** the toolbar shows
+- **Then** it offers neither *Mark done* nor *Reopen*, and no banner shows
+
+### FOLDERS-008.20 – A failed write in the grid
+
+- **Given** a server that refuses the `PUT` or the `DELETE`
+- **When** the user presses *Mark done* or *Reopen* in the grid
+- **Then** the toolbar, badge and band stay as they were and the error toast of FOLDERS-008.6 shows
+
+### FOLDERS-008.21 – Open next folder
+
+- **Given** a done folder in the grid and the list's *Suggested* order, whose first folder other
+  than this one is *Skitag* with 19 undecided photos
+- **When** the band shows and the user presses *Open next folder*
+- **Then** the band names *Skitag · 19 undecided* and the grid opens *Skitag*; without such a folder
+  the band names none and offers no *Open next folder*
+
+### FOLDERS-008.22 – The grid's done controls on a phone
+
+- **Given** a phone of 390 px, light and dark
+- **When** the toolbar offers *Mark done*, the banner shows, and the band shows
+- **Then** *Mark done* and *Reopen* are at least 44 px high, the banner is a card at the bottom
+  whose buttons are at least 48 px high, *Open next folder* is at least 44 px and axe finds no
+  serious fault
+
 ## Out of scope
 
 The done endpoints: FOLDERS-006. The list, its filters and texts: FOLDERS-002, FOLDERS-003,
@@ -143,6 +218,7 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | *Mark done* and *Reopen* in the grid, its banner, badge and band (FOLDERS-008.15 to .22, #224) |
 | 2026-12-05 | FOLDERS-008.14: no *Mark folder done* for a cut folder set (arch review H10a) |
 | 2026-11-25 | *Mark all done*, *Reopen all* and their *Undo* (FOLDERS-008.11 to .13, ADR 0060, PR 4) |
 | 2026-11-22 | Written with M12 PR 6 |

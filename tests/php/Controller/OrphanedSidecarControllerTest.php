@@ -12,6 +12,7 @@ use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\OrphanedSidecarController;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarScan;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
@@ -45,7 +46,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 	use RecordsAudit;
 
 	/** @param list<string> $roots */
-	private function controller(bool $trashBin = true, array $roots = []): OrphanedSidecarController {
+	private function controller(bool $trashBin = true, array $roots = [], bool $protected = false): OrphanedSidecarController {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($this->treeUser());
 		$folders = new UserFolderResolver($this->treeRoot());
@@ -55,10 +56,12 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$userConfig->method('getValueString')->willReturnArgument(3);
 		$appConfig = $this->createStub(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('-1');
+		$guardConfig = $this->createStub(IAppConfig::class);
+		$guardConfig->method('getValueString')->willReturn($protected ? 'yes' : 'no');
 		$clock = new FakeClock();
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(static fn (): int => $clock->now);
-		$trash = new OrphanedSidecarTrash(new UserPhotos($folders), $apps, new TrashBinGuard($userConfig, $appConfig), new TrashNameSpacing($time, $clock, new FakeLocks(), new FakeCacheFactory()), $this->createStub(LoggerInterface::class), new LockWait($clock), $this->fileAudit());
+		$trash = new OrphanedSidecarTrash(new UserPhotos($folders), $apps, new TrashBinGuard($userConfig, $appConfig), new TrashNameSpacing($time, $clock, new FakeLocks(), new FakeCacheFactory()), $this->createStub(LoggerInterface::class), new LockWait($clock), $this->fileAudit(), new OriginalsGuard($guardConfig, new NullLogger()));
 		return new OrphanedSidecarController(Application::APP_ID, $this->createStub(IRequest::class), new ApiResponse($session, new NullLogger()), new OrphanedSidecarScan($folders), $trash, $this->rootsGuard($roots));
 	}
 
@@ -108,6 +111,27 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->trash([['fileId' => 1]])->getStatus());
 		$this->assertSame(Http::STATUS_CONFLICT, $this->controller(trashBin: false)->trash([['fileId' => 1, 'etag' => 'etag-1']])->getStatus());
 		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: XMP-009.17
+	public function testProtectedOriginalsRefuseTheTrashWithForbiddenAndTouchNoFile(): void {
+		$this->addFiles([1 => '/P/a.xmp']);
+
+		$response = $this->controller(protected: true)->trash([['fileId' => 1, 'etag' => 'etag-1']]);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('protected', json_decode($response->render(), true)['error'] ?? null);
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: XMP-009.17
+	public function testTheSwitchOffTrashesTheOrphanAsBefore(): void {
+		$this->addFiles([1 => '/P/a.xmp']);
+
+		$response = $this->controller(protected: false)->trash([['fileId' => 1, 'etag' => 'etag-1']]);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame([1], $this->trashed);
 	}
 
 	// spec: XMP-009.3, XMP-009.6

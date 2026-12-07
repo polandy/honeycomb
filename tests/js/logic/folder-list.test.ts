@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { badgeText, buildFolderList, filterCounts, filterRows, sortRows } from '../../../src/logic/folder-list.ts'
+import { badgeText, buildFolderList, filterCounts, filterRows, nextSuggested, sortRows } from '../../../src/logic/folder-list.ts'
 import { newCount, PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
 import { doneRow, row } from './folder-fixtures.ts'
 
@@ -164,5 +164,23 @@ describe('badgeText', () => {
 		expect(badgeText(doneRow({ photos: 112 }, 100))).toBe('12 new')
 		expect(badgeText(doneRow())).toBeNull()
 		expect(badgeText(row())).toBeNull()
+	})
+})
+
+describe('nextSuggested', () => {
+	// spec: FOLDERS-002.10
+	it('names the first folder of Suggested other than the open one', () => {
+		const open = doneRow({ fileId: 1, path: '/Photos/open' })
+		const complete = row({ fileId: 2, path: '/Photos/complete', undecided: 0, picked: 100 })
+		const undecided = row({ fileId: 3, path: '/Photos/undecided' })
+		const readOnly = row({ fileId: 4, path: '/Photos/read-only', permissions: 0, undecided: 90 })
+
+		expect(nextSuggested([undecided, readOnly, open, complete], 1)).toBe(complete)
+		expect(nextSuggested([undecided, readOnly, open, complete], 2)).toBe(undecided)
+	})
+
+	it('names none when no other folder is suggested', () => {
+		expect(nextSuggested([row({ fileId: 1 }), doneRow({ fileId: 2 })], 1)).toBeNull()
+		expect(nextSuggested([], 1)).toBeNull()
 	})
 })

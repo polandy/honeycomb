@@ -174,6 +174,20 @@ without changing anything, and moves them to the trash bin only after the user c
   is sent once more and, if it answers, the run goes on from 25 sidecars per request; a request that
   fails twice stops the run
 
+### XMP-009.17 – The trash endpoint refuses while the admin protects the originals
+
+- **Given** the admin switch `protect_originals` is on (APP-004.9)
+- **When** the user sends sidecars to the trash endpoint
+- **Then** the answer is `403` with the error `protected` and no file was touched; with the switch
+  off the endpoint trashes as before
+
+### XMP-009.18 – The page does not offer the move while the originals are protected
+
+- **Given** the admin switch `protect_originals` is on
+- **When** the page lists orphaned sidecars
+- **Then** the list shows, and *Move N sidecars to trash* is not offered; a note says that deleting
+  and moving is turned off by the administrator
+
 ## Out of scope
 
 - Sidecars whose media file lies in another folder, such as the RAW subfolder of *Separate
@@ -187,3 +201,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-11-21 | Created with the feature (owner request for 0.2.0). |
 | 2026-12-04 | A trash of an orphaned sidecar waits for a lock (XMP-009.14, review 2026-12-02 B7) |
 | 2026-12-07 | Requests sized by their answer time, a `429` waited out, a failed request sent once more, the sidecars without an answer counted apart from the skipped (XMP-009.12, .15, .16; owner task 229) |
+| 2026-12-07 | The trash endpoint and page obey protect-originals (XMP-009.17, XMP-009.18, issue 215) |
