@@ -11,6 +11,8 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\AuditAction;
+use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Stats\StatsCount;
 use OCA\Honeycomb\Service\Stats\StatsService;
 use OCP\Files\AlreadyExistsException;
@@ -33,6 +35,7 @@ final class SidecarWriter {
 		private LoggerInterface $logger,
 		private StatsService $stats,
 		private StorageFreshness $freshness,
+		private FileAudit $audit,
 	) {
 	}
 
@@ -47,8 +50,8 @@ final class SidecarWriter {
 		$userFolder = $this->photos->userFolder($user);
 		$written = [];
 		$counts = [];
-		$results = array_map(function (ExistingSidecar|NewSidecar $sidecar) use ($userFolder, &$written, &$counts): array {
-			return $this->saveOne($userFolder, $sidecar, $written, $counts);
+		$results = array_map(function (ExistingSidecar|NewSidecar $sidecar) use ($user, $userFolder, &$written, &$counts): array {
+			return $this->saveOne($user->getUID(), $userFolder, $sidecar, $written, $counts);
 		}, $sidecars);
 		$this->stats->countSidecars($user, $written, ...$counts);
 		return $results;
@@ -59,7 +62,7 @@ final class SidecarWriter {
 	 * @param list<StatsCount> $counts gains the counts a saved item carried
 	 * @return array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}
 	 */
-	private function saveOne(Folder $userFolder, ExistingSidecar|NewSidecar $sidecar, array &$written, array &$counts): array {
+	private function saveOne(string $userId, Folder $userFolder, ExistingSidecar|NewSidecar $sidecar, array &$written, array &$counts): array {
 		$target = $this->check($userFolder, $sidecar);
 		if ($target instanceof SidecarResult) {
 			return ['result' => $target];
@@ -69,18 +72,23 @@ final class SidecarWriter {
 			return ['result' => SidecarResult::NoSpace];
 		}
 		$previous = $this->previousMTime($existing);
+		$action = $existing === null ? AuditAction::SidecarCreate : AuditAction::SidecarReplace;
 		try {
 			$saved = $existing === null ? $folder->newFile($name, $sidecar->bytes) : $this->replace($existing, $sidecar->bytes);
 			$size = $this->storedSize($saved, strlen($sidecar->bytes));
 			if ($size instanceof SidecarResult) {
+				$this->audit->record($action, $userId, $saved->getId(), $size->value);
 				return ['result' => $size];
 			}
 			$foreign = $sidecar instanceof ExistingSidecar && $sidecar->foreign;
 			array_push($written, ...array_map(static fn (?int $mtime): array => ['mtime' => $mtime, 'foreign' => $foreign], $previous));
 			array_push($counts, ...$sidecar->counts);
+			$this->audit->record($action, $userId, $saved->getId(), SidecarResult::Saved->value);
 			return ['result' => SidecarResult::Saved, 'fileId' => $saved->getId(), 'etag' => $saved->getEtag(), 'size' => $size, 'mtime' => $saved->getMTime()];
 		} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotEnoughSpaceException|NotPermittedException|LockedException|NotFoundException|AlreadyExistsException $e) {
-			return ['result' => $this->resultOf($e, $existing?->getId())];
+			$result = $this->resultOf($e, $existing?->getId());
+			$this->audit->record($action, $userId, $existing?->getId() ?? 0, $result->value);
+			return ['result' => $result];
 		}
 	}
 

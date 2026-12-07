@@ -170,6 +170,7 @@ trait FakeTree {
 		});
 		$file->method('isDeletable')->willReturn(!isset($this->undeletable[$id]));
 		$file->method('getSize')->willReturn(100 * $id);
+		$file->method('getOwner')->willReturn($this->treeUser());
 		$file->method('getParent')->willReturnCallback(fn (): Folder => $this->treeFolder(dirname($path)));
 		$storage = $this->createStub(IStorage::class);
 		$storage->method('instanceOfStorage')->willReturnCallback(fn (string $class): bool => !isset($this->noTrashBin[$id]) && $class === 'OCA\\Files_Trashbin\\Storage');

@@ -13,6 +13,8 @@ use Psr\Log\NullLogger;
 
 /** An originals guard over a stubbed `protect_originals` value; a test sets it before it builds its service. */
 trait ProtectsOriginals {
+	use RecordsAudit;
+
 	/** The stored `protect_originals` value; null is a missing key. */
 	private ?string $protectOriginals = null;
 
