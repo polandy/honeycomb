@@ -376,7 +376,9 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **When** the user presses *Run in background* or closes the dialog
 - **Then** the dialog closes and the run is the job *Moving to trash* in the Background jobs list
   (APP-001.34) with its counts, *Stop* and *Open*, which shows the run again; its end is a toast
-  (success, with *Open trash bin*) or a toast that stays with *Details* (partial, stopped)
+  (success, with *Open trash bin*) or a toast that stays with *Show report* (partial, stopped); the
+  warning about files the trash bin would not keep ends the run the same way, with a toast that
+  says a decision waits
 
 ### DELETE-002.44 – Stop after the photo in progress
 

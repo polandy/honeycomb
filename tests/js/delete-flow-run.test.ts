@@ -152,6 +152,21 @@ describe('useDeleteFlow: the run', () => {
 	})
 
 	// spec: DELETE-002.43
+	it('tells a background run that a permanent delete waits for its decision, with Show report', async () => {
+		const { answer, pending } = held()
+		const { deleting, errors } = flow(answer, ONE_PICTURE, undefined, undefined, undefined, { jobs: useJobs() })
+		deleting.summarise([SINGLE!])
+		const done = deleting.confirm()
+		await flushPromises()
+		deleting.keepWorking()
+		pending.shift()!(Promise.resolve([[{ fileId: 4, result: 'tooLarge' }]]))
+		await done
+
+		expect(deleting.dialog.value).toMatchObject({ kind: 'permanent' })
+		expect(errors).toEqual(['Some files the trash bin would not keep are waiting for your decision'])
+	})
+
+	// spec: DELETE-002.43
 	it('stops from the job row and shows the run again from Open', async () => {
 		const { answer, pending } = held()
 		const jobs = useJobs()

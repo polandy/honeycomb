@@ -177,12 +177,12 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 	}
 
 	/** Opens the report when files failed, pictures were skipped or the run stopped, and says how the delete ended: a toast, or one that stays with *Show report* after a background run. */
-	function finish(report: TrashReport, skipped: readonly SkippedPicture[], done: Done, sentAny: boolean, expect: TrashExpectation | null, total: number, stopped = false) {
+	function finish(report: TrashReport, skipped: readonly SkippedPicture[], done: Done, sentAny: boolean, expect: TrashExpectation | null, total: number, stoppedMoved: number | null = null) {
 		const reported = report.failed.length > 0 || skipped.length > 0
-		const stop = stopped ? { moved: report.removed, total } : undefined
+		const stop = stoppedMoved === null ? undefined : { moved: stoppedMoved, total }
 		dialog.value = reported ? { kind: 'report', report, skipped, expect, ...(stop === undefined ? {} : { stopped: stop }) } : null
 		const background = runs.background.value
-		runs.finish(stopped ? 'stopped' : reported ? 'partial' : 'done', reported)
+		runs.finish(stoppedMoved !== null ? 'stopped' : reported ? 'partial' : 'done', reported)
 		const message = [
 			...(stop === undefined ? (sentAny ? [done(report)] : []) : [trashStoppedText(stop.moved, stop.total)]),
 			...(report.deleted.length > 0 ? [deletedPermanentlyText(report.deleted.length)] : []),
@@ -227,9 +227,13 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 			const unkept = first === null ? unkeptFiles(report) : []
 			if (unkept.length > 0) {
 				dialog.value = { kind: 'permanent', files: unkept, report, skipped, done, expect }
+				const waiting = runs.background.value
 				runs.finish('partial', true)
+				if (waiting) {
+					context.error(t('honeycomb', 'Some files the trash bin would not keep are waiting for your decision'), { label: t('honeycomb', 'Show report'), run: runs.showRun })
+				}
 			} else {
-				finish(report, skipped, done, batch.length > 0, expect, batch.length, sent.failure === null && sent.unsent.length > 0 && runs.stopRequested())
+				finish(report, skipped, done, batch.length > 0, expect, batch.length, sent.failure === null && sent.unsent.length > 0 && runs.stopRequested() ? answered.removed : null)
 			}
 		} catch (error) {
 			logger.error('Could not move the files to the trash bin', { error })
