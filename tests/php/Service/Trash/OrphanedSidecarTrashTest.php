@@ -232,7 +232,7 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$this->assertSame([1], $this->trashed);
 	}
 
-	// spec: XMP-009.15
+	// spec: XMP-009.17
 	public function testProtectedOriginalsRefuseTheTrashBeforeAnyCheckAndTouchNoFile(): void {
 		$this->addFiles([1 => '/P/a.xmp']);
 

@@ -4,7 +4,7 @@
 import type { OrphanedSidecarSkip } from '../../src/logic/orphaned-sidecars.ts'
 
 import { describe, expect, it } from 'vitest'
-import { folderText, moveText, reportText, skipReason, totalText } from '../../src/trash/orphaned-sidecars-text.ts'
+import { folderText, moveText, notSentText, reportText, skipReason, totalText } from '../../src/trash/orphaned-sidecars-text.ts'
 
 describe('orphaned sidecar texts', () => {
 	// spec: XMP-009.11
@@ -19,6 +19,8 @@ describe('orphaned sidecar texts', () => {
 	// spec: XMP-009.12
 	it('reports what moved and what was skipped', () => {
 		expect(reportText(2, 1)).toBe('2 moved to the trash bin, 1 skipped')
+		expect(notSentText(1)).toBe('1 sidecar got no answer from the server; find orphaned sidecars again to see which stayed.')
+		expect(notSentText(1834)).toBe('1,834 sidecars got no answer from the server; find orphaned sidecars again to see which stayed.')
 	})
 
 	// spec: XMP-009.12
@@ -28,7 +30,6 @@ describe('orphaned sidecar texts', () => {
 		['changed', 'File changed since the scan; find orphaned sidecars again'],
 		['notPermitted', 'You may not delete this file'],
 		['locked', 'File is locked (another process is writing to it)'],
-		['notSent', 'Not sent, because a request failed'],
 	])('says why a %s sidecar stayed', (reason, text) => {
 		expect(skipReason(reason)).toBe(text)
 	})

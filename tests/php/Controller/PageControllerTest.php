@@ -94,7 +94,7 @@ final class PageControllerTest extends TestCase {
 		$this->assertTrue($this->controller()->index()->getParams()['protectOriginals']);
 	}
 
-	// spec: XMP-009.16
+	// spec: XMP-009.18
 	public function testOrphanedSidecarsTellsThePageWhetherTheOriginalsAreProtected(): void {
 		$this->assertFalse($this->controller()->orphanedSidecars()->getParams()['protectOriginals']);
 		$this->protectOriginals = 'yes';

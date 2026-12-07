@@ -4,16 +4,18 @@ import type { OrphanedSidecar, OrphanedSidecarAnswer, OrphanedSidecarPage, Orpha
 
 import { computed, ref, shallowRef } from 'vue'
 import { groupByFolder, moveReport } from '../logic/orphaned-sidecars.ts'
-import { CHUNK_LIMITS } from '../logic/request-chunks.ts'
+import { ADAPTIVE_BATCHES, nextBatchSize } from '../logic/request-chunks.ts'
+import { MAX_RETRY_AFTER_SECONDS, RateLimitedError } from '../logic/retry-after.ts'
 import { logger } from '../shared/logger.ts'
 
-/** How many sidecars one trash request carries at most, the server's limit (XMP-009). */
-export const ORPHANED_SIDECARS_TRASH_BATCH = CHUNK_LIMITS.files
+type TrashedSidecar = Pick<OrphanedSidecar, 'fileId' | 'etag'>
 
-/** What the page needs from the server. */
+/** What the page needs from the server, a wait and a clock in milliseconds. */
 export interface OrphanedSidecarSeams {
 	readonly scan: (path: string, cursor: string) => Promise<OrphanedSidecarPage>
-	readonly trash: (sidecars: readonly Pick<OrphanedSidecar, 'fileId' | 'etag'>[]) => Promise<OrphanedSidecarAnswer[]>
+	readonly trash: (sidecars: readonly TrashedSidecar[]) => Promise<OrphanedSidecarAnswer[]>
+	readonly wait: (seconds: number) => Promise<void>
+	readonly now: () => number
 }
 
 /** Where the page stands: nothing listed, scanning, a list waiting for the confirmation, moving, or moved. */
@@ -64,7 +66,7 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		status.value = 'found'
 	}
 
-	/** Moves the found list to the trash bin in batches; a failed request stops it (XMP-009.12). */
+	/** Moves the found list to the trash bin in requests sized by their answer time; a request that fails twice stops it (XMP-009.12, .15, .16). */
 	async function move() {
 		if (status.value !== 'found') {
 			return
@@ -72,18 +74,48 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		status.value = 'moving'
 		const sent = found.value
 		const answers: OrphanedSidecarAnswer[] = []
-		for (let start = 0; start < sent.length; start += ORPHANED_SIDECARS_TRASH_BATCH) {
+		let size = ADAPTIVE_BATCHES.first
+		for (let start = 0; start < sent.length;) {
+			const batch = sent.slice(start, start + size).map(({ fileId, etag }) => ({ fileId, etag }))
+			const began = seams.now()
 			try {
-				answers.push(...await seams.trash(sent.slice(start, start + ORPHANED_SIDECARS_TRASH_BATCH).map(({ fileId, etag }) => ({ fileId, etag }))))
+				const { answer, retried } = await trashOnceMore(batch)
+				answers.push(...answer)
+				size = retried ? ADAPTIVE_BATCHES.first : nextBatchSize(size, seams.now() - began)
 			} catch (error) {
 				logger.error('Could not move orphaned sidecars to the trash bin.', { error })
 				problem.value = 'trash'
 				break
 			}
+			start += batch.length
 		}
 		report.value = moveReport(sent, answers)
 		found.value = []
 		status.value = 'done'
+	}
+
+	/** Sends one request, once more after a failure; a second failure rejects. */
+	async function trashOnceMore(batch: readonly TrashedSidecar[]): Promise<{ answer: OrphanedSidecarAnswer[], retried: boolean }> {
+		try {
+			return { answer: await trashLimited(batch), retried: false }
+		} catch (error) {
+			logger.warn('A trash request for orphaned sidecars failed; sending it once more.', { error })
+			return { answer: await trashLimited(batch), retried: true }
+		}
+	}
+
+	/** Sends one request until the server no longer limits it, waiting as each `429` asks. */
+	async function trashLimited(batch: readonly TrashedSidecar[]): Promise<OrphanedSidecarAnswer[]> {
+		for (;;) {
+			try {
+				return await seams.trash(batch)
+			} catch (error) {
+				if (!(error instanceof RateLimitedError)) {
+					throw error
+				}
+				await seams.wait(Math.min(error.seconds, MAX_RETRY_AFTER_SECONDS))
+			}
+		}
 	}
 
 	return { status, problem, list: computed(() => groupByFolder(found.value)), report, scan, move, drop }

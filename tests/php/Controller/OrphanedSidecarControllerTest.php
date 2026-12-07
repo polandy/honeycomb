@@ -113,7 +113,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$this->assertSame([], $this->trashed);
 	}
 
-	// spec: XMP-009.15
+	// spec: XMP-009.17
 	public function testProtectedOriginalsRefuseTheTrashWithForbiddenAndTouchNoFile(): void {
 		$this->addFiles([1 => '/P/a.xmp']);
 
@@ -124,7 +124,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$this->assertSame([], $this->trashed);
 	}
 
-	// spec: XMP-009.15
+	// spec: XMP-009.17
 	public function testTheSwitchOffTrashesTheOrphanAsBefore(): void {
 		$this->addFiles([1 => '/P/a.xmp']);
 
