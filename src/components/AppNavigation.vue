@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Page } from '../folders/navigation-items.ts'
-import type { ImmichAlbums as AlbumsShown } from '../immich/immich-albums.ts'
+import type { ImmichAlbums as AlbumsShown } from '../immich/immich-album-list.ts'
 import type { SourceKind } from '../immich/immich-source.ts'
 import type { ConnectionLine } from '../immich/immich-text.ts'
 import type { RecentConnection } from '../logic/immich-position.ts'

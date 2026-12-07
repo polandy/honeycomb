@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { ImmichAlbumsApi } from '../../src/immich/immich-albums.ts'
+import type { ImmichAlbumsApi } from '../../src/immich/immich-album-list.ts'
 import type { ImmichCullApi } from '../../src/immich/immich-picture-source.ts'
 import type { ImmichApi } from '../../src/immich/immich-source.ts'
 import type { AssetsRequest } from '../../src/logic/immich-paging.ts'

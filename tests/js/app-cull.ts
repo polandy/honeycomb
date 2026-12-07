@@ -3,7 +3,7 @@
 import type { FlagApi, FlagItem, SidecarEtagItem } from '../../src/cull/flags-api.ts'
 import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
 import type { LibraryApi } from '../../src/folders/folders.ts'
-import type { ImmichAlbumsApi } from '../../src/immich/immich-albums.ts'
+import type { ImmichAlbumsApi } from '../../src/immich/immich-album-list.ts'
 import type { ImmichCullApi } from '../../src/immich/immich-picture-source.ts'
 import type { ImmichApi } from '../../src/immich/immich-source.ts'
 import type { Decision, StoredDecision } from '../../src/logic/decision.ts'
