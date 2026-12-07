@@ -32,17 +32,17 @@ expect e2e-names "markdown=false php=false ts=false app=true scripts=true" scrip
 expect nextcloud-images "markdown=false php=true ts=false app=true scripts=true" scripts/nextcloud-images.sh
 expect interop-dockerfile "markdown=false php=false ts=true app=false scripts=false" tests/interop/Dockerfile
 expect interop-runner "markdown=false php=false ts=true app=false scripts=true" scripts/xmp-interop.sh
-expect db-test "markdown=false php=true ts=false app=false scripts=false" tests/php-db/SeriesMapperTest.php
-expect php-unit-test "markdown=false php=true ts=false app=false scripts=false" tests/php/Db/MapperTest.php
+expect db-test "markdown=false php=true ts=false app=true scripts=false" tests/php-db/SeriesMapperTest.php
+expect php-unit-test "markdown=false php=true ts=false app=true scripts=false" tests/php/Db/MapperTest.php
 expect psalm-config "markdown=false php=true ts=false app=true scripts=false" psalm.xml
 expect phpunit-config "markdown=false php=true ts=false app=true scripts=false" phpunit.xml
 expect cs-fixer-config "markdown=false php=true ts=false app=true scripts=false" .php-cs-fixer.dist.php
-expect php-tests-only "markdown=false php=true ts=false app=false scripts=false" tests/php/A.php tests/php-db/B.php
+expect php-tests-only "markdown=false php=true ts=false app=true scripts=false" tests/php/A.php tests/php-db/B.php
 expect php-tests-with-config "markdown=false php=true ts=false app=true scripts=false" tests/php/A.php psalm.xml
 expect php-tests-with-composer "markdown=false php=true ts=false app=true scripts=false" tests/php/A.php composer.json
 expect php-with-test "markdown=false php=true ts=false app=true scripts=false" lib/Db/Mapper.php tests/php/Db/MapperTest.php
 expect database-script "markdown=false php=true ts=false app=true scripts=true" scripts/database.sh
-expect db-test-runner "markdown=false php=true ts=false app=false scripts=true" scripts/php-db-tests.sh
+expect db-test-runner "markdown=false php=true ts=false app=true scripts=true" scripts/php-db-tests.sh
 expect info-xml "markdown=false php=true ts=false app=true scripts=false" appinfo/info.xml
 expect workflow "markdown=true php=true ts=true app=true scripts=true" .github/workflows/ci.yml
 expect verify-script "markdown=true php=true ts=true app=true scripts=true" scripts/verify.sh
