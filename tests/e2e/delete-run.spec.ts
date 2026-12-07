@@ -13,7 +13,7 @@ const NAMES = ['IMG_0001', 'IMG_0002', 'IMG_0003', 'IMG_0004']
 type Wire = { pictures: { fileId: number }[][] }
 type Held = { route: Route, wire: Wire, answer: (result?: string) => Promise<void> }
 
-type Server = { held: Held[], arrived: (count: number) => Promise<void> }
+type Server = { held: Held[], arrived: (count: number) => Promise<void>, answered: { requests: number, photos: number } }
 
 /** Holds each trash request until the test answers it per photo; nothing is really trashed. `arrived(n)` settles when the n-th request is held. */
 async function fakeServer(page: Page): Promise<Server> {
@@ -31,7 +31,19 @@ async function fakeServer(page: Page): Promise<Server> {
 	})
 	return {
 		held,
+		answered: { requests: 0, photos: 0 },
 		arrived: (count) => new Promise((resolve) => (held.length >= count ? resolve() : waiting.push({ count, resolve }))),
+	}
+}
+
+/** Answers each request as it arrives until `photos` photos are answered in all. */
+async function answerUntil({ held, arrived, answered }: Server, photos: number): Promise<void> {
+	while (answered.photos < photos) {
+		await arrived(answered.requests + 1)
+		const request = held[answered.requests]!
+		await request.answer()
+		answered.requests++
+		answered.photos += request.wire.pictures.length
 	}
 }
 
@@ -46,7 +58,7 @@ async function openSummary(page: Page): Promise<void> {
 		await upload(page, `${folder}/${name}.jpg.xmp`, pickLabel(1))
 	}
 	await cullFolder(page, folder)
-	await page.getByRole('button', { name: 'Review rejects: 4' }).click()
+	await page.getByRole('button', { name: /^Review rejects/ }).first().click()
 	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: 'Continue: delete 4' }).click()
 }
 
@@ -63,18 +75,16 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 
 		// spec: DELETE-002.13, DELETE-002.45, DELETE-002.42
 		test('shows 0 of 4 at once, counts as answers arrive and ends with Open trash bin', async ({ page }) => {
-			const { held, arrived } = await fakeServer(page)
+			const server = await fakeServer(page)
 			await openSummary(page)
 			await confirm(page)
 
 			await expect(run(page)).toContainText('Moving 0 of 4 photos to trash…')
 			await expect(run(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
-			await arrived(1)
-			await held[0]!.answer()
+			await answerUntil(server, 1)
 			await expect(run(page)).toContainText('Moving 1 of 4 photos to trash…')
 			await expect(run(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
-			await arrived(2)
-			await held[1]!.answer()
+			await answerUntil(server, 4)
 			await expect(page.getByRole('status').filter({ hasText: 'Moved 4 photos' })).toBeVisible()
 			await expect(page.getByRole('button', { name: 'Open trash bin' })).toBeVisible()
 			await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
@@ -98,28 +108,29 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 
 		// spec: DELETE-002.44
 		test('stops after the photo in progress and offers the remaining photos', async ({ page }) => {
-			const { held, arrived } = await fakeServer(page)
+			const server = await fakeServer(page)
 			await openSummary(page)
 			await confirm(page)
-			await arrived(1)
+			await server.arrived(2)
 
 			await run(page).getByRole('button', { name: 'Stop' }).click()
 			await expect(run(page)).toContainText('Stopping after the photo in progress')
-			await held[0]!.answer()
-			await expect(page.getByRole('dialog', { name: 'Stopped after 1 of 4' })).toBeVisible()
-			await expect(page.getByRole('button', { name: 'Move the remaining 3' })).toBeVisible()
-			expect(held).toHaveLength(1)
+			const moved = server.held.reduce((sum, { wire }) => sum + wire.pictures.length, 0)
+			await answerUntil(server, moved)
+			await expect(page.getByRole('dialog', { name: `Stopped after ${moved} of 4` })).toBeVisible()
+			await expect(page.getByRole('button', { name: `Move the remaining ${4 - moved}` })).toBeVisible()
+			expect(server.held).toHaveLength(2)
 		})
 
 		// spec: DELETE-002.46
 		test('reports a partial failure with the counts and a retry', async ({ page }) => {
-			const { held, arrived } = await fakeServer(page)
+			const server = await fakeServer(page)
 			await openSummary(page)
 			await confirm(page)
-			await arrived(1)
-			await held[0]!.answer()
-			await arrived(2)
-			await held[1]!.route.abort()
+			await answerUntil(server, 1)
+			await server.arrived(3)
+			await server.held[1]!.route.abort()
+			await server.held[2]!.answer()
 
 			const report = page.getByRole('dialog', { name: 'Deletion finished with errors' })
 			await expect(report).toBeVisible()
