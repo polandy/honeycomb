@@ -55,17 +55,22 @@ final class PageControllerTest extends TestCase {
 
 		$this->assertSame('honeycomb-main-Ab1_cD2e', $controller->index()->getParams()['script']);
 		$this->assertSame(['script' => 'honeycomb-statistics-Qr7_St6u'], $controller->statistics()->getParams());
-		$this->assertSame(['script' => 'honeycomb-orphaned-sidecars-Mn4_Op5q', 'protectOriginals' => false], $controller->orphanedSidecars()->getParams());
 	}
 
-	// spec: XMP-009.13
-	public function testOrphanedSidecarsIsAPageOfItsOwnForEveryUser(): void {
+	// spec: XMP-009.19
+	public function testOrphanedSidecarsLeadsToItsViewInTheApp(): void {
+		$response = $this->controller()->orphanedSidecars();
+
+		$this->assertSame('/index.php/apps/honeycomb/#open=orphaned-sidecars', $response->getRedirectURL());
+	}
+
+	// spec: XMP-009.19
+	public function testOrphanedSidecarsIsAnAddressForEveryUser(): void {
 		$method = new ReflectionMethod(PageController::class, 'orphanedSidecars');
 
 		$this->assertSame(['verb' => 'GET', 'url' => '/orphaned-sidecars'], $method->getAttributes(FrontpageRoute::class)[0]->getArguments());
 		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
 		$this->assertCount(1, $method->getAttributes(NoCSRFRequired::class));
-		$this->assertSame('orphaned-sidecars', $this->controller()->orphanedSidecars()->getTemplateName());
 	}
 
 	// spec: STATS-001.40
@@ -92,13 +97,6 @@ final class PageControllerTest extends TestCase {
 		$this->assertFalse($this->controller()->index()->getParams()['protectOriginals']);
 		$this->protectOriginals = 'yes';
 		$this->assertTrue($this->controller()->index()->getParams()['protectOriginals']);
-	}
-
-	// spec: XMP-009.18
-	public function testOrphanedSidecarsTellsThePageWhetherTheOriginalsAreProtected(): void {
-		$this->assertFalse($this->controller()->orphanedSidecars()->getParams()['protectOriginals']);
-		$this->protectOriginals = 'yes';
-		$this->assertTrue($this->controller()->orphanedSidecars()->getParams()['protectOriginals']);
 	}
 
 	// spec: DELETE-002.39

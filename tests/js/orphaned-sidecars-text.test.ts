@@ -4,7 +4,7 @@
 import type { OrphanedSidecarSkip } from '../../src/logic/orphaned-sidecars.ts'
 
 import { describe, expect, it } from 'vitest'
-import { folderText, moveText, notSentText, reportText, skipReason, totalText } from '../../src/trash/orphaned-sidecars-text.ts'
+import { folderText, interruptedScanText, moveEndText, moveProgressText, moveText, notSentText, reportText, scanEndText, scanFactsText, scanProgressText, skipReason, totalText } from '../../src/trash/orphaned-sidecars-text.ts'
 
 describe('orphaned sidecar texts', () => {
 	// spec: XMP-009.11
@@ -39,5 +39,32 @@ describe('orphaned sidecar texts', () => {
 		expect(skipReason('noTrashBin')).not.toBe('')
 		expect(skipReason('tooLarge')).not.toBe('')
 		expect(skipReason('other' as OrphanedSidecarSkip)).toBe('Could not move the file to the trash bin')
+	})
+})
+
+describe('orphaned sidecar run texts', () => {
+	// spec: XMP-009.20
+	it('says the progress of the scan and of the move', () => {
+		expect(scanProgressText(120)).toBe('Looking… 120 found so far')
+		expect(scanFactsText(4096, 3, '/Photos/2024')).toBe('4 kB · 3 folders · /Photos/2024')
+		expect(scanFactsText(1024, 1, '/')).toBe('1 kB · 1 folder · /')
+		expect(moveProgressText(120, 370)).toBe('120 of 370 sidecars moved')
+		expect(moveProgressText(0, 1)).toBe('0 of 1 sidecar moved')
+	})
+
+	// spec: XMP-009.22
+	it('says each end of the scan and of the move', () => {
+		expect(scanEndText('done', 3, 4096)).toBe('3 orphaned sidecars, 4 kB')
+		expect(scanEndText('stopped', 3, 4096)).toBe('Stopped: 3 orphaned sidecars found so far, 4 kB')
+		expect(scanEndText('failed', 0, 0)).toBe('Could not look for orphaned sidecars. Nothing was found. Try again.')
+		expect(moveEndText('done', { trashed: 3, skipped: [], notSent: 0 }, 4096, 3)).toBe('Moved 3 sidecars to trash · 4 kB freed')
+		expect(moveEndText('partial', { trashed: 2, skipped: [{ path: '/a.xmp', reason: 'locked' }], notSent: 1 }, 2048, 4)).toBe('Moved 2 sidecars to trash · 2 kB freed · 1 failed · 1 not sent')
+		expect(moveEndText('stopped', { trashed: 25, skipped: [], notSent: 75 }, 250, 100)).toBe('Stopped: moved 25 of 100 sidecars to trash')
+		expect(moveEndText('failed', { trashed: 0, skipped: [], notSent: 5 }, 0, 5)).toBe('Could not move the sidecars to trash. Nothing was moved. Try again.')
+	})
+
+	// spec: XMP-009.22
+	it('names the interrupted scan', () => {
+		expect(interruptedScanText(1, '/Photos')).toBe('The last scan stopped when honeycomb was left, with 1 found in /Photos.')
 	})
 })

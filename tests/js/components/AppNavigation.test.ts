@@ -252,6 +252,17 @@ describe('AppNavigation', () => {
 		expect(wrapper.findAll('a[href]:not([href="#"])').map((link) => link.text())).toEqual([`${MARK}Statistics`, `${MARK}Orphaned sidecars`])
 	})
 
+	// spec: XMP-009.19
+	it('opens Orphaned sidecars in the app when the app lists it as an in-app page', async () => {
+		const wrapper = mount(AppNavigation, { props: { items: ITEMS, storage: fakeStorage(), inAppPages: ['orphaned-sidecars'] } })
+		const orphaned = wrapper.findAllComponents(NcAppNavigationItem).find((item) => item.props('name') === `${MARK}Orphaned sidecars`)!
+
+		expect(orphaned.props('href')).toBeNull()
+		await orphaned.find('a').trigger('click')
+
+		expect(wrapper.emitted('openPage')).toEqual([['orphaned-sidecars']])
+	})
+
 	// spec: APP-001.32, APP-001.33
 	it('shows the background jobs above Settings and opens the view of a job', async () => {
 		const jobs = useJobs()

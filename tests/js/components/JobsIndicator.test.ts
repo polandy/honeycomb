@@ -94,6 +94,17 @@ describe('JobsIndicator', () => {
 		expect(paused.controls[0]!.resume).toHaveBeenCalledTimes(1)
 	})
 
+	// spec: XMP-009.21
+	it('offers no Pause on a job that cannot pause, and shows a bar without a total as indeterminate', () => {
+		const { jobs } = setUp({ 'orphaned-sidecars': { title: 'Moving to trash', status: 'running', done: 120, total: null, detail: '', pausable: false } })
+		const wrapper = mountIndicator(jobs)
+
+		expect(button(wrapper, 'Pause')).toBeUndefined()
+		expect(button(wrapper, 'Stop')).toBeDefined()
+		expect(wrapper.text()).toContain('Moving to trash · 120 · Running')
+		expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBeUndefined()
+	})
+
 	// spec: APP-001.34
 	it('offers Dismiss on a finished job and drops its row', async () => {
 		const { jobs, controls } = setUp({ similarity: row('done') })
