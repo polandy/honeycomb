@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installUnexpectedErrors } from '../../src/shared/unexpected-errors.ts'
 
 function setup() {
-	const notify = vi.fn<(toast: { message: string, action: { label: string, run: () => void } }) => void>()
+	const notify = vi.fn<(toast: { message: string, action: { label: string, run: () => void }, reference: string | null }) => void>()
 	const log = vi.fn()
 	const reload = vi.fn()
 	const target = Object.assign(new EventTarget(), { location: { reload } })
@@ -46,6 +46,16 @@ describe('installUnexpectedErrors', () => {
 		toast.action.run()
 		expect(s.reload).toHaveBeenCalledTimes(1)
 		expect(s.log).toHaveBeenCalledTimes(1)
+	})
+
+	// spec: APP-004.12
+	it('passes the reference of an internal server answer to the toast, and none for any other error', () => {
+		const s = setup()
+
+		s.rejection(Object.assign(new Error('failed'), { response: { status: 500, data: { error: 'internal', ref: 'a1b2c3d4' } } }))
+		s.rejection(boom('other'))
+
+		expect(s.notify.mock.calls.map(([toast]) => toast.reference)).toEqual(['a1b2c3d4', null])
 	})
 
 	// spec: APP-001.31

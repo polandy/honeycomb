@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
-use OCA\Honeycomb\Controller\ApiResponse;
 use OCA\Honeycomb\Controller\ImageController;
 use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -35,7 +34,6 @@ use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 
 final class ImageControllerTest extends TestCase {
 	use FolderSourceFixture;
@@ -61,7 +59,7 @@ final class ImageControllerTest extends TestCase {
 			new FakePreviewLock(),
 			$this->createStub(ITimeFactory::class),
 		);
-		return new ImageController(Application::APP_ID, $request, new ApiResponse($session, new NullLogger()), $images, $this->folderSource(images: $images));
+		return new ImageController(Application::APP_ID, $request, ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $images, $this->folderSource(images: $images));
 	}
 
 	private function image(bool $readable = true): File {

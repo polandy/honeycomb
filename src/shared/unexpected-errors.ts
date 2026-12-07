@@ -3,12 +3,15 @@
 import type { App as VueApp } from 'vue'
 import type { ToastAction } from './toast.ts'
 
+import { internalRefOf } from './internal-ref.ts'
 import { t } from './l10n.ts'
 
 /** What the user is told, and the action that follows it. */
 export interface UnexpectedToast {
 	readonly message: string
 	readonly action: ToastAction
+	/** The reference of an internal server answer, for the user to quote. */
+	readonly reference: string | null
 }
 
 /** The parts of the window the handlers need; a test passes its own. */
@@ -59,6 +62,7 @@ export function installUnexpectedErrors(app: VueApp, { notify, log, target = win
 			notify({
 				message: t('honeycomb', 'Something went wrong. Reload the page before you continue.'),
 				action: { label: t('honeycomb', 'Reload'), run: () => target.location.reload() },
+				reference: internalRefOf(error),
 			})
 		} catch (failure) {
 			// eslint-disable-next-line no-console -- the toast cannot report itself
