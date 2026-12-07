@@ -13,9 +13,12 @@ const NAMES = ['IMG_0001', 'IMG_0002', 'IMG_0003', 'IMG_0004']
 type Wire = { pictures: { fileId: number }[][] }
 type Held = { route: Route, wire: Wire, answer: (result?: string) => Promise<void> }
 
-/** Holds each trash request until the test answers it per photo; nothing is really trashed. */
-async function fakeServer(page: Page): Promise<Held[]> {
+type Server = { held: Held[], arrived: (count: number) => Promise<void> }
+
+/** Holds each trash request until the test answers it per photo; nothing is really trashed. `arrived(n)` settles when the n-th request is held. */
+async function fakeServer(page: Page): Promise<Server> {
 	const held: Held[] = []
+	const waiting: { count: number, resolve: () => void }[] = []
 	await page.route(TRASH, (route) => {
 		const wire = route.request().postDataJSON() as Wire
 		held.push({
@@ -23,9 +26,13 @@ async function fakeServer(page: Page): Promise<Held[]> {
 			wire,
 			answer: (result = 'trashed') => route.fulfill({ json: { pictures: wire.pictures.map((files) => files.map(({ fileId }) => ({ fileId, result }))) } }),
 		})
+		waiting.filter(({ count }) => count <= held.length).forEach(({ resolve }) => resolve())
 		return Promise.resolve()
 	})
-	return held
+	return {
+		held,
+		arrived: (count) => new Promise((resolve) => (held.length >= count ? resolve() : waiting.push({ count, resolve }))),
+	}
 }
 
 /** Four rejected photos, opened up to the confirm of their delete summary. */
@@ -56,17 +63,17 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 
 		// spec: DELETE-002.13, DELETE-002.45, DELETE-002.42
 		test('shows 0 of 4 at once, counts as answers arrive and ends with Open trash bin', async ({ page }) => {
-			const held = await fakeServer(page)
+			const { held, arrived } = await fakeServer(page)
 			await openSummary(page)
 			await confirm(page)
 
 			await expect(run(page)).toContainText('Moving 0 of 4 photos to trash…')
 			await expect(run(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
-			await expect.poll(() => held.length).toBe(1)
+			await arrived(1)
 			await held[0]!.answer()
 			await expect(run(page)).toContainText('Moving 1 of 4 photos to trash…')
 			await expect(run(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
-			await expect.poll(() => held.length).toBe(2)
+			await arrived(2)
 			await held[1]!.answer()
 			await expect(page.getByRole('status').filter({ hasText: 'Moved 4 photos' })).toBeVisible()
 			await expect(page.getByRole('button', { name: 'Open trash bin' })).toBeVisible()
@@ -75,10 +82,10 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 
 		// spec: DELETE-002.43, DELETE-002.34
 		test('keeps working in the background as a job and still guards the tab', async ({ page }) => {
-			const held = await fakeServer(page)
+			const { arrived } = await fakeServer(page)
 			await openSummary(page)
 			await confirm(page)
-			await expect.poll(() => held.length).toBe(1)
+			await arrived(1)
 
 			await run(page).getByRole('button', { name: 'Run in background' }).click()
 			await expect(run(page)).toBeHidden()
@@ -91,10 +98,10 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 
 		// spec: DELETE-002.44
 		test('stops after the photo in progress and offers the remaining photos', async ({ page }) => {
-			const held = await fakeServer(page)
+			const { held, arrived } = await fakeServer(page)
 			await openSummary(page)
 			await confirm(page)
-			await expect.poll(() => held.length).toBe(1)
+			await arrived(1)
 
 			await run(page).getByRole('button', { name: 'Stop' }).click()
 			await expect(run(page)).toContainText('Stopping after the photo in progress')
@@ -106,12 +113,12 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 
 		// spec: DELETE-002.46
 		test('reports a partial failure with the counts and a retry', async ({ page }) => {
-			const held = await fakeServer(page)
+			const { held, arrived } = await fakeServer(page)
 			await openSummary(page)
 			await confirm(page)
-			await expect.poll(() => held.length).toBe(1)
+			await arrived(1)
 			await held[0]!.answer()
-			await expect.poll(() => held.length).toBe(2)
+			await arrived(2)
 			await held[1]!.route.abort()
 
 			const report = page.getByRole('dialog', { name: 'Deletion finished with errors' })
