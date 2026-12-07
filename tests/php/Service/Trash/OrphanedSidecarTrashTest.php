@@ -10,6 +10,8 @@ namespace OCA\Honeycomb\Tests\Service\Trash;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
@@ -43,17 +45,19 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$this->clock = new FakeClock();
 	}
 
-	private function service(bool $trashBin = true, ?LoggerInterface $logger = null): OrphanedSidecarTrash {
+	private function service(bool $trashBin = true, ?LoggerInterface $logger = null, bool $protected = false): OrphanedSidecarTrash {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(static fn (string $app): bool => $app === 'files_trashbin' && $trashBin);
 		$userConfig = $this->createStub(IUserConfig::class);
 		$userConfig->method('getValueString')->willReturnArgument(3);
 		$appConfig = $this->createStub(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('-1');
+		$guardConfig = $this->createStub(IAppConfig::class);
+		$guardConfig->method('getValueString')->willReturn($protected ? 'yes' : 'no');
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
 		$spacing = new TrashNameSpacing($time, $this->clock, new FakeLocks(), new FakeCacheFactory());
-		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock), $this->fileAudit());
+		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock), $this->fileAudit(), new OriginalsGuard($guardConfig, $this->createStub(LoggerInterface::class)));
 	}
 
 	/**
@@ -226,5 +230,17 @@ final class OrphanedSidecarTrashTest extends TestCase {
 
 		$this->assertSame([1 => 'trashed'], self::byFile($results));
 		$this->assertSame([1], $this->trashed);
+	}
+
+	// spec: XMP-009.17
+	public function testProtectedOriginalsRefuseTheTrashBeforeAnyCheckAndTouchNoFile(): void {
+		$this->addFiles([1 => '/P/a.xmp']);
+
+		try {
+			$this->service(trashBin: false, protected: true)->trash($this->treeUser(), [['fileId' => 1, 'etag' => 'etag-1']]);
+			$this->fail('The trash went through');
+		} catch (OriginalsProtectedException) {
+			$this->assertSame([], $this->trashed);
+		}
 	}
 }

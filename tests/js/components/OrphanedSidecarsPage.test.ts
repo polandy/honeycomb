@@ -25,8 +25,8 @@ function seams() {
 	}
 }
 
-function mountPage(fake = seams(), roots: string[] = []) {
-	return mount(OrphanedSidecarsPage, { props: { seams: fake, listFolders: async () => [], roots, navigation: fakePageNavigation().seams } })
+function mountPage(fake = seams(), roots: string[] = [], protectedOriginals = false) {
+	return mount(OrphanedSidecarsPage, { props: { seams: fake, listFolders: async () => [], roots, protectedOriginals, navigation: fakePageNavigation().seams } })
 }
 
 const button = (wrapper: ReturnType<typeof mountPage>, label: string) => wrapper.findAll('button').find((each) => each.text() === label)
@@ -38,6 +38,27 @@ async function scanIn(wrapper: ReturnType<typeof mountPage>, path = '/Photos') {
 }
 
 describe('OrphanedSidecarsPage', () => {
+	// spec: XMP-009.18
+	it('does not offer the move while the admin protects the originals, and says why', async () => {
+		const wrapper = mountPage(seams(), [], true)
+
+		await scanIn(wrapper)
+
+		expect(wrapper.text()).toContain('3 orphaned sidecars, 4 kB')
+		expect(wrapper.findAll('button').some((each) => each.text().startsWith('Move'))).toBe(false)
+		expect(wrapper.text()).toContain('Deleting and moving is turned off by the administrator.')
+	})
+
+	// spec: XMP-009.18
+	it('offers the move while the originals are not protected', async () => {
+		const wrapper = mountPage()
+
+		await scanIn(wrapper)
+
+		expect(wrapper.findAll('button').some((each) => each.text().startsWith('Move'))).toBe(true)
+		expect(wrapper.text()).not.toContain('turned off by the administrator')
+	})
+
 	// spec: XMP-009.11
 	it('lists the orphans of a chosen folder by folder with count and size, and the total', async () => {
 		const fake = seams()

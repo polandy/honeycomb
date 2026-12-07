@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
+import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
@@ -15,6 +15,7 @@ import CullProgress from './CullProgress.vue'
 import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
 import SelectionRow from './SelectionRow.vue'
+import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -25,6 +26,8 @@ const props = defineProps<{
 	progress: ToolbarProgress
 	selection: ToolbarSelection
 	tasks: ToolbarTasks
+	/** The open folder's done status; null when the grid may not mark it (FOLDERS-008.19). */
+	done?: ToolbarDone | null
 }>()
 
 const emit = defineEmits<{
@@ -52,6 +55,8 @@ const emit = defineEmits<{
 	moveAll: []
 	resume: []
 	openSettings: []
+	markDone: []
+	reopen: []
 }>()
 
 const moreShown = ref(false)
@@ -110,6 +115,7 @@ const setName = computed(() => {
 				@click="emit('changeFolders')">
 				{{ setName }}
 			</button>
+			<span v-if="props.done?.at != null" data-done-badge class="grid-toolbar__done">{{ doneBadgeText(props.done.at) }}</span>
 		</nav>
 		<FlagFilter
 			:flags="props.view.flags"
@@ -117,6 +123,24 @@ const setName = computed(() => {
 			compact
 			@update:flags="emit('update:flags', $event)" />
 		<CullProgress v-bind="props.progress" />
+		<NcButton
+			v-if="props.done != null && props.done.state !== 'done'"
+			data-mark-done
+			:variant="props.done.state === 'complete' ? 'primary' : 'secondary'"
+			v-bind="tip(markDoneTip(props.done.undecided))"
+			@click="emit('markDone')">
+			<template #icon>
+				<AppIcon name="check" />
+			</template>
+			{{ t('honeycomb', 'Mark done') }}
+		</NcButton>
+		<NcButton
+			v-else-if="props.done != null"
+			data-reopen
+			variant="secondary"
+			@click="emit('reopen')">
+			{{ t('honeycomb', 'Reopen') }}
+		</NcButton>
 		<SelectionRow
 			v-if="props.selection.selecting"
 			:selected="props.selection.selected"

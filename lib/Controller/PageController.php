@@ -73,7 +73,7 @@ final class PageController extends Controller {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/orphaned-sidecars')]
 	public function orphanedSidecars(): TemplateResponse {
-		return new TemplateResponse(Application::APP_ID, 'orphaned-sidecars', ['script' => $this->scripts->script(ScriptManifest::ORPHANED_SIDECARS)]);
+		return new TemplateResponse(Application::APP_ID, 'orphaned-sidecars', ['script' => $this->scripts->script(ScriptManifest::ORPHANED_SIDECARS), 'protectOriginals' => $this->originals->isOn()]);
 	}
 
 	private function isAdmin(): bool {

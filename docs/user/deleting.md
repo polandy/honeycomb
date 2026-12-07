@@ -7,7 +7,8 @@ honeycomb deletes a file for good only after you confirm a warning that names it
 An admin can turn deleting and moving photos off for everyone
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)). While it is off,
 honeycomb shows no command that deletes: no **Review rejects**, no **Delete…** in the action bar or
-the loupe, no **Remove RAWs**, and `Delete` and `Ctrl+Backspace` do nothing. Rejecting still works.
+the loupe, no **Remove RAWs**, no move of orphaned sidecars to the trash, and `Delete` and
+`Ctrl+Backspace` do nothing. Rejecting still works.
 The settings say *Deleting and moving is turned off by the administrator.*, and so does the message
 when the admin turns it off while you have honeycomb open; **Reload folder** then hides the commands.
 

@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
+import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
@@ -12,6 +12,7 @@ import type { Series } from '../logic/series.ts'
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
+import GridDoneBand from './GridDoneBand.vue'
 import GridNotices from './GridNotices.vue'
 import GridToolbar from './GridToolbar.vue'
 import PhotoGrid from './PhotoGrid.vue'
@@ -49,6 +50,10 @@ const movable = computed(() => (activeFilters.value > 0 ? view.value : pictures.
 const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value })
 const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value }))
 const toolbarProgress = computed<ToolbarProgress>(() => ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }))
+const toolbarDone = computed<ToolbarDone | null>(() => {
+	const offer = home.done.offer.value
+	return offer && { state: offer.state, undecided: offer.undecided, at: offer.row.done?.at ?? null }
+})
 const toolbarSelection = computed<ToolbarSelection>(() => ({ selecting: selecting.value, selected: selected.value.length }))
 const toolbarTasks = computed<ToolbarTasks>(() => ({
 	rejected: rejected.value.length,
@@ -103,6 +108,7 @@ defineExpose({ grid, filterBar })
 			:progress="toolbarProgress"
 			:selection="toolbarSelection"
 			:tasks="toolbarTasks"
+			:done="toolbarDone"
 			@changeFolders="pickerOpen = true"
 			@home="home.back"
 			@back="home.back"
@@ -124,7 +130,9 @@ defineExpose({ grid, filterBar })
 			@move="moving.open(movable)"
 			@moveAll="moving.open(pictures)"
 			@resume="resume.resume"
-			@openSettings="openSettings">
+			@openSettings="openSettings"
+			@markDone="home.done.markDone"
+			@reopen="home.done.reopen">
 			<template #saveState>
 				<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
 			</template>
@@ -140,6 +148,12 @@ defineExpose({ grid, filterBar })
 			:known="cull.tags.known.value"
 			:ratingsLoading="cull.sidecarsLoading.value"
 			@update:filters="filters = $event" />
+		<GridDoneBand
+			:offer="home.done.offer.value"
+			:prompt="home.done.prompt.value"
+			@markDone="home.done.markDone"
+			@notYet="home.done.notYet"
+			@openNext="home.done.openNext" />
 		<GridNotices :pictures="view" :capped="capped" />
 		<PhotoGrid
 			v-if="view.length > 0"
