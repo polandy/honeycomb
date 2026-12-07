@@ -267,7 +267,7 @@ describe('useMoveFlow: moving and undo', () => {
 	// spec: MOVE-004.13
 	it('closes the dialog when the probe fails', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
-		const { moving, pair, errors } = moveFlow(allMoved(), { probe: async () => Promise.reject(new Error('down')) })
+		const { moving, pair, errors } = moveFlow(allMoved(), { probe: async () => Promise.reject(new Error('down')), recent: [] })
 		moving.open([pair])
 
 		moving.choose('/Out')

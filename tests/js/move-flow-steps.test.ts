@@ -67,11 +67,12 @@ describe('useMoveFlow: the steps', () => {
 	})
 
 	// spec: MOVE-004.24
-	it('goes back one step and to any step, forward only like Next', async () => {
+	it('goes back one step and to any step without naming what is missing', async () => {
 		const { moving, pair } = moveFlow(allMoved(), { recent: ['/Old'] })
 		moving.open([pair])
 		moving.go(3)
 		expect(moving.step.value).toBe(3)
+		expect(moving.notice.value).toBeNull()
 
 		moving.back()
 		expect(moving.step.value).toBe(2)
@@ -111,7 +112,7 @@ describe('useMoveFlow: the steps', () => {
 describe('useMoveFlow: the breadcrumb', () => {
 	// spec: MOVE-004.35
 	it('tags the subfolders of the first photo once the target and its folders are probed', async () => {
-		const { moving, pair, settings } = moveFlow(allMoved(), { template: '{job}/{date:%Y}/{name}.{ext}', recent: [], held: ['A/x.txt'] })
+		const { moving, pair, settings } = moveFlow(allMoved(), { template: '{job}/{date:%Y}/{name}.{ext}', recent: [], held: ['A', 'A/x.txt'] })
 		settings.value = { ...settings.value, moveJobCodes: ['A'] }
 		moving.open([pair])
 		moving.choose('/Out')

@@ -49,16 +49,19 @@ const clashFolder = computed(() => {
 	return folderName(path.slice(0, path.lastIndexOf('/')))
 })
 
-/** The tags after the new name: skipped, what replaces, the suffix added, `{number}` from the sequence. */
+/** The status tags after the new name: skipped, what replaces, the suffix added or ready, then `{number}` from the sequence (MOVE-004.6). */
 const tags = computed(() => {
 	const planned = props.planned!
 	const added = suffix.value === null
 		? []
-		: [{ text: planned.inConflict ? t('honeycomb', '{suffix} added', { suffix: suffix.value }, undefined, PLAIN_TEXT) : t('honeycomb', '{suffix}: same name as another photo', { suffix: suffix.value }, undefined, PLAIN_TEXT), warn: false }]
-	return [
-		...(skipped.value ? [{ text: t('honeycomb', 'skipped'), warn: false }] : []),
-		...(!skipped.value && replaces.value ? [{ text: t('honeycomb', 'replaces the existing file'), warn: true }] : []),
+		: [{ text: planned.inConflict ? t('honeycomb', 'Suffix {suffix} added', { suffix: suffix.value }, undefined, PLAIN_TEXT) : t('honeycomb', '{suffix}: same name as another photo', { suffix: suffix.value }, undefined, PLAIN_TEXT), warn: false }]
+	const status = [
+		...(skipped.value ? [{ text: t('honeycomb', 'Skipped'), warn: false }] : []),
+		...(!skipped.value && replaces.value ? [{ text: t('honeycomb', 'Replaces existing file'), warn: true }] : []),
 		...(skipped.value || replaces.value ? [] : added),
+	]
+	return [
+		...(status.length > 0 || props.named.numberFallback ? status : [{ text: t('honeycomb', 'Ready'), warn: false }]),
 		...(props.named.numberFallback ? [{ text: numberFallbackText(), warn: false }] : []),
 	]
 })

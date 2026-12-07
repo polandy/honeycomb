@@ -102,6 +102,23 @@ describe('MoveDialogs: folder pattern', () => {
 		expect(wrapper.find('.move-dialog__missing').text()).toBe('Fix the folder pattern first.')
 		wrapper.unmount()
 	})
+	// spec: MOVE-004.26
+	it('puts a folder token at the caret, offers no {name} and keeps the caret after the token', async () => {
+		const { wrapper, moving } = await openOnTwo()
+		const input = wrapper.find<HTMLInputElement>('.move-folder__field')
+		const tokens = wrapper.findAll('.move-folder .move-template__token')
+		const token = (text: string) => tokens.find((chip) => chip.text() === text)!
+		await input.setValue('ab')
+
+		expect(tokens.map((chip) => chip.text())).not.toContain('{name}')
+		input.element.setSelectionRange(1, 1)
+		await token('{job}').trigger('click')
+		await flushPromises()
+
+		expect(moving.template.folder.value).toBe('a{job}b')
+		expect(input.element.selectionStart).toBe(6)
+		wrapper.unmount()
+	})
 })
 
 describe('MoveDialogs: file pattern', () => {

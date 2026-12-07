@@ -108,3 +108,23 @@ export function leavesStorageText(): string {
 export function numberFallbackText(): string {
 	return t('honeycomb', 'numbered by its place in the move: its file name does not end in digits')
 }
+
+/** How many photos and files, e.g. `2 photos · 3 files`. */
+export function photosAndFilesText(photos: number, files: number): string {
+	return `${n('honeycomb', '{count} photo', '{count} photos', photos, { count: formatNumber(photos) }, PLAIN_TEXT)} · ${n('honeycomb', '{count} file', '{count} files', files, { count: formatNumber(files) }, PLAIN_TEXT)}`
+}
+
+/** Confirm's note on what a move keeps, what *Undo* does and, with a replace, where the replaced files go (MOVE-004.8). */
+export function confirmNote(replace: boolean): string {
+	const kept = t('honeycomb', 'Shares, tags, comments and decisions stay with the files on the same storage. Undo in the toast moves them back.')
+	return replace ? `${kept} ${t('honeycomb', 'Replaced files stay in the Nextcloud trash bin.')}` : kept
+}
+
+/** Confirm's conflicts line: how many get a suffix, are skipped and replace, e.g. `1 replaces the existing file` (MOVE-004.8). */
+export function conflictsText(suffix: number, skip: number, replace: number): string {
+	return [
+		suffix > 0 ? n('honeycomb', '{count} gets a suffix', '{count} get a suffix', suffix, { count: formatNumber(suffix) }, PLAIN_TEXT) : null,
+		skip > 0 ? n('honeycomb', '{count} skipped', '{count} skipped', skip, { count: formatNumber(skip) }, PLAIN_TEXT) : null,
+		replace > 0 ? n('honeycomb', '{count} replaces the existing file', '{count} replace the existing files', replace, { count: formatNumber(replace) }, PLAIN_TEXT) : null,
+	].filter((part) => part !== null).join(', ')
+}

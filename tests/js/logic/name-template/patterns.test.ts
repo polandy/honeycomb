@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_NAME_TEMPLATE } from '../../../../src/logic/name-template/presets.ts'
 import { checkPatterns, FILE_PRESETS, filePresetOf, FOLDER_PRESETS, folderPresetOf, joinTemplate, splitTemplate } from '../../../../src/logic/name-template/patterns.ts'
+import { DEFAULT_NAME_TEMPLATE } from '../../../../src/logic/name-template/presets.ts'
 
 describe('splitTemplate and joinTemplate', () => {
 	// spec: MOVE-004.25

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { TemplateProblem } from '../logic/name-template/parse.ts'
+import type { PatternProblem } from '../logic/name-template/patterns.ts'
 import type { NameTemplatePreset } from '../logic/name-template/presets.ts'
 
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -21,8 +21,8 @@ export function presetLabel(preset: NameTemplatePreset): string {
 	}
 }
 
-/** The problem of a template at its column (from 1), in the user's words. */
-export function templateProblemText(template: string, problem: TemplateProblem, column: number): string {
+/** The problem of a template or pattern at its column (from 1), in the user's words. */
+export function templateProblemText(template: string, problem: PatternProblem, column: number): string {
 	const at = template.charAt(column - 1)
 	const token = () => template.slice(column - 1, template.indexOf('}', column) + 1)
 	switch (problem) {
@@ -49,6 +49,8 @@ export function templateProblemText(template: string, problem: TemplateProblem, 
 			return t('honeycomb', 'The name must end with .{ext}, so the files of a photo keep distinct names')
 		case 'empty-name':
 			return t('honeycomb', 'The name needs something before .{ext}')
+		case 'slash-in-name':
+			return t('honeycomb', 'A file name cannot contain /; use the folder pattern')
 	}
 }
 

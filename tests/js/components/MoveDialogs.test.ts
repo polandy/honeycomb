@@ -51,7 +51,7 @@ describe('MoveDialogs: Destination', () => {
 
 	// spec: MOVE-004.35
 	it('tags the subfolders of the first photo and ends with its new name and the counts', async () => {
-		const { wrapper, moving, pair, single, settings } = mountDialogs({ template: '{job}/{date:%Y}/{job}_{name}.{ext}', recent: ['/Out'], held: ['A/x.txt'] })
+		const { wrapper, moving, pair, single, settings } = mountDialogs({ template: '{job}/{date:%Y}/{job}_{name}.{ext}', recent: ['/Out'], held: ['A', 'A/x.txt'] })
 		settings.value = { ...settings.value, moveJobCodes: ['A'] }
 		moving.open([pair, single])
 		await flushPromises()

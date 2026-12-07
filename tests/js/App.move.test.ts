@@ -128,6 +128,7 @@ describe('App: the last target', () => {
 		await press('m')
 		expect(flowOf(wrapper).target.value).toBeNull()
 		flowOf(wrapper).close()
+		wrapper.unmount()
 
 		const other = await openApp([], allMoved(), undefined, { moveRecent: ['/Out'] })
 		await press('m')
