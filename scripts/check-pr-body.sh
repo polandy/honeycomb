@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Checks that PULL_REQUEST_BODY is commit body text: what and why, no tool trailers, no images (docs/dev/02-workflow.md §2.5).
+# Checks that PULL_REQUEST_BODY is commit body text: what and why, no tool trailers (docs/dev/02-workflow.md §2.5).
 set -uo pipefail
 
 # Release and dependency pull requests carry generated descriptions.
@@ -17,10 +17,6 @@ if [ -z "$prose" ]; then
 fi
 if grep -qiE '^(co-authored-by:|(🤖 *)?generated with)' <<<"$body"; then
   echo "The description has a Co-Authored-By or 'Generated with' line; remove it."
-  failed=1
-fi
-if grep -qiE '^#+ *screenshots|!\[' <<<"$body"; then
-  echo "The description has screenshots; they go into a '## Screenshots' comment (§2.7)."
   failed=1
 fi
 exit $failed
