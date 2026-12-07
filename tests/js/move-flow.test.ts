@@ -19,7 +19,7 @@ describe('useMoveFlow: opening and targets', () => {
 
 		moving.open([single, pair])
 		expect(moving.pictures.value).toEqual([pair, single])
-		expect(moving.target.value).toBeNull()
+		expect(moving.target.value).toBe('/Old')
 	})
 
 	// spec: MOVE-004.1
@@ -39,12 +39,12 @@ describe('useMoveFlow: opening and targets', () => {
 
 	// spec: MOVE-004.3
 	it('offers favourites, then recent targets, and chooses one by its key', async () => {
-		const { moving, pair, probed } = moveFlow()
+		const { moving, pair, probed } = moveFlow(allMoved(), { recent: ['/Trip', '/Old'] })
 		moving.open([pair])
 
-		expect(moving.chips.value.map((chip) => [chip.path, chip.favourite])).toEqual([['/Fav', true], ['/Old', false]])
+		expect(moving.chips.value.map((chip) => [chip.path, chip.favourite])).toEqual([['/Fav', true], ['/Trip', false], ['/Old', false]])
 
-		moving.chooseKey(2)
+		moving.chooseKey(3)
 		moving.chooseKey(7)
 		await flushPromises()
 
@@ -53,15 +53,13 @@ describe('useMoveFlow: opening and targets', () => {
 	})
 
 	// spec: MOVE-004.4
-	it('chooses a browsed folder and closes the picker', () => {
+	it('chooses a folder of the tree as the target', () => {
 		const { moving, pair } = moveFlow()
 		moving.open([pair])
-		moving.browsing.value = true
 
 		moving.choose('/Picked')
 
 		expect(moving.target.value).toBe('/Picked')
-		expect(moving.browsing.value).toBe(false)
 	})
 
 	// spec: MOVE-004.5
@@ -127,7 +125,7 @@ describe('useMoveFlow: the summary', () => {
 		moving.open([pair])
 
 		expect(moving.named.value).toEqual([])
-		expect(moving.template.problem.value).toEqual({ problem: 'unknown-token', column: 1 })
+		expect(moving.template.fileProblem.value).toEqual({ problem: 'unknown-token', column: 1 })
 	})
 
 	// spec: MOVE-004.8
@@ -269,7 +267,7 @@ describe('useMoveFlow: moving and undo', () => {
 	// spec: MOVE-004.13
 	it('closes the dialog when the probe fails', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
-		const { moving, pair, errors } = moveFlow(allMoved(), { probe: async () => Promise.reject(new Error('down')) })
+		const { moving, pair, errors } = moveFlow(allMoved(), { probe: async () => Promise.reject(new Error('down')), recent: [] })
 		moving.open([pair])
 
 		moving.choose('/Out')

@@ -4,10 +4,11 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { createFolder, exists, JPEG, pickLabel, RAW, upload } from './files.ts'
+import { chooseTarget, toConfirm } from './move-steps.ts'
 import { WEBKIT } from './webkit.ts'
 
 // spec: MOVE-004.1, MOVE-004.3, MOVE-004.9, MOVE-004.11
-test('moves the selection to a folder chosen by Browse… and brings it back by Undo', { tag: WEBKIT }, async ({ page }) => {
+test('moves the selection to a folder chosen in the tree and brings it back by Undo', { tag: WEBKIT }, async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
 	const id = randomUUID().slice(0, 8)
 	const folder = `Move ${id}`
@@ -27,11 +28,9 @@ test('moves the selection to a folder chosen by Browse… and brings it back by 
 
 	const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
 	await dialog.getByRole('textbox', { name: 'Job code' }).fill('Trip')
-	await dialog.getByRole('button', { name: 'Browse…' }).click()
-	const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
-	await browse.getByRole('treeitem', { name: target }).click()
-	await browse.getByRole('button', { name: 'Choose' }).click()
-	await expect(dialog.getByText(`Moving to /${target}`)).toBeVisible()
+	await chooseTarget(dialog, target)
+	await toConfirm(dialog)
+	await expect(dialog.locator('.move-confirm__row').first()).toContainText(`/${target}`)
 	await dialog.getByRole('button', { name: 'Move 2 files' }).click()
 
 	await expect(dialog).toBeHidden()
@@ -68,15 +67,14 @@ test('moves the digiKam and darktable sidecars under the names those programs re
 		await page.getByRole('button', { name: 'Move…', exact: true }).click()
 
 		const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
-		await dialog.getByRole('button', { name: 'Browse…' }).click()
-		const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
-		await browse.getByRole('treeitem', { name: target }).click()
-		await browse.getByRole('button', { name: 'Choose' }).click()
+		await chooseTarget(dialog, target)
+		await dialog.getByRole('button', { name: 'Next: new names' }).click()
 		await dialog.getByRole('button', { name: 'Files of IMG_0001' }).click()
 		const moved = ['R0001.jpg', 'R0001.NEF', 'R0001.NEF.xmp', 'R0001.xmp', 'R0001_01.NEF.xmp']
 		for (const name of moved) {
 			await expect(dialog.getByText(`→ /${target}/${name}`, { exact: true })).toBeVisible()
 		}
+		await dialog.getByRole('button', { name: 'Next: confirm' }).click()
 		await dialog.getByRole('button', { name: 'Move 5 files' }).click()
 		await expect(page.getByRole('status').filter({ hasText: `Moved IMG_0001 to ${target}` })).toBeVisible()
 

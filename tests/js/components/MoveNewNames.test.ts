@@ -4,7 +4,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { listingEntry } from '../logic/listing-entries.ts'
-import { confirmButton, mountDialogs } from './mount-move-dialogs.ts'
+import { mountDialogs } from './mount-move-dialogs.ts'
 
 const nameOf = (index: number) => `IMG_${String(index).padStart(4, '0')}`
 const LISTED = Array.from({ length: 450 }, (_, index) => listingEntry(index + 1, `/Trip/${nameOf(index + 1)}.JPG`))
@@ -16,6 +16,7 @@ async function bigMove() {
 	const mounted = mountDialogs({ listed: LISTED, held: [`${nameOf(300)}.JPG`, `${nameOf(400)}.JPG`] })
 	mounted.moving.open(mounted.pictures.value)
 	mounted.moving.choose('/Out')
+	mounted.moving.go(2)
 	await flushPromises()
 	return mounted
 }
@@ -53,12 +54,12 @@ describe('MoveNewNames: pages of 200', () => {
 
 	// spec: MOVE-005.10
 	it('settles the conflicts beyond the listed page through All conflicts', async () => {
-		const { wrapper } = await bigMove()
+		const { wrapper, moving } = await bigMove()
 
 		await wrapper.findAll('.new-names__all .conflict-choice__option').find((option) => option.text() === 'Skip')!.trigger('click')
 
 		expect(filters(wrapper)).toEqual(['All450', 'Conflicts2', 'Not moved2'])
-		expect(confirmButton(wrapper).text()).toBe('Move 448 files')
+		expect(moving.counts.value.files).toBe(448)
 		wrapper.unmount()
 	})
 
@@ -66,6 +67,7 @@ describe('MoveNewNames: pages of 200', () => {
 		const { wrapper, moving, pair, single } = mountDialogs()
 		moving.open([pair, single])
 		moving.choose('/Out')
+		moving.go(2)
 		await flushPromises()
 
 		expect(wrapper.findAll('.new-name')).toHaveLength(2)
@@ -87,6 +89,7 @@ describe('MoveNewNames: filter chips', () => {
 		const second = pictures.value.find((picture) => picture.baseName === 'IMG_2')!
 		moving.open(pictures.value)
 		moving.choose('/Out')
+		moving.go(2)
 		await flushPromises()
 		moving.setChoice(second, 'skip')
 		await flushPromises()

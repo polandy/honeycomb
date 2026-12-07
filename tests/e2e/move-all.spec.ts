@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, RAW, upload } from './files.ts'
+import { chooseTarget, toConfirm } from './move-steps.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 
@@ -36,10 +37,8 @@ test('moves every picture of the folder by Move all, the hidden rejects too, and
 
 		const dialog = page.getByRole('dialog', { name: 'Move 3 photos' })
 		await expect(dialog).toBeVisible()
-		await dialog.getByRole('button', { name: 'Browse…' }).click()
-		const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
-		await browse.getByRole('treeitem', { name: target }).click()
-		await browse.getByRole('button', { name: 'Choose' }).click()
+		await chooseTarget(dialog, target)
+		await toConfirm(dialog)
 		await dialog.getByRole('button', { name: 'Move 4 files' }).click()
 		await expect(dialog).toBeHidden()
 		await expect(grid).toBeHidden()
@@ -86,10 +85,8 @@ test('moves a folder from its row\'s menu on the Folders screen through the grid
 		await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(2)
 		await expect(page.getByRole('button', { name: 'Back to folders' })).toBeVisible()
 		await page.screenshot({ path: testInfo.outputPath('move-folder-dialog.png') })
-		await dialog.getByRole('button', { name: 'Browse…' }).click()
-		const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
-		await browse.getByRole('treeitem', { name: target }).click()
-		await browse.getByRole('button', { name: 'Choose' }).click()
+		await chooseTarget(dialog, target)
+		await toConfirm(dialog)
 		await dialog.getByRole('button', { name: 'Move 2 files' }).click()
 		await expect(dialog).toBeHidden()
 

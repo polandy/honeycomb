@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { cullFolder } from './cull.ts'
 import { createFolder, JPEG, RAW } from './files.ts'
+import { chooseTarget } from './move-steps.ts'
 import { occ, PORT } from './server.ts'
 
 const SCREENSHOT_VIEWPORTS = { 'ipad-mini-landscape': { width: 1133, height: 744 }, 'pixel-portrait': { width: 427, height: 952 } }
@@ -45,12 +46,11 @@ test('keeps pictures in an incoming share out of a move to the own files', async
 
 	const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
 	await dialog.getByRole('textbox', { name: 'Job code' }).fill('Share')
-	await dialog.getByRole('button', { name: 'Browse…' }).click()
-	const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
-	await browse.getByRole('treeitem', { name: target }).click()
-	await browse.getByRole('button', { name: 'Choose' }).click()
+	await chooseTarget(dialog, target)
+	await dialog.getByRole('button', { name: 'Next: new names' }).click()
 	await expect(dialog.getByText('IMG_0001 is not moved: the target is outside its shared folder or storage')).toBeVisible()
-	await expect(dialog.getByRole('button', { name: /^Move/ })).toBeDisabled()
+	await dialog.getByRole('button', { name: 'Next: confirm' }).click()
+	await expect(dialog.getByRole('button', { name: 'Move 0 files' })).toBeDisabled()
 	for (const [device, viewport] of Object.entries(SCREENSHOT_VIEWPORTS)) {
 		await page.setViewportSize(viewport)
 		await page.screenshot({ path: testInfo.outputPath(`move-leaves-share-${device}.png`), animations: 'disabled' })

@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – move dialog</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#8a5600;--warn-bg:#ffe3dc;--warn-text:#a52f14;--ok-text:#1f6f3a;--shadow:0 4px 18px rgba(0,0,0,.14);--hit:44px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--card:#222;--card-2:#2c2c2c;--text:#f2f2f2;--muted:#a6a6a6;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7b94a;--warn-bg:#4a2018;--warn-text:#ffb4a2;--ok-text:#8fd4a5;--shadow:0 4px 22px rgba(0,0,0,.5);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 4px}h3{margin:0 0 8px;font-size:17px}h4{margin:12px 0 4px;font-size:14px}
+.note{color:var(--muted);font-size:13px;margin:0 0 10px}.hint{font-size:13px;color:var(--muted);margin:4px 0}
+.dlg{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:10px}
+.dlg.phone{max-width:390px;border-radius:14px 14px 0 0}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--border);background:var(--card-2);color:inherit;font:inherit;display:inline-flex;align-items:center;gap:6px}
+.step[aria-current]{background:var(--honey-soft);border:2px solid var(--honey);font-weight:600}
+.step b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--card);font-size:12px}
+.missing{background:var(--warn-bg);color:var(--warn-text);border-radius:8px;padding:6px 10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tree{border:1px solid var(--border);border-radius:8px;padding:6px;font-size:14px}.tree div{min-height:32px;display:flex;align-items:center;padding:0 8px;border-radius:6px}
+.tree .sel{background:var(--honey);color:var(--on-honey)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--border);background:var(--card-2);display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit}
+.chip[aria-pressed="true"],.chip[aria-checked="true"]{background:var(--honey-soft);border:2px solid var(--honey);font-weight:600}
+.kbd{display:inline-block;padding:0 5px;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;background:var(--card);font:600 11px ui-monospace,Menlo,Consolas,monospace}
+.crumb{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.crumb span{padding:2px 8px;border-radius:6px;background:var(--card-2)}
+.tag{font-size:11px;color:var(--muted);margin-left:4px}.tag.new{color:var(--honey-text);font-weight:600}
+.field{width:100%;min-height:36px;font:inherit;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--card-2);color:var(--text)}
+.field.err{border:2px solid var(--warn-text)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 8px;border-top:1px solid var(--border);text-align:left}
+.st-ok{color:var(--ok-text)}.st-c{color:var(--warn-text)}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}dt{color:var(--muted)}dd{margin:0}
+.link{border:0;background:none;color:var(--honey-text);font:inherit;text-decoration:underline;padding:0 4px}
+.foot{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border);padding-top:10px}
+.btn{min-height:var(--hit);padding:0 16px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);font:inherit}
+.btn.primary{background:var(--honey);color:var(--on-honey);border-color:var(--honey);font-weight:600}
+.btn.danger{background:var(--warn-text);color:#fff;border-color:var(--warn-text)}
+.btn:focus-visible,.btn.focus{outline:3px solid var(--honey);outline-offset:2px}
+.bar{height:8px;border-radius:4px;background:var(--card-2);overflow:hidden}.bar i{display:block;height:100%;width:42%;background:var(--honey)}
+.phone .btn,.phone .chip,.phone .step{min-height:var(--hit)}
+@media (max-width:640px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Move dialog in three steps</h1>
+<p class="note">Port of the design the owner approved on 2026-12-06 for <code>docs/dev/specs/move/MOVE-004-move-dialog.md</code> (static, nothing here is wired). Styles follow <code>../index.html</code>. Next and Move check the earlier steps and name what is missing; the step bar opens any step without a notice.</p>
+
+<h2>1 · Destination</h2>
+<div class="dlg" role="dialog" aria-label="Move 12 photos, step 1">
+  <h3>Move 12 photos</h3>
+  <nav class="steps" aria-label="Steps"><button class="step" aria-current="step"><b>1</b>Destination</button><button class="step"><b>2</b>New names</button><button class="step"><b>3</b>Confirm</button></nav>
+  <div class="cols">
+    <div>
+      <h4>Folders</h4>
+      <div class="tree" role="tree"><div>Photos</div><div style="padding-left:20px">2026</div><div class="sel" style="padding-left:32px">Clients</div><div style="padding-left:20px">Archive</div></div>
+      <p class="hint"><button class="chip">+ New folder</button></p>
+    </div>
+    <div>
+      <h4>Recent and favourites</h4>
+      <div class="chips"><button class="chip" aria-pressed="true"><span class="kbd">1</span>Clients</button><button class="chip"><span class="kbd">2</span>★ Archive</button><button class="chip"><span class="kbd">3</span>2026</button></div>
+      <h4>Job code</h4>
+      <input class="field" value="Wedding" aria-label="Job code">
+      <details><summary>Advanced: folder pattern</summary><input class="field" value="{job}" aria-label="Folder pattern"><p class="hint">Tokens: {job} {yyyy} {mm} {dd}</p></details>
+      <h4>The photos will land in</h4>
+      <div class="crumb"><span>Photos<span class="tag">exists</span></span>›<span>2026<span class="tag">exists</span></span>›<span>Clients<span class="tag">chosen</span></span>›<span>Wedding<span class="tag new">new</span></span></div>
+      <p class="hint"><button class="chip" aria-pressed="false">☆ Add to favourites</button></p>
+    </div>
+  </div>
+  <div class="foot"><button class="btn">Cancel</button><button class="btn primary">Next: new names</button></div>
+</div>
+
+<h2>2 · New names</h2>
+<div class="dlg" role="dialog" aria-label="Move 12 photos, step 2">
+  <h3>Move 12 photos</h3>
+  <nav class="steps" aria-label="Steps"><button class="step"><b>1</b>Destination</button><button class="step" aria-current="step"><b>2</b>New names</button><button class="step"><b>3</b>Confirm</button></nav>
+  <div class="chips" role="radiogroup" aria-label="File names"><button class="chip" role="radio" aria-checked="true">Date, time, job, number</button><button class="chip" role="radio" aria-checked="false">Keep names</button><button class="chip" role="radio" aria-checked="false">Job and sequence</button><button class="chip" role="radio" aria-checked="false">Custom pattern</button></div>
+  <p class="hint">Custom shows the pattern field and token chips ({yyyy} {mm} {dd} {job} {seq:3} {number}); a token goes in at the caret.</p>
+  <p class="hint">Into <b>/Photos/2026/Clients/Wedding</b> · Show: <button class="chip" aria-pressed="true">All</button> <button class="chip">Conflicts</button> <button class="chip">Not moved</button></p>
+  <table>
+    <thead><tr><th>Before</th><th>After</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>IMG_0001.jpg</td><td>2026-05-02_1012_Wedding_0001.jpg</td><td class="st-ok">New</td></tr>
+      <tr><td>IMG_0002.jpg</td><td>2026-05-02_1013_Wedding_0002.jpg</td><td class="st-c">Exists · <button class="chip" aria-pressed="true">Number</button> <button class="chip">Skip</button> <button class="chip">Replace</button></td></tr>
+    </tbody>
+  </table>
+  <p class="hint">200 photos per page.</p>
+  <div class="foot"><button class="btn">Back</button><button class="btn">Cancel</button><button class="btn primary">Next: confirm</button></div>
+</div>
+
+<h2>3 · Confirm</h2>
+<div class="dlg" role="dialog" aria-label="Move 12 photos, step 3">
+  <h3>Move 12 photos</h3>
+  <nav class="steps" aria-label="Steps"><button class="step"><b>1</b>Destination</button><button class="step"><b>2</b>New names</button><button class="step" aria-current="step"><b>3</b>Confirm</button></nav>
+  <dl>
+    <dt>Into</dt><dd><code>/Photos/2026/Clients/Wedding</code><button class="link">Change</button></dd>
+    <dt>First file</dt><dd><code>2026-05-02_1012_Wedding_0001.jpg</code><button class="link">Change</button></dd>
+    <dt>Moving</dt><dd>12 photos, 24 files</dd>
+    <dt>Conflicts</dt><dd>1 numbered<button class="link">Review</button></dd>
+    <dt>Not moved</dt><dd>None</dd>
+  </dl>
+  <label><input type="checkbox" checked> Remember this folder pattern and these file names</label>
+  <div class="foot"><button class="btn">Back</button><button class="btn">Cancel</button><button class="btn primary">Move 24 files</button></div>
+</div>
+
+<h2>Next names what is missing</h2>
+<div class="dlg" role="dialog" aria-label="Missing job code">
+  <nav class="steps" aria-label="Steps"><button class="step" aria-current="step"><b>1</b>Destination</button><button class="step"><b>2</b>New names</button><button class="step"><b>3</b>Confirm</button></nav>
+  <p class="missing" role="alert">Enter a job code first.</p>
+  <input class="field err" value="" aria-label="Job code">
+</div>
+
+<h2>Sending</h2>
+<div class="dlg" role="dialog" aria-label="Sending">
+  <h3>Move 12 photos</h3>
+  <p>5 of 12 photos sent. Closing or reloading the window asks first while the move runs.</p>
+  <div class="bar"><i></i></div>
+  <div class="foot"><button class="btn primary" disabled>Move 24 files</button></div>
+</div>
+
+<h2>Replace, permanently</h2>
+<p class="note">Shown when a replaced file would not fit the trash bin; Cancel has the focus. With <code>permanentDelete=false</code> the danger button is missing and the text says the file stays.</p>
+<div class="dlg" role="alertdialog" aria-label="Replace permanently">
+  <h3>1 file will be replaced permanently</h3>
+  <p>The trash bin cannot keep <code>Wedding_002_0002.jpg</code>; replacing it deletes it for good.</p>
+  <div class="foot"><button class="btn focus">Cancel</button><button class="btn danger">Replace permanently</button></div>
+</div>
+
+<h2>Report</h2>
+<div class="dlg" role="dialog" aria-label="Report">
+  <h3>Move finished with errors</h3>
+  <p>11 photos moved. 1 photo not moved:</p>
+  <ul><li><code>IMG_0002.jpg</code>: the file in the target folder was kept.</li></ul>
+  <div class="foot"><button class="btn primary">Close</button></div>
+</div>
+
+<h2>Phone · bottom sheet</h2>
+<p class="note">At 520 px and below the dialog is a full-height bottom sheet; chips, steps and buttons are 44 px.</p>
+<div class="dlg phone" role="dialog" aria-label="Move on a phone">
+  <h3>Move 12 photos</h3>
+  <nav class="steps" aria-label="Steps"><button class="step" aria-current="step"><b>1</b>Destination</button><button class="step"><b>2</b>Names</button><button class="step"><b>3</b>Confirm</button></nav>
+  <div class="chips"><button class="chip" aria-pressed="true">Clients</button><button class="chip">★ Archive</button></div>
+  <div class="foot"><button class="btn">Cancel</button><button class="btn primary">Next: new names</button></div>
+</div>
+</main>
+</body>
+</html>
