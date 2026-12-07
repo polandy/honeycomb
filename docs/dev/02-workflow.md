@@ -220,9 +220,9 @@ commit body, word for word. So:
 ## 2.6 CI and review
 
 - Jobs whose paths a pull request does not touch are skipped (`scripts/ci-changes.sh`); the
-  required check is `CI gate`, which treats a skip as passed. PHP test and tooling
-  configuration changes (`tests/php*`, `psalm*`, `phpunit*`, `.php-cs-fixer*`) skip the e2e matrix;
-  app, build and e2e paths keep every shard. Decisions: `adr/README.md`.
+  required check is `CI gate`, which treats a skip as passed. Only PHP test-only changes
+  (`tests/php*`) skip the e2e matrix; config, app, build and e2e paths keep every
+  shard. Decisions: `adr/README.md`.
 - **Which Nextcloud runs where.** A pull request runs the e2e shards on the newest supported
   Nextcloud only; a push to `main`, the nightly schedule (`ci.yml`, 02:47 UTC) and a manual run
   add the oldest. `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job is skipped while the
