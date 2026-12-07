@@ -2443,6 +2443,3 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   write-back to sidecars stays tied to the setting. No delete or rename listeners: the file id
   survives a rename and the daily sweep handles deletions (`docs/dev/state-matrix.md`, review
   2026-12-02 A5, owner decision 4).
-- 2026-12-07: Trash requests start at 1 picture, double up to 10 and run 3 at once, because the
-  count of a delete stood still for up to 12 s and Nextcloud's own trash move (50–90 ms a file)
-  cannot be made faster from the app; a move stays one request at a time (ADR 0029 amendment).
