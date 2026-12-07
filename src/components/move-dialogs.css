@@ -9,7 +9,6 @@
 }
 
 .move-dialog__chip,
-.move-dialog__browse,
 .move-dialog__favourite {
 	display: inline-flex;
 	align-items: center;
@@ -47,62 +46,54 @@
 	color: var(--color-error-text);
 }
 
-.move-dialog__target {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: calc(var(--default-grid-baseline) * 2);
-	margin: calc(var(--default-grid-baseline) * 2) 0;
-}
-
 .move-dialog {
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--default-grid-baseline) * 4);
 }
 
-.move-dialog__names {
-	min-width: 0;
+.move-steps {
+	display: flex;
+	gap: calc(var(--default-grid-baseline) * 2);
+	border-bottom: 1px solid var(--color-border);
 }
 
-.move-picker__footer {
-	position: sticky;
-	bottom: 0;
+.move-steps__step {
 	display: flex;
-	flex-direction: column;
-	gap: var(--default-grid-baseline);
+	align-items: center;
+	gap: calc(var(--default-grid-baseline) * 2);
+	min-height: var(--default-clickable-area);
 	margin: 0;
-	padding: calc(var(--default-grid-baseline) * 2) 0;
-	border-top: 1px solid var(--color-border);
-	background: var(--color-main-background);
+	padding: 0 calc(var(--default-grid-baseline) * 2);
+	border: none;
+	border-bottom: 3px solid transparent;
+	border-radius: 0;
+	background: none;
 	color: var(--color-text-maxcontrast);
 }
 
-.move-picker__crumbs {
+.move-steps__step[aria-current='step'] {
+	border-bottom-color: var(--color-primary-element);
 	color: var(--color-main-text);
 	font-weight: bold;
 }
 
-.move-picker__lands {
-	font-family: var(--font-face-monospace, monospace);
-	overflow-wrap: anywhere;
+.move-steps__number {
+	display: inline-grid;
+	place-items: center;
+	width: 1.5em;
+	height: 1.5em;
+	border-radius: 50%;
+	background: var(--color-background-dark);
 }
 
-.new-names__empty {
-	color: var(--color-text-maxcontrast);
+.move-steps__step[aria-current='step'] .move-steps__number {
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
 }
 
-@media only screen and (min-width: 1000px) {
-	.move-dialog {
-		display: grid;
-		grid-template-columns: 330px minmax(0, 1fr);
-		max-height: 70vh;
-	}
-
-	.move-dialog__inputs,
-	.move-dialog__names {
-		overflow-y: auto;
-	}
+.move-sending {
+	margin: 0;
 }
 
 @media only screen and (max-width: 520px) {
@@ -112,7 +103,8 @@
 	}
 
 	.move-dialog__chip,
-	.move-dialog__browse {
+	.move-dialog__favourite,
+	.move-steps__step {
 		flex: none;
 		min-height: 44px;
 	}

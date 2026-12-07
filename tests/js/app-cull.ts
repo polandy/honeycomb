@@ -197,6 +197,7 @@ export function mountApp(props: Record<string, unknown> = {}, decisions: StoredD
 			warmPreviews: async (ids: readonly number[]) => { warmed.push([...ids]) },
 			flags: flags.api,
 			lookupSeries: NO_SERIES,
+			listFolders: async () => [],
 			saveSeries: SAVED_SERIES,
 			tags: NO_TAGS,
 			saveFile: () => undefined,

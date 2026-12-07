@@ -8,7 +8,7 @@ import { allMoved, moveFlow } from './move-fixtures.ts'
 describe('useMoveFlow: storages', () => {
 	// spec: MOVE-004.16
 	it('probes the folders the pictures are in', async () => {
-		const { moving, pair, single, sources } = moveFlow()
+		const { moving, pair, single, sources } = moveFlow(allMoved(), { recent: [] })
 		moving.open([pair, single])
 
 		moving.choose('/Out')

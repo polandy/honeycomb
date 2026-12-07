@@ -6,23 +6,18 @@
 import type { Folder } from '../api/index.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
+import type { MoveMissing, MoveStep } from '../logic/move-steps.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
-import FolderTree from './FolderTree.vue'
-import MoveJobCode from './MoveJobCode.vue'
-import MoveNewNames from './MoveNewNames.vue'
-import MoveStep from './MoveStep.vue'
-import MoveTemplate from './MoveTemplate.vue'
-import NewFolder from './NewFolder.vue'
+import MoveConfirm from './MoveConfirm.vue'
+import MoveDestination from './MoveDestination.vue'
+import MoveFileNames from './MoveFileNames.vue'
 import TrashFileList from './TrashFileList.vue'
 import { createFolder as apiCreateFolder, listFolders as apiListFolders } from '../api/index.ts'
 import { imageUrl as apiImageUrl } from '../api/listing.ts'
-import { joinPath } from '../logic/move-plan.ts'
-import { folderName, parentName } from '../logic/move-targets.ts'
-import { renderedPath } from '../logic/name-template/render.ts'
 import { moveFailureReason } from '../move/move-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -47,33 +42,33 @@ const props = withDefaults(defineProps<{
 })
 
 const flow = props.flow
-const browsed = ref<string | null>(null)
-const tree = useTemplateRef('tree')
 const pictures = computed(() => flow.pictures.value?.length ?? 0)
-const confirmLabel = computed(() => (flow.plan.value === null
-	? t('honeycomb', 'Move')
-	: n('honeycomb', 'Move {count} file', 'Move {count} files', flow.counts.value.files, { count: formatNumber(flow.counts.value.files) }, PLAIN_TEXT)))
-const crumbs = computed(() => browsed.value?.split('/').filter((part) => part !== '').join(' › ') ?? '')
-const firstFile = computed(() => flow.named.value[0]?.candidate.rendered[0] ?? null)
-/** What the move still lacks, said after Move was pressed. */
-const MISSING_TEXT = {
-	template: () => t('honeycomb', 'Fix the name template first.'),
+const STEPS: readonly { step: MoveStep, label: () => string }[] = [
+	{ step: 1, label: () => t('honeycomb', 'Destination') },
+	{ step: 2, label: () => t('honeycomb', 'New names') },
+	{ step: 3, label: () => t('honeycomb', 'Confirm') },
+]
+const confirmLabel = computed(() => {
+	if (flow.step.value === 1) {
+		return t('honeycomb', 'Next: new names')
+	}
+	if (flow.step.value === 2) {
+		return t('honeycomb', 'Next: confirm')
+	}
+	return n('honeycomb', 'Move {count} file', 'Move {count} files', flow.counts.value.files, { count: formatNumber(flow.counts.value.files) }, PLAIN_TEXT)
+})
+/** Move stays enabled to name what is missing; only a plan that sends nothing, a probe or a send disable it (MOVE-004.27). */
+const confirmDisabled = computed(() => flow.busy.value || (flow.step.value === 3 && (flow.probing.value || (flow.plan.value !== null && flow.counts.value.files === 0))))
+/** What the move still lacks, said after Next or Move was pressed. */
+const MISSING_TEXT: Record<MoveMissing, () => string> = {
 	target: () => t('honeycomb', 'Choose a folder first.'),
 	job: () => t('honeycomb', 'Enter a job code first.'),
+	folder: () => t('honeycomb', 'Fix the folder pattern first.'),
+	file: () => t('honeycomb', 'Fix the file name pattern first.'),
 }
-const missingText = computed(() => (props.flow.attempted.value && props.flow.missing.value !== null ? MISSING_TEXT[props.flow.missing.value]() : null))
-/** Why New names lists nothing yet, null once there is a plan. */
-const waiting = computed(() => {
-	if (flow.template.template.value === null) {
-		return t('honeycomb', 'Fix the name template to see the new names.')
-	}
-	if (flow.target.value === null) {
-		return t('honeycomb', 'Choose a folder to see the new names.')
-	}
-	if (!flow.job.ready.value) {
-		return t('honeycomb', 'Enter a job code to see the new names.')
-	}
-	return flow.plan.value === null ? t('honeycomb', 'Checking the target folder…') : null
+const sending = computed(() => {
+	const progress = flow.progress.value
+	return progress === null ? '' : n('honeycomb', '{done} of {total} photo sent', '{done} of {total} photos sent', progress.total, { done: formatNumber(progress.done), total: formatNumber(progress.total) }, PLAIN_TEXT)
 })
 const unkept = computed(() => flow.warning.value?.length ?? 0)
 const reportRows = computed(() => (flow.report.value?.failed ?? []).map(({ file, result }) => ({ file, reason: moveFailureReason(result) })))
@@ -85,133 +80,79 @@ const reportStats = computed(() => {
 	]
 })
 
-/** Lists the folder just created and chooses it as the target. */
-async function onCreated({ parent, path }: { parent: string, path: string }) {
-	await tree.value?.reveal(parent)
-	browsed.value = path
+/** Next goes on a step, Move sends on the last one. */
+function onConfirm() {
+	if (flow.step.value < 3) {
+		flow.next()
+	} else {
+		fireAndLog(flow.confirm(), 'Could not confirm the move')
+	}
 }
 
-watch(flow.browsing, () => {
-	browsed.value = null
-})
-
-/** `1`–`9` choose a chip and `Enter` moves while the move dialog is in front; a button keeps its own `Enter`. */
+/** `1`–`9` choose a recent folder and `Enter` goes on while the dialog has the focus; a field or button keeps its own keys (MOVE-005.4). */
 function onKey(event: KeyboardEvent) {
 	const element = event.target instanceof HTMLElement ? event.target : null
 	const typing = element !== null && element.closest('input, textarea, select, [contenteditable]') !== null
-	const pressing = element !== null && element.closest('button, a') !== null
-	if (flow.pictures.value === null || flow.browsing.value || event.defaultPrevented || typing || event.ctrlKey || event.metaKey || event.altKey) {
+	const pressing = element !== null && element.closest('button, a, summary') !== null
+	if (flow.busy.value || event.defaultPrevented || typing || event.ctrlKey || event.metaKey || event.altKey) {
 		return
 	}
-	if (/^[1-9]$/.test(event.key)) {
+	if (/^[1-9]$/.test(event.key) && flow.step.value === 1) {
 		flow.chooseKey(Number(event.key))
 		event.preventDefault()
 	} else if (event.key === 'Enter' && !pressing) {
-		fireAndLog(flow.confirm(), 'Could not confirm the move')
+		onConfirm()
 		event.preventDefault()
 	}
 }
-
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
 	<ConfirmDialog
-		v-if="flow.pictures.value !== null && flow.browsing.value"
-		:title="t('honeycomb', 'Choose the target folder')"
-		:confirmLabel="browsed === null ? t('honeycomb', 'Choose') : t('honeycomb', 'Choose {folder}', { folder: folderName(browsed) }, undefined, PLAIN_TEXT)"
-		:confirmDisabled="browsed === null"
-		:container="props.container"
-		back
-		cancel
-		@back="flow.browsing.value = false"
-		@cancel="flow.close()"
-		@confirm="flow.choose(browsed!)">
-		<NewFolder :parent="browsed ?? ''" :create="props.createFolder" @created="fireAndLog(onCreated($event), 'Could not show the new folder')" />
-		<FolderTree
-			ref="tree"
-			:ticked="browsed === null ? [] : [browsed]"
-			:listFolders="props.listFolders"
-			single
-			:blocked="props.folderSet.paths"
-			@toggle="browsed = $event" />
-		<p class="move-picker__footer">
-			<template v-if="browsed === null">
-				{{ t('honeycomb', 'No folder chosen yet') }}
-			</template>
-			<template v-else>
-				<span class="move-picker__crumbs" translate="no">{{ crumbs }}</span>
-				<span v-if="firstFile !== null" class="move-picker__lands">{{ t('honeycomb', 'First photo lands in {path}', { path: joinPath(browsed, renderedPath(firstFile, null)) }, undefined, PLAIN_TEXT) }}</span>
-			</template>
-		</p>
-	</ConfirmDialog>
-	<ConfirmDialog
-		v-else-if="flow.pictures.value !== null"
+		v-if="flow.pictures.value !== null"
 		:title="n('honeycomb', 'Move {count} photo', 'Move {count} photos', pictures, { count: formatNumber(pictures) }, PLAIN_TEXT)"
 		:confirmLabel="confirmLabel"
 		:progress="flow.progress.value"
-		:confirmDisabled="!flow.ready.value && flow.missing.value === null"
+		:confirmDisabled="confirmDisabled"
 		:container="props.container"
-		cancel
+		:back="flow.step.value > 1 && !flow.busy.value"
+		:cancel="!flow.busy.value"
 		wide
+		@back="flow.back()"
 		@cancel="flow.close()"
-		@confirm="flow.confirm()">
-		<div class="move-dialog">
-			<div class="move-dialog__inputs">
-				<MoveStep :number="1" :title="t('honeycomb', 'To')">
-					<div class="move-dialog__to" role="group" :aria-label="t('honeycomb', 'To')">
-						<button
-							v-for="chip in flow.chips.value"
-							:key="chip.path"
-							type="button"
-							class="move-dialog__chip"
-							:aria-pressed="flow.target.value === chip.path"
-							@click="flow.choose(chip.path)">
-							<kbd>{{ chip.key }}</kbd>{{ chip.favourite ? '★ ' : '' }}{{ folderName(chip.path) }}<small>{{ parentName(chip.path) }}</small>
-						</button>
-						<button type="button" class="move-dialog__browse" @click="flow.browsing.value = true">
-							{{ t('honeycomb', 'Browse…') }}
-						</button>
-					</div>
-					<p v-if="flow.target.value === null" class="move-dialog__hint">
-						{{ t('honeycomb', 'Tap a folder or press 1–9. Favourites (★) first, then recent folders.') }}
-					</p>
-					<p v-else class="move-dialog__target">
-						{{ t('honeycomb', 'Moving to {target}', { target: flow.target.value }, undefined, PLAIN_TEXT) }}
-						<button
-							type="button"
-							class="move-dialog__favourite"
-							:aria-pressed="flow.favourite.value"
-							@click="flow.toggleFavourite()">
-							{{ flow.favourite.value ? t('honeycomb', '★ Favourite') : t('honeycomb', '☆ Add to favourites') }}
-						</button>
-					</p>
-				</MoveStep>
-				<MoveStep :number="2" :title="t('honeycomb', 'Job code')">
-					<MoveJobCode :flow="flow" />
-				</MoveStep>
-				<MoveStep :number="3" :title="t('honeycomb', 'Name template')">
-					<MoveTemplate :flow="flow" />
-				</MoveStep>
-			</div>
-			<p v-if="missingText !== null" class="move-dialog__missing" role="alert">
-				{{ missingText }}
+		@confirm="onConfirm()">
+		<div class="move-dialog" @keydown="onKey">
+			<p v-if="flow.busy.value" class="move-sending" role="status">
+				{{ sending }} {{ t('honeycomb', 'Closing or reloading the window asks first while the move runs.') }}
 			</p>
-			<div class="move-dialog__names">
-				<MoveStep :number="4" :title="t('honeycomb', 'New names')">
-					<p v-if="waiting !== null" class="new-names__empty">
-						{{ waiting }}
-					</p>
-					<MoveNewNames
-						v-else
-						:flow="flow"
-						:target="flow.target.value!"
-						:plan="flow.plan.value!"
-						:folderSet="props.folderSet"
-						:imageUrl="props.imageUrl" />
-				</MoveStep>
-			</div>
+			<template v-else>
+				<nav class="move-steps" :aria-label="t('honeycomb', 'Steps')">
+					<button
+						v-for="each in STEPS"
+						:key="each.step"
+						type="button"
+						class="move-steps__step"
+						:aria-current="flow.step.value === each.step ? 'step' : undefined"
+						@click="flow.go(each.step)">
+						<span class="move-steps__number">{{ each.step }}</span>{{ each.label() }}
+					</button>
+				</nav>
+				<p v-if="flow.notice.value !== null" class="move-dialog__missing" role="alert">
+					{{ MISSING_TEXT[flow.notice.value]() }}
+				</p>
+				<MoveDestination
+					v-if="flow.step.value === 1"
+					:flow="flow"
+					:folderSet="props.folderSet"
+					:listFolders="props.listFolders"
+					:createFolder="props.createFolder" />
+				<MoveFileNames
+					v-else-if="flow.step.value === 2"
+					:flow="flow"
+					:folderSet="props.folderSet"
+					:imageUrl="props.imageUrl" />
+				<MoveConfirm v-else :flow="flow" />
+			</template>
 		</div>
 	</ConfirmDialog>
 	<ConfirmDialog
@@ -255,3 +196,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped src="./move-dialogs.css" />
+
+<style>
+/* Unscoped: the panel is teleported out of this component; on a phone the move dialog is a full-height sheet (MOVE-004.24). */
+@media only screen and (max-width: 520px) {
+	.modal-panel--sheet.modal-mask:has(.move-dialog) .modal-wrapper .modal-container {
+		height: calc(100% - 24px - env(safe-area-inset-top, 0px));
+	}
+
+	.modal-panel--sheet.modal-mask:has(.move-dialog) .dialog__actions button {
+		min-height: 44px;
+	}
+}
+</style>

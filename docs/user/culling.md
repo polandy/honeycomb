@@ -129,16 +129,22 @@ bin.
 **⋯ → Move picks…** moves every picked photo, **⋯ → Move all…** every photo of the open folders, the
 hidden ones too, **Move…** in the action bar or `M` the selection. **Move folder…** in a folder's ⋯
 menu on *Folders* opens that folder, without its subfolders, and moves all of it the same way. Files
-that are not part of a photo and the folder itself stay where they are. The move dialog has four
-steps. **To:** a target folder (favourites and recent folders come first, keys `1`–`9`, *Browse…*
-opens the picker, which shows where the first photo lands). **Job code:** the shoot's name, holding
-the last one you used, with your recent ones as buttons; it is needed only when the name template
-uses `{job}`, and *Add {job} to the name* puts it in. **Name template:** a preset (*By day and job*,
-*By job*, *By day*, *Job and number*, *Keep names*) or *Custom*, where token buttons insert at the
-cursor and three photos preview their names; with *Remember as my template for the next move* on,
-the template becomes your setting. **New names:** every photo under its target folder, with its new
-name; tap the arrow to see each file's path. *All*, *Conflicts* and *Not moved* filter the list.
-Decide what happens when a name is taken: *Add suffix*, *Skip* or *Replace*. A big move lists 200
+that are not part of a photo and the folder itself stay where they are. The move dialog guides you in
+three steps. **Destination:** choose the target folder in the folder tree; your last target is already
+chosen, favourites and recent folders stand above the tree as buttons with keys `1`–`9`, and *New
+folder* creates one. Beside it choose the subfolders each photo goes into (*Year / Day and job*,
+*Year / Month / Job*, *Job only* or *Directly in this folder*; *Advanced* edits the folder pattern)
+and type the job code, the shoot's name, holding the last one you used with your recent ones as
+buttons; it is needed only when a pattern uses `{job}`, and *Add {job} to the name* puts it in. *The
+photos will land in* shows the path and marks each folder that exists or will be new. **New
+names:** choose how files are named (*Date, time, job, number*, *Keep names*, *Job and sequence*) or
+*Custom pattern*, where token buttons insert at the cursor. Every photo stands under its target
+folder with its old and new name; tap the arrow to see each file's path. *All*, *Conflicts* and *Not
+moved* filter the list. Decide what happens when a name is taken: *Add suffix*, *Skip* or *Replace*.
+**Confirm:** check the summary and press *Move*; with *Remember these patterns for the next move* on,
+the patterns become your setting. *Next* and *Move* tell you what is still missing, such as *Enter a
+job code first.*, and `Enter` presses them. While the photos are sent the dialog counts them, and
+closing the window asks first. A big move lists 200
 photos at a time, *Show 200 more* lists the next; the counts and *All conflicts:* cover every
 photo. Every file of a photo moves
 together, with its decision. The message after the move offers **Undo**, which moves the whole move

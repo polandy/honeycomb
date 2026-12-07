@@ -22,16 +22,17 @@ screen opens the grid of that folder without its subfolders, from its start and 
 folders*, and then the same dialog as *Move all*; it is disabled for a read-only folder.
 
 **Job code.** The name template knows the token `{job}`, with `:lower` and `:upper` like the other
-text tokens. The move dialog always shows the *Job code* step (MOVE-004.24), prefilled with the
-last job code used, the recent job codes as chips below it (a tap puts one into the field), and a
-hint with the sanitised form the names will carry. The value is sanitised like every token value
-(MOVE-001.11) and may hold at most 40 characters; the new names render it live. When the
-template has no `{job}`, the hint says the code is not part of the names and offers *Add {job} to
-the name*, which puts `_{job}` before the template's final `.{ext}`. When the template uses
-`{job}` and the sanitised value is empty, the field says "Enter a job code", `{job}` shows red in
-the template's example, and the confirm button is disabled. The settings' template preview
-renders `{job}` as `Job`. A move that moved a file with `{job}` in its template stores its job code
-as typed first in the recent job codes (5 kept, the settings list `moveJobCodes`).
+text tokens. The move dialog's *Destination* step always shows the *Job code* field
+(MOVE-004.24), prefilled with the last job code used, the recent job codes as chips below it (a tap
+puts one into the field), and a hint with the sanitised form the names will carry. The value is
+sanitised like every token value (MOVE-001.11) and may hold at most 40 characters; the new names
+render it live. When the patterns have no `{job}`, the hint says the code is not part of the names
+and offers *Add {job} to the name*, which puts `_{job}` before the file pattern's final `.{ext}`.
+When a pattern uses `{job}` and the sanitised value is empty, the field says "Enter a job code" once
+it loses focus or *Next* or *Move* is pressed, and those send nothing (MOVE-004.30). The settings'
+template preview renders `{job}` as `Job`. A move that moved a file with `{job}` in its template
+stores its job code as typed first in the recent job codes (5 kept, the settings list
+`moveJobCodes`).
 
 **Sidecars, collisions, trash bin and undo** are those of every move: each sidecar moves with its
 picture under its own form (MOVE-001.16, MOVE-001.17), conflicts offer *Add suffix* · *Skip* ·
@@ -76,20 +77,20 @@ moved file of every request back, in requests of its own.
 
 ### MOVE-005.5 – The job code field is always there
 
-- **Given** a template with or without `{job}`
+- **Given** patterns with or without `{job}`
 - **When** the move dialog opens
-- **Then** the *Job code* field is shown, prefilled with the last job code, with the recent job
-  codes as chips and a hint with its sanitised form; without `{job}` the hint says the code is not
-  in the names and *Add {job} to the name* puts `_{job}` before the final `.{ext}`
+- **Then** *Destination* shows the *Job code* field, prefilled with the last job code, with the
+  recent job codes as chips and a hint with its sanitised form; without `{job}` the hint says the
+  code is not in the names and *Add {job} to the name* puts `_{job}` before the file pattern's
+  final `.{ext}`
 
 ### MOVE-005.6 – An empty job code blocks the move
 
-- **Given** a template with `{job}` and a job code that is empty after sanitising
-- **When** the dialog opens, then the user leaves the field or presses *Move*
-- **Then** at first the dialog says nothing about it; after the field loses focus or *Move* is
-  pressed the field says "Enter a job code" and `{job}` shows red in the template's example, and
-  *Move* sends nothing and names the step (MOVE-004.30); the example's name wraps to two lines;
-  without `{job}` in the template an empty job code blocks nothing
+- **Given** a pattern with `{job}` and a job code that is empty after sanitising
+- **When** the dialog opens, then the user leaves the field or presses *Next*
+- **Then** at first the dialog says nothing about it; after the field loses focus or *Next* is
+  pressed the field says "Enter a job code", and *Next* stays on *Destination* and names it
+  (MOVE-004.30); without `{job}` in the patterns an empty job code blocks nothing
 
 ### MOVE-005.7 – A job code is at most 40 characters
 
@@ -130,21 +131,20 @@ moved file of every request back, in requests of its own.
   folders*, and the move dialog opens on every picture of the folder, as *Move all* does; for a
   read-only folder *Move folder…* is disabled
 
-### MOVE-005.13 – New folder in the target folder picker
+### MOVE-005.13 – New folder above the inline tree
 
-- **Given** the *Choose the target folder* dialog with a folder highlighted
+- **Given** *Destination* with a folder chosen as the target
 - **When** the user taps *New folder*, types a name and presses `Enter` or taps *Create*
-- **Then** the folder is created below the highlighted folder, listed in the tree and chosen as the
-  *Target* at once, so the footer's *First photo lands in* and *New names* follow it; the name field
-  closes
+- **Then** the folder is created below the chosen folder, listed in the tree and chosen as the
+  *Target* at once, so the breadcrumb and *New names* follow it; the name field closes
 
 ### MOVE-005.14 – New folder below the root, `Escape` cancels
 
-- **Given** the picker with no folder highlighted
+- **Given** *Destination* with no folder chosen
 - **When** the user taps *New folder*, then presses `Escape` in the name field, then taps it again
   and creates a folder
-- **Then** the first time creates nothing and closes the field; the second field says it creates
-  *in the root* and the folder is created at the top level
+- **Then** the first time creates nothing, closes the field and leaves the dialog open; the second
+  field says it creates *in the root* and the folder is created at the top level
 
 ### MOVE-005.15 – A bad name is told, not sent
 
@@ -174,7 +174,7 @@ moved file of every request back, in requests of its own.
 
 ### MOVE-005.18 – New folder on a phone
 
-- **Given** the picker as a bottom sheet at 390 px
+- **Given** the move dialog as a bottom sheet at 390 px
 - **When** the user taps *New folder*
 - **Then** the button, the name field and *Create* and *Cancel* are at least 44 px high and the
   field is in view
@@ -196,3 +196,4 @@ Moving a folder with its subfolders, a move into another storage
 | 2026-11-30 | .5, .6 the job code step is always shown, with *Add {job} to the name*; required only with `{job}` (ADR 0064). |
 | 2026-12-01 | .13–.18 *New folder* in the target folder picker (ADR 0065, #34). |
 | 2026-12-04 | Review 2026-12-02 U6: .6 the error shows on blur or *Move*, not before any input |
+| 2026-12-07 | .5, .6 the job code field stands in *Destination*; .13, .14, .18 *New folder* above the inline tree, no picker dialog (honeycomb-226) |

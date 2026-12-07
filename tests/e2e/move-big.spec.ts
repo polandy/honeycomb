@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { createFolder, entryCount, JPEG, upload } from './files.ts'
+import { chooseTarget } from './move-steps.ts'
 
 const UPLOADS_AT_ONCE = 10
 // Three requests of ADR 0029: 5, 10 and 1 pictures.
@@ -26,10 +27,8 @@ async function openMoveAll(page: Page, count: number): Promise<{ dialog: Locator
 	await page.getByRole('button', { name: 'More' }).click()
 	await page.getByRole('button', { name: /^Move all…/ }).click()
 	const dialog = page.getByRole('dialog', { name: `Move ${count} photos` })
-	await dialog.getByRole('button', { name: 'Browse…' }).click()
-	const browse = page.getByRole('dialog', { name: 'Choose the target folder' })
-	await browse.getByRole('treeitem', { name: target }).click()
-	await browse.getByRole('button', { name: 'Choose' }).click()
+	await chooseTarget(dialog, target)
+	await dialog.getByRole('button', { name: 'Next: new names' }).click()
 	return { dialog, folder, target }
 }
 
@@ -56,6 +55,7 @@ test('lists a move of 201 pictures 200 at a time, its counts covering all of the
 	await expect(files).toHaveCount(201)
 	await expect(files.last()).toHaveText('IMG_0201')
 	await expect(dialog.getByRole('button', { name: /^Show \d+ more$/ })).toHaveCount(0)
+	await dialog.getByRole('button', { name: 'Next: confirm' }).click()
 	await expect(dialog.getByRole('button', { name: 'Move 201 files' })).toBeEnabled()
 })
 
@@ -69,6 +69,7 @@ test('brings every request of a move back by its one Undo', async ({ page }) => 
 		}
 	})
 
+	await dialog.getByRole('button', { name: 'Next: confirm' }).click()
 	await dialog.getByRole('button', { name: `Move ${SEVERAL_REQUESTS} files` }).click()
 	const toast = page.getByRole('status').filter({ hasText: `Moved ${SEVERAL_REQUESTS} photos to ${target}` })
 	await expect(toast).toBeVisible()

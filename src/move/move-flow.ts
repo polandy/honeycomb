@@ -4,6 +4,8 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { UnkeptReplace } from '../logic/move-permanent.ts'
 import type { ConflictChoice, MoveRequestFile, PlannedPicture } from '../logic/move-plan.ts'
 import type { MoveReport } from '../logic/move-report.ts'
+import type { MoveMissing, MoveStep } from '../logic/move-steps.ts'
+import type { NewNamesFilter } from '../logic/new-names.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { MoveFlowContext } from './move-flow-context.ts'
@@ -11,10 +13,14 @@ import type { MoveFlowContext } from './move-flow-context.ts'
 import { computed, ref, shallowRef, toRaw } from 'vue'
 import { TrashBinOffError } from '../api/index.ts'
 import { browserOffset, inViewOrder, moveCounts, nameCandidates } from '../logic/move-candidates.ts'
+import { landingSegments } from '../logic/move-landing.ts'
 import { mergeMoveReports, permanentPlan, unkeptReplaces } from '../logic/move-permanent.ts'
 import { moveRequest, planMove } from '../logic/move-plan.ts'
 import { MOVE_STOPS, moveReport, undoneEntries, undoRequest } from '../logic/move-report.ts'
+import { advance, preselectedTarget } from '../logic/move-steps.ts'
 import { addRecent, targetChips, toggleFavourite as toggled } from '../logic/move-targets.ts'
+import { parseNameTemplate } from '../logic/name-template/parse.ts'
+import { FOLDER_PRESETS, joinTemplate } from '../logic/name-template/patterns.ts'
 import { sendInChunks, stoppedResults } from '../logic/request-chunks.ts'
 import { followReplaced } from '../logic/trash-report.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -32,7 +38,8 @@ type Pictures = readonly Picture<ListingEntry>[]
 export function useMoveFlow(context: MoveFlowContext) {
 	const pictures = shallowRef<Pictures | null>(null)
 	const latest = shallowRef<ReadonlyMap<Picture<ListingEntry>, Picture<ListingEntry>>>(new Map())
-	const browsing = ref(false)
+	const step = ref<MoveStep>(1)
+	const filter = ref<NewNamesFilter>('all')
 	const report = shallowRef<MoveReport | null>(null)
 	const busy = ref(false)
 	const progress = shallowRef<SendProgress | null>(null)
@@ -40,7 +47,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 	let pending: { done: MoveReport, plan: readonly PlannedPicture[], to: string, listing: unknown } | null = null
 
 	const template = useMoveTemplate(context.settings)
-	const job = useJobCode(context.settings, () => template.template.value)
+	const job = useJobCode(context.settings, () => template.usesJob.value)
 	const named = computed(() => {
 		const shown = pictures.value ?? []
 		const parsed = template.template.value
@@ -63,17 +70,20 @@ export function useMoveFlow(context: MoveFlowContext) {
 		return all.size === 1 ? [...all][0]! : null
 	})
 	const ready = computed(() => plan.value !== null && counts.value.files > 0 && job.ready.value && !moving.probing.value && !busy.value)
-	/** The step the move still lacks, in the order of the dialog, null when none. */
-	const missing = computed<'target' | 'job' | 'template' | null>(() => {
-		if (target.value === null) {
-			return 'target'
-		}
-		if (!job.ready.value) {
-			return 'job'
-		}
-		return template.template.value === null ? 'template' : null
+	/** What the move still lacks, in the order of the dialog. */
+	const missing = computed(() => {
+		const lacking: [MoveMissing, boolean][] = [['target', target.value === null], ['job', !job.ready.value], ['folder', template.folderProblem.value !== null], ['file', template.fileProblem.value !== null]]
+		return lacking.flatMap(([input, lacks]) => (lacks ? [input] : []))
 	})
 	const attempted = ref(false)
+	const first = computed(() => named.value[0] ?? null)
+	/** Each folder preset with the folders it gives the first picture, e.g. `2026/05/Zoo/` (MOVE-004.25). */
+	const folderExamples = computed(() => FOLDER_PRESETS.map(({ preset, pattern }) => {
+		const shown = pictures.value?.[0]
+		const parsed = parseNameTemplate(joinTemplate(pattern, 'x.{ext}'))
+		const folder = shown === undefined || !parsed.ok ? '' : nameCandidates([latest.value.get(shown) ?? shown], parsed.template, job.code.value, uiLanguage(), context.offset ?? browserOffset)[0]!.folder
+		return { preset, example: folder === '' ? '' : `${folder}/` }
+	}))
 	const chips = computed(() => targetChips(context.settings().moveFavourites, context.settings().moveRecent))
 	const favourite = computed(() => target.value !== null && context.settings().moveFavourites.includes(target.value))
 
@@ -85,10 +95,34 @@ export function useMoveFlow(context: MoveFlowContext) {
 		pictures.value = inViewOrder(chosen, context.view())
 		job.reset()
 		attempted.value = false
+		step.value = 1
+		filter.value = 'all'
 		template.reset()
 		refresh()
 		moving.reset()
-		browsing.value = false
+		const preselected = preselectedTarget(context.settings().moveRecent, context.blocked?.() ?? [])
+		if (preselected !== null) {
+			moving.choose(preselected)
+		}
+	}
+
+	/** Opens the next step unless an earlier step lacks an input, else opens that step and names it (MOVE-004.24, .30). */
+	function next() {
+		const to = Math.min(step.value + 1, 3) as MoveStep
+		if (passes(to)) {
+			step.value = to
+		}
+	}
+
+	/** Whether nothing before the step is missing; else opens the step that lacks it and names it. */
+	function passes(to: MoveStep | 4): boolean {
+		const result = advance(to, missing.value)
+		if (!result.ok) {
+			step.value = result.step
+			attempted.value = true
+			job.ask()
+		}
+		return result.ok
 	}
 
 	/** Opens the dialog on the loupe's photo, else on the chosen pictures, else on the focused tile. */
@@ -111,7 +145,6 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Makes the folder the target and probes the folders the move writes into. */
 	function choose(path: string) {
-		browsing.value = false
 		moving.choose(path)
 	}
 
@@ -157,11 +190,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Sends the plan; warns first about a replace the trash bin would not keep (ADR 0048), else finishes. */
 	async function confirm() {
-		if (missing.value !== null) {
-			attempted.value = true
-			job.ask()
-		}
-		if (!ready.value) {
+		if (!passes(4) || !ready.value) {
 			return
 		}
 		busy.value = true
@@ -247,7 +276,8 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	return {
 		pictures,
-		browsing,
+		step,
+		filter,
 		target,
 		named,
 		leaving,
@@ -264,9 +294,26 @@ export function useMoveFlow(context: MoveFlowContext) {
 		template,
 		probing: moving.probing,
 		ready,
-		missing,
-		attempted,
+		/** The first missing input, once the user tried to go on. */
+		notice: computed(() => (attempted.value ? missing.value[0] ?? null : null)),
+		landing: computed(() => (target.value === null ? [] : landingSegments(target.value, first.value?.candidate.rendered[0]?.folder ?? '', moving.folders.value))),
+		folderExamples,
+		firstName: computed(() => first.value?.name ?? []),
+		firstExtension: computed(() => first.value?.candidate.rendered[0]?.extension ?? ''),
 		open,
+		/** Opens the step from the step bar; only Next and Move check what is missing (MOVE-004.30). */
+		go: (to: MoveStep) => {
+			step.value = to
+		},
+		next,
+		back: () => {
+			step.value = Math.max(step.value - 1, 1) as MoveStep
+		},
+		/** Opens *New names* with the filter. */
+		showFiltered: (shown: NewNamesFilter) => {
+			filter.value = shown
+			step.value = 2
+		},
 		openShown,
 		close,
 		choose,

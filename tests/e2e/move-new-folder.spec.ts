@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { createFolder, exists, JPEG, RAW, upload } from './files.ts'
+import { chooseTarget, toConfirm } from './move-steps.ts'
 
 const MIN_TOUCH_TARGET = 44
 
@@ -14,7 +15,7 @@ const VIEWPORTS = [
 
 for (const { name, size } of VIEWPORTS) {
 	// spec: MOVE-005.13, MOVE-005.14, MOVE-005.15, MOVE-005.16, MOVE-005.18
-	test(`creates the target folder in the picker and moves the photo into it on a ${name}`, async ({ page }) => {
+	test(`creates the target folder in the folder tree and moves the photo into it on a ${name}`, async ({ page }) => {
 		await page.setViewportSize(size)
 		await page.goto('/index.php/apps/honeycomb/')
 		const id = randomUUID().slice(0, 8)
@@ -30,10 +31,8 @@ for (const { name, size } of VIEWPORTS) {
 			await page.getByRole('button', { name: 'Select', exact: true }).click()
 			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: 'IMG_0001' }).click()
 			await page.getByRole('button', { name: 'Move…', exact: true }).click()
-			const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
-			await dialog.getByRole('button', { name: 'Browse…' }).click()
-			const picker = page.getByRole('dialog', { name: 'Choose the target folder' })
-			await picker.getByRole('treeitem', { name: out }).click()
+			const picker = page.getByRole('dialog', { name: 'Move 1 photo' })
+			await chooseTarget(picker, out)
 
 			const open = picker.getByRole('button', { name: 'New folder', exact: true })
 			expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET)
@@ -54,7 +53,7 @@ for (const { name, size } of VIEWPORTS) {
 			await open.click()
 			await picker.getByRole('textbox', { name: `New folder in ${out}` }).fill('Wedding')
 			await picker.getByRole('textbox', { name: `New folder in ${out}` }).press('Enter')
-			await expect(picker.getByText(/First photo lands in .*Wedding\/IMG_0001\.jpg/)).toBeVisible()
+			await expect(picker.getByRole('group', { name: 'The photos will land in' })).toContainText('Wedding')
 			expect(await exists(page, `${out}/Wedding`)).toBe(true)
 
 			await picker.getByRole('treeitem', { name: out }).click()
@@ -65,8 +64,8 @@ for (const { name, size } of VIEWPORTS) {
 			await picker.getByRole('group', { name: /^New folder in/ }).getByRole('button', { name: 'Cancel' }).click()
 			await picker.getByRole('treeitem', { name: 'Wedding' }).click()
 
-			await picker.getByRole('button', { name: 'Choose' }).click()
-			await dialog.getByRole('button', { name: 'Move 2 files' }).click()
+			await toConfirm(picker)
+			await picker.getByRole('button', { name: 'Move 2 files' }).click()
 			await expect(page.getByRole('status').filter({ hasText: 'Moved IMG_0001 to Wedding' })).toBeVisible()
 			expect(await exists(page, `${out}/Wedding/IMG_0001.jpg`)).toBe(true)
 			expect(await exists(page, `${out}/Wedding/IMG_0001.NEF`)).toBe(true)

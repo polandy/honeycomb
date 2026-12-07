@@ -35,6 +35,8 @@ export interface MoveFlowContext {
 	readonly error: (message: string, action?: ToastAction | null) => void
 	/** Lists the open folder set again; the failure messages offer it. */
 	readonly reload?: () => void
+	/** The open folder set's folders, which a move cannot target (MOVE-004.34). */
+	readonly blocked?: () => readonly string[]
 	readonly offset?: MtimeOffset
 	/** Overrides the request size of ADR 0029, for tests. */
 	readonly chunks?: ChunkLimits | undefined

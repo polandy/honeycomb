@@ -9,7 +9,7 @@ import type { PlannedPicture } from '../logic/move-plan.ts'
 import type { NewNamesFilter } from '../logic/new-names.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ConflictChoiceGroup from './ConflictChoiceGroup.vue'
 import NewNameRow from './NewNameRow.vue'
 import { joinPath } from '../logic/move-plan.ts'
@@ -28,7 +28,7 @@ const props = defineProps<{
 
 const FILTERS: readonly NewNamesFilter[] = ['all', 'conflicts', 'not-moved']
 
-const filter = ref<NewNamesFilter>('all')
+const filter = props.flow.filter
 const pages = ref(1)
 
 /** Each picture with its plan and target folder, both null when it would leave its storage. */
@@ -56,11 +56,9 @@ function filterLabel(each: NewNamesFilter): string {
 	return { all: t('honeycomb', 'All'), conflicts: t('honeycomb', 'Conflicts'), 'not-moved': t('honeycomb', 'Not moved') }[each]
 }
 
-/** Lists what the filter keeps from its first page. */
-function show(each: NewNamesFilter) {
-	filter.value = each
+watch(filter, () => {
 	pages.value = 1
-}
+})
 </script>
 
 <template>
@@ -72,13 +70,16 @@ function show(each: NewNamesFilter) {
 				type="button"
 				class="new-names__filter"
 				:aria-pressed="filter === each"
-				@click="show(each)">
+				@click="filter = each">
 				{{ filterLabel(each) }}<span class="new-names__count">{{ formatNumber(counts[each]) }}</span>
 			</button>
 		</div>
 		<div v-if="props.flow.counts.value.conflicts > 1" class="new-names__all">
 			<span>{{ t('honeycomb', 'All conflicts:') }}</span>
 			<ConflictChoiceGroup :choice="props.flow.allChoice.value" :label="t('honeycomb', 'All conflicts')" @choose="props.flow.setAll" />
+		</div>
+		<div class="new-names__columns" aria-hidden="true">
+			<span>{{ t('honeycomb', 'Before') }}</span><span>{{ t('honeycomb', 'After') }}</span><span>{{ t('honeycomb', 'Status') }}</span>
 		</div>
 		<section
 			v-for="group in listed.groups"
@@ -139,6 +140,15 @@ function show(each: NewNamesFilter) {
 .new-names__filter[aria-pressed='true'] {
 	background: var(--color-primary-element);
 	color: var(--color-primary-element-text);
+}
+
+.new-names__columns {
+	display: grid;
+	grid-template-columns: 1fr 1fr auto;
+	gap: calc(var(--default-grid-baseline) * 2);
+	padding: 0 calc(var(--default-grid-baseline) * 2);
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
 }
 
 .new-names__count {

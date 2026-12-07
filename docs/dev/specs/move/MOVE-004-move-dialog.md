@@ -7,9 +7,10 @@
 
 ## Purpose
 
-Lets the user move one picture, the selection or a filter result into another folder: choose the
-target folder, the job code and the name template, check every picture's new name and each
-conflict in the move summary, move, and undo the move from its toast.
+Lets the user move one picture, the selection or a filter result into another folder in three
+guided steps: choose the target folder, the subfolders and the job code; check the file names,
+every picture's new name and each conflict in the move summary; confirm, move, and undo the move
+from its toast.
 
 ## Behaviour
 
@@ -26,53 +27,74 @@ conflict in the move summary, move, and undo the move from its toast.
 Pictures are taken in view order. The More menu item shows its count and is disabled at 0. The
 cull keys do nothing while the dialog is open.
 
-**Layout.** The dialog title counts the photos. Four numbered steps follow in reading order: *1 To*,
-*2 Job code*, *3 Name template*, *4 New names* (the move summary). From 1000 px wide the first three
-stand in a left column of about 330 px and *New names* in a right column with its own scroll; below
-that they stack. On a phone (up to 520 px) the dialog is a full-height bottom sheet whose chip rows
-scroll sideways and whose buttons and chips are at least 44 px high.
+**Layout.** The dialog title counts the photos. Three steps follow, one on screen at a time, named
+in a step bar: *1 Destination*, *2 New names*, *3 Confirm*. The footer holds *Cancel*, *Back* from
+step 2 on, and the primary button: *Next: new names*, *Next: confirm*, then "Move *N* files". A
+done step's number in the step bar goes back to it; a later one goes forward like *Next*. On a
+phone (up to 520 px) the dialog is a full-height bottom sheet whose chip rows scroll sideways and
+whose buttons, chips and tree rows are at least 44 px high.
 
-**To.** Chips offer the favourite targets first, then the recent targets that are not favourites,
-at most 9, numbered `1`–`9`; a chip or its key chooses that folder. *Browse…* opens the folder
-picker for one folder. Once a target is chosen, the step names it and offers *☆ Add to favourites*
-or *★ Favourite*, which adds or removes it from the favourite targets.
-
-**Folder picker.** It lists folders with a radio mark per row; the chosen row is tinted and tagged
+**Destination.** Step 1 chooses the *library folder*, the target folder the patterns start in.
+Above an inline folder tree stand *New folder* (MOVE-005.13) and the chips: the favourite targets
+first, then the recent targets that are not favourites, at most 9, numbered `1`–`9`; a chip or its
+key chooses that folder. The tree has a radio mark per row; the chosen row is tinted and tagged
 *Target*, photo counts stand muted at the right, and a folder of the open folder set keeps its
-reason and cannot be chosen. A sticky footer shows the chosen folder's breadcrumb and "First photo
-lands in *{path}*", the first picture's full new path. Its buttons are *Back*, *Cancel* and
-"Choose *{folder}*"; a *New folder* button above the tree creates a folder (MOVE-005.13).
+reason and cannot be chosen. Below the tree, *☆ Add to favourites* or *★ Favourite* adds the target
+to the favourite targets or removes it. The dialog opens with the last recent target chosen,
+unless there is none or it is a folder of the open folder set.
 
-**Job code.** MOVE-005.
+Beside the tree, *Subfolders for each photo* offers the folder presets as radios, each with its
+example for the first photo: *Year / Day and job*, *Year / Month / Job*, *Job only* and *Directly
+in this folder*. The job code follows (MOVE-005). *Advanced: edit the folder pattern* opens the
+folder pattern field with its token chips and the problem line; a pattern that is no preset says
+*Custom pattern in use*. Under the step, *The photos will land in* shows the breadcrumb: the
+target's segments, then each subfolder of the first photo tagged *exists* or *new*, then its new
+file name with the job code's part marked, and "*N* photos · *M* files".
 
-**Name template.** The step starts with the user's name template (SETTINGS-001.21) and offers the
-presets as chips plus *Custom*, with a one-line example of the first photo's new name below.
-*Custom* opens an editor: a monospace field, token chips that go in at the caret (never after the
-final `.{ext}`), the caret line under a problem's column with the problem in words
-(SETTINGS-001.18), and a preview of the first three photos with every file's new path. A switch
-*Remember as my template for the next move*, on by default, makes a move that moved a file save
-its template as the setting. An invalid template disables the confirm button.
+**Patterns.** The name template (SETTINGS-001.21) is shown as two patterns: the *folder pattern*,
+everything before its last `/`, and the *file pattern*, the rest, ending in `.{ext}`; the move
+renders them joined. A `/` in the file pattern is a problem of its own: "A file name cannot
+contain /; use the folder pattern".
 
-**New names.** With a target, the client probes the target folders (MOVE-002) and plans the move
-(MOVE-003); a job code or template change that changes the target folders probes again, and the
-confirm button waits for that answer. The pictures are grouped by target subfolder in path order;
-each group has a sticky header with its path, photo count and file count. A row per photo shows
-its thumbnail, its base name with its files and size, an arrow, the new base name in monospace
-with the job code's parts highlighted and a collision suffix in bold warning colour, its notes, and
-a chevron that opens each file's old and new path. Filter chips *All*, *Conflicts* and *Not
-moved* count their photos and narrow the list. Lists show 200 photos per page (MOVE-005.10). A
-picture whose target is outside the shared folder or storage it is on is not moved and stands in
-a red *Not moved* group at the end: "*{name}* is not moved: the target is outside its shared
-folder or storage" (MOVE-002.11). A picture in conflict has a warning bar, "a file with this name
-is already in *{folder}*", and an *Add suffix* · *Skip* · *Replace* choice, *Add suffix* first;
-with more than one conflict, *All conflicts:* above the list sets every one. A skipped photo is
-struck through. Notes per picture: the suffix added, "replaces the existing file", "skipped", and
-"numbered by its place in the move" when its name has no digits for `{number}` (MOVE-001.10). A
-note says the move keeps shares, tags, comments and decisions on the same storage and that *Undo*
-moves the files back; with a *Replace*, that replaced files stay in the Nextcloud trash bin. The
-confirm button says "Move *N* files", follows the skip choices, and is disabled at 0 files and
-while a probe runs; without a target, with an invalid template or with a job code the template
-needs and lacks it stays enabled and pressing it names the step (.30); `Enter` confirms.
+**New names.** Step 2 offers the file presets as chips, *Date, time, job, number*, *Keep names*
+and *Job and sequence*, and *Custom pattern*, which opens the file pattern field: a monospace
+field, token chips that go in at the caret (never after the final `.{ext}`) and the caret line
+under a problem's column with the problem in words (SETTINGS-001.18). Below them, "Into
+*{folder}*" names the target and, with more than one conflict, *All conflicts:* sets every one.
+
+The move summary is a table with *Before*, *After* and *Status*. With a target, the client probes
+the target folders and the first photo's folders up to the target (MOVE-002) and plans the move
+(MOVE-003); a job code or pattern change that changes the target folders probes again, and *Move*
+waits for that answer. The photos are grouped by target subfolder in path order; each group has a
+sticky header with its path, photo count and file count. A row shows the thumbnail, the old base
+name with its files and size, an arrow, the new base name in monospace with the job code's part
+highlighted and a collision suffix in bold warning colour, the status (*Ready*, *Suffix -N added*,
+*Replaces existing file*, *Skipped*, the notes of MOVE-001.10), and a chevron that opens each
+file's old and new path. A photo in conflict says "a file with this name is already in
+*{folder}*" and offers *Add suffix* · *Skip* · *Replace*, *Add suffix* first; a skipped photo is
+struck through. Filter chips *All*, *Conflicts* and *Not moved* count their photos and narrow the
+list. Lists show 200 photos per page (MOVE-005.10). A picture whose target is outside the shared
+folder or storage it is on is not moved and stands in a red *Not moved* group at the end:
+"*{name}* is not moved: the target is outside its shared folder or storage" (MOVE-002.11).
+
+**Confirm.** Step 3 sums the move up: *Into* and *First file*, each with *Change* back to its
+step, *Moving* "*N* photos · *M* files", *Conflicts* with how they are resolved and *Review*, and
+the *Not moved* photos with *Show*, which opens *New names* filtered. A note says the move keeps
+shares, tags, comments and decisions on the same storage and that *Undo* moves the files back;
+with a *Replace*, that replaced files stay in the Nextcloud trash bin. The switch *Remember these
+patterns for the next move*, on by default, makes a move that moved a file save its joined
+template as the setting. "Move *N* files" follows the skip choices and is disabled at 0 files and
+while a probe runs.
+
+**Missing input.** *Next* and *Move* stay enabled when input is missing: pressing one sends
+nothing, opens the step that lacks it and says what is missing in the footer, the first of *Choose
+a folder first.*, *Enter a job code first.*, *Fix the folder pattern first.* and *Fix the file
+name pattern first.* (.30). `1`–`9` choose a chip and `Enter` presses the primary button while the
+focus is in the dialog; the dialog listens itself, nothing on the window.
+
+**Sending.** While the requests run, the dialog shows only "*{done}* of *{total}* photos sent"
+with a progress bar and "Closing or reloading the window asks first while the move runs.", and
+cannot be closed.
 
 **Moving.** Confirming sends the plan's request. The files that moved leave the listing, the
 selection and the loupe; the target becomes the first recent target (5 kept). The toast says
@@ -119,23 +141,23 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 ### MOVE-004.3 – Favourite and recent targets as chips and keys
 
 - **Given** stored favourite and recent targets, some in both lists, more than 9 together
-- **When** the dialog opens and the user presses `2`
+- **When** the dialog opens on *Destination* and the user presses `2` with the focus in the dialog
 - **Then** the chips show the favourites with ★ first, then the recent targets that are not
-  favourites, at most 9, numbered from 1, and the second chip's folder is the target
+  favourites, at most 9, numbered from 1, and the second chip's folder is the target; the same key
+  with the focus outside the dialog chooses nothing
 
-### MOVE-004.4 – Browse for a target
+### MOVE-004.4 – The inline folder tree
 
-- **Given** the move dialog
-- **When** the user chooses *Browse…*, opens folders and chooses one
-- **Then** the picker shows a radio mark per row and no *inside* count, tints the chosen row with
-  *Target*, its footer shows the breadcrumb and "First photo lands in *{path}*", its button says
-  "Choose *{folder}*", and the dialog then shows that folder as the target; the open folder set's
-  folders cannot be chosen
+- **Given** the move dialog on *Destination*
+- **When** the user opens folders in the tree and chooses one
+- **Then** the tree shows a radio mark per row, tints the chosen row with *Target*, the breadcrumb
+  starts with that folder, and the open folder set's folders cannot be chosen; no second dialog
+  opens
 
 ### MOVE-004.5 – Add and remove a favourite target
 
 - **Given** a chosen target that is not a favourite
-- **When** the user taps *☆ Add to favourites* and then *★ Favourite*
+- **When** the user taps *☆ Add to favourites* below the tree and then *★ Favourite*
 - **Then** the target is added to the stored favourite targets and then removed again
 
 ### MOVE-004.6 – The move summary
@@ -154,12 +176,12 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   files leave the confirm button's count, then both say they replace the existing file and the
   note says replaced files stay in the trash bin
 
-### MOVE-004.8 – Confirm button
+### MOVE-004.8 – The move button
 
-- **Given** the dialog without a target, and with a target whose every picture is skipped
+- **Given** *Confirm* with files to move, and with every picture skipped
 - **When** it is shown
-- **Then** the confirm button is disabled; with files to move it says "Move *N* files" and `Enter`
-  moves them
+- **Then** the button says "Move *N* files" and `Enter` moves them, the note names *Undo*, the trash
+  bin for replaced files and the shares that stay; with every picture skipped it is disabled
 
 ### MOVE-004.9 – The move and its toast
 
@@ -280,31 +302,30 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** nothing more is sent, the photo stays in the grid, the move report lists its files with
   the reason, and the toast counts the files moved and failed
 
-### MOVE-004.24 – Four steps, two columns, a sheet on the phone
+### MOVE-004.24 – Three steps, a sheet on the phone
 
-- **Given** the move dialog at 1280, 1000 and 390 px wide
-- **When** it opens
-- **Then** it shows the steps *To*, *Job code*, *Name template* and *New names* numbered 1–4 in that
-  order; at 1280 and 1000 px *New names* stands right of the other three and scrolls on its own; at
-  390 px it is a full-height bottom sheet with the steps stacked and chips at least 44 px high
+- **Given** the move dialog at 1280 and 390 px wide
+- **When** it opens and the user presses *Next: new names*, *Next: confirm* and *Back*
+- **Then** the step bar shows *Destination*, *New names* and *Confirm* numbered 1–3 with only the
+  current step's content on screen, *Back* returns one step and keeps every input; at 390 px it
+  is a full-height bottom sheet whose buttons and chips are at least 44 px high
 
-### MOVE-004.25 – A name template per move
+### MOVE-004.25 – Patterns per move and Remember
 
 - **Given** the dialog with the user's template
-- **When** the user taps another preset, then confirms with *Remember as my template for the next
-  move* on, and another time with it off
-- **Then** the preset chip is chosen, the example shows the first photo's new name and *New names*
-  follow the preset; the first move saves the template as the setting, the second leaves the
-  setting as it was
+- **When** the user taps another folder preset and another file preset, then moves with *Remember
+  these patterns for the next move* on, and another time with it off
+- **Then** the presets are chosen, the breadcrumb and *New names* follow them; the first move saves
+  the joined template as the setting, the second leaves the setting as it was
 
-### MOVE-004.26 – The template editor
+### MOVE-004.26 – The pattern editors
 
-- **Given** *Custom* in the *Name template* step
-- **When** the user taps a token chip with the caret inside the name and with it after `.{ext}`,
-  and types an invalid template
-- **Then** the token goes in at the caret, or before `.{ext}` when the caret is after it; the preview
-  shows the first three photos with every file's new path; the invalid template shows the caret
-  line and the problem, and pressing the confirm button says *Fix the name template first.* (.30)
+- **Given** *Custom pattern* in *New names* and *Advanced: edit the folder pattern* in *Destination*
+- **When** the user taps a token chip with the caret inside the file pattern and with it after
+  `.{ext}`, types `/` into the file pattern, and an invalid folder pattern
+- **Then** the token goes in at the caret, or before `.{ext}` when the caret is after it; each
+  invalid pattern shows the caret line and its problem, and pressing *Next* says *Fix the file
+  name pattern first.* or *Fix the folder pattern first.* (.30)
 
 ### MOVE-004.27 – Filter chips
 
@@ -313,12 +334,12 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** each chip counts its photos; *Conflicts* lists the photos in conflict, *Not moved* the
   skipped and leaving ones, *All* every photo, each in its groups
 
-### MOVE-004.28 – Job or template changes probe again
+### MOVE-004.28 – Job or pattern changes probe again
 
-- **Given** a chosen target and a template with `{job}` in a folder
+- **Given** a chosen target and a folder pattern with `{job}`
 - **When** the user changes the job code
-- **Then** the new target folders are probed, the confirm button waits for the answer, and the
-  conflicts follow the new folders
+- **Then** the new target folders are probed, the breadcrumb tags and the move button wait for the
+  answer, and the conflicts follow the new folders
 
 ### MOVE-004.29 – A partial failure tells failed from not sent; a running move guards the window
 
@@ -329,15 +350,16 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   request failed*, the toast counts them apart, and closing or reloading the window while the move
   runs asks first (DELETE-002.34)
 
-### MOVE-004.30 – Move names the step that is missing
+### MOVE-004.30 – Next and Move name what is missing
 
-- **Given** the move dialog without a target folder, with an invalid template, or with a job code
-  the template needs and lacks
-- **When** the user presses *Move* (before that the dialog says nothing about it)
-- **Then** nothing is sent and a line says *Choose a folder first.*, *Fix the name template first.*
-  or *Enter a job code first.*, the first missing step in the dialog's order; the job code field
-  also shows its error (MOVE-005.6). The button is disabled only at 0 files and while a probe runs
-  (owner decision, review 2026-12-02 U6)
+- **Given** the move dialog without a target folder, with a job code the patterns need and lack,
+  with an invalid folder pattern, or with an invalid file pattern
+- **When** the user presses *Next* or *Move* (before that the dialog says nothing about it)
+- **Then** nothing is sent, the dialog opens the step that lacks the input and the footer says
+  *Choose a folder first.*, *Enter a job code first.*, *Fix the folder pattern first.* or *Fix the
+  file name pattern first.*, the first missing in that order; the job code field also shows its
+  error (MOVE-005.6). The button is disabled only at 0 files and while a probe runs (owner
+  decision, review 2026-12-02 U6)
 
 ### MOVE-004.31 – Protected originals offer no move
 
@@ -360,6 +382,39 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **When** a replace finds files the trash bin would not keep
 - **Then** the dialog lists them and says *Permanent deletion is turned off by the administrator.*;
   there is no *Replace permanently* button, only *Close*
+
+### MOVE-004.34 – The last target is chosen on opening
+
+- **Given** recent targets, the first outside the open folder set, then the first inside it, then
+  none
+- **When** the dialog opens
+- **Then** the first recent target is the target and *Next* goes on without asking for a folder;
+  inside the open folder set or without recent targets nothing is chosen and *Next* says *Choose a
+  folder first.*
+
+### MOVE-004.35 – The breadcrumb tags each segment
+
+- **Given** a target and a folder pattern whose first folder exists in the target and whose second
+  does not
+- **When** the probe answers
+- **Then** *The photos will land in* shows the target's segments, the first subfolder tagged
+  *exists*, the second tagged *new*, the first photo's new file name with the job code's part
+  marked, and the photo and file counts
+
+### MOVE-004.36 – Confirm sums the move up
+
+- **Given** a move with a conflict resolved by *Replace* and a picture that would leave its storage
+- **When** the user opens *Confirm* and taps *Show* beside *Not moved*
+- **Then** the summary shows the target, the first file's new path, the photos and files that move,
+  the conflict with its choice and the photo not moved; *Show* opens *New names* filtered to *Not
+  moved*
+
+### MOVE-004.37 – The sending view
+
+- **Given** a move of more pictures than one request carries
+- **When** the user presses *Move*
+- **Then** the dialog shows only "*{done}* of *{total}* photos sent" with a progress bar and the
+  note that closing the window asks first, and it cannot be cancelled until the last answer
 
 ## Out of scope
 
@@ -384,3 +439,4 @@ SETTINGS-001. The endpoints: MOVE-002. The plan, conflicts, report and undo requ
 | 2026-12-04 | Review 2026-12-02 F3: *Not sent* and *No answer in time* tell the files of a stopped request apart, a leave guard runs during the move (.29) |
 | 2026-12-04 | Review 2026-12-02 U6: *Move* stays enabled and names the missing step (.30) |
 | 2026-12-05 | Protected originals hide the move and map a `protected` answer (.31, .32, ADR 0079, arch review H02b) |
+| 2026-12-07 | Three guided steps with an inline folder tree, the last target chosen on opening, folder and file patterns split from the template, Remember in *Confirm*, a sending view and keys on the dialog only (.3–.5, .8, .24–.26, .28, .30 rewritten, .34–.37, honeycomb-226) |

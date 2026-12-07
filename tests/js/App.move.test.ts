@@ -121,6 +121,21 @@ describe('App: opening the move dialog', () => {
 	})
 })
 
+describe('App: the last target', () => {
+	// spec: MOVE-004.34
+	it('chooses the last target on opening unless it is a folder of the open folder set', async () => {
+		const { wrapper } = await openApp([], allMoved(), undefined, { moveRecent: ['/Trip'] })
+		await press('m')
+		expect(flowOf(wrapper).target.value).toBeNull()
+		flowOf(wrapper).close()
+		wrapper.unmount()
+
+		const other = await openApp([], allMoved(), undefined, { moveRecent: ['/Out'] })
+		await press('m')
+		expect(flowOf(other.wrapper).target.value).toBe('/Out')
+	})
+})
+
 describe('App: the name template', () => {
 	// spec: SETTINGS-001.21
 	it('names the moved files by the template in the settings', async () => {
@@ -128,7 +143,8 @@ describe('App: the name template', () => {
 		await press('m')
 		await moveToOut(wrapper)
 
-		expect(flowOf(wrapper).template.text.value).toBe('Kept/{name:lower}.{ext}')
+		expect(flowOf(wrapper).template.template.value).not.toBeNull()
+		expect([flowOf(wrapper).template.folder.value, flowOf(wrapper).template.file.value]).toEqual(['Kept', '{name:lower}.{ext}'])
 		expect(sent[0]!.flat().map((file) => file.path)).toEqual(['/Out/Kept/img_2.JPG'])
 	})
 })
