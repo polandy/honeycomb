@@ -13,6 +13,7 @@ describe('LeaveCullDialog', () => {
 		const press = (label: string) => wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')
 
 		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('Leave with unsaved decisions?')
+		expect(wrapper.get('p').text()).toBe('Some decisions are still being saved. They finish saving when you leave, but a failed save is taken back.')
 		await press('Cancel')
 		await press('Leave')
 

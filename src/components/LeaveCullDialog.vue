@@ -20,6 +20,6 @@ const emit = defineEmits<{
 		focusCancel
 		@cancel="emit('cancel')"
 		@confirm="emit('confirm')">
-		<p>{{ t('honeycomb', 'Some decisions are still being saved. They are sent when you leave, but a failed save is taken back.') }}</p>
+		<p>{{ t('honeycomb', 'Some decisions are still being saved. They finish saving when you leave, but a failed save is taken back.') }}</p>
 	</ConfirmDialog>
 </template>

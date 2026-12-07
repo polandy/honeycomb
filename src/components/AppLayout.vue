@@ -9,6 +9,7 @@ import type { BrowserStorage } from '../shared/browser-storage.ts'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import AppNavigation from './AppNavigation.vue'
+import StatusRegion from './StatusRegion.vue'
 import UndoToast from './UndoToast.vue'
 import { unexpectedToast } from '../shared/unexpected-toast.ts'
 
@@ -33,6 +34,7 @@ const props = defineProps<{
 		</NcAppContent>
 		<slot name="outside" />
 		<UndoToast v-if="unexpectedToast.current.value !== null" :toast="unexpectedToast.current.value" v-bind="unexpectedToast.listeners" />
+		<StatusRegion />
 	</NcContent>
 </template>
 
