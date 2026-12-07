@@ -53,7 +53,7 @@ for (const viewport of VIEWPORTS) {
 		await page.setViewportSize({ width: viewport.width, height: viewport.height })
 		const screen = await openSuggested(page)
 
-		await expect(screen.locator('.page-title-row')).toContainText('3 folders · 14 GB')
+		await expect(screen.locator('.folder-level-header__title')).toContainText('3 folders · 14 GB')
 		await screen.getByRole('combobox', { name: 'Sort' }).selectOption('size')
 		await expect(names(screen)).toHaveText(['Beach', 'Coast', 'Alps'])
 		await expect(screen.locator('.folder-size__value').first()).toHaveText('8 GB')

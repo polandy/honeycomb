@@ -54,7 +54,8 @@ const PREVIEW_COUNT = 3
 /** The photos above which a subtree is large (FOLDERS-009). */
 const LARGE_SUBTREE_PHOTOS = 20_000
 const CHAIN_SEPARATOR = ' / '
-const BREADCRUMB_MAX = 4
+/** The most levels the breadcrumb shows in full, on a wide screen and on a phone (FOLDERS-009.25). */
+const BREADCRUMB_MAX = { wide: 4, phone: 3 } as const
 const BREADCRUMB_TAIL = 2
 const NAMES = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 
@@ -181,8 +182,8 @@ export function levelRows(level: FolderNode): LevelRow[] {
 	})
 }
 
-/** The crumbs from the root to `path`: above 4 levels the first, a gap and the last two; empty outside the root. */
-export function breadcrumb(root: string, path: string): Crumb[] {
+/** The crumbs from the root to `path`: above 4 levels, 3 on a phone, the first, a gap and the last two; empty outside the root. */
+export function breadcrumb(root: string, path: string, width: keyof typeof BREADCRUMB_MAX = 'wide'): Crumb[] {
 	const segments = segmentsBelow(root, path)
 	if (segments === null) {
 		return []
@@ -190,7 +191,7 @@ export function breadcrumb(root: string, path: string): Crumb[] {
 	const levels = [root, ...segments.map((_, index) => `${root}/${segments.slice(0, index + 1).join('/')}`)]
 		.map((levelPath) => ({ name: lastSegment(levelPath), path: levelPath }))
 	const crumbs: Crumb[] = levels.map((level) => ({ kind: 'level', ...level }))
-	if (levels.length <= BREADCRUMB_MAX) {
+	if (levels.length <= BREADCRUMB_MAX[width]) {
 		return crumbs
 	}
 	return [crumbs[0]!, { kind: 'gap', levels: levels.slice(1, -BREADCRUMB_TAIL) }, ...crumbs.slice(-BREADCRUMB_TAIL)]

@@ -97,7 +97,7 @@ test('notes the folders without photos, the library root and an empty one, inste
 	await createFolder(page, 'Library/Empty', user.username)
 	const list = await openList(page)
 
-	await expect(list.locator('.page-title-row')).toContainText(`${FOLDERS.length} folders · `)
+	await expect(list.locator('.folder-level-header__title')).toContainText(`${FOLDERS.length} folders · `)
 	await expect(list.getByRole('article')).toHaveCount(FOLDERS.length)
 	await expect(list.locator('.folders-screen__without-photos')).toHaveText('2 folders without photos')
 	await expect(list.getByRole('article', { name: 'Empty' })).toHaveCount(0)
@@ -108,7 +108,7 @@ test('lists the folders with the library\'s progress, accessible and touch-sized
 	await emulateIpad(page, 'landscape')
 	const list = await openList(page)
 
-	await expect(list.locator('.page-title-row')).toContainText(`${FOLDERS.length} folders · `)
+	await expect(list.locator('.folder-level-header__title')).toContainText(`${FOLDERS.length} folders · `)
 	await expect(list.getByRole('article', { name: 'Alps' }).getByRole('button', { name: 'Cull Alps' })).toBeVisible()
 	for (const scheme of SCHEMES) {
 		await page.emulateMedia({ colorScheme: scheme })
@@ -183,7 +183,7 @@ test('opens a level by its row and breadcrumb and keeps Include subfolders off a
 
 	const crumbs = list.getByRole('navigation', { name: 'Level' })
 	await expect(crumbs.locator('[aria-current="location"]')).toHaveText('Alps')
-	await expect(list.getByRole('button', { name: 'Cull the photos of this folder' })).toBeEnabled()
+	await expect(list.getByRole('button', { name: 'Cull this folder' })).toBeEnabled()
 	await expect(list.getByRole('article', { name: 'Photos directly in Alps' })).toContainText('1 photo')
 	await expect(list.getByRole('article', { name: 'Day 1' })).toBeVisible()
 	await expectTouchTargets(list, 'folder level')

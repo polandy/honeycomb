@@ -6,6 +6,7 @@
 import type { FolderFilter, FolderSort, SortDirection } from '../logic/folder-list.ts'
 
 import { computed } from 'vue'
+import AppIcon from './AppIcon.vue'
 import { DASH, directionLabel, filterLabel, sortLabel } from '../folders/folders-text.ts'
 import { chooseSort, defaultDirection, FOLDER_SORTS } from '../logic/folder-list.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
@@ -21,7 +22,11 @@ const props = defineProps<{
 	counts: Record<FolderFilter, number>
 	/** False while the counts are not final; the chips show dashes. */
 	settled?: boolean
+	/** The chip *Hide done*: on or off, and locked under *Suggested* and *New photos* (FOLDERS-002.15). */
+	hideDone: { on: boolean, locked: boolean }
 }>()
+
+const emit = defineEmits<{ 'update:hideDone': [on: boolean] }>()
 
 const FILTERS: readonly FolderFilter[] = ['all', 'suggested', 'new']
 
@@ -55,6 +60,15 @@ function flip() {
 					@click="filter = each">
 					{{ filterLabel(each) }}
 					<span class="folder-filters__count" translate="no">{{ props.settled === false ? DASH : formatNumber(props.counts[each]) }}</span>
+				</button>
+				<button
+					type="button"
+					class="filter-bar__chip folder-filters__hide-done"
+					:aria-pressed="props.hideDone.on"
+					:disabled="props.hideDone.locked"
+					@click="emit('update:hideDone', !props.hideDone.on)">
+					<AppIcon v-if="props.hideDone.on" name="check" />
+					{{ t('honeycomb', 'Hide done') }}
 				</button>
 			</div>
 		</div>
@@ -96,6 +110,15 @@ function flip() {
 
 .filter-bar__chip[aria-pressed="true"] .folder-filters__count {
 	color: inherit;
+}
+
+.folder-filters__hide-done {
+	margin-inline-start: calc(2 * var(--default-grid-baseline));
+}
+
+.folder-filters__hide-done:disabled {
+	cursor: default;
+	opacity: .6;
 }
 
 .folder-filters__sort {
