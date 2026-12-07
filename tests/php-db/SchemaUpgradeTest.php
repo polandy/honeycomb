@@ -49,13 +49,16 @@ final class SchemaUpgradeTest extends TestCase {
 		$this->migrate();
 	}
 
-	/** @return array<string, array{string}> every released version with a schema fixture, oldest first */
+	/**
+	 * @return array<string, array{string}> every released version with a schema fixture, oldest first
+	 * @psalm-suppress ForbiddenCode, PossiblyFalseIterator Lists the frozen schema fixtures, not a user file.
+	 */
 	public static function releases(): array {
 		$versions = [];
-		foreach (glob(self::FIXTURES . '/honeycomb-*.json') ?: [] as $path) {
+		foreach (glob(self::FIXTURES . '/honeycomb-*.json') as $path) {
 			$versions[] = substr(basename($path, '.json'), strlen('honeycomb-'));
 		}
-		usort($versions, version_compare(...));
+		sort($versions, SORT_NATURAL);
 		return array_combine($versions, array_map(static fn (string $version): array => [$version], $versions));
 	}
 
@@ -139,7 +142,10 @@ final class SchemaUpgradeTest extends TestCase {
 		return json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 	}
 
-	/** @return array{migrations: list<string>, rows: array<string, array<string, bool|int|float|string|null>>} */
+	/**
+	 * @return array{migrations: list<string>, rows: array<string, array<string, bool|int|float|string|null>>}
+	 * @psalm-suppress UnresolvableInclude The path is a frozen fixture chosen by the data provider.
+	 */
 	private function release(string $version): array {
 		/** @var array{migrations: list<string>, rows: array<string, array<string, bool|int|float|string|null>>} */
 		return require self::FIXTURES . '/release-' . $version . '.php';
@@ -190,7 +196,7 @@ final class SchemaUpgradeTest extends TestCase {
 			$typed = [];
 			foreach ($columns as $column => $description) {
 				if ($column !== 'id') {
-					$typed[$column] = self::value(strtok($description, '( '), $row[$column]);
+					$typed[$column] = self::value((string)strtok($description, '( '), $row[$column]);
 				}
 			}
 			$rows[] = $typed;
