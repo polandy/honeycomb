@@ -11,12 +11,13 @@ function setup() {
 	const log = vi.fn()
 	const reload = vi.fn()
 	const target = Object.assign(new EventTarget(), { location: { reload } })
+	const report = vi.fn<(error: unknown, key: string) => void>()
 	const app = { config: {} } as unknown as VueApp
-	const counts = installUnexpectedErrors(app, { notify, log, target })
+	const counts = installUnexpectedErrors(app, { notify, log, report, target })
 	const vueHandler = (error: unknown) => app.config.errorHandler?.(error, null, 'render function')
 	const windowError = (error: unknown) => target.dispatchEvent(Object.assign(new Event('error'), { error }))
 	const rejection = (reason: unknown) => target.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason }))
-	return { notify, log, reload, counts, vueHandler, windowError, rejection }
+	return { notify, log, report, reload, counts, vueHandler, windowError, rejection }
 }
 
 afterEach(() => {
@@ -134,5 +135,21 @@ describe('installUnexpectedErrors', () => {
 
 		expect(s.notify).toHaveBeenCalledTimes(1)
 		expect(consoleError).toHaveBeenCalled()
+	})
+
+	// spec: APP-001.35
+	it('hands each occurrence to the report with the key of its kind, but never an AbortError', () => {
+		const s = setup()
+
+		s.windowError(boom())
+		s.windowError(boom())
+		s.rejection(boom('other'))
+		s.rejection(new DOMException('The operation was aborted.', 'AbortError'))
+
+		expect(s.report).toHaveBeenCalledTimes(3)
+		const keys = s.report.mock.calls.map(([, key]) => key)
+		expect(keys[0]).toBe(keys[1])
+		expect(keys[2]).not.toBe(keys[0])
+		expect(s.report.mock.calls[2]![0]).toEqual(new Error('other'))
 	})
 })

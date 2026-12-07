@@ -329,6 +329,30 @@ stays the same.
   reach the job of their kind, and a job that ended stays until dismissed, while a running one
   cannot be dismissed
 
+### APP-001.35 – An unexpected error is reported to the server once
+
+- **Given** the page data allows reporting (`client_error_log` is not `no`, APP-004.15)
+- **When** an unexpected error of APP-001.31 occurs, and occurs again, and the page then turns
+  hidden or is left
+- **Then** its first occurrence sends one report to `POST /api/v1/client-errors` with its name,
+  message, stack, the app version of the page and `count` 1, each field cut to the route's limit; a
+  repeat sends nothing at once, and on page hide one report per error that repeated is sent with
+  `keepalive` and `count` the repeats since its last report; an `AbortError` is never sent
+
+### APP-001.36 – A failed report stops reporting
+
+- **Given** a report whose request fails: a network error, a `400` or a `429`
+- **When** further unexpected errors occur on that page load
+- **Then** nothing more is sent, the failed request itself never reaches the unexpected-error
+  handler, and the toast of APP-001.31 still shows
+
+### APP-001.37 – The page data turns reporting off
+
+- **Given** the page data says not to report (`client_error_log` is `no`, or the page data is
+  missing)
+- **When** unexpected errors occur and the page turns hidden
+- **Then** no report is sent, while the toast still shows
+
 ## Out of scope
 
 - The folder picker itself: LISTING-003.
@@ -365,3 +389,4 @@ stays the same.
 | 2026-12-06 | The drawer is opaque and dims the page (APP-001.30) |
 | 2026-12-06 | An unexpected error is shown once as a toast, on every page (APP-001.31; arch review H18) |
 | 2026-12-07 | Background jobs in the navigation (APP-001.32–.34, #231) |
+| 2026-12-07 | Unexpected errors are reported to the server log (APP-001.35–.37, ADR 0087, arch review H42) |
