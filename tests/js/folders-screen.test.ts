@@ -164,7 +164,7 @@ describe('FoldersScreen', () => {
 		await flushPromises()
 	})
 
-	// spec: FOLDERS-007.9, FOLDERS-002.12
+	// spec: FOLDERS-007.9, FOLDERS-002.13
 	it('shows the listed folders and their size, the library\'s progress with a bar per root, and one root\'s alone', async () => {
 		const wrapper = mountScreen(fakeList([OPEN, DONE, PHONE]), ['/Photos', '/Phone'])
 		const card = () => wrapper.find('.folders-progress')
@@ -219,7 +219,7 @@ describe('FoldersScreen', () => {
 		expect(untranslatedText(wrapper.element)).toEqual([])
 	})
 
-	// spec: FOLDERS-007.31, FOLDERS-002.10
+	// spec: FOLDERS-007.31, FOLDERS-002.11
 	it('flips the direction by its button, disabled for a fixed sort, and shows each row\'s size with a bar', async () => {
 		const big = row({ fileId: 6, path: '/Photos/Big', bytes: 2 * 1024 ** 3, undecided: 10, picked: 90, rejected: 0 })
 		const small = row({ fileId: 7, path: '/Photos/Small', bytes: 512 * 1024 ** 2 })

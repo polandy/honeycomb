@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import { sizeShare } from '../logic/folder-list.ts'
 import { formatFileSize } from '../shared/l10n.ts'
 
-/** A row's size with a bar against the largest listed folder (FOLDERS-002.12). */
+/** A row's size with a bar against the largest listed folder (FOLDERS-002.13). */
 const props = defineProps<{
 	bytes: number
 	/** The largest listed folder's bytes, the bar's full width. */

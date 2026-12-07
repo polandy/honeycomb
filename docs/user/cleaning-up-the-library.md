@@ -66,6 +66,14 @@ first; a toast says *Marked … done* with *Undo* for a few seconds. A folder wh
 decided offers *Mark done* in its row, and the *Cull finished* card offers it for the folder you
 just culled.
 
+The grid of a single folder offers **Mark done** right of the progress too. While photos are
+undecided it still marks the folder, and the toast says how many stay undecided. Once you decide the
+last photo, the button turns blue and a banner asks *Mark this folder done?*; **Not yet** hides it
+until you open the folder again. A done folder shows *Done · date* next to its name, **Reopen** in
+the toolbar and a band with the next suggested folder and **Open next folder**. The grid offers
+none of this for several folders, a folder with subfolders, a read-only folder or a folder cut to
+the first 20,000 photos.
+
 A done folder moves out of *Suggested*. **Reopen** in its ⋯ menu takes it back; a toast says
 *Reopened …*. A folder you are not allowed to change (a read-only share) offers neither.
 

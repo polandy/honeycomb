@@ -106,12 +106,17 @@ export function undecidedText(count: number): string {
 	return t('honeycomb', '{count} undecided', { count: formatNumber(count) })
 }
 
+/** The `YYYY-MM-DD` day of Unix seconds. */
+export function dayText(at: number): string {
+	return new Date(at * 1000).toISOString().slice(0, DATE_LENGTH)
+}
+
 /** The line of a done folder: when and by whom; null for a folder that is not done. */
 export function doneText(row: FolderRow): string | null {
 	if (row.done === null) {
 		return null
 	}
-	const date = new Date(row.done.at * 1000).toISOString().slice(0, DATE_LENGTH)
+	const date = dayText(row.done.at)
 	if (row.done.by === null) {
 		return t('honeycomb', 'Done {date}', { date }, undefined, PLAIN_TEXT)
 	}

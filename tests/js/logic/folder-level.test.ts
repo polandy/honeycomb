@@ -44,7 +44,7 @@ describe('levelBytes', () => {
 	const tree = buildHierarchy(['/Photos'], [row({ fileId: 1, path: '/Photos/2024', bytes: 10 }), row({ fileId: 2, path: '/Photos/2024/Jura', bytes: 200 }), row({ fileId: 3, path: '/Photos/2024/Iceland', bytes: 3000 })])
 	const level = findLevel(tree, '/Photos/2024')!
 
-	// spec: FOLDERS-002.12
+	// spec: FOLDERS-002.13
 	it('gives the own row and each subfolder row the bytes it shows', () => {
 		expect(levelBytes(allRows(tree, level), ownRow(level), true)).toEqual([10, 3000, 200])
 		expect(levelBytes(allRows(tree, findLevel(tree, '/Photos')), null, true)).toEqual([3210])

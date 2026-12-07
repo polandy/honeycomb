@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { badgeText, buildFolderList, chooseSort, defaultDirection, filterCounts, filterRows, FOLDER_SORTS, listTotals, sizeShare, sortRows } from '../../../src/logic/folder-list.ts'
+import { badgeText, buildFolderList, chooseSort, defaultDirection, filterCounts, filterRows, FOLDER_SORTS, listTotals, nextSuggested, sizeShare, sortRows } from '../../../src/logic/folder-list.ts'
 import { newCount, PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
 import { doneRow, row } from './folder-fixtures.ts'
 
@@ -106,20 +106,20 @@ describe('sortRows', () => {
 describe('sort direction', () => {
 	const decided = (path: string, undecided: number, photos = 100) => row({ path, photos, undecided, picked: photos - undecided, rejected: 0 })
 
-	// spec: FOLDERS-002.10
+	// spec: FOLDERS-002.11
 	it('offers the sorts in the menu order, a direction only for Name, Size and Progress', () => {
 		expect(FOLDER_SORTS).toEqual(['suggested', 'name', 'size', 'progress', 'undecided', 'oldest', 'newest'])
 		expect(FOLDER_SORTS.map(defaultDirection)).toEqual([null, 'ascending', 'descending', 'ascending', null, null, null])
 	})
 
-	// spec: FOLDERS-002.10
+	// spec: FOLDERS-002.11
 	it('sorts names A–Z and Z–A in natural order', () => {
 		const rows = [row({ path: '/Photos/10' }), row({ path: '/Photos/2' }), row({ path: '/Photos/b' })]
 		expect(paths(sortRows(rows, 'name', 'ascending'))).toEqual(['/Photos/2', '/Photos/10', '/Photos/b'])
 		expect(paths(sortRows(rows, 'name', 'descending'))).toEqual(['/Photos/b', '/Photos/10', '/Photos/2'])
 	})
 
-	// spec: FOLDERS-002.10
+	// spec: FOLDERS-002.11
 	it('sorts sizes largest and smallest first, ties in natural path order both times', () => {
 		const rows = [row({ path: '/Photos/10', bytes: 200 }), row({ path: '/Photos/big', bytes: 900 }), row({ path: '/Photos/2', bytes: 200 }), row({ path: '/Photos/tiny', bytes: 0 })]
 		expect(paths(sortRows(rows, 'size'))).toEqual(['/Photos/big', '/Photos/2', '/Photos/10', '/Photos/tiny'])
@@ -127,21 +127,21 @@ describe('sort direction', () => {
 		expect(paths(sortRows(rows, 'size', 'ascending'))).toEqual(['/Photos/tiny', '/Photos/2', '/Photos/10', '/Photos/big'])
 	})
 
-	// spec: FOLDERS-002.10
+	// spec: FOLDERS-002.11
 	it('sorts progress least and most done first by the decided share, not the decided count', () => {
 		const rows = [decided('/Photos/half-big', 500, 1000), decided('/Photos/none', 10, 10), decided('/Photos/most', 1, 10), decided('/Photos/half', 5, 10)]
 		expect(paths(sortRows(rows, 'progress'))).toEqual(['/Photos/none', '/Photos/half', '/Photos/half-big', '/Photos/most'])
 		expect(paths(sortRows(rows, 'progress', 'descending'))).toEqual(['/Photos/most', '/Photos/half', '/Photos/half-big', '/Photos/none'])
 	})
 
-	// spec: FOLDERS-002.11
+	// spec: FOLDERS-002.12
 	it('puts a folder without photos last in both directions of Progress', () => {
 		const rows = [row({ path: '/Photos/empty', photos: 0, undecided: 0, picked: 0, rejected: 0 }), decided('/Photos/done', 0), decided('/Photos/open', 100), decided('/Photos/half', 50)]
 		expect(paths(sortRows(rows, 'progress', 'ascending'))).toEqual(['/Photos/open', '/Photos/half', '/Photos/done', '/Photos/empty'])
 		expect(paths(sortRows(rows, 'progress', 'descending'))).toEqual(['/Photos/done', '/Photos/half', '/Photos/open', '/Photos/empty'])
 	})
 
-	// spec: FOLDERS-002.10
+	// spec: FOLDERS-002.11
 	it('ignores the direction of a sort without one', () => {
 		const rows = [row({ path: '/Photos/a', undecided: 5 }), row({ path: '/Photos/b', undecided: 50 })]
 		for (const sort of ['suggested', 'undecided', 'oldest', 'newest'] as const) {
@@ -149,7 +149,7 @@ describe('sort direction', () => {
 		}
 	})
 
-	// spec: FOLDERS-002.10
+	// spec: FOLDERS-002.11
 	it('flips the direction of the active sort and gives another sort its default', () => {
 		expect(chooseSort({ sort: 'name', direction: 'ascending' }, 'name')).toEqual({ sort: 'name', direction: 'descending' })
 		expect(chooseSort({ sort: 'size', direction: 'ascending' }, 'size')).toEqual({ sort: 'size', direction: 'descending' })
@@ -163,19 +163,19 @@ describe('sort direction', () => {
 describe('size share and totals', () => {
 	const GB = 1024 ** 3
 
-	// spec: FOLDERS-002.12
+	// spec: FOLDERS-002.13
 	it('gives each row its share of the largest row', () => {
 		expect([8 * GB, 2 * GB, 0].map((bytes) => sizeShare(bytes, 8 * GB))).toEqual([100, 25, 0])
 		expect(sizeShare(0, 0)).toBe(0)
 	})
 
-	// spec: FOLDERS-002.12
+	// spec: FOLDERS-002.13
 	it('counts the listed rows, adds their bytes and finds the largest', () => {
 		expect(listTotals([2 * GB, 8 * GB, 0])).toEqual({ folders: 3, bytes: 10 * GB, largest: 8 * GB })
 		expect(listTotals([])).toEqual({ folders: 0, bytes: 0, largest: 0 })
 	})
 
-	// spec: FOLDERS-002.10
+	// spec: FOLDERS-002.11
 	it('builds the list in the chosen direction', () => {
 		const rows = [row({ path: '/Photos/a', bytes: 1 }), row({ path: '/Photos/b', bytes: 2 })]
 		const list = buildFolderList(rows, { roots: ['/Photos'], root: null, filter: 'all', sort: 'size', direction: 'ascending' })
@@ -244,5 +244,23 @@ describe('badgeText', () => {
 		expect(badgeText(doneRow({ photos: 112 }, 100))).toBe('12 new')
 		expect(badgeText(doneRow())).toBeNull()
 		expect(badgeText(row())).toBeNull()
+	})
+})
+
+describe('nextSuggested', () => {
+	// spec: FOLDERS-002.10
+	it('names the first folder of Suggested other than the open one', () => {
+		const open = doneRow({ fileId: 1, path: '/Photos/open' })
+		const complete = row({ fileId: 2, path: '/Photos/complete', undecided: 0, picked: 100 })
+		const undecided = row({ fileId: 3, path: '/Photos/undecided' })
+		const readOnly = row({ fileId: 4, path: '/Photos/read-only', permissions: 0, undecided: 90 })
+
+		expect(nextSuggested([undecided, readOnly, open, complete], 1)).toBe(complete)
+		expect(nextSuggested([undecided, readOnly, open, complete], 2)).toBe(undecided)
+	})
+
+	it('names none when no other folder is suggested', () => {
+		expect(nextSuggested([row({ fileId: 1 }), doneRow({ fileId: 2 })], 1)).toBeNull()
+		expect(nextSuggested([], 1)).toBeNull()
 	})
 })

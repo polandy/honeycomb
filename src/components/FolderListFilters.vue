@@ -25,7 +25,7 @@ const props = defineProps<{
 
 const FILTERS: readonly FolderFilter[] = ['all', 'suggested', 'new']
 
-/** The direction button's text, a dash for a sort without a direction (FOLDERS-002.10). */
+/** The direction button's text, a dash for a sort without a direction (FOLDERS-002.11). */
 const directionText = computed(() => directionLabel(sort.value, direction.value) ?? DASH)
 const fixed = computed(() => defaultDirection(sort.value) === null)
 

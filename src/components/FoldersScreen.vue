@@ -106,7 +106,7 @@ const figures = computed<Figures>(() => (props.folders.state.value !== 'ready' ?
 /** The folder of the list with the one filled button (FOLDERS-007.24). */
 const listed = computed(() => listing.value.sections.flatMap((section) => section.groups.flatMap((group) => group.rows)))
 const lead = computed(() => leadFolder(listed.value))
-/** The listed folders, their size and the largest one, for the title row and the size bars (FOLDERS-002.12). */
+/** The listed folders, their size and the largest one, for the title row and the size bars (FOLDERS-002.13). */
 const totals = computed(() => listTotals(filter.value === 'all'
 	? levelBytes(entries.value, own.value, props.includeSubfolders)
 	: listed.value.map((each) => each.bytes)))

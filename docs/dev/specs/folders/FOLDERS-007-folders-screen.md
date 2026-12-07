@@ -31,7 +31,7 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   not load the folders.* with *Try again*; a failed scan keeps the rows and says so in an error
   toast.
 - **The title row:** the chosen root's name or *Library*, and the folders the list shows with their
-  total size, `8 folders · 29.4 GB` (FOLDERS-002.12, FOLDERS-003.6).
+  total size, `8 folders · 29.4 GB` (FOLDERS-002.13, FOLDERS-003.6).
 - **The progress card:** the headline share with its bar, the folders done, done this month and
   the decided share; with the *Library* level and several roots, one bar per root.
 - **Chips and sort.** The levels of FOLDERS-009 choose the root of the list and the progress. The
@@ -47,7 +47,7 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   cover. A folder without previews, or whose previews all fail to load, shows the folder icon (the
   check icon when done) instead.
 - **Size column:** every row shows its size, bold and right-aligned, over a thin bar of its share
-  of the largest row the list shows (FOLDERS-002.12); on a phone the size stands beside the name.
+  of the largest row the list shows (FOLDERS-002.13); on a phone the size stands beside the name.
 - **A row:** the folder's name and its parent path, its photos and undecided photos on one line
   below them, a bar split into picked, undecided and rejected, which a legend above the rows names,
   and one state line: the reason (FOLDERS-001), *Complete ·
@@ -311,7 +311,7 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 - **Given** the list with *Suggested* at 1280 px and at 390 px
 - **When** the sort changes to *Size*, *Name* and *Progress* and the direction flips, by the menu and
   its button and, at 1280 px, by the header row
-- **Then** the rows reorder as FOLDERS-002.10 says, the header button of the active sort has
+- **Then** the rows reorder as FOLDERS-002.11 says, the header button of the active sort has
   `aria-sort` ascending or descending and the others none, every row shows its size and size bar,
   the title row shows the folders and their size, and at 390 px there is no header row and no
   horizontal scroll

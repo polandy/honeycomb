@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – mark the open folder done in the grid</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f6f5f1;--surface:#ffffff;--surface-2:#efede7;--text:#1d1c19;--muted:#66625a;--line:#dcd8ce;
+  --primary:#2f6fc9;--primary-text:#ffffff;--primary-soft:#e4eefb;--done:#1f7a3f;--done-soft:#e2f2e5;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171717;--surface:#1e1e1e;--surface-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--line:#3a3a3a;
+  --primary:#2f6fc9;--primary-text:#ffffff;--primary-soft:#172336;--done:#7ee2a8;--done-soft:#14301f;
+}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:13px/1.4 var(--sans)}
+button{font:inherit;cursor:pointer;color:inherit}
+.note{max-width:1280px;margin:0 0 12px;color:var(--muted)}
+.frames{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.frame{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.desk{width:1280px;max-width:100%;height:640px}.phone{width:390px;height:780px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.name{font-weight:700}.grow{flex:1}.count{font-weight:700;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;font-weight:600}
+.btn.primary{border:0;background:var(--primary);color:var(--primary-text);font-weight:700}
+.phone .btn{height:44px}.phone .card .btn{height:48px}
+.badge{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:var(--done-soft);color:var(--done);font-weight:600;font-size:12px}
+.band{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:12px 16px 0;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.band.ask{border-color:var(--primary);background:var(--primary-soft)}
+.muted{color:var(--muted)}
+.phone .card{position:absolute;left:8px;right:8px;bottom:64px;margin:0;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;padding:16px;flex:1;align-content:start}
+.tile{height:96px;border:0;border-radius:6px;background:var(--surface-2);position:relative}
+.tile.decided::after{content:'✓';position:absolute;top:6px;right:8px;color:var(--done);font-weight:700}
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.proto{display:flex;gap:8px;align-items:center;padding:8px 16px;border-top:1px dashed var(--line);color:var(--muted)}
+</style>
+</head>
+<body>
+<p class="note">Approved 2026-12-06 (FOLDERS-008.15 to .22). Click an undecided tile to decide it. <b>Mark done</b> is quiet while photos are undecided and still marks; once every photo is decided it turns primary and a banner asks. A done folder shows the badge, <b>Reopen</b> and the band with the next <i>Suggested</i> folder. On the phone the banner is a bottom card.</p>
+<div class="frames">
+  <section class="frame desk" data-frame="desk" aria-label="Desktop 1280"></section>
+  <section class="frame phone" data-frame="phone" aria-label="Phone 390"></section>
+</div>
+<script>
+const TOTAL = 412
+const S = { open: [0, 1, 2, 3, 4, 5], rest: 92, done: false, dismissed: false, toast: '' }
+const undecided = () => S.rest + S.open.length
+function render(frame, phone) {
+  const u = undecided(), decided = TOTAL - u
+  const mark = S.done ? '<button class="btn" data-act="reopen">Reopen</button>'
+    : `<button class="btn${u === 0 ? ' primary' : ''}" data-act="mark" title="${u} photos are still undecided; the folder can be marked done anyway">✓ Mark done</button>`
+  const badge = S.done ? '<span class="badge">✓ Done · 2026-12-06</span>' : ''
+  const ask = !S.done && u === 0 && !S.dismissed
+    ? `<div class="band ask${phone ? ' card' : ''}" role="status"><div class="grow"><b>All ${TOTAL} photos decided</b><div class="muted">Mark this folder done? It leaves the Suggested list. Reopen any time.</div></div><button class="btn" data-act="notYet">Not yet</button><button class="btn primary" data-act="mark">Mark done</button></div>` : ''
+  const band = S.done
+    ? `<div class="band"><div class="grow"><b>Done 2026-12-06 · by andy</b><div class="muted">${u > 0 ? `${u} photos are still undecided. They stay in the grid.` : `All ${TOTAL} photos decided.`}</div></div><div class="muted">Next suggested<br><b>2026-01-12 Skitag · 19 undecided</b></div><button class="btn primary" aria-label="Open next folder">${phone ? '→' : 'Open next folder →'}</button></div>` : ''
+  const toast = S.toast ? `<div class="toast" role="status">${S.toast}${S.toast.startsWith('Marked') ? ' <button class="btn" data-act="undo">Undo</button>' : ''}</div>` : ''
+  const tiles = Array.from({ length: phone ? 15 : 24 }, (_, i) => `<button class="tile${S.open.includes(i) ? '' : ' decided'}" data-tile="${i}" aria-label="Photo ${i + 1}"></button>`).join('')
+  frame.innerHTML = `<div class="bar"><span>←</span><span class="name">2026-01-06 Dreikönigstag</span>${badge}<span class="grow"></span>${phone ? '' : '<span class="muted">All 412 · Picked 131 · Rejected 59</span>'}<span class="count">${decided} of ${TOTAL} photos decided</span>${mark}<span>⚲ ☐ ⋯</span></div>${ask}${band}<div class="tiles">${tiles}</div>${toast}<div class="proto">Prototype <button class="btn" data-act="rest">Decide the rest</button><button class="btn" data-act="reset">Reset</button></div>`
+}
+function draw() { document.querySelectorAll('[data-frame]').forEach((f) => render(f, f.dataset.frame === 'phone')) }
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return
+  const act = t.dataset.act, tile = t.dataset.tile
+  if (tile !== undefined) S.open = S.open.filter((i) => i !== Number(tile))
+  if (act === 'mark') { const u = undecided(); S.done = true; S.toast = u > 0 ? `Marked done with ${u} photos undecided` : 'Marked 2026-01-06 Dreikönigstag done' }
+  if (act === 'undo') { S.done = false; S.toast = '' }
+  if (act === 'reopen') { S.done = false; S.toast = 'Reopened 2026-01-06 Dreikönigstag' }
+  if (act === 'notYet') S.dismissed = true
+  if (act === 'rest') { S.rest = 0; S.open = [] }
+  if (act === 'reset') Object.assign(S, { open: [0, 1, 2, 3, 4, 5], rest: 92, done: false, dismissed: false, toast: '' })
+  draw()
+})
+draw()
+</script>
+</body>
+</html>

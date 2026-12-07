@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Flag } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { GridDoneState } from '../logic/grid-done.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
 /** The folders of the cull. */
@@ -68,4 +69,12 @@ export interface ToolbarTasks {
 	readonly resumeOffered: boolean
 	/** Whether an admin protects the originals, which hides *Review rejects*, *Remove RAWs* and the move entries (ADR 0079). */
 	readonly originalsProtected: boolean
+}
+
+/** The open folder's done status as the toolbar shows it (FOLDERS-008.15 to .18). */
+export interface ToolbarDone {
+	readonly state: GridDoneState
+	readonly undecided: number
+	/** When the folder was marked done, Unix seconds; null while it is not. */
+	readonly at: number | null
 }

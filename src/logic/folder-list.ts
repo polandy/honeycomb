@@ -201,3 +201,8 @@ function groupByYear(rows: readonly FolderRow[], sort: FolderSort): FolderGroup[
 	}
 	return groups
 }
+
+/** The first folder of *Suggested* other than `fileId`, null when there is none (FOLDERS-002.10). */
+export function nextSuggested(rows: readonly FolderRow[], fileId: number): FolderRow | null {
+	return sortRows(filterRows(rows, 'suggested'), 'suggested').find((row) => row.fileId !== fileId) ?? null
+}

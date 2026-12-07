@@ -17,6 +17,7 @@ import PageLayout from './PageLayout.vue'
 import { outsideRootsNote } from '../folders/folders-text.ts'
 import { isInsideRoots, libraryFolders } from '../logic/library-roots.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
+import { originalsProtectedText } from '../shared/originals-protected.ts'
 import { useOrphanedSidecars } from '../trash/orphaned-sidecars-run.ts'
 import { folderText, moveText, notSentText, reportText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
 
@@ -27,8 +28,11 @@ const props = withDefaults(defineProps<{
 	roots?: readonly string[]
 	/** The navigation's seams (APP-001.25). */
 	navigation: PageNavigationSeams
+	/** The admin protects the originals, so nothing moves (XMP-009.16). */
+	protectedOriginals?: boolean
 }>(), {
 	roots: () => [],
+	protectedOriginals: false,
 })
 
 /** The user's folder, which *Whole library* chooses. */
@@ -100,7 +104,10 @@ function choose(path: string) {
 							</li>
 						</ul>
 					</details>
-					<div class="orphaned-sidecars__actions">
+					<NcNoteCard v-if="props.protectedOriginals" type="info">
+						{{ originalsProtectedText() }}
+					</NcNoteCard>
+					<div v-else class="orphaned-sidecars__actions">
 						<NcButton variant="error" :disabled="busy" @click="run.move()">
 							<template #icon>
 								<AppIcon name="trash" />
