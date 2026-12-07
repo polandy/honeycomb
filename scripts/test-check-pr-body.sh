@@ -21,7 +21,7 @@ body() {
 shots() {
   local name=$1 want=$2 comments=$3 got
   shift 3
-  if printf '%s\n' "$@" | SPEC_HEAD_REF=${HEAD_REF-} SCREENSHOT_COMMENTS=$comments ./check-pr-screenshots.sh >/dev/null 2>&1
+  if printf '%s\n' "$@" | SPEC_HEAD_REF=${HEAD_REF-} SCREENSHOT_COMMENTS=$comments PULL_REQUEST_BODY=${SHOTS_BODY-} ./check-pr-screenshots.sh >/dev/null 2>&1
   then got=pass; else got=fail; fi
   check "screenshots $name" "$want" "$got"
 }
@@ -36,8 +36,7 @@ body co-authored-lowercase fail $'Pairs files.\n\nco-authored-by: someone'
 body generated-with fail $'Pairs files.\n\n🤖 Generated with a tool'
 body generated-plain fail $'Pairs files.\n\nGenerated with a tool'
 body generated-in-prose pass 'The report is generated with the build and read by the viewer.'
-body screenshots-heading fail $'Pairs files.\n\n## Screenshots'
-body image-markdown fail $'Pairs files.\n\n![shot](https://example.org/a.png)'
+body screenshots-section pass $'Pairs files.\n\n## Screenshots\n\n![shot](https://example.org/a.png)'
 HEAD_REF=release-please--branches--main--components--honeycomb body release-exempt pass ''
 HEAD_REF=dependabot/npm_and_yarn/vite-7 body dependabot-exempt pass ''
 HEAD_REF=feat/release-please--branches-- body other-branch-enforced fail ''
@@ -46,7 +45,15 @@ shots no-ui pass '' src/logic/cull.ts lib/Service/Trash/TrashService.php docs/de
 shots ui-without-comment fail '' src/components/Grid.vue
 shots ui-unrelated-comment fail $'## 🤖 PR quality review\nready' src/components/Grid.vue
 shots ui-with-comment pass $'## Screenshots\n\n![a](https://example.org/a.png)' src/components/Grid.vue
-shots ui-comment-among-others pass $'first\n## Screenshots\nimages' src/components/Grid.vue
+shots ui-comment-among-others pass $'first\n## Screenshots\n![a](x.png)' src/components/Grid.vue
+shots ui-comment-without-image fail $'## Screenshots\nimages follow' src/components/Grid.vue
+shots ui-comment-html-image pass $'## Screenshots\n<img src="x.png">' src/components/Grid.vue
+shots ui-comment-image-after-next-heading fail $'## Screenshots\ntext\n## Notes\n![a](x.png)' src/components/Grid.vue
+SHOTS_BODY=$'Why.\n\n## Screenshots\n\n![a](x.png)' shots ui-body-only pass '' src/components/Grid.vue
+SHOTS_BODY=$'Why.\n\n## Screenshots\n\nsoon' shots ui-body-without-image fail '' src/components/Grid.vue
+SHOTS_BODY=$'Why.\n\n## Screenshots\n\nsoon' shots ui-body-section-comment-image pass $'## Screenshots\n![a](x.png)' src/components/Grid.vue
+SHOTS_BODY='Why only.' shots ui-body-no-section fail 'prose' src/components/Grid.vue
+SHOTS_BODY=$'## Screenshots\n![a](x.png)' shots no-ui-body pass '' src/logic/cull.ts
 shots heading-in-prose fail 'see ## Screenshots later' src/components/Grid.vue
 shots css fail '' src/css/grid.css
 shots scss fail '' src/styles/grid.scss
@@ -72,7 +79,7 @@ listed() {
   case $out in *"$hint"*) ;; *) echo "FAIL listed $name: output lacks '$hint': $out"; failed=1 ;; esac
 }
 listed ui-with-comment 0 '' $'## Screenshots\n![a](x.png)' 0 src/components/Grid.vue
-listed ui-without-comment 1 "no comment starts with '## Screenshots'" 'just prose' 0 src/components/Grid.vue
+listed ui-without-comment 1 "no '## Screenshots' section with an image" 'just prose' 0 src/components/Grid.vue
 listed no-ui 0 '' '' 0 src/logic/cull.ts
 listed listing-fails 2 'could not list the comments' '## Screenshots' 1 src/components/Grid.vue
 
