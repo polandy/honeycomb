@@ -15,8 +15,8 @@ asks for a floor on exactly that code.
 
 - **Scope.** Infection on `lib/Service/{Sidecar,Trash,Move,Safety}` (`infection-safety.json5`);
   StrykerJS on `src/logic/xmp/`, `src/logic/save-queue.ts` and `src/logic/picture-bundle.ts` with
-  only their unit tests (`stryker-safety.config.json`, `tests/js/vitest.safety.config.ts`). The full runs of
-  ADR 0078 stay reports.
+  only their unit tests (`stryker-safety.config.json`, `tests/js/vitest.safety.config.ts`). The
+  full runs of ADR 0078 stay reports.
 - **Floor.** The score measured when the floor is set, rounded down to a multiple of 5 and never
   below 80: Infection `minMsi` and `minCoveredMsi` 85 (measured 88.86 %), StrykerJS
   `thresholds.break` 85 (measured 85.34 %). A floor is raised when the score climbs, never
