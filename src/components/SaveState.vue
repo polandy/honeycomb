@@ -18,7 +18,7 @@ const props = defineProps<{
 
 const settled = computed(() => props.pending === 0)
 const failed = computed(() => settled.value && props.notSaved)
-const text = computed(() => (!settled.value ? t('honeycomb', 'Saving …') : failed.value ? t('honeycomb', 'Not saved') : t('honeycomb', 'All saved')))
+const text = computed(() => (!settled.value ? t('honeycomb', 'Saving…') : failed.value ? t('honeycomb', 'Not saved') : t('honeycomb', 'All saved')))
 </script>
 
 <template>
