@@ -19,3 +19,15 @@ div.app-navigation .app-navigation-toggle-wrapper {
 button.app-navigation-toggle:hover {
 	background-color: var(--color-background-dark);
 }
+
+/* A running background job marks the toggle with a dot, so a closed drawer still shows it (APP-001.33). */
+div.app-navigation--jobs-running button.app-navigation-toggle::after {
+	content: '';
+	position: absolute;
+	top: calc(1.5 * var(--default-grid-baseline));
+	right: calc(1.5 * var(--default-grid-baseline));
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--color-primary-element);
+}

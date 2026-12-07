@@ -2467,7 +2467,7 @@ function dlgMove(d){
   const short = p => esc(p.split('/').pop()), parent = p => esc(p.split('/').slice(0, -1).join('/').replace('/Photos', '…') || '/');
   const chips = moveTargets().map((tg, k) => `<button class="tgt" data-act="mvTarget" data-path="${esc(tg.p)}" aria-pressed="${d.target === tg.p}" aria-label="${esc(tg.fav ? t('Favourite {path} (key {key})', {path:tg.p, key:k + 1}) : t('Recent {path} (key {key})', {path:tg.p, key:k + 1}))}"><span class="kbd">${k + 1}</span>${tg.fav ? '★ ' : ''}${short(tg.p)}<small>${parent(tg.p)}</small></button>`).join('');
   const nPics = d.ids.filter(i => S.byId.has(i)).length;
-  let body = `<div class="sec"><h3>${t('To')}</h3><div class="chiprow">${chips}<button class="btn" data-act="mvBrowse">${ic('folder')}${t('Browse…')}</button></div>
+  let body = `<p class="hint"><a href="move/index.html">${t('The three-step move dialog (MOVE-004)')}</a></p><div class="sec"><h3>${t('To')}</h3><div class="chiprow">${chips}<button class="btn" data-act="mvBrowse">${ic('folder')}${t('Browse…')}</button></div>
     <p class="hint" style="margin-top:8px">${d.target ? `${t('Moving to {target}', {target:`<b>${esc(d.target)}</b>`})} <button class="btn ghost" data-act="mvFav" aria-pressed="${S.moveFav.includes(d.target)}">${S.moveFav.includes(d.target) ? t('★ Favourite') : t('☆ Add to favourites')}</button>` : t('Tap a folder or press 1–9. Favourites (★) first, then recent folders.')}</p></div>`;
   let files = 0;
   if (d.target){

@@ -1,56 +1,81 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { NameTemplatePreset } from '../logic/name-template/presets.ts'
+import type { FilePreset, FolderPreset } from '../logic/name-template/patterns.ts'
 import type { Settings } from '../logic/settings.ts'
 
 import { computed, ref } from 'vue'
 import { addJobToName, insertToken } from '../logic/name-template/edit.ts'
-import { parseNameTemplate } from '../logic/name-template/parse.ts'
-import { NAME_TEMPLATE_PRESETS, presetOf } from '../logic/name-template/presets.ts'
+import { checkPatterns, FILE_PRESETS, filePresetOf, FOLDER_PRESETS, folderPresetOf, joinTemplate, splitTemplate } from '../logic/name-template/patterns.ts'
 
-/** The move dialog's name template: a preset or the user's own, edited per move and remembered on request (MOVE-004.25, .26). */
+/** The move dialog's folder and file patterns: presets or the user's own, edited per move and remembered on request (MOVE-004.25, .26). */
 export function useMoveTemplate(settings: () => Settings) {
-	const text = ref('')
-	const editing = ref(false)
+	const folder = ref('')
+	const file = ref('')
+	const folderEdited = ref(false)
+	const fileEditing = ref(false)
 	const remember = ref(true)
-	const parsed = computed(() => parseNameTemplate(text.value))
-	const chosen = computed<NameTemplatePreset | 'custom'>(() => (editing.value ? 'custom' : presetOf(text.value) ?? 'custom'))
+	const checked = computed(() => checkPatterns(folder.value, file.value))
+	const joined = computed(() => joinTemplate(folder.value, file.value))
 	return {
-		text: computed(() => text.value),
-		chosen,
+		folder: computed(() => folder.value),
+		file: computed(() => file.value),
+		folderChosen: computed<FolderPreset | 'custom'>(() => (folderEdited.value ? 'custom' : folderPresetOf(folder.value))),
+		fileChosen: computed<FilePreset | 'custom'>(() => (fileEditing.value ? 'custom' : filePresetOf(file.value))),
 		remember,
-		template: computed(() => (parsed.value.ok ? parsed.value.template : null)),
-		problem: computed(() => (parsed.value.ok ? null : { problem: parsed.value.problem, column: parsed.value.column })),
-		/** Starts a move with the stored template, its preset chosen. */
+		template: computed(() => checked.value.template),
+		usesJob: computed(() => checked.value.usesJob),
+		folderProblem: computed(() => checked.value.folder),
+		fileProblem: computed(() => checked.value.file),
+		/** Starts a move with the stored template split into its patterns, their presets chosen. */
 		reset: () => {
-			text.value = settings().moveTemplate
-			editing.value = false
+			const split = splitTemplate(settings().moveTemplate)
+			folder.value = split.folder
+			file.value = split.file
+			folderEdited.value = false
+			fileEditing.value = false
 			remember.value = true
 		},
-		/** Takes the preset's template. */
-		choose: (preset: NameTemplatePreset) => {
-			text.value = NAME_TEMPLATE_PRESETS.find((each) => each.preset === preset)!.template
-			editing.value = false
+		/** Takes the folder preset's pattern. */
+		chooseFolder: (preset: FolderPreset) => {
+			folder.value = FOLDER_PRESETS.find((each) => each.preset === preset)!.pattern
+			folderEdited.value = false
 		},
-		/** Opens the editor on the current template. */
-		custom: () => {
-			editing.value = true
+		/** Takes the file preset's pattern. */
+		chooseFile: (preset: FilePreset) => {
+			file.value = FILE_PRESETS.find((each) => each.preset === preset)!.pattern
+			fileEditing.value = false
 		},
-		/** Takes the typed template. */
-		type: (typed: string) => {
-			text.value = typed
+		/** Opens the editor on the current file pattern. */
+		customFile: () => {
+			fileEditing.value = true
 		},
-		/** Puts the token at the caret, never after `.{ext}`; returns the caret after it. */
-		insert: (token: string, caret: number): number => {
-			const inserted = insertToken(text.value, caret, token)
-			text.value = inserted.text
+		/** Takes the typed file pattern. */
+		typeFile: (typed: string) => {
+			file.value = typed
+		},
+		/** Takes the typed folder pattern. */
+		typeFolder: (typed: string) => {
+			folder.value = typed
+			folderEdited.value = true
+		},
+		/** Puts the token at the caret of the file pattern, never after `.{ext}`; returns the caret after it. */
+		insertFile: (token: string, caret: number): number => {
+			const inserted = insertToken(file.value, caret, token)
+			file.value = inserted.text
 			return inserted.caret
 		},
-		/** Puts `_{job}` before `.{ext}` (MOVE-005.5). */
-		addJob: () => {
-			text.value = addJobToName(text.value)
+		/** Puts the token at the caret of the folder pattern; returns the caret after it. */
+		insertFolder: (token: string, caret: number): number => {
+			const at = Math.min(Math.max(caret, 0), folder.value.length)
+			folder.value = folder.value.slice(0, at) + token + folder.value.slice(at)
+			folderEdited.value = true
+			return at + token.length
 		},
-		/** The settings change that remembers the template: none when the switch is off, it is invalid or unchanged. */
-		remembered: (): Partial<Settings> => (remember.value && parsed.value.ok && text.value !== settings().moveTemplate ? { moveTemplate: text.value } : {}),
+		/** Puts `_{job}` before `.{ext}` of the file pattern (MOVE-005.5). */
+		addJob: () => {
+			file.value = addJobToName(file.value)
+		},
+		/** The settings change that remembers the joined template: none when the switch is off, it is invalid or unchanged. */
+		remembered: (): Partial<Settings> => (remember.value && checked.value.template !== null && joined.value !== settings().moveTemplate ? { moveTemplate: joined.value } : {}),
 	}
 }

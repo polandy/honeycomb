@@ -831,13 +831,14 @@ and the loupe's title row, on the key `M` (dialog and summary: MOVE-004).
    is a rename, so file ids, shares, tags, comments and decisions are kept. A move to another
    storage (out of or into an incoming share, a group folder or external storage) is refused,
    since it would be copy and delete and take the files from their owner (MOVE-002.11).
-4. **New names.** The move dialog has four steps: *To*, *Job code*, *Name template* (a preset
-   or *Custom*, ADR 0064) and *New names*, which lists every picture by target subfolder with its
-   new name and, opened, each file's path. Filters show all, the conflicts or the pictures not
-   moved. A conflict (the target name already exists) is resolved
-   per picture or for all at once: *Add suffix* (default), *Skip* or *Replace*. *Replace* sends
-   the existing file to the trash bin; one the trash bin would not keep is replaced for good only
-   after the permanent replace warning (ADR 0048).
+4. **New names.** The move dialog guides through three steps: *Destination* (an inline
+   folder tree, the folder pattern and the job code), *New names* (the file pattern, a preset or
+   *Custom pattern*, ADR 0064, and the move summary) and *Confirm*. *New names* lists every
+   picture by target subfolder with its new name and, opened, each file's path. Filters show all,
+   the conflicts or the pictures not moved. A conflict (the target name already exists) is resolved
+   per picture or for all at once: *Add suffix* (default), *Skip* or *Replace*. *Replace* sends the
+   existing file to the trash bin; one the trash bin would not keep is replaced for good only after
+   the permanent replace warning (ADR 0048).
 5. **Undo.** The toast's *Undo* moves the files back to their old names; `Ctrl+Z` undoes
    decisions only. Replaced files stay in the
    trash bin, restorable there, since restoring is not public API (ADR 0018); a file replaced for
@@ -1136,9 +1137,9 @@ honeycomb/
 │   ├── cull/                   the cull's state as one composable (`cull-flow.ts`); no Pinia, no store
 │   ├── folders/, grid/, loupe/, series/, hashes/, move/, trash/, sidecars/, settings/,
 │   │   statistics/, immich/    one domain folder each; an entry point beside its page
-│   │                           (`hashes/similarity-main.ts`, ...); `eslint.config.mjs` lists which
+│   │                           (`statistics/statistics-main.ts`, ...); `eslint.config.mjs` lists which
 │   │                           folder may import which (ADR 0059)
-├── templates/                  `main.php` mounts the cull app, `similarity.php` the other page
+├── templates/                  `main.php` mounts the cull app, the others a page each
 ├── tests/php/, tests/js/       PHPUnit, Vitest
 ├── tests/e2e/                  Playwright against a Nextcloud container
 ├── tests/fixtures/             test vectors, shared with Framehive where they overlap

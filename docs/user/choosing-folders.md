@@ -28,7 +28,7 @@ folder, shared folders included. A folder with subfolders has an arrow before it
 - **Tick:** tap or click the folder itself. Tick several folders to cull them together; the
   picker shows how many photos they hold before you open them.
 - **Ticked below:** a folder with ticked folders somewhere inside it shows "*n* inside" after its
-  name, also while it is collapsed, so you can find your ticks. The move dialog's *Browse…* marks
+  name, also while it is collapsed, so you can find your ticks. The move dialog's folder tree marks
   the folders above the chosen one the same way.
 - **Pictures:** the number at the end of a folder's row counts its pictures. A RAW and a JPEG of
   one shot count as one picture, by the file types in your settings, so it matches the grid once
@@ -77,13 +77,13 @@ see what you culled.
 
 ## A new folder for a move
 
-The move dialog's *Browse…* has a **New folder** button above the tree. It creates a subfolder in
-the highlighted folder, or in your home folder when none is highlighted:
+The move dialog's *Destination* step has a **New folder** button above the folder tree. It creates
+a subfolder in the chosen folder, or in your home folder when none is chosen:
 
 1. Tap **New folder**, type a name and press Enter (or tap **Create**). Escape or **Cancel**
    closes the field without creating anything.
-2. The folder is created in Nextcloud and chosen as the target at once, so the line "First photo
-   lands in …" and the new names follow.
+2. The folder is created in Nextcloud and chosen as the target at once, so *The photos will land
+   in* and the new names follow.
 
 A name may not be empty, contain `/ \ : * ? " < > |`, start with a dot or a space, or end with a
 space, and a folder with that name must not exist there yet; the field says which of these is

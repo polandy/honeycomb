@@ -20,6 +20,7 @@ use OCP\AppFramework\Http\TemplateResponse;
 use OCP\Config\IUserConfig;
 use OCP\IGroupManager;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -53,7 +54,6 @@ final class PageControllerTest extends TestCase {
 		$controller = $this->controller();
 
 		$this->assertSame('honeycomb-main-Ab1_cD2e', $controller->index()->getParams()['script']);
-		$this->assertSame(['script' => 'honeycomb-similarity-Xy9-Zw8v'], $controller->similarity()->getParams());
 		$this->assertSame(['script' => 'honeycomb-statistics-Qr7_St6u'], $controller->statistics()->getParams());
 		$this->assertSame(['script' => 'honeycomb-orphaned-sidecars-Mn4_Op5q', 'protectOriginals' => false], $controller->orphanedSidecars()->getParams());
 	}
@@ -123,7 +123,9 @@ final class PageControllerTest extends TestCase {
 			$this->visited[] = $userId;
 			return true;
 		});
-		return new PageController(Application::APP_ID, $this->createStub(IRequest::class), new ScriptManifest($apps), $session, $groups, new AppVisits($config), $this->originalsGuard());
+		$urls = $this->createStub(IURLGenerator::class);
+		$urls->method('linkToRoute')->willReturnMap([['honeycomb.page.index', [], '/index.php/apps/honeycomb/']]);
+		return new PageController(Application::APP_ID, $this->createStub(IRequest::class), new ScriptManifest($apps), $session, $groups, new AppVisits($config), $this->originalsGuard(), $urls);
 	}
 
 	// spec: APP-001.1
@@ -147,21 +149,15 @@ final class PageControllerTest extends TestCase {
 		$this->assertStringContainsString("worker-src 'self'", $policy->buildPolicy());
 	}
 
-	// spec: SERIES-004.13
-	public function testSimilarityRendersItsTemplateAndAllowsItsWorkers(): void {
-		$controller = $this->controller();
+	// spec: SERIES-004.36
+	public function testSimilarityLeadsToItsViewInTheApp(): void {
+		$response = $this->controller()->similarity();
 
-		$response = $controller->similarity();
-
-		$this->assertSame('similarity', $response->getTemplateName());
-		$this->assertSame(TemplateResponse::RENDER_AS_USER, $response->getRenderAs());
-		$policy = $response->getContentSecurityPolicy();
-		$this->assertNotNull($policy);
-		$this->assertStringContainsString("worker-src 'self'", $policy->buildPolicy());
+		$this->assertSame('/index.php/apps/honeycomb/#open=similarity', $response->getRedirectURL());
 	}
 
-	// spec: SERIES-004.13
-	public function testSimilarityIsAPageForEveryUser(): void {
+	// spec: SERIES-004.36
+	public function testSimilarityIsAnAddressForEveryUser(): void {
 		$method = new ReflectionMethod(PageController::class, 'similarity');
 
 		$this->assertSame(['verb' => 'GET', 'url' => '/similarity'], $method->getAttributes(FrontpageRoute::class)[0]->getArguments());

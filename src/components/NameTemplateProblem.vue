@@ -3,14 +3,14 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { TemplateProblem } from '../logic/name-template/parse.ts'
+import type { PatternProblem } from '../logic/name-template/patterns.ts'
 
 import { computed } from 'vue'
 import { templateProblemText } from '../move/name-template-text.ts'
 
 const props = defineProps<{
 	template: string
-	problem: TemplateProblem
+	problem: PatternProblem
 	/** Where the problem is, from 1. */
 	column: number
 }>()

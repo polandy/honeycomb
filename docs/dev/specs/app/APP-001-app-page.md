@@ -40,6 +40,16 @@ over the page as a drawer and closes it itself; there the app neither applies no
 choice. The loupe and the series viewer cover the page and show the navigation with their own
 toggle (LOUPE-001.14).
 
+Some work runs as a background job: it goes on while the user culls and shows in the navigation.
+A job has a kind, and there is at most one job of each kind; jobs of different kinds run side by
+side (a Similarity run, SERIES-004, beside an orphaned-sidecar job). Above *Settings* the
+navigation shows *Background jobs* once a job has started: a spinner and the count of running
+jobs while one runs, and, on desktop, a popover with a row per job: its title, photos done of
+total with a bar, a detail, *Pause* or *Resume*, *Stop*, *Open*, and *Dismiss* once it ended. A
+finished or stopped job stays until dismissed. On a phone the rows show in the drawer itself, and
+the navigation toggle has a dot while a job runs. A job runs in the browser: leaving honeycomb
+stops it, and the next open shows it as stopped with an offer to resume (SERIES-004.35).
+
 Every route that writes is limited to 600 requests a minute per user, the visual hash save to
 300 (SERIES-003.23); Nextcloud answers a request beyond the limit `429` without running it
 (ADR 0031). The routes that only read are not limited.
@@ -295,6 +305,29 @@ stays the same.
   shown again; an `AbortError` of a cancelled request and an `error` event without an error object (a
   ResizeObserver loop) are ignored; if the toast itself throws, only `console.error` reports it
 
+### APP-001.32 – Background jobs on desktop
+
+- **Given** a started job, on desktop
+- **When** the navigation shows
+- **Then** *Background jobs* shows above *Settings* with a spinner and the count of running jobs,
+  and its popover lists the job with done of total, a bar, the detail, *Pause*, *Stop* and *Open*;
+  *Open* opens the job's view; without a started job nothing shows
+
+### APP-001.33 – Background jobs on a phone
+
+- **Given** a running job, on a phone
+- **When** the navigation shows
+- **Then** the job rows show inline in the drawer, and the navigation toggle has a dot until no job
+  runs
+
+### APP-001.34 – The jobs model
+
+- **Given** jobs of the kinds *similarity* and *orphaned sidecars*
+- **When** they start, pause, resume, stop, end and are dismissed
+- **Then** each kind holds one job, both run at once and count as running, pause, resume and stop
+  reach the job of their kind, and a job that ended stays until dismissed, while a running one
+  cannot be dismissed
+
 ## Out of scope
 
 - The folder picker itself: LISTING-003.
@@ -330,3 +363,4 @@ stays the same.
 | 2026-12-05 | The app element carries `data-protect-originals` for the frontend (APP-001.29) |
 | 2026-12-06 | The drawer is opaque and dims the page (APP-001.30) |
 | 2026-12-06 | An unexpected error is shown once as a toast, on every page (APP-001.31; arch review H18) |
+| 2026-12-07 | Background jobs in the navigation (APP-001.32–.34, #231) |

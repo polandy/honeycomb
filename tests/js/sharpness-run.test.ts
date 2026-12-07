@@ -56,7 +56,7 @@ describe('useSharpnessRun', () => {
 		const { fake, measures, saves } = seams()
 		const run = useSharpnessRun(fake)
 
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 		expect(fake.listTree).toHaveBeenCalledWith('/P')
 		expect(fileIds(measures)).toEqual([1])
@@ -78,7 +78,7 @@ describe('useSharpnessRun', () => {
 		const run = useSharpnessRun(fake)
 		expect(run.progress.value).toEqual({ total: 0, measured: 0, failed: 0 })
 
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 		expect(run.status.value).toBe('running')
 		expect(run.progress.value).toEqual({ total: 3, measured: 0, failed: 0 })
@@ -96,7 +96,7 @@ describe('useSharpnessRun', () => {
 		const { fake, measures } = seams([TREE[5]!])
 		const run = useSharpnessRun(fake)
 
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 
 		expect(measures).toHaveLength(0)
@@ -108,7 +108,7 @@ describe('useSharpnessRun', () => {
 	it('finishes the photo in work on pause, measures no further one and goes on with resume', async () => {
 		const { fake, measures } = seams()
 		const run = useSharpnessRun(fake)
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 
 		run.pause()
@@ -128,7 +128,7 @@ describe('useSharpnessRun', () => {
 	it('ignores a resume while it is not paused', async () => {
 		const { fake, measures } = seams()
 		const run = useSharpnessRun(fake)
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 
 		run.resume()
@@ -143,7 +143,7 @@ describe('useSharpnessRun', () => {
 		const listing = deferred<readonly ListingEntry[]>()
 		const { fake, measures } = seams(TREE, { listTree: vi.fn(() => listing.promise) })
 		const run = useSharpnessRun(fake)
-		run.start('/P')
+		run.start(['/P'])
 		run.pause()
 
 		listing.resolve(TREE)
@@ -163,7 +163,7 @@ describe('useSharpnessRun', () => {
 		const { fake, measures } = seams(TREE, { listTree })
 		const run = useSharpnessRun(fake)
 
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 		expect(run.status.value).toBe('paused')
 		expect(run.problem.value).toBe(true)
@@ -181,7 +181,7 @@ describe('useSharpnessRun', () => {
 		const { fake, measures } = seams(TREE, { pairing: vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(DEFAULT_PAIRING_SETTINGS) })
 		const run = useSharpnessRun(fake)
 
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 		expect(run.status.value).toBe('paused')
 		expect(run.problem.value).toBe(true)
@@ -195,7 +195,7 @@ describe('useSharpnessRun', () => {
 	it('does not measure a failed photo again when the same folder runs again', async () => {
 		const { fake, measures } = seams()
 		const run = useSharpnessRun(fake)
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 		measures[0]!.reject(new Error('no preview'))
 		await flushPromises()
@@ -203,7 +203,7 @@ describe('useSharpnessRun', () => {
 		expect(fileIds(measures)).toEqual([1, 2, 4])
 		expect(run.status.value).toBe('done')
 
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 
 		expect(fileIds(measures)).toEqual([1, 2, 4])
@@ -215,7 +215,7 @@ describe('useSharpnessRun', () => {
 	it('cancels: the photo in work finishes and no further one is measured', async () => {
 		const { fake, measures } = seams()
 		const run = useSharpnessRun(fake)
-		run.start('/P')
+		run.start(['/P'])
 		await flushPromises()
 
 		run.cancel()
@@ -235,10 +235,27 @@ describe('useSharpnessRun', () => {
 		run.cancel()
 		expect(run.status.value).toBe('idle')
 
-		run.start('/P')
+		run.start(['/P'])
 		run.pause()
 		run.cancel()
 
 		expect(run.status.value).toBe('cancelled')
+	})
+
+	// spec: SERIES-004.33
+	it('lists every chosen folder tree and measures their series together', async () => {
+		const trees: Record<string, readonly ListingEntry[]> = { '/P': TREE.slice(0, 3), '/Q': [listingEntry(7, '/Q/F.JPG', { captureTime: 900 }), listingEntry(8, '/Q/G.JPG', { captureTime: 901 })] }
+		const listTree = vi.fn(async (path: string) => trees[path]!)
+		const { fake, measures } = seams(TREE, { listTree })
+		const run = useSharpnessRun(fake)
+
+		run.start(['/P', '/Q'])
+		await flushPromises()
+		await measureAll(measures)
+
+		expect(listTree.mock.calls).toEqual([['/P'], ['/Q']])
+		expect(fileIds(measures).sort((a, b) => a - b)).toEqual([1, 2, 7, 8])
+		expect(run.progress.value).toEqual({ total: 4, measured: 4, failed: 0 })
+		expect(run.status.value).toBe('done')
 	})
 })

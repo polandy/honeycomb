@@ -51,4 +51,13 @@ describe('GridNotices', () => {
 
 		expect(notices(wrapper)).toEqual([])
 	})
+
+	// spec: SERIES-003.33
+	it('says the grid does not compare photos while a similarity run does', () => {
+		const shown = mount(GridNotices, { props: { pictures: [], hashesPaused: true } })
+		const hidden = mount(GridNotices, { props: { pictures: [], hashesPaused: false } })
+
+		expect(shown.find('[data-hashes-paused-notice]').text()).toBe(`${TRANSLATED_MARK}While the Similarity run is going, the grid does not compare photos itself.`)
+		expect(hidden.find('[data-hashes-paused-notice]').exists()).toBe(false)
+	})
 })
