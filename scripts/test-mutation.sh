@@ -8,7 +8,8 @@ cd "$(dirname "$0")" || exit 1
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 for tool in npm npx composer; do
-  printf '#!/bin/sh\necho "%s $*" >>"$FAKE_LOG"\nexit "${FAKE_EXIT:-0}"\n' "$tool" >"$work/$tool"
+  # FAKE_EXIT_<tool> fails one tool, FAKE_EXIT all of them.
+  printf '#!/bin/sh\necho "%s $*" >>"$FAKE_LOG"\nexit "${FAKE_EXIT_%s:-${FAKE_EXIT:-0}}"\n' "$tool" "$tool" >"$work/$tool"
   chmod +x "$work/$tool"
 done
 
@@ -35,6 +36,18 @@ logged ts-run '^npx stryker run'
 
 check php-passes 0 ./mutation.sh php
 logged php-install '^composer global require .*infection/infection:[0-9.]+$'
+logged php-allow-plugin '^composer global config --no-plugins allow-plugins.infection/extension-installer true$'
+logged php-run '^composer global exec infection -- .*--configuration=.*/infection\.json5$'
+
+check safety-passes 0 ./mutation.sh safety
+logged safety-php-allow-plugin '^composer global config --no-plugins allow-plugins.infection/extension-installer true$'
+logged safety-php-install '^composer global require .*infection/infection:[0-9.]+$'
+logged safety-php-run '^composer global exec infection -- .*--configuration=.*/infection-safety\.json5$'
+logged safety-ts-install '^npm install --no-save --no-package-lock @stryker-mutator/core@[0-9.]+ @stryker-mutator/vitest-runner@[0-9.]+$'
+logged safety-ts-run '^npx stryker run stryker-safety\.config\.json$'
+FAKE_EXIT_composer=1 check safety-php-below-floor 1 ./mutation.sh safety
+logged safety-ts-runs-after-php-failure '^npx stryker run stryker-safety\.config\.json$'
+FAKE_EXIT_npx=1 check safety-ts-below-floor 1 ./mutation.sh safety
 
 check no-target 2 ./mutation.sh
 check unknown-target 2 ./mutation.sh java
