@@ -244,9 +244,9 @@ final class CleanupTest extends TestCase {
 	/** @return array<string, array{array<string, bool>, string}> */
 	public static function refusedUnflaggedOptions(): array {
 		return [
-			'with --all' => [['--unflagged' => true, '--all' => true], '--unflagged cannot go with --all or --drop.'],
-			'with --drop' => [['--unflagged' => true, '--drop' => true], '--unflagged cannot go with --all or --drop.'],
-			'dry run alone' => [['--dry-run' => true], '--dry-run needs --all or --unflagged.'],
+			'with --all' => [['--unflagged' => true, '--all' => true], '--unflagged cannot go with --all, --drop or --non-photos.'],
+			'with --drop' => [['--unflagged' => true, '--drop' => true], '--unflagged cannot go with --all, --drop or --non-photos.'],
+			'dry run alone' => [['--dry-run' => true], '--dry-run needs --all, --unflagged or --non-photos.'],
 		];
 	}
 
