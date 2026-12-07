@@ -82,6 +82,31 @@ describe('useDeleteFlow: the run', () => {
 		expect(deleting.busy.value).toBe(false)
 	})
 
+	// spec: DELETE-002.44
+	it('counts a stopped resend after the permanent warning by its own photos only', async () => {
+		const { answer, pending } = held()
+		const { deleting, toasts } = flow(answer, ONE_PICTURE)
+		deleting.summarise([PAIR!, SINGLE!, OTHER!])
+		const first = deleting.confirm()
+		await flushPromises()
+		pending.shift()!()
+		await flushPromises()
+		pending.shift()!(Promise.resolve([[{ fileId: 4, result: 'tooLarge' }]]))
+		await flushPromises()
+		pending.shift()!(Promise.resolve([[{ fileId: 5, result: 'tooLarge' }]]))
+		await first
+		expect(deleting.dialog.value).toMatchObject({ kind: 'permanent' })
+
+		const resend = deleting.confirm()
+		await flushPromises()
+		deleting.stop()
+		pending.shift()!(Promise.resolve([[{ fileId: 4, result: 'deleted' }]]))
+		await resend
+
+		expect(toasts.at(-1)).toContain('Stopped: moved 1 of 2 photos to trash')
+		expect(deleting.run.value).toMatchObject({ phase: 'stopped', done: 1, total: 2 })
+	})
+
 	// spec: DELETE-002.47
 	it('says it is stalled after the stall timer fires and drops the note with the next answer', async () => {
 		const { answer, pending } = held()
