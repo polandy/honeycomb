@@ -71,3 +71,34 @@ export function moveReport(sent: readonly OrphanedSidecar[], answers: readonly O
 	const trashed = sent.filter(({ fileId }) => results.get(fileId) === 'trashed').length
 	return { trashed, skipped, notSent: sent.length - trashed - skipped.length }
 }
+
+/** A scan a reload cut off: where it began, the cursor to go on from and what it found so far (XMP-009.22). */
+export interface InterruptedScan {
+	readonly path: string
+	readonly cursor: string
+	readonly sidecars: readonly OrphanedSidecar[]
+}
+
+/**
+ *
+ */
+function isSidecar(value: unknown): value is OrphanedSidecar {
+	const each = value as Partial<OrphanedSidecar> | null
+	return typeof each === 'object' && each !== null && Number.isInteger(each.fileId) && typeof each.etag === 'string' && typeof each.path === 'string' && typeof each.size === 'number'
+}
+
+/** The record of an interrupted scan from its stored text; anything that is no scan is no record. */
+export function parseInterruptedScan(text: string | null): InterruptedScan | null {
+	if (text === null) {
+		return null
+	}
+	try {
+		const record = JSON.parse(text) as Partial<InterruptedScan> | null
+		if (record === null || typeof record.path !== 'string' || typeof record.cursor !== 'string' || !Array.isArray(record.sidecars) || !record.sidecars.every(isSidecar)) {
+			return null
+		}
+		return { path: record.path, cursor: record.cursor, sidecars: record.sidecars }
+	} catch {
+		return null
+	}
+}

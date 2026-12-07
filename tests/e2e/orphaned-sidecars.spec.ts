@@ -26,7 +26,7 @@ test('opens from the navigation, lists the orphaned sidecars and moves them to t
 	await expect(page.locator('.orphaned-sidecars__folder summary')).toHaveText([new RegExp(`^/${folder} – 1 sidecar, `)])
 	await page.getByRole('button', { name: 'Move 1 sidecar to trash' }).click()
 
-	await expect(page.getByText(/^Moved 1 sidecar to trash · .* freed$/)).toBeVisible()
+	await expect(page.locator('#app-content-vue').getByText(/^Moved 1 sidecar to trash · .* freed$/)).toBeVisible()
 	await expect(page.getByRole('link', { name: 'Open trash bin' })).toBeVisible()
 	await trashEntry(page, `${folder}/IMG_0002.CR2.xmp`)
 	await etagOf(page, `${folder}/IMG_0001.xmp`)

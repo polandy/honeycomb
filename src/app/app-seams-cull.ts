@@ -11,8 +11,9 @@ import type { MoveApi } from '../move/move-flow-context.ts'
 import type { LookupSeries, SaveSeries } from '../series/stored-series-run.ts'
 import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
+import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, imageUrl, listMissingVisualHashes, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes } from '../api/index.ts'
+import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, imageUrl, listMissingVisualHashes, listOrphanedSidecars, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes, trashOrphanedSidecars } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
@@ -37,6 +38,8 @@ export interface CullSeams {
 	saveQualityValues?: SaveQualityValues
 	/** The hashes of the Similarity run over the chosen folders (SERIES-004). */
 	similarityHashes?: HashRunSeams
+	/** The server calls of the orphaned sidecars scan and trash (XMP-009). */
+	orphanedSidecars?: OrphanedSidecarApi
 	flags?: FlagApi
 	lookupSeries?: LookupSeries
 	saveSeries?: SaveSeries
@@ -55,6 +58,7 @@ export const CULL_SEAMS = {
 	measureImage: measureInWorkers(HASH_WORKERS, imageUrl),
 	saveQualityValues,
 	similarityHashes: (): HashRunSeams => ({ listMissing: listMissingVisualHashes, hash: hashInWorkers(HASH_WORKERS, imageUrl), save: saveVisualHashes, wait: waitSeconds(browserSchedule), workers: HASH_WORKERS.size }),
+	orphanedSidecars: (): OrphanedSidecarApi => ({ scan: listOrphanedSidecars, trash: trashOrphanedSidecars, wait: waitSeconds(browserSchedule), now: () => performance.now() }),
 	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,

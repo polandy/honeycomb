@@ -101,7 +101,7 @@ describe('JobsIndicator', () => {
 
 		expect(button(wrapper, 'Pause')).toBeUndefined()
 		expect(button(wrapper, 'Stop')).toBeDefined()
-		expect(wrapper.text()).toContain('Moving to trash · 120 · Running')
+		expect(wrapper.text()).toContain(`Moving to trash · 120 · ${MARK}Running`)
 		expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBeUndefined()
 	})
 

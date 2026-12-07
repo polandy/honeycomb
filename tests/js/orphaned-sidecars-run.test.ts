@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { OrphanedSidecar, OrphanedSidecarAnswer } from '../../src/logic/orphaned-sidecars.ts'
 
 import { flushPromises } from '@vue/test-utils'
@@ -235,7 +236,7 @@ describe('useOrphanedSidecars: the scan', () => {
 		expect(run.interrupted.value).toMatchObject({ path: '/P', cursor: '/' })
 		expect(run.status.value).toBe('idle')
 		expect(run.job.row()).toMatchObject({ title: 'Sidecar scan', status: 'stopped', done: 1, total: null })
-		run.resumeInterrupted()
+		void run.resumeInterrupted()
 		await flushPromises()
 
 		expect(after.scan.mock.calls).toEqual([['/P', '/']])

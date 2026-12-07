@@ -10,6 +10,15 @@ import OrphanedSidecarsView from '../../../src/components/OrphanedSidecarsView.v
 import { useOrphanedSidecars } from '../../../src/trash/orphaned-sidecars-run.ts'
 import { fakeStorage } from '../app-cull.ts'
 
+/** A promise settled by hand, so a test holds a request in flight. */
+function gate<T>() {
+	let settle!: (value: T) => void
+	const promise = new Promise<T>((resolve) => {
+		settle = resolve
+	})
+	return { promise, settle }
+}
+
 vi.mock('../../../src/shared/logger.ts', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 
 const sidecar = (fileId: number, path: string, size: number): OrphanedSidecar => ({ fileId, etag: `etag-${fileId}`, path, size })
@@ -113,10 +122,18 @@ describe('OrphanedSidecarsView', () => {
 	// spec: XMP-009.21
 	it('pauses the scan, resumes it and stops it into a list it keeps', async () => {
 		const fake = seams()
+		const held = gate<void>()
+		const page = fake.scan.getMockImplementation()!
+		fake.scan.mockImplementationOnce(async (path, cursor) => {
+			await held.promise
+			return page(path, cursor)
+		})
 		const { wrapper, run } = mountView(fake)
 		await wrapper.findComponent(FolderTree).vm.$emit('toggle', '/Photos')
 		void run.scan('/Photos')
+		await wrapper.vm.$nextTick()
 		await button(wrapper, 'Pause')!.trigger('click')
+		held.settle()
 		await flushPromises()
 
 		expect(run.status.value).toBe('paused')
@@ -209,7 +226,7 @@ describe('OrphanedSidecarsView', () => {
 		expect(fake.trash).toHaveBeenCalledTimes(1)
 		await button(wrapper, 'Retry')!.trigger('click')
 		await flushPromises()
-		expect(fake.trash.mock.calls[1]![0]).toHaveLength(75)
+		expect(fake.trash.mock.calls.slice(1).flatMap(([sent]) => sent)).toHaveLength(75)
 		expect(wrapper.text()).toContain('Moved 100 sidecars to trash')
 	})
 
