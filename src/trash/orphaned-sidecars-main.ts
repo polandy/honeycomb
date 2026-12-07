@@ -9,6 +9,7 @@ import { logger } from '../shared/logger.ts'
 import { installUnexpectedToast } from '../shared/unexpected-toast.ts'
 
 const roots = await loadLibraryRoots()
-const app = createApp(OrphanedSidecarsPage, { seams: { scan: listOrphanedSidecars, trash: trashOrphanedSidecars }, listFolders, roots, navigation: browserPageNavigation })
+const protectedOriginals = document.getElementById('honeycomb-orphaned-sidecars')?.dataset.protectOriginals === 'true'
+const app = createApp(OrphanedSidecarsPage, { seams: { scan: listOrphanedSidecars, trash: trashOrphanedSidecars }, listFolders, roots, navigation: browserPageNavigation, protectedOriginals })
 installUnexpectedToast(app, logger)
 app.mount('#honeycomb-orphaned-sidecars')
