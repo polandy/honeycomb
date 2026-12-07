@@ -24,9 +24,9 @@ retention time or sooner when space runs short, and to keep a backup. Confirming
 member and sidecar of each picture to the trash endpoint. The pictures that went leave the listing
 and the loupe; a toast says what was freed. Failed files end in the delete report, with a reason
 per file, *Close* and *Try failed files again*. Deleting is not undone by `Ctrl+Z`; the trash bin
-restores. A delete, a *Remove RAWs* and a retry send at most 50 pictures and 500 files per
-request, starting with 5 and doubling, one request after another; the held confirm button names
-the running step and the dialog shows how many photos were sent (ADR 0029).
+restores. A delete, a *Remove RAWs* and a retry send at most 10 pictures and 500 files per
+request, starting with 1 and doubling, up to 3 requests at once; the held confirm button names
+the running step and the dialog shows how many photos were answered (ADR 0029).
 
 **Files the trash bin would not keep** (ADR 0036). When the answer refuses files as `noTrashBin`
 or `tooLarge`, a warning opens before the report or the toast: *N files will be deleted
@@ -141,11 +141,12 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 
 - **Given** a delete of more pictures than one request carries
 - **When** the user confirms
-- **Then** the first request carries at most 5 whole pictures and each next one twice as many, up
-  to 50 pictures and 500 files, a picture never spans two requests, and the next is sent when the
-  last is answered; the confirm button is held and reads *Checking the photos…* while the waiting
-  sidecars are written and the photos checked, then *Moving to trash…*, and the dialog shows how
-  many of the photos that passed were sent until the last answer arrives
+- **Then** the first request carries 1 whole picture and each next one twice as many, up to 10
+  pictures and 500 files, a picture never spans two requests, and at most 3 requests are in flight,
+  the next sent when one is answered; the confirm button is held and reads *Checking the photos…*
+  while the waiting sidecars are written and the photos checked, then *Moving to trash…*, and the
+  dialog shows how many of the photos that passed were answered, rising with each answer, until
+  the last answer arrives
 
 ### DELETE-002.14 – A later request fails
 
@@ -341,6 +342,23 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** the dialog lists them with their reasons and says *Permanent deletion is turned off by the
   administrator.*; there is no *Delete permanently* button, only *Close*
 
+### DELETE-002.40 – Parallel requests stay bounded
+
+- **Given** a delete of more pictures than three requests carry
+- **When** the user confirms
+- **Then** no more than 3 trash requests are ever in flight at once, every picture is sent exactly
+  once, and the count of answered photos rises as each request answers, in whatever order they
+  answer
+
+### DELETE-002.41 – A failure among parallel requests
+
+- **Given** a delete whose requests run in parallel
+- **When** one request fails while others are in flight
+- **Then** no further request is sent, the requests in flight are waited for and what they trashed
+  is kept and leaves the grid, the files of every failed request are listed as failed (as *No
+  answer in time* when any of them timed out), and those of the requests never sent as *Not sent*;
+  no picture is lost from the report
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -371,3 +389,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-11-29 | A reject tile frames in the element error colour, 3:1 against the dialog (.30) |
 | 2026-12-04 | Neutral tile frame, reason and kind counts on a tile, solid destructive button (.30, .35, .36; review 2026-12-02 D8) |
 | 2026-12-05 | Protected originals hide the delete and map a `protected` answer (.37, .38, ADR 0079, arch review H02b) |
+| 2026-12-07 | Requests start at 1 picture, double up to 10 and run 3 at once, so the count moves within a second and a large delete takes less time (.13, .40, .41, ADR 0029) |
