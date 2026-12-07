@@ -149,3 +149,19 @@ definition itself (a `const` that is exported, named `UPPER_SNAKE_CASE` or ends 
 definition still counts, so the same value elsewhere is reported. Vue templates are not read, so
 CSS class names there stay. The rule warns until the cleanup tasks remove the findings; then it
 becomes an error.
+
+## module-mocks
+
+Why: `vi.mock` and `vi.doMock` couple a test to an import path and let it pass against code that no
+longer exists. In `tests/` both are errors; inject the dependency and pass a fake, as
+`tests/js/cull-flow.flag-sync.test.ts` does with `cullWith`.
+
+```ts
+vi.mock('../../src/api/files.ts', () => ({ list: vi.fn() })) // bad
+const cull = cullWith({ list: async () => ENTRIES }) // good: the dependency is a parameter
+```
+
+The existing calls sit in `eslint-suppressions.json` (ESLint bulk suppressions, rule
+`no-restricted-syntax`), which may only shrink; `scripts/assertion-baseline.sh` fails when it grows
+against `origin/main`. After removing a mock run `npx eslint --prune-suppressions`; never run
+`--suppress-all` to hide a new one.

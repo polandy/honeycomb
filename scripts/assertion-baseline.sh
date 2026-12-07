@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Fails when eslint-suppressions.json grows against the base branch: the type-assertion baseline may only shrink (docs/dev/lint-rules.md#plain-assertion).
+# Fails when eslint-suppressions.json grows against the base branch: the type-assertion and module-mock baseline may only shrink (docs/dev/lint-rules.md#plain-assertion, #module-mocks).
 # BASELINE and BASE_FILE (a file; default: the base ref's copy) are the test seams.
 set -uo pipefail
 
@@ -29,7 +29,10 @@ for (const [file, rules] of Object.entries(now)) {
 	}
 }
 for (const line of grown) {
-	console.log(`${line}; the baseline may only shrink. Fix the cast or give it a same-line "// cast: <reason>" instead of baselining it`)
+	const advice = line.includes("no-restricted-syntax")
+		? "Inject the dependency and pass a fake instead of a new vi.mock (docs/dev/lint-rules.md#module-mocks)"
+		: "Fix the cast or give it a same-line \"// cast: <reason>\" instead of baselining it"
+	console.log(`${line}; the baseline may only shrink. ${advice}`)
 }
 process.exit(grown.length ? 1 : 0)
 ' "$base" "$BASELINE"
