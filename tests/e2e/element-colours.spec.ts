@@ -6,7 +6,7 @@ import { SCHEMES } from './a11y.ts'
 import { contrast, style, surface } from './contrast.ts'
 import { cullFolder, E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { logIn, occ } from './server.ts'
+import { leavePage, logIn, occ } from './server.ts'
 import { openStatistics } from './statistics.ts'
 
 // WCAG 1.4.11: a part of a graphic needs 3:1 against what it stands on; WCAG 1.4.3: text 4.5:1.
@@ -63,6 +63,10 @@ test.describe('as a user with two Immich connections', () => {
 
 	test.beforeAll(() => {
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+	})
+
+	test.afterEach(async ({ page }) => {
+		await leavePage(page)
 	})
 
 	test.afterAll(() => {
