@@ -3,6 +3,7 @@
 // @vitest-environment happy-dom
 import type { Settings } from '../../../src/logic/settings.ts'
 
+import { setLanguage } from '@nextcloud/l10n'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import MoveSettings from '../../../src/components/MoveSettings.vue'
@@ -52,6 +53,16 @@ describe('MoveSettings', () => {
 		await radioOf(wrapper, 'By job').find('input').setValue(true)
 
 		expect(updates(wrapper)).toEqual([[{ moveTemplate: BY_JOB }]])
+	})
+
+	// spec: MOVE-001.19
+	it('previews the month name in the user\'s language', () => {
+		setLanguage('de')
+		try {
+			expect(previewRows(mountSection({ moveTemplate: '{date:%B:lower}.{ext}' }))[0]).toContain('november.JPG')
+		} finally {
+			setLanguage('en')
+		}
 	})
 
 	// spec: SETTINGS-001.19

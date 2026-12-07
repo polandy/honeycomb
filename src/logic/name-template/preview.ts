@@ -52,14 +52,14 @@ export const SAMPLE_PICTURES: readonly SamplePicture[] = [
 ]
 
 /** The template rendered on the samples in order, suffixed as one move would (`docs/dev/plan.md` Moving pictures). */
-export function templatePreview(text: string): TemplatePreview {
+export function templatePreview(text: string, language: string): TemplatePreview {
 	const parsed = parseNameTemplate(text)
 	if (!parsed.ok) {
 		return parsed
 	}
 	const parts: TemplatePart[] = [...parsed.template.folders.flat(), ...parsed.template.name]
 	const uses = (kind: TemplatePart['kind']) => parts.some((part) => part.kind === kind)
-	const rendered = SAMPLE_PICTURES.map((each, index) => renderPicture(parsed.template, each.facts, each.files, { jobCode: SAMPLE_JOB_CODE, sequence: index + 1 }))
+	const rendered = SAMPLE_PICTURES.map((each, index) => renderPicture(parsed.template, each.facts, each.files, { jobCode: SAMPLE_JOB_CODE, language, sequence: index + 1 }))
 	const suffixes = collisionSuffixes(rendered.map((each) => each.files))
 	const rows = SAMPLE_PICTURES.map((each, index): PreviewRow => {
 		const picture = rendered[index]!
