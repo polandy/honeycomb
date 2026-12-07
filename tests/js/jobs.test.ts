@@ -9,7 +9,7 @@ import { useJobs } from '../../src/shared/jobs.ts'
 /** A job of `kind` whose row the test sets. */
 function fakeJob(kind: JobKind, row: JobRow | null = null) {
 	const shown = shallowRef<JobRow | null>(row)
-	return { shown, job: { kind, row: () => shown.value, pause: vi.fn(), resume: vi.fn(), stop: vi.fn(), dismiss: vi.fn(() => { shown.value = null }) } }
+	return { shown, job: { kind, row: () => shown.value, pause: vi.fn(), resume: vi.fn(), stop: vi.fn(), dismiss: vi.fn(() => (shown.value = null)) } }
 }
 
 const running = (title: string): JobRow => ({ title, status: 'running', done: 2, total: 10, detail: '' })

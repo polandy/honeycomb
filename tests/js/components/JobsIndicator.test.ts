@@ -19,7 +19,7 @@ function setUp(rows: Partial<Record<JobKind, JobRow>>) {
 	const jobs = useJobs()
 	const controls = Object.entries(rows).map(([kind, row]) => {
 		const shown = shallowRef<JobRow | null>(row)
-		const job = { kind: kind as JobKind, row: () => shown.value, pause: vi.fn(), resume: vi.fn(), stop: vi.fn(), dismiss: vi.fn(() => { shown.value = null }) }
+		const job = { kind: kind as JobKind, row: () => shown.value, pause: vi.fn(), resume: vi.fn(), stop: vi.fn(), dismiss: vi.fn(() => (shown.value = null)) }
 		jobs.register(job)
 		return job
 	})
@@ -45,7 +45,7 @@ describe('JobsIndicator', () => {
 
 	// spec: APP-001.32
 	it('shows Background jobs with a spinner and the count of running jobs on the desktop', () => {
-		const { jobs } = setUp({ 'similarity': row('running'), 'orphaned-sidecars': { ...row('done'), title: 'Orphaned sidecars' } })
+		const { jobs } = setUp({ similarity: row('running'), 'orphaned-sidecars': { ...row('done'), title: 'Orphaned sidecars' } })
 		const wrapper = mountIndicator(jobs)
 
 		expect(wrapper.find('[data-jobs-trigger]').text()).toContain(`${MARK}Background jobs`)
@@ -69,7 +69,7 @@ describe('JobsIndicator', () => {
 
 		const rows = wrapper.findAll('[data-job-row]')
 		expect(rows).toHaveLength(1)
-		expect(rows[0]!.text()).toContain(`${MARK}Similarity`)
+		expect(rows[0]!.text()).toContain('Similarity')
 		expect(rows[0]!.text()).toContain('2,423')
 		expect(rows[0]!.text()).toContain('3,550')
 		expect(rows[0]!.text()).toContain('folder 2 of 2')

@@ -19,7 +19,7 @@ for (const { path, title, column, back: backRole } of PAGES) {
 		test(`${title} shares one centred column with its title row at ${width} px ${WEBKIT}`, async ({ page }) => {
 			await page.setViewportSize({ width, height: HEIGHT })
 			await page.goto(`/index.php/apps/honeycomb/${path}`)
-			const row = page.locator('.page-title-row')
+			const row = page.locator('.page-title-row:visible')
 			const back = row.getByRole(backRole, { name: 'Back to the cull' })
 			await expect(back).toBeVisible()
 

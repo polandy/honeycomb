@@ -45,16 +45,27 @@ export type HashRunStatus = 'idle' | 'running' | 'pausing' | 'paused' | 'cancell
 /** Why a run paused by itself: a save or a page of missing hashes failed. */
 export type HashRunProblem = 'save' | 'page'
 
-/** A pausable run that hashes the missing pictures below a folder in workers and saves them in batches, a failure never twice (SERIES-004). */
+/** The hash counts of one folder of a run, and whether its pages were asked for (SERIES-004.31). */
+export interface HashRunFolder {
+	readonly path: string
+	readonly found: number
+	readonly hashed: number
+	readonly failed: number
+	readonly listed: boolean
+	readonly started: boolean
+}
+
+/** A pausable run that hashes the missing pictures below folders, one folder after the other, in workers and saves them in batches, a failure never twice (SERIES-004). */
 export function useHashRun(seams: HashRunSeams) {
 	const saveBatch = seams.saveBatch ?? HASH_RUN_SAVE_BATCH
 	const status = ref<HashRunStatus>('idle')
 	const problem = ref<HashRunProblem | null>(null)
-	const listed = ref(false)
 	const waiting = ref<number | null>(null)
-	const states = shallowRef(new Map<number, { picture: MissingPicture, state: HashState }>())
+	const states = shallowRef(new Map<number, { picture: MissingPicture, state: HashState, folder: number }>())
+	const paths = shallowRef<readonly string[]>([])
+	const folderIndex = ref(0)
+	const folderCounts = shallowRef<{ found: number, hashed: number, failed: number }[]>([])
 	let run = 0
-	let folder = ''
 	let cursor = ''
 	let queue: MissingPicture[] = []
 	let next = 0
@@ -66,19 +77,30 @@ export function useHashRun(seams: HashRunSeams) {
 
 	const counts = ref({ hashed: 0, failed: 0, total: 0 })
 	const progress = computed(() => hashProgressOf(counts.value, problem.value === 'save'))
+	const listed = computed(() => folderIndex.value >= paths.value.length)
+	const folders = computed<HashRunFolder[]>(() => paths.value.map((path, index) => ({
+		path,
+		...folderCounts.value[index]!,
+		listed: index < folderIndex.value,
+		started: index <= folderIndex.value,
+	})))
 	const failedPaths = computed(() => [...states.value.values()].filter((each) => each.state === 'failed').map((each) => each.picture.path))
 
 	/** Sets the state of one picture and lets the progress know. */
 	function mark(fileId: PictureId, state: HashState) {
 		const picture = states.value.get(fileId)!
+		const ofFolder = folderCounts.value[picture.folder]!
 		if (picture.state !== 'pending') {
 			counts.value[picture.state]--
+			ofFolder[picture.state]--
 		}
 		picture.state = state
 		if (state !== 'pending') {
 			counts.value[state]++
+			ofFolder[state]++
 		}
 		counts.value = { ...counts.value }
+		folderCounts.value = [...folderCounts.value]
 		triggerRef(states)
 	}
 
@@ -113,16 +135,20 @@ export function useHashRun(seams: HashRunSeams) {
 	async function loadPage(of: number) {
 		loading = true
 		try {
-			const page = await seams.listMissing(folder, cursor)
+			const folder = folderIndex.value
+			const page = await seams.listMissing(paths.value[folder]!, cursor)
 			if (of !== run) {
 				return
 			}
-			page.pictures.forEach((picture) => states.value.set(picture.fileId, { picture, state: 'pending' }))
+			page.pictures.forEach((picture) => states.value.set(picture.fileId, { picture, state: 'pending', folder }))
 			counts.value = { ...counts.value, total: states.value.size }
+			folderCounts.value = folderCounts.value.map((each, index) => (index === folder ? { ...each, found: each.found + page.pictures.length } : each))
 			triggerRef(states)
 			queue.push(...page.pictures)
-			cursor = page.nextCursor ?? cursor
-			listed.value = page.nextCursor === null
+			cursor = page.nextCursor ?? ''
+			if (page.nextCursor === null) {
+				folderIndex.value++
+			}
 		} catch (error) {
 			logger.warn('Could not load the photos without a visual hash', { error, cursor })
 			if (of === run) {
@@ -186,10 +212,12 @@ export function useHashRun(seams: HashRunSeams) {
 		}
 	}
 
-	/** Starts afresh with the missing hashes below `path`; work of an earlier run is dropped. */
-	function start(path: string) {
+	/** Starts afresh with the missing hashes below each of `folders`; work of an earlier run is dropped. */
+	function start(folders: readonly string[]) {
 		run++
-		folder = path
+		paths.value = [...folders]
+		folderIndex.value = 0
+		folderCounts.value = folders.map(() => ({ found: 0, hashed: 0, failed: 0 }))
 		cursor = ''
 		queue = []
 		next = 0
@@ -200,7 +228,6 @@ export function useHashRun(seams: HashRunSeams) {
 		cancelling = false
 		problem.value = null
 		waiting.value = null
-		listed.value = false
 		states.value = new Map()
 		counts.value = { hashed: 0, failed: 0, total: 0 }
 		status.value = 'running'
@@ -225,14 +252,14 @@ export function useHashRun(seams: HashRunSeams) {
 		}
 	}
 
-	/** Goes on from where the run paused, and sends a failed save again. */
+	/** Goes on from where the run paused or is pausing, and sends a failed save again; a stop stays. */
 	function resume() {
-		if (status.value === 'paused') {
+		if (status.value === 'paused' || (status.value === 'pausing' && !cancelling)) {
 			problem.value = null
 			status.value = 'running'
 			pump()
 		}
 	}
 
-	return { status, problem, waiting, progress, listed, failedPaths, start, pause, resume, cancel }
+	return { status, problem, waiting, progress, listed, folders, failedPaths, start, pause, resume, cancel }
 }

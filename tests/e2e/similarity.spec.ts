@@ -24,7 +24,7 @@ test('computes the missing hashes of a folder tree in workers and stores them', 
 		return answer.json() as Promise<{ pictures: { path: string }[], nextCursor: string | null }>
 	}
 	expect((await missing()).pictures.map((picture) => picture.path)).toEqual([`/${folder}/2026/IMG_0002.jpg`, `/${folder}/IMG_0001.jpg`])
-	await page.reload()
+	await page.goto('/index.php/apps/honeycomb/similarity')
 
 	await page.getByRole('treeitem', { name: folder }).click()
 	await page.getByRole('button', { name: 'Start' }).click()
@@ -45,7 +45,7 @@ test('measures the sharpness of the series members of a folder tree once their h
 	await upload(page, `${folder}/Burst/IMG_0001.jpg`, withCaptureTime(SOFT, '2026:11:10 10:00:00'))
 	await upload(page, `${folder}/Burst/IMG_0002.jpg`, withCaptureTime(SHARP, '2026:11:10 10:00:01'))
 	await upload(page, `${folder}/IMG_0003.jpg`, withCaptureTime(JPEG, '2026:11:10 12:00:00'))
-	await page.reload()
+	await page.goto('/index.php/apps/honeycomb/similarity')
 	const saved = page.waitForResponse((response) => response.url().endsWith('/api/v1/quality-values') && response.request().method() === 'PUT' && response.ok())
 
 	await page.getByRole('treeitem', { name: folder }).click()
@@ -71,7 +71,7 @@ test('keeps the run going while the cull is shown and back in the view', async (
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:00'))
 	await upload(page, `${folder}/IMG_0002.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:10'))
-	await page.reload()
+	await page.goto('/index.php/apps/honeycomb/similarity')
 	const navigation = page.getByRole('navigation', { name: 'honeycomb navigation' })
 
 	await page.getByRole('treeitem', { name: folder }).click()

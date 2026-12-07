@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CullTagsApi } from '../cull/cull-tags.ts'
 import type { FlagApi } from '../cull/flags-api.ts'
+import type { HashRunSeams } from '../hashes/hash-run.ts'
 import type { MeasureImage, SaveQualityValues } from '../hashes/quality-values.ts'
 import type { HashImage, SaveVisualHashes } from '../hashes/visual-hashes.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
@@ -11,11 +12,12 @@ import type { LookupSeries, SaveSeries } from '../series/stored-series-run.ts'
 import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 
-import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, imageUrl, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes } from '../api/index.ts'
+import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, imageUrl, listMissingVisualHashes, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
 import { hashInWorkers } from '../hashes/visual-hashes.ts'
+import { waitSeconds } from '../logic/retry-after.ts'
 import { lookupSeries, saveSeries } from '../series/series-api.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { browserNow } from '../sidecars/sidecar-flow.ts'
@@ -33,6 +35,8 @@ export interface CullSeams {
 	saveVisualHashes?: SaveVisualHashes
 	measureImage?: MeasureImage
 	saveQualityValues?: SaveQualityValues
+	/** The hashes of the Similarity run over the chosen folders (SERIES-004). */
+	similarityHashes?: HashRunSeams
 	flags?: FlagApi
 	lookupSeries?: LookupSeries
 	saveSeries?: SaveSeries
@@ -50,6 +54,7 @@ export const CULL_SEAMS = {
 	saveVisualHashes,
 	measureImage: measureInWorkers(HASH_WORKERS, imageUrl),
 	saveQualityValues,
+	similarityHashes: (): HashRunSeams => ({ listMissing: listMissingVisualHashes, hash: hashInWorkers(HASH_WORKERS, imageUrl), save: saveVisualHashes, wait: waitSeconds(browserSchedule), workers: HASH_WORKERS.size }),
 	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,

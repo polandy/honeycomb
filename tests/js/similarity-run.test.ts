@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { MissingPage, MissingPicture } from '../../src/hashes/hash-run.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Sharpness } from '../../src/logic/sharpness.ts'

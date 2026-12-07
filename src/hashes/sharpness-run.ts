@@ -29,14 +29,14 @@ function candidateMembers(entries: readonly ListingEntry[], settings: PairingSet
 	return seriesCandidates(pictures, (picture) => currentHash(imageMember(picture))).flat().map(imageMember)
 }
 
-/** A pausable pass that measures the series candidates of a folder tree without a current sharpness (SERIES-004.17–.21). */
+/** A pausable pass that measures the series candidates of folder trees without a current sharpness (SERIES-004.17–.21). */
 export function useSharpnessRun(seams: SharpnessRunSeams) {
 	const status = ref<SharpnessRunStatus>('idle')
 	const problem = ref(false)
 	const members = shallowRef<readonly ListingEntry[]>([])
 	const quality = useQualityValues(seams, () => members.value, () => status.value === 'running')
 	let run = 0
-	let folder = ''
+	let folders: readonly string[] = []
 	let listed = false
 	let listing = false
 
@@ -58,9 +58,11 @@ export function useSharpnessRun(seams: SharpnessRunSeams) {
 	async function list(of: number) {
 		listing = true
 		try {
-			const [entries, settings] = await Promise.all([seams.listTree(folder), seams.pairing()])
+			const [trees, settings] = await Promise.all([Promise.all(folders.map((path) => seams.listTree(path))), seams.pairing()])
 			if (of === run) {
-				members.value = candidateMembers(entries, settings).filter((member) => quality.stateOf(member) === 'pending')
+				const candidates = trees.flatMap((entries) => candidateMembers(entries, settings))
+				// A photo listed under two folders is measured once.
+				members.value = candidates.filter((member, index) => quality.stateOf(member) === 'pending' && candidates.findIndex((each) => each.fileId === member.fileId) === index)
 				listed = true
 			}
 		} catch (error) {
@@ -77,10 +79,10 @@ export function useSharpnessRun(seams: SharpnessRunSeams) {
 		}
 	}
 
-	/** Lists the tree below `path` afresh and measures its series members. */
-	function start(path: string) {
+	/** Lists the trees below `paths` afresh and measures their series members. */
+	function start(paths: readonly string[]) {
 		run++
-		folder = path
+		folders = paths
 		members.value = []
 		listed = false
 		listing = false

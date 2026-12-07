@@ -245,14 +245,15 @@ describe('useSharpnessRun', () => {
 	// spec: SERIES-004.33
 	it('lists every chosen folder tree and measures their series together', async () => {
 		const trees: Record<string, readonly ListingEntry[]> = { '/P': TREE.slice(0, 3), '/Q': [listingEntry(7, '/Q/F.JPG', { captureTime: 900 }), listingEntry(8, '/Q/G.JPG', { captureTime: 901 })] }
-		const { fake, measures } = seams(TREE, { listTree: vi.fn(async (path: string) => trees[path]!) })
+		const listTree = vi.fn(async (path: string) => trees[path]!)
+		const { fake, measures } = seams(TREE, { listTree })
 		const run = useSharpnessRun(fake)
 
 		run.start(['/P', '/Q'])
 		await flushPromises()
 		await measureAll(measures)
 
-		expect(fake.listTree.mock.calls).toEqual([['/P'], ['/Q']])
+		expect(listTree.mock.calls).toEqual([['/P'], ['/Q']])
 		expect(fileIds(measures).sort((a, b) => a - b)).toEqual([1, 2, 7, 8])
 		expect(run.progress.value).toEqual({ total: 4, measured: 4, failed: 0 })
 		expect(run.status.value).toBe('done')

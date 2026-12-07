@@ -1,9 +1,9 @@
+import type { Folder } from '../../../src/api/index.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { MissingPicture } from '../../../src/hashes/hash-run.ts'
 import type { SharpnessRunSeams } from '../../../src/hashes/sharpness-run.ts'
-import type { Folder } from '../../../src/api/index.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { Sharpness } from '../../../src/logic/sharpness.ts'
 import type { StoredVisualHash } from '../../../src/logic/visual-hash.ts'
@@ -15,9 +15,9 @@ import SimilarityView from '../../../src/components/SimilarityView.vue'
 import { SIMILARITY_RUN_KEY, useSimilarityRun } from '../../../src/hashes/similarity-run.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { RateLimitedError } from '../../../src/logic/retry-after.ts'
+import { fakeStorage } from '../app-cull.ts'
 import { deferred } from '../hash-run-fakes.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
-import { fakeStorage } from '../app-cull.ts'
 
 vi.mock('../../../src/shared/logger.ts', () => ({ logger: { warn: vi.fn() } }))
 

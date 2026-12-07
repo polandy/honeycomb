@@ -13,7 +13,6 @@ use OCP\App\IAppManager;
 /** Names the built script of a page entry, whose content hash busts the browser cache (ADR 0033). */
 final class ScriptManifest {
 	public const string MAIN = 'main';
-	public const string SIMILARITY = 'similarity';
 	public const string STATISTICS = 'statistics';
 	public const string ORPHANED_SIDECARS = 'orphaned-sidecars';
 	/** Written by the build: entry name => script name. */

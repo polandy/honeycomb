@@ -10,8 +10,12 @@ import FolderTree from '../../src/components/FolderTree.vue'
 import GridNotices from '../../src/components/GridNotices.vue'
 import SimilarityView from '../../src/components/SimilarityView.vue'
 import { targetHash } from '../../src/logic/cull-location.ts'
-import { mountApp, openCull } from './app-cull.ts'
+import { mountApp, openCull, SET } from './app-cull.ts'
 import { pictures } from './hash-run-fakes.ts'
+import { listingEntry } from './logic/listing-entries.ts'
+
+/** Two shots a second apart, which the grid hashes while no Similarity run goes. */
+const SHOTS = [listingEntry(1, '/Trip/IMG_1.JPG', { captureTime: 0 }), listingEntry(2, '/Trip/IMG_2.JPG', { captureTime: 1 })]
 
 /** Hash-run seams whose first folder lists one photo and whose hash waits for good. */
 function similarityHashes() {
@@ -28,7 +32,7 @@ function similarityHashes() {
 async function openApp(hash = '', hashes = similarityHashes()) {
 	const hashImage = vi.fn(() => new Promise<string>(() => {}))
 	const written: string[] = []
-	const mounted = mountApp({ hashImage, similarityHashes: hashes, location: { read: () => hash, write: (next: string) => written.push(next) } })
+	const mounted = mountApp({ hashImage, similarityHashes: hashes, listFolders: async () => [], location: { read: () => hash, write: (next: string) => written.push(next) } })
 	await flushPromises()
 	return { ...mounted, hashImage, hashes, written }
 }
@@ -63,7 +67,7 @@ describe('App: the Similarity view', () => {
 
 		expect(wrapper.findComponent(SimilarityView).exists()).toBe(false)
 		expect(hashes.hash).toHaveBeenCalledTimes(1)
-		expect(wrapper.findComponent(AppNavigation).props('jobs').rows.value.map((row: { status: string }) => row.status)).toEqual(['running'])
+		expect(wrapper.findComponent(AppNavigation).props('jobs')!.rows.value.map((row: { status: string }) => row.status)).toEqual(['running'])
 	})
 
 	// spec: SERIES-003.33
@@ -71,7 +75,7 @@ describe('App: the Similarity view', () => {
 		const { wrapper, hashImage } = await openApp()
 		await startRun(wrapper)
 		wrapper.findComponent(SimilarityView).vm.$emit('back')
-		await openCull(wrapper)
+		await openCull(wrapper, SET, SHOTS)
 
 		expect(hashImage).not.toHaveBeenCalled()
 		expect(wrapper.findComponent(GridNotices).props('hashesPaused')).toBe(true)
@@ -80,7 +84,7 @@ describe('App: the Similarity view', () => {
 	// spec: SERIES-003.33
 	it('lets the grid compare its photos while no Similarity run goes', async () => {
 		const { wrapper, hashImage } = await openApp()
-		await openCull(wrapper)
+		await openCull(wrapper, SET, SHOTS)
 
 		expect(hashImage).toHaveBeenCalled()
 		expect(wrapper.findComponent(GridNotices).props('hashesPaused')).toBe(false)

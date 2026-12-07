@@ -1136,9 +1136,9 @@ honeycomb/
 │   ├── cull/                   the cull's state as one composable (`cull-flow.ts`); no Pinia, no store
 │   ├── folders/, grid/, loupe/, series/, hashes/, move/, trash/, sidecars/, settings/,
 │   │   statistics/, immich/    one domain folder each; an entry point beside its page
-│   │                           (`hashes/similarity-main.ts`, ...); `eslint.config.mjs` lists which
+│   │                           (`statistics/statistics-main.ts`, ...); `eslint.config.mjs` lists which
 │   │                           folder may import which (ADR 0059)
-├── templates/                  `main.php` mounts the cull app, `similarity.php` the other page
+├── templates/                  `main.php` mounts the cull app, the others a page each
 ├── tests/php/, tests/js/       PHPUnit, Vitest
 ├── tests/e2e/                  Playwright against a Nextcloud container
 ├── tests/fixtures/             test vectors, shared with Framehive where they overlap
