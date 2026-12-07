@@ -287,9 +287,20 @@ never stores, shows or logs a key.
   answer of `500` or more stays `unreachable`, never asked again), a `400` to an update is `502`
   `rejected`, a `404` to an update and a `400` to a trash or restore stay `unknown-asset`
 
+### IMMICH-001.32 – An answer above the limit is cut off
+
+- **Given** an Immich answering a JSON call or an image with a body over 10 MiB, announced by its
+  `Content-Length` or not, even an endless one
+- **When** the client reads the answer
+- **Then** it is read as a stream in chunks of 64 KiB and the client stops as soon as the limit is
+  passed (at most the limit and one chunk read), or before reading when `Content-Length` is above
+  it, and fails as `502` `version`; a body of exactly 10 MiB is accepted; a stream that breaks
+  mid-way is `unreachable`
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | An answer is read as a stream and cut off at the limit (.32) |
 | 2026-12-04 | Errors `busy` and `rejected`, a short bounded retry (.31, review 2026-12-02 I2) |
 | 2026-11-30 | The source survives a reload (.30, owner acceptance) |

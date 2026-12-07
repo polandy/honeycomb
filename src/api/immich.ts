@@ -115,7 +115,13 @@ export async function saveImmichPosition({ connectionId, ...position }: ImmichPo
 	await axios.put(generateUrl(`${API}/positions`), { immich: connectionId, ...position })
 }
 
-/** The URL of an asset's image through honeycomb, versioned by Immich's `updatedAt` (IMMICH-002.16). */
+/** The version characters and length the server accepts (IMMICH-002.42). */
+const VERSION_UNSAFE = /[^A-Za-z0-9_-]/g
+const VERSION_MAX = 128
+
+/** The URL of an asset's image through honeycomb; `v` is Immich's `updatedAt` in safe characters, left out when the asset has none (IMMICH-002.16, IMMICH-002.42). */
 export function immichImageUrl(connectionId: string, assetId: string, size: ImmichImageSize, version: string): string {
-	return `${generateUrl(`${API}/immich/{connectionId}/assets/{assetId}/image`, { connectionId, assetId })}?size=${size}&v=${encodeURIComponent(version)}`
+	const base = `${generateUrl(`${API}/immich/{connectionId}/assets/{assetId}/image`, { connectionId, assetId })}?size=${size}`
+	const safe = version.replace(VERSION_UNSAFE, '-').slice(0, VERSION_MAX)
+	return safe === '' ? base : `${base}&v=${safe}`
 }
