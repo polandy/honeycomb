@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Service\Lifecycle;
 use OCA\Honeycomb\Domain\Store\ExistingFiles;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 
-/** Removes the flag rows of files that are no photo, which a flag never belongs to (DECISIONS-001.47). */
+/** Removes the flag rows of files that are no photo, which a flag never belongs to (DECISIONS-001.50). */
 final class NonPhotoFlags {
 	/** Rows per chunk; also Oracle's limit of an `IN` list. */
 	private const int CHUNK = 1_000;

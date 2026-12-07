@@ -20,7 +20,7 @@ interface FlagStore extends FileRowStore, UserRowStore {
 	public function find(array $fileIds): array;
 
 	/**
-	 * Writes each flag as its file's whole state, keeping the row's sidecar ETag, in one transaction.
+	 * Writes each flag as its file's whole state, keeping the row's sidecar ETag, in one transaction; an unflagged state without Keep RAW removes the row.
 	 * @param list<FileFlag> $flags
 	 * @throws \OCP\DB\Exception
 	 */
@@ -41,6 +41,18 @@ interface FlagStore extends FileRowStore, UserRowStore {
 	 * @throws \OCP\DB\Exception
 	 */
 	public function takeOver(array $flags): array;
+
+	/**
+	 * How many rows state unflagged without Keep RAW, which an old save stored instead of removing the row.
+	 * @throws \OCP\DB\Exception
+	 */
+	public function countUnflagged(): int;
+
+	/**
+	 * Removes those rows and returns how many went.
+	 * @throws \OCP\DB\Exception
+	 */
+	public function removeUnflagged(): int;
 
 	/**
 	 * Removes the rows of `$fileIds`.

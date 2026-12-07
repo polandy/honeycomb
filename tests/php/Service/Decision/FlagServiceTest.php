@@ -100,14 +100,14 @@ final class FlagServiceTest extends TestCase {
 		return ['fileId' => $fileId, 'flag' => $flag, 'keepRaw' => $keepRaw];
 	}
 
-	// spec: DECISIONS-001.23
-	public function testASaveReplacesTheWholeStateAndKeepsADefaultRow(): void {
+	// spec: DECISIONS-001.23, DECISIONS-001.47
+	public function testASaveReplacesTheWholeStateAndRemovesTheRowOfADefault(): void {
 		$this->store->rows[7] = new FileFlag(7, Flag::Rejected, true, 100);
 		$service = $this->service([7 => ['/Photos', self::RATEABLE], 8 => ['/Photos', self::RATEABLE]]);
 
 		$answer = $service->save($this->user(), [self::item(7, 'unflagged'), self::item(8, 'picked', true)]);
 
-		$this->assertEquals([7 => new FileFlag(7, Flag::Unflagged, false, self::NOW, 'alice'), 8 => new FileFlag(8, Flag::Picked, true, self::NOW, 'alice')], $this->store->rows);
+		$this->assertEquals([8 => new FileFlag(8, Flag::Picked, true, self::NOW, 'alice')], $this->store->rows);
 		$this->assertSame(['saved' => [7, 8], 'skipped' => []], $answer->jsonSerialize());
 	}
 

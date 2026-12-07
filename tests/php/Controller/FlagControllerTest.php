@@ -61,7 +61,7 @@ final class FlagControllerTest extends TestCase {
 		$this->assertSame(['saved' => [7], 'skipped' => [['fileId' => 8, 'reason' => 'notFound']]], json_decode($response->render(), true));
 	}
 
-	// spec: DECISIONS-001.47
+	// spec: DECISIONS-001.49
 	public function testASaveWithAnImageWritesItsRow(): void {
 		$response = $this->controller()->save([self::PICKED]);
 
@@ -74,7 +74,7 @@ final class FlagControllerTest extends TestCase {
 		return ['an XMP sidecar' => [51], 'a text file' => [50]];
 	}
 
-	// spec: DECISIONS-001.47
+	// spec: DECISIONS-001.49
 	#[DataProvider('notPhotos')]
 	public function testASaveWithAnEntryThatIsNoPhotoIsRefusedNamingItAndWritesNothing(int $fileId): void {
 		$response = $this->controller()->save([self::PICKED, ['fileId' => $fileId, 'flag' => 'picked', 'keepRaw' => false]]);

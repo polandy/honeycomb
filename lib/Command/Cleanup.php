@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Command;
 use OCA\Honeycomb\Domain\Store\AppData;
 use OCA\Honeycomb\Domain\Store\AppRemoval;
 use OCA\Honeycomb\Service\Lifecycle\NonPhotoFlags;
+use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Service\Lifecycle\OrphanedFlags;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,6 +26,7 @@ final class Cleanup extends Command {
 	private const string ALL = 'all';
 	private const string DRY_RUN = 'dry-run';
 	private const string DROP = 'drop';
+	private const string UNFLAGGED = 'unflagged';
 	private const string NON_PHOTOS = 'non-photos';
 	private const string QUESTION = 'Delete these rows? This cannot be undone.';
 	private const string DECLINED = 'Nothing was removed.';
@@ -32,6 +34,7 @@ final class Cleanup extends Command {
 	public function __construct(
 		private OrphanedFlags $orphans,
 		private NonPhotoFlags $nonPhotos,
+		private FlagStore $flags,
 		private AppData $data,
 		private AppRemoval $removal,
 		private DeletionConfirm $confirm,
@@ -45,14 +48,19 @@ final class Cleanup extends Command {
 			->addOption(self::ALL, null, InputOption::VALUE_NONE, 'Empty all honeycomb tables and the users\' honeycomb preferences')
 			->addOption(self::DROP, null, InputOption::VALUE_NONE, 'With --all: drop the honeycomb tables and delete its migrations, background jobs and app config, so the app can be removed or installed fresh')
 			->addOption(self::NON_PHOTOS, null, InputOption::VALUE_NONE, 'Instead remove the flags of files that are no photo, such as XMP sidecars')
-			->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'With --all: only print how many rows each table holds, or with --drop which tables would go; with --non-photos how many rows would go')
+			->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'With --all: only print how many rows each table holds, or with --drop which tables would go; with --unflagged or --non-photos how many rows would go')
+			->addOption(self::UNFLAGGED, null, InputOption::VALUE_NONE, 'Only removes the flag rows that state unflagged without Keep RAW, which older versions stored when a pick or reject was undone; with --dry-run only prints their number')
 			->addOption(DeletionConfirm::FORCE, 'f', InputOption::VALUE_NONE, 'Delete without asking; --all and --drop ask first, and need this without a terminal');
 	}
 
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		if ($input->getOption(self::DRY_RUN) && !$input->getOption(self::ALL) && !$input->getOption(self::NON_PHOTOS)) {
-			$output->writeln('<error>--dry-run needs --all or --non-photos.</error>');
+		if ($input->getOption(self::UNFLAGGED) && ($input->getOption(self::ALL) || $input->getOption(self::DROP) || $input->getOption(self::NON_PHOTOS))) {
+			$output->writeln('<error>--unflagged cannot go with --all, --drop or --non-photos.</error>');
+			return self::FAILURE;
+		}
+		if ($input->getOption(self::DRY_RUN) && !$input->getOption(self::ALL) && !$input->getOption(self::UNFLAGGED) && !$input->getOption(self::NON_PHOTOS)) {
+			$output->writeln('<error>--dry-run needs --all, --unflagged or --non-photos.</error>');
 			return self::FAILURE;
 		}
 		if ($input->getOption(self::DROP) && !$input->getOption(self::ALL)) {
@@ -61,6 +69,9 @@ final class Cleanup extends Command {
 		}
 		if ($input->getOption(self::NON_PHOTOS)) {
 			return $this->nonPhotos((bool)$input->getOption(self::DRY_RUN), $output);
+		}
+		if ($input->getOption(self::UNFLAGGED)) {
+			return $this->unflagged($input, $output);
 		}
 		if ($input->getOption(self::DROP)) {
 			return $this->drop($input, $output);
@@ -82,6 +93,21 @@ final class Cleanup extends Command {
 		}
 		$rows = 'flag ' . ($count === 1 ? 'row' : 'rows');
 		$output->writeln($dryRun ? "Dry run: $count $rows of a file that is no photo would be removed, nothing was deleted." : "Removed $count $rows of a file that is no photo.");
+		return self::SUCCESS;
+	}
+
+	private function unflagged(InputInterface $input, OutputInterface $output): int {
+		$dryRun = (bool)$input->getOption(self::DRY_RUN);
+		try {
+			$count = $dryRun ? $this->flags->countUnflagged() : $this->flags->removeUnflagged();
+		} catch (\Throwable $e) {
+			$output->writeln('<error>Could not remove the unflagged rows: ' . $e->getMessage() . '</error>');
+			return self::FAILURE;
+		}
+		$rows = $count === 1 ? 'row' : 'rows';
+		$output->writeln($dryRun
+			? "Dry run: $count unflagged $rows would be removed, nothing was removed."
+			: "Removed $count unflagged $rows.");
 		return self::SUCCESS;
 	}
 

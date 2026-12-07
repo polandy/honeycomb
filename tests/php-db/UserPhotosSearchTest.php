@@ -78,7 +78,7 @@ final class UserPhotosSearchTest extends DbTestCase {
 		return $folder->newFile(basename($path), 'x')->getId();
 	}
 
-	// spec: DECISIONS-001.47
+	// spec: DECISIONS-001.49
 	public function testReachSeparatesPhotosFromFilesThatAreNoPhotoAndLeavesOutUnreachedIds(): void {
 		$home = $this->home($this->uid);
 		$photo = $this->newFile($home, 'Photos/a.jpg');

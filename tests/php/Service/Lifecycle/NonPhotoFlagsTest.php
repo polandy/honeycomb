@@ -28,13 +28,13 @@ final class NonPhotoFlagsTest extends TestCase {
 		$this->files->nonPhotos = [1, 1_500, 2_500];
 	}
 
-	// spec: DECISIONS-001.48
+	// spec: DECISIONS-001.50
 	public function testCountsWithoutRemovingOnADryRun(): void {
 		$this->assertSame(3, (new NonPhotoFlags($this->store, $this->files))->remove(true));
 		$this->assertCount(2_500, $this->store->rows);
 	}
 
-	// spec: DECISIONS-001.48
+	// spec: DECISIONS-001.50
 	public function testRemovesTheRowsOfFilesThatAreNoPhotoAcrossChunksOnce(): void {
 		$nonPhotos = new NonPhotoFlags($this->store, $this->files);
 

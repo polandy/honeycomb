@@ -42,6 +42,7 @@ honeycomb has these commands:
 | `occ honeycomb:immich:retired` | Lists the Immich connections gone from the connections file, with user, decision rows and the days left before the daily sweep removes them; changes nothing ([Immich](immich.md#changing-a-connection)) |
 | `occ honeycomb:cleanup --non-photos [--dry-run]` | Removes the picks and rejects of files that are no photo, such as XMP sidecars, and prints how many rows went; `--dry-run` only counts them |
 | `occ honeycomb:cleanup` | Removes the picks and rejects of files that no longer exist or lie in a trash bin, for every user, and prints how many rows went |
+| `occ honeycomb:cleanup --unflagged [--dry-run]` | Removes the flag rows that state *unflagged* without *Keep RAW*, which older versions stored when a pick or reject was undone; they do no harm. With `--dry-run` only prints how many would go |
 | `occ honeycomb:cleanup --all [--dry-run] [--force]` | Deletes every honeycomb row of every user and their honeycomb settings after a question, or without one with `--force` (needed in a script); with `--dry-run` only prints the row counts ([removing](removing.md#deleting-the-data-on-purpose)) |
 | `occ honeycomb:cleanup --all --drop [--dry-run] [--force]` | After a question, or with `--force`, drops the honeycomb tables and deletes its migrations, settings, background jobs and app config, so the app can be removed or installed fresh ([removing](removing.md#deleting-the-tables-too)) |
 
