@@ -165,6 +165,8 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **When** the user opens the connection on another device and taps *Resume*
 - **Then** the loupe opens at that asset, loaded through the listing's `from`, and the newer
   assets load when the user scrolls back up
+- **And** the position saves one at a time, the newest after the one in flight, so the stored
+  position is the last asset the loupe showed
 
 ### IMMICH-003.15 – *Recent*
 

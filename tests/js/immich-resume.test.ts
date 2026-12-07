@@ -53,7 +53,7 @@ describe('useImmichResume', () => {
 		resume.track(1)
 		await nextTick()
 		resume.track(1)
-		await nextTick()
+		await flushPromises()
 
 		expect(saved).toEqual([{ connectionId: 'andy-phone', assetId: 'a2', takenAt: NOW, decided: 4, total: 1000 }])
 		expect(resume.recent.value).toEqual([{ connectionId: 'andy-phone', label: 'Andy’s phone', decided: 4, total: 1000 }])
@@ -73,6 +73,26 @@ describe('useImmichResume', () => {
 		await flushPromises()
 
 		expect(saved.map(({ assetId }) => assetId)).toEqual(['a1'])
+	})
+
+	// spec: IMMICH-003.14
+	it('sends one save at a time and then only the newest position, so a slow older save cannot land last', async () => {
+		let settle = () => {}
+		const { cull, assets, counts, resume, saved } = resumeOn(async () => [], () => new Promise<void>((resolve) => (settle = resolve)))
+		cull.open('andy-phone')
+		assets[0]!.answer(page(['a1', 'a2', 'a3']))
+		counts[0]!.answer(COUNTS)
+		await flushPromises()
+
+		resume.track(0)
+		resume.track(1)
+		resume.track(2)
+		await flushPromises()
+		expect(saved.map(({ assetId }) => assetId)).toEqual(['a1'])
+		settle()
+		await flushPromises()
+
+		expect(saved.map(({ assetId }) => assetId)).toEqual(['a1', 'a3'])
 	})
 
 	// spec: IMMICH-003.14

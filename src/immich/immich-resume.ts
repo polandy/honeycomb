@@ -7,6 +7,8 @@ import type { useImmichCull } from './immich-cull.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
 import { parseImmichPositions, recentConnections, withImmichPosition } from '../logic/immich-position.ts'
+import { saveQueue } from '../logic/save-queue.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
@@ -38,6 +40,10 @@ export function useImmichResume(context: ImmichResumeContext) {
 	let opening = 0
 	let pending: string | null = null
 	let closeOffer = () => {}
+	// One at a time per connection, so a slow older save never lands after a newer one.
+	const queue = saveQueue<ImmichPositionSave, string>(async (rows) => {
+		await Promise.all(rows.map((position) => api.savePosition(position)))
+	}, { key: ({ connectionId }) => connectionId })
 
 	watch(() => cull.counts.value, save)
 	// The resume's listing starts empty, so the first one started holds the asset (IMMICH-002.34).
@@ -60,9 +66,13 @@ export function useImmichResume(context: ImmichResumeContext) {
 			return
 		}
 		sent = JSON.stringify(position)
-		api.savePosition(position).then(() => {
-			positions.value = withImmichPosition(positions.value, { ...position, updatedAt: context.now() })
-		}).catch((error: unknown) => logger.error('Could not save the Immich position.', { error }))
+		fireAndLog(queue([position]).then((result) => {
+			if (result.ok) {
+				positions.value = withImmichPosition(positions.value, { ...position, updatedAt: context.now() })
+			} else {
+				logger.error('Could not save the Immich position.', { error: result.error })
+			}
+		}), 'Could not save the Immich position')
 	}
 
 	/** Keeps the asset the loupe shows as the connection's position and closes the offer. */
