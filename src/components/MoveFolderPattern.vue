@@ -17,6 +17,8 @@ const props = defineProps<{
 
 const template = props.flow.template
 const field = ref<HTMLInputElement | null>(null)
+// A closed details element still lays out its content for a touch probe, so the editor exists only while open.
+const advanced = ref(template.folderChosen.value === 'custom')
 const FOLDER_TOKENS = TOKEN_CHIPS.filter((token) => token !== '{name}')
 
 /** The folder preset's name. */
@@ -54,37 +56,42 @@ async function insert(token: string) {
 		<p v-if="template.folderChosen.value === 'custom'" class="move-folder__custom">
 			{{ t('honeycomb', 'Custom pattern in use') }}
 		</p>
-		<details class="move-folder__advanced" :open="template.folderChosen.value === 'custom'">
+		<details
+			class="move-folder__advanced"
+			:open="template.folderChosen.value === 'custom'"
+			@toggle="advanced = ($event.target as HTMLDetailsElement).open">
 			<summary>{{ t('honeycomb', 'Advanced: edit the folder pattern') }}</summary>
-			<input
-				ref="field"
-				class="move-folder__field"
-				type="text"
-				maxlength="255"
-				spellcheck="false"
-				autocapitalize="off"
-				autocomplete="off"
-				translate="no"
-				:value="template.folder.value"
-				:aria-label="t('honeycomb', 'Folder pattern')"
-				:aria-invalid="template.folderProblem.value !== null"
-				@input="template.typeFolder(($event.target as HTMLInputElement).value)">
-			<div class="move-template__tokens" role="group" :aria-label="t('honeycomb', 'Insert a token')">
-				<button
-					v-for="token in FOLDER_TOKENS"
-					:key="token"
-					type="button"
-					class="move-template__token"
+			<template v-if="advanced">
+				<input
+					ref="field"
+					class="move-folder__field"
+					type="text"
+					maxlength="255"
+					spellcheck="false"
+					autocapitalize="off"
+					autocomplete="off"
 					translate="no"
-					@click="insert(token)">
-					{{ token }}
-				</button>
-			</div>
-			<NameTemplateProblem
-				v-if="template.folderProblem.value !== null"
-				:template="template.folder.value"
-				:problem="template.folderProblem.value.problem"
-				:column="template.folderProblem.value.column" />
+					:value="template.folder.value"
+					:aria-label="t('honeycomb', 'Folder pattern')"
+					:aria-invalid="template.folderProblem.value !== null"
+					@input="template.typeFolder(($event.target as HTMLInputElement).value)">
+				<div class="move-template__tokens" role="group" :aria-label="t('honeycomb', 'Insert a token')">
+					<button
+						v-for="token in FOLDER_TOKENS"
+						:key="token"
+						type="button"
+						class="move-template__token"
+						translate="no"
+						@click="insert(token)">
+						{{ token }}
+					</button>
+				</div>
+				<NameTemplateProblem
+					v-if="template.folderProblem.value !== null"
+					:template="template.folder.value"
+					:problem="template.folderProblem.value.problem"
+					:column="template.folderProblem.value.column" />
+			</template>
 		</details>
 	</fieldset>
 </template>
