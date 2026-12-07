@@ -65,6 +65,8 @@ describe('feedback-text', () => {
 		expect(countOfText(1, 1, 'sidecars')).toBe('1 of 1 sidecar')
 		expect(countOfText(2, 3, 'files')).toBe('2 of 3 files')
 		expect(countOfText(0, 1, 'files')).toBe('0 of 1 file')
+		expect(countOfText(1, 3, 'folders')).toBe('1 of 3 folders')
+		expect(countOfText(0, 1, 'folders')).toBe('0 of 1 folder')
 	})
 
 	// spec: APP-005.7

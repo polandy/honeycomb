@@ -211,6 +211,11 @@ function openFirstUndecided() {
 	}
 }
 
+/** Stops an opening folder set and shows the folders; the screen alone stops nothing, as a Recent link empties the address (LISTING-003.29). */
+function leaveToFolders() {
+	recent.cancel()
+	home.back()
+}
 /** Opens a folder set under *Recent* at its resume position. */
 function openRecent(position: ResumePosition) {
 	source.openRecent(position)
@@ -258,7 +263,7 @@ useHotkeys(() => {
 		@openConnection="openConnection"
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
-		@openFolders="closePages(); leavePrompt.request(home.back)"
+		@openFolders="closePages(); leavePrompt.request(leaveToFolders)"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
@@ -302,7 +307,12 @@ useHotkeys(() => {
 			@retry="checkOpened"
 			@details="connectionOpen = true" />
 		<template v-else-if="home.shown.value" />
-		<GridSkeleton v-else-if="recent.listing.value" class="honeycomb__grid" :tileSize="tileSize" />
+		<GridSkeleton
+			v-else-if="recent.listing.value"
+			class="honeycomb__grid"
+			:tileSize="tileSize"
+			:progress="recent.openProgress.value"
+			@stop="leaveToFolders" />
 		<GridScreen v-else-if="folderSet !== null" ref="gridScreen" />
 		<ListFailedState
 			v-else-if="recent.failed.value"
