@@ -81,7 +81,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 	const folderExamples = computed(() => FOLDER_PRESETS.map(({ preset, pattern }) => {
 		const shown = pictures.value?.[0]
 		const parsed = parseNameTemplate(joinTemplate(pattern, 'x.{ext}'))
-		const folder = shown === undefined || !parsed.ok ? '' : nameCandidates([latest.value.get(shown) ?? shown], parsed.template, job.code.value, context.offset ?? browserOffset)[0]!.folder
+		const folder = shown === undefined || !parsed.ok ? '' : nameCandidates([latest.value.get(shown) ?? shown], parsed.template, job.code.value, uiLanguage(), context.offset ?? browserOffset)[0]!.folder
 		return { preset, example: folder === '' ? '' : `${folder}/` }
 	}))
 	const chips = computed(() => targetChips(context.settings().moveFavourites, context.settings().moveRecent))
