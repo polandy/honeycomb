@@ -112,8 +112,10 @@ is logged in the frozen [`decisions.md`](decisions.md).
 
 A photo, RAW or sidecar file changes only in the reviewed files of `lib/`: the trash services, the
 move service and its created folders, the sidecar writer and the folder creator. A new `->delete(`,
-`->move(`, `->putContent(`, `->newFile(`, `->newFolder(`, `->copy(`, `->touch(` or a writing
-`->fopen(` elsewhere, or a PHP function that writes, fails
+`->move(`, `->putContent(`, `->newFile(`, `->newFolder(`, `->copy(`, `->touch(`, a storage
+`->unlink(`, `->rename(`, `->mkdir(`, `->rmdir(` or `->file_put_contents(`, or a writing `->fopen(`
+elsewhere, or a PHP function that writes (`fopen` for writing, `fputs`, `ftruncate`, `symlink`,
+`link`, `chmod`, `chown`, `chgrp` and the rest), fails
 `tests/php/Conventions/FileMutationSitesTest.php`. A reviewed site moves into `ALLOWED` there only
 with the review that accepts it; calls on things that are not files go into `NOT_FILES` with the reason.
 
