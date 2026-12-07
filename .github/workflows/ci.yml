@@ -164,6 +164,21 @@ jobs:
       - run: composer install --no-interaction --no-progress
         env:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      # A stalled registry pull once turned a build red; the cache holds the pinned database image.
+      - id: database-cache
+        if: matrix.db != 'sqlite'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/database-image
+          key: database-image-${{ matrix.db }}-${{ hashFiles('scripts/database-images.sh') }}
+      - run: scripts/database-image.sh "$DB" ~/database-image/image.tar
+        env:
+          DB: ${{ matrix.db }}
+      - if: matrix.db != 'sqlite' && steps.database-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/database-image
+          key: ${{ steps.database-cache.outputs.cache-primary-key }}
       - run: scripts/php-db-tests.sh
         env:
           HONEYCOMB_DB: ${{ matrix.db }}
