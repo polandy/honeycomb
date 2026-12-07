@@ -29,9 +29,10 @@ export interface RenderedFile {
 	readonly duplicate?: string
 }
 
-/** What one move gives every picture: the job code, and the picture's position in the move from 1. */
+/** What one move gives every picture: the job code, the language of month names (BCP 47), and the picture's position in the move from 1. */
 export interface MoveValues {
 	readonly jobCode: string
+	readonly language: string
 	readonly sequence: number
 }
 
@@ -127,7 +128,7 @@ function renderPart(part: TemplatePart, { facts, time, number, extension, move }
 		case 'literal':
 			return part.text
 		case 'date':
-			return formatDate(part.format, time)
+			return cased(formatDate(part.format, time, move.language), part.letterCase)
 		case 'number':
 			return part.digits === null ? number : number.slice(-part.digits).padStart(part.digits, '0')
 		case 'seq':
@@ -163,9 +164,9 @@ function cased(value: string, letterCase: LetterCase): string {
 }
 
 /** The format with each code replaced by the time's field, read in UTC. */
-function formatDate(format: string, time: Date): string {
+function formatDate(format: string, time: Date, language: string): string {
 	const year = time.getUTCFullYear()
-	const codes: Readonly<Record<string, string>> = {
+	const codes: Readonly<Record<string, string | (() => string)>> = {
 		Y: pad(year, 4),
 		y: pad(year % 100, 2),
 		m: pad(time.getUTCMonth() + 1, 2),
@@ -174,8 +175,12 @@ function formatDate(format: string, time: Date): string {
 		H: pad(time.getUTCHours(), 2),
 		M: pad(time.getUTCMinutes(), 2),
 		S: pad(time.getUTCSeconds(), 2),
+		B: () => tokenValue(new Intl.DateTimeFormat(language, { month: 'long', timeZone: 'UTC' }).format(time)),
 	}
-	return format.replace(/%(.)/g, (_match, code: string) => codes[code] ?? '')
+	return format.replace(/%(.)/g, (_match, code: string) => {
+		const value = codes[code] ?? ''
+		return typeof value === 'function' ? value() : value
+	})
 }
 
 /** The number zero-padded to the digits. */

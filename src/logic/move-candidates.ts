@@ -57,9 +57,9 @@ export function memberFiles(picture: Picture<ListingEntry>): MemberFile[] {
 }
 
 /** Every picture with its files and where the template, the job code and its place in the move put them. */
-export function nameCandidates(pictures: readonly Picture<ListingEntry>[], template: NameTemplate, jobCode: string, offset: MtimeOffset = browserOffset): NamedPicture[] {
+export function nameCandidates(pictures: readonly Picture<ListingEntry>[], template: NameTemplate, jobCode: string, language: string, offset: MtimeOffset = browserOffset): NamedPicture[] {
 	return pictures.map((picture, index) => {
-		const { files, folder, name, path, numberFallback } = renderPicture(template, pictureFacts(picture, offset), memberFiles(picture), { jobCode, sequence: index + 1 })
+		const { files, folder, name, path, numberFallback } = renderPicture(template, pictureFacts(picture, offset), memberFiles(picture), { jobCode, language, sequence: index + 1 })
 		return { picture, candidate: { files: filesOf(picture), rendered: files }, folder, name, path, numberFallback }
 	})
 }
