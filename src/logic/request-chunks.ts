@@ -9,6 +9,8 @@ export interface ChunkLimits {
 	readonly first?: number
 	readonly pictures: number
 	readonly files: number
+	/** How many requests may be in flight at once; 1 without it. */
+	readonly inFlight?: number
 }
 
 /** 5 pictures first, doubling up to 50, and the endpoints' 500 files, so a request ends well inside a timeout and the count moves early (ADR 0029). */
@@ -30,6 +32,9 @@ export function nextBatchSize(size: number, elapsedMs: number, batches: Adaptive
 	const next = elapsedMs < batches.fastMs ? size * 2 : elapsedMs > batches.slowMs ? Math.floor(size / 2) : size
 	return Math.min(batches.most, Math.max(batches.first, next))
 }
+
+/** Trash requests start at 1 picture and stay at 10, 3 in flight: Nextcloud's own delete costs 50–90 ms a file, so the count moves within a second and often (ADR 0029). */
+export const TRASH_CHUNK_LIMITS: ChunkLimits = { first: 1, pictures: 10, files: 500, inFlight: 3 }
 
 /** How many of the pictures of a running send were answered. */
 export interface SendProgress {
@@ -63,27 +68,42 @@ export function requestChunks<F>(pictures: readonly (readonly F[])[], limits: Ch
 	return chunks
 }
 
-/** Sends the chunks one after another and stops at the first failed request (ADR 0029). */
+/** Sends the chunks, up to `inFlight` at once, and sends no more after the first failed request; the requests in flight still count (ADR 0029). */
 export async function sendInChunks<F, R>(
 	pictures: readonly (readonly F[])[],
 	send: (chunk: readonly (readonly F[])[]) => Promise<R[][]>,
 	progress: (done: number) => void,
 	limits: ChunkLimits = CHUNK_LIMITS,
 ): Promise<ChunkedAnswer<F, R>> {
-	const answers: R[][] = []
 	const chunks = requestChunks(pictures, limits)
+	const answers: (R[][] | undefined)[] = []
+	const failures: { readonly index: number, readonly error: unknown }[] = []
+	let next = 0
 	let done = 0
 	progress(done)
-	for (const [index, chunk] of chunks.entries()) {
-		try {
-			answers.push(...await send(chunk))
-		} catch (error) {
-			return { answers, unanswered: chunk, unsent: chunks.slice(index + 1).flat(), failure: { error } }
+	/** Takes the next chunk while nothing failed, one request at a time. */
+	async function work() {
+		while (failures.length === 0 && next < chunks.length) {
+			const index = next++
+			try {
+				answers[index] = await send(chunks[index]!)
+			} catch (error) {
+				failures.push({ index, error })
+				continue
+			}
+			done += chunks[index]!.length
+			progress(done)
 		}
-		done += chunk.length
-		progress(done)
 	}
-	return { answers, unanswered: [], unsent: [], failure: null }
+	await Promise.all(Array.from({ length: Math.max(1, Math.min(limits.inFlight ?? 1, chunks.length)) }, work))
+	const failed = failures.map(({ index }) => index).sort((a, b) => a - b)
+	const failure = failures.find(({ error }) => error instanceof RequestTimeoutError) ?? failures.find(({ index }) => index === failed[0])
+	return {
+		answers: answers.flatMap((answer) => answer ?? []),
+		unanswered: failed.flatMap((index) => chunks[index]!),
+		unsent: chunks.slice(next).flat(),
+		failure: failure === undefined ? null : { error: failure.error },
+	}
 }
 
 /** What to say of a file whose request never answered: no answer in time, not sent, or failed. */

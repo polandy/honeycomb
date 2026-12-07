@@ -83,6 +83,42 @@ describe('useDeleteFlow: requests in chunks', () => {
 		expect(deleting.progress.value).toBeNull()
 	})
 
+	// spec: DELETE-002.13, DELETE-002.40
+	it('sends the first picture alone and the next requests at once, without waiting for the first answer', async () => {
+		const pending: (() => void)[] = []
+		const { deleting, sent } = flow((request) => new Promise<TrashResponseFile[][]>((resolve) => {
+			pending.push(() => void allTrashed(request).then(resolve))
+		}))
+
+		deleting.summarise([PAIR!, SINGLE!, OTHER!])
+		const done = deleting.confirm()
+		await flushPromises()
+
+		expect(sent.map((request) => request.length)).toEqual([1, 2])
+		expect(deleting.progress.value).toEqual({ done: 0, total: 3 })
+		pending[1]!()
+		await flushPromises()
+		expect(deleting.progress.value).toEqual({ done: 2, total: 3 })
+		pending[0]!()
+		await done
+		expect(deleting.progress.value).toBeNull()
+	})
+
+	// spec: DELETE-002.41
+	it('keeps what a parallel request trashed when an earlier one fails and lists the failed files', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const answers = [() => Promise.reject(new Error('Bad Gateway')), allTrashed]
+		const { deleting, pictures, toasts } = flow((request) => answers.shift()!(request), { pictures: 1, files: 500, inFlight: 2 })
+
+		deleting.summarise([PAIR!, SINGLE!, OTHER!])
+		await deleting.confirm()
+
+		expect(pictures.value).toEqual([PAIR, OTHER])
+		const dialog = deleting.dialog.value
+		expect(dialog?.kind === 'report' && dialog.report.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[2, 'failed'], [1, 'failed'], [5, 'notSent']])
+		expect(toasts).toEqual(['Moved 1 file to trash · 2 failed · 1 not sent'])
+	})
+
 	// spec: DELETE-002.33
 	it('reports the files of a request that timed out as no answer, offers to reload the folder and reloads on it', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => {})

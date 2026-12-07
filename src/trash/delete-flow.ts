@@ -15,7 +15,7 @@ import { computed, ref, shallowRef, toRaw } from 'vue'
 import { TrashBinOffError } from '../api/index.ts'
 import { rejectedPictures } from '../logic/delete-summary.ts'
 import { rawBatch, rawRemoval } from '../logic/raw-removal.ts'
-import { sendInChunks, stoppedResults } from '../logic/request-chunks.ts'
+import { sendInChunks, stoppedResults, TRASH_CHUNK_LIMITS } from '../logic/request-chunks.ts'
 import { decisionChanges, followReplaced, mergeReports, permanentBatch, retryBatch, TRASH_STOPS, trashReport, trashRequest, unkeptFiles, wholePictures } from '../logic/trash-report.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -73,7 +73,7 @@ export interface DeleteFlowContext {
 	readonly error: (message: string, action?: ToastAction | null) => void
 	/** Lists the open folder set again; the failure messages offer it. */
 	readonly reload?: () => void
-	/** Overrides the request size of ADR 0029, for tests. */
+	/** Overrides the request size and parallel requests of ADR 0029, for tests. */
 	readonly chunks?: ChunkLimits | undefined
 	/** Hears what each request round took out, with the state the server checked (STATS-001.20). */
 	readonly onDeleted?: ((report: TrashReport, expect: TrashExpectation | null) => void) | undefined
@@ -175,7 +175,7 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 			const { batch, expect } = plannedSend
 			const permanent = new Set(first === null ? [] : unkeptFiles(first).map(({ file }) => file.entry.fileId))
 			const onProgress = (count: number) => (progress.value = { done: count, total: batch.length })
-			const sent = batch.length === 0 ? { answers: [], unanswered: [], unsent: [], failure: null } : await sendInChunks(trashRequest(batch, permanent), (pictures) => context.trash(pictures, expect), onProgress, context.chunks)
+			const sent = batch.length === 0 ? { answers: [], unanswered: [], unsent: [], failure: null } : await sendInChunks(trashRequest(batch, permanent), (pictures) => context.trash(pictures, expect), onProgress, context.chunks ?? TRASH_CHUNK_LIMITS)
 			if (sent.failure !== null && sent.answers.length === 0) {
 				throw sent.failure.error
 			}
