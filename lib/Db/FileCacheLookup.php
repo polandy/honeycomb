@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Db;
 
 use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Store\ExistingFiles;
+use OCA\Honeycomb\Domain\UntypedRaw;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\IMimeTypeLoader;
 use OCP\IDBConnection;
@@ -47,7 +48,7 @@ final class FileCacheLookup implements ExistingFiles {
 				->where($query->expr()->in('fileid', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
 			$result = $query->executeQuery();
 			while (($row = $result->fetch()) !== false) {
-				if (!PhotoFiles::isPhotoOf((string)$row['name'], $this->mimeTypes->getMimetypeById((int)$row['mimetype']) ?? '')) {
+				if (!PhotoFiles::isImageType($this->mimeTypes->getMimetypeById((int)$row['mimetype']) ?? '') && !UntypedRaw::isNamed((string)$row['name'])) {
 					$found[] = (int)$row['fileid'];
 				}
 			}

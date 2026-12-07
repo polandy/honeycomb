@@ -43,9 +43,12 @@ final class FlagService {
 	 */
 	public function save(IUser $user, array $items): FlagAnswer {
 		$flags = $this->parse($user, $items);
-		$this->refuseNonPhotos($user, array_keys($flags));
+		$reach = $this->photos->reach($user, array_keys($flags));
+		if ($reach->nonPhotos !== []) {
+			throw InvalidRequestException::notAPhoto($reach->nonPhotos[0]);
+		}
 		$counts = self::counts($items);
-		$rateable = $this->photos->rateable($user, array_keys($flags));
+		$rateable = $reach->rateable;
 		$allowed = array_values(array_filter($flags, static fn (FileFlag $flag): bool => $rateable[$flag->fileId] ?? false));
 		if ($allowed !== []) {
 			RetryOnConflict::run(fn () => $this->store->save($allowed));
@@ -91,17 +94,6 @@ final class FlagService {
 			false => FlagAnswer::NOT_PERMITTED,
 			null => FlagAnswer::NOT_FOUND,
 		});
-	}
-
-	/**
-	 * @param list<int> $fileIds
-	 * @throws InvalidRequestException naming the first file the user reaches that is no photo
-	 */
-	private function refuseNonPhotos(IUser $user, array $fileIds): void {
-		$nonPhotos = $this->photos->nonPhotos($user, $fileIds);
-		if ($nonPhotos !== []) {
-			throw InvalidRequestException::notAPhoto($nonPhotos[0]);
-		}
 	}
 
 	/**

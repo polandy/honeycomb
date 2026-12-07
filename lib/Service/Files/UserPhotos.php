@@ -49,28 +49,32 @@ final class UserPhotos {
 	}
 
 	/**
-	 * The file ids the user reaches as a file that is no photo, in the given order.
-	 * @param list<int> $fileIds
-	 * @return list<int>
-	 */
-	public function nonPhotos(IUser $user, array $fileIds): array {
-		return $this->reached($user, $fileIds, static fn (File $file): bool => !PhotoFiles::isPhoto($file));
-	}
-
-	/**
 	 * Whether the user may set the flag of each photo they reach, by file id; the rights are read once per folder.
 	 * @param list<int> $fileIds
 	 * @return array<int, bool>
 	 */
 	public function rateable(IUser $user, array $fileIds): array {
+		return $this->reach($user, $fileIds)->rateable;
+	}
+
+	/**
+	 * What the user reaches of `$fileIds` in one search: the photos with their rights and the files that are no photo.
+	 * @param list<int> $fileIds
+	 */
+	public function reach(IUser $user, array $fileIds): Reach {
 		$folderRateable = [];
 		$rateable = [];
-		foreach ($this->filesOf($user, $fileIds, PhotoFiles::isPhoto(...)) as $fileId => $photo) {
-			$folder = dirname($photo->getPath());
-			$folderRateable[$folder] ??= ($photo->getParent()->getPermissions() & self::RATEABLE) === self::RATEABLE;
+		$nonPhotos = [];
+		foreach ($this->filesOf($user, $fileIds, static fn (): bool => true) as $fileId => $file) {
+			if (!PhotoFiles::isPhoto($file)) {
+				$nonPhotos[$fileId] = true;
+				continue;
+			}
+			$folder = dirname($file->getPath());
+			$folderRateable[$folder] ??= ($file->getParent()->getPermissions() & self::RATEABLE) === self::RATEABLE;
 			$rateable[$fileId] = $folderRateable[$folder];
 		}
-		return $rateable;
+		return new Reach($rateable, array_values(array_filter($fileIds, static fn (int $fileId): bool => isset($nonPhotos[$fileId]))));
 	}
 
 	/** Whether the user may mark the folder done: the flag's rule, update and create (FOLDERS-006). */
