@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1796655867">
+  <project timestamp="1796655867" name="Clover Coverage">
+    <package name="OCA\Honeycomb">
+      <file name="/app/lib/Service/Sidecar/SidecarWriter.php">
+        <class name="X" namespace="Y">
+          <metrics complexity="1" methods="1" coveredmethods="0" conditionals="0" coveredconditionals="0" statements="100" coveredstatements="97" elements="100" coveredelements="97"/>
+        </class>
+        <line num="1" type="stmt" count="1"/>
+        <metrics loc="40" ncloc="30" classes="1" methods="1" coveredmethods="0" conditionals="0" coveredconditionals="0" statements="100" coveredstatements="97" elements="100" coveredel
