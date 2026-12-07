@@ -22,6 +22,9 @@ trait FakeUserPhotos {
 	/** A file id every user reaches, but as a text file. */
 	private const int TEXT_FILE = 50;
 
+	/** A file id every user reaches, but as an XMP sidecar. */
+	private const int SIDECAR_FILE = 51;
+
 	/** The given file ids are photos, `TEXT_FILE` is a text file, every other id is out of reach. */
 	private function userPhotos(int ...$photos): UserPhotos {
 		return $this->userPhotosWith(array_fill_keys($photos, Constants::PERMISSION_ALL));
@@ -32,6 +35,7 @@ trait FakeUserPhotos {
 		$byId = fn (int $id): ?Node => match (true) {
 			isset($photos[$id]) => $this->fakeFile($id, "IMG_$id.JPG", 'image/jpeg', $photos[$id]),
 			$id === self::TEXT_FILE => $this->fakeFile($id, 'notes.txt', 'text/plain'),
+			$id === self::SIDECAR_FILE => $this->fakeFile($id, 'IMG_7.xmp', 'application/rdf+xml'),
 			default => null,
 		};
 		$userFolder = $this->createStub(Folder::class);
