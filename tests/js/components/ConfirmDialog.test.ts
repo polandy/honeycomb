@@ -76,11 +76,13 @@ describe('ConfirmDialog', () => {
 	})
 
 	// spec: DELETE-002.13, MOVE-004.17
-	it('shows how many photos were sent while a send runs, and nothing otherwise', () => {
+	it('shows how many photos are done of all while a send runs, and nothing otherwise', () => {
 		const bar = mountDialog({ progress: { done: 50, total: 120 } }).find('[role="progressbar"]')
 
-		expect(bar.attributes()).toMatchObject({ 'aria-valuenow': '50', 'aria-valuemax': '120', 'aria-label': expect.stringMatching(/^\[de\] .*50 of 120 photos sent$/) })
-		expect(mountDialog({ progress: { done: 50, total: 120 } }).text()).toContain('50 of 120 photos sent')
+		expect(bar.attributes()).toMatchObject({ 'aria-valuenow': '50', 'aria-valuemax': '120', 'aria-label': expect.stringMatching(/^\[de\] .*50 of 120 photos$/), 'aria-valuetext': expect.stringMatching(/^\[de\] .*50 of 120 photos$/) })
+		const text = mountDialog({ progress: { done: 50, total: 120 } }).text()
+		expect(text).toContain('50 of 120 photos')
+		expect(text).not.toContain('sent')
 		expect(mountDialog({ progress: null }).find('[role="progressbar"]').exists()).toBe(false)
 	})
 

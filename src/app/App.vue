@@ -307,10 +307,10 @@ useHotkeys(() => {
 			:originalsProtected="originalsProtected"
 			:listFolders="listFolders"
 			:check="home.check"
+			:clearCache="dialogs.settingsActions.clearCache"
+			:cleanUp="dialogs.settingsActions.cleanUp"
 			@update="updateSettings"
-			@showGestureGuide="viewState.showGestureGuide"
-			@clearCache="dialogs.settingsActions.clearCache"
-			@cleanUp="dialogs.settingsActions.cleanUp" />
+			@showGestureGuide="viewState.showGestureGuide" />
 		<ImmichConnectionDialog
 			v-if="connectionOpen && opened !== null"
 			:connection="opened"
