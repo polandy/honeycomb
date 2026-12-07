@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+{
+	"$schema": "vendor/infection/infection/resources/schema.json",
+	"source": { "directories": ["lib/Service/Sidecar", "lib/Service/Trash", "lib/Service/Move", "lib/Service/Safety"] },
+	"logs": {
+		"text": "reports/mutation/infection-safety-mutants.txt",
+		"json": "reports/mutation/infection-safety.json"
+	},
+	// Equivalent mutants, one line each; Infection's inline @infection-ignore-all would also drop the killed mutants of the statement.
+	"mutators": {
+		"@default": true,
+		"CastFloat": {
+			"ignoreSourceCodeByRegex": [
+				// TrashBinGuard::sizeLimit: a numeric string compares with -1 as a number, cast or not.
+				"if \\(is_numeric\\(\\$own\\) && \\(float\\)\\$own > -1\\) \\{",
+				// TrashBinGuard::freeQuota: the ?float return type turns the int into a float anyway.
+				"return \\$free >= 0 \\? \\(float\\)\\$free : null;",
+			],
+		},
+		"UnwrapArrayValues": {
+			"ignoreSourceCodeByRegex": [
+				// MoveTargetService::children: array_map over the list getDirectoryListing returns is a list already.
+				"return array_values\\(array_map\\(static fn \\(Node \\$node\\): array => \\['name'.*getDirectoryListing\\(\\)\\)\\);",
+			],
+		},
+	},
+	// Measured 88 % (covered 88 %) on 2026-12-07, rounded down to a multiple of 5 (docs/dev/02-workflow.md §2.3).
+	"minMsi": 85,
+	"minCoveredMsi": 85
+}

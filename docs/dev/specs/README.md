@@ -46,6 +46,11 @@ merged code does. Spec, tests and code change in the same pull request.
    (several IDs comma-separated). One test may prove several criteria. A marker is earned by a
    test that asserts what the criterion's *Then* says a user, the API or the files observe, not by
    one that only checks the props, mocks or wiring on the way; such a test carries no marker.
+   A marker counts only inside, or right above, a test that runs and asserts: an `it(`/`test(`
+   block holding `expect(`, not `.skip`, `.todo` or `.fixme` nor inside a skipped `describe`; in
+   PHP a `public function test…` or a `#[Test]` method that calls an `assert…`/`expect…` and is
+   not marked skipped or incomplete. A marker above a `describe`, a helper or a data provider
+   counts for nothing.
 5. A pull request that changes behaviour under `lib/`, `src/`, `appinfo/`, `templates/` or `css/`
    changes the spec too, or says `Spec-Unchanged: <reason>` on a line of its description (a
    refactor, a fix that makes the code do what the spec already says). A pull request that changes
@@ -56,7 +61,9 @@ merged code does. Spec, tests and code change in the same pull request.
 - `scripts/specs.sh`: every spec file is in the index above and the index names no missing file,
   required fields, unique IDs and criteria, every marker names a criterion of
   an `accepted` or `implemented` spec, every open criterion of an `implemented` spec has a test,
-  every gap has its `TODO.md` item.
+  every gap has its `TODO.md` item, and every marker sits in a test that runs and asserts
+  (rule 4; `scripts/spec-markers.mjs` reports file and line). The violations of 2026-12-07 are
+  listed in `markers-allowed.txt`; that list may only shrink against `origin/main`.
 - `scripts/spec-trailers.sh`: rule 5, on the pull request's changed files and its description
   (the squash commit). The `Pull request message` workflow runs it and reruns it when the
   description is edited; `scripts/verify.sh` runs it against `origin/main` with the branch's

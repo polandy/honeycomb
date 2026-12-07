@@ -1,0 +1,18 @@
+# Spec markers that sit in no test that runs and asserts, as of 2026-12-07; scripts/specs.sh fails on a new one.
+# This list may only shrink: move a marker onto its test and delete its line (docs/dev/specs/README.md).
+tests/e2e/a11y.spec.ts: APP-001.15
+tests/e2e/filmstrip-frame.spec.ts: LOUPE-001.19
+tests/e2e/filmstrip-frame.spec.ts: LOUPE-001.19
+tests/e2e/folder-cover.spec.ts: FOLDERS-007.18, FOLDERS-005.18
+tests/e2e/grid-done.spec.ts: FOLDERS-008.15, FOLDERS-008.16, FOLDERS-008.17, FOLDERS-008.18
+tests/e2e/modal-panel.spec.ts: APP-001.20, APP-001.23, APP-001.24
+tests/e2e/modal-panel.spec.ts: APP-001.23
+tests/e2e/navigation.spec.ts: APP-001.25
+tests/e2e/navigation.spec.ts: APP-001.30
+tests/e2e/page-title.spec.ts: APP-001.22
+tests/e2e/statistics-periods.spec.ts: STATS-001.58
+tests/js/App.folders-done.test.ts: FOLDERS-008.9
+tests/js/cull-flow.take-back.test.ts: XMP-008.15, XMP-008.16
+tests/js/delete-flow-fresh.test.ts: DELETE-002.16
+tests/js/delete-flow.test.ts: DELETE-002.9, DELETE-002.22
+tests/js/orphaned-sidecars-text.test.ts: XMP-009.12

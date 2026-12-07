@@ -71,6 +71,18 @@ during a task becomes an issue as above.
   - **The mutation report** (`scripts/mutation.sh php|ts`) runs Infection on `lib/` and StrykerJS on
     `src/logic/` in the nightly workflow, allowed to fail and gating nothing; the job summary shows
     the score, the artifact the full report (ADR 0078).
+  - **The mutation floor** (`scripts/mutation.sh safety`) runs both tools on the file-safety code
+    alone: Infection on `lib/Service/{Sidecar,Trash,Move,Safety}` (`infection-safety.json5`,
+    `minMsi` and `minCoveredMsi`) and StrykerJS on `src/logic/xmp/`, `save-queue.ts` and
+    `picture-bundle.ts` with their own unit tests (`stryker-safety.config.json`,
+    `thresholds.break`). Each floor is the score measured when it was set, rounded down to a
+    multiple of 5 and never below 80; raise it when the score climbs, never lower it (ADR 0088).
+    It blocks in the nightly `mutation-safety` job and, because it took about six minutes on four
+    workers when measured, also in the CI job of that name on a pull request that touches those
+    paths or their tests (`scripts/ci-changes.sh`, group `safety`). An equivalent mutant is
+    annotated with a one-line reason: `// Stryker disable next-line <mutator>: <reason>` in
+    TypeScript, an
+    `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5` for PHP.
   - **The scale budgets** (`tests/php-db/ListingScaleTest.php`, group `scale`,
     `HONEYCOMB_DB_GROUP=scale scripts/php-db-tests.sh`) run nightly on SQLite, MariaDB and
     PostgreSQL, blocking: queries and peak memory over 50,000 files (`docs/dev/performance.md`).
@@ -79,6 +91,14 @@ during a task becomes an issue as above.
   components and the glue modules (`src/<folder>/*.ts`) in every file at least 75 % lines and 75 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not
   lower any of them.
+- PHP line-coverage gate in CI (job `PHP line coverage`, PHPUnit with `pcov`, Clover report):
+  `scripts/php-coverage.sh` fails when `lib/Service/Sidecar/`, `Trash/`, `Move/` or `Safety/` is
+  below 95 %, or `lib/` as a whole below its measured base minus 2 points (`LIB_BASE` in the
+  script; raise it when coverage grows). A listed directory that does not exist yet is skipped; a
+  report without the Clover root fails. `scripts/verify.sh` runs it after PHPUnit when `pcov` is
+  loaded (`php -m`); else it lists it as skipped. By hand:
+  `php -d pcov.directory=lib vendor/bin/phpunit --coverage-clover build/coverage/clover.xml`, then
+  `scripts/php-coverage.sh build/coverage/clover.xml`.
 - Test vectors shared with Framehive (pairing, XMP, name templates) are data files under
   `tests/fixtures/`, read by the tests rather than copied into them.
 - Tests are deterministic: no sleep, no timing waits, no wall clock (inject a clock), no
@@ -102,8 +122,9 @@ during a task becomes an issue as above.
   log, never rerun it. Saves of one key go through `saveQueue`, one at a time: two parallel saves
   of the Immich position answered out of order on `main` (12-06) and stored the older one.
 - Pairing and deleting cover their edge and failure cases (CLAUDE.md rules 1–2).
-- A test that proves a spec criterion carries `// spec: <ID>.<n>` on the line above it
-  (`docs/dev/specs/README.md`).
+- A test that proves a spec criterion carries `// spec: <ID>.<n>` on the line above it or inside
+  it; the marker counts only in a test that runs and asserts, and `scripts/specs.sh` fails on any
+  other (`docs/dev/specs/README.md` rule 4).
 
 ## 2.4 Before opening
 
@@ -294,6 +315,7 @@ release-please opens a release pull request from the Conventional Commits on `ma
 `appinfo/info.xml` and `package.json` are extra files in `release-please-config.json`, so their
 versions move with the release; never bump them by hand: `scripts/release-version.sh` fails unless both
 equal `.release-please-manifest.json`. The `Release tarball installs` CI job packs the tarball,
-unpacks it into a clean Nextcloud and enables the app, so a file missing from the package fails
-the pull request, not the release. The release's tarball, its
-signatures and the App Store upload: [`releasing.md`](releasing.md).
+upgrades a clean Nextcloud from the previous release to it and runs the smoke steps of
+`docs/dev/releasing.md`, so a file missing from the package fails the pull request, not the
+release. The release's tarball, its signatures and the App Store upload:
+[`releasing.md`](releasing.md).
