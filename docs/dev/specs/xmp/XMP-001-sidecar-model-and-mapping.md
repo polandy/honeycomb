@@ -30,10 +30,13 @@ disagreement is reported. A refused sidecar is reported and does not count. dark
 
 **Writing** merges a decision into a sidecar's model: only the properties of
 [`06-xmp-interop.md`](../../06-xmp-interop.md#writing) change, every other property, qualifier and
-value text stays. The result is serialized in Framehive's canonical form (CORE-009 "Writing") with
-`xmp:MetadataDate` from the given time and offset. ExifTool and Exiv2, the library digiKam reads
-with, read the written sidecars back in `tests/interop/` (`scripts/xmp-interop.sh`). The targets
-of a picture are every sidecar it has, else one new `<member file>.xmp` per member.
+value text stays. A delta writes only the fields whose value changes. An existing sidecar is patched
+in place (ADR 0089): only the changed properties are rewritten, each in the form the file gives it,
+and the XML declaration, the namespaces and the order of everything else stay. A new sidecar, or one
+whose layout cannot be patched, is serialized in Framehive's canonical form (CORE-009 "Writing")
+with `xmp:MetadataDate` from the given time and offset. ExifTool and Exiv2, the library digiKam
+reads with, read the written sidecars back in `tests/interop/` (`scripts/xmp-interop.sh`). The
+targets of a picture are every sidecar it has, else one new `<member file>.xmp` per member.
 
 ## Acceptance criteria
 
@@ -156,7 +159,7 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 
 ### XMP-001.17 – Canonical form
 
-- **Given** a model and the time `2026-11-08T14:03:12+01:00`
+- **Given** a model for a new sidecar and the time `2026-11-08T14:03:12+01:00`
 - **When** it is serialized
 - **Then** the bytes equal the checked-in `canonical.xmp`: UTF-8 without BOM, LF, a final newline,
   `x:xmpmeta` › `rdf:RDF` › one `rdf:Description rdf:about=""`, namespaces and properties by prefix
@@ -203,8 +206,8 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 
 - **Given** a sidecar stating two stars, green and picked
 - **When** the delta `{flag: 'rejected'}` is merged
-- **Then** it reads back as two stars, green and rejected, and the whole field set of the writing
-  table is written from that result
+- **Then** it reads back as two stars, green and rejected, and only the flag fields of the writing
+  table are written from that result
 
 ### XMP-001.24 – darktable's −1 becomes stars and digiKam's reject
 
@@ -224,7 +227,8 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 - **Then** both tools read `xmp:Rating`, `digiKam:PickLabel`, `xmpDM:pick`, `xmpDM:good`,
   `digiKam:ColorLabel`, `xmp:Label`, `darktable:colorlabels`, `honeycomb:KeepRaw`,
   `digiKam:TagsList`, `lr:hierarchicalSubject` and `dc:subject` with the values of the writing
-  table, under digiKam's namespaces, from the canonical form without `<?xpacket?>`
+  table, under digiKam's namespaces, from the canonical form without `<?xpacket?>` and from the
+  patched form of each existing sidecar
 
 ### XMP-001.26 – The tools read every foreign property unchanged
 
@@ -282,6 +286,37 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
   reports it failed and is taken back as any failed write, and the failure is logged once with the
   picture's file ids; otherwise the serializer's bytes are sent unchanged
 
+### XMP-001.33 – A flag write changes only the properties it owns
+
+- **Given** `corpus/darktable-history.xmp` (attributes, an XML declaration), `digikam.xmp`
+  (attributes, `<?xpacket?>`) and `lightroom.xmp` (elements)
+- **When** a flag is written into each
+- **Then** the XML tree differs from the original only in the flag properties and the namespace
+  declarations they need; an attribute stays an attribute, an element stays an element, the XML
+  declaration and `<?xpacket?>` stay, and no `xmp:MetadataDate` or `digiKam:ColorLabel` is added
+
+### XMP-001.34 – A flag write and its undo give the original bytes
+
+- **Given** the sidecars of XMP-001.33 and `forms/elements.xmp`
+- **When** a flag is written and then the flag the sidecar stated before
+- **Then** the bytes equal the original; a write that changes no value gives the same bytes
+
+### XMP-001.35 – A delta writes only the fields that change
+
+- **Given** a sidecar stating a flag in some of `digiKam:PickLabel`, `xmpDM:pick` and
+  `xmpDM:good`, one stating it in none, and one without properties
+- **When** a flag is written into each
+- **Then** the first updates only the flag properties it holds, the second gets all three, the
+  third gets the whole field set; the rating and colour label fields are untouched unless their
+  value changes or darktable's −1 is moved (XMP-001.24)
+
+### XMP-001.36 – A layout that cannot be patched is written in the canonical form
+
+- **Given** a sidecar binding the RDF namespace to another prefix than `rdf`, one stating a flag
+  property twice, and one without `rdf:Description`
+- **When** a flag is written
+- **Then** the sidecar is written in the canonical form of XMP-001.17 and reads back as the decision
+
 ## Out of scope
 
 - Fetching the sidecars, the backend's checked save, when sidecars are read on listing and written
@@ -299,3 +334,4 @@ of a picture are every sidecar it has, else one new `<member file>.xmp` per memb
 | 2026-12-04 | Review X5: tolerant read of two values (.6), depth limit (.27), xpacket and toolkit kept (.28), `photoshop:Urgency` (.29) |
 | 2026-12-05 | Property tests with generated decisions (.30) |
 | 2026-12-05 | Review H05: characters XML forbids are dropped (.31), the written sidecar is read back before it is sent (.32) |
+| 2026-12-08 | A write patches the sidecar in place and writes only the fields that change (ADR 0089; .17, .23, .25, .33–.36) |

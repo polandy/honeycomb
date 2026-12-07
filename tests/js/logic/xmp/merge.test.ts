@@ -115,13 +115,34 @@ describe('mergeDelta', () => {
 	const rejection = (packet: XmpPacket) => REJECTION.map((name) => textOf(packet, name))
 
 	// spec: XMP-001.23
-	it('applies the delta to the decision the sidecar states and writes the whole set from it', () => {
+	it('applies the delta to the decision the sidecar states and writes only the fields that change', () => {
 		const sidecar = packetOf({ 'xmp:Rating': '2', 'digiKam:ColorLabel': '4', 'digiKam:PickLabel': '3' })
 
 		const merged = mergeDelta(sidecar, { flag: 'rejected' }, false)
 
 		expect(sidecarDecision(merged, false)).toEqual(decided({ rating: 2, colourLabel: 'green', flag: 'rejected' }))
-		expect(textOf(merged, 'xmp:Label')).toBe('Green')
+		expect([...merged.properties.keys()]).toEqual(['xmp:Rating', 'digiKam:ColorLabel', 'digiKam:PickLabel'].map(key))
+		expect(textOf(merged, 'digiKam:PickLabel')).toBe('1')
+	})
+
+	// spec: XMP-001.35
+	it.each([
+		['the flag properties it holds', { 'xmp:Rating': '2', 'xmpDM:pick': '1', 'xmpDM:good': 'True' }, ['xmpDM:pick', 'xmpDM:good'], ['-1', 'False']],
+		['digiKam\'s three when it holds none', { 'xmp:Rating': '2' }, ['digiKam:PickLabel', 'xmpDM:pick', 'xmpDM:good'], ['1', '-1', 'False']],
+	])('writes a flag into %s', (_case, stated, added, values) => {
+		const merged = mergeDelta(packetOf(stated), { flag: 'rejected' }, false)
+
+		expect([...merged.properties.keys()]).toEqual(['xmp:Rating', ...added].map(key))
+		expect(added.map((name) => textOf(merged, name))).toEqual(values)
+		expect(textOf(merged, 'xmp:Rating')).toBe('2')
+	})
+
+	// spec: XMP-001.35
+	it('writes the whole field set into a sidecar without properties', () => {
+		const merged = mergeDelta(packetOf({}), { flag: 'picked' }, false)
+
+		expect(merged).toEqual(mergeDecision(packetOf({}), decided({ flag: 'picked' }), UNCHANGED))
+		expect(textOf(merged, 'xmp:Rating')).toBe('0')
 	})
 
 	// spec: XMP-001.24
