@@ -18,6 +18,12 @@ folders; a parent's state is derived.
   with the roots. With one root the view starts inside it. The breadcrumb names the levels; each
   one but the last goes back to it; it never goes above a root, but starts with *Library* when
   there are several roots.
+- **Header.** The top row of the page, sticky with the title row below it, so neither scrolls
+  away: *Up* (an arrow button, 44 px on a phone), the breadcrumb and *Include subfolders*. *Up*
+  opens the level above, the *Library* above a root of several, and is disabled at the top. The
+  title row below names the shown level (*Library*, or the progress title at the top), its listed
+  folders and their size, and holds *Cull this folder*. On a phone the switch moves below the
+  title row, out of the sticky header.
 - **The tree** is built from the rows of `GET /library/folders`. A folder without photos of its own
   is a level when a folder below it has photos; a folder with no photos in its subtree is not
   shown, and no text says it is missing.
@@ -26,18 +32,17 @@ folders; a parent's state is derived.
   slot empty, so the actions line up; a tap on it opens that level. A chain of folders without
   photos of their own, each with exactly one subfolder with photos, is one row labelled with the
   names joined by ` / `; it ends at that last subfolder, with or without subfolders of its own.
-- **Breadcrumb length.** More than 4 levels show the first, "…" and the last two; "…" shows the
-  levels in between.
-- **Include subfolders.** A switch in the header, on by default, saved per user as the setting
+- **Breadcrumb length.** More than 4 levels show the first, "…" and the last two; on a phone from
+  4 levels on; "…" shows the levels in between.
+- **Include subfolders.** A switch in the header row, on by default, saved per user as the setting
   `foldersIncludeSubfolders`. On: a row's photos, bars, state and *Cull* cover its whole subtree
   and *Cull* opens `{paths: [path], subfolders: true}`. Off: its own photos only and `subfolders:
   false`. A photo is counted once, as each pair lies in one folder. A row without subfolders with
   photos opens `subfolders: false` whatever the switch: the photos are the same, and its resume
   position and *Mark done* on *Cull finished* (FOLDERS-008.8) stay.
-- **Level card.** Below the header, on every level but the *Library*: the level's name, its photos
-  with subfolders and directly in it, its open photos and *Cull the photos of this folder*, which
-  opens the level as *Cull* does with the switch's scope and reads *Cull the photos of this folder
-  (with subfolders)* while the switch is on.
+- **Cull this folder.** In the title row, on every level but the *Library*: opens the level as
+  *Cull* does with the switch's scope; disabled while that scope has no photos. There is no
+  separate level card.
 - **Photos directly in ⟨folder⟩.** A level with photos of its own and subfolders also lists a
   separate row of that name, whatever the switch says. It shows the folder's own numbers and
   status, and its *Cull* opens `subfolders: false`.
@@ -77,7 +82,7 @@ folders; a parent's state is derived.
   and scroll.
 - **Failure.** A failed batch leaves the rows as they were and shows the error toast *Could not
   mark the folders done.* or *Could not reopen the folders.*, never the server's text.
-- **Large subtrees.** A level card whose subtree holds more than 20,000 photos, whatever the
+- **Large subtrees.** A title row whose level's subtree holds more than 20,000 photos, whatever the
   switch says, adds the line *A large subtree: loading it takes a while.*; *Cull* stays enabled.
 
 ## Acceptance criteria
@@ -223,9 +228,9 @@ folders; a parent's state is derived.
 ### FOLDERS-009.21 – A large subtree
 
 - **Given** a level whose subtree holds 20,001 photos, and one that holds 20,000
-- **When** its level card shows
+- **When** its title row shows
 - **Then** the first says *A large subtree: loading it takes a while.* and the second does not;
-  *Cull the photos of this folder* is enabled on both
+  *Cull this folder* is enabled on both
 
 ### FOLDERS-009.22 – The hierarchy is the start
 
@@ -233,9 +238,8 @@ folders; a parent's state is derived.
 - **When** *Folders* opens, and later the user picks *Suggested* in `Iceland` and opens `2024` by
   the breadcrumb
 - **Then** the first chip *All* is chosen and `2024` is one row of 3 photos in 3 folders, not its
-  day folders flat; the level card of `2024` reads *Cull the photos of this folder (with
-  subfolders)*; after the
-  breadcrumb *All* is chosen again and `Iceland` is a row
+  day folders flat; the title row of `2024` offers *Cull this folder*, which opens it with
+  subfolders; after the breadcrumb *All* is chosen again and `Iceland` is a row
 
 ### FOLDERS-009.23 – The counts of the chips
 
@@ -251,6 +255,27 @@ folders; a parent's state is derived.
 - **When** it shows them
 - **Then** › of the row with subfolders stands right of its *Cull*, and the *Cull* and *Mark done*
   of every row share their right edge
+
+### FOLDERS-009.25 – The breadcrumb on a phone
+
+- **Given** a phone and the level `2025/Sommer/Bretagne` below the root `Photos`, then `2025/Sommer`
+- **When** the breadcrumb shows
+- **Then** it reads *Photos › … › Sommer › Bretagne* with "…" listing `2025`, then *Photos › 2025 ›
+  Sommer* in full
+
+### FOLDERS-009.26 – The header stays
+
+- **Given** a level with more rows than fit, on a desktop and on a phone
+- **When** the user scrolls the list to its end
+- **Then** *Up*, the breadcrumb and the title row with the level's name stay at the top; *Up*
+  opens the level above with *All*, and at the top level it is disabled
+
+### FOLDERS-009.27 – The title row replaces the level card
+
+- **Given** the level `2024` with photos below it, then one whose subtree has none
+- **When** the title row shows
+- **Then** its heading is `2024`, no other block repeats the name, and *Cull this folder* opens
+  the switch's scope; it is disabled for the level without photos
 
 ## Out of scope
 
@@ -269,3 +294,4 @@ folders: phase 2.
 | 2026-11-25 | *Folders* opens on *All*, the first chip, and opening a level shows *All* (mockup `folders/hierarchy.html`, FOLDERS-009.22) |
 | 2026-11-25 | The *All* chip counts every folder below the level, as the other chips do (FOLDERS-009.23) |
 | 2026-11-25 | › at the right edge, its slot kept in every row of the level (FOLDERS-009.24) |
+| 2026-12-07 | The breadcrumb and the title row as the sticky header with *Up*; the level card is gone; the phone breadcrumb shortens from 4 levels (.25–.27, #225) |

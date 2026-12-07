@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { badgeText, buildFolderList, chooseSort, defaultDirection, filterCounts, filterRows, FOLDER_SORTS, listTotals, nextSuggested, sizeShare, sortRows } from '../../../src/logic/folder-list.ts'
+import { badgeText, buildFolderList, chooseSort, defaultDirection, filterCounts, filterRows, FOLDER_SORTS, hiddenLine, hideDone, hideDoneToggle, listTotals, nextSuggested, sizeShare, sortRows } from '../../../src/logic/folder-list.ts'
 import { newCount, PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
 import { doneRow, row } from './folder-fixtures.ts'
 
@@ -262,5 +262,38 @@ describe('nextSuggested', () => {
 	it('names none when no other folder is suggested', () => {
 		expect(nextSuggested([row({ fileId: 1 }), doneRow({ fileId: 2 })], 1)).toBeNull()
 		expect(nextSuggested([], 1)).toBeNull()
+	})
+})
+
+describe('hideDoneToggle', () => {
+	// spec: FOLDERS-002.15
+	it('shows the saved state under All, on and locked under Suggested, off and locked under New photos', () => {
+		for (const stored of [false, true]) {
+			expect(hideDoneToggle('all', stored)).toEqual({ on: stored, locked: false })
+			expect(hideDoneToggle('suggested', stored)).toEqual({ on: true, locked: true })
+			expect(hideDoneToggle('new', stored)).toEqual({ on: false, locked: true })
+		}
+	})
+})
+
+describe('hideDone', () => {
+	const items = [1, 2, 3, 4, 5]
+	const even = (each: number) => each % 2 === 0
+
+	// spec: FOLDERS-002.14
+	it('drops the done items and counts them while on, and keeps them all while off', () => {
+		expect(hideDone(items, even, true)).toEqual({ shown: [1, 3, 5], hidden: 2 })
+		expect(hideDone(items, even, false)).toEqual({ shown: items, hidden: 0 })
+		expect(hideDone([], even, true)).toEqual({ shown: [], hidden: 0 })
+	})
+})
+
+describe('hiddenLine', () => {
+	// spec: FOLDERS-002.16
+	it('names some hidden rows, every row hidden, or none', () => {
+		expect(hiddenLine(2, 3)).toBe('some')
+		expect(hiddenLine(5, 0)).toBe('all')
+		expect(hiddenLine(0, 5)).toBe('none')
+		expect(hiddenLine(0, 0)).toBe('none')
 	})
 })

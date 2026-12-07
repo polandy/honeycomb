@@ -38,11 +38,11 @@ describe('FoldersScreen failure and counting states', () => {
 	})
 
 	// spec: FOLDERS-007.25
-	it('disables the level card\'s Cull until the read is ready', async () => {
+	it('disables the title row\'s Cull this folder until the read is ready', async () => {
 		const list = fakeList([OPEN])
 		const wrapper = mountScreen(list)
 		await showAll(wrapper)
-		const cull = () => wrapper.find('.folder-level-card button')
+		const cull = () => wrapper.find('.folders-screen__top .page-title-row__actions button')
 		expect(cull().attributes('disabled')).toBeUndefined()
 
 		list.state.value = 'failed'
@@ -54,19 +54,6 @@ describe('FoldersScreen failure and counting states', () => {
 		list.state.value = 'ready'
 		await flushPromises()
 		expect(cull().attributes('disabled')).toBeUndefined()
-	})
-
-	// spec: FOLDERS-007.25
-	it('shows no photo count on the level card until the read is ready', async () => {
-		const list = fakeList([OPEN])
-		const wrapper = mountScreen(list)
-		await showAll(wrapper)
-		expect(wrapper.find('.folder-level-card').text()).toContain('photos with subfolders')
-
-		list.state.value = 'failed'
-		await flushPromises()
-		expect(wrapper.find('.folder-level-card').text()).not.toMatch(/photos with|undecided/)
-		expect(wrapper.find('.folder-level-card').text()).toContain('–')
 	})
 
 	// spec: FOLDERS-007.25

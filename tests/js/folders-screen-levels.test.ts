@@ -116,33 +116,6 @@ describe('FoldersScreen levels', () => {
 		expect(wrapper.emitted('cull')).toEqual([[{ paths: ['/Photos/2024'], subfolders: false }]])
 	})
 
-	it('shows the level card with the photos with subfolders, directly in it, the undecided, and culls the level in the switch\'s scope', async () => {
-		const wrapper = mountScreen(fakeList(ROWS))
-		await showAll(wrapper)
-		await open(wrapper, '2024')
-		const card = wrapper.find('.folder-level-card')
-
-		expect(card.find('.folder-level-card__name').text()).toBe('2024')
-		expect(card.text()).toContain(`${MARK}${MARK}47 photos with subfolders · ${MARK}${MARK}37 directly in it · ${MARK}40 undecided`)
-		expect(card.find('button').text()).toBe(`${MARK}Cull the photos of this folder (with subfolders)`)
-		await card.find('button').trigger('click')
-		await wrapper.setProps({ includeSubfolders: false })
-		expect(card.find('button').text()).toBe(`${MARK}Cull the photos of this folder`)
-		await card.find('button').trigger('click')
-
-		expect(wrapper.emitted('cull')).toEqual([[{ paths: ['/Photos/2024'], subfolders: true }], [{ paths: ['/Photos/2024'], subfolders: false }]])
-	})
-
-	it('disables Cull the photos of this folder on a level without photos of its own when the switch is off', async () => {
-		const wrapper = mountScreen(fakeList(ROWS), ['/Photos'], null, false)
-		await showAll(wrapper)
-		await open(wrapper, '2024')
-		await open(wrapper, 'Iceland')
-
-		expect(wrapper.find('.folder-level-card').text()).not.toContain('directly in it')
-		expect(wrapper.find('.folder-level-card button').attributes('disabled')).toBe('')
-	})
-
 	// spec: FOLDERS-009.9
 	it('derives the state of a subtree: k of n rateable folders done, read-only in neither, then done in all', async () => {
 		const open5 = [1, 2, 3, 4, 5].map((index) => row({ fileId: index, path: `/Photos/Trip/Day ${index}` }))
@@ -199,7 +172,7 @@ describe('FoldersScreen levels', () => {
 		await showAll(wrapper)
 
 		expect(crumbs(wrapper)).toEqual([`${MARK}Library`])
-		expect(wrapper.find('.folder-level-card').exists()).toBe(false)
+		expect(wrapper.find('.page-title-row__actions').exists()).toBe(false)
 		expect(names(wrapper)).toEqual(['/Photos', '/Camera'])
 
 		await open(wrapper, '/Photos')

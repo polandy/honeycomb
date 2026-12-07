@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { buildHierarchy, findLevel } from '../../../src/logic/folder-hierarchy.ts'
-import { allRows, cullSet, flatRows, levelBytes, opensLevel, ownRow, parentBelow, shownLevel, singleRow } from '../../../src/logic/folder-level.ts'
-import { row } from './folder-fixtures.ts'
+import { allRows, cullSet, entryDone, flatRows, hideDoneRows, levelBytes, opensLevel, ownRow, parentBelow, shownLevel, singleRow, upLevel } from '../../../src/logic/folder-level.ts'
+import { doneRow, row } from './folder-fixtures.ts'
 
 const ROWS = [
 	row({ fileId: 1, path: '/Photos/2024' }),
@@ -115,5 +115,74 @@ describe('parentBelow', () => {
 		expect(parentBelow(level, '/Photos/2024/Jura')).toBe('')
 		expect(parentBelow(level, '/Photos/2024')).toBe('')
 		expect(parentBelow(level, '/Photos/2024x/Jura')).toBe('')
+	})
+})
+
+describe('upLevel', () => {
+	// spec: FOLDERS-009.26
+	it('opens the parent folder, the Library above a root of several, and nothing at the top', () => {
+		expect(upLevel(TWO_ROOTS, at('/Photos/2024/Iceland'))).toBe('/Photos/2024')
+		expect(upLevel(TWO_ROOTS, at('/Photos/2024'))).toBe('/Photos')
+		expect(upLevel(TWO_ROOTS, at('/Photos'))).toBeNull()
+		expect(upLevel(TWO_ROOTS, null)).toBeUndefined()
+		expect(upLevel(ONE_ROOT, findLevel(ONE_ROOT, '/Photos'))).toBeUndefined()
+	})
+})
+
+describe('hideDoneRows', () => {
+	const tree = buildHierarchy(['/Photos'], [
+		doneRow({ fileId: 1, path: '/Photos' }),
+		row({ fileId: 2, path: '/Photos/open' }),
+		doneRow({ fileId: 3, path: '/Photos/done' }),
+		doneRow({ fileId: 4, path: '/Photos/new', photos: 112 }, 100),
+		doneRow({ fileId: 5, path: '/Photos/all/a' }),
+		doneRow({ fileId: 6, path: '/Photos/all/b' }),
+		row({ fileId: 7, path: '/Photos/mixed' }),
+		doneRow({ fileId: 8, path: '/Photos/mixed/a' }),
+		row({ fileId: 9, path: '/Photos/mixed/b' }),
+	])
+	const level = findLevel(tree, '/Photos')!
+	const entries = allRows(tree, level)
+	const labels = (shown: ReturnType<typeof hideDoneRows>) => shown.entries.map((each) => each.label)
+
+	// spec: FOLDERS-002.14
+	it('keeps every row while off, and hides the done rows and the done own row while on', () => {
+		const off = hideDoneRows(entries, level.row, true, false)
+		expect(labels(off)).toEqual(['all', 'done', 'mixed', 'new', 'open'])
+		expect(off.own?.fileId).toBe(1)
+		expect(off.hidden).toBe(0)
+
+		const on = hideDoneRows(entries, level.row, true, true)
+		expect(labels(on)).toEqual(['mixed', 'open'])
+		expect(on.own).toBeNull()
+		expect(on.hidden).toBe(4)
+	})
+
+	// spec: FOLDERS-002.14
+	it('judges a row with subfolders by its own folder while the switch is off', () => {
+		const on = hideDoneRows(entries, null, false, true)
+		expect(labels(on)).toEqual(['mixed', 'open'])
+		expect(on.hidden).toBe(3)
+		expect(hideDoneRows([], null, true, true)).toEqual({ entries: [], own: null, hidden: 0 })
+	})
+})
+
+describe('entryDone', () => {
+	// spec: FOLDERS-002.14
+	it('is done when the row\'s folder is, or with the switch on when every folder inside it is', () => {
+		const tree = buildHierarchy(['/Photos'], [
+			doneRow({ fileId: 1, path: '/Photos/all/a' }),
+			doneRow({ fileId: 2, path: '/Photos/all/b' }),
+			doneRow({ fileId: 3, path: '/Photos/part' }),
+			row({ fileId: 4, path: '/Photos/part/a' }),
+			row({ fileId: 5, path: '/Photos/locked', permissions: 0 }),
+		])
+		const node = (path: string) => findLevel(tree, path)!
+		expect(entryDone(node('/Photos/all'), true)).toBe(true)
+		expect(entryDone(node('/Photos/all'), false)).toBe(false)
+		expect(entryDone(node('/Photos/part'), true)).toBe(false)
+		expect(entryDone(node('/Photos/part'), false)).toBe(true)
+		expect(entryDone(node('/Photos/all/a'), true)).toBe(true)
+		expect(entryDone(node('/Photos/locked'), true)).toBe(false)
 	})
 })
