@@ -42,10 +42,11 @@ function open(kind: JobKind) {
 				size="full"
 				:label="row.title"
 				:value="row.done"
-				:max="row.total" />
+				:max="row.total ?? 0"
+				:indeterminate="row.total === null" />
 			<span v-if="row.detail !== ''" class="job-list__detail">{{ row.detail }}</span>
 			<div class="job-list__actions">
-				<NcButton v-if="row.status === 'running' && props.jobs.canPause(row.kind)" size="small" @click="props.jobs.pause(row.kind)">
+				<NcButton v-if="row.status === 'running' && row.pausable !== false && props.jobs.canPause(row.kind)" size="small" @click="props.jobs.pause(row.kind)">
 					{{ t('honeycomb', 'Pause') }}
 				</NcButton>
 				<NcButton v-if="row.status === 'paused'" size="small" @click="props.jobs.resume(row.kind)">

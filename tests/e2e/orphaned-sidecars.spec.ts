@@ -7,7 +7,7 @@ import { apiHeaders, createFolder, etagOf, JPEG, pickLabel, RAW, trashEntry, upl
 
 const API = '/index.php/apps/honeycomb/api/v1'
 
-// spec: XMP-009.13, XMP-009.11, XMP-009.6
+// spec: XMP-009.13, XMP-009.11, XMP-009.6, XMP-009.19, XMP-009.20
 test('opens from the navigation, lists the orphaned sidecars and moves them to the trash bin once confirmed', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -19,19 +19,20 @@ test('opens from the navigation, lists the orphaned sidecars and moves them to t
 	await cullFolder(page, folder)
 
 	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Orphaned sidecars' }).click()
-	await expect(page).toHaveURL(/\/apps\/honeycomb\/orphaned-sidecars$/)
+	await expect(page.getByRole('heading', { name: 'Orphaned sidecars' })).toBeVisible()
 	await page.getByRole('treeitem', { name: folder }).click()
 	await page.getByRole('button', { name: 'Find orphaned sidecars' }).click()
 
 	await expect(page.locator('.orphaned-sidecars__folder summary')).toHaveText([new RegExp(`^/${folder} – 1 sidecar, `)])
 	await page.getByRole('button', { name: 'Move 1 sidecar to trash' }).click()
 
-	await expect(page.getByText('1 moved to the trash bin, 0 skipped')).toBeVisible()
+	await expect(page.locator('#app-content-vue').getByText(/^Moved 1 sidecar to trash · .* freed$/)).toBeVisible()
+	await expect(page.getByRole('link', { name: 'Open trash bin' })).toBeVisible()
 	await trashEntry(page, `${folder}/IMG_0002.CR2.xmp`)
 	await etagOf(page, `${folder}/IMG_0001.xmp`)
 })
 
-// spec: XMP-009.7
+// spec: XMP-009.7, XMP-009.19
 test('skips a listed sidecar whose RAW file arrived before the confirmation', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/orphaned-sidecars')
 	const folder = `Orphans ${randomUUID().slice(0, 8)}`
