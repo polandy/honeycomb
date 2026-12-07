@@ -151,7 +151,6 @@ const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
 recent.refresh()
-watch(home.shown, (shown) => shown && recent.cancel())
 watch(pickerOpen, (open) => open && recent.refresh())
 
 const { immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
@@ -189,6 +188,11 @@ function openFirstUndecided() {
 	}
 }
 
+/** Stops an opening folder set and shows the folders; the screen alone stops nothing, as a Recent link empties the address (LISTING-003.29). */
+function leaveToFolders() {
+	recent.cancel()
+	home.back()
+}
 /** Opens a folder set under *Recent* at its resume position. */
 function openRecent(position: ResumePosition) {
 	source.openRecent(position)
@@ -233,7 +237,7 @@ useHotkeys(() => {
 		@openConnection="openConnection"
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
-		@openFolders="leavePrompt.request(home.back)"
+		@openFolders="leavePrompt.request(leaveToFolders)"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
@@ -269,7 +273,7 @@ useHotkeys(() => {
 			class="honeycomb__grid"
 			:tileSize="tileSize"
 			:progress="recent.openProgress.value"
-			@stop="home.back()" />
+			@stop="leaveToFolders" />
 		<GridScreen v-else-if="folderSet !== null" ref="gridScreen" />
 		<ListFailedState
 			v-else-if="recent.failed.value"

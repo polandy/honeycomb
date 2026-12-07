@@ -345,8 +345,8 @@ that folder set and *Cancel* returns to it.
 ### LISTING-003.29 – Opening can be cancelled
 
 - **Given** a folder set opening, its listing on its way
-- **When** the user presses *Stop* in the loading view, goes to the folders screen, or opens
-  another folder set
+- **When** the user presses *Stop* in the loading view, goes to the folders screen through
+  *Library*, or opens another folder set; a change of the page address alone stops nothing
 - **Then** that open sends no further request and its listings are aborted; even an answer that
   arrives before the cull would open is dropped; the cull shown before, its filters and its
   decisions stay as they were, and no error is shown; *Stop* leads to the folders screen; an open
