@@ -34,6 +34,7 @@ step words scripts/words.sh
 step specs scripts/specs.sh
 step "union lists" scripts/unique-lines.sh
 step "adr numbers" scripts/adr-numbers.sh
+step "assertion baseline" scripts/assertion-baseline.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
 step "release version" scripts/release-version.sh
 step "release fixture" scripts/release-fixture.sh

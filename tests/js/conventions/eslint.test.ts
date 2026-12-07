@@ -98,6 +98,55 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 		expect(await ruleIds(code, COMPONENT_HELPER_FILE)).toContain('no-empty')
 	})
 
+	it.each([
+		['as unknown as', 'value as unknown as string'],
+		['as any as', 'value as any as string'],
+		['a three-link chain', 'value as unknown as object as string'],
+	])('forbids %s in a source file and a test, once per chain', async (_name, expression) => {
+		const code = `/** Reads it. */\nexport function read(value: number): string {\n\treturn ${expression}\n}\n`
+
+		for (const file of [COMPONENT_HELPER_FILE, TEST_FILE]) {
+			expect((await ruleIds(code, file)).filter((id) => id === 'assertions/no-double-assertion')).toEqual(['assertions/no-double-assertion'])
+		}
+	})
+
+	it('forbids a plain assertion without a reason in a source file', async () => {
+		const code = '/** Reads it. */\nexport function read(value: unknown): string {\n\treturn value as string\n}\n'
+
+		expect(await ruleIds(code, COMPONENT_HELPER_FILE)).toContain('assertions/no-plain-assertion')
+	})
+
+	it.each([
+		['a line comment with a reason', 'value as string // cast: checked by the caller'],
+		['as const', '`${value}` as const'],
+	])('accepts a plain assertion with %s', async (_name, expression) => {
+		const code = `/** Reads it. */\nexport function read(value: unknown): string {\n\treturn ${expression}\n}\n`
+
+		expect(await ruleIds(code, COMPONENT_HELPER_FILE)).not.toContain('assertions/no-plain-assertion')
+	})
+
+	it.each([
+		['an empty reason', 'value as string // cast:'],
+		['a reason on another line', '// cast: checked by the caller\n\treturn value as string'],
+		['a block comment', 'value as string /* cast: checked */'],
+	])('forbids a plain assertion with %s', async (_name, expression) => {
+		const code = `/** Reads it. */\nexport function read(value: unknown): string {\n\treturn ${expression}\n}\n`
+
+		expect(await ruleIds(code, COMPONENT_HELPER_FILE)).toContain('assertions/no-plain-assertion')
+	})
+
+	it('allows a plain assertion in a test', async () => {
+		const code = '/** Reads it. */\nexport function read(value: unknown): string {\n\treturn value as string\n}\n'
+
+		expect(await ruleIds(code, TEST_FILE)).not.toContain('assertions/no-plain-assertion')
+	})
+
+	it('reports a chain as a double assertion only', async () => {
+		const code = '/** Reads it. */\nexport function read(value: number): string {\n\treturn value as unknown as string\n}\n'
+
+		expect(await ruleIds(code, COMPONENT_HELPER_FILE)).not.toContain('assertions/no-plain-assertion')
+	})
+
 	it('accepts a translated template', async () => {
 		const code = '<script setup lang="ts">\nimport { t } from \'@nextcloud/l10n\'\n</script>\n\n'
 			+ '<template>\n\t<p :title="t(\'honeycomb\', \'Pictures\')">\n\t\t{{ t(\'honeycomb\', \'No folder chosen\') }}\n\t</p>\n</template>\n'

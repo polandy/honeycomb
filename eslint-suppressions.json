@@ -1,0 +1,410 @@
+{
+  "src/api/core.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/api/files.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 4
+    }
+  },
+  "src/api/immich.ts": {
+    "assertions/no-double-assertion": {
+      "count": 3
+    },
+    "assertions/no-plain-assertion": {
+      "count": 8
+    }
+  },
+  "src/api/listing.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/api/orphaned-sidecars.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/api/sidecars.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 7
+    }
+  },
+  "src/api/user-data.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/ConfirmDialog.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/FilterBar.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/components/FolderLevelList.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/components/FolderListRow.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/components/FoldersScreen.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/GestureGuide.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/LibrarySetup.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/LoupeGestureSettings.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/LoupeStage.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/components/PanelDivider.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/PhotoGrid.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/components/SeriesCompareCard.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/ShortcutSheet.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/UndoToast.vue": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/cull/cull-finished.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/cull/cull-flags.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/cull/cull-flow.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/cull/flags-api.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 5
+    }
+  },
+  "src/folders/folders.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/grid/tile-info-flow.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 3
+    }
+  },
+  "src/hashes/hash-worker.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  },
+  "src/immich/immich-pills-flow.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/cull-location.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/decision-change.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/decision.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/immich-filter-storage.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 5
+    }
+  },
+  "src/logic/loupe-gesture.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/move-permanent.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/move-record.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/logic/move-report.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/name-template/parse.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/logic/orphaned-sidecars.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/logic/resume-position.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 9
+    }
+  },
+  "src/logic/retry-after.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/save-queue.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/logic/settings.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 3
+    }
+  },
+  "src/logic/shake-risk.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/sharpness.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/sidecar-sync.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 3
+    }
+  },
+  "src/logic/similarity-folders.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/source-keys.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/statistics.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 3
+    }
+  },
+  "src/logic/stats-counts.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/tile-info.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/trash-report.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/logic/view-state.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/writability.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/xmp/parse.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 4
+    }
+  },
+  "src/logic/xmp/rdf.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/logic/xmp/targets.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/logic/year-review.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/move/move-flow.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/series/series-api.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 3
+    }
+  },
+  "src/settings/view-state-flow.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 3
+    }
+  },
+  "src/shared/fullscreen.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 4
+    }
+  },
+  "src/shared/idle.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "src/shared/unexpected-errors.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 2
+    }
+  },
+  "src/sidecars/xmp-cache-api.ts": {
+    "assertions/no-plain-assertion": {
+      "count": 1
+    }
+  },
+  "tests/e2e/folders-large.spec.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  },
+  "tests/e2e/image-budgets.spec.ts": {
+    "assertions/no-double-assertion": {
+      "count": 2
+    }
+  },
+  "tests/e2e/loupe-budget.spec.ts": {
+    "assertions/no-double-assertion": {
+      "count": 2
+    }
+  },
+  "tests/js/components/ImmichScreen.selection.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  },
+  "tests/js/components/LoupeStage.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 4
+    }
+  },
+  "tests/js/components/PhotoGrid.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 2
+    }
+  },
+  "tests/js/components/PhotoGridKeptFocus.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  },
+  "tests/js/components/SharpestMark.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  },
+  "tests/js/hash-drawing.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 2
+    }
+  },
+  "tests/js/immich-cull-fixtures.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  },
+  "tests/js/l10n/marked-catalogue.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  },
+  "tests/js/loupe-series.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 2
+    }
+  },
+  "tests/js/sharpness-drawing.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 2
+    }
+  },
+  "tests/js/toasted-decisions.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 4
+    }
+  },
+  "tests/js/unexpected-errors.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  },
+  "tests/js/unexpected-toast.test.ts": {
+    "assertions/no-double-assertion": {
+      "count": 1
+    }
+  }
+}

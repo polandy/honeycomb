@@ -90,6 +90,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - if: needs.changes.outputs.scripts == 'true'
         run: scripts/gate-tests.sh
       - run: scripts/source-sizes.sh
@@ -100,6 +101,10 @@ jobs:
       - run: scripts/specs.sh
       - run: scripts/unique-lines.sh
       - run: scripts/adr-numbers.sh
+      - if: github.event_name == 'pull_request'
+        run: scripts/assertion-baseline.sh
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
       - run: scripts/release-fixture.sh

@@ -15,10 +15,10 @@ use OCP\Http\Client\IResponse;
 trait FakeImmichServer {
 	/** @var list<array{method: string, url: string, options: array<string, mixed>}> */
 	private array $immichRequests = [];
-	/** @var array<string, \Closure(array<string, mixed>): array{int, string, string}> */
+	/** @var array<string, \Closure(array<string, mixed>): (array{int, string|resource, string}|array{int, string|resource, string, string})> */
 	private array $immichRoutes = [];
 
-	/** @param \Closure(array<string, mixed>): array{int, string, string} $answer status, body and content type for a request's options */
+	/** @param \Closure(array<string, mixed>): (array{int, string|resource, string}|array{int, string|resource, string, string}) $answer status, body (a resource when streamed), content type and optional Content-Length for a request's options */
 	private function immichRoute(string $route, \Closure $answer): void {
 		$this->immichRoutes[$route] = $answer;
 	}
@@ -56,11 +56,15 @@ trait FakeImmichServer {
 	private function immichRespond(string $method, string $url, array $options): IResponse {
 		$this->immichRequests[] = ['method' => $method, 'url' => $url, 'options' => $options];
 		$answer = $this->immichRoutes[$method . ' ' . $this->immichPath($url)] ?? null;
-		[$status, $body, $type] = $answer === null ? [404, '{"message":"Not Found"}', 'application/json'] : $answer($options);
+		[$status, $body, $type, $length] = [...($answer === null ? [404, '{"message":"Not Found"}', 'application/json'] : $answer($options)), ''];
 		$response = $this->createStub(IResponse::class);
 		$response->method('getStatusCode')->willReturn($status);
 		$response->method('getBody')->willReturn($body);
-		$response->method('getHeader')->willReturnCallback(static fn (string $name): string => strtolower($name) === 'content-type' ? $type : '');
+		$response->method('getHeader')->willReturnCallback(static fn (string $name): string => match (strtolower($name)) {
+			'content-type' => $type,
+			'content-length' => (string)$length,
+			default => '',
+		});
 		return $response;
 	}
 

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 honeycomb contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Fails when eslint-suppressions.json grows against the base branch: the type-assertion baseline may only shrink (docs/dev/lint-rules.md#plain-assertion).
+# BASELINE and BASE_FILE (a file; default: the base ref's copy) are the test seams.
+set -uo pipefail
+
+BASELINE=${BASELINE:-eslint-suppressions.json}
+base=${BASE_FILE:-}
+if [ -z "$base" ]; then
+  base=$(mktemp)
+  trap 'rm -f "$base"' EXIT
+  if ! git show "${BASE_REF:-origin/main}:eslint-suppressions.json" >"$base" 2>/dev/null; then
+    echo "no baseline on ${BASE_REF:-origin/main} yet; nothing to compare"
+    exit 0
+  fi
+fi
+
+node --input-type=module -e '
+import { readFileSync } from "node:fs"
+const [base, now] = process.argv.slice(1).map((path) => JSON.parse(readFileSync(path, "utf8")))
+const grown = []
+for (const [file, rules] of Object.entries(now)) {
+	for (const [rule, { count }] of Object.entries(rules)) {
+		const before = base[file]?.[rule]?.count ?? 0
+		if (count > before) {
+			grown.push(`${file}: ${rule} ${before} -> ${count}`)
+		}
+	}
+}
+for (const line of grown) {
+	console.log(`${line}; the baseline may only shrink. Fix the cast or give it a same-line "// cast: <reason>" instead of baselining it`)
+}
+process.exit(grown.length ? 1 : 0)
+' "$base" "$BASELINE"
