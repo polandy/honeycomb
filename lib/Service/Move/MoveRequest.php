@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\RelativePath;
 
 /** Reads the bodies of the move endpoints and refuses a malformed one whole (ADR 0018). */
 final class MoveRequest {
@@ -84,20 +85,9 @@ final class MoveRequest {
 		return new MoveFile($fileId, $etag, $path, $replaceId, $replaceEtag, $permanent);
 	}
 
-	/**
-	 * An absolute path below the user's files without empty, `.` or `..` segments.
-	 * @throws InvalidRequestException
-	 */
+	/** @throws InvalidRequestException */
 	private static function path(mixed $path): string {
-		if (!is_string($path) || !str_starts_with($path, '/') || str_contains($path, '\\') || str_contains($path, "\0")) {
-			throw InvalidRequestException::because(Reason::BadPath, 'A path must be absolute, without backslash or NUL');
-		}
-		foreach (explode('/', substr($path, 1)) as $segment) {
-			if ($segment === '' || $segment === '.' || $segment === '..') {
-				throw InvalidRequestException::because(Reason::BadPath, 'A path must not have an empty, . or .. segment');
-			}
-		}
-		return $path;
+		return RelativePath::fromAbsoluteRequest($path)->absolute();
 	}
 
 	/**

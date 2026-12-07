@@ -92,6 +92,14 @@ and one paging loop.
 - **Then** only `yes` turns the switch on; `no`, an empty value, `true`, any other value or a
   missing key leave it off; a value that cannot be read turns it on and logs one error per request
 
+### APP-004.10 – Every path in a request follows one rule
+
+- **Given** a request path (a file path, a folder path, a folder set or a new sidecar's path)
+- **When** it is empty, not text or not UTF-8, longer than 4,000 bytes, has a segment over 250 bytes,
+  an empty, `.` or `..` segment, a trailing slash, a backslash, NUL or another control character
+- **Then** the route answers `400` with `{"error": "request", "reason": "bad-path"}`; `a..b`,
+  a trailing dot, spaces, Unicode and a literal `%2e%2e` are names and pass
+
 ## History
 
 | Date | Change |
@@ -101,3 +109,4 @@ and one paging loop.
 | 2026-12-04 | A storage failure answers `{"error": "storage"}` (APP-004.7, review 2026-12-02 B7) |
 | 2026-12-05 | `too-large` (`413`) for a listing over the listed file limit (LISTING-001.21) |
 | 2026-12-05 | `protected` (`403`) and the switch `protect_originals` (APP-004.8, .9, ADR 0079) |
+| 2026-12-07 | One path rule for every request path (APP-004.10) |

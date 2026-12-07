@@ -59,6 +59,12 @@ is logged in the frozen [`decisions.md`](decisions.md).
 
 ## 3. Errors and logging
 
+- **One path rule.** A path in a request is read only by `Domain/RelativePath` (`fromRequest`,
+  `fromAbsoluteRequest`, `fromFolderRequest`, `segment` for one name): text, UTF-8, at most 4,000
+  bytes, each segment 1 to 250 bytes, no empty, `.` or `..` segment, no backslash, NUL or control
+  character, no trailing slash; it throws `bad-path` (APP-004.10). A new request class calls it
+  and never checks `..` itself.
+
 - **Fail loud.** Validate at the boundary (every request parameter, every path from the client,
   every XMP field read) and throw on invalid state. No empty `catch` (`no-empty`), and no catch
   that turns an unexpected error into success. A PHP `catch` names the `OCP\Files\*` or
