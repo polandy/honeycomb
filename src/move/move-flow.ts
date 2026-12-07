@@ -178,7 +178,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Sends the pictures in chunks; throws when the first request fails, logs a later failure (ADR 0029). */
 	async function send(request: readonly (readonly MoveRequestFile[])[], what: string, onProgress: (done: number) => void = () => {}, move = context.move) {
-		const sent = await sendInChunks(request, move, onProgress, context.chunks, () => run.state.value === 'stopping')
+		const sent = await sendInChunks(request, move, onProgress, context.chunks, { stopped: () => run.state.value === 'stopping' })
 		if (sent.failure !== null && sent.answers.length === 0) {
 			throw sent.failure.error
 		}

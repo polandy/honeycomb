@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 honeycomb contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Append-only lists: parallel PRs that each add a line merge without a conflict (docs/dev/02-workflow.md §2.8).
+# List each file by name; scripts/unique-lines.sh fails on a duplicated entry line union can leave.
+TODO.md merge=union

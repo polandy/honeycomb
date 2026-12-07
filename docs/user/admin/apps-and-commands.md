@@ -83,6 +83,22 @@ never permanent. The default is `yes`; any other value, or one Nextcloud cannot 
 `no` and logs an error. With `protect_originals` on as well, that switch wins. `occ config:app:delete
 honeycomb allow_permanent_delete` restores the default.
 
+## Report browser errors
+
+When something in the page fails unexpectedly, the user's browser reports the error to the server,
+which writes it to the Nextcloud log as the warning `honeycomb client error` with the user id, the
+error's name, message and stack, the app version and how often it repeated. The server removes
+web addresses, queries and paths before it logs; nothing is stored in the database. A user
+can send at most ten reports a minute. To turn it off:
+
+```sh
+occ config:app:set honeycomb client_error_log --value=no
+```
+
+Then the browser sends nothing and the server logs nothing. Only `no` turns it off; if Nextcloud
+cannot read the value, the reports stay off and an error is logged.
+`occ config:app:delete honeycomb client_error_log` restores the default `yes`.
+
 ## Background job
 
 `occ honeycomb:jobs` shows whether the jobs ran and the class of their last error;

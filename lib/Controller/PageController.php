@@ -9,8 +9,10 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Service\App\AppVisits;
+use OCA\Honeycomb\Service\App\ClientErrorLog;
 use OCA\Honeycomb\Service\App\ScriptManifest;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -34,11 +36,13 @@ final class PageController extends Controller {
 		private AppVisits $visits,
 		private OriginalsGuard $originals,
 		private IURLGenerator $urls,
+		private ClientErrorLog $clientErrors,
+		private IAppManager $apps,
 	) {
 		parent::__construct($appName, $request);
 	}
 
-	/** The app page, its hashed script (APP-001.10) and whether the user is an admin (SETTINGS-001.27) the originals are protected (APP-001.29) and permanent deletion is allowed (DELETE-002.39); records the visit (IMAGES-001.16). */
+	/** The app page, its hashed script (APP-001.10) and whether the user is an admin (SETTINGS-001.27) the originals are protected (APP-001.29) and permanent deletion is allowed (DELETE-002.39), and whether to report browser errors (APP-001.37); records the visit (IMAGES-001.16). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/')]
@@ -52,6 +56,7 @@ final class PageController extends Controller {
 			'admin' => $this->isAdmin(),
 			'protectOriginals' => $this->originals->isOn(),
 			'permanentDelete' => $this->originals->permanentAllowed(),
+			...$this->clientErrorData(),
 		]));
 	}
 
@@ -63,12 +68,15 @@ final class PageController extends Controller {
 		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=similarity');
 	}
 
-	/** The statistics page of the user's culling (STATS-001.40). */
+	/** The statistics page of the user's culling (STATS-001.40) and whether to report browser errors (APP-001.37). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/statistics')]
 	public function statistics(): TemplateResponse {
-		return new TemplateResponse(Application::APP_ID, 'statistics', ['script' => $this->scripts->script(ScriptManifest::STATISTICS)]);
+		return new TemplateResponse(Application::APP_ID, 'statistics', [
+			'script' => $this->scripts->script(ScriptManifest::STATISTICS),
+			...$this->clientErrorData(),
+		]);
 	}
 
 	/** The old address of the Orphaned sidecars page leads to its view inside the app (XMP-009.19). */
@@ -77,6 +85,11 @@ final class PageController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/orphaned-sidecars')]
 	public function orphanedSidecars(): RedirectResponse {
 		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=orphaned-sidecars');
+	}
+
+	/** @return array{clientErrorLog: bool, version: string} what the browser needs to report its errors (ADR 0087) */
+	private function clientErrorData(): array {
+		return ['clientErrorLog' => $this->clientErrors->isOn(), 'version' => $this->apps->getAppVersion(Application::APP_ID)];
 	}
 
 	private function isAdmin(): bool {

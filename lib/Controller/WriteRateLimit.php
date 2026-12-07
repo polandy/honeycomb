@@ -15,4 +15,6 @@ final class WriteRateLimit {
 	public const int PERIOD_SECONDS = 60;
 	/** Warm-up requests a user may send per period: four clients' worth of cached answers a second (IMAGES-001.21). */
 	public const int WARM_LIMIT = 3000;
+	/** Browser error reports a user may send per period: a page in an error loop stops early (ADR 0087). */
+	public const int CLIENT_ERROR_LIMIT = 10;
 }

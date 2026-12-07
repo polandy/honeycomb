@@ -234,6 +234,14 @@ a glance, at any size, without waiting for a sharp image of every tile.
   Enter or Space on it, outside selection mode, loads the preview again in place of opening the
   loupe, and a tile that loaded opens the loupe again
 
+### GRID-001.32 – A tile shows its place in a running trash run
+
+- **Given** a trash run in progress (DELETE-002.13)
+- **When** its photos' tiles render
+- **Then** a photo still waiting for its answer is dimmed, the next one to be answered also shows a
+  spinner, and a photo whose files were not moved stays with a red *Not moved* badge, also in its
+  label; a moved photo has left the grid; the spinner stops under `prefers-reduced-motion`
+
 ## Out of scope
 
 Pairing (LISTING-002), the folder picker and its over-the-cap notice (LISTING-003), filters and
@@ -346,4 +354,5 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-06 | GRID-001.17: from 900 px the toolbar stays on one row with a filter active and *Resume* shown; the breadcrumb gives way |
 | 2026-12-06 | GRID-001.30: the phone toolbar holds two rows and no overflow at 412 px, with an e2e measure (#201) |
 | 2026-12-06 | GRID-001.31: visible tiles load ahead of hashing, measures and the warm-up (#213) |
+| 2026-12-07 | GRID-001.32: a tile shows its place in a running trash run |
 | 2026-12-07 | The toolbar's *Mark done* and *Reopen* of the open folder (FOLDERS-008.15 to .22, #224) |

@@ -3,6 +3,8 @@
 # a path without its document says `Docs-Unchanged: <document> <reason>` on a line of its description.
 lib/Command/* -> docs/user/admin/apps-and-commands.md
 lib/Migration/Version* -> docs/user/admin/updating.md
+lib/Migration/* -> docs/dev/state-matrix.md
+lib/Db/* -> docs/dev/state-matrix.md
 lib/Immich/* -> docs/user/immich.md
 lib/Service/Trash/* -> docs/user/deleting.md
 lib/Service/Move/* -> docs/user/culling.md

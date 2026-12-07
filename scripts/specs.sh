@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Checks docs/dev/specs/ against the tests and TODO.md (docs/dev/specs/README.md, ADR 0015).
+# Checks docs/dev/specs/ and its index against the tests and TODO.md (docs/dev/specs/README.md, ADR 0015).
 set -uo pipefail
 
 SPECS=${SPECS_DIR:-docs/dev/specs}
@@ -50,6 +50,19 @@ for file in $(find "$SPECS" -mindepth 2 -name '*.md' | sort); do
     echo "$criterion ${status:-none} $kind $file" >>"$work/criteria"
   done
 done
+
+# The index lists every spec file, and names no file that is missing.
+INDEX="$SPECS/README.md"
+if [ -f "$INDEX" ]; then
+  for file in $(find "$SPECS" -mindepth 2 -name '*.md' | sort); do
+    grep -qF "](${file#"$SPECS"/})" "$INDEX" || fail "$file: not listed in $INDEX"
+  done
+  for link in $(grep -oE '\]\([a-z0-9-]+/[A-Za-z0-9-]+\.md\)' "$INDEX" | sed -E 's/^\]\((.*)\)$/\1/'); do
+    [ -f "$SPECS/$link" ] || fail "$INDEX: names $link, which does not exist"
+  done
+else
+  fail "$INDEX: the spec index is missing"
+fi
 
 [ -f "$work/errors" ] && { cat "$work/errors"; failed=1; }
 for id in $(sort "$work/ids" | uniq -d); do fail "$id: used by more than one spec"; done

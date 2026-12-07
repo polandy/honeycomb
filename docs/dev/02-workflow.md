@@ -245,9 +245,8 @@ commit body, word for word. So:
 ## 2.6 CI and review
 
 - Jobs whose paths a pull request does not touch are skipped (`scripts/ci-changes.sh`); the
-  required check is `CI gate`, which treats a skip as passed. Only PHP test-only changes
-  (`tests/php*`) skip the e2e matrix; config, app, build and e2e paths keep every
-  shard. Decisions: `adr/README.md`.
+  required check is `CI gate`, which treats a skip as passed. Every PHP path, tests and
+  config included, runs the full e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
 - **Which Nextcloud runs where.** A pull request runs the e2e shards on the newest supported
   Nextcloud only; a push to `main`, the nightly schedule (`ci.yml`, 02:47 UTC) and a manual run
   add the oldest. `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job is skipped while the
@@ -289,9 +288,14 @@ workflow) and reports on the head commit.
 
 ## 2.8 Keep it up to date
 
-When the branch is behind `main`, merge `origin/main` into it and push. Do not rebase a pushed
-branch: a merge needs no force push and keeps review comments anchored, and the squash merge
-removes the merge commit anyway.
+When the branch is behind `main`, merge `origin/main` into it and push: a merge needs no force
+push and keeps review comments anchored, and the squash merge removes the merge commit anyway.
+Rebase a feature branch only where it pays, such as restoring the test-first commit order, and
+push it with `git push --force-with-lease`, never `--force`; `main` is protected and never
+force-pushed. A review must be newer than the rewritten head.
+
+`TODO.md` merges with Git's union driver (`.gitattributes`), so parallel pull requests that each
+append an item do not conflict; `scripts/unique-lines.sh` fails on a duplicated entry line.
 
 ## 2.9 Merge
 

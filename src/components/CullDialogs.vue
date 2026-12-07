@@ -39,7 +39,7 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 
 <template>
 	<DeleteDialogs
-		:dialog="deleting.dialog.value"
+		:dialog="deleting.shownDialog.value"
 		:rejected="deleting.rejected.value"
 		:rawRemoval="deleting.rawRemoval.value"
 		:ratingOnlyRejects="ratingOnlyRejects"
@@ -47,6 +47,9 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 		:folders="props.folders"
 		:busy="deleting.busy.value"
 		:progress="deleting.progress.value"
+		:run="deleting.run.value"
+		:runVisible="deleting.visible.value"
+		:stalled="deleting.stalled.value"
 		:permanentDelete="props.permanentDelete"
 		:container="props.container"
 		@rescue="deleting.rescue"
@@ -56,7 +59,9 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 		@close="deleting.close"
 		@confirm="deleting.confirm"
 		@retry="deleting.retry"
-		@reload="deleting.reload" />
+		@reload="deleting.reload"
+		@stop="deleting.stop"
+		@background="deleting.keepWorking" />
 	<SidecarDialogs
 		:flow="props.sidecars"
 		:folderSet="props.folderSet"

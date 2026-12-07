@@ -9,6 +9,7 @@ import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { LoadQueue, QueuedLoad } from '../logic/load-queue.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { TrashMark } from '../logic/trash-mark.ts'
 import type { TileBadges } from './tile-badges.ts'
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -65,6 +66,8 @@ const props = withDefaults(defineProps<{
 	infoButton?: boolean
 	/** Raised by the grid to load a failed small preview again (GRID-001.23). */
 	retry?: number
+	/** The photo's place in a running trash run, null outside one (GRID-001.32). */
+	trashMark?: TrashMark | null
 }>(), {
 	decision: () => UNDECIDED,
 	series: null,
@@ -74,6 +77,7 @@ const props = withDefaults(defineProps<{
 	seriesOpen: false,
 	tags: 0,
 	unsaved: false,
+	trashMark: null,
 	inFlight: false,
 	readOnly: false,
 	nameBar: false,
@@ -162,6 +166,7 @@ const label = computed(() => [
 	...(pictureShakeRisk(props.picture) !== null ? [t('honeycomb', 'Shake risk')] : []),
 	...(props.readOnly ? [t('honeycomb', 'Read only')] : []),
 	...(failed.value ? [t('honeycomb', 'Preview failed to load')] : []),
+	...(props.trashMark === 'failed' ? [t('honeycomb', 'Not moved')] : []),
 ].join(', '))
 
 let pending: { load: QueuedLoad, sharp: boolean } | null = null
@@ -228,7 +233,7 @@ onBeforeUnmount(() => {
 <template>
 	<div
 		class="photo-tile"
-		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'photo-tile--rejected': props.decision.flag === 'rejected', 'photo-tile--in-flight': props.inFlight, 'skeleton-tile': waiting }"
+		:class="{ 'photo-tile--selected': props.selected, 'photo-tile--failed': failed, 'photo-tile--trashing': props.trashMark === 'pending' || props.trashMark === 'current', 'photo-tile--rejected': props.decision.flag === 'rejected', 'photo-tile--in-flight': props.inFlight, 'skeleton-tile': waiting }"
 		:aria-label="label"
 		:aria-busy="props.inFlight ? true : undefined"
 		data-tip-hover-only
@@ -259,6 +264,8 @@ onBeforeUnmount(() => {
 				class="photo-tile__mark"
 				:title="props.badges.mark"
 				aria-hidden="true">{{ MARK }}</span>
+			<span v-if="props.trashMark === 'current'" class="photo-tile__trash-spinner" aria-hidden="true" />
+			<span v-if="props.trashMark === 'failed'" class="photo-tile__trash">{{ t('honeycomb', 'Not moved') }}</span>
 			<span v-if="props.readOnly" class="photo-tile__lock" aria-hidden="true"><AppIcon name="lock" /></span>
 			<button
 				v-if="seriesBadgeShown !== null"

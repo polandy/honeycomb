@@ -32,20 +32,20 @@ expect e2e-names "markdown=false php=false ts=false app=true scripts=true safety
 expect nextcloud-images "markdown=false php=true ts=false app=true scripts=true safety=false" scripts/nextcloud-images.sh
 expect interop-dockerfile "markdown=false php=false ts=true app=false scripts=false safety=false" tests/interop/Dockerfile
 expect interop-runner "markdown=false php=false ts=true app=false scripts=true safety=false" scripts/xmp-interop.sh
-expect db-test "markdown=false php=true ts=false app=false scripts=false safety=false" tests/php-db/SeriesMapperTest.php
-expect php-unit-test "markdown=false php=true ts=false app=false scripts=false safety=false" tests/php/Db/MapperTest.php
+expect db-test "markdown=false php=true ts=false app=true scripts=false safety=false" tests/php-db/SeriesMapperTest.php
+expect php-unit-test "markdown=false php=true ts=false app=true scripts=false safety=false" tests/php/Db/MapperTest.php
 expect psalm-config "markdown=false php=true ts=false app=true scripts=false safety=false" psalm.xml
 expect phpunit-config "markdown=false php=true ts=false app=true scripts=false safety=false" phpunit.xml
 expect cs-fixer-config "markdown=false php=true ts=false app=true scripts=false safety=false" .php-cs-fixer.dist.php
-expect php-tests-only "markdown=false php=true ts=false app=false scripts=false safety=false" tests/php/A.php tests/php-db/B.php
+expect php-tests-only "markdown=false php=true ts=false app=true scripts=false safety=false" tests/php/A.php tests/php-db/B.php
 expect php-tests-with-config "markdown=false php=true ts=false app=true scripts=false safety=false" tests/php/A.php psalm.xml
 expect php-tests-with-composer "markdown=false php=true ts=false app=true scripts=false safety=false" tests/php/A.php composer.json
 expect php-with-test "markdown=false php=true ts=false app=true scripts=false safety=false" lib/Db/Mapper.php tests/php/Db/MapperTest.php
 expect database-script "markdown=false php=true ts=false app=true scripts=true safety=false" scripts/database.sh
-expect db-test-runner "markdown=false php=true ts=false app=false scripts=true safety=false" scripts/php-db-tests.sh
+expect db-test-runner "markdown=false php=true ts=false app=true scripts=true safety=false" scripts/php-db-tests.sh
 expect info-xml "markdown=false php=true ts=false app=true scripts=false safety=false" appinfo/info.xml
 expect safety-php "markdown=false php=true ts=false app=true scripts=false safety=true" lib/Service/Trash/TrashBinGuard.php
-expect safety-php-test "markdown=false php=true ts=false app=false scripts=false safety=true" tests/php/Service/Sidecar/SidecarWriterTest.php
+expect safety-php-test "markdown=false php=true ts=false app=true scripts=false safety=true" tests/php/Service/Sidecar/SidecarWriterTest.php
 expect safety-xmp "markdown=false php=false ts=true app=true scripts=false safety=true" src/logic/xmp/serialize.ts
 expect safety-save-queue "markdown=false php=false ts=true app=true scripts=false safety=true" src/logic/save-queue.ts
 expect safety-ts-test "markdown=false php=false ts=true app=true scripts=false safety=true" tests/js/logic/picture-bundle.test.ts

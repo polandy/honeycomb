@@ -112,8 +112,10 @@ is logged in the frozen [`decisions.md`](decisions.md).
 
 A photo, RAW or sidecar file changes only in the reviewed files of `lib/`: the trash services, the
 move service and its created folders, the sidecar writer and the folder creator. A new `->delete(`,
-`->move(`, `->putContent(`, `->newFile(`, `->newFolder(`, `->copy(`, `->touch(` or a writing
-`->fopen(` elsewhere, or a PHP function that writes, fails
+`->move(`, `->putContent(`, `->newFile(`, `->newFolder(`, `->copy(`, `->touch(`, a storage
+`->unlink(`, `->rename(`, `->mkdir(`, `->rmdir(` or `->file_put_contents(`, or a writing `->fopen(`
+elsewhere, or a PHP function that writes (`fopen` for writing, `fputs`, `ftruncate`, `symlink`,
+`link`, `chmod`, `chown`, `chgrp` and the rest), fails
 `tests/php/Conventions/FileMutationSitesTest.php`. A reviewed site moves into `ALLOWED` there only
 with the review that accepts it; calls on things that are not files go into `NOT_FILES` with the reason.
 
@@ -167,7 +169,7 @@ The procedure — test first as its own commit, layers, coverage gate — is
 | The release tarball upgrades the previous release, and its page, WebDAV and API answer | `scripts/package-install.sh` | `Release tarball installs` job |
 | PHP format (PSR-12 via `nextcloud/coding-standard`) | php-cs-fixer | `PHP` job |
 | PHP types, unused code, forbidden functions | psalm (`psalm.xml`) | `PHP` job |
-| File size, pins | `scripts/source-sizes.sh`, `scripts/pins.sh` | `Convention gates` job |
+| File size, pins, union-merged lists | `scripts/source-sizes.sh`, `scripts/pins.sh`, `scripts/unique-lines.sh` | `Convention gates` job |
 | Known advisories in the locked dependencies | `scripts/audit.sh` | `Convention gates` job, nightly |
 | Mutation score of the tests (report only, no threshold) | `scripts/mutation.sh` (Infection, StrykerJS) | nightly |
 | UI and doc words | `scripts/words.sh` | `Convention gates` job |

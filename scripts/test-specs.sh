@@ -17,7 +17,10 @@ spec() {
     printf '# GRID-001 – Grid\n\n- Status: %s\n- Area: grid\n- Origin: plan.md\n- Depends on: –\n\n' "$status"
     for suffix in "$@"; do n=$((n + 1)); printf '### GRID-001.%d – Rule%s\n\n' "$n" "$suffix"; done
   } >"$work/case/docs/dev/specs/grid/GRID-001-grid.md"
+  index '[GRID-001](grid/GRID-001-grid.md)'
 }
+# index <cell>: writes the README.md index with one row holding the given links.
+index() { printf '| Area | Specs |\n|---|---|\n| `grid/` | %s |\n' "$*" >"$work/case/docs/dev/specs/README.md"; }
 # markers <marker lines…>: each above its own test that asserts.
 markers() {
   mkdir -p "$work/case/tests"
@@ -92,5 +95,12 @@ spec implemented ''; todo; source_file php/GridTest.php '<?php' 'class GridTest 
 # The allow-list holds today's violations and may only shrink.
 spec implemented ''; todo; source_file a.test.ts '// spec: GRID-001.1' "it.skip('rule', () => { expect(1).toBe(1) })"; allowed 'tests/a.test.ts: GRID-001.1'; expect allowed-violation pass
 spec implemented ''; todo; markers '// spec: GRID-001.1'; allowed 'tests/a.test.ts: GRID-001.1'; expect stale-allow-entry fail
+spec implemented ''; markers '// spec: GRID-001.1'; todo; index 'none'
+expect spec-missing-from-index fail
+spec implemented ''; markers '// spec: GRID-001.1'; todo
+index '[GRID-001](grid/GRID-001-grid.md), [GRID-002](grid/GRID-002-gone.md)'
+expect index-names-missing-file fail
+spec implemented ''; markers '// spec: GRID-001.1'; todo; rm "$work/case/docs/dev/specs/README.md"
+expect index-file-missing fail
 
 exit $failed

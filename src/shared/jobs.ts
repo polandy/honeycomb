@@ -6,7 +6,7 @@ import { computed, shallowRef } from 'vue'
 import { isRunEnd } from './feedback.ts'
 
 /** The kinds of background job; at most one job of each kind runs (APP-001.34). */
-export type JobKind = 'similarity' | 'orphaned-sidecars' | 'move'
+export type JobKind = 'similarity' | 'orphaned-sidecars' | 'move' | 'trash'
 
 /** What the navigation shows of a job: its title, where it is, items done of total and a detail. */
 export interface JobRow {
@@ -33,7 +33,7 @@ export interface Job {
 }
 
 /** A row of the navigation's job list, with the kind of its job. */
-export type KindedJobRow = JobRow & { readonly kind: JobKind }
+export type KindedJobRow = JobRow & { readonly kind: JobKind, readonly pausable: boolean }
 
 /** Whether a job status is an end, so the job may be dismissed. */
 export function isJobEnd(status: JobStatus): boolean {
@@ -46,7 +46,7 @@ export function useJobs() {
 
 	const rows = computed<KindedJobRow[]>(() => jobs.value.flatMap((job) => {
 		const row = job.row()
-		return row === null ? [] : [{ kind: job.kind, ...row }]
+		return row === null ? [] : [{ kind: job.kind, pausable: job.pause !== undefined, ...row }]
 	}))
 	const running = computed(() => rows.value.filter((row) => !isJobEnd(row.status)).length)
 

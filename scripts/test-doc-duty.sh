@@ -63,6 +63,23 @@ if ! (cd .. && : | scripts/doc-duty.sh) >/dev/null 2>&1; then
   failed=1
 fi
 
+# The real map asks for a document when the database layer or a command changes.
+real() {
+  local name=$1 want=$2 got
+  shift 2
+  if (cd .. && printf '%s\n' "$@" | DOC_DUTY_MAP=docs/dev/doc-duty.map SPEC_MESSAGE= scripts/doc-duty.sh) >/dev/null 2>&1; then got=pass; else got=fail; fi
+  if [ "$got" != "$want" ]; then
+    echo "FAIL $name: want $want got $got"
+    failed=1
+  fi
+}
+real db-without-doc fail lib/Db/AppDataMapper.php
+real db-with-doc pass lib/Db/AppDataMapper.php docs/dev/state-matrix.md
+real migration-without-doc fail lib/Migration/Version1000Date20260101000000.php
+real migration-with-docs pass lib/Migration/Version1000Date20260101000000.php docs/dev/state-matrix.md docs/user/admin/updating.md
+real command-without-doc fail lib/Command/Cleanup.php
+real command-with-doc pass lib/Command/Cleanup.php docs/user/admin/apps-and-commands.md
+
 if ! (set -o pipefail; cd "$work" && seq 1 200000 | sed 's|^|docs/plan-|' |
   SPEC_HEAD_REF=$release "$OLDPWD/doc-duty.sh") >/dev/null 2>&1; then
   echo "FAIL release-pr-large-input: producer got SIGPIPE"
