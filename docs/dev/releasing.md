@@ -9,12 +9,12 @@ The `package and publish` job of `.github/workflows/release-please.yml` first ru
 `scripts/release-gate.sh`: the released commit must have a successful `CI gate` check run (the
 newest one decides), or the job fails and publishes nothing. CI on the merge commit is often still
 queued when the job starts, so the script waits for the gate run to appear and finish (every 20 s,
-up to 90 polls, about 30 minutes; `RELEASE_GATE_POLLS` and `RELEASE_GATE_INTERVAL` change this). A red
-gate fails at once naming the result; a gate that does not finish in time fails with "CI gate did not
-finish": re-run the job once CI is done. A commit that still has no gate run after the wait, for
-example because the release pull request was opened without CI, gets one by running the CI workflow on it by hand
-(*Actions → CI → Run workflow*, or `gh workflow run ci.yml --ref <branch>`) and then re-running the
-job. The job then:
+up to 90 polls, about 30 minutes; `RELEASE_GATE_POLLS` and `RELEASE_GATE_INTERVAL` change
+this). A red gate fails at once naming the result; a gate that does not finish in time fails with
+"CI gate did not finish": re-run the job once CI is done. A commit that still has no gate run after
+the wait, for example because the release pull request was opened without CI, gets one by running
+the CI workflow on it by hand (*Actions → CI → Run workflow*, or
+`gh workflow run ci.yml --ref <branch>`) and then re-running the job. The job then:
 
 1. builds the frontend (`npm ci`, `npm run build`) and runs `scripts/package.sh`, which packs
    `appinfo`, `img`, `js`, `l10n`, `lib`, `templates`, `CHANGELOG.md`, `LICENSE` and `README.md`
