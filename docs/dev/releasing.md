@@ -5,7 +5,13 @@ For the maintainer. How a release becomes a tarball on GitHub and in the Nextclo
 ## What happens on a release
 
 Merging the release pull request makes release-please tag the release and publish it on GitHub.
-The `package and publish` job of `.github/workflows/release-please.yml` then:
+The `package and publish` job of `.github/workflows/release-please.yml` first runs
+`scripts/release-gate.sh`: the released commit must have a successful `CI gate` check run (the
+newest one decides), or the job fails and publishes nothing. A pending gate fails with "CI gate has
+not finished": re-run the job once CI is done. A commit without a gate run, for example because the
+release pull request was opened without CI, gets one by running the CI workflow on it by hand
+(*Actions → CI → Run workflow*, or `gh workflow run ci.yml --ref <branch>`) and then re-running the
+job. The job then:
 
 1. builds the frontend (`npm ci`, `npm run build`) and runs `scripts/package.sh`, which packs
    `appinfo`, `img`, `js`, `l10n`, `lib`, `templates`, `CHANGELOG.md`, `LICENSE` and `README.md`
