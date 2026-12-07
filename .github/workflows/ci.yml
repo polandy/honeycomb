@@ -100,6 +100,7 @@ jobs:
       - run: scripts/adr-numbers.sh
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
+      - run: scripts/release-fixture.sh
       - run: scripts/audit.sh
 
   php:

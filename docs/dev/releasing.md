@@ -30,6 +30,22 @@ the tarball into a clean Nextcloud and enables the app, so the release path is e
 the release. Never bump `appinfo/info.xml` by hand; the release pull request does, and
 `scripts/release-version.sh` guards it.
 
+## The schema fixture of a release
+
+`SchemaUpgradeTest` upgrades from the schema of every release since 0.2.0, with one row per table, on
+SQLite, MariaDB and PostgreSQL. A release therefore adds two files to its release pull request, and
+`scripts/release-fixture.sh` (the `Convention gates` job) stays red on that pull request until both exist:
+
+1. `scripts/schema-fixture.sh <version>` writes `tests/fixtures/schema/honeycomb-<version>.json`: it runs
+   the migrations of tag `v<version>` (of `HEAD` while the tag does not exist yet) in a throwaway
+   Nextcloud container. Run it for the version the pull request releases.
+2. `tests/fixtures/schema/release-<version>.php` lists the migrations that release ran and one row per
+   table with only the columns that release had. A release without a schema change keeps the file
+   and returns its predecessor's: `return require __DIR__ . '/release-<previous>.php';`.
+
+A fixture is never edited afterwards. Run `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with
+`HONEYCOMB_DB=mariadb` or `postgres` for the others) before pushing.
+
 ## After the install
 
 Install the release on a real instance, then run the [smoke test](../user/admin/smoke-test.md)
