@@ -32,8 +32,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   toast.
 - **The title row:** the chosen root's name or *Library*, and the folders the list shows with their
   total size, `8 folders · 29.4 GB` (FOLDERS-002.12, FOLDERS-003.6).
-- **The progress card:** the headline share with its bar, the folders done, done this month and the decided share; with
-  the *Library* level and several roots, one bar per root.
+- **The progress card:** the headline share with its bar, the folders done, done this month and
+  the decided share; with the *Library* level and several roots, one bar per root.
 - **Chips and sort.** The levels of FOLDERS-009 choose the root of the list and the progress. The
   filter chips *All*, *Suggested* and *New photos* carry their counts; the *Sort* menu offers the
   sorts of FOLDERS-002, and a direction button beside it shows and flips the direction (*A–Z*,

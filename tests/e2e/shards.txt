@@ -103,3 +103,4 @@
 3 90.0 tests/e2e/dirty-library.spec.ts
 1 5.0 tests/e2e/save-state.spec.ts
 1 3.0 tests/e2e/unexpected-error.spec.ts
+1 15.0 tests/e2e/folders-sort.spec.ts
