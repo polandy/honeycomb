@@ -125,8 +125,8 @@ const input = event.target as HTMLInputElement // cast: the handler is bound to 
 
 The existing findings are the baseline `eslint-suppressions.json` (ESLint bulk suppressions); the
 baseline holds the lint green and may only shrink. `scripts/assertion-baseline.sh` fails when it
-grows against `origin/main`, except for a rule named by a `Baseline-Seed: <rule>` trailer on a branch
-commit (the PR that adds the rule seeds its existing findings once). After removing a cast run `npx eslint --prune-suppressions`; never run
+grows against `origin/main` (a `Baseline-Seed: <rule>` trailer on a branch commit seeds a new rule
+once, see Module mocks). After removing a cast run `npx eslint --prune-suppressions`; never run
 `--suppress-all` to hide a new finding.
 
 ## magic-string
@@ -165,5 +165,5 @@ const cull = cullWith({ list: async () => ENTRIES }) // good: the dependency is 
 The existing calls sit in `eslint-suppressions.json` (ESLint bulk suppressions, rule
 `no-restricted-syntax`), which may only shrink; `scripts/assertion-baseline.sh` fails when it grows
 against `origin/main`, except for a rule named by a `Baseline-Seed: <rule>` trailer on a branch
-commit (the PR that adds the rule seeds its existing findings once). After removing a mock run `npx eslint --prune-suppressions`; never run
-`--suppress-all` to hide a new one.
+commit (the PR that adds the rule seeds its existing findings once). After removing a mock run
+`npx eslint --prune-suppressions`; never run `--suppress-all` to hide a new one.
