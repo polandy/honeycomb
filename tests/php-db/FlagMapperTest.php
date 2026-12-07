@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Folder;
+use OCP\Files\IMimeTypeLoader;
 use OCP\Files\IRootFolder;
 use OCP\IUserManager;
 use OCP\Server;
@@ -248,7 +249,7 @@ final class FlagMapperTest extends DbTestCase {
 		$userRoot = Server::get(IRootFolder::class)->get('/' . self::USER);
 		assert($userRoot instanceof Folder);
 		$trashBin = $userRoot->newFolder('files_trashbin/files');
-		$lookup = new FileCacheLookup($this->db);
+		$lookup = new FileCacheLookup($this->db, Server::get(IMimeTypeLoader::class));
 		$gone = PHP_INT_MAX;
 
 		$trashed = $trashed->move($trashBin->getPath() . '/b.jpg.d1800000000');
@@ -257,6 +258,18 @@ final class FlagMapperTest extends DbTestCase {
 
 		$trashed->move($home->getPath() . '/Photos/b.jpg');
 		$this->assertEqualsCanonicalizing([$kept->getId(), $trashed->getId()], $lookup->outsideTrashBin([$kept->getId(), $trashed->getId(), $gone]));
+	}
+
+	// spec: DECISIONS-001.50
+	public function testOnlyFilesThatAreNoPhotoAreNonPhotos(): void {
+		$photos = Server::get(IRootFolder::class)->getUserFolder(self::USER)->newFolder('Photos');
+		$jpeg = $photos->newFile('a.jpg', 'x');
+		$raw = $photos->newFile('b.cr3', 'x');
+		$sidecar = $photos->newFile('a.xmp', 'x');
+		$text = $photos->newFile('notes.txt', 'x');
+		$ids = [$jpeg->getId(), $raw->getId(), $sidecar->getId(), $text->getId(), PHP_INT_MAX];
+
+		$this->assertEqualsCanonicalizing([$sidecar->getId(), $text->getId()], (new FileCacheLookup($this->db, Server::get(IMimeTypeLoader::class)))->nonPhotos($ids));
 	}
 
 	// spec: DECISIONS-001.32
@@ -270,6 +283,6 @@ final class FlagMapperTest extends DbTestCase {
 
 		$trashed = $trashed->move($teamTrash->getPath() . '/b.jpg.d1800000000');
 
-		$this->assertSame([$kept->getId()], (new FileCacheLookup($this->db))->outsideTrashBin([$kept->getId(), $trashed->getId()]));
+		$this->assertSame([$kept->getId()], (new FileCacheLookup($this->db, Server::get(IMimeTypeLoader::class)))->outsideTrashBin([$kept->getId(), $trashed->getId()]));
 	}
 }

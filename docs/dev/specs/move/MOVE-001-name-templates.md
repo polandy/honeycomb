@@ -28,12 +28,12 @@ UTC offset, EXIF make and model) and its files (each file's extension as written
 stored, which is the camera's clock; without it, the modification time is shown in the given UTC
 offset. Token values are sanitised, then `:lower` or `:upper` applies. A value that is missing or
 empty after sanitising becomes `unknown`; that covers `{name}` too, whose base name may hold only
-characters that sanitising drops. Rendering also takes the move's job code and the picture's
-*sequence*: its position among the move's pictures in view order, from 1, never stored. `{seq}`
-shows the sequence, `{seq:N}` zero-padded to at least N digits. A picture that uses `{number}`
-without trailing digits in its base name takes its sequence instead and is marked as such, so the
-move dialog can say so. The rendered picture also names its folders below the target, without a
-subfolder, and its new name split into the job code's parts and the rest.
+characters that sanitising drops. Rendering also takes the language of month names, the move's
+job code and the picture's *sequence*: its position among the move's pictures in view order,
+from 1, never stored. `{seq}` shows the sequence, `{seq:N}` zero-padded to at least N digits. A
+picture that uses `{number}` without trailing digits in its base name takes its sequence instead and
+is marked as such, so the move dialog can say so. The rendered picture also names its folders below
+the target, without a subfolder, and its new name split into the job code's parts and the rest.
 
 **Sidecar names.** A sidecar keeps the form it has, so digiKam and darktable still find it after
 the move: `<member>.xmp` (digiKam's and darktable's default) becomes `<new name>.NEF.xmp`, the
@@ -176,6 +176,16 @@ given existing paths. Paths are compared case-insensitively.
   digits without cutting a longer number; `{seq:7}` and `{seq:lower}` are refused as a number
   problem at the token's `{`
 
+### MOVE-001.19 – The month name and cased dates
+
+- **Given** a template with `{date:%B}`, `{date:%m_%B:lower}` or `{date:%B:upper}` and a UI
+  language such as German or English
+- **When** it is parsed and rendered
+- **Then** it is accepted (an unknown code such as `%b` stays refused); `%B` shows the full month
+  name in that language, sanitised (`März` becomes `Maerz`), and `:lower` or `:upper` cases the
+  whole rendered date: `01_januar`, `JANUAR`; a language whose month name has no Latin letter
+  after sanitising (Russian, Greek, Arabic, Chinese, Japanese) writes the English name instead
+
 ## Out of scope
 
 The name template setting, its presets and preview: SETTINGS-001. The move, conflict choices (*Skip*,
@@ -189,3 +199,4 @@ separately from the listing in M7.2; LISTING-001 joins them today.
 | 2026-11-10 | Created with the name template module (M7.1). |
 | 2026-11-28 | Sidecar names keep their digiKam or darktable form (MOVE-001.16, MOVE-001.17, ADR 0063). |
 | 2026-11-30 | `{seq:N}` counts the move; `{number}` without digits takes the sequence instead of blocking the photo (MOVE-001.10, MOVE-001.18, ADR 0064). |
+| 2026-12-07 | `%B` writes the month name; `{date}` takes `:lower` and `:upper` (MOVE-001.19). |

@@ -13,6 +13,7 @@ final class InvalidRequestException extends \InvalidArgumentException {
 		public readonly Reason $reason,
 		string $detail,
 		?\Throwable $previous,
+		public readonly ?int $fileId = null,
 	) {
 		parent::__construct($detail, 0, $previous);
 	}
@@ -20,5 +21,10 @@ final class InvalidRequestException extends \InvalidArgumentException {
 	/** The refusal of a request for `$reason`; `$detail` says which part, never sent to the client. */
 	public static function because(Reason $reason, string $detail = '', ?\Throwable $previous = null): self {
 		return new self($reason, $detail, $previous);
+	}
+
+	/** The refusal of a request that names the file `$fileId`, which is no photo. */
+	public static function notAPhoto(int $fileId): self {
+		return new self(Reason::NotAPhoto, "file $fileId is no photo", null, $fileId);
 	}
 }

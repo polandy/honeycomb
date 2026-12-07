@@ -68,8 +68,18 @@ h1{margin:0;font-size:20px}
 select{min-height:36px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);padding:0 10px;font:inherit}
 .list{display:flex;flex-direction:column;gap:8px}
 .yh{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 2px 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-.row{display:grid;grid-template-columns:36px 1fr auto;grid-template-areas:"ck head cnt" "ck meta meta" "ck act act";gap:4px 8px;align-items:start;padding:10px 12px}
-.desk .row{grid-template-columns:36px 1fr auto auto;grid-template-areas:"ck head cnt act" "ck meta meta act";align-items:center}
+.row{display:grid;grid-template-columns:36px 1fr auto;grid-template-areas:"ck head size" "ck cnt cnt" "ck meta meta" "ck act act";gap:4px 8px;align-items:start;padding:10px 12px}
+.desk .row{grid-template-columns:36px 1fr auto 150px auto;grid-template-areas:"ck head cnt size act" "ck meta meta size act";align-items:center}
+.row .size{grid-area:size;display:grid;justify-items:end;gap:4px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .size .sb{display:flex;justify-content:flex-end;width:100%;height:4px;border-radius:2px;background:var(--card-2);overflow:hidden}
+.row .size .sb i{background:#e0a43a;border-radius:2px}
+.dir{min-height:36px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);padding:0 10px;font:inherit;white-space:nowrap}
+.dir:disabled{opacity:.5}
+.colhead{display:none}
+.desk .colhead{display:grid;grid-template-columns:1fr auto 150px 200px;gap:8px;padding:0 12px}
+.colhead button{min-height:32px;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;text-align:left}
+.colhead [aria-sort=ascending] button,.colhead [aria-sort=descending] button{color:var(--text)}
+.colhead .end{justify-self:end}
 .row.done{opacity:.72}
 .row.go{cursor:pointer}.row.go:hover{border-color:var(--honey)}
 .row .ck{grid-area:ck;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card-2);color:var(--muted)}
@@ -206,7 +216,7 @@ const why = (p) => {
 	const u = undecided(p)
 	const parts = [`${pct(u, p.photos)} % undecided`]
 	if (p.bursts) parts.push(`${nf(p.bursts)} in bursts`)
-	parts.push(gb(p.gb), String(p.year))
+	parts.push(String(p.year))
 	if (p.last) parts.push(`last ${p.last}`)
 	return parts
 }
@@ -215,16 +225,16 @@ const why = (p) => {
 const KEY = 'honeycomb-folders-mockup'
 let S = load()
 function load() {
-	const base = { screen: 'folders', roots: [...ROOTS], root: 'all', draft: null, draftError: null, filter: 'suggested', sort: 'suggested', folders: fresh(), nav: false, menu: null, dialog: null, toast: null, cull: null, scanning: false, device: innerWidth <= 520 ? 'phone' : 'desk', theme: 'auto' }
+	const base = { screen: 'folders', roots: [...ROOTS], root: 'all', draft: null, draftError: null, filter: 'suggested', sort: 'suggested', dir: 'asc', folders: fresh(), nav: false, menu: null, dialog: null, toast: null, cull: null, scanning: false, device: innerWidth <= 520 ? 'phone' : 'desk', theme: 'auto' }
 	try {
 		const saved = JSON.parse(localStorage.getItem(KEY) || 'null')
-		if (saved && saved.folders) Object.assign(base, { folders: saved.folders, roots: saved.roots, root: saved.root || 'all', filter: saved.filter, sort: saved.sort, device: saved.device, theme: saved.theme })
+		if (saved && saved.folders) Object.assign(base, { folders: saved.folders, roots: saved.roots, root: saved.root || 'all', filter: saved.filter, sort: saved.sort, dir: saved.dir || 'asc', device: saved.device, theme: saved.theme })
 	} catch (e) { /* storage blocked: the page just forgets */ }
 	if (!base.roots) base.screen = 'setup'
 	return base
 }
 function save() {
-	try { localStorage.setItem(KEY, JSON.stringify({ folders: S.folders, roots: S.roots, root: S.root, filter: S.filter, sort: S.sort, device: S.device, theme: S.theme })) } catch (e) { /* ignore */ }
+	try { localStorage.setItem(KEY, JSON.stringify({ folders: S.folders, roots: S.roots, root: S.root, filter: S.filter, sort: S.sort, dir: S.dir, device: S.device, theme: S.theme })) } catch (e) { /* ignore */ }
 }
 const TOAST_MS = 8000 // the undo window of the Mark done toast
 const SWIPE_PX = 60 // a sideways swipe this long dismisses the toast
@@ -254,7 +264,13 @@ function library(root = S.root) {
 
 // ---------- filters and sort ----------
 const FILTERS = [['suggested', 'Suggested'], ['open', 'Open'], ['new', 'New photos'], ['done', 'Done'], ['all', 'All']]
-const SORTS = [['suggested', 'Suggested'], ['undecided', 'Most undecided'], ['largest', 'Largest'], ['oldest', 'Oldest'], ['newest', 'Newest'], ['name', 'Name']]
+const SORTS = [['suggested', 'Suggested'], ['name', 'Name'], ['size', 'Size'], ['progress', 'Progress'], ['undecided', 'Most undecided'], ['oldest', 'Oldest'], ['newest', 'Newest']]
+// The direction each sort starts in; null for a fixed sort.
+const DEFAULT_DIR = { name: 'asc', size: 'desc', progress: 'asc' }
+const DIR_LABELS = { name: ['A–Z', 'Z–A'], size: ['Smallest', 'Largest'], progress: ['Least done', 'Most done'] }
+const dirLabel = () => (DIR_LABELS[S.sort] ? DIR_LABELS[S.sort][S.dir === 'asc' ? 0 : 1] : '–')
+const done = (p) => (p.photos ? (p.photos - undecided(p)) / p.photos : -1)
+function chooseSort(k) { S.dir = k === S.sort && DEFAULT_DIR[k] ? (S.dir === 'asc' ? 'desc' : 'asc') : (DEFAULT_DIR[k] || 'asc'); S.sort = k }
 const matches = (p, key) => ({
 	suggested: !p.done && !p.readOnly && (score(p) > 0 || undecided(p) === 0),
 	open: !p.done,
@@ -267,12 +283,14 @@ function sorted(list) {
 	const by = {
 		suggested: (a, b) => (undecided(a) === 0) - (undecided(b) === 0) ? (undecided(a) === 0 ? -1 : 1) : score(b) - score(a) || (undecided(b) - undecided(a)),
 		undecided: (a, b) => undecided(b) - undecided(a),
-		largest: (a, b) => b.gb - a.gb,
-		oldest: (a, b) => a.year - b.year || a.path.localeCompare(b.path),
-		newest: (a, b) => b.year - a.year || a.path.localeCompare(b.path),
-		name: (a, b) => a.path.localeCompare(b.path),
+		size: (a, b) => a.gb - b.gb,
+		progress: (a, b) => done(a) - done(b),
+		oldest: (a, b) => a.year - b.year,
+		newest: (a, b) => b.year - a.year,
+		name: (a, b) => a.path.localeCompare(b.path, 'en', { numeric: true }),
 	}[S.sort]
-	return [...list].sort(by)
+	const flip = DEFAULT_DIR[S.sort] && S.dir === 'desc' ? -1 : 1
+	return [...list].sort((a, b) => flip * by(a, b) || a.path.localeCompare(b.path, 'en', { numeric: true }))
 }
 
 // ---------- renderers ----------
@@ -292,7 +310,7 @@ function splitBar(p) {
 	const u = undecided(p)
 	return `<div class="split" title="${p.picked} picked · ${u} unflagged · ${p.rejected} rejected"><i class="p" style="width:${pct(p.picked, p.photos)}%"></i><i class="u" style="width:${pct(u, p.photos)}%"></i><i class="r" style="width:${pct(p.rejected, p.photos)}%"></i></div>`
 }
-function row(p, i) {
+function row(p, i, largest) {
 	const u = undecided(p), nw = newPhotos(p)
 	let meta, act, go = ''
 	const lead = i === S.last ? ' primary' : ''
@@ -312,6 +330,7 @@ function row(p, i) {
 	return `<article class="card row${p.done ? ' done' : ''}${go ? ' go' : ''}"${go ? ` data-act="${go}" data-i="${i}"` : ''} aria-label="${esc(name(p))}">
 	<span class="ck" aria-hidden="true">${p.done ? svg('check') : svg('folder')}</span>
 	<div class="head"><b>${esc(name(p))}</b><small>${esc(parent(p))}</small></div>
+	<div class="size">${gb(p.gb)}<span class="sb" aria-hidden="true"><i style="width:${largest ? 100 * p.gb / largest : 0}%"></i></span></div>
 	<div class="cnt"><b>${nf(p.photos)}</b> photos${u && !p.done ? `<br>${nf(u)} undecided` : ''}</div>
 	<div class="meta">${meta}</div>
 	<div class="act">${act}<button class="ib" data-act="menu" data-i="${i}" aria-label="More for ${esc(name(p))}">${svg('more')}</button></div>
@@ -320,12 +339,15 @@ function row(p, i) {
 function folders() {
 	if (S.last == null) S.last = S.folders.findIndex((p) => !p.done && !p.readOnly && p.photos > 0 && undecided(p) > 0)
 	const grouped = S.sort === 'oldest' || S.sort === 'newest'
+	const listed = inLibrary().filter((p) => p.photos > 0 && matches(p, S.filter))
+	const largest = Math.max(0, ...listed.map((p) => p.gb))
+	const total = listed.reduce((sum, p) => sum + p.gb, 0)
 	const section = (list) => {
 		let last = null
 		return sorted(list).map((p) => {
 			const head = grouped && p.year !== last ? `<div class="yh">${p.year}</div>` : ''
 			last = p.year
-			return head + row(p, S.folders.indexOf(p))
+			return head + row(p, S.folders.indexOf(p), largest)
 		}).join('')
 	}
 	const empty = inLibrary().filter((p) => p.photos === 0)
@@ -336,12 +358,13 @@ function folders() {
 		: section(shown)) || `<p class="empty">No folders here.</p>`
 	const rootChips = S.roots.length > 1 ? `<div class="fbar" role="group" aria-label="Library root">${[['all', 'All roots'], ...S.roots.map((r) => [r, r])].map(([k, l]) => `<button class="chip" data-act="root" data-k="${esc(k)}" aria-pressed="${S.root === k}">${esc(l)}</button>`).join('')}</div>` : ''
 	return `<div class="page">
-	<div class="tb"><h1>Library</h1><span class="sr">Folders to cull, library progress</span></div>
+	<div class="tb"><h1>Library</h1><span style="color:var(--muted)">${nf(listed.length)} ${listed.length === 1 ? 'folder' : 'folders'} · ${gb(total)}</span></div>
 	${rootChips}
 	${progress()}
 	${S.scanning ? `<div class="strip">${svg('redo')}<span>Updating 12 folders</span><div class="bar"><i style="width:58%"></i></div><span>7 / 12</span></div>` : ''}
 	<div class="fbar" role="group" aria-label="Filter">${FILTERS.map(([k, l]) => `<button class="chip" data-act="filter" data-k="${k}" aria-pressed="${S.filter === k}">${l} <span class="n">${count(k)}</span></button>`).join('')}</div>
-	<div class="sortrow"><label for="sort">Sort</label><select id="sort" data-act="sort">${SORTS.map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+	<div class="sortrow"><label for="sort">Sort</label><select id="sort" data-act="sort">${SORTS.map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="dir" data-act="flipDir"${DEFAULT_DIR[S.sort] ? '' : ' disabled'} aria-label="Sort direction: ${dirLabel()}">${DEFAULT_DIR[S.sort] ? (S.dir === 'asc' ? '↑ ' : '↓ ') : ''}${dirLabel()}</button></div>
+	<div class="colhead" role="table" aria-label="Sort the folders"><div role="row" style="display:contents">${[['name', 'Name', ''], ['progress', 'Progress', ' end'], ['size', 'Size', ' end']].map(([k, l, c]) => `<div role="columnheader" class="${c.trim()}" aria-sort="${S.sort === k ? (S.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button data-act="colSort" data-k="${k}">${l}${S.sort === k ? (S.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button></div>`).join('')}</div></div>
 	<div class="list">${rows}</div>
 	${empty.length ? `<p class="gridnote">${nf(empty.length)} ${empty.length === 1 ? 'folder' : 'folders'} without photos</p>` : ''}
 	</div>`
@@ -447,7 +470,9 @@ const actions = {
 	device: (k) => { S.device = k },
 	theme: (k) => { S.theme = k },
 	scan: () => { S.scanning = !S.scanning },
-	reset: () => { S = load(); S.folders = fresh(); S.roots = [...ROOTS]; S.root = 'all'; S.filter = 'suggested'; S.sort = 'suggested'; S.screen = 'folders'; S.toast = null },
+	flipDir: () => chooseSort(S.sort),
+	colSort: (k) => chooseSort(k),
+	reset: () => { S = load(); S.folders = fresh(); S.roots = [...ROOTS]; S.root = 'all'; S.filter = 'suggested'; S.sort = 'suggested'; S.dir = 'asc'; S.screen = 'folders'; S.toast = null },
 	firstRun: () => { S.roots = null; S.root = 'all'; S.draft = []; S.draftError = null; S.screen = 'setup' },
 	editRoots: () => { S.nav = false; if (S.roots) { S.draft = [...S.roots]; S.draftError = null; S.screen = 'setup' } },
 	addRoot: (k) => {
@@ -516,7 +541,7 @@ document.addEventListener('click', (e) => {
 let swipeX = null
 document.addEventListener('pointerdown', (e) => { swipeX = e.target.closest('.toast') ? e.clientX : null })
 document.addEventListener('pointerup', (e) => { if (swipeX !== null && Math.abs(e.clientX - swipeX) > SWIPE_PX) { actions.closeToast(); render() } swipeX = null })
-document.addEventListener('change', (e) => { if (e.target.dataset.act === 'sort') { S.sort = e.target.value; render() } })
+document.addEventListener('change', (e) => { if (e.target.dataset.act === 'sort') { S.sort = e.target.value; S.dir = DEFAULT_DIR[S.sort] || 'asc'; render() } })
 render()
 </script>
 </body>

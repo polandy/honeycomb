@@ -24,4 +24,12 @@ interface ExistingFiles {
 	 * @throws \OCP\DB\Exception
 	 */
 	public function outsideTrashBin(array $fileIds): array;
+
+	/**
+	 * The ids of `$fileIds` whose file cache row is no photo, in the sense of `PhotoFiles::isPhoto`.
+	 * @param list<int> $fileIds
+	 * @return list<int>
+	 * @throws \OCP\DB\Exception
+	 */
+	public function nonPhotos(array $fileIds): array;
 }

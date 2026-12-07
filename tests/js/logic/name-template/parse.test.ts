@@ -38,6 +38,17 @@ describe('parseNameTemplate', () => {
 		expect(parseNameTemplate(`ab${token}.{ext}`)).toEqual({ ok: false, problem: 'modifier', column: 3 })
 	})
 
+	// spec: MOVE-001.19
+	it.each([
+		['{date:%B}', 'as-is'],
+		['{date:%B:lower}', 'lower'],
+		['{date:%m_%B:upper}', 'upper'],
+	])('accepts the date token %s with the letter case %s', (token, letterCase) => {
+		const parsed = parseNameTemplate(`${token}_{name}.{ext}`)
+
+		expect(parsed.ok && parsed.template.name[0]).toMatchObject({ kind: 'date', letterCase })
+	})
+
 	it('covers every problem in the text with a vector', () => {
 		const covered = new Set(vectors.invalid.map((vector) => vector.problem))
 

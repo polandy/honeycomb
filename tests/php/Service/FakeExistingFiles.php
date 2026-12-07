@@ -17,6 +17,9 @@ final class FakeExistingFiles implements ExistingFiles {
 	/** @var list<int> The file ids in a trash bin. */
 	public array $trashed = [];
 
+	/** @var list<int> The file ids that are no photo. */
+	public array $nonPhotos = [];
+
 	/** @var list<list<int>> The file ids of each call. */
 	public array $calls = [];
 
@@ -39,5 +42,14 @@ final class FakeExistingFiles implements ExistingFiles {
 			throw new FakeDbException(0);
 		}
 		return array_values(array_diff($fileIds, $this->vanished, $this->trashed));
+	}
+
+	#[\Override]
+	public function nonPhotos(array $fileIds): array {
+		$this->calls[] = $fileIds;
+		if ($this->fails) {
+			throw new FakeDbException(0);
+		}
+		return array_values(array_intersect($fileIds, $this->nonPhotos));
 	}
 }

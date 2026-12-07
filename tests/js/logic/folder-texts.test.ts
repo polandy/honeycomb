@@ -9,7 +9,7 @@ describe('folder texts', () => {
 	// spec: FOLDERS-003.6
 	it('labels the filters and sorts as the mockup does', () => {
 		expect(FILTER_LABELS).toEqual({ suggested: 'Suggested', new: 'New photos', all: 'All' })
-		expect(SORT_LABELS).toEqual({ suggested: 'Suggested', undecided: 'Most undecided', largest: 'Largest', oldest: 'Oldest', newest: 'Newest', name: 'Name' })
+		expect(SORT_LABELS).toEqual({ suggested: 'Suggested', name: 'Name', size: 'Size', progress: 'Progress', undecided: 'Most undecided', oldest: 'Oldest', newest: 'Newest' })
 		expect([COMPLETE_TEXT, READ_ONLY_TEXT, EMPTY_LIST_TEXT]).toEqual(['Complete · not marked done', 'Read-only', 'No folders here.'])
 	})
 

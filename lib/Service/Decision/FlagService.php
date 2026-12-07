@@ -38,13 +38,17 @@ final class FlagService {
 	/**
 	 * Writes the whole states in `$items` of the photos in folders the user may write to, and counts what the saved items carry.
 	 * @param array<array-key, mixed> $items
-	 * @throws InvalidRequestException for a malformed item or a file id given twice, before any write
+	 * @throws InvalidRequestException for a malformed item, a file id given twice or a file that is no photo, before any write
 	 * @throws \OCP\DB\Exception
 	 */
 	public function save(IUser $user, array $items): FlagAnswer {
 		$flags = $this->parse($user, $items);
+		$reach = $this->photos->reach($user, array_keys($flags));
+		if ($reach->nonPhotos !== []) {
+			throw InvalidRequestException::notAPhoto($reach->nonPhotos[0]);
+		}
 		$counts = self::counts($items);
-		$rateable = $this->photos->rateable($user, array_keys($flags));
+		$rateable = $reach->rateable;
 		$allowed = array_values(array_filter($flags, static fn (FileFlag $flag): bool => $rateable[$flag->fileId] ?? false));
 		if ($allowed !== []) {
 			RetryOnConflict::run(fn () => $this->store->save($allowed));

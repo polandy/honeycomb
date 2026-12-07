@@ -4,10 +4,11 @@
  */
 .folder-row {
 	--folder-cover-size: 56px;
+	--folder-size-width: 150px;
 
 	display: grid;
-	grid-template-areas: "cover head" "cover counts" "cover meta" "cover actions";
-	grid-template-columns: var(--folder-cover-size) minmax(0, 1fr);
+	grid-template-areas: "cover head size" "cover counts counts" "cover meta meta" "cover actions actions";
+	grid-template-columns: var(--folder-cover-size) minmax(0, 1fr) auto;
 	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
 	align-items: start;
 	padding: calc(2.5 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
@@ -20,8 +21,8 @@
 	.folder-row {
 		--folder-cover-size: 72px;
 
-		grid-template-areas: "cover head actions" "cover counts actions" "cover meta actions";
-		grid-template-columns: var(--folder-cover-size) minmax(0, 1fr) auto;
+		grid-template-areas: "cover head size actions" "cover counts size actions" "cover meta size actions";
+		grid-template-columns: var(--folder-cover-size) minmax(0, 1fr) var(--folder-size-width) auto;
 		align-items: center;
 	}
 
@@ -67,6 +68,10 @@
 	font-size: 12px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.folder-row__size {
+	grid-area: size;
 }
 
 .folder-row__counts {

@@ -33,7 +33,7 @@ export function formatFileSize(bytes: number): string {
 }
 
 /** The user's Nextcloud language as a BCP 47 tag, so dates read in the same language as the UI text. */
-function uiLanguage(): string {
+export function uiLanguage(): string {
 	return getLanguage().replace('_', '-')
 }
 

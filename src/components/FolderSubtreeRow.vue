@@ -9,6 +9,7 @@ import { computed, useId } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FolderCover from './FolderCover.vue'
+import FolderSize from './FolderSize.vue'
 import { imageUrl } from '../api/index.ts'
 import { foldersText, newText, photosText, splitText, subtreeStateText, undecidedText } from '../folders/folders-text.ts'
 import { scopeSums, subtreePreviews, subtreeState } from '../logic/folder-hierarchy.ts'
@@ -16,7 +17,13 @@ import { percent } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** A row of a level that stands for a folder with subfolders, in the switch's scope (FOLDERS-009). */
-const props = defineProps<{ node: FolderNode, label: string, includeSubfolders: boolean }>()
+const props = defineProps<{
+	node: FolderNode
+	label: string
+	includeSubfolders: boolean
+	/** The largest listed folder's bytes, the full width of the size bar. */
+	largest: number
+}>()
 
 const emit = defineEmits<{ cull: [], cullNew: [], markAllDone: [], menu: [] }>()
 
@@ -42,6 +49,7 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 		<div class="folder-row__head">
 			<span :id="nameId" class="folder-row__name" translate="no">{{ props.label }}</span>
 		</div>
+		<FolderSize class="folder-row__size" :bytes="sums.bytes" :largest="props.largest" />
 		<div v-if="state !== 'empty'" class="folder-row__counts">
 			<span>{{ photosText(sums.photos) }}</span>
 			<span>{{ foldersText(sums.folders) }}</span>
