@@ -60,6 +60,11 @@ else in the repository has to change.
    | `APP_SIGNING_KEY` | the content of `honeycomb.key` |
    | `APP_SIGNING_CERT` | the content of `honeycomb.crt` |
    | `APPSTORE_TOKEN` | the API token from the App Store account page |
+   | `RELEASE_APP_ID` | the ID of the GitHub App that opens the release pull request |
+   | `RELEASE_APP_PRIVATE_KEY` | that App's private key (PEM) |
+
+   The App needs *Contents* and *Pull requests* write access. `release-please` fails loudly
+   without both secrets: a pull request opened with the default token would run no CI.
 
 4. **Publish the latest release.** Rerun its `release-please` run in *Actions* (*Re-run all
    jobs*), or package it by hand (below) and upload it on the App Store's *Upload app release*
