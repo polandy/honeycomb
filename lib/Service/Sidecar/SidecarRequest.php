@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Service\Sidecar;
 use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\RelativePath;
 use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Service\Stats\StatsItemCounts;
 
@@ -91,11 +92,11 @@ final class SidecarRequest {
 	 * @throws InvalidRequestException
 	 */
 	private static function path(mixed $path): string {
-		if (!is_string($path) || $path === '' || !str_starts_with($path, '/') || str_contains($path, "\0")
-			|| in_array('..', explode('/', $path), true) || preg_match('/\/[^\/]+\.xmp$/i', $path) !== 1) {
-			throw InvalidRequestException::because(Reason::BadPath, 'A new sidecar\'s path must be absolute and name an image plus .xmp');
+		$absolute = RelativePath::fromAbsoluteRequest($path)->absolute();
+		if (preg_match('/\/[^\/]+\.xmp$/i', $absolute) !== 1) {
+			throw InvalidRequestException::because(Reason::BadPath, 'A new sidecar\'s path must name an image plus .xmp');
 		}
-		return $path;
+		return $absolute;
 	}
 
 	/**

@@ -53,15 +53,18 @@ final readonly class FolderSet implements \JsonSerializable {
 	}
 
 	/**
-	 * The folder paths `$value` lists, at most `MAX_FOLDERS`, without `..` or NUL; else null.
+	 * The folder paths `$value` lists, at most `MAX_FOLDERS`, each one valid as `RelativePath`; else null.
 	 * @return list<string>|null
 	 */
 	public static function folderPaths(mixed $value): ?array {
 		if (!is_array($value) || !array_is_list($value) || count($value) > self::MAX_FOLDERS) {
 			return null;
 		}
+		/** @var mixed $path */
 		foreach ($value as $path) {
-			if (!is_string($path) || in_array('..', explode('/', $path), true) || str_contains($path, "\0")) {
+			try {
+				RelativePath::fromFolderRequest($path);
+			} catch (InvalidRequestException) {
 				return null;
 			}
 		}

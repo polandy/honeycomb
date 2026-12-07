@@ -145,4 +145,16 @@ final class SidecarRequestTest extends TestCase {
 		$this->expectException(InvalidRequestException::class);
 		SidecarRequest::fileIds($fileIds);
 	}
+
+	// spec: APP-004.10
+	public function testASidecarPathFollowsTheOnePathRule(): void {
+		foreach (['/a/../b.jpg.xmp', "/a\nb.jpg.xmp", '/a\\b.jpg.xmp'] as $path) {
+			try {
+				SidecarRequest::sidecars([['path' => $path, 'content' => self::PACKET_BASE64]]);
+				$this->fail("path $path accepted");
+			} catch (InvalidRequestException $e) {
+				$this->assertSame(Reason::BadPath, $e->reason);
+			}
+		}
+	}
 }

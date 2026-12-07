@@ -35,6 +35,9 @@ final class FolderServicePathTest extends TestCase {
 			'parent of the user folder' => ['../bob/files/Photos'],
 			'parent inside the path' => ['Photos/../../bob/files'],
 			'null byte' => ["Photos\0"],
+			'empty segment' => ['Photos//Raw'],
+			'backslash' => ['Photos\\Raw'],
+			'control character' => ["Photos\nRaw"],
 		];
 	}
 
