@@ -4,6 +4,7 @@ import { recommended } from '@nextcloud/eslint-config'
 import tseslint from 'typescript-eslint'
 import { checkMessageForm } from './scripts/eslint-rules/message-form.mjs'
 import noRawErrorText, { MESSAGE as RAW_ERROR_TEXT } from './scripts/eslint-rules/no-raw-error-text.mjs'
+import noTypeAssertion, { DOUBLE_MESSAGE, PLAIN_MESSAGE } from './scripts/eslint-rules/no-type-assertion.mjs'
 
 const DOC = 'docs/dev/lint-rules.md'
 const TYPESCRIPT_FILES = ['**/*.ts', '**/*.vue']
@@ -103,6 +104,16 @@ export default checkMessageForm([
 		},
 	},
 	{
+		files: TYPESCRIPT_FILES,
+		plugins: { assertions: noTypeAssertion },
+		rules: { 'assertions/no-double-assertion': 'error' },
+	},
+	{
+		files: ['src/**/*.ts', 'src/**/*.vue'],
+		plugins: { assertions: noTypeAssertion },
+		rules: { 'assertions/no-plain-assertion': 'error' },
+	},
+	{
 		files: ['**/*.vue'],
 		rules: {
 			'vue/no-v-html': 'error',
@@ -136,4 +147,4 @@ export default checkMessageForm([
 		files: ['**/*.js', '**/*.mjs'],
 		...tseslint.configs.disableTypeChecked,
 	},
-], [RAW_ERROR_TEXT], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
+], [RAW_ERROR_TEXT, DOUBLE_MESSAGE, PLAIN_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
