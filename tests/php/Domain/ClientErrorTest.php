@@ -31,7 +31,7 @@ final class ClientErrorTest extends TestCase {
 		$error = ClientError::fromRequest(name: str_repeat('é', 100), message: str_repeat('é', 500), stack: str_repeat('é', 4000), version: str_repeat('é', 20), count: PHP_INT_MAX);
 
 		$this->assertSame([100, 500, 4000, 20], [mb_strlen($error->name), mb_strlen($error->message), mb_strlen($error->stack), mb_strlen($error->version)]);
-		$this->assertSame('', ClientError::fromRequest(...[...self::valid(), 'stack' => ''])->stack);
+		$this->assertSame('', ClientError::fromRequest(...array_replace(self::valid(), ['stack' => '']))->stack);
 	}
 
 	/** @return array<string, array{string, mixed, Reason}> */

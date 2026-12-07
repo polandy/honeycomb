@@ -45,7 +45,7 @@ final class ClientErrorScrubberTest extends TestCase {
 
 	// spec: APP-004.14
 	#[DataProvider('texts')]
-	public function testLeavesNoSlashOutsideTheAppScripts(string $text): void {
+	public function testLeavesNoSlashOutsideTheAppScripts(string $text, string $logged): void {
 		$left = preg_replace('~honeycomb/js/[\w.\-]+\.m?js~', '', ClientErrorScrubber::scrub($text));
 
 		$this->assertDoesNotMatchRegularExpression('~[/\\\\?=]~', (string)$left);

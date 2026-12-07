@@ -59,8 +59,8 @@ final class ClientErrorControllerTest extends TestCase {
 
 	// spec: APP-004.16
 	public function testRefusesAMalformedReportAndLogsNothing(): void {
-		$tooLong = $this->controller()->report(...[...self::report(), 'message' => str_repeat('m', 501)]);
-		$wrongType = $this->controller()->report(...[...self::report(), 'count' => '1']);
+		$tooLong = $this->controller()->report(...array_replace(self::report(), ['message' => str_repeat('m', 501)]));
+		$wrongType = $this->controller()->report(...array_replace(self::report(), ['count' => '1']));
 
 		$this->assertSame([Http::STATUS_BAD_REQUEST, ['error' => 'request', 'reason' => 'too-large']], [$tooLong->getStatus(), json_decode($tooLong->render(), true)]);
 		$this->assertSame([Http::STATUS_BAD_REQUEST, ['error' => 'request', 'reason' => 'bad-value']], [$wrongType->getStatus(), json_decode($wrongType->render(), true)]);

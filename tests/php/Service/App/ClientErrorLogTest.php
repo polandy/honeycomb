@@ -60,7 +60,7 @@ final class ClientErrorLogTest extends TestCase {
 			'message' => 'honeycomb client error',
 			'context' => [
 				'userId' => 'alice',
-				'name' => 'TypeError',
+				'errorName' => 'TypeError',
 				'errorMessage' => 'Could not write <path>',
 				'stack' => "TypeError: x\n    at f (honeycomb/js/honeycomb-main-A.mjs:2:3)\n    at g (<url>)",
 				'appVersion' => '0.6.0',

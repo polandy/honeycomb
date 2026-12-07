@@ -43,7 +43,7 @@ final class ClientErrorLog {
 		}
 		$this->logger->warning(self::LINE, [
 			'userId' => $user->getUID(),
-			'name' => $error->name,
+			'errorName' => $error->name,
 			'errorMessage' => ClientErrorScrubber::scrub($error->message),
 			'stack' => ClientErrorScrubber::scrub($error->stack),
 			'appVersion' => $error->version,

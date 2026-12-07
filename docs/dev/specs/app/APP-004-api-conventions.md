@@ -122,7 +122,7 @@ and one paging loop.
   "message", "stack", "version", "count"}`
 - **When** the user sends a report
 - **Then** the answer is `204` without a body, and one `warning` line `honeycomb client error` is
-  logged with the data `userId`, `name`, `errorMessage`, `stack`, `appVersion` and `count`
+  logged with the data `userId`, `errorName`, `errorMessage`, `stack`, `appVersion` and `count`
   (renamed where Nextcloud's log has its own key), `message` and `stack` scrubbed as APP-004.14
   says; nothing is stored in the database. The route needs no admin and allows 10 requests a
   minute per user; more answer `429`

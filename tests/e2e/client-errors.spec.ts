@@ -15,8 +15,9 @@ test('writes an unexpected page error to the server log without the user path', 
 
 	expect((await reported).status()).toBe(204)
 	await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toBeVisible()
-	await expect.poll(() => serverLog().split('\n').find((line) => line.includes(marker)) ?? '').toContain('honeycomb client error')
-	const line = serverLog().split('\n').find((logged) => logged.includes(marker))!
+	// The route logs before it answers, so the line is there once the 204 arrived.
+	const line = serverLog().split('\n').find((logged) => logged.includes(marker)) ?? ''
+	expect(line).toContain('honeycomb client error')
 	expect(line).toContain(`${marker} at <path> <path>`)
 	expect(line).not.toContain('Photos')
 })

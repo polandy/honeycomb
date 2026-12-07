@@ -31,7 +31,7 @@ the server log, without leaking where the user's photos are.
   route into a `204` that logs nothing, and the page data tells the browser not to send. A value
   that cannot be read turns it off (APP-004.15, APP-001.37).
 - **Log context keys.** Nextcloud's log puts its own `message` over a context key of that name,
-  so the line carries `userId`, `name`, `errorMessage`, `stack`, `appVersion` and `count`.
+  so the line carries `userId`, `errorName`, `errorMessage`, `stack`, `appVersion` and `count`.
 
 ## Consequences
 
