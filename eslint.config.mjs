@@ -3,6 +3,7 @@
 import { recommended } from '@nextcloud/eslint-config'
 import tseslint from 'typescript-eslint'
 import { checkMessageForm } from './scripts/eslint-rules/message-form.mjs'
+import noMagicString, { COMPARED_MESSAGE, REPEATED_MESSAGE } from './scripts/eslint-rules/no-magic-string.mjs'
 import noRawErrorText, { MESSAGE as RAW_ERROR_TEXT } from './scripts/eslint-rules/no-raw-error-text.mjs'
 import noTypeAssertion, { DOUBLE_MESSAGE, PLAIN_MESSAGE } from './scripts/eslint-rules/no-type-assertion.mjs'
 
@@ -104,6 +105,12 @@ export default checkMessageForm([
 		},
 	},
 	{
+		files: ['src/**/*.ts', 'src/**/*.vue'],
+		plugins: { literals: noMagicString },
+		// warn until the cleanup tasks remove the findings
+		rules: { 'literals/no-magic-string': 'warn' },
+	},
+	{
 		files: TYPESCRIPT_FILES,
 		plugins: { assertions: noTypeAssertion },
 		rules: { 'assertions/no-double-assertion': 'error' },
@@ -147,4 +154,4 @@ export default checkMessageForm([
 		files: ['**/*.js', '**/*.mjs'],
 		...tseslint.configs.disableTypeChecked,
 	},
-], [RAW_ERROR_TEXT, DOUBLE_MESSAGE, PLAIN_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
+], [RAW_ERROR_TEXT, DOUBLE_MESSAGE, PLAIN_MESSAGE, COMPARED_MESSAGE, REPEATED_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
