@@ -93,6 +93,15 @@ for (const viewport of VIEWPORTS) {
 			const expected = viewport.phone ? ['Library', '', 'Summer', 'Brittany'] : ['Library', 'Year', 'Summer', 'Brittany']
 			await expect(crumbs).toHaveText(expected)
 			await expect(header.locator('.page-title-row__title')).toHaveText('Brittany')
+			const upBox = (await up.boundingBox())!
+			const crumbsBox = (await header.getByRole('navigation', { name: 'Level' }).boundingBox())!
+			expect(crumbsBox.y).toBeLessThan(upBox.y + upBox.height)
+			const lines = await header.locator('.page-title-row__title').evaluate((heading) => {
+				const range = document.createRange()
+				range.selectNodeContents(heading)
+				return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size
+			})
+			expect(lines).toBe(1)
 			await page.screenshot({ path: testInfo.outputPath(`folders-header-deep-${viewport.phone ? 'phone' : 'desktop'}.png`) })
 
 			await up.click()
