@@ -176,16 +176,45 @@ final class ImmichControllerTest extends TestCase {
 	}
 
 	// spec: IMMICH-002.16, IMMICH-002.41
-	public function testAPreviewIsImmichsImageCachedForAYear(): void {
+	public function testAPreviewIsImmichsImageWithTheTypeAndNosniff(): void {
 		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (array $options): array => [200, 'webp-' . json_encode($options['query'] ?? null, JSON_THROW_ON_ERROR), 'image/webp']);
 
-		$answer = $this->controller()->image('alice-phone', self::ASSET, 'thumbnail');
+		$answer = $this->controller()->image('alice-phone', self::ASSET, 'thumbnail', 'v1');
 
 		$this->assertInstanceOf(DataDisplayResponse::class, $answer);
 		$this->assertSame('webp-{"size":"thumbnail"}', $answer->getData());
 		/** @var array<string, string> $headers */
 		$headers = (new \ReflectionProperty(Response::class, 'headers'))->getValue($answer);
 		$this->assertSame(['image/webp', 'private, max-age=31536000, immutable', 'nosniff'], [$headers['Content-Type'], $headers['Cache-Control'], $headers['X-Content-Type-Options']]);
+	}
+
+	// spec: IMMICH-002.42
+	public function testAPreviewWithAVersionIsImmutableAndWithoutOneCachedForFiveMinutes(): void {
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, 'webp', 'image/webp']);
+
+		$versioned = $this->controller()->image('alice-phone', self::ASSET, 'thumbnail', 'aB3_-9');
+		$unversioned = $this->controller()->image('alice-phone', self::ASSET, 'thumbnail');
+
+		$this->assertSame('private, max-age=31536000, immutable', $this->cacheControl($versioned));
+		$this->assertSame('private, max-age=300', $this->cacheControl($unversioned));
+		$this->assertSame('private, max-age=300', $this->cacheControl($this->controller()->image('alice-phone', self::ASSET, 'thumbnail', '')));
+	}
+
+	// spec: IMMICH-002.42
+	public function testNoPreviewIsImmutableWithoutAValidVersion(): void {
+		$this->immichRoute('GET /assets/' . self::ASSET . '/thumbnail', static fn (): array => [200, 'webp', 'image/webp']);
+
+		foreach (['a.b', '2026-11-20T12:00:00.000Z', 'a b', 'a/b', "a\n", str_repeat('v', 129)] as $version) {
+			$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->image('alice-phone', self::ASSET, 'thumbnail', $version));
+		}
+		$this->assertSame([], $this->immichRequests);
+		$this->assertSame('private, max-age=31536000, immutable', $this->cacheControl($this->controller()->image('alice-phone', self::ASSET, 'thumbnail', str_repeat('v', 128))));
+	}
+
+	private function cacheControl(Response $answer): string {
+		/** @var array<string, string> $headers */
+		$headers = (new \ReflectionProperty(Response::class, 'headers'))->getValue($answer);
+		return $headers['Cache-Control'];
 	}
 
 	// spec: IMMICH-001.9

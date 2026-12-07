@@ -189,9 +189,27 @@ describe('immichWrite', () => {
 })
 
 describe('immichImageUrl', () => {
-	// spec: IMMICH-002.16
-	it('names the asset\'s image at the size and its version', () => {
-		expect(immichImageUrl('andy-phone', 'a1', 'thumbnail', '2026-11-20T12:00:00.000Z')).toBe(`${BASE}/assets/a1/image?size=thumbnail&v=2026-11-20T12%3A00%3A00.000Z`)
+	// spec: IMMICH-002.42
+	it('names the asset\'s image at the size and its version in the characters the server accepts', () => {
+		expect(immichImageUrl('andy-phone', 'a1', 'thumbnail', '2026-11-20T12:00:00.000Z')).toBe(`${BASE}/assets/a1/image?size=thumbnail&v=2026-11-20T12-00-00-000Z`)
+	})
+
+	// spec: IMMICH-002.42
+	it('keeps a version that is already safe and tells two timestamps apart', () => {
+		expect(immichImageUrl('andy-phone', 'a1', 'preview', 'aB3_-9')).toBe(`${BASE}/assets/a1/image?size=preview&v=aB3_-9`)
+		expect(immichImageUrl('andy-phone', 'a1', 'preview', '2026-11-20T12:00:00.001Z')).not.toBe(immichImageUrl('andy-phone', 'a1', 'preview', '2026-11-20T12:00:00.002Z'))
+	})
+
+	// spec: IMMICH-002.42
+	it('leaves out v for an asset without a version', () => {
+		expect(immichImageUrl('andy-phone', 'a1', 'thumbnail', '')).toBe(`${BASE}/assets/a1/image?size=thumbnail`)
+	})
+
+	// spec: IMMICH-002.42
+	it('cuts a version the server would refuse as too long', () => {
+		const url = immichImageUrl('andy-phone', 'a1', 'thumbnail', 'v'.repeat(300))
+
+		expect(url).toBe(`${BASE}/assets/a1/image?size=thumbnail&v=${'v'.repeat(128)}`)
 	})
 })
 
