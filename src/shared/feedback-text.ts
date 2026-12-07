@@ -71,7 +71,7 @@ export function noAnswerText(): string {
 }
 
 /** The word of a job's status in its row. */
-function jobStatusText(status: JobStatus): string {
+export function jobStatusText(status: JobStatus): string {
 	switch (status) {
 		case 'running':
 			return t('honeycomb', 'Running')

@@ -16,7 +16,7 @@ describe('useHashRun', () => {
 		const fake = seams(TWO_PAGES)
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 
 		expect(fake.listMissing.mock.calls).toEqual([['/Photos', ''], ['/Photos', '3.jpg']])
@@ -32,7 +32,7 @@ describe('useHashRun', () => {
 		const fake = seams({ '': { pictures: pictures(1, 600), nextCursor: null } })
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 
 		const sizes = fake.save.mock.calls.map(([hashes]) => hashes.length)
@@ -46,7 +46,7 @@ describe('useHashRun', () => {
 		const fake = seams({ '': { pictures: pictures(1, 5), nextCursor: null } }, { hash: vi.fn(() => new Promise<string>(() => {})) })
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 
 		expect(fake.hash).toHaveBeenCalledTimes(2)
@@ -70,7 +70,7 @@ describe('useHashRun', () => {
 			}),
 		})
 		const run = useHashRun(fake)
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 		hashes.get(1)!.resolve(hashOf(1))
 		await flushPromises()
@@ -111,7 +111,7 @@ describe('useHashRun', () => {
 			}),
 		})
 		const run = useHashRun(fake)
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 		hashes.get(1)!.resolve(hashOf(1))
 		await flushPromises()
@@ -136,14 +136,14 @@ describe('useHashRun', () => {
 	it('cancels a paused run at once and starts afresh', async () => {
 		const fake = seams(TWO_PAGES)
 		const run = useHashRun(fake)
-		run.start('/Photos')
+		run.start(['/Photos'])
 		run.pause()
 		await flushPromises()
 		expect(run.status.value).toBe('paused')
 
 		run.cancel()
 		expect(run.status.value).toBe('cancelled')
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 		expect(run.status.value).toBe('done')
 	})
@@ -151,7 +151,7 @@ describe('useHashRun', () => {
 	// spec: SERIES-004.8
 	it('pauses at once when nothing is in flight', async () => {
 		const run = useHashRun(seams(TWO_PAGES))
-		run.start('/Photos')
+		run.start(['/Photos'])
 		run.pause()
 		await flushPromises()
 
@@ -164,7 +164,7 @@ describe('useHashRun', () => {
 		fake.save.mockRejectedValueOnce(new Error('offline'))
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 		expect(run.status.value).toBe('paused')
 		expect(run.problem.value).toBe('save')
@@ -191,7 +191,7 @@ describe('useHashRun', () => {
 		})
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 
 		expect(run.failedPaths.value).toEqual(['/Photos/2.jpg', '/Photos/3.jpg'])
@@ -206,7 +206,7 @@ describe('useHashRun', () => {
 		const fake = seams(TWO_PAGES, { listMissing: vi.fn(async (_path: string, after: string) => (after === '' ? TWO_PAGES[''] : second.promise)) })
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 		expect(run.listed.value).toBe(false)
 		expect(run.progress.value.total).toBe(3)
@@ -223,7 +223,7 @@ describe('useHashRun', () => {
 		fake.listMissing.mockImplementationOnce(async () => TWO_PAGES['']).mockRejectedValueOnce(new Error('offline'))
 		const run = useHashRun(fake)
 
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 		expect(run.status.value).toBe('paused')
 		expect(run.problem.value).toBe('page')
@@ -238,10 +238,10 @@ describe('useHashRun', () => {
 	it('starts afresh with another folder', async () => {
 		const fake = seams({ ...TWO_PAGES, '': { pictures: pictures(1, 1), nextCursor: null } })
 		const run = useHashRun(fake)
-		run.start('/Photos')
+		run.start(['/Photos'])
 		await flushPromises()
 
-		run.start('/Other')
+		run.start(['/Other'])
 		await flushPromises()
 
 		expect(fake.listMissing.mock.calls.at(-1)).toEqual(['/Other', ''])

@@ -85,7 +85,7 @@ for (const viewport of VIEWPORTS) {
 
 		await year.click({ position: { x: 4, y: 4 } })
 		await expect(current(page)).toHaveText('2024')
-		await expect(list.locator('.folder-level-card').getByRole('button')).toHaveText('Cull the photos of this folder (with subfolders)')
+		await expect(list.locator('.folder-level-header').getByRole('button', { name: 'Cull this folder' })).toBeEnabled()
 		const iceland = list.getByRole('article', { name: 'Iceland' })
 		await expect(iceland).toContainText('2 photos')
 		await list.getByRole('button', { name: 'Open Iceland' }).click()

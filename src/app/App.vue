@@ -29,6 +29,7 @@ import NoFolderState from '../components/NoFolderState.vue'
 import SeriesCompareScreen from '../components/SeriesCompareScreen.vue'
 import SettingsDialog from '../components/SettingsDialog.vue'
 import ShortcutSheet from '../components/ShortcutSheet.vue'
+import SimilarityView from '../components/SimilarityView.vue'
 import TagEntry from '../components/TagEntry.vue'
 import ToastDetails from '../components/ToastDetails.vue'
 import UndoToast from '../components/UndoToast.vue'
@@ -55,6 +56,7 @@ import { locationHash } from '../logic/cull-location.ts'
 import { isListingPicture } from '../logic/listing.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
+import { pairingSettings } from '../logic/settings.ts'
 import { immichHiddenKeys, protectedHiddenKeys } from '../logic/source-keys.ts'
 import { pictureState } from '../logic/xmp-cache.ts'
 import { useLoupeOpening } from '../loupe/loupe-opening.ts'
@@ -76,6 +78,7 @@ import { useYearReviewHint } from '../statistics/year-review-hint.ts'
 import { useDeleteFlow } from '../trash/delete-flow.ts'
 import { useAppDialogs } from './app-dialogs.ts'
 import { APP_SEAMS } from './app-seams.ts'
+import { IN_APP_PAGES, useAppSimilarity } from './app-similarity.ts'
 import { useFolderSetOpening } from './app-source.ts'
 
 const props = withDefaults(defineProps<AppSeams>(), APP_SEAMS)
@@ -93,8 +96,9 @@ const { settingsOpen, shortcutsOpen, connectionOpen, toggleShortcuts } = dialogs
 const sidecarFlow = useSidecarFlow(props.sidecars, toast.show, toast.showError)
 const sidecars = useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide)
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: (items, options) => props.flags.save(items, options) })
+const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock })
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
-const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos, tryAgain) => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
+const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos, tryAgain) => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
 onScopeDispose(props.onPageHide(cull.hideFlags))
 const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')
@@ -147,7 +151,7 @@ const resume = useResume(recent.positions, { folderSet: () => folderSet.value, p
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value)
-const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value), openFirstUndecided })
+const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value), openFirstUndecided })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
 recent.refresh()
@@ -167,7 +171,8 @@ const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownIn
 const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, shownFileId: shownFile, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
 	pickerOpen.value = false
 	home.hide()
-}, choose: (target) => ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true) })
+}, choose: (target) => (target === 'similarity' ? similarity.open() : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
+watch(folderSet, similarity.close)
 const { openFolderSet } = source
 useCullBack({
 	listen: props.onHashChange,
@@ -228,22 +233,31 @@ useHotkeys(() => {
 		:offersImmich="immich.offered.value"
 		:connections="connectionLines(immich.connections.value, immich.statusOf)"
 		:connectionId="opened?.id ?? null"
+		:inAppPages="IN_APP_PAGES"
+		:jobs="similarity.jobs"
+		@openPage="similarity.open()"
 		@chooseSource="immich.choose"
 		@openConnection="openConnection"
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
-		@openFolders="leavePrompt.request(home.back)"
+		@openFolders="similarity.close(); leavePrompt.request(home.back)"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
 		@openSettings="settingsOpen = true">
 		<FoldersHome
-			v-show="immichOnly.started.value && home.shown.value && !immichShown"
+			v-show="immichOnly.started.value && home.shown.value && !immichShown && !similarity.shown.value"
 			:home="home"
 			:listFolders="listFolders"
 			:originalsProtected="originalsProtected" />
+		<SimilarityView
+			v-if="similarity.shown.value"
+			:run="similarity.run"
+			:listFolders="listFolders"
+			:roots="settings.libraryRoots"
+			@back="similarity.close()" />
 		<ImmichScreen
-			v-if="immichShown && openedStatus?.state === 'ok'"
+			v-else-if="immichShown && openedStatus?.state === 'ok'"
 			ref="immichScreen"
 			:cull="immichCull"
 			:resume="immichResume"

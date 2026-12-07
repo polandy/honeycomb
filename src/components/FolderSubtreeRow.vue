@@ -69,7 +69,7 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 			</div>
 			<p class="folder-row__state">
 				<span v-if="cullableNew" class="folder-row__badge">{{ newText(sums.fresh) }}</span>
-				<span :class="{ 'folder-row__badge': state === 'read-only' }">
+				<span :class="{ 'folder-row__badge': state === 'read-only' || state === 'done' }">
 					{{ subtreeStateText(state, sums, props.node.children.length) }}
 				</span>
 			</p>

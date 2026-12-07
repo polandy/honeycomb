@@ -168,7 +168,7 @@ describe('FoldersScreen', () => {
 	it('shows the listed folders and their size, the library\'s progress with a bar per root, and one root\'s alone', async () => {
 		const wrapper = mountScreen(fakeList([OPEN, DONE, PHONE]), ['/Photos', '/Phone'])
 		const card = () => wrapper.find('.folders-progress')
-		const title = () => wrapper.find('.page-title-row')
+		const title = () => wrapper.find('.folder-level-header__title')
 
 		expect(title().find('.page-title-row__title').text()).toBe(`${MARK}Library`)
 		expect(card().find('.folders-progress__name').exists()).toBe(false)

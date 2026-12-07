@@ -43,6 +43,20 @@ the year of the sorted capture time (UTC), and a heading *Unknown year* for fold
 The rows are grouped by library root, in the order of the roots, when all roots are shown and there
 are several; one root chosen shows its rows ungrouped. A root without a row shows no group.
 
+**Hide done.** A toggle chip *Hide done* stands next to the filter chips and acts on *All* only:
+on, *All* leaves out every row that reads done. A folder row reads done when the folder is done; a
+row with subfolders when every rateable folder with photos in its scope is done (*Done · all n
+folders*, FOLDERS-009), so with *Include subfolders* on, when every folder inside it is done. Under
+*Suggested* the chip shows on and locked, as *Suggested* already leaves done folders out; under
+*New photos* it shows off and locked, as that filter lists exactly the done folders with new
+photos. The toggle is saved per user as the setting `foldersHideDone`, off by default, and holds on
+every level; opening a level still shows *All* (FOLDERS-009.22).
+
+While it hides rows, a line under the filters reads *n done folders hidden · Show*; when it hides
+every row of the level, the line reads *Every folder here is done.* with *Show done folders* in
+place of the empty list. *Show* and *Show done folders* turn the toggle off. A done row keeps its
+*Done* badge and its *n new* badge (FOLDERS-002.9) wherever it shows.
+
 ## Acceptance criteria
 
 ### FOLDERS-002.1 – Suggested
@@ -133,6 +147,43 @@ are several; one root chosen shows its rows ungrouped. A root without a row show
 - **Then** each bar is the row's share of the largest row (100 %, 25 %, 0 %), all bars are 0 when
   every row is empty, and the totals count the rows and add their bytes
 
+### FOLDERS-002.14 – Hide done on All
+
+- **Given** the rows of a level: an open folder, a done folder, a done folder with new photos, a
+  row with subfolders all done, and a row with subfolders one of which is open
+- **When** *All* applies with *Hide done* off, then on
+- **Then** off shows all five; on shows the open folder and the row with one open subfolder, and
+  counts 3 rows hidden
+
+### FOLDERS-002.15 – Locked under Suggested and New photos
+
+- **Given** *Hide done* saved off, then on
+- **When** the filter is *Suggested*, then *New photos*
+- **Then** the chip shows on and locked under *Suggested* and off and locked under *New photos*
+  either way, and the rows are those of the filter; under *All* it shows the saved state and can
+  be pressed
+
+### FOLDERS-002.16 – The hidden line
+
+- **Given** *All* with *Hide done* on and 2 of 5 rows done, then all 5 done, then none done
+- **When** the line under the filters shows
+- **Then** it reads *2 done folders hidden · Show*, then *Every folder here is done.* with *Show
+  done folders* and no list, then nothing; *Show* and *Show done folders* turn the toggle off
+
+### FOLDERS-002.17 – Saved per user and on every level
+
+- **Given** a user without the setting `foldersHideDone`
+- **When** *Folders* shows, the user turns *Hide done* on, opens another level and reloads the app
+- **Then** it was off the first time, the opened level shows *All* with the done rows hidden, and
+  it is still on after the reload
+
+### FOLDERS-002.18 – The Done badge
+
+- **Given** a done folder with 12 new photos and a row whose subfolders are all done
+- **When** the rows show
+- **Then** the first carries the badges *12 new* and *Done …*, the second the badge *Done · all n
+  folders*
+
 ## Out of scope
 
 The score: FOLDERS-001. Marking done and the endpoints: the folder summary and done status
@@ -145,3 +196,4 @@ specs. Rendering: the *Folders* screen.
 | 2026-11-22 | Written with M12 PR 4 |
 | 2026-12-07 | FOLDERS-002.10: the next suggested folder of the grid (#224) |
 | 2026-12-07 | *Largest* became *Size*; *Progress*; a direction for *Name*, *Size*, *Progress*; size share and totals (.11–.13, #222) |
+| 2026-12-07 | *Hide done* on *All*, its hidden line and the setting `foldersHideDone` (.14–.18, #225) |

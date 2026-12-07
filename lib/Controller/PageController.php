@@ -16,9 +16,11 @@ use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
+use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IGroupManager;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\IUserSession;
 
 /** @psalm-suppress UnusedClass Routed by its attributes. */
@@ -31,6 +33,7 @@ final class PageController extends Controller {
 		private IGroupManager $groups,
 		private AppVisits $visits,
 		private OriginalsGuard $originals,
+		private IURLGenerator $urls,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -52,12 +55,12 @@ final class PageController extends Controller {
 		]));
 	}
 
-	/** The page that computes the missing visual hashes of a folder tree in Web Workers (ADR 0025). */
+	/** The old address of the Similarity page leads to its view inside the app (SERIES-004.36). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/similarity')]
-	public function similarity(): TemplateResponse {
-		return $this->withHashWorkers(new TemplateResponse(Application::APP_ID, 'similarity', ['script' => $this->scripts->script(ScriptManifest::SIMILARITY)]));
+	public function similarity(): RedirectResponse {
+		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=similarity');
 	}
 
 	/** The statistics page of the user's culling (STATS-001.40). */

@@ -134,7 +134,12 @@ export function newBadgeText(row: FolderRow): string | null {
 	return count > 0 ? newText(count) : null
 }
 
-/** The level card's line for a subtree of more than 20,000 photos. */
+/** The line under the filters while *Hide done* hides some rows (FOLDERS-002.16). */
+export function hiddenDoneText(count: number): string {
+	return n('honeycomb', '{count} done folder hidden', '{count} done folders hidden', count, { count: formatNumber(count) })
+}
+
+/** The title row's line for a subtree of more than 20,000 photos. */
 export function largeSubtreeText(): string {
 	return t('honeycomb', 'A large subtree: loading it takes a while.')
 }
@@ -206,16 +211,6 @@ export function subtreeStateText(state: SubtreeState, sums: FolderSums, subfolde
 				foldersDoneText(sums.done, sums.rateable),
 			].join(SEPARATOR)
 	}
-}
-
-/** The level card's line: the photos with subfolders, directly in it when there are, and the undecided ones. */
-export function levelSummaryText(all: FolderSums, own: FolderSums): string {
-	const parts = [n('honeycomb', '{count} photo with subfolders', '{count} photos with subfolders', all.photos, { count: formatNumber(all.photos) })]
-	if (own.photos > 0) {
-		parts.push(n('honeycomb', '{count} directly in it', '{count} directly in it', own.photos, { count: formatNumber(own.photos) }))
-	}
-	parts.push(undecidedText(all.undecided))
-	return parts.join(SEPARATOR)
 }
 
 /** The strip while the server summarises folders: the folders not yet fresh. */
