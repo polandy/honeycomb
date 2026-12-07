@@ -54,7 +54,7 @@ describe('MoveDialogs: steps', () => {
 		await wrapper.findAll('.move-steps__step')[0]!.trigger('click')
 		expect(current()).toBe('1Destination')
 		expect(moving.target.value).toBe('/Out')
-		expect(moving.job.code.value).toBe('Zoo')
+		expect(moving.jobCode.code.value).toBe('Zoo')
 		wrapper.unmount()
 	})
 

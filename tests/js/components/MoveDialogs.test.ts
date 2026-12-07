@@ -232,7 +232,7 @@ describe('MoveDialogs: Confirm', () => {
 
 describe('MoveDialogs: sending', () => {
 	// spec: MOVE-004.17, MOVE-004.37
-	it('shows only how many photos were sent, cannot be cancelled and says the window asks first', async () => {
+	it('shows 0 of N in the footer with the bar and Stop, cannot be cancelled and says the window asks first', async () => {
 		let release = () => {}
 		const { wrapper, moving, pair } = mountDialogs({ recent: ['/Out'] }, (request) => new Promise((resolve) => {
 			release = () => void allMoved()(request).then(resolve)
@@ -243,8 +243,51 @@ describe('MoveDialogs: sending', () => {
 		const done = moving.confirm()
 		await flushPromises()
 		expect(wrapper.find('.move-steps').exists()).toBe(false)
-		expect(wrapper.findComponent(ConfirmDialog).props()).toMatchObject({ progress: { done: 0, total: 1 }, cancel: false })
-		expect(wrapper.find('.move-sending').text()).toBe('0 of 1 photo sent Closing or reloading the window asks first while the move runs.')
+		expect(wrapper.findComponent(ConfirmDialog).props()).toMatchObject({ cancel: false, confirmLabel: 'Moving…' })
+		expect(wrapper.find('.run-progress__line').text()).toBe('Moving 0 of 1 photo to Out…')
+		expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('0')
+		expect(wrapper.find('.move-sending').text()).toBe('Closing or reloading the window asks first while the move runs.')
+		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		release()
+		await done
+		wrapper.unmount()
+	})
+
+	// spec: MOVE-004.38
+	it('Stop says it finishes the current batch', async () => {
+		let release = () => {}
+		const { wrapper, moving, pair } = mountDialogs({ recent: ['/Out'] }, (request) => new Promise((resolve) => {
+			release = () => void allMoved()(request).then(resolve)
+		}))
+		moving.open([pair])
+		await flushPromises()
+		const done = moving.confirm()
+		await flushPromises()
+
+		await wrapper.findAll('.run-progress__bar-row button')[0]!.trigger('click')
+
+		expect(moving.state.value).toBe('stopping')
+		expect(wrapper.find('.run-progress__line').text()).toBe('Stopping… finishing the current batch')
+		release()
+		await done
+		wrapper.unmount()
+	})
+
+	// spec: MOVE-004.39
+	it('Run in background closes the dialog and lists the run as a job', async () => {
+		let release = () => {}
+		const { wrapper, moving, pair } = mountDialogs({ recent: ['/Out'] }, (request) => new Promise((resolve) => {
+			release = () => void allMoved()(request).then(resolve)
+		}))
+		moving.open([pair])
+		await flushPromises()
+		const done = moving.confirm()
+		await flushPromises()
+
+		await wrapper.findAll('[role="dialog"] button').find((button) => button.text() === 'Run in background')!.trigger('click')
+
+		expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+		expect(moving.job.row()).toMatchObject({ status: 'running', detail: 'Moving 0 of 1 photo to Out…' })
 		release()
 		await done
 		wrapper.unmount()
@@ -266,6 +309,25 @@ describe('MoveDialogs: report', () => {
 
 		await wrapper.findComponent(ConfirmDialog).vm.$emit('confirm')
 		expect(moving.report.value).toBeNull()
+		wrapper.unmount()
+	})
+
+	// spec: MOVE-004.40
+	it('offers Retry in the report, which sends the failed files again in the background', async () => {
+		let calls = 0
+		const { wrapper, moving, single, sent, toasts } = mountDialogs({}, async (request) => request.map((files) => files.map(({ fileId, path }) => (calls++ === 0 ? { fileId, result: 'locked', replaced: false } : { fileId, result: 'moved', replaced: false, path, newFileId: fileId, etag: 'm' }))))
+		moving.open([single])
+		moving.choose('/Out')
+		await flushPromises()
+		await moving.confirm()
+		await flushPromises()
+
+		await wrapper.findAll('[role="dialog"] button').find((button) => button.text() === 'Retry')!.trigger('click')
+		await flushPromises()
+
+		expect(sent).toHaveLength(2)
+		expect(moving.report.value).toBeNull()
+		expect(toasts.at(-1)!.message).toBe('Moved IMG_2 to Out')
 		wrapper.unmount()
 	})
 

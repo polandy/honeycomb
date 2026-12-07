@@ -172,6 +172,7 @@ const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
 // Flag rows, ETag records and held sidecar writes that closing the tab could lose (XMP-008.19).
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
+jobs.register(moving.job)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value)
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value), openFirstUndecided })
@@ -231,6 +232,15 @@ function openFolderSetAnew(set: FolderSet) {
 }
 /** Shows or hides the file names above the grid's tiles (GRID-004.3). */
 const toggleFileNames = () => updateSettings({ showFileNames: !settings.value.showFileNames })
+/** Opens the delete dialog unless a photo of the selection is in flight of a move. */
+function deleteShown() {
+	const reason = moving.conflict(selected.value)
+	if (reason === null) {
+		deleting.summariseShown(selected.value, () => grid.value?.focusedIndex() ?? 0)
+	} else {
+		toast.show(reason)
+	}
+}
 useHotkeys(() => {
 	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleteDialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null) {
 		return null
@@ -244,7 +254,7 @@ useHotkeys(() => {
 	if (seriesCompare.open.value) {
 		return { undo, redo, shortcuts: toggleShortcuts, ...(seriesScreen.value?.hotkeys() ?? seriesCompare.hotkeys) }
 	}
-	const files = originalsProtected ? {} : { 'review-rejects': deleting.review, delete: () => deleting.summariseShown(selected.value, () => grid.value?.focusedIndex() ?? 0), move: () => moving.openShown(selected.value, () => grid.value?.focusedIndex() ?? 0) }
+	const files = originalsProtected ? {} : { 'review-rejects': deleting.review, delete: () => deleteShown(), move: () => moving.openShown(selected.value, () => grid.value?.focusedIndex() ?? 0) }
 	return { undo, redo, shortcuts: toggleShortcuts, ...files, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames } : loupeScreen.value?.loupe?.hotkeys) }
 }, () => settings.value.viKeys)
 </script>

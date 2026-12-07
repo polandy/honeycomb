@@ -36,7 +36,7 @@ export interface CullContext {
 	/** The grid's *Series…* menu edits, with their toasts. */
 	readonly editSeries: ReturnType<typeof useToastedDecisions>['editSelection']
 	readonly deleting: Pick<DeleteFlow, 'rejected' | 'rawRemovable' | 'review' | 'removeRaws' | 'summarise' | 'allDecided'>
-	readonly moving: Pick<MoveFlow, 'open' | 'openShown'>
+	readonly moving: Pick<MoveFlow, 'open' | 'openShown' | 'blockedReason' | 'inFlight' | 'conflict'>
 	readonly resume: Pick<ReturnType<typeof useResume>, 'resumeName' | 'offered' | 'resume' | 'dismiss'>
 	/** Whole, as the series compare screen binds nearly all of it. */
 	readonly seriesCompare: SeriesCompareFlow<Picture<ListingEntry>>
