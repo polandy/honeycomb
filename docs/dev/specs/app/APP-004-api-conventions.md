@@ -126,4 +126,4 @@ and one paging loop.
 | 2026-12-05 | `too-large` (`413`) for a listing over the listed file limit (LISTING-001.21) |
 | 2026-12-05 | `protected` (`403`) and the switch `protect_originals` (APP-004.8, .9, ADR 0079) |
 | 2026-12-07 | One path rule for every request path (APP-004.10) |
-| 2026-12-06 | An unexpected error answers `{"error": "internal", "ref"}` (APP-004.11, .12, arch review H22) |
+| 2026-12-07 | An unexpected error answers `{"error": "internal", "ref"}` (APP-004.11, .12, arch review H22) |

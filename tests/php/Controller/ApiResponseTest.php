@@ -208,6 +208,7 @@ final class ApiResponseTest extends TestCase {
 		];
 	}
 
+	// spec: APP-004.11
 	/** @param class-string<\Throwable> $class */
 	#[DataProvider('passThroughFailures')]
 	public function testAControlFlowExceptionOfNextcloudPassesThrough(string $class): void {
