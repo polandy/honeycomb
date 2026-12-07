@@ -170,8 +170,10 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Closes the dialog and says why nothing moved. */
 	function fail(error: unknown) {
+		const said = moveFailedText(error)
+		run.end('failed', said)
 		close()
-		context.error(moveFailedText(error), error instanceof TrashBinOffError ? null : reloadAction(context.reload))
+		context.error(said, error instanceof TrashBinOffError ? null : reloadAction(context.reload))
 	}
 
 	/** Sends the pictures in chunks; throws when the first request fails, logs a later failure (ADR 0029). */
@@ -307,7 +309,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 			return
 		}
 		const unanswered = done.failed.some(({ result }) => result === 'noAnswer')
-		const said = ended === 'stopped' ? stoppedText(movedOfText(done.pictures, run.total(), to)) : movedText(done, to)
+		const said = ended === 'stopped' ? stoppedText(movedOfText(done.pictures, last?.plan.filter((picture) => picture.sent).length ?? run.total(), to)) : movedText(done, to)
 		if (run.background.value) {
 			held = done
 		} else {

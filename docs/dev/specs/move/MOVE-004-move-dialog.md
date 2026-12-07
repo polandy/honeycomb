@@ -441,8 +441,9 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **Then** *done* toasts "Moved … to *folder*" with *Undo*; *partial* and *stopped* keep an error toast
   with *Undo* (or *Reload folder* when a request got no answer: "No answer in time: it may have
   moved on the server") and open the move report, whose *Retry* sends exactly the failed and unsent
-  files again and merges both reports; *failed* (the first request failed) says what happened and
-  that nothing moved, with *Reload folder*
+  files again and merges both reports; *failed* (the first request failed) says what happened, with
+  *Reload folder* where the server may have moved something; a failed move in the background stays
+  a failed row in the job list
 
 ### MOVE-004.41 – The grid dims photos in flight and disables conflicting actions
 
