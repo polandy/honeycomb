@@ -37,6 +37,8 @@ jobs:
           set -o pipefail
           pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.sha, .head.ref, .head.repo.full_name')
           { read -r head_sha; read -r head_ref; read -r head_repo; } <<<"$pr"
+          PULL_REQUEST_BODY=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.body // ""')
+          export PULL_REQUEST_BODY
           # Only same-repository branches count as exempt, so a fork cannot borrow the name.
           [ "$head_repo" = "$GITHUB_REPOSITORY" ] || head_ref=
           if out=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' |
@@ -48,4 +50,4 @@ jobs:
           printf '%s\n' "$out"
           gh api "repos/$GITHUB_REPOSITORY/check-runs" -f "name=screenshots comment" -f "head_sha=$head_sha" \
             -f status=completed -f "conclusion=$conclusion" -f "output[title]=screenshots comment: $conclusion" \
-            -f "output[summary]=${out:-No UI change, or a comment starts with '## Screenshots'.}" >/dev/null
+            -f "output[summary]=${out:-No UI change, or the description or a comment has a '## Screenshots' image.}" >/dev/null
