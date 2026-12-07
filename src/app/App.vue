@@ -151,6 +151,7 @@ const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
 recent.refresh()
+watch(home.shown, (shown) => shown && recent.cancel())
 watch(pickerOpen, (open) => open && recent.refresh())
 
 const { immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
@@ -263,7 +264,12 @@ useHotkeys(() => {
 			@retry="checkOpened"
 			@details="connectionOpen = true" />
 		<template v-else-if="home.shown.value" />
-		<GridSkeleton v-else-if="recent.listing.value" class="honeycomb__grid" :tileSize="tileSize" />
+		<GridSkeleton
+			v-else-if="recent.listing.value"
+			class="honeycomb__grid"
+			:tileSize="tileSize"
+			:progress="recent.openProgress.value"
+			@stop="home.back()" />
 		<GridScreen v-else-if="folderSet !== null" ref="gridScreen" />
 		<ListFailedState
 			v-else-if="recent.failed.value"

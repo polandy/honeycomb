@@ -66,6 +66,12 @@ folder, shared folders included. A folder with subfolders has an arrow before it
   "Could not open … it is too large, pick fewer folders", with **Try again** and **Choose a
   folder…**. The same page shows any other failed listing, instead of "No folder chosen".
 
+While a folder set opens, the page names the step, for example "Listing photos: 1 of 3
+folders…", with a bar of the folders listed so far and **Stop** beside it. **Stop** goes to the
+folders screen and opens nothing; so does going to the folders screen yourself or opening another
+folder set. The cull you had open before stays as it was, and no error is shown. The photos'
+sidecars are read after the grid shows; a photo whose sidecars are not read yet shows as loading.
+
 When you reopen the picker from a cull, the folders above the ticked ones start expanded, so you
 see what you culled.
 

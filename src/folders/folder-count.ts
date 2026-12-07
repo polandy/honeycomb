@@ -14,9 +14,18 @@ import { logger } from '../shared/logger.ts'
 /** Lists one folder, with every folder below it but the `excluded` ones when `subfolders`. */
 export type ListEntries = (path: string, subfolders: boolean, excluded?: readonly string[], options?: ListOptions) => Promise<Listing>
 
+/** How the folder source lists: the listing's options and a call for each folder listed. */
+export interface FolderListOptions extends ListOptions {
+	readonly onListed?: () => void
+}
+
 /** The listings of every ticked folder of `set`, each without the excluded folders below it. */
-function listFolderSet(set: FolderSet, listEntries: ListEntries, options?: ListOptions): Promise<Listing[]> {
-	return Promise.all(folderListings(set).map(({ path, excluded }) => listEntries(path, set.subfolders, excluded, options)))
+function listFolderSet(set: FolderSet, listEntries: ListEntries, options?: FolderListOptions): Promise<Listing[]> {
+	return Promise.all(folderListings(set).map(async ({ path, excluded }) => {
+		const listing = await listEntries(path, set.subfolders, excluded, options)
+		options?.onListed?.()
+		return listing
+	}))
 }
 
 /** The folder source's page: every ticked folder's listing at once. */
@@ -33,7 +42,7 @@ export interface FolderCountsQuery {
 
 /** What the folder listing flows ask of the folder source (ADR 0058). */
 export interface FolderListing {
-	readonly list: (set: FolderSet, cursor: string | null, options?: ListOptions) => Promise<FolderPage>
+	readonly list: (set: FolderSet, cursor: string | null, options?: FolderListOptions) => Promise<FolderPage>
 	readonly counts: (query: FolderCountsQuery) => Promise<FolderSetCount>
 }
 
