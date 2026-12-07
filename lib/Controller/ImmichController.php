@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\Connections;
+use OCA\Honeycomb\Immich\ImmichImages;
 use OCA\Honeycomb\Immich\ImmichPictureSource;
 use OCA\Honeycomb\Immich\ImmichStatus;
 use OCA\Honeycomb\Immich\ImmichWrite;
@@ -28,7 +29,6 @@ use OCP\IUser;
 
 /** @psalm-suppress UnusedClass Routed by its attributes. */
 final class ImmichController extends Controller {
-	private const string IMMUTABLE = 'private, max-age=31536000, immutable';
 	private const int PAGE_SIZE = 100;
 
 	public function __construct(
@@ -124,15 +124,16 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** Immich's thumbnail or preview of the asset, immutable for a year (IMMICH-002.16). */
+	/** Immich's thumbnail or preview of the asset, immutable for a year only when asked with its version `v` (IMMICH-002.16, IMMICH-002.42). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[UserRateLimit(limit: ReadRateLimit::IMAGE_LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/assets/{assetId}/image')]
-	public function image(string $connectionId, string $assetId, string $size): Response {
-		return $this->api->forUser(function (IUser $user) use ($connectionId, $assetId, $size): Response {
+	public function image(string $connectionId, string $assetId, string $size, ?string $v = null): Response {
+		return $this->api->forUser(function (IUser $user) use ($connectionId, $assetId, $size, $v): Response {
+			$cache = ImmichImages::cacheControl($v);
 			$image = $this->source->image($this->connections->find($user->getUID(), $connectionId), ['assetId' => $assetId, 'size' => $size]);
-			return new DataDisplayResponse($image['body'], Http::STATUS_OK, ['Content-Type' => $image['type'], 'Cache-Control' => self::IMMUTABLE, 'X-Content-Type-Options' => 'nosniff']);
+			return new DataDisplayResponse($image['body'], Http::STATUS_OK, ['Content-Type' => $image['type'], 'Cache-Control' => $cache, 'X-Content-Type-Options' => 'nosniff']);
 		});
 	}
 }

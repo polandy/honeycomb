@@ -201,7 +201,7 @@ what is on screen is loaded, and every number comes from the server.
 - **Given** a tile and the loupe
 - **When** they show an asset
 - **Then** the tile requests `size=thumbnail`, the loupe `size=preview`, both from honeycomb's
-  image route with `v` set to the asset's `updatedAt`, answered with
+  image route with `v` set to the asset's version (IMMICH-002.42), answered with
   `Cache-Control: private, max-age=31536000, immutable`; the browser makes no request to Immich
 
 ### IMMICH-002.17 – Capabilities off
@@ -397,10 +397,22 @@ what is on screen is loaded, and every number comes from the server.
 - **Then** the answer is `502` `version` and nothing is passed on; an allowed image is answered with
   its bare type and `X-Content-Type-Options: nosniff`
 
+### IMMICH-002.42 – An edited asset shows its new image
+
+- **Given** an asset Immich has edited or whose thumbnail it has regenerated, so its `updatedAt`
+  changed
+- **When** the browser asks honeycomb for its image
+- **Then** the URL carries `v`, the `updatedAt` with every character outside `A-Za-z0-9_-`
+  replaced by `-` and cut to 128 characters, and is a new URL, so the browser asks again; an
+  asset without `updatedAt` has no `v`; the answer is `Cache-Control: private, max-age=31536000,
+  immutable` only with a `v` and `private, max-age=300` without; a `v` with other characters or
+  over 128 is `400` `request`, and the server never uses `v` to fetch
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | The image URL carries the asset's version and only a versioned answer is immutable (.42) |
 | 2026-12-04 | The preview proxy passes five raster types up to 10 MB with `nosniff` (.41, review 2026-12-02 I6) |
 | 2026-12-04 | Counts cached for five seconds (.40, review 2026-12-02 I4) |
 | 2026-11-24 | The empty view offers *Clear filters*, hidden on the default filters (#380, owner) |
