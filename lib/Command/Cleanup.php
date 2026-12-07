@@ -9,8 +9,8 @@ namespace OCA\Honeycomb\Command;
 
 use OCA\Honeycomb\Domain\Store\AppData;
 use OCA\Honeycomb\Domain\Store\AppRemoval;
-use OCA\Honeycomb\Service\Lifecycle\NonPhotoFlags;
 use OCA\Honeycomb\Domain\Store\FlagStore;
+use OCA\Honeycomb\Service\Lifecycle\NonPhotoFlags;
 use OCA\Honeycomb\Service\Lifecycle\OrphanedFlags;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
