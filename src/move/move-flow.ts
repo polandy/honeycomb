@@ -24,7 +24,7 @@ import { FOLDER_PRESETS, joinTemplate } from '../logic/name-template/patterns.ts
 import { sendInChunks, stoppedResults } from '../logic/request-chunks.ts'
 import { followReplaced } from '../logic/trash-report.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { t } from '../shared/l10n.ts'
+import { t, uiLanguage } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { reloadAction } from '../shared/reload-action.ts'
 import { useJobCode } from './job-code.ts'
@@ -54,7 +54,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		if (parsed === null) {
 			return []
 		}
-		const named = nameCandidates(shown.map((picture) => latest.value.get(picture) ?? picture), parsed, job.code.value, context.offset ?? browserOffset)
+		const named = nameCandidates(shown.map((picture) => latest.value.get(picture) ?? picture), parsed, job.code.value, uiLanguage(), context.offset ?? browserOffset)
 		return named.map((each, index) => ({ ...each, picture: shown[index]! }))
 	})
 	const moving = useMoveTarget(context.probe, () => (job.ready.value ? named.value : []), fail)

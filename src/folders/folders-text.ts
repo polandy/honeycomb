@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderSums, SubtreeState } from '../logic/folder-hierarchy.ts'
-import type { FolderFilter, FolderSort, YearHeading } from '../logic/folder-list.ts'
+import type { FolderFilter, FolderSort, SortDirection, YearHeading } from '../logic/folder-list.ts'
 import type { FolderProgress } from '../logic/folder-progress.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { LibraryRootRefusal } from '../logic/library-roots.ts'
@@ -23,12 +23,33 @@ export function filterLabel(filter: FolderFilter): string {
 export function sortLabel(sort: FolderSort): string {
 	return {
 		suggested: t('honeycomb', 'Suggested'),
+		name: t('honeycomb', 'Name'),
+		size: t('honeycomb', 'Size'),
+		progress: t('honeycomb', 'Progress'),
 		undecided: t('honeycomb', 'Most undecided'),
-		largest: t('honeycomb', 'Largest'),
 		oldest: t('honeycomb', 'Oldest'),
 		newest: t('honeycomb', 'Newest'),
-		name: t('honeycomb', 'Name'),
 	}[sort]
+}
+
+/** The direction button's label: *A–Z*, *Largest*, *Least done* and their reverse; null for a sort without a direction. */
+export function directionLabel(sort: FolderSort, direction: SortDirection): string | null {
+	const ascending = direction === 'ascending'
+	switch (sort) {
+		case 'name':
+			return ascending ? t('honeycomb', 'A–Z') : t('honeycomb', 'Z–A')
+		case 'size':
+			return ascending ? t('honeycomb', 'Smallest') : t('honeycomb', 'Largest')
+		case 'progress':
+			return ascending ? t('honeycomb', 'Least done') : t('honeycomb', 'Most done')
+		default:
+			return null
+	}
+}
+
+/** The title row's line: the listed folders and their size, "8 folders · 29.4 GB". */
+export function listedText(folders: number, bytes: number): string {
+	return `${foldersText(folders)}${SEPARATOR}${formatFileSize(bytes)}`
 }
 
 /** A year heading's text; folders without a capture time are headed *Unknown year*. */
@@ -36,13 +57,12 @@ export function yearHeadingText(heading: YearHeading): string | null {
 	return heading === 'unknown' ? t('honeycomb', 'Unknown year') : heading === null ? null : String(heading)
 }
 
-/** Why the folder is worth culling: "63 % undecided · 18 in series · 4.2 GB · 2019" (FOLDERS-001). */
+/** Why the folder is worth culling: "63 % undecided · 18 in series · 2019" (FOLDERS-001). */
 export function reasonText(row: FolderRow): string {
 	const parts = [t('honeycomb', '{percent} % undecided', { percent: percent(row.undecided, row.photos) })]
 	if (row.bursts > 0) {
 		parts.push(t('honeycomb', '{count} in series', { count: formatNumber(row.bursts) }))
 	}
-	parts.push(formatFileSize(row.bytes))
 	if (row.oldest !== null) {
 		parts.push(String(new Date(row.oldest * 1000).getUTCFullYear()))
 	}

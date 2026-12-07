@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import { setLanguage } from '@nextcloud/l10n'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { allMoved, moveFlow } from './move-fixtures.ts'
@@ -30,6 +31,21 @@ describe('useMoveFlow: the patterns per move', () => {
 		moving.go(3)
 		await moving.confirm()
 		expect(settings.value.moveTemplate).toBe('{job}/{job}_{seq:3}_{number}.{ext}')
+	})
+
+	// spec: MOVE-001.19
+	it('names the month in the user\'s language', async () => {
+		setLanguage('de')
+		try {
+			const { moving, pair } = moveFlow(allMoved(), { template: '{date:%B}/{name}.{ext}' })
+			moving.open([pair])
+			moving.choose('/Out')
+			await flushPromises()
+
+			expect(pathsOf(moving)[0]).toMatch(/^\/Out\/Januar\//)
+		} finally {
+			setLanguage('en')
+		}
 	})
 
 	// spec: MOVE-004.25

@@ -13,7 +13,7 @@ export type LetterCase = 'as-is' | 'lower' | 'upper'
 /** Literal text or one token of a folder or file name. */
 export type TemplatePart
 	= | { readonly kind: 'literal', readonly text: string }
-		| { readonly kind: 'date', readonly format: string }
+		| { readonly kind: 'date', readonly format: string, readonly letterCase: LetterCase }
 		| { readonly kind: 'number' | 'seq', readonly digits: number | null }
 		| { readonly kind: 'name' | 'ext' | 'camera' | 'make' | 'job', readonly letterCase: LetterCase }
 
@@ -36,7 +36,7 @@ interface Folder {
 	readonly column: number
 }
 
-const DATE_CODES = 'YymdjHMS'
+const DATE_CODES = 'YymdjHMSB'
 const LETTER_CASES: readonly string[] = ['lower', 'upper']
 const NUMBER_DIGITS = /^[1-6]$/
 const WHITESPACE = /^\s$/
@@ -107,7 +107,7 @@ function parseToken(content: string, column: number): TemplatePart | Refusal {
 	const argument = colon < 0 ? null : content.slice(colon + 1)
 	switch (name) {
 		case 'date':
-			return argument === null || argument === '' ? refuse('date-format', column) : parseDateFormat(argument, contentColumn + colon + 1)
+			return argument === null || argument === '' ? refuse('date-format', column) : parseDate(argument, contentColumn + colon + 1, column)
 		case 'number':
 		case 'seq':
 			if (argument === null) {
@@ -128,8 +128,18 @@ function parseToken(content: string, column: number): TemplatePart | Refusal {
 	}
 }
 
-/** A `{date}` part, refusing codes outside `%Y %y %m %d %j %H %M %S` and `/`. */
-function parseDateFormat(format: string, column: number): TemplatePart | Refusal {
+/** A `{date}` part: its format and an optional trailing `:lower` or `:upper`. */
+function parseDate(argument: string, column: number, tokenColumn: number): TemplatePart | Refusal {
+	const modifier = LETTER_CASES.find((letterCase) => argument.endsWith(`:${letterCase}`))
+	if (modifier === undefined) {
+		return parseDateFormat(argument, column, 'as-is')
+	}
+	const format = argument.slice(0, -(modifier.length + 1))
+	return format === '' ? refuse('date-format', tokenColumn) : parseDateFormat(format, column, modifier as LetterCase)
+}
+
+/** A `{date}` format, refusing codes outside `%Y %y %m %d %j %H %M %S %B` and `/`. */
+function parseDateFormat(format: string, column: number, letterCase: LetterCase): TemplatePart | Refusal {
 	for (let index = 0; index < format.length; index++) {
 		const character = format.charAt(index)
 		if (character === '%') {
@@ -144,7 +154,7 @@ function parseDateFormat(format: string, column: number): TemplatePart | Refusal
 			return refuse('character', column + index)
 		}
 	}
-	return { kind: 'date', format }
+	return { kind: 'date', format, letterCase }
 }
 
 /** The template, or the first problem in its folders. */

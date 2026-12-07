@@ -25,6 +25,8 @@ const props = defineProps<{
 	/** How many entries show, the rest added as the list scrolls (FOLDERS-007.30). */
 	shown: number
 	includeSubfolders: boolean
+	/** The largest listed folder's bytes, the full width of the size bars. */
+	largest: number
 }>()
 
 const emit = defineEmits<{
@@ -96,6 +98,7 @@ defineExpose({ focus })
 			v-if="props.own !== null && props.level !== null"
 			:ref="rowRef(props.own.fileId)"
 			:row="props.own"
+			:largest="props.largest"
 			:label="t('honeycomb', 'Photos directly in {name}', { name: props.level.name }, undefined, PLAIN_TEXT)"
 			parent=""
 			own
@@ -115,6 +118,7 @@ defineExpose({ focus })
 				v-if="single !== null"
 				:ref="rowRef(single.fileId)"
 				:row="single"
+				:largest="props.largest"
 				:label="entry.label"
 				parent=""
 				:lead="single.fileId === lead"
@@ -139,6 +143,7 @@ defineExpose({ focus })
 				:node="entry.node"
 				:label="entry.label"
 				:includeSubfolders="props.includeSubfolders"
+				:largest="props.largest"
 				@cull="emit('cull', cullSet(entry.node, props.includeSubfolders))"
 				@cullNew="emit('cullNew', cullSet(entry.node, props.includeSubfolders))"
 				@markAllDone="emit('markAllDone', entry.node)"
