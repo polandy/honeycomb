@@ -17,7 +17,7 @@ check() {
 label() { printf '%s\n' "$1" | ./ci-report.sh --label; }
 check playwright-test "e2e-test" "$(label 'Run npx playwright test --shard=1/5')"
 check npm-ci "dependency-install" "$(label 'Run npm ci')"
-check webkit-install "environment" "$(label 'Run find ~/webkit-apt -name *.deb')"
+check webkit-install "environment" "$(label 'Run if compgen -G "$HOME/webkit-debs/*.deb"')"
 check chromium-install "environment" "$(label 'Run npx playwright install chromium')"
 check image-load "environment" "$(label 'Run scripts/e2e-image.sh')"
 check checkout "environment" "$(label 'Run actions/checkout@v7')"
