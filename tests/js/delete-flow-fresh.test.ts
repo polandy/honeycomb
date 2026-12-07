@@ -8,7 +8,7 @@ import type { FreshCheck } from '../../src/trash/delete-flow.ts'
 
 import { describe, expect, it } from 'vitest'
 import { skipReason } from '../../src/trash/trash-text.ts'
-import { allTrashed, flow, OTHER, PAIR } from './delete-fixtures.ts'
+import { allTrashed, flow, ONE_REQUEST, OTHER, PAIR } from './delete-fixtures.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 
 const FRESH_PAIR = pictureOf(...[PAIR!.raw!, PAIR!.rendered!], listingEntry(3, '/Trip/IMG_1.CR3.xmp', { size: 100 }))
@@ -108,7 +108,7 @@ describe('useDeleteFlow, deleting by decision', () => {
 	// spec: DELETE-002.26
 	it('sends the retry and the permanent resend with the expectation of the flow', async () => {
 		let answers = [[{ fileId: 2, result: 'locked' }, { fileId: 1, result: 'skipped' }], [{ fileId: 5, result: 'tooLarge' }]]
-		const { deleting, expectations } = flow(async () => answers)
+		const { deleting, expectations } = flow(async () => answers, ONE_REQUEST)
 
 		deleting.continueToSummary()
 		await deleting.confirm()
