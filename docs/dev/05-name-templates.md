@@ -19,7 +19,7 @@ are written so Framehive can adopt them; what honeycomb adds or restricts is mar
 
 | Token | Value |
 |---|---|
-| `{date:<fmt>}` | Capture time. Codes `%Y` `%y` `%m` `%d` `%j` `%H` `%M` `%S` and `%B`, the full month name in the user's Nextcloud language (`Januar`, `January`), sanitised like any value (`März` becomes `Maerz`). A format may not contain `/`. *Restricts Framehive:* no `%%`. *Added; Framehive does not support `%B`.* |
+| `{date:<fmt>}` | Capture time. Codes `%Y` `%y` `%m` `%d` `%j` `%H` `%M` `%S` and `%B`, the full month name in the user's Nextcloud language (`Januar`, `January`), sanitised like any value (`März` becomes `Maerz`); where that leaves no Latin letter (Russian, Japanese), the English name. A format may not contain `/`. *Restricts Framehive:* no `%%`. *Added; Framehive does not support `%B`.* |
 | `{name}` | The original base name, e.g. `DSCF1234`. |
 | `{ext}` | Each file's own extension, e.g. `RAF`, `JPG`, `NEF.xmp`. |
 | `{number}`, `{number:N}` | The trailing digits of the original name; `N` (1–6) keeps the last N digits, zero-padded. A name without trailing digits takes the sequence instead, and the move dialog notes it (ADR 0064). |

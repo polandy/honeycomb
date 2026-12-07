@@ -62,7 +62,7 @@ Changing a list pairs the open folders again at once; your decisions stay.
   job*, *By day*, *Job and number*, *Keep names*) or type your own. A template is text and
   `{tokens}` such as `{name}`, `{number}`, `{seq:3}`, `{date:%Y-%m-%d}`, `{camera}` and `{ext}`,
   `{date:%B}` writes the month name in your language (`Januar`, `Maerz`; `{date:%B:lower}` gives
-  `januar`),
+  `januar`; other scripts fall back to English),
   and `/` starts a new folder. A valid template is saved as you type. An invalid one is marked
   where the problem is, and moving keeps using the last valid template. The move dialog offers
   the same choice for each move and saves it here unless you turn *Remember* off. With `{job}` in

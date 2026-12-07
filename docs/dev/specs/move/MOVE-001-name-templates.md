@@ -183,7 +183,8 @@ given existing paths. Paths are compared case-insensitively.
 - **When** it is parsed and rendered
 - **Then** it is accepted (an unknown code such as `%b` stays refused); `%B` shows the full month
   name in that language, sanitised (`März` becomes `Maerz`), and `:lower` or `:upper` cases the
-  whole rendered date: `01_januar`, `JANUAR`
+  whole rendered date: `01_januar`, `JANUAR`; a language whose month name has no Latin letter
+  after sanitising (Russian, Greek, Arabic, Chinese, Japanese) writes the English name instead
 
 ## Out of scope
 

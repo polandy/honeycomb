@@ -163,6 +163,20 @@ function cased(value: string, letterCase: LetterCase): string {
 	}
 }
 
+const FALLBACK_LANGUAGE = 'en'
+const monthFormats = new Map<string, Intl.DateTimeFormat>()
+
+/** The full month name in the language, sanitised; English where that leaves no letter (ru, ja). */
+function monthName(time: Date, language: string): string {
+	const nameIn = (tag: string): string => {
+		const format = monthFormats.get(tag) ?? new Intl.DateTimeFormat(tag, { month: 'long', timeZone: 'UTC' })
+		monthFormats.set(tag, format)
+		return sanitiseValue(format.format(time))
+	}
+	const name = nameIn(language)
+	return /[A-Za-z]/.test(name) ? name : nameIn(FALLBACK_LANGUAGE)
+}
+
 /** The format with each code replaced by the time's field, read in UTC. */
 function formatDate(format: string, time: Date, language: string): string {
 	const year = time.getUTCFullYear()
@@ -175,7 +189,7 @@ function formatDate(format: string, time: Date, language: string): string {
 		H: pad(time.getUTCHours(), 2),
 		M: pad(time.getUTCMinutes(), 2),
 		S: pad(time.getUTCSeconds(), 2),
-		B: () => tokenValue(new Intl.DateTimeFormat(language, { month: 'long', timeZone: 'UTC' }).format(time)),
+		B: () => monthName(time, language),
 	}
 	return format.replace(/%(.)/g, (_match, code: string) => {
 		const value = codes[code] ?? ''

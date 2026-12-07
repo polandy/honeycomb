@@ -123,6 +123,11 @@ describe('the month name', () => {
 	})
 
 	// spec: MOVE-001.19
+	it.each(['ru', 'el', 'ar', 'zh', 'ja'])('falls back to the English month name in %s', (language) => {
+		expect(monthOf('{date:%B}.{ext}', language, 0)).toBe('January')
+	})
+
+	// spec: MOVE-001.19
 	it.each([
 		['{date:%m_%B:lower}.{ext}', '01_januar'],
 		['{date:%B:upper}.{ext}', 'JANUAR'],
