@@ -119,9 +119,9 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}dt{color:va
 <h2>Sending</h2>
 <div class="dlg" role="dialog" aria-label="Sending">
   <h3>Move 12 photos</h3>
-  <p>5 of 12 photos sent. Closing or reloading the window asks first while the move runs.</p>
-  <div class="bar"><i></i></div>
-  <div class="foot"><button class="btn primary" disabled>Move 24 files</button></div>
+  <p>Closing or reloading the window asks first while the move runs.</p>
+  <div class="foot"><div class="bar" role="progressbar" aria-label="Moving photos"><i></i></div><span>5 of 12 photos</span><button class="btn">Stop</button><button class="btn">Run in background</button><button class="btn primary" disabled>Moving…</button></div>
+  <p class="note">Stopped, partial and failed ends use the error toast and keep the report with <b>Retry</b>; the moved photos are dimmed in the grid.</p>
 </div>
 
 <h2>Replace, permanently</h2>

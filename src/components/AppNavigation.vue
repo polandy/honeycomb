@@ -10,6 +10,7 @@ import type { RecentConnection } from '../logic/immich-position.ts'
 import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
+import type { JobKind } from '../shared/jobs.ts'
 import type { Jobs } from '../shared/jobs.ts'
 
 import { emit as emitEvent } from '@nextcloud/event-bus'
@@ -95,6 +96,18 @@ function closeOnNarrowScreen() {
 	}
 }
 
+/** The page of a job that has one; a move has none. */
+const JOB_PAGES: Readonly<Partial<Record<JobKind, Page>>> = { similarity: 'similarity', 'orphaned-sidecars': 'orphaned-sidecars' }
+
+/** Opens the page of a job. */
+function openJob(kind: JobKind) {
+	const page = JOB_PAGES[kind]
+	if (page !== undefined) {
+		closeOnNarrowScreen()
+		emit('openPage', page)
+	}
+}
+
 /** Opens a page shown inside the app; a page of its own follows its link. */
 function openInApp(page: Page) {
 	if (props.inAppPages.includes(page)) {
@@ -172,7 +185,7 @@ function openInApp(page: Page) {
 					v-if="props.jobs !== null"
 					:jobs="props.jobs"
 					:narrow="isMobile"
-					@open="closeOnNarrowScreen(); emit('openPage', $event)" />
+					@open="openJob($event)" />
 				<NcAppNavigationItem :name="t('honeycomb', 'Settings')" @click="closeOnNarrowScreen(); emit('openSettings')">
 					<template #icon>
 						<AppIcon name="settings" />

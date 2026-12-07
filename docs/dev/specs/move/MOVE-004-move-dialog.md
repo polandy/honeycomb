@@ -413,8 +413,45 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 
 - **Given** a move of more pictures than one request carries
 - **When** the user presses *Move*
-- **Then** the dialog shows only "*{done}* of *{total}* photos sent" with a progress bar and the
-  note that closing the window asks first, and it cannot be cancelled until the last answer
+- **Then** in the same frame the footer shows "Moving *0* of *total* photos to *folder*…" with a
+  full-width progress bar, *Stop* and *Run in background*, the confirm button is busy and inert, and
+  the steps give way to the note that closing the window asks first; the counts follow each answer;
+  the dialog cannot be cancelled while it runs
+
+### MOVE-004.38 – Stop finishes the request in flight
+
+- **Given** a move that is running
+- **When** the user presses *Stop*
+- **Then** the footer says "Stopping…", *Stop* is busy, no further request is sent, the request in
+  flight finishes, and the move ends as *stopped*: "Stopped: moved *n* of *total* photos to *folder*",
+  with the report listing the files not sent and *Retry*; work already done stays done
+
+### MOVE-004.39 – A move can run in the background
+
+- **Given** a move that is running
+- **When** the user presses *Run in background*
+- **Then** the dialog closes, the move goes on as the job "Moving photos" in the shell's
+  *Background jobs* with its counts, *Stop* and, once ended, *Dismiss*; a run that ended there stays
+  a row until dismissed and its *Open* shows the move report; only one move runs at a time
+
+### MOVE-004.40 – A move ends done, partial, stopped or failed
+
+- **Given** a move that ended
+- **When** its answers are in
+- **Then** *done* toasts "Moved … to *folder*" with *Undo*; *partial* and *stopped* keep an error toast
+  with *Undo* (or *Reload folder* when a request got no answer: "No answer in time: it may have
+  moved on the server") and open the move report, whose *Retry* sends exactly the failed and unsent
+  files again and merges both reports; *failed* (the first request failed) says what happened, with
+  *Reload folder* where the server may have moved something; a failed move in the background stays
+  a failed row in the job list
+
+### MOVE-004.41 – The grid dims photos in flight and disables conflicting actions
+
+- **Given** a move that is running
+- **When** the grid shows its photos
+- **Then** the photos in flight are dimmed and `aria-busy`, they come out of the listing only with
+  the answers, and *Move* and *Delete* are disabled with the reason "Moving is running" (*Delete* only
+  for a selection that holds a photo in flight); everything else stays usable
 
 ## Out of scope
 
@@ -440,3 +477,4 @@ SETTINGS-001. The endpoints: MOVE-002. The plan, conflicts, report and undo requ
 | 2026-12-04 | Review 2026-12-02 U6: *Move* stays enabled and names the missing step (.30) |
 | 2026-12-05 | Protected originals hide the move and map a `protected` answer (.31, .32, ADR 0079, arch review H02b) |
 | 2026-12-07 | Three guided steps with an inline folder tree, the last target chosen on opening, folder and file patterns split from the template, Remember in *Confirm*, a sending view and keys on the dialog only (.3–.5, .8, .24–.26, .28, .30 rewritten, .34–.37, honeycomb-226) |
+| 2026-12-07 | Feedback concept: progress from the first frame, Stop, background job, four ends with *Retry*, the grid dims photos in flight (.37–.41, honeycomb-233, ADR 0086) |

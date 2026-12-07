@@ -44,7 +44,7 @@ describe('useMoveFlow: requests in chunks', () => {
 	// spec: MOVE-004.18
 	it('keeps what the first chunk moved, leaves the rest whole, reports it and offers Undo when a later request fails', async () => {
 		const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
-		const { moving, pair, single, sunset, pictures, toasts } = chunkedFlow(allMoved(), timeout)
+		const { moving, pair, single, sunset, pictures, errors, errorActions } = chunkedFlow(allMoved(), timeout)
 		moving.open([pair, single, sunset])
 		moving.choose('/Out')
 		await flushPromises()
@@ -54,7 +54,8 @@ describe('useMoveFlow: requests in chunks', () => {
 		expect(pictures.value.map((picture) => picture.baseName)).toEqual(['IMG_2', 'sunset'])
 		expect(pictures.value.every((picture) => picture.rendered !== null)).toBe(true)
 		expect(moving.report.value!.failed.map(({ file, result }) => [file.entry.fileId, result])).toEqual([[4, 'failed'], [5, 'notSent']])
-		expect(toasts.at(-1)).toMatchObject({ message: 'Moved 2 files to Out · 1 failed · 1 not sent', action: { label: 'Undo' } })
+		expect(errors).toEqual(['Moved 2 files to Out · 1 failed · 1 not sent'])
+		expect(errorActions.at(-1)).toMatchObject({ label: 'Undo' })
 		expect(error).toHaveBeenCalledWith('Stopped the move after a failed request', expect.objectContaining({ error: expect.any(Error) }))
 	})
 

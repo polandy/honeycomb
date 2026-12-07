@@ -48,6 +48,8 @@ export interface ToolbarSelection {
 
 /** What the toolbar's actions act on; each action is held while it has nothing. */
 export interface ToolbarTasks {
+	/** Why *Move* waits: a move runs; null when it may start. */
+	readonly moveBlocked: string | null
 	/** How many pictures are rejected. */
 	readonly rejected: number
 	/** How many series are left to compare. */

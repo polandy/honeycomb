@@ -128,3 +128,18 @@ export function conflictsText(suffix: number, skip: number, replace: number): st
 		replace > 0 ? n('honeycomb', '{count} replaces the existing file', '{count} replace the existing files', replace, { count: formatNumber(replace) }, PLAIN_TEXT) : null,
 	].filter((part) => part !== null).join(', ')
 }
+
+/** The footer line of a running move: "Moving 12 of 340 photos to Out…" (APP-005.7). */
+export function movingText(done: number, total: number, folder: string): string {
+	return n('honeycomb', 'Moving {done} of {total} photo to {folder}…', 'Moving {done} of {total} photos to {folder}…', total, { done: formatNumber(done), total: formatNumber(total), folder: folderName(folder) }, PLAIN_TEXT)
+}
+
+/** What a stopped move did: "moved 120 of 340 photos to Out", for the line "Stopped: …". */
+export function movedOfText(done: number, total: number, target: string): string {
+	return n('honeycomb', 'moved {done} of {total} photo to {folder}', 'moved {done} of {total} photos to {folder}', total, { done: formatNumber(done), total: formatNumber(total), folder: folderName(target) }, PLAIN_TEXT)
+}
+
+/** Why a move cannot start or touch photos now: another move is running (MOVE-004.39). */
+export function movingRunsText(): string {
+	return t('honeycomb', 'Moving is running')
+}

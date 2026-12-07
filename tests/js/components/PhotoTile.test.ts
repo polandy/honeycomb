@@ -17,6 +17,17 @@ describe('PhotoTile', () => {
 	beforeEach(installMarkedCatalogue)
 	afterEach(uninstallMarkedCatalogue)
 
+	// spec: MOVE-004.41
+	it('dims a photo a move holds and marks it busy, and nothing else', () => {
+		const flying = mountTile(PAIR, { inFlight: true })
+		const resting = mountTile(PAIR)
+
+		expect(flying.classes()).toContain('photo-tile--in-flight')
+		expect(flying.attributes('aria-busy')).toBe('true')
+		expect(resting.classes()).not.toContain('photo-tile--in-flight')
+		expect(resting.attributes('aria-busy')).toBeUndefined()
+	})
+
 	// spec: GRID-001.2
 	it('shows the small preview of the image member once it arrived, without alt text', async () => {
 		const { started, loads, settled } = fakeLoads()

@@ -12,7 +12,7 @@ const props = defineProps<{
 	flow: MoveFlow
 }>()
 
-const job = props.flow.job
+const job = props.flow.jobCode
 </script>
 
 <template>

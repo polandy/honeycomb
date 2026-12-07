@@ -96,6 +96,21 @@ describe('useJobs', () => {
 	})
 
 	// spec: APP-001.34
+	it('offers Pause only for a job that can pause and opens only a job with its own result', () => {
+		const jobs = useJobs()
+		const open = vi.fn()
+		jobs.register(fakeJob('similarity').job)
+		jobs.register({ kind: 'move', row: () => null, stop: vi.fn(), open, dismiss: vi.fn() })
+
+		expect(jobs.canPause('similarity')).toBe(true)
+		expect(jobs.canPause('move')).toBe(false)
+		expect(jobs.open('similarity')).toBe(false)
+		expect(jobs.open('move')).toBe(true)
+		expect(open).toHaveBeenCalledTimes(1)
+		expect(jobs.open('orphaned-sidecars')).toBe(false)
+	})
+
+	// spec: APP-001.34
 	it('does nothing for a kind without a job', () => {
 		const jobs = useJobs()
 

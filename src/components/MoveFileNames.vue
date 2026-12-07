@@ -33,7 +33,7 @@ const waiting = computed(() => {
 	if (flow.target.value === null) {
 		return t('honeycomb', 'Choose a folder to see the new names.')
 	}
-	if (!flow.job.ready.value) {
+	if (!flow.jobCode.ready.value) {
 		return t('honeycomb', 'Enter a job code to see the new names.')
 	}
 	return flow.plan.value === null ? t('honeycomb', 'Checking the target folder…') : null
