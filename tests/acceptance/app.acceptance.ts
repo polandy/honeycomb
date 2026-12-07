@@ -15,6 +15,7 @@ const API = `${APP}api/v1`
 const api = (page: Page) => apiClient(page, smokeTarget().url, backendTarget(smokeTarget()))
 const LISTING_TIMEOUT_MS = 120_000
 const FOLDER_SET_VERSION = 1
+const SIDECAR_EXTENSION = /\.(xmp|dop|pp3|on1)$/i
 const PROBE_KEY = 'gesture_guide_seen'
 
 /** Every write off the allowed list is aborted and fails the test that sent it. */
@@ -27,7 +28,10 @@ const test = base.extend<{ writes: string[] }>({
 	}, { auto: true }],
 })
 
-interface ListedEntry { fileId: number, flag: string | null, keepRaw: boolean | null }
+interface ListedEntry { fileId: number, path: string, flag: string | null, keepRaw: boolean | null }
+
+/** Sidecars are listed beside the photos; only the image entries count as pictures. */
+const isImage = (entry: ListedEntry): boolean => !SIDECAR_EXTENSION.test(entry.path)
 
 async function listing(page: Page, path: string): Promise<{ entries: ListedEntry[], truncated: boolean, total: number }> {
 	const response = await api(page).get(`${API}/entries`, { params: { path, subfolders: 'true' }, timeout: LISTING_TIMEOUT_MS })
@@ -48,7 +52,7 @@ test('opens a cull from a deep link of the acceptance folder', async ({ page }) 
 test('lists the acceptance folder with pairs and its entries', async ({ page }) => {
 	const { entries, total } = await listing(page, acceptanceFolder())
 	expect(entries.length, 'the acceptance folder must hold photos').toBeGreaterThan(0)
-	expect(total).toBeGreaterThanOrEqual(entries.length)
+	expect(total).toBeGreaterThanOrEqual(entries.filter(isImage).length)
 })
 
 test('cuts a very large folder at the cap and says so', async ({ page }) => {
@@ -61,9 +65,10 @@ test('cuts a very large folder at the cap and says so', async ({ page }) => {
 
 test('restores a flag after a pick', async ({ page }) => {
 	const { entries } = await listing(page, acceptanceFolder())
-	const entry = entries[0]!
-	const before = { fileId: entry.fileId, flag: entry.flag ?? 'unflagged', keepRaw: entry.keepRaw ?? false }
-	const reread = async (): Promise<ListedEntry> => (await listing(page, acceptanceFolder())).entries.find((e) => e.fileId === entry.fileId)!
+	const entry = entries.find(isImage)
+	expect(entry, 'the acceptance folder must hold an image entry').toBeDefined()
+	const before = { fileId: entry!.fileId, flag: entry!.flag ?? 'unflagged', keepRaw: entry!.keepRaw ?? false }
+	const reread = async (): Promise<ListedEntry> => (await listing(page, acceptanceFolder())).entries.find((e) => e.fileId === entry!.fileId)!
 	const put = async (flag: string): Promise<void> => {
 		const response = await api(page).put(`${API}/flags`, { data: { flags: [{ ...before, flag }] } })
 		expect(response.status(), await response.text()).toBe(200)
@@ -96,13 +101,10 @@ test('restores the view state after a change', async ({ page }) => {
 		await put(changed)
 		expect((await read())[PROBE_KEY]).toBe(changed)
 	} finally {
-		if (before !== null) {
-			await put(before)
-		}
+		// A never-stored key cannot be unset; false reads the same in the app.
+		await put(before ?? false)
 	}
-	if (before !== null) {
-		expect((await read())[PROBE_KEY], 'the view state must be back to its prior value').toBe(before)
-	}
+	expect((await read())[PROBE_KEY] ?? false, 'the view state must be back to its prior value').toBe(before ?? false)
 })
 
 test('refuses a write off the allowed list', async ({ page, writes }) => {

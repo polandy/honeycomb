@@ -50,6 +50,17 @@ original `Host` header, sets `x-forwarded-proto: https` and signs in with the ap
 Basic auth instead of the login form. The backend must list `HONEYCOMB_SMOKE_URL`'s host as a trusted
 domain. The suite still refuses every write to the app API.
 
+### In the Playwright container
+
+Without a local browser, run the suite in Playwright's container as your own user, so `test-results-smoke/`
+is not owned by root (the three variables as above):
+
+```sh
+docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work \
+  -e HONEYCOMB_SMOKE_URL -e HONEYCOMB_SMOKE_USER -e HONEYCOMB_SMOKE_PASSWORD \
+  mcr.microsoft.com/playwright:v1.65.1-noble npm run test:smoke
+```
+
 ## After the smoke test
 
 The maintainer's [release acceptance script](../../dev/release-acceptance.md) follows the smoke
