@@ -98,3 +98,32 @@ Why: raw error text is not for users and may leak paths (conventions §3).
 showError(error.message) // bad
 logger.error('Move failed', { error }); showError(t('honeycomb', 'Move failed')) // good
 ```
+
+## double-assertion
+
+Why: `x as unknown as Y` (or `as any as Y`, or any chain) switches the compiler off for `x`; a wrong
+type then surfaces at runtime. Always an error.
+
+```ts
+const photo = JSON.parse(text) as unknown as Photo // bad
+const photo = parsePhoto(JSON.parse(text)) // good: a type guard or parser checks the shape
+```
+
+Existing findings sit in `eslint-suppressions.json`, which may only shrink (see
+[plain-assertion](#plain-assertion)).
+
+## plain-assertion
+
+Why: `x as Y` hides a wrong type from the compiler and from review. `as const` and tests are exempt.
+A cast that stays needs its reason on the same line.
+
+```ts
+const input = event.target as HTMLInputElement // bad
+const input = event.target instanceof HTMLInputElement ? event.target : null // good: narrowed
+const input = event.target as HTMLInputElement // cast: the handler is bound to an input only
+```
+
+The existing findings are the baseline `eslint-suppressions.json` (ESLint bulk suppressions); the
+baseline holds the lint green and may only shrink. `scripts/assertion-baseline.sh` fails when it
+grows against `origin/main`. After removing a cast run `npx eslint --prune-suppressions`; never run
+`--suppress-all` to hide a new finding.
