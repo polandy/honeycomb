@@ -124,6 +124,8 @@ final class FolderCreatorTest extends TestCase {
 			'trailing byte order mark' => ["a\u{FEFF}"],
 			'only a no-break space' => ["\u{00A0}"],
 			'too long' => [str_repeat('a', 256)],
+			'251 bytes' => [str_repeat('a', 251)],
+			'252 bytes in 126 letters' => [str_repeat('ä', 126)],
 		];
 	}
 
@@ -146,9 +148,9 @@ final class FolderCreatorTest extends TestCase {
 
 	// spec: MOVE-005.15
 	public function testNamesWithSpacesDigitsAndUmlautsAreAccepted(): void {
-		$created = $this->creator($this->photos())->create($this->user(), '/Photos', str_repeat('ä', 255));
+		$created = $this->creator($this->photos())->create($this->user(), '/Photos', str_repeat('ä', 125));
 
-		$this->assertSame(str_repeat('ä', 255), $created['name']);
+		$this->assertSame(str_repeat('ä', 125), $created['name']);
 	}
 
 	// spec: MOVE-005.15

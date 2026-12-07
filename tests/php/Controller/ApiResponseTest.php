@@ -155,7 +155,7 @@ final class ApiResponseTest extends TestCase {
 		];
 	}
 
-	// spec: APP-004.10
+	// spec: APP-004.11
 	#[DataProvider('unknownFailures')]
 	public function testAnUnknownFailureAnswersInternalWithOnlyItsReference(\Throwable $failure): void {
 		$response = $this->api($this->createStub(IUser::class))->forUser(function () use ($failure): Response {
@@ -168,7 +168,7 @@ final class ApiResponseTest extends TestCase {
 		$this->assertStringNotContainsString('secret', $response->render());
 	}
 
-	// spec: APP-004.10
+	// spec: APP-004.11
 	public function testAnUnknownFailureIsLoggedWithItsExceptionRouteAndReference(): void {
 		$failure = new \LogicException('boom');
 		$logger = $this->createMock(LoggerInterface::class);
@@ -183,7 +183,7 @@ final class ApiResponseTest extends TestCase {
 		});
 	}
 
-	// spec: APP-004.10
+	// spec: APP-004.11
 	public function testAFailingLoggerStillAnswersInternal(): void {
 		$logger = $this->createStub(LoggerInterface::class);
 		$logger->method('error')->willThrowException(new \RuntimeException('log full'));

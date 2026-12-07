@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Move;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Move\MoveRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -62,5 +63,23 @@ final class MoveRequestTest extends TestCase {
 		$request = [array_map(static fn (int $id): array => self::to($id, "/Out/$id.JPG"), range(1, 500))];
 
 		$this->assertCount(500, MoveRequest::pictures($request)[0]);
+	}
+
+	// spec: APP-004.10
+	public function testAFilePathAndAFolderPathFollowTheOnePathRule(): void {
+		foreach (['/a/../b', "/a\nb", '/a//b'] as $path) {
+			try {
+				MoveRequest::pictures([[['fileId' => 1, 'etag' => 'etag-1', 'path' => $path]]]);
+				$this->fail("file path $path accepted");
+			} catch (InvalidRequestException $e) {
+				$this->assertSame(Reason::BadPath, $e->reason);
+			}
+			try {
+				MoveRequest::folders([$path]);
+				$this->fail("folder path $path accepted");
+			} catch (InvalidRequestException $e) {
+				$this->assertSame(Reason::BadPath, $e->reason);
+			}
+		}
 	}
 }

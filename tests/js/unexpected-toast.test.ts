@@ -16,7 +16,7 @@ function raise(error: unknown) {
 }
 
 describe('installUnexpectedToast', () => {
-	// spec: APP-004.11
+	// spec: APP-004.12
 	it('offers the reference of an internal answer as a detail of the toast', () => {
 		raise(new ApiStatusError(500, { error: 'internal', ref: 'a1b2c3d4' }, null))
 
@@ -25,7 +25,7 @@ describe('installUnexpectedToast', () => {
 		expect(unexpectedToast.detailed.value?.details).toEqual(['Reference: a1b2c3d4'])
 	})
 
-	// spec: APP-004.11
+	// spec: APP-004.12
 	it('shows no reference for any other error', () => {
 		raise(new Error('boom'))
 

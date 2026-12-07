@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Files;
 
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\RelativePath;
 use OCP\Files\Folder;
 use OCP\Files\InvalidPathException;
 use OCP\Files\IRootFolder;
@@ -31,7 +33,9 @@ final class UserFolderResolver {
 	 * @throws FolderNotReadableException when the user may not read the folder
 	 */
 	public function folder(IUser $user, string $path): Folder {
-		if (in_array('..', explode('/', $path), true) || str_contains($path, "\0")) {
+		try {
+			RelativePath::fromFolderRequest($path);
+		} catch (InvalidRequestException) {
 			throw new FolderNotFoundException($path);
 		}
 		$userFolder = $this->userFolder($user);

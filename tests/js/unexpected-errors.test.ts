@@ -48,7 +48,7 @@ describe('installUnexpectedErrors', () => {
 		expect(s.log).toHaveBeenCalledTimes(1)
 	})
 
-	// spec: APP-004.11
+	// spec: APP-004.12
 	it('passes the reference of an internal server answer to the toast, and none for any other error', () => {
 		const s = setup()
 

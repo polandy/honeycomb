@@ -10,7 +10,7 @@ function answered(status: number, data: unknown): Error {
 }
 
 describe('internalRefOf', () => {
-	// spec: APP-004.11
+	// spec: APP-004.12
 	it('reads the reference of an internal axios answer', () => {
 		const error = answered(500, { error: 'internal', ref: 'a1b2c3d4' })
 
@@ -18,12 +18,12 @@ describe('internalRefOf', () => {
 		expect(internalRefOf(error)).toBe('a1b2c3d4')
 	})
 
-	// spec: APP-004.11
+	// spec: APP-004.12
 	it('reads the reference of an internal fetch answer', () => {
 		expect(internalRefOf(new ApiStatusError(500, { error: 'internal', ref: 'a1b2c3d4' }, null))).toBe('a1b2c3d4')
 	})
 
-	// spec: APP-004.11
+	// spec: APP-004.12
 	it.each([
 		['an internal answer without a reference', answered(500, { error: 'internal' })],
 		['a reference that is no string', answered(500, { error: 'internal', ref: 4 })],
