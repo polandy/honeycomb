@@ -7,14 +7,14 @@ import type { MeasureImage, SaveQualityValues } from '../hashes/quality-values.t
 import type { Schedule } from '../logic/long-press.ts'
 import type { PairingSettings } from '../logic/pairing.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
+import type { Jobs } from '../shared/jobs.ts'
 
 import { ref } from 'vue'
 import { useSimilarityRun } from '../hashes/similarity-run.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
-import { useJobs } from '../shared/jobs.ts'
 
 /** The pages the navigation opens inside the app rather than on a page of their own (APP-001.34). */
-export const IN_APP_PAGES: readonly Page[] = ['similarity']
+export const IN_APP_PAGES: readonly Page[] = ['similarity', 'orphaned-sidecars']
 
 /** What the app shell's Similarity run needs from the app's seams. */
 export interface AppSimilaritySeams {
@@ -29,7 +29,7 @@ export interface AppSimilaritySeams {
 }
 
 /** The Similarity run of the app shell, its background jobs and whether its view is shown (SERIES-004.34). */
-export function useAppSimilarity(seams: AppSimilaritySeams) {
+export function useAppSimilarity(seams: AppSimilaritySeams, jobs: Jobs) {
 	const run = useSimilarityRun({
 		hashes: seams.hashes,
 		sharpness: {
@@ -42,13 +42,11 @@ export function useAppSimilarity(seams: AppSimilaritySeams) {
 		storage: seams.storage,
 		now: seams.clock,
 	})
-	const jobs = useJobs()
 	jobs.register(run.job)
 	const shown = ref(false)
 
 	return {
 		run,
-		jobs,
 		shown,
 		/** Shows the Similarity view in place of the cull. */
 		open: () => (shown.value = true),

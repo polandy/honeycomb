@@ -23,7 +23,7 @@ job is running. While the run computes the similarity, the grid computes none it
 it picks up again once the run moves on to the sharpness.
 
 The similarity is computed in your browser, so it only advances while a honeycomb tab is open.
-Opening *Statistics* or *Orphaned sidecars*, or closing the tab, stops it. On your next visit the
+Opening *Statistics*, or closing the tab, stops it. On your next visit the
 view offers **Resume run** with the same folders. (The folder summaries of *Folders* are
 different: the server refreshes them every hour, with or without a tab.)
 

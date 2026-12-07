@@ -51,7 +51,7 @@ describe('parseLocation', () => {
 
 describe('targetHash', () => {
 	// spec: APP-001.26, SERIES-004.36
-	it.each(['folder-picker', 'settings', 'similarity'] as const)('round-trips what the cull page opens: %s', (target) => {
+	it.each(['folder-picker', 'settings', 'similarity', 'orphaned-sidecars'] as const)('round-trips what the cull page opens: %s', (target) => {
 		expect(parseTarget(targetHash(target))).toBe(target)
 		expect(parseLocation(targetHash(target))).toBe(null)
 	})

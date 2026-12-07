@@ -93,18 +93,23 @@ behind. Open **Orphaned sidecars** in the navigation to find and remove such sid
 
 1. Choose a folder in the folder tree (its subfolders are always included), or press **Whole
    library**.
-2. Press **Find orphaned sidecars**. Nothing changes yet: the page lists every orphaned sidecar
-   by folder, with each folder's count and size, each file name and size, and the total above.
+2. Press **Find orphaned sidecars**. Nothing changes yet. The scan runs as a background job: a bar
+   shows how many sidecars it found, their size, the folders and the folder it is looking at, with
+   **Pause**, **Resume** and **Stop**; **Stop** keeps what it found. After a reload the view offers
+   **Resume scan**. The list shows every orphaned sidecar by folder, with each folder's count and
+   size, each file name and size, and the total above.
 3. Check the list, then press **Move N sidecars to trash**. Choosing another folder or finding
    again drops the list without moving anything.
-4. The page sends the sidecars in small requests that grow while the server answers fast, so a
-   large clean-up finishes request by request. It then says how many moved to the trash bin and how
-   many were skipped, and lists each skipped sidecar with its reason. Restore a sidecar from the
-   Nextcloud trash bin if you need it back.
+4. The button turns busy at once and the count reads "0 of N sidecars moved", then grows request by
+   request; the requests grow while the server answers fast. **Stop** ends it after the request
+   that is on its way. Scan and move never run together: the view says "Locked while a job is
+   running". The end says how many moved to the trash bin, how many the server skipped (each with
+   its reason) and how many are left. **Retry** sends the ones left again, and **Open trash bin**
+   opens Nextcloud's trash bin, where you can restore a sidecar.
 
 If the server does not answer a request, even when it is sent once more, the move stops and the
-page says how many sidecars got no answer; they are not counted as skipped. Press **Find orphaned
-sidecars** again to see which stayed, and move them.
+view says how many sidecars got no answer ("it may have run on the server"); they are not counted
+as skipped. Press **Retry** to send them again.
 
 A sidecar is orphaned when no photo or video it belongs to is **in its own folder**:
 `IMG_0001.CR2.xmp` (digiKam, darktable) belongs to `IMG_0001.CR2`, `IMG_0001.xmp` (Lightroom)

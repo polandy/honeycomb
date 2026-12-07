@@ -13,8 +13,11 @@ export interface JobRow {
 	readonly title: string
 	readonly status: JobStatus
 	readonly done: number
-	readonly total: number
+	/** The total, or null while it is not known yet (an indeterminate bar). */
+	readonly total: number | null
 	readonly detail: string
+	/** False when the job cannot pause, so its row offers no Pause. */
+	readonly pausable?: boolean
 }
 
 /** A background job: its row, null before it starts, and the actions the navigation hands it. */

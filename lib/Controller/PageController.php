@@ -71,12 +71,12 @@ final class PageController extends Controller {
 		return new TemplateResponse(Application::APP_ID, 'statistics', ['script' => $this->scripts->script(ScriptManifest::STATISTICS)]);
 	}
 
-	/** The page that finds orphaned sidecars and moves them to the trash bin once confirmed (XMP-009). */
+	/** The old address of the Orphaned sidecars page leads to its view inside the app (XMP-009.19). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/orphaned-sidecars')]
-	public function orphanedSidecars(): TemplateResponse {
-		return new TemplateResponse(Application::APP_ID, 'orphaned-sidecars', ['script' => $this->scripts->script(ScriptManifest::ORPHANED_SIDECARS), 'protectOriginals' => $this->originals->isOn()]);
+	public function orphanedSidecars(): RedirectResponse {
+		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=orphaned-sidecars');
 	}
 
 	private function isAdmin(): bool {
