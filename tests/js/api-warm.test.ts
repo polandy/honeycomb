@@ -27,6 +27,27 @@ describe('warmPreviews', () => {
 	}
 	const ids = (count: number): number[] => Array.from({ length: count }, (_, i) => i + 1)
 
+	// spec: GRID-001.31
+	it('sends each request only when its slot lets it', async () => {
+		vi.mocked(axios.post).mockResolvedValue({ data: null })
+		const turns: (() => void)[] = []
+		const slot = <T>(request: () => Promise<T>) => new Promise<void>((resolve) => turns.push(resolve)).then(request)
+
+		const warming = warmPreviews(ids(8), { slot })
+		await flush()
+		expect(axios.post).not.toHaveBeenCalled()
+		expect(turns).toHaveLength(2)
+
+		turns.shift()!()
+		await flush()
+		expect(axios.post).toHaveBeenCalledOnce()
+		expect(axios.post).toHaveBeenCalledWith(URL, { fileIds: [1, 2, 3, 4] }, {})
+
+		turns.shift()!()
+		await warming
+		expect(axios.post).toHaveBeenCalledTimes(2)
+	})
+
 	// spec: IMAGES-001.10
 	it('asks the server to render the previews of the files in display order', async () => {
 		vi.mocked(axios.post).mockResolvedValue({ data: null })

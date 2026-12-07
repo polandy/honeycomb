@@ -109,6 +109,16 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
   and ⋯ stay reachable
 
+### GRID-001.31 – Visible tiles load ahead of the background work
+
+- **Given** an open cull whose visual hashes, quality measures or preview warm-up are still under
+  way
+- **When** tiles need their images, as after a jump to 95 % of a grid of 20,000 photos
+- **Then** the tiles, the background work and the warm-up share the grid's six image requests;
+  the background work holds at most four of them and starts only while no tile load waits, so a
+  visible tile's load starts next, before any background work queued earlier; a tile that leaves
+  the rendered rows drops its waiting load
+
 ### GRID-001.5 – Ambiguous name
 
 - **Given** a picture whose base name matches several files ambiguously
@@ -332,3 +342,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-06 | GRID-001.28 and .29: `JPG only` only where it tells something; the ⋯ menu without key hints on touch |
 | 2026-12-06 | GRID-001.17: from 900 px the toolbar stays on one row with a filter active and *Resume* shown; the breadcrumb gives way |
 | 2026-12-06 | GRID-001.30: the phone toolbar holds two rows and no overflow at 412 px, with an e2e measure (#201) |
+| 2026-12-06 | GRID-001.31: visible tiles load ahead of hashing, measures and the warm-up (#213) |

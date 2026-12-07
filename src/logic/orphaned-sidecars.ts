@@ -24,8 +24,8 @@ export interface OrphanedSidecarAnswer {
 	readonly result: OrphanedSidecarResult
 }
 
-/** Why a sidecar stayed; `notSent` after a failed request. */
-export type OrphanedSidecarSkip = Exclude<OrphanedSidecarResult, 'trashed'> | 'notSent'
+/** Why the server left a sidecar where it is. */
+export type OrphanedSidecarSkip = Exclude<OrphanedSidecarResult, 'trashed'>
 
 /** One folder of the list with its orphans, how many and how large. */
 export interface OrphanedFolder {
@@ -42,10 +42,11 @@ export interface OrphanedSidecarList {
 	readonly size: number
 }
 
-/** What a move did: how many moved to the trash bin, and each skipped sidecar with its reason. */
+/** What a move did: how many moved to the trash bin, each sidecar the server skipped with its reason, and how many got no answer. */
 export interface OrphanedSidecarReport {
 	readonly trashed: number
 	readonly skipped: readonly { readonly path: string, readonly reason: OrphanedSidecarSkip }[]
+	readonly notSent: number
 }
 
 /** The sidecars grouped by their folder, the folders in the order found (XMP-009.11). */
@@ -60,12 +61,13 @@ export function groupByFolder(sidecars: readonly OrphanedSidecar[]): OrphanedSid
 	return { folders: [...folders.values()], count: sidecars.length, size: sidecars.reduce((sum, { size }) => sum + size, 0) }
 }
 
-/** The report of a move from the sidecars sent and the answers received; one without an answer was not sent (XMP-009.12). */
+/** The report of a move from the sidecars sent and the answers received; one without an answer is not sent, never skipped (XMP-009.12). */
 export function moveReport(sent: readonly OrphanedSidecar[], answers: readonly OrphanedSidecarAnswer[]): OrphanedSidecarReport {
 	const results = new Map(answers.map(({ fileId, result }) => [fileId, result]))
 	const skipped = sent.flatMap(({ fileId, path }): { path: string, reason: OrphanedSidecarSkip }[] => {
-		const result = results.get(fileId) ?? 'notSent'
-		return result === 'trashed' ? [] : [{ path, reason: result }]
+		const result = results.get(fileId)
+		return result === undefined || result === 'trashed' ? [] : [{ path, reason: result }]
 	})
-	return { trashed: sent.length - skipped.length, skipped }
+	const trashed = sent.filter(({ fileId }) => results.get(fileId) === 'trashed').length
+	return { trashed, skipped, notSent: sent.length - trashed - skipped.length }
 }

@@ -38,6 +38,7 @@ import { useCullFinished } from '../cull/cull-finished.ts'
 import { useCull } from '../cull/cull-flow.ts'
 import { flagsNotSavedText, flagsTryAgain } from '../cull/decision-text.ts'
 import { folderImageUrl, folderPictureSource } from '../cull/folder-picture-source.ts'
+import { imageRequests } from '../cull/image-requests.ts'
 import { useLeavePrompt } from '../cull/leave-prompt.ts'
 import { useTagEntryTargets } from '../cull/tag-entry-targets.ts'
 import { useToastedDecisions } from '../cull/toasted-decisions.ts'
@@ -91,7 +92,8 @@ const { settingsOpen, shortcutsOpen, connectionOpen, toggleShortcuts } = dialogs
 const sidecarFlow = useSidecarFlow(props.sidecars, toast.show, toast.showError)
 const sidecars = useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide)
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: (items, options) => props.flags.save(items, options) })
-const cull = useCull({ hashImage: props.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, wait: waitSeconds(props.schedule), warmPreviews: props.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos, tryAgain) => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
+const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
+const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos, tryAgain) => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
 onScopeDispose(props.onPageHide(cull.hideFlags))
 const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')
@@ -126,8 +128,9 @@ const seriesScreen = useTemplateRef<InstanceType<typeof SeriesCompareScreen>>('s
 const immichScreen = useTemplateRef<InstanceType<typeof ImmichScreen>>('immichScreen')
 const overlayScreen = computed(() => (loupe.value !== null || immichScreen.value?.loupe ? '.photo-loupe' : seriesCompare.viewer.open.value ? '.series-viewer' : undefined))
 const check = freshCheck(folderPictures, { pairing: () => cull.pairing.value, writable: (picture) => cull.writabilityOf(picture) === 'writable', seedSidecar: sidecarFlow.sync.seed })
-/** Writes the waiting sidecars and waits for the flag saves in flight, before a delete or move reads the folders again (DELETE-002.28). */
+/** Decides the steps waiting for their sidecar read, writes the waiting sidecars and waits for the flag saves in flight, before a delete or move reads the folders again (XMP-003.30, DELETE-002.28). */
 async function flushWrites() {
+	await cull.flushSteps()
 	await sidecars.flush()
 	await cull.flushFlags()
 }
@@ -155,7 +158,7 @@ const FOLDER_HIDDEN_KEYS = originalsProtected ? protectedHiddenKeys() : undefine
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, originalsProtected })
+provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
 
 /** The file the loupe shows, null while it is closed. */
 const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))

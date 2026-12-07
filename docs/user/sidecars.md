@@ -97,9 +97,14 @@ behind. Open **Orphaned sidecars** in the navigation to find and remove such sid
    by folder, with each folder's count and size, each file name and size, and the total above.
 3. Check the list, then press **Move N sidecars to trash**. Choosing another folder or finding
    again drops the list without moving anything.
-4. The page says how many moved to the trash bin and how many were skipped, and lists each
-   skipped sidecar with its reason. Restore a sidecar from the Nextcloud trash bin if you need it
-   back.
+4. The page sends the sidecars in small requests that grow while the server answers fast, so a
+   large clean-up finishes request by request. It then says how many moved to the trash bin and how
+   many were skipped, and lists each skipped sidecar with its reason. Restore a sidecar from the
+   Nextcloud trash bin if you need it back.
+
+If the server does not answer a request, even when it is sent once more, the move stops and the
+page says how many sidecars got no answer; they are not counted as skipped. Press **Find orphaned
+sidecars** again to see which stayed, and move them.
 
 A sidecar is orphaned when no photo or video it belongs to is **in its own folder**:
 `IMG_0001.CR2.xmp` (digiKam, darktable) belongs to `IMG_0001.CR2`, `IMG_0001.xmp` (Lightroom)

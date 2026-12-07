@@ -81,6 +81,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** The file ids whose sidecars are not read yet, so the photo shows as loading and a rating waits (XMP-003.55). */
 	const unread = shallowRef<ReadonlySet<PictureId>>(new Set())
 	const readings = new Map<PictureId, Promise<void>>()
+	const stepsWaiting = new Set<Promise<unknown>>()
 	const access = useCullAccess()
 	const flags = useCullFlags(api.flags)
 	let opening = 0
@@ -212,10 +213,20 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		if (waiting.length > 0) {
 			const cull = opening
 			const reads = waiting.flatMap(memberIds).flatMap((fileId) => readings.get(fileId) ?? [])
-			fireAndLog(Promise.all(reads).then(() => opening === cull && decide(intent, chosen)), 'Could not decide the photos once their sidecars were read')
+			const later: Promise<unknown> = Promise.all(reads).then(() => opening === cull && decide(intent, chosen))
+				.catch((error: unknown) => logger.error('Could not decide the photos once their sidecars were read', { error }))
+				.finally(() => stepsWaiting.delete(later))
+			stepsWaiting.add(later)
 			return null
 		}
 		return access.gate(listedPictures(chosen), (writable) => steps.record(undoEntry(decided(writable), resolveChange(intent, decided(writable)))))
+	}
+
+	/** Resolves once every step waiting for its sidecar read is decided, so its writes are queued (XMP-003.30). */
+	async function flushSteps() {
+		while (stepsWaiting.size > 0) {
+			await Promise.all([...stepsWaiting])
+		}
 	}
 
 	/** Gives the photos the flag their failed save had, as ordinary decisions, but not a photo whose flag changed since it was taken back (XMP-008.18). */
@@ -291,6 +302,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	return {
 		writabilityOf: access.writabilityOf,
 		flushFlags: flags.flush,
+		flushSteps,
 		pendingFlags: flags.pending,
 		writesNotSaved: writes.notSaved,
 		hideFlags: flags.hide,

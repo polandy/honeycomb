@@ -15,6 +15,16 @@ function fakeLoader() {
 	return { started, load, finish: (url: string) => settle.get(url)!.resolve(), fail: (url: string) => settle.get(url)!.reject(new Error(`no ${url}`)) }
 }
 
+/** Background tasks the test settles one by one, each recording its name in `started`. */
+function fakeTasks(started: string[]) {
+	const settle = new Map<string, (value: string) => void>()
+	const task = (name: string) => () => new Promise<string>((resolve) => {
+		started.push(name)
+		settle.set(name, resolve)
+	})
+	return { task, finish: (name: string) => settle.get(name)!(name) }
+}
+
 const ignore = () => undefined
 
 describe('createLoadQueue', () => {
@@ -119,7 +129,7 @@ describe('createLoadQueue', () => {
 	it('reports a settled callback that throws and goes on with the next load', async () => {
 		const loader = fakeLoader()
 		const reported: unknown[] = []
-		const queue = createLoadQueue(loader.load, 1, (error) => reported.push(error))
+		const queue = createLoadQueue(loader.load, 1, { onError: (error) => reported.push(error) })
 		const failure = new Error('callback')
 
 		queue.enqueue('a', 0, () => {
@@ -131,5 +141,52 @@ describe('createLoadQueue', () => {
 
 		expect(reported).toEqual([failure])
 		expect(loader.started).toEqual(['a', 'b'])
+	})
+
+	// spec: GRID-001.31
+	it('serves a viewport load queued after 200 background tasks next', async () => {
+		const loader = fakeLoader()
+		const tasks = fakeTasks(loader.started)
+		const queue = createLoadQueue(loader.load, 1)
+		const results = Array.from({ length: 200 }, (_, index) => queue.background(tasks.task(`background ${index}`)))
+		queue.enqueue('viewport', 0, ignore)
+
+		tasks.finish('background 0')
+		await flushPromises()
+
+		expect(loader.started).toEqual(['background 0', 'viewport'])
+		await expect(results[0]).resolves.toBe('background 0')
+	})
+
+	// spec: GRID-001.31
+	it('keeps the slots above the background limit for the tiles', async () => {
+		const loader = fakeLoader()
+		const tasks = fakeTasks(loader.started)
+		const queue = createLoadQueue(loader.load, 3, { background: 2 })
+		for (const name of ['a', 'b', 'c']) {
+			void queue.background(tasks.task(name))
+		}
+		expect(loader.started).toEqual(['a', 'b'])
+
+		queue.enqueue('overscan', 3, ignore)
+		queue.enqueue('viewport', 0, ignore)
+		expect(loader.started).toEqual(['a', 'b', 'overscan'])
+
+		tasks.finish('a')
+		await flushPromises()
+		expect(loader.started).toEqual(['a', 'b', 'overscan', 'viewport'])
+	})
+
+	// spec: GRID-001.31
+	it('rejects with a failed background task and starts the next', async () => {
+		const loader = fakeLoader()
+		const queue = createLoadQueue(loader.load, 1)
+		const failure = new Error('hash')
+		const failed = queue.background(() => Promise.reject(failure))
+		queue.enqueue('next', 0, ignore)
+
+		await expect(failed).rejects.toBe(failure)
+		await flushPromises()
+		expect(loader.started).toEqual(['next'])
 	})
 })

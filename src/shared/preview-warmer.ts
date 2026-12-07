@@ -15,10 +15,11 @@ export const WARMED_PREVIEWS_KEY = 'honeycomb.warmedPreviews'
 /** The most warmed file versions kept in the browser, one cull's worth. */
 const CACHE_SIZE = PICTURE_CAP
 
-/** How a warm-up is stopped, and told which files the server rendered. */
+/** How a warm-up is stopped, told which files the server rendered, and where each request waits for its turn (GRID-001.31). */
 export interface WarmOptions {
 	readonly signal?: AbortSignal
 	readonly onWarmed?: (fileIds: readonly number[]) => void
+	readonly slot?: <T>(request: () => Promise<T>) => Promise<T>
 }
 
 /** Renders the previews of the files on the server. */

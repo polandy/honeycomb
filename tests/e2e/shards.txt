@@ -59,6 +59,7 @@
 4 15.4 tests/e2e/file-names.spec.ts
 4 19.8 tests/e2e/folders-hierarchy.spec.ts
 4 73.6 tests/e2e/folders-layout.spec.ts
+4 20.0 tests/e2e/grid-jump-loads.spec.ts
 4 0.1 tests/e2e/immich-stub.spec.ts
 4 56.0 tests/e2e/immich-write.spec.ts
 4 9.7 tests/e2e/loupe-budget.spec.ts
