@@ -11,11 +11,7 @@ test('writes an unexpected page error to the server log without the user path', 
 	await expect(page.locator('#honeycomb')).toHaveAttribute('data-client-error-log', 'true')
 	const reported = page.waitForResponse((response) => response.url().endsWith('/apps/honeycomb/api/v1/client-errors'))
 
-	await page.evaluate((message) => {
-		setTimeout(() => {
-			throw new Error(message)
-		})
-	}, `${marker} at /Photos/Secret trip/IMG_0001.jpg`)
+	await page.evaluate((message) => window.dispatchEvent(new ErrorEvent('error', { error: new Error(message) })), `${marker} at /Photos/Secret trip/IMG_0001.jpg`)
 
 	expect((await reported).status()).toBe(204)
 	await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toBeVisible()

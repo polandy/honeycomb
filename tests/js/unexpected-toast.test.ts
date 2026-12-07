@@ -4,7 +4,7 @@
 import type { App as VueApp } from 'vue'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiStatusError } from '../../src/api/index.ts'
+import { ApiStatusError, reportClientError } from '../../src/api/index.ts'
 import { installUnexpectedToast, unexpectedToast } from '../../src/shared/unexpected-toast.ts'
 
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url: string) => `/index.php${url}` }))
@@ -24,7 +24,7 @@ function page(clientErrorLog: string) {
 function raise(error: unknown) {
 	const app = { config: {} } as unknown as VueApp
 	const logger = { error: vi.fn() }
-	installUnexpectedToast(app, logger as never)
+	installUnexpectedToast(app, logger as never, reportClientError)
 	app.config.errorHandler?.(error, null, 'render function')
 	return logger
 }

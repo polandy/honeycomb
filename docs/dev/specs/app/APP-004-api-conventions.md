@@ -124,8 +124,8 @@ and one paging loop.
 - **Then** the answer is `204` without a body, and one `warning` line `honeycomb client error` is
   logged with the data `userId`, `name`, `errorMessage`, `stack`, `appVersion` and `count`
   (renamed where Nextcloud's log has its own key), `message` and `stack` scrubbed as APP-004.14
-  says; nothing is stored in the database. The route needs no admin and allows 10 requests a minute per
-  user; more answer `429`
+  says; nothing is stored in the database. The route needs no admin and allows 10 requests a
+  minute per user; more answer `429`
 
 ### APP-004.14 – The report reaches the log without a user path or query
 
@@ -140,8 +140,8 @@ and one paging loop.
 
 - **Given** the app config value `honeycomb` / `client_error_log`
 - **When** a report is sent
-- **Then** with `no`, or a value that cannot be read, the route answers `204` and logs nothing, and the
-  page data tells the browser not to report; a missing key, `yes` or any other value logs
+- **Then** with `no`, or a value that cannot be read, the route answers `204` and logs nothing,
+  and the page data tells the browser not to report; a missing key, `yes` or any other value logs
 
 ### APP-004.16 – A malformed report is refused
 
