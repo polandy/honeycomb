@@ -43,7 +43,7 @@ describe('NAME_TEMPLATE_PRESETS', () => {
 describe('templatePreview', () => {
 	// spec: SETTINGS-001.19, MOVE-001.10
 	it('renders the default on the 5 samples, suffixing the same second and number, falling back to the sequence', () => {
-		const preview = templatePreview(DEFAULT_NAME_TEMPLATE)
+		const preview = templatePreview(DEFAULT_NAME_TEMPLATE, 'en')
 		const day = '2026/2026-11-09_Job'
 
 		expect(SAMPLE_PICTURES).toHaveLength(5)
@@ -59,7 +59,7 @@ describe('templatePreview', () => {
 
 	// spec: SETTINGS-001.19
 	it('marks a missing camera as unknown on the old by-day template', () => {
-		const preview = rows(templatePreview('{date:%Y}/{date:%Y-%m-%d}/{date:%H%M%S}_{camera}_{name}.{ext}'))
+		const preview = rows(templatePreview('{date:%Y}/{date:%Y-%m-%d}/{date:%H%M%S}_{camera}_{name}.{ext}', 'en'))
 
 		expect(preview[2]).toEqual({ ...plain, paths: ['2026/2026-11-09/143205_iPhone-15-Pro_IMG_0042.JPG', '2026/2026-11-09/143205_iPhone-15-Pro_IMG_0042.DNG'] })
 		expect(preview[4]).toEqual({ ...plain, paths: ['2026/2026-11-09/180241_unknown_Uebersicht-Maerz.jpg'], fileTime: true, unknownCamera: true })
@@ -67,14 +67,14 @@ describe('templatePreview', () => {
 
 	// spec: MOVE-005.4
 	it('renders the job code as Job on every sample', () => {
-		const preview = templatePreview('{job:upper}/{job}_{name}.{ext}')
+		const preview = templatePreview('{job:upper}/{job}_{name}.{ext}', 'en')
 
 		expect(rows(preview).map((row) => row.paths[0])).toEqual(['JOB/Job_DSCF1234.JPG', 'JOB/Job_DSCF1234-2.JPG', 'JOB/Job_IMG_0042.JPG', 'JOB/Job_DSC_0815.NEF', 'JOB/Job_Uebersicht-Maerz.jpg'])
 	})
 
 	// spec: SETTINGS-001.19
 	it('suffixes a collision as one move would and counts it', () => {
-		const preview = templatePreview('{name}.{ext}')
+		const preview = templatePreview('{name}.{ext}', 'en')
 
 		expect(rows(preview)).toEqual([
 			{ ...plain, paths: ['DSCF1234.JPG', 'DSCF1234.RAF'] },
@@ -88,7 +88,7 @@ describe('templatePreview', () => {
 
 	// spec: SETTINGS-001.19
 	it('marks a missing make as an unknown camera, and a sample without digits as numbered by the sequence', () => {
-		const preview = rows(templatePreview('{make}_{number}.{ext}'))
+		const preview = rows(templatePreview('{make}_{number}.{ext}', 'en'))
 
 		expect(preview[0]).toEqual({ ...plain, paths: ['FUJIFILM_1234.JPG', 'FUJIFILM_1234.RAF'] })
 		expect(preview[4]).toEqual({ ...plain, paths: ['unknown_5.jpg'], unknownCamera: true, numberFallback: true })
@@ -96,6 +96,6 @@ describe('templatePreview', () => {
 
 	// spec: SETTINGS-001.18
 	it('refuses an invalid template with its problem and column', () => {
-		expect(templatePreview('{name} .{ext}')).toEqual({ ok: false, problem: 'whitespace', column: 7 })
+		expect(templatePreview('{name} .{ext}', 'en')).toEqual({ ok: false, problem: 'whitespace', column: 7 })
 	})
 })
