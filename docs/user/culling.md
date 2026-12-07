@@ -141,21 +141,24 @@ names:** choose how files are named (*Date, time, job, number*, *Keep names*, *J
 *Custom pattern*, where token buttons insert at the cursor. Every photo stands under its target
 folder with its old and new name; tap the arrow to see each file's path. *All*, *Conflicts* and *Not
 moved* filter the list. Decide what happens when a name is taken: *Add suffix*, *Skip* or *Replace*.
-**Confirm:** check the summary and press *Move*; with *Remember these patterns for the next move* on,
-the patterns become your setting. *Next* and *Move* tell you what is still missing, such as *Enter a
-job code first.*, and `Enter` presses them. While the photos are sent the dialog counts them, and
-closing the window asks first. A big move lists 200
-photos at a time, *Show 200 more* lists the next; the counts and *All conflicts:* cover every
-photo. Every file of a photo moves
-together, with its decision. The message after the move offers **Undo**, which moves the whole move
-back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move would take it out of
-its share or storage. *Replace* sends the old file to the Nextcloud trash bin; when the trash bin
-would not keep it (its storage has none, or it is larger than the trash bin allows), a warning names
-it first: *Replace permanently* deletes it for good and moves the photo, which *Undo* cannot bring
-back; *Cancel* leaves the photo where it is. If your administrator turned permanent deletion off,
-the warning says so, offers only *Close*, and the photo stays where it is. If a replace stops
-half-way, for example because the server restarts, a photo can stay hidden in the target folder
-until your admin restores it.
+**Confirm:** check the summary and press *Move*; with *Remember these patterns for the next move*
+on, the patterns become your setting. *Next* and *Move* tell you what is still missing, such as
+*Enter a job code first.*, and `Enter` presses them. While the photos are sent the dialog shows *0
+of N* at once and a bar that fills; **Stop** finishes the request in flight and leaves the rest
+where it is, and **Run in background** closes the dialog and keeps the move in the job list. The
+photos being moved are dimmed in the grid, and actions that would collide with the move are
+disabled with the reason. A move that ends with failures lists them with **Retry**, which moves
+only the failed files. Closing the window asks first. A big move lists 200 photos at a time, *Show
+200 more* lists the next; the counts and *All conflicts:* cover every photo. Every file of a photo
+moves together, with its decision. The message after the move offers **Undo**, which moves the
+whole move back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move would take
+it out of its share or storage. *Replace* sends the old file to the Nextcloud trash bin; when the
+trash bin would not keep it (its storage has none, or it is larger than the trash bin allows), a
+warning names it first: *Replace permanently* deletes it for good and moves the photo, which
+*Undo* cannot bring back; *Cancel* leaves the photo where it is. If your administrator turned
+permanent deletion off, the warning says so, offers only *Close*, and the photo stays where it is.
+If a replace stops half-way, for example because the server restarts, a photo can stay hidden in
+the target folder until your admin restores it.
 
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none

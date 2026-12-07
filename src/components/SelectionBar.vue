@@ -18,6 +18,10 @@ const props = defineProps<{
 	common: CommonDecision
 	/** How many pictures are selected. */
 	selected: number
+	/** Why *Move* waits: a move runs; null when it may start. */
+	moveBlocked?: string | null
+	/** Why *Delete* waits: a selected photo is in flight; null when it may start. */
+	deleteBlocked?: string | null
 	/** Whether every selected picture is read only (GRID-003.16). */
 	readOnly: boolean
 	/** What the selection touches, for the *Series…* menu. */
@@ -40,10 +44,14 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 			<SeriesMenu :offer="props.seriesOffer" @edit="emit('series', $event)" />
 		</template>
 		<template v-if="!props.originalsProtected" #end>
-			<NcButton :disabled="props.selected === 0" @click="emit('move')">
+			<NcButton :disabled="props.selected === 0 || (props.moveBlocked ?? null) !== null" :title="props.moveBlocked ?? undefined" @click="emit('move')">
 				{{ t('honeycomb', 'Move…') }}
 			</NcButton>
-			<NcButton variant="error" :disabled="props.selected === 0" @click="emit('delete')">
+			<NcButton
+				variant="error"
+				:disabled="props.selected === 0 || (props.deleteBlocked ?? null) !== null"
+				:title="props.deleteBlocked ?? undefined"
+				@click="emit('delete')">
 				{{ t('honeycomb', 'Delete…') }}
 			</NcButton>
 		</template>

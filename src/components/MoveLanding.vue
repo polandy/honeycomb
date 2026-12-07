@@ -15,7 +15,7 @@ const props = defineProps<{
 }>()
 
 const JOB_TOKEN = '{job}'
-const job = props.flow.job
+const job = props.flow.jobCode
 /** The first photo's new name, `{job}` standing in while the job code is missing. */
 const name = computed(() => props.flow.firstName.value.map((segment) => ({ ...segment, text: segment.job && !job.ready.value ? JOB_TOKEN : segment.text })))
 const photos = computed(() => props.flow.named.value.length - props.flow.leaving.value.size)

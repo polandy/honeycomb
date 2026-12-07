@@ -68,12 +68,13 @@ export function requestChunks<F>(pictures: readonly (readonly F[])[], limits: Ch
 	return chunks
 }
 
-/** Sends the chunks, up to `inFlight` at once, and sends no more after the first failed request; the requests in flight still count (ADR 0029). */
+/** Sends the chunks, up to `inFlight` at once, and sends no more after the first failed request or once `stopped` says so; the requests in flight still count (ADR 0029). */
 export async function sendInChunks<F, R>(
 	pictures: readonly (readonly F[])[],
 	send: (chunk: readonly (readonly F[])[]) => Promise<R[][]>,
 	progress: (done: number) => void,
 	limits: ChunkLimits = CHUNK_LIMITS,
+	stopped: () => boolean = () => false,
 ): Promise<ChunkedAnswer<F, R>> {
 	const chunks = requestChunks(pictures, limits)
 	const answers: (R[][] | undefined)[] = []
@@ -83,7 +84,7 @@ export async function sendInChunks<F, R>(
 	progress(done)
 	/** Takes the next chunk while nothing failed, one request at a time. */
 	async function work() {
-		while (failures.length === 0 && next < chunks.length) {
+		while (failures.length === 0 && !stopped() && next < chunks.length) {
 			const index = next++
 			try {
 				answers[index] = await send(chunks[index]!)
