@@ -132,4 +132,24 @@ final class FileCacheLibraryTest extends DbTestCase {
 			['parent' => $photos, 'name' => 'b.jpg', 'flag' => null, 'updatedAt' => null, 'doneSeries' => true],
 		], $rows);
 	}
+
+	// spec: DELETE-005.4
+	public function testAnswersOnlyTheFoldersGivenThatHoldARejectedFile(): void {
+		$ids = $this->files(['Photos/a.jpg', 'Photos/b.jpg', 'Photos/Trip/c.jpg', 'Photos/Trip/d.jpg', 'Photos/Day/e.jpg', 'Photos/Empty/f.txt', 'Other/g.jpg']);
+		(new FlagMapper($this->db))->save([
+			new FileFlag($ids['Photos/a.jpg'], Flag::Rejected, false, 10),
+			new FileFlag($ids['Photos/b.jpg'], Flag::Rejected, false, 10),
+			new FileFlag($ids['Photos/Trip/c.jpg'], Flag::Picked, false, 10),
+			new FileFlag($ids['Photos/Trip/d.jpg'], Flag::Rejected, false, 10),
+			new FileFlag($ids['Photos/Day/e.jpg'], Flag::Picked, false, 10),
+			new FileFlag($ids['Other/g.jpg'], Flag::Rejected, false, 10),
+		]);
+		$folders = array_map(fn (string $path): int => $this->folderAt($path)->getId(), ['Photos', 'Photos/Trip', 'Photos/Day', 'Photos/Empty']);
+
+		$rejected = $this->library()->rejectedFolders($folders);
+
+		sort($rejected);
+		$this->assertSame([$folders[0], $folders[1]], $rejected);
+		$this->assertSame([], $this->library()->rejectedFolders([]));
+	}
 }

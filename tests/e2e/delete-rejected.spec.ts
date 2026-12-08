@@ -14,6 +14,10 @@ const ROOT = '/Library'
 const REJECTS: Record<string, number> = { Alps: 5, Beach: 4 }
 /** Pixel 9 Pro portrait, a reference device (docs/dev/plan.md). */
 const PHONE = { width: 427, height: 952 }
+/** The phone of the 0.8.0 release acceptance, where the whole-library listing timed out. */
+const SMALL_PHONE = { width: 390, height: 844 }
+/** The client's timeout of the rejects listing (`LISTING_TIMEOUT_MS`). */
+const LISTING_TIMEOUT_MS = 30_000
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -142,4 +146,55 @@ test('a folder row deletes its own rejects on a phone and the toast offers Resto
 	await expect(page.getByText(/^Moved 4 photos · .+ to the Nextcloud trash bin$/)).toBeVisible()
 	expect(await exists(page, 'Library/Beach/IMG_0001.jpg', user.username)).toBe(false)
 	expect(await exists(page, 'Library/Beach/IMG_0005.jpg', user.username)).toBe(true)
+})
+
+// spec: DELETE-005.20
+test('lists the rejects of several folders, skipping those without, and reaches the review on a small phone', async ({ page }, testInfo) => {
+	await createFolder(page, 'Library/City', user.username)
+	await createFolder(page, 'Library/City/Night', user.username)
+	const night = await upload(page, 'Library/City/Night/IMG_0001.jpg', JPEG, user.username)
+	const picks: number[] = []
+	for (const folder of ['Forest', 'Lake', 'River']) {
+		await createFolder(page, `Library/${folder}`, user.username)
+		picks.push(await upload(page, `Library/${folder}/IMG_0001.jpg`, JPEG, user.username))
+	}
+	const flags = [{ fileId: night, flag: 'rejected', keepRaw: false }, ...picks.map((fileId) => ({ fileId, flag: 'picked', keepRaw: false }))]
+	expect((await page.request.put(`${API}/flags`, { data: { flags }, headers: await apiHeaders(page) })).status()).toBe(200)
+	await page.setViewportSize(SMALL_PHONE)
+	const list = await openLibrary(page)
+	await expect(list.getByText(/^10 rejected photos · about .+ in 3 folders$/)).toBeVisible()
+
+	const listed = page.waitForResponse((response) => response.url().includes('/api/v1/library/rejects') && response.ok())
+	await list.getByRole('button', { name: 'Delete rejected…' }).click()
+	const body = await (await listed).json() as { folders: { path: string }[], truncated: boolean }
+	expect(body.folders.map((folder) => folder.path)).toEqual(['/Library/Alps', '/Library/Beach', '/Library/City/Night'])
+	expect(body.truncated).toBe(false)
+	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
+	await dialog.getByRole('button', { name: 'Continue' }).click()
+
+	await expect(dialog.getByRole('button', { name: 'Continue: delete 10' })).toBeVisible()
+	await expect(dialog.getByRole('button', { name: 'IMG_0001.jpg', exact: true })).toHaveCount(3)
+	await page.screenshot({ path: testInfo.outputPath('rejects-review-small-phone.png'), animations: 'disabled' })
+})
+
+// spec: DELETE-005.21
+test('a listing that runs out of time says so on a small phone, and Try again lists again', async ({ page }, testInfo) => {
+	await page.setViewportSize(SMALL_PHONE)
+	await page.clock.install()
+	const list = await openLibrary(page)
+	let held = (): void => {}
+	const listingHeld = new Promise<void>((resolve) => (held = resolve))
+	await page.route((url) => url.pathname.endsWith('/api/v1/library/rejects'), () => held())
+
+	await list.getByRole('button', { name: 'Delete rejected…' }).click()
+	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
+	await expect(dialog.getByText('Listing the rejected photos…')).toBeVisible()
+	await listingHeld
+	await page.clock.runFor(LISTING_TIMEOUT_MS)
+
+	await expect(dialog.getByText('Could not list the rejected photos.')).toBeVisible()
+	await page.screenshot({ path: testInfo.outputPath('rejects-timeout-small-phone.png'), animations: 'disabled' })
+	await page.unrouteAll({ behavior: 'ignoreErrors' })
+	await dialog.getByRole('button', { name: 'Try again' }).click()
+	await expect(dialog.getByRole('radio', { name: /Library and subfolders/ })).toBeChecked()
 })
