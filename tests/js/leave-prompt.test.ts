@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useLeavePrompt } from '../../src/cull/leave-prompt.ts'
@@ -90,7 +91,7 @@ describe('useLeavePrompt: a folder switch', () => {
 	// spec: XMP-008.24
 	it('switches at once and writes nothing while nothing waits', async () => {
 		const { state, prompt } = writes(0)
-		const go = vi.fn()
+		const go = vi.fn(async () => undefined)
 
 		await prompt.switchFolder(go)
 
@@ -103,7 +104,7 @@ describe('useLeavePrompt: a folder switch', () => {
 	// spec: XMP-008.24
 	it('writes what waits first and switches once it answered, without asking', async () => {
 		const { state, prompt, answer } = writes()
-		const go = vi.fn()
+		const go = vi.fn(async () => undefined)
 
 		const switched = prompt.switchFolder(go)
 		expect(state.flushes).toBe(1)
@@ -118,7 +119,7 @@ describe('useLeavePrompt: a folder switch', () => {
 	// spec: XMP-008.26
 	it('asks when a write of the flush failed, says so, and stays on Cancel', async () => {
 		const { prompt, answer } = writes()
-		const go = vi.fn()
+		const go = vi.fn(async () => undefined)
 		const stay = vi.fn()
 
 		const switched = prompt.switchFolder(go, stay)
@@ -137,7 +138,7 @@ describe('useLeavePrompt: a folder switch', () => {
 	// spec: XMP-008.26
 	it('switches on Leave after a failed write', async () => {
 		const { prompt, answer } = writes()
-		const go = vi.fn()
+		const go = vi.fn(async () => undefined)
 
 		const switched = prompt.switchFolder(go)
 		answer(true)
@@ -152,7 +153,7 @@ describe('useLeavePrompt: a folder switch', () => {
 	it('does not ask for a failure that came before the switch', async () => {
 		const { state, prompt, answer } = writes()
 		state.failures = 2
-		const go = vi.fn()
+		const go = vi.fn(async () => undefined)
 
 		const switched = prompt.switchFolder(go)
 		answer(false)
@@ -165,8 +166,8 @@ describe('useLeavePrompt: a folder switch', () => {
 	// spec: XMP-008.26
 	it('opens only the last of two switches made while the writes answer', async () => {
 		const { prompt, answer } = writes()
-		const first = vi.fn()
-		const second = vi.fn()
+		const first = vi.fn(async () => undefined)
+		const second = vi.fn(async () => undefined)
 
 		const one = prompt.switchFolder(first)
 		const two = prompt.switchFolder(second)
@@ -175,6 +176,31 @@ describe('useLeavePrompt: a folder switch', () => {
 
 		expect(first).not.toHaveBeenCalled()
 		expect(second).toHaveBeenCalledTimes(1)
+	})
+
+	// spec: BROWSE-003.2, BROWSE-003.8
+	it('answers whether it switched: once the open settled, not when it asked or a later switch went on', async () => {
+		const { state, prompt, answer } = writes()
+		let settle = () => {}
+		const go = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)))
+		const done = vi.fn()
+
+		const asked = prompt.switchFolder(go)
+		answer(true)
+		expect(await asked).toBe(false)
+		prompt.cancel()
+		state.pending = 1
+
+		const one = prompt.switchFolder(vi.fn(async () => undefined))
+		const two = prompt.switchFolder(go).then(done)
+		answer(false)
+		expect(await one).toBe(false)
+		await Promise.resolve()
+		expect(go).toHaveBeenCalledTimes(1)
+		expect(done).not.toHaveBeenCalled()
+		settle()
+		await two
+		expect(done).toHaveBeenCalledWith(true)
 	})
 
 	// spec: XMP-008.23

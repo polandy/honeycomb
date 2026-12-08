@@ -53,6 +53,22 @@ describe('ShortcutSheet', () => {
 		expect(rows(mountSheet()).find(([caps]) => caps?.[0] === 'Shift+P')).toEqual([['Shift+P'], 'Series: pick this, reject the rest'])
 	})
 
+	// spec: KEYS-001.17
+	it('names Alt+↑ and Alt+↓ as previous and next folder under Views and photos', () => {
+		const views = mountSheet().findAll('tbody').find((body) => body.find('th').text() === 'Views and photos')!
+		const named = views.findAll('tr:has(td)').map((row) => [row.findAll('kbd').map((cap) => cap.text()), row.find('td:last-child').text()])
+		expect(named).toContainEqual([['Alt+↑'], 'Previous folder'])
+		expect(named).toContainEqual([['Alt+↓'], 'Next folder'])
+	})
+
+	// spec: KEYS-001.4
+	it('names Shift with X, U or a digit and Caps Lock as decide and advance, apart from Shift+P', () => {
+		const named = rows(mountSheet())
+		expect(named.find(([caps]) => caps?.[0] === 'Shift+X')).toEqual([['Shift+X', 'Shift+U'], 'Reject or unflag and go to the next photo'])
+		expect(named.find(([caps]) => caps?.[0] === 'Shift+0')).toEqual([['Shift+0', 'Shift+5'], 'Set rating and go to the next photo'])
+		expect(named.find(([caps]) => caps?.[0] === 'Caps Lock')).toEqual([['Caps Lock'], 'On: every flag, rating or label key also goes to the next photo'])
+	})
+
 	// spec: GRID-004.3
 	it('names Shift+J for the file names in the grid', () => {
 		expect(rows(mountSheet()).find(([caps]) => caps?.[0] === 'Shift+J')).toEqual([['Shift+J'], 'Grid: show or hide the file names'])
