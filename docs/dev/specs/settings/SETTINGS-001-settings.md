@@ -63,6 +63,10 @@ renders the template on five fixed sample pictures, chosen to show the template'
 cameras at the same second with the same original name, a phone, a sidecar, a file without EXIF).
 Below it, the favourite targets the move dialog starred, each with a ✕ to remove it.
 
+- **Browse (ADR 0092).** *Auto-advance to the next undecided photo* acts in the *Cull* view only
+  (BROWSE-002). *Vi keys* no longer puts the filter bar on `/`: `/` is the search and `\` the
+  filter bar with and without them (KEYS-001).
+
 ## Acceptance criteria
 
 ### SETTINGS-001.1 – Read
@@ -349,6 +353,12 @@ Withdrawn by ADR 0040 (M8 PR 3); there is no sidecar switch (.28).
   the busy icon and `aria-busy`; another tap starts nothing until the server answered, then the
   button is back and the toast reports as before
 
+### SETTINGS-001.39 – Auto-advance acts in the Cull view only (gap)
+
+- **Given** *Auto-advance* on
+- **When** the user picks a photo in the loupe in *Browse*, then in *Cull*
+- **Then** the loupe stays in *Browse* and moves to the next undecided photo in *Cull*
+
 ## Out of scope
 
 What the swipes, auto-advance and flag buttons do in the loupe: LOUPE-002. The vi keys: KEYS-001.
@@ -384,3 +394,4 @@ Pairing itself: LISTING-002.
 | 2026-12-03 | .11 saves are serialised, the newest value last (ADR 0058) |
 | 2026-12-04 | The scan pages hide folders outside the roots and choose the single root (.37; review 2026-12-02 U9) |
 | 2026-12-07 | .38 *Clear cache* and *Clean up orphaned data* are busy until answered (APP-005, #230) |
+| 2026-12-08 | *Auto-advance* in the *Cull* view only; *Vi keys* leave `/` to the search (SETTINGS-001.39, ADR 0092) |

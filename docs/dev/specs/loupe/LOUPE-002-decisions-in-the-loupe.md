@@ -22,6 +22,11 @@ distance and filled once the release decides. The flag buttons can be hidden by 
 is in a series, the rating row ends with *Pick this, reject the rest* (`Shift+P`), which picks it,
 rejects the rest of its series as one undo step and moves on to the first photo after the series.
 
+- **Views (ADR 0092).** Auto-advance and the vertical swipe act in the *Cull* view only. In
+  *Browse* and over search results the loupe stays on the photo after a decision, and a vertical
+  swipe decides nothing and shows the toast "Swipe up/down decides only in the Cull view. Use
+  the buttons below." (BROWSE-002).
+
 ## Acceptance criteria
 
 ### LOUPE-002.1 – Flag buttons decide and move on
@@ -171,6 +176,19 @@ Delete from the loupe: DELETE-002.
   underlines its word and the focus draws an outline in that light colour, so neither turns
   unreadable under Nextcloud's own button hover
 
+### LOUPE-002.19 – Browse stays on the photo after a decision (gap)
+
+- **Given** *Browse* with *Auto-advance* on and the loupe on the 4th of 10 undecided photos
+- **When** the user presses *Pick*
+- **Then** the 4th is picked and the loupe still shows it
+
+### LOUPE-002.20 – A vertical swipe in Browse does not decide (gap)
+
+- **Given** the loupe in *Browse* on a touch screen
+- **When** the user swipes up
+- **Then** the photo keeps its flag and the toast reads "Swipe up/down decides only in the Cull view.
+  Use the buttons below."
+
 ## History
 
 | Date | Change |
@@ -189,3 +207,4 @@ Delete from the loupe: DELETE-002.
 | 2026-11-19 | ADR 0040: a read-only picture greys its controls in the loupe (.18 gap) |
 | 2026-11-19 | M8 PR 6: a read-only picture greys its controls in the loupe (.18 implemented) |
 | 2026-11-26 | *Pick this, reject the rest* is `Shift+P` instead of `Shift+K`, its toast "Picked 1, rejected N" (owner, KEYS-001.13) |
+| 2026-12-08 | Auto-advance and the swipe act in the *Cull* view only (LOUPE-002.19–.20, ADR 0092) |

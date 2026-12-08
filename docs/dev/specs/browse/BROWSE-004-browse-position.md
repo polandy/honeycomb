@@ -1,0 +1,87 @@
+# BROWSE-004 – Browse position
+
+- Status: accepted
+- Area: browse
+- Origin: ADR 0092; owner approval 2026-12-08
+- Depends on: BROWSE-001, DECISIONS-002, LOUPE-003, APP-001
+
+## Purpose
+
+*Browse* in the navigation takes the person back to where they last looked, on any device,
+without filling *Recent* with every folder they glanced at.
+
+## Behaviour
+
+- **One per user.** The Browse position is the folder last selected in *Browse* (library root and
+  path), whether *Include subfolders* was on, and the photo last focused there. There is one per
+  user, stored on the server in the view state (LOUPE-003, key `browse_position`), not per device.
+- **Written.** It is written when a folder opens in *Browse*, 2 s after the focused photo last
+  changed, and at once when the page hides. A write that fails is retried with the next one and
+  never shown; it is not a decision and never asks before leaving.
+- **Reopened.** The navigation entry *Browse* opens the Browse position's folder in the *Browse*
+  view with its photo focused and in view. When the photo is gone it focuses the folder's first
+  photo; when the folder is gone it opens the first folder of the tree and the toast reads "The
+  last folder is no longer there". Without a Browse position it opens the first folder of the
+  tree; without a library root it shows the library setup (FOLDERS-007).
+- **Apart from culls.** The Browse position is not a resume position (DECISIONS-002): it is not
+  listed in *Recent*, not offered by *Continue*, and does not change any folder set's stored
+  position. Switching to *Cull* on a folder stores that folder set's resume position from then on
+  as any cull does.
+
+## Acceptance criteria
+
+### BROWSE-004.1 – Browse reopens the last folder and photo
+
+- **Given** the user looked at `IMG_0310` in `Photos/2026/B` in *Browse* and left the app
+- **When** the user later presses *Browse* in the navigation, on another device
+- **Then** *Browse* opens `Photos/2026/B` with `IMG_0310` focused and in view
+
+### BROWSE-004.2 – The position is not in Recent
+
+- **Given** the user browsed `Photos/2026/B` and never culled it
+- **When** the navigation renders
+- **Then** *Recent* does not list `B`, and *Folders* offers no *Continue* for it
+
+### BROWSE-004.3 – A gone photo falls back to the folder's first
+
+- **Given** a Browse position on `IMG_0310`, which was deleted since
+- **When** the user presses *Browse*
+- **Then** the folder opens with its first photo focused
+
+### BROWSE-004.4 – A gone folder falls back to the tree's first
+
+- **Given** a Browse position on `Photos/2026/B`, which was deleted since
+- **When** the user presses *Browse*
+- **Then** the first folder of the tree opens and the toast reads "The last folder is no longer
+  there"
+
+### BROWSE-004.5 – No position opens the first folder
+
+- **Given** a user who never opened *Browse*, with one library root
+- **When** the user presses *Browse*
+- **Then** the first folder of the tree opens in *Browse*
+
+### BROWSE-004.6 – The focus is written after 2 s of rest
+
+- **Given** *Browse* on `B` with `IMG_0300` focused
+- **When** the user steps to `IMG_0305` and then rests for 2 s
+- **Then** one view state write carries `browse_position` with `IMG_0305`, and none is sent for
+  the photos stepped over
+
+### BROWSE-004.7 – A failed write stays silent
+
+- **Given** the view state endpoint answers 500
+- **When** the Browse position is written
+- **Then** no toast or dialog shows, the failure is logged, and the next write sends the then
+  current position
+
+## Out of scope
+
+- The resume position of a folder set: DECISIONS-002.
+- The address of the open folder and photo: BROWSE-006.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |

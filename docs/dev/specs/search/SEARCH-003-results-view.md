@@ -1,0 +1,176 @@
+# SEARCH-003 – Results view, opening a result and going back
+
+- Status: accepted
+- Area: search
+- Origin: ADR 0092; mockup `docs/dev/mockup/browse/index.html` (results, loupe over results,
+  *← Results* chip); owner approval 2026-12-08
+- Depends on: SEARCH-001, SEARCH-002, GRID-001, GRID-002, LOUPE-001, BROWSE-006, KEYS-001
+
+## Purpose
+
+The results show what a search found without ever moving what the person is looking at, and
+every result opens and comes back to the same place.
+
+## Behaviour
+
+- **Layout.** While a search is open its results replace the grid; the folder tree stays. First
+  the heading *Folders (n)* with up to 5 folder rows (name with the match marked, parent path,
+  photo count, *Open*), then *Show all* when there are more; then the heading *Photos (n)* with
+  the photo tiles grouped under one header per folder (name and path).
+- **Append only.** While the run is active new results are only appended: photo groups arrive in
+  the folder order the endpoint walks, and nothing is re-sorted or inserted above the viewport.
+  Sorting the results is offered only after the run has ended.
+- **Virtual.** The results use the grid's virtual rows (GRID-001): only rows near the viewport
+  are in the DOM.
+- **Filtering.** The flag chips and the filter bar narrow the photo results like a folder's grid
+  (GRID-002); the chip counts count the photo results.
+- **Opening a photo.** Enter or a click on a tile opens the loupe over the results: the position
+  reads "7 / 52 results", the subtitle names the photo's folder path, and *Show in folder* opens
+  that folder in *Browse* with the photo focused. Esc returns to the same tile. While the run is
+  active the list grows at its end, the position's total with it.
+- **Opening a folder.** A folder row opens that folder in *Browse*. The toolbar then shows the
+  chip *← Results “⟨query⟩”*; the run, if active, continues and the chip shows it with "…".
+  The chip or browser Back returns to the results at the same scroll position.
+- **Keys.** Down in the field moves the focus to the first result; Up on the first result returns
+  it to the field. Esc stops a running search first (SEARCH-002); a second Esc closes the search
+  and restores the folder, scroll position and focused photo from before the search.
+- **Tail rows.** Below the last result one row says how the list ends: "Still searching. You can
+  scroll, open and decide meanwhile." while the run is active, "End of the results" when it is
+  done, "End of the results · some folders could not be read" when partial, "The search is not
+  complete" when stopped or failed, and "Only the first 2,000 photos are shown. Type more letters
+  to narrow the search." when capped.
+- **Empty states.** A run that ends with no match shows "No photo or folder matches “⟨query⟩”"
+  and "Search looks at folder names and file names. Check the spelling or use fewer letters."
+  (with the scope *This folder*: "… file names inside “⟨folder⟩”. …") with *Search the whole
+  library* (scope *This folder* only) and *Clear search*. When the flag chips or the filter bar
+  hide every photo result it shows "No found photo passes the filter." with *Show all found
+  photos*, which clears them.
+- **Loupe end.** Past the last result the loupe shows an end card: "Last match so far. The search
+  is still running; new matches are added here." while the run is active, else "End of the
+  results. ⟨n⟩ photos for “⟨query⟩”.", both with *Back to the results*. The loupe's close button
+  reads "Back to the results (Esc)".
+- **Closing.** Clearing the field (✕ or deleting every character) closes the search the same
+  way.
+
+## Acceptance criteria
+
+### SEARCH-003.1 – Folders first, then photos grouped by folder
+
+- **Given** a search that found 7 folders and photos in 3 folders
+- **When** the results render
+- **Then** *Folders (7)* shows 5 rows and *Show all*, followed by *Photos (n)* with one header
+  per folder above its tiles; *Show all* shows the other 2 rows
+
+### SEARCH-003.2 – Results only append while the run is active
+
+- **Given** a running search whose results fill the viewport and the user has scrolled to a tile
+- **When** further pages answer
+- **Then** their results appear after the last result, the tile under the user's eye does not
+  move, and no sort control is offered until the run has ended
+
+### SEARCH-003.3 – The tree stays beside the results
+
+- **Given** a desktop with the folder tree open
+- **When** a search shows its results
+- **Then** the tree is still shown and the results take the grid's place
+
+### SEARCH-003.4 – A large result keeps the DOM small
+
+- **Given** a search with 1,100 photo results
+- **When** the results render
+- **Then** fewer than 600 elements are below the results container
+
+### SEARCH-003.5 – Flag chips narrow the photo results
+
+- **Given** photo results with 3 rejected photos
+- **When** the user presses the chip *Rejected* alone
+- **Then** only the 3 rejected photos show and the folder rows stay
+
+### SEARCH-003.6 – A photo opens the loupe over the results
+
+- **Given** the results of a finished search with 52 photos
+- **When** the user opens the 7th photo
+- **Then** the loupe shows "7 / 52 results", the photo's folder path as subtitle and *Show in
+  folder*, and Right Arrow goes to the 8th result even when it lies in another folder
+
+### SEARCH-003.7 – Esc returns to the same tile
+
+- **Given** the loupe opened from the 7th result
+- **When** the user steps to the 9th and presses Esc
+- **Then** the results show with the 9th tile focused and in view
+
+### SEARCH-003.8 – Show in folder opens the folder at the photo
+
+- **Given** the loupe over the results on photo `IMG_0042` of `Photos/2026/Dolomites`
+- **When** the user presses *Show in folder*
+- **Then** *Browse* opens `Photos/2026/Dolomites` with `IMG_0042` focused and the chip
+  *← Results “⟨query⟩”* in the toolbar
+
+### SEARCH-003.9 – A folder result opens the folder and the way back
+
+- **Given** a running search for "dolo"
+- **When** the user opens the folder row `2026-10-12 Dolomites`
+- **Then** *Browse* shows that folder, the toolbar shows *← Results “dolo” …*, and the run
+  continues; pressing the chip shows the results at the scroll position the user left
+
+### SEARCH-003.10 – Down and Up move between field and results
+
+- **Given** the focus in the search field and results on screen
+- **When** the user presses Down, then Up
+- **Then** the first result has the focus after Down, and the field after Up
+
+### SEARCH-003.11 – Esc stops first, then closes and restores
+
+- **Given** the user had `IMG_0100` focused in `Photos/A`, scrolled down, then started a search
+  that is still running
+- **When** the user presses Esc twice
+- **Then** the first Esc stops the run and keeps the results; the second closes the search and
+  shows `Photos/A` at the same scroll position with `IMG_0100` focused
+
+### SEARCH-003.12 – An empty field closes the search
+
+- **Given** an open search
+- **When** the user clears the field with ✕
+- **Then** the search closes as by the second Esc
+
+### SEARCH-003.13 – The tail row says how the list ends
+
+- **Given** the results of a run
+- **When** the run is active, then done, then a second run is stopped
+- **Then** the row below the last result reads "Still searching. You can scroll, open and decide
+  meanwhile.", then "End of the results", then "The search is not complete"
+
+### SEARCH-003.14 – No match shows the empty state
+
+- **Given** a run for "xyzzy" with the scope *This folder* on `Photos/2026`
+- **When** it ends with no match
+- **Then** the results read "No photo or folder matches “xyzzy”" and "Search looks at folder names
+  and file names inside “2026”. Check the spelling or use fewer letters." with *Search the whole
+  library* and *Clear search*
+
+### SEARCH-003.15 – A filter that hides every result says so
+
+- **Given** photo results none of which is rejected
+- **When** the user presses the chip *Rejected* alone
+- **Then** the results read "No found photo passes the filter." and *Show all found photos*
+  shows every photo result again
+
+### SEARCH-003.16 – The loupe ends with an end card
+
+- **Given** the loupe over the results of a finished run for "dolo" with 52 photos, on the 52nd
+- **When** the user presses Right Arrow
+- **Then** the end card reads "End of the results. 52 photos for “dolo”." with *Back to the
+  results*; while the run is active it reads "Last match so far. The search is still running; new
+  matches are added here."
+
+## Out of scope
+
+- Deciding from the results and the disabled file actions: SEARCH-005.
+- The address of the results: BROWSE-006.
+- Rating or labelling a multi-selection of results, and an info panel in the grid: later.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |

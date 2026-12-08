@@ -38,6 +38,10 @@ The loupe's info panel says per picture why nothing is written.
 **Before the sidecars are read.** A step is taken while the sidecars are still looked up; a
 decision made meanwhile wins (XMP-003.3).
 
+- **Folder switch (ADR 0092).** Opening another folder in *Browse* or *Cull*, a folder step and
+  opening the search write the waiting sidecars at once, without a dialog. The dialog of
+  XMP-008.23 asks only when such a write fails.
+
 ## Acceptance criteria
 
 ### XMP-008.1 – A picture whose folders allow it is writable (removed)
@@ -204,6 +208,24 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   and reported (XMP-008.15), so it asks nothing. While the folders list covers the cull, the
   address names no cull
 
+### XMP-008.24 – A folder switch writes waiting sidecars without asking (gap)
+
+- **Given** a decision whose sidecar waits for its 2 s write in folder `A`
+- **When** the user selects folder `B` in the tree
+- **Then** the sidecar is written at once, `B` opens, and no dialog shows
+
+### XMP-008.25 – Opening the search writes waiting sidecars (gap)
+
+- **Given** a decision whose sidecar waits for its 2 s write
+- **When** the user starts a search
+- **Then** the sidecar is written at once and the search runs
+
+### XMP-008.26 – A failed write on a folder switch asks (gap)
+
+- **Given** a waiting sidecar whose write answers 500
+- **When** the user selects another folder
+- **Then** the dialog *Leave with unsaved decisions?* shows; *Cancel* keeps the folder open
+
 ## Out of scope
 
 - Moving and deleting, which check their own rights (MOVE-002, DELETE-001).
@@ -227,3 +249,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-06 | Arch review H06b: the cull shows whether everything is saved (.22) |
 | 2026-12-06 | #591: leaving the cull inside the app asks while a save is pending, and the address follows the shown view (.23) |
 | 2026-12-08 | #259: the save state keeps its icon alone in a grid toolbar narrower than 1280 px (.22) |
+| 2026-12-08 | A folder switch and the search write waiting sidecars, asking only on failure (XMP-008.24–.26, ADR 0092) |

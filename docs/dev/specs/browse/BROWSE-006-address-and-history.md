@@ -1,0 +1,119 @@
+# BROWSE-006 – Address and browser history
+
+- Status: accepted
+- Area: browse
+- Origin: ADR 0092; mockup `docs/dev/mockup/browse/index.html` (address line, *← Results*);
+  owner approval 2026-12-08
+- Depends on: BROWSE-001, BROWSE-002, SEARCH-003, DECISIONS-002, XMP-008
+
+## Purpose
+
+A folder, a photo and a search can be reloaded, bookmarked and shared as a link, and the browser's
+Back and Forward walk the folders and searches the person went through.
+
+## Behaviour
+
+- **Folder address.** The address of *Browse* is the hash
+  `#/browse/<path>?v=1[&root=<root>][&sub=1][&view=cull][&photo=<fileId>]`: the folder's path
+  below its library root with each segment percent-encoded, the library root when there is more
+  than one, `sub=1` while *Include subfolders* is on, `view=cull` in the *Cull* view and `photo`
+  while the loupe is open. The format version `v` follows DECISIONS-002.17: an address without
+  it or with another one is ignored, never an error.
+- **Search address.** While the results are shown the hash is
+  `#/browse/search?v=1&q=<query>[&in=<path>]`, `in` naming the folder of the scope *This folder*.
+- **History entries.** A new history entry (`pushState`) is added when another folder opens (tree,
+  breadcrumbs, folder stepping, a folder result, *Show in folder*) and when a search shows its
+  first results. Everything else replaces the current entry (`replaceState`): typing a refined
+  query, the view switch, *Include subfolders*, opening, stepping and closing the loupe.
+- **Back and Forward.** Browser Back and Forward open the entry's folder, view and photo, or its
+  search, which runs again; the *← Results* chip is the same step as Back (SEARCH-003). Leaving a
+  folder this way flushes its waiting sidecars like any folder switch (XMP-008).
+- **Reload and paste.** A reload, or an address pasted into the open page, opens what the address
+  names as above; a pending save asks first as XMP-008.23 does. A folder that does not exist
+  opens the first folder of the tree with the toast "This folder is no longer there"; a malformed
+  address opens *Browse* as the navigation entry does (BROWSE-004).
+- **Culls.** The cull's own address `#cull=…` (DECISIONS-002.17) keeps working and opens the
+  folder set in the *Cull* view.
+
+## Acceptance criteria
+
+### BROWSE-006.1 – The address names folder, view and photo
+
+- **Given** *Browse* on `Photos/2026/Autumn Zurich` with one library root
+- **When** the user switches to *Cull* and opens the loupe on the photo with file id 4711
+- **Then** the hash reads `#/browse/Photos/2026/Autumn%20Zurich?v=1&view=cull&photo=4711`
+
+### BROWSE-006.2 – A search has its own address
+
+- **Given** *Browse* on `Photos/2026` with the scope *This folder*
+- **When** a search for "dolo" shows its results
+- **Then** the hash reads `#/browse/search?v=1&q=dolo&in=Photos/2026`
+
+### BROWSE-006.3 – Opening a folder adds a history entry
+
+- **Given** *Browse* on `A`
+- **When** the user selects `B` in the tree and presses browser Back
+- **Then** `A` shows again, with the photo that was focused there
+
+### BROWSE-006.4 – Stepping photos adds no history entry
+
+- **Given** the loupe on the 1st photo of `A`, opened from the grid of `A`, which was opened after
+  `B`
+- **When** the user steps to the 10th photo and presses browser Back
+- **Then** `B` shows, not an earlier photo of `A`
+
+### BROWSE-006.5 – Typing adds one entry per search
+
+- **Given** *Browse* on `A`
+- **When** the user types "d", "o", "l", "o" with runs for "do", "dol" and "dolo", then presses
+  browser Back
+- **Then** `A` shows without the search
+
+### BROWSE-006.6 – Back returns from a result folder to the results
+
+- **Given** the results for "dolo" and the user opened the folder result `2026-10-12 Dolomites`
+- **When** the user presses browser Back
+- **Then** the results for "dolo" show at the scroll position the user left; Forward opens the
+  folder again
+
+### BROWSE-006.7 – A reload opens the same place
+
+- **Given** the hash `#/browse/Photos/2026/B?v=1&photo=4711`
+- **When** the user reloads the page
+- **Then** *Browse* opens `B` with the loupe on file 4711
+
+### BROWSE-006.8 – An address without its version is ignored
+
+- **Given** the hash `#/browse/Photos/2026/B?photo=4711`
+- **When** the page loads
+- **Then** *Browse* opens as from the navigation entry and no error shows
+
+### BROWSE-006.9 – A pasted address asks before leaving unsaved decisions
+
+- **Given** *Browse* on `A` with a sidecar write waiting that fails
+- **When** the user pastes the address of `B`
+- **Then** the dialog *Leave with unsaved decisions?* of XMP-008.23 shows; *Cancel* puts the
+  address of `A` back
+
+### BROWSE-006.10 – A missing folder falls back
+
+- **Given** the hash `#/browse/Photos/gone?v=1`
+- **When** the page loads
+- **Then** the first folder of the tree opens and the toast reads "This folder is no longer there"
+
+### BROWSE-006.11 – A cull address still opens
+
+- **Given** a `#cull=` address of DECISIONS-002.17 naming `Photos/2026/B`
+- **When** the page loads
+- **Then** `B` opens in the *Cull* view
+
+## Out of scope
+
+- Which position the navigation entry reopens: BROWSE-004.
+- Sharing a link with another user: the address only works for its own user.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |

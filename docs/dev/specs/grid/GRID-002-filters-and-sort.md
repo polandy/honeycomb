@@ -32,6 +32,11 @@ how far the cull is; the sort orders the pictures by file name or capture time.
 - **Empty view:** "No photos left to cull" (only the default flag filter) offers *Show all*; no
   match offers *Clear filters*; empty folders say so, offer *Change folders* and point at the
   *File types* setting.
+- **Views (ADR 0092).** The flag filter's default and the toolbar count depend on the view
+  (BROWSE-002): *Browse* opens with no chip pressed and shows the count line "⟨n⟩ photos · ⟨d⟩
+  decided" (plus " · ⟨s⟩ shown" while filtered) in place of the progress; *Cull* keeps the
+  default and the progress above. *Filters* and `\` work in both. The chip counts of a subtree
+  come from the folder summaries and are final at once (BROWSE-005).
 
 ## Acceptance criteria
 
@@ -149,6 +154,24 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 - **When** the user presses it or releases it
 - **Then** its width does not change, so the chips next to it stay put
 
+### GRID-002.16 – Browse opens with every photo shown (gap)
+
+- **Given** a folder of 10 photos, 3 of them rejected
+- **When** it opens in *Browse*
+- **Then** no flag chip is pressed and 10 tiles show
+
+### GRID-002.17 – Browse shows a count line instead of the progress (gap)
+
+- **Given** *Browse* on a folder of 10 photos with 7 decided and the chip *Picked* pressed over 4 picked
+- **When** the second toolbar row renders
+- **Then** it reads "10 photos · 7 decided · 4 shown" and shows no progress bar
+
+### GRID-002.18 – A subtree's chip counts are final at once (gap)
+
+- **Given** a subtree whose summaries count 12,000 picked, 30,000 undecided and 6,000 rejected
+- **When** it opens and its sections list
+- **Then** the chips read 12,000, 30,000 and 6,000 from the first render on (BROWSE-005.5)
+
 ## History
 
 | Date | Change |
@@ -161,3 +184,4 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 | 2026-12-03 | The toolbar keeps the cull's progress and suffixes "· n photos shown" (review 2026-12-02 U2) |
 | 2026-12-04 | A rejected photo stays dimmed in place until the folder set changes (.14; review 2026-12-02 U5) |
 | 2026-12-05 | A pressed chip keeps its width (.15) |
+| 2026-12-08 | The view sets the flag filter's default and the count line (GRID-002.16–.18, ADR 0092) |
