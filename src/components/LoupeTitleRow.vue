@@ -257,9 +257,10 @@ const SERIES_MARK = '⧉'
 	white-space: nowrap;
 }
 
-/* The chip keeps its fixed width; the name gives way first. */
+/* The chip keeps its fixed width; the name gives way first. A light ring sets its dark slot off the dark loupe. */
 .loupe-title-row__kind {
 	flex-shrink: 0;
+	box-shadow: 0 0 0 1px var(--file-kind-paper);
 }
 
 /* A phone: the name takes what the buttons leave, so the row stays one line (LOUPE-001.35). */
