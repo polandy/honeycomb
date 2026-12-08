@@ -83,7 +83,8 @@ by the next pass, so each sidecar is saved at most once per pass, with the decis
 changed, valued as the picture's decision when the pass starts, and the tag changes of its steps in
 order (TAGS-002). Those fields are a delta: per sidecar it is applied to the decision that sidecar
 states, so a field no step changed keeps each sidecar's own value (`06-xmp-interop.md` Writing, ADR
-0032). A sidecar the pass would leave as it is, apart from `xmp:MetadataDate`, is not saved. Each
+0032). A sidecar the pass would leave as it is, its bytes or, written in the canonical form, all but
+`xmp:MetadataDate`, is not saved. Each
 saved sidecar's row is stored in the XMP cache (XMP-006.10).
 
 **Bundling per picture.** The steps on one picture wait and are written together, in one pass, when
