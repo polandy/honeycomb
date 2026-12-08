@@ -84,6 +84,22 @@ describe('AppNavigation', () => {
 		expect(wrapper.emitted('chooseFolders')).toBeUndefined()
 	})
 
+	// spec: BROWSE-006.13
+	it('keeps the entries\' link target out of the address', async () => {
+		const wrapper = mountNavigation()
+		const button = (name: string) => wrapper.findAll('a, button').find((each) => each.text() === `${MARK}${name}`)!
+		const prevented: boolean[] = []
+
+		for (const name of ['Folders', 'Browse', 'Folder', 'Settings']) {
+			const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+			button(name).element.dispatchEvent(click)
+			prevented.push(click.defaultPrevented)
+		}
+
+		expect(prevented).toEqual([true, true, true, true])
+		expect(wrapper.emitted('openBrowse')).toEqual([[]])
+	})
+
 	// spec: STATS-001.40, XMP-009.13
 	it('links the pages of their own from one list, Statistics after Similarity, Orphaned sidecars last', () => {
 		const links = mountNavigation().findAll('a[href]:not([href="#"])').map((link) => ({ name: link.text(), href: link.attributes('href') }))
