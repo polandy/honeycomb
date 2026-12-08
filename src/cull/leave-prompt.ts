@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
 /** The log text when a confirmed folder switch fails. */
-export const FOLDER_SET_NOT_SWITCHED = 'Could not open the switched folder set'
+const FOLDER_SET_NOT_SWITCHED = 'Could not open the switched folder set'
 
 /** The writes a folder switch sends first: the flush and the count of failed writes so far. */
 export interface SwitchWrites {
