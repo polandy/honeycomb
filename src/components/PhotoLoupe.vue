@@ -18,8 +18,10 @@ import LoupeTitleRow from './LoupeTitleRow.vue'
 import PanelDivider from './PanelDivider.vue'
 import PickRestButton from './PickRestButton.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
+import { VIEW_PRESETS } from '../logic/browse-preset.ts'
 import { FILMSTRIP_THUMB } from '../logic/filmstrip.ts'
 import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tiers.ts'
+import { NO_SWIPES } from '../logic/loupe-gesture.ts'
 import { EVERYTHING } from '../logic/opened-source.ts'
 import { fileKind, hasRaw } from '../logic/pair-badge.ts'
 import { DIVIDER_WIDTH, FLAG_RAIL, INFO_PANEL } from '../logic/panel-width.ts'
@@ -51,6 +53,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	capabilities: () => EVERYTHING,
 	counter: null,
 	fileKinds: true,
+	preset: () => VIEW_PRESETS.cull,
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
@@ -77,12 +80,15 @@ const decisions = useLoupeDecisions({
 	go: (index) => go(index),
 	setFlagButtonsShown: (shown) => emit('updateSettings', { flagButtonsShown: shown }),
 	swipes: () => props.settings.swipes,
-	autoAdvance: () => props.settings.autoAdvance,
+	autoAdvance: () => props.settings.autoAdvance && props.preset.autoAdvance,
+	swipeDecides: () => props.preset.swipeDecides,
 	toast: (toast) => emit('toast', toast),
 	allDecided: () => emit('allDecided'),
 })
 
 const picture = computed(() => props.pictures[props.index]!)
+/** The swipes the stage hints at and the guide shows: none in Browse. */
+const swipes = computed(() => (props.preset.swipeDecides ? props.settings.swipes : NO_SWIPES))
 const loupeSeries = useLoupeSeries({
 	pictures: () => props.pictures,
 	picture: () => picture.value,
@@ -202,7 +208,7 @@ onMounted(() => {
 				:ready="prefetcher.ready"
 				:devicePixelRatio="props.devicePixelRatio"
 				:observeSize="props.observeSize"
-				:swipes="settings.swipes"
+				:swipes="swipes"
 				:qualityOf="props.qualityOf"
 				@page="go(props.index + $event)"
 				@overlays="overlays.toggle"
@@ -269,7 +275,7 @@ onMounted(() => {
 				<PickRestButton class="photo-loupe__pick-rest" secondary @pick="loupeSeries.pickRest" />
 			</template>
 		</ActionBar>
-		<GestureGuide v-if="mounted && !gestureGuideSeen" :swipes="settings.swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
+		<GestureGuide v-if="mounted && !gestureGuideSeen" :swipes="swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
 	</div>
 </template>
 

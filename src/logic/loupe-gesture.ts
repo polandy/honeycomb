@@ -48,6 +48,9 @@ export type SwipeSetting = Readonly<Record<SwipeDirection, Flag | null>>
 /** Swipe up picks, swipe down rejects (`docs/dev/plan.md` Q6). */
 export const DEFAULT_SWIPES: SwipeSetting = { up: 'picked', down: 'rejected' }
 
+/** No swipe decides, as in the Browse view (BROWSE-002.11). */
+export const NO_SWIPES: SwipeSetting = { up: null, down: null }
+
 /** What a gesture asks the loupe to do. */
 export type GestureAction
 	= | { readonly kind: 'page', readonly step: -1 | 1 }

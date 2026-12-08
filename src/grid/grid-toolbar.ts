@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { PageView } from '../logic/browse-preset.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { GridDoneState } from '../logic/grid-done.ts'
@@ -28,6 +29,8 @@ export interface ToolbarView {
 	readonly filtersOpen: boolean
 	/** How many filter groups have a choice, each chosen tag counting as one. */
 	readonly activeFilters: number
+	/** The page's view, which sets its preset (BROWSE-002). */
+	readonly pageView: PageView
 }
 
 /** How far the cull is decided. */

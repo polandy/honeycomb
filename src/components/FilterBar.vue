@@ -29,11 +29,15 @@ const props = defineProps<{
 	known: readonly Tag[]
 	/** Whether the sidecars the rating filter reads are not all read yet (XMP-003.55). */
 	ratingsLoading?: boolean
+	/** The filters *Clear* returns to: the view's preset (BROWSE-002). */
+	defaults?: Filters
 }>()
 
 const emit = defineEmits<{
 	'update:filters': [filters: Filters]
 }>()
+
+const clearTo = computed(() => props.defaults ?? DEFAULT_FILTERS)
 
 /** The filter groups that select several chips by value. */
 type ChipGroup = 'colourLabels' | 'pairings' | 'keepRaw' | 'folders' | 'hints'
@@ -124,7 +128,7 @@ function toggle(group: ChipGroup, value: string) {
 			<span class="filter-bar__count">
 				{{ t('honeycomb', '{shown} of {total}', { shown: formatNumber(props.shown), total: formatNumber(props.total) }) }}
 			</span>
-			<NcButton variant="tertiary" :disabled="activeFilterCount(props.filters) === 0" @click="emit('update:filters', DEFAULT_FILTERS)">
+			<NcButton variant="tertiary" :disabled="activeFilterCount(props.filters, clearTo.flags) === 0" @click="emit('update:filters', clearTo)">
 				{{ t('honeycomb', 'Clear filters') }}
 			</NcButton>
 		</div>

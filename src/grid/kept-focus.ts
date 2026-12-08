@@ -16,12 +16,14 @@ export interface KeptFocusTargets<P> {
 	reveal: (index: number) => Promise<void>
 	/** Starts at the top again, as for the pictures of another cull. */
 	toTop: () => void
+	/** Places the grid itself while it holds its place over a change; true when it did (BROWSE-002.2). */
+	held?: (previous: readonly P[], next: readonly P[]) => boolean
 }
 
 /** Keeps the focus on its photo when photos only leave the grid, as a decision the filters refuse does; other changes start at the top (IMMICH-003.25). */
 export function useKeptFocus<P>(targets: KeptFocusTargets<P>) {
 	watch(targets.pictures, (next, previous) => {
-		if (isAppended(previous, next)) {
+		if (targets.held?.(previous, next) === true || isAppended(previous, next)) {
 			return
 		}
 		if (!isRemoval(previous, next)) {

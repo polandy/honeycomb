@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
+import type { PageView } from '../logic/browse-preset.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
@@ -20,16 +21,18 @@ import SaveState from './SaveState.vue'
 import SelectionBar from './SelectionBar.vue'
 import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
+import { viewSwitchedText } from '../browse/view-text.ts'
 import { useCullContext } from '../cull/cull-context.ts'
 import { isPicked } from '../logic/decision.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { landingTarget } from '../logic/loupe-pictures.ts'
-import { DEFAULT_FILTERS, flagCounts } from '../logic/picture-filter.ts'
+import { flagCounts } from '../logic/picture-filter.ts'
 import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
@@ -48,7 +51,7 @@ const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))
 const movable = computed(() => (activeFilters.value > 0 ? view.value : pictures.value.filter((picture) => isPicked(cull.decisionOf(picture)))))
 
 const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value })
-const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value }))
+const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value, pageView: cull.pageView.value }))
 const toolbarProgress = computed<ToolbarProgress>(() => ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }))
 const toolbarDone = computed<ToolbarDone | null>(() => {
 	const offer = home.done.offer.value
@@ -97,6 +100,17 @@ function onCompareSeries(series: Series<Picture<SourceEntry>>, picture: Picture<
 	}, 'grid')
 }
 
+/** Switches the page's preset, keeping the focused photo and the scroll position, and says what changed (BROWSE-002.2). */
+function switchView(next: PageView) {
+	const change = () => cull.setPageView(next)
+	if (grid.value) {
+		fireAndLog(grid.value.keepPlace(change), 'keep the grid place on a view switch')
+	} else {
+		change()
+	}
+	toast(viewSwitchedText(next), null)
+}
+
 defineExpose({ grid, filterBar })
 </script>
 
@@ -117,6 +131,7 @@ defineExpose({ grid, filterBar })
 			@update:groupByFolder="groupByFolder = $event"
 			@update:fileNames="updateSettings({ showFileNames: $event })"
 			@update:flags="cull.setFlags"
+			@update:pageView="switchView"
 			@update:filtersOpen="filtersOpen = $event"
 			@update:sortOrder="sortOrder = $event"
 			@update:selecting="selection.setSelecting"
@@ -148,6 +163,7 @@ defineExpose({ grid, filterBar })
 			:total="pictures.length"
 			:known="cull.tags.known.value"
 			:ratingsLoading="cull.sidecarsLoading.value"
+			:defaults="cull.defaultFilters.value"
 			@update:filters="filters = $event" />
 		<GridDoneBand
 			:offer="home.done.offer.value"
@@ -193,7 +209,7 @@ defineExpose({ grid, filterBar })
 			:rejected="rejected.length"
 			:originalsProtected="originalsProtected"
 			@changeFolders="pickerOpen = true"
-			@clearFilters="filters = DEFAULT_FILTERS"
+			@clearFilters="filters = cull.defaultFilters.value"
 			@showAll="cull.setFlags(new Set())"
 			@reviewRejects="deleting.review" />
 		<SelectionBar

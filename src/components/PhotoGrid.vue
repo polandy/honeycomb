@@ -5,6 +5,8 @@
 <script setup lang="ts">
 import type { PhotoGridEmits, PhotoGridProps } from '../grid/photo-grid-props.ts'
 import type { FocusMove } from '../logic/grid-layout.ts'
+import type { SourceEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useSlots, useTemplateRef, watch } from 'vue'
 import PhotoTile from './PhotoTile.vue'
@@ -15,9 +17,10 @@ import { useKeptFocus } from '../grid/kept-focus.ts'
 import { useTileInfo } from '../grid/tile-info-flow.ts'
 import { useTileSelection } from '../grid/tile-selection.ts'
 import { autoScrollStep } from '../logic/auto-scroll.ts'
+import { switchedFocus } from '../logic/browse-preset.ts'
 import { folderLabel } from '../logic/cull.ts'
 import { UNDECIDED } from '../logic/decision.ts'
-import { anchoredScrollTop, focusStep, gridLayout, renderedRows, revealScrollTop, stickyHeader, tileAt } from '../logic/grid-layout.ts'
+import { anchoredScrollTop, focusStep, gridLayout, placeAnchor, placedScrollTop, renderedRows, revealScrollTop, stickyHeader, tileAt } from '../logic/grid-layout.ts'
 import { IMAGE_LOADS_IN_FLIGHT, imageMember } from '../logic/image-tiers.ts'
 import { createLoadQueue } from '../logic/load-queue.ts'
 import { hasRaw } from '../logic/pair-badge.ts'
@@ -27,6 +30,7 @@ import { decodeSource } from '../loupe/loupe-prefetch.ts'
 import { useGridSeries } from '../series/grid-series.ts'
 import { browserFrame } from '../shared/auto-scroll-run.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
@@ -144,7 +148,26 @@ function scrollBy(step: number): boolean {
 // The drag's pressed tile stays in the DOM: a touch's events keep going to the element it started on.
 const rendered = computed(() => renderedRows(layout.value, scrollTop.value, height.value, Math.ceil(height.value / (layout.value.tileWidth + GAP)), tiles.dragOrigin.value))
 
-useKeptFocus({ pictures: () => props.pictures, focused, scroller: () => scroller.value, reveal, toTop: () => {
+/** The photos that hold the grid's place while `keepPlace` runs its change, else null. */
+let heldPlace: { anchor: Picture<SourceEntry>, focused: Picture<SourceEntry>, offset: number } | null = null
+
+/** Puts the held photo where it was on screen and keeps the focus on its photo or the nearest shown one (BROWSE-002.2, .3). */
+function placeHeld(previous: readonly Picture<SourceEntry>[], next: readonly Picture<SourceEntry>[]): boolean {
+	if (heldPlace === null) {
+		return false
+	}
+	const anchor = switchedFocus(previous, next, heldPlace.anchor)
+	const kept = switchedFocus(previous, next, heldPlace.focused)
+	focused.value = kept === null ? 0 : next.indexOf(kept)
+	const top = anchor === null ? 0 : placedScrollTop(layout.value, next.indexOf(anchor), heldPlace.offset, height.value)
+	scrollTop.value = top
+	fireAndLog(nextTick().then(() => {
+		scroller.value!.scrollTop = top
+	}), 'Could not keep the grid in its place')
+	return true
+}
+
+useKeptFocus({ pictures: () => props.pictures, focused, scroller: () => scroller.value, reveal, held: placeHeld, toTop: () => {
 	scroller.value!.scrollTop = scrollTop.value = focused.value = 0
 } })
 watch(rendered, (rows) => {
@@ -208,8 +231,22 @@ async function reveal(index: number) {
 	scroller.value!.querySelector<HTMLElement>('[tabindex="0"]')!.focus()
 }
 
+/** Runs a change of the grid's pictures that keeps the focused photo and its place on screen (BROWSE-002.2). */
+async function keepPlace(change: () => void) {
+	const at = focused.value < props.pictures.length ? focused.value : null
+	const anchor = placeAnchor(layout.value, scrollTop.value, height.value, at)
+	heldPlace = anchor && { anchor: props.pictures[anchor.item]!, focused: props.pictures[at ?? anchor.item]!, offset: anchor.offset }
+	try {
+		change()
+		await nextTick()
+	} finally {
+		heldPlace = null
+	}
+}
+
 defineExpose({
 	reveal,
+	keepPlace,
 	/** The index of the tile that has, or last had, the focus. */
 	focusedIndex: () => focused.value,
 	/** Moves the focus one step, as an arrow, Home or End key does. */

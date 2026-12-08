@@ -141,7 +141,7 @@ const selection = useSelectionMode(() => view.value, pictures)
 const { selected } = selection
 watch(cull.pairing, selection.selectNone)
 
-const cullFinished = useCullFinished({ folderSet: () => folderSet.value, pictures: () => pictures.value, decisionOf: cull.decisionOf, decidedOf: cull.decidedOf, now: props.clock })
+const cullFinished = useCullFinished({ folderSet: () => folderSet.value, pictures: () => pictures.value, decisionOf: cull.decisionOf, decidedOf: cull.decidedOf, now: props.clock, finishes: () => cull.preset.value.finishes })
 sidecarFlow.onSaved((saved) => {
 	[cullFinished.saved, cull.sidecarsSaved].forEach((listen) => listen(saved))
 	sidecarFlow.noteSaved(saved, { seen: () => viewState.xmpSetupSeen.value, dismiss: viewState.dismissXmpSetup })

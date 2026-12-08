@@ -22,6 +22,8 @@ export interface CullFinishedContext {
 	readonly decidedOf: (picture: Picture<ListingEntry>) => boolean
 	/** A monotonic clock in ms. */
 	readonly now: () => number
+	/** Whether deciding the last picture finishes the cull: not in the Browse view (BROWSE-002.12). */
+	readonly finishes?: () => boolean
 }
 
 /** The *Cull finished* card: the session's numbers, opened once the user decides the last picture or a review delete ends (STATS-001). */
@@ -54,7 +56,7 @@ export function useCullFinished(context: CullFinishedContext) {
 			const started = current()
 			if (started !== null) {
 				session = withStep(started, before, after)
-				pending ||= finishesCull(before, after)
+				pending ||= (context.finishes?.() ?? true) && finishesCull(before, after)
 				show()
 			}
 			return result

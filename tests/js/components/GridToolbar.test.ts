@@ -368,7 +368,7 @@ describe('GridToolbar More menu', () => {
 		const itemsOf = (group: (typeof groups)[number]) => group.findAll('button').map((button) => button.text().replaceAll(MARK, '').replace(/\s\d.*$/, ''))
 
 		expect(groups.map((group) => group.find('h3').text().replaceAll(MARK, ''))).toEqual(['View', 'Cull', 'Files', 'Picks and rejects'])
-		expect(itemsOf(groups[1]!)).toEqual(['Resume at IMG_9', 'Review rejects', 'Compare series', 'Reduce series to the sharpest…'])
+		expect(itemsOf(groups[1]!)).toEqual(['Switch to Browse view', 'Resume at IMG_9', 'Review rejects', 'Compare series', 'Reduce series to the sharpest…'])
 		expect(itemsOf(groups[2]!)).toEqual(['Remove RAWs…', 'Move picks…', 'Move all…'])
 		expect(itemsOf(groups[3]!)).toEqual(['Clear picks/rejects', 'Write picks/rejects to XMP'])
 		expect(menu.findAll('hr')).toHaveLength(4)

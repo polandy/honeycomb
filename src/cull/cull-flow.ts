@@ -109,7 +109,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Whether the picture counts as decided, an unflagged one in a done series too (SERIES-005.14). */
 	const decidedOf = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	const cullProgress = computed(() => progress(pictures.value, decidedOf))
-	const empty = computed(() => emptyReason(filters.value, pictures.value.length))
+	const empty = computed(() => emptyReason(filters.value, pictures.value.length, options.defaults.value.flags))
 	const seriesState = useSeries(api, storage, () => pictures.value, decisionOf, () => storedSeries.rows.value)
 	const warmer = usePreviewWarmer(api.warmPreviews, storage)
 	const seriesEdits = useSeriesEdits({ record: steps.record, rows: () => storedSeries.rows.value, newId: storedSeries.newId, seriesOf: () => seriesState.seriesOf.value })
@@ -324,6 +324,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		progress: cullProgress,
 		capped,
 		filters,
+		pageView: options.pageView,
+		preset: options.preset,
+		defaultFilters: options.defaults,
 		activeFilters: options.activeFilters,
 		empty,
 		sortOrder,
@@ -364,6 +367,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		restoreFiles,
 		sidecarsSaved,
 		setFlags: options.setFlags,
+		setPageView: options.setPageView,
 		toggleFiltersOff: options.toggleFiltersOff,
 		setTileSize: options.setTileSize,
 	}

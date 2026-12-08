@@ -110,6 +110,31 @@ export function anchoredScrollTop(before: GridLayout, after: GridLayout, scrollT
 	return Math.max(0, Math.min(next, after.totalHeight - viewportHeight))
 }
 
+/** Where a photo sits on screen: the picture and its row's top less the scroll offset. */
+export interface PlaceAnchor {
+	readonly item: number
+	readonly offset: number
+}
+
+/** The photo that holds the grid's place over a change of its pictures: the focused one while its row is in view, else the first at the top; null in an empty grid (BROWSE-002.2). */
+export function placeAnchor(layout: GridLayout, scrollTop: number, viewportHeight: number, focused: number | null): PlaceAnchor | null {
+	const { rows } = layout
+	const focusedRow = focused === null ? undefined : rows[rowOfItem(layout, focused)]
+	const inView = focusedRow !== undefined && focusedRow.top < scrollTop + viewportHeight && focusedRow.top + focusedRow.height > scrollTop
+	const top = Math.min(firstRowWhere(rows, (row) => row.top + row.height > scrollTop), rows.length - 1)
+	if (top < 0) {
+		return null
+	}
+	const item = inView ? focused! : firstItem(rows, rows[top]!, top)
+	return { item, offset: rows[rowOfItem(layout, item)]!.top - scrollTop }
+}
+
+/** The scroll offset that puts the picture's row `offset` below the top, within the grid's ends (BROWSE-002.2). */
+export function placedScrollTop(layout: GridLayout, item: number, offset: number, viewportHeight: number): number {
+	const next = layout.rows[rowOfItem(layout, item)]!.top - offset
+	return Math.max(0, Math.min(next, layout.totalHeight - viewportHeight))
+}
+
 /** The picture at a point of the grid's content, `gap` apart; a gap or a short row's end counts as the tile before it. */
 export function tileAt(layout: GridLayout, gap: number, x: number, y: number): number | null {
 	const row = layout.rows[firstRowWhere(layout.rows, (candidate) => candidate.top > y) - 1]

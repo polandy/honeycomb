@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
+import type { PageView } from '../logic/browse-preset.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
@@ -15,6 +16,8 @@ import CullProgress from './CullProgress.vue'
 import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
 import SelectionRow from './SelectionRow.vue'
+import ViewSwitch from './ViewSwitch.vue'
+import { countLineText } from '../browse/view-text.ts'
 import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
@@ -41,6 +44,8 @@ const emit = defineEmits<{
 	'update:groupByFolder': [group: boolean]
 	'update:fileNames': [shown: boolean]
 	'update:flags': [flags: ReadonlySet<Flag>]
+	/** Switch the page to the view (BROWSE-002). */
+	'update:pageView': [view: PageView]
 	'update:filtersOpen': [open: boolean]
 	'update:sortOrder': [order: SortOrder]
 	'update:selecting': [selecting: boolean]
@@ -93,185 +98,194 @@ const setName = computed(() => {
 
 <template>
 	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting }">
-		<nav class="grid-toolbar__crumbs" :aria-label="t('honeycomb', 'Breadcrumb')">
-			<NcButton
-				v-if="props.folders.back"
-				variant="tertiary"
-				:ariaLabel="t('honeycomb', 'Back to folders')"
-				v-bind="tip(t('honeycomb', 'Back to folders'))"
-				@click="emit('back')">
-				<template #icon>
-					<AppIcon name="back" />
-				</template>
-			</NcButton>
-			<NcButton
-				v-else
-				variant="tertiary"
-				:ariaLabel="t('honeycomb', 'Home')"
-				v-bind="tip(t('honeycomb', 'Home'))"
-				@click="emit('home')">
-				<template #icon>
-					<AppIcon name="home" />
-				</template>
-			</NcButton>
-			<span class="grid-toolbar__separator" aria-hidden="true">/</span>
-			<button
-				type="button"
-				class="grid-toolbar__set"
-				:aria-label="t('honeycomb', '{set}. Change folders: {paths}', { set: setName, paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT)"
-				@click="emit('changeFolders')">
-				<span v-if="parents.length > 0" class="grid-toolbar__parents">
-					<template v-for="(segment, i) in parents" :key="i">
-						<span class="grid-toolbar__segment" translate="no">{{ segment }}</span>
-						<span class="grid-toolbar__segment-separator" aria-hidden="true">/</span>
-					</template>
-				</span>
-				<span class="grid-toolbar__leaf">{{ setName }}</span>
-			</button>
-			<span v-if="props.done?.at != null" data-done-badge class="grid-toolbar__done">{{ doneBadgeText(props.done.at) }}</span>
-		</nav>
-		<FlagFilter
-			:flags="props.view.flags"
-			:counts="props.view.flagCounts"
-			compact
-			@update:flags="emit('update:flags', $event)" />
-		<CullProgress v-bind="props.progress" />
-		<NcButton
-			v-if="props.done != null && props.done.state !== 'done'"
-			data-mark-done
-			:ariaLabel="t('honeycomb', 'Mark done')"
-			:variant="props.done.state === 'complete' ? 'primary' : 'secondary'"
-			v-bind="tip(markDoneTip(props.done.undecided))"
-			@click="emit('markDone')">
-			<template #icon>
-				<AppIcon name="check" />
-			</template>
-			{{ t('honeycomb', 'Mark done') }}
-		</NcButton>
-		<NcButton
-			v-else-if="props.done != null"
-			data-reopen
-			variant="secondary"
-			@click="emit('reopen')">
-			{{ t('honeycomb', 'Reopen') }}
-		</NcButton>
-		<SelectionRow
-			v-if="props.selection.selecting"
-			:selected="props.selection.selected"
-			:allLabel="t('honeycomb', 'Select all (filtered)')"
-			@selectAll="emit('selectAll')"
-			@selectNone="emit('selectNone')"
-			@done="emit('update:selecting', false)" />
-		<slot name="saveState" />
-		<NcButton
-			v-if="props.tasks.resumeOffered"
-			data-resume-offer
-			variant="secondary"
-			:ariaLabel="t('honeycomb', 'Continue where you left off')"
-			v-bind="tip(t('honeycomb', 'Continue where you left off'))"
-			@click="emit('resume')">
-			<template #icon>
-				<AppIcon name="resume" />
-			</template>
-			{{ t('honeycomb', 'Resume') }}
-		</NcButton>
-		<NcButton
-			class="grid-toolbar__filters"
-			variant="tertiary"
-			:ariaLabel="filtersLabel"
-			v-bind="tip(t('honeycomb', 'Filter'), keyCap('filter-bar'))"
-			:aria-pressed="props.view.filtersOpen"
-			:aria-expanded="props.view.filtersOpen"
-			@click="emit('update:filtersOpen', !props.view.filtersOpen)">
-			<template #icon>
-				<AppIcon name="filter" />
-			</template>
-			<span
-				v-if="props.view.activeFilters > 0"
-				class="grid-toolbar__badge"
-				:class="{ 'grid-toolbar__badge--pressed': props.view.filtersOpen }"
-				aria-hidden="true">
-				{{ formatNumber(props.view.activeFilters) }}
-			</span>
-		</NcButton>
-		<NcButton
-			class="grid-toolbar__select"
-			variant="tertiary"
-			:ariaLabel="props.selection.selecting && props.selection.selected > 0 ? t('honeycomb', 'Select: {count} selected', { count: formatNumber(props.selection.selected) }) : t('honeycomb', 'Select')"
-			v-bind="tip(t('honeycomb', 'Select'))"
-			:aria-pressed="props.selection.selecting"
-			@click="emit('update:selecting', !props.selection.selecting)">
-			<template #icon>
-				<AppIcon name="select" />
-			</template>
-			<span v-if="props.selection.selecting && props.selection.selected > 0" class="grid-toolbar__badge grid-toolbar__badge--pressed" aria-hidden="true">{{ formatNumber(props.selection.selected) }}</span>
-		</NcButton>
-		<NcButton
-			v-if="!props.tasks.originalsProtected"
-			class="grid-toolbar__wide"
-			variant="tertiary"
-			:ariaLabel="props.tasks.rejected > 0 ? t('honeycomb', 'Review rejects: {count}', { count: formatNumber(props.tasks.rejected) }) : t('honeycomb', 'Review rejects')"
-			v-bind="tip(t('honeycomb', 'Review rejects'), keyCap('review-rejects'))"
-			:disabled="props.tasks.rejected === 0"
-			@click="emit('reviewRejects')">
-			<template #icon>
-				<AppIcon name="review" />
-			</template>
-			<span v-if="props.tasks.rejected > 0" class="grid-toolbar__badge" aria-hidden="true">{{ formatNumber(props.tasks.rejected) }}</span>
-		</NcButton>
-		<NcButton
-			class="grid-toolbar__wide"
-			variant="tertiary"
-			:ariaLabel="compareSeriesLabel(props.tasks.series)"
-			v-bind="tip(t('honeycomb', 'Compare series'), keyCap('compare'))"
-			:disabled="props.tasks.series === 0"
-			@click="emit('compareSeries')">
-			<template #icon>
-				<AppIcon name="compare" />
-			</template>
-			<span v-if="props.tasks.series > 0" class="grid-toolbar__badge" aria-hidden="true">{{ formatNumber(props.tasks.series) }}</span>
-		</NcButton>
-		<NcPopover v-model:shown="moreShown" placement="bottom-end">
-			<template #trigger>
-				<NcButton variant="tertiary" :ariaLabel="t('honeycomb', 'More')" v-bind="tip(t('honeycomb', 'More'))">
+		<div class="grid-toolbar__row grid-toolbar__row--folder">
+			<nav class="grid-toolbar__crumbs" :aria-label="t('honeycomb', 'Breadcrumb')">
+				<NcButton
+					v-if="props.folders.back"
+					variant="tertiary"
+					:ariaLabel="t('honeycomb', 'Back to folders')"
+					v-bind="tip(t('honeycomb', 'Back to folders'))"
+					@click="emit('back')">
 					<template #icon>
-						<AppIcon name="more" />
+						<AppIcon name="back" />
 					</template>
 				</NcButton>
-			</template>
-			<GridMoreMenu
-				:folders="props.folders.count"
-				:tileSize="props.view.tileSize"
-				:groupByFolder="props.view.groupByFolder"
-				:fileNames="props.view.fileNames"
-				:sortOrder="props.view.sortOrder"
-				:rawRemovable="props.tasks.rawRemovable"
-				:clearable="props.tasks.clearable"
-				:xmpToWrite="props.tasks.xmpToWrite"
-				:movable="props.tasks.movable"
-				:moveBlocked="props.tasks.moveBlocked"
-				:allMovable="props.tasks.allMovable"
-				:moveFiltered="props.view.activeFilters > 0"
-				:resumeName="props.tasks.resumeName"
-				:rejected="props.tasks.rejected"
-				:series="props.tasks.series"
-				:reducible="props.tasks.reducible"
-				:originalsProtected="props.tasks.originalsProtected"
-				@update:tileSize="emit('update:tileSize', $event)"
-				@update:groupByFolder="emit('update:groupByFolder', $event)"
-				@update:fileNames="emit('update:fileNames', $event)"
-				@update:sortOrder="emit('update:sortOrder', $event)"
-				@removeRaws="fromMenu(() => emit('removeRaws'))"
-				@clearFlags="fromMenu(() => emit('clearFlags'))"
-				@writeXmp="fromMenu(() => emit('writeXmp'))"
-				@move="fromMenu(() => emit('move'))"
-				@moveAll="fromMenu(() => emit('moveAll'))"
-				@resume="fromMenu(() => emit('resume'))"
-				@reviewRejects="fromMenu(() => emit('reviewRejects'))"
-				@compareSeries="fromMenu(() => emit('compareSeries'))"
-				@reduceSeries="fromMenu(() => emit('reduceSeries'))"
-				@openSettings="fromMenu(() => emit('openSettings'))" />
-		</NcPopover>
+				<NcButton
+					v-else
+					variant="tertiary"
+					:ariaLabel="t('honeycomb', 'Home')"
+					v-bind="tip(t('honeycomb', 'Home'))"
+					@click="emit('home')">
+					<template #icon>
+						<AppIcon name="home" />
+					</template>
+				</NcButton>
+				<span class="grid-toolbar__separator" aria-hidden="true">/</span>
+				<button
+					type="button"
+					class="grid-toolbar__set"
+					:aria-label="t('honeycomb', '{set}. Change folders: {paths}', { set: setName, paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT)"
+					@click="emit('changeFolders')">
+					<span v-if="parents.length > 0" class="grid-toolbar__parents">
+						<template v-for="(segment, i) in parents" :key="i">
+							<span class="grid-toolbar__segment" translate="no">{{ segment }}</span>
+							<span class="grid-toolbar__segment-separator" aria-hidden="true">/</span>
+						</template>
+					</span>
+					<span class="grid-toolbar__leaf">{{ setName }}</span>
+				</button>
+				<span v-if="props.done?.at != null" data-done-badge class="grid-toolbar__done">{{ doneBadgeText(props.done.at) }}</span>
+			</nav>
+			<NcButton
+				v-if="props.tasks.resumeOffered"
+				data-resume-offer
+				variant="secondary"
+				:ariaLabel="t('honeycomb', 'Continue where you left off')"
+				v-bind="tip(t('honeycomb', 'Continue where you left off'))"
+				@click="emit('resume')">
+				<template #icon>
+					<AppIcon name="resume" />
+				</template>
+				{{ t('honeycomb', 'Resume') }}
+			</NcButton>
+			<NcButton
+				class="grid-toolbar__select"
+				variant="tertiary"
+				:ariaLabel="props.selection.selecting && props.selection.selected > 0 ? t('honeycomb', 'Select: {count} selected', { count: formatNumber(props.selection.selected) }) : t('honeycomb', 'Select')"
+				v-bind="tip(t('honeycomb', 'Select'))"
+				:aria-pressed="props.selection.selecting"
+				@click="emit('update:selecting', !props.selection.selecting)">
+				<template #icon>
+					<AppIcon name="select" />
+				</template>
+				<span v-if="props.selection.selecting && props.selection.selected > 0" class="grid-toolbar__badge grid-toolbar__badge--pressed" aria-hidden="true">{{ formatNumber(props.selection.selected) }}</span>
+			</NcButton>
+			<NcButton
+				v-if="!props.tasks.originalsProtected"
+				class="grid-toolbar__wide"
+				variant="tertiary"
+				:ariaLabel="props.tasks.rejected > 0 ? t('honeycomb', 'Review rejects: {count}', { count: formatNumber(props.tasks.rejected) }) : t('honeycomb', 'Review rejects')"
+				v-bind="tip(t('honeycomb', 'Review rejects'), keyCap('review-rejects'))"
+				:disabled="props.tasks.rejected === 0"
+				@click="emit('reviewRejects')">
+				<template #icon>
+					<AppIcon name="review" />
+				</template>
+				<span v-if="props.tasks.rejected > 0" class="grid-toolbar__badge" aria-hidden="true">{{ formatNumber(props.tasks.rejected) }}</span>
+			</NcButton>
+			<NcButton
+				class="grid-toolbar__wide"
+				variant="tertiary"
+				:ariaLabel="compareSeriesLabel(props.tasks.series)"
+				v-bind="tip(t('honeycomb', 'Compare series'), keyCap('compare'))"
+				:disabled="props.tasks.series === 0"
+				@click="emit('compareSeries')">
+				<template #icon>
+					<AppIcon name="compare" />
+				</template>
+				<span v-if="props.tasks.series > 0" class="grid-toolbar__badge" aria-hidden="true">{{ formatNumber(props.tasks.series) }}</span>
+			</NcButton>
+			<NcPopover v-model:shown="moreShown" placement="bottom-end">
+				<template #trigger>
+					<NcButton variant="tertiary" :ariaLabel="t('honeycomb', 'More')" v-bind="tip(t('honeycomb', 'More'))">
+						<template #icon>
+							<AppIcon name="more" />
+						</template>
+					</NcButton>
+				</template>
+				<GridMoreMenu
+					:folders="props.folders.count"
+					:tileSize="props.view.tileSize"
+					:groupByFolder="props.view.groupByFolder"
+					:fileNames="props.view.fileNames"
+					:sortOrder="props.view.sortOrder"
+					:rawRemovable="props.tasks.rawRemovable"
+					:clearable="props.tasks.clearable"
+					:xmpToWrite="props.tasks.xmpToWrite"
+					:movable="props.tasks.movable"
+					:moveBlocked="props.tasks.moveBlocked"
+					:allMovable="props.tasks.allMovable"
+					:moveFiltered="props.view.activeFilters > 0"
+					:resumeName="props.tasks.resumeName"
+					:rejected="props.tasks.rejected"
+					:series="props.tasks.series"
+					:reducible="props.tasks.reducible"
+					:originalsProtected="props.tasks.originalsProtected"
+					:pageView="props.view.pageView"
+					@update:tileSize="emit('update:tileSize', $event)"
+					@update:groupByFolder="emit('update:groupByFolder', $event)"
+					@update:fileNames="emit('update:fileNames', $event)"
+					@update:sortOrder="emit('update:sortOrder', $event)"
+					@removeRaws="fromMenu(() => emit('removeRaws'))"
+					@clearFlags="fromMenu(() => emit('clearFlags'))"
+					@writeXmp="fromMenu(() => emit('writeXmp'))"
+					@move="fromMenu(() => emit('move'))"
+					@moveAll="fromMenu(() => emit('moveAll'))"
+					@resume="fromMenu(() => emit('resume'))"
+					@reviewRejects="fromMenu(() => emit('reviewRejects'))"
+					@compareSeries="fromMenu(() => emit('compareSeries'))"
+					@reduceSeries="fromMenu(() => emit('reduceSeries'))"
+					@openSettings="fromMenu(() => emit('openSettings'))"
+					@switchView="fromMenu(() => emit('update:pageView', props.view.pageView === 'browse' ? 'cull' : 'browse'))" />
+			</NcPopover>
+		</div>
+		<div class="grid-toolbar__row grid-toolbar__row--view">
+			<ViewSwitch :view="props.view.pageView" @update:view="emit('update:pageView', $event)" />
+			<FlagFilter
+				:flags="props.view.flags"
+				:counts="props.view.flagCounts"
+				compact
+				@update:flags="emit('update:flags', $event)" />
+			<NcButton
+				class="grid-toolbar__filters"
+				variant="tertiary"
+				:ariaLabel="filtersLabel"
+				v-bind="tip(t('honeycomb', 'Filter'), keyCap('filter-bar'))"
+				:aria-pressed="props.view.filtersOpen"
+				:aria-expanded="props.view.filtersOpen"
+				@click="emit('update:filtersOpen', !props.view.filtersOpen)">
+				<template #icon>
+					<AppIcon name="filter" />
+				</template>
+				<span
+					v-if="props.view.activeFilters > 0"
+					class="grid-toolbar__badge"
+					:class="{ 'grid-toolbar__badge--pressed': props.view.filtersOpen }"
+					aria-hidden="true">
+					{{ formatNumber(props.view.activeFilters) }}
+				</span>
+			</NcButton>
+			<CullProgress v-if="props.view.pageView === 'cull'" v-bind="props.progress" />
+			<span v-else class="grid-toolbar__count">{{ countLineText(props.progress.total, props.progress.decided, props.progress.shown) }}</span>
+			<span class="grid-toolbar__spacer" />
+			<slot name="saveState" />
+			<NcButton
+				v-if="props.done != null && props.done.state !== 'done'"
+				data-mark-done
+				:ariaLabel="t('honeycomb', 'Mark done')"
+				:variant="props.done.state === 'complete' ? 'primary' : 'secondary'"
+				v-bind="tip(markDoneTip(props.done.undecided))"
+				@click="emit('markDone')">
+				<template #icon>
+					<AppIcon name="check" />
+				</template>
+				{{ t('honeycomb', 'Mark done') }}
+			</NcButton>
+			<NcButton
+				v-else-if="props.done != null"
+				data-reopen
+				variant="secondary"
+				@click="emit('reopen')">
+				{{ t('honeycomb', 'Reopen') }}
+			</NcButton>
+			<SelectionRow
+				v-if="props.selection.selecting"
+				:selected="props.selection.selected"
+				:allLabel="t('honeycomb', 'Select all (filtered)')"
+				@selectAll="emit('selectAll')"
+				@selectNone="emit('selectNone')"
+				@done="emit('update:selecting', false)" />
+		</div>
 	</div>
 </template>
 

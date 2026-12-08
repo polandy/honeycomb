@@ -122,10 +122,10 @@ export function flagCounts<P>(pictures: readonly P[], decisionOf: (picture: P) =
 	return counts
 }
 
-/** How many filter groups have a choice, each chosen tag counting as one; the flag filter has one when it is not the default. */
-export function activeFilterCount(filters: Filters): number {
+/** How many filter groups have a choice, each chosen tag counting as one; the flag filter has one when it is not the view's default. */
+export function activeFilterCount(filters: Filters, defaultFlags: ReadonlySet<Flag> = DEFAULT_FILTERS.flags): number {
 	const sets = [filters.colourLabels, filters.pairings, filters.keepRaw, filters.folders, filters.hints]
-	return Number(filters.rating !== null) + Number(!isDefaultFlags(filters.flags)) + sets.filter((chips) => chips.size > 0).length + filters.tags.size
+	return Number(filters.rating !== null) + Number(!isDefaultFlags(filters.flags, defaultFlags)) + sets.filter((chips) => chips.size > 0).length + filters.tags.size
 }
 
 /** A copy of the chips with the chip switched. */
@@ -142,12 +142,12 @@ export function pictureFolders(pictures: readonly Picture<unknown>[], compareNam
 	return [...new Set(pictures.map((picture) => picture.folder))].sort(compareNames)
 }
 
-/** Why no picture passes, given how many the cull has. */
-export function emptyReason(filters: Filters, total: number): EmptyReason {
+/** Why no picture passes, given how many the cull has and the view's default flags. */
+export function emptyReason(filters: Filters, total: number, defaultFlags: ReadonlySet<Flag> = DEFAULT_FILTERS.flags): EmptyReason {
 	if (total === 0) {
 		return 'no-pictures'
 	}
-	return activeFilterCount(filters) > 0 ? 'no-match' : 'none-left'
+	return activeFilterCount(filters, defaultFlags) > 0 ? 'no-match' : 'none-left'
 }
 
 /** Whether an empty chip set or one holding the value. */
@@ -155,7 +155,7 @@ function chosen<T>(chips: ReadonlySet<T>, value: T): boolean {
 	return chips.size === 0 || chips.has(value)
 }
 
-/** Whether the flag filter is the default one. */
-export function isDefaultFlags(flags: ReadonlySet<Flag>): boolean {
-	return flags.size === DEFAULT_FILTERS.flags.size && [...flags].every((flag) => DEFAULT_FILTERS.flags.has(flag))
+/** Whether the flag filter is the default one, the Cull view's unless given. */
+export function isDefaultFlags(flags: ReadonlySet<Flag>, defaultFlags: ReadonlySet<Flag> = DEFAULT_FILTERS.flags): boolean {
+	return flags.size === defaultFlags.size && [...flags].every((flag) => defaultFlags.has(flag))
 }

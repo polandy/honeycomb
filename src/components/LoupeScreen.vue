@@ -67,6 +67,7 @@ defineExpose({ loupe: photoLoupe })
 		:storage="storage"
 		:viewState="viewState"
 		:settings="settings"
+		:preset="cull.preset.value"
 		:imageUrl="imageUrl"
 		@update:index="loupe.page"
 		@updateSettings="updateSettings"

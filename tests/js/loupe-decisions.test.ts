@@ -15,7 +15,7 @@ import { listingEntry, picturesOf } from './logic/listing-entries.ts'
 const PICTURES = picturesOf([1, 2, 3].map((id) => listingEntry(id, `/P/IMG_${id}.JPG`)))
 
 /** The loupe's decisions at `index`, with the decisions stored in a map and every call recorded. */
-function loupeDecisions(index: number, decided: Record<string, Decision> = {}, settings: { swipes?: SwipeSetting, autoAdvance?: boolean } = {}, inDoneSeries: readonly string[] = []) {
+function loupeDecisions(index: number, decided: Record<string, Decision> = {}, settings: { swipes?: SwipeSetting, autoAdvance?: boolean, swipeDecides?: boolean } = {}, inDoneSeries: readonly string[] = []) {
 	const went: number[] = []
 	const shown: boolean[] = []
 	const toasts: Toast[] = []
@@ -37,6 +37,7 @@ function loupeDecisions(index: number, decided: Record<string, Decision> = {}, s
 		allDecided: () => allDecided++,
 		swipes: () => settings.swipes ?? DEFAULT_SWIPES,
 		autoAdvance: () => settings.autoAdvance ?? true,
+		swipeDecides: () => settings.swipeDecides ?? true,
 		decidedOf: (picture) => inDoneSeries.includes(picture.baseName) || (decided[picture.baseName] ?? UNDECIDED).flag !== 'unflagged',
 	})
 	return { decisions, went, shown, toasts, intents, allDecided: () => allDecided }
@@ -100,6 +101,21 @@ describe('useLoupeDecisions: swipe', () => {
 		decisions.swipe('up')
 		decisions.swipe('down')
 		expect(intents).toEqual([{ kind: 'flag', flag: 'rejected' }])
+	})
+
+	// spec: BROWSE-002.11, LOUPE-002.20
+	it('decides nothing in Browse and says the swipe decides only in Cull', () => {
+		const { decisions, intents, toasts, went } = loupeDecisions(0, {}, { swipeDecides: false })
+		decisions.swipe('up')
+		expect(intents).toEqual([])
+		expect(went).toEqual([])
+		expect(toasts).toEqual([{ message: 'Swipe up/down decides only in the Cull view. Use the buttons below.', action: null }])
+	})
+
+	it('says nothing in Browse for a direction the settings leave free', () => {
+		const { decisions, toasts } = loupeDecisions(0, {}, { swipes: { up: 'picked', down: null }, swipeDecides: false })
+		decisions.swipe('down')
+		expect(toasts).toEqual([])
 	})
 })
 

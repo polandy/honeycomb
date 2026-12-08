@@ -1,0 +1,73 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { mountToolbar } from './grid-toolbar-mount.ts'
+
+const ONE = { paths: ['/Trip'], subfolders: false }
+
+/** The toolbar's second row. */
+const viewRow = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.find('.grid-toolbar__row--view')
+
+describe('GridToolbar view switch', () => {
+	// spec: BROWSE-002.1
+	it('starts the second row with the group View, the shown view pressed', () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse' })
+		const group = viewRow(wrapper).element.firstElementChild!
+
+		expect(group.getAttribute('role')).toBe('group')
+		expect(group.getAttribute('aria-label')).toBe('View')
+		const segments = [...group.querySelectorAll('button')].map((button) => [button.textContent!.trim(), button.getAttribute('aria-pressed'), button.dataset.tip])
+		expect(segments).toEqual([
+			['Browse', 'true', 'Every photo, stays on the photo'],
+			['Cull', 'false', 'Rejected hidden, goes to the next undecided photo, progress'],
+		])
+	})
+
+	// spec: BROWSE-002.2
+	it('asks for the other view and nothing for the shown one', async () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'cull' })
+		const [browse, cull] = viewRow(wrapper).find('[role=group]').findAll('button')
+
+		await cull!.trigger('click')
+		await browse!.trigger('click')
+
+		expect(wrapper.emitted('update:pageView')).toEqual([['browse']])
+	})
+
+	// spec: BROWSE-002.2
+	it('offers the other view in the More menu for a phone', async () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse' })
+		const entry = wrapper.find('.grid-more-menu__phone')
+
+		expect(entry.text()).toBe('Switch to Cull view')
+		await entry.trigger('click')
+
+		expect(wrapper.emitted('update:pageView')).toEqual([['cull']])
+	})
+})
+
+describe('GridToolbar count line', () => {
+	// spec: BROWSE-002.4
+	it('counts the photos and the decided ones in Browse, without the progress', () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse', total: 10, decided: 7 })
+
+		expect(viewRow(wrapper).find('.grid-toolbar__count').text()).toBe('10 photos · 7 decided')
+		expect(wrapper.find('.cull-progress').exists()).toBe(false)
+	})
+
+	// spec: BROWSE-002.5, GRID-002.17
+	it('adds the shown photos while the filters hide some', () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse', total: 10, decided: 7, shown: 4 })
+
+		expect(wrapper.find('.grid-toolbar__count').text()).toBe('10 photos · 7 decided · 4 shown')
+	})
+
+	// spec: BROWSE-002.6
+	it('shows the progress and no count line in Cull', () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'cull', total: 10, decided: 7 })
+
+		expect(viewRow(wrapper).find('.cull-progress__count').text()).toBe('7 of 10 photos decided')
+		expect(wrapper.find('.grid-toolbar__count').exists()).toBe(false)
+	})
+})

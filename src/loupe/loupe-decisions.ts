@@ -9,6 +9,7 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { Toast } from '../shared/toast.ts'
 
 import { computed } from 'vue'
+import { swipeInBrowseText } from '../browse/view-text.ts'
 import { commonDecision } from '../logic/decision-change.ts'
 import { isDecided, nextUndecided } from '../logic/decision.ts'
 import { stepRating } from '../logic/hotkeys.ts'
@@ -29,8 +30,10 @@ export interface LoupeDecisionsContext<P extends Picture<{ readonly fileId: Pict
 	readonly setFlagButtonsShown: (shown: boolean) => void
 	/** What each swipe sets, from the settings. */
 	readonly swipes: () => SwipeSetting
-	/** Whether a pick or reject moves on to the next undecided picture, from the settings. */
+	/** Whether a pick or reject moves on to the next undecided picture, from the settings and the view. */
 	readonly autoAdvance: () => boolean
+	/** Whether a vertical swipe decides: not in the Browse view (BROWSE-002.11). */
+	readonly swipeDecides?: (() => boolean) | undefined
 	readonly toast: (toast: Toast) => void
 	/** Called when a flag left no undecided picture in the loupe. */
 	readonly allDecided: () => void
@@ -64,10 +67,12 @@ export function useLoupeDecisions<P extends Picture<{ readonly fileId: PictureId
 		}
 	}
 
-	/** Sets the flag the swipe stands for, if any. */
+	/** Sets the flag the swipe stands for, if any; in Browse it says where a swipe decides instead. */
 	function swipe(direction: SwipeDirection) {
 		const flag = swipeFlag(direction, context.swipes())
-		if (flag !== null) {
+		if (flag !== null && context.swipeDecides?.() === false) {
+			context.toast({ message: swipeInBrowseText(), action: null })
+		} else if (flag !== null) {
 			decide({ kind: 'flag', flag })
 		}
 	}
@@ -88,7 +93,7 @@ export function useLoupeDecisions<P extends Picture<{ readonly fileId: PictureId
 	/** How to decide and get the flag buttons back without a key: by a swipe, unless none decides. */
 	function hiddenByTouchText() {
 		const swipes = context.swipes()
-		return swipes.up === null && swipes.down === null
+		return (swipes.up === null && swipes.down === null) || context.swipeDecides?.() === false
 			? t('honeycomb', 'Flag buttons hidden, and no swipe decides: the flag at the top shows them')
 			: t('honeycomb', 'Flag buttons hidden · swipe to decide, the flag at the top shows them')
 	}
