@@ -6,6 +6,7 @@
 import type { FolderMatch } from '../logic/search-query.ts'
 
 import { computed } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { markedName, searchWords } from '../logic/search-query.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -18,11 +19,17 @@ const props = defineProps<{
 	shown: readonly FolderMatch[]
 	/** Whether the field holds a text the results are not for yet. */
 	stale: boolean
+	/** The run ended with nothing found (SEARCH-002.4). */
+	empty: boolean
+	/** The name of the folder *This folder* searched, null for the library. */
+	folderScope: string | null
 }>()
 
 const emit = defineEmits<{
 	open: [path: string]
 	showAll: []
+	searchLibrary: []
+	clear: []
 }>()
 
 const words = computed(() => searchWords(props.query))
@@ -34,10 +41,26 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 
 <template>
 	<section class="search-results" :class="{ 'search-results--stale': props.stale }" :aria-label="t('honeycomb', 'Search results')">
-		<h2 class="search-results__heading">
+		<div v-if="props.empty" class="search-results__empty">
+			<strong>{{ t('honeycomb', 'No photo or folder matches “{query}”', { query: props.query }, undefined, PLAIN_TEXT) }}</strong>
+			<p>
+				{{ props.folderScope === null
+					? t('honeycomb', 'Search looks at folder names and file names. Check the spelling or use fewer letters.')
+					: t('honeycomb', 'Search looks at folder names and file names inside “{name}”. Check the spelling or use fewer letters.', { name: props.folderScope }, undefined, PLAIN_TEXT) }}
+			</p>
+			<div class="search-results__empty-actions">
+				<NcButton v-if="props.folderScope !== null" variant="primary" @click="emit('searchLibrary')">
+					{{ t('honeycomb', 'Search the whole library') }}
+				</NcButton>
+				<NcButton @click="emit('clear')">
+					{{ t('honeycomb', 'Clear search') }}
+				</NcButton>
+			</div>
+		</div>
+		<h2 v-else class="search-results__heading">
 			{{ t('honeycomb', 'Folders ({count})', { count: formatNumber(props.folders.length) }, undefined, PLAIN_TEXT) }}
 		</h2>
-		<ul class="search-results__folders">
+		<ul v-if="!props.empty" class="search-results__folders">
 			<li v-for="match in props.shown" :key="match.path">
 				<button
 					type="button"
@@ -72,6 +95,29 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 
 .search-results--stale {
 	opacity: 0.6;
+}
+
+.search-results__empty {
+	padding: calc(4 * var(--default-grid-baseline)) calc(2 * var(--default-grid-baseline));
+	color: var(--color-text-maxcontrast);
+	text-align: center;
+}
+
+.search-results__empty strong {
+	color: var(--color-main-text);
+	font-size: 16px;
+}
+
+.search-results__empty p {
+	margin: var(--default-grid-baseline) 0 0;
+}
+
+.search-results__empty-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: calc(2 * var(--default-grid-baseline));
+	margin-top: calc(3 * var(--default-grid-baseline));
 }
 
 .search-results__heading {

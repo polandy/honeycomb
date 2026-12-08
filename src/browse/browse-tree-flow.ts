@@ -41,6 +41,8 @@ export interface BrowseTreeOptions {
 	openSet(set: FolderSet): Promise<boolean>
 	/** Announces in the page's polite status region. */
 	announce(text: string): void
+	/** True while a library root is still being scanned. */
+	scanning(): boolean
 	/** Shows *Folders*, for *Browse* while the tree holds no folder. */
 	showFolders(): void
 	/** True once the tree is built from the finished summaries, or known to hold none. */
@@ -224,6 +226,9 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 			tree: () => tree.value,
 			selected: () => selected.value,
 			openFolder: (path) => openAndLog(path, includeSubfolders.value, 'browse'),
+			roots: options.roots,
+			scanning: options.scanning,
+			announce: options.announce,
 		}),
 	}
 }

@@ -10,6 +10,8 @@ export const SEARCH_MIN_CHARS = 2
 export const FOLDER_ROWS = 5
 /** The pause after the last keystroke before a search starts (SEARCH-001.11). */
 export const SEARCH_DEBOUNCE_MS = 250
+/** The photo results a run stops at (SEARCH-002.9). */
+export const SEARCH_PHOTO_CAP = 2000
 
 /** A folder whose own name holds every word of the query. */
 export interface FolderMatch {
