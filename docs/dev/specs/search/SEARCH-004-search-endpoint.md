@@ -16,36 +16,46 @@ so the browser can show results while it searches and stop at any time.
 - **Route.** `GET /apps/honeycomb/api/v1/search?q=<query>&root=<root>&path=<path>&cursor=<cursor>`.
   `q` is required: trimmed, 2 to 200 characters, matched as SEARCH-001 says (words, case-folded,
   substring, all words in the base name). Without `root` the run covers every library root in the
-  order of the roots list (FOLDERS-004); with `root` that root, and with `path` only that folder
-  below it and its subfolders (scope *This folder*).
+  order of the roots list (FOLDERS-004), or the whole home folder `/` while no roots are set; with
+  `root` that root, and with `path` (a user path such as `/Photos/2026`, inside `root`) only that
+  folder and its subfolders (scope *This folder*). A `path` without a `root` answers `400` with
+  `bad-value`.
 - **Walk.** The run walks the folders in the folder tree's order (depth first, by name), skipping
   hidden folders and files as the listing does (LISTING-001). It reads file cache rows of the
   listed kinds (LISTING-001) in keyset pages (ADR 0083) and pairs them server-side (LISTING-002),
-  so a pair is one match and is never split across two pages.
+  so a pair is one match and is never split across two pages. Within a folder the rows are read by
+  name, and a page that stops inside a folder holds back the files sharing the last base name, so
+  the next page starts with the whole pair. Shares and external storages below the root are walked
+  as the listing walks them.
 - **Pages.** One request reads at most 1,000 file cache rows (ADR 0038's batch size) and costs a
-  bounded number of queries, whatever the library's size.
+  bounded number of queries, whatever the library's size: it reads whole folders, up to 100 at a
+  time, while they fit, and the first folder that does not fit in pages by name. A page walks one
+  root; the next root starts on the next page.
 - **Answer.** `200` with
   `{"matches": [...], "scanned": <n>, "folder": "<path>", "nextCursor": "<cursor>"|null,`
   `"unreadable": [{"path": "<path>", "reason": "<reason>"}]}`.
-  Each match carries `root`, `folder` (path below the root), `name` (the base name) and its
-  `files` (file id, name, kind) as an entry of LISTING-001 does. `scanned` counts the photos (pairs
+  Each match carries `root`, `folder` (the user path of the folder holding it, such as
+  `/Photos/2026/B`), `name` (the base name) and its `files` (`fileId`, `name`, `kind`, `mime`,
+  `size`, `mtime`, `etag`) as an entry of LISTING-001 does. `scanned` counts the photos (pairs
   as one) the page looked at, matching or not; `folder` is the last folder the page read.
   `nextCursor` follows APP-004: opaque, `null` after the last page. Matches arrive in the walk's
   order.
 - **Unreadable folders.** A folder or storage that cannot be read (an unavailable external storage,
   a folder the user may no longer read) is skipped and named once in `unreadable` with the reason
-  `unavailable` or `not-readable`; the run goes on.
+  `unavailable` or `not-readable`; the run goes on. A library root that was removed or may no
+  longer be read is named the same way when the run covers every root.
 - **Cursor.** The cursor holds the position of the walk and the query and scope it was made for.
-  A cursor that cannot be read, or that was made for another query or scope, answers `400`
-  `{"error": "request", "reason": "bad-cursor"}`. A cursor whose folder was removed since goes on
+  A cursor that cannot be read, or that was made for another query or scope (a change of the
+  library roots counts as one), answers `400` `{"error": "request", "reason": "bad-cursor"}`. A cursor whose folder was removed since goes on
   with the next folder in the tree's order.
 - **Errors.** A `q` shorter than 2 or longer than 200 characters answers `400` with `bad-value`.
   A `root` that is not one of the user's library roots, or a `path` that does not exist below it,
-  answers `404` `{"error": "folder-not-found"}`. A failure of the whole request answers `500` as
+  answers `404` `{"error": "folder-not-found"}`; a chosen `root` or `path` the user may not read
+  answers `403` `{"error": "folder-not-readable"}`. A failure of the whole request answers `500` as
   APP-004 says; the browser keeps its cursor and can ask again (SEARCH-002).
 - **Reads only.** The endpoint reads; it never writes a file, a sidecar or a summary.
 - **Speed.** On the 50,000-file library of `docs/dev/performance.md`, the first page answers in
-  under 0.5 s; its query count and memory are budgeted there.
+  under 0.5 s and every page costs the same few queries; query count and memory are budgeted there.
 
 ## Acceptance criteria
 
@@ -143,3 +153,4 @@ so the browser can show results while it searches and stop at any time.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | Implemented: no roots walk `/`, `path` is a user path inside `root`, `folder` a user path, the file fields, one root per page, a removed or unreadable root named in `unreadable` or answered `403` when chosen, a roots change makes a bad cursor. |

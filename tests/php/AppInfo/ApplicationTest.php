@@ -15,6 +15,7 @@ use OCA\Honeycomb\Db\FileCacheLibrary;
 use OCA\Honeycomb\Db\FileCacheListing;
 use OCA\Honeycomb\Db\FileCacheLookup;
 use OCA\Honeycomb\Db\FileCachePictures;
+use OCA\Honeycomb\Db\FileCacheSearch;
 use OCA\Honeycomb\Db\FlagMapper;
 use OCA\Honeycomb\Db\FolderDoneMapper;
 use OCA\Honeycomb\Db\FolderSummaryMapper;
@@ -41,6 +42,7 @@ use OCA\Honeycomb\Domain\Store\ListedFiles;
 use OCA\Honeycomb\Domain\Store\PicturesBelow;
 use OCA\Honeycomb\Domain\Store\PositionStore;
 use OCA\Honeycomb\Domain\Store\QualityStore;
+use OCA\Honeycomb\Domain\Store\SearchRows;
 use OCA\Honeycomb\Domain\Store\SeriesStore;
 use OCA\Honeycomb\Domain\Store\StatsStore;
 use OCA\Honeycomb\Domain\Store\TagStore;
@@ -83,7 +85,7 @@ final class ApplicationTest extends TestCase {
 
 		(new \ReflectionClass(Application::class))->newInstanceWithoutConstructor()->register($context);
 
-		$this->assertSame([JpegDecoder::class => OcpJpegDecoder::class, FileRowCarryOver::class => AtomicFileRowCarryOver::class, FlagStore::class => FlagMapper::class, PositionStore::class => PositionMapper::class, SeriesStore::class => SeriesMapper::class, StatsStore::class => StatsMapper::class, TagStore::class => TagMapper::class, QualityStore::class => QualityMapper::class, FolderSummaryStore::class => FolderSummaryMapper::class, FolderDoneStore::class => FolderDoneMapper::class, LibraryFiles::class => FileCacheLibrary::class, AppData::class => AppDataMapper::class, AppRemoval::class => AppRemovalMapper::class, VisualHashStore::class => VisualHashMapper::class, XmpCacheStore::class => XmpCacheMapper::class, ExistingFiles::class => FileCacheLookup::class, PicturesBelow::class => FileCachePictures::class, ListedFiles::class => FileCacheListing::class, Pause::class => SystemPause::class, PreviewLock::class => CorePreviewLock::class, LocalFiles::class => PhpLocalFiles::class, WriteCounter::class => ImmichWriteStats::class, ImmichDecisionStore::class => ImmichDecisionMapper::class, ImmichPositionStore::class => ImmichPositionMapper::class, ImmichRetiredStore::class => ImmichRetiredMapper::class, ImmichConnectionRows::class => ImmichConnectionRowsMapper::class], $aliases);
+		$this->assertSame([JpegDecoder::class => OcpJpegDecoder::class, FileRowCarryOver::class => AtomicFileRowCarryOver::class, FlagStore::class => FlagMapper::class, PositionStore::class => PositionMapper::class, SeriesStore::class => SeriesMapper::class, StatsStore::class => StatsMapper::class, TagStore::class => TagMapper::class, QualityStore::class => QualityMapper::class, FolderSummaryStore::class => FolderSummaryMapper::class, FolderDoneStore::class => FolderDoneMapper::class, LibraryFiles::class => FileCacheLibrary::class, AppData::class => AppDataMapper::class, AppRemoval::class => AppRemovalMapper::class, VisualHashStore::class => VisualHashMapper::class, XmpCacheStore::class => XmpCacheMapper::class, ExistingFiles::class => FileCacheLookup::class, PicturesBelow::class => FileCachePictures::class, ListedFiles::class => FileCacheListing::class, SearchRows::class => FileCacheSearch::class, Pause::class => SystemPause::class, PreviewLock::class => CorePreviewLock::class, LocalFiles::class => PhpLocalFiles::class, WriteCounter::class => ImmichWriteStats::class, ImmichDecisionStore::class => ImmichDecisionMapper::class, ImmichPositionStore::class => ImmichPositionMapper::class, ImmichRetiredStore::class => ImmichRetiredMapper::class, ImmichConnectionRows::class => ImmichConnectionRowsMapper::class], $aliases);
 	}
 
 	// spec: DECISIONS-002.13
