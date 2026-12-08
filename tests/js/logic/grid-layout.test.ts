@@ -3,7 +3,7 @@
 import type { GridLayoutInput } from '../../../src/logic/grid-layout.ts'
 
 import { describe, expect, it } from 'vitest'
-import { anchoredScrollTop, focusStep, gridLayout, placeAnchor, placedScrollTop, renderedRows, revealScrollTop, rowOfItem, stickyHeader, tileAt, visibleRows } from '../../../src/logic/grid-layout.ts'
+import { anchoredScrollTop, focusStep, gridLayout, nearPendingGroups, pendingAfterLast, placeAnchor, placedScrollTop, renderedRows, revealScrollTop, rowOfItem, stickyHeader, tileAt, visibleRows } from '../../../src/logic/grid-layout.ts'
 
 // Two columns of 100 px tiles with a 10 px gap, two groups of 3 and 5 pictures.
 const GROUPED: GridLayoutInput = { width: 210, tileSize: 100, gap: 10, headerHeight: 30, groups: [3, 5], showHeaders: true, top: 0, nameBar: 0 }
@@ -287,5 +287,73 @@ describe('placedScrollTop', () => {
 	// spec: BROWSE-002.2
 	it.each([['top', 0, 130, 0], ['end', 7, 0, 420]])('stops at the %s of the grid', (_case, item, offset, scrollTop) => {
 		expect(placedScrollTop(layout, item, offset, 200)).toBe(scrollTop)
+	})
+})
+
+// Three sections: 3 listed pictures, 5 placeholders, then 2 listed pictures; rows of 110 px with the gap.
+const SECTIONED: GridLayoutInput = { ...GROUPED, groups: [3, 0, 2], pending: [0, 5, 0] }
+
+describe('pending sections', () => {
+	// spec: BROWSE-005.1
+	it('lays out a section not listed yet as high as its placeholders, with its header', () => {
+		const layout = gridLayout(SECTIONED)
+
+		expect(layout.rows.map((one) => [one.kind, one.group, one.top])).toEqual([
+			['header', 0, 0], ['tiles', 0, 40], ['tiles', 0, 150],
+			['header', 1, 260], ['pending', 1, 300], ['pending', 1, 410], ['pending', 1, 520],
+			['header', 2, 630], ['tiles', 2, 670],
+		])
+		expect(layout.rows.filter((one) => one.kind === 'pending').map((one) => one.count)).toEqual([2, 2, 1])
+		expect(layout.totalHeight).toBe(770)
+	})
+
+	// spec: BROWSE-005.3
+	it('keeps every row below in place when the section lists as many photos as it held', () => {
+		const before = gridLayout(SECTIONED)
+		const after = gridLayout({ ...SECTIONED, groups: [3, 5, 2], pending: [0, 0, 0] })
+
+		expect(after.rows.filter((one) => one.group === 2).map((one) => one.top)).toEqual(before.rows.filter((one) => one.group === 2).map((one) => one.top))
+		expect(after.totalHeight).toBe(before.totalHeight)
+	})
+
+	it('finds the pictures across a section not listed yet', () => {
+		const layout = gridLayout(SECTIONED)
+
+		expect(rowOfItem(layout, 3)).toBe(8)
+		expect(tileAt(layout, 10, 5, 310)).toBeNull()
+		expect(focusStep(layout, 2, 'down')).toBe(3)
+		expect(focusStep(layout, 0, 'last')).toBe(4)
+	})
+
+	it('keeps the focus in a grid of placeholders only', () => {
+		expect(focusStep(gridLayout({ ...SECTIONED, groups: [0, 0, 0] }), 0, 'last')).toBe(0)
+	})
+
+	it('anchors on the next photo below placeholders at the top, and on none past the last photo', () => {
+		expect(placeAnchor(gridLayout(SECTIONED), 300, 200, null)).toEqual({ item: 3, offset: 370 })
+		expect(placeAnchor(gridLayout({ ...SECTIONED, groups: [3, 0, 0], pending: [0, 5, 2] }), 300, 200, null)).toBeNull()
+	})
+
+	// spec: BROWSE-005.2
+	it.each([
+		['the section in view', 300, 200, [1]],
+		['no section further than one viewport below', 0, 100, []],
+		['a section within one viewport below', 60, 200, [1]],
+		['a section within one viewport above', 640, 200, [1]],
+	])('names %s', (_case, scrollTop, viewportHeight, groups) => {
+		expect(nearPendingGroups(gridLayout(SECTIONED), scrollTop, viewportHeight)).toEqual(groups)
+	})
+
+	it('orders several pending sections by their distance to the viewport', () => {
+		const layout = gridLayout({ ...SECTIONED, groups: [0, 0, 0], pending: [2, 2, 2] })
+
+		expect(nearPendingGroups(layout, 200, 100)).toEqual([1, 2, 0])
+	})
+
+	it('tells whether placeholders follow the last photo', () => {
+		expect(pendingAfterLast(gridLayout(SECTIONED))).toBe(false)
+		expect(pendingAfterLast(gridLayout({ ...SECTIONED, pending: [0, 5, 4] }))).toBe(true)
+		expect(pendingAfterLast(gridLayout({ ...SECTIONED, groups: [0, 0, 0] }))).toBe(true)
+		expect(pendingAfterLast(gridLayout(GROUPED))).toBe(false)
 	})
 })

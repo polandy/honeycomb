@@ -14,25 +14,32 @@ numbers still while it does.
 
 ## Behaviour
 
-- **Sections.** A selected folder with *Include subfolders* on shows one section per folder with
-  photos, in the tree's order. Each section's header reads "⟨folder name⟩ ⟨n⟩ photos".
+- **Sections.** A folder selected in the tree with *Include subfolders* on whose subtree holds
+  more than 20,000 photos shows one section per folder with photos, in the grid's folder order.
+  Each section's header reads "⟨folder name⟩ ⟨n⟩". A smaller subtree lists at once and groups by
+  folder as before (GRID-001), and so does every subtree while RAW and JPEG are paired from
+  separate subfolders (SETTINGS-001).
 - **Height first.** Every section takes its full height at once, from its photo count in the
   folder summaries (FOLDERS-005), so the scroll bar is right from the start and nothing below
-  jumps when a section is listed.
+  jumps when a section is listed. While only the flag filter narrows the grid, a section not yet
+  listed is as high as its summary's photos of the pressed flags.
 - **Listing near the viewport.** A section is listed (LISTING-001) when it comes within one
   viewport height of the visible area; until then it shows placeholder tiles and its header adds
-  "listing this folder…". At most two sections are listed at a time; the nearest first.
+  "listing this folder…". At most two sections are listed at a time; the nearest first. Each
+  section lists its folder alone, without its subfolders.
 - **The limit per folder.** The 20,000 picture limit (LISTING-001.6, GRID-001.11) applies to each
   section, not to the subtree. When the subtree holds more than 20,000 photos a notice above the
   grid reads "⟨n⟩ photos in this subtree: each folder lists when you scroll to it.". A single
-  folder over the limit keeps the notice of GRID-001.11 in its section.
-- **Counts at once.** The flag chips, the count line and the progress of a subtree count from the
-  folder summaries' `picked`, `rejected` and `undecided`, so they are final when the subtree opens
-  and do not grow while sections list; a decision changes them at once by one. With a rating,
-  colour label or tag filter the shown count covers only the listed sections and reads
-  "⟨s⟩+ shown" until every section is listed.
-- **Keys.** Stepping with the arrows, End or the loupe into a section not yet listed lists it
-  first and waits for it, with the busy state of APP-005.
+  folder over the limit shows the notice of GRID-001.11 above the grid, summed over such folders,
+  and its section is as high as the 20,000 photos it lists.
+- **Counts at once.** The flag chips, the count line and the progress of a subtree count a section
+  not yet listed from its folder summary's `picked`, `rejected` and `undecided`, and a listed one
+  from its photos, so they are final when the subtree opens and do not grow while sections list;
+  a decision changes them at once by one. With any filter other than the flag filter the shown
+  count covers only the listed sections and reads "⟨s⟩+ shown" until every section is listed.
+- **Keys.** End scrolls to the last section, lists it and then focuses its last photo; the grid is
+  busy (APP-005) until then. The arrows and the loupe step over a section not yet listed to the
+  next listed photo; listing it first is open work (`TODO.md`).
 - **Errors.** A section whose listing fails shows its own error row with *Try again*; the other
   sections stay usable.
 
@@ -107,3 +114,4 @@ numbers still while it does.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | Implemented: sections only above 20,000 photos, a folder's cap notice above the grid, counts of listed sections from their photos, arrows and loupe into unlisted sections left open. |
