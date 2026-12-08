@@ -215,7 +215,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 			const reads = waiting.flatMap(memberIds).flatMap((fileId) => readings.get(fileId) ?? [])
 			const later: Promise<unknown> = Promise.all(reads).then(() => {
 				if (opening === cull) {
-					deferred?.(decide(intent, chosen))
+					const step = decide(intent, chosen)
+					deferred?.(step)
 				}
 			})
 				.catch((error: unknown) => logger.error('Could not decide the photos once their sidecars were read', { error }))
