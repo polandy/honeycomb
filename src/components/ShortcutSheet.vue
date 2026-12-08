@@ -52,6 +52,7 @@ const LABELS: Readonly<Record<string, string>> = {
 	'series-jump': t('honeycomb', 'Grid: previous series, next series'),
 	'previous-folder': t('honeycomb', 'Previous folder'),
 	'next-folder': t('honeycomb', 'Next folder'),
+	'done-next-folder': t('honeycomb', 'Mark the folder done and open the next'),
 	open: t('honeycomb', 'Open the loupe; series compare: view full screen'),
 	grid: t('honeycomb', 'Grid'),
 	loupe: t('honeycomb', 'Loupe'),

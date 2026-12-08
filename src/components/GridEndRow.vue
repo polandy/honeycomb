@@ -3,24 +3,47 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { GridDoneOffer } from '../logic/grid-done.ts'
+
 import NcButton from '@nextcloud/vue/components/NcButton'
+import FolderEndDone from './FolderEndDone.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	folder: string
-	next: string
-}>()
+	/** The next folder's name; null after the last folder of the library. */
+	next: string | null
+	/** The grid's offer for the folder; null where it may not be marked done (FOLDERS-008.19). */
+	offer?: GridDoneOffer | null
+	/** Whether the folder's *Mark done* write runs. */
+	busy?: boolean
+}>(), { offer: null, busy: false })
 
 const emit = defineEmits<{
 	next: []
+	markDone: []
+	markDoneNext: []
+	reopen: []
 }>()
 </script>
 
 <template>
 	<div class="grid-end-row">
 		<span>{{ t('honeycomb', 'End of {folder}', { folder: props.folder }) }}</span>
-		<NcButton @click="emit('next')">
+		<FolderEndDone
+			v-if="props.offer !== null"
+			:offer="props.offer"
+			:busy="props.busy"
+			:next="props.next !== null"
+			keys
+			@markDone="emit('markDone')"
+			@markDoneNext="emit('markDoneNext')"
+			@reopen="emit('reopen')" />
+		<NcButton
+			v-if="props.next !== null"
+			:variant="props.offer?.state === 'done' ? 'primary' : 'secondary'"
+			@click="emit('next')">
 			{{ t('honeycomb', 'Next folder: {folder} ›', { folder: props.next }) }}
 			<kbd>{{ keyCap('next-folder') }}</kbd>
 		</NcButton>
@@ -39,5 +62,11 @@ const emit = defineEmits<{
 	border: 1px dashed var(--color-border-dark);
 	border-radius: var(--border-radius-large);
 	color: var(--color-text-maxcontrast);
+}
+
+@media (max-width: 599px) {
+	.grid-end-row {
+		--default-clickable-area: 44px;
+	}
 }
 </style>

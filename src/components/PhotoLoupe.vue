@@ -298,7 +298,10 @@ onMounted(() => {
 			v-if="endShown && props.folderEnd !== null"
 			:end="props.folderEnd"
 			@next="emit('nextFolder')"
-			@grid="emit('close')" />
+			@grid="emit('close')"
+			@markDone="emit('markDone')"
+			@markDoneNext="emit('markDoneNext')"
+			@reopen="emit('reopen')" />
 		<GestureGuide v-if="mounted && !gestureGuideSeen" :swipes="swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
 	</div>
 </template>
