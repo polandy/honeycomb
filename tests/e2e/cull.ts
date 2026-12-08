@@ -62,7 +62,7 @@ async function pickFromNavigation(page: Page): Promise<{ picker: Locator, opened
 	if (opened) {
 		await toggle.click()
 	}
-	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Open folders…', exact: true }).click()
+	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Folder', exact: true }).click()
 	const picker = page.getByRole('dialog', { name: 'Choose folders' })
 	await expect(picker).toBeVisible()
 	return { picker, opened }

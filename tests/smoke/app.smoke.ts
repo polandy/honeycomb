@@ -79,7 +79,7 @@ test('opens the folder picker and counts a folder', async ({ page }) => {
 	if (await toggle.getAttribute('aria-expanded') !== 'true') {
 		await toggle.click()
 	}
-	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Open folders…', exact: true }).click()
+	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Folder', exact: true }).click()
 	const picker = page.getByRole('dialog', { name: 'Choose folders' })
 	await expect(picker).toBeVisible()
 	await picker.getByRole('treeitem').first().click()

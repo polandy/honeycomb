@@ -75,6 +75,8 @@ const emit = defineEmits<{
 	cullNew: [set: FolderSet]
 	/** Move the folder without its subfolders through its grid (MOVE-005.12). */
 	moveFolder: [set: FolderSet]
+	/** Show the folder without its subfolders in the Browse view (FOLDERS-007.32). */
+	browse: [set: FolderSet]
 	/** Continue the folder set culled last at its first undecided photo (FOLDERS-007.26). */
 	continue: []
 	'update:includeSubfolders': [on: boolean]
@@ -327,6 +329,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 			@markDone="change('markDone', menuRow)"
 			@reopen="change('reopen', menuRow)"
 			@moveFolder="emit('moveFolder', { paths: [menuRow.path], subfolders: false }); menuRow = null"
+			@browse="emit('browse', { paths: [menuRow.path], subfolders: false }); menuRow = null"
 			@deleteRejects="deleteRejects({ path: menuRow.path, name: folderName(menuRow) })"
 			@close="menuRow = null" />
 		<LibraryRejectsDialog v-if="props.rejects !== null" :flow="props.rejects" />

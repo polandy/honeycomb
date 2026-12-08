@@ -18,15 +18,21 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
   (APP-001, BROWSE-004).
 - **The tree.** The folder tree is built in the browser from the folder summaries (FOLDERS-005)
   through the folder hierarchy module (FOLDERS-009), with no request of its own. Its head reads
-  *Library* with *Hide folder tree* (`«`) and the switch *Include subfolders*. Each row shows the
-  folder's name, its photo count and either the badge *n new*, the done mark ✓ or a small bar
-  split into picked, undecided and rejected, summed over its subtree (FOLDERS-009). Rows of the
+  *Library* with *Hide folder tree* (`«`), clear of the navigation toggle, and the switch
+  *Include subfolders*. Each row shows the folder's name, its photo count and either the badge
+  *n new*, the done mark ✓ (read as *All done*) or a small bar split into picked, undecided and
+  rejected, summed over its subtree (FOLDERS-009). Rows of the
   selected folder's subtree are tinted while *Include subfolders* is on. Its foot reads "↑ ↓ move
-  · → ← open/close · Enter shows the folder".
+  · → ← open/close · Enter shows the folder". With one library root without photos of its own,
+  the tree's top rows are that root's folders; else each root is a top row. The rows open down to
+  the selected folder. The switch shows whether the open folder set takes in its subfolders;
+  turning it opens the selected folder again with or without them.
 - **Selecting.** Selecting a folder shows its photos in the grid, with the photos of its
   subfolders when *Include subfolders* is on; a folder with subfolders shows one section per
   folder (BROWSE-005). Selecting leaves the open folder like any folder switch (XMP-008).
-- **The tree stays.** The tree is part of the page in both views, *Browse* and *Cull*.
+- **The tree stays.** The tree is part of the page in both views, *Browse* and *Cull*, for every
+  folder set of the Nextcloud source; a folder set the tree does not hold selects no row. Selecting
+  a folder keeps the view the page is in.
 - **Width.** At 1,000 px and wider the tree stands left of the grid, the toolbar shows the
   folder's path as breadcrumbs, and the toolbar button *Folder tree* shows and hides it. Below
   1,000 px the toolbar shows the folder button (folder icon, folder name, ▾, labelled "Folders,
@@ -149,3 +155,4 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | The tree's top rows, the switch and the view a selection keeps (Browse B2, #271). |

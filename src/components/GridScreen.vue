@@ -32,7 +32,7 @@ import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, openLoupe, openSettings, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, folderTree, openLoupe, openSettings, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
@@ -50,7 +50,7 @@ const common = computed(() => cull.common(selected.value))
 const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))
 const movable = computed(() => (activeFilters.value > 0 ? view.value : pictures.value.filter((picture) => isPicked(cull.decisionOf(picture)))))
 
-const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value })
+const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value, ...(folderTree === undefined ? {} : { tree: folderTree.shown.value }) })
 const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value, pageView: cull.pageView.value }))
 const toolbarProgress = computed<ToolbarProgress>(() => ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }))
 const toolbarDone = computed<ToolbarDone | null>(() => {
@@ -127,6 +127,7 @@ defineExpose({ grid, filterBar })
 			@changeFolders="pickerOpen = true"
 			@home="home.back"
 			@back="home.back"
+			@toggleTree="folderTree?.toggle()"
 			@update:tileSize="cull.setTileSize"
 			@update:groupByFolder="groupByFolder = $event"
 			@update:fileNames="updateSettings({ showFileNames: $event })"

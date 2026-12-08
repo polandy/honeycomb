@@ -320,3 +320,10 @@
 		min-height: var(--default-clickable-area);
 	}
 }
+
+/* Below 1,000 px the tree is a drawer, not yet built (BROWSE-001.6). */
+@media (max-width: 999px) {
+	.grid-toolbar__tree {
+		display: none !important;
+	}
+}

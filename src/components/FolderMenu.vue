@@ -28,6 +28,8 @@ const emit = defineEmits<{
 	reopen: []
 	/** Open the folder's grid with the move dialog on every picture (MOVE-005.12). */
 	moveFolder: []
+	/** Show the folder in the Browse view (FOLDERS-007.32). */
+	browse: []
 	/** Delete the folder's rejected photos (DELETE-005.2). */
 	deleteRejects: []
 	close: []
@@ -69,6 +71,17 @@ const filesHref = computed(() => `${generateUrl('/apps/files/')}?dir=${encodeURI
 					<AppIcon :name="props.row.done === null ? 'check' : 'undo'" />
 				</template>
 				{{ props.row.done === null ? t('honeycomb', 'Mark done') : t('honeycomb', 'Reopen') }}
+			</NcButton>
+			<NcButton
+				class="folder-menu__browse"
+				variant="tertiary"
+				alignment="start"
+				wide
+				@click="emit('browse')">
+				<template #icon>
+					<AppIcon name="browse" />
+				</template>
+				{{ t('honeycomb', 'Browse') }}
 			</NcButton>
 			<NcButton
 				v-if="!props.originalsProtected"

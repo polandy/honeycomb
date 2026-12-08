@@ -1,0 +1,149 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/* The tree stands left of the grid from 1,000 px on; narrower screens get the drawer (BROWSE-001.6). */
+.browse-tree {
+	--browse-tree-indent: calc(4 * var(--default-grid-baseline));
+	--browse-tree-target: 34px;
+	display: none;
+	flex: none;
+	flex-direction: column;
+	width: 280px;
+	min-height: 0;
+	border-inline-end: 1px solid var(--color-border);
+	background-color: var(--color-main-background);
+}
+
+@media (min-width: 1000px) {
+	.browse-tree {
+		display: flex;
+	}
+}
+
+/* The head keeps the gutter for Nextcloud's navigation toggle, which floats over the tree's corner. */
+.browse-tree__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: var(--honeycomb-toolbar-height);
+	padding: 0 calc(2 * var(--default-grid-baseline));
+	padding-inline-start: var(--honeycomb-toggle-gutter);
+}
+
+.browse-tree__title {
+	font-weight: bold;
+}
+
+.browse-tree__switch {
+	padding-inline: calc(2 * var(--default-grid-baseline));
+}
+
+.browse-tree__empty,
+.browse-tree__foot {
+	margin: 0;
+	padding: calc(2 * var(--default-grid-baseline));
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
+}
+
+.browse-tree__foot {
+	border-top: 1px solid var(--color-border);
+}
+
+.browse-tree__rows {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: var(--default-grid-baseline);
+	overflow-y: auto;
+}
+
+.browse-tree__item {
+	display: flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	min-height: var(--browse-tree-target);
+	padding-inline: calc(var(--browse-tree-level) * var(--browse-tree-indent)) calc(2 * var(--default-grid-baseline));
+	border-radius: var(--border-radius-element);
+	cursor: pointer;
+}
+
+.browse-tree__item--in-subtree {
+	background-color: var(--color-background-hover);
+}
+
+.browse-tree__item[aria-selected='true'] {
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+}
+
+.browse-tree__item:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: -2px;
+}
+
+.browse-tree__twisty {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--browse-tree-target);
+	height: var(--browse-tree-target);
+}
+
+/* Outranks Nextcloud's global button margin, which would make the row taller. */
+.browse-tree .browse-tree__item > button.browse-tree__twisty {
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: var(--border-radius-element);
+	background: none;
+	color: inherit;
+	cursor: pointer;
+}
+
+.browse-tree__item[aria-expanded='true'] .browse-tree__twisty :deep(svg) {
+	transform: rotate(90deg);
+}
+
+.browse-tree__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.browse-tree__new {
+	flex: none;
+	padding-inline: var(--default-grid-baseline);
+	border-radius: var(--border-radius-pill);
+	background-color: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+	font-size: var(--font-size-small, 13px);
+}
+
+.browse-tree__done {
+	flex: none;
+	color: var(--color-element-success, var(--color-success));
+}
+
+.browse-tree__split {
+	display: flex;
+	flex: none;
+	width: 36px;
+	height: 6px;
+	overflow: hidden;
+	border-radius: var(--border-radius-pill);
+}
+
+.browse-tree__count {
+	flex: none;
+	min-width: 3ch;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}

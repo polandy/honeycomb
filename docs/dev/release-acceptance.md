@@ -78,7 +78,7 @@ Take the screenshot named in each scenario, on each viewport, and name the file
 | ID | Scenario | Steps | Expected | Screenshot |
 |---|---|---|---|---|
 | S1 | First open and home | Open the app. | Home shows real numbers, no error, no `&amp;` or `NaN`. | `home` |
-| S2 | Library roots and folder picker | Open *Open folders…*, tick a folder. | Roots are listed first; the count reads *N photos in M folders*. | `picker` |
+| S2 | Library roots and folder picker | Open *Folder* in the navigation, tick a folder. | Roots are listed first; the count reads *N photos in M folders*. | `picker` |
 | S3 | Open a cull | Open the acceptance folder from the picker, then from a deep link (`#cull=…`), then from *Recent*. | Each opens the grid with its first tile; the same folder shows the same count. | `grid` |
 | S4 | Pick, reject, rate | In the grid and in the loupe, pick one photo, reject another, rate a third. Reload. Open the sidecar of the rated photo. | The decisions survive the reload; the XMP sidecar holds the rating. Undo step: set each back to its prior state. | `loupe`, `after-reload` |
 | S5 | Undo | Make a decision, undo it with the undo control and with the key. | The photo returns to its prior state; the save indicator settles. | `undo` |

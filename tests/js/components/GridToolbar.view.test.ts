@@ -71,3 +71,22 @@ describe('GridToolbar count line', () => {
 		expect(wrapper.find('.grid-toolbar__count').exists()).toBe(false)
 	})
 })
+
+describe('GridToolbar folder tree button', () => {
+	const treeButton = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.find('.grid-toolbar__tree')
+
+	// spec: BROWSE-001.5
+	it('shows and hides the folder tree by Folder tree, pressed while it shows', async () => {
+		const wrapper = mountToolbar(ONE, 1, {}, false, null, true)
+
+		expect(treeButton(wrapper).attributes()).toMatchObject({ 'aria-label': 'Folder tree', 'aria-pressed': 'true' })
+		await treeButton(wrapper).trigger('click')
+		expect(wrapper.emitted('toggleTree')).toEqual([[]])
+		await wrapper.setProps({ folders: { set: ONE, count: 1, back: false, tree: false } })
+		expect(treeButton(wrapper).attributes('aria-pressed')).toBe('false')
+	})
+
+	it('offers no Folder tree while the page has no tree', () => {
+		expect(treeButton(mountToolbar(ONE)).exists()).toBe(false)
+	})
+})

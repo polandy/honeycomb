@@ -36,12 +36,12 @@ const CULL: { flags: ReadonlySet<Flag>, decided: number, total: number, shown: n
 	pageView: 'cull',
 }
 
-/** Mounts the toolbar on the folder set with the cull changed by `cull`, the popover in place; `back` for a cull opened from *Folders*, `done` for its folder's done controls. */
-export function mountToolbar(folderSet: FolderSet, folders = 1, cull: Partial<typeof CULL> = {}, back = false, done: ToolbarDone | null = null) {
+/** Mounts the toolbar on the folder set with the cull changed by `cull`, the popover in place; `back` for a cull opened from *Folders*, `done` for its folder's done controls, `tree` whether the folder tree shows. */
+export function mountToolbar(folderSet: FolderSet, folders = 1, cull: Partial<typeof CULL> = {}, back = false, done: ToolbarDone | null = null, tree?: boolean) {
 	const { flags, decided, total, shown, activeFilters, filtersOpen, sortOrder, selecting, selected, pageView, ...tasks } = { ...CULL, ...cull }
 	return mount(GridToolbar, {
 		props: {
-			folders: { set: folderSet, count: folders, back },
+			folders: { set: folderSet, count: folders, back, ...(tree === undefined ? {} : { tree }) },
 			view: { tileSize: 150.4, groupByFolder: false, fileNames: false, sortOrder, flags, flagCounts: { picked: 0, unflagged: 0, rejected: 0 }, filtersOpen, activeFilters, pageView },
 			progress: { decided, total, shown },
 			selection: { selecting, selected },

@@ -48,7 +48,7 @@ Photos* and takes every rejected photo of the folders you cull, even the ones th
 
 ## Delete rejected photos across folders
 
-On *Library*, the progress card offers **Delete rejected…** for the shown level, and the ⋯ menu of
+On *Folders*, the progress card offers **Delete rejected…** for the shown level, and the ⋯ menu of
 a folder offers **Delete 96 rejected…** for that folder. Both open the same dialog:
 
 1. **Which rejected photos?** *Only <folder>*, *<level> and subfolders* or *Whole library*, each

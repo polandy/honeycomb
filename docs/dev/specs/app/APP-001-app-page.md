@@ -360,7 +360,7 @@ stays the same.
 - **When** unexpected errors occur and the page turns hidden
 - **Then** no report is sent, while the toast still shows
 
-### APP-001.38 – The navigation leads with Folders, Browse and Folder (gap)
+### APP-001.38 – The navigation leads with Folders, Browse and Folder
 
 - **Given** any page of the app
 - **When** the navigation shows

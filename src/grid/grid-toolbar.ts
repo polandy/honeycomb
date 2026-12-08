@@ -13,6 +13,8 @@ export interface ToolbarFolders {
 	readonly count: number
 	/** The cull was opened from *Folders*: the toolbar goes back to it, not to the folder picker. */
 	readonly back: boolean
+	/** Whether the folder tree shows beside the grid; absent where the page has no tree (BROWSE-001.5). */
+	readonly tree?: boolean
 }
 
 /** How the grid shows the cull. */

@@ -82,5 +82,5 @@ test('starts the navigation closed on a laptop and keeps it open once the user o
 	await page.reload()
 
 	await expect(page.locator('.app-navigation-toggle')).toHaveAttribute('aria-expanded', 'true')
-	await expect(page.getByRole('navigation', { name: 'honeycomb navigation' }).getByText('Open folders…', { exact: true })).toBeVisible()
+	await expect(page.getByRole('navigation', { name: 'honeycomb navigation' }).getByText('Folder', { exact: true })).toBeVisible()
 })

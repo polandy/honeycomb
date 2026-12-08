@@ -151,6 +151,27 @@ describe('FoldersScreen', () => {
 		expect(document.body.querySelector('[role="dialog"]')).toBeNull()
 	})
 
+	// spec: FOLDERS-007.32
+	it('opens the folder in Browse by Browse, also for a read-only folder', async () => {
+		const wrapper = mountScreen(fakeList([OPEN, READ_ONLY]))
+		await showSuggested(wrapper)
+
+		await row_(wrapper, 'Trip').find(`[aria-label="${MARK}More for Trip"]`).trigger('click')
+		await flushPromises()
+		dialogButton('Browse')!.click()
+		await flushPromises()
+		expect(wrapper.emitted('browse')).toEqual([[{ paths: ['/Photos/2019/Trip'], subfolders: false }]])
+		expect(wrapper.emitted('cull')).toBeUndefined()
+		expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+
+		await chip(wrapper, 'Filter', 'All').trigger('click')
+		await row_(wrapper, 'Shared copy').find(`[aria-label="${MARK}More for Shared copy"]`).trigger('click')
+		await flushPromises()
+		expect(dialogButton('Browse')!.disabled).toBe(false)
+		dialogButton('Cancel')!.click()
+		await flushPromises()
+	})
+
 	// spec: MOVE-004.31
 	it('offers no Move folder… while originals are protected', async () => {
 		const wrapper = mountScreen(fakeList([OPEN]), ['/Photos'], null, true, true)
