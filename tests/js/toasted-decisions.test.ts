@@ -26,6 +26,30 @@ function setup(step: CullStep, seen = false) {
 	return { decisions, show, state }
 }
 
+describe('a decision that waits for a sidecar read', () => {
+	// spec: XMP-003.55
+	it('toasts its change with Undo once the read answered', () => {
+		const show = vi.fn()
+		let answer!: (step: CullStep | null) => void
+		const cull = {
+			decide: (_intent: unknown, _chosen: unknown, deferred: (step: CullStep | null) => void) => {
+				answer = deferred
+				return null
+			},
+			takeSkipped: () => [],
+		}
+		const decisions = useToastedDecisions(cull as never, show, vi.fn())
+
+		decisions.decide({ kind: 'rating', rating: 3 } as never, [])
+		expect(show).not.toHaveBeenCalled()
+		answer(picked)
+
+		expect(show).toHaveBeenCalledTimes(1)
+		expect(show.mock.calls[0]![0]).toBe('Picked IMG_0001')
+		expect(show.mock.calls[0]![1]).toMatchObject({ label: 'Undo' })
+	})
+})
+
 describe('the first-reject hint', () => {
 	// spec: LOUPE-003.9
 	it('adds itself to the toast of the first reject, for longer, and is then dismissed', () => {
