@@ -40,7 +40,8 @@ decision made meanwhile wins (XMP-003.3).
 
 - **Folder switch (ADR 0092).** Opening another folder in *Browse* or *Cull*, a folder step and
   opening the search write the waiting sidecars at once, without a dialog. The dialog of
-  XMP-008.23 asks only when such a write fails.
+  XMP-008.23 asks only when such a write fails, saying so: *Some decisions could not be saved and
+  were taken back.* A folder switch with nothing waiting writes nothing: viewing never writes.
 
 ## Acceptance criteria
 
@@ -208,11 +209,13 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   and reported (XMP-008.15), so it asks nothing. While the folders list covers the cull, the
   address names no cull
 
-### XMP-008.24 – A folder switch writes waiting sidecars without asking (gap)
+### XMP-008.24 – A folder switch writes waiting sidecars without asking
 
 - **Given** a decision whose sidecar waits for its 2 s write in folder `A`
-- **When** the user selects folder `B` in the tree
-- **Then** the sidecar is written at once, `B` opens, and no dialog shows
+- **When** the user selects folder `B` in the tree, switches its subfolders on or off, or presses
+  *Browse* in the navigation
+- **Then** the sidecar is written at once, `B` opens once it answered, and no dialog shows; with
+  only viewing done in `A`, nothing is written; with `protect_originals` on it is the same
 
 ### XMP-008.25 – Opening the search writes waiting sidecars (gap)
 
@@ -220,11 +223,14 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 - **When** the user starts a search
 - **Then** the sidecar is written at once and the search runs
 
-### XMP-008.26 – A failed write on a folder switch asks (gap)
+### XMP-008.26 – A failed write on a folder switch asks
 
-- **Given** a waiting sidecar whose write answers 500
+- **Given** a waiting sidecar whose write answers 500, or does not reach the server
 - **When** the user selects another folder
-- **Then** the dialog *Leave with unsaved decisions?* shows; *Cancel* keeps the folder open
+- **Then** the decision is taken back as in XMP-008.15 and the dialog *Leave with unsaved
+  decisions?* shows with the body *Some decisions could not be saved and were taken back.*;
+  *Cancel* keeps the folder open, *Leave* opens the other one; of two switches in a row, only the
+  last one opens
 
 ## Out of scope
 
@@ -250,3 +256,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-06 | #591: leaving the cull inside the app asks while a save is pending, and the address follows the shown view (.23) |
 | 2026-12-08 | #259: the save state keeps its icon alone in a grid toolbar narrower than 1280 px (.22) |
 | 2026-12-08 | A folder switch and the search write waiting sidecars, asking only on failure (XMP-008.24–.26, ADR 0092) |
+| 2026-12-08 | #276: the folder tree writes waiting sidecars on a switch and asks only on failure (.24, .26 implemented) |
