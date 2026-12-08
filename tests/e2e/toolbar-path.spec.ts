@@ -27,7 +27,7 @@ async function cullDatedFolder(page: Page): Promise<string> {
 	await page.reload()
 	await page.locator('.folders-screen').getByRole('button', { name: `Cull ${FOLDER}` }).click()
 	await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(2)
-	await expect(page.locator('[data-mark-done]')).toBeVisible()
+	await expect(page.locator('[data-mark-done]')).toBeAttached()
 	return root
 }
 
@@ -68,7 +68,7 @@ test.describe('on a touch phone', () => {
 	test.use({ hasTouch: true, isMobile: true })
 
 	// spec: GRID-001.30
-	test('takes at most two rows with Mark done shown, Filters, Select and More in view', async ({ page }, testInfo) => {
+	test('takes at most two rows with Filters, Select and More in view, Mark done in the More menu', async ({ page }, testInfo) => {
 		await page.setViewportSize(PHONE)
 		await cullDatedFolder(page)
 
@@ -76,6 +76,10 @@ test.describe('on a touch phone', () => {
 		for (const name of ['Filters', 'Select', 'More']) {
 			await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
 		}
+		// spec: BROWSE-001.13
+		await expect(page.locator('[data-mark-done]')).toBeHidden()
+		await page.getByRole('button', { name: 'More', exact: true }).click()
+		await expect(page.locator('[data-menu-mark-done]')).toBeVisible()
 		await page.screenshot({ path: testInfo.outputPath('toolbar-phone-390.png'), animations: 'disabled' })
 	})
 })

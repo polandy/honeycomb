@@ -129,6 +129,7 @@ defineExpose({ grid, filterBar })
 			@home="home.back"
 			@back="home.back"
 			@toggleTree="folderTree?.toggle()"
+			@openTree="folderTree?.openDrawer()"
 			@update:tileSize="cull.setTileSize"
 			@update:groupByFolder="groupByFolder = $event"
 			@update:fileNames="updateSettings({ showFileNames: $event })"

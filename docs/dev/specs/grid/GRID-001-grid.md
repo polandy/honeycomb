@@ -120,9 +120,8 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **Given** an open cull on a touch phone of 390 px or wider, also with *Mark done* shown
 - **When** the toolbar shows
 - **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
-  and ⋯ stay reachable; only the first row keeps room for the navigation toggle, so the second
-  holds the counter, *Mark done* as its icon and the buttons; the counter wraps before a button
-  leaves the row
+  and ⋯ stay reachable; only the first row keeps room for the navigation toggle; *Mark done* is
+  an entry of the ⋯ menu (BROWSE-001.13), and the counter wraps before a button leaves the row
 
 ### GRID-001.31 – Visible tiles load ahead of the background work
 
@@ -412,4 +411,5 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.34: the breadcrumb shows the folder's path, the middle parents shortening first (#259) |
 | 2026-12-08 | GRID-001.30: two rows on a 390 px touch phone with *Mark done* shown; only the first row keeps the toggle's room (#259) |
 | 2026-12-08 | Sections near the viewport and the next folder row of *Browse* (GRID-001.35–.36, ADR 0092) |
+| 2026-12-08 | GRID-001.30: *Mark done* moves into the ⋯ menu on a phone (BROWSE-001.13, #273) |
 | 2026-12-08 | GRID-001.36 shipped (B3) |

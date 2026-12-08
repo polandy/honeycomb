@@ -38,6 +38,8 @@ export interface BrowseTreeOptions {
 export function useBrowseTree(options: BrowseTreeOptions) {
 	const tree = computed(() => buildHierarchy(options.roots(), options.rows()))
 	const shown = ref(true)
+	/** Whether the tree shows as a drawer or bottom sheet below 1,000 px (BROWSE-001.6). */
+	const drawerOpen = ref(false)
 	/** The folder set the tree opens and what follows once it shows. */
 	let pending: { key: string, view: PageView, text: string } | null = null
 
@@ -93,8 +95,16 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		includeSubfolders,
 		/** Shows or hides the tree beside the grid. */
 		toggle: () => (shown.value = !shown.value),
-		/** Opens the folder chosen in the tree, keeping the view (BROWSE-001.3, .5). */
-		select: (path: string) => openAndLog(path, includeSubfolders.value, options.pageView()),
+		drawerOpen,
+		/** Opens the folder chosen in the tree, keeping the view, and closes the drawer (BROWSE-001.3, .5, .6). */
+		select(path: string) {
+			drawerOpen.value = false
+			openAndLog(path, includeSubfolders.value, options.pageView())
+		},
+		/** Shows the tree as a drawer or bottom sheet. */
+		openDrawer: () => (drawerOpen.value = true),
+		/** Closes the drawer without opening a folder. */
+		closeDrawer: () => (drawerOpen.value = false),
 		end,
 		/** Opens the next or previous folder in the view the page is in; false when there is none (BROWSE-003.5). */
 		async step(direction: 1 | -1): Promise<boolean> {

@@ -53,7 +53,7 @@ export interface CullContext {
 	/** Whether the cull was opened from *Folders*, going back to it (FOLDERS-007.14) and marking its folder done (FOLDERS-008.15). */
 	readonly home: { readonly fromList: Readonly<Ref<boolean>>, back(): void, readonly done: GridDone }
 	/** The folder tree beside the grid with the open folder's end and the step to its neighbour; absent where the page has none (BROWSE-001.1, BROWSE-003). */
-	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, readonly end: Readonly<Ref<FolderEnd | null>>, step(direction: 1 | -1): void }
+	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, openDrawer(): void, readonly end: Readonly<Ref<FolderEnd | null>>, step(direction: 1 | -1): void }
 	openLoupe(index: number): void
 	openSettings(): void
 	/** The open loupe: what it shows, paging, landing a compare in it and closing it. */
