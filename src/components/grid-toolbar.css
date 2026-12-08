@@ -13,6 +13,15 @@
 	container: grid-toolbar / inline-size;
 }
 
+/* Only the first row sits beside the navigation toggle, so a wrapped row keeps the full width (GRID-001.30). */
+.grid-toolbar:not(.grid-toolbar--immich) {
+	padding-inline-start: calc(2 * var(--default-grid-baseline));
+}
+
+.grid-toolbar:not(.grid-toolbar--immich) > .grid-toolbar__crumbs {
+	margin-inline-start: calc(var(--honeycomb-toggle-gutter) - 2 * var(--default-grid-baseline));
+}
+
 @media (pointer: fine) {
 	.grid-toolbar {
 		--default-clickable-area: 32px;
