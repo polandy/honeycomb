@@ -49,7 +49,7 @@ and the Nextcloud navigation choice are kept in the browser; whether the panel i
 the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 
 - **Browse and results (ADR 0092).** Past the last picture the loupe shows the end card of
-  BROWSE-003; this replaces the last-picture half of LOUPE-001.3 when it ships. Over search
+  BROWSE-003 when the open folder is one folder of the tree. Over search
   results the position reads "⟨i⟩ / ⟨n⟩ results", the subtitle names the photo's folder and
   *Show in folder* opens it (SEARCH-003).
 
@@ -72,8 +72,10 @@ the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 
 - **Given** the loupe shows a picture
 - **When** the user presses an arrow key, `Home` or `End`, or *Previous* or *Next*
-- **Then** it shows the previous, next, first or last picture; on the first or last picture the
-  key does nothing and the button towards the end is not shown
+- **Then** it shows the previous, next, first or last picture; on the first picture the key does
+  nothing and *Previous* is not shown; on the last picture Right Arrow shows the end card when the
+  open folder is one folder of the tree (LOUPE-001.37), else it does nothing, and *Next* is not
+  shown
 
 ### LOUPE-001.4 – Tap zones
 
@@ -220,6 +222,7 @@ IMAGES-001.
 | 2026-11-28 | .12 e2e asserts that paging shows the neighbour's loaded image unchanged, not the 100 ms on a wall clock |
 | 2026-11-29 | .29 the title row wraps and keeps the picture's name visible on a phone |
 | 2026-12-08 | End card past the last picture; the loupe over search results (LOUPE-001.37–.38, ADR 0092) |
+| 2026-12-08 | LOUPE-001.37 shipped; LOUPE-001.3 stops at the last picture only outside one folder of the tree (B3) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -396,7 +399,7 @@ IMAGES-001.
   missing member; a folder set without any RAW shows neither (GRID-001.28), and an Immich source
   neither
 
-### LOUPE-001.37 – Past the last picture the end card shows (gap)
+### LOUPE-001.37 – Past the last picture the end card shows
 
 - **Given** the loupe on the last picture of a folder with a next folder
 - **When** the user presses Right Arrow

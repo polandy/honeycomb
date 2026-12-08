@@ -133,7 +133,7 @@ export function gridStub() {
 					change()
 				},
 			})
-			return () => h('div', slots.default?.())
+			return () => h('div', [slots.default?.(), slots.end?.()])
 		},
 	})
 	return { component, calls }

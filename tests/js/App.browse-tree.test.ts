@@ -9,7 +9,10 @@ import { describe, expect, it, vi } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import BrowseTree from '../../src/components/BrowseTree.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
+import GridEndRow from '../../src/components/GridEndRow.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
+import PhotoGrid from '../../src/components/PhotoGrid.vue'
+import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import { statusRegion } from '../../src/shared/status-region.ts'
 import { ENTRIES, mountApp, NO_LIBRARY } from './app-cull.ts'
 import { row } from './logic/folder-fixtures.ts'
@@ -106,4 +109,54 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(BrowseTree).exists()).toBe(true)
 	})
+
+	// spec: BROWSE-003.4, BROWSE-003.5, KEYS-001.17, GRID-001.36
+	it('steps folders by Alt+Down and Alt+Up from the grid, and by the grid\'s end row', async () => {
+		const { wrapper, listed } = openApp()
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
+		await flushPromises()
+		expect(wrapper.findComponent(GridEndRow).props()).toMatchObject({ folder: 'Alps', next: 'Trip' })
+
+		altKey('ArrowDown')
+		await flushPromises()
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
+		expect(toolbar(wrapper).props('view').pageView).toBe('browse')
+		expect(wrapper.findComponent(GridEndRow).exists()).toBe(false)
+
+		altKey('ArrowDown')
+		altKey('ArrowUp')
+		await flushPromises()
+		wrapper.findComponent(GridEndRow).vm.$emit('next')
+		await flushPromises()
+		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip', '/Photos/Alps', '/Photos/Trip'])
+	})
+
+	// spec: BROWSE-003.2, BROWSE-003.5
+	it('opens the next folder at its first photo from the loupe\'s end card, and Alt+Up the previous at its last', async () => {
+		const { wrapper } = openApp()
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
+		await flushPromises()
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		const loupe = () => wrapper.findComponent(PhotoLoupe)
+		expect(loupe().props('folderEnd')).toEqual({ folder: 'Alps', next: 'Trip', decided: 0, total: loupe().props('pictures').length })
+
+		loupe().vm.$emit('nextFolder')
+		await flushPromises()
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
+		expect(loupe().props('index')).toBe(0)
+		expect(loupe().props('folderEnd')).toMatchObject({ folder: 'Trip', next: null })
+
+		altKey('ArrowUp')
+		await flushPromises()
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
+		expect(loupe().props('index')).toBe(loupe().props('pictures').length - 1)
+	})
 })
+
+/** Presses Alt with the key on the window, as the app listens. */
+function altKey(key: string) {
+	window.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true }))
+}

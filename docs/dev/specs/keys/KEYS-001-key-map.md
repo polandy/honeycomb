@@ -171,12 +171,12 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **When** the user presses `Esc` three times
 - **Then** the first closes the filter bar, the second stops the search, the third closes the search
 
-### KEYS-001.17 – Alt+Down and Alt+Up step folders (gap)
+### KEYS-001.17 – Alt+Down and Alt+Up step folders
 
 - **Given** the grid of a folder with a previous and a next folder
 - **When** the user presses `Alt+Down`, then `?`
 - **Then** the next folder opens, and the shortcut sheet lists "Previous folder" and "Next folder"
-  under *Navigation*
+  under *Views and photos*
 
 ### KEYS-001.18 – Caps Lock advances after a digit (gap)
 
@@ -199,3 +199,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-11-26 | `Shift+P` is *Pick this, reject the rest*, everywhere, instead of pick and advance; `Shift+K` goes (KEYS-001.13) |
 | 2026-12-05 | `Esc` closes an open filter bar before it leaves selection mode (KEYS-001.5) |
 | 2026-12-08 | `/` searches, `Esc` order with the search, `Alt+Up`/`Alt+Down`, `Caps Lock` with digits (KEYS-001.14–.18, ADR 0092) |
+| 2026-12-08 | KEYS-001.17 shipped; the folder keys stand under *Views and photos*, the sheet names Shift and Caps Lock as decide and advance (B3) |

@@ -40,8 +40,15 @@ describe('hotkey', () => {
 	it('jumps to the previous or next series with Alt+← and Alt+→, and leaves other Alt keys alone', () => {
 		expect(action(press('ArrowLeft', { altKey: true }))).toEqual({ kind: 'previous-series' })
 		expect(action(press('ArrowRight', { altKey: true }), VI)).toEqual({ kind: 'next-series' })
-		expect(action(press('ArrowUp', { altKey: true }))).toBeNull()
 		expect(action(press('ArrowLeft', { altKey: true, shiftKey: true }))).toBeNull()
+	})
+
+	// spec: KEYS-001.17
+	it('steps to the previous or next folder with Alt+↑ and Alt+↓, not with another modifier too', () => {
+		expect(action(press('ArrowUp', { altKey: true }))).toEqual({ kind: 'previous-folder' })
+		expect(action(press('ArrowDown', { altKey: true }), VI)).toEqual({ kind: 'next-folder' })
+		expect(action(press('ArrowDown', { altKey: true, ctrlKey: true }))).toBeNull()
+		expect(action(press('ArrowUp', { altKey: true, shiftKey: true }))).toBeNull()
 	})
 
 	// spec: GRID-004.3

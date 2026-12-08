@@ -16,9 +16,9 @@ describe('unofferedKeys', () => {
 })
 
 describe('immichHiddenKeys', () => {
-	// spec: IMMICH-003.25
-	it('leaves out what Immich does not offer and the keys of a toolbar and filter bar the Immich screen does not have', () => {
-		expect(immichHiddenKeys()).toEqual(new Set([...unofferedKeys(immichSource('andy-phone').capabilities), 'header', 'filter-bar', 'filters-off', 'vi-filter']))
+	// spec: IMMICH-003.25, BROWSE-003.5
+	it('leaves out what Immich does not offer, the keys of a toolbar and filter bar the Immich screen does not have and the folder steps', () => {
+		expect(immichHiddenKeys()).toEqual(new Set([...unofferedKeys(immichSource('andy-phone').capabilities), 'header', 'filter-bar', 'filters-off', 'vi-filter', 'previous-folder', 'next-folder']))
 	})
 })
 
