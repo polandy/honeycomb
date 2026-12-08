@@ -32,6 +32,8 @@ export interface PhotoLoupeProps {
 	capabilities?: SourceCapabilities
 	/** The place against the source's own total, for a source that pages (IMMICH-002.9). */
 	counter?: LoupeCounter | null
+	/** Whether the title row and filmstrip show the file kind; a source with its own badges turns it off (LOUPE-001.36). */
+	fileKinds?: boolean
 	decisionOf: (picture: Picture<SourceEntry>) => Decision
 	/** Whether the picture counts as decided, by its flag unless given (SERIES-005.14). */
 	decidedOf?: (picture: Picture<SourceEntry>) => boolean

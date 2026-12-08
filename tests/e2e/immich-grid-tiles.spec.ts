@@ -42,7 +42,7 @@ test.describe('the tiles and the failed page of an Immich grid', () => {
 			expect(await inTopLeft(pill, tile(page, n).locator('.photo-tile__photo'))).toBe(true)
 			await expect(tile(page, n)).toHaveAttribute('aria-label', new RegExp(`^PXL_E2E_000${n}, ${label}`))
 		}
-		await expect(main.locator('.photo-tile__pair')).toHaveCount(0)
+		await expect(main.locator('.photo-tile__kind')).toHaveCount(0)
 		expect(await tile(page, 2).locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
 		await tile(page, 4).locator('img').evaluate((image: HTMLImageElement) => image.decode())
 		await main.getByRole('grid').screenshot({ path: testInfo.outputPath('immich-tile-pills.png') })
