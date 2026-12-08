@@ -23,6 +23,7 @@ import { VIEW_PRESETS } from '../logic/browse-preset.ts'
 import { FILMSTRIP_THUMB } from '../logic/filmstrip.ts'
 import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tiers.ts'
 import { NO_SWIPES } from '../logic/loupe-gesture.ts'
+import { samePictures } from '../logic/loupe-pictures.ts'
 import { EVERYTHING } from '../logic/opened-source.ts'
 import { fileKind, hasRaw } from '../logic/pair-badge.ts'
 import { DIVIDER_WIDTH, FLAG_RAIL, INFO_PANEL } from '../logic/panel-width.ts'
@@ -109,7 +110,9 @@ watch(seriesHint.shown, (shown) => shown && overlays.wake())
 /** Whether the end card shows over the last photo (LOUPE-001.37). */
 const endShown = ref(false)
 // The folder's name, not the object: its counts update while the card shows.
-watch([() => props.index, () => props.pictures, () => props.folderEnd?.folder], () => void (endShown.value = false))
+watch([() => props.index, () => props.folderEnd?.folder], () => void (endShown.value = false))
+// The list is rebuilt on every recompute; only other pictures hide the card.
+watch(() => props.pictures, (after, before) => void (samePictures(before, after) || (endShown.value = false)))
 
 /** Shows the picture at `index` if there is one. */
 function go(index: number) {

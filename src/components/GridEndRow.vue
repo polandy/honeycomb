@@ -29,34 +29,39 @@ const emit = defineEmits<{
 </script>
 
 <template>
-	<div class="grid-end-row">
-		<span>{{ t('honeycomb', 'End of {folder}', { folder: props.folder }) }}</span>
-		<FolderEndDone
-			v-if="props.offer !== null"
-			:offer="props.offer"
-			:busy="props.busy"
-			:next="props.next !== null"
-			keys
-			@markDone="emit('markDone')"
-			@markDoneNext="emit('markDoneNext')"
-			@reopen="emit('reopen')" />
-		<NcButton
-			v-if="props.next !== null"
-			:variant="props.offer?.state === 'done' ? 'primary' : 'secondary'"
-			@click="emit('next')">
-			{{ t('honeycomb', 'Next folder: {folder} ›', { folder: props.next }) }}
-			<kbd>{{ keyCap('next-folder') }}</kbd>
-		</NcButton>
+	<div class="grid-end-row" role="row">
+		<div class="grid-end-row__cell" role="rowheader">
+			<span>{{ t('honeycomb', 'End of {folder}', { folder: props.folder }) }}</span>
+			<FolderEndDone
+				v-if="props.offer !== null"
+				:offer="props.offer"
+				:busy="props.busy"
+				:next="props.next !== null"
+				keys
+				@markDone="emit('markDone')"
+				@markDoneNext="emit('markDoneNext')"
+				@reopen="emit('reopen')" />
+			<NcButton
+				v-if="props.next !== null"
+				:variant="props.offer?.state === 'done' ? 'primary' : 'secondary'"
+				@click="emit('next')">
+				{{ t('honeycomb', 'Next folder: {folder} ›', { folder: props.next }) }}
+				<kbd>{{ keyCap('next-folder') }}</kbd>
+			</NcButton>
+		</div>
 	</div>
 </template>
 
 <style scoped>
-.grid-end-row {
+.grid-end-row__cell {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
 	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+.grid-end-row {
 	margin: calc(var(--default-grid-baseline) * 3) var(--default-grid-baseline);
 	padding: calc(var(--default-grid-baseline) * 3);
 	border: 1px dashed var(--color-border-dark);
