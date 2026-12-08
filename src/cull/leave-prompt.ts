@@ -2,11 +2,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { ref } from 'vue'
 
-/** Asks before an in-app leave of the cull while a save is pending; Cancel keeps the user in the cull (XMP-008.23). */
-export function useLeavePrompt(pending: () => number) {
+/** The writes a folder switch sends first: the flush and the count of failed writes so far. */
+export interface SwitchWrites {
+	flush(): Promise<void>
+	failures(): number
+}
+
+/** Writes that never wait, for a prompt that only leaves. */
+const NO_WRITES: SwitchWrites = { flush: async () => undefined, failures: () => 0 }
+
+/** Asks before an in-app leave of the cull while a save is pending, and before a folder switch whose writes failed; Cancel keeps the user where they are (XMP-008.23, .24, .26). */
+export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_WRITES) {
 	const asking = ref(false)
+	/** Whether the question follows a failed write rather than a pending one. */
+	const failed = ref(false)
 	let leave: (() => void) | null = null
 	let stay: (() => void) | null = null
+	let switches = 0
+
+	/** Asks before `go`; `onStay` runs on cancel. */
+	function ask(go: () => void, onStay: (() => void) | undefined, afterFailure: boolean) {
+		leave = go
+		stay = onStay ?? null
+		failed.value = afterFailure
+		asking.value = true
+	}
 
 	/** Runs `go` at once, or after the user confirmed while a save is pending; `onStay` runs on cancel. */
 	function request(go: () => void, onStay?: () => void) {
@@ -14,25 +34,41 @@ export function useLeavePrompt(pending: () => number) {
 			go()
 			return
 		}
-		leave = go
-		stay = onStay ?? null
-		asking.value = true
+		ask(go, onStay, false)
 	}
 
-	/**
-	 *
-	 */
+	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. */
+	async function switchFolder(go: () => void, onStay?: () => void) {
+		const switched = ++switches
+		if (pending() > 0) {
+			const before = writes.failures()
+			await writes.flush()
+			if (switched !== switches) {
+				return
+			}
+			if (writes.failures() > before) {
+				ask(go, onStay, true)
+				return
+			}
+		}
+		go()
+	}
+
+	/** Ends the question and hands back what it held. */
 	function close(): { leave: (() => void) | null, stay: (() => void) | null } {
 		const closed = { leave, stay }
 		leave = null
 		stay = null
 		asking.value = false
+		failed.value = false
 		return closed
 	}
 
 	return {
 		asking,
+		failed,
 		request,
+		switchFolder,
 		/** Leaves after the question. */
 		confirm: () => close().leave?.(),
 		/** Stays in the cull after the question. */

@@ -42,12 +42,17 @@ export interface FlagTakenBack {
 export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: SidecarWrites, state: CullWriteState) {
 	/** Whether the last write that answered was taken back, until the next one succeeds (XMP-008.22). */
 	const notSaved = shallowRef(false)
+	/** How many writes answered with a failure, so a folder switch sees those of its flush (XMP-008.26). */
+	const failures = shallowRef(0)
 	const decisionOf = (picture: Picture<ListingEntry>) => pictureDecision(picture, state.decisions.decided.value)
 
 	/** Saves the flags of the rows changed from `before` and writes their fields through with what they count, by the sign; a failed save, or a failed write of a field other than a flag, is taken back, to the server's state where it holds another (XMP-003.37, .38, .44, XMP-008.15, .17, STATS-001). */
 	function write(rows: readonly StoredDecision[], before: ReadonlyMap<PictureId, Decision>, sign: CountSign) {
 		let roundFailed = false
-		const answered = (failed: boolean) => (notSaved.value = roundFailed ||= failed)
+		const answered = (failed: boolean) => {
+			failures.value += failed ? 1 : 0
+			notSaved.value = roundFailed ||= failed
+		}
 		const fields = changedFields(rows, before)
 		const written = [...new Set(rows.flatMap(({ fileId }) => state.pictureOf(fileId) ?? []))].filter((picture) => state.writesThrough(picture))
 		const after = decisionsAt(state.decisions.decided.value, written.flatMap(memberIds))
@@ -71,7 +76,10 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 				const failedPictures = new Set(failed.map(({ picture }) => picture))
 				answered(failedPictures.size > 0)
 				takeBack(rowsOf(writtenRows, written.filter((picture) => failedPictures.has(picture))), before, sidecarFields)
-			}, (error: unknown) => logger.error('Could not write the sidecars; the photos show them as changed', { error }))
+			}, (error: unknown) => {
+				answered(true)
+				logger.error('Could not write the sidecars; the photos show them as changed', { error })
+			})
 		}
 	}
 
@@ -88,5 +96,5 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		}
 	}
 
-	return { write, notSaved: readonly(notSaved) }
+	return { write, notSaved: readonly(notSaved), failures: readonly(failures) }
 }

@@ -67,3 +67,123 @@ describe('useLeavePrompt', () => {
 		expect(go).toHaveBeenCalledTimes(1)
 	})
 })
+
+describe('useLeavePrompt: a folder switch', () => {
+	/** Writes that answer when the test says so, counting the failures among them. */
+	function writes(pending = 1) {
+		const state = { pending, failures: 0, flushes: 0 }
+		const waiting: (() => void)[] = []
+		const flush = () => {
+			state.flushes++
+			return new Promise<void>((resolve) => waiting.push(resolve))
+		}
+		/** Answers the writes, failed or not, and every flush that waits for them. */
+		const answer = (failed: boolean) => {
+			state.failures += failed ? 1 : 0
+			state.pending = 0
+			waiting.splice(0).forEach((resolve) => resolve())
+		}
+		const prompt = useLeavePrompt(() => state.pending, { flush, failures: () => state.failures })
+		return { state, prompt, answer }
+	}
+
+	// spec: XMP-008.24
+	it('switches at once and writes nothing while nothing waits', async () => {
+		const { state, prompt } = writes(0)
+		const go = vi.fn()
+
+		await prompt.switchFolder(go)
+
+		expect(go).toHaveBeenCalledTimes(1)
+		expect(state.flushes).toBe(0)
+		expect(prompt.asking.value).toBe(false)
+		expect(prompt.failed.value).toBe(false)
+	})
+
+	// spec: XMP-008.24
+	it('writes what waits first and switches once it answered, without asking', async () => {
+		const { state, prompt, answer } = writes()
+		const go = vi.fn()
+
+		const switched = prompt.switchFolder(go)
+		expect(state.flushes).toBe(1)
+		expect(go).not.toHaveBeenCalled()
+		answer(false)
+		await switched
+
+		expect(go).toHaveBeenCalledTimes(1)
+		expect(prompt.asking.value).toBe(false)
+	})
+
+	// spec: XMP-008.26
+	it('asks when a write of the flush failed, says so, and stays on Cancel', async () => {
+		const { prompt, answer } = writes()
+		const go = vi.fn()
+		const stay = vi.fn()
+
+		const switched = prompt.switchFolder(go, stay)
+		answer(true)
+		await switched
+		expect(prompt.asking.value).toBe(true)
+		expect(prompt.failed.value).toBe(true)
+		expect(go).not.toHaveBeenCalled()
+
+		prompt.cancel()
+		expect(stay).toHaveBeenCalledTimes(1)
+		expect(go).not.toHaveBeenCalled()
+		expect(prompt.failed.value).toBe(false)
+	})
+
+	// spec: XMP-008.26
+	it('switches on Leave after a failed write', async () => {
+		const { prompt, answer } = writes()
+		const go = vi.fn()
+
+		const switched = prompt.switchFolder(go)
+		answer(true)
+		await switched
+		prompt.confirm()
+
+		expect(go).toHaveBeenCalledTimes(1)
+		expect(prompt.asking.value).toBe(false)
+	})
+
+	// spec: XMP-008.26
+	it('does not ask for a failure that came before the switch', async () => {
+		const { state, prompt, answer } = writes()
+		state.failures = 2
+		const go = vi.fn()
+
+		const switched = prompt.switchFolder(go)
+		answer(false)
+		await switched
+
+		expect(go).toHaveBeenCalledTimes(1)
+		expect(prompt.asking.value).toBe(false)
+	})
+
+	// spec: XMP-008.26
+	it('opens only the last of two switches made while the writes answer', async () => {
+		const { prompt, answer } = writes()
+		const first = vi.fn()
+		const second = vi.fn()
+
+		const one = prompt.switchFolder(first)
+		const two = prompt.switchFolder(second)
+		answer(false)
+		await Promise.all([one, two])
+
+		expect(first).not.toHaveBeenCalled()
+		expect(second).toHaveBeenCalledTimes(1)
+	})
+
+	// spec: XMP-008.23
+	it('keeps the question of a leave without a failure', () => {
+		const { prompt } = writes()
+
+		prompt.request(vi.fn())
+
+		expect(prompt.asking.value).toBe(true)
+		expect(prompt.failed.value).toBe(false)
+	})
+})

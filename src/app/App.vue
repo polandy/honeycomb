@@ -184,10 +184,10 @@ const resume = useResume(recent.positions, { folderSet: () => folderSet.value, p
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
 jobs.register(moving.job)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
-const leavePrompt = useLeavePrompt(() => pendingWrites.value)
+const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
 const browsePosition = useBrowsePosition({ folderSet: () => folderSet.value, pageView: () => cull.pageView.value, hidden: () => home.shown.value, shown: shownFile, viewState: viewStateApi.loadViewState, save: (position) => viewStateApi.saveViewState({ browse_position: position }), schedule: props.schedule, onPageHide: props.onPageHide })
-const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: openFolderSetAnew, announce: statusRegion.announce, showFolders: home.back, ready: () => settingsSettled.value && (home.roots.value.length === 0 || home.state.value === 'failed' || (home.state.value === 'ready' && home.updating.value === null)), toast: toast.show, stored: browsePosition.stored, focusOf: browsePosition.focusOf, pictures: () => view.value, reveal: (index) => grid.value?.reveal(index), openLoupeAt: resume.resumeAt })
+const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, showFolders: () => leavePrompt.request(home.back), ready: () => settingsSettled.value && (home.roots.value.length === 0 || home.state.value === 'failed' || (home.state.value === 'ready' && home.updating.value === null)), toast: toast.show, stored: browsePosition.stored, focusOf: browsePosition.focusOf, pictures: () => view.value, reveal: (index) => grid.value?.reveal(index), openLoupeAt: resume.resumeAt })
 const rejects = useLibraryRejects(props.rejects, { toast: toast.show, toastError: toast.showError, refresh: home.refresh, permanentDelete: () => permanentDelete })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
@@ -254,6 +254,10 @@ function openRecent(position: ResumePosition) {
 function openFolderSetAnew(set: FolderSet) {
 	return source.openAt(set, null)
 }
+/** Opens another folder set once the waiting writes answered, asking only when one failed (XMP-008.24, .26). */
+function switchFolderSet(set: FolderSet) {
+	return leavePrompt.switchFolder(() => fireAndLog(openFolderSetAnew(set), 'Could not open the switched folder set'))
+}
 /** Shows or hides the file names above the grid's tiles (GRID-004.3). */
 const toggleFileNames = () => updateSettings({ showFileNames: !settings.value.showFileNames })
 /** Opens the delete dialog unless a photo of the selection is in flight of a move. */
@@ -307,7 +311,7 @@ useHotkeys(() => {
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
 		@openFolders="closePages(); leavePrompt.request(leaveToFolders)"
-		@openBrowse="closePages(); leavePrompt.request(browseTree.browse)"
+		@openBrowse="closePages(); browseTree.browse()"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
@@ -397,7 +401,11 @@ useHotkeys(() => {
 			:permanentDelete="permanentDelete"
 			:container="loupe !== null ? '.photo-loupe' : undefined"
 			:held="loupe !== null && !viewState.gestureGuideSeen.value" />
-		<LeaveCullDialog v-if="leavePrompt.asking.value" @cancel="leavePrompt.cancel" @confirm="leavePrompt.confirm" />
+		<LeaveCullDialog
+			v-if="leavePrompt.asking.value"
+			:failed="leavePrompt.failed.value"
+			@cancel="leavePrompt.cancel"
+			@confirm="leavePrompt.confirm" />
 		<CullFinished v-if="cullFinished.numbers.value !== null" :numbers="cullFinished.numbers.value" v-bind="finishedCard" />
 		<SeriesCompareScreen ref="seriesScreen" />
 		<SettingsDialog
