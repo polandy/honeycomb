@@ -41,12 +41,15 @@ The options:
 
 - A bulk delete keeps every file of one name in the trash bin, each restorable to its folder.
 - A request with many files of one name takes up to a second longer per extra such file.
-- Another request: `TrashNameSpacing` takes a lock named by user and file name while a delete
-  runs (`ILockingProvider`), and keeps the second the delete ended in for five seconds in the
-  distributed cache (`ICacheFactory`); a file of that name waits for the next second while either
-  exists. Nextcloud frees a request's locks when it ends and may stamp the trash copy later than
-  the request claimed, e.g. on a starved host, so locks keyed by the second protected only
-  requests that overlapped (amended 2026-12-06, review 2026-12-02 B7).
+- Another request: `TrashNameSpacing` takes a lock named by user while a delete runs
+  (`ILockingProvider`), waited for every 50 ms for at most 10 s, after which the file reports
+  `locked` (amended 2026-12-08, #284: per name, two requests' deletes raced on SQLite, a busy
+  release answered 500 and left a lock the other request waited for forever), and keeps the second
+  the delete ended in for five seconds in the distributed cache (`ICacheFactory`); a file of that
+  name waits for the next second while either exists. Nextcloud frees a request's locks when it ends
+  and may stamp the trash copy later than the request claimed, e.g. on a starved host, so locks
+  keyed by the second protected only requests that overlapped (amended 2026-12-06, review 2026-12-02
+  B7).
 - Not covered: a file of the same name trashed in the same second in Files, or by the replace of
   a move (MOVE-002); looking into the trash bin can be added behind `TrashNameSpacing` later.
 - An upstream fix (a free name instead of the unlink) would let `TrashNameSpacing` go.

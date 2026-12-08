@@ -12,6 +12,7 @@ use OCP\Lock\ILockingProvider;
 
 /** In-memory locks whose database answers "database is locked" to the first tries, as SQLite does while another request writes. */
 final class BusyDatabaseLocks implements ILockingProvider {
+	/** @param Exception::REASON_* $reason */
 	public function __construct(
 		public FakeLocks $locks = new FakeLocks(),
 		private int $busyAcquires = 0,
@@ -20,21 +21,12 @@ final class BusyDatabaseLocks implements ILockingProvider {
 	) {
 	}
 
-	/** A database error with `$reason`, as the server wraps a driver's. */
+	/**
+	 * A database error with `$reason`, as the server wraps a driver's.
+	 * @param Exception::REASON_* $reason
+	 */
 	public static function error(int $reason): Exception {
-		return new class('SQLSTATE[HY000]: General error: 5 database is locked', $reason) extends Exception {
-			public function __construct(
-				string $message,
-				private int $reason,
-			) {
-				parent::__construct($message);
-			}
-
-			#[\Override]
-			public function getReason(): ?int {
-				return $this->reason;
-			}
-		};
+		return new BusyDatabaseError($reason);
 	}
 
 	#[\Override]

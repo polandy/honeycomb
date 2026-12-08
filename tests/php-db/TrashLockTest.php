@@ -52,7 +52,7 @@ final class TrashLockTest extends DbTestCase {
 
 	/**
 	 * A request's own locks in the server's database.
-	 * @psalm-suppress UndefinedClass, MixedReturnStatement the server's own class, which the OCP stubs leave out
+	 * @psalm-suppress UndefinedClass, InvalidReturnType, InvalidReturnStatement the server's own class, which the OCP stubs leave out
 	 */
 	private function locks(): ILockingProvider {
 		return new \OC\Lock\DBLockingProvider($this->db, $this->time());
@@ -165,7 +165,7 @@ final class TrashLockTest extends DbTestCase {
 			}
 		})->trash('alice', 'IMG_0001.jpg', function () use ($other): string {
 			$other->exec('BEGIN IMMEDIATE');
-			return 'first';
+			return $this->delete('first')();
 		});
 
 		$this->assertSame('first', $result);

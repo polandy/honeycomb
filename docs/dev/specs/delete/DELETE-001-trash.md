@@ -42,7 +42,7 @@ sent. `result` is one of:
 | `notPermitted` | The user may not delete it |
 | `noTrashBin` | Its storage has no trash bin, so deleting it would be for good |
 | `tooLarge` | It is at least as large as the trash bin size, so deleting it would be for good |
-| `locked` | Locked by another request for the whole wait of DELETE-001.19 |
+| `locked` | Locked by another request for the whole wait of DELETE-001.19 or DELETE-001.25 |
 | `failed` | Any other storage error (`OCP\Files`), logged as a warning |
 | `decisionChanged` | Its picture's rows no longer say what `expect` asked |
 | `skipped` | Not tried, because another file of the picture failed |
@@ -256,6 +256,17 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
   no file is deleted for good; files the trash bin keeps are trashed as before. With
   `protect_originals` on too, DELETE-001.23 wins: `403` before anything
 
+### DELETE-001.25 – One user's trash deletes run one at a time
+
+- **Given** two requests that trash files of one user at once, e.g. a Stop that releases the held
+  requests together on SQLite
+- **When** both run
+- **Then** each move to the trash bin waits for the other request's to end, trying every 50 ms
+  for at most 10 s, and a database another connection keeps busy is waited out the same way; a
+  wait in vain reports the file `locked`, the request's later files try once without waiting, and
+  a lock the database would not free is logged; every request answers, never with a server error
+  (ADR 0037)
+
 ## Out of scope
 
 Choosing what to delete, the summary and the report: DELETE-002. Removing only RAWs: DELETE-003.
@@ -282,3 +293,4 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-05 | Protected originals refuse the trash (DELETE-001.23, ADR 0079) |
 | 2026-12-06 | An admin switch forbids permanent deletion (DELETE-001.24, review H30) |
 | 2026-12-06 | A lock per name while a delete runs and the second it ended in kept in the cache, as Nextcloud frees a request's locks when it ends (DELETE-001.22) |
+| 2026-12-08 | One user's trash deletes run one at a time with a bounded wait, so concurrent requests answer on SQLite (DELETE-001.25, #284) |
