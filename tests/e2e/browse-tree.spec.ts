@@ -12,6 +12,7 @@ import { logIn, occ, trackRequests } from './server.ts'
 const PHOTOS: Record<string, number> = { '2024/Iceland/Day 1': 2, '2024/Iceland/Day 2': 1, Jura: 1 }
 const ROOT = 'Library'
 // The reference devices from 1,000 px on, where the tree stands beside the grid (docs/dev/plan.md Reference devices).
+const PAUSE_AHEAD_MS = 1000
 const DEVICES = [{ name: 'desktop', width: 1440, height: 900 }, { name: 'ipad-mini-landscape', width: 1133, height: 744 }]
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -105,6 +106,48 @@ for (const device of DEVICES) {
 			await expect(tree.getByRole('treeitem', { selected: true })).toHaveText(/^Day 1/)
 			await expect(page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Cull' })).toHaveAttribute('aria-pressed', 'true')
 			await page.screenshot({ path: testInfo.outputPath(`cull-tree-${device.name}.png`) })
+		})
+
+		// spec: XMP-008.24, XMP-008.26
+		test('writes a waiting sidecar when the tree switches folders, and asks only when the write fails', async ({ page }, testInfo) => {
+			// Each device rates differently, so the second run still changes the picture the first one rated.
+			const rating = String(DEVICES.indexOf(device) + 2)
+			await page.clock.install()
+			await page.goto('/index.php/apps/honeycomb/')
+			await expect(page.getByRole('button', { name: 'More for Jura' })).toBeVisible()
+			await navigate(page, 'Browse')
+			const tree = page.getByRole('tree', { name: 'Folders' })
+			const grid = page.getByRole('grid', { name: 'Photos' })
+			const leave = page.getByRole('dialog', { name: 'Leave with unsaved decisions?' })
+			await expect(tree.getByRole('treeitem', { selected: true })).toHaveText(/^Day 1/)
+			// A paused clock holds each write until the switch flushes it, however slow the device.
+			const pageNow = await page.evaluate(() => performance.timeOrigin + performance.now())
+			await page.clock.pauseAt(pageNow + PAUSE_AHEAD_MS)
+
+			await grid.getByRole('gridcell').first().focus()
+			await page.keyboard.press(rating)
+			await expect(page.locator('#content-vue[data-writes-pending]')).toBeAttached()
+			const saved = page.waitForResponse((response) => response.url().endsWith('/api/v1/sidecars') && response.request().method() === 'PUT')
+			await tree.getByRole('treeitem', { name: /^Day 2/ }).click()
+			expect((await saved).status()).toBe(200)
+			await expect(tree.getByRole('treeitem', { selected: true })).toHaveText(/^Day 2/)
+			await expect(leave).toBeHidden()
+
+			await page.route('**/apps/honeycomb/api/v1/sidecars', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, body: '' }) : route.continue()))
+			await expect(page.getByRole('status').filter({ hasText: 'Day 2, 1 photo' })).toBeAttached()
+			await expect(grid.getByRole('gridcell')).toHaveCount(1)
+			await grid.getByRole('gridcell').first().focus()
+			await page.keyboard.press(rating)
+			await expect(page.locator('#content-vue[data-writes-pending]')).toBeAttached()
+			await tree.getByRole('treeitem', { name: /^Jura/ }).click()
+			// The click has flushed the write; a running clock lets the dialog finish its enter transition.
+			await page.clock.resume()
+			await expect(leave).toBeVisible()
+			await expect(leave).toContainText('Some decisions could not be saved and were taken back.')
+			await page.screenshot({ path: testInfo.outputPath(`switch-failed-${device.name}.png`), animations: 'disabled' })
+			await leave.getByRole('button', { name: 'Cancel' }).click()
+			await expect(leave).toBeHidden()
+			await expect(tree.getByRole('treeitem', { selected: true })).toHaveText(/^Day 2/)
 		})
 	})
 }
