@@ -138,6 +138,7 @@ describe('useSearch', () => {
 		flow.setScope('folder')
 
 		expect(flow.scope.value).toBe('folder')
+		expect(flow.folderName.value).toBe('2026')
 		expect(paths(flow)).toEqual(['/Photos/2026/2026-10-12 Dolomites'])
 	})
 
@@ -149,6 +150,7 @@ describe('useSearch', () => {
 		flow.setScope('folder')
 
 		expect(flow.folderScope.value).toBe(false)
+		expect(flow.folderName.value).toBeNull()
 		expect(flow.folders.value).toEqual([])
 	})
 

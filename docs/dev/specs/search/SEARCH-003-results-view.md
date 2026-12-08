@@ -15,7 +15,9 @@ every result opens and comes back to the same place.
 
 - **Layout.** While a search is open its results replace the grid; the folder tree stays. First
   the heading *Folders (n)* with up to 5 folder rows (name with the match marked, parent path,
-  photo count, *Open*), then *Show all* when there are more; then the heading *Photos (n)* with
+  photo count of its whole subtree, *Open*; a library root's parent reads *Library*), then
+  *Show all {n} folders* when there are more; with no matching folder the heading reads
+  *Folders (0)*; then the heading *Photos (n)* with
   the photo tiles grouped under one header per folder (name and path).
 - **Append only.** While the run is active new results are only appended: photo groups arrive in
   the folder order the endpoint walks, and nothing is re-sorted or inserted above the viewport.
@@ -28,7 +30,8 @@ every result opens and comes back to the same place.
   reads "7 / 52 results", the subtitle names the photo's folder path, and *Show in folder* opens
   that folder in *Browse* with the photo focused. Esc returns to the same tile. While the run is
   active the list grows at its end, the position's total with it.
-- **Opening a folder.** A folder row opens that folder in *Browse*. The toolbar then shows the
+- **Opening a folder.** A folder row opens that folder in *Browse*, with or without its
+  subfolders as the folder tree has it. The toolbar then shows the
   chip *← Results “⟨query⟩”*; the run, if active, continues and the chip shows it with "…".
   The chip or browser Back returns to the results at the same scroll position.
 - **Keys.** Down in the field moves the focus to the first result; Up on the first result returns
@@ -174,3 +177,4 @@ every result opens and comes back to the same place.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | The *Folders (n)* rows are implemented in the browser; the photo count is the subtree's, a root's parent reads *Library*, and an opened folder keeps the tree's subfolder choice. |

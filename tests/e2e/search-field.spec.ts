@@ -87,10 +87,12 @@ async function toolbarRows(toolbar: Locator): Promise<number> {
 	}, ROW_TOLERANCE_PX)
 }
 
-/** Neither the page nor the toolbar scrolls sideways. */
+/** Neither the page, the first toolbar row the field stands in, nor the search strip scrolls sideways. */
 async function expectNoOverflow(page: Page, width: number): Promise<void> {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth), 'page').toBeLessThanOrEqual(width)
-	expect(await page.locator('.grid-toolbar').evaluate((element) => element.scrollWidth - element.clientWidth), 'toolbar').toBeLessThanOrEqual(0)
+	for (const part of await page.locator('.grid-toolbar__row--folder, .search-strip').all()) {
+		expect(await part.evaluate((element) => element.scrollWidth - element.clientWidth), await part.getAttribute('class') ?? '').toBeLessThanOrEqual(0)
+	}
 }
 
 for (const device of WIDE) {
@@ -102,7 +104,7 @@ for (const device of WIDE) {
 			await openBrowse(page)
 			const requests = searchRequests(page)
 			const firstRow = page.locator('.grid-toolbar__row--folder')
-			const field = firstRow.getByRole('textbox', { name: 'Search folders and photos' })
+			const field = firstRow.getByRole('searchbox', { name: 'Search folders and photos' })
 			const results = page.getByRole('region', { name: 'Search results' })
 			await expect(field).toBeVisible()
 			await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeHidden()
@@ -126,7 +128,7 @@ for (const device of WIDE) {
 		// spec: SEARCH-001.4
 		test('keeps to the selected folder with This folder, and a found folder opens in Browse', async ({ page }) => {
 			await openBrowse(page)
-			const field = page.getByRole('textbox', { name: 'Search folders and photos' })
+			const field = page.getByRole('searchbox', { name: 'Search folders and photos' })
 			const results = page.getByRole('region', { name: 'Search results' })
 			await page.getByRole('tree', { name: 'Folders' }).getByRole('treeitem', { name: /^Iceland/ }).click()
 
@@ -145,7 +147,7 @@ for (const device of WIDE) {
 
 		test('closes the search by Clear search and shows the folder again', async ({ page }) => {
 			await openBrowse(page)
-			const field = page.getByRole('textbox', { name: 'Search folders and photos' })
+			const field = page.getByRole('searchbox', { name: 'Search folders and photos' })
 			await field.fill('day')
 			await expect(page.getByRole('region', { name: 'Search results' })).toBeVisible()
 
@@ -167,13 +169,13 @@ for (const device of TABLETS) {
 			await openBrowse(page)
 			const firstRow = page.locator('.grid-toolbar__row--folder')
 
-			await expect(firstRow.getByRole('textbox', { name: 'Search folders and photos' })).toBeInViewport({ ratio: 1 })
+			await expect(firstRow.getByRole('searchbox', { name: 'Search folders and photos' })).toBeInViewport({ ratio: 1 })
 			await expect(firstRow.getByRole('button', { name: 'Folders, current: Day 1' })).toBeVisible()
 			await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeHidden()
 			await expectNoOverflow(page, device.width)
 			await page.screenshot({ path: testInfo.outputPath(`search-field-${device.name}.png`) })
 
-			await firstRow.getByRole('textbox', { name: 'Search folders and photos' }).fill('ice')
+			await firstRow.getByRole('searchbox', { name: 'Search folders and photos' }).fill('ice')
 			await expect(page.getByRole('region', { name: 'Search results' }).getByRole('heading', { name: 'Folders (1)' })).toBeVisible()
 			await expectNoOverflow(page, device.width)
 			await page.screenshot({ path: testInfo.outputPath(`search-results-${device.name}.png`) })
@@ -189,7 +191,7 @@ for (const device of PHONES) {
 		test('turns the first toolbar row into the field by the magnifier, two rows at most', async ({ page }, testInfo) => {
 			await openBrowse(page)
 			const toolbar = page.locator('.grid-toolbar')
-			const field = page.getByRole('textbox', { name: 'Search folders and photos' })
+			const field = page.getByRole('searchbox', { name: 'Search folders and photos' })
 			await expect(field).toBeHidden()
 
 			await toolbar.getByRole('button', { name: 'Search', exact: true }).click()

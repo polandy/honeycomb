@@ -32,6 +32,8 @@ const props = defineProps<{
 	tasks: ToolbarTasks
 	/** The open folder's done status; null when the grid may not mark it (FOLDERS-008.19). */
 	done?: ToolbarDone | null
+	/** Whether the phone's search field takes the first row (SEARCH-001.2). */
+	searching?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -104,7 +106,7 @@ const setName = computed(() => {
 </script>
 
 <template>
-	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting }">
+	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting, 'grid-toolbar--searching': props.searching }">
 		<div class="grid-toolbar__row grid-toolbar__row--folder">
 			<nav class="grid-toolbar__crumbs" :class="{ 'grid-toolbar__crumbs--tree': props.folders.tree !== undefined }" :aria-label="t('honeycomb', 'Breadcrumb')">
 				<NcButton
@@ -166,6 +168,7 @@ const setName = computed(() => {
 				</button>
 				<span v-if="props.done?.at != null" data-done-badge class="grid-toolbar__done">{{ doneBadgeText(props.done.at) }}</span>
 			</nav>
+			<slot name="search" />
 			<NcButton
 				v-if="props.tasks.resumeOffered"
 				data-resume-offer

@@ -8,6 +8,7 @@ import { computed, ref, watch } from 'vue'
 import { buildHierarchy, findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
 import { firstFolder } from '../logic/library-tree.ts'
+import { useSearch } from '../search/search-flow.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { folderShownText } from './tree-text.ts'
 
@@ -99,6 +100,12 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 				open(first, false, 'browse')
 			}
 		},
+		/** The search over the tree's folders; a found folder opens in Browse (SEARCH-001). */
+		search: useSearch({
+			tree: () => tree.value,
+			selected: () => selected.value,
+			openFolder: (path) => open(path, includeSubfolders.value, 'browse'),
+		}),
 	}
 }
 

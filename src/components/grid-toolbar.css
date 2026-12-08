@@ -199,6 +199,16 @@
 	.grid-toolbar--selecting > .grid-toolbar__row--folder > :not(.grid-toolbar__crumbs) {
 		order: 2;
 	}
+
+	/* The open search field takes the first row alone (SEARCH-001.2). */
+	.grid-toolbar--searching > .grid-toolbar__row--folder > :not(.search-field) {
+		display: none;
+	}
+
+	/* The field keeps clear of the navigation toggle, as the crumbs do. */
+	.grid-toolbar--searching > .grid-toolbar__row--folder {
+		padding-inline-start: calc(var(--honeycomb-toggle-gutter) - 2 * var(--default-grid-baseline));
+	}
 }
 
 /* Below 900 px these move into the More menu (GridMoreMenu), and the breadcrumb keeps only the folder's name. */
