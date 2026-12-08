@@ -4,7 +4,7 @@ import type { RejectFile, RejectFolder, RejectPicture } from '../../../src/logic
 
 import { describe, expect, it } from 'vitest'
 import { PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
-import { canDeleteRejects, chooseFolders, confirmsTyped, needsTypedConfirm, PERMISSION_DELETE, pictureKey, rejectsInRows, rejectsRequest, rejectSummary, restoreRequest } from '../../../src/logic/library-rejects.ts'
+import { canDeleteRejects, chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, PERMISSION_DELETE, pictureKey, rejectsInRows, rejectsRequest, rejectSummary, restoredCount, restoreRequest } from '../../../src/logic/library-rejects.ts'
 import { row } from './folder-fixtures.ts'
 
 const MB = 1024 * 1024
@@ -152,5 +152,36 @@ describe('restoreRequest', () => {
 			[{ fileId: 4, result: 'decisionChanged' }, { fileId: 5, result: 'skipped' }],
 			[{ fileId: 6, result: 'trashed' }, { fileId: 7, result: 'failed' }],
 		])).toEqual([[1, 2], [6]])
+	})
+})
+
+describe('foldersInScope', () => {
+	const all = [folder(1, '/Photos/Trip', [single(1)]), folder(2, '/Photos/Trip/Day2', [single(2)]), folder(3, '/Photos/Trips', [single(3)]), folder(4, '/Archive/Old', [single(4)])]
+
+	// spec: DELETE-005.7
+	it('takes the folder alone, the level with the folders below it, or every folder', () => {
+		expect(foldersInScope(all, 'folder', '/Photos/Trip').map((each) => each.fileId)).toEqual([1])
+		expect(foldersInScope(all, 'level', '/Photos/Trip').map((each) => each.fileId)).toEqual([1, 2])
+		expect(foldersInScope(all, 'level', '/Photos').map((each) => each.fileId)).toEqual([1, 2, 3])
+		expect(foldersInScope(all, 'library', null).map((each) => each.fileId)).toEqual([1, 2, 3, 4])
+	})
+
+	// spec: DELETE-005.7
+	it('takes nothing for a scope without a path or with no folder in it', () => {
+		expect(foldersInScope(all, 'folder', null)).toEqual([])
+		expect(foldersInScope(all, 'level', '/Elsewhere')).toEqual([])
+		expect(foldersInScope([], 'library', null)).toEqual([])
+	})
+})
+
+describe('restoredCount', () => {
+	// spec: DELETE-005.19
+	it('counts the pictures whose every file came back', () => {
+		expect(restoredCount([
+			[{ fileId: 1, result: 'restored' }, { fileId: 2, result: 'restored' }],
+			[{ fileId: 3, result: 'restored' }, { fileId: 4, result: 'failed' }],
+			[{ fileId: 5, result: 'conflict' }],
+		])).toBe(1)
+		expect(restoredCount([])).toBe(0)
 	})
 })
