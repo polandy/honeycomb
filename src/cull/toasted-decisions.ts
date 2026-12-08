@@ -38,7 +38,7 @@ function rejects(step: CullStep): boolean {
 
 /** The cull's recording actions; each returns the step it recorded, whatever its kind, or null. */
 interface Decisions {
-	decide: (intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[]) => CullStep | null
+	decide: (intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[], deferred?: (step: CullStep | null) => void) => CullStep | null
 	pickRest: (picked: Picture<SourceEntry>, rest: readonly Picture<SourceEntry>[]) => CullStep | null
 	clearFlags: () => CullStep | null
 	reduceSeries: (plan: ReductionPlan<Picture<ListingEntry>>) => CullStep | null
@@ -59,7 +59,7 @@ export function useToastedDecisions(cull: Decisions, show: (message: string, act
 
 	/** Decides the pictures and says what changed, with Undo and the offer `offer` makes once they are decided. */
 	function decide(intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[], offer: () => ToastAction | null = () => null) {
-		toastChange(cull.decide(intent, chosen), offer)
+		toastChange(cull.decide(intent, chosen, (step) => toastChange(step, offer)), offer)
 	}
 
 	/** Picks one picture, rejects the rest and says so, with Undo. */
