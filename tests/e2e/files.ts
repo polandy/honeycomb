@@ -124,9 +124,9 @@ export async function trashEntry(page: Page, path: string): Promise<string> {
 	return entry as string
 }
 
-/** Whether the admin has a file at `path`. */
-export async function exists(page: Page, path: string): Promise<boolean> {
-	const response = await page.request.fetch(`/remote.php/dav/files/${ADMIN.username}/${path}`, { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: '0' }) })
+/** Whether `owner`, the admin by default, has a file at `path`. */
+export async function exists(page: Page, path: string, owner?: string): Promise<boolean> {
+	const response = await page.request.fetch(davUrl(path, owner), { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: '0' }) })
 	return response.status() !== 404
 }
 

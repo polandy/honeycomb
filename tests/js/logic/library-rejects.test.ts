@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { RejectFile, RejectFolder, RejectPicture } from '../../../src/logic/library-rejects.ts'
+
+import { describe, expect, it } from 'vitest'
+import { PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
+import { canDeleteRejects, chooseFolders, confirmsTyped, needsTypedConfirm, PERMISSION_DELETE, pictureKey, rejectsInRows, rejectsRequest, rejectSummary, restoreRequest } from '../../../src/logic/library-rejects.ts'
+import { row } from './folder-fixtures.ts'
+
+const MB = 1024 * 1024
+
+function file(fileId: number, name: string, size = MB): RejectFile {
+	return { fileId, name, size, etag: `etag-${fileId}` }
+}
+
+function pair(id: number, sidecar = false): RejectPicture {
+	return { members: [file(id, `IMG_${id}.CR2`, 4 * MB), file(id + 1, `IMG_${id}.JPG`)], sidecars: sidecar ? [file(id + 2, `IMG_${id}.CR2.xmp`, 0)] : [] }
+}
+
+function single(id: number): RejectPicture {
+	return { members: [file(id, `IMG_${id}.JPG`)], sidecars: [] }
+}
+
+function folder(fileId: number, path: string, pictures: RejectPicture[], overrides: Partial<RejectFolder> = {}): RejectFolder {
+	return { fileId, path, done: true, shared: false, writable: true, pictures, ...overrides }
+}
+
+describe('rejectsInRows', () => {
+	// spec: DELETE-005.1
+	it('counts the rejects of the rows and estimates their size per folder', () => {
+		const rows = [
+			row({ fileId: 1, photos: 100, bytes: 100 * 5 * MB, rejected: 20 }),
+			row({ fileId: 2, photos: 10, bytes: 10 * 2 * MB, rejected: 10 }),
+			row({ fileId: 3, rejected: 0 }),
+		]
+
+		expect(rejectsInRows(rows)).toEqual({ photos: 30, bytes: 20 * 5 * MB + 10 * 2 * MB, folders: 2 })
+	})
+
+	// spec: DELETE-005.1
+	it('counts nothing for no rows and a row without photos', () => {
+		expect(rejectsInRows([])).toEqual({ photos: 0, bytes: 0, folders: 0 })
+		expect(rejectsInRows([row({ photos: 0, bytes: 0, rejected: 0 })])).toEqual({ photos: 0, bytes: 0, folders: 0 })
+	})
+})
+
+describe('canDeleteRejects', () => {
+	// spec: DELETE-005.2
+	it('offers the delete for a folder with rejects the user may delete in', () => {
+		expect(canDeleteRejects(row({ rejected: 96, permissions: PERMISSION_UPDATE | PERMISSION_DELETE }))).toBe(true)
+		expect(canDeleteRejects(row({ rejected: 0, permissions: PERMISSION_UPDATE | PERMISSION_DELETE }))).toBe(false)
+		expect(canDeleteRejects(row({ rejected: 96, permissions: PERMISSION_UPDATE }))).toBe(false)
+	})
+})
+
+describe('chooseFolders', () => {
+	const folders = [
+		folder(1, '/Photos/A', [single(10)]),
+		folder(2, '/Photos/B', [single(20), single(21)], { shared: true }),
+		folder(3, '/Photos/C', [single(30)], { writable: false, shared: true }),
+		folder(4, '/Photos/D', [single(40)], { done: false }),
+	]
+
+	// spec: DELETE-005.7
+	it('leaves out read-only folders always and shared ones by default', () => {
+		expect(chooseFolders(folders, { includeShared: false, onlyDone: false })).toEqual({
+			chosen: [folders[0], folders[3]],
+			left: [{ path: '/Photos/B', why: 'shared', photos: 2 }, { path: '/Photos/C', why: 'readOnly', photos: 1 }],
+		})
+	})
+
+	// spec: DELETE-005.7
+	it('takes shared folders when asked and leaves out the folders not done with only done on', () => {
+		expect(chooseFolders(folders, { includeShared: true, onlyDone: true })).toEqual({
+			chosen: [folders[0], folders[1]],
+			left: [{ path: '/Photos/C', why: 'readOnly', photos: 1 }, { path: '/Photos/D', why: 'notDone', photos: 1 }],
+		})
+	})
+
+	// spec: DELETE-005.7
+	it('chooses nothing from no folders', () => {
+		expect(chooseFolders([], { includeShared: false, onlyDone: false })).toEqual({ chosen: [], left: [] })
+	})
+})
+
+describe('rejectSummary', () => {
+	// spec: DELETE-005.9
+	it('counts photos, files, bytes, pairs, singles and sidecars of what is not rescued', () => {
+		const folders = [
+			folder(1, '/Photos/A', [pair(100, true), pair(110, true), pair(120, true), single(130)]),
+			folder(2, '/Photos/B', [pair(200, true), pair(210, true), pair(220), single(230), single(240)]),
+			folder(3, '/Photos/C', [single(300), single(310)]),
+		]
+
+		const summary = rejectSummary(folders, new Set([pictureKey(single(310))]))
+
+		expect(summary).toEqual({
+			photos: 10,
+			files: 21,
+			bytes: 6 * 5 * MB + 4 * MB,
+			pairs: 6,
+			singles: 4,
+			sidecars: 5,
+			folders: [{ path: '/Photos/A', photos: 4 }, { path: '/Photos/B', photos: 5 }, { path: '/Photos/C', photos: 1 }],
+		})
+	})
+
+	// spec: DELETE-005.8
+	it('drops a folder whose every picture is rescued, and counts nothing for nothing', () => {
+		expect(rejectSummary([folder(1, '/Photos/A', [single(10)])], new Set([10])).folders).toEqual([])
+		expect(rejectSummary([], new Set())).toEqual({ photos: 0, files: 0, bytes: 0, pairs: 0, singles: 0, sidecars: 0, folders: [] })
+	})
+})
+
+describe('typed confirmation', () => {
+	// spec: DELETE-005.10
+	it('asks for the typed word for the whole library or more than 1,000 photos', () => {
+		expect(needsTypedConfirm('library', 1)).toBe(true)
+		expect(needsTypedConfirm('level', 1001)).toBe(true)
+		expect(needsTypedConfirm('level', 1000)).toBe(false)
+		expect(needsTypedConfirm('folder', 12)).toBe(false)
+	})
+
+	// spec: DELETE-005.10
+	it('accepts only the word delete', () => {
+		expect(confirmsTyped('delete')).toBe(true)
+		expect(confirmsTyped('  delete ')).toBe(true)
+		expect(confirmsTyped('Delete')).toBe(false)
+		expect(confirmsTyped('')).toBe(false)
+		expect(confirmsTyped('deleted')).toBe(false)
+	})
+})
+
+describe('rejectsRequest', () => {
+	// spec: DELETE-005.11
+	it('sends every picture whole with its sidecars, without the rescued ones, permanent where confirmed', () => {
+		const folders = [folder(1, '/Photos/A', [pair(100, true), single(130)]), folder(2, '/Photos/B', [single(200)])]
+
+		expect(rejectsRequest(folders, new Set([130]), new Set([200]))).toEqual([
+			[{ fileId: 100, etag: 'etag-100' }, { fileId: 101, etag: 'etag-101' }, { fileId: 102, etag: 'etag-102' }],
+			[{ fileId: 200, etag: 'etag-200', permanent: true }],
+		])
+	})
+})
+
+describe('restoreRequest', () => {
+	// spec: DELETE-005.19
+	it('restores the files each picture moved to the trash bin, and no picture without one', () => {
+		expect(restoreRequest([
+			[{ fileId: 1, result: 'trashed' }, { fileId: 2, result: 'trashed' }],
+			[{ fileId: 3, result: 'deleted' }],
+			[{ fileId: 4, result: 'decisionChanged' }, { fileId: 5, result: 'skipped' }],
+			[{ fileId: 6, result: 'trashed' }, { fileId: 7, result: 'failed' }],
+		])).toEqual([[1, 2], [6]])
+	})
+})

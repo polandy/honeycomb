@@ -32,11 +32,11 @@ only in an XMP sidecar are not part of it, and the scope step says so. Immich is
 
 ### DELETE-005.1 – The progress card names the rejects and offers the delete
 
-- **Given** the *Library* screen shows a level whose folders hold 812 rejected photos of 31.4 GB in
-  4 folders
+- **Given** the *Library* screen shows a level whose 4 folders hold 812 rejected photos
 - **When** the card renders
-- **Then** it shows `812 rejected photos · 31.4 GB in 4 folders` and a *Delete rejected…* button;
-  with no rejected photo in the level it shows `No rejected photos here.` and no button
+- **Then** it shows `812 rejected photos · about 31.4 GB in 4 folders` and a *Delete rejected…*
+  button, the size estimated per folder from its bytes per photo (the summary shows the exact
+  size); with no rejected photo in the level it shows `No rejected photos here.` and no button
 
 ### DELETE-005.2 – A folder row's menu deletes the folder's rejects
 
