@@ -70,11 +70,11 @@ test('asks before the Library link leaves a cull with a pending save, Cancel sta
 	await expect(dialog).toBeVisible()
 	await dialog.getByRole('button', { name: 'Cancel' }).click()
 	await expect(dialog).toBeHidden()
-	expect(page.url()).toContain('#/browse/')
+	expect(page.url()).toContain('#cull=')
 
 	release()
 	await expect(page.locator('#content-vue[data-settled]:not([data-writes-pending])')).toBeAttached()
 	await openLibrary()
 	await expect(dialog).toBeHidden()
-	expect(page.url()).not.toContain('#/browse/')
+	expect(page.url()).not.toContain('#cull=')
 })
