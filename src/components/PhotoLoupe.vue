@@ -108,7 +108,8 @@ watch(seriesHint.shown, (shown) => shown && overlays.wake())
 
 /** Whether the end card shows over the last photo (LOUPE-001.37). */
 const endShown = ref(false)
-watch(() => [props.index, props.pictures, props.folderEnd], () => void (endShown.value = false))
+// The folder's name, not the object: its counts update while the card shows.
+watch([() => props.index, () => props.pictures, () => props.folderEnd?.folder], () => void (endShown.value = false))
 
 /** Shows the picture at `index` if there is one. */
 function go(index: number) {
