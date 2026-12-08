@@ -103,6 +103,7 @@
 5 21.0 tests/e2e/phone-layout.spec.ts
 4 10.0 tests/e2e/folder-picker-large.spec.ts
 4 5.0 tests/e2e/client-errors.spec.ts
+4 12.0 tests/e2e/toolbar-path.spec.ts
 2 6.0 tests/e2e/first-use-dialogs.spec.ts
 3 90.0 tests/e2e/dirty-library.spec.ts
 1 5.0 tests/e2e/save-state.spec.ts

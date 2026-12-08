@@ -184,6 +184,16 @@ continues on another, and *Recent* can list the last folder sets with their prog
   after a timeout *Could not open {name}: the server did not answer within 30 s.*, and its
   *Try again* lists the folder set again and opens it
 
+### DECISIONS-002.20 – An address pasted into the open page opens its cull
+
+- **Given** the app page open, with the folders list, the picker or another folder set's cull
+- **When** the address changes to one that names a valid folder set, e.g. a pasted link or the
+  back button
+- **Then** that folder set is listed and opened as on a reload (DECISIONS-002.17), at the named
+  picture when one is named; with a save pending it asks first as XMP-008.23 does, and *Cancel*
+  puts the open cull's address back; an address that names the open folder set, or a malformed
+  one, opens nothing
+
 ## Out of scope
 
 The progress of the open cull (GRID-002).
@@ -204,3 +214,4 @@ The progress of the open cull (GRID-002).
 | 2026-11-21 | The address of a reload carries a format version; an unknown one is ignored (DECISIONS-002.17, #187 H7) |
 | 2026-11-21 | A listing that fails or does not answer within 30 s offers *Try again* (DECISIONS-002.19, E23/U7) |
 | 2026-12-03 | The offer is a toolbar button instead of a toast (DECISIONS-002.7, .14, review U1) |
+| 2026-12-08 | An address pasted into the open page opens its cull (DECISIONS-002.20, #259) |

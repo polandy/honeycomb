@@ -72,6 +72,7 @@ import { useRestOffer } from '../series/rest-offer.ts'
 import { useSeriesCompare } from '../series/series-compare.ts'
 import { useSettings } from '../settings/settings-flow.ts'
 import { readOnce, useViewState } from '../settings/view-state-flow.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { freshCheck } from '../shared/fresh-check-run.ts'
 import { useHotkeys } from '../shared/hotkeys-flow.ts'
 import { useJobs } from '../shared/jobs.ts'
@@ -201,12 +202,15 @@ const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.
 }, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
 watch(folderSet, closePages)
 const { openFolderSet } = source
+/** Puts the open cull's address back after the user stayed. */
+const putAddressBack = () => props.location.write(locationHash(home.shown.value ? null : folderSet.value, shownFile()))
 useCullBack({
 	listen: props.onHashChange,
 	hash: () => props.location.read(),
-	open: () => folderSet.value !== null && !home.shown.value,
+	current: () => (home.shown.value ? null : folderSet.value),
 	leave: (stay) => leavePrompt.request(home.back, stay),
-	stay: () => props.location.write(locationHash(folderSet.value, shownFile())),
+	stay: putAddressBack,
+	enter: (named) => leavePrompt.request(() => fireAndLog(source.openAt(named.folderSet, named.fileId), 'Could not open the cull of the changed address'), putAddressBack),
 })
 /** Lists the open folder set again (DECISIONS-002.18). */
 function reloadFolder() {
@@ -360,6 +364,7 @@ useHotkeys(() => {
 			:listEntries="props.listEntries"
 			:roots="settings.libraryRoots"
 			:includeSubfolders="settings.foldersIncludeSubfolders"
+			:originalsProtected="originalsProtected"
 			:pairing="cull.pairing.value"
 			:recent="recent.items.value"
 			@confirm="openFolderSet"

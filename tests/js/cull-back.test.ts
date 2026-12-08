@@ -5,6 +5,7 @@ import { useCullBack } from '../../src/cull/cull-back.ts'
 import { locationHash } from '../../src/logic/cull-location.ts'
 
 const SET = { paths: ['/Trip'], subfolders: false }
+const OTHER = { paths: ['/Home', '/Party'], subfolders: true }
 
 function setup(open: boolean) {
 	let hash = locationHash(SET, null)
@@ -12,11 +13,12 @@ function setup(open: boolean) {
 	const stop = vi.fn()
 	const leave = vi.fn()
 	const stay = vi.fn()
+	const enter = vi.fn()
 	useCullBack({ listen: (run) => {
 		fire = run
 		return stop
-	}, hash: () => hash, open: () => open, leave, stay })
-	return { leave, stay, stop, back: (to: string) => {
+	}, hash: () => hash, current: () => (open ? SET : null), leave, stay, enter })
+	return { leave, stay, stop, enter, back: (to: string) => {
 		hash = to
 		fire()
 	} }
@@ -51,5 +53,36 @@ describe('useCullBack', () => {
 
 		expect(named.leave).not.toHaveBeenCalled()
 		expect(closed.leave).not.toHaveBeenCalled()
+	})
+
+	// spec: DECISIONS-002.20
+	it('opens the cull a pasted address names when none is open', () => {
+		const { enter, leave, back } = setup(false)
+
+		back(locationHash(OTHER, 7))
+
+		expect(enter).toHaveBeenCalledWith({ folderSet: OTHER, fileId: 7 })
+		expect(leave).not.toHaveBeenCalled()
+	})
+
+	// spec: DECISIONS-002.20
+	it('opens the cull a pasted address names instead of another open one', () => {
+		const { enter, back } = setup(true)
+
+		back(locationHash(OTHER, null))
+
+		expect(enter).toHaveBeenCalledWith({ folderSet: OTHER, fileId: null })
+	})
+
+	// spec: DECISIONS-002.20
+	it('opens nothing for the open folder set written another way, or a malformed address', () => {
+		const same = setup(true)
+		same.back(locationHash({ paths: ['/Trip'], subfolders: false, excluded: [] }, 5))
+		const malformed = setup(false)
+		malformed.back('#cull=%7Bbroken')
+
+		expect(same.enter).not.toHaveBeenCalled()
+		expect(malformed.enter).not.toHaveBeenCalled()
+		expect(malformed.leave).not.toHaveBeenCalled()
 	})
 })
