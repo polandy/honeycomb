@@ -15,8 +15,8 @@ in the series compare). Press `Ctrl+/` at any time to see this list in the app.
 | `P` | **Pick** the photo. Press it again to unflag. |
 | `X` | **Reject** the photo. Press it again to unflag. |
 | `U` | **Unflag** the photo. |
-| `Shift+X`, `Shift+U` | The same, then go to the next photo. |
-| `Caps Lock` | Auto-advance: with it on, every flag or rating goes to the next photo. |
+| `Shift+X`, `Shift+U` | Reject or unflag, then go to the next photo. `Shift+P` keeps its own meaning (see *Series*). |
+| `Caps Lock` | With it on, every flag, rating or colour label key also goes to the next photo, in *Browse* and *Cull* alike. |
 | `` ` `` (backtick) | Toggle **Picked**. |
 | `0`–`5` | Set the rating. `0` clears it. |
 | `Shift+0`–`Shift+5` | Set the rating, then go to the next photo. |
@@ -35,6 +35,7 @@ every screen; each button's tooltip names its key.
 | `←` `→` `↑` `↓` | Grid and series compare: move the focus, `↑` `↓` by a row. Loupe and series viewer: switch to the previous or next photo. |
 | `Home` and `End` | Go to the first or last photo. |
 | `Alt+←` and `Alt+→` | Grid: move the focus to the first photo of the previous or next series. |
+| `Alt+↑` and `Alt+↓` | Open the previous or next folder in the folder tree's order, skipping folders without photos of their own. In the loupe the next folder opens at its first photo, the previous at its last. |
 | `Enter` | Open the focused photo in the loupe. In the series compare: view the active photo full screen. |
 | `G` | Back to the grid. |
 | `E` | Open the loupe. |

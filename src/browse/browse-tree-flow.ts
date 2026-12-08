@@ -12,11 +12,20 @@ import type { PictureId } from '../logic/picture-id.ts'
 import { computed, nextTick, ref, watch } from 'vue'
 import { buildHierarchy, findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
-import { firstFolder } from '../logic/library-tree.ts'
+import { firstFolder, neighbourFolder } from '../logic/library-tree.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { isSectioned } from '../logic/subtree-sections.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { folderGoneText, folderShownText, lastFolderGoneText } from './tree-text.ts'
+
+/** The log text when a folder does not open. */
+export const FOLDER_NOT_OPENED = 'Could not open the folder'
+
+/** The open folder and the next one for the end card; `next` null after the library's last folder (BROWSE-003). */
+export interface FolderEnd {
+	readonly folder: string
+	readonly next: string | null
+}
 
 /** What the Browse folder tree reads from the app and asks of it. */
 export interface BrowseTreeOptions {
@@ -27,8 +36,8 @@ export interface BrowseTreeOptions {
 	folderSet(): FolderSet | null
 	pageView(): PageView
 	setPageView(view: PageView): void
-	/** Opens a folder set at the start of its grid; it resets the view to *Cull*. */
-	openSet(set: FolderSet): Promise<void>
+	/** Opens a folder set at the start of its grid, resetting the view to *Cull*; false when the switch asked instead. */
+	openSet(set: FolderSet): Promise<boolean>
 	/** Announces in the page's polite status region. */
 	announce(text: string): void
 	/** Shows *Folders*, for *Browse* while the tree holds no folder. */
@@ -47,8 +56,8 @@ export interface BrowseTreeOptions {
 	openLoupeAt(fileId: PictureId): void
 	/** How RAW and JPEG pair, which decides whether a large subtree lists by section. */
 	folderMode(): FolderMode
-	/** Opens a subtree over the picture limit by section (BROWSE-005). */
-	openSections(node: FolderNode): void
+	/** Opens a subtree over the picture limit by section (BROWSE-005); false when the switch asked instead. */
+	openSections(node: FolderNode): Promise<boolean>
 }
 
 /** The photo to show once the folder opens: focused in the grid or in the loupe. */
@@ -74,20 +83,30 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	})
 	const includeSubfolders = computed(() => options.folderSet()?.subfolders ?? false)
 
-	/** Opens the folder at `path` in `view`, with or without its subfolders. */
-	function open(path: string, subfolders: boolean, view: PageView, photo: PendingPhoto | null = null) {
+	/** Opens the folder at `path` in `view`, with or without its subfolders; false when the tree does not hold it or the switch asked instead. */
+	async function open(path: string, subfolders: boolean, view: PageView, photo: PendingPhoto | null = null): Promise<boolean> {
 		const node = findLevel(tree.value, path)
 		if (node === null) {
-			return
+			return false
 		}
 		const set = { paths: [path], subfolders }
 		pending = { key: folderSetKey(set), view, text: folderShownText(node.name, scopeSums(node, subfolders).photos), photo }
-		if (isSectioned(node, subfolders, options.folderMode())) {
-			options.openSections(node)
-		} else {
-			fireAndLog(options.openSet(set), 'Could not open the folder')
-		}
+		return isSectioned(node, subfolders, options.folderMode()) ? options.openSections(node) : options.openSet(set)
 	}
+
+	/** Opens the folder and logs a failure, for a caller that waits for nothing. */
+	const openAndLog = (path: string, subfolders: boolean, view: PageView, photo: PendingPhoto | null = null) => fireAndLog(open(path, subfolders, view, photo), FOLDER_NOT_OPENED)
+
+	/** The next (`1`) or previous (`-1`) folder of the selected one, null without either. */
+	const neighbour = (direction: 1 | -1) => (selected.value === null ? null : neighbourFolder(tree.value, selected.value, includeSubfolders.value, direction))
+
+	const end = computed<FolderEnd | null>(() => {
+		if (selected.value === null) {
+			return null
+		}
+		const next = neighbour(1)
+		return { folder: findLevel(tree.value, selected.value)!.name, next: next === null ? null : findLevel(tree.value, next)!.name }
+	})
 
 	// The open resets the view; the one the page was in goes back on once the folder shows.
 	watch(options.folderSet, (set) => {
@@ -139,7 +158,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		if (gone !== null) {
 			options.toast(gone)
 		}
-		open(first, false, 'browse')
+		openAndLog(first, false, 'browse')
 	}
 
 	/** Opens the Browse position's folder with its photo focused (BROWSE-004.1, .3, .4). */
@@ -150,7 +169,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		} else if (findLevel(tree.value, position.path) === null) {
 			openFirst(lastFolderGoneText())
 		} else {
-			open(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
+			openAndLog(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
 		}
 	}
 
@@ -163,7 +182,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 			openFirst(folderGoneText())
 		} else {
 			const fileId = address.fileId ?? options.focusOf(address.path)
-			open(address.path, address.subfolders, address.view, fileId === null ? null : { fileId, loupe: address.fileId !== null })
+			openAndLog(address.path, address.subfolders, address.view, fileId === null ? null : { fileId, loupe: address.fileId !== null })
 		}
 	}
 
@@ -178,16 +197,22 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		/** Opens the folder chosen in the tree, keeping the view, and closes the drawer (BROWSE-001.3, .5, .6). */
 		select(path: string) {
 			drawerOpen.value = false
-			open(path, includeSubfolders.value, options.pageView())
+			openAndLog(path, includeSubfolders.value, options.pageView())
 		},
 		/** Shows the tree as a drawer or bottom sheet. */
 		openDrawer: () => (drawerOpen.value = true),
 		/** Closes the drawer without opening a folder. */
 		closeDrawer: () => (drawerOpen.value = false),
+		end,
+		/** Opens the next or previous folder in the view the page is in; false when there is none (BROWSE-003.5). */
+		async step(direction: 1 | -1): Promise<boolean> {
+			const path = neighbour(direction)
+			return path !== null && open(path, includeSubfolders.value, options.pageView())
+		},
 		/** Opens the selected folder again with or without its subfolders. */
 		setIncludeSubfolders(on: boolean) {
 			if (selected.value !== null) {
-				open(selected.value, on, options.pageView())
+				openAndLog(selected.value, on, options.pageView())
 			}
 		},
 		openAddress,

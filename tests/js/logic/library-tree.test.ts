@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { buildHierarchy, scopeSums } from '../../../src/logic/folder-hierarchy.ts'
-import { firstFolder, libraryTreeRows, pathsToOpen, treeMark, treeTops } from '../../../src/logic/library-tree.ts'
+import { firstFolder, libraryTreeRows, neighbourFolder, pathsToOpen, treeMark, treeTops } from '../../../src/logic/library-tree.ts'
 import { doneRow, row } from './folder-fixtures.ts'
 
 /** /Photos without photos of its own: 2025 (done, 3 new), 2026 with A and B, then C. */
@@ -94,5 +94,38 @@ describe('firstFolder', () => {
 
 	it('is null without photos', () => {
 		expect(firstFolder(buildHierarchy(['/Photos'], []))).toBeNull()
+	})
+})
+
+describe('neighbourFolder', () => {
+	// spec: BROWSE-003.7
+	it('steps to the next and previous folder in tree order, skipping folders without photos of their own', () => {
+		expect(neighbourFolder(TREE, '/Photos/2025', false, 1)).toBe('/Photos/2026/A')
+		expect(neighbourFolder(TREE, '/Photos/2026/A', false, 1)).toBe('/Photos/2026/B')
+		expect(neighbourFolder(TREE, '/Photos/2026/A', false, -1)).toBe('/Photos/2025')
+		expect(neighbourFolder(TREE, '/Photos/C', false, -1)).toBe('/Photos/2026/B')
+	})
+
+	// spec: BROWSE-003.6
+	it('has no next folder after the last and no previous before the first', () => {
+		expect(neighbourFolder(TREE, '/Photos/C', false, 1)).toBeNull()
+		expect(neighbourFolder(TREE, '/Photos/2025', false, -1)).toBeNull()
+	})
+
+	it('steps past the whole subtree when the subfolders are included', () => {
+		const own = buildHierarchy(['/Photos'], [row({ path: '/Photos/a' }), row({ fileId: 2, path: '/Photos/a/b' }), row({ fileId: 3, path: '/Photos/c' })])
+		expect(neighbourFolder(own, '/Photos/a', true, 1)).toBe('/Photos/c')
+		expect(neighbourFolder(own, '/Photos/a', false, 1)).toBe('/Photos/a/b')
+		expect(neighbourFolder(TREE, '/Photos/2026', true, 1)).toBe('/Photos/C')
+		expect(neighbourFolder(TREE, '/Photos/2026', true, -1)).toBe('/Photos/2025')
+	})
+
+	it('steps from a folder without photos of its own to the first folder below it', () => {
+		expect(neighbourFolder(TREE, '/Photos/2026', false, 1)).toBe('/Photos/2026/A')
+	})
+
+	it('is null for a folder the tree does not hold', () => {
+		expect(neighbourFolder(TREE, '/Elsewhere', false, 1)).toBeNull()
+		expect(neighbourFolder([], '/Photos/a', false, -1)).toBeNull()
 	})
 })

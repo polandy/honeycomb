@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { InjectionKey, Ref } from 'vue'
+import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { SubtreeSectionsFlow } from '../browse/subtree-sections-flow.ts'
 import type { GridDone } from '../folders/grid-done-flow.ts'
 import type { useResume } from '../folders/resume.ts'
@@ -53,8 +54,8 @@ export interface CullContext {
 	readonly headerShown: Ref<boolean>
 	/** Whether the cull was opened from *Folders*, going back to it (FOLDERS-007.14) and marking its folder done (FOLDERS-008.15). */
 	readonly home: { readonly fromList: Readonly<Ref<boolean>>, back(): void, readonly done: GridDone }
-	/** The folder tree beside the grid, absent where the page has none (BROWSE-001.1), and where the grid's focus is noted (BROWSE-004). */
-	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, openDrawer(): void, focus(fileId: PictureId): void }
+	/** The folder tree beside the grid with the open folder's end and the step to its neighbour, absent where the page has none (BROWSE-001.1, BROWSE-003), and where the grid's focus is noted (BROWSE-004). */
+	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, openDrawer(): void, readonly end: Readonly<Ref<FolderEnd | null>>, step(direction: 1 | -1): void, focus(fileId: PictureId): void }
 	/** The sections of a large subtree, each folder listed near the viewport; absent where the page has no tree (BROWSE-005). */
 	readonly sections?: SubtreeSectionsFlow
 	openLoupe(index: number): void

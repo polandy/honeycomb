@@ -25,6 +25,7 @@ function mountPane(rows = [row({ fileId: 1, path: '/Photos/2026/A', photos: 120 
 		openSet: async (set) => {
 			opened.push(set)
 			folderSet.value = set
+			return true
 		},
 		announce: () => {},
 		showFolders: () => {},
@@ -36,7 +37,7 @@ function mountPane(rows = [row({ fileId: 1, path: '/Photos/2026/A', photos: 120 
 		reveal: () => Promise.resolve(),
 		openLoupeAt: () => {},
 		folderMode: () => ({ kind: 'same-folder' }),
-		openSections: () => {},
+		openSections: () => Promise.resolve(true),
 	})
 	const opener = document.createElement('button')
 	document.body.append(opener)

@@ -362,7 +362,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **Then** the scroll height covers every photo from the start, and only the sections near the viewport
   were listed (BROWSE-005.1, .2)
 
-### GRID-001.36 – The grid ends with the next folder (gap)
+### GRID-001.36 – The grid ends with the next folder
 
 - **Given** the grid of a folder with a next folder
 - **When** the user scrolls to the end
@@ -413,3 +413,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | Sections near the viewport and the next folder row of *Browse* (GRID-001.35–.36, ADR 0092) |
 | 2026-12-08 | GRID-001.30: *Mark done* moves into the ⋯ menu on a phone (BROWSE-001.13, #273) |
 | 2026-12-08 | GRID-001.35 implemented: a subtree over 20,000 photos lists its sections near the viewport (BROWSE-005) |
+| 2026-12-08 | GRID-001.36 shipped (B3) |
