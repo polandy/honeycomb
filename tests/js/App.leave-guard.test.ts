@@ -87,7 +87,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 			},
 			loadSettings: async () => ({ writeFlagsToXmp: false }),
 			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), lookup: async () => [], takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
-			location: { read: () => hash, write: (next: string) => written.push(next) },
+			location: { read: () => hash, write: (next: string) => written.push(next), push: (next: string) => written.push(next) },
 			onHashChange: (run: () => void) => {
 				changed = run
 				return () => undefined
@@ -152,7 +152,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 		await flushPromises()
 
 		expect(written).toHaveLength(1)
-		expect(written[0]).toContain('#cull=')
+		expect(written[0]).toBe(locationHash(SET, null))
 	})
 
 	// spec: DECISIONS-002.20

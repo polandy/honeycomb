@@ -14,13 +14,13 @@ Add items with `/todo`.
 - [ ] Browse B1 rest (ADR 0092): a Browse proof of Caps Lock and Shift+P (BROWSE-002.9, .10), viewing writes nothing and the entry decides the view (BROWSE-002.13, .14), with the gaps DECISIONS-002.21, DECISIONS-002.22, FOLDERS-008.25 and KEYS-001.18; the switch and the presets are done (#270); mockup `docs/dev/mockup/browse/index.html`
 - [ ] Browse B2, rest (ADR 0092): protected originals in *Browse*; the gap APP-001.39; the sidebar tree and the navigation came with #271, the folder tree below 1,000 px with #273
 - [ ] Browse B3 (ADR 0092): folder stepping, the end card and `Alt+Up`/`Alt+Down`; spec BROWSE-003.1-7 and the gaps LOUPE-001.37 (rewrites the last-picture half of LOUPE-001.3), GRID-001.36, KEYS-001.17; after B2
-- [ ] Browse B4 (ADR 0092): the Browse position in the view state, reopened by the navigation entry; spec BROWSE-004.1-7; after B2
 - [ ] Browse B5 (ADR 0092): large subtrees, sections listed near the viewport, the 20,000 limit per folder, chip counts from the summaries; spec BROWSE-005.1-9 and the gaps GRID-001.35, GRID-002.18; after B2
+- [ ] Browse B7 (ADR 0092): a folder switch writes waiting sidecars at once and asks only when the write fails; statistics count decisions in both views and active time from the first decision of a visit; the gaps XMP-008.24, XMP-008.26 and spec STATS-001.93-95; after B1
 - [ ] Browse B6 (ADR 0092): the address `#/browse/…` with real history entries (`pushState`; `src/shared/browser-location.ts` only replaces today); spec BROWSE-006.1-11; after B2
 - [ ] Browse B7 (ADR 0092): statistics count decisions in both views and active time from the first decision of a visit; spec STATS-001.93-95 (the folder switch's writes are done, #276); after B1
 - [ ] Search S2 (ADR 0092): the search field, the phone magnifier, the scope and the query rules, folder names matched in the browser; spec SEARCH-001.1-11 and the gaps KEYS-001.14, KEYS-001.15 (moves `/` off the filter bar, so the `/` case of the KEYS-001.7 tests moves to KEYS-001.15); after S1 and B2
 - [ ] Search S3 (ADR 0092): the search run with an injected scheduler, the strip with its states, Stop, *Search the rest*, partial, failed, capped, refining and the announcements; opening the search writes waiting sidecars; spec SEARCH-002.1-14 and the gaps APP-005.8, XMP-008.25; after S2
-- [ ] Search S4 (ADR 0092): the results view, the loupe over results, *Show in folder*, the *← Results* chip and the search address; spec SEARCH-003.1-16, BROWSE-006.2, BROWSE-006.5, BROWSE-006.6 and the gaps KEYS-001.16, LOUPE-001.38; after S3 and B6
+- [ ] Search S4 (ADR 0092): the results view, the loupe over results, *Show in folder*, the *← Results* chip and the search address; spec SEARCH-003.1-16, BROWSE-006.2, BROWSE-006.5, BROWSE-006.6 and the gaps KEYS-001.16, LOUPE-001.38; after S3
 - [ ] Search S5 (ADR 0092): deciding from the results with the file actions disabled; spec SEARCH-005.1-7 and the gap GRID-003.21; after S4
 
 ## Later

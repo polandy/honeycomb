@@ -17,3 +17,15 @@ describe('browserLocation', () => {
 		expect(window.history.length).toBe(entries)
 	})
 })
+
+describe('browserLocation.push', () => {
+	// spec: BROWSE-006.3
+	it('adds a history entry for the hash', () => {
+		const entries = window.history.length
+
+		browserLocation.push('#/browse/Photos/B?v=1')
+
+		expect(browserLocation.read()).toBe('#/browse/Photos/B?v=1')
+		expect(window.history.length).toBe(entries + 1)
+	})
+})
