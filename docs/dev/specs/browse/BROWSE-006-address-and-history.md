@@ -14,22 +14,29 @@ Back and Forward walk the folders and searches the person went through.
 ## Behaviour
 
 - **Folder address.** The address of *Browse* is the hash
-  `#/browse/<path>?v=1[&root=<root>][&sub=1][&view=cull][&photo=<fileId>]`: the folder's path
-  below its library root with each segment percent-encoded, the library root when there is more
-  than one, `sub=1` while *Include subfolders* is on, `view=cull` in the *Cull* view and `photo`
+  `#/browse/<path>?v=1[&sub=1][&view=cull][&photo=<fileId>]`: the folder's path in the user's
+  files with each segment percent-encoded (it names its library root, so no root parameter is
+  needed), `sub=1` while *Include subfolders* is on, `view=cull` in the *Cull* view and `photo`
   while the loupe is open. The format version `v` follows DECISIONS-002.17: an address without
-  it or with another one is ignored, never an error.
+  it or with another one is ignored, never an error. Every open folder set of one folder without
+  excluded subfolders has this address, also one opened from *Folders* or *Recent*; any other
+  folder set keeps the cull's address `#cull=…`.
 - **Search address.** While the results are shown the hash is
   `#/browse/search?v=1&q=<query>[&in=<path>]`, `in` naming the folder of the scope *This folder*.
 - **History entries.** A new history entry (`pushState`) is added when another folder opens (tree,
   breadcrumbs, folder stepping, a folder result, *Show in folder*) and when a search shows its
-  first results. Everything else replaces the current entry (`replaceState`): typing a refined
-  query, the view switch, *Include subfolders*, opening, stepping and closing the loupe.
+  first results. A folder opened while the address names no folder of *Browse* (from *Folders*,
+  or after a cull of several folders) replaces the entry instead. Everything else replaces the
+  current entry (`replaceState`): typing a refined query, the view switch, *Include subfolders*,
+  opening, stepping and closing the loupe.
 - **Back and Forward.** Browser Back and Forward open the entry's folder, view and photo, or its
-  search, which runs again; the *← Results* chip is the same step as Back (SEARCH-003). Leaving a
-  folder this way flushes its waiting sidecars like any folder switch (XMP-008).
+  search, which runs again. An entry without a photo focuses the photo last focused in that folder
+  during this visit, else the first. The *← Results* chip is the same step as Back (SEARCH-003).
+  Leaving a folder this way flushes its waiting sidecars like any folder switch (XMP-008).
 - **Reload and paste.** A reload, or an address pasted into the open page, opens what the address
-  names as above; a pending save asks first as XMP-008.23 does. A folder that does not exist
+  names as above, once the server has finished summarising the library roots, so a folder of a
+  library still being counted is not taken for gone; a pending save asks first as XMP-008.23
+  does. A folder that does not exist
   opens the first folder of the tree with the toast "This folder is no longer there"; a malformed
   address opens *Browse* as the navigation entry does (BROWSE-004).
 - **Culls.** The cull's own address `#cull=…` (DECISIONS-002.17) keeps working and opens the
@@ -117,3 +124,4 @@ Back and Forward walk the folders and searches the person went through.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | The path is the full path, without a `root` parameter; one-folder culls take this address; Back focuses the folder's last focused photo of the visit. |
