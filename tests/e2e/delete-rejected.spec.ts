@@ -122,6 +122,26 @@ test('deletes the rejects of two folders, rescues one, stops mid-run and restore
 	await expect(page.locator('.folders-screen').getByText(/^8 rejected photos · about .+ in 2 folders$/)).toBeVisible()
 })
 
+// spec: DELETE-005.20
+test('the reject review on a phone loads the thumbnail of every tile in both folders', async ({ page }, testInfo) => {
+	await page.setViewportSize(PHONE)
+	const list = await openLibrary(page)
+	await list.getByRole('button', { name: 'Delete rejected…' }).click()
+	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
+	await dialog.getByRole('button', { name: 'Continue' }).click()
+
+	const images = dialog.locator('.rejects-review img')
+	await expect(images).toHaveCount(9)
+	for (const image of await images.all()) {
+		// The tiles load lazily, so each is scrolled into view before it is checked.
+		await image.scrollIntoViewIfNeeded()
+		await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true)
+	}
+	await page.screenshot({ path: testInfo.outputPath('rejects-review-phone.png'), animations: 'disabled' })
+	await dialog.getByRole('button', { name: 'Cancel' }).click()
+	await expect(dialog).toBeHidden()
+})
+
 // spec: DELETE-005.2, DELETE-005.15
 test('a folder row deletes its own rejects on a phone and the toast offers Restore', async ({ page }, testInfo) => {
 	await page.setViewportSize(PHONE)
