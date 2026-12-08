@@ -99,6 +99,17 @@ describe('LibraryRejectsDialog', () => {
 		expect(wrapper.find('input[type="text"]').exists()).toBe(false)
 	})
 
+	// spec: DELETE-005.9
+	it('names no untouched folder when the scope leaves none out', async () => {
+		const { wrapper, flow } = await opened({ list: vi.fn(async () => ({ folders: FOLDERS.slice(0, 2), truncated: false })) })
+		flow.toReview()
+		flow.toSummary()
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Alps (2), Beach (1)')
+		expect(wrapper.text()).not.toContain('Not touched')
+	})
+
 	// spec: DELETE-005.10
 	it('asks for the typed word for the whole library', async () => {
 		const { wrapper, flow } = await opened()
