@@ -8,10 +8,12 @@ import type { FolderRow } from '../logic/folder-row.ts'
 import { computed, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import BusyButton from './BusyButton.vue'
 import FolderCover from './FolderCover.vue'
 import FolderSize from './FolderSize.vue'
 import { imageUrl } from '../api/index.ts'
 import { doneText, newBadgeText, photosText, reasonText, splitText, undecidedText } from '../folders/folders-text.ts'
+import { markDoneTip } from '../folders/grid-done-text.ts'
 import { folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
@@ -29,12 +31,14 @@ const props = withDefaults(defineProps<{
 	lead?: boolean
 	/** Whether the card opens a level, where a click on it does not cull. */
 	opensLevel?: boolean
+	/** Whether the folder's *Mark done* write runs (FOLDERS-008.23). */
+	busy?: boolean
 }>(), { label: undefined, parent: undefined })
 
 const emit = defineEmits<{
 	cull: []
 	menu: []
-	/** Mark the complete folder done without a dialog (FOLDERS-008.1). */
+	/** Mark the open folder done without a dialog (FOLDERS-008.1, .2). */
 	markDone: []
 	/** Cull the done folder's new photos (FOLDERS-008.7). */
 	cullNew: []
@@ -47,10 +51,11 @@ const rateable = computed(() => isRateable(props.row))
 const open = computed(() => props.row.done === null)
 /** An open folder the user may rate with photos left to decide offers *Cull* (FOLDERS-007.11). */
 const cullable = computed(() => open.value && rateable.value && props.row.undecided > 0)
-/** A complete open folder offers *Mark done* in place of *Cull* (FOLDERS-008.1). */
-const markable = computed(() => open.value && rateable.value && isComplete(props.row))
+/** An open folder the user may rate with photos offers *Mark done*: quiet beside *Cull*, in its place once complete (FOLDERS-008.1, .2). */
+const markable = computed(() => open.value && rateable.value && props.row.photos > 0)
 const cullableNew = computed(() => !open.value && rateable.value && newCount(props.row) > 0)
 const buttonVariant = computed(() => (props.lead ? 'primary' : 'secondary'))
+const markVariant = computed(() => (cullable.value ? 'tertiary' : buttonVariant.value))
 const more = useTemplateRef<InstanceType<typeof NcButton>>('more')
 const split = computed(() => ([['picked', props.row.picked], ['undecided', props.row.undecided], ['rejected', props.row.rejected]] as const)
 	.map(([kind, count]) => ({ kind, width: `${percent(count, props.row.photos)}%` })))
@@ -116,6 +121,17 @@ defineExpose({ focus })
 			</p>
 		</div>
 		<div class="folder-row__actions">
+			<BusyButton
+				v-if="markable"
+				class="folder-row__mark-done"
+				:variant="markVariant"
+				:busy="props.busy"
+				:busyLabel="t('honeycomb', 'Marking…')"
+				:aria-label="t('honeycomb', 'Mark done: {name}', { name }, undefined, PLAIN_TEXT)"
+				:aria-description="cullable ? markDoneTip(props.row.undecided) : undefined"
+				@click="emit('markDone')">
+				{{ t('honeycomb', 'Mark done') }}
+			</BusyButton>
 			<NcButton
 				v-if="cullable"
 				class="folder-row__cull"
@@ -123,14 +139,6 @@ defineExpose({ focus })
 				:aria-label="t('honeycomb', 'Cull {name}', { name }, undefined, PLAIN_TEXT)"
 				@click="emit('cull')">
 				{{ t('honeycomb', 'Cull') }}
-			</NcButton>
-			<NcButton
-				v-if="markable"
-				class="folder-row__mark-done"
-				:variant="buttonVariant"
-				:aria-label="t('honeycomb', 'Mark done: {name}', { name }, undefined, PLAIN_TEXT)"
-				@click="emit('markDone')">
-				{{ t('honeycomb', 'Mark done') }}
 			</NcButton>
 			<NcButton
 				v-if="cullableNew"

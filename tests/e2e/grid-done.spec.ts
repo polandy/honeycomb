@@ -96,7 +96,7 @@ test('marks the open folder done from the grid once its last photo is decided, w
 test('opens the next suggested folder from the done band', async ({ page }) => {
 	await cullTrip(page)
 	await page.locator('[data-mark-done]').click()
-	await expect(page.getByRole('status').filter({ hasText: 'Marked done with 2 photos undecided' })).toBeVisible()
+	await expect(page.getByRole('status').filter({ hasText: 'Marked Trip done with 2 photos undecided' })).toBeVisible()
 
 	await page.locator('[data-done-band]').getByRole('button', { name: 'Open next folder' }).click()
 
