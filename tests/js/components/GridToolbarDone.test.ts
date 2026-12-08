@@ -52,4 +52,26 @@ describe('GridToolbar: the open folder\'s done controls', () => {
 		expect(wrapper.find('[data-reopen]').exists()).toBe(false)
 		expect(wrapper.find('[data-done-badge]').exists()).toBe(false)
 	})
+
+	// spec: BROWSE-001.13
+	it('offers Mark done and Reopen in the More menu for a phone', async () => {
+		const open = mountToolbar(TRIP, 1, {}, true, { state: 'open', undecided: 98, at: null })
+		const mark = open.find('.grid-more-menu__phone[data-menu-mark-done]')
+		expect(mark.text()).toBe('Mark done')
+		await mark.trigger('click')
+		expect(open.emitted('markDone')).toHaveLength(1)
+
+		const done = mountToolbar(TRIP, 1, {}, true, { state: 'done', undecided: 0, at: DONE_AT })
+		const reopen = done.find('.grid-more-menu__phone[data-menu-reopen]')
+		expect(reopen.text()).toBe('Reopen')
+		expect(done.find('[data-menu-mark-done]').exists()).toBe(false)
+		await reopen.trigger('click')
+		expect(done.emitted('reopen')).toHaveLength(1)
+	})
+
+	it('offers neither in the More menu where the grid may not mark the folder', () => {
+		const wrapper = mountToolbar(TRIP, 1, {}, true, null)
+
+		expect(wrapper.find('[data-menu-mark-done], [data-menu-reopen]').exists()).toBe(false)
+	})
 })

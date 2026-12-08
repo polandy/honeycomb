@@ -36,9 +36,12 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 - **Width.** At 1,000 px and wider the tree stands left of the grid, the toolbar shows the
   folder's path as breadcrumbs, and the toolbar button *Folder tree* shows and hides it. Below
   1,000 px the toolbar shows the folder button (folder icon, folder name, ▾, labelled "Folders,
-  current: ⟨name⟩") in place of the breadcrumbs; it opens the tree as a drawer from the left
-  (600–999 px) or as a bottom sheet (below 600 px) over a scrim. Choosing a folder there closes
-  the drawer or sheet; Esc or the scrim closes it without a change.
+  current: ⟨name⟩") in place of the breadcrumbs' path, after *Home* or *Back to folders*; it opens
+  the tree as a drawer from the left (600–999 px) or as a bottom sheet (below 600 px) over a
+  scrim. The drawer or sheet is a modal dialog labelled "Folders": the focus moves to the tree's
+  row and returns to the folder button when it closes, and the page behind it does not scroll.
+  Choosing a folder there closes the drawer or sheet; Esc, the scrim or *Hide folder tree*
+  closes it without a change. On a touch screen its rows are at least 44 px high.
 - **Keyboard.** The tree follows the WAI-ARIA tree pattern: `role="tree"` labelled "Folders",
   rows `role="treeitem"` with `aria-level`, `aria-expanded` on rows with subfolders and
   `aria-selected` on the selected folder. The tree is one tab stop (roving `tabindex`). Down and
@@ -47,10 +50,11 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
   Space selects the folder. Keys in the tree never reach the page's key map.
 - **Announcements.** One polite status region of the page announces the selected folder
   ("⟨name⟩, ⟨n⟩ photos") and nothing else from the tree.
-- **Phone toolbar.** Below 600 px the toolbar keeps at most two rows: the first (53 px) holds the
-  folder button, the magnifier (SEARCH-001) and the ⋯ menu; the second (47 px) holds the
-  flag chips, *Filters* and the count line or progress. The view switch and *Mark done* move into
-  the ⋯ menu as *Switch to Cull view* (or *Switch to Browse view*) and *Mark done*.
+- **Phone toolbar.** Below 600 px the toolbar keeps at most two rows: the first holds *Home* or
+  *Back to folders*, the folder button, the magnifier (SEARCH-001), *Select* and the ⋯ menu; the
+  second holds the flag chips, *Filters* and the count line or progress. The view switch, *Mark
+  done* and *Reopen* move into the ⋯ menu as *Switch to Cull view* (or *Switch to Browse view*),
+  *Mark done* and *Reopen*. Neither row scrolls sideways.
 - **Rejected photos.** A rejected photo's tile is dimmed and keeps its rejected mark, a cross, so
   the state never depends on colour or dimming alone (GRID-001.26).
 
@@ -93,14 +97,16 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 
 - **Given** the page 820 px wide
 - **When** the user presses the folder button labelled "Folders, current: B"
-- **Then** the tree opens as a drawer from the left over a scrim; choosing `A` closes it and shows
-  `A`; Esc closes it without a change
+- **Then** the tree opens as a drawer from the left over a scrim, with the focus on the row `B`;
+  choosing `A` closes it, shows `A` and returns the focus to the folder button; Esc closes it
+  without a change
 
 ### BROWSE-001.7 – Below 600 px the tree is a bottom sheet
 
 - **Given** the page 390 px wide
 - **When** the user presses the folder button
-- **Then** the tree opens as a bottom sheet over a scrim
+- **Then** the tree opens as a bottom sheet over a scrim, its rows at least 44 px high on a touch
+  screen; pressing the scrim closes it without a change
 
 ### BROWSE-001.8 – Arrow keys walk the tree
 
@@ -134,10 +140,10 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 
 ### BROWSE-001.13 – A phone toolbar has two rows
 
-- **Given** the page 390 px wide in *Browse*
+- **Given** the page 390 px wide in *Browse*, on a folder that offers *Mark done*
 - **When** it renders
-- **Then** the toolbar has two rows, 53 and 47 px high; the view switch and *Mark done* are not
-  in them but in the ⋯ menu
+- **Then** the toolbar has two rows and nothing in it leaves the viewport; the view switch and
+  *Mark done* are not in them but in the ⋯ menu
 
 ### BROWSE-001.14 – A rejected photo carries its cross
 
@@ -156,3 +162,4 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The tree's top rows, the switch and the view a selection keeps (Browse B2, #271). |
+| 2026-12-08 | The drawer and bottom sheet below 1,000 px and the two-row phone toolbar: focus, scroll lock, touch rows, *Home* or *Back* before the folder button, *Select* and *Reopen*; the rows' pixel heights dropped (B2 rest, #273). |
