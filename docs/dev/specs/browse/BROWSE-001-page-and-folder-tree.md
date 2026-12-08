@@ -41,7 +41,9 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
   scrim. The drawer or sheet is a modal dialog labelled "Folders": the focus moves to the tree's
   row and returns to the folder button when it closes, and the page behind it does not scroll.
   Choosing a folder there closes the drawer or sheet; Esc, the scrim or *Hide folder tree*
-  closes it without a change. On a touch screen its rows are at least 44 px high.
+  closes it without a change. A page that grows to 1,000 px, for example a turned tablet, closes
+  it and moves the focus to the sidebar tree's row. On a touch screen its rows are at least 44 px
+  high.
 - **Keyboard.** The tree follows the WAI-ARIA tree pattern: `role="tree"` labelled "Folders",
   rows `role="treeitem"` with `aria-level`, `aria-expanded` on rows with subfolders and
   `aria-selected` on the selected folder. The tree is one tab stop (roving `tabindex`). Down and
@@ -99,7 +101,8 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 - **When** the user presses the folder button labelled "Folders, current: B"
 - **Then** the tree opens as a drawer from the left over a scrim, with the focus on the row `B`;
   choosing `A` closes it, shows `A` and returns the focus to the folder button; Esc closes it
-  without a change
+  without a change; a page widened to 1,000 px closes it, frees the page and focuses the row `B`
+  of the tree beside the grid
 
 ### BROWSE-001.7 – Below 600 px the tree is a bottom sheet
 

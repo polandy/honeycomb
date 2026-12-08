@@ -8,6 +8,7 @@ import type { BrowseTreeFlow } from '../browse/browse-tree-flow.ts'
 import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import BrowseTree from './BrowseTree.vue'
 import { t } from '../shared/l10n.ts'
+import { useMediaQuery } from '../shared/media-query.ts'
 import { lockScroll } from '../shared/scroll-lock.ts'
 
 const props = defineProps<{
@@ -16,11 +17,15 @@ const props = defineProps<{
 
 const drawerEl = useTemplateRef<HTMLElement>('drawerEl')
 const mainEl = useTemplateRef<HTMLElement>('mainEl')
+const paneEl = useTemplateRef<HTMLElement>('paneEl')
+/** From this width the tree stands beside the grid, and the folder button that opened the drawer is gone. */
+const sidebarWidth = useMediaQuery('(min-width: 1000px)')
 /** The control that opened the drawer; a remounted grid gets it back by this class. */
 const OPENER_CLASS = 'grid-toolbar__folder-button'
 let opener: HTMLElement | null = null
 let releaseScroll = () => {}
 let awaitOpener: MutationObserver | null = null
+let widened = false
 
 /** Focuses the opener, or its successor once a grid opened on the chosen folder renders it. */
 function returnFocus(element: HTMLElement | null) {
@@ -60,9 +65,18 @@ watch(props.flow.drawerOpen, async (open) => {
 		return
 	}
 	releaseScroll()
-	returnFocus(opener)
+	const sidebarItem = widened ? paneEl.value?.querySelector<HTMLElement>(':scope > .browse-tree [role="treeitem"][tabindex="0"]') : null
+	returnFocus(sidebarItem ?? opener)
+	widened = false
 	opener = null
 }, { flush: 'post' })
+// A page turned or widened to 1,000 px closes the drawer, or it would keep the grid inert out of sight.
+watch(sidebarWidth, (wide) => {
+	if (wide && props.flow.drawerOpen.value) {
+		widened = true
+		props.flow.closeDrawer()
+	}
+})
 onBeforeUnmount(() => {
 	releaseScroll()
 	stopAwaiting()
@@ -79,7 +93,7 @@ function onDrawerKey(event: KeyboardEvent) {
 </script>
 
 <template>
-	<div class="browse-pane">
+	<div ref="paneEl" class="browse-pane">
 		<BrowseTree
 			v-if="props.flow.shown.value"
 			:tree="props.flow.tree.value"
