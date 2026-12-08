@@ -7,7 +7,10 @@ import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 
+import { reactive } from 'vue'
+import PreviewFallback from './PreviewFallback.vue'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
+import { badgeExtension } from '../logic/pair-badge.ts'
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<ListingEntry>[]
@@ -23,6 +26,9 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
 	tap: [picture: Picture<ListingEntry>]
 }>()
+
+/** The sources whose image failed to load; their tile shows the fallback (DELETE-002.49). */
+const failed = reactive(new Set<string>())
 </script>
 
 <template>
@@ -33,7 +39,16 @@ const emit = defineEmits<{
 				class="picture-thumbs__tile"
 				:class="`picture-thumbs__tile--${props.tone}`"
 				@click="emit('tap', picture)">
-				<img :src="smallSource(imageMember(picture), props.imageUrl)" alt="" loading="lazy">
+				<PreviewFallback
+					v-if="failed.has(smallSource(imageMember(picture), props.imageUrl))"
+					class="picture-thumbs__fallback"
+					:type="badgeExtension(imageMember(picture))" />
+				<img
+					v-else
+					:src="smallSource(imageMember(picture), props.imageUrl)"
+					alt=""
+					loading="lazy"
+					@error="failed.add(smallSource(imageMember(picture), props.imageUrl))">
 				<span class="picture-thumbs__name">{{ picture.baseName }}</span>
 				<span v-if="props.caption(picture)" class="picture-thumbs__caption">{{ props.caption(picture) }}</span>
 				<span class="picture-thumbs__action">{{ props.action }}</span>
@@ -81,7 +96,8 @@ const emit = defineEmits<{
 	border-color: var(--color-primary-element);
 }
 
-.picture-thumbs__tile img {
+.picture-thumbs__tile img,
+.picture-thumbs__fallback {
 	width: 100%;
 	aspect-ratio: 1;
 	object-fit: cover;
