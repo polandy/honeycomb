@@ -91,7 +91,11 @@ function choose(path: string) {
 			</template>
 		</PageTitleRow>
 		<div class="page-column orphaned-sidecars">
-			<p>{{ t('honeycomb', 'Finds sidecars whose photo or video is no longer in their folder. Nothing moves until you confirm; the trash bin can restore them.') }}</p>
+			<p class="orphaned-sidecars__intro">
+				{{ props.protectedOriginals
+					? t('honeycomb', 'Finds sidecars whose photo or video is no longer in their folder.')
+					: t('honeycomb', 'Finds sidecars whose photo or video is no longer in their folder. Nothing moves until you confirm; the trash bin can restore them.') }}
+			</p>
 			<NcNoteCard v-if="run.interrupted.value !== null && run.status.value === 'idle'" type="info" data-interrupted-scan>
 				<p>{{ interruptedText }}</p>
 				<NcButton variant="primary" @click="run.resumeInterrupted()">

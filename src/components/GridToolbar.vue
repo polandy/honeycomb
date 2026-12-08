@@ -72,6 +72,12 @@ const filtersLabel = computed(() => (props.view.activeFilters > 0
 	? t('honeycomb', 'Filters ({count})', { count: formatNumber(props.view.activeFilters) })
 	: t('honeycomb', 'Filters')))
 
+/** The parent folders of a single open folder, outermost first; none for several folders. */
+const parents = computed(() => {
+	const { paths } = props.folders.set
+	return paths.length === 1 ? paths[0]!.split('/').filter((segment) => segment !== '').slice(0, -1) : []
+})
+
 const setName = computed(() => {
 	const { paths, subfolders } = props.folders.set
 	if (paths.length === 1) {
@@ -114,7 +120,13 @@ const setName = computed(() => {
 				class="grid-toolbar__set"
 				:aria-label="t('honeycomb', '{set}. Change folders: {paths}', { set: setName, paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT)"
 				@click="emit('changeFolders')">
-				{{ setName }}
+				<span v-if="parents.length > 0" class="grid-toolbar__parents">
+					<template v-for="(segment, i) in parents" :key="i">
+						<span class="grid-toolbar__segment" translate="no">{{ segment }}</span>
+						<span class="grid-toolbar__segment-separator" aria-hidden="true">/</span>
+					</template>
+				</span>
+				<span class="grid-toolbar__leaf">{{ setName }}</span>
 			</button>
 			<span v-if="props.done?.at != null" data-done-badge class="grid-toolbar__done">{{ doneBadgeText(props.done.at) }}</span>
 		</nav>
@@ -127,6 +139,7 @@ const setName = computed(() => {
 		<NcButton
 			v-if="props.done != null && props.done.state !== 'done'"
 			data-mark-done
+			:ariaLabel="t('honeycomb', 'Mark done')"
 			:variant="props.done.state === 'complete' ? 'primary' : 'secondary'"
 			v-bind="tip(markDoneTip(props.done.undecided))"
 			@click="emit('markDone')">

@@ -52,10 +52,10 @@ function fakeApi() {
 	return { calls, pending, listEntries, listFolders: () => Promise.resolve(ROOT) }
 }
 
-async function mountPicker(current: FolderSet | null = null, pairing: PairingSettings = DEFAULT_PAIRING_SETTINGS, recent: RecentFolderSet[] = []) {
+async function mountPicker(current: FolderSet | null = null, pairing: PairingSettings = DEFAULT_PAIRING_SETTINGS, recent: RecentFolderSet[] = [], originalsProtected = false) {
 	const api = fakeApi()
 	const wrapper = mount(FolderPicker, {
-		props: { current, listFolders: api.listFolders, listEntries: api.listEntries, pairing, recent },
+		props: { current, listFolders: api.listFolders, listEntries: api.listEntries, pairing, recent, originalsProtected },
 		global: { stubs: { NcDialog: DialogStub } },
 	})
 	await flushPromises()
@@ -83,6 +83,16 @@ const subfoldersSwitch = ({ wrapper }: Picker) => wrapper.find('input[type="chec
 describe('FolderPicker', () => {
 	beforeEach(installMarkedCatalogue)
 	afterEach(uninstallMarkedCatalogue)
+
+	// spec: DELETE-002.48
+	it.each([
+		[false, 'Choose one or more folders of photos to start culling. Decisions save as you go and can be undone; deleting only moves files to the Nextcloud trash bin.'],
+		[true, 'Choose one or more folders of photos to start culling. Decisions save as you go and can be undone.'],
+	])('promises the trash bin in its introduction only while originals are not protected (%s)', async (originalsProtected, intro) => {
+		const picker = await mountPicker(null, DEFAULT_PAIRING_SETTINGS, [], originalsProtected)
+
+		expect(picker.wrapper.find('.folder-picker__intro').text()).toBe(`${MARK}${intro}`)
+	})
 
 	// spec: LISTING-003.11, APP-001.23
 	it('asks to tick a folder, introduces the app and can be cancelled while no cull is open', async () => {

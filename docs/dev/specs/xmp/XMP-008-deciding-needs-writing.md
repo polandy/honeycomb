@@ -189,8 +189,9 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 - **Then** it shows *Saving…* with the busy icon, *All saved* with the check icon, or *Not saved*
   in the warning colour until the next write succeeds; the element is `role="status"` with
   `aria-live="polite"` and carries `data-settled="true"` exactly when the count is 0; it switches
-  to *All saved* only when the count reaches 0, with no timer; below 1200 px it shows the
-  icon alone with the text as its name and tooltip; the Immich cull does not show it
+  to *All saved* only when the count reaches 0, with no timer; below 1200 px, or in a grid
+  toolbar narrower than 1280 px (GRID-001.34), it shows the icon alone with the text as its name
+  and tooltip; the Immich cull does not show it
 
 ### XMP-008.23 – Leaving the cull inside the app asks while a save is pending
 
@@ -225,3 +226,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-06 | Arch review H06c: hiding the page sends the waiting flags as `keepalive` and starts no read (.20, .21) |
 | 2026-12-06 | Arch review H06b: the cull shows whether everything is saved (.22) |
 | 2026-12-06 | #591: leaving the cull inside the app asks while a save is pending, and the address follows the shown view (.23) |
+| 2026-12-08 | #259: the save state keeps its icon alone in a grid toolbar narrower than 1280 px (.22) |

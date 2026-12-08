@@ -45,9 +45,12 @@ const props = withDefaults(defineProps<{
 	roots?: readonly string[]
 	/** The remembered *Include subfolders* a new folder set starts with (the library page's switch). */
 	includeSubfolders?: boolean
+	/** Whether the admin protects the originals, so nothing is deleted (DELETE-002.48). */
+	originalsProtected?: boolean
 }>(), {
 	roots: () => [],
 	includeSubfolders: false,
+	originalsProtected: false,
 	listFolders: apiListFolders,
 	listEntries: apiListEntries,
 	pairing: () => DEFAULT_PAIRING_SETTINGS,
@@ -136,7 +139,9 @@ function onConfirm() {
 		@cancel="emit('cancel')"
 		@confirm="onConfirm">
 		<p v-if="props.current === null" class="folder-picker__intro">
-			{{ t('honeycomb', 'Choose one or more folders of photos to start culling. Decisions save as you go and can be undone; deleting only moves files to the Nextcloud trash bin.') }}
+			{{ props.originalsProtected
+				? t('honeycomb', 'Choose one or more folders of photos to start culling. Decisions save as you go and can be undone.')
+				: t('honeycomb', 'Choose one or more folders of photos to start culling. Decisions save as you go and can be undone; deleting only moves files to the Nextcloud trash bin.') }}
 		</p>
 		<NcCheckboxRadioSwitch
 			class="folder-picker__subfolders"
