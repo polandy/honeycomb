@@ -178,6 +178,28 @@ describe('createLoadQueue', () => {
 	})
 
 	// spec: GRID-001.31
+	it('lets long tasks hold only their share of the background slots, in request order with the others', async () => {
+		const loader = fakeLoader()
+		const tasks = fakeTasks(loader.started)
+		const queue = createLoadQueue(loader.load, 3, { background: 2, long: 1 })
+		void queue.background(tasks.task('warm 1'), { long: true })
+		void queue.background(tasks.task('warm 2'), { long: true })
+		void queue.background(tasks.task('hash 1'))
+		void queue.background(tasks.task('hash 2'))
+		expect(loader.started).toEqual(['warm 1', 'hash 1'])
+
+		queue.enqueue('viewport', 0, ignore)
+		expect(loader.started).toEqual(['warm 1', 'hash 1', 'viewport'])
+
+		tasks.finish('warm 1')
+		await flushPromises()
+		expect(loader.started.at(-1)).toBe('warm 2')
+		tasks.finish('hash 1')
+		await flushPromises()
+		expect(loader.started.at(-1)).toBe('hash 2')
+	})
+
+	// spec: GRID-001.31
 	it('rejects with a failed background task and starts the next', async () => {
 		const loader = fakeLoader()
 		const queue = createLoadQueue(loader.load, 1)
