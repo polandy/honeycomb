@@ -116,7 +116,8 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **When** the toolbar shows
 - **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
   and ⋯ stay reachable; only the first row keeps room for the navigation toggle, so the second
-  holds the counter, *Mark done* as its icon and the buttons
+  holds the counter, *Mark done* as its icon and the buttons; the counter wraps before a button
+  leaves the row
 
 ### GRID-001.31 – Visible tiles load ahead of the background work
 
@@ -263,8 +264,9 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **Then** the breadcrumb shows the folder's parent folders before its name, and when room runs
   short the middle parents shorten first, then the first, the folder's name last; on a 1440 px
   desktop with the navigation open the name shows whole and the toolbar keeps one row, since
-  the progress bar hides and *Mark done* keeps its icon while the toolbar is narrower than
-  1280 px; below 900 px only the name shows; a cull of several folders shows their count
+  the progress bar hides and *Mark done* and the save state keep their icons while the toolbar
+  is narrower than 1280 px; below 900 px only the name shows; a cull of several folders shows
+  their count
 
 ## Out of scope
 
