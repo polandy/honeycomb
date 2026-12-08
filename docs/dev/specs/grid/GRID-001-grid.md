@@ -121,7 +121,9 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **When** the toolbar shows
 - **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
   and ⋯ stay reachable; only the first row keeps room for the navigation toggle; *Mark done* is
-  an entry of the ⋯ menu (BROWSE-001.13), and the counter wraps before a button leaves the row
+  an entry of the ⋯ menu (BROWSE-001.13); each row keeps to one line, so the counter wraps its
+  text before a button or the save state leaves the row, and every control keeps its 44 px touch
+  target
 
 ### GRID-001.31 – Visible tiles load ahead of the background work
 

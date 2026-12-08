@@ -186,6 +186,15 @@
 		overflow: hidden;
 	}
 
+	/* The view row keeps to one line too: the counter wraps its text, so the save state never takes a third row (GRID-001.30). */
+	.grid-toolbar__row--view {
+		flex-wrap: nowrap;
+	}
+
+	.grid-toolbar__row--view > :not(.cull-progress, .grid-toolbar__count, .grid-toolbar__spacer) {
+		flex-shrink: 0;
+	}
+
 	.grid-toolbar__folder-button {
 		min-width: 0;
 		max-width: 100%;
