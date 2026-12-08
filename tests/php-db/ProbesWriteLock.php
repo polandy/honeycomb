@@ -55,11 +55,16 @@ trait ProbesWriteLock {
 		return $db;
 	}
 
-	/** Whether a second connection to the database file cannot start a write at once. */
-	private function writeLockTaken(): bool {
+	/** A second connection to the database file, as another request has, that never waits for a lock. */
+	private static function otherConnection(): \PDO {
 		$config = Server::get(IConfig::class);
 		$file = $config->getSystemValueString('datadirectory') . '/' . $config->getSystemValueString('dbname', 'owncloud') . '.db';
-		$other = new \PDO('sqlite:' . $file, null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_TIMEOUT => 0]);
+		return new \PDO('sqlite:' . $file, null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_TIMEOUT => 0]);
+	}
+
+	/** Whether a second connection to the database file cannot start a write at once. */
+	private function writeLockTaken(): bool {
+		$other = self::otherConnection();
 		try {
 			$other->exec('BEGIN IMMEDIATE');
 		} catch (\PDOException $busy) {

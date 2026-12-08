@@ -7,18 +7,25 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Trash;
 
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\Pause;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\DB\Exception;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
+use Psr\Log\LoggerInterface;
 
-/** Keeps files of one name out of one trash bin second, since Nextcloud overwrites the earlier copy (ADR 0037). */
+/** Keeps files of one name out of one trash bin second, since Nextcloud overwrites the earlier copy, and runs one user's deletes one at a time (ADR 0037). */
 final class TrashNameSpacing {
 	private const CACHE_PREFIX = 'honeycomb-trash-ended';
 	private const ENDED_SECONDS = 5;
 	private const NEVER = -1;
+	/** How long a delete waits for another request's delete of the user, or for a busy database. */
+	private const int LOCK_WAIT_SECONDS = 10;
+	/** The database errors that mean another connection holds the rows, so the lock counts as held. */
+	private const array BUSY_REASONS = [Exception::REASON_LOCK_WAIT_TIMEOUT, Exception::REASON_DEADLOCK];
 
 	/** @var array<string, int> the last second each name may have been trashed in, this request */
 	private array $lastSecond = [];
@@ -26,11 +33,16 @@ final class TrashNameSpacing {
 	/** The second a delete of each user's name last ended in, shared by the requests; Nextcloud frees a request's locks when it ends. */
 	private ICache $ended;
 
+	/** Whether the user's lock stayed held for a whole wait, after which this request tries each file once. */
+	private bool $starved = false;
+
 	public function __construct(
 		private ITimeFactory $time,
 		private Pause $pause,
 		private ILockingProvider $locks,
 		ICacheFactory $caches,
+		private LockWait $lockWait,
+		private LoggerInterface $logger,
 	) {
 		$this->ended = $caches->createDistributed(self::CACHE_PREFIX);
 	}
@@ -59,6 +71,7 @@ final class TrashNameSpacing {
 	 * @template T
 	 * @param callable(): T $trash
 	 * @return T
+	 * @throws LockedException another request deleted for the user, or the database stayed busy, for the whole wait
 	 */
 	public function trash(string $user, string $name, callable $trash): mixed {
 		while (!$this->clear([$name]) || !$this->enter($user, $name)) {
@@ -72,15 +85,17 @@ final class TrashNameSpacing {
 		}
 	}
 
-	/** Takes the name from every other request while this delete runs, unless a request ended its delete in the current second. */
+	/** Takes the user from every other request while this delete runs, unless a request ended a delete of the name in the current second. */
 	private function enter(string $user, string $name): bool {
+		$key = self::busyKey($user);
 		try {
-			$this->locks->acquireLock(self::busyKey($user, $name), ILockingProvider::LOCK_EXCLUSIVE);
-		} catch (LockedException) {
-			return false;
+			$this->lockWait->run($this->starved ? 0 : self::LOCK_WAIT_SECONDS, fn () => $this->busyAsLocked($key, fn () => $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE)));
+		} catch (LockedException $e) {
+			$this->starved = true;
+			throw $e;
 		}
 		if ((int)($this->ended->get(self::endKey($user, $name)) ?? self::NEVER) >= $this->time->getTime()) {
-			$this->locks->releaseLock(self::busyKey($user, $name), ILockingProvider::LOCK_EXCLUSIVE);
+			$this->release($user);
 			return false;
 		}
 		return true;
@@ -91,12 +106,37 @@ final class TrashNameSpacing {
 		try {
 			$this->ended->set(self::endKey($user, $name), $this->time->getTime(), self::ENDED_SECONDS);
 		} finally {
-			$this->locks->releaseLock(self::busyKey($user, $name), ILockingProvider::LOCK_EXCLUSIVE);
+			$this->release($user);
 		}
 	}
 
-	private static function busyKey(string $user, string $name): string {
-		return sprintf('honeycomb/trash/%s/%s', $user, $name);
+	/** Frees the user, waiting out a busy database; a lock it cannot free expires with its time to live, so the delete stands. */
+	private function release(string $user): void {
+		$key = self::busyKey($user);
+		try {
+			$this->lockWait->run(self::LOCK_WAIT_SECONDS, fn () => $this->busyAsLocked($key, fn () => $this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE)));
+		} catch (LockedException $e) {
+			$this->logger->error('Could not free the trash lock of a user', ['user' => $user, 'exception' => $e]);
+		}
+	}
+
+	/**
+	 * Runs `$lockAction`, turning a database another connection holds into a held lock on `$key`.
+	 * @throws LockedException
+	 */
+	private function busyAsLocked(string $key, callable $lockAction): void {
+		try {
+			$lockAction();
+		} catch (Exception $e) {
+			if (!in_array($e->getReason(), self::BUSY_REASONS, true)) {
+				throw $e;
+			}
+			throw new LockedException($key, $e);
+		}
+	}
+
+	private static function busyKey(string $user): string {
+		return sprintf('honeycomb/trash/%s', $user);
 	}
 
 	private static function endKey(string $user, string $name): string {
