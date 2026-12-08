@@ -11,7 +11,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import { folderName, isRateable } from '../logic/folder-row.ts'
-import { t } from '../shared/l10n.ts'
+import { canDeleteRejects } from '../logic/library-rejects.ts'
+import { formatNumber, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	row: FolderRow
@@ -27,6 +28,8 @@ const emit = defineEmits<{
 	reopen: []
 	/** Open the folder's grid with the move dialog on every picture (MOVE-005.12). */
 	moveFolder: []
+	/** Delete the folder's rejected photos (DELETE-005.2). */
+	deleteRejects: []
 	close: []
 }>()
 
@@ -78,6 +81,17 @@ const filesHref = computed(() => `${generateUrl('/apps/files/')}?dir=${encodeURI
 					<AppIcon name="folder" />
 				</template>
 				{{ t('honeycomb', 'Move folder…') }}
+			</NcButton>
+			<NcButton
+				v-if="canDeleteRejects(props.row) && !props.originalsProtected"
+				variant="tertiary"
+				alignment="start"
+				wide
+				@click="emit('deleteRejects')">
+				<template #icon>
+					<AppIcon name="trash" />
+				</template>
+				{{ t('honeycomb', 'Delete {count} rejected…', { count: formatNumber(props.row.rejected) }) }}
 			</NcButton>
 			<NcButton
 				variant="tertiary"

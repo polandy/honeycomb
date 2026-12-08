@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\BackgroundJob;
 
 use OCA\Honeycomb\BackgroundJob\ScanLibraryFolders;
 use OCA\Honeycomb\Domain\LibraryFolder;
+use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Folder\LibraryFolderService;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
@@ -58,7 +59,7 @@ final class ScanLibraryFoldersTest extends TestCase {
 		$time->method('getTime')->willReturn(1_800_000_000);
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturn('');
-		$service = new LibraryFolderService(new UserFolderResolver($this->rootWith($nodes)), $this->files, $this->summaries, new FakeFolderDoneStore(), new CaptureTimes($metadata), new RawHeaderBackfill($metadata, $jobs, new SettingsService($config)), $time, new StatsDay($config, $time));
+		$service = new LibraryFolderService(new LibraryRoot(new UserFolderResolver($this->rootWith($nodes))), $this->files, $this->summaries, new FakeFolderDoneStore(), new CaptureTimes($metadata), new RawHeaderBackfill($metadata, $jobs, new SettingsService($config)), $time, new StatsDay($config, $time));
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $userId): ?\OCP\IUser => $userId === 'alice' ? $this->user() : null);
 		$logger = $this->createStub(LoggerInterface::class);

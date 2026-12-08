@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import type { SendProgress } from '../logic/request-chunks.ts'
 
-import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from './ModalPanel.vue'
 import ProgressBar from './ProgressBar.vue'
@@ -51,12 +51,22 @@ const progressText = computed(() => (props.progress ? countOfText(props.progress
 
 const cancelButton = useTemplateRef<InstanceType<typeof NcButton>>('cancelButton')
 
+/** Focuses *Cancel* once the modal is mounted; its focus trap keeps a focus already inside it. */
+async function focusCancelButton(): Promise<void> {
+	await nextTick()
+	const button = cancelButton.value?.$el as HTMLElement | undefined
+	button?.focus()
+}
+
 onMounted(async () => {
 	if (props.focusCancel) {
-		// After the modal's own mount; its focus trap keeps a focus already inside it.
-		await nextTick()
-		const button = cancelButton.value?.$el as HTMLElement | undefined
-		button?.focus()
+		await focusCancelButton()
+	}
+})
+// A later step of the same dialog may ask for the focus too (DELETE-005.9).
+watch(() => props.focusCancel, async (focus) => {
+	if (focus) {
+		await focusCancelButton()
 	}
 })
 </script>
