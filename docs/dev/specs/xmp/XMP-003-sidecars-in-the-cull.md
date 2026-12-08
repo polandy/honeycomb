@@ -531,7 +531,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the user sets or clears its rating or colour label before the read answers
 - **Then** the step waits for the read and is then decided against what the sidecars state: *Clear
   rating* on the three stars writes the rating 0, it is never a no-op; flag and *Keep RAW* steps do
-  not wait
+  not wait; the toast naming the change, with *Undo*, appears when the step is decided, not when the
+  key was pressed
 - **When** the loupe shows a photo whose sidecars are not read yet
 - **Then** that photo's sidecars are read ahead of the rest of the folder set
 
