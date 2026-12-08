@@ -38,12 +38,13 @@ describe('GridEndRow', () => {
 	})
 
 	// spec: GRID-001.36
-	it('is a row of the grid with one cell holding its buttons, so the grid has no stray children', () => {
+	it('is a row of the grid headed by one cell holding its buttons, so the grid has no stray children and no extra photo cell', () => {
 		const wrapper = mountRow(NEXT, OPEN_OFFER)
 
 		expect(wrapper.attributes('role')).toBe('row')
-		expect(wrapper.findAll('[role="gridcell"]')).toHaveLength(1)
-		expect(wrapper.findAll('[role="gridcell"] button')).toHaveLength(3)
+		expect(wrapper.findAll('[role="gridcell"]')).toHaveLength(0)
+		expect(wrapper.findAll('[role="rowheader"]')).toHaveLength(1)
+		expect(wrapper.findAll('[role="rowheader"] button')).toHaveLength(3)
 	})
 
 	// spec: BROWSE-003.9, BROWSE-003.10
