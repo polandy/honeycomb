@@ -37,6 +37,19 @@ export function useBrowsePosition(options: BrowsePositionOptions) {
 	let sent = ''
 	let waiting: BrowsePosition | null = null
 	let cancel: (() => void) | null = null
+	// Not reactive: a photo is owned by the folder open when it is first shown.
+	const shownIn = new Map<PictureId, string>()
+
+	/** The shown photo, null once it belongs to another folder than the one open (a step leaves the loupe's photo behind for a moment). */
+	function shownFileId(path: string): PictureId | null {
+		const fileId = options.shown()
+		if (fileId === null) {
+			return null
+		}
+		const owner = shownIn.get(fileId) ?? path
+		shownIn.set(fileId, owner)
+		return owner === path ? fileId : null
+	}
 
 	const current = computed<BrowsePosition | null>(() => {
 		const set = options.folderSet()
@@ -44,7 +57,7 @@ export function useBrowsePosition(options: BrowsePositionOptions) {
 		if (path === null || options.pageView() !== 'browse' || options.hidden()) {
 			return null
 		}
-		return { path, subfolders: set!.subfolders, fileId: options.shown() ?? focused.get(path) ?? null }
+		return { path, subfolders: set!.subfolders, fileId: shownFileId(path) ?? focused.get(path) ?? null }
 	})
 
 	/** Sends the position unless it was the last one sent; a failure is logged and the next write sends again (BROWSE-004.7). */
