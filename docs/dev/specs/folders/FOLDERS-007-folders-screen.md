@@ -41,7 +41,9 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   *Largest*, *Least done* …; disabled for a sort without one). From 720 px a header row above the
   rows has *Name*, *Progress* and *Size* as buttons: the active one flips the direction, another
   one chooses its sort with the default direction, and `aria-sort` says the state. Narrower
-  screens have no header row. Year and root headings as FOLDERS-002; *All* lists a level (FOLDERS-009).
+  screens have no header row. The sort, its direction and the header row apply to the flat filters
+  *Suggested* and *New photos*; the size column and the title row totals show on every filter.
+  Year and root headings as FOLDERS-002; *All* lists a level (FOLDERS-009).
 - **A row's cover:** left of the name, the folder's `previews` (FOLDERS-005) as thumbnails, one
   square for one, a large and a small one side by side for two, a large one and two stacked for
   three, each the small preview tier loaded lazily; a done folder keeps a check mark over the
@@ -338,3 +340,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-07 | Rows added as the list scrolls, so a large library stays responsive (.30, #220) |
 | 2026-12-07 | Size column, title row totals, direction button and header row (.31, .23 counts the listed folders, #222) |
 | 2026-12-07 | The title row names the shown level and holds *Cull this folder* in place of the level card (.21 the sticky header stays, .25, #225) |
+| 2026-12-08 | Sort, direction and header row apply to the flat filters; size column and totals on every filter (#663) |
