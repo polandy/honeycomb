@@ -51,6 +51,14 @@ describe('hotkey', () => {
 		expect(action(press('ArrowUp', { altKey: true, shiftKey: true }))).toBeNull()
 	})
 
+	// spec: BROWSE-003.14
+	it('marks the folder done and opens the next with Alt+Shift+↓, not with Ctrl or ⌘ too', () => {
+		expect(action(press('ArrowDown', { altKey: true, shiftKey: true }))).toEqual({ kind: 'done-next-folder' })
+		expect(action(press('ArrowDown', { altKey: true, shiftKey: true }), VI)).toEqual({ kind: 'done-next-folder' })
+		expect(action(press('ArrowDown', { altKey: true, shiftKey: true, ctrlKey: true }))).toBeNull()
+		expect(action(press('ArrowDown', { altKey: true, shiftKey: true, metaKey: true }))).toBeNull()
+	})
+
 	// spec: GRID-004.3
 	it('toggles the file names with Shift+J, with or without vi keys, but not with Caps Lock alone', () => {
 		expect(action(press('J', { shiftKey: true }))).toEqual({ kind: 'file-names' })
