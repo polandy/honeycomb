@@ -27,10 +27,13 @@ a glance, at any size, without waiting for a sharp image of every tile.
   reduced motion); a preview that fails to load stops the pulse.
 - While a folder set from *Recent* is listed, skeleton tiles fill the content area and a status
   tells screen readers *Loading photos…*.
-- A complete pair carries no badge; a single carries a highlighted one (`JPG only`, `NEF only`),
-  except that no tile of a grid without any RAW shows `JPG only` (GRID-001.28).
-  A pair marked *Keep RAW* shows both extensions with a check (`JPG+CR3 ✓`). The tile's
-  accessible name leaves a pair's extensions out. A picture with an ambiguous name shows `!`.
+- Every tile carries the file kind chip at its top left: two fixed slots, `RAW` then the rendered
+  file's (`JPG`, or `HEIC` for a HEIC, HEIF or HIF file). A present RAW is a dark slot, a present
+  rendered file a white one, a missing member a grey struck-out slot, so a pair, a RAW only and a
+  JPEG only differ by pattern, all neutral. *Keep RAW* turns the RAW slot honey with a check. The
+  chip keeps the same colours in the light and the dark theme; a grid without any RAW shows no chip
+  (GRID-001.28). The real extensions (`JPG+CR3 pair`, `NEF only`) are the chip's tooltip and part of
+  the tile's accessible name. A picture with an ambiguous name shows `!`.
 - Rating (once rated), colour label, flag and *Keep RAW* are always visible on a tile; an
   undecided tile shows none of them.
 - The tile size is stepless from 90 to 340 px, 160 px by default. Ctrl + wheel, a two-finger
@@ -81,21 +84,23 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **When** the decode fails
 - **Then** the tile keeps showing the small preview
 
-### GRID-001.4 – Pair badge
+### GRID-001.4 – File kind chip
 
-- **Given** a pair, a rendered-only and a RAW-only picture
+- **Given** a pair, a RAW only, a JPEG only, a HEIC pair and a pair marked *Keep RAW*
 - **When** their tiles render
-- **Then** the pair shows no badge, and its accessible name leaves the extensions out;
-  each single shows its extension and "only", highlighted (`JPG only`, `NEF only`);
-  a pair marked *Keep RAW* shows both extensions with a check (`JPG+NEF ✓`)
+- **Then** each shows the chip at its top left with the slots `RAW` and `JPG` (`HEIC` for the HEIC
+  pair) in the same width: a present RAW dark, a present rendered file white, a missing member grey
+  and struck out; the *Keep RAW* pair's RAW slot is honey with a check (`RAW ✓`); no chip uses a
+  warning style; the tooltip and the accessible name give the real extensions (`JPG+CR3 pair`,
+  `NEF only`, `JPG only`)
 
-### GRID-001.28 – A badge only where it tells something
+### GRID-001.28 – A chip only where it tells something
 
 - **Given** a grid of rendered-only pictures without any RAW, and one with a pair or a RAW beside
   a rendered-only picture
 - **When** the tiles render
-- **Then** the first shows no `JPG only` badge on any tile, the second shows it on the rendered-only
-  tile; the accessible name keeps saying `JPG only` in both
+- **Then** the first shows no chip on any tile, the second shows it on every tile; the accessible
+  name keeps saying `JPG only` in both
 
 ### GRID-001.29 – The ⋯ menu on a phone
 
@@ -242,6 +247,13 @@ a glance, at any size, without waiting for a sharp image of every tile.
   spinner, and a photo whose files were not moved stays with a red *Not moved* badge, also in its
   label; a moved photo has left the grid; the spinner stops under `prefers-reduced-motion`
 
+### GRID-001.33 – The chip reads the same in both themes
+
+- **Given** a grid with a pair, a RAW only and a JPEG only, in the light and the dark theme
+- **When** the tiles render
+- **Then** each slot's text has at least 4.5:1 contrast against its slot, and the slots keep the
+  same colours in both themes
+
 ## Out of scope
 
 Pairing (LISTING-002), the folder picker and its over-the-cap notice (LISTING-003), filters and
@@ -356,3 +368,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-06 | GRID-001.31: visible tiles load ahead of hashing, measures and the warm-up (#213) |
 | 2026-12-07 | GRID-001.32: a tile shows its place in a running trash run |
 | 2026-12-07 | The toolbar's *Mark done* and *Reopen* of the open folder (FOLDERS-008.15 to .22, #224) |
+| 2026-12-08 | GRID-001.4, .28, .33: the file kind chip replaces the pair badge on every tile (owner sign-off of `docs/dev/mockup/file-kind/`, variant B) |
