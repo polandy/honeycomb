@@ -24,20 +24,9 @@ const stats = computed(() => [
 const folders = computed(() => summary.value.folders.map((folder) => `${baseName(folder.path)} (${formatNumber(folder.photos)})`).join(', '))
 const left = computed(() => props.flow.choice.value.left.map((folder) => ({ name: baseName(folder.path), why: folder.why })))
 
-/**
- *
- */
+/** The last segment of a path, the folder's name. */
 function baseName(path: string): string {
 	return path.slice(path.lastIndexOf('/') + 1)
-}
-
-/**
- *
- */
-function setTyped(event: Event): void {
-	if (event.target instanceof HTMLInputElement) {
-		props.flow.setTyped(event.target.value)
-	}
 }
 </script>
 
@@ -60,7 +49,7 @@ function setTyped(event: Event): void {
 				autocomplete="off"
 				spellcheck="false"
 				:value="props.flow.typed.value"
-				@input="setTyped">
+				@input="props.flow.setTyped(($event.target as HTMLInputElement).value)">
 		</label>
 	</div>
 </template>
