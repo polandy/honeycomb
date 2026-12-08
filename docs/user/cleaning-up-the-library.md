@@ -1,6 +1,6 @@
 # Cleaning up the library
 
-*Library* is honeycomb's start screen. It lists the folders of your library, suggests the ones
+*Folders* is honeycomb's start screen. It lists the folders of your library, suggests the ones
 worth culling first and shows how far you have come. Marking a folder done is a note for you: it
 changes nothing in your files.
 
@@ -14,8 +14,8 @@ tick one folder in the tree and press *Add as root*, repeat for more, then press
   choose a folder in it.
 - Once you have roots, the folder pickers of *Open folder*, the similarity scan and the orphaned
   sidecar scan offer only folders inside them; the rest shows *Outside your library roots*.
-- The folder summaries behind *Library* are refreshed by the server every hour, whether or not a
-  tab is open, so a changed folder shows up without visiting the page; opening *Library* also
+- The folder summaries behind *Folders* are refreshed by the server every hour, whether or not a
+  tab is open, so a changed folder shows up without visiting the page; opening *Folders* also
   scans at once. Visual hashes are not part of that: they still need an open tab.
 - Shared folders, group folders and external storage cannot be roots. They are not listed yet.
 - Change the roots later in **Settings → Library**: add one the same way, or remove one with
@@ -25,7 +25,7 @@ tick one folder in the tree and press *Add as root*, repeat for more, then press
 
 ## Suggested
 
-*Library* opens on the chip *All*, the folders of the level you see (see *Levels*). *Suggested*
+*Folders* opens on the chip *All*, the folders of the level you see (see *Levels*). *Suggested*
 lists the folders with undecided photos, the most worthwhile first. A folder ranks higher with
 more undecided photos, with photos taken in series and with large (RAW-heavy) files. Each row
 says why in words, for example *63 % undecided · 18 in series · 2019*. A folder where
@@ -43,7 +43,7 @@ only the folders of the level you see, and opening a level shows *All* again.
 
 ## Levels
 
-*Library* shows one level of your library at a time, starting at your root. The top row stays
+*Folders* shows one level of your library at a time, starting at your root. The top row stays
 in view while you scroll: **Up** goes one level up, and the breadcrumb names the levels above;
 tap one to go there. On a phone *Up* is a back arrow and the breadcrumb shortens a deep path to
 its first and last levels. With several roots it starts at *Library*, where *All* lists the
@@ -103,17 +103,17 @@ are through.
 
 ## Library progress
 
-The card on top of *Library* says in one sentence how many photos are still open and how many
+The card on top of *Folders* says in one sentence how many photos are still open and how many
 folders are done, for the
 whole library and, with several roots, for each root. Below it: how many folders are done, how
 many you marked done this month, and the share of photos decided, as a cross-check: it can be
 higher than the share in done folders while folders are still open. Marking a folder done raises
 the number at once.
 
-The same card sits on the [statistics](statistics.md) page, with a link to *Library*. While you
+The same card sits on the [statistics](statistics.md) page, with a link to *Folders*. While you
 have no library roots it says *Choose your library*.
 
-On *Library* the card also names the rejected photos of the shown level, for example *812 rejected
+On *Folders* the card also names the rejected photos of the shown level, for example *812 rejected
 photos · about 31.4 GB in 4 folders*, with **Delete rejected…**; see
 [Deleting photos](deleting.md#delete-rejected-photos-across-folders).
 

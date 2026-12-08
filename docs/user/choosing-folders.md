@@ -1,19 +1,19 @@
 # Choosing folders
 
 honeycomb culls a *folder set*: one or more folders you tick in the folder picker. It opens from
-*Open folders…* in the navigation and by the folder set's name in the grid's toolbar; the start
-screen is *Library* ([culling a shoot](culling.md)).
+*Folder* in the navigation and by the folder set's name in the grid's toolbar; the start
+screen is *Folders* ([culling a shoot](culling.md)).
 
 ## When the library does not load
 
-The *Library* screen shows dashes instead of numbers while the folders load or when they could
+The *Folders* screen shows dashes instead of numbers while the folders load or when they could
 not be loaded, and "Counting…" while honeycomb is still summarising folders, so a total never
 changes under your eye. After a failure, **Try again** reads the folders again, and the cull
 button of a folder stays disabled until they are read.
 
 ## A large library
 
-The *Library* screen shows the first 40 folders of a filter, a sort or a level at once and adds
+The *Folders* screen shows the first 40 folders of a filter, a sort or a level at once and adds
 40 more each time you scroll near the end, so switching between *All* and *Suggested* stays quick
 on a library of thousands of folders. Every folder is reached by scrolling, and the counts on the
 filters and headings always count every folder.
@@ -77,7 +77,7 @@ folder, shared folders included. A folder with subfolders has an arrow before it
 
 While a folder set opens, the page names the step, for example "Listing photos: 1 of 3
 folders…", with a bar of the folders listed so far and **Stop** beside it. **Stop** goes to the
-folders screen and opens nothing; so does choosing *Library* in the navigation or opening another
+folders screen and opens nothing; so does choosing *Folders* in the navigation or opening another
 folder set. The cull you had open before stays as it was, and no error is shown. The photos'
 sidecars are read after the grid shows; a photo whose sidecars are not read yet shows as loading.
 
@@ -100,11 +100,11 @@ wrong. If you may not create folders there, or the parent folder is gone, you ge
 
 ## Only Immich
 
-If you cull only in Immich, open the picker from **Open folders…** in the navigation and tap **I
+If you cull only in Immich, open the picker from **Folder** in the navigation and tap **I
 only use Immich** at its bottom. honeycomb opens your Immich photos and, on later starts, opens them
-straight away instead of *Library*. The button shows only while no cull is open and an Immich
+straight away instead of *Folders*. The button shows only while no cull is open and an Immich
 connection is set up; it stays disabled, with the reason below the tree, until the connection that
-would open works. If Immich stops working, honeycomb starts on *Library* again and keeps your choice
+would open works. If Immich stops working, honeycomb starts on *Folders* again and keeps your choice
 for when it works again. Opening a folder set ends the choice.
 
 ## Keyboard
