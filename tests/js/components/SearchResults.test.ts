@@ -11,7 +11,7 @@ const DOLOMITES: FolderMatch = { name: '2026-10-12 Dolomites', path: '/Photos/20
 const SEVEN: FolderMatch[] = Array.from({ length: 7 }, (_, i) => ({ name: `Dolo ${i}`, path: `/P/Dolo ${i}`, parent: '/P', photos: 1 }))
 
 /** The results for "dolo" with `shown` of `folders` rows on screen. */
-const results = (folders: readonly FolderMatch[], shown = folders, stale = false) => mount(SearchResults, { props: { query: 'dolo', folders, shown, stale } })
+const results = (folders: readonly FolderMatch[], shown = folders, stale = false) => mount(SearchResults, { props: { query: 'dolo', folders, shown, stale, empty: false, folderScope: null } })
 
 describe('SearchResults', () => {
 	// spec: SEARCH-003.1
@@ -67,5 +67,30 @@ describe('SearchResults', () => {
 	it('dims stale results', () => {
 		expect(results([DOLOMITES], [DOLOMITES], true).classes()).toContain('search-results--stale')
 		expect(results([DOLOMITES]).classes()).not.toContain('search-results--stale')
+	})
+
+	// spec: SEARCH-002.4
+	it('says nothing matches and offers the whole library and Clear search after an empty run in a folder', async () => {
+		const wrapper = mount(SearchResults, { props: { query: 'xyzzy', folders: [], shown: [], stale: false, empty: true, folderScope: '2026' } })
+		const state = wrapper.find('.search-results__empty')
+
+		expect(state.find('strong').text()).toBe('No photo or folder matches “xyzzy”')
+		expect(state.find('p').text()).toBe('Search looks at folder names and file names inside “2026”. Check the spelling or use fewer letters.')
+		expect(wrapper.find('h2').exists()).toBe(false)
+		const buttons = state.findAll('button')
+		expect(buttons.map((button) => button.text())).toEqual(['Search the whole library', 'Clear search'])
+		await buttons[0]!.trigger('click')
+		await buttons[1]!.trigger('click')
+
+		expect(wrapper.emitted('searchLibrary')).toEqual([[]])
+		expect(wrapper.emitted('clear')).toEqual([[]])
+	})
+
+	// spec: SEARCH-002.4
+	it('offers only Clear search after an empty run over the library', () => {
+		const state = mount(SearchResults, { props: { query: 'xyzzy', folders: [], shown: [], stale: false, empty: true, folderScope: null } }).find('.search-results__empty')
+
+		expect(state.find('p').text()).toBe('Search looks at folder names and file names. Check the spelling or use fewer letters.')
+		expect(state.findAll('button').map((button) => button.text())).toEqual(['Clear search'])
 	})
 })
