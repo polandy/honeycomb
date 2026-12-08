@@ -42,6 +42,7 @@ const failed = reactive(new Set<string>())
 				<PreviewFallback
 					v-if="failed.has(smallSource(imageMember(picture), props.imageUrl))"
 					class="picture-thumbs__fallback"
+					aria-hidden="true"
 					:type="badgeExtension(imageMember(picture))" />
 				<img
 					v-else
