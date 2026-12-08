@@ -22,6 +22,7 @@ use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
 use OCP\Files\IRootFolder;
 use OCP\Files\Mount\IMountManager;
+use OCP\Files\Storage\IStorage;
 use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\Security\ICrypto;
@@ -40,6 +41,8 @@ final class FileCacheSearchTest extends DbTestCase {
 	private IUserManager $users;
 	private string $uid;
 	private string $otherUid;
+	/** @var list<string> the mount points `mount()` added */
+	private array $mounted = [];
 
 	#[\Override]
 	protected function setUp(): void {
@@ -55,6 +58,9 @@ final class FileCacheSearchTest extends DbTestCase {
 
 	#[\Override]
 	protected function tearDown(): void {
+		foreach ($this->mounted as $mountPoint) {
+			Server::get(IMountManager::class)->removeMount($mountPoint);
+		}
 		foreach ([$this->uid, $this->otherUid] as $uid) {
 			$this->users->get($uid)?->delete();
 		}
@@ -68,6 +74,29 @@ final class FileCacheSearchTest extends DbTestCase {
 	private function service(): SearchService {
 		$settings = new SettingsService(Server::get(IUserConfig::class));
 		return new SearchService(new UserFolderResolver(Server::get(IRootFolder::class)), $this->store(), new SearchCursors(Server::get(ICrypto::class)), new SearchScope($settings), $settings);
+	}
+
+	/**
+	 * Mounts a scanned temporary storage holding `Day/x.jpg` at `$target` in the user's files, as `$wrap` wraps it.
+	 * @param callable(IStorage): IStorage $wrap
+	 * @psalm-suppress UndefinedClass, MixedMethodCall, InvalidArgument the server's own classes, which the OCP stubs leave out
+	 */
+	private function mount(string $target, callable $wrap): void {
+		$storage = new \OC\Files\Storage\Temporary([]);
+		$storage->mkdir('Day');
+		$storage->file_put_contents('Day/x.jpg', '');
+		$storage->getScanner()->scan('');
+		$mountPoint = '/' . $this->uid . '/files' . $target . '/';
+		Server::get(IMountManager::class)->addMount(new \OC\Files\Mount\MountPoint($wrap($storage), $mountPoint));
+		$this->mounted[] = $mountPoint;
+	}
+
+	/**
+	 * The reason the store gives for each folder below `/Photos`, null for a readable one.
+	 * @return array<string, ?string>
+	 */
+	private function reasons(): array {
+		return array_map(static fn (SearchFolder $folder): ?string => $folder->unreadable, $this->folders('Photos'));
 	}
 
 	/**
@@ -139,6 +168,35 @@ final class FileCacheSearchTest extends DbTestCase {
 		$this->share($theirs->get('Shoot'), Constants::PERMISSION_READ, '/Photos/Shoot');
 
 		$this->assertSame(['/Photos', '/Photos/Shoot', '/Photos/Shoot/Day'], array_keys($this->folders('Photos')));
+	}
+
+	// spec: SEARCH-004.7
+	public function testNamesAnUnavailableStorageAndWalksItsSibling(): void {
+		$this->files($this->uid, ['Photos/Day/a.jpg']);
+		$this->mount('/Photos/External', static function (IStorage $storage): IStorage {
+			$storage->setAvailability(false);
+			return $storage;
+		});
+
+		$this->assertSame(['/Photos' => null, '/Photos/Day' => null, '/Photos/External' => SearchFolder::UNAVAILABLE], $this->reasons());
+	}
+
+	// spec: SEARCH-004.7
+	public function testNamesAStorageTheUserMayNotReadAndWalksItsSibling(): void {
+		$this->files($this->uid, ['Photos/Day/a.jpg']);
+		/** @psalm-suppress UndefinedClass, MissingDependency, MixedReturnStatement, InvalidReturnType, InvalidReturnStatement the server's own class, which the OCP stubs leave out */
+		$this->mount('/Photos/Locked', static fn (IStorage $storage): IStorage => new \OC\Files\Storage\Wrapper\PermissionsMask(['storage' => $storage, 'mask' => Constants::PERMISSION_ALL & ~Constants::PERMISSION_READ]));
+
+		$this->assertSame(['/Photos' => null, '/Photos/Day' => null, '/Photos/Locked' => SearchFolder::NOT_READABLE], $this->reasons());
+	}
+
+	// spec: SEARCH-004.7
+	public function testNamesAFolderTheUserMayNotReadAndWalksItsSibling(): void {
+		$home = $this->files($this->uid, ['Photos/Day/a.jpg', 'Photos/Locked/b.jpg', 'Photos/Locked/Inner/c.jpg']);
+		$locked = $home->get('Photos/Locked');
+		$locked->getStorage()->getCache()->update($locked->getId(), ['permissions' => Constants::PERMISSION_ALL & ~Constants::PERMISSION_READ]);
+
+		$this->assertSame(['/Photos' => null, '/Photos/Day' => null, '/Photos/Locked' => SearchFolder::NOT_READABLE], $this->reasons());
 	}
 
 	// spec: SEARCH-004.1, SEARCH-004.6, SEARCH-004.12
