@@ -261,9 +261,18 @@
 		min-width: 0;
 	}
 
-	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count),
+	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count-short),
 	.grid-toolbar__count {
 		white-space: normal;
+	}
+
+	/* The short counter keeps the one-line view row clear of the font's width (GRID-001.17). */
+	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count) {
+		display: none;
+	}
+
+	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count-short) {
+		display: inline;
 	}
 }
 
