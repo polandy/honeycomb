@@ -804,7 +804,8 @@ whole set and leaves the loupe with `Esc`.
 | `j` `k` | focus one row down, up | next photo, previous photo, the order the grid reads in; series compare: one row down, up |
 | `g g` | first photo | first photo |
 | `Shift+G` | last photo | last photo |
-| `/` | open the filter bar and focus its first control | — |
+| `/` | focus the search field (KEYS-001.15, gap until S2 ships; today: open the filter bar) | — |
+| `\` | open the filter bar and focus its first control (KEYS-001.15, gap until S2 ships) | — |
 | `Esc` | — | back to the grid, as always |
 
 `Home` and `End` do the same as `g g` and `Shift+G`, with the option on or off. A `g` waits for the

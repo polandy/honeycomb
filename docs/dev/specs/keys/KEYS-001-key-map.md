@@ -28,7 +28,9 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 | `Shift+P` | *Pick this, reject the rest* of the picture's series (KEYS-001.13) |
 | `Ctrl+Z`, `Ctrl+Shift+Z` | undo, redo |
 | `?`, `Ctrl+/` | open, close the shortcut sheet |
-| `h` `j` `k` `l`, `g g`, `G`, `/` | with *Vi keys* on: move, first, last, filter bar |
+| `h` `j` `k` `l`, `g g`, `G` | with *Vi keys* on: move, first, last |
+| `/` | search field (KEYS-001.14, gap; until S2 ships, with *Vi keys* on: filter bar) |
+| `\` | filter bar (KEYS-001.15, gap) |
 
 - **Browse and search (ADR 0092).** `/` focuses the search field from anywhere on the cull page
   and, from *Folders*, opens *Browse* with the field focused; with *Vi keys* too, so the filter
@@ -89,9 +91,9 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 ### KEYS-001.7 – Vi keys
 
 - **Given** *Settings › Keyboard › Vi keys* is on
-- **When** the user presses `h` `j` `k` `l`, `g g`, `G` or `/`
-- **Then** they move like the arrows, go to the first and last picture, and open the filter bar
-  with its first control focused; the first `g` waits without a timeout, any other key drops it
+- **When** the user presses `h` `j` `k` `l`, `g g` or `G`
+- **Then** they move like the arrows and go to the first and last picture (`/` and `\`:
+  KEYS-001.15); the first `g` waits without a timeout, any other key drops it
   and acts as usual; the plain arrows keep working
 
 ### KEYS-001.8 – Keys that are not the app's
