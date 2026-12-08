@@ -128,6 +128,17 @@ describe('planSaves', () => {
 		expect(planSaves(single, { decision: { ...PICKED, rating: 5 } }, new Map(), answers, LATER).saves.map(({ path }) => path)).toEqual(['/P/IMG_0001.NEF.xmp'])
 	})
 
+	// spec: XMP-003.17
+	it('skips a sidecar written in the canonical form when the edit changes nothing but its date', () => {
+		const single = pictureOf(NEF, NEF_XMP)
+		const stated = planSaves(single, { decision: PICKED }, new Map(), new Map([[11, read(xmp({}))]]), CANONICAL_TIME).saves[0]!.item.bytes
+		const unpatchable = new TextEncoder().encode(new TextDecoder().decode(stated).replaceAll('rdf:', 'r:').replace('xmlns:rdf=', 'xmlns:r='))
+		const answers = new Map([[11, read(unpatchable)]])
+
+		expect(planSaves(single, { decision: PICKED }, new Map(), answers, LATER)).toEqual({ saves: [], failed: [] })
+		expect(planSaves(single, { decision: { ...PICKED, rating: 5 } }, new Map(), answers, LATER).saves.map(({ path }) => path)).toEqual(['/P/IMG_0001.NEF.xmp'])
+	})
+
 	// spec: XMP-003.20
 	it('applies a delta to the decision each sidecar states', () => {
 		const pair = pictureOf(NEF, JPG, NEF_XMP, JPG_XMP)
