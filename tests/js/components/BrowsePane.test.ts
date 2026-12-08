@@ -12,13 +12,13 @@ import { row } from '../logic/folder-fixtures.ts'
 
 enableAutoUnmount(afterEach)
 
-/** The pane over /Photos/2026 with A and B, B open, and a button outside it that opened the drawer. */
-function mountPane() {
+/** The pane over /Photos/2026 with A and B (or `rows`), B open, and a button outside it that opened the drawer. */
+function mountPane(rows = [row({ fileId: 1, path: '/Photos/2026/A', photos: 120 }), row({ fileId: 2, path: '/Photos/2026/B', photos: 80 })]) {
 	const folderSet = shallowRef<FolderSet | null>({ paths: ['/Photos/2026/B'], subfolders: false })
 	const opened: FolderSet[] = []
 	const flow = useBrowseTree({
 		roots: () => ['/Photos'],
-		rows: () => [row({ fileId: 1, path: '/Photos/2026/A', photos: 120 }), row({ fileId: 2, path: '/Photos/2026/B', photos: 80 })],
+		rows: () => rows,
 		folderSet: () => folderSet.value,
 		pageView: () => 'browse',
 		setPageView: () => {},
@@ -70,6 +70,8 @@ describe('BrowsePane drawer', () => {
 	it('closes on choosing a folder, opens it and returns the focus and the scroll', async () => {
 		const { wrapper, flow, opened, opener } = mountPane()
 		await openDrawer(flow)
+		let pageInert: boolean | null = null
+		opener.addEventListener('focus', () => (pageInert = wrapper.find('.browse-pane__main').attributes('inert') !== undefined))
 
 		await drawerItem(wrapper, 'A').trigger('click')
 		await nextTick()
@@ -77,7 +79,34 @@ describe('BrowsePane drawer', () => {
 		expect(opened).toEqual([{ paths: ['/Photos/2026/A'], subfolders: false }])
 		expect(drawer(wrapper).exists()).toBe(false)
 		expect(document.activeElement).toBe(opener)
+		expect(pageInert, 'the page takes focus again only once it is no longer inert').toBe(false)
 		expect(document.documentElement.style.overflow).toBe('')
+	})
+
+	// spec: BROWSE-001.6
+	it('focuses the drawer itself while the tree has no folder', async () => {
+		const { wrapper, flow } = mountPane([])
+
+		await openDrawer(flow)
+
+		expect(document.activeElement).toBe(drawer(wrapper).element)
+	})
+
+	// spec: BROWSE-001.6
+	it('returns the focus to the folder button of a grid that rendered anew on the chosen folder', async () => {
+		const { wrapper, flow, opener } = mountPane()
+		opener.className = 'grid-toolbar__folder-button'
+		await openDrawer(flow)
+		opener.remove()
+
+		await drawerItem(wrapper, 'A').trigger('click')
+		await nextTick()
+		const successor = document.createElement('button')
+		successor.className = 'grid-toolbar__folder-button'
+		wrapper.find('.browse-pane__main').element.append(successor)
+		await Promise.resolve()
+
+		expect(document.activeElement).toBe(successor)
 	})
 
 	// spec: BROWSE-001.6

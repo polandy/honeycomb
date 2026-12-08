@@ -21,6 +21,20 @@
 	}
 }
 
+/* In the drawer or bottom sheet the tree fills it, and its rows are touch-sized (BROWSE-001.7). */
+.browse-tree--drawer {
+	display: flex;
+	flex: 1;
+	width: auto;
+	border-inline-end: 0;
+}
+
+@media (pointer: coarse) {
+	.browse-tree {
+		--browse-tree-target: 44px;
+	}
+}
+
 /* The head keeps the gutter for Nextcloud's navigation toggle, which floats over the tree's corner. */
 .browse-tree__head {
 	display: flex;
@@ -29,6 +43,14 @@
 	min-height: var(--honeycomb-toolbar-height);
 	padding: 0 calc(2 * var(--default-grid-baseline));
 	padding-inline-start: var(--honeycomb-toggle-gutter);
+}
+
+/* The drawer lies over the toggle, so its head needs no gutter. */
+/* The bottom sheet starts below the navigation toggle, so its head needs no room for it (BROWSE-001.7). */
+@media (max-width: 599px) {
+	.browse-tree--drawer .browse-tree__head {
+		padding-inline-start: calc(2 * var(--default-grid-baseline));
+	}
 }
 
 .browse-tree__title {
