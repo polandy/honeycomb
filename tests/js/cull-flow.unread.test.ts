@@ -96,6 +96,22 @@ describe('useCull: a photo whose sidecars are not read yet', () => {
 	})
 
 	// spec: XMP-003.55
+	it('hands the step of a waiting rating to its caller once the read answered', async () => {
+		const { cull, open, picture, answer } = pendingCull()
+		open(SET, ENTRIES)
+		await flushPromises()
+		const deferred = vi.fn()
+
+		expect(cull.decide({ kind: 'rating', rating: 2 }, [picture('IMG_10')], deferred)).toBeNull()
+		expect(deferred).not.toHaveBeenCalled()
+		answer(new Map())
+		await flushPromises()
+
+		expect(deferred).toHaveBeenCalledTimes(1)
+		expect(deferred.mock.calls[0]![0]).toMatchObject({ names: ['IMG_10'] })
+	})
+
+	// spec: XMP-003.55
 	it('drops a waiting rating when the cull opened again meanwhile', async () => {
 		const { cull, open, picture, answer, writes } = pendingCull()
 		open(SET, ENTRIES)
