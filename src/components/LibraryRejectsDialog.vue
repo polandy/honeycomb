@@ -70,10 +70,8 @@ function cancel(): void {
 </script>
 
 <template>
-	<!-- Keyed by step, so each step mounts afresh and a summary's Cancel takes the focus (DELETE-005.10). -->
 	<ConfirmDialog
 		v-if="step !== 'closed'"
-		:key="step"
 		:title="t('honeycomb', 'Delete rejected photos')"
 		v-bind="footer"
 		@confirm="confirm"
