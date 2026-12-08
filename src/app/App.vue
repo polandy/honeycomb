@@ -85,6 +85,7 @@ import { useXmpExport } from '../sidecars/xmp-export-flow.ts'
 import { useActiveTime } from '../statistics/active-time-run.ts'
 import { useYearReviewHint } from '../statistics/year-review-hint.ts'
 import { useDeleteFlow } from '../trash/delete-flow.ts'
+import { useLibraryRejects } from '../trash/library-rejects-flow.ts'
 import { useAppDialogs } from './app-dialogs.ts'
 import { useAppOrphanedSidecars } from './app-orphaned-sidecars.ts'
 import { APP_SEAMS } from './app-seams.ts'
@@ -178,6 +179,7 @@ jobs.register(moving.job)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value)
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value), openFirstUndecided })
+const rejects = useLibraryRejects(props.rejects, { toast: toast.show, toastError: toast.showError, refresh: home.refresh, permanentDelete: () => permanentDelete })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
 recent.refresh()
@@ -303,6 +305,7 @@ useHotkeys(() => {
 		<FoldersHome
 			v-show="immichOnly.started.value && home.shown.value && !immichShown && !pageShown"
 			:home="home"
+			:rejects="rejects"
 			:listFolders="listFolders"
 			:originalsProtected="originalsProtected" />
 		<SimilarityView

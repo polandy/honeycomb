@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { filesOf } from '../../../src/logic/delete-summary.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
-import { decisionChanges, followReplaced, mergeReports, permanentBatch, retryBatch, trashReport, trashRequest, unkeptFiles, wholePictures, withoutFiles } from '../../../src/logic/trash-report.ts'
+import { decisionChanges, followReplaced, isUnkeptFailure, mergeReports, permanentBatch, retryBatch, serverFailure, trashReport, trashRequest, unkeptFiles, wholePictures, withoutFiles } from '../../../src/logic/trash-report.ts'
 import { listingEntry, pictureOf, picturesOf } from './listing-entries.ts'
 
 const ENTRIES = [
@@ -207,5 +207,16 @@ describe('followReplaced', () => {
 		expect(followReplaced([PAIR, SINGLE, OTHER], 1, new Map([[SINGLE, null]]))).toEqual({ pictures: [PAIR, OTHER], index: 1 })
 		expect(followReplaced([PAIR, SINGLE], 1, new Map([[SINGLE, null]]))).toEqual({ pictures: [PAIR], index: 0 })
 		expect(followReplaced([SINGLE], 0, new Map([[SINGLE, null]]))).toBeNull()
+	})
+})
+
+describe('serverFailure and isUnkeptFailure', () => {
+	// spec: DELETE-005.13, DELETE-005.14
+	it('keeps a known reason, turns an unknown one into failed and tells the unkept ones', () => {
+		expect(serverFailure('locked')).toBe('locked')
+		expect(serverFailure('trashed')).toBe('failed')
+		expect(isUnkeptFailure('tooLarge')).toBe(true)
+		expect(isUnkeptFailure('noTrashBin')).toBe(true)
+		expect(isUnkeptFailure('locked')).toBe(false)
 	})
 })

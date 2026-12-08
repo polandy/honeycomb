@@ -1,0 +1,26 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The part of the files_trashbin app's internal API that FilesTrashbinItems uses (ADR 0091).
+
+namespace OCA\Files_Trashbin\Trash;
+
+use OCP\Files\FileInfo;
+use OCP\IUser;
+
+interface ITrashItem extends FileInfo {
+	/** The path relative to the user's files, without a leading slash. */
+	public function getOriginalLocation(): string;
+
+	public function getDeletedTime(): int;
+}
+
+interface ITrashManager {
+	/** @return ITrashItem[] */
+	public function listTrashRoot(IUser $user): array;
+
+	/** @return void */
+	public function restoreItem(ITrashItem $item);
+}

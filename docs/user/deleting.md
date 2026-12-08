@@ -46,6 +46,31 @@ Photos* and takes every rejected photo of the folders you cull, even the ones th
    Each file takes the server a moment, so a large delete takes a while; the toast says how many
    photos moved, and the report lists every file that could not move, with the reason.
 
+## Delete rejected photos across folders
+
+On *Library*, the progress card offers **Delete rejected…** for the shown level, and the ⋯ menu of
+a folder offers **Delete 96 rejected…** for that folder. Both open the same dialog:
+
+1. **Which rejected photos?** *Only <folder>*, *<level> and subfolders* or *Whole library*, each
+   with its count. **Include folders shared by you** is off: a folder you share loses its photos
+   for everyone you share it with too, and the dialog names it. **Only folders marked done** is off
+   and says how many photos would stay with it on. A folder you may not delete in is skipped and
+   named. Rejects saved only in XMP sidecars are not included.
+2. **Review the rejected photos**, grouped by folder. Tap a photo to rescue it: it is saved as
+   unflagged at once and stays. **Continue: delete N** counts without the rescued ones.
+3. The summary says how many photos and files go, how much space is freed once the trash bin is
+   emptied, how many pairs, singles and XMP sidecars, from which folders, and what is not touched.
+   *Cancel* has the focus, so Enter deletes nothing. The whole library, or more than 1,000 photos,
+   needs the word `delete` typed before **Move N files to trash** works.
+4. The photos move in small requests, each photo as a whole and only while it is still rejected.
+   **Stop** ends the run after the requests on their way; what moved stays in the trash bin.
+5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
+   the files that could not move, with the reason. **Restore N** brings the moved photos back
+   from the trash bin, rejected again; the toast after **Close** offers *Restore* too.
+
+While your admin protects the originals, the card shows a lock line instead and no menu offers
+the delete. Immich photos are not part of it.
+
 ## Files the trash bin would not keep
 
 A storage without a trash bin (for example some external storages), or a file larger than the

@@ -11,8 +11,10 @@ import type { ImmichPositionApi } from '../immich/immich-resume.ts'
 import type { ImmichApi } from '../immich/immich-source.ts'
 import type { ImmichWriteApi } from '../immich/immich-write.ts'
 import type { LocationApi } from '../shared/browser-location.ts'
+import type { LibraryRejectsApi } from '../trash/library-rejects-flow.ts'
 
-import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbums, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, listImmichConnections, listLibraryFolders, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary } from '../api/index.ts'
+import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbums, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, listImmichConnections, listLibraryFolders, listRejects, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, restorePictures, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary, trashPictures } from '../api/index.ts'
+import { saveFlags } from '../cull/flags-api.ts'
 import { browserLocation } from '../shared/browser-location.ts'
 
 /** The seams of the sources: the folders, the library, *Recent*, the page address and Immich. */
@@ -22,6 +24,8 @@ export interface SourceSeams {
 	positions?: ResumeApi
 	/** The library roots' folder list (FOLDERS-005). */
 	library?: LibraryApi & FolderDoneApi
+	/** The rejects of the library, their trash and restore, and the rescue's flag save (DELETE-005). */
+	rejects?: LibraryRejectsApi
 	/** The page address, which keeps the folder and the picture across a browser reload. */
 	location?: LocationApi
 	/** The user's Immich connections and their status (IMMICH-001). */
@@ -42,6 +46,7 @@ export const SOURCE_SEAMS = {
 	listEntries: apiListEntries,
 	positions: () => ({ loadPositions, savePosition }),
 	library: () => ({ listLibraryFolders, checkLibraryRoot, scanLibrary, markFolderDone, reopenFolder, markFoldersDone, reopenFolders }),
+	rejects: (): LibraryRejectsApi => ({ list: (root, folder, subfolders) => listRejects(root, folder, subfolders), trash: (chunk, expect) => trashPictures(chunk, expect), restore: (pictures) => restorePictures(pictures), saveFlags: (items) => saveFlags(items) }),
 	location: () => browserLocation,
 	immich: () => ({ listConnections: listImmichConnections, status: immichStatus }),
 	immichCull: () => ({ assets: immichAssets, counts: immichCounts, saveDecisions: saveImmichDecisions, imageUrl: immichImageUrl }),

@@ -71,6 +71,19 @@ describe('ConfirmDialog', () => {
 		wrapper.unmount()
 	})
 
+	// spec: DELETE-005.9
+	it('puts the focus on Cancel when a later step asks for it', async () => {
+		const wrapper = mount(ConfirmDialog, { props: { title: 'T', confirmLabel: 'Continue', cancel: true }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
+		await nextTick()
+		expect(document.activeElement?.textContent?.trim()).not.toBe(`${MARK}Cancel`)
+
+		await wrapper.setProps({ confirmLabel: 'Move 5 files to trash', danger: true, focusCancel: true })
+		await nextTick()
+
+		expect(document.activeElement?.textContent?.trim()).toBe(`${MARK}Cancel`)
+		wrapper.unmount()
+	})
+
 	it('disables the confirm button on request', () => {
 		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('disabled')).toBe('')
 	})

@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
+use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Folder\LibraryFolderService;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
@@ -73,7 +74,7 @@ final class LibraryFolderServiceTest extends TestCase {
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturn($this->zone);
 		$root = $this->rootWith($nodes + ['/Photos' => $this->folder('/Photos', fileId: 10)]);
-		return new LibraryFolderService(new UserFolderResolver($root), $this->files, $this->summaries, $this->done, new CaptureTimes($metadata), new RawHeaderBackfill($metadata, $jobs, new SettingsService($this->createStub(IUserConfig::class))), $time, new StatsDay($config, $time));
+		return new LibraryFolderService(new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->summaries, $this->done, new CaptureTimes($metadata), new RawHeaderBackfill($metadata, $jobs, new SettingsService($this->createStub(IUserConfig::class))), $time, new StatsDay($config, $time));
 	}
 
 	private function libraryFolder(int $fileId, string $path, string $etag = 'e', int $permissions = Constants::PERMISSION_ALL): LibraryFolder {
