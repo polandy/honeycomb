@@ -27,6 +27,8 @@ const props = defineProps<{
 	includeSubfolders: boolean
 	/** The largest listed folder's bytes, the full width of the size bars. */
 	largest: number
+	/** The folders whose *Mark done* write runs (FOLDERS-008.23). */
+	marking: ReadonlySet<number>
 }>()
 
 const emit = defineEmits<{
@@ -103,6 +105,7 @@ defineExpose({ focus })
 			parent=""
 			own
 			:lead="props.own.fileId === lead"
+			:busy="props.marking.has(props.own.fileId)"
 			@cull="emit('cull', { paths: [props.own.path], subfolders: false })"
 			@markDone="emit('markDone', props.own)"
 			@cullNew="emit('cullNew', { paths: [props.own.path], subfolders: false })"
@@ -122,6 +125,7 @@ defineExpose({ focus })
 				:label="entry.label"
 				parent=""
 				:lead="single.fileId === lead"
+				:busy="props.marking.has(single.fileId)"
 				:opensLevel="opensLevel(entry)"
 				@cull="emit('cull', { paths: [single.path], subfolders: false })"
 				@markDone="emit('markDone', single)"
