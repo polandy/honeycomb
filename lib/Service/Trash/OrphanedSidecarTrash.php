@@ -67,12 +67,21 @@ final class OrphanedSidecarTrash {
 			$result = $file === null ? TrashResult::NotFound : $this->check($user, $file, $sidecar['etag']);
 			if ($file !== null && $result === TrashResult::Trashed) {
 				$fileId = $file->getId();
-				$result = $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->delete($file));
+				$result = $this->trashSpaced($user, $file);
 				$this->audit->record(AuditAction::SidecarTrash, $user->getUID(), $fileId, $result->value);
 			}
 			$results[] = ['fileId' => $sidecar['fileId'], 'result' => $result];
 		}
 		return $results;
+	}
+
+	/** The sidecar's move to the trash bin, one delete of the user at a time; `Locked` when another request kept them for the whole wait (DELETE-001.25). */
+	private function trashSpaced(IUser $user, File $file): TrashResult {
+		try {
+			return $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->delete($file));
+		} catch (LockedException) {
+			return TrashResult::Locked;
+		}
 	}
 
 	/** `Trashed` when the sidecar may go, else why it stays. */

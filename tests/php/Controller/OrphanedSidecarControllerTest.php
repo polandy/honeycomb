@@ -60,7 +60,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$clock = new FakeClock();
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(static fn (): int => $clock->now);
-		$trash = new OrphanedSidecarTrash(new UserPhotos($folders), $apps, new TrashBinGuard($userConfig, $appConfig), new TrashNameSpacing($time, $clock, new FakeLocks(), new FakeCacheFactory()), $this->createStub(LoggerInterface::class), new LockWait($clock), $this->fileAudit(), new OriginalsGuard($guardConfig, new NullLogger()));
+		$trash = new OrphanedSidecarTrash(new UserPhotos($folders), $apps, new TrashBinGuard($userConfig, $appConfig), new TrashNameSpacing($time, $clock, new FakeLocks(), new FakeCacheFactory(), new LockWait($clock), $this->createStub(LoggerInterface::class)), $this->createStub(LoggerInterface::class), new LockWait($clock), $this->fileAudit(), new OriginalsGuard($guardConfig, new NullLogger()));
 		return new OrphanedSidecarController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new OrphanedSidecarScan($folders), $trash, $this->rootsGuard($roots));
 	}
 

@@ -7,15 +7,25 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\Pause;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
+use OCA\Honeycomb\Tests\Service\BusyDatabaseLocks;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\DB\Exception;
+use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 final class TrashNameSpacingTest extends TestCase {
+	// The tries after the first in the 10 s wait, one every 50 ms.
+	private const int RETRIES = 200;
+	private const string USER_LOCK = 'honeycomb/trash/alice';
+
 	private FakeClock $clock;
 
 	/** @var array<string, int> the second each trash call ran in, by its label */
@@ -26,10 +36,11 @@ final class TrashNameSpacingTest extends TestCase {
 		$this->clock = new FakeClock();
 	}
 
-	private function spacing(?FakeLocks $locks = null, ?FakeCacheFactory $caches = null): TrashNameSpacing {
+	private function spacing(?ILockingProvider $locks = null, ?FakeCacheFactory $caches = null, ?LoggerInterface $logger = null, ?Pause $pause = null): TrashNameSpacing {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
-		return new TrashNameSpacing($time, $this->clock, $locks ?? new FakeLocks(), $caches ?? new FakeCacheFactory());
+		$pause ??= $this->clock;
+		return new TrashNameSpacing($time, $pause, $locks ?? new FakeLocks(), $caches ?? new FakeCacheFactory(), new LockWait($pause), $logger ?? $this->createStub(LoggerInterface::class));
 	}
 
 	/**
@@ -125,9 +136,9 @@ final class TrashNameSpacingTest extends TestCase {
 		$this->assertSame([104], $this->clock->pauses);
 	}
 
-	// spec: DELETE-001.22
-	public function testAFileOfTheNameAnotherRequestIsDeletingWaitsUntilItEnds(): void {
-		$locks = new FakeLocks(['honeycomb/trash/alice/IMG_0001.JPG']);
+	// spec: DELETE-001.25
+	public function testAnyDeleteOfTheUserAnotherRequestRunsIsWaitedOutEvery50Ms(): void {
+		$locks = new FakeLocks([self::USER_LOCK]);
 		$clock = $this->clock;
 		$pause = new class($clock, $locks) implements Pause {
 			public function __construct(
@@ -139,21 +150,116 @@ final class TrashNameSpacingTest extends TestCase {
 			#[\Override]
 			public function until(int $second): void {
 				$this->clock->until($second);
-				$this->locks->releaseAll();
 			}
 
 			#[\Override]
 			public function forMilliseconds(int $milliseconds): void {
 				$this->clock->forMilliseconds($milliseconds);
+				if (count($this->clock->waits) === 3) {
+					$this->locks->releaseAll();
+				}
 			}
 		};
-		$time = $this->createStub(ITimeFactory::class);
-		$time->method('getTime')->willReturnCallback(fn (): int => $clock->now);
 
-		(new TrashNameSpacing($time, $pause, $locks, new FakeCacheFactory()))->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+		$this->spacing($locks, pause: $pause)->trash('alice', 'IMG_0002.JPG', $this->trash('mine'));
 
-		$this->assertSame(['mine' => 101], $this->ranAt);
-		$this->assertSame([101], $clock->pauses);
+		$this->assertSame(['mine' => 100], $this->ranAt);
+		$this->assertSame([50, 50, 50], $clock->waits);
+		$this->assertSame([], $clock->pauses);
+	}
+
+	// spec: DELETE-001.25
+	public function testADeleteOfTheUserRunningForTheWholeWaitThrowsLockedAndTrashesNothing(): void {
+		$spacing = $this->spacing(new FakeLocks([self::USER_LOCK]));
+
+		try {
+			$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+			$this->fail('The delete did not wait for the other request');
+		} catch (LockedException $e) {
+			$this->assertSame('"honeycomb/trash/alice" is locked', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->ranAt);
+		$this->assertSame(array_fill(0, self::RETRIES, 50), $this->clock->waits);
+		$this->assertTrue($spacing->clear(['IMG_0001.JPG']));
+	}
+
+	// spec: DELETE-001.25
+	public function testAfterAWholeWaitInVainTheRequestTriesEachFileOnceWithoutWaiting(): void {
+		$locks = new FakeLocks([self::USER_LOCK]);
+		$spacing = $this->spacing($locks);
+		$locked = 0;
+		foreach (['IMG_0001.JPG', 'IMG_0002.JPG'] as $name) {
+			try {
+				$spacing->trash('alice', $name, $this->trash($name));
+			} catch (LockedException) {
+				$locked++;
+			}
+		}
+		$locks->releaseAll();
+
+		$this->assertSame('IMG_0003.JPG', $spacing->trash('alice', 'IMG_0003.JPG', $this->trash('IMG_0003.JPG')));
+
+		$this->assertSame(2, $locked);
+		$this->assertSame(['IMG_0003.JPG' => 100], $this->ranAt);
+		$this->assertCount(self::RETRIES, $this->clock->waits);
+	}
+
+	// spec: DELETE-001.25
+	public function testABusyDatabaseWhileTakingTheLockIsWaitedOut(): void {
+		$locks = new BusyDatabaseLocks(busyAcquires: 2);
+
+		$this->assertSame('mine', $this->spacing($locks)->trash('alice', 'IMG_0001.JPG', $this->trash('mine')));
+
+		$this->assertSame([50, 50], $this->clock->waits);
+		$this->assertSame([], $locks->locks->held);
+	}
+
+	// spec: DELETE-001.25
+	public function testADeadlockWhileTakingTheLockIsWaitedOut(): void {
+		$locks = new BusyDatabaseLocks(busyAcquires: 1, reason: Exception::REASON_DEADLOCK);
+
+		$this->assertSame('mine', $this->spacing($locks)->trash('alice', 'IMG_0001.JPG', $this->trash('mine')));
+
+		$this->assertSame([50], $this->clock->waits);
+	}
+
+	// spec: DELETE-001.25
+	public function testABusyDatabaseWhileFreeingTheLockIsWaitedOutAndFreesIt(): void {
+		$locks = new BusyDatabaseLocks(busyReleases: 2);
+
+		$this->assertSame('mine', $this->spacing($locks)->trash('alice', 'IMG_0001.JPG', $this->trash('mine')));
+
+		$this->assertSame([50, 50], $this->clock->waits);
+		$this->assertSame([], $locks->locks->held);
+	}
+
+	// spec: DELETE-001.25
+	public function testALockTheDatabaseKeepsForTheWholeWaitIsLoggedAndTheDeleteStands(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('Could not free the trash lock of a user', $this->callback(
+			static fn (array $context): bool => $context['user'] === 'alice' && $context['exception'] instanceof LockedException,
+		));
+		$locks = new BusyDatabaseLocks(busyReleases: self::RETRIES + 1);
+
+		$this->assertSame('mine', $this->spacing($locks, logger: $logger)->trash('alice', 'IMG_0001.JPG', $this->trash('mine')));
+
+		$this->assertCount(self::RETRIES, $this->clock->waits);
+	}
+
+	// spec: DELETE-001.25
+	public function testAnotherDatabaseErrorIsNotWaitedOut(): void {
+		$locks = new BusyDatabaseLocks(busyAcquires: 1, reason: Exception::REASON_CONNECTION_LOST);
+
+		try {
+			$this->spacing($locks)->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
+			$this->fail('The connection loss was waited out');
+		} catch (Exception $e) {
+			$this->assertSame(Exception::REASON_CONNECTION_LOST, $e->getReason());
+		}
+
+		$this->assertSame([], $this->ranAt);
+		$this->assertSame([], $this->clock->waits);
 	}
 
 	// spec: DELETE-001.22
@@ -176,10 +282,10 @@ final class TrashNameSpacingTest extends TestCase {
 		$this->assertSame([5], $caches->lifetimes);
 	}
 
-	// spec: DELETE-001.22
-	public function testTheNameIsHeldWhileItsDeleteRunsAndFreeAfterAFailedOne(): void {
+	// spec: DELETE-001.25
+	public function testTheUserIsHeldWhileItsDeleteRunsAndFreeAfterAFailedOne(): void {
 		$locks = new FakeLocks();
-		$busy = 'honeycomb/trash/alice/IMG_0001.JPG';
+		$busy = self::USER_LOCK;
 		$heldDuring = null;
 
 		try {

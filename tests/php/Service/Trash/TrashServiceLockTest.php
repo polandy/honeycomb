@@ -40,4 +40,23 @@ final class TrashServiceLockTest extends TestCase {
 		$this->assertSame([], $this->trashed);
 		$this->assertSame(array_fill(0, self::RETRIES, 50), $this->clock()->waits);
 	}
+
+	// spec: DELETE-001.25
+	public function testAnotherRequestDeletingForTheWholeWaitReportsLockedWithoutWaitingAgainAndTheRequestAnswers(): void {
+		$nodes = [
+			1 => $this->file(1, 'IMG_0001.JPG'),
+			2 => $this->file(2, 'IMG_0001.xmp', 'application/octet-stream'),
+			3 => $this->file(3, 'IMG_0003.JPG'),
+		];
+		$this->trashLocks()->held['honeycomb/trash/alice'] = true;
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(3)]);
+
+		$this->assertSame([
+			[['fileId' => 1, 'result' => 'locked'], ['fileId' => 2, 'result' => 'skipped']],
+			[['fileId' => 3, 'result' => 'locked']],
+		], self::results($results));
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(array_fill(0, self::RETRIES, 50), $this->clock()->waits);
+	}
 }

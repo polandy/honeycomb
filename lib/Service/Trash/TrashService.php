@@ -180,9 +180,7 @@ final class TrashService {
 		$sidecars = array_filter($files, static fn (array $file): bool => PhotoFiles::isSidecar($file[0]));
 		$results = array_fill_keys(array_keys($files), TrashResult::Skipped);
 		foreach (array_diff_key($files, $sidecars) + $sidecars as $index => [$file, $done]) {
-			$results[$index] = $done === TrashResult::Trashed
-				? $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->deleteFile($user, $file, $done))
-				: $this->deleteFile($user, $file, $done);
+			$results[$index] = $this->deleteFile($user, $file, $done);
 			if ($results[$index] !== $done) {
 				break;
 			}
@@ -204,9 +202,18 @@ final class TrashService {
 	/** Deletes the file, which the trash bin keeps unless `$done` is `Deleted`, and returns `$done` or the failure, audited once. */
 	private function deleteFile(IUser $user, File $file, TrashResult $done): TrashResult {
 		$fileId = $file->getId();
-		$result = $this->tryDelete($user, $file, $fileId, $done);
+		$result = $done === TrashResult::Trashed ? $this->trashSpaced($user, $file, $fileId) : $this->tryDelete($user, $file, $fileId, $done);
 		$this->audit->record($done === TrashResult::Deleted ? AuditAction::Delete : AuditAction::Trash, $user->getUID(), $fileId, $result->value);
 		return $result;
+	}
+
+	/** The move to the trash bin, one delete of the user at a time; `Locked` when another request kept them for the whole wait (DELETE-001.25). */
+	private function trashSpaced(IUser $user, File $file, int $fileId): TrashResult {
+		try {
+			return $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->tryDelete($user, $file, $fileId, TrashResult::Trashed));
+		} catch (LockedException) {
+			return TrashResult::Locked;
+		}
 	}
 
 	/** The delete itself; one for good is logged without the path (DELETE-001.14). */
