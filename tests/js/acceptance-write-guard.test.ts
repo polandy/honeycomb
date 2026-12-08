@@ -3,9 +3,12 @@
 import { describe, expect, it } from 'vitest'
 import { acceptanceFolder, largeFolder } from '../acceptance/environment.ts'
 import { ALLOWED_WRITES, isUnlistedWrite } from '../acceptance/write-guard.ts'
+import { BOOKKEEPING_WRITES } from '../smoke/write-guard.ts'
 
 const BASE = 'https://cloud.example.org/nc'
 const API = `${BASE}/index.php/apps/honeycomb/api/v1`
+// The same API under pretty URLs, without the front controller in the path.
+const PRETTY_API = `${BASE}/apps/honeycomb/api/v1`
 
 describe('isUnlistedWrite', () => {
 	it.each(ALLOWED_WRITES)('lets %s through', (entry) => {
@@ -29,8 +32,28 @@ describe('isUnlistedWrite', () => {
 		expect(isUnlistedWrite(method, `${API}/${endpoint}`, BASE)).toBe(true)
 	})
 
+	it.each(ALLOWED_WRITES)('lets %s through under pretty URLs', (entry) => {
+		const [method, endpoint] = entry.split(' ') as [string, string]
+		expect(isUnlistedWrite(method, `${PRETTY_API}/${endpoint}`, BASE)).toBe(false)
+	})
+
+	it('blocks an unlisted write under pretty URLs, as with the front controller', () => {
+		expect(isUnlistedWrite('PUT', `${PRETTY_API}/settings`, BASE)).toBe(true)
+		expect(isUnlistedWrite('POST', `${PRETTY_API}/trash`, `${BASE}/`)).toBe(true)
+		expect(isUnlistedWrite('PUT', `${API}/settings`, BASE)).toBe(true)
+	})
+
+	it('blocks a write to the app API outside v1', () => {
+		expect(isUnlistedWrite('PUT', `${BASE}/apps/honeycomb/api/v2/flags`, BASE)).toBe(true)
+	})
+
+	it('lets the bookkeeping writes of a folder open through', () => {
+		expect(isUnlistedWrite('PUT', `${PRETTY_API}/flags/sidecar-etags`, BASE)).toBe(false)
+		expect(isUnlistedWrite('POST', `${PRETTY_API}/flags/take-over`, BASE)).toBe(false)
+	})
+
 	it('matches the whole endpoint, not a prefix', () => {
-		expect(isUnlistedWrite('PUT', `${API}/flags/sidecar-etags`, BASE)).toBe(true)
+		expect(isUnlistedWrite('PUT', `${API}/flags/take-over`, BASE)).toBe(true)
 		expect(isUnlistedWrite('PUT', `${API}/flagsx`, BASE)).toBe(true)
 	})
 
@@ -50,6 +73,11 @@ describe('isUnlistedWrite', () => {
 
 	it('lets a write outside the app API through', () => {
 		expect(isUnlistedWrite('POST', `${BASE}/index.php/login`, BASE)).toBe(false)
+		expect(isUnlistedWrite('POST', 'https://cloud.example.org/nc2/apps/honeycomb/api/v1/trash', BASE)).toBe(false)
+	})
+
+	it('allows the app\'s own bookkeeping and the reversible decisions', () => {
+		expect(ALLOWED_WRITES).toEqual(expect.arrayContaining([...BOOKKEEPING_WRITES, 'PUT flags', 'PUT sidecars', 'PUT view-state']))
 	})
 
 	it('lists no destructive endpoint', () => {

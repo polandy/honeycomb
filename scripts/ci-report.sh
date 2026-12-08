@@ -12,7 +12,7 @@ label_step() {
     "") echo cancelled ;;
     *"playwright test"*) echo e2e-test ;;
     *"npm ci"*) echo dependency-install ;;
-    *"playwright install"* | *webkit-apt* | *e2e-image* | *checkout* | *setup-node* | *actions/cache*) echo environment ;;
+    *"playwright install"* | *webkit-debs* | *e2e-image* | *checkout* | *setup-node* | *actions/cache*) echo environment ;;
     *) echo code ;;
   esac
 }

@@ -13,6 +13,8 @@ final class FakeImmichLibrary {
 	public array $assets = [];
 	/** @var array<string, string> the album names by id */
 	public array $albums = [];
+	/** @var array<string, array{updatedAt?: string, shared?: bool, owned?: bool}> what the album list tells beside the name */
+	public array $albumDetails = [];
 
 	/**
 	 * An asset as Immich answers it, taken and received at unix seconds, with fields overridden.
@@ -59,16 +61,26 @@ final class FakeImmichLibrary {
 	}
 
 	/**
-	 * Answers `GET /albums?id=` as Immich does: the album the key reads, or none.
+	 * Answers `GET /albums` as Immich does: with `id` the album the key reads or none, else every album, with `isOwned` only the owned ones, unsorted.
 	 * @param array<string, mixed> $options
 	 * @return array{int, string, string}
 	 */
 	public function album(array $options): array {
-		/** @var array{id?: string} $query */
+		/** @var array{id?: string, isOwned?: string} $query */
 		$query = $options['query'] ?? [];
 		$id = $query['id'] ?? null;
-		$found = $id !== null && isset($this->albums[$id]) ? [['id' => $id, 'albumName' => $this->albums[$id]]] : [];
-		return [200, json_encode($found, JSON_THROW_ON_ERROR), 'application/json'];
+		if ($id !== null) {
+			$found = isset($this->albums[$id]) ? [['id' => $id, 'albumName' => $this->albums[$id]]] : [];
+			return [200, json_encode($found, JSON_THROW_ON_ERROR), 'application/json'];
+		}
+		$listed = [];
+		foreach ($this->albums as $albumId => $name) {
+			$details = [...['updatedAt' => '2026-11-19T08:00:00.000Z', 'shared' => false, 'owned' => true], ...$this->albumDetails[$albumId] ?? []];
+			if (($query['isOwned'] ?? null) !== 'true' || $details['owned']) {
+				$listed[] = ['id' => $albumId, 'albumName' => $name, 'shared' => $details['shared'], 'updatedAt' => $details['updatedAt'], 'assetCount' => 0];
+			}
+		}
+		return [200, json_encode(array_reverse($listed), JSON_THROW_ON_ERROR), 'application/json'];
 	}
 
 	/**

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
+import { ApiResponseError, immichAlbums, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, isUnknownAlbum, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
 import { immichEntry } from './logic/immich-fixtures.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
@@ -234,5 +234,53 @@ describe('immichFailureState', () => {
 		expect(immichFailureState(failure(400, 'request'))).toBeNull()
 		expect(immichFailureState(failure(502, 'ok'))).toBeNull()
 		expect(immichFailureState(new Error('offline'))).toBeNull()
+	})
+})
+
+describe('immichAlbums', () => {
+	const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' }
+
+	// spec: IMMICH-005.1
+	it('answers one page of the albums at the cursor', async () => {
+		vi.mocked(axios.get).mockReset().mockResolvedValueOnce({ data: { albums: [ICELAND], nextCursor: 'n1' } })
+
+		await expect(immichAlbums('andy-phone', 'c1')).resolves.toEqual({ albums: [ICELAND], nextCursor: 'n1' })
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/immich/andy-phone/albums', { params: { cursor: 'c1' } })
+	})
+
+	it('refuses a page without albums or a cursor', async () => {
+		for (const data of [{ nextCursor: null }, { albums: [], nextCursor: 3 }, { albums: {}, nextCursor: null }]) {
+			vi.mocked(axios.get).mockReset().mockResolvedValueOnce({ data })
+			await expect(immichAlbums('andy-phone', null)).rejects.toThrow(ApiResponseError)
+		}
+	})
+})
+
+describe('immichAlbumSummary', () => {
+	const ICELAND = 'a1b2c3d4-0000-4000-8000-000000000001'
+
+	// spec: IMMICH-005.8
+	it('answers the album\'s summary', async () => {
+		const summary = { assetCount: 3, picked: 1, rejected: 1, undecided: 1, newestAt: 1_794_996_400 }
+		vi.mocked(axios.get).mockReset().mockResolvedValueOnce({ data: summary })
+
+		await expect(immichAlbumSummary('andy-phone', ICELAND)).resolves.toEqual(summary)
+		expect(axios.get).toHaveBeenCalledWith(`/index.php/apps/honeycomb/api/v1/immich/andy-phone/albums/${ICELAND}/summary`)
+	})
+
+	it('refuses a summary without its counts', async () => {
+		for (const data of [{}, { assetCount: '3', undecided: 1 }, { assetCount: 3 }]) {
+			vi.mocked(axios.get).mockReset().mockResolvedValueOnce({ data })
+			await expect(immichAlbumSummary('andy-phone', ICELAND)).rejects.toThrow(ApiResponseError)
+		}
+	})
+})
+
+describe('isUnknownAlbum', () => {
+	// spec: IMMICH-005.42
+	it('tells an album Immich no longer holds from any other failure', () => {
+		expect(isUnknownAlbum(failure(404, 'unknown-album'))).toBe(true)
+		expect(isUnknownAlbum(failure(404, 'unknown-connection'))).toBe(false)
+		expect(isUnknownAlbum(new Error('offline'))).toBe(false)
 	})
 })
