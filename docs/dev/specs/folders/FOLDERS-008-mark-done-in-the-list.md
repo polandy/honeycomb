@@ -51,9 +51,10 @@ cull just those.
   offers *Mark done* in the toolbar right of the cull progress, or *Reopen* once the folder is done.
   No other folder set offers either. While photos are undecided *Mark done* is a quiet button whose
   tooltip names how many; it still marks, and the toast says *Marked ⟨folder⟩ done with n photos undecided*.
-  With every photo decided it is a primary button, and a banner under the toolbar says *All n
-  photos decided* and asks *Mark this folder done?* with *Not yet* and *Mark done*; *Not yet* hides
-  the banner until a folder set is opened again. *Mark done* sends `PUT …/done` with the photos of
+  With every photo decided it is a primary button in Nextcloud's primary colour, and a banner
+  under the toolbar says *All n photos decided*, n being the cull's progress total, and asks
+  *Mark this folder done?* with *Not yet* and *Mark done*; *Not yet* hides the banner until a
+  folder set is opened again. *Mark done* sends `PUT …/done` with the photos of
   the cull, keeps the grid and shows the toast with *Undo* for 8 s, as in the list. A done folder
   shows the badge *Done · ⟨date⟩* next to its name, *Reopen* (no dialog, a toast without *Undo*)
   and a band with its done line (FOLDERS-006.14), how many photos stay undecided and the next
@@ -241,6 +242,7 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | The grid's banner counts the cull's progress total; the primary button takes Nextcloud's colour (#664) |
 | 2026-12-08 | A quiet *Mark done* left of *Cull* in every open row, busy while it writes, the toast names the folder and the undecided photos (FOLDERS-008.1, .2, .15, .23, .24) |
 | 2026-12-07 | *Mark done* and *Reopen* in the grid, its banner, badge and band (FOLDERS-008.15 to .22, #224) |
 | 2026-12-05 | FOLDERS-008.14: no *Mark folder done* for a cut folder set (arch review H10a) |
