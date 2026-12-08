@@ -5,78 +5,85 @@ description: Verify honeycomb, the Nextcloud photo-culling app, end to end on a 
 
 # Verify honeycomb
 
-Surface: the web UI of the Nextcloud app (Vue frontend, PHP backend), the only surface. Run everything from the
-checkout root of the head under test. Needs Docker, Node and npm. Set `EVIDENCE_DIR` to a new empty directory the
-run owns, e.g. `export EVIDENCE_DIR=$(mktemp -d)`. Features are in `features/`; pick those whose `paths` match the
-diff, all of them when a changed code file matches none.
+Surface: the web UI of the Nextcloud app (Vue frontend, PHP backend), the only surface. Run
+everything from the checkout root of the head under test. Needs Docker, Node and npm. Set
+`EVIDENCE_DIR` to a new empty directory the run owns, e.g. `export EVIDENCE_DIR=$(mktemp -d)`.
+Features are in `features/`; pick those whose `paths` match the diff, all of them when a changed
+code file matches none.
 
 ## Launch
 
-```
+```bash
 EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/start.sh
 EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/wait-ready.sh
 ```
 
-`start.sh` runs `npm ci` (when `node_modules` is absent) and `npm run build`, records `HEAD`, picks a port from
-20000-45000 whose stub port (+10000) is free, and starts `scripts/e2e-server.sh <port> admin <password>` in its own
-process group: a fresh `nextcloud:35` container (pinned in `scripts/nextcloud-images.sh`) on the host network with
-the checkout mounted read-only as `custom_apps/honeycomb`, SQLite inside the container and an empty data directory,
-so every run starts as a first-time user (nothing is chosen, no library root). The container is `--rm`: it leaves no
-data. The PID is the first line of `$EVIDENCE_DIR/pids.txt`, the port is in `port.txt`, the admin login is in
-`admin-user.txt` and `admin-password.txt`. Another run on another port may run beside it; never drive an instance
-you did not start (the container name `honeycomb-e2e-<port>` belongs to its run).
+`start.sh` runs `npm ci` (when `node_modules` is absent) and `npm run build`, records `HEAD`, picks
+a port from 20000-45000 whose stub port (+10000) is free, and starts `scripts/e2e-server.sh <port>
+admin <password>` in its own process group: a fresh `nextcloud:35` container (pinned in
+`scripts/nextcloud-images.sh`) on the host network with the checkout mounted read-only as
+`custom_apps/honeycomb`, SQLite inside the container and an empty data directory, so every run
+starts as a first-time user (nothing is chosen, no library root). The container is `--rm`: it leaves
+no data. The PID is the first line of `$EVIDENCE_DIR/pids.txt`, the port is in `port.txt`, the admin
+login is in `admin-user.txt` and `admin-password.txt`. Another run on another port may run beside
+it; never drive an instance you did not start (the container name `honeycomb-e2e-<port>` belongs to
+its run).
 
-`wait-ready.sh` blocks (600 s at most) on the log line `resuming normal operations` in `server.log`, then writes
-the container ID to `cid.txt`. It exits 1 with the log path when the instance is not ready in time: the verdict is
-then `skill_broken`, never `pass`.
+`wait-ready.sh` blocks (600 s at most) on the log line `resuming normal operations` in `server.log`,
+then writes the container ID to `cid.txt`. It exits 1 with the log path when the instance is not
+ready in time: the verdict is then `skill_broken`, never `pass`.
 
 ## Doctor
 
-```
+```bash
 EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/doctor.sh
 ```
 
-Read-only. It checks that the recorded PID is the `docker run` client, `HEAD` and the tracked files still are the
-built ones, the container runs under that PID as owner (the owner label is how `e2e-server.sh` guards a port) and
-mounts this checkout, `status.php` on the port reports `installed:true`, and `honeycomb` is enabled at the version
-of `appinfo/info.xml`. Port ownership follows from the host network and the owner label. A first-time user's first
-real action (log in and open the app) is the first step of every journey. Any failure: `skill_broken`, with
-`server.log`.
+Read-only. It checks that the recorded PID is the `docker run` client, `HEAD` and the tracked files
+still are the built ones, the container runs under that PID as owner (the owner label is how
+`e2e-server.sh` guards a port) and mounts this checkout, `status.php` on the port reports
+`installed:true`, and `honeycomb` is enabled at the version of `appinfo/info.xml`. Port ownership
+follows from the host network and the owner label. A first-time user's first real action (log in and
+open the app) is the first step of every journey. Any failure: `skill_broken`, with `server.log`.
 
 ## Drive
 
-```
+```bash
 EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/drive.sh cull-grid
 ```
 
-`drive.sh <journey>` runs `helpers/journeys/<journey>.mjs` in `mcr.microsoft.com/playwright:v1.65.1-noble` (the
-`@playwright/test` version in `package-lock.json`) on the host network, with `node_modules` and the image fixtures
-mounted read-only. It logs in through the login form, uses the public WebDAV API like any client to put photos
-into the admin's files, and then clicks through the app by ARIA role and name. It exits 1 and writes `failure.png`
-when a step fails: that is `fail` when the app misbehaved at an assertion, `skill_broken` when the journey could
-not reach the screen (a changed label that the diff does not explain still is a `fail` of the diff).
-**One journey per fresh instance:** the first journey sets a library root, so the next one on the same instance is
-no longer a first-time user. Start a new instance (Launch) per journey, or write the journey to start from the
-chosen state.
+`drive.sh <journey>` runs `helpers/journeys/<journey>.mjs` in
+`mcr.microsoft.com/playwright:v1.65.1-noble` (the `@playwright/test` version in `package-lock.json`)
+on the host network, with `node_modules` and the image fixtures mounted read-only. It logs in
+through the login form, uses the public WebDAV API like any client to put photos into the admin's
+files, and then clicks through the app by ARIA role and name. It exits 1 and writes `failure.png`
+when a step fails: that is `fail` when the app misbehaved at an assertion, `skill_broken` when the
+journey could not reach the screen (a changed label that the diff does not explain still is a `fail`
+of the diff). **One journey per fresh instance:** the first journey sets a library root, so the next
+one on the same instance is no longer a first-time user. Start a new instance (Launch) per journey,
+or write the journey to start from the chosen state.
 
 ## Evidence
 
-Written below `$EVIDENCE_DIR/<journey>/`: numbered screenshots of the resulting state (`01-app-first-open.png`,
-`02-folders-screen.png`, `03-grid-two-tiles.png`) and `result.json` (verdict, the steps taken with what was typed or
-clicked, browser console errors). Side effects: `$EVIDENCE_DIR/server.log` holds Nextcloud's error log and Apache's
-request lines; after the drive run `grep -iE "exception|fatal|error" $EVIDENCE_DIR/server.log` and report each hit
-other than `log_type set to string errorlog` and `Fontconfig error`. Also kept: `build.log`, `status.json`,
-`head.txt`, `pids.txt`, `cid.txt`, `port.txt`. Write the verdict and manifest as the run prompt names them.
+Written below `$EVIDENCE_DIR/<journey>/`: numbered screenshots of the resulting state
+(`01-app-first-open.png`, `02-folders-screen.png`, `03-grid-two-tiles.png`) and `result.json`
+(verdict, the steps taken with what was typed or clicked, browser console errors). Side effects:
+`$EVIDENCE_DIR/server.log` holds Nextcloud's error log and Apache's request lines; after the drive
+run `grep -iE "exception|fatal|error" $EVIDENCE_DIR/server.log` and report each hit other than
+`log_type set to string errorlog` and `Fontconfig error`. Also kept: `build.log`, `status.json`,
+`head.txt`, `pids.txt`, `cid.txt`, `port.txt`. Write the verdict and manifest as the run prompt
+names them.
 
 ## Cleanup
 
-```
+```bash
 EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/stop.sh
 ```
 
-Stops the container by the ID in `cid.txt` and signals the process groups in `pids.txt`, nothing else (never
-`pkill`, never by name or port). The data lived in the container and goes with it. Run it whatever the verdict,
-also after a failed Doctor. Evidence stays: check that `$EVIDENCE_DIR` and its files are still there afterwards.
+Stops the container by the ID in `cid.txt` and signals the process groups in `pids.txt`, nothing
+else (never `pkill`, never by name or port). The data lived in the container and goes with it. Run
+it whatever the verdict, also after a failed Doctor. Evidence stays: check that `$EVIDENCE_DIR` and
+its files are still there afterwards.
 
 ## Helpers
 
@@ -90,5 +97,6 @@ also after a failed Doctor. Evidence stays: check that `$EVIDENCE_DIR` and its f
 
 `helpers/journeys/cull-grid.mjs` is the journey of both features.
 
-Not covered: the Immich source, series and similarity, search, move and delete, statistics and settings have no
-feature file yet; the repo's own Playwright suite (`tests/e2e/`, `scripts/verify.sh`) covers them.
+Not covered: the Immich source, series and similarity, search, move and delete, statistics and
+settings have no feature file yet; the repo's own Playwright suite (`tests/e2e/`,
+`scripts/verify.sh`) covers them.
