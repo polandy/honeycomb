@@ -52,6 +52,16 @@ async function scanIn(wrapper: Mounted['wrapper'], path = '/Photos') {
 }
 
 describe('OrphanedSidecarsView', () => {
+	// spec: DELETE-002.48
+	it.each([
+		[false, 'Finds sidecars whose photo or video is no longer in their folder. Nothing moves until you confirm; the trash bin can restore them.'],
+		[true, 'Finds sidecars whose photo or video is no longer in their folder.'],
+	])('promises the trash bin in its introduction only while originals are not protected (%s)', (protectedOriginals, intro) => {
+		const { wrapper } = mountView(seams(), [], protectedOriginals)
+
+		expect(wrapper.find('.orphaned-sidecars__intro').text()).toBe(intro)
+	})
+
 	// spec: XMP-009.18
 	it('does not offer the move while the admin protects the originals, and says why', async () => {
 		const { wrapper } = mountView(seams(), [], true)
