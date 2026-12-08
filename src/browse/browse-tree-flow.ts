@@ -29,8 +29,8 @@ export interface BrowseTreeOptions {
 	folderSet(): FolderSet | null
 	pageView(): PageView
 	setPageView(view: PageView): void
-	/** Opens a folder set at the start of its grid; it resets the view to *Cull*. */
-	openSet(set: FolderSet): Promise<void>
+	/** Opens a folder set at the start of its grid, resetting the view to *Cull*; false when the switch asked instead. */
+	openSet(set: FolderSet): Promise<boolean>
 	/** Announces in the page's polite status region. */
 	announce(text: string): void
 	/** Shows *Folders*, for *Browse* while the tree holds no folder. */
@@ -54,7 +54,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	})
 	const includeSubfolders = computed(() => options.folderSet()?.subfolders ?? false)
 
-	/** Opens the folder at `path` in `view`, with or without its subfolders; false when the tree does not hold it. */
+	/** Opens the folder at `path` in `view`, with or without its subfolders; false when the tree does not hold it or the switch asked instead. */
 	async function open(path: string, subfolders: boolean, view: PageView): Promise<boolean> {
 		const node = findLevel(tree.value, path)
 		if (node === null) {
@@ -62,8 +62,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		}
 		const set = { paths: [path], subfolders }
 		pending = { key: folderSetKey(set), view, text: folderShownText(node.name, scopeSums(node, subfolders).photos) }
-		await options.openSet(set)
-		return true
+		return options.openSet(set)
 	}
 
 	/** Opens the folder and logs a failure, for a caller that waits for nothing. */

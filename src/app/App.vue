@@ -251,7 +251,7 @@ function openFolderSetAnew(set: FolderSet) {
 }
 /** Opens another folder set once the waiting writes answered, asking only when one failed (XMP-008.24, .26). */
 function switchFolderSet(set: FolderSet) {
-	return leavePrompt.switchFolder(() => fireAndLog(openFolderSetAnew(set), 'Could not open the switched folder set'))
+	return leavePrompt.switchFolder(() => openFolderSetAnew(set))
 }
 /** Shows or hides the file names above the grid's tiles (GRID-004.3). */
 const toggleFileNames = () => updateSettings({ showFileNames: !settings.value.showFileNames })
