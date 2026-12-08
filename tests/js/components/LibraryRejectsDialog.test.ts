@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import type { RejectFolder } from '../../../src/logic/library-rejects.ts'
 import type { TrashRequestFile } from '../../../src/logic/trash-report.ts'
-import type { LibraryRejectsApi, RejectsStart } from '../../../src/trash/library-rejects-flow.ts'
+import type { LibraryRejectsApi, RejectsStart, RescueFlag } from '../../../src/trash/library-rejects-flow.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
@@ -35,7 +35,7 @@ async function opened(api: Partial<LibraryRejectsApi> = {}, start: RejectsStart 
 		list: vi.fn(async () => ({ folders: FOLDERS, truncated: false })),
 		trash: vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[]) => chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: 'trashed' })))),
 		restore: vi.fn(async () => []),
-		saveFlags: vi.fn(async (items) => ({ saved: items.map((item) => item.fileId), skipped: [] })),
+		saveFlags: vi.fn(async (items: readonly RescueFlag[]) => ({ saved: items.map((item) => item.fileId), skipped: [] })),
 		...api,
 	}, { toast: vi.fn(), toastError: vi.fn(), refresh: vi.fn(async () => {}), permanentDelete: () => true })
 	const wrapper = mount(LibraryRejectsDialog, { props: { flow }, global: { stubs: { NcDialog: DialogStub } } })
@@ -133,11 +133,12 @@ describe('LibraryRejectsDialog', () => {
 
 	// spec: DELETE-005.11, DELETE-005.12
 	it('shows the progress with Stop while the run goes, and Stopped with what did not move', async () => {
-		let answer = (): void => {}
+		const answers: (() => void)[] = []
 		const trash = vi.fn((chunk: readonly (readonly TrashRequestFile[])[]) => new Promise<{ fileId: number, result: string }[][]>((resolve) => {
-			answer = () => resolve(chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: 'trashed' }))))
+			answers.push(() => resolve(chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: 'trashed' })))))
 		}))
-		const { wrapper, flow } = await opened({ trash })
+		const list = vi.fn(async () => ({ folders: [...FOLDERS, folder(15, '/Photos/Many', 30, 600)], truncated: false }))
+		const { wrapper, flow } = await opened({ trash, list })
 		flow.toReview()
 		flow.toSummary()
 		const moving = flow.move()
@@ -145,12 +146,13 @@ describe('LibraryRejectsDialog', () => {
 
 		expect(wrapper.find('h3').text()).toBe('Moving to the trash bin')
 		await button(wrapper, 'Stop').trigger('click')
-		answer()
+		answers.forEach((answer) => answer())
 		await moving
 		await flushPromises()
 
 		expect(wrapper.text()).toContain('Stopped.')
-		expect(wrapper.text()).toMatch(/\d+ rejected photos? (was|were) not moved\./)
+		expect(flow.result.value.notMoved).toBeGreaterThan(1)
+		expect(wrapper.text()).toContain(`Stopped. ${flow.result.value.notMoved} rejected photos were not moved.`)
 	})
 
 	// spec: DELETE-005.13, DELETE-005.15

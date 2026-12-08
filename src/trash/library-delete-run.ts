@@ -7,8 +7,10 @@ import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../l
 import { sendInChunks, TRASH_CHUNK_LIMITS } from '../logic/request-chunks.ts'
 
 const EXPECT: TrashExpectation = 'rejected'
-const MOVED = new Set(['trashed', 'deleted'])
-const STAYED = new Set(['decisionChanged', 'changed'])
+/** The results of a file that left its folder. */
+export const MOVED: ReadonlySet<string> = new Set(['trashed', 'deleted'])
+/** The results of a file that stays because its picture is no longer rejected or changed. */
+export const STAYED: ReadonlySet<string> = new Set(['decisionChanged', 'changed'])
 const UNKEPT = new Set(['noTrashBin', 'tooLarge'])
 const SIBLING = 'skipped'
 
@@ -37,8 +39,8 @@ export async function runLibraryDelete(request: readonly (readonly TrashRequestF
 	const files = sent.answers.flat()
 	return {
 		answers: sent.answers,
-		moved: sent.answers.filter((picture) => picture.some((file) => MOVED.has(file.result))).length,
-		stayed: sent.answers.filter((picture) => !picture.some((file) => MOVED.has(file.result)) && picture.some((file) => STAYED.has(file.result))).length,
+		moved: sent.answers.filter((picture) => picture.some((file) => MOVED.has(file.result)) && !picture.some((file) => STAYED.has(file.result))).length,
+		stayed: sent.answers.filter((picture) => picture.some((file) => STAYED.has(file.result))).length,
 		failed: files.filter((file) => !MOVED.has(file.result) && !STAYED.has(file.result) && !UNKEPT.has(file.result) && file.result !== SIBLING),
 		unkept: files.filter((file) => UNKEPT.has(file.result)).map((file) => file.fileId),
 		notMoved: sent.unanswered.length + sent.unsent.length,

@@ -62,7 +62,17 @@ export interface TrashReport {
 
 const FAILURES: ReadonlySet<string> = new Set<ServerTrashFailure>(['notFound', 'changed', 'notPermitted', 'noTrashBin', 'tooLarge', 'locked', 'failed', 'skipped', 'decisionChanged'])
 
-const UNKEPT: ReadonlySet<TrashFailure> = new Set<UnkeptFailure>(['noTrashBin', 'tooLarge'])
+const UNKEPT: ReadonlySet<string> = new Set<UnkeptFailure>(['noTrashBin', 'tooLarge'])
+
+/** The reason a server gave for a file it left in place, or `failed` for one this client does not know. */
+export function serverFailure(result: string): ServerTrashFailure {
+	return FAILURES.has(result) ? result as ServerTrashFailure : 'failed' // cast: FAILURES holds only ServerTrashFailure
+}
+
+/** Whether a file's result says the trash bin would not keep it (ADR 0036). */
+export function isUnkeptFailure(result: string): result is UnkeptFailure {
+	return UNKEPT.has(result)
+}
 
 /** Every file of each picture. */
 export function wholePictures(pictures: readonly Picture<ListingEntry>[]): PictureFile[][] {

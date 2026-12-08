@@ -12,6 +12,7 @@ const TYPED_CONFIRM_ABOVE = 1000
 /** The word the user types to confirm a large delete. */
 const CONFIRM_WORD = 'delete'
 const TRASHED = 'trashed'
+const RESTORED = 'restored'
 
 /** One file of the rejects listing. */
 export interface RejectFile {
@@ -165,4 +166,20 @@ export function restoreRequest(response: readonly (readonly TrashResponseFile[])
 	return response
 		.map((picture) => picture.filter((file) => file.result === TRASHED).map((file) => file.fileId))
 		.filter((fileIds) => fileIds.length > 0)
+}
+
+/** The folders of a scope: the folder alone, the level and every folder below it, or every folder (DELETE-005.7). */
+export function foldersInScope(folders: readonly RejectFolder[], scope: RejectScope, path: string | null): RejectFolder[] {
+	if (scope === 'library') {
+		return [...folders]
+	}
+	if (path === null) {
+		return []
+	}
+	return folders.filter((folder) => folder.path === path || (scope === 'level' && folder.path.startsWith(`${path}/`)))
+}
+
+/** How many pictures of a restore came back whole (DELETE-005.19). */
+export function restoredCount(response: readonly (readonly { readonly fileId: number, readonly result: string }[])[]): number {
+	return response.filter((picture) => picture.every((file) => file.result === RESTORED)).length
 }

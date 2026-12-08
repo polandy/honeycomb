@@ -11,6 +11,7 @@ import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { ObserveNear } from '../shared/observe-near.ts'
+import type { LibraryRejectsFlow, RejectsPlace } from '../trash/library-rejects-flow.ts'
 
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -25,14 +26,17 @@ import FolderSplitLegend from './FolderSplitLegend.vue'
 import FoldersProgress from './FoldersProgress.vue'
 import FoldersUpdating from './FoldersUpdating.vue'
 import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
+import LibraryRejectsDialog from './LibraryRejectsDialog.vue'
+import RejectsCardLine from './RejectsCardLine.vue'
 import { hiddenDoneText, listedText, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
 import { useRowWindow } from '../folders/row-window-flow.ts'
-import { buildHierarchy, startLevel } from '../logic/folder-hierarchy.ts'
+import { buildHierarchy, startLevel, subtreeRows } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, hideDoneRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts, hiddenLine, hideDoneToggle, listTotals } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
-import { leadFolder } from '../logic/folder-row.ts'
+import { folderName, leadFolder } from '../logic/folder-row.ts'
 import { listingSize, windowListing } from '../logic/row-window.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { observeNearEnd } from '../shared/observe-near.ts'
 
@@ -53,7 +57,9 @@ const props = withDefaults(defineProps<{
 	observeNear?: ObserveNear
 	/** Whether *All* hides the done rows, as saved per user (FOLDERS-002.17). */
 	hideDone?: boolean
-}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false })
+	/** The flow of *Delete rejected…*; none hides the entries (DELETE-005). */
+	rejects?: LibraryRejectsFlow | null
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -182,6 +188,17 @@ function cullLevel() {
 	}
 }
 
+/** The rows of the shown level with their subfolders, for its rejects (DELETE-005.1). */
+const levelRejectRows = computed(() => (level.value === null ? tree.value.flatMap(subtreeRows) : subtreeRows(level.value)))
+
+/** Opens *Delete rejected…* for the folder, or for the shown level (DELETE-005.1, .2). */
+function deleteRejects(folder: RejectsPlace | null) {
+	menuRow.value = null
+	const shown = level.value === null ? null : { path: level.value.path, name: level.value.name }
+	const scope = folder !== null ? 'folder' : shown !== null ? 'level' : 'library'
+	fireAndLog(props.rejects?.start({ scope, folder, level: shown, roots: props.roots }) ?? Promise.resolve(), 'Could not open Delete rejected')
+}
+
 /** Close the menu and open the folder in the grid. */
 function cull(row: FolderRow, subfolders: boolean) {
 	menuRow.value = null
@@ -214,6 +231,11 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:progress="progress"
 				:perRoot="perRoot"
 				:figures="figures" />
+			<RejectsCardLine
+				v-if="props.rejects !== null && figures === 'final'"
+				:rows="levelRejectRows"
+				:originalsProtected="props.originalsProtected"
+				@delete="deleteRejects(null)" />
 			<FoldersUpdating v-if="props.folders.updating.value !== null" :updating="props.folders.updating.value" />
 			<div v-if="props.folders.updateFailed.value" class="folders-screen__notice" role="alert">
 				<span>{{ t('honeycomb', 'Could not update the folders.') }}</span>
@@ -301,7 +323,9 @@ function cull(row: FolderRow, subfolders: boolean) {
 			@markDone="change('markDone', menuRow)"
 			@reopen="change('reopen', menuRow)"
 			@moveFolder="emit('moveFolder', { paths: [menuRow.path], subfolders: false }); menuRow = null"
+			@deleteRejects="deleteRejects({ path: menuRow.path, name: folderName(menuRow) })"
 			@close="menuRow = null" />
+		<LibraryRejectsDialog v-if="props.rejects !== null" :flow="props.rejects" />
 	</div>
 </template>
 

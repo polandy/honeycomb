@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { RejectFolder } from '../../../src/logic/library-rejects.ts'
 import type { TrashRequestFile, TrashResponseFile } from '../../../src/logic/trash-report.ts'
-import type { LibraryRejectsApi, RejectsStart } from '../../../src/trash/library-rejects-flow.ts'
+import type { LibraryRejectsApi, RejectsStart, RescueFlag } from '../../../src/trash/library-rejects-flow.ts'
 
 import { describe, expect, it, vi } from 'vitest'
 import { useLibraryRejects } from '../../../src/trash/library-rejects-flow.ts'
@@ -37,7 +38,7 @@ function setup(api: Partial<LibraryRejectsApi> = {}, permanentDelete = true) {
 		list: vi.fn(async (root: string) => ({ folders: LIBRARY[root] ?? [], truncated: false })),
 		trash: trashAnswering(),
 		restore: vi.fn(async (pictures: readonly (readonly number[])[]) => pictures.map((picture) => picture.map((fileId) => ({ fileId, result: 'restored' })))),
-		saveFlags: vi.fn(async (items) => ({ saved: items.map((item) => item.fileId), skipped: [] })),
+		saveFlags: vi.fn(async (items: readonly RescueFlag[]) => ({ saved: items.map((item) => item.fileId), skipped: [] })),
 		...api,
 	}
 	const toast = vi.fn()
@@ -103,6 +104,17 @@ describe('useLibraryRejects', () => {
 	// spec: DELETE-005.8
 	it('keeps the picture rejected and says so when the rescue cannot be saved', async () => {
 		const { flow, toastError } = setup({ saveFlags: vi.fn().mockRejectedValue(new Error('offline')) })
+		await flow.start(LEVEL_START)
+
+		await flow.toggleRescue(flow.choice.value.chosen[0]!.pictures[0]!)
+
+		expect(flow.rescued.value.size).toBe(0)
+		expect(toastError).toHaveBeenCalledWith('Could not save the photo; it stays rejected.')
+	})
+
+	// spec: DELETE-005.8
+	it('keeps the picture rejected when the server skips a member of the rescue', async () => {
+		const { flow, toastError } = setup({ saveFlags: vi.fn(async () => ({ saved: [], skipped: [{ fileId: 100, reason: 'notPermitted' }] })) })
 		await flow.start(LEVEL_START)
 
 		await flow.toggleRescue(flow.choice.value.chosen[0]!.pictures[0]!)

@@ -112,6 +112,10 @@ the number at once.
 The same card sits on the [statistics](statistics.md) page, with a link to *Library*. While you
 have no library roots it says *Choose your library*.
 
+On *Library* the card also names the rejected photos of the shown level, for example *812 rejected
+photos · about 31.4 GB in 4 folders*, with **Delete rejected…**; see
+[Deleting photos](deleting.md#delete-rejected-photos-across-folders).
+
 ## What is never written to a sidecar
 
 Marking a folder done, reopening it and the library roots never write an XMP sidecar, never

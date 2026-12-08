@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { TrashRequestFile, TrashResponseFile } from '../../../src/logic/trash-report.ts'
+import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../../../src/logic/trash-report.ts'
 
 import { describe, expect, it, vi } from 'vitest'
 import { runLibraryDelete } from '../../../src/trash/library-delete-run.ts'
@@ -12,7 +12,7 @@ function pictures(count: number): TrashRequestFile[][] {
 
 /** A trash endpoint that answers every file with `results[fileId]`, trashed by default. */
 function endpoint(results: Record<number, string> = {}) {
-	return vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[]): Promise<TrashResponseFile[][]> => chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: results[fileId] ?? 'trashed' }))))
+	return vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[], _expect: TrashExpectation): Promise<TrashResponseFile[][]> => chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: results[fileId] ?? 'trashed' }))))
 }
 
 describe('runLibraryDelete', () => {
@@ -34,7 +34,7 @@ describe('runLibraryDelete', () => {
 		let stop = false
 		const trash = vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[]) => {
 			stop = true
-			return endpoint()(chunk)
+			return endpoint()(chunk, 'rejected')
 		})
 
 		const outcome = await runLibraryDelete(pictures(25), { trash, stopped: () => stop, progress: () => {} }, { first: 1, pictures: 10, files: 500, inFlight: 1 })

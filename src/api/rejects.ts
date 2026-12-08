@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { RejectFolder } from '../logic/library-rejects.ts'
+import type { RejectFile, RejectFolder } from '../logic/library-rejects.ts'
 import type { Schedule } from '../logic/long-press.ts'
 
 import axios from '@nextcloud/axios'
@@ -23,23 +23,54 @@ export interface RestoreResponseFile {
 	readonly result: string
 }
 
+/** The requests the rejects endpoints send, by path below the app's API; a test passes a fake. */
+export interface RejectsHttp {
+	get(path: string, params: Readonly<Record<string, string | number>>, signal: AbortSignal): Promise<unknown>
+	post(path: string, body: unknown, signal: AbortSignal): Promise<unknown>
+}
+
+/** The requests through the Nextcloud axios. */
+const AXIOS_HTTP: RejectsHttp = {
+	get: async (path, params, signal) => (await axios.get<unknown>(generateUrl(`${API}${path}`), { params, signal })).data,
+	post: async (path, body, signal) => (await axios.post<unknown>(generateUrl(`${API}${path}`), body, { signal })).data,
+}
+
 /** The rejected pictures of `folder` in `root`, and with `subfolders` of every library folder below it (DELETE-005.4). */
-export async function listRejects(root: string, folder: string, subfolders: boolean, schedule: Schedule = browserSchedule): Promise<RejectsListing> {
+export async function listRejects(root: string, folder: string, subfolders: boolean, http: RejectsHttp = AXIOS_HTTP, schedule: Schedule = browserSchedule): Promise<RejectsListing> {
 	const params = { root, folder, subfolders: subfolders ? 1 : 0 }
-	const { data } = await withTimeout((signal) => axios.get<unknown>(generateUrl(`${API}/library/rejects`), { params, signal }), LISTING_TIMEOUT_MS, schedule)
-	if (!isRecord(data) || !Array.isArray(data.folders) || typeof data.truncated !== 'boolean') {
+	const data = await withTimeout((signal) => http.get('/library/rejects', params, signal), LISTING_TIMEOUT_MS, schedule)
+	if (!isRecord(data) || !Array.isArray(data.folders) || !data.folders.every(isRejectFolder) || typeof data.truncated !== 'boolean') {
 		throw new ApiResponseError('The rejects came without a folders array and truncated; check the server\'s version.')
 	}
-	return { folders: data.folders as RejectFolder[], truncated: data.truncated }
+	return { folders: data.folders, truncated: data.truncated }
 }
 
 /** Brings the pictures back from the trash bin and returns the result of every file (ADR 0089). */
-export async function restorePictures(pictures: readonly (readonly number[])[], schedule: Schedule = browserSchedule): Promise<RestoreResponseFile[][]> {
-	const data = await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/trash/restore`), { pictures }, { signal }), CHUNK_TIMEOUT_MS, schedule).then((response) => response.data, (error: unknown) => {
+export async function restorePictures(pictures: readonly (readonly number[])[], http: RejectsHttp = AXIOS_HTTP, schedule: Schedule = browserSchedule): Promise<RestoreResponseFile[][]> {
+	const data = await withTimeout((signal) => http.post('/trash/restore', { pictures }, signal), CHUNK_TIMEOUT_MS, schedule).catch((error: unknown) => {
 		throw errorCodeOf(error) === TRASH_BIN_DISABLED ? new TrashBinOffError('The trash bin is off; nothing was restored.') : error
 	})
-	if (!isRecord(data) || !Array.isArray(data.pictures)) {
+	if (!isRecord(data) || !Array.isArray(data.pictures) || !data.pictures.every((picture) => Array.isArray(picture) && picture.every(isRestoreFile))) {
 		throw new ApiResponseError('The restore response came without a pictures array; check the server\'s version.')
 	}
-	return data.pictures as RestoreResponseFile[][]
+	return data.pictures
+}
+
+/** Whether a value is one file of a rejected picture. */
+function isRejectFile(value: unknown): value is RejectFile {
+	return isRecord(value) && typeof value.fileId === 'number' && typeof value.name === 'string' && typeof value.size === 'number' && typeof value.etag === 'string'
+}
+
+/** Whether a value is one folder of the rejects listing. */
+function isRejectFolder(value: unknown): value is RejectFolder {
+	return isRecord(value) && typeof value.fileId === 'number' && typeof value.path === 'string'
+		&& typeof value.done === 'boolean' && typeof value.shared === 'boolean' && typeof value.writable === 'boolean'
+		&& Array.isArray(value.pictures) && value.pictures.every((picture) => isRecord(picture)
+			&& Array.isArray(picture.members) && picture.members.every(isRejectFile)
+			&& Array.isArray(picture.sidecars) && picture.sidecars.every(isRejectFile))
+}
+
+/** Whether a value is one file of the restore response. */
+function isRestoreFile(value: unknown): value is RestoreResponseFile {
+	return isRecord(value) && typeof value.fileId === 'number' && typeof value.result === 'string'
 }
