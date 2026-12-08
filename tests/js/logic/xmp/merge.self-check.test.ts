@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { checkedSidecar, writeSidecar } from '../../../../src/logic/xmp/merge.ts'
 import { XmpSelfCheckError } from '../../../../src/logic/xmp/model.ts'
 import { readXmp } from '../../../../src/logic/xmp/parse.ts'
-import { CANONICAL_TIME, fixtureBytes, key, packetOf, seq, text, textOf } from './xmp-builders.ts'
+import { CANONICAL_TIME, key, packetOf, seq, text, textOf } from './xmp-builders.ts'
 
 const stub = vi.hoisted(() => ({ written: null as ((packet: XmpPacket, time: XmpTime) => Uint8Array) | null, bytes: [] as Uint8Array[] }))
 
@@ -38,7 +38,7 @@ beforeEach(() => {
 describe('writeSidecar: the self-check', () => {
 	// spec: XMP-001.32
 	it('returns the serializer\'s bytes when they read back as merged', () => {
-		const bytes = writeSidecar(fixtureBytes('digikam.xmp'), { rating: 5 }, false, CANONICAL_TIME)
+		const bytes = writeSidecar(null, { rating: 5 }, false, CANONICAL_TIME)
 
 		expect(stub.bytes).toHaveLength(1)
 		expect(bytes).toBe(stub.bytes[0])

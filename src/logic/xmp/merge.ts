@@ -6,9 +6,10 @@ import type { XmpNode, XmpPacket, XmpTime } from './model.ts'
 import { sameDecision } from '../decision.ts'
 import { sameTags } from '../tag.ts'
 import { sidecarDecision } from './decision.ts'
-import { colourLabelIndex, DARKTABLE_LABELS, LABEL_TEXTS, PICK_LABEL, PROPERTY, simpleText, XMP_FALSE, XMP_TRUE } from './fields.ts'
+import { colourLabelIndex, DARKTABLE_LABELS, LABEL_TEXTS, PICK_LABEL, PROPERTY, realOf, simpleText, XMP_FALSE, XMP_TRUE } from './fields.ts'
 import { EMPTY_PACKET, textNode, XmpError, XmpSelfCheckError } from './model.ts'
 import { readXmp } from './parse.ts'
+import { patchXmp } from './patch.ts'
 import { serializeXmp } from './serialize.ts'
 import { sidecarTags } from './tags.ts'
 
@@ -18,7 +19,22 @@ export interface MergeContext {
 	readonly colourLabelChanged: boolean
 }
 
+/** A sidecar read before a write: its bytes and its packet. */
+export interface ReadSidecar {
+	readonly bytes: Uint8Array
+	readonly packet: XmpPacket
+}
+
 const PICK = { picked: '1', rejected: '-1' } as const
+const REJECTED_RATING = -1
+
+/** The properties each decision field writes, digiKam's flag set first. */
+const GROUPS: readonly (readonly [keyof Decision, readonly string[]])[] = [
+	['rating', [PROPERTY.rating]],
+	['flag', [PROPERTY.pickLabel, PROPERTY.pick, PROPERTY.good]],
+	['colourLabel', [PROPERTY.colorLabel, PROPERTY.label, PROPERTY.colorlabels]],
+	['keepRaw', [PROPERTY.keepRaw]],
+]
 
 /** Sets honeycomb's properties to the decision and keeps everything else (`docs/dev/06-xmp-interop.md` Writing). */
 export function mergeDecision(packet: XmpPacket, decision: Decision, context: MergeContext): XmpPacket {
@@ -55,22 +71,43 @@ export function mergeDecision(packet: XmpPacket, decision: Decision, context: Me
 	return { ...packet, properties }
 }
 
-/** Applies the delta to the decision the sidecar states and sets honeycomb's properties to the result (ADR 0032). */
+/** Applies the delta to the decision the sidecar states and writes the fields whose value changes; a sidecar without properties gets the whole set (ADR 0032, ADR 0089). */
 export function mergeDelta(packet: XmpPacket, delta: DecisionDelta, isPair: boolean, base: Decision = sidecarDecision(packet, isPair)): XmpPacket {
 	const stated = sidecarDecision(packet, isPair)
 	const decision = { ...base, ...delta }
-	return mergeDecision(packet, decision, { isPair, colourLabelChanged: stated.colourLabel !== decision.colourLabel })
+	const whole = mergeDecision(packet, decision, { isPair, colourLabelChanged: stated.colourLabel !== decision.colourLabel })
+	if (packet.properties.size === 0) {
+		return whole
+	}
+	const ratingReject = realOf(simpleText(packet, PROPERTY.rating)) === REJECTED_RATING
+	const properties = new Map(packet.properties)
+	for (const [field, keys] of GROUPS) {
+		if (stated[field] === decision[field] && !(ratingReject && (field === 'rating' || field === 'flag'))) {
+			continue
+		}
+		const held = keys.filter((key) => packet.properties.has(key))
+		for (const key of field === 'flag' && held.length > 0 ? held : keys) {
+			const node = whole.properties.get(key)
+			if (node === undefined) {
+				properties.delete(key)
+			} else {
+				properties.set(key, node)
+			}
+		}
+	}
+	return { ...packet, properties }
 }
 
 /** Merges the delta into a sidecar's bytes, or a new one, and writes it at the time; a refused sidecar throws its `XmpError`. */
 export function writeSidecar(existing: Uint8Array | null, delta: DecisionDelta, isPair: boolean, time: XmpTime): Uint8Array {
-	const packet = existing === null ? EMPTY_PACKET : readXmp(existing)
-	return checkedSidecar(mergeDelta(packet, delta, isPair), isPair, time)
+	const read = existing === null ? null : { bytes: existing, packet: readXmp(existing) }
+	return checkedSidecar(mergeDelta(read?.packet ?? EMPTY_PACKET, delta, isPair), isPair, time, read)
 }
 
-/** The merged packet written, once its bytes read back with its decision and tags; otherwise `XmpSelfCheckError` (XMP-001.32). */
-export function checkedSidecar(merged: XmpPacket, isPair: boolean, time: XmpTime): Uint8Array {
-	const bytes = serializeXmp(merged, time)
+/** The merged packet written, an existing sidecar patched in place, once its bytes read back with its decision and tags; otherwise `XmpSelfCheckError` (XMP-001.32). */
+export function checkedSidecar(merged: XmpPacket, isPair: boolean, time: XmpTime, existing: ReadSidecar | null = null): Uint8Array {
+	const patchable = existing !== null && (merged.conflicts ?? []).length === 0
+	const bytes = (patchable ? patchXmp(existing.bytes, existing.packet, merged) : null) ?? serializeXmp(merged, time)
 	let read: XmpPacket
 	try {
 		read = readXmp(bytes)

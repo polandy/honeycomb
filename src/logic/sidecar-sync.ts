@@ -120,8 +120,8 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 		}
 		try {
 			const packet = source === null ? EMPTY_PACKET : readXmp(source.bytes)
-			const bytes = checkedSidecar(change(packet, source === null ? baseOf(path) : null), isPair(picture), time)
-			if (source !== null && sameBytes(bytes, serializeXmp(packet, time))) {
+			const bytes = checkedSidecar(change(packet, source === null ? baseOf(path) : null), isPair(picture), time, source === null ? null : { bytes: source.bytes, packet })
+			if (source !== null && (sameBytes(bytes, source.bytes) || sameBytes(bytes, serializeXmp(packet, time)))) {
 				continue
 			}
 			saves.push({ picture, path, item: fileId === null || source === null ? { path, bytes } : { fileId, etag: source.etag, size: source.size, bytes, foreign: holdsForeignData(packet) } })
