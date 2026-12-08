@@ -64,7 +64,12 @@ for (const orientation of Object.keys(IPAD_MINI) as (keyof typeof IPAD_MINI)[]) 
 			await filters.click()
 		}
 
-		await checkDialog(page, page.getByRole('dialog', { name: 'Choose folders' }), at('folder tree'), () => page.getByRole('button', { name: /Change folders:/ }).click())
+		// spec: BROWSE-001.6 (below 1,000 px the folder button opens the tree as a drawer in place of the path)
+		if (orientation === 'portrait') {
+			await checkDialog(page, page.getByRole('dialog', { name: 'Folders' }), at('folder drawer'), () => page.getByRole('button', { name: /^Folders, current:/ }).click())
+		} else {
+			await checkDialog(page, page.getByRole('dialog', { name: 'Choose folders' }), at('folder tree'), () => page.getByRole('button', { name: /Change folders:/ }).click())
+		}
 		await expect(page.getByRole('gridcell')).toHaveCount(3)
 
 		// spec: GRID-001.18 (Settings sits below the fold of the scrolling ⋯ menu on an iPad in landscape)

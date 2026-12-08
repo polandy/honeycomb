@@ -259,4 +259,22 @@ describe('useBrowseTree', () => {
 		tree.toggle()
 		expect(tree.shown.value).toBe(true)
 	})
+
+	// spec: BROWSE-001.6
+	it('closes the drawer when a folder is chosen in it, and by close without opening a folder', async () => {
+		const { tree, opened } = flow()
+
+		expect(tree.drawerOpen.value).toBe(false)
+		tree.openDrawer()
+		expect(tree.drawerOpen.value).toBe(true)
+		tree.select('/Photos/2026/A')
+		await nextTick()
+		expect(tree.drawerOpen.value).toBe(false)
+		expect(opened).toEqual([{ paths: ['/Photos/2026/A'], subfolders: false }])
+
+		tree.openDrawer()
+		tree.closeDrawer()
+		expect(tree.drawerOpen.value).toBe(false)
+		expect(opened).toHaveLength(1)
+	})
 })

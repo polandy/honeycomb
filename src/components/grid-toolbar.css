@@ -166,21 +166,37 @@
 	}
 }
 
-/* On a phone the view switch moves into the More menu (GridMoreMenu), and both rows share one wrapping line with Filters, Select and More at its end, so the counter keeps its room (GRID-001.30). */
+/* On a phone the view switch, Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */
 @media (max-width: 599px) {
-	.grid-toolbar .view-switch {
+	.grid-toolbar .view-switch,
+	.grid-toolbar [data-mark-done],
+	.grid-toolbar [data-reopen] {
 		display: none;
 	}
 
-	.grid-toolbar__row {
-		display: contents;
-	}
-
-	.grid-toolbar__filters {
-		order: 1;
+	.grid-toolbar__row--folder {
+		flex-wrap: nowrap;
 	}
 
 	.grid-toolbar__row--folder > :not(.grid-toolbar__crumbs) {
+		flex-shrink: 0;
+	}
+
+	.grid-toolbar__row--folder > .grid-toolbar__crumbs {
+		overflow: hidden;
+	}
+
+	.grid-toolbar__folder-button {
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	/* Select mode keeps one flow, the selection row after the chips and More at its end (GRID-003.20). */
+	.grid-toolbar--selecting > .grid-toolbar__row {
+		display: contents;
+	}
+
+	.grid-toolbar--selecting > .grid-toolbar__row--folder > :not(.grid-toolbar__crumbs) {
 		order: 2;
 	}
 }
@@ -209,11 +225,11 @@
 	}
 }
 
-/* On a phone the counter starts narrow and may wrap, so it shares the second row with the buttons whatever the font (GRID-001.30). */
+/* On a phone the counter wraps only when its row has no room left, so it shares the second row with the buttons whatever the font (GRID-001.30). */
 @container grid-toolbar (max-width: 599px) {
 	.grid-toolbar__row > .cull-progress,
 	.grid-toolbar__count {
-		flex: 1 1 12ch;
+		flex: 0 1 auto;
 		min-width: 0;
 	}
 
@@ -321,9 +337,17 @@
 	}
 }
 
-/* Below 1,000 px the tree is a drawer, not yet built (BROWSE-001.6). */
+/* Below 1,000 px the tree is a drawer that the folder button opens in place of the path (BROWSE-001.6). */
 @media (max-width: 999px) {
-	.grid-toolbar__tree {
+	.grid-toolbar__tree,
+	.grid-toolbar__crumbs--tree > .grid-toolbar__separator,
+	.grid-toolbar__crumbs--tree > .grid-toolbar__set {
+		display: none !important;
+	}
+}
+
+@media (min-width: 1000px) {
+	.grid-toolbar__folder-button {
 		display: none !important;
 	}
 }

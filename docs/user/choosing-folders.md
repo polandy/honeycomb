@@ -31,6 +31,12 @@ and Enter shows the folder.
 The address in the browser names the folder, the view and the photo open in the loupe, so you can
 reload, bookmark or share it. The browser's Back and Forward step through the folders you opened.
 
+Narrower than 1000 px, the toolbar shows a folder button with the open folder's name in place of
+its path. It opens the tree as a drawer from the left, or on a phone as a sheet from the bottom.
+Choosing a folder closes it and opens that folder; Esc, a tap beside it or the hide button closes
+it without a change. On a phone the view switch, *Mark done* and *Reopen* are in the toolbar's ⋯
+menu.
+
 ## The folder tree
 
 The picker shows your Nextcloud folders as a tree, starting with the folders in your home

@@ -86,7 +86,22 @@ describe('GridToolbar folder tree button', () => {
 		expect(treeButton(wrapper).attributes('aria-pressed')).toBe('false')
 	})
 
-	it('offers no Folder tree while the page has no tree', () => {
-		expect(treeButton(mountToolbar(ONE)).exists()).toBe(false)
+	it('offers no Folder tree and no folder button while the page has no tree', () => {
+		const wrapper = mountToolbar(ONE)
+
+		expect(treeButton(wrapper).exists()).toBe(false)
+		expect(wrapper.find('.grid-toolbar__folder-button').exists()).toBe(false)
+	})
+
+	// spec: BROWSE-001.6
+	it('offers the folder button, named after the open folder, which opens the tree as a drawer', async () => {
+		const wrapper = mountToolbar({ paths: ['/Photos/2026/B'], subfolders: false }, 1, {}, true, null, true)
+		const button = wrapper.find('.grid-toolbar__folder-button')
+
+		expect(button.attributes('aria-label')).toBe('Folders, current: B')
+		expect(button.text()).toBe('B ▾')
+		expect(wrapper.find('.grid-toolbar__crumbs [aria-label="Back to folders"] ~ .grid-toolbar__folder-button').exists()).toBe(true)
+		await button.trigger('click')
+		expect(wrapper.emitted('openTree')).toEqual([[]])
 	})
 })

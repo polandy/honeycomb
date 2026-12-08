@@ -55,6 +55,8 @@ interface PendingPhoto {
 export function useBrowseTree(options: BrowseTreeOptions) {
 	const tree = computed(() => buildHierarchy(options.roots(), options.rows()))
 	const shown = ref(true)
+	/** Whether the tree shows as a drawer or bottom sheet below 1,000 px (BROWSE-001.6). */
+	const drawerOpen = ref(false)
 	/** The folder set the tree opens and what follows once it shows. */
 	let pending: { key: string, view: PageView, text: string, photo: PendingPhoto | null } | null = null
 
@@ -162,8 +164,16 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		includeSubfolders,
 		/** Shows or hides the tree beside the grid. */
 		toggle: () => (shown.value = !shown.value),
-		/** Opens the folder chosen in the tree, keeping the view (BROWSE-001.3, .5). */
-		select: (path: string) => open(path, includeSubfolders.value, options.pageView()),
+		drawerOpen,
+		/** Opens the folder chosen in the tree, keeping the view, and closes the drawer (BROWSE-001.3, .5, .6). */
+		select(path: string) {
+			drawerOpen.value = false
+			open(path, includeSubfolders.value, options.pageView())
+		},
+		/** Shows the tree as a drawer or bottom sheet. */
+		openDrawer: () => (drawerOpen.value = true),
+		/** Closes the drawer without opening a folder. */
+		closeDrawer: () => (drawerOpen.value = false),
 		/** Opens the selected folder again with or without its subfolders. */
 		setIncludeSubfolders(on: boolean) {
 			if (selected.value !== null) {
