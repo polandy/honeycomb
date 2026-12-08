@@ -12,6 +12,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { Selection } from '../logic/selection.ts'
 import type { Series } from '../logic/series.ts'
+import type { GridSection } from '../logic/subtree-sections.ts'
 import type { Tag } from '../logic/tag.ts'
 import type { TrashMark } from '../logic/trash-mark.ts'
 import type { Frame } from '../shared/auto-scroll-run.ts'
@@ -64,6 +65,8 @@ export interface PhotoGridProps {
 	fileNames?: boolean
 	/** Whether the pointer is coarse, so the name bar offers the ⓘ button (GRID-004.12). */
 	touch?: boolean
+	/** The sections of a large subtree in the grid's folder order, the listed ones' pictures in `pictures` (BROWSE-005). */
+	sections?: readonly GridSection[] | null
 }
 
 /** What the photo grid emits. */
@@ -77,4 +80,8 @@ export type PhotoGridEmits = {
 	scroll: []
 	/** The index of the last tile rendered, one screen below the viewport, for paging (IMMICH-002.6). */
 	shown: [last: number]
+	/** The folders of the sections not listed near the viewport, nearest first (BROWSE-005.2). */
+	near: [folders: string[]]
+	/** Try again on a section whose listing failed (BROWSE-005.8). */
+	retrySection: [folder: string]
 }

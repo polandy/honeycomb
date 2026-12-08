@@ -13,12 +13,15 @@ export interface GridLayoutInput {
 	readonly top: number
 	/** The height of the name bar above each square tile, 0 without (GRID-004.4). */
 	readonly nameBar: number
+	/** Each group's photos not listed yet, laid out as placeholders after its tiles (BROWSE-005). */
+	readonly pending?: readonly number[]
 }
 
-/** A group's header or one row of its square tiles, each with its name bar; `first` counts pictures across groups. */
+/** A group's header, one row of its square tiles, each with its name bar, or one of its placeholders; `first` counts pictures across groups. */
 export type GridRow
 	= | { readonly kind: 'header', readonly group: number, readonly top: number, readonly height: number }
 		| { readonly kind: 'tiles', readonly group: number, readonly first: number, readonly count: number, readonly top: number, readonly height: number }
+		| { readonly kind: 'pending', readonly group: number, readonly first: number, readonly count: number, readonly top: number, readonly height: number }
 
 /** The rows of a virtual-scrolling grid, ordered by `top`. */
 export interface GridLayout {
@@ -42,13 +45,17 @@ export function gridLayout(input: GridLayoutInput): GridLayout {
 	}
 	let first = 0
 	groups.forEach((count, group) => {
-		if (count > 0 && showHeaders) {
+		const pending = input.pending?.[group] ?? 0
+		if (count + pending > 0 && showHeaders) {
 			add({ kind: 'header', group, top, height: headerHeight })
 		}
 		for (let offset = 0; offset < count; offset += columns) {
 			add({ kind: 'tiles', group, first: first + offset, count: Math.min(columns, count - offset), top, height: tileWidth + input.nameBar })
 		}
 		first += count
+		for (let offset = 0; offset < pending; offset += columns) {
+			add({ kind: 'pending', group, first, count: Math.min(columns, pending - offset), top, height: tileWidth + input.nameBar })
+		}
 	})
 	const last = rows.at(-1)
 	return { rows, totalHeight: last === undefined ? 0 : last.top + last.height, columns, tileWidth, showHeaders }
@@ -122,10 +129,10 @@ export function placeAnchor(layout: GridLayout, scrollTop: number, viewportHeigh
 	const focusedRow = focused === null ? undefined : rows[rowOfItem(layout, focused)]
 	const inView = focusedRow !== undefined && focusedRow.top < scrollTop + viewportHeight && focusedRow.top + focusedRow.height > scrollTop
 	const top = Math.min(firstRowWhere(rows, (row) => row.top + row.height > scrollTop), rows.length - 1)
-	if (top < 0) {
+	const item = top < 0 ? null : inView ? focused! : firstItem(rows, rows[top]!, top)
+	if (item === null || item >= pictureCount(layout)) {
 		return null
 	}
-	const item = inView ? focused! : firstItem(rows, rows[top]!, top)
 	return { item, offset: rows[rowOfItem(layout, item)]!.top - scrollTop }
 }
 
@@ -145,9 +152,33 @@ export function tileAt(layout: GridLayout, gap: number, x: number, y: number): n
 	return row.first + Math.max(0, Math.min(row.count - 1, column))
 }
 
-/** The first picture of a row; a header's is that of the tile row below it. */
+/** The first picture of a row, a placeholder's the next one listed; a header's is that of the row below it. */
 function firstItem(rows: readonly GridRow[], row: GridRow, at: number): number {
-	return row.kind === 'tiles' ? row.first : firstItem(rows, rows[at + 1]!, at + 1)
+	return row.kind === 'header' ? firstItem(rows, rows[at + 1]!, at + 1) : row.first
+}
+
+/** The pictures the grid lays out. */
+function pictureCount(layout: GridLayout): number {
+	const last = layout.rows.findLast((row) => row.kind === 'tiles')
+	return last?.kind === 'tiles' ? last.first + last.count : 0
+}
+
+/** The groups with placeholders within one viewport of the visible area, nearest first (BROWSE-005.2). */
+export function nearPendingGroups(layout: GridLayout, scrollTop: number, viewportHeight: number): number[] {
+	const bottom = scrollTop + viewportHeight
+	const distances = new Map<number, number>()
+	for (const row of layout.rows) {
+		const distance = Math.max(0, row.top - bottom, scrollTop - (row.top + row.height))
+		if (row.kind === 'pending' && distance <= viewportHeight) {
+			distances.set(row.group, Math.min(distance, distances.get(row.group) ?? distance))
+		}
+	}
+	return [...distances].sort(([, a], [, b]) => a - b).map(([group]) => group)
+}
+
+/** Whether placeholders follow the last photo, so End waits for their listing (BROWSE-005.9). */
+export function pendingAfterLast(layout: GridLayout): boolean {
+	return layout.rows.findLast((row) => row.kind !== 'header')?.kind === 'pending'
 }
 
 /** The index of the first row that meets a condition false for every row before it; the row count if none does. */
@@ -171,8 +202,10 @@ export type FocusMove = 'previous' | 'next' | 'up' | 'down' | 'first' | 'last'
 /** The picture the focus moves to; it stays at either end. */
 export function focusStep(layout: GridLayout, index: number, move: FocusMove): number {
 	const tiles = layout.rows.filter((row) => row.kind === 'tiles')
-	const last = tiles.at(-1)!
-	const count = last.first + last.count
+	const count = pictureCount(layout)
+	if (count === 0) {
+		return index
+	}
 	switch (move) {
 		case 'first':
 			return 0

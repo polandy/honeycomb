@@ -7,6 +7,7 @@ import type { Picture } from '../logic/pairing.ts'
 
 import { computed } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import { subtreeNoticeText } from '../browse/view-text.ts'
 import { ambiguousNames } from '../logic/ambiguous-names.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
@@ -17,6 +18,8 @@ const props = defineProps<{
 	capped?: { shown: number, total: number } | null
 	/** Whether a Similarity run hashes, so the grid does not (SERIES-003.33). */
 	hashesPaused?: boolean
+	/** The photos of a subtree listed by section, else null (BROWSE-005.1). */
+	subtreePhotos?: number | null
 }>()
 
 const ambiguous = computed(() => ambiguousNames(props.pictures).map(({ folder, baseName, count }) => ({
@@ -30,6 +33,11 @@ const cappedText = computed(() => props.capped ? t('honeycomb', 'Showing the fir
 </script>
 
 <template>
+	<NcNoteCard
+		v-if="props.subtreePhotos != null"
+		data-subtree-notice
+		type="info"
+		:text="subtreeNoticeText(props.subtreePhotos)" />
 	<NcNoteCard
 		v-if="cappedText !== null"
 		data-capped-notice

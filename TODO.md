@@ -15,7 +15,7 @@ Add items with `/todo`.
 - [ ] Browse B2, rest (ADR 0092): protected originals in *Browse*; the gap APP-001.39; the sidebar tree and the navigation came with #271, the folder tree below 1,000 px with #273
 - [ ] Browse B3 (ADR 0092): folder stepping, the end card and `Alt+Up`/`Alt+Down`; spec BROWSE-003.1-7 and the gaps LOUPE-001.37 (rewrites the last-picture half of LOUPE-001.3), GRID-001.36, KEYS-001.17; after B2
 - [ ] Browse B4 (ADR 0092): the Browse position in the view state, reopened by the navigation entry; spec BROWSE-004.1-7; after B2
-- [ ] Browse B5 (ADR 0092): large subtrees, sections listed near the viewport, the 20,000 limit per folder, chip counts from the summaries; spec BROWSE-005.1-9 and the gaps GRID-001.35, GRID-002.18; after B2
+- [ ] Browse B5 follow-up (ADR 0092): the arrows and the loupe list a section of a large subtree not listed yet before they step into it, instead of stepping over it (BROWSE-005 Keys); a reload of the address of a large subtree opens it by section too
 - [ ] Browse B6 (ADR 0092): the address `#/browse/…` with real history entries (`pushState`; `src/shared/browser-location.ts` only replaces today); spec BROWSE-006.1-11; after B2
 - [ ] Browse B7 (ADR 0092): a folder switch writes waiting sidecars at once and asks only when the write fails; statistics count decisions in both views and active time from the first decision of a visit; the gaps XMP-008.24, XMP-008.26 and spec STATS-001.93-95; after B1
 - [ ] Search S2 (ADR 0092): the search field, the phone magnifier, the scope and the query rules, folder names matched in the browser; spec SEARCH-001.1-11 and the gaps KEYS-001.14, KEYS-001.15 (moves `/` off the filter bar, so the `/` case of the KEYS-001.7 tests moves to KEYS-001.15); after S1 and B2

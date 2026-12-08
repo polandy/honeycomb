@@ -166,7 +166,7 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 - **When** the second toolbar row renders
 - **Then** it reads "10 photos · 7 decided · 4 shown" and shows no progress bar
 
-### GRID-002.18 – A subtree's chip counts are final at once (gap)
+### GRID-002.18 – A subtree's chip counts are final at once
 
 - **Given** a subtree whose summaries count 12,000 picked, 30,000 undecided and 6,000 rejected
 - **When** it opens and its sections list
@@ -185,3 +185,4 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 | 2026-12-04 | A rejected photo stays dimmed in place until the folder set changes (.14; review 2026-12-02 U5) |
 | 2026-12-05 | A pressed chip keeps its width (.15) |
 | 2026-12-08 | The view sets the flag filter's default and the count line (GRID-002.16–.18, ADR 0092) |
+| 2026-12-08 | GRID-002.18 implemented: the chips count a subtree's sections not listed from their summaries (BROWSE-005) |

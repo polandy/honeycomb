@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PageView } from '../logic/browse-preset.ts'
+import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { FolderMode } from '../logic/pairing.ts'
 
 import { computed, ref, watch } from 'vue'
 import { buildHierarchy, findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
 import { firstFolder } from '../logic/library-tree.ts'
+import { isSectioned } from '../logic/subtree-sections.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { folderShownText } from './tree-text.ts'
 
@@ -26,6 +29,10 @@ export interface BrowseTreeOptions {
 	announce(text: string): void
 	/** Shows *Folders*, for *Browse* while the tree holds no folder. */
 	showFolders(): void
+	/** How RAW and JPEG pair, which decides whether a large subtree lists by section. */
+	folderMode(): FolderMode
+	/** Opens a subtree over the picture limit by section (BROWSE-005). */
+	openSections(node: FolderNode): void
 }
 
 /** The folder tree of the cull page: built from the summaries, it opens the folder chosen in the view the page is in (BROWSE-001). */
@@ -53,7 +60,11 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		}
 		const set = { paths: [path], subfolders }
 		pending = { key: folderSetKey(set), view, text: folderShownText(node.name, scopeSums(node, subfolders).photos) }
-		fireAndLog(options.openSet(set), 'Could not open the folder')
+		if (isSectioned(node, subfolders, options.folderMode())) {
+			options.openSections(node)
+		} else {
+			fireAndLog(options.openSet(set), 'Could not open the folder')
+		}
 	}
 
 	// The open resets the view; the one the page was in goes back on once the folder shows.

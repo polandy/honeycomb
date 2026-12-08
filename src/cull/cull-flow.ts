@@ -102,7 +102,10 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const folderPaths = computed(() => pictureFolders(pictures.value, compareNames))
 	const folders = computed(() => folderPaths.value.length)
 	const options = useViewOptions(storage, () => folders.value)
-	const { filters, sortOrder, grouped } = options
+	const { filters, sortOrder } = options
+	/** Whether the cull is a large subtree listed by section, which groups by folder (BROWSE-005). */
+	const sectioned = shallowRef(false)
+	const grouped = computed(() => sectioned.value || options.grouped.value)
 	const decisionOf = steps.decisionOf
 	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value)
 	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped })
@@ -122,6 +125,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Shows the pictures of the confirmed folders with fresh filters and the listing's flags, then reads their sidecars. */
 	function open(set: FolderSet, listed: readonly ListingEntry[], listedAccess: ListedAccess = NO_ACCESS) {
 		source.value = folderSource(set)
+		sectioned.value = false
 		access.open(listedAccess)
 		omitted.value = listedAccess.omitted ?? 0
 		opening++
@@ -304,6 +308,19 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		readPictures(pictures)
 	}
 
+	/** Opens a large subtree with no picture listed yet; its sections append their folders (BROWSE-005). */
+	function openSectioned(set: FolderSet) {
+		open(set, [])
+		sectioned.value = true
+	}
+
+	/** Adds a section's listed folder to the open cull, its pictures read as restored ones are. */
+	function append(listed: readonly ListingEntry[], listedAccess: ListedAccess) {
+		access.add(listedAccess)
+		omitted.value += listedAccess.omitted ?? 0
+		restoreFiles(listed)
+	}
+
 	return {
 		writabilityOf: access.writabilityOf,
 		flushFlags: flags.flush,
@@ -320,6 +337,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		folderPaths,
 		folders,
 		grouped,
+		sectioned,
+		/** Compares folder and file names as the grid orders them. */
+		compareNames,
 		view,
 		progress: cullProgress,
 		capped,
@@ -365,6 +385,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		open,
 		removeFiles,
 		restoreFiles,
+		openSectioned,
+		append,
 		sidecarsSaved,
 		setFlags: options.setFlags,
 		setPageView: options.setPageView,
