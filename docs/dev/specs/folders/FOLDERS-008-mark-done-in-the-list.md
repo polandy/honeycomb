@@ -3,7 +3,8 @@
 - Status: implemented
 - Area: folders
 - Origin: ADR 0049 The done status, New photos (N1); `docs/dev/mockup/folders/index.html`,
-  `docs/dev/mockup/folders/grid-done.html`
+  `docs/dev/mockup/folders/grid-done.html`, `docs/dev/mockup/folders/mark-done-row.html` (variant A,
+  owner sign-off 2026-12-08)
 - Depends on: FOLDERS-002, FOLDERS-006, FOLDERS-007, GRID-001, APP-001, STATS-001
 
 ## Purpose
@@ -14,13 +15,19 @@ cull just those.
 
 ## Behaviour
 
-- **Where.** A rateable folder that is not done offers *Mark done* in its ⋯ menu; a complete one
-  (photos, none undecided) also in its row, in place of *Cull*. A done rateable folder offers
-  *Reopen* in its ⋯ menu. A read-only folder offers neither.
+- **Where.** A rateable folder with photos that is not done offers *Mark done* in its ⋯ menu and in
+  its row. With photos undecided the row's *Mark done* is a quiet (tertiary) button left of *Cull*,
+  never filled (FOLDERS-007.24), and names the undecided photos in its accessible description; a
+  complete one (photos, none undecided) shows it alone, in place of *Cull*, filled when the row
+  holds the lead. The order is always *Mark done* · *Cull* · ⋯. A done rateable folder offers
+  *Reopen* in its ⋯ menu only. A read-only folder, a done one and one without photos show no
+  *Mark done* in the row: hidden, not disabled.
 - **Mark done** sends `PUT …/library/folders/{fileId}/done` with the row's photos (FOLDERS-006),
   closes the menu and, once the server answers, shows the row done with the answer's `done`. No
-  dialog asks first. A toast says *Marked ⟨folder⟩ done* with *Undo* for 8 s; *Undo* sends
-  `DELETE …/done` and shows the row open again.
+  dialog asks first. A toast says *Marked ⟨folder⟩ done*, or *Marked ⟨folder⟩ done with n photos
+  undecided*, with *Undo* for 8 s; *Undo* sends `DELETE …/done` and shows the row open again.
+  While the write runs the row's *Mark done* is busy (spinner, *Marking…*, `aria-busy`), *Cull*
+  stays usable, and a second *Mark done* of that folder sends nothing.
 - **Reopen** sends `DELETE …/done`, closes the menu, shows the row open and says *Reopened
   ⟨folder⟩* in a toast without *Undo*. No dialog asks first.
 - **Focus.** After *Mark done*, *Reopen* and *Undo* the focus is on the row's *More for ⟨name⟩*
@@ -43,7 +50,7 @@ cull just those.
   folder is a rateable row of the list, not cut by the picture cap (GRID-001.11) and with photos,
   offers *Mark done* in the toolbar right of the cull progress, or *Reopen* once the folder is done.
   No other folder set offers either. While photos are undecided *Mark done* is a quiet button whose
-  tooltip names how many; it still marks, and the toast says *Marked done with n photos undecided*.
+  tooltip names how many; it still marks, and the toast says *Marked ⟨folder⟩ done with n photos undecided*.
   With every photo decided it is a primary button, and a banner under the toolbar says *All n
   photos decided* and asks *Mark this folder done?* with *Not yet* and *Mark done*; *Not yet* hides
   the banner until a folder set is opened again. *Mark done* sends `PUT …/done` with the photos of
@@ -64,11 +71,13 @@ cull just those.
 - **Then** `PUT …/done` carries `{"photos": 412}`, no dialog opens, the row shows the done line of
   the answer and a toast says *Marked ⟨folder⟩ done* with *Undo*
 
-### FOLDERS-008.2 – Mark done in the menu
+### FOLDERS-008.2 – Mark done in the row while photos are undecided
 
-- **Given** a rateable open folder with undecided photos
-- **When** the user opens *More for ⟨name⟩* and presses *Mark done*
-- **Then** the menu closes and the folder is marked as in FOLDERS-008.1
+- **Given** a rateable open folder with 412 photos, 98 of them undecided
+- **When** its row shows and the user presses *Mark done* there, or in *More for ⟨name⟩*
+- **Then** the row shows a quiet *Mark done* left of *Cull* and ⋯, never filled; the press closes
+  any menu, `PUT …/done` carries `{"photos": 412}` and a toast says *Marked ⟨folder⟩ done with 98
+  photos undecided* with *Undo*
 
 ### FOLDERS-008.3 – Undo within 8 s
 
@@ -155,8 +164,9 @@ cull just those.
 
 - **Given** the grid of a rateable folder with 412 photos, 98 of them undecided
 - **When** the user presses *Mark done* in the toolbar
-- **Then** `PUT …/done` carries `{"photos": 412}`, the grid stays and a toast says *Marked done
-  with 98 photos undecided* with *Undo*; before, the button was quiet and its tooltip named the 98
+- **Then** `PUT …/done` carries `{"photos": 412}`, the grid stays and a toast says *Marked ⟨folder⟩
+  done with 98 photos undecided* with *Undo*; before, the button was quiet and its tooltip named
+  the 98
 
 ### FOLDERS-008.16 – The banner once every photo is decided
 
@@ -209,6 +219,19 @@ cull just those.
   whose buttons are at least 48 px high, *Open next folder* is at least 44 px and axe finds no
   serious fault
 
+### FOLDERS-008.23 – The row's Mark done while the write runs
+
+- **Given** a server that has not answered the `PUT` yet
+- **When** the user has pressed *Mark done* in a row
+- **Then** the button shows *Marking…* with a spinner and `aria-busy`, stays focusable, a second
+  press sends nothing, and *Cull* still works; the answer or the error toast ends it
+
+### FOLDERS-008.24 – No Mark done in a row with nothing to mark
+
+- **Given** a read-only folder, a done folder and a folder without photos
+- **When** their rows show
+- **Then** none shows *Mark done*, not even disabled
+
 ## Out of scope
 
 The done endpoints: FOLDERS-006. The list, its filters and texts: FOLDERS-002, FOLDERS-003,
@@ -218,6 +241,7 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | A quiet *Mark done* left of *Cull* in every open row, busy while it writes, the toast names the folder and the undecided photos (FOLDERS-008.1, .2, .15, .23, .24) |
 | 2026-12-07 | *Mark done* and *Reopen* in the grid, its banner, badge and band (FOLDERS-008.15 to .22, #224) |
 | 2026-12-05 | FOLDERS-008.14: no *Mark folder done* for a cut folder set (arch review H10a) |
 | 2026-11-25 | *Mark all done*, *Reopen all* and their *Undo* (FOLDERS-008.11 to .13, ADR 0060, PR 4) |
