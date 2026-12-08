@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { Filters } from '../logic/picture-filter.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
@@ -161,11 +162,13 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		last,
 		continueLast,
 		hide,
-		markDone: done.markDone,
+		/** Marks a folder of the list done; the toast names its undecided photos (FOLDERS-008.2). */
+		markDone: (row: FolderRow) => done.markDone(row, row.photos, row.undecided),
 		reopen: done.reopen,
 		markAllDone: done.markAllDone,
 		reopenAll: done.reopenAll,
 		changed: done.changed,
+		marking: done.marking,
 		finishing,
 		markFinished,
 		back: () => fireAndLog(folders.show(), 'Could not show the folders'),

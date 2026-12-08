@@ -39,6 +39,7 @@ function fakeHome(roots: readonly string[]) {
 		markAllDone: vi.fn(async () => undefined),
 		reopenAll: vi.fn(async () => undefined),
 		changed: shallowRef({ fileId: 1 }),
+		marking: shallowRef<ReadonlySet<number>>(new Set([1])),
 		finishing: computed(() => null),
 		markFinished: vi.fn(async () => undefined),
 		setDone: vi.fn(),
@@ -97,7 +98,7 @@ describe('FoldersHome', () => {
 		expect(home.cull).toHaveBeenCalledWith({ paths: ['/Photos/Trip'], subfolders: false })
 	})
 
-	// spec: FOLDERS-008.2, FOLDERS-008.3, FOLDERS-008.4, FOLDERS-008.7, MOVE-005.12
+	// spec: FOLDERS-008.2, FOLDERS-008.3, FOLDERS-008.4, FOLDERS-008.7, FOLDERS-008.23, MOVE-005.12
 	it('hands the screen the changed row and marks, reopens, culls the new photos or moves the folder it asks for', () => {
 		const home = fakeHome(['/Photos'])
 		const wrapper = mountHome(home)
@@ -105,6 +106,7 @@ describe('FoldersHome', () => {
 		const trip = home.rows.value[0]
 
 		expect(screen.props('focusRow')).toEqual({ fileId: 1 })
+		expect([...screen.props('marking')!]).toEqual([1])
 		screen.vm.$emit('markDone', trip)
 		screen.vm.$emit('reopen', trip)
 		screen.vm.$emit('cullNew', { paths: ['/Photos/Trip'], subfolders: false })

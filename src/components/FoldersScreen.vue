@@ -53,7 +53,9 @@ const props = withDefaults(defineProps<{
 	observeNear?: ObserveNear
 	/** Whether *All* hides the done rows, as saved per user (FOLDERS-002.17). */
 	hideDone?: boolean
-}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false })
+	/** The folders whose *Mark done* write runs (FOLDERS-008.23). */
+	marking?: ReadonlySet<number>
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, marking: () => new Set() })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -257,6 +259,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:shown="rowWindow.shown.value"
 				:includeSubfolders="props.includeSubfolders"
 				:largest="totals.largest"
+				:marking="props.marking"
 				@cull="emit('cull', $event)"
 				@open="open"
 				@markDone="change('markDone', $event)"
@@ -282,6 +285,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 							:row="each"
 							:largest="totals.largest"
 							:lead="each.fileId === lead"
+							:busy="props.marking.has(each.fileId)"
 							:parent="level === null ? undefined : parentBelow(level, each.path)"
 							@cull="cull(each, false)"
 							@markDone="change('markDone', each)"

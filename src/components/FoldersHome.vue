@@ -30,6 +30,7 @@ const props = defineProps<{
 			:roots="props.home.roots.value"
 			:now="props.home.now"
 			:focusRow="props.home.changed.value"
+			:marking="props.home.marking.value"
 			:includeSubfolders="props.home.includeSubfolders.value"
 			:hideDone="props.home.hideDone.value"
 			:originalsProtected="props.originalsProtected"
