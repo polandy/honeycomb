@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
-import { createFolder, exists, JPEG, upload } from './files.ts'
+import { apiHeaders, createFolder, exists, JPEG, upload } from './files.ts'
 import { longestTask, watchLongTasks } from './long-tasks.ts'
 
 const ROOT = '/Library'
@@ -60,6 +60,15 @@ async function stubSubtree(page: Page) {
 	return { listed, failing }
 }
 
+/** Stores `Day 01` as the Browse position, so *Browse* opens it whatever an earlier test left (BROWSE-004). */
+async function storeDayOne(page: Page) {
+	const stored = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', {
+		data: { viewState: { browse_position: { path: dayPath(0), subfolders: false, fileId: null } } },
+		headers: await apiHeaders(page),
+	})
+	expect(stored.status(), await stored.text()).toBe(200)
+}
+
 /** Scrolls the grid to the top of the `index`th section, every section being as high as the others. */
 async function scrollToSection(grid: Locator, index: number) {
 	await grid.evaluate((element, [at, count]) => {
@@ -83,6 +92,7 @@ for (const device of DEVICES) {
 			await page.goto('/index.php/apps/honeycomb/')
 			await resetViewState(page)
 			const { listed, failing } = await stubSubtree(page)
+			await storeDayOne(page)
 			await page.reload()
 			await appSettled(page)
 			const toggle = page.locator('.app-navigation-toggle')
