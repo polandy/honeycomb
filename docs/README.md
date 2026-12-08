@@ -14,6 +14,7 @@ users and Nextcloud admins, [`dev/`](dev/README.md) for everyone who builds hone
 | [`dev/05-name-templates.md`](dev/05-name-templates.md) | Name templates for moved pictures: syntax, tokens, sanitising, collisions |
 | [`dev/06-xmp-interop.md`](dev/06-xmp-interop.md) | XMP sidecars: digiKam, darktable and Lightroom fields, precedence, write rules, test vectors |
 | [`dev/xmp-server-catch-up.md`](dev/xmp-server-catch-up.md) | Evaluation: a server-side sidecar catch-up, PHP port or Node (not built) |
+| [`dev/ci-red-2026-12-08.md`](dev/ci-red-2026-12-08.md) | Note: the red e2e shard 4/5 on main, what was tried, what is open |
 | [`dev/state-matrix.md`](dev/state-matrix.md) | Where each value lives (truth, copy, who repairs it) and the file delete and rename listeners, evaluated |
 | [`dev/07-tags.md`](dev/07-tags.md) | Tags like digiKam's (concept): XMP fields, tag entry, bulk tagging, tag filter, decisions |
 | [`user/`](user/) | Documentation for users, e.g. [culling a shoot](user/culling.md), [sidecars](user/sidecars.md), [shared folders](user/shared-folders.md), [ratings, flags and colours in other programs](user/ratings-flags-colours.md), [tags](user/tags.md), [keyboard shortcuts](user/keyboard-shortcuts.md), [settings](user/settings.md), [similarity](user/similarity.md) |
