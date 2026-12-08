@@ -11,6 +11,9 @@ import { firstFolder, neighbourFolder } from '../logic/library-tree.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { folderShownText } from './tree-text.ts'
 
+/** The log text when a folder does not open. */
+export const FOLDER_NOT_OPENED = 'Could not open the folder'
+
 /** The open folder and the next one for the end card; `next` null after the library's last folder (BROWSE-003). */
 export interface FolderEnd {
 	readonly folder: string
@@ -64,7 +67,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	}
 
 	/** Opens the folder and logs a failure, for a caller that waits for nothing. */
-	const openAndLog = (path: string, subfolders: boolean, view: PageView) => fireAndLog(open(path, subfolders, view), 'Could not open the folder')
+	const openAndLog = (path: string, subfolders: boolean, view: PageView) => fireAndLog(open(path, subfolders, view), FOLDER_NOT_OPENED)
 
 	/** The next (`1`) or previous (`-1`) folder of the selected one, null without either. */
 	const neighbour = (direction: 1 | -1) => (selected.value === null ? null : neighbourFolder(tree.value, selected.value, includeSubfolders.value, direction))

@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { FolderStepOptions } from '../../src/browse/folder-step.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
 
 import { describe, expect, it } from 'vitest'
 import { shallowRef } from 'vue'
-import { useFolderStep } from '../../src/browse/folder-step.ts'
+import { stepFolder } from '../../src/browse/folder-step.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 
 const OLD = [pictureOf(listingEntry(1, '/Photos/A/1.jpg'))]
@@ -16,7 +18,7 @@ function stepping(opened: boolean, after: readonly Picture<ListingEntry>[], loup
 	let view: readonly Picture<ListingEntry>[] = OLD
 	const directions: number[] = []
 	const loupe = shallowRef(loupeIndex === null ? null : { pictures: OLD, index: loupeIndex })
-	const step = useFolderStep({
+	const options: FolderStepOptions = {
 		step: async (direction) => {
 			directions.push(direction)
 			view = opened ? after : view
@@ -24,11 +26,11 @@ function stepping(opened: boolean, after: readonly Picture<ListingEntry>[], loup
 		},
 		loupe,
 		view: () => view,
-	})
-	return { step, loupe, directions }
+	}
+	return { step: (direction: 1 | -1) => stepFolder(options, direction), loupe, directions }
 }
 
-describe('useFolderStep', () => {
+describe('stepFolder', () => {
 	// spec: BROWSE-003.2, BROWSE-003.5
 	it('lands an open loupe on the next folder\'s first photo and the previous folder\'s last', async () => {
 		const next = stepping(true, NEW, 0)

@@ -184,9 +184,7 @@ useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.va
 const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
 const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, showFolders: () => leavePrompt.request(home.back) })
-const folderStep = useFolderStep({ step: browseTree.step, loupe, view: () => view.value })
-const stepFolder = (direction: 1 | -1) => fireAndLog(folderStep(direction), 'Could not open the folder')
-const folderKeys = { 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1) }
+const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => view.value })
 const rejects = useLibraryRejects(props.rejects, { toast: toast.show, toastError: toast.showError, refresh: home.refresh, permanentDelete: () => permanentDelete })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
@@ -209,7 +207,6 @@ const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.
 	home.hide()
 }, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
 watch(folderSet, closePages)
-const { openFolderSet } = source
 /** Puts the open cull's address back after the user stayed. */
 const putAddressBack = () => props.location.write(locationHash(home.shown.value ? null : folderSet.value, shownFile()))
 useCullBack({
@@ -281,7 +278,7 @@ useHotkeys(() => {
 		return { undo, redo, shortcuts: toggleShortcuts, ...(seriesScreen.value?.hotkeys() ?? seriesCompare.hotkeys) }
 	}
 	const files = originalsProtected ? {} : { 'review-rejects': deleting.review, delete: () => deleteShown(), move: () => moving.openShown(selected.value, () => grid.value?.focusedIndex() ?? 0) }
-	return { undo, redo, shortcuts: toggleShortcuts, ...files, ...folderKeys, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames } : loupeScreen.value?.loupe?.hotkeys) }
+	return { undo, redo, shortcuts: toggleShortcuts, ...files, 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames } : loupeScreen.value?.loupe?.hotkeys) }
 }, () => settings.value.viKeys)
 </script>
 
@@ -382,7 +379,7 @@ useHotkeys(() => {
 			:originalsProtected="originalsProtected"
 			:pairing="cull.pairing.value"
 			:recent="recent.items.value"
-			@confirm="openFolderSet"
+			@confirm="source.openFolderSet"
 			@openRecent="openRecent"
 			@update:includeSubfolders="(on) => updateSettings({ foldersIncludeSubfolders: on })"
 			@immichOnly="immichOnly.choose"
