@@ -19,4 +19,11 @@ describe('LeaveCullDialog', () => {
 
 		expect(wrapper.emitted()).toMatchObject({ cancel: [[]], confirm: [[]] })
 	})
+	// spec: XMP-008.26
+	it('says the decisions were taken back after a failed write', () => {
+		const wrapper = mount(LeaveCullDialog, { props: { failed: true }, global: { stubs: { NcDialog: DialogStub } } })
+
+		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('Leave with unsaved decisions?')
+		expect(wrapper.findAll('p').map((paragraph) => paragraph.text())).toEqual(['Some decisions could not be saved and were taken back.'])
+	})
 })
