@@ -49,6 +49,7 @@ function flow(sizes: readonly number[] = [10, 10, 10]) {
 		pairing: () => DEFAULT_PAIRING_SETTINGS,
 		compareNames: compare,
 		sectioned: () => sectioned.value,
+		stop: () => opened.push('stopped'),
 		openEmpty: (set) => {
 			opened.push(set)
 			sectioned.value = true
@@ -62,12 +63,12 @@ const states = (sections: ReturnType<typeof flow>['sections']) => sections.secti
 
 describe('useSubtreeSections', () => {
 	// spec: BROWSE-005.1
-	it('opens the subtree empty with one waiting section per folder and lists nothing yet', () => {
+	it('stops another opening, opens the subtree empty with one waiting section per folder and lists nothing yet', () => {
 		const { sections, open, opened, listEntries } = flow()
 
 		open()
 
-		expect(opened).toEqual([{ paths: ['/Photos'], subfolders: true }])
+		expect(opened).toEqual(['stopped', { paths: ['/Photos'], subfolders: true }])
 		expect(states(sections)).toEqual(['/Photos/a waiting', '/Photos/b waiting', '/Photos/c waiting'])
 		expect(listEntries).not.toHaveBeenCalled()
 	})
