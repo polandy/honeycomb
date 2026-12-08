@@ -60,7 +60,7 @@ test('asks before the Library link leaves a cull with a pending save, Cancel sta
 		if (await toggle.getAttribute('aria-expanded') !== 'true') {
 			await toggle.click()
 		}
-		await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Library', exact: true }).click()
+		await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Folders', exact: true }).click()
 	}
 	const dialog = page.getByRole('dialog', { name: 'Leave with unsaved decisions?' })
 

@@ -61,7 +61,7 @@ describe('AppNavigation', () => {
 		const wrapper = mountNavigation()
 		const button = (name: string) => wrapper.findAll('a, button').find((each) => each.text() === `${MARK}${name}`)!
 
-		await button('Open folders…').trigger('click')
+		await button('Folder').trigger('click')
 		await button('Settings').trigger('click')
 
 		expect(wrapper.emitted('chooseFolders')).toEqual([[]])
@@ -69,14 +69,19 @@ describe('AppNavigation', () => {
 	})
 
 	// spec: FOLDERS-007.16
-	it('lists Library first, before the folder picker, and shows the list from it', async () => {
+	// spec: APP-001.38
+	it('lists Folders first, then Browse, then the folder picker, and opens the list and Browse from them', async () => {
 		const wrapper = mountNavigation()
 		const entries = wrapper.findAll('.app-navigation-entry__name').map((each) => each.text())
+		const button = (name: string) => wrapper.findAll('a, button').find((each) => each.text() === `${MARK}${name}`)!
 
-		expect(entries.slice(0, 2)).toEqual([`${MARK}Library`, `${MARK}Open folders…`])
-		await wrapper.findAll('a, button').find((each) => each.text() === `${MARK}Library`)!.trigger('click')
+		expect(entries.slice(0, 3)).toEqual([`${MARK}Folders`, `${MARK}Browse`, `${MARK}Folder`])
+		await button('Folders').trigger('click')
+		await button('Browse').trigger('click')
 
 		expect(wrapper.emitted('openFolders')).toEqual([[]])
+		expect(wrapper.emitted('openBrowse')).toEqual([[]])
+		expect(wrapper.emitted('chooseFolders')).toBeUndefined()
 	})
 
 	// spec: STATS-001.40, XMP-009.13
@@ -131,11 +136,12 @@ describe('AppNavigation', () => {
 		const button = (name: string) => wrapper.findAll('a, button').find((each) => each.text() === `${MARK}${name}`)!
 
 		wrapper.findComponent(RecentFolderSets).vm.$emit('open', position)
-		await button('Open folders…').trigger('click')
+		await button('Folder').trigger('click')
+		await button('Browse').trigger('click')
 		await button('Settings').trigger('click')
 		toggles.stop()
 
-		expect(toggles.opens()).toEqual(narrow ? [false, false, false] : [])
+		expect(toggles.opens()).toEqual(narrow ? [false, false, false, false] : [])
 	})
 
 	// spec: APP-001.7
