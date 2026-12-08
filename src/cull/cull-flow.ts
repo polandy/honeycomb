@@ -207,13 +207,17 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** What the pictures share, for the action bar. */
 	const common = steps.common
 
-	/** Decides the writable pictures, keeps the step for undo and returns it, or null when nothing changes or all are locked (XMP-008.9). */
-	function decide(intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[]): DecisionStep | null {
+	/** Decides the writable pictures, keeps the step for undo and returns it, or null when nothing changes, all are locked (XMP-008.9) or it waits for a sidecar read, which then hands its step to `deferred` (XMP-003.55). */
+	function decide(intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[], deferred?: (step: DecisionStep | null) => void): DecisionStep | null {
 		const waiting = intent.kind === 'rating' || intent.kind === 'colourLabel' ? chosen.filter(isUnread) : []
 		if (waiting.length > 0) {
 			const cull = opening
 			const reads = waiting.flatMap(memberIds).flatMap((fileId) => readings.get(fileId) ?? [])
-			const later: Promise<unknown> = Promise.all(reads).then(() => opening === cull && decide(intent, chosen))
+			const later: Promise<unknown> = Promise.all(reads).then(() => {
+				if (opening === cull) {
+					deferred?.(decide(intent, chosen))
+				}
+			})
 				.catch((error: unknown) => logger.error('Could not decide the photos once their sidecars were read', { error }))
 				.finally(() => stepsWaiting.delete(later))
 			stepsWaiting.add(later)
