@@ -5,7 +5,7 @@ import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
 import type { LibraryApi } from '../../src/folders/folders.ts'
 
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import BrowseTree from '../../src/components/BrowseTree.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
@@ -72,13 +72,14 @@ describe('App: Browse and the folder tree', () => {
 
 	// spec: BROWSE-001.1, BROWSE-001.3, BROWSE-001.5, BROWSE-001.12
 	it('opens the folder the tree selects in the view the page is in, with no request for the tree', async () => {
+		const announce = vi.spyOn(statusRegion, 'announce')
 		const { wrapper, listed, reads } = openApp()
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse(TRIP)
 		await flushPromises()
 		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
 		await flushPromises()
-		const announced = statusRegion.serial.value
+		announce.mockClear()
 
 		wrapper.findComponent(BrowseTree).vm.$emit('select', '/Photos/Alps')
 		await flushPromises()
@@ -87,8 +88,7 @@ describe('App: Browse and the folder tree', () => {
 		expect(listed).toEqual(['/Photos/Trip', '/Photos/Alps'])
 		expect(toolbar(wrapper).props('view').pageView).toBe('cull')
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
-		expect(statusRegion.message.value).toBe('Alps, 12 photos')
-		expect(statusRegion.serial.value).toBe(announced + 1)
+		expect(announce.mock.calls.filter(([text]) => !text.startsWith('Listing photos'))).toEqual([['Alps, 12 photos']])
 	})
 
 	it('hides and shows the tree by the toolbar\'s Folder tree', async () => {

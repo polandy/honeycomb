@@ -1,8 +1,9 @@
+import type { PageView } from '../../src/logic/browse-preset.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { FolderRow } from '../../src/logic/folder-row.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
-import type { PageView } from '../../src/logic/browse-preset.ts'
 
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef } from 'vue'

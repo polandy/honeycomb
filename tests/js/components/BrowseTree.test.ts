@@ -60,7 +60,7 @@ describe('BrowseTree', () => {
 		const tree = buildHierarchy(['/Photos'], [doneRow({ path: '/Photos/Old' })])
 		const wrapper = mount(BrowseTree, { props: { tree, selected: null, includeSubfolders: false } })
 
-		expect(wrapper.find('.browse-tree__done').attributes('aria-label')).toBe('Done')
+		expect(wrapper.find('.browse-tree__done').attributes('aria-label')).toBe('All done')
 		expect(wrapper.find('.browse-tree__split').exists()).toBe(false)
 	})
 
