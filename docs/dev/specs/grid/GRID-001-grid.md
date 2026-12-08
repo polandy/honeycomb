@@ -292,7 +292,8 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **Given** an open cull
 - **When** the window is narrower than 900 px, such as a phone or an iPad in portrait
 - **Then** *Review rejects* and *Compare series* are not in the toolbar but in the ⋯ menu, with
-  their counts and held while there is nothing to review or compare; no filter icon stands before
+  their counts and held while there is nothing to review or compare, *Compare series* under the
+  toolbar button's name ("Compare series: 30"); no filter icon stands before
   the flag chips; and on a phone (390 px) the toolbar outside selection mode takes at most two rows
   and, on a touch tablet in portrait (834 px), the toolbar outside selection mode takes one row
 - **When** the window is 900 px or wider
@@ -380,6 +381,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-11-13 | GRID-001.4: no badge on a complete pair, singles and *Keep RAW* keep theirs (UX review M3) |
 | 2026-11-15 | GRID-001.17: *Review rejects* stays in the ⋯ menu from 900 px too (owner, DELETE-002.19) |
 | 2026-12-04 | GRID-001.17: a tablet in portrait keeps *Review rejects* and *Compare series* in one toolbar row; they leave below 600 px (review 2026-12-02 D6) |
+| 2026-12-08 | GRID-001.17: *Compare series* in the ⋯ menu carries the toolbar button's name, so it is found on a phone and a tablet (0.7.0 acceptance) |
 | 2026-12-05 | GRID-001.27: the progress tooltip names the shown photos of a cut set (arch review H10a) |
 | 2026-12-05 | GRID-001.18: the ⋯ menu aligns to its button's right edge (review 2026-12-02 D3) |
 | 2026-11-13 | GRID-001.18: a separator between view options and actions in the ⋯ menu; an action closes it (UX review M7) |

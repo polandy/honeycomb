@@ -8,6 +8,9 @@ import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 const PHONE = { width: 320, height: 640 }
 const PHONE_SIDEWAYS = { width: 952, height: 427 }
 const DESKTOP = { width: 1440, height: 900 }
+// The phone and tablet of the release acceptance run (docs/dev/release-acceptance.md).
+const ACCEPTANCE_PHONE = { width: 412, height: 915 }
+const ACCEPTANCE_TABLET = { width: 820, height: 1180 }
 
 for (const [held, viewport] of [['upright', PHONE], ['sideways', PHONE_SIDEWAYS]] as const) {
 	// spec: SERIES-001.13
@@ -28,6 +31,28 @@ for (const [held, viewport] of [['upright', PHONE], ['sideways', PHONE_SIDEWAYS]
 		const label = button.locator('.button-vue__text')
 		expect(await label.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
 		await expect(page.locator('.series-compare__hint')).toBeHidden()
+	})
+}
+
+for (const [device, viewport] of [['phone', ACCEPTANCE_PHONE], ['tablet in portrait', ACCEPTANCE_TABLET]] as const) {
+	test.describe(`on a touch ${device}`, () => {
+		test.use({ hasTouch: true, isMobile: true, viewport })
+
+		// spec: SERIES-001.6, GRID-001.17
+		test('opens Compare series by a tap from the More menu', async ({ page }) => {
+			await page.goto('/index.php/apps/honeycomb/')
+			const folder = `Series ${randomUUID().slice(0, 8)}`
+			await createFolder(page, folder)
+			await upload(page, `${folder}/IMG_0001.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:00'))
+			await upload(page, `${folder}/IMG_0002.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:01'))
+
+			await cullFolder(page, folder)
+			await expect(page.getByRole('gridcell')).toHaveCount(2)
+			await page.getByRole('button', { name: 'More', exact: true }).tap()
+			await page.getByRole('button', { name: 'Compare series: 1' }).tap()
+
+			await expect(page.getByRole('dialog', { name: /^Compare series 1 of 1/ })).toBeVisible()
+		})
 	})
 }
 
