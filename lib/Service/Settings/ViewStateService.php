@@ -156,10 +156,9 @@ final class ViewStateService {
 		if ($keys !== ['fileId', 'path', 'subfolders']) {
 			return false;
 		}
-		['path' => $path, 'subfolders' => $subfolders, 'fileId' => $fileId] = $value;
-		return is_string($path) && $path !== '' && strlen($path) <= self::MAX_PATH_BYTES
-			&& is_bool($subfolders)
-			&& ($fileId === null || (is_int($fileId) && $fileId > 0));
+		return is_string($value['path']) && $value['path'] !== '' && strlen($value['path']) <= self::MAX_PATH_BYTES
+			&& is_bool($value['subfolders'])
+			&& ($value['fileId'] === null || (is_int($value['fileId']) && $value['fileId'] > 0));
 	}
 
 	/** A non-empty object of connection ids, or of `<connectionId>/<albumId>` keys, each holding an object of filters of bounded size; a numeric id decodes as an int key. */

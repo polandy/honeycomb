@@ -163,7 +163,7 @@ final class ViewStateServiceTest extends TestCase {
 
 	// spec: BROWSE-004.1
 	public function testReplacesTheBrowsePositionWithOneWithoutAPhoto(): void {
-		$this->stored['alice/honeycomb/browse_position'] = ['path' => 'Photos/A', 'subfolders' => true, 'fileId' => 12];
+		$this->service()->save($this->user(), ['browse_position' => ['path' => 'Photos/A', 'subfolders' => true, 'fileId' => 12]]);
 
 		$this->service()->save($this->user(), ['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null]]);
 
