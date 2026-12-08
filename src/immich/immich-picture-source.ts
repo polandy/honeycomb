@@ -37,12 +37,13 @@ export interface ImmichShape {
 	readonly saved: void
 }
 
-/** One connection's upload library as a picture source: paged and counted on the server, deciding only (ADR 0044, ADR 0058). */
-export function immichPictureSource(api: ImmichCullApi, connectionId: string): PictureSource<ImmichShape> {
+/** One connection's upload library, or one album of it, as a picture source: paged and counted on the server, deciding only (ADR 0044, ADR 0058, ADR 0077). */
+export function immichPictureSource(api: ImmichCullApi, connectionId: string, albumId: string | null = null): PictureSource<ImmichShape> {
+	const album = albumId === null ? {} : { albumId }
 	return {
 		capabilities: DECISIONS_ONLY,
-		list: ({ filters, from }, cursor) => api.assets(connectionId, cursor === null && from !== null ? { filters, cursor, size: PAGE_SIZE, from } : { filters, cursor, size: PAGE_SIZE }),
-		counts: (request) => api.counts(connectionId, request),
+		list: ({ filters, from }, cursor) => api.assets(connectionId, cursor === null && from !== null ? { filters, cursor, size: PAGE_SIZE, from, ...album } : { filters, cursor, size: PAGE_SIZE, ...album }),
+		counts: (request) => api.counts(connectionId, { ...request, ...album }),
 		imageUrl: (entry, size) => {
 			const thumbnail = size > 0 && size <= GRID_TIERS.at(-1)!
 			return api.imageUrl(connectionId, entry.assetId, thumbnail ? 'thumbnail' : 'preview', entry.updatedAt)

@@ -1,12 +1,29 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
+import type { BrowserContext } from '@playwright/test'
+import type { BackendRequest, BackendResponse, SendRequest } from './backend-http.ts'
+
+import { sendOverHttp } from './backend-http.ts'
+
+export type { BackendRequest, BackendResponse, SendRequest } from './backend-http.ts'
 
 /** The variable that names the upstream behind an SSO proxy (docs/user/admin/smoke-test.md). */
 export const BACKEND_VARIABLE = 'HONEYCOMB_SMOKE_BACKEND'
 
 /** The setting that sends the suite past an SSO proxy: the upstream and the account's Basic credentials. */
 export interface BackendTarget { backend: string, user: string, password: string }
+
+/** How long a request to the backend may take: as long as the longest listing the suite waits for. */
+const REQUEST_TIMEOUT_MS = 120_000
+
+/** The CSRF header Nextcloud needs on an API call that carries no request token of the page. */
+export const API_HEADERS = { 'OCS-APIRequest': 'true' } as const
+
+/** Stands in for the credential in an error text. */
+const REDACTED = '***'
+
+/** A backend request that failed; its message names method and URL and never the credential. */
+export class BackendRequestError extends Error {}
 
 /** What a request does in the suite: refused by the write guard, sent to the backend, or sent as it is. */
 export type RouteDecision = 'abort' | 'forward' | 'continue'
@@ -35,11 +52,30 @@ export function matchesHost(url: string, baseUrl: string): boolean {
 /** The backend URL and headers for a request to the original host: same path, original Host, https, Basic auth. */
 export function toBackend(url: string, headers: Record<string, string>, target: BackendTarget): { url: string, headers: Record<string, string> } {
 	const original = new URL(url)
-	const kept = Object.fromEntries(Object.entries(headers).filter(([name]) => !['host', 'authorization', 'x-forwarded-proto'].includes(name.toLowerCase())))
-	const basic = Buffer.from(`${target.user}:${target.password}`).toString('base64')
+	const kept = Object.fromEntries(Object.entries(headers).filter(([name]) => !name.startsWith(':') && !['host', 'authorization', 'x-forwarded-proto'].includes(name.toLowerCase())))
 	return {
 		url: `${target.backend}${original.pathname}${original.search}`,
-		headers: { ...kept, host: original.host, 'x-forwarded-proto': 'https', authorization: `Basic ${basic}` },
+		headers: { ...kept, host: original.host, 'x-forwarded-proto': 'https', authorization: `Basic ${basicValue(target)}` },
+	}
+}
+
+function basicValue(target: BackendTarget): string {
+	return Buffer.from(`${target.user}:${target.password}`).toString('base64')
+}
+
+/** `text` with the Basic value and the password of `target` blanked out. */
+function redacted(text: string, target: BackendTarget): string {
+	return [basicValue(target), target.password].filter((secret) => secret !== '').reduce((out, secret) => out.split(secret).join(REDACTED), text)
+}
+
+/** Sends a request of the base host to the backend outside Playwright, so neither a call log nor a trace holds the credential. */
+export async function sendToBackend(request: BackendRequest, target: BackendTarget, send: SendRequest = sendOverHttp, timeoutMs = REQUEST_TIMEOUT_MS): Promise<BackendResponse> {
+	const routed = toBackend(request.url, request.headers, target)
+	try {
+		return await send({ ...request, ...routed }, timeoutMs)
+	} catch (error) {
+		const reason = error instanceof Error ? error.message : String(error)
+		throw new BackendRequestError(`${request.method} ${routed.url} failed: ${redacted(reason, target)}`)
 	}
 }
 
@@ -56,11 +92,11 @@ export function routeDecision(
 	return backend !== null && matchesHost(request.url, baseUrl) ? 'forward' : 'continue'
 }
 
-/** Applies the write guard to every request of the context and, in backend mode, sends the base host's requests to the backend. */
+/** Applies the write guard to every request of the context and, in backend mode, sends the base host's requests to the backend; resolves with the call that removes it. */
 export async function routeContext(
 	context: BrowserContext,
 	options: { baseUrl: string, target: BackendTarget | null, isWrite: (method: string, url: string, baseUrl: string) => boolean, attempted: string[] },
-): Promise<void> {
+): Promise<() => Promise<void>> {
 	const { baseUrl, target, isWrite, attempted } = options
 	await context.route('**/*', async (route) => {
 		const request = route.request()
@@ -70,11 +106,13 @@ export async function routeContext(
 			return route.abort('blockedbyclient')
 		}
 		if (decision === 'forward') {
-			const { url, headers } = toBackend(request.url(), await request.allHeaders(), target!)
-			return route.fulfill({ response: await route.fetch({ url, headers, maxRedirects: 0 }) })
+			const body = request.postDataBuffer()
+			return route.fulfill(await sendToBackend({ method: request.method(), url: request.url(), headers: await request.allHeaders(), ...(body === null ? {} : { body }) }, target!))
 		}
 		return route.continue()
 	})
+	// A handler still running when the test ends would fail its teardown.
+	return () => context.unrouteAll({ behavior: 'ignoreErrors' })
 }
 
 /** The backend target of the run, or `null` without `HONEYCOMB_SMOKE_BACKEND`. */
@@ -83,14 +121,31 @@ export function backendTarget(account: { user: string, password: string }, env: 
 	return backend === null ? null : { backend, ...account }
 }
 
-/** The page's API client; in backend mode every call goes to the backend with the Host header and Basic auth (it bypasses `route`). */
-export function apiClient(page: Page, baseUrl: string, target: BackendTarget | null): Pick<APIRequestContext, 'get' | 'put'> {
+/** What the suites pass with an API call. */
+export interface ApiOptions { params?: Record<string, string | number | boolean>, data?: unknown, headers?: Record<string, string>, timeout?: number }
+
+/** What the suites read of an API answer, in both modes. */
+export interface ApiResponse { status(): number, text(): Promise<string>, json(): Promise<unknown> }
+
+/** The calls the suites make to the app API. */
+export interface ApiClient {
+	get(path: string, options?: ApiOptions): Promise<ApiResponse>
+	put(path: string, options?: ApiOptions): Promise<ApiResponse>
+}
+
+/** The API client of the page's `direct` requests with the CSRF header; in backend mode every call goes to the backend with the Host header and Basic auth (it bypasses `route`). */
+export function apiClient(direct: ApiClient, baseUrl: string, target: BackendTarget | null, send: SendRequest = sendOverHttp): ApiClient {
 	if (target === null) {
-		return { get: (path, options) => page.request.get(path, options), put: (path, options) => page.request.put(path, options) }
+		const withCsrf = (options: ApiOptions = {}): ApiOptions => ({ ...options, headers: { ...options.headers, ...API_HEADERS } })
+		return { get: (path, options) => direct.get(path, withCsrf(options)), put: (path, options) => direct.put(path, withCsrf(options)) }
 	}
-	const send = (method: 'get' | 'put') => (path: string, options: Parameters<APIRequestContext['get']>[1] = {}) => {
-		const routed = toBackend(`${baseUrl}${path}`, options.headers ?? {}, target)
-		return page.request[method](routed.url, { ...options, headers: routed.headers })
+	const call = (method: 'GET' | 'PUT') => async (path: string, options: ApiOptions = {}): Promise<ApiResponse> => {
+		const query = options.params === undefined ? '' : `?${new URLSearchParams(Object.entries(options.params).map(([name, value]) => [name, String(value)]))}`
+		const body = options.data === undefined ? null : Buffer.from(JSON.stringify(options.data))
+		const headers = { ...options.headers, ...API_HEADERS, ...(body === null ? {} : { 'content-type': 'application/json' }) }
+		const response = await sendToBackend({ method, url: `${baseUrl}${path}${query}`, headers, ...(body === null ? {} : { body }) }, target, send, options.timeout)
+		const text = response.body.toString('utf8')
+		return { status: () => response.status, text: async () => text, json: async () => JSON.parse(text) as unknown }
 	}
-	return { get: send('get'), put: send('put') }
+	return { get: call('GET'), put: call('PUT') }
 }

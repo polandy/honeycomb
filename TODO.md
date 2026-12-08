@@ -9,8 +9,6 @@ Add items with `/todo`.
 
 ## Milestones
 
-- [ ] Immich growth 1 (M10, ADR 0077 item 3): `albumId` through TypeScript and PHP with the stub serving albums, behaviour-neutral for the library; spec IMMICH-005.1-3, 5, 22-24; mockup `docs/dev/mockup/immich/index.html`; after Phase 2 write
-- [ ] Immich growth 2 (M10, ADR 0077 item 1): the album list and the picker, albums open as a cull; spec IMMICH-005.4, 21, 25-34; mockup `docs/dev/mockup/immich/index.html`; after growth 1
 - [ ] Immich growth 3 (M10, ADR 0077 item 2): album rows in *Folders* and `honeycomb_album_done` with its migration, schema fixture, `AppDataMapper::TABLES` and `docs/user/admin/removing.md`; spec IMMICH-005.6-20; mockup `docs/dev/mockup/immich/index.html` (a small *Folders* row mockup goes to the owner first, plan M10); after growth 2
 - [ ] Immich growth 4 (M10, ADR 0077 item 4): the classification job, the classifier table and the kinds *Screenshots* and *Messenger images* in the *Kind* facet, replacing the old *Immich kinds* line; spec IMMICH-006.1-14; mockup `docs/dev/mockup/immich/index.html`; after growth 3
 

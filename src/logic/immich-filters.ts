@@ -75,6 +75,11 @@ export function defaultImmichFilters(now: number, calendar: Calendar): ImmichFil
 	return { time: { kind: 'month', ...calendar.monthOf(now) }, devices: new Set(), kinds: new Set(), flags, rating, comparison, colourLabels }
 }
 
+/** An album's defaults: the library's over the whole time, so an album of older assets is not empty (IMMICH-005.24). */
+export function defaultAlbumFilters(now: number, calendar: Calendar): ImmichFilters {
+	return { ...defaultImmichFilters(now, calendar), time: { kind: 'all' } }
+}
+
 /** *Last 7 days*, the counted months newest first, and *All phone uploads*. */
 export function timeOptions(now: number, calendar: Calendar): TimeOption[] {
 	const current = calendar.monthOf(now)

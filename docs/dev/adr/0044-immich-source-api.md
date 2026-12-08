@@ -6,7 +6,8 @@
   (`GET /connections` names `picksAsFavorites`, which the write plan needs), and by M10 PR 13
   Phase 2 (`write` takes `keptUpdatedAt` for *Keep Immich’s*, and `unflag` for the undo of a trash),
   and by [0077](0077-immich-as-a-growing-data-source.md) on 2026-12-07 (the kinds `screenshot` and
-  `messenger`, and a count that may be `null` while not known yet; IMMICH-006)
+  `messenger`, and a count that may be `null` while not known yet; IMMICH-006), and by 0077 on
+  2026-12-07 (the listing and the counts take an optional `albumId`; IMMICH-005)
 - Extends: [0041](0041-immich-as-an-external-picture-source.md),
   [0042](0042-declarative-immich-connections.md),
   [0043](0043-immich-decisions-per-connection-and-asset.md)
@@ -54,6 +55,7 @@ the state ADR 0042 lists; the code never carries a path, a key or Immich's own t
 | `502` | `refused` | Immich answers `401` to the key |
 | `502` | `version` | Immich's version is not one the client targets |
 | `404` | `unknown-asset` | the image route: Immich does not know the asset, or the key may not read it |
+| `404` | `unknown-album` | the listing or counts of an album the key's account no longer sees in Immich |
 | `403` | `scope` | Immich answers `403`; the body adds `"scope"`, the scope the call needed |
 | `400` | `request` | a malformed body or query, or a cursor of other filters |
 
@@ -98,13 +100,20 @@ first, ties by asset id; a cursor is `null` at the end it names.
    next start.
 5. **`from`** (`{"assetId", "takenAt"}`, instead of `cursor`) starts the page at that asset, for
    the resume position; `previousCursor` then pages the newer entries.
-6. **Only the upload library:** the search asks for assets of no library, so the Nextcloud photos
+6. **`albumId`** (an Immich album id, optional) makes the listing a slice of that album
+   (ADR 0077): every search adds `albumIds` `{"any": [albumId]}` beside the upload filter, and
+   the cursor binds the album too, so a cursor of the library or of another album is `400`; the
+   library's cursors stay as they were. A malformed id is `400` before Immich is asked; then
+   `GET /albums?id=` checks the album (scope `album.read`), and an album it does not answer is
+   `unknown-album`. In the decision-table mode the found assets are asked again with the album,
+   so an asset outside it is left out and not marked hidden.
+7. **Only the upload library:** the search asks for assets of no library, so the Nextcloud photos
    Immich reads as an external library never show (ADR 0041). Trashed, archived, hidden and
    locked assets are left out in Phase 1 (`trashedAt` null, `visibility` `timeline`), and so are
    audio and other files.
-7. **Stacks:** a stack member that is not the stack's primary asset is left out; the primary
+8. **Stacks:** a stack member that is not the stack's primary asset is left out; the primary
    carries the stack's size when Immich names the stack.
-8. **Order:** Immich sorts by `fileCreatedAt` and asset id, both descending; `takenAt` is
+9. **Order:** Immich sorts by `fileCreatedAt` and asset id, both descending; `takenAt` is
    `fileCreatedAt`.
 
 ### Immich's version and its errors
@@ -119,8 +128,8 @@ answer no longer fits the Immich it talks to.
 
 ### The counts
 
-The body is `{"filters", "periods"}` with the filters of the listing and a
-list of `{"takenAfter", "takenBefore"}` for the time options. The answer:
+The body is `{"filters", "periods", "albumId"}` with the filters and the optional album of the
+listing and a list of `{"takenAfter", "takenBefore"}` for the time options. The answer:
 
 ```json
 {
@@ -145,7 +154,9 @@ colour filters as well (the toolbar's *N of M*; the body then carries them). A f
 what choosing it would give. The device list comes from Immich's suggestions for
 camera models, each with its own count; a model without uploads under the other filters shows only
 while chosen, *No camera data* always. *Decided* means picked or rejected, so `undecided` is
-*Unflagged*. A body takes at most 50 periods.
+*Unflagged*. A body takes at most 50 periods. In an album every Immich count adds the album, and
+the flag, rating and colour counts come from the decisions on the album's assets, whose ids the
+server pages from Immich's search, 1,000 a page, since the decision table knows no albums.
 
 ### Write to Immich (Phase 2)
 

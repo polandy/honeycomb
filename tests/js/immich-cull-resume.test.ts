@@ -53,7 +53,7 @@ describe('useImmichCull from an asset', () => {
 
 		expect(cull.filters.value.time).toEqual({ kind: 'all' })
 		expect([...cull.filters.value.flags]).toEqual(['picked', 'unflagged'])
-		expect(saveFilters).toHaveBeenCalledWith('andy-phone', expect.objectContaining({ time: 'all', flags: ['picked', 'unflagged'] }))
+		expect(saveFilters).toHaveBeenCalledWith('andy-phone', expect.objectContaining({ time: 'all', flags: ['picked', 'unflagged'] }), null)
 		expect(assets.at(-1)!.request).toMatchObject({ cursor: null, from: { assetId: 'a6', takenAt: LAST_MONTH }, filters: { takenAfter: null, takenBefore: null } })
 	})
 

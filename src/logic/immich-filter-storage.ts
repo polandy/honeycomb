@@ -4,6 +4,7 @@ import type { ColourLabel, Flag } from './decision.ts'
 import type { ImmichKind } from './immich-asset.ts'
 import type { Calendar, ImmichFilters, TimeOption } from './immich-filters.ts'
 import type { RatingComparison } from './picture-filter.ts'
+import type { ViewStatePatch } from './view-state.ts'
 
 import { COLOUR_LABELS, FLAGS } from './decision.ts'
 import { IMMICH_KINDS } from './immich-asset.ts'
@@ -24,7 +25,10 @@ export interface StoredImmichFilters {
 }
 
 /** The view state key that holds the Immich filters per connection id. */
-export const IMMICH_FILTERS_KEY = 'immich_filters'
+const IMMICH_FILTERS_KEY = 'immich_filters'
+
+/** The view state key that holds an album's filters per `connectionId/albumId` (IMMICH-005.24). */
+const IMMICH_ALBUM_FILTERS_KEY = 'immich_album_filters'
 
 const MIN_RATING = 0
 const MAX_RATING = 5
@@ -42,9 +46,8 @@ export function storedImmichFilters(filters: ImmichFilters, now: number, calenda
 	}
 }
 
-/** The filters stored, each value it cannot read taking its default. */
-export function readImmichFilters(stored: unknown, now: number, calendar: Calendar): ImmichFilters {
-	const defaults = defaultImmichFilters(now, calendar)
+/** The filters stored, each value it cannot read taking its default, the library's unless given. */
+export function readImmichFilters(stored: unknown, now: number, calendar: Calendar, defaults: ImmichFilters = defaultImmichFilters(now, calendar)): ImmichFilters {
 	if (!isRecord(stored)) {
 		return defaults
 	}
@@ -60,13 +63,26 @@ export function readImmichFilters(stored: unknown, now: number, calendar: Calend
 	}
 }
 
-/** The stored filters of one connection in a view state answer, `null` without them. */
-export function storedFiltersOf(viewState: unknown, connectionId: string): unknown {
+/** The stored filters of one connection's library, or of one album of it, in a view state answer, `null` without them. */
+export function storedFiltersOf(viewState: unknown, connectionId: string, albumId: string | null = null): unknown {
 	if (!isRecord(viewState)) {
 		return null
 	}
-	const perConnection = viewState[IMMICH_FILTERS_KEY]
-	return isRecord(perConnection) && Object.hasOwn(perConnection, connectionId) ? perConnection[connectionId] : null
+	const stored = viewState[albumId === null ? IMMICH_FILTERS_KEY : IMMICH_ALBUM_FILTERS_KEY]
+	const key = filtersKey(connectionId, albumId)
+	return isRecord(stored) && Object.hasOwn(stored, key) ? stored[key] : null
+}
+
+/** The view state change that keeps the filters of a connection's library, or of one album of it. */
+export function filtersPatch(connectionId: string, albumId: string | null, stored: StoredImmichFilters): ViewStatePatch {
+	return albumId === null
+		? { [IMMICH_FILTERS_KEY]: { [connectionId]: stored } }
+		: { [IMMICH_ALBUM_FILTERS_KEY]: { [filtersKey(connectionId, albumId)]: stored } }
+}
+
+/** Where the filters are kept: the connection id, an album's under `connectionId/albumId`. */
+export function filtersKey(connectionId: string, albumId: string | null): string {
+	return albumId === null ? connectionId : `${connectionId}/${albumId}`
 }
 
 /** The time as stored: the current month as `'current'`. */

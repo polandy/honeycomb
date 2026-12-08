@@ -49,10 +49,13 @@ final class DecidedPages {
 			$id = is_array($item) ? ($item['id'] ?? null) : null;
 			return is_string($id) && isset($decisions[$id]);
 		}));
-		$entries = $this->entries->of($items, $decisions);
-		$found = array_map(static fn (array $item): mixed => $item['id'], $items);
-		$this->store->markHidden($connection->user, $connection->id, array_fill_keys(array_map(strval(...), $found), false));
+		$found = array_values(array_filter(array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['id'] ?? null) : null, $items), is_string(...)));
+		$this->store->markHidden($connection->user, $connection->id, array_fill_keys($found, false));
 		$this->markHeldHidden($connection, array_values(array_diff($assetIds, $found)));
+		if ($filters->albumId !== null && $found !== []) {
+			$items = $this->inAlbum($connection, $filters->albumId, $found, $items);
+		}
+		$entries = $this->entries->of($items, $decisions);
 		$order = array_flip($assetIds);
 		usort($entries, static fn (array $a, array $b): int => $order[$a['assetId']] <=> $order[$b['assetId']]);
 		$last = $rows[count($rows) - 1];
@@ -74,6 +77,18 @@ final class DecidedPages {
 		if ($hidden !== []) {
 			$this->store->markHidden($connection->user, $connection->id, array_fill_keys($hidden, true));
 		}
+	}
+
+	/**
+	 * Those of the items that are in the album; an asset outside it is left out, never marked hidden (IMMICH-005.27).
+	 * @param non-empty-list<string> $found
+	 * @param list<mixed> $items
+	 * @return list<mixed>
+	 */
+	private function inAlbum(Connection $connection, string $albumId, array $found, array $items): array {
+		$members = $this->client->search($connection, ['filter' => $this->filter->inAlbum($found, $albumId), 'size' => count($found)])['items'];
+		$memberIds = array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['id'] ?? null) : null, $members);
+		return array_values(array_filter($items, static fn (mixed $item): bool => is_array($item) && in_array($item['id'] ?? null, $memberIds, true)));
 	}
 
 	/** @return array{takenAt: int, assetId: string} */

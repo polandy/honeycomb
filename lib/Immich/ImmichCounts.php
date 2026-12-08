@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Immich;
 
+use OCA\Honeycomb\Domain\ColourLabel;
 use OCA\Honeycomb\Domain\Flag;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ICache;
@@ -25,6 +26,8 @@ final class ImmichCounts {
 	/** Seconds Immich's numbers are kept per user, connection and filter (IMMICH-002.40). */
 	private const int CACHE_SECONDS = 5;
 	private const string CACHE_PREFIX = 'honeycomb-immich-counts';
+	/** The most assets one of Immich's search pages holds. */
+	private const int MEMBERS_PAGE = 1000;
 
 	private ICache $cache;
 
@@ -43,14 +46,18 @@ final class ImmichCounts {
 	 * The numbers for the filters; each facet counts under the filters of the other groups (IMMICH-002.14).
 	 * @param array<array-key, mixed> $filters
 	 * @param array<array-key, mixed> $periods each `{takenAfter, takenBefore}`
+	 * @param mixed $albumId the album counted, null for the library (ADR 0077)
 	 * @return Counts
 	 */
-	public function of(Connection $connection, array $filters, array $periods): array {
-		$checked = new ListingFilters($filters);
+	public function of(Connection $connection, array $filters, array $periods, mixed $albumId = null): array {
+		$checked = new ListingFilters($filters, $albumId);
 		$this->checkPeriods($periods);
+		if ($checked->albumId !== null) {
+			$this->client->requireAlbum($connection, $checked->albumId);
+		}
 		$now = $this->time->getTime();
 		$total = $this->total($connection, $checked, $now);
-		$groups = $this->store->groups($connection->user, $connection->id, $checked);
+		$groups = $checked->albumId === null ? $this->store->groups($connection->user, $connection->id, $checked) : $this->albumGroups($connection, $checked, $now);
 		$flags = [Flag::Picked->value => 0, Flag::Rejected->value => 0];
 		$ratings = array_fill(0, self::MAX_RATING + 1, 0);
 		$labels = [];
@@ -84,6 +91,34 @@ final class ImmichCounts {
 	}
 
 	/**
+	 * An album's assets, picked, rejected and undecided ones under the default filters and its newest capture time, counted per request (IMMICH-005.8 to .10).
+	 * @return array{assetCount: int, picked: int, rejected: int, undecided: int, newestAt: ?int}
+	 */
+	public function summary(Connection $connection, mixed $albumId): array {
+		$filters = new ListingFilters([], $albumId);
+		if ($filters->albumId === null) {
+			throw new ImmichException(ImmichError::Request);
+		}
+		$this->client->requireAlbum($connection, $filters->albumId);
+		$members = $this->members($connection, $filters, $this->time->getTime());
+		$flags = [Flag::Picked->value => 0, Flag::Rejected->value => 0];
+		$decisions = $members === [] ? [] : $this->store->find($connection->user, $connection->id, array_map(strval(...), array_keys($members)));
+		foreach ($decisions as $decision) {
+			if ($decision->flag !== Flag::Unflagged) {
+				$flags[$decision->flag->value]++;
+			}
+		}
+		$times = array_filter($members, is_int(...));
+		return [
+			'assetCount' => count($members),
+			'picked' => $flags[Flag::Picked->value],
+			'rejected' => $flags[Flag::Rejected->value],
+			'undecided' => count($members) - $flags[Flag::Picked->value] - $flags[Flag::Rejected->value],
+			'newestAt' => $times === [] ? null : max($times),
+		];
+	}
+
+	/**
 	 * The named models with uploads, the chosen ones and *No camera data*, each under the time and kind filters (IMMICH-002.24).
 	 * @return list<array{model: ?string, count: int}>
 	 */
@@ -97,6 +132,41 @@ final class ImmichCounts {
 			}
 		}
 		return $devices;
+	}
+
+	/**
+	 * The decisions on the album's assets under the time, device and kind filters, one group each; the table knows no albums (IMMICH-005.23).
+	 * @return list<array{flag: Flag, rating: int, colourLabel: ?ColourLabel, count: int}>
+	 */
+	private function albumGroups(Connection $connection, ListingFilters $filters, int $now): array {
+		$members = array_map(strval(...), array_keys($this->members($connection, $filters, $now)));
+		$decisions = $members === [] ? [] : $this->store->find($connection->user, $connection->id, $members);
+		return array_map(static fn (AssetDecision $decision): array => ['flag' => $decision->flag, 'rating' => $decision->rating, 'colourLabel' => $decision->colourLabel, 'count' => 1], array_values($decisions));
+	}
+
+	/**
+	 * The album's assets under the filters, each id with its capture time in seconds, from Immich's search pages.
+	 * @return array<string, ?int>
+	 */
+	private function members(Connection $connection, ListingFilters $filters, int $now): array {
+		$body = ['filter' => $this->filter->of($filters, $now), 'size' => self::MEMBERS_PAGE];
+		$members = [];
+		do {
+			$page = $this->client->search($connection, $body);
+			/** @var mixed $item */
+			foreach ($page['items'] as $item) {
+				/** @var mixed $id */
+				$id = is_array($item) ? $item['id'] ?? null : null;
+				/** @var mixed $taken */
+				$taken = is_array($item) ? $item['fileCreatedAt'] ?? null : null;
+				$seconds = is_string($taken) ? strtotime($taken) : false;
+				if (is_string($id)) {
+					$members[$id] = $seconds === false ? null : $seconds;
+				}
+			}
+			$body['cursor'] = $page['nextCursor'];
+		} while ($page['nextCursor'] !== null);
+		return $members;
 	}
 
 	/** @return array<string, int> */

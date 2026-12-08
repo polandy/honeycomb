@@ -38,7 +38,7 @@ describe('useImmichCull with the filter bar', () => {
 		cull.setFilters({ ...cull.filters.value, time: OCTOBER, devices: new Set([null]) })
 
 		expect(assets[1]!.request).toMatchObject({ cursor: null, filters: { ...OCTOBER_RANGE, devices: [null] } })
-		expect(saveFilters).toHaveBeenCalledWith('andy-phone', expect.objectContaining({ time: { year: 2026, month: 10 }, devices: [null] }))
+		expect(saveFilters).toHaveBeenCalledWith('andy-phone', expect.objectContaining({ time: { year: 2026, month: 10 }, devices: [null] }), null)
 		expect(cull.filtersChanged.value).toBe(true)
 	})
 
@@ -52,7 +52,7 @@ describe('useImmichCull with the filter bar', () => {
 
 		expect(cull.filtersChanged.value).toBe(false)
 		expect(assets[1]!.request.filters).toMatchObject({ takenAfter: Date.UTC(2026, 10, 1) / 1000, kinds: [], flags: ['picked', 'unflagged'] })
-		expect(saveFilters).toHaveBeenLastCalledWith('andy-phone', expect.objectContaining({ time: 'current', kinds: [] }))
+		expect(saveFilters).toHaveBeenLastCalledWith('andy-phone', expect.objectContaining({ time: 'current', kinds: [] }), null)
 	})
 
 	// spec: IMMICH-002.30, IMMICH-002.33

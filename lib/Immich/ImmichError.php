@@ -15,6 +15,7 @@ enum ImmichError: string {
 	case ConnectionsFile = 'connections-file';
 	case UnknownConnection = 'unknown-connection';
 	case UnknownAsset = 'unknown-asset';
+	case UnknownAlbum = 'unknown-album';
 	case Key = 'key';
 	case Unreachable = 'unreachable';
 	case Refused = 'refused';
@@ -30,7 +31,7 @@ enum ImmichError: string {
 	 */
 	public function status(): int {
 		return match ($this) {
-			self::NotConfigured, self::UnknownConnection, self::UnknownAsset => Http::STATUS_NOT_FOUND,
+			self::NotConfigured, self::UnknownConnection, self::UnknownAsset, self::UnknownAlbum => Http::STATUS_NOT_FOUND,
 			self::ConnectionsFile => Http::STATUS_SERVICE_UNAVAILABLE,
 			self::Key, self::Unreachable, self::Refused, self::Version, self::Rejected => Http::STATUS_BAD_GATEWAY,
 			self::Busy => Http::STATUS_TOO_MANY_REQUESTS,

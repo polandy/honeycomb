@@ -64,6 +64,27 @@ describe('immichPictureSource', () => {
 		expect(api.counts).toHaveBeenCalledWith('andy-phone', request)
 	})
 
+	// spec: IMMICH-005.22, IMMICH-005.23
+	it('lists and counts within an album by its id, and the library asks for none', async () => {
+		const api = serverApi()
+		const from = { assetId: 'a6', takenAt: NOW - 60 }
+		const album = immichPictureSource(api, 'andy-phone', 'iceland-id')
+
+		await album.list({ filters: FILTERS, from: null }, 'c1')
+		await album.list({ filters: FILTERS, from }, null)
+		await album.counts({ filters: FILTERS, periods: [] })
+		await immichPictureSource(api, 'andy-phone', null).counts({ filters: FILTERS, periods: [] })
+
+		expect(api.assets.mock.calls).toEqual([
+			['andy-phone', { filters: FILTERS, cursor: 'c1', size: PAGE_SIZE, albumId: 'iceland-id' }],
+			['andy-phone', { filters: FILTERS, cursor: null, size: PAGE_SIZE, from, albumId: 'iceland-id' }],
+		])
+		expect(api.counts.mock.calls).toEqual([
+			['andy-phone', { filters: FILTERS, periods: [], albumId: 'iceland-id' }],
+			['andy-phone', { filters: FILTERS, periods: [] }],
+		])
+	})
+
 	// spec: IMMICH-002.16
 	it('names the thumbnail for the grid\'s tiers and the preview above and for no size, by the entry\'s version', () => {
 		const source = immichPictureSource(serverApi(), 'andy-phone')

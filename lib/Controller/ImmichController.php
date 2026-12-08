@@ -9,6 +9,8 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\Connections;
+use OCA\Honeycomb\Immich\ImmichAlbums;
+use OCA\Honeycomb\Immich\ImmichCounts;
 use OCA\Honeycomb\Immich\ImmichImages;
 use OCA\Honeycomb\Immich\ImmichPictureSource;
 use OCA\Honeycomb\Immich\ImmichStatus;
@@ -41,6 +43,8 @@ final class ImmichController extends Controller {
 		private ImmichWriteCheck $writeCheck,
 		private ImmichWriteCandidates $writeCandidates,
 		private ImmichWrite $write,
+		private ImmichAlbums $albums,
+		private ImmichCounts $counts,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -65,13 +69,13 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** One page of the connection's uploads that pass the filters (IMMICH-002.1), from an asset on `from` (IMMICH-002.34). */
+	/** One page of the connection's uploads that pass the filters (IMMICH-002.1), from an asset on `from` (IMMICH-002.34), within an album on `albumId` (IMMICH-005.22). */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/assets')]
-	public function assets(string $connectionId, array $filters = [], ?string $cursor = null, int $size = self::PAGE_SIZE, ?array $from = null): Response {
+	public function assets(string $connectionId, array $filters = [], ?string $cursor = null, int $size = self::PAGE_SIZE, ?array $from = null, mixed $albumId = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
-			$this->source->listing($this->connections->find($user->getUID(), $connectionId), ['filters' => $filters, 'cursor' => $cursor, 'size' => $size, 'from' => $from]),
+			$this->source->listing($this->connections->find($user->getUID(), $connectionId), ['filters' => $filters, 'cursor' => $cursor, 'size' => $size, 'from' => $from, 'albumId' => $albumId]),
 		));
 	}
 
@@ -85,13 +89,13 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** The server's numbers for the toolbar, the flag chips and each filter option (IMMICH-002.13). */
+	/** The server's numbers for the toolbar, the flag chips and each filter option (IMMICH-002.13), within an album on `albumId` (IMMICH-005.23). */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/counts')]
-	public function counts(string $connectionId, array $filters = [], array $periods = []): Response {
+	public function counts(string $connectionId, array $filters = [], array $periods = [], mixed $albumId = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
-			$this->source->counts($this->connections->find($user->getUID(), $connectionId), ['filters' => $filters, 'periods' => $periods]),
+			$this->source->counts($this->connections->find($user->getUID(), $connectionId), ['filters' => $filters, 'periods' => $periods, 'albumId' => $albumId]),
 		));
 	}
 
@@ -102,6 +106,26 @@ final class ImmichController extends Controller {
 	public function writeCheck(string $connectionId, mixed $assetIds = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
 			$this->writeCheck->check($this->connections->find($user->getUID(), $connectionId), $assetIds),
+		));
+	}
+
+	/** One page of the connection's albums, the most recently modified first (IMMICH-005.1). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums')]
+	public function albums(string $connectionId, mixed $cursor = null, ?int $size = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
+			$this->albums->page($this->connections->find($user->getUID(), $connectionId), $cursor, $size),
+		));
+	}
+
+	/** An album's assets, picked, rejected and undecided ones and its newest capture time (IMMICH-005.8). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums/{albumId}/summary')]
+	public function albumSummary(string $connectionId, string $albumId): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
+			$this->counts->summary($this->connections->find($user->getUID(), $connectionId), $albumId),
 		));
 	}
 
