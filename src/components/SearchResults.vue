@@ -1,0 +1,173 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { FolderMatch } from '../logic/search-query.ts'
+
+import { computed } from 'vue'
+import AppIcon from './AppIcon.vue'
+import { markedName, searchWords } from '../logic/search-query.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+
+const props = defineProps<{
+	/** The text the results are for. */
+	query: string
+	folders: readonly FolderMatch[]
+	/** The folder rows on screen: the first five until *Show all*. */
+	shown: readonly FolderMatch[]
+	/** Whether the field holds a text the results are not for yet. */
+	stale: boolean
+}>()
+
+const emit = defineEmits<{
+	open: [path: string]
+	showAll: []
+}>()
+
+const words = computed(() => searchWords(props.query))
+
+/** Where a found folder lies: its parent's path, or the library for a root. */
+const parentText = (match: FolderMatch) => t('honeycomb', 'in {parent}', { parent: match.parent ?? t('honeycomb', 'Library') }, undefined, PLAIN_TEXT)
+const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} photos', count, { count: formatNumber(count) }, PLAIN_TEXT)
+</script>
+
+<template>
+	<section class="search-results" :class="{ 'search-results--stale': props.stale }" :aria-label="t('honeycomb', 'Search results')">
+		<h2 class="search-results__heading">
+			{{ t('honeycomb', 'Folders ({count})', { count: formatNumber(props.folders.length) }, undefined, PLAIN_TEXT) }}
+		</h2>
+		<ul class="search-results__folders">
+			<li v-for="match in props.shown" :key="match.path">
+				<button
+					type="button"
+					class="search-results__folder"
+					:aria-label="t('honeycomb', 'Open {name} {parent}', { name: match.name, parent: parentText(match) }, undefined, PLAIN_TEXT)"
+					@click="emit('open', match.path)">
+					<AppIcon name="folder" />
+					<span class="search-results__name"><template v-for="(part, i) in markedName(match.name, words)" :key="i"><mark v-if="part.marked">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
+					<span class="search-results__parent">{{ parentText(match) }}</span>
+					<span class="search-results__count">{{ photosText(match.photos) }}</span>
+					<span class="search-results__open">{{ t('honeycomb', 'Open') }}<AppIcon name="chevronRight" /></span>
+				</button>
+			</li>
+		</ul>
+		<button
+			v-if="props.shown.length < props.folders.length"
+			type="button"
+			class="search-results__all"
+			@click="emit('showAll')">
+			{{ n('honeycomb', 'Show all {count} folder', 'Show all {count} folders', props.folders.length, { count: formatNumber(props.folders.length) }, PLAIN_TEXT) }}
+		</button>
+	</section>
+</template>
+
+<style scoped>
+.search-results {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
+}
+
+.search-results--stale {
+	opacity: 0.6;
+}
+
+.search-results__heading {
+	margin: 0 0 var(--default-grid-baseline);
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.search-results__folders {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.search-results__folder {
+	display: flex;
+	align-items: center;
+	gap: calc(2 * var(--default-grid-baseline));
+	width: 100%;
+	min-height: var(--default-clickable-area);
+	margin: 0;
+	padding: 0 calc(2 * var(--default-grid-baseline));
+	border: none;
+	border-bottom: 1px solid var(--color-border);
+	border-radius: 0;
+	background: transparent;
+	color: var(--color-main-text);
+	text-align: start;
+	cursor: pointer;
+}
+
+.search-results__folder:hover {
+	background: var(--color-background-hover);
+}
+
+.search-results__folder:focus-visible,
+.search-results__all:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: -2px;
+}
+
+.search-results__name {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.search-results__name mark {
+	background: var(--color-primary-element-light);
+	color: inherit;
+}
+
+.search-results__parent {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--color-text-maxcontrast);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.search-results__count {
+	flex: none;
+	color: var(--color-text-maxcontrast);
+}
+
+.search-results__open {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	color: var(--color-primary-element);
+}
+
+.search-results__all {
+	margin: var(--default-grid-baseline) 0 0;
+	padding: 0 calc(2 * var(--default-grid-baseline));
+	min-height: var(--default-clickable-area);
+	border: none;
+	background: transparent;
+	color: var(--color-primary-element);
+	cursor: pointer;
+}
+
+/* A phone puts the parent below the name. */
+@media (max-width: 599px) {
+	.search-results__folder {
+		flex-wrap: wrap;
+		row-gap: 0;
+		padding-block: var(--default-grid-baseline);
+	}
+
+	.search-results__parent {
+		order: 1;
+		flex-basis: 100%;
+	}
+}
+</style>

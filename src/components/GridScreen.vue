@@ -19,6 +19,9 @@ import GridNotices from './GridNotices.vue'
 import GridToolbar from './GridToolbar.vue'
 import PhotoGrid from './PhotoGrid.vue'
 import SaveState from './SaveState.vue'
+import SearchField from './SearchField.vue'
+import SearchResults from './SearchResults.vue'
+import SearchStrip from './SearchStrip.vue'
 import SelectionBar from './SelectionBar.vue'
 import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
@@ -46,6 +49,9 @@ watch(selecting, (on) => {
 	}
 })
 const { rejected, rawRemovable } = deleting
+const search = folderTree?.search
+/** Whether search results take the grid's place (SEARCH-003). */
+const searching = computed(() => search?.open.value === true)
 const grid = useTemplateRef<InstanceType<typeof PhotoGrid>>('grid')
 const filterBar = useTemplateRef<InstanceType<typeof FilterBar>>('filterBar')
 
@@ -129,6 +135,7 @@ defineExpose({ grid, filterBar })
 			:selection="toolbarSelection"
 			:tasks="toolbarTasks"
 			:done="toolbarDone"
+			:searching="search?.fieldOpen.value === true"
 			@changeFolders="pickerOpen = true"
 			@home="home.back"
 			@back="home.back"
@@ -159,7 +166,22 @@ defineExpose({ grid, filterBar })
 			<template #saveState>
 				<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
 			</template>
+			<template v-if="search !== undefined" #search>
+				<SearchField
+					:text="search.text.value"
+					:fieldOpen="search.fieldOpen.value"
+					@update:text="search.setText"
+					@submit="search.submit"
+					@clear="search.clear"
+					@openField="search.openField" />
+			</template>
 		</GridToolbar>
+		<SearchStrip
+			v-if="search !== undefined && headerShown && (search.text.value !== '' || search.fieldOpen.value)"
+			:scope="search.scope.value"
+			:folder="search.folderName.value"
+			:short="search.short.value"
+			@update:scope="search.setScope" />
 		<FilterBar
 			v-if="filtersOpen && headerShown"
 			ref="filterBar"
@@ -173,18 +195,28 @@ defineExpose({ grid, filterBar })
 			:defaults="cull.defaultFilters.value"
 			@update:filters="filters = $event" />
 		<GridDoneBand
+			v-if="!searching"
 			:offer="home.done.offer.value"
 			:prompt="home.done.prompt.value"
 			@markDone="home.done.markDone"
 			@notYet="home.done.notYet"
 			@openNext="home.done.openNext" />
 		<GridNotices
+			v-if="!searching"
 			:pictures="view"
 			:capped="capped"
 			:hashesPaused="cull.hashesPaused.value"
 			:subtreePhotos="subtree.photos.value" />
+		<SearchResults
+			v-if="searching && search !== undefined"
+			:query="search.query.value"
+			:folders="search.folders.value"
+			:shown="search.shownFolders.value"
+			:stale="search.stale.value"
+			@open="search.openFolder"
+			@showAll="search.showAllFolders" />
 		<PhotoGrid
-			v-if="view.length > 0 || subtree.gridSections.value !== null"
+			v-else-if="view.length > 0 || subtree.gridSections.value !== null"
 			ref="grid"
 			class="grid-screen__grid"
 			:pictures="view"

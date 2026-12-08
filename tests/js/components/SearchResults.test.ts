@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { FolderMatch } from '../../../src/logic/search-query.ts'
+
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import SearchResults from '../../../src/components/SearchResults.vue'
+
+const DOLOMITES: FolderMatch = { name: '2026-10-12 Dolomites', path: '/Photos/2026/2026-10-12 Dolomites', parent: '/Photos/2026', photos: 1234 }
+const SEVEN: FolderMatch[] = Array.from({ length: 7 }, (_, i) => ({ name: `Dolo ${i}`, path: `/P/Dolo ${i}`, parent: '/P', photos: 1 }))
+
+/** The results for "dolo" with `shown` of `folders` rows on screen. */
+const results = (folders: readonly FolderMatch[], shown = folders, stale = false) => mount(SearchResults, { props: { query: 'dolo', folders, shown, stale } })
+
+describe('SearchResults', () => {
+	// spec: SEARCH-003.1
+	it('heads the folder rows with Folders (n) and offers Show all for the rest', async () => {
+		const wrapper = results(SEVEN, SEVEN.slice(0, 5))
+
+		expect(wrapper.find('h2').text()).toBe('Folders (7)')
+		expect(wrapper.findAll('.search-results__folder')).toHaveLength(5)
+		const all = wrapper.find('.search-results__all')
+		expect(all.text()).toBe('Show all 7 folders')
+		await all.trigger('click')
+
+		expect(wrapper.emitted('showAll')).toEqual([[]])
+	})
+
+	it('offers no Show all when every row shows', () => {
+		expect(results(SEVEN).find('.search-results__all').exists()).toBe(false)
+	})
+
+	it('shows the name with the match marked, the parent path, the photo count and Open', () => {
+		const row = results([DOLOMITES]).find('.search-results__folder')
+
+		expect(row.find('mark').text()).toBe('Dolo')
+		expect(row.find('.search-results__name').text()).toBe('2026-10-12 Dolomites')
+		expect(row.find('.search-results__parent').text()).toBe('in /Photos/2026')
+		expect(row.find('.search-results__count').text()).toBe('1,234 photos')
+		expect(row.find('.search-results__open').text()).toBe('Open')
+		expect(row.attributes('aria-label')).toBe('Open 2026-10-12 Dolomites in /Photos/2026')
+	})
+
+	it('names the library as the parent of a library root', () => {
+		const root = results([{ name: 'Dolomites', path: '/Dolomites', parent: null, photos: 1 }])
+
+		expect(root.find('.search-results__parent').text()).toBe('in Library')
+		expect(root.find('.search-results__count').text()).toBe('1 photo')
+	})
+
+	it('asks for the folder of the row pressed', async () => {
+		const wrapper = results([DOLOMITES])
+
+		await wrapper.find('.search-results__folder').trigger('click')
+
+		expect(wrapper.emitted('open')).toEqual([['/Photos/2026/2026-10-12 Dolomites']])
+	})
+
+	it('says Folders (0) when no folder matches', () => {
+		const wrapper = results([])
+
+		expect(wrapper.find('h2').text()).toBe('Folders (0)')
+		expect(wrapper.findAll('.search-results__folder')).toHaveLength(0)
+	})
+
+	it('dims stale results', () => {
+		expect(results([DOLOMITES], [DOLOMITES], true).classes()).toContain('search-results--stale')
+		expect(results([DOLOMITES]).classes()).not.toContain('search-results--stale')
+	})
+})

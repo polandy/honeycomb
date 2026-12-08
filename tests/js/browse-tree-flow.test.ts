@@ -287,6 +287,22 @@ describe('useBrowseTree', () => {
 		expect(opened).toHaveLength(1)
 	})
 
+	it('searches the folders of its tree and opens a found folder in the Browse view, closing the search', async () => {
+		const { tree, opened, pageView } = flow()
+		tree.select('/Photos/2026/A')
+		await nextTick()
+
+		tree.search.setText('2026')
+		tree.search.submit()
+		expect(tree.search.folders.value.map((match) => match.path)).toEqual(['/Photos/2026'])
+		tree.search.openFolder('/Photos/2026')
+		await nextTick()
+
+		expect(opened.at(-1)).toEqual({ paths: ['/Photos/2026'], subfolders: false })
+		expect(pageView.value).toBe('browse')
+		expect(tree.search.open.value).toBe(false)
+	})
+
 	// spec: BROWSE-005.10
 	it('opens a subtree over the picture limit by section, and one within it or without subfolders whole', async () => {
 		const { tree, opened, sectioned, pageView } = flow([row({ fileId: 1, path: '/Photos/A', photos: 15_000 }), row({ fileId: 2, path: '/Photos/B', photos: 5_001 })])

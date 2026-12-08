@@ -15,6 +15,7 @@ import { folderSetKey } from '../logic/folder-set.ts'
 import { firstFolder, neighbourFolder } from '../logic/library-tree.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { isSectioned } from '../logic/subtree-sections.ts'
+import { useSearch } from '../search/search-flow.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { folderGoneText, folderShownText, lastFolderGoneText } from './tree-text.ts'
 
@@ -218,6 +219,12 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		openAddress,
 		/** The navigation's *Browse*: the Browse position, else the tree's first folder, else *Folders* (BROWSE-004). */
 		browse: () => fireAndLog(openAddress(null), 'Could not open Browse'),
+		/** The search over the tree's folders; a found folder opens in Browse (SEARCH-001). */
+		search: useSearch({
+			tree: () => tree.value,
+			selected: () => selected.value,
+			openFolder: (path) => openAndLog(path, includeSubfolders.value, 'browse'),
+		}),
 	}
 }
 

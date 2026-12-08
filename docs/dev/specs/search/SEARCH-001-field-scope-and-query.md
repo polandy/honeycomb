@@ -19,14 +19,18 @@ who does not know where a shoot lies still gets to it.
   Ctrl+K stays Nextcloud's unified search.
 - **Scope.** A segment *Library* | *This folder* in the search strip (SEARCH-002). *Library* is
   every library root; *This folder* is the folder selected in the folder tree with its
-  subfolders. *Library* is pressed by default. Changing the scope restarts the run.
+  subfolders. *Library* is pressed by default. Changing the scope restarts the run. The scope
+  stays as chosen when the search closes. The search strip shows while the field holds text or
+  the phone's field is open; with fewer than 2 characters it says "Type at least 2 characters".
 - **Query.** The trimmed field text, split at white space into words. Case does not matter. A
   word matches anywhere in a name (substring). All words must occur in the same name.
 - **Minimum.** A run starts once the trimmed text has at least 2 characters. With 1 character
   left the previous results stay, dimmed (SEARCH-002); an empty field closes the search and
   returns to the folder that was open before it (SEARCH-003).
 - **Folders.** A folder matches by its own name. Folder matches are found in the browser over
-  the folder summaries already loaded, at once and complete, with no request.
+  the folder summaries already loaded, at once and complete, with no request. Every level of the
+  folder tree below the scope can match, the library roots under *Library*; the folder *This
+  folder* names is not a match of itself.
 - **Photos.** A photo matches by its base name (the file name up to the last `.`). A RAW+JPEG
   pair is one photo and counts once (LISTING-002). Photo matches come from the search endpoint
   (SEARCH-004).
@@ -120,3 +124,4 @@ who does not know where a shoot lies still gets to it.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | The field, the magnifier, the scope and folder-name matching are implemented; the scope stays after a close, the strip's hint text, and which folders match, decided by the mockup. |
