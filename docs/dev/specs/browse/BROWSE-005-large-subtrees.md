@@ -104,6 +104,12 @@ numbers still while it does.
 - **When** the user presses End
 - **Then** the last section lists and its last photo is focused
 
+### BROWSE-005.10 – Only a subtree over the limit lists by section
+
+- **Given** `Photos` with `A` of 15,000 and `B` of 5,001 photos, RAW and JPEG in the same folder
+- **When** the user selects `A`, turns *Include subfolders* on, then selects `Photos`
+- **Then** `A` opens whole both times, `Photos` opens by section, and the view stays *Browse*
+
 ## Out of scope
 
 - The folder tree itself: BROWSE-001.

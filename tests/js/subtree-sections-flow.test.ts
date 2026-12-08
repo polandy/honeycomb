@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { ListEntries } from '../../src/folders/folder-count.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { ListedAccess } from '../../src/logic/writability.ts'
@@ -126,6 +127,7 @@ describe('useSubtreeSections', () => {
 		const { sections, open, listings, appended, sectioned, settle } = flow()
 		open()
 		sections.near(['/Photos/a'])
+		await nextTick()
 
 		sectioned.value = false
 		await nextTick()

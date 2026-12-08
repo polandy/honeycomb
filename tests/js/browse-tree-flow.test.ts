@@ -2,6 +2,7 @@ import type { PageView } from '../../src/logic/browse-preset.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { FolderNode } from '../../src/logic/folder-hierarchy.ts'
 import type { FolderRow } from '../../src/logic/folder-row.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 
@@ -23,6 +24,7 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 	const opened: FolderSet[] = []
 	const announce = vi.fn()
 	const showFolders = vi.fn()
+	const sectioned: FolderNode[] = []
 	const tree = useBrowseTree({
 		roots: () => roots,
 		rows: () => rows,
@@ -36,8 +38,13 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 		},
 		announce,
 		showFolders,
+		folderMode: () => ({ kind: 'same-folder' }),
+		openSections: (node) => {
+			sectioned.push(node)
+			folderSet.value = { paths: [node.path], subfolders: true }
+		},
 	})
-	return { tree, folderSet, pageView, opened, announce, showFolders }
+	return { tree, folderSet, pageView, opened, announce, showFolders, sectioned }
 }
 
 describe('useBrowseTree', () => {
@@ -161,5 +168,22 @@ describe('useBrowseTree', () => {
 		tree.closeDrawer()
 		expect(tree.drawerOpen.value).toBe(false)
 		expect(opened).toHaveLength(1)
+	})
+
+	// spec: BROWSE-005.10
+	it('opens a subtree over the picture limit by section, and one within it or without subfolders whole', async () => {
+		const { tree, opened, sectioned, pageView } = flow([row({ fileId: 1, path: '/Photos/A', photos: 15_000 }), row({ fileId: 2, path: '/Photos/B', photos: 5_001 })])
+		pageView.value = 'browse'
+
+		tree.select('/Photos/A')
+		await nextTick()
+		tree.setIncludeSubfolders(true)
+		await nextTick()
+		tree.select('/Photos')
+		await nextTick()
+
+		expect(opened).toEqual([{ paths: ['/Photos/A'], subfolders: false }, { paths: ['/Photos/A'], subfolders: true }])
+		expect(sectioned.map((node) => node.path)).toEqual(['/Photos'])
+		expect(pageView.value).toBe('browse')
 	})
 })

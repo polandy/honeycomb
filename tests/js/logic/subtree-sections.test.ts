@@ -7,7 +7,7 @@ import type { SubtreeSection } from '../../../src/logic/subtree-sections.ts'
 import { describe, expect, it } from 'vitest'
 import { buildHierarchy, findLevel } from '../../../src/logic/folder-hierarchy.ts'
 import { DEFAULT_FILTERS } from '../../../src/logic/picture-filter.ts'
-import { isSectioned, pendingPhotos, sectionsToList, subtreeCounts, subtreeSections, subtreeToolbar, withState } from '../../../src/logic/subtree-sections.ts'
+import { isSectioned, pendingPhotos, sectionsToList, subtreeCounts, sectionGroups, subtreeSections, subtreeToolbar, withState } from '../../../src/logic/subtree-sections.ts'
 import { row } from './folder-fixtures.ts'
 
 const compare = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true })
@@ -96,6 +96,10 @@ describe('pendingPhotos', () => {
 		expect(pendingPhotos(section('/a', 100), { ...ALL, flags: new Set<Flag>(['unflagged']) })).toBe(40)
 	})
 
+	it('counts every photo while no flag is pressed, which shows them all', () => {
+		expect(pendingPhotos(section('/a', 100), { ...ALL, flags: new Set<Flag>() })).toBe(100)
+	})
+
 	it('counts every photo under another filter, which needs the listing', () => {
 		expect(pendingPhotos(section('/a', 100), { ...ALL, flags: new Set<Flag>(['picked']), rating: 3 })).toBe(100)
 	})
@@ -154,5 +158,25 @@ describe('subtreeToolbar', () => {
 		const counts = subtreeCounts([section('/a', 100)], { ...ALL, rating: 3 })
 
 		expect(subtreeToolbar({ ...listed, shown: 2 }, counts)).toMatchObject({ total: 103, shown: 2, partial: true })
+	})
+})
+
+describe('sectionGroups', () => {
+	const grid = (folder: string, pending: number, state: SubtreeSection['state']) => ({ folder, pending, state })
+
+	it('gives each section its run of listed pictures and an empty run while it holds only placeholders', () => {
+		const groups = sectionGroups([grid('/a', 5, 'waiting'), grid('/b', 0, 'listed'), grid('/c', 2, 'failed')], [{ folder: '/b', start: 0, count: 3 }])
+
+		expect(groups).toEqual([
+			{ folder: '/a', start: 0, count: 0, pending: 5, state: 'waiting' },
+			{ folder: '/b', start: 0, count: 3, pending: 0, state: 'listed' },
+			{ folder: '/c', start: 3, count: 0, pending: 2, state: 'failed' },
+		])
+	})
+
+	it('keeps a run of a folder no section names in its place', () => {
+		const groups = sectionGroups([grid('/a', 0, 'listed'), grid('/c', 1, 'waiting')], [{ folder: '/a', start: 0, count: 1 }, { folder: '/b', start: 1, count: 2 }])
+
+		expect(groups.map((group) => [group.folder, group.start, group.count, group.state])).toEqual([['/a', 0, 1, 'listed'], ['/b', 1, 2, null], ['/c', 3, 0, 'waiting']])
 	})
 })
