@@ -128,6 +128,8 @@ const SCREENS: Record<string, Screen> = {
 		await expect(guide).toBeVisible()
 		await guide.getByRole('button', { name: 'Got it' }).click()
 		await expect(guide).toBeHidden()
+		// A tap leaves the pointer, and so the core's hover, on the button below it.
+		await loupe.getByRole('button', { name: 'Tags' }).hover()
 		await expectAccessible(page, at('loupe'))
 	},
 	'series compare': async (page, at) => {
