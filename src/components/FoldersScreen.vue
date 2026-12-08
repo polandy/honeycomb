@@ -59,7 +59,9 @@ const props = withDefaults(defineProps<{
 	hideDone?: boolean
 	/** The flow of *Delete rejected…*; none hides the entries (DELETE-005). */
 	rejects?: LibraryRejectsFlow | null
-}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null })
+	/** The folders whose *Mark done* write runs (FOLDERS-008.23). */
+	marking?: ReadonlySet<number>
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, marking: () => new Set() })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -279,6 +281,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:shown="rowWindow.shown.value"
 				:includeSubfolders="props.includeSubfolders"
 				:largest="totals.largest"
+				:marking="props.marking"
 				@cull="emit('cull', $event)"
 				@open="open"
 				@markDone="change('markDone', $event)"
@@ -304,6 +307,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 							:row="each"
 							:largest="totals.largest"
 							:lead="each.fileId === lead"
+							:busy="props.marking.has(each.fileId)"
 							:parent="level === null ? undefined : parentBelow(level, each.path)"
 							@cull="cull(each, false)"
 							@markDone="change('markDone', each)"

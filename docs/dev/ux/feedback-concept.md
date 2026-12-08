@@ -51,7 +51,7 @@ one constant each in `src/shared/feedback.ts`; code never compares a literal.
    begin"; once running the word is **Stop**.
 8. **No Undo for bulk file moves.** Their end state offers the way back that exists: **Open trash bin**
    (Nextcloud's trash app); a delete of rejected photos from the *Library* screen offers **Restore**
-   instead (ADR 0089). Single decisions keep their Undo toast (ux-review). A permanent delete
+   instead (ADR 0091). Single decisions keep their Undo toast (ux-review). A permanent delete
    says so before and after.
 9. **What may block.** Only the confirm step blocks (modal). A running F2 may hold its dialog open
    but MUST offer *Run in background*; after that nothing blocks except the same items (see 10).

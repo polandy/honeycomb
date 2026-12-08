@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain;
 
-/** A file in the user's trash bin: its file id, where it was, when it was deleted, and the trash bin's own item to restore it by (ADR 0089). */
+/** A file in the user's trash bin: its file id, where it was, when it was deleted, and the trash bin's own item to restore it by (ADR 0091). */
 final class TrashedFile {
 	public function __construct(
 		public int $fileId,

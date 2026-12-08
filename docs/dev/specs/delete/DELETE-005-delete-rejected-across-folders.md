@@ -3,7 +3,7 @@
 - Status: accepted
 - Area: delete
 - Origin: Owner approval 2026-12-08 of the design study *Delete rejected photos globally*, variant A
-  (mockup `docs/dev/mockup/delete-rejected/`), ADR 0089, ADR 0090
+  (mockup `docs/dev/mockup/delete-rejected/`), ADR 0091, ADR 0090
 - Depends on: DELETE-001, DELETE-002, FOLDERS-007, APP-005
 
 ## Purpose
@@ -24,7 +24,7 @@ folder list, *Not touched*, trash retention and a backup note; *Cancel* has the 
 library or more than 1,000 photos needs the word *delete* typed) → **progress** (chunks of the
 trash endpoint with `expect: rejected`, *Stop* ends after the running chunk) → **result** (*Close*,
 *Restore N*, the skipped and failed files). The rejects come from `GET /api/v1/library/rejects`
-(ADR 0090); a run is undone by `POST /api/v1/trash/restore` (ADR 0089). With `protect_originals`
+(ADR 0090); a run is undone by `POST /api/v1/trash/restore` (ADR 0091). With `protect_originals`
 on, a lock line replaces the entries and both endpoints answer 403 `protected`. Rejects that exist
 only in an XMP sidecar are not part of it, and the scope step says so. Immich is not part of it.
 

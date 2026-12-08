@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0091). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0092). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -57,7 +57,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | What a sidecar save guarantees and what it does not | [0080](0080-sidecar-write-guarantees.md) |
 | Feedback for actions that take time | [0086](0086-one-feedback-concept-for-actions-that-take-time.md) |
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
-| Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0089](0089-restore-after-delete-rejected.md) |
+| Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),

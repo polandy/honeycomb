@@ -16,7 +16,7 @@ use OCP\IUser;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
-/** The user's trash bin through the files_trashbin app's trash manager, the one place that names its internal API (ADR 0089). */
+/** The user's trash bin through the files_trashbin app's trash manager, the one place that names its internal API (ADR 0091). */
 final class FilesTrashbinItems implements TrashBinItems {
 	private const string APP = 'files_trashbin';
 

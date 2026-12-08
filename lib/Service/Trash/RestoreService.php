@@ -27,7 +27,7 @@ use OCP\Files\NotPermittedException;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
-/** Brings whole pictures back from the user's trash bin, each checked whole first, and rejects their members again (DELETE-005.16–18; ADR 0089). */
+/** Brings whole pictures back from the user's trash bin, each checked whole first, and rejects their members again (DELETE-005.16–18; ADR 0091). */
 final class RestoreService {
 	private const string SIDECAR = 'xmp';
 

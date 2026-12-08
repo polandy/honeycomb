@@ -45,7 +45,7 @@ export async function listRejects(root: string, folder: string, subfolders: bool
 	return { folders: data.folders, truncated: data.truncated }
 }
 
-/** Brings the pictures back from the trash bin and returns the result of every file (ADR 0089). */
+/** Brings the pictures back from the trash bin and returns the result of every file (ADR 0091). */
 export async function restorePictures(pictures: readonly (readonly number[])[], http: RejectsHttp = AXIOS_HTTP, schedule: Schedule = browserSchedule): Promise<RestoreResponseFile[][]> {
 	const data = await withTimeout((signal) => http.post('/trash/restore', { pictures }, signal), CHUNK_TIMEOUT_MS, schedule).catch((error: unknown) => {
 		throw errorCodeOf(error) === TRASH_BIN_DISABLED ? new TrashBinOffError('The trash bin is off; nothing was restored.') : error

@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Domain\Store;
 use OCA\Honeycomb\Domain\TrashedFile;
 use OCP\IUser;
 
-/** The user's items in the Nextcloud trash bin, found by file id and restored one at a time (ADR 0089). */
+/** The user's items in the Nextcloud trash bin, found by file id and restored one at a time (ADR 0091). */
 interface TrashBinItems {
 	/**
 	 * Every trash bin item of the user among `$fileIds`; a file id may have several.

@@ -1,4 +1,4 @@
-# 0089 – Restore after delete rejected
+# 0091 – Restore after delete rejected
 
 - Status: accepted
 - Date: 2026-12-08

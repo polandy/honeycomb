@@ -8,8 +8,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Open `index.html` in a browser; there is no build. **Owner approved 2026-12-08, variant A**, with
 the study's recommendations; variants B (a *Rejected* view in the navigation) and C (per folder
 only) stay in the file for the record and are not built. The spec is
-[DELETE-005](../../specs/delete/DELETE-005-delete-rejected-across-folders.md); restore is ADR 0089,
-the listing ADR 0090. Its open question DR-3 (Restore) is answered by ADR 0089.
+[DELETE-005](../../specs/delete/DELETE-005-delete-rejected-across-folders.md); restore is ADR 0091,
+the listing ADR 0090. Its open question DR-3 (Restore) is answered by ADR 0091.
 
 ## Screens
 

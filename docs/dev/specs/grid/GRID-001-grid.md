@@ -116,11 +116,12 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 - **Given** an open cull whose visual hashes, quality measures or preview warm-up are still under
   way
-- **When** tiles need their images, as after a jump to 95 % of a grid of 20,000 photos
+- **When** tiles need their images, as after a jump to 30, 60 or 95 % of a grid of 20,000 photos
 - **Then** the tiles, the background work and the warm-up share the grid's six image requests;
   the background work holds at most four of them and starts only while no tile load waits, so a
-  visible tile's load starts next, before any background work queued earlier; a tile that leaves
-  the rendered rows drops its waiting load
+  visible tile's load starts next, before any background work queued earlier; the warm-up, whose
+  requests render for seconds, holds at most one of those four, so the tiles get five requests
+  once the short ones answer; a tile that leaves the rendered rows drops its waiting load
 
 ### GRID-001.5 – Ambiguous name
 
@@ -356,3 +357,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-06 | GRID-001.31: visible tiles load ahead of hashing, measures and the warm-up (#213) |
 | 2026-12-07 | GRID-001.32: a tile shows its place in a running trash run |
 | 2026-12-07 | The toolbar's *Mark done* and *Reopen* of the open folder (FOLDERS-008.15 to .22, #224) |
+| 2026-12-08 | GRID-001.31: the warm-up holds one of the background requests, so the tiles load after a deep jump on desktop |

@@ -44,7 +44,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **undecided** | A picture whose flag is unflagged and that is not in a done series; picked and rejected pictures, and the unflagged pictures of a done series (SERIES-005.14), are *decided*. |
 | **reject review** | The grid of all rejected pictures, where single ones can be rescued before the delete summary. |
 | **rescue** | In a reject review: tap a rejected picture so it is unflagged again and stays out of the delete (DELETE-002, DELETE-005). |
-| **Delete rejected…** | The action of the *Library* screen that moves the rejected photos of a folder, the shown level or the whole library to the trash bin after a reject review; its result offers **Restore** (DELETE-005, ADR 0089). |
+| **Delete rejected…** | The action of the *Library* screen that moves the rejected photos of a folder, the shown level or the whole library to the trash bin after a reject review; its result offers **Restore** (DELETE-005, ADR 0091). |
 | **series** | Pictures taken within a short interval that look alike, compared side by side to pick the best. |
 | **automatic series** | A series computed from capture time and visual hash (SERIES-001) out of the pictures that are neither in a stored series nor kept out. |
 | **stored series** | A series the user has made, changed, merged or marked done; stored on the server and never changed automatically (ADR 0027). |

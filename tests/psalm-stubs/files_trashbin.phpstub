@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The part of the files_trashbin app's internal API that FilesTrashbinItems uses (ADR 0089).
+// The part of the files_trashbin app's internal API that FilesTrashbinItems uses (ADR 0091).
 
 namespace OCA\Files_Trashbin\Trash;
 

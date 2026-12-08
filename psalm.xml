@@ -98,7 +98,7 @@
 			</errorLevel>
 		</MixedArgument>
 	</issueHandlers>
-	<!-- files_trashbin is not part of OCP; one adapter uses it (ADR 0089). -->
+	<!-- files_trashbin is not part of OCP; one adapter uses it (ADR 0091). -->
 	<stubs>
 		<file name="tests/psalm-stubs/files_trashbin.phpstub"/>
 	</stubs>

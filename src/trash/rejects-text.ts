@@ -22,7 +22,7 @@ export function restoredText(photos: number): string {
 	return n('honeycomb', 'Restored {count} photo from the trash bin; it is rejected again', 'Restored {count} photos from the trash bin; they are rejected again', photos, { count: formatNumber(photos) })
 }
 
-/** Why a file did not come back from the trash bin (ADR 0089). */
+/** Why a file did not come back from the trash bin (ADR 0091). */
 export function restoreReason(result: string): string {
 	switch (result) {
 		case 'notInTrash':

@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Trash;
 
-/** What happened to one file of a restore request; the values are the wire form (ADR 0089). */
+/** What happened to one file of a restore request; the values are the wire form (ADR 0091). */
 enum RestoreResult: string {
 	case Restored = 'restored';
 	case NotInTrash = 'notInTrash';
