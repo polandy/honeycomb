@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<{
 
 const words = computed(() => fileKindWords(props.kind))
 
-/** A slot's text: none when mini, a check on a kept RAW. */
+/** A slot's text, drawn by CSS so the tile's label alone names the kind: none when mini, a check on a kept RAW. */
 const slotText = (slot: KindSlot, keepRaw: boolean) => props.mini ? '' : keepRaw ? `${slot.text} ✓` : slot.text
 </script>
 
@@ -34,11 +34,11 @@ const slotText = (slot: KindSlot, keepRaw: boolean) => props.mini ? '' : keepRaw
 		<span
 			class="file-kind-chip__slot"
 			:class="props.kind.raw.present ? ['file-kind-chip__slot--raw', { 'file-kind-chip__slot--keep-raw': props.kind.keepRaw }] : 'file-kind-chip__slot--missing'"
-			translate="no">{{ slotText(props.kind.raw, props.kind.keepRaw) }}</span>
+			:data-slot="slotText(props.kind.raw, props.kind.keepRaw)" />
 		<span
 			class="file-kind-chip__slot"
 			:class="props.kind.rendered.present ? 'file-kind-chip__slot--rendered' : 'file-kind-chip__slot--missing'"
-			translate="no">{{ slotText(props.kind.rendered, false) }}</span>
+			:data-slot="slotText(props.kind.rendered, false)" />
 	</span>
 </template>
 
@@ -52,7 +52,7 @@ const slotText = (slot: KindSlot, keepRaw: boolean) => props.mini ? '' : keepRaw
 	border: 1px solid var(--file-kind-ink);
 	border-radius: 6px;
 	background-color: var(--file-kind-paper);
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: bold;
 	line-height: 1.3;
 	pointer-events: auto;
@@ -62,6 +62,10 @@ const slotText = (slot: KindSlot, keepRaw: boolean) => props.mini ? '' : keepRaw
 	min-width: 30px;
 	padding: 2px 5px;
 	text-align: center;
+}
+
+.file-kind-chip__slot::before {
+	content: attr(data-slot);
 }
 
 .file-kind-chip__slot + .file-kind-chip__slot {

@@ -28,7 +28,7 @@ describe('LoupeTitleRow file kind', () => {
 		expect(chip.element.previousElementSibling!.tagName).toBe('H2')
 		expect(chip.attributes('role')).toBe('img')
 		expect(chip.attributes('aria-label')).toBe('JPG+CR3 pair')
-		expect(chip.findAll('.file-kind-chip__slot').map((slot) => slot.text())).toEqual(['RAW ✓', 'JPG'])
+		expect(chip.findAll('.file-kind-chip__slot').map((slot) => slot.attributes('data-slot'))).toEqual(['RAW ✓', 'JPG'])
 	})
 
 	// spec: LOUPE-001.36

@@ -147,7 +147,7 @@ describe('PhotoTile', () => {
 	it('shows the file kind chip on a complete pair and names its extensions in its label', () => {
 		const wrapper = mountTile(PAIR, { decision: UNDECIDED })
 
-		expect(wrapper.find('.photo-tile__kind').findAll('.file-kind-chip__slot').map((slot) => slot.text())).toEqual(['RAW', 'JPG'])
+		expect(wrapper.find('.photo-tile__kind').findAll('.file-kind-chip__slot').map((slot) => slot.attributes('data-slot'))).toEqual(['RAW', 'JPG'])
 		expect(wrapper.attributes('aria-label')).toBe(`IMG_0001, ${MARK}JPG+CR3 pair`)
 	})
 
@@ -196,7 +196,7 @@ describe('PhotoTile', () => {
 		expect(wrapper.find('.photo-tile__stars').text()).toBe('★★★')
 		expect(wrapper.find('.photo-tile__colour').attributes('style')).toContain('background-color')
 		expect(wrapper.find('.photo-tile__flag--rejected').exists()).toBe(true)
-		expect(wrapper.find('.photo-tile__kind .file-kind-chip__slot--keep-raw').text()).toBe('RAW ✓')
+		expect(wrapper.find('.photo-tile__kind .file-kind-chip__slot--keep-raw').attributes('data-slot')).toBe('RAW ✓')
 		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3 pair, 3 stars, Colour label: Green, Rejected, Keep RAW')
 	})
 

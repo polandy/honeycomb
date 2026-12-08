@@ -39,7 +39,7 @@ async function cullKinds(page: Page): Promise<Locator> {
 
 /** Each slot of the chip as its text and state. */
 function slotsOf(chip: Locator): Promise<string[][]> {
-	return chip.locator('.file-kind-chip__slot').evaluateAll((slots) => slots.map((slot) => [slot.textContent!.trim(), [...slot.classList].find((name) => name.startsWith('file-kind-chip__slot--'))!.replace('file-kind-chip__slot--', '')]))
+	return chip.locator('.file-kind-chip__slot').evaluateAll((slots) => slots.map((slot) => [slot.getAttribute('data-slot')!, [...slot.classList].find((name) => name.startsWith('file-kind-chip__slot--'))!.replace('file-kind-chip__slot--', '')]))
 }
 
 /** Saves a screenshot for the PR description when `HONEYCOMB_FILE_KIND_SHOTS` names a folder. */

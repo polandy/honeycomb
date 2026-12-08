@@ -11,8 +11,8 @@ import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 
 const MARK = TRANSLATED_MARK
 const kindOf = (paths: string[], keepRaw = false) => fileKind(pictureOf(...paths.map((path, index) => listingEntry(index + 1, path))), keepRaw)
-/** Each slot as its text and its state classes, RAW slot first. */
-const slots = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('.file-kind-chip__slot').map((slot) => [slot.text(), slot.classes().filter((name) => name.startsWith('file-kind-chip__slot--')).sort()])
+/** Each slot as its drawn text and its state classes, RAW slot first. */
+const slots = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('.file-kind-chip__slot').map((slot) => [slot.attributes('data-slot'), slot.classes().filter((name) => name.startsWith('file-kind-chip__slot--')).sort()])
 
 describe('FileKindChip', () => {
 	beforeEach(installMarkedCatalogue)
@@ -57,6 +57,6 @@ describe('FileKindChip', () => {
 		const wrapper = mount(FileKindChip, { props: { kind: kindOf(paths), mini: true } })
 
 		expect(wrapper.classes()).toContain('file-kind-chip--mini')
-		expect(wrapper.findAll('.file-kind-chip__slot').map((slot) => [slot.text(), slot.classes().find((name) => name.startsWith('file-kind-chip__slot--'))!.replace('file-kind-chip__slot--', '')])).toEqual(squares.map((square) => ['', square]))
+		expect(wrapper.findAll('.file-kind-chip__slot').map((slot) => [slot.attributes('data-slot'), slot.classes().find((name) => name.startsWith('file-kind-chip__slot--'))!.replace('file-kind-chip__slot--', '')])).toEqual(squares.map((square) => ['', square]))
 	})
 })
