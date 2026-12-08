@@ -7,9 +7,13 @@ import type { SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
+import GridToolbar from '../../src/components/GridToolbar.vue'
 import LeaveCullDialog from '../../src/components/LeaveCullDialog.vue'
-import { decidedFlags, mountApp, openCull, sidecarApi } from './app-cull.ts'
+import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import { locationHash } from '../../src/logic/cull-location.ts'
+import { decidedFlags, mountApp, openCull, SET, shownNames, sidecarApi } from './app-cull.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
+import { listingEntry } from './logic/listing-entries.ts'
 
 enableAutoUnmount(afterEach)
 
@@ -67,13 +71,20 @@ describe('App: leaving with unsaved decisions asks first', () => {
 })
 
 describe('App: leaving the cull inside the app asks while a save is pending', () => {
+	const OTHER = { paths: ['/Other'], subfolders: true }
+	const OTHER_ENTRIES = [listingEntry(11, '/Other/IMG_5.JPG'), listingEntry(12, '/Other/IMG_6.JPG')]
 	/** An app whose flag save stays unanswered until `answer` is called, with the address changes the test fires. */
 	function held() {
 		let answer = (_saved: FlagAnswer) => {}
 		let hash = ''
 		let changed = () => {}
 		const written: string[] = []
+		const listed: string[] = []
 		const mounted = mountApp({
+			listEntries: async (path: string) => {
+				listed.push(path)
+				return { entries: OTHER_ENTRIES, truncated: false, folders: [] }
+			},
 			loadSettings: async () => ({ writeFlagsToXmp: false }),
 			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), lookup: async () => [], takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
 			location: { read: () => hash, write: (next: string) => written.push(next) },
@@ -82,10 +93,11 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 				return () => undefined
 			},
 		})
-		return { ...mounted, written, answer: (saved: FlagAnswer) => answer(saved), back: () => {
-			hash = ''
+		const go = (next: string) => {
+			hash = next
 			changed()
-		} }
+		}
+		return { ...mounted, written, listed, answer: (saved: FlagAnswer) => answer(saved), back: () => go(''), paste: go }
 	}
 	const asking = (wrapper: ReturnType<typeof mountApp>['wrapper']) => wrapper.findComponent(LeaveCullDialog).exists()
 
@@ -141,5 +153,42 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 
 		expect(written).toHaveLength(1)
 		expect(written[0]).toContain('#cull=')
+	})
+
+	// spec: DECISIONS-002.20
+	it('asks when a pasted address names another cull, puts the open cull\'s address back on Cancel and opens nothing', async () => {
+		const { wrapper, written, listed, paste } = held()
+		await openCull(wrapper)
+		await press('ArrowRight')
+		await press('p')
+		written.length = 0
+
+		paste(locationHash(OTHER, 12))
+		await flushPromises()
+		expect(asking(wrapper)).toBe(true)
+		wrapper.findComponent(LeaveCullDialog).vm.$emit('cancel')
+		await flushPromises()
+
+		expect(written).toEqual([locationHash(SET, null)])
+		expect(listed).toEqual([])
+		expect(wrapper.findComponent(GridToolbar).props('folders').set).toEqual(SET)
+	})
+
+	// spec: DECISIONS-002.20
+	it('opens the pasted address\'s cull at its picture on Leave', async () => {
+		const { wrapper, listed, paste } = held()
+		await openCull(wrapper)
+		await press('ArrowRight')
+		await press('p')
+
+		paste(locationHash(OTHER, 12))
+		await flushPromises()
+		wrapper.findComponent(LeaveCullDialog).vm.$emit('confirm')
+		await flushPromises()
+
+		expect(listed).toEqual(['/Other'])
+		expect(wrapper.findComponent(GridToolbar).props('folders').set).toEqual(OTHER)
+		expect(shownNames(wrapper)).toEqual(['IMG_5', 'IMG_6'])
+		expect(wrapper.findComponent(PhotoLoupe).props('index')).toBe(1)
 	})
 })
