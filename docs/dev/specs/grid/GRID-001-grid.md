@@ -287,7 +287,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
   tile's bottom edge, and the stars are white, the same in both themes; a tile without a mark has
   no shade
 
-### GRID-001.17 – The toolbar takes at most two rows on a phone and one on a tablet
+### GRID-001.17 – The toolbar takes two rows: the folder and the view
 
 - **Given** an open cull
 - **When** the window is narrower than 900 px, such as a phone or an iPad in portrait
@@ -295,10 +295,12 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
   their counts and held while there is nothing to review or compare, *Compare series* under the
   toolbar button's name ("Compare series: 30"); no filter icon stands before
   the flag chips; and on a phone (390 px) the toolbar outside selection mode takes at most two rows
-  and, on a touch tablet in portrait (834 px), the toolbar outside selection mode takes one row
+  and, on a touch tablet in portrait (834 px), the toolbar outside selection mode takes two rows:
+  the folder row (breadcrumb, *Resume*, *Select*, ⋯) and the view row (the *Browse* | *Cull*
+  switch, the flag chips, *Filters*, the progress or count line, *Mark done*)
 - **When** the window is 900 px or wider
 - **Then** *Review rejects* and *Compare series* stay in the toolbar and the toolbar outside
-  selection mode takes one row, also at 1440 px with a filter active and *Resume* shown, the
+  selection mode takes the same two rows, also at 1440 px with a filter active and *Resume* shown, the
   breadcrumb giving way before any control wraps
 - **And** below 900 px the progress bar gives way to the counter ("2 of 22 photos decided"), so
   the longer wording fits
@@ -403,6 +405,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-06 | GRID-001.31: visible tiles load ahead of hashing, measures and the warm-up (#213) |
 | 2026-12-07 | GRID-001.32: a tile shows its place in a running trash run |
 | 2026-12-07 | The toolbar's *Mark done* and *Reopen* of the open folder (FOLDERS-008.15 to .22, #224) |
+| 2026-12-08 | GRID-001.17: two rows from 900 px and on a tablet, the folder row and the view row with the *Browse* \| *Cull* switch (ADR 0092, BROWSE-002.1) |
 | 2026-12-08 | GRID-001.4, .28, .33: the file kind chip replaces the pair badge on every tile (owner sign-off of `docs/dev/mockup/file-kind/`, variant B) |
 | 2026-12-08 | Owner-confirmed: no chip for a JPEG without a RAW counterpart in a folder set without any RAW; *Keep RAW* in the primary element colour |
 | 2026-12-08 | GRID-001.31: the warm-up holds one of the background requests, so the tiles load after a deep jump on desktop |

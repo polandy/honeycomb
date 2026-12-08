@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { QualityOf } from '../hashes/quality-of.ts'
+import type { ViewPreset } from '../logic/browse-preset.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
@@ -55,6 +56,8 @@ export interface PhotoLoupeProps {
 	storage: BrowserStorage
 	viewState: ViewStateStore
 	settings: Settings
+	/** The view the loupe opened from, which says whether it advances and swipes decide; the Cull view's unless given (BROWSE-002). */
+	preset?: ViewPreset
 	imageUrl?: ImageUrlFor
 	decode?: (src: string) => Promise<void>
 	schedule?: Schedule

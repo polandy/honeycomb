@@ -18,7 +18,7 @@
 	padding-inline-start: calc(2 * var(--default-grid-baseline));
 }
 
-.grid-toolbar:not(.grid-toolbar--immich) > .grid-toolbar__crumbs {
+.grid-toolbar__row > .grid-toolbar__crumbs {
 	margin-inline-start: calc(var(--honeycomb-toggle-gutter) - 2 * var(--default-grid-baseline));
 }
 
@@ -26,6 +26,33 @@
 	.grid-toolbar {
 		--default-clickable-area: 32px;
 	}
+}
+
+/* The folder row and, below it, the view row with the view switch at its left (BROWSE-002.1). */
+.grid-toolbar__row {
+	display: flex;
+	flex: 1 1 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	min-width: 0;
+}
+
+.grid-toolbar__row--view {
+	min-height: var(--honeycomb-toolbar-height);
+}
+
+.grid-toolbar__count {
+	overflow: hidden;
+	min-width: 0;
+	color: var(--color-text-maxcontrast);
+	font-variant-numeric: tabular-nums;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.grid-toolbar__spacer {
+	flex: 1 1 0;
 }
 
 .grid-toolbar :deep(.app-icon) {
@@ -132,8 +159,16 @@
 /* On a phone selection mode swaps the counter, Filters and the Select button for the selection row; Done leaves it (GRID-003.20). */
 @media (max-width: 599px) {
 	.grid-toolbar--selecting .cull-progress,
+	.grid-toolbar--selecting .grid-toolbar__count,
 	.grid-toolbar--selecting .grid-toolbar__filters,
 	.grid-toolbar--selecting .grid-toolbar__select {
+		display: none;
+	}
+}
+
+/* On a phone the view switch moves into the More menu (GridMoreMenu). */
+@media (max-width: 599px) {
+	.grid-toolbar .view-switch {
 		display: none;
 	}
 }
@@ -164,23 +199,25 @@
 
 /* On a phone the counter starts narrow and may wrap, so it shares the second row with the buttons whatever the font (GRID-001.30). */
 @container grid-toolbar (max-width: 599px) {
-	.grid-toolbar > .cull-progress {
+	.grid-toolbar__row > .cull-progress,
+	.grid-toolbar__count {
 		flex: 1 1 12ch;
 		min-width: 0;
 	}
 
-	.grid-toolbar > .cull-progress :deep(.cull-progress__count) {
+	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count),
+	.grid-toolbar__count {
 		white-space: normal;
 	}
 }
 
-/* From 900 px the toolbar keeps one row and the breadcrumb gives way, so a badge or Resume never pushes More down (GRID-001.17). */
+/* From 900 px each row keeps to one line and the breadcrumb gives way, so a badge or Resume never pushes More down (GRID-001.17). */
 @media (min-width: 900px) {
-	.grid-toolbar:not(.grid-toolbar--selecting, .grid-toolbar--immich) {
+	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row {
 		flex-wrap: nowrap;
 	}
 
-	.grid-toolbar:not(.grid-toolbar--selecting, .grid-toolbar--immich) > :not(.grid-toolbar__crumbs) {
+	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row > :not(.grid-toolbar__crumbs, .grid-toolbar__spacer, .grid-toolbar__count) {
 		flex-shrink: 0;
 	}
 

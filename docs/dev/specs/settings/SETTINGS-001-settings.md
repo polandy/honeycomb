@@ -353,7 +353,7 @@ Withdrawn by ADR 0040 (M8 PR 3); there is no sidecar switch (.28).
   the busy icon and `aria-busy`; another tap starts nothing until the server answered, then the
   button is back and the toast reports as before
 
-### SETTINGS-001.39 – Auto-advance acts in the Cull view only (gap)
+### SETTINGS-001.39 – Auto-advance acts in the Cull view only
 
 - **Given** *Auto-advance* on
 - **When** the user picks a photo in the loupe in *Browse*, then in *Cull*

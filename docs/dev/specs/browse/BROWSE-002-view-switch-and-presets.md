@@ -56,6 +56,8 @@ page's preset without leaving the folder, the photo or the place in the grid.
 - **When** it renders
 - **Then** the second toolbar row starts with the group "View" holding *Browse* and *Cull*, one
   of them `aria-pressed="true"`
+- **And** below 600 px the group leaves the toolbar and the ⋯ menu offers *Switch to Browse
+  view* or *Switch to Cull view*
 
 ### BROWSE-002.2 – Switching keeps folder, photo and scroll
 
@@ -148,3 +150,4 @@ page's preset without leaving the folder, the photo or the place in the grid.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | .1: the phone switches by the ⋯ menu; .2: the grid keeps the place of the focused photo, or of the top row when the focus is out of view (#270). |

@@ -154,13 +154,13 @@ The filter toggle key (KEYS-001), the decisions themselves (DECISIONS-001).
 - **When** the user presses it or releases it
 - **Then** its width does not change, so the chips next to it stay put
 
-### GRID-002.16 – Browse opens with every photo shown (gap)
+### GRID-002.16 – Browse opens with every photo shown
 
 - **Given** a folder of 10 photos, 3 of them rejected
 - **When** it opens in *Browse*
 - **Then** no flag chip is pressed and 10 tiles show
 
-### GRID-002.17 – Browse shows a count line instead of the progress (gap)
+### GRID-002.17 – Browse shows a count line instead of the progress
 
 - **Given** *Browse* on a folder of 10 photos with 7 decided and the chip *Picked* pressed over 4 picked
 - **When** the second toolbar row renders

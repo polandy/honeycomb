@@ -176,13 +176,13 @@ Delete from the loupe: DELETE-002.
   underlines its word and the focus draws an outline in that light colour, so neither turns
   unreadable under Nextcloud's own button hover
 
-### LOUPE-002.19 – Browse stays on the photo after a decision (gap)
+### LOUPE-002.19 – Browse stays on the photo after a decision
 
 - **Given** *Browse* with *Auto-advance* on and the loupe on the 4th of 10 undecided photos
 - **When** the user presses *Pick*
 - **Then** the 4th is picked and the loupe still shows it
 
-### LOUPE-002.20 – A vertical swipe in Browse does not decide (gap)
+### LOUPE-002.20 – A vertical swipe in Browse does not decide
 
 - **Given** the loupe in *Browse* on a touch screen
 - **When** the user swipes up

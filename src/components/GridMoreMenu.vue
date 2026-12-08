@@ -3,12 +3,14 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { PageView } from '../logic/browse-preset.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import GridMoreGroup from './GridMoreGroup.vue'
 import GridViewOptions from './GridViewOptions.vue'
+import { switchViewLabel } from '../browse/view-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
@@ -47,7 +49,9 @@ const props = withDefaults(defineProps<{
 	originalsProtected: boolean
 	/** Whether the pointer is coarse, which has no keys to hint at. */
 	touch?: boolean
-}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches })
+	/** The page's view, which a phone switches here; null without a view switch (BROWSE-002). */
+	pageView?: PageView | null
+}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -64,6 +68,7 @@ const emit = defineEmits<{
 	compareSeries: []
 	reduceSeries: []
 	openSettings: []
+	switchView: []
 }>()
 </script>
 
@@ -82,6 +87,18 @@ const emit = defineEmits<{
 			@update:sortOrder="emit('update:sortOrder', $event)" />
 		<hr class="grid-more-menu__separator">
 		<GridMoreGroup :heading="t('honeycomb', 'Cull')">
+			<NcButton
+				v-if="props.pageView !== null"
+				class="grid-more-menu__phone"
+				variant="tertiary"
+				alignment="start"
+				wide
+				@click="emit('switchView')">
+				<template #icon>
+					<AppIcon name="stack" />
+				</template>
+				{{ switchViewLabel(props.pageView) }}
+			</NcButton>
 			<NcButton
 				v-if="resumeName !== null"
 				variant="tertiary"
@@ -253,6 +270,13 @@ const emit = defineEmits<{
 	text-align: start;
 	text-overflow: clip;
 	white-space: normal;
+}
+
+/* From 600 px the toolbar shows the view switch itself (GridToolbar). */
+@media (min-width: 600px) {
+	.grid-more-menu__phone {
+		display: none;
+	}
 }
 
 /* From 900 px the toolbar shows these itself (GridToolbar). */
