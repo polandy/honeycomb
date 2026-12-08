@@ -38,6 +38,29 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           token: ${{ steps.app-token.outputs.token }}
+      # The release pull request needs its schema fixtures to be green (docs/dev/releasing.md).
+      - name: Check out the release pull request
+        if: steps.release.outputs.pr != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          persist-credentials: false
+      - name: Add the schema fixtures to the release pull request
+        if: steps.release.outputs.pr != ''
+        env:
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          status=0
+          scripts/release-fixture-write.sh || status=$?
+          [ -n "$(git status --porcelain tests/fixtures/schema)" ] || exit "$status"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/fixtures/schema
+          git commit -m "chore(release): add the schema fixtures of the release"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:$BRANCH"
+          exit "$status"
 
   # Builds the release tarball; signs it and uploads it to the App Store once the secrets exist (docs/dev/releasing.md).
   package:

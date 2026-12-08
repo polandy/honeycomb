@@ -52,15 +52,23 @@ Never bump `appinfo/info.xml` by hand; the release pull request does, and
 
 `SchemaUpgradeTest` upgrades from the schema of every release since 0.2.0, with one row per table,
 on SQLite, MariaDB and PostgreSQL. A release therefore adds two files to its release pull request,
-and `scripts/release-fixture.sh` (the `Convention gates` job) stays red on it until both exist:
+and `scripts/release-fixture.sh` (the `Convention gates` job) stays red on it until both exist. The
+`release-please` workflow adds them itself: after it opens or updates the release pull request it
+runs `scripts/release-fixture-write.sh` on the pull request branch and pushes the files as one
+commit (with the app token, so CI runs on it):
 
 1. `scripts/schema-fixture.sh <version>` writes
    `tests/fixtures/schema/honeycomb-<version>.json`: it runs the migrations of tag `v<version>`
-   (of `HEAD` while the tag does not exist yet) in a throwaway Nextcloud container. Run it for the
-   version the pull request releases.
+   (of `HEAD` while the tag does not exist yet) in a throwaway Nextcloud container.
 2. `tests/fixtures/schema/release-<version>.php` lists the migrations that release ran and one row per
    table with only the columns that release had. A release without a schema change keeps the file
-   and returns its predecessor's: `return require __DIR__ . '/release-<previous>.php';`.
+   and returns its predecessor's: `return require __DIR__ . '/release-<previous>.php';`. The workflow
+   writes exactly that when the new schema file equals the previous release's.
+
+When the release changed the schema, the workflow commits the schema file, fails with "write
+tests/fixtures/schema/release-<version>.php by hand" and the pull request stays red until you add
+that file on its branch (the one case a person writes it: migrations and rows cannot be derived).
+To run the script by hand, run `scripts/release-fixture-write.sh` on the pull request branch.
 
 A fixture is never edited afterwards. Run `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with
 `HONEYCOMB_DB=mariadb` or `postgres` for the others) before pushing.
