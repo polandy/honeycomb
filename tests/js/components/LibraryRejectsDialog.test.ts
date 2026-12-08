@@ -113,7 +113,7 @@ describe('LibraryRejectsDialog', () => {
 	})
 
 	// spec: DELETE-005.11, DELETE-005.15
-	it('shows the run, then the result with Restore and Done', async () => {
+	it('shows the run, then the result with Restore and Close', async () => {
 		const { wrapper, flow } = await opened()
 		flow.toReview()
 		flow.toSummary()
@@ -125,7 +125,7 @@ describe('LibraryRejectsDialog', () => {
 		expect(wrapper.find('h3').text()).toBe('Rejected photos deleted')
 		expect(wrapper.text()).toContain('photos moved')
 		expect(button(wrapper, 'Restore 3').exists()).toBe(true)
-		await button(wrapper, 'Done').trigger('click')
+		await button(wrapper, 'Close').trigger('click')
 		await flushPromises()
 		expect(flow.step.value).toBe('closed')
 		expect(wrapper.find('[role="dialog"]').exists()).toBe(false)

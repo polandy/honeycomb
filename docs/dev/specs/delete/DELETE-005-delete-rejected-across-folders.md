@@ -22,7 +22,7 @@ review** (every rejected picture grouped by folder; a tap rescues one, which sav
 database only) → **summary** (photos, files, *freed later*, pairs, singles, XMP sidecars, the
 folder list, *Not touched*, trash retention and a backup note; *Cancel* has the focus; the whole
 library or more than 1,000 photos needs the word *delete* typed) → **progress** (chunks of the
-trash endpoint with `expect: rejected`, *Stop* ends after the running chunk) → **result** (*Done*,
+trash endpoint with `expect: rejected`, *Stop* ends after the running chunk) → **result** (*Close*,
 *Restore N*, the skipped and failed files). The rejects come from `GET /api/v1/library/rejects`
 (ADR 0090); a run is undone by `POST /api/v1/trash/restore` (ADR 0089). With `protect_originals`
 on, a lock line replaces the entries and both endpoints answer 403 `protected`. Rejects that exist
@@ -141,7 +141,7 @@ only in an XMP sidecar are not part of it, and the scope step says so. Immich is
 - **Given** a run that moved 10 photos
 - **When** it ends
 - **Then** the dialog says `Rejected photos deleted` (or `Deleted with problems` with the failed
-  files named), offers *Restore 10* and *Done*, and the toast says `Moved 10 photos · 120 MB to the
+  files named), offers *Restore 10* and *Close*, and the toast says `Moved 10 photos · 120 MB to the
   Nextcloud trash bin` with *Restore*
 
 ### DELETE-005.16 – Restore brings the pictures back with their decision
@@ -176,3 +176,4 @@ only in an XMP sidecar are not part of it, and the scope step says so. Immich is
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
+- 2026-12-08: the result says *Close*, not *Done*: the glossary keeps *Done* for leaving a mode.

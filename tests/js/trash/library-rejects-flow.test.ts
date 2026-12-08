@@ -144,7 +144,7 @@ describe('useLibraryRejects', () => {
 	})
 
 	// spec: DELETE-005.11, DELETE-005.15
-	it('moves the chosen pictures with expect rejected, and Done toasts what moved with Restore', async () => {
+	it('moves the chosen pictures with expect rejected, and Close toasts what moved with Restore', async () => {
 		const { flow, api, toast, refresh } = setup()
 		await flow.start(LEVEL_START)
 		flow.toReview()

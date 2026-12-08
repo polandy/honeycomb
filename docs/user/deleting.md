@@ -66,7 +66,7 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    **Stop** ends the run after the requests on their way; what moved stays in the trash bin.
 5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
    the files that could not move, with the reason. **Restore N** brings the moved photos back
-   from the trash bin, rejected again; the toast after **Done** offers *Restore* too.
+   from the trash bin, rejected again; the toast after **Close** offers *Restore* too.
 
 While your admin protects the originals, the card shows a lock line instead and no menu offers
 the delete. Immich photos are not part of it.

@@ -38,7 +38,7 @@ const footer = computed(() => {
 		case 'permanent':
 			return { confirmLabel: t('honeycomb', 'Delete permanently'), cancel: true, danger: true, focusCancel: true }
 		case 'result':
-			return { confirmLabel: t('honeycomb', 'Done') }
+			return { confirmLabel: t('honeycomb', 'Close') }
 		case 'scope':
 			return { confirmLabel: t('honeycomb', 'Continue'), confirmDisabled: flow.scopePhotos(flow.scope.value) === 0, cancel: true }
 		default:
