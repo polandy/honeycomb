@@ -21,13 +21,22 @@ describe('GridToolbar', () => {
 		expect(mountToolbar({ paths: ['/Photos/Trip'], subfolders: false }).find('[placement="bottom-end"]').exists()).toBe(true)
 	})
 
+	// spec: GRID-001.34
 	it.each([
-		[{ paths: ['/Photos/Trip'], subfolders: false }, 'Trip'],
-		[{ paths: ['/Photos/Trip'], subfolders: true }, 'Trip + subfolders'],
-		[{ paths: ['/A', '/B'], subfolders: false }, '2 folders'],
-		[{ paths: ['/A', '/B'], subfolders: true }, '2 folders + subfolders'],
-	])('names the folder set %o "%s"', (folderSet, name) => {
-		expect(setName(mountToolbar(folderSet))).toBe(name)
+		[{ paths: ['/Photos/Trip'], subfolders: false }, ['Photos'], 'Trip'],
+		[{ paths: ['/Photos/Trip'], subfolders: true }, ['Photos'], 'Trip + subfolders'],
+		[{ paths: ['/Photos/2025/Spring/Trip'], subfolders: false }, ['Photos', '2025', 'Spring'], 'Trip'],
+		[{ paths: ['/Trip'], subfolders: false }, [], 'Trip'],
+		[{ paths: ['/A', '/B'], subfolders: false }, [], '2 folders'],
+		[{ paths: ['/A', '/B'], subfolders: true }, [], '2 folders + subfolders'],
+	])('names the folder set %o by its parent folders %o and "%s"', (folderSet, parents, name) => {
+		const wrapper = mountToolbar(folderSet)
+		const segments = wrapper.findAll('.grid-toolbar__segment')
+
+		expect(segments.map((segment) => segment.text())).toEqual(parents)
+		expect(segments.every((segment) => segment.attributes('translate') === 'no')).toBe(true)
+		expect(wrapper.find('.grid-toolbar__leaf').text().replaceAll(MARK, '')).toBe(name)
+		expect(setName(wrapper)).toBe([...parents, name].join('/'))
 	})
 
 	it('reviews the rejects from a button with their count, held while there are none', async () => {

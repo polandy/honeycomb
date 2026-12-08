@@ -412,6 +412,13 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** the run view adds *Still working — nothing is lost*, and the note goes with the next
   answer
 
+### DELETE-002.48 – Protected originals promise no trash bin
+
+- **Given** an admin turned the switch `protect_originals` on (ADR 0079)
+- **When** the folder picker or *Orphaned sidecars* shows its introduction
+- **Then** it says nothing about the trash bin: the picker ends with *Decisions save as you go
+  and can be undone.*, and *Orphaned sidecars* only says what it finds
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -444,3 +451,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-05 | Protected originals hide the delete and map a `protected` answer (.37, .38, ADR 0079, arch review H02b) |
 | 2026-12-07 | Trash run UI by the feedback concept: counts from the first frame, per-answer grid removal, background job, Stop, stalled hint, four ends (.8, .13, .14, .34, .42 to .47, honeycomb-234) |
 | 2026-12-07 | Requests start at 1 picture, double up to 10 and run 3 at once, so the count moves within a second and a large delete takes less time (.13, .40, .41, ADR 0029) |
+| 2026-12-08 | DELETE-002.48: the picker and *Orphaned sidecars* promise no trash bin while originals are protected (#259) |
