@@ -9,6 +9,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import GridMoreGroup from './GridMoreGroup.vue'
 import GridViewOptions from './GridViewOptions.vue'
+import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -111,6 +112,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
+				:ariaLabel="compareSeriesLabel(series)"
 				:disabled="series === 0"
 				@click="emit('compareSeries')">
 				<template #icon>

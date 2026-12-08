@@ -209,14 +209,16 @@ describe('GridToolbar More menu', () => {
 	afterEach(uninstallMarkedCatalogue)
 
 	// spec: GRID-001.17
-	it('keeps Compare series in the toolbar from 900 px and in the More menu below, with its count, held at 0', async () => {
+	it('keeps Compare series in the toolbar from 900 px and in the More menu below under the toolbar\'s name, with its count, held at 0', async () => {
 		const set = { paths: ['/Trip'], subfolders: false }
 		const item = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.findAll('.grid-more-menu__narrow').find((button) => button.text().includes('Compare series'))!
 		const wrapper = mountToolbar(set, 1, { series: 4 })
 
 		expect(wrapper.find('[aria-label*="Compare series"]').classes()).toContain('grid-toolbar__wide')
 		expect(item(mountToolbar(set)).attributes('disabled')).toBe('')
+		expect(item(mountToolbar(set)).attributes('aria-label')!.replaceAll(MARK, '')).toBe('Compare series')
 		expect(item(wrapper).text().replaceAll(MARK, '')).toBe('Compare series 4')
+		expect(item(wrapper).attributes('aria-label')!.replaceAll(MARK, '')).toBe('Compare series: 4')
 		await item(wrapper).trigger('click')
 		expect(wrapper.emitted('compareSeries')).toHaveLength(1)
 	})

@@ -16,6 +16,7 @@ import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
 import SelectionRow from './SelectionRow.vue'
 import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
+import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -221,7 +222,7 @@ const setName = computed(() => {
 		<NcButton
 			class="grid-toolbar__wide"
 			variant="tertiary"
-			:ariaLabel="props.tasks.series > 0 ? t('honeycomb', 'Compare series: {count}', { count: formatNumber(props.tasks.series) }) : t('honeycomb', 'Compare series')"
+			:ariaLabel="compareSeriesLabel(props.tasks.series)"
 			v-bind="tip(t('honeycomb', 'Compare series'), keyCap('compare'))"
 			:disabled="props.tasks.series === 0"
 			@click="emit('compareSeries')">
