@@ -213,15 +213,7 @@ watch(folderSet, closePages)
 const { openFolderSet } = source
 /** Puts the open cull's address back after the user stayed. */
 const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
-useCullBack({
-	listen: props.onHashChange,
-	hash: () => props.location.read(),
-	current: () => (home.shown.value ? null : folderSet.value),
-	leave: (stay) => leavePrompt.request(home.back, stay),
-	stay: putAddressBack,
-	enterBrowse: (address) => leavePrompt.request(() => fireAndLog(browseTree.openAddress(address), 'Could not open the folder of the changed address'), putAddressBack),
-	enter: (named) => leavePrompt.request(() => fireAndLog(source.openAt(named.folderSet, named.fileId), 'Could not open the cull of the changed address'), putAddressBack),
-})
+useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), current: () => (home.shown.value ? null : folderSet.value), leave: (stay) => leavePrompt.request(home.back, stay), stay: putAddressBack, enterBrowse: (address) => leavePrompt.request(() => fireAndLog(browseTree.openAddress(address), 'Could not open the folder of the changed address'), putAddressBack), enter: (named) => leavePrompt.request(() => fireAndLog(source.openAt(named.folderSet, named.fileId), 'Could not open the cull of the changed address'), putAddressBack) })
 /** Lists the open folder set again (DECISIONS-002.18). */
 function reloadFolder() {
 	source.reload()
