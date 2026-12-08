@@ -87,6 +87,22 @@ describe('App: the done status', () => {
 		expect(wrapper.findComponent(UndoToast).props('toast')!.message).toBe('Marked Trip done')
 	})
 
+	// spec: FOLDERS-008.2, FOLDERS-008.23
+	it('marks an open folder from the list with its photos, busy until the answer, and names the undecided ones', async () => {
+		const open = row({ fileId: 9, path: '/Photos/Ski', photos: 412, undecided: 98, picked: 314, rejected: 0 })
+		const { wrapper, writes } = openApp([open])
+		await flushPromises()
+
+		const pending = home(wrapper).markDone(open)
+		expect([...home(wrapper).marking.value]).toEqual([9])
+		await pending
+		await flushPromises()
+
+		expect(writes).toEqual(['PUT 9 412'])
+		expect([...home(wrapper).marking.value]).toEqual([])
+		expect(wrapper.findComponent(UndoToast).props('toast')!.message).toBe('Marked Ski done with 98 photos undecided')
+	})
+
 	// spec: FOLDERS-008.8
 	it('offers Mark folder done on the card and closes the card when the user presses it', async () => {
 		const { wrapper, grid, writes } = openApp()

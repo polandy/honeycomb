@@ -70,10 +70,11 @@ hides done folders and *New* never does, so the chip is fixed there.
 
 ## Mark done and Reopen
 
-Open the ⋯ menu of a folder and choose **Mark done** when you are finished with it. No dialog asks
-first; a toast says *Marked … done* with *Undo* for a few seconds. A folder where every photo is
-decided offers *Mark done* in its row, and the *Cull finished* card offers it for the folder you
-just culled.
+Press **Mark done** in a folder's row, left of *Cull*, when you are finished with it; the ⋯ menu
+offers it too. No dialog asks first; a toast says *Marked … done*, with how many photos stay
+undecided, and offers *Undo* for a few seconds. A folder where every photo is decided shows *Mark
+done* in place of *Cull*, and the *Cull finished* card offers it for the folder you just culled. A
+read-only or done folder shows no *Mark done*; *Reopen* is in the ⋯ menu.
 
 The grid of a single folder offers **Mark done** right of the progress too. While photos are
 undecided it still marks the folder, and the toast says how many stay undecided. Once you decide the
