@@ -31,3 +31,4 @@ tests/e2e/pick-rest-key.spec.ts: the grid tiles' flag marks after undo, rendered
 tests/e2e/pick-rest-key.spec.ts: the grid tiles' flag marks after a Shift+P outside a series, rendered DOM state
 tests/e2e/raw-header-backfill.spec.ts: the browser decodes the RAW's preview after the job ran; no DOM event marks a decode
 tests/e2e/raw-only-series.spec.ts: the browser decodes the RAW's preview; no DOM event marks a decode
+tests/e2e/grid-jump-loads.spec.ts: a render round ends once the browser refilled its request slots or the visible tiles decoded; no event marks a decode
