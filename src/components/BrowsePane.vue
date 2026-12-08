@@ -22,6 +22,8 @@ const paneEl = useTemplateRef<HTMLElement>('paneEl')
 const sidebarWidth = useMediaQuery('(min-width: 1000px)')
 /** The control that opened the drawer; a remounted grid gets it back by this class. */
 const OPENER_CLASS = 'grid-toolbar__folder-button'
+/** The tree's one focusable row, the open folder's. */
+const FOCUS_ROW = '[role="treeitem"][tabindex="0"]'
 let opener: HTMLElement | null = null
 let releaseScroll = () => {}
 let awaitOpener: MutationObserver | null = null
@@ -61,11 +63,11 @@ watch(props.flow.drawerOpen, async (open) => {
 		releaseScroll = lockScroll(document.documentElement)
 		await nextTick()
 		const drawer = drawerEl.value
-		;(drawer?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ?? drawer)?.focus()
+		;(drawer?.querySelector<HTMLElement>(FOCUS_ROW) ?? drawer)?.focus()
 		return
 	}
 	releaseScroll()
-	const sidebarItem = widened ? paneEl.value?.querySelector<HTMLElement>(':scope > .browse-tree [role="treeitem"][tabindex="0"]') : null
+	const sidebarItem = widened ? paneEl.value?.querySelector<HTMLElement>(`:scope > .browse-tree ${FOCUS_ROW}`) : null
 	returnFocus(sidebarItem ?? opener)
 	widened = false
 	opener = null
