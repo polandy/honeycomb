@@ -255,6 +255,16 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **Then** each slot's text has at least 4.5:1 contrast against its slot, and the slots keep the
   same colours in both themes
 
+### GRID-001.34 – The breadcrumb shows the folder's path
+
+- **Given** a cull of one folder, at 900 px and wider
+- **When** the toolbar renders
+- **Then** the breadcrumb shows the folder's parent folders before its name, and when room runs
+  short the middle parents shorten first, then the first, the folder's name last; on a 1440 px
+  desktop with the navigation open the name shows whole and the toolbar keeps one row, since
+  the progress bar hides and *Mark done* keeps its icon while the toolbar is narrower than
+  1280 px; below 900 px only the name shows; a cull of several folders shows their count
+
 ## Out of scope
 
 Pairing (LISTING-002), the folder picker and its over-the-cap notice (LISTING-003), filters and
@@ -371,3 +381,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-07 | The toolbar's *Mark done* and *Reopen* of the open folder (FOLDERS-008.15 to .22, #224) |
 | 2026-12-08 | GRID-001.4, .28, .33: the file kind chip replaces the pair badge on every tile (owner sign-off of `docs/dev/mockup/file-kind/`, variant B) |
 | 2026-12-08 | GRID-001.31: the warm-up holds one of the background requests, so the tiles load after a deep jump on desktop |
+| 2026-12-08 | GRID-001.34: the breadcrumb shows the folder's path, the middle parents shortening first (#259) |
