@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { RecentOpener } from '../folders/recent-flow.ts'
+import type { BrowseAddress } from '../logic/browse-address.ts'
+import type { PageView } from '../logic/browse-preset.ts'
 import type { NavigationTarget } from '../logic/cull-location.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { ListedAccess } from '../logic/writability.ts'
-import type { LocationApi } from '../shared/browser-location.ts'
+import type { HistoryApi } from '../shared/browser-location.ts'
 
 import { useCullLocation } from '../cull/cull-location-flow.ts'
 import { parseTarget } from '../logic/cull-location.ts'
@@ -18,6 +20,10 @@ export interface FolderSetOpeningCull {
 	readonly folderSet: () => FolderSet | null
 	/** The file the loupe shows, null while it is closed. */
 	readonly shownFileId: () => PictureId | null
+	/** The view of the page, written into a Browse address. */
+	readonly pageView: () => PageView
+	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for null (BROWSE-006.7, .8). */
+	readonly openBrowse: (address: BrowseAddress | null) => Promise<void>
 	/** True while the folders list covers the cull. */
 	readonly hidden?: () => boolean
 	readonly open: (set: FolderSet, entries: ListingEntry[], access: ListedAccess) => void
@@ -34,7 +40,7 @@ export interface FolderSetOpeningCull {
 }
 
 /** Opens folder sets: confirmed, listed again, from *Recent* and from the page address. */
-export function useFolderSetOpening(location: LocationApi, cull: FolderSetOpeningCull) {
+export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpeningCull) {
 	/** Opens the confirmed folder set and offers its resume position. */
 	function openFolderSet(set: FolderSet, entries: ListingEntry[], access: ListedAccess) {
 		cull.open(set, entries, access)
@@ -66,7 +72,8 @@ export function useFolderSetOpening(location: LocationApi, cull: FolderSetOpenin
 	if (target !== null) {
 		cull.choose(target)
 	}
-	useCullLocation(location, { folderSet: cull.folderSet, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }) }, ({ folderSet, fileId }) => openAt(folderSet, fileId))
+	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }) }
+	useCullLocation(location, located, { cull: ({ folderSet, fileId }) => openAt(folderSet, fileId), browse: cull.openBrowse })
 
 	return { openFolderSet, openAt, reload, openRecent }
 }
