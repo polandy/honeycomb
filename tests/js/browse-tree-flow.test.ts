@@ -17,7 +17,7 @@ const ROWS = [
 ]
 
 /** The flow over /Photos with a cull that opens a set as soon as it is asked to, resetting the view to Cull. */
-function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/Photos']) {
+function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/Photos'], opens = true) {
 	const folderSet = shallowRef<FolderSet | null>(null)
 	const pageView = ref<PageView>('cull')
 	const opened: FolderSet[] = []
@@ -31,8 +31,9 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 		setPageView: (view) => (pageView.value = view),
 		openSet: async (set) => {
 			opened.push(set)
-			folderSet.value = set
-			pageView.value = 'cull'
+			folderSet.value = opens ? set : folderSet.value
+			pageView.value = opens ? 'cull' : pageView.value
+			return opens
 		},
 		announce,
 		showFolders,
@@ -193,6 +194,16 @@ describe('useBrowseTree folder stepping', () => {
 
 		expect(opened.slice(1)).toEqual([{ paths: ['/Photos/2026/B'], subfolders: false }, { paths: ['/Photos/2026/A'], subfolders: false }])
 		expect(pageView.value).toBe('browse')
+	})
+
+	// spec: BROWSE-003.8
+	it('answers that it opened nothing when the switch asked instead', async () => {
+		const { tree, opened, folderSet } = flow(ROWS, ['/Photos'], false)
+		folderSet.value = { paths: ['/Photos/2026/A'], subfolders: false }
+		await nextTick()
+
+		expect(await tree.step(1)).toBe(false)
+		expect(opened).toEqual([{ paths: ['/Photos/2026/B'], subfolders: false }])
 	})
 
 	// spec: BROWSE-003.6

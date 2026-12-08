@@ -24,7 +24,8 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **Keys.** Alt+Down opens the next folder, Alt+Up the previous one, from the grid and the loupe,
   in both views. In the loupe the next folder opens at its first photo, the previous at its last.
 - **Leaving.** A folder step leaves the folder like any folder switch: waiting sidecars are
-  flushed first (XMP-008).
+  flushed first (XMP-008). The loupe moves only once the next folder has listed; when a write
+  failed and the switch asks (XMP-008.26), the loupe stays on its photo.
 - **One folder only.** Stepping and the end card need the open folder set to be one folder of the
   tree; for several folders, *Recent* or an Immich connection the loupe stops at the last photo,
   the grid shows no end row and Alt+Up/Down do nothing.
@@ -82,6 +83,12 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **When** the user presses Alt+Down in `Photos/2025/Z`
 - **Then** `Photos/2026/A` opens
 
+### BROWSE-003.8 – A failed write keeps the loupe where it is
+
+- **Given** the loupe in a folder whose waiting sidecar write fails
+- **When** the user presses Alt+Down
+- **Then** the switch asks whether to leave, and the loupe stays on its photo of the open folder
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
@@ -93,3 +100,4 @@ tap away, in the loupe and in the grid, without going back to the tree.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | Stepping and the end card need one folder of the tree; the shortcut sheet lists the folder keys under *Views and photos* (B3). |
+| 2026-12-08 | The loupe moves only once the next folder listed, and stays when the switch asks (BROWSE-003.8). |

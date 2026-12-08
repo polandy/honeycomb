@@ -13,11 +13,15 @@ import GridEndRow from '../../src/components/GridEndRow.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import { memberIds } from '../../src/logic/pairing.ts'
 import { statusRegion } from '../../src/shared/status-region.ts'
 import { ENTRIES, mountApp, NO_LIBRARY } from './app-cull.ts'
 import { row } from './logic/folder-fixtures.ts'
+import { listingEntry } from './logic/listing-entries.ts'
 
 const TRIP = { paths: ['/Photos/Trip'], subfolders: false }
+/** Trip lists one pair, Alps the three of `ENTRIES`, so a loupe left on the old folder shows. */
+const TRIP_ENTRIES = [listingEntry(7, '/Photos/Trip/IMG_7.JPG')]
 
 /** The app with the root /Photos holding Alps and Trip, and the folder sets it lists. */
 function openApp() {
@@ -35,7 +39,7 @@ function openApp() {
 		loadSettings: async () => ({ libraryRoots: ['/Photos'] }),
 		listEntries: async (path: string, subfolders: boolean) => {
 			listed.push(`${path}${subfolders ? ' +' : ''}`)
-			return { entries: ENTRIES, truncated: false, folders: [] }
+			return { entries: path === TRIP.paths[0] ? TRIP_ENTRIES : ENTRIES, truncated: false, folders: [] }
 		},
 	})
 	return { ...mounted, listed, reads }
@@ -146,13 +150,15 @@ describe('App: Browse and the folder tree', () => {
 		loupe().vm.$emit('nextFolder')
 		await flushPromises()
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
+		expect(loupe().props('pictures').flatMap(memberIds)).toEqual([7])
 		expect(loupe().props('index')).toBe(0)
 		expect(loupe().props('folderEnd')).toMatchObject({ folder: 'Trip', next: null })
 
 		altKey('ArrowUp')
 		await flushPromises()
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
-		expect(loupe().props('index')).toBe(loupe().props('pictures').length - 1)
+		expect(loupe().props('pictures')).toHaveLength(3)
+		expect(loupe().props('index')).toBe(2)
 	})
 })
 
