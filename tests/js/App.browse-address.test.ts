@@ -12,6 +12,7 @@ import BrowseTree from '../../src/components/BrowseTree.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
+import { locationHash } from '../../src/logic/cull-location.ts'
 import { ENTRIES, mountApp, NO_LIBRARY, shownNames } from './app-cull.ts'
 import { row } from './logic/folder-fixtures.ts'
 
@@ -82,6 +83,18 @@ describe('App: the Browse address and position', () => {
 
 		expect(listed).toEqual(['/Photos/Alps'])
 		expect(wrapper.findComponent(UndoToast).text()).toContain('This folder is no longer there')
+	})
+
+	// spec: BROWSE-006.12
+	it('keeps the cull address of a folder outside the library roots, its loupe open again', async () => {
+		const hash = locationHash({ paths: ['/Elsewhere'], subfolders: false }, 4)
+		const { wrapper, listed, replaced, pushed } = openApp(hash)
+		await flushPromises()
+
+		expect(listed).toEqual(['/Elsewhere'])
+		expect(wrapper.findComponent(PhotoLoupe).props('index')).toBe(shownNames(wrapper).indexOf('IMG_9'))
+		expect(replaced.at(-1)).toBe(hash)
+		expect(pushed).toEqual([])
 	})
 
 	// spec: BROWSE-006.3

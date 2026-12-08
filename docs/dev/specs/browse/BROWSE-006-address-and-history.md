@@ -40,7 +40,8 @@ Back and Forward walk the folders and searches the person went through.
   opens the first folder of the tree with the toast "This folder is no longer there"; a malformed
   address opens *Browse* as the navigation entry does (BROWSE-004).
 - **Culls.** The cull's own address `#cull=…` (DECISIONS-002.17) keeps working and opens the
-  folder set in the *Cull* view.
+  folder set in the *Cull* view. A folder outside the library roots, or any folder while no root
+  is set, keeps the cull address, since the tree that a Browse address opens through lacks it.
 
 ## Acceptance criteria
 
@@ -114,6 +115,12 @@ Back and Forward walk the folders and searches the person went through.
 - **When** the page loads
 - **Then** `B` opens in the *Cull* view
 
+### BROWSE-006.12 – A folder outside the library keeps the cull address
+
+- **Given** the library root `Photos`
+- **When** the user culls `Elsewhere`, a folder outside it, and reloads with the loupe open
+- **Then** the hash is the `#cull=` address, and the reload opens `Elsewhere` and the loupe again
+
 ## Out of scope
 
 - Which position the navigation entry reopens: BROWSE-004.
@@ -125,3 +132,4 @@ Back and Forward walk the folders and searches the person went through.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The path is the full path, without a `root` parameter; one-folder culls take this address; Back focuses the folder's last focused photo of the visit. |
+| 2026-12-08 | A folder outside the library roots keeps the cull address (BROWSE-006.12). |

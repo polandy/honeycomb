@@ -80,6 +80,15 @@ describe('pageHash', () => {
 		expect(pageHash(null, 'browse', null)).toBe('')
 	})
 
+	// spec: BROWSE-006.12
+	it('is the cull address for a folder the tree cannot open', () => {
+		const outside = { paths: ['/Elsewhere'], subfolders: false }
+		const browsable = (path: string) => path.startsWith('/Photos/')
+
+		expect(pageHash(outside, 'cull', 7, browsable)).toBe(locationHash(outside, 7))
+		expect(pageHash({ paths: ['/Photos/B'], subfolders: false }, 'cull', 7, browsable)).toBe('#/browse/Photos/B?v=1&view=cull&photo=7')
+	})
+
 	it('names the folder only for one without exclusions', () => {
 		expect(browsedFolder({ paths: ['/A'], subfolders: true, excluded: [] })).toBe('/A')
 		expect(browsedFolder({ paths: ['/A'], subfolders: true, excluded: ['/A/x'] })).toBeNull()
