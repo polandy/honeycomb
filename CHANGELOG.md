@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.8.0](https://github.com/polandy/honeycomb/compare/v0.7.0...v0.8.0) (2026-12-08)
+
+
+### Features
+
+* **browse:** a folder switch writes waiting sidecars and asks only when a write fails ([#722](https://github.com/polandy/honeycomb/issues/722)) ([2375c51](https://github.com/polandy/honeycomb/commit/2375c512651a647e8a1616f571dcc7a5d4730e3e))
+* **browse:** address and history for folder and photo; Browse position per user ([#721](https://github.com/polandy/honeycomb/issues/721)) ([31e57d2](https://github.com/polandy/honeycomb/commit/31e57d24d56506bca63b01cde602bf194e4721a6))
+* **browse:** Browse navigation entry and folder tree sidebar ([#717](https://github.com/polandy/honeycomb/issues/717)) ([3d6acd5](https://github.com/polandy/honeycomb/commit/3d6acd50ecbedd02f71738c940e7c6ef8dd623b5))
+* **browse:** Browse preset and the Browse | Cull switch ([#715](https://github.com/polandy/honeycomb/issues/715)) ([ccb1bc4](https://github.com/polandy/honeycomb/commit/ccb1bc4fc2d5b2ba5376cec9c9278e68b18679e7))
+* **browse:** folder stepping with end card and Alt+Up/Down ([#719](https://github.com/polandy/honeycomb/issues/719)) ([3fb411d](https://github.com/polandy/honeycomb/commit/3fb411d6203f76a6d75f2f9291f9f39838ac4d40))
+* **browse:** folder tree as drawer on phone and tablet portrait, two-row phone toolbar ([#720](https://github.com/polandy/honeycomb/issues/720)) ([1caa09f](https://github.com/polandy/honeycomb/commit/1caa09fd78efbe8d2b967d9e74ddf487dbb1c552))
+* **browse:** large subtrees load section by section with stable counts ([#723](https://github.com/polandy/honeycomb/issues/723)) ([fd80ee1](https://github.com/polandy/honeycomb/commit/fd80ee10f7b5e97db10d1ce3bac360338ed8ea5e))
+* **immich:** album list and selection, an album opens as a cull ([#700](https://github.com/polandy/honeycomb/issues/700)) ([14e263a](https://github.com/polandy/honeycomb/commit/14e263aaf61ce9629fd86e461801d9e998ef97de))
+* **immich:** carry an album scope through the listing and counts ([#695](https://github.com/polandy/honeycomb/issues/695)) ([39b9be2](https://github.com/polandy/honeycomb/commit/39b9be210e92dab8367a6559472e13cfd2858797))
+* **library:** delete rejected photos across folders from the library screen ([#707](https://github.com/polandy/honeycomb/issues/707)) ([8082345](https://github.com/polandy/honeycomb/commit/80823452e460de047681e3b6ab2cc4c01ca73c4e))
+* **search:** cursor-paged search endpoint over the file cache ([#716](https://github.com/polandy/honeycomb/issues/716)) ([400c657](https://github.com/polandy/honeycomb/commit/400c6575254d8d55e39cfbebc591c37f58c4c053))
+* **ui:** a quiet Mark done button left of Cull in every open folder row ([#705](https://github.com/polandy/honeycomb/issues/705)) ([398c1d9](https://github.com/polandy/honeycomb/commit/398c1d98fc9964a8ccb1216d2723964ccb97fea0))
+* **ui:** show RAW, RAW+JPEG and JPEG only at a glance with a two-slot chip ([#706](https://github.com/polandy/honeycomb/issues/706)) ([43da563](https://github.com/polandy/honeycomb/commit/43da56310be6d964eb783b0f83db1038e15db1bf))
+
+
+### Bug Fixes
+
+* **ci:** the WebKit libraries install from cached .debs without an apt mirror ([#704](https://github.com/polandy/honeycomb/issues/704)) ([9a0eb30](https://github.com/polandy/honeycomb/commit/9a0eb30efda1d994304a0e230e126dd22fbc1176))
+* **cull:** a rating pressed before its sidecar read answers still gets its toast ([#713](https://github.com/polandy/honeycomb/issues/713)) ([1b7c52e](https://github.com/polandy/honeycomb/commit/1b7c52e956afdd6ae6b3c107edd3b64976ae72ba))
+* **grid:** tiles load quickly after a deep scroll on desktop ([#703](https://github.com/polandy/honeycomb/issues/703)) ([3dae151](https://github.com/polandy/honeycomb/commit/3dae151bdf7efabe3395d535256165501281739c))
+* **release:** the publish job waits for the CI gate of the released commit ([#698](https://github.com/polandy/honeycomb/issues/698)) ([1b3091e](https://github.com/polandy/honeycomb/commit/1b3091e67c36beed72be9bea37ba7c58e6e80b6f))
+* **series:** Compare series is reachable on phone and tablet ([#708](https://github.com/polandy/honeycomb/issues/708)) ([b363fa8](https://github.com/polandy/honeycomb/commit/b363fa831dbff995465f4a6bdfc0afaf24ca5be8))
+* **trash:** concurrent trash requests answer instead of failing on a busy SQLite database ([#718](https://github.com/polandy/honeycomb/issues/718)) ([21d86c9](https://github.com/polandy/honeycomb/commit/21d86c9d2f9782c528e1ee2448373104290f1041))
+* **ui:** four small findings of the 0.7.0 release acceptance ([#711](https://github.com/polandy/honeycomb/issues/711)) ([f7b475d](https://github.com/polandy/honeycomb/commit/f7b475d2e2954ce37b45acd574c20e95fcc28e9b))
+* **xmp:** a flag write keeps the existing sidecar format ([#702](https://github.com/polandy/honeycomb/issues/702)) ([f6e4c88](https://github.com/polandy/honeycomb/commit/f6e4c88231619e42c42f4a526c4da563709d01d1))
+
 ## [0.7.0](https://github.com/polandy/honeycomb/compare/v0.6.0...v0.7.0) (2026-12-07)
 
 
