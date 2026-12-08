@@ -37,6 +37,15 @@ describe('GridEndRow', () => {
 		expect(wrapper.emitted('next')).toHaveLength(1)
 	})
 
+	// spec: GRID-001.36
+	it('is a row of the grid with one cell holding its buttons, so the grid has no stray children', () => {
+		const wrapper = mountRow(NEXT, OPEN_OFFER)
+
+		expect(wrapper.attributes('role')).toBe('row')
+		expect(wrapper.findAll('[role="gridcell"]')).toHaveLength(1)
+		expect(wrapper.findAll('[role="gridcell"] button')).toHaveLength(3)
+	})
+
 	// spec: BROWSE-003.9, BROWSE-003.10
 	it('offers Mark done and open next first, with its key, then Mark done and Next folder, each asking for its own', async () => {
 		const wrapper = mountRow(NEXT, OPEN_OFFER)

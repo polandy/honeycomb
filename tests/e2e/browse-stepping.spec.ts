@@ -108,9 +108,12 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		// spec: BROWSE-003.9, BROWSE-003.11, BROWSE-003.12, BROWSE-003.15
 		test('marks the folder done and opens the next from the loupe\'s end card', async ({ page }, testInfo) => {
 			await openBrowse(page)
+			const endRow = page.locator('.grid-end-row')
+			await expect(endRow).toContainText('End of Alps')
 			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002/ }).click()
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
 			await expect(card.getByRole('button', { name: 'Mark done and open next ›' })).toBeVisible()
@@ -138,6 +141,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 
 			await page.keyboard.press('Alt+ArrowUp')
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
+			await expect(endRow).toContainText(/End of Alps\s*Done/)
 			await page.keyboard.press('ArrowRight')
 			await expect(card).toContainText(/Done \d{4}-\d{2}-\d{2}/)
 			await expect(card.getByRole('button')).toHaveText(['Reopen', 'Next folder: Trip ›', 'Back to the grid'])
