@@ -78,6 +78,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
 	/** Shows the *Folders* list (FOLDERS-007.16). */
 	openFolders: []
+	/** Shows the first folder of the tree in the Browse view (APP-001.38). */
+	openBrowse: []
 	chooseFolders: []
 	openRecent: [position: ResumePosition]
 	openRecentConnection: [connectionId: string]
@@ -156,12 +158,17 @@ function openInApp(page: Page) {
 					@retry="props.albums.retry()" />
 			</template>
 			<template v-else>
-				<NcAppNavigationItem :name="t('honeycomb', 'Library')" @click="closeOnNarrowScreen(); emit('openFolders')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Folders')" @click="closeOnNarrowScreen(); emit('openFolders')">
 					<template #icon>
 						<AppIcon name="folders" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem :name="t('honeycomb', 'Open folders…')" class="app-navigation__action" @click="closeOnNarrowScreen(); emit('chooseFolders')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Browse')" @click="closeOnNarrowScreen(); emit('openBrowse')">
+					<template #icon>
+						<AppIcon name="browse" />
+					</template>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('honeycomb', 'Folder')" class="app-navigation__action" @click="closeOnNarrowScreen(); emit('chooseFolders')">
 					<template #icon>
 						<AppIcon name="folder" />
 					</template>

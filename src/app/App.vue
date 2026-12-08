@@ -15,6 +15,7 @@ import type { AppSeams } from './app-seams.ts'
 import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import AppLayout from '../components/AppLayout.vue'
 import AppTooltip from '../components/AppTooltip.vue'
+import BrowsePane from '../components/BrowsePane.vue'
 import CullDialogs from '../components/CullDialogs.vue'
 import CullFinished from '../components/CullFinished.vue'
 import FolderPicker from '../components/FolderPicker.vue'
@@ -37,6 +38,7 @@ import SimilarityView from '../components/SimilarityView.vue'
 import TagEntry from '../components/TagEntry.vue'
 import ToastDetails from '../components/ToastDetails.vue'
 import UndoToast from '../components/UndoToast.vue'
+import { useBrowseTree } from '../browse/browse-tree-flow.ts'
 import { useCullBack } from '../cull/cull-back.ts'
 import { provideCullContext } from '../cull/cull-context.ts'
 import { useCullFinished } from '../cull/cull-finished.ts'
@@ -78,6 +80,7 @@ import { useHotkeys } from '../shared/hotkeys-flow.ts'
 import { useJobs } from '../shared/jobs.ts'
 import { useLeaveGuard } from '../shared/leave-guard.ts'
 import { loggedStorage } from '../shared/logged-storage.ts'
+import { statusRegion } from '../shared/status-region.ts'
 import { useToast } from '../shared/toast.ts'
 import { useBundledSidecars } from '../sidecars/sidecar-bundle.ts'
 import { useSidecarFlow } from '../sidecars/sidecar-flow.ts'
@@ -178,7 +181,8 @@ const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.val
 jobs.register(moving.job)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value)
-const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, moveAll: () => moving.open(pictures.value), openFirstUndecided })
+const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
+const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: openFolderSetAnew, announce: statusRegion.announce, showFolders: home.back })
 const rejects = useLibraryRejects(props.rejects, { toast: toast.show, toastError: toast.showError, refresh: home.refresh, permanentDelete: () => permanentDelete })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
@@ -192,7 +196,7 @@ const FOLDER_HIDDEN_KEYS = originalsProtected ? protectedHiddenKeys() : undefine
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
+provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: browseTree, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
 
 /** The file the loupe shows, null while it is closed. */
 const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))
@@ -297,6 +301,7 @@ useHotkeys(() => {
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
 		@openFolders="closePages(); leavePrompt.request(leaveToFolders)"
+		@openBrowse="closePages(); leavePrompt.request(browseTree.browse)"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
@@ -343,13 +348,15 @@ useHotkeys(() => {
 			@retry="checkOpened"
 			@details="connectionOpen = true" />
 		<template v-else-if="home.shown.value" />
-		<GridSkeleton
-			v-else-if="recent.listing.value"
-			class="honeycomb__grid"
-			:tileSize="tileSize"
-			:progress="recent.openProgress.value"
-			@stop="leaveToFolders" />
-		<GridScreen v-else-if="folderSet !== null" ref="gridScreen" />
+		<BrowsePane v-else-if="recent.listing.value || folderSet !== null" :flow="browseTree">
+			<GridSkeleton
+				v-if="recent.listing.value"
+				class="honeycomb__grid"
+				:tileSize="tileSize"
+				:progress="recent.openProgress.value"
+				@stop="leaveToFolders" />
+			<GridScreen v-else ref="gridScreen" />
+		</BrowsePane>
 		<ListFailedState
 			v-else-if="recent.failed.value"
 			:text="recent.failed.value.text"

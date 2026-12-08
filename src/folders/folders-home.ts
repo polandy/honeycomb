@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { PageView } from '../logic/browse-preset.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { Filters } from '../logic/picture-filter.ts'
@@ -46,14 +47,16 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	toast: FolderDoneOptions['toast']
 	/** Sets the open cull's flag filter. */
 	setFlags(flags: Filters['flags']): void
+	/** Shows the open cull in the view, with its flag filter. */
+	setPageView(view: PageView): void
 	/** Opens the move dialog on every picture of the open cull (MOVE-005.1). */
 	moveAll(): void
 	/** Opens the loupe of the open cull at its first undecided photo (FOLDERS-007.26). */
 	openFirstUndecided(): void
 }
 
-/** What the list does once the cull it opened shows: nothing, the new photos' filter, or the move dialog. */
-type Then = 'none' | 'new' | 'move' | 'undecided'
+/** What the list does once the cull it opened shows: nothing, the new photos' filter, the move dialog, the loupe or the Browse view. */
+type Then = 'none' | 'new' | 'move' | 'undecided' | 'browse'
 
 /** The list as the start screen: culls opened from it offer *Back to folders* (FOLDERS-007.13 to .16). */
 export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: FoldersHomeOptions) {
@@ -80,6 +83,11 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 	/** Moves a folder: its grid from the start, with the move dialog on every picture (MOVE-005.12). */
 	function moveFolder(set: FolderSet) {
 		open(set, 'move')
+	}
+
+	/** Shows a folder in the Browse view from its start (FOLDERS-007.32). */
+	function browse(set: FolderSet) {
+		open(set, 'browse', true)
 	}
 
 	/** Continues the folder set culled last: its grid, then the loupe at the first undecided photo (FOLDERS-007.26). */
@@ -127,6 +135,9 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		if (fromList && then === 'undecided') {
 			options.openFirstUndecided()
 		}
+		if (fromList && then === 'browse') {
+			options.setPageView('browse')
+		}
 		then = 'none'
 	})
 
@@ -159,6 +170,7 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		cull,
 		cullNew,
 		moveFolder,
+		browse,
 		last,
 		continueLast,
 		hide,

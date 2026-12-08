@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderSet } from './folder-set.ts'
+import type { TreeMove } from './tree-keys.ts'
 
 import { breadcrumbs, effectiveExclusions, isHiddenFolder, tickAbove } from './folder-set.ts'
+import { treeMove } from './tree-keys.ts'
 
 /** The path of the user's home folder, the tree's root. */
 export const ROOT = ''
@@ -48,9 +50,6 @@ export type TreeRow
 		| { readonly kind: 'folder', readonly folder: TreeFolder, readonly level: number, readonly expanded: boolean, readonly parent: string }
 		| { readonly kind: 'note', readonly note: TreeNote, readonly level: number, readonly parent: string }
 
-/** Where a key moves the focus, or what it expands or collapses; null when it does nothing. */
-export type TreeMove = { readonly focus: string } | { readonly expand: string } | { readonly collapse: string } | null
-
 /** The rows shown, depth first: each expanded folder's children, or a note, right below it. */
 export function visibleRows(branches: ReadonlyMap<string, Branch>, expanded: ReadonlySet<string>, outside?: OutsideGroup): TreeRow[] {
 	const rows: TreeRow[] = []
@@ -92,32 +91,16 @@ export function treeKey(rows: readonly TreeRow[], path: string, key: string): Tr
 	const folders = rows.filter((row) => row.kind !== 'note')
 	const index = folders.findIndex((row) => rowPath(row) === path)
 	const row = folders[index]
-	if (row === undefined) {
-		return null
+	// The group's folders hang from the home folder, not from the group, yet Right enters them.
+	if (row?.kind === 'group' && row.open && key === 'ArrowRight') {
+		return folders[index + 1] === undefined ? null : { focus: rowPath(folders[index + 1]!) }
 	}
-	const focus = (target: (typeof folders)[number] | undefined) => (target === undefined ? null : { focus: rowPath(target) })
-	switch (key) {
-		case 'ArrowDown':
-			return focus(folders[index + 1])
-		case 'ArrowUp':
-			return focus(folders[index - 1])
-		case 'Home':
-			return focus(folders[0])
-		case 'End':
-			return focus(folders.at(-1))
-		case 'ArrowRight':
-			if (!isOpen(row)) {
-				return row.kind === 'group' || row.folder.hasSubfolders ? { expand: path } : null
-			}
-			return row.kind === 'group' || folders[index + 1]?.parent === path ? focus(folders[index + 1]) : null
-		case 'ArrowLeft':
-			if (isOpen(row)) {
-				return { collapse: path }
-			}
-			return row.kind === 'group' || row.parent === ROOT ? null : { focus: row.parent }
-		default:
-			return null
-	}
+	return treeMove(folders.map((each) => ({
+		path: rowPath(each),
+		parent: each.kind === 'group' || each.parent === ROOT ? null : each.parent,
+		expandable: each.kind === 'group' || each.folder.hasSubfolders,
+		open: isOpen(each),
+	})), path, key)
 }
 
 /** The folders to expand so that every one of `paths` shows, outermost first. */

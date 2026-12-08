@@ -46,6 +46,7 @@ const props = defineProps<{
 			@reopenAll="props.home.reopenAll"
 			@cullNew="props.home.cullNew"
 			@moveFolder="props.home.moveFolder"
+			@browse="props.home.browse"
 			@continue="props.home.continueLast"
 			@update:includeSubfolders="props.home.setIncludeSubfolders"
 			@update:hideDone="props.home.setHideDone" />

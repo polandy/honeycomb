@@ -18,9 +18,10 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
   (APP-001, BROWSE-004).
 - **The tree.** The folder tree is built in the browser from the folder summaries (FOLDERS-005)
   through the folder hierarchy module (FOLDERS-009), with no request of its own. Its head reads
-  *Library* with *Hide folder tree* (`«`) and the switch *Include subfolders*. Each row shows the
-  folder's name, its photo count and either the badge *n new*, the done mark ✓ or a small bar
-  split into picked, undecided and rejected, summed over its subtree (FOLDERS-009). Rows of the
+  *Library* with *Hide folder tree* (`«`), clear of the navigation toggle, and the switch
+  *Include subfolders*. Each row shows the folder's name, its photo count and either the badge
+  *n new*, the done mark ✓ (read as *All done*) or a small bar split into picked, undecided and
+  rejected, summed over its subtree (FOLDERS-009). Rows of the
   selected folder's subtree are tinted while *Include subfolders* is on. Its foot reads "↑ ↓ move
   · → ← open/close · Enter shows the folder". With one library root without photos of its own,
   the tree's top rows are that root's folders; else each root is a top row. The rows open down to

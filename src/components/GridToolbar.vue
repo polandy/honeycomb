@@ -40,6 +40,8 @@ const emit = defineEmits<{
 	home: []
 	/** Back to *Folders*, which opened the cull. */
 	back: []
+	/** Show or hide the folder tree (BROWSE-001.5). */
+	toggleTree: []
 	'update:tileSize': [size: number]
 	'update:groupByFolder': [group: boolean]
 	'update:fileNames': [shown: boolean]
@@ -100,6 +102,18 @@ const setName = computed(() => {
 	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting }">
 		<div class="grid-toolbar__row grid-toolbar__row--folder">
 			<nav class="grid-toolbar__crumbs" :aria-label="t('honeycomb', 'Breadcrumb')">
+				<NcButton
+					v-if="props.folders.tree !== undefined"
+					class="grid-toolbar__tree"
+					variant="tertiary"
+					:ariaLabel="t('honeycomb', 'Folder tree')"
+					:aria-pressed="props.folders.tree"
+					v-bind="tip(t('honeycomb', 'Folder tree'))"
+					@click="emit('toggleTree')">
+					<template #icon>
+						<AppIcon name="tree" />
+					</template>
+				</NcButton>
 				<NcButton
 					v-if="props.folders.back"
 					variant="tertiary"

@@ -6,6 +6,7 @@
 /** The mockup's stroke icons (docs/dev/mockup/index.html, IC), drawn in the current text colour. */
 const PATHS = {
 	back: 'M19 12H5M11 6l-6 6 6 6',
+	browse: 'M4 4h16v16H4zM4 9.5h16M4 14.5h16',
 	check: 'M5 12l5 5 9-10',
 	chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
 	chevronLeft: 'M15 6l-6 6 6 6',
@@ -45,6 +46,7 @@ const PATHS = {
 	settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 7m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
 	user: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
 	zoom: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20M8 10.5h5M10.5 8v5',
+	tree: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16',
 	trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
 	up: 'M12 19V5M5 12l7-7 7 7',
 	upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
