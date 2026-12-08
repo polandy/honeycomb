@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it, vi } from 'vitest'
 import { useCullBack } from '../../src/cull/cull-back.ts'
+import { browseHash } from '../../src/logic/browse-address.ts'
 import { locationHash } from '../../src/logic/cull-location.ts'
 
 const SET = { paths: ['/Trip'], subfolders: false }
@@ -14,11 +15,12 @@ function setup(open: boolean) {
 	const leave = vi.fn()
 	const stay = vi.fn()
 	const enter = vi.fn()
+	const enterBrowse = vi.fn()
 	useCullBack({ listen: (run) => {
 		fire = run
 		return stop
-	}, hash: () => hash, current: () => (open ? SET : null), leave, stay, enter })
-	return { leave, stay, stop, enter, back: (to: string) => {
+	}, hash: () => hash, current: () => (open ? SET : null), leave, stay, enter, enterBrowse })
+	return { leave, stay, stop, enter, enterBrowse, back: (to: string) => {
 		hash = to
 		fire()
 	} }
@@ -84,5 +86,36 @@ describe('useCullBack', () => {
 		expect(same.enter).not.toHaveBeenCalled()
 		expect(malformed.enter).not.toHaveBeenCalled()
 		expect(malformed.leave).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.3, BROWSE-006.9
+	it('opens the folder a Browse address names when another set is open, and does not leave', () => {
+		const { enterBrowse, enter, leave, back } = setup(true)
+		const address = { path: '/Photos/A', subfolders: false, view: 'browse', fileId: null } as const
+
+		back(browseHash(address))
+
+		expect(enterBrowse).toHaveBeenCalledWith(address)
+		expect(enter).not.toHaveBeenCalled()
+		expect(leave).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.4
+	it('opens nothing for a Browse address of the open folder, whatever its view and photo', () => {
+		const { enterBrowse, leave, back } = setup(true)
+
+		back(browseHash({ path: '/Trip', subfolders: false, view: 'cull', fileId: 4 }))
+
+		expect(enterBrowse).not.toHaveBeenCalled()
+		expect(leave).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.8
+	it('opens Browse as its navigation entry does for a Browse address that cannot be read', () => {
+		const { enterBrowse, back } = setup(false)
+
+		back('#/browse/Photos/B?photo=4711')
+
+		expect(enterBrowse).toHaveBeenCalledWith(null)
 	})
 })

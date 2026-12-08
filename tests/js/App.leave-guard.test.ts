@@ -10,6 +10,7 @@ import AppNavigation from '../../src/components/AppNavigation.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import LeaveCullDialog from '../../src/components/LeaveCullDialog.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import { pageHash } from '../../src/logic/browse-address.ts'
 import { locationHash } from '../../src/logic/cull-location.ts'
 import { decidedFlags, mountApp, openCull, SET, shownNames, sidecarApi } from './app-cull.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
@@ -87,7 +88,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 			},
 			loadSettings: async () => ({ writeFlagsToXmp: false }),
 			flags: { save: () => new Promise<FlagAnswer>((resolve) => (answer = resolve)), lookup: async () => [], takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: async () => ({ saved: [], skipped: [] }) },
-			location: { read: () => hash, write: (next: string) => written.push(next) },
+			location: { read: () => hash, write: (next: string) => written.push(next), push: (next: string) => written.push(next) },
 			onHashChange: (run: () => void) => {
 				changed = run
 				return () => undefined
@@ -152,7 +153,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 		await flushPromises()
 
 		expect(written).toHaveLength(1)
-		expect(written[0]).toContain('#cull=')
+		expect(written[0]).toBe(pageHash(SET, 'cull', null))
 	})
 
 	// spec: DECISIONS-002.20
@@ -169,7 +170,7 @@ describe('App: leaving the cull inside the app asks while a save is pending', ()
 		wrapper.findComponent(LeaveCullDialog).vm.$emit('cancel')
 		await flushPromises()
 
-		expect(written).toEqual([locationHash(SET, null)])
+		expect(written).toEqual([pageHash(SET, 'cull', null)])
 		expect(listed).toEqual([])
 		expect(wrapper.findComponent(GridToolbar).props('folders').set).toEqual(SET)
 	})

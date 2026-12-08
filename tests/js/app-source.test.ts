@@ -3,10 +3,11 @@
 // @vitest-environment happy-dom
 import type { FolderSetOpeningCull } from '../../src/app/app-source.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
-import type { LocationApi } from '../../src/shared/browser-location.ts'
+import type { HistoryApi } from '../../src/shared/browser-location.ts'
 
 import { describe, expect, it } from 'vitest'
 import { useFolderSetOpening } from '../../src/app/app-source.ts'
+import { pageHash } from '../../src/logic/browse-address.ts'
 import { locationHash } from '../../src/logic/cull-location.ts'
 import { NO_ACCESS } from '../../src/logic/writability.ts'
 
@@ -16,10 +17,12 @@ const TRIP: FolderSet = { paths: ['/Trip'], subfolders: false }
 function opening(open: FolderSet | null = null, shown: number | null = null, hash = '') {
 	const steps: string[] = []
 	const written: string[] = []
-	const location: LocationApi = { read: () => hash, write: (next) => written.push(next) }
+	const location: HistoryApi = { read: () => hash, write: (next) => written.push(next), push: (next) => written.push(next) }
 	const cull: FolderSetOpeningCull = {
 		folderSet: () => open,
 		shownFileId: () => shown,
+		pageView: () => 'cull',
+		openBrowse: async (address) => void steps.push(`browse ${address?.path ?? 'entry'}`),
 		open: (set) => steps.push(`open ${set.paths.join(',')}`),
 		list: async (set, openCull, opened) => {
 			steps.push(`list ${set.paths.join(',')}`)
@@ -102,6 +105,6 @@ describe('useFolderSetOpening', () => {
 	it('keeps the address on the open cull', () => {
 		const { written } = opening(TRIP, 4)
 
-		expect(written).toEqual([locationHash(TRIP, 4)])
+		expect(written).toEqual([pageHash(TRIP, 'cull', 4)])
 	})
 })

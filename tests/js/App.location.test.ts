@@ -7,13 +7,14 @@ import FolderPicker from '../../src/components/FolderPicker.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import SettingsDialog from '../../src/components/SettingsDialog.vue'
+import { pageHash } from '../../src/logic/browse-address.ts'
 import { locationHash, targetHash } from '../../src/logic/cull-location.ts'
 import { ENTRIES, mountApp, openCull, SET, shownNames } from './app-cull.ts'
 
 /** The app over a server that lists /Trip, with an address that is `hash` and records each address written. */
 async function openApp(hash: string, listEntries = async () => ({ entries: ENTRIES, truncated: false, folders: [] })) {
 	const written: string[] = []
-	const mounted = mountApp({ location: { read: () => hash, write: (next: string) => written.push(next) }, listEntries })
+	const mounted = mountApp({ location: { read: () => hash, write: (next: string) => written.push(next), push: (next: string) => written.push(next) }, listEntries })
 	await flushPromises()
 	return { ...mounted, written }
 }
@@ -39,15 +40,15 @@ describe('App: the address', () => {
 	it('writes the folder set when a cull opens and the picture while the loupe is open', async () => {
 		const { wrapper, written } = await openApp('')
 		await openCull(wrapper)
-		expect(written.at(-1)).toBe(locationHash(SET, null))
+		expect(written.at(-1)).toBe(pageHash(SET, 'cull', null))
 
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', shownNames(wrapper).indexOf('IMG_9'))
 		await flushPromises()
-		expect(written.at(-1)).toBe(locationHash(SET, 4))
+		expect(written.at(-1)).toBe(pageHash(SET, 'cull', 4))
 
 		wrapper.findComponent(PhotoLoupe).vm.$emit('close')
 		await flushPromises()
-		expect(written.at(-1)).toBe(locationHash(SET, null))
+		expect(written.at(-1)).toBe(pageHash(SET, 'cull', null))
 	})
 
 	// spec: DECISIONS-002.17
