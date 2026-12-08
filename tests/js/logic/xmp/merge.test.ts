@@ -199,4 +199,9 @@ describe('writeSidecar', () => {
 		expect(() => writeSidecar(fixtureBytes('conflict.xmp'), decided({ rating: 1 }), true, CANONICAL_TIME)).toThrow(XmpError)
 		expect(() => writeSidecar(fixtureBytes('conflict.xmp'), decided({ rating: 1 }), true, CANONICAL_TIME)).toThrow('conflicting values for xmp:Rating')
 	})
+
+	// spec: XMP-001.21
+	it('refuses a sidecar with conflicting values even when the write leaves them alone', () => {
+		expect(() => writeSidecar(fixtureBytes('conflict.xmp'), { flag: 'picked' }, true, CANONICAL_TIME)).toThrow('conflicting values for xmp:Rating')
+	})
 })

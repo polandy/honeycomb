@@ -317,6 +317,15 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
 - **When** a flag is written
 - **Then** the sidecar is written in the canonical form of XMP-001.17 and reads back as the decision
 
+### XMP-001.37 – A namespace new to the sidecar gets a free prefix
+
+- **Given** a patched sidecar that lacks the namespace of a property, qualifier, field or item
+  being written
+- **When** it is written
+- **Then** the namespace is declared once under its preferred or file prefix, else `ns`, numbered
+  from 1 while that prefix is taken; a prefix starting with `xml`, which XML keeps for itself,
+  becomes `ns`, and `xml:lang` declares nothing
+
 ## Out of scope
 
 - Fetching the sidecars, the backend's checked save, when sidecars are read on listing and written
@@ -335,3 +344,4 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
 | 2026-12-05 | Property tests with generated decisions (.30) |
 | 2026-12-05 | Review H05: characters XML forbids are dropped (.31), the written sidecar is read back before it is sent (.32) |
 | 2026-12-08 | A write patches the sidecar in place and writes only the fields that change (ADR 0089; .17, .23, .25, .33–.36) |
+| 2026-12-08 | A new namespace never takes a prefix starting with `xml` (.37) |
