@@ -166,10 +166,22 @@
 	}
 }
 
-/* On a phone the view switch moves into the More menu (GridMoreMenu). */
+/* On a phone the view switch moves into the More menu (GridMoreMenu), and both rows share one wrapping line with Filters, Select and More at its end, so the counter keeps its room (GRID-001.30). */
 @media (max-width: 599px) {
 	.grid-toolbar .view-switch {
 		display: none;
+	}
+
+	.grid-toolbar__row {
+		display: contents;
+	}
+
+	.grid-toolbar__filters {
+		order: 1;
+	}
+
+	.grid-toolbar__row--folder > :not(.grid-toolbar__crumbs) {
+		order: 2;
 	}
 }
 

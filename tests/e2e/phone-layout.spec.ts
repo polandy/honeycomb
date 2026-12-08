@@ -21,7 +21,9 @@ test.use({ hasTouch: true, viewport: PHONE })
 
 /** How many rows the visible children of a bar fill. */
 async function rowsOf(bar: Locator): Promise<number> {
+	// A `display: contents` wrapper, such as a toolbar row on a phone, lays its children out in the bar itself.
 	const centres = await bar.evaluate((element) => [...element.children]
+		.flatMap((child) => (getComputedStyle(child).display === 'contents' ? [...child.children] : [child]))
 		.filter((child) => {
 			const box = child.getBoundingClientRect()
 			return box.width > 0 && box.height > 0 && getComputedStyle(child).position !== 'absolute'

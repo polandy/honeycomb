@@ -98,7 +98,7 @@ const setName = computed(() => {
 
 <template>
 	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting }">
-		<div class="grid-toolbar__row">
+		<div class="grid-toolbar__row grid-toolbar__row--folder">
 			<nav class="grid-toolbar__crumbs" :aria-label="t('honeycomb', 'Breadcrumb')">
 				<NcButton
 					v-if="props.folders.back"
