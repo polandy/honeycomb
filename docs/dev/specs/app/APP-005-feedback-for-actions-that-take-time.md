@@ -40,6 +40,10 @@ the total, one "…" with no space before it, "Stopping…", "Stopped: …", fac
 the partial end with its failed and not-sent counts, the failed end with "Try again.", the
 no-answer reason and the job row.
 
+- **Search.** A search run is at the level *progress* on a surface of its own, the search strip
+  (SEARCH-002): its progress and end stay there, never in a toast, and its status region
+  announces start, quarters and end (ADR 0092).
+
 ## Acceptance criteria
 
 ### APP-005.1 – The level follows the thresholds
@@ -97,6 +101,13 @@ no-answer reason and the job row.
   once with no space before it, facts are joined with " · ", a zero part of the partial end is
   left out and a failed end closes with *Try again.*
 
+### APP-005.8 – A search owns its strip (gap)
+
+- **Given** a search run that takes longer than 2 s
+- **When** it runs and ends
+- **Then** its progress and its end show only in the search strip, no toast opens for it, and the status
+  region announces start, each quarter and the end once
+
 ## Out of scope
 
 Applying the concept to trash, move, the orphaned sidecar scan, the similarity comparison and the
@@ -107,3 +118,4 @@ jobs shell: each is its own change, using these pieces.
 | Date | Change |
 |---|---|
 | 2026-12-07 | #230: the feedback concept is binding; its thresholds, BusyButton, ProgressBar sizes and indeterminate state, RunProgress, the status region and the text patterns |
+| 2026-12-08 | The search strip is the search's own surface (APP-005.8, ADR 0092) |

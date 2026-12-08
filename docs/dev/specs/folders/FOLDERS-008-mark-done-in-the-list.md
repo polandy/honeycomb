@@ -62,6 +62,8 @@ cull just those.
   as *Cull* in the list does. A failed write leaves the grid as it was and shows the error toast of
   the list. On a phone the button is 44 px high in the progress row, the banner is a card at the
   bottom with 48 px buttons and the band is a card with a 44 px *Open next folder*.
+- **Browse (ADR 0092).** *Mark done* and *Reopen* stand at the right of the cull page's second
+  toolbar row in both views for a folder without subfolders; on a phone they are in the ⋯ menu.
 
 ## Acceptance criteria
 
@@ -233,6 +235,12 @@ cull just those.
 - **When** their rows show
 - **Then** none shows *Mark done*, not even disabled
 
+### FOLDERS-008.25 – Mark done in both views (gap)
+
+- **Given** a folder without subfolders open in *Browse*
+- **When** the user presses *Mark done* in the second toolbar row
+- **Then** the folder is done as from the list, and on a 390 px phone the same entry is in the ⋯ menu
+
 ## Out of scope
 
 The done endpoints: FOLDERS-006. The list, its filters and texts: FOLDERS-002, FOLDERS-003,
@@ -248,3 +256,4 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 | 2026-12-05 | FOLDERS-008.14: no *Mark folder done* for a cut folder set (arch review H10a) |
 | 2026-11-25 | *Mark all done*, *Reopen all* and their *Undo* (FOLDERS-008.11 to .13, ADR 0060, PR 4) |
 | 2026-11-22 | Written with M12 PR 6 |
+| 2026-12-08 | *Mark done* in both views of the cull page (FOLDERS-008.25, ADR 0092) |

@@ -155,6 +155,10 @@ counter holds (done series now less the counted ones, never below zero), and `re
 day or `from` after `to` answers 400. The URL has no `DELETE`: no route removes counters.
 Strings are English, translated per ADR 0007; the mockup lists them.
 
+- **Browse (ADR 0092).** Decisions count in both views and from search results. A visit to a
+  folder in *Browse* starts its session at its first decision, so time spent only looking is no
+  active time. *Cull finished* never opens in *Browse*.
+
 ## Acceptance criteria
 
 ### STATS-001.1 – Counting needs the setting
@@ -896,6 +900,24 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **Then** those rows are gone for every user, the rows of the limit day and later stay, and a run
   that finds none logs nothing (ADR 0076)
 
+### STATS-001.93 – Looking is not active time
+
+- **Given** *Browse* on a folder for 10 minutes of stepping without a decision, then one decision
+- **When** the active time is stored
+- **Then** it holds no time from before the decision
+
+### STATS-001.94 – A decision in the results counts
+
+- **Given** a photo rejected from the results of a search
+- **When** the statistics are read
+- **Then** the rejection counts as one decision of its folder
+
+### STATS-001.95 – Browse never opens Cull finished
+
+- **Given** *Browse* on a folder with one undecided photo
+- **When** the user decides it
+- **Then** no *Cull finished* card opens
+
 ## History
 
 | Date | Change |
@@ -931,3 +953,4 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-12-04 | *Cull finished* opens only with nothing undecided, counts the whole session, primary button by state (.90, .91; review 2026-12-02 U4) |
 | 2026-12-05 | Retention of ten years (.92; review A9) |
 | 2026-12-05 | The year in review needs 50 decided pictures, on the page and in the hint (.25; review 2026-12-02 U3) |
+| 2026-12-08 | Decisions count in both views; active time from the first decision of a *Browse* visit (STATS-001.93–.95, ADR 0092) |

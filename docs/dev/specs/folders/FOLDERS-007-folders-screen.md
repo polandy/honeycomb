@@ -65,9 +65,11 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   *Change folders*; it shows the list again with its level, filter, sort and scroll as they were and
   reads the rows again. A cull opened from the folder picker or *Recent* shows the house icon
   *Home*, which shows *Folders*; the folder set's name beside it keeps *Change folders*.
-- **Navigation.** The navigation lists *Library* first (the list, from any screen of the Nextcloud
-  source), then the action *Open folders…* (the folder picker, drawn with a border), and the pages;
-  *Recent* stays.
+- **Navigation.** The navigation lists *Folders* first (the list, from any screen of the Nextcloud
+  source), then *Browse* (BROWSE-004) and the action *Folder* (the folder picker, drawn with a
+  border), and the pages; *Recent* stays (ADR 0092).
+- **Browse.** A row's ⋯ menu also offers *Browse*, which opens the folder in the *Browse* view
+  (BROWSE-001). `/` on *Folders* opens *Browse* with the search field focused (KEYS-001).
 - **Continue.** At its start level *Folders* shows a card *Continue* for the most recent stored
   position that still has undecided photos: the folder set's name, its progress and *Continue*,
   which opens the folder set and the loupe at its first undecided photo (FOLDERS-007.26).
@@ -190,8 +192,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 
 - **Given** the Nextcloud source
 - **When** the navigation shows
-- **Then** *Library* is its first entry, *Open folders…* opens the folder picker and *Recent* lists
-  the folder sets; *Library* shows the list from the grid
+- **Then** *Folders* is its first entry, *Browse* the second, *Folder* opens the folder picker
+  and *Recent* lists the folder sets; *Folders* shows the list from the grid
 
 ### FOLDERS-007.17 – Accessible and touch-sized
 
@@ -320,6 +322,18 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
   the title row shows the folders and their size, and at 390 px there is no header row and no
   horizontal scroll
 
+### FOLDERS-007.32 – A row opens its folder in Browse
+
+- **Given** the row `2026-10-12 Dolomites`
+- **When** the user chooses *Browse* in its ⋯ menu
+- **Then** the cull page opens that folder in the *Browse* view with every photo shown
+
+### FOLDERS-007.33 – `/` on Folders opens the search
+
+- **Given** *Folders* shown
+- **When** the user presses `/`
+- **Then** *Browse* opens with the search field focused
+
 ## History
 
 | Date | Change |
@@ -341,3 +355,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-07 | Size column, title row totals, direction button and header row (.31, .23 counts the listed folders, #222) |
 | 2026-12-07 | The title row names the shown level and holds *Cull this folder* in place of the level card (.21 the sticky header stays, .25, #225) |
 | 2026-12-08 | Sort, direction and header row apply to the flat filters; size column and totals on every filter (#663) |
+| 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; *Browse* in the row menu; `/` (FOLDERS-007.32–.33, ADR 0092) |

@@ -30,6 +30,14 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 | `?`, `Ctrl+/` | open, close the shortcut sheet |
 | `h` `j` `k` `l`, `g g`, `G`, `/` | with *Vi keys* on: move, first, last, filter bar |
 
+- **Browse and search (ADR 0092).** `/` focuses the search field from anywhere on the cull page
+  and, from *Folders*, opens *Browse* with the field focused; with *Vi keys* too, so the filter
+  bar is `\` with and without them. `Esc` closes, in this order, an open menu, drawer, sheet or
+  panel, the filter bar, selection mode, then stops a running search, then closes the search; in
+  the loupe it first closes the loupe. `Alt+Down` and `Alt+Up` open the next and the previous
+  folder (BROWSE-003). Deciding and advancing with `Shift` or `Caps Lock` works the same in both
+  views; `Caps Lock` is read from the key event's state, so it counts for digits too.
+
 ## Acceptance criteria
 
 ### KEYS-001.1 – One key map
@@ -142,6 +150,38 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **Then** no flag changes and a toast says "Not in a series · Shift+P picks a photo and rejects
   the rest of its series"; `Shift+K` does nothing
 
+### KEYS-001.14 – `/` focuses the search field (gap)
+
+- **Given** the grid of the cull page with a photo focused
+- **When** the user presses `/`
+- **Then** the search field has the focus and holds no character; on *Folders* the same key opens
+  *Browse* with the field focused
+
+### KEYS-001.15 – With vi keys `/` searches too (gap)
+
+- **Given** *Vi keys* on and the filter bar closed
+- **When** the user presses `/`, then `Esc`, then `\`
+- **Then** `/` focuses the search field and leaves the filter bar closed, and `\` opens the filter bar
+
+### KEYS-001.16 – Esc closes the innermost first (gap)
+
+- **Given** the filter bar open and a search running
+- **When** the user presses `Esc` three times
+- **Then** the first closes the filter bar, the second stops the search, the third closes the search
+
+### KEYS-001.17 – Alt+Down and Alt+Up step folders (gap)
+
+- **Given** the grid of a folder with a previous and a next folder
+- **When** the user presses `Alt+Down`, then `?`
+- **Then** the next folder opens, and the shortcut sheet lists "Previous folder" and "Next folder"
+  under *Navigation*
+
+### KEYS-001.18 – Caps Lock advances after a digit (gap)
+
+- **Given** `Caps Lock` on and the 4th of 10 photos focused in the grid
+- **When** the user presses `3`
+- **Then** the 4th is rated 3 and the 5th is focused
+
 ## Out of scope
 
 What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Selection keys
@@ -156,3 +196,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-11-13 | The sheet is one table with a shared key column (UX L1) |
 | 2026-11-26 | `Shift+P` is *Pick this, reject the rest*, everywhere, instead of pick and advance; `Shift+K` goes (KEYS-001.13) |
 | 2026-12-05 | `Esc` closes an open filter bar before it leaves selection mode (KEYS-001.5) |
+| 2026-12-08 | `/` searches, `Esc` order with the search, `Alt+Up`/`Alt+Down`, `Caps Lock` with digits (KEYS-001.14–.18, ADR 0092) |

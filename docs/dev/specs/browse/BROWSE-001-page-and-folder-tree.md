@@ -1,0 +1,151 @@
+# BROWSE-001 – Browse page and folder tree
+
+- Status: accepted
+- Area: browse
+- Origin: ADR 0092; mockup `docs/dev/mockup/browse/index.html` (tree, drawer, bottom sheet, phone
+  toolbar); owner approval 2026-12-08
+- Depends on: APP-001, FOLDERS-005, FOLDERS-009, GRID-001, BROWSE-002, XMP-008
+
+## Purpose
+
+A person who wants to look through the library, not cull it, walks a folder tree and sees each
+folder's photos on the same page, with the same grid and loupe, as the cull.
+
+## Behaviour
+
+- **One page.** *Browse* is the cull page (APP-001) in the *Browse* view (BROWSE-002): one grid,
+  one loupe, one key map and one sidecar write path. The navigation entry *Browse* opens it
+  (APP-001, BROWSE-004).
+- **The tree.** The folder tree is built in the browser from the folder summaries (FOLDERS-005)
+  through the folder hierarchy module (FOLDERS-009), with no request of its own. Its head reads
+  *Library* with *Hide folder tree* (`«`) and the switch *Include subfolders*. Each row shows the
+  folder's name, its photo count and either the badge *n new*, the done mark ✓ or a small bar
+  split into picked, undecided and rejected, summed over its subtree (FOLDERS-009). Rows of the
+  selected folder's subtree are tinted while *Include subfolders* is on. Its foot reads "↑ ↓ move
+  · → ← open/close · Enter shows the folder".
+- **Selecting.** Selecting a folder shows its photos in the grid, with the photos of its
+  subfolders when *Include subfolders* is on; a folder with subfolders shows one section per
+  folder (BROWSE-005). Selecting leaves the open folder like any folder switch (XMP-008).
+- **The tree stays.** The tree is part of the page in both views, *Browse* and *Cull*.
+- **Width.** At 1,000 px and wider the tree stands left of the grid, the toolbar shows the
+  folder's path as breadcrumbs, and the toolbar button *Folder tree* shows and hides it. Below
+  1,000 px the toolbar shows the folder button (folder icon, folder name, ▾, labelled "Folders,
+  current: ⟨name⟩") in place of the breadcrumbs; it opens the tree as a drawer from the left
+  (600–999 px) or as a bottom sheet (below 600 px) over a scrim. Choosing a folder there closes
+  the drawer or sheet; Esc or the scrim closes it without a change.
+- **Keyboard.** The tree follows the WAI-ARIA tree pattern: `role="tree"` labelled "Folders",
+  rows `role="treeitem"` with `aria-level`, `aria-expanded` on rows with subfolders and
+  `aria-selected` on the selected folder. The tree is one tab stop (roving `tabindex`). Down and
+  Up move between visible rows, Home and End to the first and last; Right opens a closed row,
+  else moves to its first subfolder; Left closes an open row, else moves to its parent; Enter or
+  Space selects the folder. Keys in the tree never reach the page's key map.
+- **Announcements.** One polite status region of the page announces the selected folder
+  ("⟨name⟩, ⟨n⟩ photos") and nothing else from the tree.
+- **Phone toolbar.** Below 600 px the toolbar keeps at most two rows: the first (53 px) holds the
+  folder button, the magnifier (SEARCH-001) and the ⋯ menu; the second (47 px) holds the
+  flag chips, *Filters* and the count line or progress. The view switch and *Mark done* move into
+  the ⋯ menu as *Switch to Cull view* (or *Switch to Browse view*) and *Mark done*.
+- **Rejected photos.** A rejected photo's tile is dimmed and keeps its rejected mark, a cross, so
+  the state never depends on colour or dimming alone (GRID-001.26).
+
+## Acceptance criteria
+
+### BROWSE-001.1 – The tree comes from the folder summaries
+
+- **Given** folder summaries for `Photos/2025/A`, `Photos/2026/A` and `Photos/2026/B`
+- **When** *Browse* opens
+- **Then** the tree shows *Library* with `2025` and `2026`, `2026` holds `A` and `B`, and no
+  request other than the summaries' is sent for it
+
+### BROWSE-001.2 – A row shows count and state of its subtree
+
+- **Given** `Photos/2026` with 120 photos in `A` (done, 3 new) and 80 in `B` (open)
+- **When** the tree renders
+- **Then** `2026` shows 200 and the badge *3 new*, `A` shows 120 and *3 new*, and `B` shows 80
+  with its bar of picked, undecided and rejected
+
+### BROWSE-001.3 – Selecting a folder shows its photos
+
+- **Given** the tree with *Include subfolders* off
+- **When** the user selects `Photos/2026/B`
+- **Then** the grid shows the 80 photos of `B` and the tree marks `B` selected
+
+### BROWSE-001.4 – Include subfolders shows the subtree in sections
+
+- **Given** *Include subfolders* on
+- **When** the user selects `Photos/2026`
+- **Then** the grid shows one section for `A` and one for `B`, and their rows in the tree are
+  tinted
+
+### BROWSE-001.5 – The tree stays in the Cull view
+
+- **Given** *Browse* on a desktop with the tree shown
+- **When** the user switches to *Cull*
+- **Then** the tree is still shown with the same folder selected
+
+### BROWSE-001.6 – Below 1,000 px the folder button opens a drawer
+
+- **Given** the page 820 px wide
+- **When** the user presses the folder button labelled "Folders, current: B"
+- **Then** the tree opens as a drawer from the left over a scrim; choosing `A` closes it and shows
+  `A`; Esc closes it without a change
+
+### BROWSE-001.7 – Below 600 px the tree is a bottom sheet
+
+- **Given** the page 390 px wide
+- **When** the user presses the folder button
+- **Then** the tree opens as a bottom sheet over a scrim
+
+### BROWSE-001.8 – Arrow keys walk the tree
+
+- **Given** the focus on the closed row `2026`, which holds `A` and `B`
+- **When** the user presses Right, Right, Down, Left, Left
+- **Then** `2026` opens, the focus moves to `A`, then `B`, then to `2026`, which then closes
+
+### BROWSE-001.9 – Home, End and Enter
+
+- **Given** the focus in the tree
+- **When** the user presses End and then Enter
+- **Then** the focus is on the last visible row and that folder is selected
+
+### BROWSE-001.10 – The tree is one tab stop
+
+- **Given** the focus on the control before the tree
+- **When** the user presses Tab twice
+- **Then** the first Tab focuses the selected row and the second leaves the tree
+
+### BROWSE-001.11 – Keys in the tree do not decide
+
+- **Given** the focus in the tree and a photo focused in the grid
+- **When** the user presses `X`
+- **Then** no photo is rejected
+
+### BROWSE-001.12 – Selecting is announced once
+
+- **Given** the status region of the page
+- **When** the user selects `B` with 80 photos
+- **Then** the region announces "B, 80 photos" once
+
+### BROWSE-001.13 – A phone toolbar has two rows
+
+- **Given** the page 390 px wide in *Browse*
+- **When** it renders
+- **Then** the toolbar has two rows, 53 and 47 px high; the view switch and *Mark done* are not
+  in them but in the ⋯ menu
+
+### BROWSE-001.14 – A rejected photo carries its cross
+
+- **Given** a rejected photo in *Browse*
+- **When** its tile shows
+- **Then** it is dimmed and shows the rejected mark, a cross
+
+## Out of scope
+
+- Which preset each view uses: BROWSE-002. Large subtrees: BROWSE-005.
+- Editing the tree (rename, create, move folders): *Move folder…* stays on *Folders* (MOVE-005).
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |

@@ -26,6 +26,7 @@ and one paging loop.
   `conflict`, `bad-value`, `bad-path`, `bad-cursor`, `too-large`, `unknown-name`, `not-xmp`,
   `not-a-photo` (ADR 0057).
 - The browser tells the trash bin is off by the code `trash-bin-disabled`, not by the status alone.
+- The search route (SEARCH-004) pages by the same cursor and adds `unreadable` to each page.
 
 ## Acceptance criteria
 
@@ -152,6 +153,13 @@ and one paging loop.
 - **Then** the route answers `400` with `{"error": "request", "reason": "bad-value"}` or `"too-large"`,
   and nothing is logged
 
+### APP-004.17 – The search pages by the same cursor (gap)
+
+- **Given** the search route (SEARCH-004)
+- **When** the client follows `nextCursor` and then sends a cursor it changed
+- **Then** every page answers `nextCursor`, `null` after the last, and the changed cursor answers `400`
+  `{"error": "request", "reason": "bad-cursor"}`
+
 ## History
 
 | Date | Change |
@@ -164,3 +172,4 @@ and one paging loop.
 | 2026-12-07 | One path rule for every request path (APP-004.10) |
 | 2026-12-07 | An unexpected error answers `{"error": "internal", "ref"}` (APP-004.11, .12, arch review H22) |
 | 2026-12-07 | Browser errors reach the server log through `/api/v1/client-errors` (APP-004.13–.16, ADR 0087, arch review H42) |
+| 2026-12-08 | The search route pages by the same cursor (APP-004.17, ADR 0092) |
