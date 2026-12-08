@@ -140,8 +140,8 @@ final class FileCacheLibrary implements LibraryFiles {
 				->where($expr->in('f.parent', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
 				->andWhere($expr->eq('fl.flag', $query->createNamedParameter(Flag::Rejected->value)));
 			$result = $query->executeQuery();
-			while (($parent = $result->fetchOne()) !== false) {
-				$folders[] = (int)$parent;
+			while (($row = $result->fetch()) !== false) {
+				$folders[] = (int)$row['parent'];
 			}
 			$result->closeCursor();
 		}
