@@ -14,8 +14,10 @@ without filling *Recent* with every folder they glanced at.
 
 - **One per user.** The Browse position is the folder last selected in *Browse* (library root and
   path), whether *Include subfolders* was on, and the photo last focused there. There is one per
-  user, stored on the server in the view state (LOUPE-003, key `browse_position`), not per device.
-- **Written.** It is written when a folder opens in *Browse*, 2 s after the focused photo last
+  user, stored on the server in the view state (LOUPE-003, key `browse_position`: `path`,
+  `subfolders`, `fileId`), not per device. The folder's path names its library root.
+- **Written.** It is written while the *Browse* view shows a folder set of one folder without
+  excluded subfolders: when a folder opens, 2 s after the focused photo last
   changed, and at once when the page hides. A write that fails is retried with the next one and
   never shown; it is not a decision and never asks before leaving.
 - **Reopened.** The navigation entry *Browse* opens the Browse position's folder in the *Browse*
@@ -85,3 +87,4 @@ without filling *Recent* with every folder they glanced at.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | The stored shape, and written only in the *Browse* view. |

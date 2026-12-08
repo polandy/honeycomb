@@ -13,7 +13,7 @@ import { ENTRIES, mountApp, openCull, SET, shownNames } from './app-cull.ts'
 /** The app over a server that lists /Trip, with an address that is `hash` and records each address written. */
 async function openApp(hash: string, listEntries = async () => ({ entries: ENTRIES, truncated: false, folders: [] })) {
 	const written: string[] = []
-	const mounted = mountApp({ location: { read: () => hash, write: (next: string) => written.push(next) }, listEntries })
+	const mounted = mountApp({ location: { read: () => hash, write: (next: string) => written.push(next), push: (next: string) => written.push(next) }, listEntries })
 	await flushPromises()
 	return { ...mounted, written }
 }

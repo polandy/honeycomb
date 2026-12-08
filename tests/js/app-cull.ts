@@ -211,7 +211,7 @@ export function mountApp(props: Record<string, unknown> = {}, decisions: StoredD
 			saveSettings: async (settings: object) => { savedSettings.push(settings) },
 			saveSettingsList: async (name: string, items: readonly string[]) => { savedLists.push([name, items]) },
 			positions: { loadPositions: async () => [], savePosition: async () => undefined },
-			location: { read: () => '', write: () => undefined },
+			location: { read: () => '', write: () => undefined, push: () => undefined },
 			viewState: { loadViewState: async () => ({ info_panel_open: null, gesture_guide_seen: true, series_hint_seen: true, reject_hint_seen: true, xmp_setup_seen: true }), saveViewState: async () => undefined },
 			decidedIn: async () => 0,
 			sidecars: sidecarApi(sidecarSaves),

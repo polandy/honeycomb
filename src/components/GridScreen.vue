@@ -29,6 +29,7 @@ import { imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { landingTarget } from '../logic/loupe-pictures.ts'
 import { flagCounts } from '../logic/picture-filter.ts'
+import { positionFileId } from '../logic/resume-position.ts'
 import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -203,7 +204,8 @@ defineExpose({ grid, filterBar })
 			@update:selection="selection.select"
 			@open="openLoupe"
 			@compareSeries="onCompareSeries"
-			@scroll="resume.dismiss">
+			@scroll="resume.dismiss"
+			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
 			<template v-if="folderTree?.end.value?.next" #end>
 				<GridEndRow :folder="folderTree.end.value.folder" :next="folderTree.end.value.next" @next="folderTree.step(1)" />

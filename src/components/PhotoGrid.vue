@@ -170,6 +170,7 @@ function placeHeld(previous: readonly Picture<SourceEntry>[], next: readonly Pic
 useKeptFocus({ pictures: () => props.pictures, focused, scroller: () => scroller.value, reveal, held: placeHeld, toTop: () => {
 	scroller.value!.scrollTop = scrollTop.value = focused.value = 0
 } })
+watch(() => props.pictures[focused.value], (picture) => picture !== undefined && emit('focus', picture), { immediate: true })
 watch(rendered, (rows) => {
 	const last = rows.findLast((row) => row.kind === 'tiles')
 	if (last?.kind === 'tiles') {

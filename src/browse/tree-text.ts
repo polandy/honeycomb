@@ -7,3 +7,13 @@ import { t } from '../shared/l10n.ts'
 export function folderShownText(name: string, photos: number): string {
 	return t('honeycomb', '{name}, {photos}', { name, photos: photosText(photos) })
 }
+
+/** The toast when the folder an address names is gone (BROWSE-006.10). */
+export function folderGoneText(): string {
+	return t('honeycomb', 'This folder is no longer there')
+}
+
+/** The toast when the Browse position's folder is gone (BROWSE-004.4). */
+export function lastFolderGoneText(): string {
+	return t('honeycomb', 'The last folder is no longer there')
+}
