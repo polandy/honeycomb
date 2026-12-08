@@ -61,6 +61,7 @@ import { useImmichOnly } from '../immich/immich-only-flow.ts'
 import { connectionLines } from '../immich/immich-text.ts'
 import { pageHash } from '../logic/browse-address.ts'
 import { filesOf } from '../logic/delete-summary.ts'
+import { isInsideRoots } from '../logic/library-roots.ts'
 import { isListingPicture } from '../logic/listing.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
@@ -202,14 +203,16 @@ const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, s
 const pictureUrl = folderImageUrl(folderPictures)
 provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, focus: browsePosition.focus }, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
 
-const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
+/** Whether the Browse tree holds the folder, so the address may name it (BROWSE-006.12). */
+const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots(home.roots.value, path)
+const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
 	pickerOpen.value = false
 	home.hide()
 }, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
 watch(folderSet, closePages)
 const { openFolderSet } = source
 /** Puts the open cull's address back after the user stayed. */
-const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile()))
+const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
 useCullBack({
 	listen: props.onHashChange,
 	hash: () => props.location.read(),

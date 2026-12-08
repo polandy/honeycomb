@@ -19,6 +19,8 @@ export interface LocatedCull {
 	readonly shownFileId: () => PictureId | null
 	/** True while the folders list covers the cull, so the address names none. */
 	readonly hidden?: () => boolean
+	/** Whether the Browse tree can open the folder, so the address may name it (BROWSE-006.12). */
+	readonly browsable?: (path: string) => boolean
 }
 
 /** What opening the place an address names does. */
@@ -30,7 +32,7 @@ export interface LocationRestore {
 }
 
 /** The address of the cull as it stands. */
-const locatedHash = (cull: LocatedCull) => pageHash(cull.hidden?.() === true ? null : cull.folderSet(), cull.pageView(), cull.shownFileId())
+const locatedHash = (cull: LocatedCull) => pageHash(cull.hidden?.() === true ? null : cull.folderSet(), cull.pageView(), cull.shownFileId(), cull.browsable)
 
 /** Writes the hash: a new history entry when another folder of *Browse* opens, else in place (BROWSE-006). */
 function writeAddress(api: HistoryApi, hash: string) {

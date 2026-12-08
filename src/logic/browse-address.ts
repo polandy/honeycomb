@@ -57,10 +57,10 @@ export function browseHash(address: BrowseAddress): string {
 	return `${PREFIX}${segments}?${parameters.join('&')}`
 }
 
-/** The address of the page: the Browse address for one folder, else the cull's address (BROWSE-006, DECISIONS-002.17). */
-export function pageHash(set: FolderSet | null, view: PageView, fileId: PictureId | null): string {
+/** The address of the page: the Browse address for one folder the tree can open, else the cull's address (BROWSE-006, DECISIONS-002.17). */
+export function pageHash(set: FolderSet | null, view: PageView, fileId: PictureId | null, browsable: (path: string) => boolean = () => true): string {
 	const path = browsedFolder(set)
-	return path === null ? locationHash(set, fileId) : browseHash({ path, subfolders: set!.subfolders, view, fileId })
+	return path === null || !browsable(path) ? locationHash(set, fileId) : browseHash({ path, subfolders: set!.subfolders, view, fileId })
 }
 
 /** Decodes the path part, null when a segment is malformed. */
