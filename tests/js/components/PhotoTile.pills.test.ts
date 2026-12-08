@@ -10,13 +10,13 @@ const BADGES = { label: 'Video, 0:12, Stack of 3 photos', pills: [{ icon: 'play'
 
 describe('PhotoTile pills', () => {
 	// spec: IMMICH-002.37
-	it('shows the source\'s pills at the top left in place of the pair badge, and their label', () => {
+	it('shows the source\'s pills at the top left in place of the file kind chip, and their label', () => {
 		const wrapper = mountTile(SINGLE, { badges: BADGES })
 
 		const pills = wrapper.findAll('.photo-tile__pills .photo-tile__pill')
 		expect(pills.map((pill) => pill.text())).toEqual(['0:12', '3'])
 		expect(pills.every((pill) => pill.find('svg').exists())).toBe(true)
-		expect(wrapper.find('.photo-tile__pair').exists()).toBe(false)
+		expect(wrapper.find('.photo-tile__kind').exists()).toBe(false)
 		expect(wrapper.attributes('aria-label')).toBe('IMG_0001, Video, 0:12, Stack of 3 photos')
 	})
 
@@ -25,7 +25,7 @@ describe('PhotoTile pills', () => {
 		const wrapper = mountTile(SINGLE, { badges: { label: 'Photo', pills: [] } })
 
 		expect(wrapper.find('.photo-tile__pills').exists()).toBe(false)
-		expect(wrapper.find('.photo-tile__pair').exists()).toBe(false)
+		expect(wrapper.find('.photo-tile__kind').exists()).toBe(false)
 		expect(wrapper.attributes('aria-label')).toBe('IMG_0001, Photo')
 		expect(wrapper.find('.photo-tile__mark').exists()).toBe(false)
 	})
@@ -40,11 +40,11 @@ describe('PhotoTile pills', () => {
 		expect(wrapper.attributes('aria-label')).toBe('IMG_0001, Photo, Not written to Immich yet')
 	})
 
-	it('keeps the pair badge and its label without the source\'s badges', () => {
+	it('keeps the file kind chip and its label without the source\'s badges', () => {
 		const wrapper = mountTile(SINGLE)
 
 		expect(wrapper.find('.photo-tile__pills').exists()).toBe(false)
-		expect(wrapper.find('.photo-tile__pair').text()).toBe('JPG only')
+		expect(wrapper.find('.photo-tile__kind').attributes('data-tip')).toBe('JPG only')
 		expect(wrapper.attributes('aria-label')).toBe('IMG_0001, JPG only')
 	})
 })

@@ -144,33 +144,34 @@ describe('PhotoTile', () => {
 	})
 
 	// spec: GRID-001.4
-	it('shows no badge on a complete pair and leaves its extensions out of its label', () => {
+	it('shows the file kind chip on a complete pair and names its extensions in its label', () => {
 		const wrapper = mountTile(PAIR, { decision: UNDECIDED })
 
-		expect(wrapper.find('.photo-tile__pair').exists()).toBe(false)
-		expect(wrapper.attributes('aria-label')).toBe('IMG_0001')
+		expect(wrapper.find('.photo-tile__kind').findAll('.file-kind-chip__slot').map((slot) => slot.attributes('data-slot'))).toEqual(['RAW', 'JPG'])
+		expect(wrapper.attributes('aria-label')).toBe(`IMG_0001, ${MARK}JPG+CR3 pair`)
 	})
 
 	it.each([
-		['/A/IMG_0002.JPEG', `${MARK}JPG only`],
-		['/A/IMG_0003.NEF', `${MARK}NEF only`],
+		['/A/IMG_0002.JPEG', `${MARK}JPG only`, 'file-kind-chip__slot--missing'],
+		['/A/IMG_0003.NEF', `${MARK}NEF only`, 'file-kind-chip__slot--raw'],
 	// spec: GRID-001.4
-	])('highlights the single %s as %s', (path, label) => {
-		const badge = mountTile(pictureOf(listingEntry(3, path))).find('.photo-tile__pair')
+	])('shows the single %s as %s with neutral slots', (path, label, rawSlot) => {
+		const chip = mountTile(pictureOf(listingEntry(3, path))).find('.photo-tile__kind')
 
-		expect(badge.text()).toBe(label)
-		expect(badge.classes()).toContain('photo-tile__pair--single')
+		expect(chip.attributes('data-tip')).toBe(label)
+		expect(chip.find('.file-kind-chip__slot').classes()).toContain(rawSlot)
+		expect(chip.html()).not.toContain('warning')
 	})
 
 	// spec: GRID-001.5, LISTING-002.4
 	// spec: GRID-001.28
-	it('leaves the JPG only badge off while the grid has no RAW, but keeps it in the label and on a RAW single', () => {
+	it('leaves the chip off while the grid has no RAW, but keeps the kind in the label and the chip on a RAW single', () => {
 		const jpg = mountTile(pictureOf(listingEntry(3, '/A/IMG_0002.JPG')), { rawInSet: false })
 		const raw = mountTile(pictureOf(listingEntry(4, '/A/IMG_0003.NEF')), { rawInSet: false })
 
-		expect(jpg.find('.photo-tile__pair').exists()).toBe(false)
+		expect(jpg.find('.photo-tile__kind').exists()).toBe(false)
 		expect(jpg.attributes('aria-label')).toBe(`IMG_0002, ${MARK}JPG only`)
-		expect(raw.find('.photo-tile__pair').text()).toBe(`${MARK}NEF only`)
+		expect(raw.find('.photo-tile__kind').attributes('data-tip')).toBe(`${MARK}NEF only`)
 	})
 
 	it('names the photo, its badge and an ambiguous name for assistive technology', () => {
@@ -195,8 +196,8 @@ describe('PhotoTile', () => {
 		expect(wrapper.find('.photo-tile__stars').text()).toBe('★★★')
 		expect(wrapper.find('.photo-tile__colour').attributes('style')).toContain('background-color')
 		expect(wrapper.find('.photo-tile__flag--rejected').exists()).toBe(true)
-		expect(wrapper.find('.photo-tile__pair--keep-raw').text()).toBe('JPG+CR3 ✓')
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, 3 stars, Colour label: Green, Rejected, Keep RAW')
+		expect(wrapper.find('.photo-tile__kind .file-kind-chip__slot--keep-raw').attributes('data-slot')).toBe('RAW ✓')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3 pair, 3 stars, Colour label: Green, Rejected, Keep RAW')
 	})
 
 	// spec: GRID-001.16
@@ -228,7 +229,7 @@ describe('PhotoTile', () => {
 		expect(wrapper.find('.photo-tile__stars').exists()).toBe(false)
 		expect(wrapper.find('.photo-tile__colour').exists()).toBe(false)
 		expect(wrapper.find('[class*="photo-tile__flag"]').exists()).toBe(false)
-		expect(wrapper.find('.photo-tile__pair--keep-raw').exists()).toBe(false)
+		expect(wrapper.find('.file-kind-chip__slot--keep-raw').exists()).toBe(false)
 	})
 
 	it('shows the selection check only in selection mode and marks a selected tile', async () => {
@@ -251,7 +252,7 @@ describe('PhotoTile', () => {
 
 		expect(wrapper.find('.photo-tile__marks .photo-tile__tags').text()).toBe('2')
 		expect(wrapper.find('.photo-tile__tags svg').exists()).toBe(true)
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, 2 tags')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3 pair, 2 tags')
 		expect(mountTile(PAIR).find('.photo-tile__tags').exists()).toBe(false)
 		expect(mountTile(PAIR, { tags: 0 }).find('.photo-tile__marks').exists()).toBe(false)
 	})
@@ -261,11 +262,11 @@ describe('PhotoTile', () => {
 		const wrapper = mountTile(PAIR, { unsaved: true })
 
 		expect(wrapper.find('.photo-tile__marks .photo-tile__unsaved').exists()).toBe(true)
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, Not saved yet')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3 pair, Not saved yet')
 
 		await wrapper.setProps({ unsaved: false })
 		expect(wrapper.find('.photo-tile__marks').exists()).toBe(false)
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3 pair')
 	})
 })
 

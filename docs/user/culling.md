@@ -45,8 +45,11 @@ An empty grid says why and offers a way out: *Change folders* when the folders h
 with a pointer to the *File types* setting, *Clear filters* when a filter hides every photo, and
 *Show all* when only the flag filter does.
 
-A tile shows its stars, colour label and flag once you decided it, and badges for a photo without
-a partner (*JPG only*, shown only while the grid also holds a RAW) and a pair marked *Keep RAW*.
+A tile shows its stars, colour label and flag once you decided it, and a **file kind chip** at
+the top left with a *RAW* and a *JPG* slot: a dark *RAW* slot and a white *JPG* slot for the files
+present, a grey struck-out slot for a missing one (*RAW only*, *JPG only*), and a honey *RAW ✓*
+slot for a pair marked *Keep RAW*. A HEIC photo reads *HEIC*. A grid without any RAW shows no chip;
+the loupe shows the chip beside the photo's name, and its filmstrip two small squares.
 
 A honey **bracket** above the tiles marks every series ([similarity](similarity.md)), like the
 frame in the loupe's filmstrip: it spans the gaps between the tiles, continues onto the next row

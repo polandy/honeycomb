@@ -55,10 +55,11 @@ describe('FoldersScreen', () => {
 	it('fills one button only, on the folder visited last, and culls on a click anywhere on an open card', async () => {
 		const visited = row({ fileId: 9, path: '/Photos/Alps', lastActivity: 5 })
 		const wrapper = mountScreen(fakeList([OPEN, visited]))
-		const variant = (name: string) => row_(wrapper, name).findComponent({ name: 'NcButton' }).props('variant')
+		const classes = (name: string, button: string) => row_(wrapper, name).find(button).classes()
 
-		expect(variant('Alps')).toBe('primary')
-		expect(variant('2019 / Trip')).toBe('secondary')
+		expect(classes('Alps', '.folder-row__cull')).toContain('button-vue--primary')
+		expect(classes('2019 / Trip', '.folder-row__cull')).toContain('button-vue--secondary')
+		expect(classes('Alps', '.folder-row__mark-done')).toContain('button-vue--tertiary')
 
 		await showSuggested(wrapper)
 		await row_(wrapper, 'Trip').trigger('click')

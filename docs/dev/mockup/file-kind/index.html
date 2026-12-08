@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File kind markers</title>
+<style>
+/* Tokens copied from docs/mockup/index.html so the variants sit in the app's look. */
+.th-light{--bg:#f7f7f7;--card:#ffffff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey:#F4A51C;--on-honey:#1b1b1b;--honey-soft:#fdecc8;--warn-bg:#ffe3dc;--warn-text:#a52f14;--tile-bg:#e6e6e6}
+.th-dark{--bg:#161616;--card:#222222;--card-2:#2c2c2c;--text:#f2f2f2;--muted:#a6a6a6;--border:#3a3a3a;--honey:#F4A51C;--on-honey:#1b1b1b;--honey-soft:#3d2e0e;--warn-bg:#4a2018;--warn-text:#ffb4a2;--tile-bg:#2a2a2a}
+:root{color-scheme:light dark}
+/* Markers sit on photos, so their colours stay the same in both themes, like the tile overlay. */
+.frame{--ci:#1b1b1b;--cp:#ffffff;--co:#f0f0f0;--cm:#5e5e5e}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#ececec;color:#1b1b1b}
+@media (prefers-color-scheme:dark){body{background:#0e0e0e;color:#f2f2f2}}
+header.top{padding:16px;max-width:1400px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:17px;margin:0}
+p.lead{margin:0;max-width:75ch;opacity:.85}
+p.signoff{margin:8px 0 0;max-width:75ch;font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ctl button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #bbb;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ctl button[aria-pressed="true"]{background:#F4A51C;border-color:#F4A51C;color:#1b1b1b;font-weight:700}
+main{max-width:1400px;margin:0 auto;padding:0 16px 40px}
+section.var{margin:20px 0 32px;padding-top:12px;border-top:2px solid #8884}
+.var-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:10px}
+.var-head .rec{background:#F4A51C;color:#1b1b1b;font-weight:700;border-radius:6px;padding:1px 8px;font-size:12px}
+.var-head p{margin:0;flex-basis:100%;max-width:90ch;opacity:.85}
+.themes{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:1100px){.themes.both{grid-template-columns:1fr 1fr}}
+.frame{background:var(--bg);color:var(--text);border-radius:14px;padding:12px;border:1px solid var(--border);min-width:0}
+.frame-cap{font-size:12px;color:var(--muted);margin:0 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.desk{flex:1 1 420px;min-width:0}
+.phone{flex:0 0 auto;width:236px;border:6px solid #000;border-radius:24px;padding:8px 6px;background:var(--bg)}
+.phone .frame-cap{margin-left:4px}
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.phone .grid{grid-template-columns:1fr 1fr;gap:4px}
+.tile{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--tile-bg)}
+.ph{position:absolute;inset:0}
+.ph::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52%;background:var(--m);clip-path:polygon(0 100%,28% 20%,50% 70%,74% 0,100% 100%)}
+.tile .ov{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;background:linear-gradient(transparent,rgba(0,0,0,.7));display:flex;align-items:center;gap:6px;color:#fff;font-size:12px;min-height:30px}
+.stars{letter-spacing:-1px;white-space:nowrap}.stars .on{color:#ffc93c}.stars .off{color:rgba(255,255,255,.35)}
+.flag{margin-left:auto;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.flag.pick{background:#fff;color:#1b1b1b}
+.ser{position:absolute;right:6px;top:6px;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--card);color:var(--text)}
+.lab{position:absolute;left:8px;top:32px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.tile .name{position:absolute;left:6px;bottom:30px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;opacity:0}
+/* --- Variant A: format label (digiKam "Image Format" / Lightroom extension) --- */
+.ka{position:absolute;left:6px;top:6px;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;line-height:1.3;white-space:nowrap;background:var(--cp);color:var(--ci);border:1px solid var(--ci)}
+.ka.raw{background:var(--ci);color:var(--cp);border-color:var(--ci)}
+.ka.keep{background:var(--honey);color:var(--on-honey);border-color:var(--honey)}
+.ka .plus{font-weight:600;opacity:.9}
+/* --- Variant B: two-slot chip, RAW slot | JPEG slot, same shape for every picture --- */
+.kb{position:absolute;left:6px;top:6px;display:inline-flex;border-radius:6px;overflow:hidden;font-size:11px;font-weight:700;line-height:1.3;border:1px solid var(--ci);background:var(--cp)}
+.kb span{padding:2px 5px;min-width:30px;text-align:center}
+.kb .r{background:var(--ci);color:var(--cp)}
+.kb .j{background:var(--cp);color:var(--ci)}
+.kb .off{background:var(--co);color:var(--cm);text-decoration:line-through;font-weight:500}
+.kb .r.keep{background:var(--honey);color:var(--on-honey)}
+.kb .r + .j,.kb .off + .j,.kb .r + .off{border-left:1px solid var(--ci)}
+.kb .diff{display:inline-block;margin-left:2px}
+/* --- Variant C: group stack (darktable / digiKam grouping) --- */
+.tile.stack{overflow:visible;margin:0 4px 4px 0}
+.tile.stack::before{content:"";position:absolute;inset:4px -4px -4px 4px;border-radius:10px;background:var(--muted);opacity:.55}
+.tile.stack .ph{border-radius:10px;overflow:hidden}
+.tile.stack .ov{border-radius:0 0 10px 10px}
+.kc{position:absolute;left:6px;top:6px;display:inline-flex;gap:4px;align-items:center}
+.kc .t{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;line-height:1.3}
+.kc .t.raw{background:var(--ci);color:var(--cp)}
+.kc .t.jpg{background:var(--cp);color:var(--ci);border:1px solid var(--ci)}
+.kc .t.keep{background:var(--honey);color:var(--on-honey)}
+.kc .g{display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:700;border-radius:6px;padding:2px 5px;background:var(--cp);color:var(--ci)}
+/* loupe */
+.loupe{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:10px;background:var(--card)}
+.lt{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:13px;min-height:40px;flex-wrap:wrap}
+.lt .x{font-size:16px;color:var(--muted)}
+.lt b{font-weight:600}
+.lt .pos{color:var(--muted);margin-left:auto}
+.lt .ka,.lt .kb,.lt .kc{position:static}
+.lstage{position:relative;aspect-ratio:3/2;background:#000}
+.lstage .ph{inset:0}
+.lfilm{display:flex;gap:4px;padding:6px;background:var(--card-2);overflow:hidden}
+.lfilm .ft{position:relative;flex:0 0 44px;height:44px;border-radius:6px;overflow:hidden}
+.lfilm .ft.cur{outline:2px solid var(--honey);outline-offset:-2px}
+.fm{position:absolute;left:2px;top:2px;display:inline-flex;gap:1px}
+.fm i{display:block;width:7px;height:7px;border-radius:2px;border:1px solid var(--ci)}
+.fm i.r{background:var(--ci)}.fm i.j{background:var(--cp)}.fm i.off{background:transparent;border-style:dashed;border-color:var(--cp)}
+.fa{position:absolute;left:2px;top:2px;font-size:9px;font-weight:700;border-radius:3px;padding:0 3px;background:var(--cp);color:var(--ci)}
+.fa.raw{background:var(--ci);color:var(--cp)}
+.linfo{font-size:12px;padding:6px 10px;border-top:1px solid var(--border);color:var(--muted)}
+.linfo strong{color:var(--text);font-weight:600}
+.phone .lt{font-size:12px;padding:4px 6px;gap:6px}
+.phone .lfilm .ft{flex-basis:34px;height:34px}
+/* report blocks */
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px;font-size:13px}
+.legend div{border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--card)}
+table{border-collapse:collapse;font-size:13px;margin-top:8px;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #8884;vertical-align:top}
+.note{font-size:13px;opacity:.85;max-width:90ch}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>honeycomb — file kind markers (RAW / RAW+JPEG / JPEG)</h1>
+  <p class="lead">Three variants, each shown in the grid and in the loupe (title row, filmstrip, info line), on desktop and phone, in the light and the dark theme. Pictures: a pair, a JPEG only, a RAW only, a pair marked <em>Keep RAW</em>, a pair whose sidecars disagree, and a DNG only. Rating, colour label, flag and the series badge stay where they are today.</p>
+  <p class="signoff">Owner sign-off 2026-12-08: variant B, the two-slot chip (GRID-001.4, GRID-001.28, GRID-001.33, LOUPE-001.36). The "≠" marker for disagreeing sidecars is not part of it: honeycomb does not compare a pair's sidecars.</p>
+  <div class="ctl" role="group" aria-label="Theme">
+    <button type="button" data-theme="both" aria-pressed="true">Light + dark</button>
+    <button type="button" data-theme="light" aria-pressed="false">Light</button>
+    <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+  </div>
+  <div class="ctl" role="group" aria-label="Variant">
+    <button type="button" data-var="all" aria-pressed="true">All variants</button>
+    <button type="button" data-var="A" aria-pressed="false">A · Format label</button>
+    <button type="button" data-var="B" aria-pressed="false">B · Two-slot chip (recommended)</button>
+    <button type="button" data-var="C" aria-pressed="false">C · Group stack</button>
+  </div>
+</header>
+<main id="main"></main>
+<main>
+  <section class="var" style="border-top-color:#F4A51C">
+    <h2>Recommendation: B · Two-slot chip</h2>
+    <p class="note">Every picture carries the same chip in the same place, so the eye compares patterns, not words: dark RAW slot = there is a RAW, white JPG slot = there is a JPEG, a struck-out slot = that member is missing. A RAW only and a JPEG only now differ at a glance (today both are the same dashed warning badge), and a pair no longer looks like "nothing special". The chip says RAW, not CR3/NEF/ARW, so nobody has to know which extensions are RAW; the real extensions stay in the tooltip, the accessible name and the info panel. <em>Keep RAW</em> keeps today's honey and check mark, now on the RAW slot it protects. The loupe gets the same chip next to the name and a two-dot mini marker per filmstrip thumbnail, so the kind stays visible after leaving the grid, also on the phone.</p>
+    <table>
+      <thead><tr><th></th><th>A · Format label</th><th>B · Two-slot chip</th><th>C · Group stack</th></tr></thead>
+      <tbody>
+        <tr><td>Tells RAW only from JPEG only without reading</td><td>Partly (dark vs light)</td><td>Yes (which slot is struck)</td><td>Partly (tag colour)</td></tr>
+        <tr><td>Pair visible at a glance</td><td>Only by reading "+JPG"</td><td>Yes (both slots filled)</td><td>Yes (stack edge)</td></tr>
+        <tr><td>Needs to know which extension is RAW</td><td>Yes (CR3, NEF, ARW, DNG…)</td><td>No</td><td>No</td></tr>
+        <tr><td>Width on a tile</td><td>Varies with the extension</td><td>Fixed (~64 px at 11 px text); needs tiles ≥ 150 px next to the series badge</td><td>Varies; the stack edge costs 4 px, and its group count looks like the series badge</td></tr>
+        <tr><td>Same colours in both themes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>Closest reference</td><td>digiKam "Image Format", Lightroom extension</td><td>digiKam format label + Lightroom pair label, condensed</td><td>darktable / digiKam grouping</td></tr>
+        <tr><td>Contrast (WCAG AA, 4.5:1)</td><td>Solid chip: ≥ 13:1</td><td>Solid slots ≥ 13:1; struck slot 5.7:1 in both themes</td><td>Solid tags ≥ 13:1</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+<script>
+// Pictures: base name, RAW extension or null, JPEG present, rating, label, flag, keep RAW, series, sidecars differ.
+const PICS = [
+  { n:'IMG_0101', raw:'CR3', jpg:true,  stars:3, label:null,      flag:'pick', keep:false, ser:3, diff:false, sky:'#e0a07c,#a68a3c', m:'#264a5a' },
+  { n:'IMG_0102', raw:null,  jpg:true,  stars:2, label:null,      flag:null,   keep:false, ser:0, diff:false, sky:'#8cc4e0,#3a4e9a', m:'#5a3a28' },
+  { n:'IMG_0103', raw:'CR3', jpg:false, stars:4, label:'#e5484d', flag:null,   keep:false, ser:0, diff:false, sky:'#86e086,#3a9a6a', m:'#56285a' },
+  { n:'IMG_0104', raw:'NEF', jpg:true,  stars:5, label:null,      flag:'pick', keep:true,  ser:0, diff:false, sky:'#c886e0,#9a3a8a', m:'#3a5a28' },
+  { n:'IMG_0105', raw:'ARW', jpg:true,  stars:2, label:'#30a46c', flag:null,   keep:false, ser:0, diff:true,  sky:'#e086a8,#9a3a50', m:'#285a40' },
+  { n:'IMG_0106', raw:'DNG', jpg:false, stars:0, label:null,      flag:null,   keep:false, ser:0, diff:false, sky:'#e0d086,#8a9a3a', m:'#26305a' },
+]
+const kindWords = (p) => p.raw && p.jpg ? `RAW+JPEG pair (${p.raw} + JPG)` : p.raw ? `RAW only (${p.raw})` : 'JPEG only (JPG)'
+const diffWords = 'RAW and JPEG sidecars disagree (rating 4 vs 2); honeycomb shows the database value'
+
+const VARIANTS = {
+  A: {
+    title: 'A · Format label',
+    blurb: 'The real extensions as text, RAW first, like digiKam\'s "Image Format" label and Lightroom\'s extension field: "CR3+JPG", "CR3", "JPG". A picture with a RAW gets the inverted (dark) chip, a JPEG only the light one; Keep RAW is honey with a check. Simple and close to today, but the reader still has to know that CR3, NEF, ARW and DNG are RAW, and the width changes with the extension.',
+    chip(p) {
+      const cls = p.keep ? 'ka keep' : p.raw ? 'ka raw' : 'ka'
+      const txt = p.raw && p.jpg ? `${p.raw}<span class="plus">+JPG</span>` : p.raw ?? 'JPG'
+      return `<span class="${cls}" title="${kindWords(p)}">${txt}${p.keep ? ' ✓' : ''}${p.diff ? ' ≠' : ''}</span>`
+    },
+    film(p) { return `<span class="fa ${p.raw ? 'raw' : ''}">${p.raw ? 'R' : 'J'}</span>` },
+  },
+  B: {
+    title: 'B · Two-slot chip',
+    rec: true,
+    blurb: 'One chip with two fixed slots, RAW on the left, JPG on the right. A present RAW is a dark slot, a present JPEG a white slot, a missing member a struck-out grey slot. Same shape and width on every tile, so pair, RAW only and JPEG only differ by pattern, not by reading. Keep RAW turns the RAW slot honey with a check; "≠" in the RAW slot marks a pair whose sidecars disagree. The filmstrip carries the same pattern as two tiny squares.',
+    chip(p) {
+      const r = p.raw ? `<span class="r${p.keep ? ' keep' : ''}">RAW${p.keep ? ' ✓' : ''}${p.diff ? '<span class="diff">≠</span>' : ''}</span>` : '<span class="off">RAW</span>'
+      const j = p.jpg ? '<span class="j">JPG</span>' : '<span class="off">JPG</span>'
+      return `<span class="kb" title="${kindWords(p)}${p.diff ? '. ' + diffWords : ''}">${r}${j}</span>`
+    },
+    film(p) { return `<span class="fm"><i class="${p.raw ? 'r' : 'off'}"></i><i class="${p.jpg ? 'j' : 'off'}"></i></span>` },
+  },
+  C: {
+    title: 'C · Group stack',
+    blurb: 'Borrowed from darktable and digiKam grouping: a pair is drawn as a stack (a second card edge behind the photo) with a "2" group count, a single is a flat tile. A dark RAW tag marks every picture with a RAW, a light JPG tag every JPEG only. Reads well for pairs, but the stack edge costs space in a dense grid, it suggests that the stack can be opened (it cannot in honeycomb: a pair is one picture), and on a phone the edge is barely visible.',
+    chip(p) {
+      const tag = p.raw ? `<span class="t ${p.keep ? 'keep' : 'raw'}">RAW${p.keep ? ' ✓' : ''}${p.diff ? ' ≠' : ''}</span>` : '<span class="t jpg">JPG</span>'
+      const g = p.raw && p.jpg ? '<span class="g" aria-hidden="true">⧉ 2</span>' : ''
+      return `<span class="kc" title="${kindWords(p)}">${tag}${g}</span>`
+    },
+    film(p) { return `<span class="fa ${p.raw ? 'raw' : ''}">${p.raw && p.jpg ? '2' : p.raw ? 'R' : 'J'}</span>` },
+    stack: true,
+  },
+}
+
+const photo = (p) => `<div class="ph" style="background:linear-gradient(${p.sky});--m:${p.m}"></div>`
+const stars = (k) => k ? `<span class="stars">${'<span class="on">★</span>'.repeat(k)}${'<span class="off">★</span>'.repeat(5 - k)}</span>` : ''
+
+function tile(v, p) {
+  const stack = v.stack && p.raw && p.jpg
+  return `<div class="tile${stack ? ' stack' : ''}" role="gridcell" aria-label="${p.n}, ${kindWords(p)}">${photo(p)}${v.chip(p)}` +
+    (p.label ? `<span class="lab" style="background:${p.label}"></span>` : '') +
+    (p.ser ? `<span class="ser">⧉ ${p.ser}</span>` : '') +
+    `<div class="ov">${stars(p.stars)}${p.flag ? '<span class="flag pick" aria-label="Picked">⚑</span>' : ''}</div></div>`
+}
+
+function loupe(v, cur) {
+  const p = PICS[cur]
+  const files = [p.raw && `${p.raw} 24.1 MB`, p.jpg && 'JPG 6.3 MB', 'XMP'].filter(Boolean).join(' · ')
+  return `<div class="loupe"><div class="lt"><span class="x">✕</span><b>${p.n}</b>${v.chip(p)}<span class="pos">${cur + 1} of ${PICS.length}</span></div>` +
+    `<div class="lstage">${photo(p)}</div>` +
+    `<div class="lfilm">${PICS.map((q, i) => `<div class="ft${i === cur ? ' cur' : ''}">${photo(q)}${v.film(q)}</div>`).join('')}</div>` +
+    `<div class="linfo">Files: <strong>${files}</strong>${p.diff ? ' — ' + diffWords : ''}</div></div>`
+}
+
+function frame(v, theme) {
+  return `<div class="frame th-${theme}"><p class="frame-cap">${theme} theme</p><div class="row">` +
+    `<div class="desk"><p class="frame-cap">Desktop / tablet · grid</p><div class="grid" role="grid">${PICS.map((p) => tile(v, p)).join('')}</div>` +
+    `<p class="frame-cap" style="margin-top:10px">Loupe · RAW+JPEG pair</p>${loupe(v, 0)}</div>` +
+    `<div class="phone"><p class="frame-cap">Phone · grid</p><div class="grid" role="grid">${PICS.slice(0, 4).map((p) => tile(v, p)).join('')}</div>` +
+    `<p class="frame-cap" style="margin-top:8px">Loupe · RAW only</p>${loupe(v, 2)}</div></div></div>`
+}
+
+let state = { theme: 'both', variant: 'all' }
+function render() {
+  const themes = state.theme === 'both' ? ['light', 'dark'] : [state.theme]
+  document.getElementById('main').innerHTML = Object.entries(VARIANTS)
+    .filter(([k]) => state.variant === 'all' || state.variant === k)
+    .map(([, v]) => `<section class="var"><div class="var-head"><h2>${v.title}</h2>${v.rec ? '<span class="rec">Recommended</span>' : ''}<p>${v.blurb}</p></div>` +
+      `<div class="themes ${themes.length > 1 ? 'both' : ''}">${themes.map((t) => frame(v, t)).join('')}</div></section>`).join('')
+}
+for (const b of document.querySelectorAll('.ctl button')) {
+  b.addEventListener('click', () => {
+    const key = b.dataset.theme ? 'theme' : 'variant'
+    state[key] = b.dataset.theme ?? b.dataset.var
+    for (const o of b.parentElement.children) o.setAttribute('aria-pressed', String(o === b))
+    render()
+  })
+}
+render()
+</script>
+</body>
+</html>

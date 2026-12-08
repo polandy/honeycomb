@@ -63,7 +63,7 @@ describe('useFolderDone', () => {
 		await done.markDone(row({ fileId: 7, path: '/Photos/Trip', photos: 400 }), 412, 98)
 
 		expect(calls).toEqual(['PUT 7 412'])
-		expect(toasts).toEqual([{ message: 'Marked done with 98 photos undecided', action: { label: 'Undo', run: expect.any(Function) }, duration: UNDO_MS }])
+		expect(toasts).toEqual([{ message: 'Marked Trip done with 98 photos undecided', action: { label: 'Undo', run: expect.any(Function) }, duration: UNDO_MS }])
 	})
 
 	it('says one undecided photo in the singular', async () => {
@@ -71,7 +71,48 @@ describe('useFolderDone', () => {
 
 		await done.markDone(TRIP, 412, 1)
 
-		expect(toasts[0]!.message).toBe('Marked done with 1 photo undecided')
+		expect(toasts[0]!.message).toBe('Marked Trip done with 1 photo undecided')
+	})
+
+	// spec: FOLDERS-008.23
+	it('holds the folder as marking from the press until the answer, and sends no second write meanwhile', async () => {
+		let answer: (done: FolderDone) => void = () => undefined
+		const { done, calls, toasts } = flow({
+			markFolderDone: (fileId, photos) => {
+				calls.push(`PUT ${fileId} ${photos}`)
+				return new Promise((resolve) => {
+					answer = resolve
+				})
+			},
+		})
+
+		const first = done.markDone(TRIP)
+		expect([...done.marking.value]).toEqual([7])
+		await done.markDone(TRIP)
+		expect(calls).toEqual(['PUT 7 412'])
+
+		answer(DONE)
+		await first
+		expect([...done.marking.value]).toEqual([])
+		expect(toasts).toHaveLength(1)
+	})
+
+	// spec: FOLDERS-008.23
+	it('ends the marking when the write fails', async () => {
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const { done, errors } = flow({
+			markFolderDone: async () => {
+				throw new Error('offline')
+			},
+		})
+
+		const pending = done.markDone(TRIP)
+		expect([...done.marking.value]).toEqual([7])
+		await pending
+
+		expect([...done.marking.value]).toEqual([])
+		expect(errors).toEqual(['Could not mark Trip done.'])
+		error.mockRestore()
 	})
 
 	// spec: FOLDERS-008.3

@@ -98,7 +98,8 @@ for (const viewport of VIEWPORTS) {
 				await expect(rows).toHaveCount(FOLDERS.length - 1)
 				await screen.screenshot({ path: testInfo.outputPath('folders-level.png') })
 
-				const primaries = await edges(rows.locator(PRIMARY))
+				// The action beside ⋯ lines up; a quiet Mark done may stand left of Cull (FOLDERS-008.2).
+				const primaries = await rows.evaluateAll((all, selector) => all.flatMap((row) => [...row.querySelectorAll(selector)].slice(-1)).map((element) => element.getBoundingClientRect()).map((box) => ({ left: box.left, right: box.right })), PRIMARY)
 				expect(primaries).toHaveLength(3)
 				expectAligned(primaries.map((edge) => edge.right))
 				expectAligned((await edges(rows.getByRole('button', { name: /^More for / }))).map((edge) => edge.left))

@@ -309,23 +309,27 @@ jobs:
           mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
           tests=$(npx playwright test --list "${specs[@]}")
           if grep -q '\[webkit\]' <<< "$tests"; then echo "needed=true" >> "$GITHUB_OUTPUT"; fi
-      # The runner user cannot write apt's archive directory, so the cache holds a copy of it.
+      # A cache hit installs the saved .debs with dpkg and never asks an apt mirror; only a miss runs apt.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright
-            ~/webkit-apt
+            ~/webkit-debs
           key: playwright-webkit-${{ steps.webkit.outputs.needed == 'true' }}-${{ hashFiles('package-lock.json') }}
       # The runner image already has Chrome's system libraries; apt mirrors answering 503 failed the job.
       - run: npx playwright install chromium
-      # WebKit's system libraries are not on the runner image; a stalled apt mirror connection hung the job until its timeout.
+      # WebKit's system libraries are not on the runner image; apt mirrors answered 503, stalled or lacked the packages.
       - if: steps.webkit.outputs.needed == 'true'
         run: |
-          mkdir -p ~/webkit-apt
-          echo 'Acquire::http::Timeout "20"; Acquire::https::Timeout "20"; Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/99-ci-network
-          find ~/webkit-apt -name '*.deb' -exec sudo cp -t /var/cache/apt/archives/ {} +
-          npx playwright install --with-deps webkit
-          find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t ~/webkit-apt/ {} +
+          if compgen -G "$HOME/webkit-debs/*.deb" > /dev/null; then
+            sudo dpkg --install --auto-deconfigure "$HOME"/webkit-debs/*.deb
+            npx playwright install webkit
+          else
+            echo 'Acquire::http::Timeout "20"; Acquire::https::Timeout "20"; Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/99-ci-network
+            npx playwright install --with-deps webkit
+            mkdir -p ~/webkit-debs
+            find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t ~/webkit-debs/ {} +
+          fi
         timeout-minutes: 10
       # A stalled Docker Hub pull ran the job into Playwright's server timeout; the cache holds the pinned image.
       - id: image-cache

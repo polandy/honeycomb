@@ -210,9 +210,10 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **Given** rows with *Cull*, with *Mark done* and without a primary action, on a phone, a tablet
   and a desktop, light and dark
 - **When** the list shows them
-- **Then** the counts stand on one line below the name, the primary actions of all rows share
-  their right edge, *More* stands at the same x in every row, and *Complete · not marked done* is
-  plain text, not a badge, as *Mark done* beside it carries the emphasis
+- **Then** the counts stand on one line below the name, the actions beside *More* share their
+  right edge (a quiet *Mark done* left of *Cull* aside), *More* stands at the same x in every row,
+  and *Complete · not marked done* is plain text, not a badge, as *Mark done* beside it carries
+  the emphasis
 
 ### FOLDERS-007.20 – The bar's legend
 

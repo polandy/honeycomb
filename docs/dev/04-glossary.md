@@ -7,6 +7,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **picture** | What the user sees and decides on: one pair or one single. In code: `Picture`. |
 | **pair** | A RAW file and a rendered file with the same base name that belong together. |
 | **single** | A picture with only one image file: *JPEG only* or *RAW only*. |
+| **file kind chip** | The two-slot chip on a tile, in the loupe's title row and, as two squares, on a filmstrip thumbnail: `RAW` and `JPG` (or `HEIC`), a missing member struck out (GRID-001.4). |
 | **member** | One image file of a picture (the RAW member or the rendered member). |
 | **rendered file** | A camera-rendered image file (JPEG or HEIF; the extensions are a setting, Q15). Shown in the app. |
 | **RAW file** | A camera RAW file, recognised by its extension (configurable list). |
