@@ -135,7 +135,11 @@ test('the reject review on a phone loads the thumbnail of every tile in both fol
 	for (const image of await images.all()) {
 		// The tiles load lazily, so each is scrolled into view before it is checked.
 		await image.scrollIntoViewIfNeeded()
-		await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true)
+		// decode() settles once the image has loaded and rejects for a broken one.
+		expect(await image.evaluate(async (element: HTMLImageElement) => {
+			await element.decode()
+			return element.naturalWidth
+		})).toBeGreaterThan(0)
 	}
 	await page.screenshot({ path: testInfo.outputPath('rejects-review-phone.png'), animations: 'disabled' })
 	await dialog.getByRole('button', { name: 'Cancel' }).click()
