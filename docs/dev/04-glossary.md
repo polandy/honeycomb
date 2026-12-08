@@ -102,6 +102,10 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **connection** | One Immich account a user culls: Nextcloud user, label, Immich URL and key file, declared by the admin in the connections file; several per user (ADR 0041, ADR 0042). |
 | **connections file** | The read-only JSON file the server configuration generates with every connection; its path is app config, and no key ever enters the database or the UI (ADR 0041, format and rules in ADR 0042). |
 | **asset** | One picture or video in Immich, keyed by its asset id; a live photo is one asset, a stack shows but only the chosen asset goes (ADR 0041). |
+| **album** | An Immich album of one connection, culled as a scope of it, not a third source; the source list shows *Library* (the whole upload library) first, then the albums (ADR 0077, IMMICH-005). |
+| **Shared** (album) | The pill of an album shared with or by the connection's account; it is listed and culled like any other (IMMICH-005.29). |
+| **Empty**, **Could not count** | An album row's line for an album without assets, and for one whose summary failed (IMMICH-005.10, .39). |
+| **Back to the source list** | The button that leaves an album Immich no longer holds for its connection's *Library* (IMMICH-005.42). |
 | **picture id** | What identifies a picture in the browser, `PictureId`: the Nextcloud file id as a number, the Immich asset id as a string (ADR 0041). |
 | **decision table** | The table that holds an Immich asset's whole decision, rating, colour label, flag and *Keep RAW*, per (connection, asset id); a `UserRowStore`, never a `FileRowStore` (ADR 0041, columns and endpoints in ADR 0043). |
 | **stub Immich** | The e2e stand-in for Immich, built from the pinned OpenAPI schema and run inside the e2e Nextcloud container; a real Immich is the owner's hand test only (ADR 0041). |

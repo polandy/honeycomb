@@ -27,6 +27,10 @@ const KINDS_TO = 3;
 const CHANGED_INDEX = 6;
 const CHANGED_RATING = 2;
 const CHANGED_AT = '2026-11-29T10:00:00.000Z';
+/** The fixture's own album, which holds the newest uploads; its shared album holds those the control route put in one. */
+const OWN_ALBUM = '8e3f5d7b-9a1c-4d4e-8f6a-8b0c2d4e6f8a';
+const OWN_ALBUM_SIZE = 12;
+const SHARED_ALBUM = '9f4a6e8c-0b2d-4e5f-9a7b-9c1d3e5f7a9b';
 
 /**
  * The answer for a request with the stub's key, else Immich's 401.
@@ -70,16 +74,27 @@ function matching(mixed $filter, array $state): array {
 	$bounds = takenBounds($filter['takenAt'] ?? []);
 	$trashedHidden = is_array($filter['trashedAt'] ?? null) && array_key_exists('eq', $filter['trashedAt']) && $filter['trashedAt']['eq'] === null;
 	$visibility = $filter['visibility']['eq'] ?? null;
+	$albums = is_array($filter['albumIds']['any'] ?? null) ? $filter['albumIds']['any'] : null;
 	$indexes = [];
 	for ($index = 0; $index < LIBRARY_SIZE; $index++) {
 		if (takenWithin($bounds, NEWEST_TAKEN - $index * SECONDS_PER_UPLOAD)
 			&& ($ids === null || in_array(sprintf(ASSET_ID, $index), $ids, true))
 			&& !($trashedHidden && stateHas($state, 'trashed', $index))
-			&& ($visibility === null || $visibility === visibilityOf($state, $index))) {
+			&& ($visibility === null || $visibility === visibilityOf($state, $index))
+			&& ($albums === null || array_intersect($albums, albumsHolding($state, $index)) !== [])) {
 			$indexes[] = $index;
 		}
 	}
 	return $indexes;
+}
+
+/**
+ * The ids of the albums holding the upload.
+ * @param array<string, mixed> $state
+ * @return list<string>
+ */
+function albumsHolding(array $state, int $index): array {
+	return [...$index < OWN_ALBUM_SIZE ? [OWN_ALBUM] : [], ...in_array($index, (array)($state['albums'] ?? []), true) ? [SHARED_ALBUM] : []];
 }
 
 /**
@@ -220,6 +235,17 @@ function albumsOfAsset(): StubAnswer {
 		: StubAnswer::json([]);
 }
 
+/** The album list: by `id` the album the key reads or none, else every album; the write's `assetId` and `shared` asks keep their answer. */
+function albums(): StubAnswer {
+	if (isset($_GET['assetId']) || isset($_GET['shared'])) {
+		return albumsOfAsset();
+	}
+	/** @var list<array{id: string}> $all */
+	$all = json_decode((string)file_get_contents(FIXTURES . '/albums-of-asset.json'), true, 512, JSON_THROW_ON_ERROR);
+	$id = $_GET['id'] ?? null;
+	return StubAnswer::json(array_values(array_filter($all, static fn (array $album): bool => $id === null || $album['id'] === $id)));
+}
+
 stateControl() || stubServe(FIXTURES . '/openapi.json', '/api', [
 	['get', '/server/version', static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/version.json')],
 	['get', '/users/me', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/me.json'))],
@@ -227,8 +253,8 @@ stateControl() || stubServe(FIXTURES . '/openapi.json', '/api', [
 	['get', '/assets/{id}/thumbnail', keyed(thumbnail(...))],
 	['post', '/search/statistics', keyed(static fn (): StubAnswer => StubAnswer::json(['total' => count(matching(stubBody()['filter'] ?? [], stateRead()))]))],
 	['get', '/search/suggestions', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/suggestions.json'))],
-	// The write: an upload is in an album only when the control route says so; the other changes are kept.
-	['get', '/albums', keyed(albumsOfAsset(...))],
+	// The write: an upload is in the shared album only when the control route says so; the other changes are kept.
+	['get', '/albums', keyed(static fn (): StubAnswer => albums())],
 	['get', '/api-keys/me', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/api-key-me.json'))],
 	['delete', '/assets', keyed(static fn (): StubAnswer => trash(true))],
 	['post', '/trash/restore/assets', keyed(static fn (): StubAnswer => trash(false))],

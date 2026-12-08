@@ -7,10 +7,14 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Immich;
 
-/** Immich's paged search and statistics over a list of assets: the v3 filter, `fileCreatedAt` and ties by id in the asked direction, an offset cursor. */
+/** Immich's paged search, statistics and album lookup over a list of assets: the v3 filter, `fileCreatedAt` and ties by id in the asked direction, an offset cursor. */
 final class FakeImmichLibrary {
 	/** @var list<array<string, mixed>> */
 	public array $assets = [];
+	/** @var array<string, string> the album names by id */
+	public array $albums = [];
+	/** @var array<string, array{updatedAt?: string, shared?: bool, owned?: bool}> what the album list tells beside the name */
+	public array $albumDetails = [];
 
 	/**
 	 * An asset as Immich answers it, taken and received at unix seconds, with fields overridden.
@@ -54,6 +58,29 @@ final class FakeImmichLibrary {
 		$next = count($assets) > $cursor['offset'] + $size ? rtrim(strtr(base64_encode((string)json_encode(['offset' => $cursor['offset'] + $size])), '+/', '-_'), '=') : null;
 		$answer = ['albums' => ['count' => 0, 'facets' => [], 'items' => [], 'total' => 0], 'assets' => ['count' => count($page), 'facets' => [], 'items' => $page, 'nextCursor' => $next, 'nextPage' => null, 'total' => count($page)]];
 		return [200, json_encode($answer, JSON_THROW_ON_ERROR), 'application/json'];
+	}
+
+	/**
+	 * Answers `GET /albums` as Immich does: with `id` the album the key reads or none, else every album, with `isOwned` only the owned ones, unsorted.
+	 * @param array<string, mixed> $options
+	 * @return array{int, string, string}
+	 */
+	public function album(array $options): array {
+		/** @var array{id?: string, isOwned?: string} $query */
+		$query = $options['query'] ?? [];
+		$id = $query['id'] ?? null;
+		if ($id !== null) {
+			$found = isset($this->albums[$id]) ? [['id' => $id, 'albumName' => $this->albums[$id]]] : [];
+			return [200, json_encode($found, JSON_THROW_ON_ERROR), 'application/json'];
+		}
+		$listed = [];
+		foreach ($this->albums as $albumId => $name) {
+			$details = [...['updatedAt' => '2026-11-19T08:00:00.000Z', 'shared' => false, 'owned' => true], ...$this->albumDetails[$albumId] ?? []];
+			if (($query['isOwned'] ?? null) !== 'true' || $details['owned']) {
+				$listed[] = ['id' => $albumId, 'albumName' => $name, 'shared' => $details['shared'], 'updatedAt' => $details['updatedAt'], 'assetCount' => 0];
+			}
+		}
+		return [200, json_encode(array_reverse($listed), JSON_THROW_ON_ERROR), 'application/json'];
 	}
 
 	/**
@@ -123,6 +150,7 @@ final class FakeImmichLibrary {
 			'model' => $exif['model'] ?? null,
 			'isMotion' => $asset['livePhotoVideoId'] !== null,
 			'visibility' => $asset['visibility'] ?? 'timeline',
+			'albumIds' => $asset['albums'] ?? [],
 			default => $asset[$field] ?? null,
 		};
 	}
@@ -139,6 +167,7 @@ final class FakeImmichLibrary {
 				'lt' => $value < $operand,
 				'lte' => $value <= $operand,
 				'gte' => $value >= $operand,
+				'any' => array_intersect((array)$value, (array)$operand) !== [],
 				default => throw new \LogicException("The fake knows no filter op $op"),
 			};
 			if (!$holds) {

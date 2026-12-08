@@ -4,7 +4,7 @@ import type { ImmichConnection } from './immich-connections.ts'
 import type { Calendar, ImmichFilters } from './immich-filters.ts'
 
 import { UNDECIDED } from './decision.ts'
-import { defaultImmichFilters, timeRange } from './immich-filters.ts'
+import { defaultAlbumFilters, timeRange } from './immich-filters.ts'
 import { matchesDecision } from './picture-filter.ts'
 
 /** Where the user stopped in a connection, by asset and capture time, and how far the cull got (IMMICH-003.14). */
@@ -54,7 +54,7 @@ export function resumeFilters(filters: ImmichFilters, takenAt: number, now: numb
 	if (covers && matchesDecision(UNDECIDED, filters)) {
 		return filters
 	}
-	return { ...defaultImmichFilters(now, calendar), time: { kind: 'all' } }
+	return defaultAlbumFilters(now, calendar)
 }
 
 /** The positions under *Recent* by their connection's label, in the positions' order; a connection the user no longer has is left out. */

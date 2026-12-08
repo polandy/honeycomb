@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { AlbumRow, AlbumsFailure } from '../logic/immich-albums.ts'
+
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { stateText } from './immich-text.ts'
+
+/** The sub-line of an album in the source list: its photos, the undecided ones and its newest day (IMMICH-005.8, .10, .11). */
+export function albumLine(row: AlbumRow, formatDate: (seconds: number) => string): string {
+	switch (row.kind) {
+		case 'counting':
+			return t('honeycomb', 'Counting…')
+		case 'failed':
+			return t('honeycomb', 'Could not count')
+		case 'empty':
+			return t('honeycomb', 'Empty')
+		case 'counted': {
+			const photos = n('honeycomb', '{count} photo', '{count} photos', row.count, { count: formatNumber(row.count) })
+			const undecided = row.complete ? [] : [n('honeycomb', '{count} undecided', '{count} undecided', row.undecided, { count: formatNumber(row.undecided) })]
+			return [photos, ...undecided, formatDate(row.newestAt)].join(' · ')
+		}
+	}
+}
+
+/** Why the albums of a connection cannot be listed, never Immich's own text (IMMICH-005.32, .38). */
+export function albumsFailedText(failure: AlbumsFailure): string {
+	if (failure === 'scope') {
+		return t('honeycomb', 'Albums can’t be listed: the API key lacks the album.read scope. Ask your admin to add it.')
+	}
+	return failure === null
+		? t('honeycomb', 'Albums can’t be listed.')
+		: t('honeycomb', 'Albums can’t be listed: {state}.', { state: stateText(failure) }, undefined, PLAIN_TEXT)
+}

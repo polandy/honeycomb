@@ -88,3 +88,8 @@ export function formatPercent(percent: number, signed = false): string {
 export function formatCaptureDay(seconds: number): string {
 	return new Intl.DateTimeFormat(uiLanguage(), { dateStyle: 'full' }).format(seconds * 1000)
 }
+
+/** A Unix time in seconds as its local day in the UI language, an album's newest photo. */
+export function formatCaptureDate(seconds: number): string {
+	return new Intl.DateTimeFormat(uiLanguage(), { dateStyle: 'medium' }).format(seconds * 1000)
+}

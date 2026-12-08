@@ -21,6 +21,8 @@ export interface AssetsRequest {
 	readonly cursor: string | null
 	readonly size: number
 	readonly from?: ListingAnchor
+	/** The album the listing is a slice of; the library sends none (ADR 0077). */
+	readonly albumId?: string
 }
 
 /** One page of the listing (ADR 0044); a cursor is `null` at the end it names. */

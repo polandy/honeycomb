@@ -14,8 +14,8 @@ use OCA\Honeycomb\Domain\CountedPictureSource;
  *
  * @psalm-import-type Entry from AssetEntries
  * @psalm-import-type Counts from ImmichCounts
- * @psalm-type Query = array{filters: array<array-key, mixed>, cursor: ?string, size: int, from?: ?array<array-key, mixed>}
- * @psalm-type CountsQuery = array{filters: array<array-key, mixed>, periods: array<array-key, mixed>}
+ * @psalm-type Query = array{filters: array<array-key, mixed>, cursor: ?string, size: int, from?: ?array<array-key, mixed>, albumId?: mixed}
+ * @psalm-type CountsQuery = array{filters: array<array-key, mixed>, periods: array<array-key, mixed>, albumId?: mixed}
  * @psalm-type Picture = array{assetId: string, size: string}
  * @psalm-type Page = array{entries: list<Entry>, nextCursor: ?string, previousCursor: ?string}
  * @template-implements CountedPictureSource<Connection, Query, Page, Picture, array{body: string, type: string}, mixed, array{saved: list<string>}, CountsQuery, Counts>
@@ -33,13 +33,13 @@ final class ImmichPictureSource implements CountedPictureSource {
 	/** One page of the connection's uploads that pass the filters (IMMICH-002.1). */
 	#[\Override]
 	public function listing(mixed $source, mixed $query): array {
-		return $this->listing->page($source, $query['filters'], $query['cursor'], $query['size'], $query['from'] ?? null);
+		return $this->listing->page($source, $query['filters'], $query['cursor'], $query['size'], $query['from'] ?? null, $query['albumId'] ?? null);
 	}
 
 	/** The server's numbers for the toolbar, the flag chips and each filter option (IMMICH-002.13). */
 	#[\Override]
 	public function counts(mixed $source, mixed $query): array {
-		return $this->counts->of($source, $query['filters'], $query['periods']);
+		return $this->counts->of($source, $query['filters'], $query['periods'], $query['albumId'] ?? null);
 	}
 
 	/** Immich's thumbnail or preview of the asset (IMMICH-002.16). */
