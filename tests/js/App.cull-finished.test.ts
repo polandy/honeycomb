@@ -112,6 +112,20 @@ describe('App: Cull finished', () => {
 		expect(card(wrapper).text()).toMatch(/1\s*rejected/)
 	})
 
+	// spec: BROWSE-002.12
+	it('does not open in Browse when the user decides the last undecided photo', async () => {
+		const { wrapper, grid } = await openApp([stored(1, 'picked'), stored(2, 'rejected'), stored(3, 'rejected')])
+		wrapper.findComponent(GridToolbar).vm.$emit('update:pageView', 'browse')
+		await flushPromises()
+		expect(shownNames(wrapper)).toContain('IMG_10')
+		focus(wrapper, grid, 'IMG_9')
+
+		await press('p')
+
+		expect(wrapper.findComponent(GridToolbar).props('view').flags).toEqual(new Set())
+		expect(card(wrapper).exists()).toBe(false)
+	})
+
 	// spec: STATS-001.34
 	it('does not open on a folder set that opens with no undecided photo', async () => {
 		const { wrapper } = await openApp([stored(1, 'picked'), stored(2, 'picked'), stored(3, 'picked'), stored(4, 'picked')])

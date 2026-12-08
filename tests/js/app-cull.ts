@@ -129,6 +129,9 @@ export function gridStub() {
 				jumpSeries: async (direction: string) => {
 					calls.jumps.push(direction)
 				},
+				keepPlace: async (change: () => void) => {
+					change()
+				},
 			})
 			return () => h('div', slots.default?.())
 		},

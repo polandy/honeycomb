@@ -1,3 +1,4 @@
+import type { ViewPreset } from '../../../src/logic/browse-preset.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
@@ -10,17 +11,19 @@ import type { PICTURES } from './mount-loupe.ts'
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
+import { VIEW_PRESETS } from '../../../src/logic/browse-preset.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { DEFAULT_SETTINGS } from '../../../src/logic/settings.ts'
 import { pointer } from './loupe-pointer.ts'
 import { button, indices, menuItem, mountLoupe } from './mount-loupe.ts'
 
 /** The loupe at `index` over decisions by file id that apply every flag it decides, as the cull does, except on a read-only picture. */
-async function mountDeciding(index: number, flags: Record<number, Decision['flag']> = {}, settings: Partial<Settings> = {}, readOnly: readonly string[] = []) {
+async function mountDeciding(index: number, flags: Record<number, Decision['flag']> = {}, settings: Partial<Settings> = {}, readOnly: readonly string[] = [], preset: ViewPreset = VIEW_PRESETS.cull) {
 	const decisions = reactive(new Map(Object.entries(flags).map(([fileId, flag]) => [Number(fileId), { ...UNDECIDED, flag }])))
 	const decided: [DecisionIntent, string][] = []
 	const mounted = await mountLoupe(index, {}, false, {
 		settings: { ...DEFAULT_SETTINGS, ...settings },
+		preset,
 		writabilityOf: (picture: (typeof PICTURES)[number]) => (readOnly.includes(picture.baseName) ? 'readOnly' : 'writable'),
 		decisionOf: (picture: (typeof PICTURES)[number]) => decisions.get(picture.rendered!.fileId) ?? UNDECIDED,
 		onDecide: (intent: DecisionIntent, picture: (typeof PICTURES)[number]) => {
@@ -147,6 +150,39 @@ describe('PhotoLoupe: decisions', () => {
 
 		expect(decided).toEqual([[{ kind: 'flag', flag: 'picked' }, 'IMG_5'], [{ kind: 'flag', flag: 'rejected' }, 'IMG_5']])
 		expect(indices(wrapper)).toBeUndefined()
+	})
+
+	// spec: BROWSE-002.7, LOUPE-002.19, SETTINGS-001.39
+	it('stays on the picture after Pick in Browse with auto-advance on, and moves on in Cull', async () => {
+		const browse = await mountDeciding(3, {}, { autoAdvance: true }, [], VIEW_PRESETS.browse)
+		await button(browse.wrapper, 'Pick').trigger('click')
+		expect(browse.decided).toEqual([[{ kind: 'flag', flag: 'picked' }, 'IMG_4']])
+		expect(indices(browse.wrapper)).toBeUndefined()
+
+		const cull = await mountDeciding(3, {}, { autoAdvance: true })
+		await button(cull.wrapper, 'Pick').trigger('click')
+		expect(indices(cull.wrapper)).toEqual([4])
+	})
+
+	// spec: BROWSE-002.8
+	it('decides and goes on by Shift in Browse', async () => {
+		const { wrapper, root, decided } = await mountDeciding(3, {}, { autoAdvance: true }, [], VIEW_PRESETS.browse)
+		await root.trigger('keydown', { key: 'X', shiftKey: true })
+		expect(decided).toEqual([[{ kind: 'flag', flag: 'rejected' }, 'IMG_4']])
+		expect(indices(wrapper)).toEqual([4])
+	})
+
+	// spec: BROWSE-002.11, LOUPE-002.20
+	it('keeps the flag on a vertical swipe in Browse, says so, and hints at no swipe', async () => {
+		const { wrapper, decided } = await mountDeciding(4, {}, {}, [], VIEW_PRESETS.browse)
+		const stage = wrapper.find('.loupe-stage')
+		await pointer(stage, 'pointerdown', { x: 500, y: 400, time: 0 })
+		await pointer(stage, 'pointermove', { x: 500, y: 100, time: 100 })
+		await pointer(stage, 'pointerup', { x: 500, y: 100, time: 100 })
+
+		expect(decided).toEqual([])
+		expect(wrapper.emitted('toast')).toEqual([[{ message: 'Swipe up/down decides only in the Cull view. Use the buttons below.', action: null }]])
+		expect(wrapper.findComponent({ name: 'LoupeStage' }).props('swipes')).toEqual({ up: null, down: null })
 	})
 
 	// spec: LOUPE-002.6

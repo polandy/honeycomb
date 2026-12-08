@@ -89,7 +89,7 @@ test('keeps Review rejects and Compare series in the toolbar on a desktop, and R
 })
 
 // spec: GRID-001.17
-test('keeps one row on a 1440 px desktop with a filter active and Resume offered', async ({ page }) => {
+test('keeps two rows on a 1440 px desktop with a filter active and Resume offered', async ({ page }) => {
 	await page.setViewportSize(DESKTOP_WIDE)
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
@@ -111,15 +111,15 @@ test('keeps one row on a 1440 px desktop with a filter active and Resume offered
 	await page.locator('.flag-filter').getByRole('button', { name: 'Picked' }).click()
 	await expect(page.getByRole('button', { name: 'Continue where you left off' })).toBeVisible()
 	await expect(page.getByRole('button', { name: /^Filters \(1\)/ })).toBeVisible()
-	expect(await toolbarRows(page)).toBe(1)
+	expect(await toolbarRows(page)).toBe(2)
 })
 
 // spec: GRID-001.17, GRID-002.13
-test('keeps one row at tablet portrait width, with the flag chips as icon and count and both tasks in the More menu', async ({ page }) => {
+test('keeps two rows at tablet portrait width, with the flag chips as icon and count and both tasks in the More menu', async ({ page }) => {
 	await page.setViewportSize(TABLET_PORTRAIT)
 	await cullTwo(page)
 
-	expect(await toolbarRows(page)).toBe(1)
+	expect(await toolbarRows(page)).toBe(2)
 	await expect(page.locator('.cull-progress__bar')).toBeHidden()
 	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeHidden()
 	await expect(page.getByRole('button', { name: 'Compare series' })).toBeHidden()
@@ -130,11 +130,11 @@ test('keeps one row at tablet portrait width, with the flag chips as icon and co
 })
 
 // spec: GRID-001.17
-test('keeps Review rejects and Compare series in the toolbar on one row from 900 px', async ({ page }) => {
+test('keeps Review rejects and Compare series in the toolbar on two rows from 900 px', async ({ page }) => {
 	await page.setViewportSize({ width: 900, height: 768 })
 	await cullTwo(page)
 
-	expect(await toolbarRows(page)).toBe(1)
+	expect(await toolbarRows(page)).toBe(2)
 	await expect(page.locator('.grid-toolbar [role="status"]')).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Review rejects' })).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Compare series' })).toBeVisible()
@@ -144,10 +144,10 @@ test.describe('on an 11-inch touch tablet in portrait', () => {
 	test.use({ hasTouch: true, isMobile: true, viewport: TABLET_11_PORTRAIT })
 
 	// spec: GRID-001.17
-	test('fits the toolbar on one row with the tasks in the More menu', async ({ page }, testInfo) => {
+	test('fits the toolbar on two rows with the tasks in the More menu', async ({ page }, testInfo) => {
 		await cullTwo(page)
 
-		expect(await toolbarRows(page)).toBe(1)
+		expect(await toolbarRows(page)).toBe(2)
 		await expect(page.getByRole('button', { name: 'Review rejects' })).toBeHidden()
 		await page.screenshot({ path: testInfo.outputPath('grid-tablet-11-portrait.png'), animations: 'disabled' })
 	})

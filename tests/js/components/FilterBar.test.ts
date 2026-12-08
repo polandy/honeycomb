@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { Flag } from '../../../src/logic/decision.ts'
 import type { Filters } from '../../../src/logic/picture-filter.ts'
 
 import { mount } from '@vue/test-utils'
@@ -12,9 +13,9 @@ import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue, untr
 
 const MARK = TRANSLATED_MARK
 
-function mountBar(filters: Partial<Filters> = {}, folders = ['/Trip', '/Trip/Day 2']) {
+function mountBar(filters: Partial<Filters> = {}, folders = ['/Trip', '/Trip/Day 2'], defaults?: Filters) {
 	return mount(FilterBar, {
-		props: { filters: { ...DEFAULT_FILTERS, ...filters }, folders, folderSet: { paths: ['/Trip'], subfolders: true }, shown: 1840, total: 2000, known: ['Anna', 'Places'] },
+		props: { filters: { ...DEFAULT_FILTERS, ...filters }, folders, folderSet: { paths: ['/Trip'], subfolders: true }, shown: 1840, total: 2000, known: ['Anna', 'Places'], ...(defaults && { defaults }) },
 	})
 }
 
@@ -171,6 +172,17 @@ describe('FilterBar', () => {
 		await chip(wrapper, 'Clear filters').trigger('click')
 
 		expect(emitted(wrapper)).toEqual([DEFAULT_FILTERS])
+	})
+
+	// spec: BROWSE-002.4
+	it('resets to the view\'s own defaults, disabled while the filters are at them', async () => {
+		const browse = { ...DEFAULT_FILTERS, flags: new Set<Flag>() }
+		expect(chip(mountBar({ flags: new Set() }, undefined, browse), 'Clear filters').attributes('disabled')).toBe('')
+		const wrapper = mountBar({}, undefined, browse)
+
+		await chip(wrapper, 'Clear filters').trigger('click')
+
+		expect(emitted(wrapper)).toEqual([browse])
 	})
 
 	// spec: TAGS-004.3

@@ -116,3 +116,59 @@ describe('useViewOptions: tile size', () => {
 		expect(stored['honeycomb.tileSize']).toBe('250.5')
 	})
 })
+
+describe('useViewOptions: pageView', () => {
+	// spec: BROWSE-002.4, GRID-002.16
+	it('switches to Browse with no flag chip pressed, keeps the other groups and counts no filter', () => {
+		const { options } = viewOptions()
+		options.filters.value = { ...DEFAULT_FILTERS, rating: 2 }
+
+		options.setPageView('browse')
+
+		expect(options.pageView.value).toBe('browse')
+		expect(options.filters.value).toEqual({ ...DEFAULT_FILTERS, rating: 2, flags: new Set() })
+		expect(options.activeFilters.value).toBe(1)
+	})
+
+	// spec: BROWSE-002.6
+	it('switches back to Cull with Picked and Unflagged', () => {
+		const { options } = viewOptions()
+		options.setPageView('browse')
+
+		options.setPageView('cull')
+
+		expect(options.filters.value).toEqual(DEFAULT_FILTERS)
+		expect(options.activeFilters.value).toBe(0)
+	})
+
+	// spec: BROWSE-002.5
+	it('counts a pressed chip in Browse as a filter', () => {
+		const { options } = viewOptions()
+		options.setPageView('browse')
+
+		options.setFlags(new Set(['picked']))
+
+		expect(options.activeFilters.value).toBe(1)
+	})
+
+	it('turns the filters off to the Browse defaults in Browse', () => {
+		const { options } = viewOptions()
+		options.setPageView('browse')
+		options.filters.value = { ...options.filters.value, rating: 3 }
+
+		options.toggleFiltersOff()
+
+		expect(options.filters.value).toEqual({ ...DEFAULT_FILTERS, flags: new Set() })
+		expect(options.defaults.value).toEqual(options.filters.value)
+	})
+
+	it('opens a new cull in the Cull view', () => {
+		const { options } = viewOptions()
+		options.setPageView('browse')
+
+		options.reset()
+
+		expect(options.pageView.value).toBe('cull')
+		expect(options.filters.value).toEqual(DEFAULT_FILTERS)
+	})
+})

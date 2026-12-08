@@ -53,14 +53,14 @@ test.afterEach(async ({ page }) => {
 })
 
 // spec: GRID-001.17, GRID-001.34
-test('shows the whole folder name and its parent folder on a 1440 px desktop with the navigation open, in one row', async ({ page }, testInfo) => {
+test('shows the whole folder name and its parent folder on a 1440 px desktop with the navigation open, in two rows', async ({ page }, testInfo) => {
 	await page.setViewportSize(DESKTOP_WIDE)
 	const root = await cullDatedFolder(page)
 
 	await expect(page.locator('.grid-toolbar__leaf')).toHaveText(FOLDER)
 	await expect(page.locator('.grid-toolbar__segment')).toHaveText([root])
 	expect(await shownWhole(page, '.grid-toolbar__leaf')).toBe(true)
-	expect(await toolbarRows(page)).toBe(1)
+	expect(await toolbarRows(page)).toBe(2)
 	await page.screenshot({ path: testInfo.outputPath('toolbar-path-1440.png'), animations: 'disabled' })
 })
 

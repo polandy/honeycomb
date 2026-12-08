@@ -18,7 +18,7 @@ describe('GridToolbar: the open folder\'s done controls', () => {
 		expect(button.text()).toBe('Mark done')
 		expect(button.classes()).toContain('button-vue--secondary')
 		expect(button.attributes('data-tip')).toBe('98 photos are still undecided; the folder can be marked done anyway')
-		expect(wrapper.find('.cull-progress + [data-mark-done]').exists()).toBe(true)
+		expect(wrapper.find('.grid-toolbar__row--view .cull-progress ~ [data-mark-done]').exists()).toBe(true)
 		expect(wrapper.find('[data-done-badge]').exists()).toBe(false)
 		await button.trigger('click')
 		expect(wrapper.emitted('markDone')).toHaveLength(1)

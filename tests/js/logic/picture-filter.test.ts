@@ -261,6 +261,14 @@ describe('activeFilterCount', () => {
 		expect(activeFilterCount(filters({ flags: new Set(['unflagged', 'picked']) }))).toBe(0)
 	})
 
+	// spec: GRID-002.16
+	it('measures the flag filter against the Browse default of no chip pressed', () => {
+		expect(activeFilterCount(filters({ flags: new Set() }), new Set())).toBe(0)
+		expect(activeFilterCount(filters({ flags: new Set(['picked', 'unflagged']) }), new Set())).toBe(1)
+		expect(emptyReason(filters({ flags: new Set() }), 3, new Set())).toBe('none-left')
+		expect(emptyReason(filters({ flags: new Set(['picked']) }), 3, new Set())).toBe('no-match')
+	})
+
 	// spec: GRID-002.6
 	it('counts each group with a choice once', () => {
 		const active = filters({

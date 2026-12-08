@@ -30,7 +30,7 @@ describe('GridScreen', () => {
 
 		expect(wrapper.findComponent(GridToolbar).props()).toEqual({
 			folders: { set: SET, count: 2, back: false },
-			view: { tileSize: expect.any(Number), groupByFolder: false, fileNames: false, sortOrder: 'capture-time', flags: new Set(['picked', 'unflagged']), flagCounts: { picked: 0, unflagged: 3, rejected: 0 }, filtersOpen: false, activeFilters: 0 },
+			view: { tileSize: expect.any(Number), groupByFolder: false, fileNames: false, sortOrder: 'capture-time', flags: new Set(['picked', 'unflagged']), flagCounts: { picked: 0, unflagged: 3, rejected: 0 }, filtersOpen: false, activeFilters: 0, pageView: 'cull' },
 			progress: { decided: 0, total: 3, shown: null, cut: false },
 			selection: { selecting: false, selected: 0 },
 			tasks: { moveBlocked: null, rejected: 1, series: 0, reducible: 0, rawRemovable: 1, movable: 0, allMovable: 3, clearable: 0, xmpToWrite: 5, resumeName: 'IMG_9', resumeOffered: true, originalsProtected: false },
@@ -169,6 +169,30 @@ describe('GridScreen', () => {
 
 		expect(context.cull.filters.value.flags).toEqual(flags)
 		expect(wrapper.findComponent(PhotoGrid).exists()).toBe(true)
+	})
+
+	// spec: BROWSE-002.2, BROWSE-002.4
+	it('switches the view, shows every photo in Browse and says what changed', async () => {
+		const { wrapper, context, calls } = await mountScreen()
+
+		wrapper.findComponent(GridToolbar).vm.$emit('update:pageView', 'browse')
+		await flushPromises()
+
+		expect(context.cull.pageView.value).toBe('browse')
+		expect(context.cull.filters.value.flags).toEqual(new Set())
+		expect(calls).toContainEqual(['toast', 'Browse view: every photo, stays on the photo', null])
+	})
+
+	it('clears the filters to the Browse view\'s own from the empty state', async () => {
+		const { wrapper, context } = await mountScreen(({ context }) => {
+			context.cull.setPageView('browse')
+			context.cull.setFlags(new Set(['rejected']))
+		})
+
+		wrapper.findComponent(CullEmptyState).vm.$emit('clearFilters')
+		await flushPromises()
+
+		expect(context.cull.filters.value.flags).toEqual(new Set())
 	})
 
 	// spec: GRID-002.11

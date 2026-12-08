@@ -3,7 +3,7 @@
 import type { GridLayoutInput } from '../../../src/logic/grid-layout.ts'
 
 import { describe, expect, it } from 'vitest'
-import { anchoredScrollTop, focusStep, gridLayout, renderedRows, revealScrollTop, rowOfItem, stickyHeader, tileAt, visibleRows } from '../../../src/logic/grid-layout.ts'
+import { anchoredScrollTop, focusStep, gridLayout, placeAnchor, placedScrollTop, renderedRows, revealScrollTop, rowOfItem, stickyHeader, tileAt, visibleRows } from '../../../src/logic/grid-layout.ts'
 
 // Two columns of 100 px tiles with a 10 px gap, two groups of 3 and 5 pictures.
 const GROUPED: GridLayoutInput = { width: 210, tileSize: 100, gap: 10, headerHeight: 30, groups: [3, 5], showHeaders: true, top: 0, nameBar: 0 }
@@ -255,5 +255,37 @@ describe('tileAt', () => {
 	// spec: GRID-003.11
 	it.each([['a folder header', 50, 270], ['above the grid', 50, -1]])('finds none on %s', (_, x, y) => {
 		expect(tileAt(layout, GROUPED.gap, x, y)).toBeNull()
+	})
+})
+
+describe('placeAnchor', () => {
+	const layout = gridLayout(GROUPED)
+
+	// spec: BROWSE-002.2
+	it('anchors on the focused photo while its row is in view', () => {
+		expect(placeAnchor(layout, 280, 200, 5)).toEqual({ item: 5, offset: 130 })
+	})
+
+	// spec: BROWSE-002.2
+	it.each([['out of view', 0], ['none', null]])('anchors on the first photo at the top with the focused photo %s', (_case, focused) => {
+		expect(placeAnchor(layout, 280, 200, focused)).toEqual({ item: 3, offset: 20 })
+	})
+
+	it('has no anchor in an empty grid', () => {
+		expect(placeAnchor(gridLayout({ ...GROUPED, groups: [] }), 0, 200, null)).toBeNull()
+	})
+})
+
+describe('placedScrollTop', () => {
+	const layout = gridLayout(GROUPED)
+
+	// spec: BROWSE-002.2
+	it('puts the anchor photo\'s row where it was on screen in the new grid', () => {
+		expect(placedScrollTop(gridLayout({ ...GROUPED, groups: [8], showHeaders: false }), 5, 130, 200)).toBe(90)
+	})
+
+	// spec: BROWSE-002.2
+	it.each([['top', 0, 130, 0], ['end', 7, 0, 420]])('stops at the %s of the grid', (_case, item, offset, scrollTop) => {
+		expect(placedScrollTop(layout, item, offset, 200)).toBe(scrollTop)
 	})
 })
