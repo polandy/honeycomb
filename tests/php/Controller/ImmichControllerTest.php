@@ -8,10 +8,12 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Controller;
 
 use OCA\Honeycomb\Controller\ImmichController;
+use OCA\Honeycomb\Immich\AlbumCursors;
 use OCA\Honeycomb\Immich\AssetEntries;
 use OCA\Honeycomb\Immich\Connections;
 use OCA\Honeycomb\Immich\ConnectionsFileShape;
 use OCA\Honeycomb\Immich\DecidedPages;
+use OCA\Honeycomb\Immich\ImmichAlbums;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichCounts;
 use OCA\Honeycomb\Immich\ImmichDecisions;
@@ -55,6 +57,7 @@ final class ImmichControllerTest extends TestCase {
 
 	private const string FILE = '/run/secrets/honeycomb/connections.json';
 	private const string ASSET = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+	private const string ALBUM = 'a1b2c3d4-0000-4000-8000-000000000001';
 
 	private FakeLocalFiles $files;
 	private FakeImmichDecisionStore $decisions;
@@ -74,7 +77,7 @@ final class ImmichControllerTest extends TestCase {
 
 	public function testTheRoutesAreForSignedInUsersAndOnlyTheImageSkipsTheCsrfCheck(): void {
 		$routes = [];
-		foreach (['connections', 'status', 'assets', 'image', 'decisions', 'counts', 'writeCheck', 'writeCandidates', 'write'] as $method) {
+		foreach (['connections', 'status', 'assets', 'image', 'decisions', 'counts', 'writeCheck', 'writeCandidates', 'write', 'albums', 'albumSummary'] as $method) {
 			$reflection = new ReflectionMethod(ImmichController::class, $method);
 			$this->assertNotEmpty($reflection->getAttributes(NoAdminRequired::class));
 			$route = $reflection->getAttributes(FrontpageRoute::class)[0]->getArguments();
@@ -91,6 +94,8 @@ final class ImmichControllerTest extends TestCase {
 			'writeCheck' => ['POST', '/api/v1/immich/{connectionId}/write/check', false],
 			'writeCandidates' => ['GET', '/api/v1/immich/{connectionId}/write/candidates', false],
 			'write' => ['POST', '/api/v1/immich/{connectionId}/write', false],
+			'albums' => ['GET', '/api/v1/immich/{connectionId}/albums', false],
+			'albumSummary' => ['GET', '/api/v1/immich/{connectionId}/albums/{albumId}/summary', false],
 		], $routes);
 	}
 
@@ -120,10 +125,10 @@ final class ImmichControllerTest extends TestCase {
 	// spec: IMMICH-001.5
 	public function testSomeoneElsesConnectionIsUnknownOnEveryRouteBeforeAKeyIsRead(): void {
 		$controller = $this->controller();
-		foreach ([$controller->status('bob-phone'), $controller->assets('bob-phone'), $controller->image('bob-phone', self::ASSET, 'thumbnail'), $controller->status('nobody'), $controller->counts('bob-phone'), $controller->writeCheck('bob-phone', [self::ASSET]), $controller->writeCandidates('bob-phone'), $controller->write('bob-phone', [['assetId' => self::ASSET, 'immichRating' => null]])] as $answer) {
+		foreach ([$controller->status('bob-phone'), $controller->assets('bob-phone'), $controller->image('bob-phone', self::ASSET, 'thumbnail'), $controller->status('nobody'), $controller->counts('bob-phone'), $controller->writeCheck('bob-phone', [self::ASSET]), $controller->writeCandidates('bob-phone'), $controller->write('bob-phone', [['assetId' => self::ASSET, 'immichRating' => null]]), $controller->albums('bob-phone'), $controller->albumSummary('bob-phone', self::ALBUM)] as $answer) {
 			$this->assertAnswer(Http::STATUS_NOT_FOUND, ['error' => 'unknown-connection'], $answer);
 		}
-		$this->assertSame(array_fill(0, 8, self::FILE), $this->files->reads);
+		$this->assertSame(array_fill(0, 10, self::FILE), $this->files->reads);
 		$this->assertSame([], $this->immichRequests);
 	}
 
@@ -184,6 +189,42 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->assets('alice-phone', [], null, 100, null, 'Iceland'));
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->counts('alice-phone', [], [], ['x']));
 		$this->assertSame([], $this->immichRequests);
+	}
+
+	// spec: IMMICH-005.1
+	public function testTheAlbumsAreAPageOfTheConnectionsAlbums(): void {
+		$this->immichAnswers('GET /albums', 200, [['id' => self::ALBUM, 'albumName' => 'Iceland', 'shared' => false, 'updatedAt' => '2026-11-20T18:00:00.000Z']]);
+
+		$this->assertAnswer(Http::STATUS_OK, ['albums' => [['albumId' => self::ALBUM, 'name' => 'Iceland', 'shared' => false, 'owned' => true, 'updatedAt' => '2026-11-20T18:00:00.000Z']], 'nextCursor' => null], $this->controller()->albums('alice-phone'));
+	}
+
+	// spec: IMMICH-005.3
+	public function testAnAlbumPageOfAnotherSizeIsABadRequestThatAsksNothing(): void {
+		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->albums('alice-phone', null, 101));
+		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->albums('alice-phone', 'forged', 50));
+		$this->assertSame([], $this->immichRequests);
+	}
+
+	// spec: IMMICH-005.32
+	public function testAKeyWithoutTheAlbumScopeIsForbiddenNamingIt(): void {
+		$this->immichAnswers('GET /albums', 403, ['message' => 'Missing required permission: album.read']);
+
+		$this->assertAnswer(Http::STATUS_FORBIDDEN, ['error' => 'scope', 'scope' => 'album.read'], $this->controller()->albums('alice-phone'));
+	}
+
+	// spec: IMMICH-005.8, IMMICH-005.10
+	public function testTheSummaryOfAnEmptyAlbumIsZeros(): void {
+		$this->immichAnswers('GET /albums', 200, [['id' => self::ALBUM, 'albumName' => 'Iceland']]);
+		$this->immichAnswers('POST /search/metadata', 200, ['albums' => ['count' => 0, 'facets' => [], 'items' => [], 'total' => 0], 'assets' => ['count' => 0, 'facets' => [], 'items' => [], 'nextPage' => null, 'total' => 0]]);
+
+		$this->assertAnswer(Http::STATUS_OK, ['assetCount' => 0, 'picked' => 0, 'rejected' => 0, 'undecided' => 0, 'newestAt' => null], $this->controller()->albumSummary('alice-phone', self::ALBUM));
+	}
+
+	// spec: IMMICH-005.42
+	public function testTheSummaryOfAnAlbumImmichNoLongerHoldsIsUnknown(): void {
+		$this->immichAnswers('GET /albums', 200, []);
+
+		$this->assertAnswer(Http::STATUS_NOT_FOUND, ['error' => 'unknown-album'], $this->controller()->albumSummary('alice-phone', self::ALBUM));
 	}
 
 	// spec: IMMICH-002.35
@@ -342,6 +383,8 @@ final class ImmichControllerTest extends TestCase {
 			new ImmichWriteCheck($client, $filter),
 			new ImmichWriteCandidates($this->decisions),
 			new ImmichWrite($client, $this->decisions, $time, $this->writeStats($time, 1_795_000_000), $this->originalsGuard()),
+			new ImmichAlbums($client, new AlbumCursors($crypto)),
+			new ImmichCounts($client, $filter, $this->decisions, $time, new FakeCacheFactory()),
 		);
 	}
 }

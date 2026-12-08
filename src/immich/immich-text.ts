@@ -12,7 +12,7 @@ export const IMMICH_ADMIN_URL = 'https://github.com/polandy/honeycomb/blob/main/
 export const IMMICH_SCOPES_URL = `${IMMICH_ADMIN_URL}#api-key-scopes`
 
 /** What a state that does not work says (IMMICH-001). */
-function stateText(state: FailedState): string {
+export function stateText(state: FailedState): string {
 	switch (state) {
 		case 'unreachable':
 			return t('honeycomb', 'Immich unreachable')

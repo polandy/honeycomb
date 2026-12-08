@@ -3,6 +3,7 @@
 import type { FlagApi, FlagItem, SidecarEtagItem } from '../../src/cull/flags-api.ts'
 import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
 import type { LibraryApi } from '../../src/folders/folders.ts'
+import type { ImmichAlbumsApi } from '../../src/immich/immich-album-list.ts'
 import type { ImmichCullApi } from '../../src/immich/immich-picture-source.ts'
 import type { ImmichApi } from '../../src/immich/immich-source.ts'
 import type { Decision, StoredDecision } from '../../src/logic/decision.ts'
@@ -173,6 +174,8 @@ export function sidecarApi(saves: SidecarSaveItem[][] = []): SidecarFlowApi {
 const NO_IMMICH_API: ImmichApi = { listConnections: async () => NO_IMMICH, status: async () => FAILED_STATUS }
 /** The wall clock the app's Immich time filter counts from, noon UTC on 20 November 2026. */
 const NOW_SECONDS = 1_795_176_000
+/** An album API that holds no album. */
+export const NO_IMMICH_ALBUMS: ImmichAlbumsApi = { albums: async () => ({ albums: [], nextCursor: null }), summary: () => new Promise(() => undefined) }
 /** An Immich server that never answers the cull's requests. */
 export const SILENT_IMMICH_CULL: ImmichCullApi = { assets: () => new Promise(() => undefined), counts: () => new Promise(() => undefined), saveDecisions: () => new Promise(() => undefined), imageUrl: (id, assetId, size) => `/${id}/${assetId}/${size}` }
 
@@ -211,6 +214,7 @@ export function mountApp(props: Record<string, unknown> = {}, decisions: StoredD
 			sidecars: sidecarApi(sidecarSaves),
 			immich: NO_IMMICH_API,
 			immichCull: SILENT_IMMICH_CULL,
+			immichAlbums: NO_IMMICH_ALBUMS,
 			immichPositions: { loadPositions: async () => [], savePosition: async () => undefined },
 			immichWrite: { candidates: async () => [], check: async () => ({ assets: [], canDelete: true }), write: async () => [], imageUrl: () => '' },
 			now: () => NOW_SECONDS,
