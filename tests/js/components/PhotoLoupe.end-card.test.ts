@@ -57,6 +57,18 @@ describe('PhotoLoupe end card', () => {
 		expect(indices(wrapper)).toEqual([8])
 	})
 
+	// spec: BROWSE-003.1
+	it('keeps the card while the folder\'s counts update, and hides it for another folder', async () => {
+		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: DOLOMITES })
+		await root.trigger('keydown', { key: 'ArrowRight' })
+
+		await wrapper.setProps({ folderEnd: { ...DOLOMITES, decided: 43 } })
+		expect(card(wrapper).text()).toContain('43 of 120 decided.')
+
+		await wrapper.setProps({ folderEnd: { ...DOLOMITES, folder: '2026-10-13 Seiser Alm', next: null } })
+		expect(card(wrapper).exists()).toBe(false)
+	})
+
 	// spec: BROWSE-003.6
 	it('reads End of the library with Back to the grid only after the last folder, Right Arrow asking for nothing', async () => {
 		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: { ...DOLOMITES, next: null } })
