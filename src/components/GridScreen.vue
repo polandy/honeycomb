@@ -24,6 +24,7 @@ import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
 import { viewSwitchedText } from '../browse/view-text.ts'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { isPicked } from '../logic/decision.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
@@ -34,7 +35,7 @@ import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, folderTree, openLoupe, openSettings, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
@@ -52,9 +53,11 @@ const common = computed(() => cull.common(selected.value))
 const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))
 const movable = computed(() => (activeFilters.value > 0 ? view.value : pictures.value.filter((picture) => isPicked(cull.decisionOf(picture)))))
 
+const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters, listed: () => ({ flags: flagCounts(pictures.value, cull.decisionOf), ...progress.value, shown: view.value.length }) })
+
 const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value, ...(folderTree === undefined ? {} : { tree: folderTree.shown.value }) })
-const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value, pageView: cull.pageView.value }))
-const toolbarProgress = computed<ToolbarProgress>(() => ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }))
+const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: subtree.toolbar.value?.flags ?? flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value, pageView: cull.pageView.value }))
+const toolbarProgress = computed<ToolbarProgress>(() => subtree.toolbar.value ?? ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }))
 const toolbarDone = computed<ToolbarDone | null>(() => {
 	const offer = home.done.offer.value
 	return offer && { state: offer.state, undecided: offer.undecided, at: offer.row.done?.at ?? null }
@@ -175,9 +178,13 @@ defineExpose({ grid, filterBar })
 			@markDone="home.done.markDone"
 			@notYet="home.done.notYet"
 			@openNext="home.done.openNext" />
-		<GridNotices :pictures="view" :capped="capped" :hashesPaused="cull.hashesPaused.value" />
+		<GridNotices
+			:pictures="view"
+			:capped="capped"
+			:hashesPaused="cull.hashesPaused.value"
+			:subtreePhotos="subtree.photos.value" />
 		<PhotoGrid
-			v-if="view.length > 0"
+			v-if="view.length > 0 || subtree.gridSections.value !== null"
 			ref="grid"
 			class="grid-screen__grid"
 			:pictures="view"
@@ -199,12 +206,15 @@ defineExpose({ grid, filterBar })
 			:inFlight="moving.inFlight.value"
 			:imageUrl="imageUrl"
 			:loads="loads"
+			:sections="subtree.gridSections.value"
 			@update:tileSize="cull.setTileSize"
 			@update:selecting="selection.setSelecting"
 			@update:selection="selection.select"
 			@open="openLoupe"
 			@compareSeries="onCompareSeries"
 			@scroll="resume.dismiss"
+			@near="sections?.near"
+			@retrySection="sections?.retry"
 			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
 			<template v-if="folderTree?.end.value?.next" #end>

@@ -9,10 +9,12 @@ import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useSlots, useTemplateRef, watch } from 'vue'
+import GridPendingRow from './GridPendingRow.vue'
 import PhotoTile from './PhotoTile.vue'
 import SeriesBrackets from './SeriesBrackets.vue'
 import TileInfo from './TileInfo.vue'
 import { useGridPinch } from '../grid/grid-pinch.ts'
+import { useGridSections } from '../grid/grid-sections.ts'
 import { useKeptFocus } from '../grid/kept-focus.ts'
 import { useTileInfo } from '../grid/tile-info-flow.ts'
 import { useTileSelection } from '../grid/tile-selection.ts'
@@ -26,6 +28,7 @@ import { createLoadQueue } from '../logic/load-queue.ts'
 import { hasRaw } from '../logic/pair-badge.ts'
 import { groupByFolder as folderGroups } from '../logic/picture-order.ts'
 import { NO_SELECTION } from '../logic/selection.ts'
+import { sectionGroups } from '../logic/subtree-sections.ts'
 import { decodeSource } from '../loupe/loupe-prefetch.ts'
 import { useGridSeries } from '../series/grid-series.ts'
 import { browserFrame } from '../shared/auto-scroll-run.ts'
@@ -72,16 +75,22 @@ const focused = ref(0)
 // The overlay keeps its band free, and a gap below it holds the first row's series bracket.
 const overlayHeight = useSlots().default === undefined ? 0 : OVERLAY_HEIGHT
 
-const groups = computed(() => (props.groupByFolder
-	? folderGroups(props.pictures)
-	: [{ folder: '', start: 0, count: props.pictures.length }]))
+/** The sections of a large subtree, null for a grid of whole folders. */
+const sectionList = computed(() => props.sections ?? null)
+const groups = computed(() => {
+	if (sectionList.value !== null) {
+		return sectionGroups(sectionList.value, folderGroups(props.pictures))
+	}
+	return (props.groupByFolder ? folderGroups(props.pictures) : [{ folder: '', start: 0, count: props.pictures.length }]).map((group) => ({ ...group, pending: 0, state: null }))
+})
 const layout = computed(() => gridLayout({
 	width: width.value,
 	tileSize: props.tileSize,
 	gap: GAP,
 	headerHeight: HEADER_HEIGHT,
 	groups: groups.value.map((group) => group.count),
-	showHeaders: props.groupByFolder,
+	pending: groups.value.map((group) => group.pending),
+	showHeaders: props.groupByFolder || sectionList.value !== null,
 	top: overlayHeight + GAP,
 	nameBar: props.fileNames ? NAME_BAR : 0,
 }))
@@ -167,7 +176,8 @@ function placeHeld(previous: readonly Picture<SourceEntry>[], next: readonly Pic
 	return true
 }
 
-useKeptFocus({ pictures: () => props.pictures, focused, scroller: () => scroller.value, reveal, held: placeHeld, toTop: () => {
+const sections = useGridSections({ sections: () => sectionList.value, groups: () => groups.value, layout: () => layout.value, height: () => height.value, scrollTop, focused, scroller: () => scroller.value, reveal, near: (folders) => emit('near', folders), pictures: () => props.pictures, keyOf: (picture) => imageMember(picture).fileId })
+useKeptFocus({ pictures: () => props.pictures, focused, scroller: () => scroller.value, reveal, held: (previous, next) => placeHeld(previous, next) || sections.held(previous, next), toTop: () => {
 	scroller.value!.scrollTop = scrollTop.value = focused.value = 0
 } })
 watch(() => props.pictures[focused.value], (picture) => picture !== undefined && emit('focus', picture), { immediate: true })
@@ -251,7 +261,7 @@ defineExpose({
 	/** The index of the tile that has, or last had, the focus. */
 	focusedIndex: () => focused.value,
 	/** Moves the focus one step, as an arrow, Home or End key does. */
-	step: (move: FocusMove) => reveal(focusStep(layout.value, focused.value, move)),
+	step: async (move: FocusMove) => (move === 'last' && sections.last() ? nextTick() : reveal(focusStep(layout.value, focused.value, move))),
 	/** Moves the focus to the first photo of the previous or next series; it stays at either end (SERIES-002.15). */
 	jumpSeries: (direction: 'previous' | 'next') => reveal(series.jump(focused.value, direction) ?? focused.value),
 })
@@ -270,7 +280,7 @@ defineExpose({
 			class="photo-grid__scroller"
 			role="grid"
 			:aria-label="t('honeycomb', 'Photos')"
-			:aria-busy="props.busy || undefined"
+			:aria-busy="props.busy || sections.ending.value || undefined"
 			@scroll.passive="onScroll"
 			@touchstart.passive="onTouchStart"
 			@touchend.passive="onTouchEnd"
@@ -280,13 +290,26 @@ defineExpose({
 			@pointercancel="tiles.onPointerEnd"
 			@contextmenu.prevent>
 			<div ref="spacer" class="photo-grid__spacer" :style="{ height: `${layout.totalHeight}px` }">
-				<template v-for="row in rendered" :key="row.kind === 'header' ? `header-${row.group}` : `row-${row.first}`">
+				<template v-for="row in rendered" :key="row.kind === 'header' ? `header-${row.group}` : row.kind === 'pending' ? `pending-${row.top}` : `row-${row.first}`">
 					<div
 						v-if="row.kind === 'header'"
 						role="row"
 						class="photo-grid__header"
 						:style="{ top: `${row.top}px`, height: `${row.height}px` }">
-						<span role="rowheader">{{ groupName(row.group) }}</span> <small>{{ formatNumber(groups[row.group]!.count) }}</small>
+						<span role="rowheader">{{ groupName(row.group) }}</span> <small>{{ formatNumber(groups[row.group]!.count + groups[row.group]!.pending) }}</small>
+						<small v-if="groups[row.group]!.state === 'waiting' || groups[row.group]!.state === 'listing'">{{ t('honeycomb', 'listing this folder…') }}</small>
+					</div>
+					<div
+						v-else-if="row.kind === 'pending'"
+						class="photo-grid__row"
+						:style="{ top: `${row.top}px`, height: `${row.height}px` }">
+						<GridPendingRow
+							:count="row.count"
+							:tileWidth="layout.tileWidth"
+							:gap="GAP"
+							:failed="groups[row.group]!.state === 'failed'"
+							:first="sections.firstPending.value.get(row.group) === row.top"
+							@retry="emit('retrySection', groups[row.group]!.folder)" />
 					</div>
 					<div
 						v-else

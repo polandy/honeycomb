@@ -23,6 +23,11 @@ export function useCullAccess() {
 		access.value = listed
 	}
 
+	/** Adds the access of a section's folders listed into the open cull (BROWSE-005). */
+	function add(listed: ListedAccess) {
+		access.value = { folders: [...access.value.folders, ...listed.folders] }
+	}
+
 	/** Takes the step on the rateable pictures and keeps the locked ones for its toast (XMP-008.14). `required` locked takes nothing. */
 	function gate<S>(chosen: readonly Picture<ListingEntry>[], step: (writable: readonly Picture<ListingEntry>[]) => S | null, required?: Picture<ListingEntry>): S | null {
 		const split = splitLocks(chosen, context())
@@ -38,5 +43,5 @@ export function useCullAccess() {
 		return taken
 	}
 
-	return { writabilityOf, open, gate, takeSkipped }
+	return { writabilityOf, open, add, gate, takeSkipped }
 }

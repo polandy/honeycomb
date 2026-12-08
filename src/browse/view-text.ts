@@ -4,10 +4,18 @@ import type { PageView } from '../logic/browse-preset.ts'
 
 import { formatNumber, n, t } from '../shared/l10n.ts'
 
-/** The Browse toolbar's count line: "10 photos · 7 decided", with " · 4 shown" while the filters hide photos (BROWSE-002.4, .5). */
-export function countLineText(total: number, decided: number, shown: number | null): string {
+/** The Browse toolbar's count line: "10 photos · 7 decided", with " · 4 shown" while the filters hide photos, "4+ shown" while it covers only the listed sections (BROWSE-002.4, .5, BROWSE-005.7). */
+export function countLineText(total: number, decided: number, shown: number | null, partial = false): string {
 	const count = `${n('honeycomb', '{count} photo', '{count} photos', total, { count: formatNumber(total) })} · ${t('honeycomb', '{count} decided', { count: formatNumber(decided) })}`
-	return shown === null ? count : `${count} · ${t('honeycomb', '{count} shown', { count: formatNumber(shown) })}`
+	if (shown === null) {
+		return count
+	}
+	return `${count} · ${partial ? t('honeycomb', '{count}+ shown', { count: formatNumber(shown) }) : t('honeycomb', '{count} shown', { count: formatNumber(shown) })}`
+}
+
+/** The notice above the grid of a subtree listed by section (BROWSE-005.1). */
+export function subtreeNoticeText(photos: number): string {
+	return n('honeycomb', '{count} photo in this subtree: each folder lists when you scroll to it.', '{count} photos in this subtree: each folder lists when you scroll to it.', photos, { count: formatNumber(photos) })
 }
 
 /** The tooltip of a view's segment in the view switch (BROWSE-002). */

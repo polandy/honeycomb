@@ -37,6 +37,15 @@ describe('GridNotices', () => {
 		expect(wrapper.findAll('li')).toHaveLength(170)
 	})
 
+	// spec: BROWSE-005.1
+	it('tells a subtree listed by section how many photos it holds, and nothing without one', () => {
+		const wrapper = mount(GridNotices, { props: { pictures: [], subtreePhotos: 48_000 } })
+		const without = mount(GridNotices, { props: { pictures: [], subtreePhotos: null } })
+
+		expect(wrapper.find('[data-subtree-notice]').text()).toBe(`${TRANSLATED_MARK}${TRANSLATED_MARK}48,000 photos in this subtree: each folder lists when you scroll to it.`)
+		expect(without.find('[data-subtree-notice]').exists()).toBe(false)
+	})
+
 	// spec: GRID-001.11
 	it('says how many of how many photos the cap shows, only when the cap cut the cull', () => {
 		const cut = mount(GridNotices, { props: { pictures: pictures(['/P/A.JPG']), capped: { shown: 20_000, total: 20_312 } } })

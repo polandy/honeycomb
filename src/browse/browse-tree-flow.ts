@@ -3,9 +3,10 @@
 import type { BrowseAddress } from '../logic/browse-address.ts'
 import type { BrowsePosition } from '../logic/browse-position.ts'
 import type { PageView } from '../logic/browse-preset.ts'
+import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
-import type { Picture } from '../logic/pairing.ts'
+import type { FolderMode, Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 
 import { computed, nextTick, ref, watch } from 'vue'
@@ -13,6 +14,7 @@ import { buildHierarchy, findLevel, scopeSums } from '../logic/folder-hierarchy.
 import { folderSetKey } from '../logic/folder-set.ts'
 import { firstFolder, neighbourFolder } from '../logic/library-tree.ts'
 import { positionFileId } from '../logic/resume-position.ts'
+import { isSectioned } from '../logic/subtree-sections.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { folderGoneText, folderShownText, lastFolderGoneText } from './tree-text.ts'
 
@@ -52,6 +54,10 @@ export interface BrowseTreeOptions {
 	/** Focuses the grid's tile at the index and scrolls it into view. */
 	reveal(index: number): Promise<void> | undefined
 	openLoupeAt(fileId: PictureId): void
+	/** How RAW and JPEG pair, which decides whether a large subtree lists by section. */
+	folderMode(): FolderMode
+	/** Opens a subtree over the picture limit by section (BROWSE-005); false when the switch asked instead. */
+	openSections(node: FolderNode): Promise<boolean>
 }
 
 /** The photo to show once the folder opens: focused in the grid or in the loupe. */
@@ -85,7 +91,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		}
 		const set = { paths: [path], subfolders }
 		pending = { key: folderSetKey(set), view, text: folderShownText(node.name, scopeSums(node, subfolders).photos), photo }
-		return options.openSet(set)
+		return isSectioned(node, subfolders, options.folderMode()) ? options.openSections(node) : options.openSet(set)
 	}
 
 	/** Opens the folder and logs a failure, for a caller that waits for nothing. */

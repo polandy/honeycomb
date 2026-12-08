@@ -355,7 +355,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **Then** the tooltip says "⟨decided⟩ of ⟨shown⟩ shown photos decided"; a set the cap did not cut
   has no such tooltip
 
-### GRID-001.35 – A Browse subtree lists its sections near the viewport (gap)
+### GRID-001.35 – A Browse subtree lists its sections near the viewport
 
 - **Given** *Browse* on a subtree of 60 folders and 48,000 photos
 - **When** it opens and the user scrolls to the 30th section
@@ -412,4 +412,5 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.30: two rows on a 390 px touch phone with *Mark done* shown; only the first row keeps the toggle's room (#259) |
 | 2026-12-08 | Sections near the viewport and the next folder row of *Browse* (GRID-001.35–.36, ADR 0092) |
 | 2026-12-08 | GRID-001.30: *Mark done* moves into the ⋯ menu on a phone (BROWSE-001.13, #273) |
+| 2026-12-08 | GRID-001.35 implemented: a subtree over 20,000 photos lists its sections near the viewport (BROWSE-005) |
 | 2026-12-08 | GRID-001.36 shipped (B3) |

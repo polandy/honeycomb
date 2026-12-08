@@ -108,6 +108,12 @@ function closeOnNarrowScreen() {
 	}
 }
 
+/** Closes the navigation on a narrow screen and keeps the entry's `#` out of the address, which reads as leaving the cull (BROWSE-006.13). */
+function choose(event: Event) {
+	event.preventDefault()
+	closeOnNarrowScreen()
+}
+
 /** The page of a job that has one; a move has none. */
 const JOB_PAGES: Readonly<Partial<Record<JobKind, Page>>> = { similarity: 'similarity', 'orphaned-sidecars': 'orphaned-sidecars' }
 
@@ -158,17 +164,17 @@ function openInApp(page: Page) {
 					@retry="props.albums.retry()" />
 			</template>
 			<template v-else>
-				<NcAppNavigationItem :name="t('honeycomb', 'Folders')" @click="closeOnNarrowScreen(); emit('openFolders')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Folders')" @click="choose($event); emit('openFolders')">
 					<template #icon>
 						<AppIcon name="folders" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem :name="t('honeycomb', 'Browse')" @click="closeOnNarrowScreen(); emit('openBrowse')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Browse')" @click="choose($event); emit('openBrowse')">
 					<template #icon>
 						<AppIcon name="browse" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem :name="t('honeycomb', 'Folder')" class="app-navigation__action" @click="closeOnNarrowScreen(); emit('chooseFolders')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Folder')" class="app-navigation__action" @click="choose($event); emit('chooseFolders')">
 					<template #icon>
 						<AppIcon name="folder" />
 					</template>
@@ -217,7 +223,7 @@ function openInApp(page: Page) {
 					:jobs="props.jobs"
 					:narrow="isMobile"
 					@open="openJob($event)" />
-				<NcAppNavigationItem :name="t('honeycomb', 'Settings')" @click="closeOnNarrowScreen(); emit('openSettings')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Settings')" @click="choose($event); emit('openSettings')">
 					<template #icon>
 						<AppIcon name="settings" />
 					</template>

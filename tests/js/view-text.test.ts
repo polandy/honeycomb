@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { countLineText, swipeInBrowseText, switchViewLabel, viewSwitchedText, viewTip } from '../../src/browse/view-text.ts'
+import { countLineText, subtreeNoticeText, swipeInBrowseText, switchViewLabel, viewSwitchedText, viewTip } from '../../src/browse/view-text.ts'
 
 describe('countLineText', () => {
 	// spec: BROWSE-002.4
@@ -17,6 +17,18 @@ describe('countLineText', () => {
 	it('counts a single photo and groups large numbers', () => {
 		expect(countLineText(1, 0, null)).toBe('1 photo · 0 decided')
 		expect(countLineText(12000, 1500, 0)).toBe('12,000 photos · 1,500 decided · 0 shown')
+	})
+
+	// spec: BROWSE-005.7
+	it('marks a shown count that covers only the listed sections', () => {
+		expect(countLineText(48000, 18000, 312, true)).toBe('48,000 photos · 18,000 decided · 312+ shown')
+	})
+})
+
+describe('subtreeNoticeText', () => {
+	// spec: BROWSE-005.1
+	it('says the folders of a large subtree list when scrolled to', () => {
+		expect(subtreeNoticeText(48000)).toBe('48,000 photos in this subtree: each folder lists when you scroll to it.')
 	})
 })
 

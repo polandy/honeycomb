@@ -288,8 +288,13 @@ const setName = computed(() => {
 					{{ formatNumber(props.view.activeFilters) }}
 				</span>
 			</NcButton>
-			<CullProgress v-if="props.view.pageView === 'cull'" v-bind="props.progress" />
-			<span v-else class="grid-toolbar__count">{{ countLineText(props.progress.total, props.progress.decided, props.progress.shown) }}</span>
+			<CullProgress
+				v-if="props.view.pageView === 'cull'"
+				:decided="props.progress.decided"
+				:total="props.progress.total"
+				:shown="props.progress.shown"
+				:cut="props.progress.cut ?? false" />
+			<span v-else class="grid-toolbar__count">{{ countLineText(props.progress.total, props.progress.decided, props.progress.shown, props.progress.partial) }}</span>
 			<span class="grid-toolbar__spacer" />
 			<slot name="saveState" />
 			<NcButton

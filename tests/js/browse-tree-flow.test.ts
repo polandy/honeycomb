@@ -3,6 +3,7 @@
 // @vitest-environment happy-dom
 import type { BrowsePosition } from '../../src/logic/browse-position.ts'
 import type { PageView } from '../../src/logic/browse-preset.ts'
+import type { FolderNode } from '../../src/logic/folder-hierarchy.ts'
 import type { FolderRow } from '../../src/logic/folder-row.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 
@@ -27,6 +28,7 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 	const opened: FolderSet[] = []
 	const announce = vi.fn()
 	const showFolders = vi.fn()
+	const sectioned: FolderNode[] = []
 	const ready = ref(true)
 	const toast = vi.fn()
 	const focusOf = vi.fn((_path: string): number | null => null)
@@ -53,8 +55,14 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 		pictures: () => PICTURES,
 		reveal,
 		openLoupeAt,
+		folderMode: () => ({ kind: 'same-folder' }),
+		openSections: (node) => {
+			sectioned.push(node)
+			folderSet.value = { paths: [node.path], subfolders: true }
+			return Promise.resolve(true)
+		},
 	})
-	return { tree, folderSet, pageView, opened, announce, showFolders, ready, toast, focusOf, reveal, openLoupeAt }
+	return { tree, folderSet, pageView, opened, announce, showFolders, ready, toast, focusOf, reveal, openLoupeAt, sectioned }
 }
 
 describe('useBrowseTree', () => {
@@ -277,6 +285,23 @@ describe('useBrowseTree', () => {
 		tree.closeDrawer()
 		expect(tree.drawerOpen.value).toBe(false)
 		expect(opened).toHaveLength(1)
+	})
+
+	// spec: BROWSE-005.10
+	it('opens a subtree over the picture limit by section, and one within it or without subfolders whole', async () => {
+		const { tree, opened, sectioned, pageView } = flow([row({ fileId: 1, path: '/Photos/A', photos: 15_000 }), row({ fileId: 2, path: '/Photos/B', photos: 5_001 })])
+		pageView.value = 'browse'
+
+		tree.select('/Photos/A')
+		await nextTick()
+		tree.setIncludeSubfolders(true)
+		await nextTick()
+		tree.select('/Photos')
+		await nextTick()
+
+		expect(opened).toEqual([{ paths: ['/Photos/A'], subfolders: false }, { paths: ['/Photos/A'], subfolders: true }])
+		expect(sectioned.map((node) => node.path)).toEqual(['/Photos'])
+		expect(pageView.value).toBe('browse')
 	})
 })
 

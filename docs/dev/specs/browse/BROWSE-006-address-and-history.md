@@ -121,6 +121,12 @@ Back and Forward walk the folders and searches the person went through.
 - **When** the user culls `Elsewhere`, a folder outside it, and reloads with the loupe open
 - **Then** the hash is the `#cull=` address, and the reload opens `Elsewhere` and the loupe again
 
+### BROWSE-006.13 – A navigation entry leaves the address alone
+
+- **Given** the Browse position `Photos/Trip` with its subfolders, a subtree that opens at once (BROWSE-005)
+- **When** the user chooses *Browse* in the navigation
+- **Then** the subtree stays open: the entry writes no `#` of its own that would read as leaving it
+
 ## Out of scope
 
 - Which position the navigation entry reopens: BROWSE-004.
@@ -133,3 +139,4 @@ Back and Forward walk the folders and searches the person went through.
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The path is the full path, without a `root` parameter; one-folder culls take this address; Back focuses the folder's last focused photo of the visit. |
 | 2026-12-08 | A folder outside the library roots keeps the cull address (BROWSE-006.12). |
+| 2026-12-08 | A navigation entry leaves the address alone (BROWSE-006.13). |
