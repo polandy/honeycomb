@@ -30,10 +30,10 @@ export interface LocationRestore {
 }
 
 /** The address of the cull as it stands. */
-export const locatedHash = (cull: LocatedCull) => pageHash(cull.hidden?.() === true ? null : cull.folderSet(), cull.pageView(), cull.shownFileId())
+const locatedHash = (cull: LocatedCull) => pageHash(cull.hidden?.() === true ? null : cull.folderSet(), cull.pageView(), cull.shownFileId())
 
 /** Writes the hash: a new history entry when another folder of *Browse* opens, else in place (BROWSE-006). */
-export function writeAddress(api: HistoryApi, hash: string) {
+function writeAddress(api: HistoryApi, hash: string) {
 	if (addsHistoryEntry(api.read(), hash)) {
 		api.push(hash)
 	} else {

@@ -103,6 +103,3 @@ export function useBrowsePosition(options: BrowsePositionOptions) {
 		},
 	}
 }
-
-/** The Browse position as the app wires it. */
-export type BrowsePositionFlow = ReturnType<typeof useBrowsePosition>
