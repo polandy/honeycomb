@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-07
+- Amended by: [0089](0089-restore-after-delete-rejected.md) (rule 8)
 
 ## Context
 
