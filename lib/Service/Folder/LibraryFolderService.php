@@ -16,9 +16,8 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
 use OCA\Honeycomb\Domain\Store\FolderSummaryStore;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
-use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
-use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
 use OCA\Honeycomb\Service\Listing\RawHeaderBackfill;
 use OCA\Honeycomb\Service\Stats\StatsDay;
@@ -32,12 +31,11 @@ final class LibraryFolderService {
 	public const int SCAN_BATCH = 50;
 	/** The largest and the default page of the list. */
 	public const int MAX_LIMIT = 200;
-	private const string OWN_MOUNT = '';
 	private const string NUMBER = '/^\d+$/';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
-		private UserFolderResolver $folders,
+		private LibraryRoot $roots,
 		private LibraryFiles $files,
 		private FolderSummaryStore $summaries,
 		private FolderDoneStore $done,
@@ -55,7 +53,7 @@ final class LibraryFolderService {
 	 * @throws FolderNotReadableException when the user may not read the root
 	 */
 	public function scan(IUser $user, string $root): array {
-		$folders = $this->files->folders($this->root($user, $root));
+		$folders = $this->files->folders($this->roots->own($user, $root));
 		$summaries = $this->summaries->find(array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $folders));
 		$stale = array_values(array_filter($folders, static fn (LibraryFolder $folder): bool => !self::isFresh($folder, $summaries)));
 		usort($stale, static fn (LibraryFolder $a, LibraryFolder $b): int => strcmp($a->path, $b->path));
@@ -78,8 +76,8 @@ final class LibraryFolderService {
 		if ($pageSize < 1 || $pageSize > self::MAX_LIMIT) {
 			throw InvalidRequestException::because(Reason::BadValue, 'limit must be from 1 to ' . self::MAX_LIMIT);
 		}
-		$rootPath = self::rootPath($root);
-		$folders = $this->files->folders($this->root($user, $root));
+		$rootPath = LibraryRoot::path($root);
+		$folders = $this->files->folders($this->roots->own($user, $root));
 		$summaries = $this->summaries->find(array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $folders));
 		$fresh = count(array_filter($folders, static fn (LibraryFolder $folder): bool => self::isFresh($folder, $summaries)));
 		$listed = array_values(array_filter($folders, static fn (LibraryFolder $folder): bool => $folder->fileId > $afterId && ($summaries[$folder->fileId]->photos ?? 0) > 0));
@@ -102,7 +100,7 @@ final class LibraryFolderService {
 	 * @throws FolderNotReadableException
 	 */
 	public function checkRoot(IUser $user, string $root): void {
-		$this->root($user, $root);
+		$this->roots->own($user, $root);
 	}
 
 	/**
@@ -151,28 +149,6 @@ final class LibraryFolderService {
 			'permissions' => $folder->permissions,
 			'done' => $done === null ? null : ['by' => $done->userId, 'at' => $done->doneAt, 'photos' => $done->photos],
 		];
-	}
-
-	/**
-	 * The root folder, rechecked: a folder of the user's own storage.
-	 * @throws InvalidRequestException
-	 * @throws FolderNotReadableException
-	 */
-	private function root(IUser $user, string $root): Folder {
-		try {
-			$folder = $this->folders->folder($user, self::rootPath($root));
-		} catch (FolderNotFoundException) {
-			throw InvalidRequestException::because(Reason::BadPath, 'root must be a folder of your own files');
-		}
-		if ($folder->getMountPoint()->getMountType() !== self::OWN_MOUNT) {
-			throw InvalidRequestException::because(Reason::BadPath, 'root must be a folder of your own files');
-		}
-		return $folder;
-	}
-
-	/** The root as `/Photos`, `/` for the user folder. */
-	private static function rootPath(string $root): string {
-		return '/' . trim($root, '/');
 	}
 
 	/** @param array<int, FolderSummary> $summaries */

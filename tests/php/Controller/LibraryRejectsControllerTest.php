@@ -12,8 +12,8 @@ use OCA\Honeycomb\Controller\LibraryRejectsController;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\LibraryFolder;
+use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
-use OCA\Honeycomb\Service\Folder\LibraryRoot;
 use OCA\Honeycomb\Service\Trash\RejectsListing;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
@@ -67,6 +67,7 @@ final class LibraryRejectsControllerTest extends TestCase {
 
 	// spec: DELETE-005.4
 	public function testTheRootIsTheDefaultFolder(): void {
+		/** @var array{folders: list<array{path: string}>} $body */
 		$body = json_decode($this->controller()->rejects('/Photos')->render(), true);
 
 		$this->assertSame(['/Photos/Trip'], array_column($body['folders'], 'path'));
