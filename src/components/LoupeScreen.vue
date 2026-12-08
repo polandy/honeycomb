@@ -7,17 +7,23 @@ import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
+import type { LoupeFolderEnd } from '../loupe/photo-loupe-props.ts'
 
-import { useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 
-const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, saves, tagEntry, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, saves, tagEntry, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
 const { shown } = loupe
+/** The open folder's end with its decided count, for the end card (LOUPE-001.37). */
+const folderEnd = computed<LoupeFolderEnd | null>(() => {
+	const end = folderTree?.end.value ?? null
+	return end && { ...end, ...cull.progress.value }
+})
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 
 /** Reads the shown picture's sidecars first (XMP-003.55). */
@@ -69,7 +75,9 @@ defineExpose({ loupe: photoLoupe })
 		:settings="settings"
 		:preset="cull.preset.value"
 		:imageUrl="imageUrl"
+		:folderEnd="folderEnd"
 		@update:index="loupe.page"
+		@nextFolder="folderTree?.step(1)"
 		@updateSettings="updateSettings"
 		@decide="decideShown"
 		@toast="toast($event.message, $event.action)"

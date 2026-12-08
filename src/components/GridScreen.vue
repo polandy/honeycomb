@@ -14,6 +14,7 @@ import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
 import GridDoneBand from './GridDoneBand.vue'
+import GridEndRow from './GridEndRow.vue'
 import GridNotices from './GridNotices.vue'
 import GridToolbar from './GridToolbar.vue'
 import PhotoGrid from './PhotoGrid.vue'
@@ -241,6 +242,9 @@ defineExpose({ grid, filterBar })
 			@scroll="resume.dismiss"
 			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
+			<template v-if="folderTree?.end.value?.next" #end>
+				<GridEndRow :folder="folderTree.end.value.folder" :next="folderTree.end.value.next" @next="folderTree.step(1)" />
+			</template>
 		</PhotoGrid>
 		<CullEmptyState
 			v-else

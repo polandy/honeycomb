@@ -10,6 +10,7 @@ import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ActionBar from './ActionBar.vue'
 import GestureGuide from './GestureGuide.vue'
+import LoupeEndCard from './LoupeEndCard.vue'
 import LoupeFilmstrip from './LoupeFilmstrip.vue'
 import LoupeInfo from './LoupeInfo.vue'
 import LoupeNavButtons from './LoupeNavButtons.vue'
@@ -54,6 +55,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	counter: null,
 	fileKinds: true,
 	preset: () => VIEW_PRESETS.cull,
+	folderEnd: null,
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
@@ -104,19 +106,36 @@ const sourcesAt = (index: number) => loupeSources(imageMember(props.pictures[ind
 watch(() => props.index, (index) => prefetcher.prefetchAround(index, props.pictures.length, sourcesAt), { immediate: true })
 watch(seriesHint.shown, (shown) => shown && overlays.wake())
 
+/** Whether the end card shows over the last photo (LOUPE-001.37). */
+const endShown = ref(false)
+// The folder's name, not the object: its counts update while the card shows.
+watch([() => props.index, () => props.pictures, () => props.folderEnd?.folder], () => void (endShown.value = false))
+
 /** Shows the picture at `index` if there is one. */
 function go(index: number) {
+	endShown.value = false
 	if (index >= 0 && index < props.pictures.length && index !== props.index) {
 		emit('update:index', index)
+	}
+}
+
+/** Pages forward; past the last photo shows the end card, and on it asks for the next folder (BROWSE-003). */
+function forward() {
+	if (props.index < props.pictures.length - 1 || props.folderEnd === null) {
+		go(props.index + 1)
+	} else if (!endShown.value) {
+		endShown.value = true
+	} else if (props.folderEnd.next !== null) {
+		emit('nextFolder')
 	}
 }
 
 /** The loupe's keys (`docs/dev/plan.md` Keyboard shortcuts); the app's dispatcher runs them. */
 const hotkeys: HotkeyHandlers = {
 	previous: () => go(props.index - 1),
-	next: () => go(props.index + 1),
+	next: forward,
 	up: () => go(props.index - 1),
-	down: () => go(props.index + 1),
+	down: forward,
 	first: () => go(0),
 	last: () => go(props.pictures.length - 1),
 	close: () => (seriesHint.shown.value ? seriesHint.dismiss() : emit('close')),
@@ -210,7 +229,7 @@ onMounted(() => {
 				:observeSize="props.observeSize"
 				:swipes="swipes"
 				:qualityOf="props.qualityOf"
-				@page="go(props.index + $event)"
+				@page="$event > 0 ? forward() : go(props.index + $event)"
 				@overlays="overlays.toggle"
 				@chromeFree="chromeFree = !chromeFree"
 				@swipe="decisions.swipe"
@@ -275,6 +294,11 @@ onMounted(() => {
 				<PickRestButton class="photo-loupe__pick-rest" secondary @pick="loupeSeries.pickRest" />
 			</template>
 		</ActionBar>
+		<LoupeEndCard
+			v-if="endShown && props.folderEnd !== null"
+			:end="props.folderEnd"
+			@next="emit('nextFolder')"
+			@grid="emit('close')" />
 		<GestureGuide v-if="mounted && !gestureGuideSeen" :swipes="swipes" @dismiss="dismissAndFocus(panels.dismissGestureGuide)" />
 	</div>
 </template>

@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { ref } from 'vue'
+import { fireAndLog } from '../shared/fire-and-log.ts'
+
+/** The log text when a confirmed folder switch fails. */
+const FOLDER_SET_NOT_SWITCHED = 'Could not open the switched folder set'
 
 /** The writes a folder switch sends first: the flush and the count of failed writes so far. */
 export interface SwitchWrites {
@@ -37,21 +41,22 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		ask(go, onStay, false)
 	}
 
-	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. */
-	async function switchFolder(go: () => void, onStay?: () => void) {
+	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. True once `go` settled, false when it asked or was overtaken. */
+	async function switchFolder(go: () => Promise<void>, onStay?: () => void): Promise<boolean> {
 		const switched = ++switches
 		if (pending() > 0) {
 			const before = writes.failures()
 			await writes.flush()
 			if (switched !== switches) {
-				return
+				return false
 			}
 			if (writes.failures() > before) {
-				ask(go, onStay, true)
-				return
+				ask(() => fireAndLog(go(), FOLDER_SET_NOT_SWITCHED), onStay, true)
+				return false
 			}
 		}
-		go()
+		await go()
+		return true
 	}
 
 	/** Ends the question and hands back what it held. */

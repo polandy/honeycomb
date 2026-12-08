@@ -21,7 +21,7 @@ const ROWS = [
 const PICTURES = [12, 300, 310].map((fileId) => ({ baseName: `IMG_${fileId}`, folder: '/Photos/2026/A', rendered: { fileId }, raw: null, sidecars: [], ambiguous: false }))
 
 /** The flow over /Photos with a cull that opens a set as soon as it is asked to, resetting the view to Cull. */
-function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/Photos'], stored: BrowsePosition | null = null) {
+function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/Photos'], stored: BrowsePosition | null = null, opens = true) {
 	const folderSet = shallowRef<FolderSet | null>(null)
 	const pageView = ref<PageView>('cull')
 	const opened: FolderSet[] = []
@@ -40,8 +40,9 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 		setPageView: (view) => (pageView.value = view),
 		openSet: async (set) => {
 			opened.push(set)
-			folderSet.value = set
-			pageView.value = 'cull'
+			folderSet.value = opens ? set : folderSet.value
+			pageView.value = opens ? 'cull' : pageView.value
+			return opens
 		},
 		announce,
 		showFolders,
@@ -292,5 +293,61 @@ describe('useBrowseTree', () => {
 		expect(opened.at(-1)).toEqual({ paths: ['/Photos/2026'], subfolders: false })
 		expect(pageView.value).toBe('browse')
 		expect(tree.search.open.value).toBe(false)
+	})
+})
+
+describe('useBrowseTree folder stepping', () => {
+	// spec: BROWSE-003.1, BROWSE-003.6
+	it('names the open folder and its next folder for the end card, and no next after the last', async () => {
+		const { tree } = flow()
+		expect(tree.end.value).toBeNull()
+
+		tree.select('/Photos/2026/A')
+		await nextTick()
+		expect(tree.end.value).toEqual({ folder: 'A', next: 'B' })
+
+		tree.select('/Photos/2026/B')
+		await nextTick()
+		expect(tree.end.value).toEqual({ folder: 'B', next: null })
+	})
+
+	// spec: BROWSE-003.5
+	it('opens the next and the previous folder in the view the page is in, and answers whether it opened one', async () => {
+		const { tree, opened, pageView } = flow()
+		pageView.value = 'browse'
+		tree.select('/Photos/2026/A')
+		await nextTick()
+
+		expect(await tree.step(1)).toBe(true)
+		await nextTick()
+		expect(await tree.step(-1)).toBe(true)
+		await nextTick()
+
+		expect(opened.slice(1)).toEqual([{ paths: ['/Photos/2026/B'], subfolders: false }, { paths: ['/Photos/2026/A'], subfolders: false }])
+		expect(pageView.value).toBe('browse')
+	})
+
+	// spec: BROWSE-003.8
+	it('answers that it opened nothing when the switch asked instead', async () => {
+		const { tree, opened, folderSet } = flow(ROWS, ['/Photos'], null, false)
+		folderSet.value = { paths: ['/Photos/2026/A'], subfolders: false }
+		await nextTick()
+
+		expect(await tree.step(1)).toBe(false)
+		expect(opened).toEqual([{ paths: ['/Photos/2026/B'], subfolders: false }])
+	})
+
+	// spec: BROWSE-003.6
+	it('opens nothing past the last folder, nor for a folder set the tree does not hold', async () => {
+		const { tree, opened, folderSet } = flow()
+		tree.select('/Photos/2026/B')
+		await nextTick()
+		expect(await tree.step(1)).toBe(false)
+
+		folderSet.value = { paths: ['/Photos/2025/A', '/Photos/2026/A'], subfolders: false }
+		await nextTick()
+		expect(tree.end.value).toBeNull()
+		expect(await tree.step(-1)).toBe(false)
+		expect(opened).toHaveLength(1)
 	})
 })

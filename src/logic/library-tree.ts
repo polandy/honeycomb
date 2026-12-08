@@ -71,3 +71,21 @@ export function firstFolder(tree: readonly FolderNode[]): string | null {
 	const first = treeTops(tree).flatMap(subtreeRows)[0]
 	return first?.path ?? null
 }
+
+/** Every folder of the tree, depth first. */
+function treeOrder(tree: readonly FolderNode[]): FolderNode[] {
+	const walk = (node: FolderNode): FolderNode[] => [node, ...node.children.flatMap(walk)]
+	return treeTops(tree).flatMap(walk)
+}
+
+/** The next (`1`) or previous (`-1`) folder with photos of its own in tree order, past the open folder's subtree when it includes its subfolders; null at an end or for a folder the tree does not hold (BROWSE-003). */
+export function neighbourFolder(tree: readonly FolderNode[], path: string, subfolders: boolean, direction: 1 | -1): string | null {
+	const order = treeOrder(tree)
+	const at = order.findIndex((node) => node.path === path)
+	if (at < 0) {
+		return null
+	}
+	const after = subfolders ? order.findIndex((node, index) => index > at && !node.path.startsWith(`${path}/`)) : at + 1
+	const candidates = direction === 1 ? order.slice(after < 0 ? order.length : after) : order.slice(0, at).reverse()
+	return candidates.find((node) => node.row !== null)?.path ?? null
+}
