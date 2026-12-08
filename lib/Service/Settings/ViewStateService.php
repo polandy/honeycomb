@@ -29,12 +29,16 @@ final class ViewStateService {
 	/** The key that holds the Immich filters per `<connectionId>/<albumId>` (IMMICH-005.24). */
 	public const string IMMICH_ALBUM_FILTERS_KEY = 'immich_album_filters';
 
+	/** The key that holds the Browse position: the folder, its subfolders and the focused photo (BROWSE-004). */
+	public const string BROWSE_POSITION_KEY = 'browse_position';
+
 	private const int FIRST_YEAR = 1970;
 	private const int LAST_YEAR = 9999;
 	private const int MAX_FILTERS_BYTES = 4096;
 	private const int MAX_CONNECTIONS = 50;
 	/** The albums whose filters are kept; the one saved longest ago goes first. */
 	private const int MAX_ALBUMS = 200;
+	private const int MAX_PATH_BYTES = 4096;
 
 	public function __construct(
 		private IUserConfig $config,
@@ -55,7 +59,7 @@ final class ViewStateService {
 		$state[self::YEAR_KEY] = $this->config->hasKey($user->getUID(), Application::APP_ID, self::YEAR_KEY)
 			? $this->config->getValueInt($user->getUID(), Application::APP_ID, self::YEAR_KEY)
 			: null;
-		foreach ([self::IMMICH_FILTERS_KEY, self::IMMICH_ALBUM_FILTERS_KEY] as $key) {
+		foreach ([self::IMMICH_FILTERS_KEY, self::IMMICH_ALBUM_FILTERS_KEY, self::BROWSE_POSITION_KEY] as $key) {
 			$state[$key] = $this->config->hasKey($user->getUID(), Application::APP_ID, $key)
 				// An object, so the filters of a numeric connection id do not answer as a JSON list.
 				? (object)$this->config->getValueArray($user->getUID(), Application::APP_ID, $key)
@@ -76,7 +80,7 @@ final class ViewStateService {
 		/** @var array<string, bool|int|array<string, array<mixed>>> $valid */
 		$valid = array_filter($viewState, fn (mixed $value, int|string $key): bool => $this->isValid($key, $value), ARRAY_FILTER_USE_BOTH);
 		if (count($valid) !== count($viewState)) {
-			throw InvalidRequestException::because(Reason::BadValue, 'viewState takes only ' . implode(', ', self::KEYS) . ', each a boolean, ' . self::YEAR_KEY . ', a year, ' . self::IMMICH_FILTERS_KEY . ', an object of filters per connection, and ' . self::IMMICH_ALBUM_FILTERS_KEY . ', an object of filters per connection and album');
+			throw InvalidRequestException::because(Reason::BadValue, 'viewState takes only ' . implode(', ', self::KEYS) . ', each a boolean, ' . self::YEAR_KEY . ', a year, ' . self::IMMICH_FILTERS_KEY . ', an object of filters per connection, ' . self::IMMICH_ALBUM_FILTERS_KEY . ', an object of filters per connection and album, and ' . self::BROWSE_POSITION_KEY . ', a folder path, subfolders and a file id');
 		}
 		$merged = null;
 		if (isset($valid[self::IMMICH_FILTERS_KEY])) {
@@ -96,6 +100,12 @@ final class ViewStateService {
 			$albums = $valid[self::IMMICH_ALBUM_FILTERS_KEY];
 			$this->config->setValueArray($user->getUID(), Application::APP_ID, self::IMMICH_ALBUM_FILTERS_KEY, $this->lastSaved($user, $albums));
 			unset($valid[self::IMMICH_ALBUM_FILTERS_KEY]);
+		}
+		if (isset($valid[self::BROWSE_POSITION_KEY])) {
+			/** @var array<string, mixed> $position */
+			$position = $valid[self::BROWSE_POSITION_KEY];
+			$this->config->setValueArray($user->getUID(), Application::APP_ID, self::BROWSE_POSITION_KEY, $position);
+			unset($valid[self::BROWSE_POSITION_KEY]);
 		}
 		foreach ($valid as $key => $value) {
 			if (is_array($value)) {
@@ -120,6 +130,9 @@ final class ViewStateService {
 		if ($key === self::IMMICH_ALBUM_FILTERS_KEY) {
 			return $this->isImmichFilters($value, true);
 		}
+		if ($key === self::BROWSE_POSITION_KEY) {
+			return $this->isBrowsePosition($value);
+		}
 		return in_array($key, self::KEYS, true) && is_bool($value);
 	}
 
@@ -131,6 +144,21 @@ final class ViewStateService {
 	private function lastSaved(IUser $user, array $albums): array {
 		$stored = array_diff_key($this->config->getValueArray($user->getUID(), Application::APP_ID, self::IMMICH_ALBUM_FILTERS_KEY), $albums);
 		return array_slice([...$stored, ...$albums], -self::MAX_ALBUMS, null, true);
+	}
+
+	/** Exactly a non-empty path of bounded size, a subfolders boolean and a positive file id or null. */
+	private function isBrowsePosition(mixed $value): bool {
+		if (!is_array($value)) {
+			return false;
+		}
+		$keys = array_keys($value);
+		sort($keys);
+		if ($keys !== ['fileId', 'path', 'subfolders']) {
+			return false;
+		}
+		return is_string($value['path']) && $value['path'] !== '' && strlen($value['path']) <= self::MAX_PATH_BYTES
+			&& is_bool($value['subfolders'])
+			&& ($value['fileId'] === null || (is_int($value['fileId']) && $value['fileId'] > 0));
 	}
 
 	/** A non-empty object of connection ids, or of `<connectionId>/<albumId>` keys, each holding an object of filters of bounded size; a numeric id decodes as an int key. */
