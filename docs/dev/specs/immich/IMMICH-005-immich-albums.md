@@ -210,7 +210,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **Given** an album whose assets are older than the current month
 - **When** the album opens
 - **Then** its time filter starts on *All phone uploads* instead of the current month, so the grid
-  is not empty, and the choice is kept per album with the view state (LOUPE-003.10)
+  is not empty, and the choice is kept per album under a view-state key of its own (LOUPE-003.10)
 
 ### IMMICH-005.25 – Deciding inside an album
 
@@ -396,3 +396,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-07 | Accepted by the owner; shared albums listed, partner shares not now; album rows in *Folders* get a small mockup before growth 3 |
 | 2026-12-07 | Growth 1: the listing and the counts take `albumId` (.22, .23), an album opens over its whole time (.24, its per-album storage with growth 2), a gone album is `unknown-album` (.42); the album list (.1-3, .5) moves to growth 2 |
 | 2026-12-07 | Growth 2: the album list and its summary route (.1-5, .8-11), the source list with *Library* first and the albums, *Shared* and *Complete* (.4, .29), an album opens as a cull with its filters kept per album (.21, .24), the empty album (.33) and *Back to the source list* (.42) |
+| 2026-12-08 | .24 names the album filters' own view-state key (#700) |

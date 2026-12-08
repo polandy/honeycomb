@@ -30,10 +30,11 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - Every tile carries the file kind chip at its top left: two fixed slots, `RAW` then the rendered
   file's (`JPG`, or `HEIC` for a HEIC, HEIF or HIF file). A present RAW is a dark slot, a present
   rendered file a white one, a missing member a grey struck-out slot, so a pair, a RAW only and a
-  JPEG only differ by pattern, all neutral. *Keep RAW* turns the RAW slot honey with a check. The
-  chip keeps the same colours in the light and the dark theme; a grid without any RAW shows no chip
-  (GRID-001.28). The real extensions (`JPG+CR3 pair`, `NEF only`) are the chip's tooltip and part of
-  the tile's accessible name. A picture with an ambiguous name shows `!`.
+  JPEG only differ by pattern, all neutral. *Keep RAW* turns the RAW slot honey with a check, in
+  Nextcloud's primary element colour; the other slots keep the same colours in the light and the
+  dark theme. A JPEG without a RAW counterpart shows no chip while the folder set holds no RAW at
+  all (GRID-001.28). The real extensions (`JPG+CR3 pair`, `NEF only`) are the chip's tooltip and
+  part of the tile's accessible name. A picture with an ambiguous name shows `!`.
 - Rating (once rated), colour label, flag and *Keep RAW* are always visible on a tile; an
   undecided tile shows none of them.
 - The tile size is stepless from 90 to 340 px, 160 px by default. Ctrl + wheel, a two-finger
@@ -372,4 +373,5 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-07 | GRID-001.32: a tile shows its place in a running trash run |
 | 2026-12-07 | The toolbar's *Mark done* and *Reopen* of the open folder (FOLDERS-008.15 to .22, #224) |
 | 2026-12-08 | GRID-001.4, .28, .33: the file kind chip replaces the pair badge on every tile (owner sign-off of `docs/dev/mockup/file-kind/`, variant B) |
+| 2026-12-08 | Owner-confirmed: no chip for a JPEG without a RAW counterpart in a folder set without any RAW; *Keep RAW* in the primary element colour |
 | 2026-12-08 | GRID-001.31: the warm-up holds one of the background requests, so the tiles load after a deep jump on desktop |
