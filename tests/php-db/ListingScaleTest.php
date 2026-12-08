@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Service\Folder\FolderService;
+use OCA\Honeycomb\Service\Search\SearchService;
 use OCA\Honeycomb\Service\Source\FolderPictureSource;
 use OCA\Honeycomb\Service\Xmp\XmpCacheService;
 use OCP\Files\File;
@@ -44,6 +45,10 @@ final class ListingScaleTest extends DbTestCase {
 	private const int XMP_SAVE_MIB = 110;
 	private const int XMP_LOOKUP_QUERIES = 75;
 	private const int XMP_LOOKUP_MIB = 49;
+	private const int SEARCH_FIRST_PAGE_QUERIES = 5;
+	private const int SEARCH_FIRST_PAGE_MIB = 3;
+	private const int SEARCH_WALK_QUERIES = 250;
+	private const int SEARCH_WALK_MIB = 2;
 
 	/** @var list<int> the file ids of the fixture, JPEG and RAW */
 	private static array $fileIds = [];
@@ -143,6 +148,37 @@ final class ListingScaleTest extends DbTestCase {
 		$found = $this->measured('XMP cache lookup', self::XMP_LOOKUP_QUERIES, self::XMP_LOOKUP_MIB, static fn (): array => $cache->lookup(self::user(), $fileIds));
 
 		$this->assertCount(self::PAIRS, $found);
+	}
+
+	// spec: SEARCH-004.13
+	public function testTheFirstSearchPageReadsOnePageOfRows(): void {
+		$search = Server::get(SearchService::class);
+
+		$page = $this->measured('search first page', self::SEARCH_FIRST_PAGE_QUERIES, self::SEARCH_FIRST_PAGE_MIB, static fn (): array => $search->page(self::user(), 'img', '', '', ''));
+
+		$this->assertSame(SearchService::PAGE_ROWS / 2, $page['scanned']);
+		$this->assertNotNull($page['nextCursor']);
+	}
+
+	// spec: SEARCH-004.3, SEARCH-004.13
+	public function testASearchThatMatchesNothingWalksEveryFileInPages(): void {
+		$search = Server::get(SearchService::class);
+
+		[$pages, $scanned] = $this->measured('search walk', self::SEARCH_WALK_QUERIES, self::SEARCH_WALK_MIB, static function () use ($search): array {
+			$pages = 0;
+			$scanned = 0;
+			$cursor = '';
+			do {
+				$page = $search->page(self::user(), 'zzzz', '', '', $cursor);
+				$pages++;
+				$scanned += $page['scanned'];
+				$cursor = (string)$page['nextCursor'];
+			} while ($cursor !== '');
+			return [$pages, $scanned];
+		});
+
+		$this->assertSame(self::PAIRS, $scanned);
+		$this->assertSame((int)ceil(2 * self::PAIRS / SearchService::PAGE_ROWS), $pages);
 	}
 
 	/**
