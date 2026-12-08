@@ -90,15 +90,20 @@ test('deletes the rejects of two folders, rescues one, stops mid-run and restore
 	const bodies: unknown[] = []
 	let release = (): void => {}
 	const released = new Promise<void>((resolve) => (release = resolve))
+	let threeHeld = (): void => {}
+	const allHeld = new Promise<void>((resolve) => (threeHeld = resolve))
 	await page.route('**/apps/honeycomb/api/v1/trash', async (route) => {
 		bodies.push(route.request().postDataJSON())
 		held.push(route)
+		if (held.length === 3) {
+			threeHeld()
+		}
 		await released
 		await route.continue()
 	})
 	await dialog.getByRole('button', { name: 'Move 8 files to trash' }).click()
 	await expect(dialog.getByText('Moving to the trash bin')).toBeVisible()
-	await expect.poll(() => held.length).toBe(3)
+	await allHeld
 	await dialog.getByRole('button', { name: 'Stop' }).click()
 	release()
 
