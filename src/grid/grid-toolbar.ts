@@ -43,6 +43,8 @@ export interface ToolbarProgress {
 	readonly shown: number | null
 	/** Whether the folder set was cut, so the numbers count the shown photos only. */
 	readonly cut?: boolean
+	/** Whether the shown count is a lower bound, as sections not listed are still to filter (BROWSE-005.7). */
+	readonly partial?: boolean
 }
 
 /** Selection mode and how many pictures it holds. */

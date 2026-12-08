@@ -163,3 +163,25 @@ through a `Proxy` around the listing and its file-id index (`counted.ts`), never
   leaves it alone.
 - Not guarded yet: the other per-decision passes over the pictures (progress, series), the
   Immich cull's decisions by asset, and rendering.
+
+## Large subtrees in Browse, measured 2026-12-08
+
+A Browse subtree with more than `PICTURE_CAP` photos and RAW and JPEG in the same folder lists
+section by section (BROWSE-005): the grid's height and the flag-chip counts come from the folder
+summaries, and each folder lists alone when the grid comes near it, at most two at a time.
+`tests/e2e/browse-large-subtree.spec.ts` measures it on a stubbed subtree of 60 folders of 800
+photos (48,000 in all), on the desktop (1280×800) and the phone (393×700).
+
+| Measure | Result | Limit in the test |
+|---|---|---|
+| Longest main-thread task from the click on the subtree until its first section is listed | No task over 50 ms (the Long Tasks threshold) on either device | 500 ms |
+| Folders listed after the open | `Day 01` and `Day 02`, nothing else | Only the first two |
+| Grid height before any section is listed | Every section's rows from its summary | Over 60 × 50 rows of tiles |
+| Flag-chip counts while sections list | `Unflagged 48,000` throughout, after scrolling and a failed section | Unchanged |
+
+- The 20,000 limit now applies to each folder, not to the subtree: a section lists its folder
+  alone, so a subtree of any size opens, and each folder keeps the limit.
+- A subtree listed whole would have answered the picture cap's notice for these 48,000 photos;
+  section by section, the first photos show after one folder's listing.
+- Not measured: a real library of this size (the listings are stubbed clones of one photo), and
+  the series and visual-hash work on a listed section, which `tests/js/scale/` does not cover.

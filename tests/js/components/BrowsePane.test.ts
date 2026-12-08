@@ -36,6 +36,8 @@ function mountPane(rows = [row({ fileId: 1, path: '/Photos/2026/A', photos: 120 
 		pictures: () => [],
 		reveal: () => Promise.resolve(),
 		openLoupeAt: () => {},
+		folderMode: () => ({ kind: 'same-folder' }),
+		openSections: () => Promise.resolve(true),
 	})
 	const opener = document.createElement('button')
 	document.body.append(opener)
