@@ -45,7 +45,6 @@
 	padding-inline-start: var(--honeycomb-toggle-gutter);
 }
 
-/* The drawer lies over the toggle, so its head needs no gutter. */
 /* The bottom sheet starts below the navigation toggle, so its head needs no room for it (BROWSE-001.7). */
 @media (max-width: 599px) {
 	.browse-tree--drawer .browse-tree__head {

@@ -4,7 +4,7 @@
 import type { FolderSet } from '../../../src/logic/folder-set.ts'
 
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, shallowRef } from 'vue'
 import BrowsePane from '../../../src/components/BrowsePane.vue'
 import { useBrowseTree } from '../../../src/browse/browse-tree-flow.ts'
@@ -51,6 +51,7 @@ async function openDrawer(flow: ReturnType<typeof mountPane>['flow']) {
 describe('BrowsePane drawer', () => {
 	afterEach(() => {
 		document.body.replaceChildren()
+		vi.unstubAllGlobals()
 	})
 
 	// spec: BROWSE-001.6, BROWSE-001.7
@@ -138,6 +139,30 @@ describe('BrowsePane drawer', () => {
 
 		expect(drawer(wrapper).exists()).toBe(false)
 		expect(flow.shown.value).toBe(true)
+		expect(opened).toEqual([])
+	})
+
+	// spec: BROWSE-001.6
+	it('closes when the page grows to 1,000 px, freeing the page and focusing the open folder beside the grid', async () => {
+		const wide = { matches: false, listeners: new Set<() => void>(), addEventListener(_type: string, listener: () => void) {
+			this.listeners.add(listener)
+		}, removeEventListener(_type: string, listener: () => void) {
+			this.listeners.delete(listener)
+		} }
+		vi.stubGlobal('matchMedia', () => wide)
+		const { wrapper, flow, opened } = mountPane()
+		await openDrawer(flow)
+
+		wide.matches = true
+		wide.listeners.forEach((listener) => listener())
+		await nextTick()
+		await nextTick()
+
+		expect(flow.drawerOpen.value).toBe(false)
+		expect(drawer(wrapper).exists()).toBe(false)
+		expect(wrapper.find('.browse-pane__main').attributes('inert')).toBeUndefined()
+		expect(document.documentElement.style.overflow).toBe('')
+		expect(document.activeElement).toBe(wrapper.find('.browse-tree:not(.browse-tree--drawer) [role="treeitem"][tabindex="0"]').element)
 		expect(opened).toEqual([])
 	})
 })
