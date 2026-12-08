@@ -153,7 +153,7 @@ and one paging loop.
 - **Then** the route answers `400` with `{"error": "request", "reason": "bad-value"}` or `"too-large"`,
   and nothing is logged
 
-### APP-004.17 – The search pages by the same cursor (gap)
+### APP-004.17 – The search pages by the same cursor
 
 - **Given** the search route (SEARCH-004)
 - **When** the client follows `nextCursor` and then sends a cursor it changed

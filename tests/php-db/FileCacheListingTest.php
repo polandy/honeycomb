@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\DbTests;
 
 use OCA\Honeycomb\Db\FileCacheListing;
+use OCA\Honeycomb\Db\FileCacheTree;
 use OCA\Honeycomb\Domain\ListedFile;
 use OCA\Honeycomb\Domain\Store\ListedFiles;
 use OCA\Honeycomb\Tests\Service\NodeListedFiles;
@@ -15,17 +16,17 @@ use OCP\Constants;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
-use OCP\Files\IRootFolder;
 use OCP\Files\Mount\IMountManager;
 use OCP\Files\Node;
 use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\Server;
 use OCP\Share\IManager as IShareManager;
-use OCP\Share\IShare;
 
 /** The listed files of a folder read from Nextcloud's file cache, against the node API they replace (ADR 0083). */
 final class FileCacheListingTest extends DbTestCase {
+	use UserFiles;
+
 	private const string USER = 'honeycomb-listing';
 	private const string PASSWORD = 'honeycomb-listing-Passw0rd-long!';
 
@@ -58,66 +59,7 @@ final class FileCacheListingTest extends DbTestCase {
 	}
 
 	private function reader(): FileCacheListing {
-		return new FileCacheListing($this->db, Server::get(IMimeTypeLoader::class), Server::get(IMountManager::class), Server::get(IShareManager::class));
-	}
-
-	private function home(string $uid): Folder {
-		return Server::get(IRootFolder::class)->getUserFolder($uid);
-	}
-
-	/**
-	 * Creates the files at `$paths` in the user's files, with their folders.
-	 * @param list<string> $paths
-	 */
-	private function files(string $uid, array $paths): Folder {
-		$home = $this->home($uid);
-		foreach ($paths as $path) {
-			$this->folderAt($home, dirname($path))->newFile(basename($path), 'x');
-		}
-		return $home;
-	}
-
-	private function folderAt(Folder $home, string $path): Folder {
-		$folder = $home;
-		foreach (array_filter(explode('/', $path), static fn (string $name): bool => $name !== '' && $name !== '.') as $name) {
-			$next = $folder->nodeExists($name) ? $folder->get($name) : $folder->newFolder($name);
-			assert($next instanceof Folder);
-			$folder = $next;
-		}
-		return $folder;
-	}
-
-	/**
-	 * Creates `$count` empty JPEGs in each of `$folders` below `$parent` straight on disk and scans them in, faster than one node each.
-	 * @param list<string> $folders
-	 */
-	private function bulk(Folder $parent, array $folders, int $count): void {
-		foreach ($folders as $name) {
-			$folder = $this->folderAt($parent, $name);
-			$local = (string)$folder->getStorage()->getLocalFile($folder->getInternalPath());
-			for ($n = 0; $n < $count; $n++) {
-				touch(sprintf('%s/IMG_%04d.jpg', $local, $n));
-			}
-		}
-		$parent->getStorage()->getScanner()->scan($parent->getInternalPath());
-	}
-
-	/**
-	 * Shares the other user's `$node` with the user at `$permissions` and moves its mount to `$target` in the user's files.
-	 * @param int<0, 31> $permissions
-	 * @psalm-suppress UndefinedClass the server's own class, which the OCP stubs leave out
-	 */
-	private function share(Node $node, int $permissions, string $target): void {
-		$shares = Server::get(IShareManager::class);
-		$share = $shares->newShare();
-		$share->setNode($node)->setShareType(IShare::TYPE_USER)->setSharedWith($this->uid)
-			->setSharedBy($this->otherUid)->setShareOwner($this->otherUid)->setPermissions($permissions);
-		$shares->createShare($share);
-		// The user's mounts were set up before the share existed.
-		\OC_Util::tearDownFS();
-		\OC_Util::setupFS($this->uid);
-		$home = $this->home($this->uid);
-		$home->get($node->getName())->move($home->getPath() . $target);
+		return new FileCacheListing(new FileCacheTree($this->db, Server::get(IMimeTypeLoader::class), Server::get(IMountManager::class), Server::get(IShareManager::class)));
 	}
 
 	/**
