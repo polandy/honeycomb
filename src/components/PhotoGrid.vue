@@ -329,6 +329,7 @@ defineExpose({
 					</div>
 				</template>
 			</div>
+			<slot name="end" />
 		</div>
 		<TileInfo
 			v-if="info !== null"

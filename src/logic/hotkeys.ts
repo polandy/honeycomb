@@ -29,7 +29,7 @@ export type HotkeyCommand
 		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
 		| 'filter-bar' | 'filters-off' | 'filter-focus' | 'select-all' | 'select-none'
 		| 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'review-rejects' | 'compare' | 'pick-rest' | 'tag' | 'file-names'
-		| 'previous-series' | 'next-series'
+		| 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
 export type HotkeyAction
@@ -67,6 +67,8 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'arrows', group: 'views', caps: ['←', '→', '↑', '↓'] },
 	{ id: 'first-last', group: 'views', caps: ['Home', 'End'] },
 	{ id: 'series-jump', group: 'views', caps: ['Alt+←', 'Alt+→'] },
+	{ id: 'previous-folder', group: 'views', caps: ['Alt+↑'] },
+	{ id: 'next-folder', group: 'views', caps: ['Alt+↓'] },
 	{ id: 'open', group: 'views', caps: ['Enter'] },
 	{ id: 'grid', group: 'views', caps: ['G'] },
 	{ id: 'loupe', group: 'views', caps: ['E'] },
@@ -143,7 +145,7 @@ const COMMANDS: Readonly<Record<string, HotkeyCommand>> = {
 	t: 'tag',
 }
 const CTRL_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { a: 'select-all', d: 'select-none', l: 'filters-off', z: 'undo', '=': 'zoom-in', '+': 'zoom-in', '-': 'zoom-out', '/': 'shortcuts', Backspace: 'review-rejects' }
-const ALT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { ArrowLeft: 'previous-series', ArrowRight: 'next-series' }
+const ALT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { ArrowLeft: 'previous-series', ArrowRight: 'next-series', ArrowUp: 'previous-folder', ArrowDown: 'next-folder' }
 const VI_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { h: 'previous', l: 'next', j: 'down', k: 'up', '/': 'filter-focus' }
 
 const decide = (intent: HotkeyIntent, advance: boolean): HotkeyAction => ({ kind: 'decide', intent, advance })

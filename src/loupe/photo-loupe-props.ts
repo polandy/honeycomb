@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { QualityOf } from '../hashes/quality-of.ts'
 import type { ViewPreset } from '../logic/browse-preset.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
@@ -21,6 +22,12 @@ import type { ViewStateStore } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
+
+/** The open folder's end for the loupe's end card, with its decided count (LOUPE-001.37). */
+export interface LoupeFolderEnd extends FolderEnd {
+	readonly decided: number
+	readonly total: number
+}
 
 /** What the loupe is given. */
 export interface PhotoLoupeProps {
@@ -64,6 +71,8 @@ export interface PhotoLoupeProps {
 	toggleFullscreen?: (element: HTMLElement) => void
 	devicePixelRatio?: number
 	observeSize?: ObserveSize
+	/** The open folder's end; past the last photo it shows the end card, none stops there (LOUPE-001.37). */
+	folderEnd?: LoupeFolderEnd | null
 }
 
 /** What the loupe emits. */
@@ -79,5 +88,7 @@ export type PhotoLoupeEmits = {
 	compareSeries: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
 	/** Picks the shown picture and rejects the rest of its series (LOUPE-002.15). */
 	pickRest: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
+	/** Opens the next folder from the end card (BROWSE-003). */
+	nextFolder: []
 	close: []
 }
