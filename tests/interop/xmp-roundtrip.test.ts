@@ -72,7 +72,7 @@ function original(fixture: string): string {
 	return file
 }
 
-/** Each tool, how it reads a sidecar, and how it prints `xmp:MetadataDate` at `CANONICAL_TIME`. */
+/** Each tool, how it reads a sidecar, and how it prints `xmp:MetadataDate` of a new sidecar at `CANONICAL_TIME`. */
 const TOOLS: readonly (readonly [string, (file: string) => ToolReading, string])[] = [
 	['ExifTool', exiftool, '2026:11:08 14:03:12+01:00'],
 	['Exiv2', exiv2, '2026-11-08T14:03:12+01:00'],
@@ -120,7 +120,6 @@ describe.each(TOOLS)('%s reads what honeycomb writes', (_tool, read, metadataDat
 
 		expect(fields(file)).toEqual({
 			'Xmp.xmp.Rating': '3',
-			'Xmp.xmp.MetadataDate': metadataDate,
 			...REJECTED,
 			'Xmp.digiKam.ColorLabel': '5',
 			'Xmp.xmp.Label': 'Blue',
@@ -134,7 +133,6 @@ describe.each(TOOLS)('%s reads what honeycomb writes', (_tool, read, metadataDat
 
 		expect(fields(file)).toEqual({
 			'Xmp.xmp.Rating': '4',
-			'Xmp.xmp.MetadataDate': metadataDate,
 			'Xmp.digiKam.PickLabel': '2',
 			'Xmp.digiKam.ColorLabel': '6',
 			'Xmp.xmp.Label': 'Purple',
@@ -147,7 +145,6 @@ describe.each(TOOLS)('%s reads what honeycomb writes', (_tool, read, metadataDat
 
 		expect(fields(file)).toEqual({
 			'Xmp.xmp.Rating': '0',
-			'Xmp.xmp.MetadataDate': metadataDate,
 			...REJECTED,
 			'Xmp.digiKam.ColorLabel': '4',
 			'Xmp.darktable.colorlabels': '2',
@@ -162,8 +159,6 @@ describe.each(TOOLS)('%s reads what honeycomb writes', (_tool, read, metadataDat
 
 		expect(fields(file)).toEqual({
 			'Xmp.xmp.Rating': '4',
-			'Xmp.xmp.MetadataDate': metadataDate,
-			'Xmp.digiKam.ColorLabel': '3',
 			'Xmp.xmp.Label': 'Yellow',
 			'Xmp.lr.hierarchicalSubject': 'Places|Lisbon',
 			'Xmp.dc.subject': 'Lisbon',
