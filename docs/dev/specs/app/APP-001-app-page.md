@@ -50,6 +50,8 @@ total with a bar, a detail, *Pause* or *Resume*, *Stop*, *Open*, and *Dismiss* o
 finished or stopped job stays until dismissed. On a phone the rows show in the drawer itself, and
 the navigation toggle has a dot while a job runs. A job runs in the browser: leaving honeycomb
 stops it, and the next open shows it as stopped with an offer to resume (SERIES-004.35).
+*Statistics* is a page of its own, so going there leaves honeycomb in this sense and ends a running
+job the same way. A job's folder choice is kept in browser storage, not on the server.
 
 Every route that writes is limited to 600 requests a minute per user, the visual hash save to
 300 (SERIES-003.23); Nextcloud answers a request beyond the limit `429` without running it
@@ -390,3 +392,4 @@ stays the same.
 | 2026-12-06 | An unexpected error is shown once as a toast, on every page (APP-001.31; arch review H18) |
 | 2026-12-07 | Background jobs in the navigation (APP-001.32–.34, #231) |
 | 2026-12-07 | Unexpected errors are reported to the server log (APP-001.35–.37, ADR 0087, arch review H42) |
+| 2026-12-08 | Going to *Statistics* ends a running job; the folder choice lives in browser storage (#665) |
