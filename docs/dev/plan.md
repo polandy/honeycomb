@@ -428,6 +428,7 @@ who has opened honeycomb (ADR 0045), and warmed when a folder is opened. Imagina
 | Prefetched next loupe image | < 100 ms |
 | First sharp image in a newly opened folder | < 500 ms |
 | Grid scroll at 2,000+ items | no jank |
+| Visible tiles after a jump into a large cull, desktop 1440 px | one render round per five tiles, plus one |
 
 `tests/e2e/loupe-budget.spec.ts` measures the first budget in e2e: it pages from a picture to a
 prefetched 24 MP neighbour, checks that no image request follows the key press and that the
@@ -449,6 +450,16 @@ folder.
 JPEGs from the top to the end in 40 steps and asserts its causes, that the rendered tiles stay
 below a tenth of the folder and that at most six image loads are in flight (GRID-001.25). It
 reports the frame times of the scroll and the peak of loads, and asserts no wall-clock limit.
+`tests/e2e/grid-jump-loads.spec.ts` measures the fourth budget on a desktop of 1440 px: a cull of
+20,000 listed photos whose hashes run, on a server that holds every warm-up request and renders
+every held image request at once in rounds. After jumps to 30, 60 and 95 % it serves rounds until
+the settled signal, every tile in the viewport showing its decoded preview, and asserts at most
+one round for the requests sent before the jump plus one per five visible tiles: the six image
+requests less the one the warm-up may hold (GRID-001.31). A round costs about one cold render of
+a second, so 30 to 36 tiles show in 7 to 9 s where no preview exists and at once where one does.
+Before the warm-up's share was one request, four long warm-up requests left the tiles two, and
+the same jump took 19 rounds for 36 tiles (the 0.7.0 acceptance run: 16 and 9 of 30 tiles after
+6 s at 30 and 60 %).
 
 **Measured on 2026-11-18** (local e2e container, Nextcloud 35, one host; 12 pairs of Fujifilm
 X-T2, 6000 × 4000 px, 9.4 MB JPEG and about 30 MB RAF each; the Series folder of the owner's real

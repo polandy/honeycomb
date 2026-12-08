@@ -14,12 +14,18 @@ export interface LoadQueue {
 	/** Queues the load of `url`; `settled` hears whether it loaded, before the next load starts. */
 	enqueue(url: string, priority: number, settled: (loaded: boolean) => void): QueuedLoad
 	/** Runs `task` in a slot once no load waits, behind every load and the earlier tasks; resolves or rejects with it. */
-	background<T>(task: () => Promise<T>): Promise<T>
+	background<T>(task: () => Promise<T>, options?: BackgroundOptions): Promise<T>
 }
 
-/** How many of the slots the background work may hold, and where a failing `settled` callback is reported. */
+/** Whether a background task holds its slot long, so it counts against the `long` share. */
+export interface BackgroundOptions {
+	readonly long?: boolean
+}
+
+/** How many of the slots the background work and its long tasks may hold, and where a failing `settled` callback is reported. */
 export interface LoadQueueOptions {
 	readonly background?: number
+	readonly long?: number
 	readonly onError?: (error: unknown) => void
 }
 
@@ -28,6 +34,7 @@ interface Entry {
 	readonly start: () => Promise<boolean>
 	readonly settled: (loaded: boolean) => void
 	readonly background: boolean
+	readonly long: boolean
 	priority: number
 	cancelled: boolean
 }
@@ -37,19 +44,20 @@ function rethrown(error: unknown): never {
 	throw error
 }
 
-/** A queue with at most `limit` loads and tasks in flight, at most `background` of them tasks, that starts the lowest priority, then the oldest. */
-export function createLoadQueue(load: (url: string) => Promise<void>, limit: number, { background = limit, onError = rethrown }: LoadQueueOptions = {}): LoadQueue {
+/** A queue with at most `limit` loads and tasks in flight, at most `background` of them tasks and `long` of those long, that starts the lowest priority, then the oldest. */
+export function createLoadQueue(load: (url: string) => Promise<void>, limit: number, { background = limit, long = background, onError = rethrown }: LoadQueueOptions = {}): LoadQueue {
 	const waiting: Entry[] = []
 	let running = 0
 	let runningBackground = 0
+	let runningLong = 0
 	let requested = 0
 
 	const before = (a: Entry, b: Entry) => a.priority < b.priority || (a.priority === b.priority && a.order < b.order)
 
-	/** Starts waiting loads while slots are free, background tasks only within their share. */
+	/** Starts waiting loads while slots are free, background and long tasks only within their share. */
 	function startNext(): void {
 		while (running < limit) {
-			const startable = waiting.filter((entry) => !entry.background || runningBackground < background)
+			const startable = waiting.filter((entry) => !entry.background || (runningBackground < background && (!entry.long || runningLong < long)))
 			if (startable.length === 0) {
 				return
 			}
@@ -63,9 +71,11 @@ export function createLoadQueue(load: (url: string) => Promise<void>, limit: num
 	async function run(entry: Entry): Promise<void> {
 		running++
 		runningBackground += entry.background ? 1 : 0
+		runningLong += entry.long ? 1 : 0
 		const loaded = await entry.start()
 		running--
 		runningBackground -= entry.background ? 1 : 0
+		runningLong -= entry.long ? 1 : 0
 		try {
 			if (!entry.cancelled) {
 				entry.settled(loaded)
@@ -76,8 +86,8 @@ export function createLoadQueue(load: (url: string) => Promise<void>, limit: num
 	}
 
 	/** Queues an entry and starts what the slots allow. */
-	function add(start: Entry['start'], priority: number, settled: Entry['settled'], isBackground: boolean): Entry {
-		const entry: Entry = { order: requested++, start, settled, background: isBackground, priority, cancelled: false }
+	function add(start: Entry['start'], priority: number, settled: Entry['settled'], isBackground: boolean, isLong = false): Entry {
+		const entry: Entry = { order: requested++, start, settled, background: isBackground, long: isLong, priority, cancelled: false }
 		waiting.push(entry)
 		startNext()
 		return entry
@@ -99,7 +109,7 @@ export function createLoadQueue(load: (url: string) => Promise<void>, limit: num
 				},
 			}
 		},
-		background(task) {
+		background(task, { long: isLong = false } = {}) {
 			return new Promise((resolve, reject) => {
 				add(() => task().then((value) => {
 					resolve(value)
@@ -107,7 +117,7 @@ export function createLoadQueue(load: (url: string) => Promise<void>, limit: num
 				}, (error: unknown) => {
 					reject(error)
 					return false
-				}), Number.POSITIVE_INFINITY, () => undefined, true)
+				}), Number.POSITIVE_INFINITY, () => undefined, true, isLong)
 			})
 		},
 	}

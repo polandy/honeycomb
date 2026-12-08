@@ -196,6 +196,7 @@ IMAGES-001.
 | 2026-12-04 | The info sheet sits above the filmstrip's series badges (.30; review 2026-12-02 U10) |
 | 2026-12-05 | The loupe is dark grey, the header holds a More menu, file names break at dots, Written to only where it differs (.31–.34; review 2026-12-02 D5) |
 | 2026-12-06 | LOUPE-001.35: a one-row header at 520 px or less, fullscreen and navigation in More (#201) |
+| 2026-12-08 | LOUPE-001.36: the file kind chip in the title row and a mini marker per filmstrip thumbnail |
 | 2026-11-12 | .20 a pinned filmstrip also keeps the title row above the photo (UX H5) |
 | 2026-11-12 | .13 the filmstrip shows what fits; .19 its Lightroom-like look, .20 pinned filmstrip and rating row |
 | 2026-11-13 | .24 the gesture guide orders keys and gestures by pointer type (UX M8) |
@@ -377,3 +378,14 @@ IMAGES-001.
 - **When** the title row shows
 - **Then** it takes one row with nothing leaving the viewport: *Fullscreen* and *Nextcloud
   navigation* move into the More menu as checkable entries and leave the row
+
+### LOUPE-001.36 – The file kind shows in the title row and the filmstrip
+
+- **Given** a folder set with a pair, a RAW only and a JPEG only, on a desktop and on a 412 px
+  phone, in the light and the dark theme
+- **When** the loupe shows each of them with the filmstrip open
+- **Then** the title row shows the file kind chip of the grid (GRID-001.4) right of the name, the
+  row stays one line on the phone (LOUPE-001.35), and each filmstrip thumbnail carries two small
+  squares in the chip's pattern: dark for a RAW, white for a rendered file, a dashed outline for a
+  missing member; a folder set without any RAW shows neither (GRID-001.28), and an Immich source
+  neither

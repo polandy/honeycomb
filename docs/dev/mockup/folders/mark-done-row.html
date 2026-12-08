@@ -1,0 +1,231 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – Mark done left of Cull</title>
+<link rel="icon" href="data:,">
+<style>
+.light{
+  --bg:#f6f5f1;--surface:#ffffff;--surface-2:#efede7;--hover:#f0f0ee;--text:#1d1c19;--muted:#5f5b53;--line:#d6d2c8;
+  --primary:#2f6fc9;--primary-text:#ffffff;--primary-soft:#e4eefb;--done:#1c6e39;--done-soft:#e2f2e5;
+  --picked:#2e8b3a;--undecided:#8a8a8a;--rejected:#c62828;--error:#b3261e;--focus:#1d4f9a;
+}
+.dark{
+  --bg:#171717;--surface:#1e1e1e;--surface-2:#2a2a2a;--hover:#262626;--text:#ececec;--muted:#adadad;--line:#3d3d3d;
+  --primary:#2f6fc9;--primary-text:#ffffff;--primary-soft:#172336;--done:#7ee2a8;--done-soft:#14301f;
+  --picked:#4caf50;--undecided:#6f6f6f;--rejected:#ef5350;--error:#ff8a80;--focus:#8ab4f8;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:13px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif}
+body.light,body.dark{background:var(--bg);color:var(--text)}
+h1{font-size:18px;margin:0 0 6px}h2{font-size:15px;margin:24px 0 8px}
+.note{max-width:1100px;margin:0 0 10px;color:var(--muted)}
+.rec{display:inline-block;padding:2px 8px;border-radius:10px;background:var(--done-soft);color:var(--done);font-weight:700;font-size:12px}
+.tabs{display:flex;gap:8px;margin:8px 0 16px;flex-wrap:wrap}
+.tabs button[aria-pressed="true"]{background:var(--primary);color:var(--primary-text);border-color:var(--primary)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.frames{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.frame{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+.frame>.cap{padding:4px 10px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--surface)}
+.desk{width:1040px;max-width:100%;height:600px}.phone{width:390px;height:760px}
+.scroll{flex:1;overflow:auto;padding:12px 16px 80px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.head .title{font-size:15px;font-weight:600}.grow{flex:1}.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:17px;background:var(--surface);font-weight:600;white-space:nowrap}
+.btn.primary{border-color:var(--primary);background:var(--primary);color:var(--primary-text)}
+.btn.quiet{border-color:transparent;background:transparent}
+.btn.quiet:hover{background:var(--hover)}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.icon{width:34px;padding:0;border-color:transparent;background:transparent}
+.phone .btn{min-height:44px;border-radius:22px}.phone .btn.icon{width:44px}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.spin{animation:none;border-right-color:currentColor;opacity:.6}}
+@keyframes s{to{transform:rotate(360deg)}}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) 120px auto;grid-template-areas:"cover head size actions" "cover meta size actions";gap:4px 12px;align-items:center;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.row.done{background:var(--hover)}
+.phone .row{grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"cover head size" "cover meta meta" "actions actions actions"}
+.cover{grid-area:cover;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:18px}
+.rhead{grid-area:head;min-width:0}.rhead b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.size{grid-area:size;text-align:right;font-weight:600}
+.meta{grid-area:meta;min-width:0}
+.bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--surface-2);margin:4px 0}
+.bar i{display:block}.bar .p{background:var(--picked)}.bar .u{background:var(--undecided)}.bar .r{background:var(--rejected)}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;background:var(--done-soft);color:var(--done);font-weight:600;font-size:12px;margin-right:4px}
+.badge.ro{background:var(--surface-2);color:var(--muted)}
+.actions{grid-area:actions;display:flex;justify-content:flex-end;align-items:center;gap:6px;min-width:232px}
+.phone .actions{min-width:0;margin-top:4px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.err{border-color:var(--error);color:var(--error)}
+.proto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;color:var(--muted)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;max-width:1100px}
+.cell{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.cell .lbl{font-size:11px;color:var(--muted);margin-bottom:8px}
+.cell .actions{min-width:0;justify-content:flex-start}
+table{border-collapse:collapse;max-width:1100px}td,th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body class="light">
+<h1>Mark done left of Cull</h1>
+<p class="note"><b>Approved 2026-12-08, variant A</b> (FOLDERS-008.1, .2, .23, .24). Variant B stays here as the alternative the owner did not take.</p>
+<p class="note">Owner request 2026-12-08: a <b>Mark done</b> button left of the <b>Cull</b> button. Today an open folder with undecided photos offers <i>Mark done</i> only in its ⋯ menu (FOLDERS-008.2); a complete folder shows it <i>in place of</i> Cull (FOLDERS-008.1). Both variants reuse the existing done status (ADR 0049, FOLDERS-006): same endpoint, same toast with <i>Undo</i> for 8 s, no dialog. Try it: press <b>Mark done</b>, <b>Undo</b> in the toast, switch the server to <i>slow</i> to see the busy state, or to <i>fails</i> for the error toast.</p>
+<div class="tabs" role="group" aria-label="Variant">
+  <button class="btn" data-variant="A" aria-pressed="true">Variant A – in every folder row <span class="rec">recommended</span></button>
+  <button class="btn" data-variant="B" aria-pressed="false">Variant B – in the level header</button>
+</div>
+<div class="proto" role="group" aria-label="Prototype controls">Prototype · server:
+  <button class="btn" data-server="ok" aria-pressed="true">answers</button>
+  <button class="btn" data-server="slow" aria-pressed="false">slow (busy until “Answer now”)</button>
+  <button class="btn" data-server="fail" aria-pressed="false">fails</button>
+  <button class="btn" data-act="answer">Answer now</button>
+  <button class="btn" data-act="reset">Reset</button>
+</div>
+<p class="note" id="variant-note"></p>
+<div class="frames">
+  <section class="frame desk light" data-frame="desk" aria-label="Desktop 1040, light"><div class="cap">Desktop · light</div></section>
+  <section class="frame phone light" data-frame="phone" aria-label="Phone 390, light"><div class="cap">Phone 390 · light</div></section>
+  <section class="frame desk dark" data-frame="desk" aria-label="Desktop 1040, dark"><div class="cap">Desktop · dark</div></section>
+  <section class="frame phone dark" data-frame="phone" aria-label="Phone 390, dark"><div class="cap">Phone 390 · dark</div></section>
+</div>
+
+<h2>States of the button (variant A)</h2>
+<div class="gallery" id="gallery"></div>
+
+<h2>Rules</h2>
+<table>
+  <tr><th>Topic</th><th>Variant A (recommended)</th><th>Variant B</th></tr>
+  <tr><td>Where</td><td>Every open, rateable row with undecided photos: <b>Mark done</b> (quiet) left of <b>Cull</b>. Complete row: Mark done alone, as today. Order is fixed: Mark done · Cull · ⋯</td><td>Level header: <b>Mark done</b> left of <b>Cull this folder</b>, for the opened folder; with <i>Include subfolders</i> on it reads <b>Mark all done</b>.</td></tr>
+  <tr><td>Emphasis</td><td>Never primary next to Cull; the row's lead stays Cull (FOLDERS-007.24). Primary only when the row is complete and holds the lead, as today.</td><td>Secondary; Cull this folder stays primary.</td></tr>
+  <tr><td>Nothing to mark</td><td>Hidden, not disabled: read-only (FOLDERS-008.5), done, no photos (no card).</td><td>Disabled with the reason as visible text below the title: Library root, read-only folder, no photos.</td></tr>
+  <tr><td>Done</td><td>Button goes; badge <i>Done · date</i>; <i>Cull new</i> once new photos arrive; <i>Reopen</i> stays in ⋯.</td><td>Button turns into <b>Reopen</b> (secondary).</td></tr>
+  <tr><td>Busy</td><td colspan="2">Disabled, spinner, label <i>Marking…</i>, <code>aria-busy</code>; Cull stays usable. No second write while busy.</td></tr>
+  <tr><td>Confirmation</td><td colspan="2">None (as FOLDERS-008). Toast <i>Marked ⟨folder⟩ done with 98 photos undecided · Undo</i> for 8 s; focus goes to the row's ⋯ (A) or stays on the button (B).</td></tr>
+  <tr><td>Undecided photos</td><td colspan="2">Visible in the row/header (“98 undecided”) and in the button's accessible description; never hover-only.</td></tr>
+  <tr><td>Keyboard</td><td colspan="2">No new shortcut: the list has none today, Tab reaches the button (order Mark done → Cull → ⋯), Enter/Space presses it. In the grid the toolbar's Mark done already exists.</td></tr>
+  <tr><td>Touch / AA</td><td colspan="2">44 px targets on the phone; text ≥ 4.5:1 in both themes; focus ring 2 px.</td></tr>
+</table>
+
+<script>
+const ROWS = [
+  { id: 1, name: '2026-11 Skitag', photos: 412, picked: 120, rejected: 194, undecided: 98, size: '9.1 GB', lead: true },
+  { id: 2, name: '2026-10 Herbst', photos: 180, picked: 20, rejected: 10, undecided: 150, size: '3.8 GB' },
+  { id: 3, name: '2026-09 Hochzeit', photos: 240, picked: 200, rejected: 40, undecided: 0, size: '5.6 GB' },
+  { id: 4, name: '2026-08 Sommer', photos: 312, picked: 290, rejected: 20, undecided: 2, size: '6.5 GB', done: '2026-11-30', added: 12 },
+  { id: 5, name: 'Shared · Familie', photos: 64, picked: 0, rejected: 0, undecided: 64, size: '1.2 GB', readOnly: true },
+]
+const LEVEL = { name: '2026', photos: 1144, undecided: 250 }
+const S = { variant: 'A', server: 'ok', done: {}, busy: null, toast: null, levelDone: false }
+let toastTimer = null
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const pct = (n, of) => (of ? (100 * n / of).toFixed(1) : 0)
+const isDone = (r) => !!(S.done[r.id] ?? r.done) || (S.variant === 'B' && S.levelDone && !r.readOnly)
+
+function markBtn(r, phone, lead) {
+  if (r.readOnly || isDone(r)) return ''
+  const busy = S.busy === r.id
+  const complete = r.undecided === 0
+  const cls = complete && lead ? 'btn primary' : complete ? 'btn' : 'btn quiet'
+  const desc = complete ? '' : ` aria-description="${r.undecided} photos are still undecided"`
+  return `<button class="${cls}" data-mark="${r.id}"${busy ? ' disabled aria-busy="true"' : ''} aria-label="Mark done: ${esc(r.name)}"${desc}>${busy ? '<span class="spin" aria-hidden="true"></span>Marking…' : '✓ Mark done'}</button>`
+}
+function rowActions(r, phone) {
+  const lead = r.lead
+  let html = ''
+  if (S.variant === 'A') html += markBtn(r, phone, lead)
+  else if (!isDone(r) && !r.readOnly && r.undecided === 0) html += markBtn(r, phone, lead)
+  if (!isDone(r) && !r.readOnly && r.undecided > 0) html += `<button class="btn${lead ? ' primary' : ''}" aria-label="Cull ${esc(r.name)}">Cull</button>`
+  if (isDone(r) && r.added) html += `<button class="btn" aria-label="Cull new in ${esc(r.name)}">Cull new</button>`
+  return html + `<button class="btn icon" aria-label="More for ${esc(r.name)}">⋯</button>`
+}
+function row(r, phone) {
+  const done = isDone(r)
+  const date = typeof (S.done[r.id] ?? r.done) === 'string' ? (S.done[r.id] ?? r.done) : '2026-12-08'
+  const state = r.readOnly ? '<span class="badge ro">Read-only</span><span class="muted">shared with you</span>'
+    : done ? `${r.added ? `<span class="badge">${r.added} new</span>` : ''}<span class="badge">✓ Done · ${date}</span>`
+    : r.undecided === 0 ? '<span class="muted">Complete · not marked done</span>'
+    : `<span class="muted">${Math.round(100 * r.undecided / r.photos)} % undecided</span>`
+  return `<article class="row${done ? ' done' : ''}" aria-label="${esc(r.name)}">
+    <div class="cover" aria-hidden="true">${done ? '✓' : '▭'}</div>
+    <div class="rhead"><b>${esc(r.name)}</b><span class="muted">${r.photos} photos${!done && r.undecided ? ` · ${r.undecided} undecided` : ''}</span></div>
+    <div class="size">${r.size}</div>
+    <div class="meta"><div class="bar" role="img" aria-label="${r.picked} picked, ${r.undecided} undecided, ${r.rejected} rejected"><i class="p" style="width:${pct(r.picked, r.photos)}%"></i><i class="u" style="width:${pct(r.undecided, r.photos)}%"></i><i class="r" style="width:${pct(r.rejected, r.photos)}%"></i></div>${state}</div>
+    <div class="actions">${rowActions(r, phone)}</div></article>`
+}
+function header(phone) {
+  if (S.variant === 'A') {
+    return `<div class="head"><span>↑</span><span class="title">${LEVEL.name}</span><span class="muted">5 folders · 26.3 GB</span><span class="grow"></span><button class="btn primary">Cull this folder</button></div>`
+  }
+  const busy = S.busy === 'level'
+  const mark = S.levelDone
+    ? '<button class="btn" data-act="reopenLevel">Reopen</button>'
+    : `<button class="btn" data-mark="level"${busy ? ' disabled aria-busy="true"' : ''} aria-description="${LEVEL.undecided} photos are still undecided">${busy ? '<span class="spin" aria-hidden="true"></span>Marking…' : '✓ Mark all done'}</button>`
+  return `<div class="head"><span>↑</span><span class="title">${LEVEL.name}</span>${S.levelDone ? '<span class="badge">✓ Done · 2026-12-08</span>' : ''}<span class="muted">5 folders · ${LEVEL.undecided} undecided</span><span class="grow"></span>${mark}<button class="btn primary">Cull this folder</button>
+    <div style="flex-basis:100%" class="muted">Include subfolders: on · Mark all done marks this folder and its 4 subfolders. At <i>Library</i> the button is disabled: “Open a folder to mark it done.”</div></div>`
+}
+function render(frame) {
+  const phone = frame.dataset.frame === 'phone'
+  const cap = frame.querySelector('.cap').outerHTML
+  const toast = S.toast ? `<div class="toast${S.toast.err ? ' err' : ''}" role="status">${esc(S.toast.text)}${S.toast.undo ? '<button class="btn" data-act="undo">Undo</button>' : ''}</div>` : ''
+  frame.innerHTML = `${cap}${header(phone)}<div class="scroll">${ROWS.map((r) => row(r, phone)).join('')}</div>${toast}`
+}
+function gallery() {
+  const base = { name: '2026-11 Skitag', photos: 412, undecided: 98 }
+  const cells = [
+    ['Not done, photos undecided (quiet; lead row keeps Cull primary)', `<button class="btn quiet">✓ Mark done</button><button class="btn primary">Cull</button><button class="btn icon">⋯</button>`],
+    ['Not done, complete (as today: in place of Cull)', `<button class="btn primary">✓ Mark done</button><button class="btn icon">⋯</button>`],
+    ['Busy (write in flight)', `<button class="btn quiet" disabled aria-busy="true"><span class="spin" aria-hidden="true"></span>Marking…</button><button class="btn primary">Cull</button><button class="btn icon">⋯</button>`],
+    ['Done (badge; Reopen in ⋯)', `<span class="badge">✓ Done · 2026-12-08</span><button class="btn icon">⋯</button>`],
+    ['Done with new photos', `<span class="badge">12 new</span><button class="btn">Cull new</button><button class="btn icon">⋯</button>`],
+    ['Undo (toast, 8 s)', `<span>Marked 2026-11 Skitag done with 98 photos undecided</span><button class="btn">Undo</button>`],
+    ['Failed write (row unchanged)', `<span style="color:var(--error)">Could not mark 2026-11 Skitag done.</span>`],
+    ['Nothing to mark (A: hidden, read-only row)', `<span class="badge ro">Read-only</span><button class="btn icon">⋯</button>`],
+    ['Nothing to mark (B: disabled in the header)', `<button class="btn" disabled>✓ Mark done</button><button class="btn primary" disabled>Cull this folder</button>`],
+  ]
+  document.getElementById('gallery').innerHTML = ['light', 'dark'].map((theme) => cells.map(([lbl, html]) => `<div class="cell ${theme}" style="background:var(--surface);color:var(--text)"><div class="lbl">${lbl} · ${theme}</div><div class="actions">${html}</div></div>`).join('')).join('')
+}
+const NOTES = {
+  A: 'Variant A: every open row offers Mark done left of Cull. One tap instead of ⋯ → Mark done; the slot stays at the same place whether the folder is complete or not.',
+  B: 'Variant B: one Mark done (Mark all done with subfolders) left of Cull this folder, for the opened level. Rows stay as today.',
+}
+function draw() {
+  document.querySelectorAll('[data-frame]').forEach(render)
+  document.getElementById('variant-note').textContent = NOTES[S.variant]
+}
+function showToast(t) {
+  S.toast = t; clearTimeout(toastTimer)
+  if (t && t.undo) toastTimer = setTimeout(() => { S.toast = null; draw() }, 8000)
+}
+let pending = null
+function finish(target) {
+  S.busy = null
+  if (S.server === 'fail') { showToast({ text: target === 'level' ? 'Could not mark 2026 done.' : `Could not mark ${ROWS.find((r) => r.id === target).name} done.`, err: true }); return }
+  if (target === 'level') { S.levelDone = true; showToast({ text: `Marked 2026 and 4 subfolders done with ${LEVEL.undecided} photos undecided`, undo: 'level' }); return }
+  const r = ROWS.find((x) => x.id === target)
+  S.done[target] = '2026-12-08'
+  showToast({ text: r.undecided ? `Marked ${r.name} done with ${r.undecided} photos undecided` : `Marked ${r.name} done`, undo: target })
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.dataset.variant) { S.variant = b.dataset.variant; document.querySelectorAll('[data-variant]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))) }
+  if (b.dataset.server) { S.server = b.dataset.server; document.querySelectorAll('[data-server]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))) }
+  const mark = b.dataset.mark
+  if (mark !== undefined && S.busy === null) {
+    const target = mark === 'level' ? 'level' : Number(mark)
+    S.busy = target; S.toast = null
+    if (S.server === 'slow') pending = target
+    else { draw(); setTimeout(() => { finish(target); draw() }, 400); return }
+  }
+  const act = b.dataset.act
+  if (act === 'answer' && pending !== null) { finish(pending); pending = null }
+  if (act === 'undo' && S.toast) { const u = S.toast.undo; if (u === 'level') S.levelDone = false; else delete S.done[u]; S.toast = null }
+  if (act === 'reopenLevel') { S.levelDone = false; showToast({ text: 'Reopened 2026' }) }
+  if (act === 'reset') { Object.assign(S, { done: {}, busy: null, toast: null, levelDone: false }); pending = null }
+  draw()
+})
+gallery(); draw()
+</script>
+</body>
+</html>

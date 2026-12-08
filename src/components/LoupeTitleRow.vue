@@ -4,10 +4,12 @@
 -->
 <script setup lang="ts">
 import type { LoupeCounter } from '../logic/immich-paging.ts'
+import type { FileKind } from '../logic/pair-badge.ts'
 
 import { computed, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import FileKindChip from './FileKindChip.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import SeriesHint from './SeriesHint.vue'
 import { useFullscreenState } from '../shared/fullscreen.ts'
@@ -40,7 +42,9 @@ const props = withDefaults(defineProps<{
 	unsaved?: boolean
 	/** Whether the shown picture's image is the preview embedded in its RAW (LOUPE-001.28). */
 	embeddedPreview?: boolean
-}>(), { counter: null, movable: true, series: null, seriesHint: false, unsaved: false, embeddedPreview: false })
+	/** The shown picture's file kind next to its name; null where the loupe shows none (LOUPE-001.36). */
+	kind?: FileKind | null
+}>(), { counter: null, movable: true, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null })
 
 const emit = defineEmits<{
 	close: []
@@ -91,6 +95,11 @@ const SERIES_MARK = '⧉'
 		<h2 class="loupe-title-row__name">
 			{{ props.name }}
 		</h2>
+		<FileKindChip
+			v-if="props.kind !== null"
+			class="loupe-title-row__kind"
+			labelled
+			:kind="props.kind" />
 		<span
 			v-if="props.unsaved"
 			class="loupe-title-row__unsaved"
@@ -246,6 +255,12 @@ const SERIES_MARK = '⧉'
 	font-size: inherit;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* The chip keeps its fixed width; the name gives way first. A light ring sets its dark slot off the dark loupe. */
+.loupe-title-row__kind {
+	flex-shrink: 0;
+	box-shadow: 0 0 0 1px var(--file-kind-paper);
 }
 
 /* A phone: the name takes what the buttons leave, so the row stays one line (LOUPE-001.35). */

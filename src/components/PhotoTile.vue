@@ -14,6 +14,7 @@ import type { TileBadges } from './tile-badges.ts'
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
+import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
 import ShakeHint from './ShakeHint.vue'
 import StarRating from './StarRating.vue'
@@ -24,10 +25,11 @@ import { seriesBadge, seriesLabelParts } from '../grid/tile-series.ts'
 import { isDecided, UNDECIDED } from '../logic/decision.ts'
 import { GRID_TIERS, imageMember, loadPriority, sharpTier, smallSource, tierSource } from '../logic/image-tiers.ts'
 import { nameParts } from '../logic/name-bar.ts'
-import { pairBadge } from '../logic/pair-badge.ts'
+import { fileKind } from '../logic/pair-badge.ts'
 import { pictureShakeRisk } from '../logic/shake-risk.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
+import { fileKindWords } from './file-kind-words.ts'
 
 const props = withDefaults(defineProps<{
 	picture: Picture<SourceEntry>
@@ -44,9 +46,9 @@ const props = withDefaults(defineProps<{
 	selected?: boolean
 	/** The picture's place in its series; null outside a series. */
 	series?: TileSeriesPlace | null
-	/** A source's pills and label in place of the pair badge; null for a pair or a single (IMMICH-002.37). */
+	/** A source's pills and label in place of the file kind chip; null for a pair or a single (IMMICH-002.37). */
 	badges?: TileBadges | null
-	/** Whether any picture of the grid has a RAW; without one a rendered-only tile has no badge (GRID-001.28). */
+	/** Whether any picture of the grid has a RAW; without one a rendered-only tile has no file kind chip (GRID-001.28). */
 	rawInSet?: boolean
 	/** Whether the series is settled, so the compare no longer offers it (SERIES-002.10). */
 	seriesSettled?: boolean
@@ -113,27 +115,11 @@ const waiting = ref(true)
 /** Whether the small preview failed and the tile waits for a retry (GRID-001.23). */
 const failed = ref(false)
 
-/** The members as the label names them: both extensions of a pair, else the single's. */
-const members = computed(() => {
-	const shown = pairBadge(props.picture)
-	return shown.kind === 'pair'
-		? { name: shown.label, single: false }
-		: { name: t('honeycomb', '{extension} only', { extension: shown.extension }, undefined, PLAIN_TEXT), single: true }
-})
+/** Which members the picture has, as the chip shows them (GRID-001.4). */
+const kind = computed(() => fileKind(props.picture, props.decision.keepRaw))
 
-/** The tile's badge; a complete pair has none unless it keeps its RAW (GRID-001.4). */
-const badge = computed(() => {
-	if (props.badges !== null) {
-		return null
-	}
-	if (members.value.single) {
-		if (!props.rawInSet && pairBadge(props.picture).kind === 'rendered-only') {
-			return null
-		}
-		return { text: members.value.name, single: true, keepRaw: false }
-	}
-	return props.decision.keepRaw ? { text: `${members.value.name} ✓`, single: false, keepRaw: true } : null
-})
+/** Whether the tile shows its file kind chip; not in a set without any RAW (GRID-001.28). */
+const kindShown = computed(() => props.badges === null && (props.rawInSet || kind.value.raw.present))
 
 // The mark's glyph, a dot as in the mockup; its meaning is the title.
 const MARK = '●'
@@ -145,7 +131,7 @@ const decisionLabel = computed(() => {
 		rating > 0 ? n('honeycomb', '{count} star', '{count} stars', rating, { count: formatNumber(rating) }) : null,
 		colourLabel === null ? null : t('honeycomb', 'Colour label: {name}', { name: colourLabelName(colourLabel) }, undefined, PLAIN_TEXT),
 		FLAG_NAMES[flag](),
-		badge.value?.keepRaw === true ? t('honeycomb', 'Keep RAW') : null,
+		kind.value.keepRaw ? t('honeycomb', 'Keep RAW') : null,
 	].filter((part) => part !== null)
 })
 
@@ -157,7 +143,7 @@ const seriesBadgeShown = computed(() => seriesBadge(props.series))
 
 const label = computed(() => [
 	props.picture.baseName,
-	...(props.badges !== null ? [props.badges.label] : members.value.single ? [members.value.name] : []),
+	...(props.badges !== null ? [props.badges.label] : [fileKindWords(kind.value)]),
 	...(props.picture.ambiguous ? [t('honeycomb', 'ambiguous name')] : []),
 	...seriesText.value,
 	...decisionLabel.value,
@@ -257,7 +243,7 @@ onBeforeUnmount(() => {
 				<span class="photo-tile__failed-name">{{ props.picture.baseName }}</span>
 			</span>
 			<TilePills v-if="props.badges !== null && props.badges.pills.length > 0" :pills="props.badges.pills" />
-			<span v-if="badge !== null" class="photo-tile__pair" :class="{ 'photo-tile__pair--single': badge.single, 'photo-tile__pair--keep-raw': badge.keepRaw }">{{ badge.text }}</span>
+			<FileKindChip v-if="kindShown" class="photo-tile__kind" :kind="kind" />
 			<span v-if="props.picture.ambiguous" class="photo-tile__ambiguous" aria-hidden="true">!</span>
 			<span
 				v-if="props.badges?.mark"

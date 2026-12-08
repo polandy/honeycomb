@@ -12,11 +12,13 @@ import type { ObserveSize } from '../shared/observe-size.ts'
 
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
+import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
 import SharpestMark from './SharpestMark.vue'
 import { isDecided, isRejected } from '../logic/decision.ts'
 import { FILMSTRIP_TAB, FILMSTRIP_THUMB, filmstripFrames, filmstripLayout, filmstripLeft } from '../logic/filmstrip.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
+import { fileKind } from '../logic/pair-badge.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
@@ -36,7 +38,9 @@ const props = withDefaults(defineProps<{
 	observeSize?: ObserveSize
 	/** Opens the compare on the series of the photo at that index, the frame's first; the frame's tab shows only with it (LOUPE-001.19). */
 	onCompareSeries?: (index: number) => void
-}>(), { observeSize: observeElementSize, sharpest: () => new Set() })
+	/** Whether each thumbnail carries the file kind's two squares (LOUPE-001.36). */
+	fileKinds?: boolean
+}>(), { observeSize: observeElementSize, sharpest: () => new Set(), fileKinds: false })
 
 const emit = defineEmits<{ select: [index: number], 'update:pinned': [pinned: boolean] }>()
 
@@ -97,6 +101,11 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 					:aria-current="item.index === props.index ? 'true' : undefined"
 					@click="emit('select', item.index)">
 					<img alt="" draggable="false" :src="smallSource(item.member, props.imageUrl)">
+					<FileKindChip
+						v-if="props.fileKinds"
+						mini
+						class="loupe-filmstrip__kind"
+						:kind="fileKind(item.picture, false)" />
 					<FlagMark v-if="isDecided(item)" class="loupe-filmstrip__flag" :flag="item.flag" />
 					<SharpestMark v-if="props.sharpest.has(item.picture)" compact class="loupe-filmstrip__sharpest" />
 				</button>
@@ -267,6 +276,14 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 	z-index: 2;
 	inset-block-end: 4px;
 	inset-inline-end: 4px;
+}
+
+/* Top left, as in the signed-off mockup. */
+.loupe-filmstrip__kind {
+	position: absolute;
+	z-index: 2;
+	inset-block-start: 2px;
+	inset-inline-start: 2px;
 }
 
 /* Bottom left, clear of the flag mark (mockup quality). */

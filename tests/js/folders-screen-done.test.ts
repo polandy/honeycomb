@@ -26,16 +26,20 @@ describe('FoldersScreen: the done status', () => {
 		document.body.replaceChildren()
 	})
 
-	// spec: FOLDERS-008.1
-	it('offers Mark done in the row of a complete folder only, in place of Cull', async () => {
+	// spec: FOLDERS-008.1, FOLDERS-008.2
+	it('offers Mark done in every open row, in place of Cull only for a complete folder', async () => {
 		const wrapper = mountScreen(fakeList([OPEN, COMPLETE]))
 
-		const marks = wrapper.findAll('.folder-row__mark-done')
-		expect(marks.map((each) => each.attributes('aria-label'))).toEqual([`${MARK}Mark done: Done soon`])
-		expect(row_(wrapper, 'Done soon').find('.folder-row__cull').exists()).toBe(false)
-		await marks[0]!.trigger('click')
+		await showSuggested(wrapper)
 
-		expect(wrapper.emitted('markDone')).toEqual([[COMPLETE]])
+		const marks = wrapper.findAll('.folder-row__mark-done')
+		expect(marks.map((each) => each.attributes('aria-label')).sort()).toEqual([`${MARK}Mark done: Done soon`, `${MARK}Mark done: Trip`])
+		expect(row_(wrapper, 'Done soon').find('.folder-row__cull').exists()).toBe(false)
+		expect(row_(wrapper, 'Trip').find('.folder-row__cull').exists()).toBe(true)
+		await row_(wrapper, 'Done soon').find('.folder-row__mark-done').trigger('click')
+		await row_(wrapper, 'Trip').find('.folder-row__mark-done').trigger('click')
+
+		expect(wrapper.emitted('markDone')).toEqual([[COMPLETE], [OPEN]])
 		expect(document.body.querySelector('[role="dialog"]')).toBeNull()
 		expect(untranslatedText(wrapper.element)).toEqual([])
 	})
@@ -52,6 +56,18 @@ describe('FoldersScreen: the done status', () => {
 
 		expect(wrapper.emitted('markDone')).toEqual([[OPEN]])
 		expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+	})
+
+	// spec: FOLDERS-008.23
+	it('shows the row being marked as busy, in All and in a sorted list', async () => {
+		const wrapper = mountScreen(fakeList([OPEN, COMPLETE]))
+		await wrapper.setProps({ marking: new Set([OPEN.fileId]) })
+
+		for (const [show, trip] of [[async () => undefined, '2019 / Trip'], [() => showSuggested(wrapper), 'Trip']] as const) {
+			await show()
+			expect(row_(wrapper, trip).find('.folder-row__mark-done').attributes('aria-busy')).toBe('true')
+			expect(row_(wrapper, 'Done soon').find('.folder-row__mark-done').attributes('aria-busy')).toBeUndefined()
+		}
 	})
 
 	// spec: FOLDERS-008.4
