@@ -48,7 +48,7 @@ test('takes at most two rows on a phone, with Review rejects and Compare series 
 	await expect(page.getByRole('button', { name: 'Compare series' })).toBeHidden()
 	await page.getByRole('button', { name: 'More', exact: true }).click()
 	await expect(page.getByRole('button', { name: 'Review rejects 0' })).toBeDisabled()
-	await expect(page.getByRole('button', { name: /^Compare series \d/ })).toBeVisible()
+	await expect(page.getByRole('button', { name: /^Compare series: \d/ })).toBeVisible()
 })
 
 /** Whether the counter text sits on one line, and the bar is no wider than its 80 px basis. */
@@ -85,7 +85,7 @@ test('keeps Review rejects and Compare series in the toolbar on a desktop, and R
 	await page.getByRole('button', { name: 'More', exact: true }).click()
 	await expect(page.getByRole('button', { name: 'Remove RAWs… 0' })).toBeVisible()
 	await expect(page.getByRole('button', { name: /^Review rejects 0/ })).toBeDisabled()
-	await expect(page.getByRole('button', { name: /^Compare series \d/ })).toBeHidden()
+	await expect(page.locator('.grid-more-menu').getByRole('button', { name: /^Compare series/ })).toBeHidden()
 })
 
 // spec: GRID-001.17
