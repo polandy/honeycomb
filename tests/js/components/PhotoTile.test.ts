@@ -252,7 +252,7 @@ describe('PhotoTile', () => {
 
 		expect(wrapper.find('.photo-tile__marks .photo-tile__tags').text()).toBe('2')
 		expect(wrapper.find('.photo-tile__tags svg').exists()).toBe(true)
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, 2 tags')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3 pair, 2 tags')
 		expect(mountTile(PAIR).find('.photo-tile__tags').exists()).toBe(false)
 		expect(mountTile(PAIR, { tags: 0 }).find('.photo-tile__marks').exists()).toBe(false)
 	})
@@ -262,11 +262,11 @@ describe('PhotoTile', () => {
 		const wrapper = mountTile(PAIR, { unsaved: true })
 
 		expect(wrapper.find('.photo-tile__marks .photo-tile__unsaved').exists()).toBe(true)
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, Not saved yet')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3 pair, Not saved yet')
 
 		await wrapper.setProps({ unsaved: false })
 		expect(wrapper.find('.photo-tile__marks').exists()).toBe(false)
-		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001')
+		expect(wrapper.attributes('aria-label')!.replaceAll(MARK, '')).toBe('IMG_0001, JPG+CR3 pair')
 	})
 })
 
