@@ -1,0 +1,396 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – delete rejected photos across folders</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--bg-nav:#f0f0f0;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--ok:#1f8a4c;--ok-soft:#dff3e6;--danger:#c62f2b;--danger-fill:#b3261e;--danger-soft:#fbe3e2;--warn-soft:#fff4d6;--focus:#1a62d6;--scrim:rgba(0,0,0,.45);--shadow:0 4px 18px rgba(0,0,0,.14);--outer:#d9d9d9;--nc:#0072b1;--hit:44px;--pick:#1f8a4c;--rej:#c62f2b;--und:#b5b5b5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--bg-nav:#1d1d1d;--card:#222;--card-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--ok:#6fbf73;--ok-soft:#1f3a24;--danger:#ef8a87;--danger-soft:#4a1f1f;--warn-soft:#3a3016;--shadow:0 4px 18px rgba(0,0,0,.5);--outer:#0e0e0e;--nc:#0a5f8f;--und:#6a6a6a}}
+:root[data-theme="dark"]{--bg:#161616;--bg-nav:#1d1d1d;--card:#222;--card-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--ok:#6fbf73;--ok-soft:#1f3a24;--danger:#ef8a87;--danger-soft:#4a1f1f;--warn-soft:#3a3016;--shadow:0 4px 18px rgba(0,0,0,.5);--outer:#0e0e0e;--nc:#0a5f8f;--und:#6a6a6a}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default;opacity:.5}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#mock{position:sticky;z-index:40;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock b{margin-right:4px}#mock span{color:var(--muted);margin-left:8px}
+#mock button{padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:none;min-height:32px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey)}
+#note{max-width:1180px;margin:10px auto 0;padding:0 12px;font-size:13px}
+#note b{color:var(--honey-text)}
+.q{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;border:1px dashed #b8860b;color:var(--honey-text);font-size:11px;font-weight:600;vertical-align:middle}
+.frame{position:relative;margin:12px auto 32px;background:var(--bg);border:1px solid #888;overflow:hidden;display:flex;flex-direction:column}
+.frame.phone{width:390px;height:800px;border-radius:28px;border:10px solid #1b1b1b}
+.frame.desk{width:min(1180px,calc(100% - 24px));height:780px;border-radius:8px}
+.nc{flex:none;height:44px;background:var(--nc);color:#fff;display:flex;align-items:center;gap:10px;padding:0 10px;font-weight:600}
+.nc .burger{width:var(--hit);height:var(--hit);border:0;background:none;color:#fff;display:none;align-items:center;justify-content:center}
+.phone .nc .burger{display:inline-flex}
+.nc i{width:22px;height:22px;background:var(--honey);display:inline-block;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.body{flex:1;min-height:0;display:flex;position:relative}
+.nav{flex:none;width:240px;background:var(--bg-nav);border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.phone .nav{position:absolute;inset:0 70px 0 0;z-index:6;box-shadow:var(--shadow);transform:translateX(-105%);transition:transform .2s}
+.phone .nav.open{transform:none}
+.navscrim{position:absolute;inset:0;z-index:5;background:var(--scrim);border:0;display:none}
+.phone .navscrim.on{display:block}
+.nav .it{min-height:var(--hit);display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:22px;border:0;background:none;text-align:left;width:100%}
+.nav .it.on{background:var(--honey-soft);font-weight:600}
+.nav .it .badge{margin-left:auto}
+.nav .grow{flex:1}
+.badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--card-2);border:1px solid var(--border);font-size:12px;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.main{flex:1;min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.page{padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.phone .page{padding:10px 12px}
+h1{margin:0;font-size:20px;font-weight:500}
+.tb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.tb small{color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:var(--hit);padding:0 14px;border-radius:22px;border:1px solid var(--border);background:var(--card);font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);font-weight:600}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.prog{display:grid;gap:8px}
+.prog .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.prog .big{font-size:20px}
+.bar{height:10px;border-radius:5px;background:var(--card-2);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .p{background:var(--pick)}.bar .r{background:var(--rej)}.bar .u{background:var(--und)}.bar .h{background:var(--honey)}
+.rejline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--danger-soft);margin-top:4px}
+.rejline .txt{flex:1;min-width:180px}
+.rejline .txt b{display:block}
+.rejline .txt small{color:var(--muted)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:10px 12px}
+.row .head b{display:block;font-weight:500}
+.row .head small,.row .meta{color:var(--muted);font-size:12px}
+.row .meta{grid-column:1/-1;display:grid;gap:4px}
+.row .rej{color:var(--danger);font-weight:600}
+.size{font-weight:700;font-variant-numeric:tabular-nums}
+.btn{min-height:var(--hit);padding:0 16px;border-radius:22px;border:1px solid var(--border);background:var(--card);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;justify-content:center}
+.btn.primary{background:var(--honey);border-color:var(--honey);color:var(--on-honey);font-weight:600}
+.btn.danger{background:var(--danger-fill);border-color:var(--danger-fill);color:#fff;font-weight:600}
+.btn.danger-o{border-color:var(--danger);color:var(--danger);background:var(--card);font-weight:600}
+.btn.quiet{border-color:transparent;background:none}
+.iconbtn{width:var(--hit);height:var(--hit);border-radius:22px;border:0;background:none;display:inline-flex;align-items:center;justify-content:center}
+.dlgwrap{position:absolute;inset:0;z-index:20;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:20px}
+.phone .dlgwrap{align-items:flex-end;padding:0}
+.dlg{background:var(--card);border-radius:16px;box-shadow:var(--shadow);width:min(560px,100%);max-height:100%;display:flex;flex-direction:column}
+.dlg.wide{width:min(860px,100%)}
+.phone .dlg{border-radius:16px 16px 0 0;max-height:94%}
+.dlg .h{display:flex;align-items:center;gap:8px;padding:12px 12px 6px 18px}
+.dlg h2{margin:0;font-size:18px;font-weight:500;flex:1}
+.dlg .bd{padding:4px 18px 12px;display:grid;gap:12px;overflow:auto}
+.dlg .ft{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--border)}
+.phone .dlg .ft{flex-direction:column-reverse}.phone .dlg .ft .btn{width:100%}
+.opt{display:grid;grid-template-columns:28px 1fr auto;gap:2px 8px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:12px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--honey);background:var(--honey-soft)}
+.opt input{width:20px;height:20px;margin:0;accent-color:var(--honey)}
+.opt small{grid-column:2/-1;color:var(--muted);font-size:12px}
+.opt .n{font-variant-numeric:tabular-nums;font-weight:600}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+legend{font-weight:600;margin-bottom:6px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--card-2);border-radius:10px;padding:8px 12px;min-width:90px}
+.stat b{display:block;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.note{display:flex;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px}
+.note.ok{background:var(--ok-soft)}.note.warn{background:var(--warn-soft)}.note.bad{background:var(--danger-soft)}
+.list{border:1px solid var(--border);border-radius:10px;max-height:170px;overflow:auto;font-size:13px}
+.list div{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-top:1px solid var(--border)}
+.list div:first-child{border-top:0}
+.list span:last-child{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.grp h3{margin:8px 0 6px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.grp h3 small{color:var(--muted);font-weight:400}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.phone .tiles{grid-template-columns:repeat(3,1fr)}
+.tile{position:relative;aspect-ratio:1;border:0;border-radius:8px;overflow:hidden;padding:0;color:#fff;text-align:left}
+.tile .nm{position:absolute;left:4px;top:4px;font-size:11px;background:rgba(0,0,0,.6);padding:1px 5px;border-radius:4px}
+.tile .rs{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;font-size:12px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#ffd27a}
+.tile.rescued{outline:3px solid var(--ok);outline-offset:-3px}
+.tile.rescued .rs{color:#b9f0c4}
+.progbar{height:12px;border-radius:6px;background:var(--card-2);overflow:hidden}
+.progbar i{display:block;height:100%;background:var(--honey);transition:width .25s}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 14px;border-radius:24px;background:#1b1b1b;color:#fff;box-shadow:var(--shadow);font-size:14px;max-width:calc(100% - 24px)}
+.toast button{min-height:var(--hit);padding:0 12px;border-radius:22px;border:0;background:none;color:var(--honey);font-weight:600}
+.locked{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.var{font-size:11px;font-weight:700;color:var(--honey-text);border:1px dashed #b8860b;border-radius:6px;padding:0 5px;margin-left:6px}
+</style>
+</head>
+<body>
+<nav id="mock" aria-label="Mockup controls"></nav>
+<p id="note"></p>
+<div id="root"></div>
+<script>
+'use strict'
+// ---------- data (invented) ----------
+const FOLDERS = [
+	{ path: 'Photos/2024/2024-07 Norway', photos: 2180, picked: 310, rejected: 412, pairs: 380, gb: 21.4, rejGb: 9.8, done: true },
+	{ path: 'Photos/2024/2024-10 Hike', photos: 640, picked: 80, rejected: 96, pairs: 90, gb: 7.2, rejGb: 2.1, done: false },
+	{ path: 'Photos/2023/2023-04 Easter', photos: 220, picked: 120, rejected: 100, pairs: 60, gb: 6.5, rejGb: 2.9, done: true },
+	{ path: 'Photos/2025/2025-09 Wedding Lena', photos: 1860, picked: 640, rejected: 360, pairs: 360, gb: 38.0, rejGb: 11.2, done: false, shared: 'Lena' },
+	{ path: 'Photos/2022/2022-12 Christmas', photos: 310, picked: 40, rejected: 18, pairs: 0, gb: 3.1, rejGb: 0.2, done: true, readOnly: true },
+	{ path: 'Archive/Analog/Scans 1998', photos: 420, picked: 0, rejected: 66, pairs: 0, gb: 12.6, rejGb: 1.9, done: false },
+	{ path: 'Photos/Phone uploads', photos: 3400, picked: 0, rejected: 0, pairs: 0, gb: 9.0, rejGb: 0, done: false },
+]
+const SIDE = 0.6 // share of rejected pictures with at least one .xmp sidecar
+const nf = (n) => n.toLocaleString('en-US')
+const gb = (n) => (n >= 1 ? n.toFixed(1) + ' GB' : Math.round(n * 1024) + ' MB')
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const name = (p) => p.split('/').pop()
+const parent = (p) => p.split('/').slice(0, -1).join('/')
+const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${{
+	trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+	lib: '<path d="M3 7h6l2 2h10v10H3z"/>', flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>', rej: '<path d="M5 21V4h11l-2 4 2 4H5"/><path d="M3 3l18 18"/>',
+	stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+	lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+	more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', back: '<path d="M15 6l-6 6 6 6"/>', restore: '<path d="M3 12a9 9 0 103-6.7L3 8M3 3v5h5"/>',
+}[n]}</svg>`
+
+// ---------- state ----------
+const fresh = () => ({ variant: 'A', device: innerWidth <= 520 ? 'phone' : 'desk', theme: 'auto', level: 'all', protect: false, fail: false, nav: false,
+	folders: FOLDERS.map((f) => ({ ...f })), flow: null, toast: null, view: 'library', trashed: null })
+let S = fresh()
+
+// ---------- scope ----------
+const inLevel = (f) => S.level === 'all' || f.path.startsWith(S.level + '/')
+const LEVELS = [['all', 'Library'], ['Photos', 'Photos'], ['Archive', 'Archive'], ['Photos/2024', 'Photos › 2024']]
+const levelName = () => LEVELS.find((l) => l[0] === S.level)[1]
+function scopeFolders(fl) {
+	const base = fl.scope === 'folder' ? S.folders.filter((f) => f.path === fl.folder) : fl.scope === 'level' ? S.folders.filter(inLevel) : S.folders
+	return base.filter((f) => f.rejected > 0)
+}
+function scopeSum(fl) {
+	const all = scopeFolders(fl)
+	const shared = all.filter((f) => f.shared), ro = all.filter((f) => f.readOnly)
+	const go = all.filter((f) => !f.readOnly && (fl.shared || !f.shared) && (!fl.onlyDone || f.done))
+	const notDone = all.filter((f) => !f.done && !f.readOnly && (fl.shared || !f.shared))
+	const rescued = fl.rescued || {}
+	const photos = go.reduce((s, f) => s + f.rejected - (rescued[f.path] || 0), 0)
+	const pairs = go.reduce((s, f) => s + Math.round(f.pairs * (f.rejected - (rescued[f.path] || 0)) / f.rejected), 0)
+	const sidecars = Math.round(photos * SIDE)
+	const bytes = go.reduce((s, f) => s + f.rejGb * (f.rejected - (rescued[f.path] || 0)) / f.rejected, 0)
+	return { all, go, shared, ro, notDone, photos, pairs, singles: photos - pairs, sidecars, files: photos + pairs + sidecars, bytes }
+}
+const totalRejected = () => S.folders.filter(inLevel).reduce((s, f) => s + f.rejected, 0)
+const totalRejGb = () => S.folders.filter(inLevel).reduce((s, f) => s + f.rejGb, 0)
+
+// ---------- screens ----------
+function nav() {
+	const rej = S.folders.reduce((s, f) => s + f.rejected, 0)
+	const it = (k, icon, label, extra = '') => `<button class="it ${S.view === k ? 'on' : ''}" data-act="view" data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${ic(icon)}<span>${label}</span>${extra}</button>`
+	return `<nav class="nav ${S.nav ? 'open' : ''}" aria-label="honeycomb navigation">${it('library', 'lib', 'Library')}
+		${S.variant === 'B' ? it('rejects', 'rej', 'Rejected', `<span class="badge" aria-label="${nf(rej)} rejected photos">${nf(rej)}</span>`) + '<span class="var">B</span>' : ''}
+		${it('stats', 'stats', 'Statistics')}<div class="grow"></div>${it('settings', 'set', 'Settings')}</nav><button class="navscrim ${S.nav ? 'on' : ''}" data-act="toggleNav" aria-label="Close navigation" tabindex="${S.nav ? 0 : -1}"></button>`
+}
+function protectLine() {
+	return `<div class="locked">${ic('lock')}<span>Your admin protects the originals: honeycomb does not delete or move photos here. Flags still save.</span></div>`
+}
+function rejectEntryA() {
+	const n = totalRejected()
+	if (S.protect) return protectLine()
+	if (!n) return `<div class="legend">No rejected photos in ${esc(levelName())}.</div>`
+	const folders = S.folders.filter(inLevel).filter((f) => f.rejected > 0).length
+	return `<div class="rejline"><div class="txt"><b>${nf(n)} rejected photos · ${gb(totalRejGb())}</b><small>in ${folders} folders of ${esc(levelName())}</small></div>
+		<button class="btn danger-o" data-act="start" data-scope="level">${ic('trash')}Delete rejected…</button><span class="var">A</span></div>`
+}
+function library() {
+	const fl = S.folders.filter(inLevel)
+	const photos = fl.reduce((s, f) => s + f.photos, 0), pk = fl.reduce((s, f) => s + f.picked, 0), rj = fl.reduce((s, f) => s + f.rejected, 0)
+	const pct = (x) => (photos ? (100 * x / photos).toFixed(1) : 0) + '%'
+	const rows = fl.map((f) => {
+		const u = f.photos - f.picked - f.rejected
+		return `<div class="card row"><div class="head"><b>${esc(name(f.path))}</b><small>${esc(parent(f.path))}${f.shared ? ' · shared by ' + esc(f.shared) : ''}${f.readOnly ? ' · Read-only' : ''}${f.done ? ' · Done' : ''}</small></div>
+			<span class="size">${gb(f.gb)}</span><button class="iconbtn" data-act="rowMenu" data-v="${esc(f.path)}" aria-label="More for ${esc(name(f.path))}">${ic('more')}</button>
+			<div class="meta"><div class="bar" aria-hidden="true"><i class="p" style="width:${100 * f.picked / f.photos}%"></i><i class="u" style="width:${100 * u / f.photos}%"></i><i class="r" style="width:${100 * f.rejected / f.photos}%"></i></div>
+			<span>${nf(f.photos)} photos · ${nf(u)} undecided${f.rejected ? ` · <span class="rej">${nf(f.rejected)} rejected</span>` : ''}</span></div></div>`
+	}).join('')
+	return `<div class="page"><div class="tb"><h1>${esc(levelName())}</h1><small>${fl.length} folders · ${gb(fl.reduce((s, f) => s + f.gb, 0))}</small></div>
+		<div class="chips" role="group" aria-label="Level">${LEVELS.map(([k, l]) => `<button class="chip" data-act="level" data-v="${k}" aria-pressed="${S.level === k}">${esc(l)}</button>`).join('')}</div>
+		<section class="card prog" aria-label="Library progress"><div class="hd"><span>${esc(levelName())}</span><span>${fl.length} folders · ${nf(photos)} photos</span></div>
+		<div class="big">${nf(photos - pk - rj)} of ${nf(photos)} photos open</div>
+		<div class="bar" aria-hidden="true"><i class="p" style="width:${pct(pk)}"></i><i class="u" style="width:${pct(photos - pk - rj)}"></i><i class="r" style="width:${pct(rj)}"></i></div>
+		<div class="legend"><span><i style="background:var(--pick)"></i>Picked ${nf(pk)}</span><span><i style="background:var(--und)"></i>Undecided ${nf(photos - pk - rj)}</span><span><i style="background:var(--rej)"></i>Rejected ${nf(rj)}</span></div>
+		${S.variant === 'A' ? rejectEntryA() : ''}</section>
+		<div class="rows">${rows}</div></div>`
+}
+function rejectsView() {
+	if (S.protect) return `<div class="page"><h1>Rejected</h1>${protectLine()}</div>`
+	const fl = S.folders.filter((f) => f.rejected > 0)
+	return `<div class="page"><div class="tb"><h1>Rejected <span class="var">B</span></h1><small>${nf(fl.reduce((s, f) => s + f.rejected, 0))} photos · ${gb(fl.reduce((s, f) => s + f.rejGb, 0))} in ${fl.length} folders</small>
+		<button class="btn danger" data-act="start" data-scope="all">${ic('trash')}Delete all rejected…</button></div>
+		<p class="legend">Every photo you rejected, in every folder of your library roots, newest folder first. Tap a photo to rescue it.</p>
+		${fl.map((f) => `<section class="grp"><h3><span>${esc(f.path)}</span><small>${nf(f.rejected)} · ${gb(f.rejGb)}</small></h3><div class="tiles">${tiles(f, 6, null)}</div></section>`).join('')}</div>`
+}
+function placeholder(text) { return `<div class="page"><h1>${text}</h1><p class="legend">Not part of this mockup.</p></div>` }
+
+function hue(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h }
+function tiles(f, n, fl) {
+	const out = []
+	for (let i = 0; i < Math.min(n, f.rejected); i++) {
+		const id = f.path + '#' + i, h = (hue(f.path) + i * 37) % 360
+		const res = fl && fl.rescuedIds && fl.rescuedIds[id]
+		out.push(`<button class="tile ${res ? 'rescued' : ''}" style="background:linear-gradient(160deg,hsl(${h} 45% 55%),hsl(${(h + 40) % 360} 40% 22%))" ${fl ? `data-act="rescue" data-v="${esc(id)}" data-f="${esc(f.path)}"` : ''} aria-pressed="${!!res}" aria-label="${res ? 'Rescued' : 'Rescue'} IMG_${4000 + i}"><span class="nm">IMG_${4000 + i}</span><span class="rs">${res ? 'Rescued · undecided' : 'Rescue'}</span></button>`)
+	}
+	return out.join('')
+}
+
+// ---------- flow dialogs ----------
+function dlg(title, body, foot, wide, closeAct = 'close') {
+	return `<div class="dlgwrap"><div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="h"><h2 id="dlgT">${title}</h2>${closeAct ? `<button class="iconbtn" data-act="${closeAct}" aria-label="Close">${ic('close')}</button>` : ''}</div><div class="bd">${body}</div><div class="ft">${foot}</div></div></div>`
+}
+function scopeDlg(fl) {
+	const opts = []
+	const row = (v, label, sub, n) => `<label class="opt"><input type="radio" name="scope" value="${v}" ${fl.scope === v ? 'checked' : ''} data-chg="scope"><span>${label}</span><span class="n">${nf(n)}</span><small>${sub}</small></label>`
+	const cnt = (scope) => scopeSum({ ...fl, scope }).photos
+	if (fl.folder) opts.push(row('folder', 'Only ' + esc(name(fl.folder)), 'This folder, without subfolders', cnt('folder')))
+	if (S.level !== 'all') opts.push(row('level', esc(levelName()) + ' and subfolders', 'The level the list shows', cnt('level')))
+	opts.push(row('all', 'Whole library', 'Every folder below your library roots (Photos, Archive)', cnt('all')))
+	const s = scopeSum(fl)
+	return dlg('Delete rejected photos', `<p style="margin:0">Choose where. Next you see every rejected photo and can rescue some before anything moves.</p>
+		<fieldset><legend>Where</legend>${opts.join('')}</fieldset>
+		<fieldset><legend>Also</legend>
+		${s.shared.length ? `<label class="opt"><input type="checkbox" ${fl.shared ? 'checked' : ''} data-chg="shared"><span>Include folders shared with you</span><span class="n">${nf(s.shared.reduce((a, f) => a + f.rejected, 0))}</span><small>${s.shared.map((f) => esc(name(f.path)) + ', shared by ' + esc(f.shared)).join('; ')}. Their owner loses the photos too.</small></label>` : ''}
+		<label class="opt"><input type="checkbox" ${fl.onlyDone ? 'checked' : ''} data-chg="onlyDone"><span>Only folders marked done</span><span class="n">${nf(s.notDone.reduce((a, f) => a + f.rejected, 0))} stay</span><small>Rejects in folders you are still culling stay.</small></label></fieldset>
+		${s.ro.length ? `<div class="note warn">${ic('info')}<span>${s.ro.length} read-only folder (${esc(s.ro.map((f) => name(f.path)).join(', '))}) is skipped: you may not delete there.</span></div>` : ''}`,
+		`<button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="toReview" ${s.photos ? '' : 'disabled'}>Review ${nf(s.photos)} rejects</button>`)
+}
+function reviewDlg(fl) {
+	const s = scopeSum(fl)
+	return dlg('Review rejects', `<p style="margin:0">Tap a photo to rescue it; it becomes undecided again. Showing the first photos of each folder.</p>
+		<div class="stats"><div class="stat"><b>${nf(s.photos)}</b><span>photos</span></div><div class="stat"><b>${s.go.length}</b><span>folders</span></div><div class="stat"><b>${gb(s.bytes)}</b><span>to free</span></div></div>
+		${s.go.map((f) => `<section class="grp"><h3><span>${esc(f.path)}</span><small>${nf(f.rejected - ((fl.rescued || {})[f.path] || 0))} · ${gb(f.rejGb)}</small></h3><div class="tiles">${tiles(f, S.device === 'phone' ? 3 : 6, fl)}</div></section>`).join('')}`,
+		`<button class="btn" data-act="toScope">${ic('back')}Back</button><button class="btn" data-act="close">Cancel</button><button class="btn danger" data-act="toSummary" ${s.photos ? '' : 'disabled'}>${ic('trash')}Continue: delete ${nf(s.photos)}</button>`, true)
+}
+function summaryDlg(fl) {
+	const s = scopeSum(fl)
+	const skipped = [...(fl.shared ? [] : s.shared.map((f) => [f.path, 'shared with you, not chosen'])), ...s.ro.map((f) => [f.path, 'read-only']), ...(fl.onlyDone ? s.notDone.map((f) => [f.path, 'not marked done']) : [])]
+	return dlg(`Delete ${nf(s.photos)} rejected photos`, `<div class="stats"><div class="stat"><b>${nf(s.photos)}</b><span>photos</span></div><div class="stat"><b>${nf(s.files)}</b><span>files</span></div><div class="stat"><b>${gb(s.bytes)}</b><span>freed later</span></div></div>
+		<p style="margin:0">${nf(s.pairs)} pairs (JPEG + RAW) · ${nf(s.singles)} singles · ${nf(s.sidecars)} XMP sidecars. Every photo goes with all of its files.</p>
+		<div class="list" role="list" aria-label="Folders">${s.go.map((f) => `<div role="listitem"><span>${esc(f.path)}</span><span>${nf(f.rejected - ((fl.rescued || {})[f.path] || 0))} photos · ${gb(f.rejGb)}</span></div>`).join('')}</div>
+		${skipped.length ? `<div class="note warn">${ic('info')}<span>Not touched: ${skipped.map(([p, r]) => `${esc(name(p))} (${r})`).join(', ')}.</span></div>` : ''}
+		<div class="note ok">${ic('trash')}<span>Files move to the Nextcloud trash bin and can be restored from there until it empties itself after its retention time, or sooner when space runs short. Only photos still rejected when you confirm are moved. Keep a backup.</span></div>`,
+		`<button class="btn" data-act="toReview">${ic('back')}Back to review</button><button class="btn" data-act="close">Cancel</button><button class="btn danger" data-act="run">${ic('trash')}Move ${nf(s.files)} files to trash</button>`, true)
+}
+function progressDlg(fl) {
+	const s = scopeSum(fl), done = Math.min(fl.done, s.photos), pct = s.photos ? 100 * done / s.photos : 100
+	const cur = s.go[Math.min(s.go.length - 1, Math.floor(pct / 100 * s.go.length))]
+	return dlg('Moving to the trash bin', `<div class="progbar" role="progressbar" aria-valuemin="0" aria-valuemax="${s.photos}" aria-valuenow="${done}" aria-label="Photos moved"><i style="width:${pct}%"></i></div>
+		<p style="margin:0" aria-live="polite">${nf(done)} of ${nf(s.photos)} photos · ${esc(cur ? name(cur.path) : '')}</p>
+		<p class="legend" style="margin:0">Stop finishes the running step; what is moved stays in the trash bin.</p>`,
+		`<button class="btn" data-act="stop">Stop</button>`, false, null)
+}
+function resultDlg(fl) {
+	const r = fl.result
+	return dlg(r.failed ? 'Deleted with problems' : 'Rejected photos deleted', `<div class="stats"><div class="stat"><b>${nf(r.moved)}</b><span>photos moved</span></div><div class="stat"><b>${nf(r.files)}</b><span>files</span></div><div class="stat"><b>${gb(r.bytes)}</b><span>in the trash bin</span></div></div>
+		${r.stopped ? `<div class="note warn">${ic('info')}<span>Stopped. ${nf(r.left)} rejected photos were not moved; they stay rejected.</span></div>` : ''}
+		${r.skipped ? `<div class="note warn">${ic('info')}<span>${nf(r.skipped)} photos stayed: no longer rejected (decided on another device) or changed since the listing.</span></div>` : ''}
+		${r.failed ? `<div class="note bad">${ic('info')}<span>${nf(r.failed)} files failed.</span></div><div class="list">${['IMG_4412.CR3 — locked by another process', 'IMG_4412.CR3.xmp — skipped, its photo failed', 'DSC_0907.NEF — you may not delete it'].map((x) => `<div><span>${x.split(' — ')[0]}</span><span>${x.split(' — ')[1]}</span></div>`).join('')}</div>` : ''}
+		<div class="note ok">${ic('restore')}<span><b>Restore</b> brings back every photo of this delete, with its decision, while it is in the trash bin. <span class="q">Open question DR-3</span></span></div>`,
+		`${r.failed ? '<button class="btn" data-act="retry">Try failed files again</button>' : ''}<button class="btn" data-act="restore">${ic('restore')}Restore ${nf(r.moved)}</button><button class="btn primary" data-act="close">Done</button>`)
+}
+function rowMenu(path) {
+	const f = S.folders.find((x) => x.path === path)
+	return dlg(esc(name(path)), `<div style="display:grid;gap:4px">
+		<button class="btn quiet" style="justify-content:flex-start">Cull</button><button class="btn quiet" style="justify-content:flex-start">Cull with subfolders</button>
+		<button class="btn quiet" style="justify-content:flex-start">Mark done</button>
+		${S.variant === 'C' || S.variant === 'A' ? `<button class="btn quiet" style="justify-content:flex-start;color:var(--danger)" data-act="start" data-scope="folder" data-v="${esc(path)}" ${!f.rejected || f.readOnly || S.protect ? 'disabled' : ''}>${ic('trash')}Delete ${nf(f.rejected)} rejected…${S.variant === 'C' ? '<span class="var">C</span>' : ''}</button>` : ''}
+		<button class="btn quiet" style="justify-content:flex-start">Open in Files</button></div>`, `<button class="btn" data-act="close">Cancel</button>`)
+}
+function flowDlg() {
+	const fl = S.flow
+	if (!fl) return ''
+	return { menu: () => rowMenu(fl.folder), scope: () => scopeDlg(fl), review: () => reviewDlg(fl), summary: () => summaryDlg(fl), progress: () => progressDlg(fl), result: () => resultDlg(fl) }[fl.step]()
+}
+
+// ---------- render ----------
+const NOTES = {
+	A: '<b>Variant A (recommended):</b> the Library screen\'s progress card names the rejects of the shown level and offers <i>Delete rejected…</i>; each folder row\'s ⋯ sheet offers the same for one folder.',
+	B: '<b>Variant B:</b> a <i>Rejected</i> entry in the app navigation opens a view of every reject across the library, grouped by folder, with <i>Delete all rejected…</i> (digiKam\'s Labels view).',
+	C: '<b>Variant C:</b> only per folder: the row\'s ⋯ sheet and the grid\'s existing <i>Review rejects</i>. No global action.',
+}
+function render() {
+	document.documentElement.dataset.theme = S.theme
+	const main = S.view === 'library' ? library() : S.view === 'rejects' ? rejectsView() : placeholder(S.view === 'stats' ? 'Statistics' : 'Settings')
+	const T = S.toast ? `<div class="toast" role="status"><span>${S.toast.text}</span>${S.toast.act ? `<button data-act="${S.toast.act}">${S.toast.label}</button>` : ''}</div>` : ''
+	document.getElementById('root').innerHTML = `<div class="frame ${S.device}"><div class="nc"><button class="burger" data-act="toggleNav" aria-label="Menu">${ic('menu')}</button><i></i>honeycomb</div><div class="body">${nav()}<main class="main">${main}</main>${flowDlg()}${T}</div></div>`
+	const b = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" aria-pressed="${on}">${label}</button>`
+	document.getElementById('mock').innerHTML = `<b>Mockup · Delete rejected</b><span>Variant</span>${['A', 'B', 'C'].map((v) => b('variant', v, v + (v === 'A' ? ' (recommended)' : ''), S.variant === v)).join('')}<span>Device</span>${b('device', 'phone', 'Phone', S.device === 'phone')}${b('device', 'desk', 'Desktop / iPad', S.device === 'desk')}<span>Theme</span>${['light', 'dark', 'auto'].map((t) => b('theme', t, t, S.theme === t)).join('')}<span>Simulate</span>${b('protect', '', 'protect_originals on', S.protect)}${b('fail', '', 'Some files fail', S.fail)}<button data-act="reset">Reset</button>`
+	document.getElementById('note').innerHTML = NOTES[S.variant]
+	const d = document.querySelector('.dlg')
+	if (d && !d.contains(document.activeElement)) (d.querySelector(S.flow && S.flow.step === 'summary' ? '.ft [data-act="close"]' : '.ft .btn.primary, .ft .btn.danger, input:checked, .ft .btn') || d).focus() // the summary focuses Cancel, so Enter never deletes
+}
+
+// ---------- actions ----------
+let timer = null
+const A = {
+	variant: (v) => { S.variant = v; S.flow = null; S.view = 'library' },
+	device: (v) => { S.device = v }, theme: (v) => { S.theme = v },
+	protect: () => { S.protect = !S.protect; S.flow = null }, fail: () => { S.fail = !S.fail },
+	reset: () => { clearInterval(timer); S = { ...fresh(), device: S.device, theme: S.theme } },
+	toggleNav: () => { S.nav = !S.nav }, view: (v) => { S.view = v; S.nav = false },
+	level: (v) => { S.level = v },
+	rowMenu: (v) => { S.flow = { step: 'menu', folder: v } },
+	start: (v, el) => {
+		const scope = el.dataset.scope
+		S.flow = { step: 'scope', scope, folder: scope === 'folder' ? v : (S.flow && S.flow.folder) || null, shared: false, onlyDone: false, rescued: {}, rescuedIds: {}, done: 0 }
+		if (scope === 'folder') S.flow.folder = v
+		if (S.variant === 'C' || S.variant === 'B') S.flow.step = 'review'
+	},
+	toScope: () => { S.flow.step = 'scope' }, toReview: () => { S.flow.step = 'review' }, toSummary: () => { S.flow.step = 'summary' },
+	rescue: (v, el) => {
+		const fl = S.flow, f = el.dataset.f
+		fl.rescuedIds[v] = !fl.rescuedIds[v]
+		fl.rescued[f] = (fl.rescued[f] || 0) + (fl.rescuedIds[v] ? 1 : -1)
+	},
+	run: () => {
+		const fl = S.flow, s = scopeSum(fl)
+		fl.step = 'progress'; fl.done = 0
+		clearInterval(timer)
+		timer = setInterval(() => {
+			fl.done += Math.max(1, Math.ceil(s.photos / 12))
+			if (fl.done >= s.photos) finish(false)
+			render()
+		}, 160)
+	},
+	stop: () => finish(true),
+	retry: () => { S.flow.result.failed = 0; S.toast = { text: 'Moved the 3 failed files to the trash bin' } },
+	restore: () => { const r = S.flow.result; S.flow = null; S.folders = S.trashed; S.toast = { text: `Restored ${nf(r.moved)} photos from the trash bin; they are rejected again` } },
+	close: () => { clearInterval(timer); S.flow = null },
+	undoToast: () => { A.restore() },
+}
+function finish(stopped) {
+	clearInterval(timer)
+	const fl = S.flow, s = scopeSum(fl), moved = Math.min(fl.done, s.photos)
+	const share = s.photos ? moved / s.photos : 0
+	const skipped = stopped ? 0 : 4
+	fl.result = { moved: moved - skipped, files: Math.round(s.files * share), bytes: s.bytes * share, stopped, left: s.photos - moved, skipped, failed: S.fail && !stopped ? 3 : 0 }
+	S.trashed = S.folders.map((f) => ({ ...f }))
+	for (const f of s.go) { const gone = Math.round((f.rejected - (fl.rescued[f.path] || 0)) * share); f.photos -= gone; f.gb -= f.rejGb * gone / f.rejected; f.rejGb -= f.rejGb * gone / f.rejected; f.rejected -= gone + (fl.rescued[f.path] || 0) }
+	fl.step = 'result'
+	S.toast = { text: `Moved ${nf(fl.result.moved)} photos · ${gb(fl.result.bytes)} to the Nextcloud trash bin`, act: 'undoToast', label: 'Restore' }
+}
+document.addEventListener('click', (e) => {
+	const el = e.target.closest('[data-act]')
+	if (!el || !A[el.dataset.act]) return
+	A[el.dataset.act](el.dataset.v, el)
+	render()
+})
+document.addEventListener('change', (e) => {
+	const el = e.target, k = el.dataset.chg
+	if (!k || !S.flow) return
+	if (k === 'scope') S.flow.scope = el.value; else S.flow[k] = el.checked
+	render()
+})
+document.addEventListener('keydown', (e) => {
+	if (e.key === 'Escape' && S.flow && S.flow.step !== 'progress') { A.close(); render() }
+})
+render()
+</script>
+</body>
+</html>

@@ -76,6 +76,7 @@ final class WriteRateLimitTest extends TestCase {
 			'SettingsController::saveList' => [['limit' => 600, 'period' => 60]],
 			'SidecarController::save' => [['limit' => 600, 'period' => 60]],
 			'TrashController::trash' => [['limit' => 600, 'period' => 60]],
+			'TrashRestoreController::restore' => [['limit' => 600, 'period' => 60]],
 			'ViewStateController::save' => [['limit' => 600, 'period' => 60]],
 			'VisualHashController::save' => [['limit' => 300, 'period' => 60]],
 			'XmpCacheController::clear' => [['limit' => 600, 'period' => 60]],

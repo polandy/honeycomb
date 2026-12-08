@@ -57,6 +57,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | What a sidecar save guarantees and what it does not | [0080](0080-sidecar-write-guarantees.md) |
 | Feedback for actions that take time | [0086](0086-one-feedback-concept-for-actions-that-take-time.md) |
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
+| Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
 | Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),

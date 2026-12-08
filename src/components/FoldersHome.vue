@@ -5,12 +5,15 @@
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
 import type { FoldersHome } from '../folders/folders-home.ts'
+import type { LibraryRejectsFlow } from '../trash/library-rejects-flow.ts'
 
 import FoldersScreen from './FoldersScreen.vue'
 import LibrarySetup from './LibrarySetup.vue'
 
 const props = defineProps<{
 	home: FoldersHome
+	/** The flow of *Delete rejected…*; none hides its entries (DELETE-005). */
+	rejects?: LibraryRejectsFlow | null
 	listFolders: (path: string) => Promise<Folder[]>
 	/** Whether an admin protects the originals, which hides *Move folder…* (MOVE-004.31). */
 	originalsProtected?: boolean
@@ -35,6 +38,7 @@ const props = defineProps<{
 			:hideDone="props.home.hideDone.value"
 			:originalsProtected="props.originalsProtected"
 			:last="props.home.last.value"
+			:rejects="props.rejects ?? null"
 			@cull="props.home.cull"
 			@markDone="props.home.markDone"
 			@reopen="props.home.reopen"

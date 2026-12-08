@@ -12,7 +12,7 @@ import { browserSchedule } from '../shared/browser-schedule.ts'
 import { API, ApiResponseError, errorCodeOf, isRecord } from './core.ts'
 
 /** The error code of an answer that says the trash bin is off. */
-const TRASH_BIN_DISABLED = 'trash-bin-disabled'
+export const TRASH_BIN_DISABLED = 'trash-bin-disabled'
 
 /** Thrown when the trash bin app is off for the user; nothing was deleted (ADR 0013). */
 export class TrashBinOffError extends Error {}
