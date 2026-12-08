@@ -46,8 +46,8 @@ so the browser can show results while it searches and stop at any time.
   longer be read is named the same way when the run covers every root.
 - **Cursor.** The cursor holds the position of the walk and the query and scope it was made for.
   A cursor that cannot be read, or that was made for another query or scope (a change of the
-  library roots counts as one), answers `400` `{"error": "request", "reason": "bad-cursor"}`. A cursor whose folder was removed since goes on
-  with the next folder in the tree's order.
+  library roots counts as one), answers `400` `{"error": "request", "reason": "bad-cursor"}`.
+  A cursor whose folder was removed since goes on with the next folder in the tree's order.
 - **Errors.** A `q` shorter than 2 or longer than 200 characters answers `400` with `bad-value`.
   A `root` that is not one of the user's library roots, or a `path` that does not exist below it,
   answers `404` `{"error": "folder-not-found"}`; a chosen `root` or `path` the user may not read
