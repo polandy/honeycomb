@@ -48,6 +48,13 @@ trait TrashServiceFixtures {
 
 	private ?FakeFlagStore $flags = null;
 
+	/** The trash locks of the requests, shared by every service a test builds. */
+	private ?FakeLocks $trashLocks = null;
+
+	private function trashLocks(): FakeLocks {
+		return $this->trashLocks ??= new FakeLocks();
+	}
+
 	/** The flag rows the service checks and removes. */
 	private function flags(): FakeFlagStore {
 		return $this->flags ??= new FakeFlagStore();
@@ -116,7 +123,7 @@ trait TrashServiceFixtures {
 		$guard = new TrashBinGuard($userConfig, $appConfig);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock()->now);
-		$spacing = new TrashNameSpacing($time, $this->clock(), new FakeLocks(), new FakeCacheFactory());
+		$spacing = new TrashNameSpacing($time, $this->clock(), $this->trashLocks(), new FakeCacheFactory(), new LockWait($this->clock()), $logger ?? $this->createStub(LoggerInterface::class));
 		return new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, $this->flags(), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new LockWait($this->clock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit());
 	}
 

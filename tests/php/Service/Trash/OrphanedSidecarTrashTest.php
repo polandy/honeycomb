@@ -40,9 +40,12 @@ final class OrphanedSidecarTrashTest extends TestCase {
 
 	private FakeClock $clock;
 
+	private FakeLocks $trashLocks;
+
 	#[\Override]
 	protected function setUp(): void {
 		$this->clock = new FakeClock();
+		$this->trashLocks = new FakeLocks();
 	}
 
 	private function service(bool $trashBin = true, ?LoggerInterface $logger = null, bool $protected = false): OrphanedSidecarTrash {
@@ -56,7 +59,7 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$guardConfig->method('getValueString')->willReturn($protected ? 'yes' : 'no');
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
-		$spacing = new TrashNameSpacing($time, $this->clock, new FakeLocks(), new FakeCacheFactory());
+		$spacing = new TrashNameSpacing($time, $this->clock, $this->trashLocks, new FakeCacheFactory(), new LockWait($this->clock), $this->createStub(LoggerInterface::class));
 		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock), $this->fileAudit(), new OriginalsGuard($guardConfig, $this->createStub(LoggerInterface::class)));
 	}
 
@@ -174,6 +177,18 @@ final class OrphanedSidecarTrashTest extends TestCase {
 
 		$this->assertSame([1 => 'trashed'], self::byFile($results));
 		$this->assertSame([1], $this->trashed);
+	}
+
+	// spec: DELETE-001.25
+	public function testASidecarWhileAnotherRequestOfTheUserDeletesForTheWholeWaitIsLocked(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
+		$this->trashLocks->held['honeycomb/trash/alice'] = true;
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 2));
+
+		$this->assertSame([1 => 'locked', 2 => 'locked'], self::byFile($results));
+		$this->assertSame([], $this->trashed);
+		$this->assertCount(200, $this->clock->waits);
 	}
 
 	// spec: XMP-009.8
