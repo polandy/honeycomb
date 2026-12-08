@@ -4,7 +4,7 @@ import type { XmpFields, XmpNode, XmpPacket } from './model.ts'
 import type { SourceAttribute, SourceElement } from './source.ts'
 
 import { NAMESPACE, PREFERRED_PREFIXES, xmpKey, xmpName } from './model.ts'
-import { escapeAttribute, escapeText, serializeProperty } from './serialize.ts'
+import { escapeAttribute, serializeProperty } from './serialize.ts'
 import { localOf, marginAt, prefixOf, scanXml, scopeOf } from './source.ts'
 
 /** A replacement of the text between two offsets. */
@@ -27,6 +27,8 @@ interface Description {
 const FALLBACK_PREFIX = 'ns'
 const FALLBACK_UNIT = ' '
 const RDF_PREFIX = 'rdf'
+/** Prefixes XML keeps for itself (Namespaces in XML 1.0, section 3). */
+const RESERVED_PREFIX = /^xml/i
 
 /** The sidecar's text with only the top-level properties that differ between the packets rewritten, each in the form the file gives it; null when the file's layout cannot be patched (ADR 0089). */
 export function patchXmp(bytes: Uint8Array, before: XmpPacket, after: XmpPacket): Uint8Array | null {
@@ -105,14 +107,11 @@ function propertyEdits(source: string, key: string, node: XmpNode | null, filePr
 		if (node === null || simple !== null) {
 			return [simple === null ? { start: attribute.start, end: attribute.end, text: '' } : { start: attribute.valueStart, end: attribute.valueEnd, text: escapeAttribute(simple, attribute.quote) }]
 		}
-		return [...inserted(source, description, key, node, filePrefixes, true), { start: attribute.start, end: attribute.end, text: '' }]
+		return [...inserted(source, description, key, node, filePrefixes), { start: attribute.start, end: attribute.end, text: '' }]
 	}
 	const target = occurrence.element
 	if (node === null) {
 		return [{ start: leadingSpaceStart(source, description.element, target), end: target.end, text: '' }]
-	}
-	if (simple !== null && target.attributes.length === 0 && target.children.length === 0 && !target.selfClosing && !source.slice(target.contentStart, target.contentEnd).includes('<')) {
-		return [{ start: target.contentStart, end: target.contentEnd, text: escapeText(simple) }]
 	}
 	const prefixes = prefixesFor(source, description, key, node, filePrefixes)
 	const margin = marginAt(source, target.start)
@@ -120,12 +119,12 @@ function propertyEdits(source: string, key: string, node: XmpNode | null, filePr
 }
 
 /** The edits that add a property missing from the file: an attribute where the description has some or no children, else an element after its last child. */
-function inserted(source: string, description: Description, key: string, node: XmpNode, filePrefixes: ReadonlyMap<string, string>, asElement = false): Edit[] {
+function inserted(source: string, description: Description, key: string, node: XmpNode, filePrefixes: ReadonlyMap<string, string>): Edit[] {
 	const prefixes = prefixesFor(source, description, key, node, filePrefixes)
 	const { element } = description
 	const { name } = prefixes
 	const properties = element.attributes.filter((attribute) => isPropertyAttribute(attribute.name))
-	if (!asElement && isSimpleText(node) && (properties.length > 0 || element.children.length === 0)) {
+	if (isSimpleText(node) && (properties.length > 0 || element.children.length === 0)) {
 		const last = element.attributes.at(-1)
 		const at = last?.end ?? element.nameEnd
 		return [...prefixes.declarations, { start: at, end: at, text: `${spaceBefore(source, last)}${name}="${escapeAttribute(node.value.text)}"` }]
@@ -162,9 +161,10 @@ function prefixesFor(source: string, description: Description, key: string, node
 		if (prefix !== undefined) {
 			return prefix
 		}
-		const wanted = PREFERRED_PREFIXES.get(namespace) ?? filePrefixes.get(namespace) ?? FALLBACK_PREFIX
+		const preferred = PREFERRED_PREFIXES.get(namespace) ?? filePrefixes.get(namespace) ?? FALLBACK_PREFIX
+		const wanted = RESERVED_PREFIX.test(preferred) ? FALLBACK_PREFIX : preferred
 		let fresh = wanted
-		for (let number = 1; taken.has(fresh) || fresh.toLowerCase().startsWith('xml'); number++) {
+		for (let number = 1; taken.has(fresh); number++) {
 			fresh = `${wanted}${number}`
 		}
 		taken.add(fresh)
@@ -199,15 +199,15 @@ function unusedDeclarations(source: string, namespace: string): Edit[] {
 /** Whether the element or anything in it names the prefix. */
 function usesPrefix(element: SourceElement, prefix: string): boolean {
 	return prefixOf(element.name) === prefix
-		|| element.attributes.some((attribute) => !attribute.name.startsWith('xmlns:') && prefixOf(attribute.name) === prefix)
+		|| element.attributes.some((attribute) => prefixOf(attribute.name) === prefix)
 		|| element.children.some((child) => usesPrefix(child, prefix))
 }
 
 /** The `rdf:Description` elements under `rdf:RDF`, the root or its child, with their scopes. */
 function descriptionsOf(source: string): Description[] {
 	const root = scanXml(source)
-	const rdf = root.children.find((child) => isRdf(child, scopeOf([root, child]), 'RDF')) ?? root
-	const path = rdf === root ? [root] : [root, rdf]
+	const child = root.children.find((element) => isRdf(element, scopeOf([root, element]), 'RDF'))
+	const [rdf, path] = child === undefined ? [root, [root]] : [child, [root, child]]
 	return rdf.children.map((element) => ({ element, scope: scopeOf([...path, element]), parentMargin: marginAt(source, rdf.start) }))
 		.filter(({ element, scope }) => isRdf(element, scope, 'Description'))
 }
@@ -229,8 +229,7 @@ function occurrences(description: Description, key: string): Occurrence[] {
 /** The description holding a property of the key's namespace, which a new property joins. */
 function targetOf(descriptions: readonly Description[], key: string): Description | undefined {
 	const { namespace } = xmpName(key)
-	return descriptions.find(({ element, scope }) => [...element.attributes.filter((attribute) => isPropertyAttribute(attribute.name)), ...element.children]
-		.some(({ name }) => scope.get(prefixOf(name)) === namespace))
+	return descriptions.find(({ element, scope }) => [...element.attributes, ...element.children].some(({ name }) => scope.get(prefixOf(name)) === namespace))
 }
 
 /** Whether an attribute of a description is a property, not a declaration, `rdf:` or `xml:` attribute. */
@@ -239,12 +238,9 @@ function isPropertyAttribute(name: string): boolean {
 	return prefix !== '' && prefix !== 'xmlns' && prefix !== RDF_PREFIX && prefix !== 'xml'
 }
 
-/** Where the white space before a child starts, back to its previous sibling or the parent's start tag. */
+/** Where the white space before a child starts, right after the content before it. */
 function leadingSpaceStart(source: string, parent: SourceElement, child: SourceElement): number {
-	const previous = parent.children[parent.children.indexOf(child) - 1]
-	const from = previous?.end ?? parent.contentStart
-	const between = source.slice(from, child.start)
-	return /^\s*$/.test(between) ? from : child.start - (between.length - between.trimEnd().length)
+	return parent.contentStart + source.slice(parent.contentStart, child.start).trimEnd().length
 }
 
 /** The white space before an attribute, a single space when there is none to copy. */

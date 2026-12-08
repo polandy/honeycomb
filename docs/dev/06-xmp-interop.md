@@ -274,8 +274,9 @@ lost (XMP-001.6). XML nested deeper than 64 levels is refused as not XMP (XMP-00
 in place and in the form the file gives them. An attribute stays an attribute with its quote, an
 element stays an element; a new property is an attribute where the `rdf:Description` holds property
 attributes or no children, else an element after its last child with the same indent. A new
-namespace is declared after the Description's last declaration, and a declaration nothing uses any
-more after a removal is dropped. The XML declaration, `<?xpacket?>`, comments and the order of
+namespace is declared after the Description's last declaration under a free prefix, never one
+starting with `xml` (XMP-001.37), and a declaration nothing uses any more after a removal is
+dropped. The XML declaration, `<?xpacket?>`, comments and the order of
 everything else stay, and no `xmp:MetadataDate` is added, so a flag write and its undo give the
 original bytes (XMP-001.33, .34). A removed property that comes back is written at the end of its
 Description, so undoing a removal can move it. A sidecar that binds the RDF namespace to another

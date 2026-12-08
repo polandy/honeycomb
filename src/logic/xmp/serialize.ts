@@ -209,7 +209,7 @@ function written(events: readonly XmlEvent[]): string {
 }
 
 /** Escapes what would end or change text content. */
-export function escapeText(text: string): string {
+function escapeText(text: string): string {
 	return xmlSafe(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r', '&#13;')
 }
 
