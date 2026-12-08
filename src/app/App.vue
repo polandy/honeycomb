@@ -361,6 +361,7 @@ useHotkeys(() => {
 			:listEntries="props.listEntries"
 			:roots="settings.libraryRoots"
 			:includeSubfolders="settings.foldersIncludeSubfolders"
+			:originalsProtected="originalsProtected"
 			:pairing="cull.pairing.value"
 			:recent="recent.items.value"
 			@confirm="openFolderSet"
