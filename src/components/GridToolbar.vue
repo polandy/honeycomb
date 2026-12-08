@@ -42,6 +42,8 @@ const emit = defineEmits<{
 	back: []
 	/** Show or hide the folder tree (BROWSE-001.5). */
 	toggleTree: []
+	/** Open the folder tree as a drawer or bottom sheet (BROWSE-001.6). */
+	openTree: []
 	'update:tileSize': [size: number]
 	'update:groupByFolder': [group: boolean]
 	'update:fileNames': [shown: boolean]
@@ -85,6 +87,9 @@ const parents = computed(() => {
 	return paths.length === 1 ? paths[0]!.split('/').filter((segment) => segment !== '').slice(0, -1) : []
 })
 
+/** The mark after the folder button's name that tells it opens a list (BROWSE-001.6). */
+const OPENS_MARK = '▾'
+
 const setName = computed(() => {
 	const { paths, subfolders } = props.folders.set
 	if (paths.length === 1) {
@@ -101,7 +106,7 @@ const setName = computed(() => {
 <template>
 	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting }">
 		<div class="grid-toolbar__row grid-toolbar__row--folder">
-			<nav class="grid-toolbar__crumbs" :aria-label="t('honeycomb', 'Breadcrumb')">
+			<nav class="grid-toolbar__crumbs" :class="{ 'grid-toolbar__crumbs--tree': props.folders.tree !== undefined }" :aria-label="t('honeycomb', 'Breadcrumb')">
 				<NcButton
 					v-if="props.folders.tree !== undefined"
 					class="grid-toolbar__tree"
@@ -133,6 +138,17 @@ const setName = computed(() => {
 					<template #icon>
 						<AppIcon name="home" />
 					</template>
+				</NcButton>
+				<NcButton
+					v-if="props.folders.tree !== undefined"
+					class="grid-toolbar__folder-button"
+					variant="tertiary"
+					:aria-label="t('honeycomb', 'Folders, current: {name}', { name: setName }, undefined, PLAIN_TEXT)"
+					@click="emit('openTree')">
+					<template #icon>
+						<AppIcon name="folder" />
+					</template>
+					<span translate="no">{{ setName }}</span> {{ OPENS_MARK }}
 				</NcButton>
 				<span class="grid-toolbar__separator" aria-hidden="true">/</span>
 				<button
@@ -226,6 +242,7 @@ const setName = computed(() => {
 					:reducible="props.tasks.reducible"
 					:originalsProtected="props.tasks.originalsProtected"
 					:pageView="props.view.pageView"
+					:doneState="props.done?.state ?? null"
 					@update:tileSize="emit('update:tileSize', $event)"
 					@update:groupByFolder="emit('update:groupByFolder', $event)"
 					@update:fileNames="emit('update:fileNames', $event)"
@@ -240,7 +257,9 @@ const setName = computed(() => {
 					@compareSeries="fromMenu(() => emit('compareSeries'))"
 					@reduceSeries="fromMenu(() => emit('reduceSeries'))"
 					@openSettings="fromMenu(() => emit('openSettings'))"
-					@switchView="fromMenu(() => emit('update:pageView', props.view.pageView === 'browse' ? 'cull' : 'browse'))" />
+					@switchView="fromMenu(() => emit('update:pageView', props.view.pageView === 'browse' ? 'cull' : 'browse'))"
+					@markDone="fromMenu(() => emit('markDone'))"
+					@reopen="fromMenu(() => emit('reopen'))" />
 			</NcPopover>
 		</div>
 		<div class="grid-toolbar__row grid-toolbar__row--view">

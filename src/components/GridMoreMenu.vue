@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { PageView } from '../logic/browse-preset.ts'
+import type { GridDoneState } from '../logic/grid-done.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -51,7 +52,9 @@ const props = withDefaults(defineProps<{
 	touch?: boolean
 	/** The page's view, which a phone switches here; null without a view switch (BROWSE-002). */
 	pageView?: PageView | null
-}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null })
+	/** The open folder's done state, whose *Mark done* or *Reopen* a phone offers here; null without one (BROWSE-001.13). */
+	doneState?: GridDoneState | null
+}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -69,6 +72,8 @@ const emit = defineEmits<{
 	reduceSeries: []
 	openSettings: []
 	switchView: []
+	markDone: []
+	reopen: []
 }>()
 </script>
 
@@ -98,6 +103,29 @@ const emit = defineEmits<{
 					<AppIcon name="stack" />
 				</template>
 				{{ switchViewLabel(props.pageView) }}
+			</NcButton>
+			<NcButton
+				v-if="props.doneState !== null && props.doneState !== 'done'"
+				class="grid-more-menu__phone"
+				data-menu-mark-done
+				variant="tertiary"
+				alignment="start"
+				wide
+				@click="emit('markDone')">
+				<template #icon>
+					<AppIcon name="check" />
+				</template>
+				{{ t('honeycomb', 'Mark done') }}
+			</NcButton>
+			<NcButton
+				v-else-if="props.doneState === 'done'"
+				class="grid-more-menu__phone"
+				data-menu-reopen
+				variant="tertiary"
+				alignment="start"
+				wide
+				@click="emit('reopen')">
+				{{ t('honeycomb', 'Reopen') }}
 			</NcButton>
 			<NcButton
 				v-if="resumeName !== null"
