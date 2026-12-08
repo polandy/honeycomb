@@ -183,11 +183,8 @@ jobs.register(moving.job)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
-const sections = useSubtreeSections({ listEntries: props.listEntries, pairing: () => cull.pairing.value, compareNames: cull.compareNames, sectioned: () => cull.sectioned.value, openEmpty: (set) => {
-	recent.cancel()
-	cull.openSectioned(set)
-}, append: cull.append })
-const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, showFolders: () => leavePrompt.request(home.back), folderMode: () => cull.pairing.value.folderMode, openSections: (node) => leavePrompt.switchFolder(() => sections.open(node)) })
+const sections = useSubtreeSections({ listEntries: props.listEntries, pairing: () => cull.pairing.value, compareNames: cull.compareNames, sectioned: () => cull.sectioned.value, stop: recent.cancel, openEmpty: cull.openSectioned, append: cull.append })
+const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, showFolders: () => leavePrompt.request(home.back), folderMode: () => cull.pairing.value.folderMode, openSections: (node) => fireAndLog(leavePrompt.switchFolder(() => sections.open(node)), 'Could not open the subtree') })
 const rejects = useLibraryRejects(props.rejects, { toast: toast.show, toastError: toast.showError, refresh: home.refresh, permanentDelete: () => permanentDelete })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
@@ -239,11 +236,7 @@ function leaveToFolders() {
 	home.back()
 }
 /** Opens the trash run's dialog from its job row. */
-function openJob(kind: JobKind) {
-	if (kind === 'trash') {
-		deleting.showRun()
-	}
-}
+const openJob = (kind: JobKind) => (kind === 'trash' ? deleting.showRun() : undefined)
 
 /** Opens a folder set under *Recent* at its resume position. */
 function openRecent(position: ResumePosition) {

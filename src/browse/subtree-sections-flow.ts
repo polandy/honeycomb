@@ -21,6 +21,8 @@ export interface SubtreeSectionsOptions {
 	readonly compareNames: (a: string, b: string) => number
 	/** Whether the open cull is the subtree listed by section. */
 	readonly sectioned: () => boolean
+	/** Stops another folder set still opening, such as one of *Recent*. */
+	readonly stop: () => void
 	/** Opens the subtree's cull with no picture listed yet. */
 	readonly openEmpty: (set: FolderSet) => void
 	/** Adds a listed folder to the open cull. */
@@ -40,6 +42,7 @@ export function useSubtreeSections(options: SubtreeSectionsOptions) {
 		run = new AbortController()
 		nearPaths = []
 		sections.value = subtreeSections(node, options.compareNames)
+		options.stop()
 		options.openEmpty({ paths: [node.path], subfolders: true })
 	}
 
