@@ -27,7 +27,7 @@ what is on screen is loaded, and every number comes from the server.
   primary asset with the stack's size. The grid groups entries under day headers.
 - **Tile pills:** a tile shows at its top left *LIVE* for a live photo, ▶ and the duration for a
   video (`m:ss`, `h:mm:ss` from an hour, whole seconds; ▶ alone without a duration) and the
-  stack's size for a stack, in place of the folder grid's pair badge, which an asset never has.
+  stack's size for a stack, in place of the folder grid's file kind chip, which an asset never has.
 - **Infinite scroll:** the grid loads the first page on open and the next one when its last loaded
   row comes within one screen of the viewport. Only tiles in or near the viewport load previews
   (`size=thumbnail`); the loupe shows `size=preview`. A page under a decision filter may be short
@@ -355,7 +355,7 @@ what is on screen is loaded, and every number comes from the server.
 - **Given** a photo, a live photo, a video of 12.5 seconds and the primary asset of a stack of three
 - **When** the grid shows them
 - **Then** the live photo's tile shows *LIVE*, the video's ▶ *0:12*, the stack's *3*, the photo's
-  none, each at the top left without a pair badge, and the tile's label names the kind and the
+  none, each at the top left without a file kind chip, and the tile's label names the kind and the
   stack
 
 ### IMMICH-002.38 – Folding the filter bar

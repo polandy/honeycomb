@@ -118,7 +118,7 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 ## Out of scope
 
 - The settings that change the extension lists and the folder mode: SETTINGS-001.
-- Pair badges on tiles: GRID-001.
+- File kind chips on tiles: GRID-001.
 
 ## History
 
