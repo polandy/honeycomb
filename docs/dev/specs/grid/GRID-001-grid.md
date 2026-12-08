@@ -112,10 +112,11 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 ### GRID-001.30 – The toolbar fits a phone without sideways scroll
 
-- **Given** an open cull on a phone of 412 px
+- **Given** an open cull on a touch phone of 390 px or wider, also with *Mark done* shown
 - **When** the toolbar shows
 - **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
-  and ⋯ stay reachable
+  and ⋯ stay reachable; only the first row keeps room for the navigation toggle, so the second
+  holds the counter, *Mark done* as its icon and the buttons
 
 ### GRID-001.31 – Visible tiles load ahead of the background work
 
@@ -382,3 +383,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.4, .28, .33: the file kind chip replaces the pair badge on every tile (owner sign-off of `docs/dev/mockup/file-kind/`, variant B) |
 | 2026-12-08 | GRID-001.31: the warm-up holds one of the background requests, so the tiles load after a deep jump on desktop |
 | 2026-12-08 | GRID-001.34: the breadcrumb shows the folder's path, the middle parents shortening first (#259) |
+| 2026-12-08 | GRID-001.30: two rows on a 390 px touch phone with *Mark done* shown; only the first row keeps the toggle's room (#259) |

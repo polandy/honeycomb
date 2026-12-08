@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, RAW, upload } from './files.ts'
 
+const PHONE = { width: 390, height: 844 }
 const DESKTOP_WIDE = { width: 1440, height: 900 }
 const FOLDER = '2025-06-14 Bretagne'
 /** Controls whose centres lie closer than this share a row. */
@@ -61,4 +62,20 @@ test('shows the whole folder name and its parent folder on a 1440 px desktop wit
 	expect(await shownWhole(page, '.grid-toolbar__leaf')).toBe(true)
 	expect(await toolbarRows(page)).toBe(1)
 	await page.screenshot({ path: testInfo.outputPath('toolbar-path-1440.png'), animations: 'disabled' })
+})
+
+test.describe('on a touch phone', () => {
+	test.use({ hasTouch: true, isMobile: true })
+
+	// spec: GRID-001.30
+	test('takes at most two rows with Mark done shown, Filters, Select and More in view', async ({ page }, testInfo) => {
+		await page.setViewportSize(PHONE)
+		await cullDatedFolder(page)
+
+		expect(await toolbarRows(page)).toBeLessThanOrEqual(2)
+		for (const name of ['Filters', 'Select', 'More']) {
+			await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+		}
+		await page.screenshot({ path: testInfo.outputPath('toolbar-phone-390.png'), animations: 'disabled' })
+	})
 })
