@@ -174,7 +174,7 @@ through every new visual hash.
 
 - **Given** a stored open series, a done series and an automatic series
 - **When** the grid and the compare show them
-- **Then** the badges read `⧉ n` with a pin, with a check and plain, under the pair badge and in
+- **Then** the badges read `⧉ n` with a pin, with a check and plain, under the file kind chip and in
   line with it, the tiles' labels add
   "Series edited by hand", "Series done" and nothing; the compare's subtitle reads the series'
   first and last capture time, and for a stored series adds "edited by hand"

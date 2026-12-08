@@ -112,3 +112,4 @@
 5 15.0 tests/e2e/folders-header.spec.ts
 2 4.0 tests/e2e/opening-stop.spec.ts
 2 12.0 tests/e2e/move-interrupted.spec.ts
+2 30.0 tests/e2e/file-kind.spec.ts
