@@ -195,6 +195,15 @@
 		flex-shrink: 0;
 	}
 
+	/* The spacer's two gaps would cost the counter its one line (GRID-001.17); an auto margin pushes the save state right instead. */
+	.grid-toolbar__row--view > .grid-toolbar__spacer {
+		display: none;
+	}
+
+	.grid-toolbar__row--view :deep(.save-state) {
+		margin-inline-start: auto;
+	}
+
 	.grid-toolbar__folder-button {
 		min-width: 0;
 		max-width: 100%;
