@@ -7,7 +7,7 @@ import type { SubtreeSection } from '../../../src/logic/subtree-sections.ts'
 import { describe, expect, it } from 'vitest'
 import { buildHierarchy, findLevel } from '../../../src/logic/folder-hierarchy.ts'
 import { DEFAULT_FILTERS } from '../../../src/logic/picture-filter.ts'
-import { isSectioned, pendingPhotos, sectionsToList, subtreeCounts, sectionGroups, subtreeSections, subtreeToolbar, withState } from '../../../src/logic/subtree-sections.ts'
+import { isSectioned, pendingPhotos, sectionGroups, sectionsToList, subtreeCounts, subtreeSections, subtreeToolbar, withState } from '../../../src/logic/subtree-sections.ts'
 import { row } from './folder-fixtures.ts'
 
 const compare = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true })

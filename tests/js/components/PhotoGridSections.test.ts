@@ -6,8 +6,6 @@ import type { GridSection } from '../../../src/logic/subtree-sections.ts'
 import { describe, expect, it } from 'vitest'
 import { mountGrid, picturesIn } from './mount-grid.ts'
 
-type Grid = { step: (move: string) => Promise<void>, focusedIndex: () => number }
-
 const section = (folder: string, pending: number, state: GridSection['state']): GridSection => ({ folder, pending, state })
 
 /** /P/a with 8 photos waiting, /P/b listed with 4 and /P/c with 4 whose listing failed. */
@@ -69,7 +67,7 @@ describe('PhotoGrid sections', () => {
 	it('scrolls to the last section on End, busy until it lists, then focuses its last photo', async () => {
 		const sections = [section('/P/a', 0, 'listed'), section('/P/b', 40, 'waiting')]
 		const { wrapper } = await mountSections(sections, picturesIn({ '/P/a': 4 }), 220)
-		const grid = wrapper.vm as unknown as Grid
+		const grid = wrapper.vm
 		const scroller = wrapper.find('[role="grid"]')
 
 		await grid.step('last')

@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
+import { longestTask, watchLongTasks } from './long-tasks.ts'
 
 const ROOT = '/Library'
 /** 500,000 photos at 50 a folder: a library well past the 50,000 photos the fix is measured on. */
@@ -31,24 +32,6 @@ async function openLibrary(page: Page, count: number) {
 	const list = page.locator('.folders-screen')
 	await expect(list.getByRole('article', { name: 'Day 00000' })).toBeVisible()
 	return list
-}
-
-/** Records the duration of every long task from now on in `window.longTasks`. */
-async function watchLongTasks(page: Page) {
-	await page.evaluate(() => {
-		const durations: number[] = []
-		const observer = new PerformanceObserver((list) => durations.push(...list.getEntries().map((entry) => entry.duration)))
-		observer.observe({ type: 'longtask' })
-		Object.assign(window, { longTasks: { durations, observer } })
-	})
-}
-
-/** The longest task since `watchLongTasks`, read after the next two frames, undelivered entries taken too. */
-async function longestTask(page: Page): Promise<number> {
-	return page.evaluate(() => new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
-		const { durations, observer } = (window as unknown as { longTasks: { durations: number[], observer: PerformanceObserver } }).longTasks
-		resolve(Math.max(0, ...durations, ...observer.takeRecords().map((entry) => entry.duration)))
-	}))))
 }
 
 test.afterEach(async ({ page }) => {

@@ -327,11 +327,6 @@
       "count": 1
     }
   },
-  "tests/e2e/folders-large.spec.ts": {
-    "assertions/no-double-assertion": {
-      "count": 1
-    }
-  },
   "tests/e2e/image-budgets.spec.ts": {
     "assertions/no-double-assertion": {
       "count": 2

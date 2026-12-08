@@ -299,9 +299,15 @@ describe('pending sections', () => {
 		const layout = gridLayout(SECTIONED)
 
 		expect(layout.rows.map((one) => [one.kind, one.group, one.top])).toEqual([
-			['header', 0, 0], ['tiles', 0, 40], ['tiles', 0, 150],
-			['header', 1, 260], ['pending', 1, 300], ['pending', 1, 410], ['pending', 1, 520],
-			['header', 2, 630], ['tiles', 2, 670],
+			['header', 0, 0],
+			['tiles', 0, 40],
+			['tiles', 0, 150],
+			['header', 1, 260],
+			['pending', 1, 300],
+			['pending', 1, 410],
+			['pending', 1, 520],
+			['header', 2, 630],
+			['tiles', 2, 670],
 		])
 		expect(layout.rows.filter((one) => one.kind === 'pending').map((one) => one.count)).toEqual([2, 2, 1])
 		expect(layout.totalHeight).toBe(770)
