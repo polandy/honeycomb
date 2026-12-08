@@ -63,7 +63,7 @@ final class ViewStateServiceTest extends TestCase {
 
 	// spec: LOUPE-003.1
 	public function testAKeyNeverStoredIsNull(): void {
-		$this->assertSame(['info_panel_open' => null, 'gesture_guide_seen' => null, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null], $this->service()->get($this->user()));
+		$this->assertSame(['info_panel_open' => null, 'gesture_guide_seen' => null, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null], $this->service()->get($this->user()));
 	}
 
 	// spec: LOUPE-003.1
@@ -71,7 +71,7 @@ final class ViewStateServiceTest extends TestCase {
 		$this->stored['alice/honeycomb/info_panel_open'] = false;
 		$this->stored['alice/honeycomb/gesture_guide_seen'] = true;
 
-		$this->assertSame(['info_panel_open' => false, 'gesture_guide_seen' => true, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null], $this->service()->get($this->user()));
+		$this->assertSame(['info_panel_open' => false, 'gesture_guide_seen' => true, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null], $this->service()->get($this->user()));
 	}
 
 	// spec: LOUPE-003.2
@@ -80,15 +80,15 @@ final class ViewStateServiceTest extends TestCase {
 
 		$answer = $this->service()->save($this->user(), ['gesture_guide_seen' => false]);
 
-		$this->assertSame(['info_panel_open' => true, 'gesture_guide_seen' => false, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null], $answer);
+		$this->assertSame(['info_panel_open' => true, 'gesture_guide_seen' => false, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null], $answer);
 		$this->assertSame(['alice/honeycomb/info_panel_open' => true, 'alice/honeycomb/gesture_guide_seen' => false], $this->stored);
 	}
 
 	// spec: LOUPE-003.2
 	public function testStoresEveryKey(): void {
-		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']], 'immich_album_filters' => ['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']]]);
+		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']], 'immich_album_filters' => ['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null]]);
 
-		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']]], $answer);
+		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => (object)['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null]], $answer);
 	}
 
 	// spec: LOUPE-003.1
@@ -127,6 +127,14 @@ final class ViewStateServiceTest extends TestCase {
 			'album filters without an album' => [['immich_album_filters' => []]],
 			'album filters of a list' => [['immich_album_filters' => ['phone/' . self::ALBUM => ['all']]]],
 			'album filters over 4096 bytes' => [['immich_album_filters' => ['phone/' . self::ALBUM => ['devices' => [str_repeat('a', 4096)]]]]],
+			'a Browse position as text' => [['browse_position' => 'Photos/B']],
+			'a Browse position without its path' => [['browse_position' => ['subfolders' => false, 'fileId' => null]]],
+			'a Browse position of an empty path' => [['browse_position' => ['path' => '', 'subfolders' => false, 'fileId' => null]]],
+			'a Browse position of a path over 4096 bytes' => [['browse_position' => ['path' => str_repeat('a', 4097), 'subfolders' => false, 'fileId' => null]]],
+			'a Browse position with subfolders as text' => [['browse_position' => ['path' => 'Photos/B', 'subfolders' => 'no', 'fileId' => null]]],
+			'a Browse position of a file id as text' => [['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => '4711']]],
+			'a Browse position of a file id below 1' => [['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => 0]]],
+			'a Browse position with another key' => [['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null, 'view' => 'cull']]],
 		];
 	}
 
@@ -141,6 +149,25 @@ final class ViewStateServiceTest extends TestCase {
 		} catch (InvalidRequestException) {
 			$this->assertSame([], $this->stored);
 		}
+	}
+
+	// spec: BROWSE-004.1
+	public function testStoresTheBrowsePositionAndAnswersItAsAnObject(): void {
+		$position = ['path' => 'Photos/2026/B', 'subfolders' => true, 'fileId' => 4711];
+
+		$answer = $this->service()->save($this->user(), ['browse_position' => $position]);
+
+		$this->assertEquals((object)$position, $answer['browse_position']);
+		$this->assertSame($position, $this->stored['alice/honeycomb/browse_position']);
+	}
+
+	// spec: BROWSE-004.1
+	public function testReplacesTheBrowsePositionWithOneWithoutAPhoto(): void {
+		$this->service()->save($this->user(), ['browse_position' => ['path' => 'Photos/A', 'subfolders' => true, 'fileId' => 12]]);
+
+		$this->service()->save($this->user(), ['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null]]);
+
+		$this->assertSame(['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null], $this->stored['alice/honeycomb/browse_position']);
 	}
 
 	// spec: LOUPE-003.10

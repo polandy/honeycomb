@@ -28,6 +28,13 @@ function mountPane(rows = [row({ fileId: 1, path: '/Photos/2026/A', photos: 120 
 		},
 		announce: () => {},
 		showFolders: () => {},
+		ready: () => true,
+		toast: () => {},
+		stored: () => Promise.resolve(null),
+		focusOf: () => null,
+		pictures: () => [],
+		reveal: () => Promise.resolve(),
+		openLoupeAt: () => {},
 		folderMode: () => ({ kind: 'same-folder' }),
 		openSections: () => {},
 	})

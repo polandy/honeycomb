@@ -38,6 +38,7 @@ import SimilarityView from '../components/SimilarityView.vue'
 import TagEntry from '../components/TagEntry.vue'
 import ToastDetails from '../components/ToastDetails.vue'
 import UndoToast from '../components/UndoToast.vue'
+import { useBrowsePosition } from '../browse/browse-position-flow.ts'
 import { useBrowseTree } from '../browse/browse-tree-flow.ts'
 import { useSubtreeSections } from '../browse/subtree-sections-flow.ts'
 import { useCullBack } from '../cull/cull-back.ts'
@@ -59,8 +60,9 @@ import { useSelectionMode } from '../grid/selection-mode.ts'
 import { useImmichApp } from '../immich/immich-app.ts'
 import { useImmichOnly } from '../immich/immich-only-flow.ts'
 import { connectionLines } from '../immich/immich-text.ts'
-import { locationHash } from '../logic/cull-location.ts'
+import { pageHash } from '../logic/browse-address.ts'
 import { filesOf } from '../logic/delete-summary.ts'
+import { isInsideRoots } from '../logic/library-roots.ts'
 import { isListingPicture } from '../logic/listing.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
@@ -137,6 +139,8 @@ const listFolders = (path: string) => props.listFolders(path, { rawExtensions: c
 const loupeOpening = useLoupeOpening((index) => grid.value?.reveal(index), cull.passes)
 const { loupe, picture: shownInLoupe, land: landInLoupe } = loupeOpening
 watch(shownInLoupe, sidecars.leave)
+/** The file the loupe shows, null while it is closed. */
+const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))
 const loupeScreen = useTemplateRef<InstanceType<typeof LoupeScreen>>('loupeScreen')
 const headerShown = ref(true)
 /** Opens the loupe on the shown picture at the index. */
@@ -184,7 +188,8 @@ useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.va
 const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
 const sections = useSubtreeSections({ listEntries: props.listEntries, pairing: () => cull.pairing.value, compareNames: cull.compareNames, sectioned: () => cull.sectioned.value, stop: recent.cancel, openEmpty: cull.openSectioned, append: cull.append })
-const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, showFolders: () => leavePrompt.request(home.back), folderMode: () => cull.pairing.value.folderMode, openSections: (node) => fireAndLog(leavePrompt.switchFolder(() => sections.open(node)), 'Could not open the subtree') })
+const browsePosition = useBrowsePosition({ folderSet: () => folderSet.value, pageView: () => cull.pageView.value, hidden: () => home.shown.value, shown: shownFile, viewState: viewStateApi.loadViewState, save: (position) => viewStateApi.saveViewState({ browse_position: position }), schedule: props.schedule, onPageHide: props.onPageHide })
+const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, showFolders: () => leavePrompt.request(home.back), ready: () => settingsSettled.value && (home.roots.value.length === 0 || home.state.value === 'failed' || (home.state.value === 'ready' && home.updating.value === null)), toast: toast.show, stored: browsePosition.stored, focusOf: browsePosition.focusOf, pictures: () => view.value, reveal: (index) => grid.value?.reveal(index), openLoupeAt: resume.resumeAt, folderMode: () => cull.pairing.value.folderMode, openSections: (node) => fireAndLog(leavePrompt.switchFolder(() => sections.open(node)), 'Could not open the subtree') })
 const rejects = useLibraryRejects(props.rejects, { toast: toast.show, toastError: toast.showError, refresh: home.refresh, permanentDelete: () => permanentDelete })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, markDone: home.markDone, reopen: home.reopen, cull: home.cull })
@@ -198,26 +203,19 @@ const FOLDER_HIDDEN_KEYS = originalsProtected ? protectedHiddenKeys() : undefine
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: browseTree, sections, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
+provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, focus: browsePosition.focus }, sections, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
 
-/** The file the loupe shows, null while it is closed. */
-const shownFile = () => (shownInLoupe() === null ? null : positionFileId(shownInLoupe()!))
-const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, shownFileId: shownFile, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
+/** Whether the Browse tree holds the folder, so the address may name it (BROWSE-006.12). */
+const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots(home.roots.value, path)
+const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
 	pickerOpen.value = false
 	home.hide()
 }, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
 watch(folderSet, closePages)
 const { openFolderSet } = source
 /** Puts the open cull's address back after the user stayed. */
-const putAddressBack = () => props.location.write(locationHash(home.shown.value ? null : folderSet.value, shownFile()))
-useCullBack({
-	listen: props.onHashChange,
-	hash: () => props.location.read(),
-	current: () => (home.shown.value ? null : folderSet.value),
-	leave: (stay) => leavePrompt.request(home.back, stay),
-	stay: putAddressBack,
-	enter: (named) => leavePrompt.request(() => fireAndLog(source.openAt(named.folderSet, named.fileId), 'Could not open the cull of the changed address'), putAddressBack),
-})
+const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
+useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), current: () => (home.shown.value ? null : folderSet.value), leave: (stay) => leavePrompt.request(home.back, stay), stay: putAddressBack, enterBrowse: (address) => leavePrompt.request(() => fireAndLog(browseTree.openAddress(address), 'Could not open the folder of the changed address'), putAddressBack), enter: (named) => leavePrompt.request(() => fireAndLog(source.openAt(named.folderSet, named.fileId), 'Could not open the cull of the changed address'), putAddressBack) })
 /** Lists the open folder set again (DECISIONS-002.18). */
 function reloadFolder() {
 	source.reload()

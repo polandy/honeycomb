@@ -119,3 +119,4 @@
 1 40.0 tests/e2e/browse-tree.spec.ts
 4 60.0 tests/e2e/browse-drawer.spec.ts
 5 40.0 tests/e2e/browse-large-subtree.spec.ts
+3 60.0 tests/e2e/browse-address.spec.ts

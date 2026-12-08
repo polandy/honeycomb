@@ -1,11 +1,13 @@
-import type { PageView } from '../../src/logic/browse-preset.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { BrowsePosition } from '../../src/logic/browse-position.ts'
+import type { PageView } from '../../src/logic/browse-preset.ts'
 import type { FolderNode } from '../../src/logic/folder-hierarchy.ts'
 import type { FolderRow } from '../../src/logic/folder-row.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef } from 'vue'
 import { useBrowseTree } from '../../src/browse/browse-tree-flow.ts'
@@ -17,14 +19,21 @@ const ROWS = [
 	row({ fileId: 3, path: '/Photos/2026/B', photos: 80 }),
 ]
 
+const PICTURES = [12, 300, 310].map((fileId) => ({ baseName: `IMG_${fileId}`, folder: '/Photos/2026/A', rendered: { fileId }, raw: null, sidecars: [], ambiguous: false }))
+
 /** The flow over /Photos with a cull that opens a set as soon as it is asked to, resetting the view to Cull. */
-function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/Photos']) {
+function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/Photos'], stored: BrowsePosition | null = null) {
 	const folderSet = shallowRef<FolderSet | null>(null)
 	const pageView = ref<PageView>('cull')
 	const opened: FolderSet[] = []
 	const announce = vi.fn()
 	const showFolders = vi.fn()
 	const sectioned: FolderNode[] = []
+	const ready = ref(true)
+	const toast = vi.fn()
+	const focusOf = vi.fn((_path: string): number | null => null)
+	const reveal = vi.fn((_index: number) => Promise.resolve())
+	const openLoupeAt = vi.fn()
 	const tree = useBrowseTree({
 		roots: () => roots,
 		rows: () => rows,
@@ -38,13 +47,20 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 		},
 		announce,
 		showFolders,
+		ready: () => ready.value,
+		toast,
+		stored: () => Promise.resolve(stored),
+		focusOf,
+		pictures: () => PICTURES,
+		reveal,
+		openLoupeAt,
 		folderMode: () => ({ kind: 'same-folder' }),
 		openSections: (node) => {
 			sectioned.push(node)
 			folderSet.value = { paths: [node.path], subfolders: true }
 		},
 	})
-	return { tree, folderSet, pageView, opened, announce, showFolders, sectioned }
+	return { tree, folderSet, pageView, opened, announce, showFolders, ready, toast, focusOf, reveal, openLoupeAt, sectioned }
 }
 
 describe('useBrowseTree', () => {
@@ -127,19 +143,118 @@ describe('useBrowseTree', () => {
 		const { tree, opened, pageView } = flow()
 
 		tree.browse()
-		await nextTick()
+		await flushPromises()
 
 		expect(opened).toEqual([{ paths: ['/Photos/2025/A'], subfolders: false }])
 		expect(pageView.value).toBe('browse')
 	})
 
-	it('shows Folders by Browse while the tree holds no folder', () => {
-		const { tree, opened, showFolders } = flow([], [])
+	it('shows Folders by Browse while the tree holds no folder', async () => {
+		const { tree, opened, showFolders, toast } = flow([], [], { path: '/Photos/2026/B', subfolders: false, fileId: null })
 
 		tree.browse()
+		await flushPromises()
 
 		expect(opened).toEqual([])
 		expect(showFolders).toHaveBeenCalledOnce()
+		expect(toast).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-004.1
+	it('opens the Browse position\'s folder in the Browse view with its photo focused', async () => {
+		const { tree, opened, pageView, reveal, openLoupeAt } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/B', subfolders: true, fileId: 310 })
+
+		tree.browse()
+		await flushPromises()
+
+		expect(opened).toEqual([{ paths: ['/Photos/2026/B'], subfolders: true }])
+		expect(pageView.value).toBe('browse')
+		expect(reveal).toHaveBeenCalledWith(2)
+		expect(openLoupeAt).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-004.3
+	it('focuses nothing for a Browse position without a photo, so the grid keeps its first', async () => {
+		const { tree, opened, reveal } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/B', subfolders: false, fileId: null })
+
+		tree.browse()
+		await flushPromises()
+
+		expect(opened).toEqual([{ paths: ['/Photos/2026/B'], subfolders: false }])
+		expect(reveal).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-004.4
+	it('opens the tree\'s first folder with a toast when the Browse position\'s folder is gone', async () => {
+		const { tree, opened, toast, reveal } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/Gone', subfolders: false, fileId: 310 })
+
+		tree.browse()
+		await flushPromises()
+
+		expect(opened).toEqual([{ paths: ['/Photos/2025/A'], subfolders: false }])
+		expect(toast.mock.calls).toEqual([['The last folder is no longer there']])
+		expect(reveal).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.7
+	it('opens the folder, view and loupe an address names', async () => {
+		const { tree, opened, pageView, openLoupeAt, reveal } = flow()
+		pageView.value = 'browse'
+
+		await tree.openAddress({ path: '/Photos/2026/B', subfolders: false, view: 'cull', fileId: 4711 })
+		await nextTick()
+
+		expect(opened).toEqual([{ paths: ['/Photos/2026/B'], subfolders: false }])
+		expect(pageView.value).toBe('cull')
+		expect(openLoupeAt).toHaveBeenCalledWith(4711)
+		expect(reveal).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.3
+	it('focuses the folder\'s last focused photo of the visit for an address without a photo', async () => {
+		const { tree, focusOf, reveal, openLoupeAt, pageView } = flow()
+		focusOf.mockImplementation((path) => (path === '/Photos/2026/A' ? 12 : null))
+
+		await tree.openAddress({ path: '/Photos/2026/A', subfolders: false, view: 'browse', fileId: null })
+		await nextTick()
+
+		expect(pageView.value).toBe('browse')
+		expect(reveal).toHaveBeenCalledWith(0)
+		expect(openLoupeAt).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.7
+	it('waits for the tree before it opens an address', async () => {
+		const { tree, opened, ready } = flow()
+		ready.value = false
+
+		const opening = tree.openAddress({ path: '/Photos/2026/B', subfolders: false, view: 'browse', fileId: null })
+		await flushPromises()
+		expect(opened).toEqual([])
+		ready.value = true
+		await opening
+
+		expect(opened).toEqual([{ paths: ['/Photos/2026/B'], subfolders: false }])
+	})
+
+	// spec: BROWSE-006.10
+	it('opens the tree\'s first folder with a toast when the address\'s folder is gone', async () => {
+		const { tree, opened, toast } = flow()
+
+		await tree.openAddress({ path: '/Photos/gone', subfolders: false, view: 'browse', fileId: null })
+
+		expect(opened).toEqual([{ paths: ['/Photos/2025/A'], subfolders: false }])
+		expect(toast.mock.calls).toEqual([['This folder is no longer there']])
+	})
+
+	// spec: BROWSE-006.8
+	it('opens Browse as its navigation entry does for an address that cannot be read', async () => {
+		const { tree, opened, toast } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/A', subfolders: false, fileId: null })
+
+		await tree.openAddress(null)
+
+		expect(opened).toEqual([{ paths: ['/Photos/2026/A'], subfolders: false }])
+		expect(toast).not.toHaveBeenCalled()
 	})
 
 	it('hides and shows the tree', () => {

@@ -9,6 +9,7 @@ import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { LoadQueue } from '../logic/load-queue.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { PictureId } from '../logic/picture-id.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { useLoupeOpening } from '../loupe/loupe-opening.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
@@ -52,8 +53,8 @@ export interface CullContext {
 	readonly headerShown: Ref<boolean>
 	/** Whether the cull was opened from *Folders*, going back to it (FOLDERS-007.14) and marking its folder done (FOLDERS-008.15). */
 	readonly home: { readonly fromList: Readonly<Ref<boolean>>, back(): void, readonly done: GridDone }
-	/** The folder tree beside the grid; absent where the page has none (BROWSE-001.1). */
-	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, openDrawer(): void }
+	/** The folder tree beside the grid, absent where the page has none (BROWSE-001.1), and where the grid's focus is noted (BROWSE-004). */
+	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, openDrawer(): void, focus(fileId: PictureId): void }
 	/** The sections of a large subtree, each folder listed near the viewport; absent where the page has no tree (BROWSE-005). */
 	readonly sections?: SubtreeSectionsFlow
 	openLoupe(index: number): void

@@ -80,6 +80,8 @@ export type PhotoGridEmits = {
 	scroll: []
 	/** The index of the last tile rendered, one screen below the viewport, for paging (IMMICH-002.6). */
 	shown: [last: number]
+	/** The picture the grid's focus is on, whenever it changes. */
+	focus: [picture: Picture<SourceEntry>]
 	/** The folders of the sections not listed near the viewport, nearest first (BROWSE-005.2). */
 	near: [folders: string[]]
 	/** Try again on a section whose listing failed (BROWSE-005.8). */

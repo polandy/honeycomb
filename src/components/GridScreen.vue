@@ -29,6 +29,7 @@ import { imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { landingTarget } from '../logic/loupe-pictures.ts'
 import { flagCounts } from '../logic/picture-filter.ts'
+import { positionFileId } from '../logic/resume-position.ts'
 import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -212,7 +213,8 @@ defineExpose({ grid, filterBar })
 			@compareSeries="onCompareSeries"
 			@scroll="resume.dismiss"
 			@near="sections?.near"
-			@retrySection="sections?.retry">
+			@retrySection="sections?.retry"
+			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
 		</PhotoGrid>
 		<CullEmptyState

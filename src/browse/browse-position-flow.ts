@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { BrowsePosition } from '../logic/browse-position.ts'
+import type { PageView } from '../logic/browse-preset.ts'
+import type { FolderSet } from '../logic/folder-set.ts'
+import type { Schedule } from '../logic/long-press.ts'
+import type { PictureId } from '../logic/picture-id.ts'
+import type { OnPageHide } from '../shared/page-hide.ts'
+
+import { computed, onScopeDispose, shallowReactive, watch } from 'vue'
+import { browsedFolder } from '../logic/browse-address.ts'
+import { parseBrowsePosition } from '../logic/browse-position.ts'
+import { logger } from '../shared/logger.ts'
+
+/** How long the focus rests before the Browse position is written (BROWSE-004.6). */
+const FOCUS_REST_MS = 2000
+
+/** What the Browse position reads from the page and how it is stored. */
+export interface BrowsePositionOptions {
+	folderSet(): FolderSet | null
+	pageView(): PageView
+	/** True while *Folders* covers the grid. */
+	hidden(): boolean
+	/** The photo the loupe shows, null while it is closed. */
+	shown(): PictureId | null
+	/** The stored view state (LOUPE-003). */
+	viewState(): Promise<unknown>
+	save(position: BrowsePosition): Promise<void>
+	schedule: Schedule
+	onPageHide: OnPageHide
+}
+
+/** Keeps the Browse position per user (BROWSE-004) and the focused photo of each folder of the visit (BROWSE-006.3). */
+export function useBrowsePosition(options: BrowsePositionOptions) {
+	const focused = shallowReactive(new Map<string, PictureId>())
+	let last: BrowsePosition | null = null
+	let sent = ''
+	let waiting: BrowsePosition | null = null
+	let cancel: (() => void) | null = null
+
+	const current = computed<BrowsePosition | null>(() => {
+		const set = options.folderSet()
+		const path = browsedFolder(set)
+		if (path === null || options.pageView() !== 'browse' || options.hidden()) {
+			return null
+		}
+		return { path, subfolders: set!.subfolders, fileId: options.shown() ?? focused.get(path) ?? null }
+	})
+
+	/** Sends the position unless it was the last one sent; a failure is logged and the next write sends again (BROWSE-004.7). */
+	function write(position: BrowsePosition) {
+		cancel?.()
+		cancel = null
+		waiting = null
+		const json = JSON.stringify(position)
+		if (json === sent) {
+			return
+		}
+		sent = json
+		last = position
+		options.save(position).catch((error: unknown) => {
+			sent = ''
+			logger.error('Could not save the Browse position', { error })
+		})
+	}
+
+	/** Writes the position once the focus has rested. */
+	function later(position: BrowsePosition) {
+		cancel?.()
+		waiting = position
+		cancel = options.schedule(() => write(position), FOCUS_REST_MS)
+	}
+
+	watch(current, (next, previous) => {
+		if (next !== null) {
+			(previous?.path === next.path && previous.subfolders === next.subfolders ? later : write)(next)
+		}
+	})
+	onScopeDispose(options.onPageHide(() => waiting !== null && write(waiting)))
+
+	return {
+		/** Notes the photo focused in the open folder. */
+		focus(fileId: PictureId) {
+			const path = browsedFolder(options.folderSet())
+			if (path !== null) {
+				focused.set(path, fileId)
+			}
+		},
+		/** The photo last focused in the folder during this visit, null for none. */
+		focusOf: (path: string) => focused.get(path) ?? null,
+		/** The stored Browse position, the one written in this visit first; null when there is none or it cannot be read. */
+		async stored(): Promise<BrowsePosition | null> {
+			if (last !== null) {
+				return last
+			}
+			try {
+				const state = await options.viewState()
+				return parseBrowsePosition(typeof state === 'object' && state !== null && 'browse_position' in state ? state.browse_position : null)
+			} catch (error: unknown) {
+				logger.error('Could not read the Browse position', { error })
+				return null
+			}
+		},
+	}
+}
