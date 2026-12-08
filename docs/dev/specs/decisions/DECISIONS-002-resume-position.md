@@ -50,6 +50,9 @@ continues on another, and *Recent* can list the last folder sets with their prog
   opens the loupe at its position, without the toast; tapping the open one resumes it in place.
   A folder set that cannot be listed, or whose listing does not answer within 30 s, is reported
   by a message with *Try again* and the cull stays as it is.
+- **Browse (ADR 0092).** Looking at a folder in *Browse* stores no resume position and adds
+  nothing to *Recent*; it has its own Browse position (BROWSE-004). Switching that folder to
+  *Cull* stores its resume position from then on as any cull does.
 
 ## Acceptance criteria
 
@@ -194,6 +197,18 @@ continues on another, and *Recent* can list the last folder sets with their prog
   puts the open cull's address back; an address that names the open folder set, or a malformed
   one, opens nothing
 
+### DECISIONS-002.21 – Browsing stores no resume position (gap)
+
+- **Given** *Browse* on `Photos/2026/B`, never culled
+- **When** the user steps through 20 photos
+- **Then** no position is stored for `B` and *Recent* does not list it
+
+### DECISIONS-002.22 – Switching to Cull stores the resume position (gap)
+
+- **Given** *Browse* on `Photos/2026/B`
+- **When** the user switches to *Cull* and decides a photo
+- **Then** the position of the folder set `B` is stored and *Recent* lists it
+
 ## Out of scope
 
 The progress of the open cull (GRID-002).
@@ -215,3 +230,4 @@ The progress of the open cull (GRID-002).
 | 2026-11-21 | A listing that fails or does not answer within 30 s offers *Try again* (DECISIONS-002.19, E23/U7) |
 | 2026-12-03 | The offer is a toolbar button instead of a toast (DECISIONS-002.7, .14, review U1) |
 | 2026-12-08 | An address pasted into the open page opens its cull (DECISIONS-002.20, #259) |
+| 2026-12-08 | *Browse* stores no resume position (DECISIONS-002.21–.22, ADR 0092) |

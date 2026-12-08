@@ -103,6 +103,11 @@ measured value plus 25 %, rounded up.
   that grows with the folder set, not the page, fails it.
 - The XMP cache save runs about one query per stored row; making it faster is the follow-up, not
   this budget.
+- **Search (SEARCH-004, ADR 0092), planned.** Two measures join this table with the search route:
+  its first page, and the walk over every page for a query that matches nothing; the pull request
+  that adds the route sets their limits. The target is the first results in under 0.5 s on this
+  fixture. It is measured by hand on the development container and written here, never asserted
+  by a test, since nothing here measures wall-clock time.
 - **A limit is only raised in a pull request that says why**, with the new measured value in this
   table. A limit that is far above its measure after a speed-up is lowered the same way.
 

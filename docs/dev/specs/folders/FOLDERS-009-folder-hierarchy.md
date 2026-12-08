@@ -84,6 +84,8 @@ folders; a parent's state is derived.
   mark the folders done.* or *Could not reopen the folders.*, never the server's text.
 - **Large subtrees.** A title row whose level's subtree holds more than 20,000 photos, whatever the
   switch says, adds the line *A large subtree: loading it takes a while.*; *Cull* stays enabled.
+- **Folder tree (ADR 0092).** The folder tree of *Browse* (BROWSE-001) is built by the same
+  hierarchy module, so its counts, *n new* badges and done marks equal this list's.
 
 ## Acceptance criteria
 
@@ -277,6 +279,12 @@ folders; a parent's state is derived.
 - **Then** its heading is `2024`, no other block repeats the name, and *Cull this folder* opens
   the switch's scope; it is disabled for the level without photos
 
+### FOLDERS-009.28 – The folder tree and the list agree
+
+- **Given** a subtree with done folders, new photos and open folders
+- **When** *Folders* and the folder tree of *Browse* show it
+- **Then** every folder has the same photo count, *n new* badge and done mark in both
+
 ## Out of scope
 
 The folder summaries and the list's data: FOLDERS-005. The single-folder done endpoints:
@@ -295,3 +303,4 @@ folders: phase 2.
 | 2026-11-25 | The *All* chip counts every folder below the level, as the other chips do (FOLDERS-009.23) |
 | 2026-11-25 | › at the right edge, its slot kept in every row of the level (FOLDERS-009.24) |
 | 2026-12-07 | The breadcrumb and the title row as the sticky header with *Up*; the level card is gone; the phone breadcrumb shortens from 4 levels (.25–.27, #225) |
+| 2026-12-08 | The folder tree of *Browse* uses the hierarchy (FOLDERS-009.28, ADR 0092) |

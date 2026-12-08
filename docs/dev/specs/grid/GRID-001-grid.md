@@ -61,6 +61,10 @@ a glance, at any size, without waiting for a sharp image of every tile.
   (FOLDERS-008.15 to .22); on a phone the button stays in the progress row, 44 px high.
 - The ⋯ menu holds view options (thumbnail size, *Group by folder*, sort) above one separator and
   actions below it. Choosing an action closes the menu; changing a view option keeps it open.
+- **Browse (ADR 0092).** A folder with subfolders in *Browse* shows one section per folder, each
+  listed when it comes near the viewport, the 20,000 limit per section (BROWSE-005); the last row
+  of a folder leads to the next folder (BROWSE-003). A rejected tile keeps its rejected mark, a
+  cross, besides the dimming, in both views.
 
 ## Acceptance criteria
 
@@ -350,6 +354,20 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **Then** the tooltip says "⟨decided⟩ of ⟨shown⟩ shown photos decided"; a set the cap did not cut
   has no such tooltip
 
+### GRID-001.35 – A Browse subtree lists its sections near the viewport (gap)
+
+- **Given** *Browse* on a subtree of 60 folders and 48,000 photos
+- **When** it opens and the user scrolls to the 30th section
+- **Then** the scroll height covers every photo from the start, and only the sections near the viewport
+  were listed (BROWSE-005.1, .2)
+
+### GRID-001.36 – The grid ends with the next folder (gap)
+
+- **Given** the grid of a folder with a next folder
+- **When** the user scrolls to the end
+- **Then** a row below the last reads "End of ⟨folder⟩" with *Next folder: ⟨next folder⟩ ›*
+  (BROWSE-003.4)
+
 ## History
 
 | Date | Change |
@@ -390,3 +408,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.31: the warm-up holds one of the background requests, so the tiles load after a deep jump on desktop |
 | 2026-12-08 | GRID-001.34: the breadcrumb shows the folder's path, the middle parents shortening first (#259) |
 | 2026-12-08 | GRID-001.30: two rows on a 390 px touch phone with *Mark done* shown; only the first row keeps the toggle's room (#259) |
+| 2026-12-08 | Sections near the viewport and the next folder row of *Browse* (GRID-001.35–.36, ADR 0092) |

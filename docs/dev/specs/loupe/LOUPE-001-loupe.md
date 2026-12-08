@@ -48,6 +48,11 @@ its tags (TAGS-004) in compact rows; its width can be dragged. The panel's width
 and the Nextcloud navigation choice are kept in the browser; whether the panel is open and whether
 the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 
+- **Browse and results (ADR 0092).** Past the last picture the loupe shows the end card of
+  BROWSE-003; this replaces the last-picture half of LOUPE-001.3 when it ships. Over search
+  results the position reads "⟨i⟩ / ⟨n⟩ results", the subtitle names the photo's folder and
+  *Show in folder* opens it (SEARCH-003).
+
 ## Acceptance criteria
 
 ### LOUPE-001.1 – Opens on the grid's picture
@@ -214,6 +219,7 @@ IMAGES-001.
 | 2026-11-26 | .26 the first-series hint names `Shift+P` for *Pick this, reject the rest* (owner, KEYS-001.13) |
 | 2026-11-28 | .12 e2e asserts that paging shows the neighbour's loaded image unchanged, not the 100 ms on a wall clock |
 | 2026-11-29 | .29 the title row wraps and keeps the picture's name visible on a phone |
+| 2026-12-08 | End card past the last picture; the loupe over search results (LOUPE-001.37–.38, ADR 0092) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -389,3 +395,16 @@ IMAGES-001.
   squares in the chip's pattern: dark for a RAW, white for a rendered file, a dashed outline for a
   missing member; a folder set without any RAW shows neither (GRID-001.28), and an Immich source
   neither
+
+### LOUPE-001.37 – Past the last picture the end card shows (gap)
+
+- **Given** the loupe on the last picture of a folder with a next folder
+- **When** the user presses Right Arrow
+- **Then** the end card of BROWSE-003.1 shows over the picture
+
+### LOUPE-001.38 – Over search results the loupe counts results (gap)
+
+- **Given** the results of a finished search with 52 photos
+- **When** the user opens the 7th
+- **Then** the position reads "7 / 52 results", the subtitle names the photo's folder and the
+  title row holds *Show in folder*

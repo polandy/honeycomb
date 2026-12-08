@@ -1,0 +1,1480 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browse and Search</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f6f5f1;--surface:#ffffff;--surface-2:#efede7;--text:#1d1c19;--muted:#66625a;--line:#dcd8ce;
+  --accent:#b86a00;--accent-soft:#fbeed8;--honey:#f0a540;--primary:#0b6bcb;--primary-text:#ffffff;
+  --picked:#2e8540;--rejected:#c0392b;--undecided:#c9c4b8;--done:#2e8540;--done-soft:#e2f2e5;
+  --warn:#9a5b00;--warn-soft:#fff3dc;--shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05);
+  --ncbar:#1f1f1f;
+  --mono:ui-monospace,monospace;--sans:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#141412;--surface:#1e1d1a;--surface-2:#272622;--text:#ece9e1;--muted:#a39e93;--line:#38362f;
+  --accent:#f0a540;--accent-soft:#3a2a12;--primary:#4ea1f3;--primary-text:#0b1520;
+  --picked:#5cc46f;--rejected:#ef6b5b;--undecided:#5a564c;--done:#5cc46f;--done-soft:#1d3322;
+  --warn:#f0b450;--warn-soft:#33260f;--shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--sans)}
+main.doc{max-width:1080px;margin:0 auto;padding:24px 16px 32px}
+h1{font-size:clamp(26px,4.5vw,36px);line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+h2{font-size:21px;margin:40px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:20px 0 6px}
+p,li{max-width:78ch}
+ul{padding-left:20px}
+li{margin:3px 0}
+code,kbd{font-family:var(--mono);font-size:.86em}
+code{background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--surface)}
+a{color:var(--primary)}
+.kicker{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:16.5px;color:var(--muted);max-width:76ch}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--primary);color:var(--primary-text);border-color:var(--primary)}
+.btn[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}
+.callout p{margin:4px 0}
+.tag{display:inline-block;font:600 11px/1.7 var(--mono);padding:0 7px;border-radius:99px;background:var(--surface-2);color:var(--muted);vertical-align:middle}
+.tag.rec{background:var(--accent-soft);color:var(--accent)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 11px;border-bottom:1px solid var(--line)}
+th{font-weight:600;background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.new{background:var(--accent-soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow)}
+.card h3{margin-top:4px}
+.q{margin:10px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.q b.rec{color:var(--accent)}
+details.more summary{cursor:pointer;color:var(--primary);font-size:14px}
+
+/* ---------------- mockup controls ---------------- */
+.mockwrap{max-width:none;padding:0 12px 80px}
+.controls{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;padding:10px 8px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:14px}
+.cgroup{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.cgroup>span{font-size:12px;color:var(--muted);margin-right:4px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;background:var(--surface);color:var(--text);padding:6px 10px;cursor:pointer;min-height:34px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--surface)}
+.stats{font:12px var(--mono);color:var(--muted);text-align:center;margin:-6px 0 10px}
+.varnote{max-width:1080px;margin:0 auto 12px;font-size:14px}
+
+/* ---------------- device frame ---------------- */
+.frame{container-type:inline-size;container-name:app;margin:0 auto;width:1280px;max-width:100%;height:800px;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;background:var(--bg);box-shadow:var(--shadow)}
+.frame.dev-tabland{width:1180px;height:820px;border-radius:22px;border-width:10px;border-color:#2a2a2a}
+.frame.dev-tabport{width:820px;height:1000px;border-radius:22px;border-width:10px;border-color:#2a2a2a}
+.frame.dev-phone{width:392px;height:820px;border-radius:30px;border-width:8px;border-color:#2a2a2a}
+.app{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.ncbar{height:46px;flex:none;background:var(--ncbar);color:#fff;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:15px}
+.ncbar .logo{display:flex;align-items:center;gap:8px;font-weight:600}
+.ncbar .hex{width:22px;height:22px;border:2px solid #fff;border-radius:6px;transform:rotate(45deg) scale(.8);display:inline-block}
+.ncbar button{background:none;border:0;color:#fff;font:inherit;cursor:pointer;min-width:40px;min-height:40px;border-radius:8px}
+.ncbar button:hover{background:rgba(255,255,255,.1)}
+.ncbar .grow{flex:1}
+.ncbar .pagebadge{font-size:12px;opacity:.75;font-family:var(--mono)}
+.appbody{flex:1;display:flex;min-height:0;position:relative}
+
+/* app navigation drawer */
+.appnav{position:absolute;z-index:20;top:0;left:0;bottom:0;width:260px;background:var(--surface);border-right:1px solid var(--line);box-shadow:var(--shadow);padding:10px;display:none;flex-direction:column;gap:2px}
+.appnav.open{display:flex}
+.appnav button{font:inherit;text-align:left;background:none;border:0;color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;display:flex;gap:10px;align-items:center;min-height:44px}
+.appnav button:hover{background:var(--surface-2)}
+.appnav button.cur{background:var(--accent-soft);font-weight:600}
+.appnav .sep{height:1px;background:var(--line);margin:6px 0}
+.appnav .newtag{font:600 10px/1.6 var(--mono);background:var(--honey);color:#1d1c19;border-radius:99px;padding:0 6px;margin-left:auto}
+.appnav .bordered{border:1px solid var(--line)}
+.appnav .label{font-size:12px;color:var(--muted);padding:8px 12px 2px}
+
+/* folder tree pane */
+.tree{width:264px;flex:none;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+.tree.closed{display:none}
+.treehead{padding:10px 10px 6px;border-bottom:1px solid var(--line)}
+.treehead .tt{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600;font-size:14px}
+.treehead .tt button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:18px;min-width:34px;min-height:34px;border-radius:8px}
+.treehead .tt button:hover{background:var(--surface-2)}
+.switch{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;min-height:34px;user-select:none;color:var(--text)}
+.switch input{appearance:none;width:34px;height:20px;border-radius:99px;background:var(--undecided);position:relative;cursor:pointer;margin:0;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .12s}
+.switch input:checked{background:var(--primary)}
+.switch input:checked::after{left:17px}
+.treebody{overflow:auto;flex:1;padding:6px 4px 20px}
+.tnode{display:flex;align-items:center;gap:4px;padding:0 6px 0 calc(var(--d)*14px + 2px);min-height:32px;border-radius:8px;cursor:pointer;font-size:13.5px;user-select:none}
+.tnode:hover{background:var(--surface-2)}
+.tnode.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.tnode.insub{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.tnode .chev{width:22px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none;border-radius:6px}
+.tnode .chev:hover{background:var(--line)}
+.tnode .ico{flex:none;width:16px;height:16px;color:var(--muted)}
+.tnode .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tnode .ct{font:11.5px var(--mono);color:var(--muted)}
+.tnode .ok{color:var(--done);font-weight:700;font-size:12px}
+.tnode .nw{font:600 10px/1.6 var(--sans);background:var(--accent);color:var(--surface);border-radius:99px;padding:0 5px}
+.tnode .mini{width:28px;height:4px;border-radius:99px;background:var(--undecided);overflow:hidden;display:flex;flex:none}
+.tnode .mini b{display:block;height:100%}
+.treefoot{border-top:1px solid var(--line);padding:8px 10px;font-size:12px;color:var(--muted)}
+
+/* main column */
+.maincol{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+.iconbtn{font:inherit;background:var(--surface);border:1px solid var(--line);color:var(--text);min-width:36px;min-height:36px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-size:13.5px;white-space:nowrap}
+.iconbtn:hover{border-color:var(--muted)}
+.iconbtn svg{width:18px;height:18px}
+.iconbtn:disabled{opacity:.45;cursor:not-allowed}
+.iconbtn.ghost{background:none;border-color:transparent}
+.iconbtn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}
+.crumbs{display:flex;align-items:center;gap:1px;font-size:14px;min-width:0;flex:1 1 260px;flex-wrap:wrap}
+.crumb{background:none;border:0;font:inherit;color:var(--primary);cursor:pointer;padding:6px 4px;border-radius:6px;white-space:nowrap}
+.crumb.cur{color:var(--text);font-weight:600;cursor:default}
+.crumbs .sl{color:var(--muted)}
+.foldbtn{display:none}
+.chipsrow{display:flex;gap:4px;align-items:center}
+.fchip{font:inherit;font-size:13px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.fchip svg{width:16px;height:16px}
+.fchip[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft);padding:0 9px}
+.fchip .n{font:11.5px var(--mono);color:var(--muted)}
+.countline{font-size:13px;color:var(--muted);white-space:nowrap}
+.prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.prog .pb{width:120px;height:6px;border-radius:99px;background:var(--undecided);overflow:hidden;display:flex}
+.prog .pb b{display:block}
+.savestate{font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.savestate .ring{width:10px;height:10px;border-radius:50%;border:2px solid var(--done)}
+.savestate.wait .ring{border-color:var(--honey);border-style:dashed}
+.modepill{font:600 11px/1.8 var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:0 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.modepill.cull{background:var(--accent-soft);color:var(--accent)}
+.spacer{flex:1}
+.notice{padding:7px 12px;font-size:13px;background:var(--warn-soft);color:var(--warn);border-bottom:1px solid var(--line);display:none}
+.notice.on{display:block}
+.menu{position:absolute;z-index:25;right:10px;top:96px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;width:290px;display:none}
+.menu.open{display:block}
+.menu h5{margin:6px 10px 2px;font-size:11px;font-family:var(--mono);text-transform:uppercase;color:var(--muted);letter-spacing:.05em}
+.menu button{display:flex;width:100%;text-align:left;font:inherit;font-size:14px;background:none;border:0;color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer;gap:8px;align-items:center;min-height:38px}
+.menu button:hover:not(:disabled){background:var(--surface-2)}
+.menu button:disabled{opacity:.5;cursor:not-allowed}
+.menu .why{font-size:12px;color:var(--warn);padding:2px 10px 6px}
+.menu .sep{height:1px;background:var(--line);margin:4px 0}
+
+/* grid */
+.gridwrap{flex:1;overflow:auto;position:relative;outline:none}
+.gridspacer{position:relative}
+.grow{position:absolute;left:10px;right:10px;display:flex;gap:6px}
+.ghead{position:absolute;left:10px;right:10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;padding:0 4px;border-bottom:1px solid var(--line)}
+.ghead .m{font-weight:400;color:var(--muted);font-size:12.5px}
+.ghead .lz{font:11px var(--mono);color:var(--accent);margin-left:auto;font-weight:400}
+.tile{position:relative;border-radius:8px;overflow:hidden;cursor:pointer;flex:none;background:var(--surface-2);background-size:cover;background-position:center}
+.tile.skel{animation:pulse 1.2s ease-in-out infinite;background-image:none!important}
+@keyframes pulse{50%{opacity:.55}}
+.tile.rej{opacity:.42}
+.tile.focus{outline:3px solid var(--primary);outline-offset:-3px}
+.tile.wait::after{content:"";position:absolute;inset:3px;border:2px dashed var(--honey);border-radius:6px;pointer-events:none}
+.tile .shade{position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(transparent,rgba(0,0,0,.6));pointer-events:none}
+.kind{position:absolute;top:5px;left:5px;display:flex;border-radius:5px;overflow:hidden;font:700 9px/16px var(--mono);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.kind i{font-style:normal;padding:0 4px}
+.kind .r{background:#222;color:#fff}
+.kind .j{background:#fff;color:#222}
+.kind .x{background:#888;color:#ddd;text-decoration:line-through}
+.kind .k{background:var(--honey);color:#1d1c19}
+.tstars{position:absolute;left:6px;bottom:4px;color:var(--honey);font-size:12px;letter-spacing:-1px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tlabel{position:absolute;bottom:7px;left:50%;width:10px;height:10px;border-radius:50%;transform:translateX(-50%);box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.tflag{position:absolute;right:5px;bottom:4px;width:18px;height:18px}
+.tflag svg{width:18px;height:18px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.tname{position:absolute;top:4px;right:6px;font:10px var(--mono);color:#fff;text-shadow:0 1px 2px #000;opacity:.85}
+.nextrow{position:absolute;left:10px;right:10px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--line);border-radius:12px;font-size:14px;color:var(--muted)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* folders screen (entry demo) */
+.folders{flex:1;overflow:auto;padding:14px 16px}
+.folders h3{margin:0 0 4px}
+.frow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:6px}
+.frow .cv{width:46px;height:46px;border-radius:8px;background-size:cover}
+.frow .nm{font-weight:600;font-size:14.5px}
+.frow .mt{font-size:12.5px;color:var(--muted)}
+.frow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+/* loupe (always dark grey, LOUPE-001.34) */
+.loupe{position:absolute;inset:0;z-index:15;background:#161616;color:#eee;display:none;flex-direction:column}
+.loupe.open{display:flex}
+.ltitle{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:52px}
+.ltitle .nm{flex:1;min-width:0}
+.ltitle .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ltitle .nm span{font-size:12px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.lbtn{font:inherit;font-size:13.5px;background:transparent;border:1px solid #3a3a3a;color:#eee;min-height:38px;min-width:38px;padding:0 10px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.lbtn:hover{border-color:#777}
+.lbtn[aria-pressed="true"]{background:#333;border-color:#888}
+.lbtn svg{width:18px;height:18px}
+.lpos{font:13px var(--mono);color:#aaa;white-space:nowrap}
+.lmid{flex:1;display:flex;min-height:0}
+.stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;touch-action:none}
+.photo{max-width:calc(100% - 120px);max-height:calc(100% - 16px);aspect-ratio:3/2;width:100%;background-size:cover;background-position:center;border-radius:2px;transition:transform .15s,opacity .15s}
+.photo.dim{opacity:.55}
+.navb{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.55);border:0;color:#fff;cursor:pointer;font-size:22px}
+.navb.p{left:10px}.navb.n{right:10px}
+.navb:disabled{opacity:.25}
+.lflagmark{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:13px;padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.6);display:none}
+.endcard{position:absolute;inset:auto 20px 20px 20px;margin:auto;max-width:460px;background:#242424;border:1px solid #444;border-radius:14px;padding:14px 16px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.endcard.on{display:block}
+.endcard p{margin:0 0 10px;font-size:14px;color:#ccc}
+.endcard .row{display:flex;gap:8px;flex-wrap:wrap}
+.info{width:300px;flex:none;background:#1e1e1e;border-left:1px solid #333;overflow:auto;padding:10px 14px;display:none;font-size:13px}
+.info.on{display:block}
+.info h4{margin:4px 0 8px;font-size:14px}
+.info dl{display:grid;grid-template-columns:96px 1fr;gap:0 8px;margin:0}
+.info dt{color:#999;line-height:30px}
+.info dd{margin:0;line-height:30px;overflow-wrap:anywhere}
+.film{height:58px;flex:none;display:flex;gap:3px;justify-content:center;padding:4px;background:#000;overflow:hidden}
+.film i{display:block;height:50px;aspect-ratio:3/2;background-size:cover;background-position:center;border-radius:2px;cursor:pointer;flex:none;position:relative}
+.film i.cur{outline:2px solid var(--honey);outline-offset:-2px}
+.film i.rej{opacity:.4}
+.lact{flex:none;padding:8px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#161616}
+.flags{display:flex;gap:8px;width:100%;max-width:640px}
+.fbtn{flex:1;font:inherit;font-size:15px;background:#232323;border:1.5px solid #444;color:#eee;min-height:48px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.fbtn svg{width:20px;height:20px}
+.fbtn:hover{border-color:#888}
+.fbtn.on.pick{border-color:#5cc46f;background:#1f3523}
+.fbtn.on.rej{border-color:#ef6b5b;background:#3a1f1b}
+.fbtn.on.unf{border-color:#eee}
+.rrow{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center}
+.rrow .lb{font-size:12px;color:#999;margin-right:2px}
+.rb{font:inherit;font-size:13.5px;background:#232323;border:1px solid #444;color:#eee;min-width:40px;min-height:38px;border-radius:9px;cursor:pointer}
+.rb.on{background:var(--honey);color:#1d1c19;border-color:var(--honey)}
+.cdot{width:30px;height:30px;border-radius:50%;border:2px solid #444;cursor:pointer;padding:0;background:transparent}
+.cdot.on{box-shadow:0 0 0 2px #161616,0 0 0 4px #fff}
+.cdot.none{background:repeating-linear-gradient(45deg,#333 0 4px,#222 4px 8px)}
+.rb.keep.on{background:#3a2a12;color:var(--honey);border-color:var(--honey)}
+.compact{display:none;gap:4px;align-items:center}
+.compact .cs{background:none;border:0;color:#888;font-size:18px;cursor:pointer;padding:0 1px;min-height:34px}
+.compact .cs.on{color:var(--honey)}
+.compact .cf{background:none;border:1px solid #444;border-radius:8px;min-width:34px;min-height:34px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.compact .cf svg{width:16px;height:16px}
+.compact .cf.on{border-color:#eee;background:#333}
+
+/* toast */
+.toast{position:absolute;z-index:40;left:50%;bottom:18px;transition:bottom .1s;transform:translateX(-50%);max-width:calc(100% - 24px);background:#2b2b2b;color:#fff;padding:8px 8px 8px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:14px;display:none;gap:10px;align-items:center}
+.toast.on{display:flex}
+.app.loupe-on .toast{bottom:auto;top:62px}
+.toast button{font:inherit;color:var(--honey);background:none;border:0;cursor:pointer;font-weight:600;min-height:36px;padding:0 8px}
+
+/* drawer / bottom sheet for the tree on narrower screens */
+.scrim{position:absolute;inset:0;z-index:18;background:rgba(0,0,0,.4);display:none}
+.scrim.on{display:block}
+.sheet{position:absolute;z-index:19;background:var(--surface);display:none;flex-direction:column;box-shadow:var(--shadow)}
+.sheet.on{display:flex}
+.sheet{left:0;top:0;bottom:0;width:320px;border-right:1px solid var(--line)}
+
+/* ---------- container queries: tablet portrait & phone ---------- */
+@container app (max-width: 999px){
+  .tree{display:none!important}
+  .foldbtn{display:inline-flex}
+  .treetoggle{display:none}
+}
+@container app (max-width: 599px){
+  .ncbar .logo span{display:none}
+  .toolbar{padding:6px 8px}
+  .crumbs .older,.crumbs .sl{display:none}
+  .crumbs{flex-basis:100%;order:-1}
+  .foldbtn .lbl{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+  .fchip .w{display:none}
+  .countline .long{display:none}
+  .prog .pb{width:70px}
+  .grow,.ghead,.nextrow{left:4px;right:4px}
+  .grow{gap:3px}
+  .tile{border-radius:4px}
+  .tname{display:none}
+  .sheet{left:0;right:0;top:auto;bottom:0;width:auto;max-height:78%;border-radius:16px 16px 0 0;border-right:0}
+  .ltitle .hide-ph{display:none}
+  .photo{max-width:100%}
+  .navb{display:none}
+  .info{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:60%;z-index:3;border-left:0;border-top:1px solid #333;border-radius:16px 16px 0 0}
+  .film{height:44px}.film i{height:36px}
+  .fbtn{min-height:46px;font-size:14px}
+  .fbtn .w{display:none}
+  .rb{min-width:38px;min-height:40px}
+  .cdot{width:28px;height:28px}
+  .menu{left:8px;right:8px;width:auto;top:auto;bottom:8px;border-radius:16px}
+  .frow{grid-template-columns:auto 1fr}
+  .frow .acts{grid-column:1/-1}
+}
+/* variant B: a separate viewer page with its own slimmer chrome */
+.var-B .fchip,.var-B .prog,.var-B .modebtn,.var-B .donebtn,.var-B .modepill{display:none!important}
+.var-B .flags{display:none}
+.var-B .rrow.full{display:none}
+.var-B .compact{display:flex}
+
+/* ================= v2: two toolbar rows, view switch, search ================= */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.toolbar{flex-wrap:nowrap;min-height:53px}
+.tbpart{display:contents}
+.crumbs{flex-wrap:nowrap;overflow:hidden;flex:1 1 120px}
+.tbsp{display:none;flex:1}
+.restitle{flex:1;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.iconbtn .lbl{overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.iconbtn.backres{border-color:var(--accent);background:var(--accent-soft)}
+.subbar{display:flex;align-items:center;gap:6px 8px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);flex-wrap:nowrap;min-height:49px;overflow:hidden}
+.countline,.prog{overflow:hidden;text-overflow:ellipsis;min-width:0;font-variant-numeric:tabular-nums}
+.vseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.vseg button{font:inherit;font-size:13.5px;border:0;background:var(--surface);color:var(--text);padding:0 12px;min-height:34px;cursor:pointer}
+.vseg button+button{border-left:1px solid var(--line)}
+.vseg button[aria-pressed="true"],.sscope button[aria-pressed="true"]{background:var(--accent-soft);color:var(--text);box-shadow:inset 0 0 0 2px var(--accent);font-weight:600}
+.vseg button:disabled{opacity:.45;cursor:not-allowed}
+.vseg button:focus-visible,.sscope button:focus-visible,.tnode:focus-visible,.rfold:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.searchbtn{display:none}
+.search{position:relative;display:flex;align-items:center;flex:0 1 300px;min-width:170px}
+.search .mag,.search .sspin{position:absolute;left:10px;width:16px;height:16px;pointer-events:none}
+.search .mag{color:var(--muted)}
+.search .sspin{display:none;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+.search.busy .sspin{display:block}.search.busy .mag{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.search input{font:inherit;font-size:14px;width:100%;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:0 40px 0 32px;min-width:0}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{outline:2px solid var(--primary);outline-offset:1px}
+.search .hintk{position:absolute;right:9px;color:var(--muted);pointer-events:none}
+.search .clr{position:absolute;right:2px;display:none;background:none;border:0;color:var(--muted);cursor:pointer;min-width:34px;min-height:34px;border-radius:8px;font-size:14px}
+.search .clr:hover{background:var(--surface-2)}
+.search.has .clr{display:inline-flex;align-items:center;justify-content:center}.search.has .hintk{display:none}
+
+/* the run's own surface: one strip, fixed height, never a toast */
+.sstrip{display:none;align-items:center;gap:6px 10px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface);min-height:58px;font-size:13.5px}
+.sstrip.on{display:flex}
+.sscope{flex:none}
+.sscope button{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stxt{flex:1;min-width:0}
+.stxt .l1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;font-weight:500}
+.stxt .l1 .ic{font-weight:700;margin-right:4px}
+.stxt .l2{font:11.5px/16px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:16px}
+.sbar{height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:3px 0 2px}
+.sbar b{display:block;height:100%;width:0;background:var(--primary);border-radius:99px;transition:width .12s linear}
+.sbar.indet b{width:30%!important;animation:indet 1.1s ease-in-out infinite}
+@keyframes indet{0%{margin-left:-30%}100%{margin-left:100%}}
+.sstrip[data-st="done"] .sbar b{background:var(--done)}
+.sstrip[data-st="done"] .ic{color:var(--done)}
+.sstrip[data-st="partial"] .sbar b,.sstrip[data-st="stopped"] .sbar b{background:var(--honey)}
+.sstrip[data-st="partial"] .ic,.sstrip[data-st="partial"] .l2{color:var(--warn)}
+.sstrip[data-st="failed"] .sbar b{background:var(--rejected)}
+.sstrip[data-st="failed"] .ic{color:var(--rejected)}
+.sstrip .iconbtn{flex:none;min-height:38px}
+.menu{top:54px}
+.menu.sdet{top:118px;width:380px}
+.menu.sdet .erow{padding:6px 10px;font-size:13.5px}
+.menu.sdet .erow span{display:block;font-size:12px;color:var(--warn)}
+.menu button.ph-only{display:none}
+
+/* results */
+.rhead{position:absolute;left:10px;right:10px;display:flex;align-items:center;gap:6px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:0 4px}
+.rhead .m{font-weight:400;text-transform:none;letter-spacing:0}
+.rfold{position:absolute;left:10px;right:10px;width:auto;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit;font-size:14px;text-align:left}
+.rfold:hover{border-color:var(--muted)}
+.rfold .ico{flex:none;width:18px;height:18px;color:var(--muted)}
+.rfold .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rfold .p{flex:1;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rfold .ct{font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.rfold .go{color:var(--primary);font-size:13px;white-space:nowrap}
+mark{background:var(--accent-soft);color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--accent) inset;padding:0 2px}
+.ghead .ico{width:16px;height:16px;color:var(--muted);flex:none}
+.ghead .gp{font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ghead .gn{white-space:nowrap}
+.ghead .gopen{margin-left:auto;font-size:13px;font-weight:400}
+.gridspacer.stale .grow,.gridspacer.stale .ghead,.gridspacer.stale .rhead.ph{opacity:.4}
+.rstate{position:absolute;left:10px;right:10px;text-align:center;color:var(--muted);padding:18px 10px;font-size:14px}
+.rstate b{color:var(--text);font-size:16px}
+.rstate .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.rstate.tail{padding:14px 10px;border-top:1px dashed var(--line);font-size:13px}
+.tname{max-width:calc(100% - 60px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exrow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin:-4px 0 12px;font-size:13px;color:var(--muted)}
+.exrow button{font:13px var(--mono);border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:99px;padding:3px 10px;cursor:pointer;min-height:30px}
+.exrow button:hover{border-color:var(--accent)}
+.sev{font:600 11px/1.7 var(--mono);padding:0 7px;border-radius:99px;white-space:nowrap}
+.sev.must{background:var(--rejected);color:#fff}
+.sev.nice{background:var(--surface-2);color:var(--muted)}
+.sev.keep{background:var(--done-soft);color:var(--done)}
+td .apptext{font-family:var(--mono);font-size:12.5px}
+
+@container app (max-width: 999px){
+  .crumbs{display:none}
+  .search{flex:1 1 200px}
+  .foldbtn{flex:0 1 auto;min-width:0}
+}
+@container app (max-width: 599px){
+  .search{display:none;flex:1 1 auto;min-width:0}
+  .searchbtn{display:inline-flex}
+  .tbsp{display:block}
+  .app.search-on .search{display:flex}
+  .app.search-on .tbpart{display:none}
+  .search .hintk{display:none}
+  .vseg,.subbar .donebtn,.fbar .w{display:none}
+  .menu button.ph-only{display:flex}
+  .iconbtn .lbl{max-width:120px}
+  .subbar{padding:5px 8px;min-height:47px}
+  .sstrip{flex-wrap:wrap;padding:6px 8px;min-height:98px;align-content:flex-start}
+  .sstrip .sscope{flex:1 1 auto}.sstrip .sscope button{flex:1;min-height:38px}
+  .stxt{flex-basis:100%;order:3}
+  .rhead,.rfold,.rstate{left:4px;right:4px}
+  .rfold .p{display:none}.rfold .nm{flex:1}
+  .ghead .gp{display:none}
+  .menu.sdet{top:auto;width:auto}
+}
+.var-B .vseg,.var-B .fbar,.var-B .donebtn,.var-B .prog{display:none!important}
+@media (prefers-reduced-motion: reduce){
+  .search .sspin{animation:none;border-style:dotted}
+  .sbar.indet b{animation:none;width:100%!important;background:repeating-linear-gradient(45deg,var(--primary) 0 6px,var(--surface-2) 6px 12px)}
+  .tile.skel{animation:none}
+}
+.sscope{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sscope button{font:inherit;font-size:13px;border:0;background:var(--surface);color:var(--text);padding:0 10px;min-height:34px;cursor:pointer}
+.sscope button+button{border-left:1px solid var(--line)}
+.iconbtn .lbl{min-width:0}
+.foldbtn{overflow:hidden}
+.filterbar{display:none;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface);font-size:13px}
+.filterbar.on{display:flex}
+.filterbar .g{display:flex;align-items:center;gap:4px}
+.filterbar .g>span{color:var(--muted);margin-right:2px}
+.filterbar button.fb{font:inherit;font-size:13px;min-width:34px;min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);cursor:pointer;padding:0 8px}
+.filterbar button.fb[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft)}
+.filterbar .note{color:var(--muted);font-size:12px}
+.addr{font:12px var(--mono);color:var(--muted);text-align:center;margin:-4px 0 10px;overflow-wrap:anywhere}
+.ncbar .ncs{font-size:12px;opacity:.6;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.lshow svg{width:16px;height:16px}
+.tree .tnode:focus{outline:none}
+.tree .tnode:focus-visible,.sheet .tnode:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+@container app (max-width: 599px){
+  .app.search-on .searchbtn,.app.search-on .tbsp{display:none}
+  .backres .qq,.ncbar .ncs{display:none}
+  .filterbar{padding:6px 8px}
+}
+</style>
+</head>
+<body>
+<main class="doc">
+<div class="topbar">
+  <span class="kicker">honeycomb · mockup · Browse and Search · approved by the owner 2026-12-08</span>
+  <button class="btn" id="themeBtnTop" type="button">Light / Dark</button>
+</div>
+<h1>Browse and Search</h1>
+<p class="lede">Browse is the cull page with a different preset and a folder tree beside the grid (Variant A): one grid, one loupe, one key map and one XMP write path. Search finds folders and photos by name, runs page by page on the server, never blocks the page and says when it is done.</p>
+<div class="callout">
+  <p>The binding behaviour lives in the specs, not here: <code>docs/dev/specs/browse/</code> (BROWSE-001 to BROWSE-006), <code>docs/dev/specs/search/</code> (SEARCH-001 to SEARCH-005) and ADR 0092. This page is the approved UX reference (ADR 0003). App texts are English as in the app; all data is invented.</p>
+</div>
+</main>
+<div class="mockwrap">
+<h2 style="max-width:1080px;margin:30px auto 8px" id="mockup">Interactive mockup</h2>
+<p class="varnote" style="max-width:1080px;margin:0 auto 10px"><strong>Search:</strong> type into the field or press <kbd>/</kbd>; results arrive in batches and the page stays usable (scroll, open the loupe, decide, change folder). <kbd>Esc</kbd> stops, a second <kbd>Esc</kbd> closes the search. <kbd>↓</kbd> moves from the field into the results. <strong>Browse:</strong> folders in the tree (mouse or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> and <kbd>Enter</kbd>), tile or <kbd>Enter</kbd> opens the loupe, <kbd>P</kbd> <kbd>X</kbd> <kbd>U</kbd>, <kbd>0</kbd>–<kbd>5</kbd>, <kbd>6</kbd>–<kbd>9</kbd>, <kbd>R</kbd>, <kbd>Shift</kbd> or Caps Lock = decide and advance, <kbd>\</kbd> filter bar, <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> folder, <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+<div class="exrow"><span>Example searches:</span>
+  <button data-ex="dolo" title="Folder matches, instant">dolo</button>
+  <button data-ex="DSC_1" title="Photo matches in one folder">DSC_1</button>
+  <button data-ex="IMG_" title="Photo matches in several folders, arriving in batches">IMG_</button>
+  <button data-ex="12" title="Folders and photos">12</button>
+  <button data-ex="DIA_" title="Very many matches: capped at 2000">DIA_</button>
+  <button data-ex="xyzzy" title="No matches">xyzzy</button>
+</div>
+<div class="controls" id="controls">
+  <div class="cgroup"><span>Variant</span><div class="seg" id="segVar"><button data-v="A" aria-pressed="true">A · one page, two views (approved)</button><button data-v="B" aria-pressed="false">B · separate page</button></div></div>
+  <div class="cgroup"><span>Device</span><div class="seg" id="segDev"><button data-d="desktop" aria-pressed="true">Desktop</button><button data-d="tabland" aria-pressed="false">Tablet landscape</button><button data-d="tabport" aria-pressed="false">Tablet portrait</button><button data-d="phone" aria-pressed="false">Phone</button></div></div>
+  <div class="cgroup"><span>Theme</span><div class="seg" id="segTheme"><button data-t="light" aria-pressed="true">Light</button><button data-t="dark" aria-pressed="false">Dark</button></div></div>
+  <div class="cgroup"><span>protect_originals</span><div class="seg" id="segProt"><button data-p="0" aria-pressed="true">off</button><button data-p="1" aria-pressed="false">on</button></div></div>
+  <div class="cgroup"><span>Simulate a search error</span><div class="seg" id="segErr"><button data-e="none" aria-pressed="true">none</button><button data-e="unreadable" aria-pressed="false">2 folders unreadable</button><button data-e="network" aria-pressed="false">connection drops</button></div></div>
+  <div class="cgroup"><button class="btn" id="resetBtn" type="button">Reset</button></div>
+</div>
+<p class="stats" id="domStats"></p>
+<p class="addr" id="addr"></p>
+<p class="varnote callout" id="varNote" style="display:none"></p>
+
+<div class="frame var-A dev-desktop" id="frame">
+ <div class="app" id="app">
+  <header class="ncbar">
+    <button id="navToggle" aria-label="Open navigation" title="Navigation">☰</button>
+    <span class="logo"><i class="hex"></i><span>honeycomb</span></span>
+    <span class="grow"></span>
+    <span class="ncs" title="Nextcloud unified search owns Ctrl+K">Nextcloud search · Ctrl K</span>
+    <button id="undoBtn" aria-label="Undo Ctrl+Z" title="Undo (Ctrl+Z)">↶</button>
+    <button id="redoBtn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled style="opacity:.4">↷</button>
+  </header>
+  <div class="appbody" id="appbody">
+    <nav class="appnav" id="appnav" aria-label="honeycomb navigation">
+      <button data-go="folders">▦ Folders</button>
+      <button data-go="browse" class="cur"><span>▤ Browse</span> <span class="newtag">NEW</span></button>
+      <button class="bordered" data-go="open">＋ Folder</button>
+      <div class="sep"></div>
+      <button data-go="x">◫ Similarity</button>
+      <button data-go="x">▥ Statistics</button>
+      <button data-go="x">◌ Orphaned sidecars</button>
+      <div class="label">Recent</div>
+      <button data-go="x">2026-10-12 Dolomites</button>
+      <div class="sep"></div>
+      <button data-go="x">↻ Background jobs</button>
+      <button data-go="x">⚙ Settings</button>
+    </nav>
+    <aside class="tree" id="tree" aria-label="Folder tree"></aside>
+    <section class="maincol" id="maincol">
+      <div class="toolbar" id="toolbar">
+        <span class="tbpart" id="tbLeft"></span>
+        <div class="search" id="search" role="search">
+          <svg class="mag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <i class="sspin" aria-hidden="true"></i>
+          <input id="q" type="text" inputmode="search" enterkeyhint="search" placeholder="Search folders and photos" aria-label="Search folders and photos" autocomplete="off" spellcheck="false" aria-controls="gw">
+          <kbd class="hintk" aria-hidden="true">/</kbd>
+          <button class="clr" id="qClear" type="button" aria-label="Clear search" title="Clear search (Esc)">✕</button>
+        </div>
+        <span class="tbsp"></span>
+        <button class="iconbtn searchbtn" id="searchBtn" type="button" aria-label="Search" title="Search (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="iconbtn" id="moreBtn" type="button" aria-label="More" aria-expanded="false">⋯</button>
+      </div>
+      <div class="sstrip" id="sstrip" data-st="idle">
+        <div class="sscope" id="sScope" role="group" aria-label="Search in"><button type="button" data-scope="lib" aria-pressed="true">Library</button><button type="button" data-scope="folder" aria-pressed="false">This folder</button></div>
+        <div class="stxt">
+          <div class="l1" id="sL1"></div>
+          <div class="sbar" id="sBar" role="progressbar" aria-label="Search progress" aria-valuemin="0" aria-valuemax="100"><b></b></div>
+          <div class="l2" id="sL2"></div>
+        </div>
+        <button class="iconbtn" id="sStop" type="button" title="Stop the search (Esc)">Stop</button>
+        <button class="iconbtn" id="sRest" type="button">Search the rest</button>
+        <button class="iconbtn" id="sDetails" type="button" aria-expanded="false">Details</button>
+        <button class="iconbtn" id="sRetry" type="button">Try again</button>
+      </div>
+      <div class="subbar" id="subbar"></div>
+      <div class="filterbar" id="fbarRow"></div>
+      <div class="notice" id="notice"></div>
+      <div class="gridwrap" id="gw" tabindex="0" aria-label="Photos"><div class="gridspacer" id="gs"></div></div>
+      <div class="folders" id="foldersScreen" style="display:none"></div>
+    </section>
+    <div class="menu" id="menu" role="menu"></div>
+    <div class="menu sdet" id="sdet"></div>
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet" aria-label="Folders"></div>
+  </div>
+  <div class="loupe" id="loupe" aria-label="Loupe">
+    <div class="ltitle">
+      <button class="lbtn" id="lClose" aria-label="Back Esc" title="Back (Esc)">✕</button>
+      <div class="nm"><b id="lName"></b><span id="lSub"></span></div>
+      <span class="savestate" id="lSave"></span>
+      <span class="lpos" id="lPos"></span>
+      <button class="lbtn lshow" id="lShow" title="Open this photo's folder in Browse" style="display:none"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="hide-ph">Show in folder</span></button>
+      <button class="lbtn hide-ph" id="lFit" title="100 % (Z)">Fit</button>
+      <button class="lbtn" id="lInfo" aria-pressed="false" title="Info (I)">Info</button>
+    </div>
+    <div class="lmid">
+      <div class="stage" id="stage">
+        <div class="photo" id="lPhoto"></div>
+        <button class="navb p" id="lPrev" aria-label="Previous ←">‹</button>
+        <button class="navb n" id="lNext" aria-label="Next →">›</button>
+        <div class="lflagmark" id="lMark"></div>
+        <div class="endcard" id="endcard"></div>
+      </div>
+      <aside class="info" id="info"></aside>
+    </div>
+    <div class="film" id="film"></div>
+    <div class="lact" id="lact"></div>
+  </div>
+  <div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">Undo</button><button id="toastClose" aria-label="Dismiss" style="color:#aaa">✕</button></div>
+  <div class="vh" role="status" aria-live="polite" id="live"></div>
+ </div>
+</div>
+</div>
+<script>
+'use strict';
+/* ---------- icons ---------- */
+const IC = {
+  pick:'<svg viewBox="0 0 24 24"><path d="M5 21V3h12l-2 4 2 4H7v10z" fill="#5cc46f" stroke="#1d3322" stroke-width=".6"/></svg>',
+  rej:'<svg viewBox="0 0 24 24"><path d="M5 21V3h12l-2 4 2 4H7v10z" fill="#ef6b5b" stroke="#3a1f1b" stroke-width=".6"/><path d="M9.5 4.5l4 4m0-4l-4 4" stroke="#fff" stroke-width="1.6"/></svg>',
+  unf:'<svg viewBox="0 0 24 24"><path d="M5 21V3h12l-2 4 2 4H7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  folder:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  filter:'<svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  tree:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 4v16" stroke="currentColor" stroke-width="1.6"/></svg>',
+};
+const LABELS = [null,{n:'Red',c:'#e5484d',k:'6'},{n:'Orange',c:'#f2762e'},{n:'Yellow',c:'#f5c518',k:'7'},{n:'Green',c:'#46a758',k:'8'},{n:'Blue',c:'#3e8ed0',k:'9'},{n:'Magenta',c:'#c34fb5'},{n:'Gray',c:'#8b8d98'},{n:'Black',c:'#111'},{n:'White',c:'#f4f4f4'}];
+const KEY_LABEL = {'6':1,'7':3,'8':4,'9':5};
+const FLAG = {PICK:'picked', REJ:'rejected', UNF:'unflagged'};
+const MODE = {BROWSE:'browse', CULL:'cull'};
+const SAVE_MS = 1400, TOAST_MS = 6000, LAZY_MS = 450, GAP = 6;
+const VIEW = {FOLDER:'folder', RESULTS:'results'};
+const SCOPE = {LIB:'lib', FOLDER:'folder'};
+const ST = {IDLE:'idle', SHORT:'short', RUN:'running', DONE:'done', PARTIAL:'partial', STOPPED:'stopped', FAILED:'failed', CAPPED:'capped'};
+const ERR = {NONE:'none', UNREADABLE:'unreadable', NETWORK:'network'};
+const SEARCH = {DEBOUNCE_MS:250, TICK_MS:130, PAGE:1000, CAP:2000, MIN:2, FOLDER_ROWS:5, FAIL_AT_TICK:4, ANNOUNCE_STEP:25};
+const UNREADABLE = new Set(['2025-04 Mallorca','Negative 2005']);
+const CULL_FLAGS = () => new Set([FLAG.PICK, FLAG.UNF]);
+
+/* ---------- deterministic data ---------- */
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TREE = {name:'Library',kids:[{name:'Photos',kids:[
+  {name:'2024',kids:[{name:'2024-07 Tessin',n:214,done:true,cam:'C'},{name:'2024-12 Weihnachten',n:96,done:true,cam:'N'}]},
+  {name:'2025',kids:[{name:'2025-04 Mallorca',n:388,done:true,cam:'C'},{name:'2025-09 Engadin',n:265,done:true,newN:12,cam:'N'},{name:'2025-11 Familie',n:57,cam:'C'}]},
+  {name:'2026',kids:[{name:'2026-10-12 Dolomites',n:120,part:.35,cam:'N'},{name:'2026-10-13 Seiser Alm',n:86,cam:'N'},{name:'2026-11-02 Autumn Zurich',n:412,part:.1,cam:'C'},{name:'2026-12-01 Advent',n:34,cam:'C'}]},
+  {name:'Scans',kids:[{name:'Dias 1998',n:18640,cam:'S'},{name:'Dias 1999–2003',n:9310,cam:'S'},{name:'Negative 2005',n:3120,cam:'S'}]},
+]}]};
+(function index(node,parent,depth,path){node.parent=parent;node.depth=depth;node.path=path;node.open=depth<2||node.name==='2026';(node.kids||[]).forEach(k=>index(k,node,depth+1,path?path+'/'+k.name:k.name))})(TREE,null,0,'');
+const LEAVES=[];(function walk(n){if(n.kids)n.kids.forEach(walk);else LEAVES.push(n)})(TREE);
+function leavesOf(n){const out=[];(function w(x){if(x.kids)x.kids.forEach(w);else out.push(x)})(n);return out}
+function countOf(n){return leavesOf(n).reduce((s,l)=>s+l.n,0)}
+
+const picCache = new Map();
+function picsOf(leaf){
+  if(picCache.has(leaf.path))return picCache.get(leaf.path);
+  const r=rng(hash(leaf.path)), out=[];
+  const base = leaf.cam==='S'?'DIA_':leaf.cam==='C'?'IMG_':'DSC_';
+  const raw = leaf.cam==='C'?'CR3':'NEF';
+  let start = 1+Math.floor(r()*4000);
+  const day = (leaf.name.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/)||[]).slice(1);
+  for(let i=0;i<leaf.n;i++){
+    const x=r(); const kind = leaf.cam==='S'?'jpg': x<.8?'pair':x<.92?'raw':'jpg';
+    const num = String((start+i)%10000).padStart(leaf.cam==='S'?5:4,'0');
+    out.push({id:leaf.path+'#'+i,i,leaf,name:base+num,kind,raw,hue:Math.floor(r()*360),seed:Math.floor(r()*1e9),
+      t:(day[0]||'2026')+'-'+(day[1]||'06')+'-'+(day[2]||'14')+' '+String(8+Math.floor(i/40)%12).padStart(2,'0')+':'+String((i*7)%60).padStart(2,'0')+':'+String((i*13)%60).padStart(2,'0'),
+      base:baseDecision(leaf,i,r)});
+  }
+  picCache.set(leaf.path,out);return out;
+}
+function baseDecision(leaf,i,r){
+  const a=r(),b=r(),c=r();
+  const decided = leaf.done ? i < leaf.n-(leaf.newN||0) : leaf.part ? i < leaf.n*leaf.part : false;
+  if(!decided)return {r:0,l:0,f:FLAG.UNF,keep:false};
+  return {r: a<.7? 1+Math.floor(b*5):0, l: c<.15? [1,3,4,5][Math.floor(b*4)]:0, f: a<.68?FLAG.PICK:FLAG.REJ, keep: c>.93};
+}
+const decisions = new Map();
+function dec(p){return decisions.get(p.id)||p.base}
+function decided(p){return dec(p).f!==FLAG.UNF}
+
+/* ---------- placeholder art (SVG data URIs) ---------- */
+const artCache = new Map();
+function art(p){
+  if(artCache.has(p.id))return artCache.get(p.id);
+  const r=rng(p.seed), h=p.hue, h2=(h+30+Math.floor(r()*60))%360;
+  const sunX=20+r()*60, sunY=12+r()*20;
+  const ridge=(y0,amp,steps)=>{let d='M0 75 L0 '+y0;for(let i=1;i<=steps;i++){d+=' L'+(i*100/steps).toFixed(1)+' '+(y0-amp*r()).toFixed(1)}return d+' L100 75 Z'};
+  const svg = p.leaf.cam==='S'
+    ? `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 75'><rect width='100' height='75' fill='hsl(${30+h%30},35%,${55+r()*15}%)'/><circle cx='${sunX}' cy='40' r='${10+r()*14}' fill='hsl(${h},25%,40%)' opacity='.6'/><rect x='${r()*40}' y='${30+r()*20}' width='${30+r()*40}' height='30' fill='hsl(${h2},20%,30%)' opacity='.5'/></svg>`
+    : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 75'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='hsl(${h},55%,${45+r()*20}%)'/><stop offset='1' stop-color='hsl(${h2},45%,${75+r()*10}%)'/></linearGradient></defs><rect width='100' height='75' fill='url(#g)'/><circle cx='${sunX}' cy='${sunY}' r='5' fill='#fff8e0' opacity='.9'/><path d='${ridge(45,14,7)}' fill='hsl(${h2},35%,42%)'/><path d='${ridge(58,12,9)}' fill='hsl(${h},35%,26%)'/><path d='${ridge(70,8,12)}' fill='hsl(${(h+180)%360},25%,14%)'/></svg>`;
+  const url = "url('data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,'%27')+"')";
+  artCache.set(p.id,url);return url;
+}
+
+/* ---------- state ---------- */
+const S = {};
+const Q = {};
+function resetState(){
+  decisions.clear();
+  Object.assign(S,{variant:S.variant||'A',dev:S.dev||'desktop',prot:S.prot||false,err:S.err||ERR.NONE,
+    screen:'browse',view:VIEW.FOLDER,mode:MODE.BROWSE,sel:LEAVES.find(l=>l.name==='2026-10-12 Dolomites'),includeSub:true,treeOpen:true,
+    flags:new Set(),minRating:0,fbar:false,focusId:null,loupe:null,info:false,endcard:false,undo:[],waiting:new Map(),loaded:new Set(),
+    menu:false,sdet:false,sheet:false,nav:false,sort:'name',searchOpen:false,prevScroll:0,prevFocus:null,treeFocus:null});
+  clearTimeout(Q.deb);clearTimeout(Q.timer);
+  Object.assign(Q,{text:'',q:'',scope:SCOPE.LIB,scopeNode:null,st:ST.IDLE,acc:[],folders:[],old:null,stale:false,allFolders:false,
+    scanned:0,total:0,cur:'',ms:0,unreadable:[],run:null,deb:null,timer:null,resScroll:0,resFocus:null,lastSay:''});
+}
+resetState();
+
+/* ---------- view model ---------- */
+function sections(){
+  const leaves = (S.sel.kids && S.includeSub) ? leavesOf(S.sel) : S.sel.kids ? [] : [S.sel];
+  return leaves.map(l=>{
+    const lazy = leaves.length>1 && l.n>2000;
+    const ready = !lazy || S.loaded.has(l.path);
+    const pics = ready ? picsOf(l).filter(passes) : null;
+    return {leaf:l, ready, pics, total:l.n};
+  });
+}
+function passes(p){ const d=dec(p); if(S.minRating && d.r<S.minRating) return false; return S.flags.size===0 || S.flags.has(d.f); }
+function filtered(){return S.flags.size>0||S.minRating>0}
+function flatPics(secs){const out=[];secs.forEach(s=>{if(s.pics)out.push(...s.pics)});return out}
+function nextLeaf(dir){const ls=S.sel.kids?leavesOf(S.sel):null; const cur = ls? ls[dir>0?ls.length-1:0] : S.sel; const i=LEAVES.indexOf(cur); return LEAVES[i+dir]||null}
+function tally(pics){let pk=0,rj=0,un=0;for(const p of pics){const f=dec(p).f;f===FLAG.PICK?pk++:f===FLAG.REJ?rj++:un++}return {pk,rj,un,n:pics.length}}
+function inResults(){return S.view===VIEW.RESULTS}
+function resultData(){return Q.stale&&Q.old ? Q.old : {pics:Q.acc,folders:Q.folders}}
+function resultPics(){return resultData().pics.filter(passes)}
+function currentList(){return inResults()?resultPics():flatPics(sections())}
+function hasRun(){return Q.q.length>=SEARCH.MIN && Q.st!==ST.IDLE && Q.st!==ST.SHORT}
+
+/* ---------- DOM helpers ---------- */
+const $ = id=>document.getElementById(id);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = n=>n.toLocaleString('de-CH');
+const approx = n=> n>1000 ? '~'+fmt(Math.round(n/100)*100) : fmt(n);
+const isPhone = ()=>$('frame').clientWidth<600;
+function say(text){Q.lastSay=text;$('live').textContent=text}
+function hl(name,words){
+  const low=name.toLowerCase();let best=-1,len=0;
+  for(const w of words){const i=low.indexOf(w);if(i>=0&&(best<0||i<best)){best=i;len=w.length}}
+  return best<0?esc(name):esc(name.slice(0,best))+'<mark>'+esc(name.slice(best,best+len))+'</mark>'+esc(name.slice(best+len));
+}
+
+/* ---------- tree ---------- */
+function treeHtml(){
+  let h = `<div class="treehead"><div class="tt"><span>Library</span><button class="treecollapse" title="Hide folder tree" aria-label="Hide folder tree">«</button></div>
+  <label class="switch"><input type="checkbox" class="incSub" ${S.includeSub?'checked':''}> Include subfolders</label></div><div class="treebody" role="tree" aria-label="Folders">`;
+  const rows=[];
+  const focusPath = S.treeFocus || S.sel.path;
+  (function w(n){
+    if(n.depth>0){
+      const leaves=leavesOf(n), tot=countOf(n);
+      let pk=0,rj=0,un=0;leaves.forEach(l=>{const t=tally(picsOf(l));pk+=t.pk;rj+=t.rj;un+=t.un});
+      const done = leaves.every(l=>l.done), nw = leaves.reduce((s,l)=>s+(l.done?(l.newN||0):0),0);
+      const sel = n===S.sel && !inResults(), insub = !sel && !inResults() && S.includeSub && isAncestor(S.sel,n);
+      rows.push(`<div class="tnode ${sel?'sel':''} ${insub?'insub':''}" role="treeitem" aria-level="${n.depth}" aria-selected="${sel}" ${n.kids?`aria-expanded="${!!n.open}"`:''} tabindex="${n.path===focusPath?0:-1}" data-path="${esc(n.path)}" style="--d:${n.depth-1}">
+        <span class="chev" data-chev="1" aria-hidden="true">${n.kids?(n.open?'▾':'▸'):''}</span>${IC.folder}
+        <span class="nm" title="${esc(n.name)}">${esc(n.name)}</span>
+        ${nw?`<span class="nw">${nw} new</span>`:done?'<span class="ok" title="Done">✓</span>':`<span class="mini" title="picked · undecided · rejected"><b style="width:${pk/tot*100}%;background:var(--picked)"></b><b style="width:${un/tot*100}%;background:var(--undecided)"></b><b style="width:${rj/tot*100}%;background:var(--rejected)"></b></span>`}
+        <span class="ct">${fmt(tot)}</span></div>`);
+    }
+    if(n.kids && (n.open||n.depth===0)) n.kids.forEach(w);
+  })(TREE);
+  return h+rows.join('')+`</div><div class="treefoot">↑ ↓ move · → ← open/close · Enter shows the folder</div>`;
+}
+function isAncestor(a,n){let x=n.parent;while(x){if(x===a)return true;x=x.parent}return false}
+function findNode(path){let f=null;(function w(n){if(n.path===path)f=n;(n.kids||[]).forEach(w)})(TREE);return f}
+let treeKeyboard=false;
+function bindTree(root){
+  root.querySelectorAll('.tnode').forEach(el=>el.addEventListener('click',e=>{
+    const n=findNode(el.dataset.path);S.treeFocus=n.path;
+    if(e.target.closest('[data-chev]') && n.kids){n.open=!n.open;renderTree();return}
+    selectFolder(n); if(S.sheet){S.sheet=false;renderSheet()}
+  }));
+  const body=root.querySelector('.treebody');
+  body.addEventListener('keydown',e=>{
+    const el=e.target.closest('.tnode');if(!el)return;
+    const nodes=[...body.querySelectorAll('.tnode')], i=nodes.indexOf(el), n=findNode(el.dataset.path);
+    let to=null,handled=true;
+    if(e.key==='ArrowDown')to=nodes[i+1];
+    else if(e.key==='ArrowUp')to=nodes[i-1];
+    else if(e.key==='Home')to=nodes[0];
+    else if(e.key==='End')to=nodes[nodes.length-1];
+    else if(e.key==='ArrowRight'){if(n.kids&&!n.open){n.open=true;S.treeFocus=n.path;treeKeyboard=true;renderTree()}else if(n.kids)to=nodes[i+1]}
+    else if(e.key==='ArrowLeft'){if(n.kids&&n.open){n.open=false;S.treeFocus=n.path;treeKeyboard=true;renderTree()}else if(n.parent&&n.parent.depth>0){S.treeFocus=n.parent.path;treeKeyboard=true;renderTree()}}
+    else if(e.key==='Enter'||e.key===' '){S.treeFocus=n.path;treeKeyboard=true;selectFolder(n)}
+    else handled=false;
+    if(to){S.treeFocus=to.dataset.path;nodes.forEach(x=>x.tabIndex=x===to?0:-1);to.focus()}
+    if(handled){e.preventDefault();e.stopPropagation()}
+  });
+  const inc=root.querySelector('.incSub'); if(inc) inc.addEventListener('change',e=>{S.includeSub=e.target.checked;keepFocus();render();scrollFocusIntoView()});
+  const col=root.querySelector('.treecollapse'); if(col) col.addEventListener('click',()=>{if(S.sheet){S.sheet=false;renderSheet()}else{S.treeOpen=false;render(true)}});
+}
+function renderTree(){
+  const t=$('tree');t.innerHTML=treeHtml();t.classList.toggle('closed',!S.treeOpen||S.screen!=='browse');bindTree(t);
+  if(S.sheet)renderSheet();
+  if(treeKeyboard){treeKeyboard=false;const host=S.sheet?$('sheet'):t;const el=host.querySelector('.tnode[tabindex="0"]');if(el)el.focus()}
+}
+function renderSheet(){
+  const sh=$('sheet');sh.classList.toggle('on',S.sheet);$('scrim').classList.toggle('on',S.sheet||S.nav);
+  if(S.sheet){sh.innerHTML=treeHtml();bindTree(sh)}
+}
+function selectFolder(n,focusId){
+  flushWaiting();
+  let x=n.parent;while(x){x.open=true;x=x.parent}
+  if(inResults()){Q.resScroll=$('gw').scrollTop;Q.resFocus=S.focusId}
+  S.sel=n;S.treeFocus=n.path;S.focusId=focusId||null;S.endcard=false;S.screen='browse';S.view=VIEW.FOLDER;
+  if(S.mode===MODE.CULL)S.flags=CULL_FLAGS();
+  $('gw').scrollTop=0;render();
+  if(focusId)scrollFocusIntoView();
+}
+/* keep the focused photo across a filter / mode / subfolder change (v1 dropped it) */
+function keepFocus(){
+  if(!S.focusId)return;
+  const p=findPic(S.focusId);if(!p||passes(p))return;
+  const all=picsOf(p.leaf);
+  for(let i=p.i+1;i<all.length;i++){if(passes(all[i])){S.focusId=all[i].id;return}}
+  for(let i=p.i-1;i>=0;i--){if(passes(all[i])){S.focusId=all[i].id;return}}
+  S.focusId=null;
+}
+
+/* ---------- toolbar row 1 (left part), row 2, filter bar ---------- */
+function crumbsHtml(){
+  const chain=[];let x=S.sel;while(x&&x.depth>0){chain.unshift(x);x=x.parent}
+  return `<nav class="crumbs" aria-label="Breadcrumb"><button class="crumb older" data-crumb="">Library</button>`+chain.map((n,i)=>{
+    const last=i===chain.length-1;
+    return `<span class="sl">/</span><button class="crumb ${last?'cur':'older'}" data-crumb="${esc(n.path)}" ${last?'aria-current="page"':''}>${esc(n.name)}</button>`}).join('')+`</nav>`;
+}
+function setMode(m){
+  if(S.mode===m)return;
+  S.mode=m;S.flags=m===MODE.CULL?CULL_FLAGS():new Set();
+  keepFocus();render(true);scrollFocusIntoView();
+  toast(m===MODE.CULL?'Cull view: rejected hidden, goes to the next undecided photo, progress':'Browse view: every photo, stays on the photo');
+}
+function renderBars(){
+  const res=inResults();
+  $('tbLeft').innerHTML = `
+    <button class="iconbtn treetoggle ${S.treeOpen?'ghost':''}" id="treeTgl" title="Folder tree" aria-label="Folder tree" aria-pressed="${S.treeOpen}">${IC.tree}</button>
+    ${res?`<span class="restitle">Search results</span>`:`
+    <button class="iconbtn foldbtn" id="foldBtn" title="Folders" aria-label="Folders, current: ${esc(S.sel.name)}">${IC.folder}<span class="lbl">${esc(S.sel.name)}</span> ▾</button>
+    ${hasRun()?`<button class="iconbtn backres" id="backRes" title="Back to the search results (browser Back)">← Results<span class="qq">&nbsp;“${esc(Q.q)}”${Q.st===ST.RUN?' …':''}</span></button>`:''}
+    ${crumbsHtml()}`}`;
+  $('tbLeft').querySelectorAll('[data-crumb]').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.crumb?findNode(b.dataset.crumb):null; if(n&&n!==S.sel)selectFolder(n); else if(!n) selectFolder(TREE.kids[0])}));
+  $('treeTgl').addEventListener('click',()=>{S.treeOpen=!S.treeOpen;render(true)});
+  const fb=$('foldBtn'); if(fb) fb.addEventListener('click',()=>{S.sheet=true;renderSheet()});
+  const br=$('backRes'); if(br) br.addEventListener('click',backToResults);
+  renderSub();
+}
+function renderSub(){
+  const res=inResults();
+  let t,all,shown;
+  if(res){const d=resultData();t=tally(d.pics);all=d.pics.length;shown=resultPics().length}
+  else{const secs=sections();const pics=[];secs.forEach(s=>pics.push(...picsOf(s.leaf)));t=tally(pics);all=t.n;shown=filtered()?pics.filter(passes).length:all}
+  const dc=t.pk+t.rj;
+  const single = !res && !S.sel.kids, leafDone = single && S.sel.done;
+  const chip=(k,icon,w,n)=>`<button class="fchip" data-flag="${k}" aria-pressed="${S.flags.has(k)}" title="${w}" aria-label="${w}: ${n}">${icon}<span class="w">${w}</span><span class="n">${fmt(n)}</span></button>`;
+  const waiting = S.waiting.size>0;
+  const cull = S.mode===MODE.CULL && !res;
+  $('subbar').innerHTML = `
+    ${res?'':`<div class="vseg" role="group" aria-label="View"><button data-mode="${MODE.BROWSE}" aria-pressed="${S.mode===MODE.BROWSE}" title="Every photo, stays on the photo">Browse</button><button data-mode="${MODE.CULL}" aria-pressed="${S.mode===MODE.CULL}" title="Rejected hidden, goes to the next undecided photo, progress">Cull</button></div>`}
+    <div class="chipsrow" role="group" aria-label="Flag filter${res?' (found photos)':''}">${chip(FLAG.PICK,IC.pick,'Picked',t.pk)}${chip(FLAG.UNF,'<svg viewBox="0 0 24 24" style="color:var(--muted)"><path d="M5 21V3h12l-2 4 2 4H7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>','Unflagged',t.un)}${chip(FLAG.REJ,IC.rej,'Rejected',t.rj)}</div>
+    <button class="iconbtn fbar ${S.fbar?'':'ghost'}" id="fbarBtn" aria-pressed="${S.fbar}" title="Filter bar: rating, colour label, tags (\\)">${IC.filter}<span class="w">Filters${S.minRating?' · 1':''}</span></button>
+    ${cull
+      ? `<span class="prog"><span class="pb"><b style="width:${all?dc/all*100:0}%;background:var(--accent)"></b></span>${fmt(dc)} of ${fmt(all)} photos decided</span>`
+      : res ? `<span class="countline">${filtered()?`${fmt(shown)} of ${fmt(all)} found photos shown`:`${fmt(all)} found photos`}</span>`
+      : `<span class="countline">${fmt(all)} photos<span class="long"> · ${fmt(dc)} decided</span>${filtered()?` · ${fmt(shown)} shown`:''}</span>`}
+    <span class="spacer"></span>
+    <span class="savestate ${waiting?'wait':''}" title="XMP sidecars">${waiting?'<i class="ring"></i>Not saved yet':'<i class="ring"></i>Saved'}</span>
+    ${single?`<button class="iconbtn donebtn" id="doneBtn">${leafDone?'✓ Done · Reopen':'Mark done'}</button>`:''}`;
+  $('subbar').querySelectorAll('[data-flag]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.flag;S.flags.has(k)?S.flags.delete(k):S.flags.add(k);keepFocus();render(true);scrollFocusIntoView()}));
+  $('subbar').querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  $('fbarBtn').addEventListener('click',()=>{S.fbar=!S.fbar;render(true)});
+  const d=$('doneBtn'); if(d) d.addEventListener('click',toggleDone);
+  const fr=$('fbarRow');fr.classList.toggle('on',S.fbar);
+  if(S.fbar){
+    fr.innerHTML=`<div class="g" role="group" aria-label="Rating at least"><span>Rating at least</span>${[0,1,2,3,4,5].map(i=>`<button class="fb" data-min="${i}" aria-pressed="${S.minRating===i}">${i?i+'★':'Any'}</button>`).join('')}</div>
+      <div class="g"><span>Colour label</span><button class="fb" data-x="1">Any ▾</button></div><div class="g"><span>Tags</span><button class="fb" data-x="1">Any ▾</button></div>
+      <span class="note">${res?'Filters the found photos by their XMP; it does not search the library by rating.':'Unchanged filter bar (GRID-002); rating works in the mockup.'}</span>`;
+    fr.querySelectorAll('[data-min]').forEach(b=>b.addEventListener('click',()=>{S.minRating=+b.dataset.min;keepFocus();render(true);scrollFocusIntoView()}));
+    fr.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>toast('Unchanged from today’s filter bar (GRID-002)')));
+  }
+}
+function toggleDone(){S.sel.done=!S.sel.done;S.sel.newN=0;toast((S.sel.done?'Marked done ':'Reopened ')+S.sel.name,()=>{S.sel.done=!S.sel.done;render(true)});render(true)}
+function renderMenu(){
+  const m=$('menu');m.classList.toggle('open',S.menu);$('moreBtn').setAttribute('aria-expanded',S.menu);if(!S.menu)return;
+  const res=inResults();
+  const rej = currentList().filter(p=>dec(p).f===FLAG.REJ).length;
+  const P=S.prot, off=P||res, single=!res&&!S.sel.kids;
+  m.innerHTML = `${res||S.variant==='B'?'':`<h5 class="ph-only-h">View</h5>
+   <button class="ph-only" data-m="mode">${S.mode===MODE.BROWSE?'Switch to Cull view':'Switch to Browse view'}</button>
+   ${single?`<button class="ph-only" data-m="done">${S.sel.done?'✓ Done · Reopen':'Mark done'}</button>`:''}`}
+   <button data-m="sort" ${res&&Q.st===ST.RUN?'disabled':''}>Sort: ${res?'Folder order':S.sort==='name'?'File name':'Capture time'}</button>
+   ${res&&Q.st===ST.RUN?'<div class="why">Sorting is available once the search has finished: new matches only ever arrive at the end.</div>':''}
+   <button data-m="x">Thumbnail size…</button>
+   <div class="sep"></div><h5>Actions</h5>
+   <button data-m="x">Select…</button>
+   <button data-m="x" ${off?'disabled':''}>Review rejects (${rej})</button>
+   <button data-m="x" ${off?'disabled':''}>Move…</button>
+   <button data-m="x" ${off?'disabled':''}>Remove RAWs…</button>
+   ${P?'<div class="why">Deleting and moving is turned off by the administrator.</div>':res?'<div class="why">Open the folder to delete or move. Search results only take decisions.</div>':''}
+   <button data-m="x">Write picks/rejects to XMP</button>
+   ${res?'':'<button data-m="x">Compare series</button>'}`;
+  m.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    S.menu=false;
+    if(b.dataset.m==='mode'){renderMenu();setMode(S.mode===MODE.BROWSE?MODE.CULL:MODE.BROWSE);return}
+    if(b.dataset.m==='done'){renderMenu();toggleDone();return}
+    if(b.dataset.m==='sort'){if(!res)S.sort=S.sort==='name'?'time':'name';toast(res?'Finished results can be sorted by file name or capture time':'Sort: same as today (GRID-002)')}
+    else toast('Unchanged from today’s cull (same component)');
+    renderMenu()}));
+}
+
+/* ---------- virtual grid: one painter for a folder and for search results ---------- */
+let layout=null;
+function metrics(){
+  const W=$('gw').clientWidth-20, phone=isPhone();
+  let cols,T;
+  if(phone){cols=3;T=Math.floor((W+8-3*3)/3)}else{cols=Math.max(2,Math.floor((W+GAP)/(150+GAP)));T=Math.floor((W-(cols-1)*GAP)/cols)}
+  return {cols,T,gap:phone?3:GAP};
+}
+function folderLayout(secs){
+  const {cols,T,gap}=metrics();
+  const rows=[];let y=8,k=0;const multi=secs.length>1;
+  secs.forEach(s=>{
+    if(multi){rows.push({type:'head',s,y,h:34});y+=40}
+    const n = s.ready?s.pics.length:s.total;
+    for(let i=0;i<n;i+=cols){rows.push({type:'tiles',pics:s.pics,ready:s.ready,leaf:s.leaf,start:i,end:Math.min(n,i+cols),k0:k+i,y,h:T});y+=T+gap}
+    if(s.ready)k+=n;
+  });
+  const nx = nextLeaf(1);
+  if(nx){rows.push({type:'next',leaf:nx,y:y+6,h:56});y+=72}
+  if(!rows.some(r=>r.type==='tiles')){rows.unshift({type:'empty',y:8,h:120});}
+  return {rows,total:y+12,cols,T,gap};
+}
+function resultLayout(){
+  const {cols,T,gap}=metrics();
+  const rows=[];let y=10,k=0;
+  const d=resultData(), fl=d.folders, pics=d.pics.filter(passes), running=Q.st===ST.RUN;
+  if(fl.length){
+    rows.push({type:'rhead',y,h:24,text:'Folders',n:fl.length,note:'by name · complete'});y+=28;
+    const show=Q.allFolders?fl:fl.slice(0,SEARCH.FOLDER_ROWS);
+    show.forEach(n=>{rows.push({type:'rfold',node:n,y,h:44});y+=50});
+    if(fl.length>show.length){rows.push({type:'rmore',y,h:36,n:fl.length});y+=42}
+    y+=10;
+  }
+  if(d.pics.length||running){rows.push({type:'rhead',ph:true,y,h:24,text:'Photos',n:pics.length,note:running?'by file name · still searching, new matches arrive at the end':Q.st===ST.STOPPED||Q.st===ST.FAILED||Q.st===ST.CAPPED?'by file name · incomplete':'by file name · complete'});y+=28}
+  let i=0;
+  while(i<pics.length){
+    const leaf=pics[i].leaf;let j=i;while(j<pics.length&&pics[j].leaf===leaf)j++;
+    const grp=pics.slice(i,j);
+    rows.push({type:'rgroup',leaf,n:grp.length,y,h:34});y+=40;
+    for(let a=0;a<grp.length;a+=cols){rows.push({type:'tiles',pics:grp,ready:true,leaf,start:a,end:Math.min(grp.length,a+cols),k0:k+a,y,h:T});y+=T+gap}
+    k+=grp.length;i=j;
+  }
+  const none = !fl.length && !d.pics.length;
+  if(running){rows.push({type:'rstate',tail:true,y:y+4,h:48,html:'Still searching. You can scroll, open and decide meanwhile.'});y+=60}
+  else if(none && Q.st!==ST.FAILED){
+    rows.push({type:'rstate',y:y+20,h:200,html:`<b>No photo or folder matches “${esc(Q.q)}”</b><br>Search looks at folder names and file names${Q.scope===SCOPE.FOLDER&&Q.scopeNode?` inside “${esc(Q.scopeNode.name)}”`:''}. Check the spelling or use fewer letters.${Q.st===ST.STOPPED?'<br>The search was stopped before it finished.':''}${Q.unreadable.length?`<br>${Q.unreadable.length} folders could not be read.`:''}
+      <div class="acts">${Q.scope===SCOPE.FOLDER?'<button class="btn primary" data-act="lib">Search the whole library</button>':''}<button class="btn" data-act="clear">Clear search</button></div>`});y+=230}
+  else if(d.pics.length&&!pics.length){rows.push({type:'rstate',y:y+10,h:90,html:'No found photo passes the filter. <div class="acts"><button class="btn" data-act="nofilter">Show all found photos</button></div>'});y+=110}
+  else if(Q.st===ST.CAPPED){rows.push({type:'rstate',tail:true,y:y+4,h:48,html:`Only the first ${fmt(SEARCH.CAP)} photos are shown. Type more letters to narrow the search.`});y+=60}
+  else if(pics.length){rows.push({type:'rstate',tail:true,y:y+4,h:48,html:Q.st===ST.DONE?'End of the results':Q.st===ST.PARTIAL?'End of the results · some folders could not be read':'The search is not complete'});y+=60}
+  return {rows,total:y+12,cols,T,gap};
+}
+function renderGrid(){
+  layout = inResults()?resultLayout():folderLayout(sections());
+  $('gs').style.height=layout.total+'px';
+  $('gs').classList.toggle('stale',inResults()&&Q.stale);
+  paintRows();
+}
+function paintRows(){
+  const gw=$('gw'), top=gw.scrollTop, bot=top+gw.clientHeight, pad=gw.clientHeight;
+  let html='', tiles=0;
+  const toLoad=[], words=Q.run?Q.run.words:[];
+  for(const r of layout.rows){
+    if(r.y+r.h<top-pad||r.y>bot+pad)continue;
+    const pos=`top:${r.y}px;height:${r.h}px`;
+    if(r.type==='head'){
+      html+=`<div class="ghead" style="${pos}">${esc(r.s.leaf.name)} <span class="m">${fmt(r.s.total)} photos</span>${r.s.ready?'':'<span class="lz">listing this folder…</span>'}</div>`;
+    }else if(r.type==='tiles'){
+      html+=`<div class="grow" style="${pos};gap:${layout.gap}px">`;
+      for(let i=r.start;i<r.end;i++){
+        tiles++;
+        if(!r.ready){html+=`<div class="tile skel" style="width:${layout.T}px;height:${layout.T}px"></div>`;continue}
+        html+=tileHtml(r.pics[i]);
+      }
+      html+='</div>';
+      if(!r.ready)toLoad.push(r.leaf);
+    }else if(r.type==='next'){
+      html+=`<div class="nextrow" style="${pos}">End of ${esc(S.sel.name)} <button class="btn" data-next="${esc(r.leaf.path)}">Next folder: ${esc(r.leaf.name)} › <kbd>Alt</kbd>+<kbd>↓</kbd></button></div>`;
+    }else if(r.type==='empty'){
+      html+=`<div class="empty" style="position:absolute;left:0;right:0;top:${r.y}px">${S.sel.kids&&!S.includeSub?'This level has no photos of its own. Turn on <b>Include subfolders</b> or pick a folder.':'No photo passes the filter. <button class="btn" data-act="nofilter">Show all</button>'}</div>`;
+    }else if(r.type==='rhead'){
+      html+=`<div class="rhead ${r.ph?'ph':''}" style="${pos}">${r.text} (${fmt(r.n)}) <span class="m">· ${r.note}</span></div>`;
+    }else if(r.type==='rfold'){
+      const n=r.node, par=n.parent&&n.parent.depth>0?n.parent.path:'Library';
+      html+=`<button class="rfold" style="${pos}" data-folder="${esc(n.path)}" title="Open ${esc(n.path)}">${IC.folder}<span class="nm">${hl(n.name,words)}</span><span class="p">in ${esc(par)}</span><span class="ct">${fmt(countOf(n))} photos</span><span class="go">Open ›</span></button>`;
+    }else if(r.type==='rmore'){
+      html+=`<div class="rstate" style="${pos};padding:0;text-align:left"><button class="btn" data-act="allfolders">Show all ${fmt(r.n)} folders</button></div>`;
+    }else if(r.type==='rgroup'){
+      const par=r.leaf.parent.path;
+      html+=`<div class="ghead" style="${pos}">${IC.folder}<span class="gn">${esc(r.leaf.name)}</span><span class="gp">in ${esc(par)}</span><span class="m">${fmt(r.n)} found</span><button class="crumb gopen" data-folder="${esc(r.leaf.path)}">Open folder ›</button></div>`;
+    }else if(r.type==='rstate'){
+      html+=`<div class="rstate ${r.tail?'tail':''}" style="top:${r.y}px;min-height:${r.h}px">${r.html}</div>`;
+    }
+  }
+  $('gs').innerHTML=html;
+  [...new Set(toLoad)].forEach(l=>{ if(!l._pending){l._pending=true;setTimeout(()=>{S.loaded.add(l.path);l._pending=false;if(S.screen==='browse'&&!inResults()){renderGrid();renderSub()}},LAZY_MS)} });
+  const totalPics = layout.rows.reduce((s,r)=>s+(r.type==='tiles'?r.end-r.start:0),0);
+  $('domStats').textContent = `Virtual grid: ${tiles} tiles in the DOM of ${fmt(totalPics)}`+(Q.lastSay?` · Screen reader announcement: “${Q.lastSay}”`:'');
+  const f=S.focusId?document.getElementById(tileId(S.focusId)):null;
+  if(f)gw.setAttribute('aria-activedescendant',f.id);else gw.removeAttribute('aria-activedescendant');
+}
+function tileId(id){return 't'+hash(id)}
+function tileHtml(p){
+  const d=dec(p);
+  const k = p.kind==='pair'?`<i class="r ${d.keep?'k':''}">${d.keep?'RAW✓':'RAW'}</i><i class="j">JPG</i>`:p.kind==='raw'?`<i class="r ${d.keep?'k':''}">RAW</i><i class="x">JPG</i>`:`<i class="x">RAW</i><i class="j">JPG</i>`;
+  const showKind = p.leaf.cam!=='S';
+  const state = (d.f===FLAG.PICK?', picked':d.f===FLAG.REJ?', rejected':'')+(d.r?`, ${d.r} stars`:'');
+  return `<div class="tile ${d.f===FLAG.REJ?'rej':''} ${S.focusId===p.id?'focus':''} ${S.waiting.has(p.id)?'wait':''}" id="${tileId(p.id)}" data-id="${esc(p.id)}" role="button" tabindex="-1"
+    aria-label="${esc(p.name)}${state}" title="${esc(p.name)} · ${p.t}" style="width:${layout.T}px;height:${layout.T}px;background-image:${art(p)}">
+    <div class="shade"></div>${showKind?`<div class="kind">${k}</div>`:''}<span class="tname">${esc(p.name)}</span>
+    ${d.r?`<span class="tstars">${'★'.repeat(d.r)}</span>`:''}${d.l?`<span class="tlabel" style="background:${LABELS[d.l].c}"></span>`:''}
+    ${d.f===FLAG.PICK?`<span class="tflag">${IC.pick}</span>`:d.f===FLAG.REJ?`<span class="tflag">${IC.rej}</span>`:''}</div>`;
+}
+$('gw').addEventListener('scroll',()=>{if(layout)requestAnimationFrame(paintRows)});
+/* one delegated listener: rows are repainted while results stream in, so a click must survive a repaint between press and release */
+$('gs').addEventListener('click',e=>{
+  let t=e.target;
+  if(t===$('gs')){const el=document.elementFromPoint(e.clientX,e.clientY);if(el)t=el}
+  const tile=t.closest('.tile[data-id]'); if(tile){openLoupe(tile.dataset.id);return}
+  const nx=t.closest('[data-next]'); if(nx){selectFolder(findNode(nx.dataset.next));return}
+  const fo=t.closest('[data-folder]'); if(fo){selectFolder(findNode(fo.dataset.folder));return}
+  const act=t.closest('[data-act]'); if(!act)return;
+  const a=act.dataset.act;
+  if(a==='nofilter'){S.flags=new Set();S.minRating=0;render(true)}
+  else if(a==='allfolders'){Q.allFolders=true;renderGrid()}
+  else if(a==='clear'){clearSearch()}
+  else if(a==='lib'){setScope(SCOPE.LIB)}
+});
+
+/* ---------- decisions ---------- */
+function setDecision(p,change,label){
+  const prev = dec(p), next = Object.assign({},prev,change);
+  if(change.f && prev.f===change.f) next.f=FLAG.UNF; // pressing the flag a photo already has unflags it
+  decisions.set(p.id,next);
+  S.undo.push({id:p.id,prev});
+  S.waiting.set(p.id,true);
+  clearTimeout(p._t); p._t=setTimeout(()=>{S.waiting.delete(p.id);refresh()},SAVE_MS);
+  const word = change.f ? (next.f===FLAG.PICK?'Picked':next.f===FLAG.REJ?'Rejected':'Unflagged') : label;
+  toast(`${word} ${p.name}`,()=>undoLast());
+  return next;
+}
+function undoLast(){
+  const u=S.undo.pop(); if(!u)return;
+  const p=findPic(u.id); decisions.set(u.id,u.prev); toast('Undid: '+(p?p.name:''),null); refresh();
+}
+function findPic(id){const path=id.split('#')[0];const l=LEAVES.find(x=>x.path===path);return l?picsOf(l)[+id.split('#')[1]]:null}
+function flushWaiting(){S.waiting.forEach((_,id)=>{const p=findPic(id);if(p)clearTimeout(p._t)});S.waiting.clear()}
+
+/* ---------- loupe ---------- */
+function openLoupe(id){
+  const list = currentList();
+  const idx = list.findIndex(p=>p.id===id);
+  if(idx<0)return;
+  S.loupe={list,idx,results:inResults()};S.focusId=id;S.endcard=false;S.menu=false;S.sdet=false;renderMenu();renderDetails();renderLoupe();
+}
+function closeLoupe(){ if(S.loupe){S.focusId=S.loupe.list[S.loupe.idx].id} S.loupe=null;S.endcard=false;renderLoupe();render(true);scrollFocusIntoView();$('gw').focus({preventScroll:true}) }
+function step(d){
+  if(!S.loupe)return;
+  const L=S.loupe, j=L.idx+d;
+  if(j>=L.list.length){
+    if(L.results){if(!S.endcard){S.endcard=true;renderLoupe()}return}
+    if(S.endcard){const nx=nextLeaf(1);if(nx)goFolderInLoupe(nx)} else {S.endcard=true;renderLoupe()} return }
+  if(j<0)return;
+  L.idx=j;S.endcard=false;S.focusId=L.list[j].id;renderLoupe();
+}
+function goFolderInLoupe(leaf){
+  selectFolder(leaf);
+  const list=flatPics(sections());
+  if(!list.length){closeLoupe();return}
+  S.loupe={list,idx:0,results:false};S.endcard=false;S.focusId=list[0].id;renderLoupe();toast('Opened '+leaf.name);
+}
+function nextUndecided(L){for(let j=L.idx+1;j<L.list.length;j++){if(!decided(L.list[j]))return j}return -1}
+function decideInLoupe(change,label,advance){
+  const L=S.loupe;const p=L.list[L.idx];
+  const res=setDecision(p,change,label);
+  const flagged = change.f && (res.f===FLAG.PICK||res.f===FLAG.REJ);
+  if(flagged && S.mode===MODE.CULL && !L.results){const j=nextUndecided(L); if(j>=0){L.idx=j;S.focusId=L.list[j].id} }
+  else if(advance){step(1);return}
+  renderLoupe();
+}
+function renderLoupe(){
+  const lp=$('loupe');lp.classList.toggle('open',!!S.loupe);$('app').classList.toggle('loupe-on',!!S.loupe);
+  if(!S.loupe)return;
+  const L=S.loupe,p=L.list[L.idx],d=dec(p);
+  $('lName').textContent=p.name+(p.kind==='pair'?'.'+p.raw+' + JPG':p.kind==='raw'?'.'+p.raw:'.JPG');
+  $('lSub').textContent=(L.results?p.leaf.path:p.leaf.name)+' · '+p.t+(p.kind==='raw'?' · RAW only: showing embedded preview':'');
+  $('lPos').textContent=(L.idx+1)+' / '+fmt(L.list.length)+(L.results?(Q.st===ST.RUN?' found so far':' results'):'');
+  $('lShow').style.display=L.results?'':'none';
+  $('lClose').title=L.results?'Back to the results (Esc)':'Back to the grid (Esc)';
+  $('lSave').className='savestate'+(S.waiting.has(p.id)?' wait':'');
+  $('lSave').innerHTML=S.waiting.has(p.id)?'<i class="ring"></i>Not saved yet':'';
+  const ph=$('lPhoto');ph.style.backgroundImage=art(p);ph.classList.toggle('dim',d.f===FLAG.REJ);
+  $('lPrev').disabled=L.idx===0;
+  $('lInfo').setAttribute('aria-pressed',S.info);
+  const mk=$('lMark');mk.style.display=d.f!==FLAG.UNF?'block':'none';mk.innerHTML=d.f===FLAG.PICK?'<span style="color:#5cc46f">● Picked</span>':'<span style="color:#ef6b5b">● Rejected</span>';
+  const ec=$('endcard'), nx=L.results?null:nextLeaf(1);
+  ec.classList.toggle('on',S.endcard);
+  ec.innerHTML = L.results?`<p><b>${Q.st===ST.RUN?'Last match so far.':'End of the results.'}</b> ${Q.st===ST.RUN?'The search is still running; new matches are added here.':fmt(L.list.length)+' photos for “'+esc(Q.q)+'”.'}</p><div class="row"><button class="lbtn" id="ecGrid">Back to the results</button></div>`
+    : nx?`<p><b>End of ${esc(S.sel.name)}.</b> ${fmt(L.list.filter(decided).length)} of ${fmt(L.list.length)} decided.</p><div class="row"><button class="lbtn" id="ecNext" style="border-color:var(--honey)">Next folder: ${esc(nx.name)} › <span style="opacity:.6">→</span></button><button class="lbtn" id="ecGrid">Back to the grid</button></div>`
+    :`<p><b>End of the library.</b></p><div class="row"><button class="lbtn" id="ecGrid">Back to the grid</button></div>`;
+  const en=$('ecNext'); if(en) en.onclick=()=>goFolderInLoupe(nx);
+  const eg=$('ecGrid'); if(eg) eg.onclick=closeLoupe;
+  let f='';for(let j=Math.max(0,L.idx-7);j<=Math.min(L.list.length-1,L.idx+7);j++){const q=L.list[j];f+=`<i data-j="${j}" class="${j===L.idx?'cur':''} ${dec(q).f===FLAG.REJ?'rej':''}" style="background-image:${art(q)}"></i>`}
+  $('film').innerHTML=f;$('film').querySelectorAll('i').forEach(i=>i.onclick=()=>{L.idx=+i.dataset.j;S.endcard=false;S.focusId=L.list[L.idx].id;renderLoupe()});
+  const lab = (i)=>`<button class="cdot ${i===0?'none':''} ${d.l===i?'on':''}" data-lab="${i}" style="${i?`background:${LABELS[i].c}`:''}" title="${i?LABELS[i].n+(LABELS[i].k?' ('+LABELS[i].k+')':''):'No label'}" aria-label="${i?LABELS[i].n:'No label'}"></button>`;
+  $('lact').innerHTML = `
+    <div class="flags">
+      <button class="fbtn pick ${d.f===FLAG.PICK?'on':''}" data-f="${FLAG.PICK}" title="Pick (P)">${IC.pick}<span class="w">Pick</span></button>
+      <button class="fbtn unf ${d.f===FLAG.UNF?'on':''}" data-f="${FLAG.UNF}" title="Unflag (U)" style="color:#eee">${IC.unf}<span class="w">Unflag</span></button>
+      <button class="fbtn rej ${d.f===FLAG.REJ?'on':''}" data-f="${FLAG.REJ}" title="Reject (X)">${IC.rej}<span class="w">Reject</span></button>
+    </div>
+    <div class="rrow full"><span class="lb">Rating</span>${[0,1,2,3,4,5].map(i=>`<button class="rb ${d.r===i?'on':''}" data-r="${i}" title="${i} (${i})">${i?i+'★':'0'}</button>`).join('')}
+      <span style="width:8px"></span>${[0,1,3,4,5,2,6,7,8,9].map(lab).join('')}
+      ${p.kind==='pair'?`<span style="width:8px"></span><button class="rb keep ${d.keep?'on':''}" data-keep="1" title="Keep RAW (R)">Keep RAW</button>`:''}</div>
+    <div class="compact">${[1,2,3,4,5].map(i=>`<button class="cs ${d.r>=i?'on':''}" data-r="${d.r===i?0:i}" title="${i} ★">★</button>`).join('')}
+      <span style="width:6px"></span>${[0,1,3,4,5].map(lab).join('')}<span style="width:6px"></span>
+      <button class="cf ${d.f===FLAG.PICK?'on':''}" data-f="${FLAG.PICK}" title="Pick (P)">${IC.pick}</button>
+      <button class="cf ${d.f===FLAG.REJ?'on':''}" data-f="${FLAG.REJ}" title="Reject (X)">${IC.rej}</button></div>`;
+  $('lact').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>decideInLoupe({f:b.dataset.f}));
+  $('lact').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>decideInLoupe({r:+b.dataset.r},'Rated '+(+b.dataset.r?'★'.repeat(+b.dataset.r):'0 ★')));
+  $('lact').querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{const i=+b.dataset.lab;decideInLoupe({l:i},i?'Labelled '+LABELS[i].n:'Label removed')});
+  $('lact').querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>decideInLoupe({keep:!d.keep},d.keep?'Keep RAW off':'Keep RAW'));
+  const inf=$('info');inf.classList.toggle('on',S.info);
+  if(S.info){
+    const r=rng(p.seed), sh=[60,125,250,500,1000][Math.floor(r()*5)], fn=[2.8,4,5.6,8,11][Math.floor(r()*5)], iso=[100,200,400,800,1600][Math.floor(r()*5)], fl=[16,24,35,50,85,105][Math.floor(r()*6)];
+    const cam = p.leaf.cam==='C'?'Canon EOS R6 Mark II':p.leaf.cam==='N'?'Nikon Z 6III':'Scanner (no EXIF)';
+    const files = p.kind==='pair'?`${p.name}.${p.raw}, ${p.name}.JPG`:p.kind==='raw'?`${p.name}.${p.raw}`:`${p.name}.JPG`;
+    const side = d.r||d.l||d.f!==FLAG.UNF ? (p.kind==='jpg'?p.name+'.JPG.xmp':p.name+'.'+p.raw+'.xmp') : '—';
+    inf.innerHTML=`<h4>Info</h4><dl>
+      <dt>Name</dt><dd>${esc(p.name)}</dd><dt>Folder</dt><dd>${esc(p.leaf.path.replace(/^Photos\//,''))}</dd>
+      <dt>Captured</dt><dd>${p.t}</dd><dt>Camera</dt><dd>${cam}</dd>
+      ${p.leaf.cam!=='S'?`<dt>Exposure</dt><dd>1/${sh} s · f/${fn} · ISO ${iso}</dd><dt>Focal length</dt><dd>${fl} mm</dd>`:''}
+      <dt>Size</dt><dd>${p.kind==='jpg'?'6000 × 4000 · 9.8 MB':'6000 × 4000 · 31.8 MB'}</dd>
+      <dt>Files</dt><dd>${files}</dd><dt>Sidecars</dt><dd>${side}</dd>
+      <dt>Rating</dt><dd>${d.r?'★'.repeat(d.r):'—'}</dd><dt>Label</dt><dd>${d.l?LABELS[d.l].n:'—'}</dd>
+      <dt>Flag</dt><dd>${d.f==='picked'?'Picked':d.f==='rejected'?'Rejected':'Unflagged'}</dd><dt>Keep RAW</dt><dd>${d.keep?'Yes':'—'}</dd><dt>Tags</dt><dd>—</dd></dl>
+      <p style="color:#999;font-size:12px">Unchanged info panel (LOUPE-001.13, .23).</p>`;
+  }
+}
+$('lClose').onclick=closeLoupe;$('lPrev').onclick=()=>step(-1);$('lNext').onclick=()=>step(1);
+$('lInfo').onclick=()=>{S.info=!S.info;renderLoupe()};
+$('lFit').onclick=()=>toast('Zoom: unchanged (Z, pinch)');
+$('lShow').onclick=()=>{const p=S.loupe.list[S.loupe.idx];S.loupe=null;S.endcard=false;renderLoupe();selectFolder(p.leaf,p.id);toast('Opened '+p.leaf.name+' · ← Results brings the search back')};
+/* tap zones + swipe; a vertical swipe decides only in the Cull view */
+(function(){
+  const st=$('stage');let sx=0,sy=0,down=false;
+  st.addEventListener('pointerdown',e=>{if(e.target.closest('button,.endcard'))return;down=true;sx=e.clientX;sy=e.clientY});
+  st.addEventListener('pointerup',e=>{
+    if(!down)return;down=false;const dx=e.clientX-sx,dy=e.clientY-sy,w=st.clientWidth;
+    if(Math.abs(dx)<10&&Math.abs(dy)<10){const x=e.clientX-st.getBoundingClientRect().left; if(x<w*.3)step(-1);else if(x>w*.7)step(1); return}
+    if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>60)step(dx<0?1:-1);
+    else if(Math.abs(dy)>60){
+      if(S.mode===MODE.CULL&&!S.loupe.results)decideInLoupe({f:dy<0?FLAG.PICK:FLAG.REJ});
+      else toast('Swipe up/down decides only in the Cull view. Use the buttons below.');
+    }
+  });
+})();
+
+/* ---------- search: a cursor-paged run the client drives; every tick is one page ---------- */
+function foldersUnder(node){const out=[];(function w(n){if(n.depth>0&&n!==node)out.push(n);(n.kids||[]).forEach(w)})(node);return out}
+function matchAll(name,words){const l=name.toLowerCase();return words.every(w=>l.includes(w))}
+function scopeRoot(){return Q.scope===SCOPE.FOLDER?S.sel:TREE}
+function plural(n,w){return fmt(n)+' '+w+(n===1?'':'s')}
+function foundText(){
+  const p=Q.acc.length,f=Q.folders.length;
+  return p&&f?`${plural(p,'photo')} and ${plural(f,'folder')}`:p?plural(p,'photo'):f?plural(f,'folder'):'nothing';
+}
+function markStale(){
+  if(Q.stale&&Q.old)return;
+  Q.old = inResults()&&(Q.acc.length||Q.folders.length) ? {pics:Q.acc,folders:Q.folders} : null;
+  Q.stale=!!Q.old;
+}
+function swapIn(){
+  if(!Q.stale)return false;
+  Q.stale=false;Q.old=null;S.focusId=null;$('gw').scrollTop=0;return true;
+}
+function startRun(){
+  clearTimeout(Q.deb);clearTimeout(Q.timer);
+  const q=Q.text.trim(), root=scopeRoot(), leaves=leavesOf(root);
+  markStale();
+  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+  Object.assign(Q,{q,scopeNode:root,acc:[],unreadable:[],allFolders:false,pending:false,scanned:0,ms:0,cur:leaves[0].path,
+    folders:foldersUnder(root).filter(n=>matchAll(n.name,words)),total:leaves.reduce((s,l)=>s+l.n,0),st:ST.RUN,
+    run:{words,leaves,li:0,off:0,ticks:0,t0:performance.now(),said:0,failed:false}});
+  S.sdet=false;
+  say(`Searching ${approx(Q.total)} photos for ${q}`);
+  if(!inResults()){S.prevScroll=$('gw').scrollTop;S.prevFocus=S.focusId;S.view=VIEW.RESULTS;S.focusId=null;S.searchOpen=true;$('gw').scrollTop=0;render(true)}
+  else renderResults(true);
+  Q.timer=setTimeout(tick,SEARCH.TICK_MS);
+}
+function tick(){
+  const R=Q.run, before=Q.acc.length;let budget=SEARCH.PAGE;
+  R.ticks++;
+  if(S.err===ERR.NETWORK&&!R.failed&&R.ticks===SEARCH.FAIL_AT_TICK){R.failed=true;finish(ST.FAILED);return}
+  while(budget>0&&R.li<R.leaves.length){
+    const leaf=R.leaves[R.li];Q.cur=leaf.path;
+    if(S.err===ERR.UNREADABLE&&UNREADABLE.has(leaf.name)){Q.unreadable.push(leaf);R.li++;R.off=0;continue}
+    const pics=picsOf(leaf), end=Math.min(leaf.n,R.off+budget);
+    for(let i=R.off;i<end;i++){if(matchAll(pics[i].name,R.words))Q.acc.push(pics[i])}
+    budget-=end-R.off;Q.scanned+=end-R.off;R.off=end;
+    if(end===leaf.n){R.li++;R.off=0}
+    if(Q.acc.length>=SEARCH.CAP){Q.acc.length=SEARCH.CAP;finish(ST.CAPPED);return}
+  }
+  if(R.li>=R.leaves.length){finish(Q.unreadable.length?ST.PARTIAL:ST.DONE);return}
+  const swapped=swapIn();
+  const step=Math.floor(Q.scanned/Q.total*100/SEARCH.ANNOUNCE_STEP)*SEARCH.ANNOUNCE_STEP;
+  if(step>R.said){R.said=step;say(`${step} percent searched, ${foundText()} found`)}
+  Q.timer=setTimeout(tick,SEARCH.TICK_MS);
+  renderResults(swapped||before!==Q.acc.length);
+}
+function finish(st){
+  clearTimeout(Q.timer);swapIn();
+  Q.ms+=performance.now()-Q.run.t0;Q.st=st;
+  say(st===ST.DONE?`Search finished, ${foundText()} found`
+    :st===ST.PARTIAL?`Search finished, ${foundText()} found, ${plural(Q.unreadable.length,'folder')} could not be read`
+    :st===ST.FAILED?'Could not search: the server did not answer'
+    :st===ST.CAPPED?`Showing the first ${fmt(SEARCH.CAP)} photos`:`Search stopped, ${foundText()} found`);
+  renderResults(true);
+  if(!inResults()&&S.screen==='browse')renderBars();
+}
+function stopSearch(){
+  if(Q.pending){clearTimeout(Q.deb);Q.pending=false;if(!Q.run){clearSearch();return}}
+  if(Q.st!==ST.RUN)return;
+  finish(ST.STOPPED);
+}
+function resume(){Q.st=ST.RUN;Q.run.t0=performance.now();S.sdet=false;renderDetails();say('Searching the rest');Q.timer=setTimeout(tick,SEARCH.TICK_MS);renderResults(true)}
+function retryUnreadable(){const R=Q.run;R.leaves=Q.unreadable;Q.unreadable=[];R.li=0;R.off=0;resume()}
+function setScope(s){
+  Q.scope=s;
+  if(Q.text.trim().length>=SEARCH.MIN)startRun();else renderStrip();
+}
+function clearSearch(){
+  clearTimeout(Q.deb);clearTimeout(Q.timer);
+  $('q').value='';
+  Object.assign(Q,{text:'',scope:SCOPE.LIB,q:'',st:ST.IDLE,acc:[],folders:[],old:null,stale:false,pending:false,run:null,unreadable:[]});
+  S.searchOpen=false;S.sdet=false;
+  if(document.activeElement===$('q'))$('q').blur();
+  if(inResults()){S.view=VIEW.FOLDER;S.focusId=S.prevFocus;render(true);$('gw').scrollTop=S.prevScroll;$('gw').focus({preventScroll:true})}
+  else render(true);
+}
+function backToResults(){S.view=VIEW.RESULTS;S.focusId=Q.resFocus;render(true);$('gw').scrollTop=Q.resScroll;$('gw').focus({preventScroll:true})}
+function onQueryInput(){
+  Q.text=$('q').value;const q=Q.text.trim();
+  clearTimeout(Q.deb);
+  if(q.length<SEARCH.MIN){
+    clearTimeout(Q.timer);
+    if(q.length&&inResults()){              // one letter left: keep the old results dimmed, no jump back to the folder
+      markStale();Object.assign(Q,{q:'',st:ST.SHORT,pending:false,run:null,unreadable:[]});
+      $('gs').classList.toggle('stale',Q.stale);renderStrip();return;
+    }
+    Object.assign(Q,{q:'',st:q.length?ST.SHORT:ST.IDLE,acc:[],folders:[],old:null,stale:false,pending:false,run:null,unreadable:[]});
+    if(inResults()){S.view=VIEW.FOLDER;S.focusId=S.prevFocus;render(true);$('gw').scrollTop=S.prevScroll}
+    else{renderStrip();renderBars()}
+    return;
+  }
+  if(q===Q.q&&hasRun()&&!Q.pending)return;
+  clearTimeout(Q.timer);              // a new keystroke cancels the run in flight
+  markStale();Q.pending=true;
+  if(Q.st===ST.SHORT||Q.st===ST.IDLE)Q.st=ST.RUN;
+  $('gs').classList.toggle('stale',inResults()&&Q.stale);
+  renderStrip();
+  Q.deb=setTimeout(startRun,SEARCH.DEBOUNCE_MS);
+}
+function openSearch(){
+  if(S.loupe)return;
+  if(S.screen!=='browse')S.screen='browse';
+  S.searchOpen=true;S.nav=false;S.sheet=false;render(true);
+  $('q').focus();$('q').select();
+}
+function focusResults(){
+  const first=$('gs').querySelector('.rfold');
+  if(first){first.focus();return}
+  const list=resultPics();
+  if(list.length){S.focusId=list[0].id;$('gw').focus({preventScroll:true});renderGrid();scrollFocusIntoView()}
+}
+function lposText(){const L=S.loupe;return (L.idx+1)+' / '+fmt(L.list.length)+(L.results?(Q.st===ST.RUN?' found so far':' results'):'')}
+function renderResults(repaint){
+  if(S.screen!=='browse')return;
+  renderStrip();
+  if(!inResults())return;
+  if(!repaint)return;
+  renderGrid();renderSub();renderMenu();renderAddr();
+  if(S.loupe&&S.loupe.results){
+    const list=resultPics();
+    if(list.length>=S.loupe.list.length&&list[0]===S.loupe.list[0]){S.loupe.list=list;$('lPos').textContent=lposText()}
+  }
+}
+function renderStrip(){
+  const strip=$('sstrip'), focused=document.activeElement===$('q'), phoneOpen=isPhone()&&S.searchOpen;
+  const on = S.screen==='browse' && (inResults()||focused||phoneOpen);
+  strip.classList.toggle('on',on);
+  strip.dataset.st = Q.st===ST.CAPPED?ST.STOPPED:Q.st;
+  $('search').classList.toggle('busy',Q.st===ST.RUN&&Q.text.trim().length>=SEARCH.MIN);
+  $('search').classList.toggle('has',Q.text.length>0||phoneOpen);
+  $('sScope').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scope===Q.scope));
+  const fb=$('sScope').querySelector('[data-scope="folder"]');
+  const sn=inResults()&&Q.scope===SCOPE.FOLDER&&Q.scopeNode?Q.scopeNode:S.sel;
+  fb.title='Only in '+sn.path;fb.setAttribute('aria-label','This folder: '+sn.name);
+  const prog=`${fmt(Q.scanned)} of ${approx(Q.total)} photos`;
+  const where=Q.scopeNode&&Q.scope===SCOPE.FOLDER?Q.scopeNode.path:'Library';
+  const secs=(Q.ms/1000).toFixed(1)+' s';
+  let l1='',l2='',pct=Q.total?Q.scanned/Q.total*100:0,indet=false;
+  if(Q.pending){l1='Searching…';l2='';indet=true}
+  else if(Q.st===ST.RUN){l1=`Searching ${prog}… · ${Q.acc.length||Q.folders.length?foundText()+' found':'no matches yet'}`;l2='in '+Q.cur}
+  else if(Q.st===ST.DONE){pct=100;l1=`<span class="ic">✓</span>Search finished · ${Q.acc.length||Q.folders.length?foundText():`nothing matches “${esc(Q.q)}”`} · ${secs}`;l2=`“${esc(Q.q)}” in ${esc(where)} · ${prog.replace(/ of .*/,'')} photos searched`}
+  else if(Q.st===ST.PARTIAL){l1=`<span class="ic">!</span>Search finished · ${foundText()} · ${plural(Q.unreadable.length,'folder')} could not be read`;l2='Not searched: '+Q.unreadable.map(l=>esc(l.name)).join(', ')}
+  else if(Q.st===ST.STOPPED){l1=`Stopped · searched ${prog} · ${foundText()} found`;l2='Stopped in '+esc(Q.cur)}
+  else if(Q.st===ST.FAILED){l1=`<span class="ic">✕</span>Could not search: the server did not answer`;l2=`${foundText()} found so far ${Q.acc.length+Q.folders.length===1?'stays':'stay'} · searched ${prog}`}
+  else if(Q.st===ST.CAPPED){l1=`<span class="ic">!</span>Showing the first ${fmt(SEARCH.CAP)} photos · type more letters to narrow the search`;l2=`searched ${prog}`}
+  else{l1=Q.st===ST.SHORT?`Type at least ${SEARCH.MIN} characters`:'Search folders and photos';l2='Finds folders by name and photos by file name';pct=0}
+  $('sL1').innerHTML=l1;$('sL2').innerHTML=l2;
+  const bar=$('sBar');bar.classList.toggle('indet',indet);bar.firstElementChild.style.width=pct.toFixed(1)+'%';
+  bar.setAttribute('aria-valuenow',Math.round(pct));bar.setAttribute('aria-valuetext',$('sL1').textContent);
+  const show=(id,v)=>{$(id).style.display=v?'':'none'};
+  show('sStop',Q.st===ST.RUN||Q.pending);show('sRest',Q.st===ST.STOPPED);show('sDetails',Q.st===ST.PARTIAL);show('sRetry',Q.st===ST.PARTIAL||Q.st===ST.FAILED);
+}
+function renderDetails(){
+  const m=$('sdet');const on=S.sdet&&Q.st===ST.PARTIAL&&inResults();
+  m.classList.toggle('open',on);$('sDetails').setAttribute('aria-expanded',on);if(!on)return;
+  m.innerHTML=`<h5>${plural(Q.unreadable.length,'folder')} could not be read</h5>`+
+    Q.unreadable.map(l=>`<div class="erow">${esc(l.path)}<span>Storage not available · ${fmt(l.n)} photos not searched</span></div>`).join('')+
+    `<div class="sep"></div><div class="erow" style="color:var(--muted)">Every other folder was searched. Try again searches only these ${Q.unreadable.length}.</div>
+     <button data-d="retry">Try again</button><button data-d="close">Close</button>`;
+  m.querySelector('[data-d="retry"]').onclick=retryUnreadable;
+  m.querySelector('[data-d="close"]').onclick=()=>{S.sdet=false;renderDetails()};
+}
+$('q').addEventListener('input',onQueryInput);
+$('q').addEventListener('focus',()=>{renderStrip();paintRows()});
+$('q').addEventListener('blur',()=>{if(!Q.text&&!inResults()&&S.searchOpen){S.searchOpen=false;$('app').classList.remove('search-on')}renderStrip()});
+$('q').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();const q=Q.text.trim();if(q.length>=SEARCH.MIN&&(Q.pending||q!==Q.q||Q.st!==ST.RUN))startRun()}
+  else if(e.key==='ArrowDown'){e.preventDefault();if(inResults())focusResults()}
+  else if(e.key==='Escape'){e.preventDefault();if(Q.st===ST.RUN&&(Q.run||Q.pending))stopSearch();else clearSearch()}
+});
+$('qClear').addEventListener('click',clearSearch);
+$('searchBtn').addEventListener('click',openSearch);
+$('sstrip').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()}); // keep the field focused
+$('sScope').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setScope(b.dataset.scope)));
+$('sStop').addEventListener('click',stopSearch);
+$('sRest').addEventListener('click',resume);
+$('sRetry').addEventListener('click',()=>{Q.st===ST.PARTIAL?retryUnreadable():resume()});
+$('sDetails').addEventListener('click',e=>{e.stopPropagation();S.sdet=!S.sdet;renderDetails()});
+
+/* ---------- folders screen (entry point demo) ---------- */
+function renderFolders(){
+  const fs=$('foldersScreen');
+  const rows = TREE.kids[0].kids.find(k=>k.name==='2026').kids;
+  fs.innerHTML=`<h3>2026</h3><p style="color:var(--muted);font-size:13px;margin:0 0 10px">Folders, unchanged; only the row’s ⋯ menu gains <b>Browse</b> (shown as a button for the mockup). <kbd>/</kbd> opens the search in Browse.</p>`+
+    rows.map(l=>{const ps=picsOf(l);const un=ps.filter(p=>!decided(p)).length;return `<div class="frow"><div class="cv" style="background-image:${art(ps[0])}"></div>
+    <div><div class="nm">${esc(l.name)}</div><div class="mt">${fmt(l.n)} photos · ${fmt(un)} undecided</div></div>
+    <div class="acts"><button class="btn primary" data-cull="${esc(l.path)}">Cull</button><button class="btn" data-browse="${esc(l.path)}">Browse</button><button class="btn" title="More">⋯</button></div></div>`}).join('');
+  fs.querySelectorAll('[data-cull]').forEach(b=>b.onclick=()=>{S.mode=MODE.CULL;S.flags=CULL_FLAGS();selectFolder(findNode(b.dataset.cull))});
+  fs.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>{S.mode=MODE.BROWSE;S.flags=new Set();selectFolder(findNode(b.dataset.browse))});
+}
+
+/* ---------- render ---------- */
+function refresh(){if(S.screen==='browse'){renderGrid();renderSub();renderTree()}if(S.loupe)renderLoupe()}
+function renderAddr(){
+  const enc=p=>p.split('/').map(encodeURIComponent).join('/');
+  let a='#/browse/'+enc(S.sel.path);
+  if(S.screen==='folders')a='#/folders';
+  else if(inResults())a='#/browse/search?q='+encodeURIComponent(Q.q)+(Q.scope===SCOPE.FOLDER&&Q.scopeNode?'&in='+enc(Q.scopeNode.path):'');
+  else if(S.mode===MODE.CULL)a+='?view=cull';
+  if(S.loupe)a+=(a.includes('?')?'&':'?')+'photo='+S.loupe.list[S.loupe.idx].name;
+  $('addr').textContent='Address (browser Back and Forward follow it): …/apps/honeycomb/'+a;
+}
+function render(keepScroll){
+  const fr=$('frame');
+  fr.className=`frame var-${S.variant} dev-${S.dev}`;
+  $('appnav').classList.toggle('open',S.nav);
+  $('appnav').querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('cur',(b.dataset.go==='folders'&&S.screen==='folders')||(b.dataset.go==='browse'&&S.screen==='browse')));
+  $('appnav').querySelector('[data-go="browse"] span').textContent = S.variant==='B'?'▤ Viewer':'▤ Browse';
+  $('scrim').classList.toggle('on',S.nav||S.sheet);
+  const fol=S.screen==='folders';
+  $('foldersScreen').style.display=fol?'block':'none';
+  $('gw').style.display=fol?'none':'block';$('toolbar').style.display=fol?'none':'flex';$('subbar').style.display=fol?'none':'flex';
+  $('app').classList.toggle('search-on',!fol&&(S.searchOpen||inResults()));
+  renderTree();
+  if(fol){renderFolders();$('notice').classList.remove('on');$('fbarRow').classList.remove('on');renderStrip();renderAddr();return}
+  renderBars();renderStrip();
+  const big = !inResults() && !!S.sel.kids && S.includeSub && countOf(S.sel)>20000;
+  const n=$('notice');n.classList.toggle('on',big);
+  if(big)n.textContent=`${fmt(countOf(S.sel))} photos in this subtree: each folder lists when you scroll to it, so the 20,000 limit applies per folder (BROWSE-005).`;
+  renderGrid();renderMenu();renderDetails();renderAddr();
+}
+function scrollFocusIntoView(){
+  if(!S.focusId||!layout)return;
+  const i=currentList().findIndex(p=>p.id===S.focusId);if(i<0){paintRows();return}
+  const gw=$('gw');
+  for(const r of layout.rows){
+    if(r.type!=='tiles'||!r.ready)continue;
+    if(i>=r.k0&&i<r.k0+(r.end-r.start)){if(r.y-44<gw.scrollTop)gw.scrollTop=Math.max(0,r.y-48);else if(r.y+r.h>gw.scrollTop+gw.clientHeight)gw.scrollTop=r.y+r.h-gw.clientHeight+8;break}
+  }
+  paintRows();
+}
+
+/* ---------- keys ---------- */
+document.addEventListener('keydown',e=>{
+  const k=e.key, tgt=e.target;
+  if(tgt.closest&&tgt.closest('input,textarea'))return;
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();undoLast();return}
+  if(e.ctrlKey||e.metaKey)return;
+  if(k==='/'&&!S.loupe){e.preventDefault();openSearch();return}
+  if(S.screen!=='browse')return;
+  if(k==='\\'&&!S.loupe){e.preventDefault();S.fbar=!S.fbar;render(true);return}
+  const rf=tgt.closest&&tgt.closest('.rfold');
+  if(rf&&(k==='ArrowDown'||k==='ArrowUp')){
+    e.preventDefault();const all=[...$('gs').querySelectorAll('.rfold')],i=all.indexOf(rf),to=all[i+(k==='ArrowDown'?1:-1)];
+    if(to)to.focus();else if(k==='ArrowUp')$('q').focus();
+    else{const list=resultPics();if(list.length){S.focusId=list[0].id;$('gw').focus({preventScroll:true});scrollFocusIntoView()}}
+    return;
+  }
+  if(tgt.closest&&tgt.closest('button,label')&&(k==='Enter'||k===' '))return;
+  if(e.altKey&&(k==='ArrowDown'||k==='ArrowUp')){e.preventDefault();if(inResults())return;const nx=nextLeaf(k==='ArrowDown'?1:-1);if(nx){S.loupe?goFolderInLoupe(nx):selectFolder(nx)}return}
+  const decKeys={p:{f:FLAG.PICK},'`':{f:FLAG.PICK},x:{f:FLAG.REJ},u:{f:FLAG.UNF},r:'keep'};
+  const lower=k.toLowerCase();
+  const advance=e.shiftKey||(e.getModifierState&&e.getModifierState('CapsLock'));
+  let change=null,label='';
+  if(decKeys[lower]&&!(e.shiftKey&&lower==='p')){change=decKeys[lower]}
+  else if(/^[0-5]$/.test(k)){change={r:+k};label='Rated '+(+k?'★'.repeat(+k):'0 ★')}
+  else if(KEY_LABEL[k]){change={l:KEY_LABEL[k]};label='Labelled '+LABELS[KEY_LABEL[k]].n}
+  if(e.shiftKey&&e.code&&/^Digit[0-9]$/.test(e.code)){const dg=e.code.slice(5);if(+dg<=5){change={r:+dg};label='Rated '+(+dg?'★'.repeat(+dg):'0 ★')}else if(KEY_LABEL[dg]){change={l:KEY_LABEL[dg]};label='Labelled '+LABELS[KEY_LABEL[dg]].n}}
+  if(S.loupe){
+    if(change){e.preventDefault();const d=dec(S.loupe.list[S.loupe.idx]);if(change==='keep'){change={keep:!d.keep};label=d.keep?'Keep RAW off':'Keep RAW'}decideInLoupe(change,label,advance);return}
+    if(k==='ArrowRight'||k==='ArrowDown'){e.preventDefault();step(1)}
+    else if(k==='ArrowLeft'||k==='ArrowUp'){e.preventDefault();step(-1)}
+    else if(k==='Home'){S.loupe.idx=0;S.endcard=false;renderLoupe()}
+    else if(k==='End'){S.loupe.idx=S.loupe.list.length-1;renderLoupe()}
+    else if(k==='Escape'||lower==='g'){e.preventDefault();closeLoupe()}
+    else if(lower==='i'){S.info=!S.info;renderLoupe()}
+    return;
+  }
+  if(k==='Escape'){
+    if(S.menu||S.sheet||S.nav||S.sdet){S.menu=false;S.sheet=false;S.nav=false;S.sdet=false;render(true);renderSheet();return}
+    if(S.fbar){S.fbar=false;render(true);return}
+    if(inResults()){if(Q.st===ST.RUN)stopSearch();else clearSearch()}
+    return;
+  }
+  const list=currentList();if(!list.length)return;
+  let i=list.findIndex(p=>p.id===S.focusId);
+  const cols=layout?layout.cols:4;
+  const mv={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols}[k];
+  if(mv!==undefined){
+    e.preventDefault();
+    if(inResults()&&k==='ArrowUp'&&i<cols){const fl=$('gs').querySelectorAll('.rfold');if(fl.length)fl[fl.length-1].focus();else $('q').focus();return}
+    i=i<0?0:Math.max(0,Math.min(list.length-1,i+mv));S.focusId=list[i].id;scrollFocusIntoView();return}
+  if(k==='Home'){S.focusId=list[0].id;scrollFocusIntoView();return}
+  if(k==='End'){S.focusId=list[list.length-1].id;scrollFocusIntoView();return}
+  if(k==='Enter'&&i>=0){e.preventDefault();openLoupe(list[i].id);return}
+  if(change&&i>=0){e.preventDefault();const p=list[i];const d=dec(p);if(change==='keep'){change={keep:!d.keep};label=d.keep?'Keep RAW off':'Keep RAW'}setDecision(p,change,label);if(advance&&i<list.length-1)S.focusId=list[i+1].id;renderGrid();renderSub();scrollFocusIntoView()}
+});
+
+/* ---------- toast ---------- */
+let toastTimer=null,toastUndoFn=null;
+function toast(text,undoFn){
+  $('toastText').textContent=text;toastUndoFn=undoFn||null;$('toastUndo').style.display=undoFn?'':'none';
+  $('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),TOAST_MS);
+}
+$('toastUndo').onclick=()=>{if(toastUndoFn)toastUndoFn();$('toast').classList.remove('on')};
+$('toastClose').onclick=()=>$('toast').classList.remove('on');
+$('undoBtn').onclick=undoLast;
+
+/* ---------- app nav ---------- */
+$('navToggle').onclick=()=>{S.nav=!S.nav;render(true)};
+$('scrim').onclick=()=>{S.nav=false;S.sheet=false;render(true);renderSheet()};
+$('appnav').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+  const g=b.dataset.go;S.nav=false;
+  if(g==='folders'){S.screen='folders'}
+  else if(g==='browse'){S.screen='browse';if(S.mode!==MODE.BROWSE){S.mode=MODE.BROWSE;S.flags=new Set()}}
+  else toast(g==='open'?'Folder picker: unchanged (cull outside the library roots)':'Unchanged page');
+  render(true);
+});
+$('moreBtn').addEventListener('click',e=>{e.stopPropagation();S.menu=!S.menu;renderMenu()});
+document.addEventListener('click',e=>{
+  if(S.menu&&!e.target.closest('#menu,#moreBtn')){S.menu=false;renderMenu()}
+  if(S.sdet&&!e.target.closest('#sdet,#sDetails')){S.sdet=false;renderDetails()}
+});
+
+/* ---------- mockup controls ---------- */
+function seg(id,attr,fn){$(id).querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr])}))}
+const VAR_NOTE={B:'<b>Variant B – a separate viewer page.</b> Navigation “Viewer”, the same tree and search, but no flag filter, no progress, no Mark done and no switch to the Cull view; the loupe has only a compact bar. It looks calmer but costs a second grid and loupe with their own specs and tests. <b>Not chosen</b> (ADR 0092).'};
+seg('segVar','v',v=>{S.variant=v;if(v==='B'){S.mode=MODE.BROWSE;S.flags=new Set();S.screen='browse'}$('varNote').style.display=v==='B'?'block':'none';$('varNote').innerHTML=VAR_NOTE.B;render(true);renderLoupe()});
+seg('segDev','d',d=>{S.dev=d;S.sheet=false;S.menu=false;S.treeOpen=d!=='tabport'&&d!=='phone'?true:S.treeOpen;render(true);renderLoupe()});
+function setTheme(t){document.documentElement.dataset.theme=t;$('segTheme').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===t))}
+seg('segTheme','t',setTheme);
+$('themeBtnTop').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+seg('segProt','p',p=>{S.prot=p==='1';toast(S.prot?'protect_originals on: delete, move and Remove RAWs are off; deciding and XMP stay':'protect_originals off');render(true)});
+seg('segErr','e',v=>{S.err=v;toast(v===ERR.UNREADABLE?'Mockup: the next search cannot read 2 folders (try “IMG_” or “12”)':v===ERR.NETWORK?'Mockup: the next library search loses the server after a few pages':'Mockup: searches succeed')});
+document.querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>{
+  if(S.loupe){S.loupe=null;renderLoupe()}
+  S.screen='browse';$('q').value=b.dataset.ex;Q.text=b.dataset.ex;
+  startRun();render(true);$('frame').scrollIntoView({block:'nearest'});
+}));
+$('resetBtn').onclick=()=>{S.loupe=null;S.info=false;$('q').value='';LEAVES.forEach(l=>{if(l.name==='2025-09 Engadin')l.newN=12;l.done=['2024-07 Tessin','2024-12 Weihnachten','2025-04 Mallorca','2025-09 Engadin'].includes(l.name)});resetState();renderLoupe();$('gw').scrollTop=0;render()};
+new ResizeObserver(()=>{if(S.screen==='browse')render(true)}).observe($('frame'));
+if(matchMedia('(prefers-color-scheme: dark)').matches)setTheme('dark');
+render();
+</script>
+</body>
+</html>

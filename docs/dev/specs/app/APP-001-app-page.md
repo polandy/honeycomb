@@ -61,6 +61,12 @@ Each page loads its script by the name the build gave it, which carries a hash o
 (ADR 0033), so a new build reaches the browser on the next page load even when the app version
 stays the same.
 
+- **Browse (ADR 0092).** The navigation lists *Folders* (the start), *Browse* (BROWSE-004) and
+  the action *Folder* (the folder picker, drawn with a border), then the pages, *Recent*,
+  *Background jobs* and *Settings*. *Browse* opens the cull page in the *Browse* view; while
+  the originals are protected (APP-001.29) *Delete*, *Move…* and *Remove RAWs* are disabled there
+  and in *Cull*, and deciding stays.
+
 ## Acceptance criteria
 
 ### APP-001.1 – The navigation opens the app page
@@ -354,6 +360,20 @@ stays the same.
 - **When** unexpected errors occur and the page turns hidden
 - **Then** no report is sent, while the toast still shows
 
+### APP-001.38 – The navigation leads with Folders, Browse and Folder (gap)
+
+- **Given** any page of the app
+- **When** the navigation shows
+- **Then** its first entries are *Folders*, *Browse* and *Folder* in this order; *Browse* opens the
+  Browse position (BROWSE-004) and *Folder* the folder picker
+
+### APP-001.39 – Protected originals still decide in Browse (gap)
+
+- **Given** the originals are protected and *Browse* is open
+- **When** the user opens the ⋯ menu and presses `X` on a photo
+- **Then** *Delete*, *Move…* and *Remove RAWs* are disabled with the reason "Deleting and moving is
+  turned off by the administrator.", and the photo is rejected
+
 ## Out of scope
 
 - The folder picker itself: LISTING-003.
@@ -393,3 +413,4 @@ stays the same.
 | 2026-12-07 | Background jobs in the navigation (APP-001.32–.34, #231) |
 | 2026-12-07 | Unexpected errors are reported to the server log (APP-001.35–.37, ADR 0087, arch review H42) |
 | 2026-12-08 | Going to *Statistics* ends a running job; the folder choice lives in browser storage (#665) |
+| 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; protected originals in *Browse* (APP-001.38–.39, ADR 0092) |

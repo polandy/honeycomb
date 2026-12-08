@@ -30,6 +30,16 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **Keep RAW** | A marker on a pair, independent of rating, colour label and flag: its RAW member stays when *Remove RAWs* runs. |
 | **Remove RAWs** | The bulk action that moves the RAW member and its own sidecar of every unmarked, not rejected pair in the view to the trash bin; the JPEG and the decisions stay. |
 | **cull** | Going through a folder set and rating, labelling, flagging and deleting pictures. |
+| **Browse** | The view of the cull page that shows a folder's photos without the feel of a cull: no flag filter by default, no auto-advance, a count line instead of the progress bar, rejected photos dimmed with a cross mark; also the navigation entry that opens it. German: *Ansehen*, never *Durchsuchen* (ADR 0092, BROWSE-002). |
+| **Cull view** | The other view of the same page, with the cull's preset; *Browse* and *Cull* are switched by the view switch, never two pages (ADR 0092). |
+| **view switch** | The two-segment control *Browse* \| *Cull* at the left of the toolbar's second row; switching keeps folder, focused photo and scroll position (BROWSE-002). |
+| **folder tree** | The tree of the library's folders beside the grid in both views, built from the folder summaries; a sidebar on desktop and tablet landscape, a drawer on tablet portrait, a bottom sheet on a phone (BROWSE-001). |
+| **Browse position** | The one folder and photo per user that the navigation entry *Browse* reopens; not a resume position and not in *Recent* (BROWSE-004). |
+| **end card** | The card after the last photo of a folder in the loupe and at the grid's foot that offers the next folder (BROWSE-003). |
+| **search** | Finding folders and photos by name across the library or one subtree; the UI says *Search*, German *Suche*. Not a *filter*: a filter narrows the open grid, a search lists matches from many folders (SEARCH-001). |
+| **search run** | One query walked page by page through the search endpoint until it is finished, stopped, partial or failed; a new query aborts the run in flight (SEARCH-002). |
+| **search scope** | *Library* (every library root) or *This folder* (the selected folder with its subfolders); *Library* by default (SEARCH-001). |
+| **results** | The view that replaces the grid during a search: *Folders (n)* as rows, then *Photos (n)* as tiles grouped by folder, only appended while the run is active (SEARCH-003). |
 | **folder set** | The folders one cull covers: the ticked folders and, with *Include subfolders*, every folder below them but the *excluded* ones. Not a *selection*. |
 | **library root** | A folder of the user's home storage below which *Folders* lists and counts folders; one or more, none inside another, chosen on the first run (ADR 0049). The UI calls them together the *Library*. |
 | **folder summary** | The counts of one folder's own photos (photos, bytes, bursts, capture times, last activity) the server caches per folder by etag; picked, rejected and undecided are counted live (ADR 0049). |
@@ -151,6 +161,10 @@ loupe, series compare, series viewer). The controls come from the shared compone
 - **Toasts.** One undoable change, one toast: the change in the past tense, the photo's name or
   "n photos", then *Undo* — "Rejected IMG_0001 · Undo", "Picked IMG_0001 · rejected 2 · Undo",
   "Rated 3 photos ★★★ · Undo". Undo and redo answer "Undid: …" and "Redid: …".
+- **Browse and search.** The UI says *Browse* and *Cull* for the two views, *Search* for the
+  field, *Library* and *This folder* for its scope, *Results* for the found folders and photos,
+  *Show in folder* and *Search the rest*; not *Viewer*, *Library view*, *Open folders…* or *Find*.
+  German docs say *Ansehen* and *Suche* (ADR 0092).
 - **Folders.** The UI says *Folders* for the start screen that lists the folders to cull,
   *Library* for the library roots together and their progress, *Suggested* for the default
   filter and sort, *New photos* for done folders with undecided photos, and *Mark done* and

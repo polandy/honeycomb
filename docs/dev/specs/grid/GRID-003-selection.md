@@ -37,6 +37,8 @@ touch as well as with a mouse or keyboard.
   change leaves as it is sends nothing. A failed sidecar write is reported (XMP-003.13).
 - A picture the user rejects stays in the view, dimmed, and in the selection until another folder
   set opens (GRID-002.14); the selection keeps only shown pictures.
+- **Search results (ADR 0092).** Selection mode over search results offers flags, rating, colour
+  label and tags, but no *Move* or *Delete* (SEARCH-005).
 
 ## Acceptance criteria
 
@@ -189,6 +191,12 @@ write is reported (XMP-003.13).
 - **And** no control is cut off or leaves the viewport, *All* keeps the name "Select all
   (filtered)", and every action stays reachable
 
+### GRID-003.21 – Selection over search results offers no file actions (gap)
+
+- **Given** the results of a search
+- **When** the user enters selection mode and selects 3 photos
+- **Then** the bar offers the flags, rating, colour label and tags, and no *Move* or *Delete*
+
 ## Out of scope
 
 Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
@@ -210,3 +218,4 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-12-05 | The ring and darkening of a selected tile get their own criterion (.18) |
 | 2026-12-05 | GRID-003.19: selection mode folds the filter panel and Escape closes it first (#128) |
 | 2026-12-06 | GRID-003.20: a compact select mode on a phone, three bar rows, a two-row header (#201) |
+| 2026-12-08 | Selection over search results has no file actions (GRID-003.21, ADR 0092) |
