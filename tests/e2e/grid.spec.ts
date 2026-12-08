@@ -172,7 +172,7 @@ test('rates and rejects selected photos and keeps the decisions over a reload', 
 
 	await page.reload()
 	const again = await cull()
-	await expect(again.getByRole('gridcell', { name: 'IMG_0001, 3 stars, Keep RAW' })).toBeVisible()
+	await expect(again.getByRole('gridcell', { name: 'IMG_0001, JPG+NEF pair, 3 stars, Keep RAW' })).toBeVisible()
 	await expect(again.getByRole('gridcell')).toHaveCount(1)
 })
 

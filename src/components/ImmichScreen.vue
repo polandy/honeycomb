@@ -236,6 +236,7 @@ defineExpose({
 				:index="loupeIndex"
 				:pictures="pictures"
 				:capabilities="DECISIONS_ONLY"
+				:fileKinds="false"
 				:counter="counter"
 				:decisionOf="props.cull.decisionOf"
 				:writeStateOf="props.cull.writeStateOf"

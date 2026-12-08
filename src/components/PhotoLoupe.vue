@@ -21,6 +21,7 @@ import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { FILMSTRIP_THUMB } from '../logic/filmstrip.ts'
 import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tiers.ts'
 import { EVERYTHING } from '../logic/opened-source.ts'
+import { fileKind, hasRaw } from '../logic/pair-badge.ts'
 import { DIVIDER_WIDTH, FLAG_RAIL, INFO_PANEL } from '../logic/panel-width.ts'
 import { useLoupeDecisions } from '../loupe/loupe-decisions.ts'
 import { useLoupePanels } from '../loupe/loupe-panels.ts'
@@ -49,6 +50,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	observeSize: observeElementSize,
 	capabilities: () => EVERYTHING,
 	counter: null,
+	fileKinds: true,
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
@@ -59,6 +61,8 @@ const panels = useLoupePanels(props.storage, props.viewState)
 const { infoOpen, infoWidth, navigationShown, gestureGuideSeen } = panels
 const seriesHint = useSeriesHint(panels, () => props.seriesOf.has(props.pictures[props.index]!))
 const filmstripOpen = ref(true)
+/** Whether the loupe shows file kinds: not in a set without any RAW (LOUPE-001.36, GRID-001.28). */
+const kindsShown = computed(() => props.fileKinds && hasRaw(props.pictures))
 const stripPinned = computed(() => filmstripOpen.value && props.settings.filmstripPinned)
 const chromeFree = ref(false)
 const zoom = ref<number | null>(null)
@@ -171,6 +175,7 @@ onMounted(() => {
 			:seriesHint="seriesHint.shown.value"
 			:unsaved="picture === props.unsaved"
 			:embeddedPreview="isEmbeddedPreview(picture)"
+			:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
 			@pointerdown="overlays.wake"
 			@compareSeries="loupeSeries.compareAt(props.index)"
 			@dismissSeriesHint="dismissAndFocus(seriesHint.dismiss)"
@@ -242,6 +247,7 @@ onMounted(() => {
 			:imageUrl="props.imageUrl"
 			:observeSize="props.observeSize"
 			:pinned="settings.filmstripPinned"
+			:fileKinds="kindsShown"
 			:onCompareSeries="loupeSeries.compareAt"
 			@pointerdown="overlays.wake"
 			@select="go"
