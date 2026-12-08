@@ -20,12 +20,16 @@ filters and headings always count every folder.
 
 ## Browsing your library
 
-*Browse* in the navigation, below *Folders*, opens the first folder of your library in the
-*Browse* view; a folder's ⋯ menu on *Folders* has **Browse** for that folder. From 1000 px wide a
-folder tree of your library stands beside the grid, in the *Browse* and the *Cull* view alike.
-Choosing a folder in it opens that folder and keeps the view; **Include subfolders** adds the
-photos below it, and **Folder tree** in the toolbar hides and shows the tree. With the keyboard,
-↑ ↓ move, → ← open and close, and Enter shows the folder.
+*Browse* in the navigation, below *Folders*, opens the folder and photo you last browsed, on any
+device, or the first folder of your library the first time, in the *Browse* view; a folder's ⋯
+menu on *Folders* has **Browse** for that folder. From 1000 px wide a folder tree of your library
+stands beside the grid, in the *Browse* and the *Cull* view alike. Choosing a folder in it opens
+that folder and keeps the view; **Include subfolders** adds the photos below it, and **Folder
+tree** in the toolbar hides and shows the tree. With the keyboard, ↑ ↓ move, → ← open and close,
+and Enter shows the folder.
+
+The address in the browser names the folder, the view and the photo open in the loupe, so you can
+reload, bookmark or share it. The browser's Back and Forward step through the folders you opened.
 
 ## The folder tree
 
