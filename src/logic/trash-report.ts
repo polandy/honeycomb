@@ -23,6 +23,15 @@ export type UnkeptFailure = 'noTrashBin' | 'tooLarge'
 /** The files of each picture to send, a picture per list. */
 export type TrashBatch = readonly (readonly PictureFile[])[]
 
+/** The results of a file that left its folder. */
+export const MOVED_RESULTS: ReadonlySet<string> = new Set(['trashed', 'deleted'])
+
+/** The results of a file that stays because its picture is no longer rejected or changed. */
+export const STAYED_RESULTS: ReadonlySet<string> = new Set<ServerTrashFailure>(['decisionChanged', 'changed'])
+
+/** The result of a file left in place because another file of its picture failed. */
+export const SIBLING_SKIPPED = 'skipped'
+
 /** The reasons a delete names for a file its request left without an answer. */
 export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed' } as const
 
