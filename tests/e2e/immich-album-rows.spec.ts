@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { E2E_SETTINGS, putSettings } from './cull.ts'
 import { ALICE } from './immich-grid.ts'
 import { resetStub, setStubError } from './immich-stub.ts'
-import { logIn, occ } from './server.ts'
+import { logIn, occ, sql } from './server.ts'
 
 const ROOT = '/Library'
 const OWN_ALBUM = 'Favourites 2026'
@@ -14,14 +14,14 @@ const SHARED_ALBUM = 'Family summer'
 const PHONE = { width: 390, height: 844 }
 const DESKTOP = { width: 1280, height: 900 }
 
-/** Opens *Folders* of Alice below a library without folders, so the connection's rows are all it shows. */
+/** Opens *Folders* of Alice below a library without folders and answers the Family phones connection's block. */
 async function openFolders(page: Page) {
 	await page.route('**/apps/honeycomb/api/v1/library/folders?**', (route) => route.fulfill({ json: { folders: [], nextCursor: null, withoutPhotos: 0, scanning: null } }))
 	await page.goto('/index.php/apps/honeycomb/')
 	await putSettings(page, { libraryRoots: [ROOT] })
 	await page.reload()
-	const roots = page.locator('.immich-roots')
-	await expect(roots.getByRole('heading', { name: 'Family phones' })).toBeVisible()
+	const roots = page.locator('.immich-roots__connection').filter({ has: page.getByRole('heading', { name: 'Family phones' }) })
+	await expect(roots).toBeVisible()
 	return roots
 }
 
@@ -38,6 +38,7 @@ test.describe('the albums of an Immich connection in Folders', () => {
 
 	test.beforeEach(async ({ page }) => {
 		await resetStub()
+		sql('DELETE FROM *PREFIX*honeycomb_album_done')
 		await logIn(page, ALICE)
 	})
 
