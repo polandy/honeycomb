@@ -162,17 +162,43 @@ describe('useSearch with its run', () => {
 	})
 
 	// spec: SEARCH-002.5
-	it('stops on Stop and on Esc while running, and Esc does nothing after', async () => {
+	it('stops on Stop and on Esc while running, keeping the results', async () => {
 		const { flow, run, last } = search()
 		run('dolo')
 		await last().answer({ matches: photos(1), scanned: 10, nextCursor: 'c1' })
 
 		expect(flow.escape()).toBe(true)
 		expect(flow.status.value.state).toBe('stopped')
-		expect(flow.escape()).toBe(false)
+		expect(flow.photos.value).toHaveLength(1)
+		expect(flow.open.value).toBe(true)
 		flow.rest()
 		flow.stop()
 		expect(flow.status.value.first).toBe('Stopped · searched 10 of 1,000 photos · 3 found')
+	})
+
+	// spec: SEARCH-003.11, KEYS-001.16
+	it('closes on the second Esc, empties the field, and the third Esc is not the search\'s', async () => {
+		const { flow, run, last, asked } = search()
+		run('dolo')
+		await last().answer({ matches: photos(1), scanned: 10, nextCursor: 'c1' })
+		flow.escape()
+		const requests = asked.length
+
+		expect(flow.escape()).toBe(true)
+
+		expect(flow.open.value).toBe(false)
+		expect(flow.text.value).toBe('')
+		expect(flow.photos.value).toEqual([])
+		expect(asked).toHaveLength(requests)
+		expect(flow.escape()).toBe(false)
+	})
+
+	it('closes the field opened by / on Esc before a run', () => {
+		const { flow } = search()
+		flow.openField()
+
+		expect(flow.escape()).toBe(true)
+		expect(flow.fieldOpen.value).toBe(false)
 	})
 
 	// spec: SEARCH-002.4

@@ -119,6 +119,7 @@
 1 40.0 tests/e2e/browse-tree.spec.ts
 4 40.0 tests/e2e/browse-stepping.spec.ts
 4 60.0 tests/e2e/browse-drawer.spec.ts
+1 60.0 tests/e2e/search-keys.spec.ts
 5 50.0 tests/e2e/search-field.spec.ts
 4 60.0 tests/e2e/search-run.spec.ts
 5 40.0 tests/e2e/browse-large-subtree.spec.ts

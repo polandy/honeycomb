@@ -189,6 +189,19 @@ describe('useSearch', () => {
 		expect(flow.open.value).toBe(false)
 	})
 
+	// spec: KEYS-001.14
+	it('asks the field for the focus when it opens, until the field took it', () => {
+		const { flow } = search()
+		expect(flow.focusAsked.value).toBe(false)
+
+		flow.openField()
+		expect(flow.focusAsked.value).toBe(true)
+		flow.fieldFocused()
+
+		expect(flow.focusAsked.value).toBe(false)
+		expect(flow.fieldOpen.value).toBe(true)
+	})
+
 	it('closes the search and opens a found folder in Browse', () => {
 		const { flow, openFolder } = search()
 		flow.setText('dolo')

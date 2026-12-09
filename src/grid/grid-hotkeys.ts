@@ -10,9 +10,7 @@ import type { Series } from '../logic/series.ts'
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { useSelectionMode } from './selection-mode.ts'
 
-import { nextTick } from 'vue'
 import { stepRating } from '../logic/hotkeys.ts'
-import { fireAndLog } from '../shared/fire-and-log.ts'
 
 type Pictures = readonly Picture<ListingEntry>[]
 
@@ -45,7 +43,8 @@ export interface GridHotkeyTargets extends GridCoreTargets<Picture<ListingEntry>
 	openTags: (chosen: Pictures) => boolean
 	headerShown: Ref<boolean>
 	filtersOpen: Ref<boolean>
-	filterBar: () => HTMLElement | undefined
+	/** The Browse search, whose Esc comes after the filter bar and selection mode (KEYS-001.16). */
+	search?: { escape: () => boolean }
 }
 
 /** The selection in selection mode, else the focused photo. */
@@ -133,14 +132,6 @@ export function gridHotkeys(targets: GridHotkeyTargets): HotkeyHandlers {
 		targets.pickRest(picked!, series.members.filter((member) => member !== picked))
 	}
 
-	/** Opens the filter bar, with the toolbar, and focuses its first control. */
-	async function focusFilters() {
-		headerShown.value = true
-		filtersOpen.value = true
-		await nextTick()
-		targets.filterBar()?.querySelector<HTMLElement>('button, input, select')?.focus()
-	}
-
 	const core = gridCoreHotkeys(targets)
 
 	return {
@@ -150,7 +141,10 @@ export function gridHotkeys(targets: GridHotkeyTargets): HotkeyHandlers {
 				filtersOpen.value = false
 				return true
 			}
-			return core.close?.() ?? false
+			if (core.close?.() === true) {
+				return true
+			}
+			return targets.search?.escape() ?? false
 		},
 		'previous-series': () => {
 			grid()?.jumpSeries('previous')
@@ -163,9 +157,6 @@ export function gridHotkeys(targets: GridHotkeyTargets): HotkeyHandlers {
 		},
 		'filter-bar': () => {
 			filtersOpen.value = !filtersOpen.value
-		},
-		'filter-focus': () => {
-			fireAndLog(focusFilters(), 'Could not focus the filters')
 		},
 		'filters-off': targets.toggleFiltersOff,
 		tag: () => targets.openTags(chosenAt(targets, focusedIndex())),
