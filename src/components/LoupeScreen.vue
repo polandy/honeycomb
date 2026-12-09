@@ -32,15 +32,15 @@ const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 
 /** Reads the shown picture's sidecars first (XMP-003.55). */
 watch(() => shown.value?.pictures[shown.value.index], (picture) => {
-	if (picture !== undefined && !overResults.value) {
+	if (picture !== undefined) {
 		cull.readFirst(listedPicture(picture))
 	}
 }, { immediate: true })
 
-/** Decides the shown picture, offering *Reject the other N* after a Pick. */
+/** Decides the shown picture, offering *Reject the other N* after a Pick in a folder, not in the results (SEARCH-005.5). */
 function decideShown(intent: DecisionIntent, picture: Picture<SourceEntry>) {
-	// A result stays read-only until deciding from the results ships (SEARCH-005).
 	if (overResults.value) {
+		decide(intent, [picture])
 		return
 	}
 	decide(intent, [picture], () => restOffer(intent, listedPicture(picture)))
@@ -80,7 +80,7 @@ defineExpose({ loupe: photoLoupe })
 		:seriesOf="cull.seriesOf.value"
 		:qualityOf="cull.qualityOf"
 		:tagsOf="cull.tags.tagsOf"
-		:writabilityOf="results !== null ? () => 'readOnly' : cull.writabilityOf"
+		:writabilityOf="cull.writabilityOf"
 		:staleSidecarOf="staleSidecarOf"
 		:sidecarsLoadingOf="cull.isUnread"
 		:unsaved="unsaved"

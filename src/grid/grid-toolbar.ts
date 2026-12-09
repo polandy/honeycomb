@@ -78,6 +78,8 @@ export interface ToolbarTasks {
 	readonly resumeOffered: boolean
 	/** Whether an admin protects the originals, which hides *Review rejects*, *Remove RAWs* and the move entries (ADR 0079). */
 	readonly originalsProtected: boolean
+	/** Why the file actions are off: the search results show; null in a folder (SEARCH-005.6). */
+	readonly filesOff: string | null
 }
 
 /** The open folder's done status as the toolbar shows it (FOLDERS-008.15 to .18). */

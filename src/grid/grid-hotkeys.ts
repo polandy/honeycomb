@@ -48,7 +48,7 @@ export interface GridHotkeyTargets extends GridCoreTargets<Picture<ListingEntry>
 }
 
 /** The selection in selection mode, else the focused photo. */
-function chosenAt<P extends Picture<SourceEntry>>({ selection, view }: GridCoreTargets<P>, index: number): readonly P[] {
+export function chosenAt<P extends Picture<SourceEntry>>({ selection, view }: GridCoreTargets<P>, index: number): readonly P[] {
 	return selection.selecting.value ? selection.selected.value : view().slice(index, index + 1)
 }
 

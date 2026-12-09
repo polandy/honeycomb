@@ -15,6 +15,7 @@ use OCA\Honeycomb\Service\Search\SearchScope;
 use OCA\Honeycomb\Service\Search\SearchService;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\Search\FakeSearchRows;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -43,7 +44,7 @@ final class SearchControllerTest extends TestCase {
 		$more = array_map(static fn (int $number): string => sprintf('IMG_%04d.JPG', $number), $extra === 0 ? [] : range(1000, 999 + $extra));
 		$rows = (new FakeSearchRows())->add('/Photos', ['IMG_0042.JPG', 'IMG_0042.CR3', 'IMG_0043.JPG', ...$more]);
 		$settings = new SettingsService($config);
-		$service = new SearchService(new UserFolderResolver($this->rootWith(['/Photos' => $this->folder('/Photos')])), $rows, new SearchCursors($crypto), new SearchScope($settings), $settings);
+		$service = new SearchService(new UserFolderResolver($this->rootWith(['/Photos' => $this->folder('/Photos')])), $rows, new SearchCursors($crypto), new SearchScope($settings), $settings, new FakeFlagStore());
 		return new SearchController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service);
 	}
 

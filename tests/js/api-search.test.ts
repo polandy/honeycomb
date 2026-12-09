@@ -6,7 +6,7 @@ import type { HttpGet } from '../../src/api/index.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiResponseError, searchPage } from '../../src/api/index.ts'
 
-const PAGE = { matches: [{ root: '/Photos', folder: '/Photos/A', name: 'IMG_0042', files: [] }], scanned: 120, folder: '/Photos/A', nextCursor: 'c2', unreadable: [] }
+const PAGE = { matches: [{ root: '/Photos', folder: '/Photos/A', name: 'IMG_0042', permissions: 31, files: [] }], scanned: 120, folder: '/Photos/A', nextCursor: 'c2', unreadable: [] }
 const never = () => () => {}
 
 /** A GET that answers `data`. */
@@ -25,14 +25,20 @@ describe('searchPage', () => {
 		expect(config.signal).toBeInstanceOf(AbortSignal)
 	})
 
-	// spec: SEARCH-003.1
-	it('turns each found file into a listing entry in the match\'s folder, with nothing yet known of it', async () => {
-		const file = { fileId: 42, name: 'IMG_0042.CR3', kind: 'raw', mime: 'image/x-canon-cr3', size: 2048, mtime: 1700, etag: 'e42' }
-		const get = answering({ ...PAGE, matches: [{ ...PAGE.matches[0], files: [file] }] })
+	// spec: SEARCH-003.1, SEARCH-004.14
+	it('turns each found file into a listing entry in the match\'s folder, with its flag row and its folder\'s permissions', async () => {
+		const raw = { fileId: 42, name: 'IMG_0042.CR3', kind: 'raw', mime: 'image/x-canon-cr3', size: 2048, mtime: 1700, etag: 'e42', flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null }
+		const jpeg = { fileId: 43, name: 'IMG_0042.JPG', kind: 'jpeg', mime: 'image/jpeg', size: 1024, mtime: 1700, etag: 'e43', flag: 'picked', keepRaw: true, flagUpdated: 1800, sidecarEtag: 'x43' }
+		const get = answering({ ...PAGE, matches: [{ ...PAGE.matches[0], permissions: 1, files: [raw, jpeg] }] })
 
 		const page = await searchPage({ q: 'img', root: null, path: null, cursor: null }, new AbortController().signal, get, never)
 
-		expect(page.matches[0]!.files).toEqual([{ fileId: 42, path: '/Photos/A/IMG_0042.CR3', mime: 'image/x-canon-cr3', size: 2048, mtime: 1700, etag: 'e42', captureTime: null, orientation: null, width: null, height: null, camera: null, visualHash: null, quality: null, exposure: null, flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null }])
+		const unknown = { captureTime: null, orientation: null, width: null, height: null, camera: null, visualHash: null, quality: null, exposure: null }
+		expect(page.matches[0]!.permissions).toBe(1)
+		expect(page.matches[0]!.files).toEqual([
+			{ fileId: 42, path: '/Photos/A/IMG_0042.CR3', mime: 'image/x-canon-cr3', size: 2048, mtime: 1700, etag: 'e42', ...unknown, flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null },
+			{ fileId: 43, path: '/Photos/A/IMG_0042.JPG', mime: 'image/jpeg', size: 1024, mtime: 1700, etag: 'e43', ...unknown, flag: 'picked', keepRaw: true, flagUpdated: 1800, sidecarEtag: 'x43' },
+		])
 	})
 
 	it('leaves out the parts of a request that are not set', async () => {
