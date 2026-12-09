@@ -5,8 +5,8 @@ import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { WrittenState } from '../logic/immich-write-plan.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
-import type { ImmichAlbumsApi } from './immich-album-list.ts'
 import type { ImmichCullContext } from './immich-cull.ts'
+import type { ImmichFoldersApi } from './immich-folders.ts'
 import type { ImmichCullApi } from './immich-picture-source.ts'
 import type { ImmichPositionApi } from './immich-resume.ts'
 import type { ImmichApi } from './immich-source.ts'
@@ -22,6 +22,7 @@ import { logger } from '../shared/logger.ts'
 import { useImmichAlbums } from './immich-album-list.ts'
 import { useImmichCull } from './immich-cull.ts'
 import { useImmichResume } from './immich-resume.ts'
+import { useImmichRoots } from './immich-roots.ts'
 import { useImmichSource } from './immich-source.ts'
 import { useTrashUndo } from './immich-trash-undo.ts'
 import { useImmichWrite } from './immich-write.ts'
@@ -30,7 +31,7 @@ import { useImmichWrite } from './immich-write.ts'
 export interface ImmichAppContext {
 	readonly source: ImmichApi
 	readonly cull: ImmichCullApi
-	readonly albums: ImmichAlbumsApi
+	readonly albums: ImmichFoldersApi
 	readonly positions: ImmichPositionApi
 	readonly write: ImmichWriteApi
 	readonly storage: BrowserStorage
@@ -144,5 +145,13 @@ export function useImmichApp(context: ImmichAppContext) {
 		}
 	}
 
-	return { immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, openAlbum, openConnection, checkOpened }
+	const roots = useImmichRoots({ api: context.albums, toast: context.toast.show, toastError: context.toast.showError, connections: () => immich.connections.value, statusOf: immich.statusOf, open: (connectionId, albumId) => {
+		immich.choose('immich')
+		openConnection(connectionId)
+		if (albumId !== null) {
+			openAlbum(albumId)
+		}
+	} })
+
+	return { roots, immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, openAlbum, openConnection, checkOpened }
 }
