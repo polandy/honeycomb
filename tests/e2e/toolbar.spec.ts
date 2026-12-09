@@ -54,7 +54,7 @@ test('takes at most two rows on a phone, with Review rejects and Compare series 
 /** Whether the counter text sits on one line, and the bar is no wider than its 80 px basis. */
 async function progressOneLine(page: Page) {
 	return page.locator('.cull-progress').evaluate((progress) => {
-		const count = progress.querySelector('.cull-progress__count')!
+		const count = [...progress.querySelectorAll('.cull-progress__count, .cull-progress__count-short')].find((text) => text.getBoundingClientRect().width > 0)!
 		const bar = progress.querySelector('.cull-progress__bar')
 		const lineHeight = parseFloat(getComputedStyle(count).lineHeight)
 		return {
