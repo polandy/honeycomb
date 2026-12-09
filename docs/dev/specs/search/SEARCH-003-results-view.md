@@ -19,7 +19,8 @@ every result opens and comes back to the same place.
   *Show all {n} folders* when there are more; with no matching folder the heading reads
   *Folders (0)*; then, once a photo is found or while the run is active, the heading
   *Photos (n)* with the photo tiles grouped under one header per folder, which shows the folder's
-  path. Folder rows and photos scroll as one list.
+  path. Folder rows and photos scroll as one list. A folder row ends with its photo count and
+  *Open*; on a phone the parent path takes a line of its own below the name.
 - **Append only.** While the run is active new results are only appended: photo groups arrive in
   the folder order the endpoint walks, and nothing is re-sorted or inserted above the viewport.
   Sorting the results is offered only after the run has ended.
@@ -173,6 +174,13 @@ every result opens and comes back to the same place.
   results*; while the run is active it reads "Last match so far. The search is still running; new
   matches are added here."
 
+### SEARCH-003.17 – A folder row ends with *Open* on every screen
+
+- **Given** a search for "day" with the folder results `Day 1` and `Day 2`, on a phone or a tablet
+- **When** the results render
+- **Then** each folder row shows the photo count and *Open* at its end, and on a phone the parent
+  path on a line below the name
+
 ## Out of scope
 
 - Deciding from the results and the disabled file actions: SEARCH-005.
@@ -187,3 +195,4 @@ every result opens and comes back to the same place.
 | 2026-12-08 | The *Folders (n)* rows are implemented in the browser; the photo count is the subtree's, a root's parent reads *Library*, and an opened folder keeps the tree's subfolder choice. |
 | 2026-12-09 | The keys between field and folder rows, and Esc or an empty field closing the search with the folder, scroll position and focused photo restored, are implemented; closing the search from an opened folder result restores nothing. |
 | 2026-12-09 | Photo results, the tail rows, the loupe over the results with its end card, *Show in folder* and the *← Results* chip are implemented (.1, .2, .4, .6–.9, .13, .16); the group header shows the folder's path, a result is read-only in the loupe until SEARCH-005, the position reads "found so far" while the run is active, and the chip's browser Back waits for BROWSE-006. |
+| 2026-12-09 | On a phone a folder row keeps its count and *Open* at its end, with the parent path on a line below the name (.17), checked on the reference devices. |

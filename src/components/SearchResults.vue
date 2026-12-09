@@ -235,12 +235,17 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 	cursor: pointer;
 }
 
-/* A phone puts the parent below the name. */
+/* A phone puts the parent below the name; count and Open stay at the end. */
 @media (max-width: 599px) {
 	.search-results__folder {
 		flex-wrap: wrap;
 		row-gap: 0;
 		padding-block: var(--default-grid-baseline);
+	}
+
+	.search-results__name {
+		flex: 1;
+		min-width: 0;
 	}
 
 	.search-results__parent {
