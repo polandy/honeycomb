@@ -1,0 +1,198 @@
+# DOWNLOAD-001 – Download the selected photos
+
+- Status: implemented
+- Area: download
+- Origin: honeycomb-305 (owner request 2026-12-09), ADR 0093
+- Depends on: GRID-003, LOUPE-001, KEYS-001, SEARCH-005, APP-004
+
+## Purpose
+
+The user downloads the photos they chose: one file as itself, several in one ZIP, however large
+the selection, without honeycomb ever changing an original.
+
+## Behaviour
+
+- **Where.** The grid's selection bar has *Download* first in its file actions, before *Move…*
+  and *Delete…*; it opens a menu with *Download* and *Download with sidecars*. The loupe's more
+  menu has *Download this photo* and *Download with sidecars*. The bar offers it over search
+  results and while the originals are protected, since a download only reads. `D` downloads,
+  `Shift+D` with sidecars: the loupe's photo, else the selection in selection mode, else the
+  focused tile. An Immich connection offers no download.
+- **What.** A picture's photo files (RAW and JPEG); *with sidecars* adds its XMP sidecars.
+- **Check, then download.** The trigger turns busy, "Preparing the download…", while
+  `POST /api/v1/download/check` counts what is readable. Then the browser downloads from
+  `POST /api/v1/download` (a form post into a hidden frame, with the request token) and its own
+  download manager shows the progress. A toast says what started.
+- **One file or one ZIP.** Exactly one readable file is answered as itself, byte for byte, under
+  its own name. Two or more are one ZIP named `honeycomb-<n>-photos-<YYYY-MM-DD>.zip` (UTC date,
+  `<n>` the pictures with a file in it), streamed one file at a time: stored entries, ZIP64,
+  UTF-8 names, each entry's time the file's modification time in UTC.
+- **Names in the ZIP** are flat. A picture whose file name is taken, compared without case, gets
+  ` (2)`, ` (3)` … before the extension of each of its files, in the order sent, so a pair keeps
+  one stem.
+- **Left out.** A file id that is missing, not the user's, not a photo or sidecar, or not
+  readable to the user is left out and counted. Nothing readable answers 404 `image-not-found`.
+- **Read-only.** Nothing is written, moved, renamed or deleted; the files' contents and ETags stay
+  as they were.
+- **Failure while streaming.** A file that vanishes or cannot be opened at its turn is left out;
+  one whose read fails ends its entry at the bytes read. Either way the ZIP stays valid and its
+  last entry, `download-problems.txt`, names each such file and what happened.
+- **Limits.** One request holds at most 60,000 file ids (`Limits::ENTRIES`, a listing's most); no
+  size limit, since nothing is held in memory or on disk.
+
+### The request and the check's answer
+
+Both endpoints take `pictures`, a list of pictures, each a non-empty list of file ids, every id
+once (the download takes it as a JSON string, from the form post). The check answers
+`{pictures, files, skipped, bytes}`: the pictures with a readable file, the readable files, the
+files left out and the readable files' size.
+
+### Words
+
+| State | Text |
+|---|---|
+| Busy | Preparing the download… |
+| Started | Downloading 12 photos · 240 MB |
+| Started, some left out | Downloading 12 photos · 240 MB · 2 files left out: not readable |
+| Nothing readable | None of these photos can be read. Nothing was downloaded. |
+| Check failed | Could not start the download. Nothing was downloaded. Try again. |
+
+## Acceptance criteria
+
+### DOWNLOAD-001.1 – One readable file is answered as itself
+
+- **Given** a selection whose only readable file is `IMG_0001.JPG`
+- **When** it is downloaded
+- **Then** the answer is that file's bytes, unchanged, as an attachment named `IMG_0001.JPG` with
+  the file's MIME type
+
+### DOWNLOAD-001.2 – Several files are one ZIP of exactly the readable selection
+
+- **Given** three readable files in two pictures
+- **When** they are downloaded
+- **Then** the answer is one ZIP named `honeycomb-2-photos-<date>.zip` whose entries are exactly
+  those three files, each byte for byte, and no other entry
+
+### DOWNLOAD-001.3 – A taken name gets a number, per picture
+
+- **Given** `A/IMG_1.JPG` with `A/IMG_1.NEF`, and `B/img_1.jpg`, sent in that order
+- **When** they are downloaded
+- **Then** the entries are `IMG_1.JPG`, `IMG_1.NEF` and `img_1 (2).jpg`, the same on every run
+
+### DOWNLOAD-001.4 – Unreadable and unknown files are left out and counted
+
+- **Given** a selection with a file the user may not read, a foreign file id and a vanished one
+- **When** it is checked and downloaded
+- **Then** the check counts them as `skipped`, and the download holds only the readable files
+
+### DOWNLOAD-001.5 – The check counts before the download
+
+- **Given** two pictures of three readable files of 10 bytes each, and one unreadable file
+- **When** `POST /api/v1/download/check` runs
+- **Then** it answers `{pictures: 2, files: 3, skipped: 1, bytes: 30}`
+
+### DOWNLOAD-001.6 – Nothing readable is not found
+
+- **Given** a selection of which no file is readable
+- **When** it is checked or downloaded
+- **Then** the answer is 404 with the error `image-not-found`, and no file is sent
+
+### DOWNLOAD-001.7 – A malformed request is refused
+
+- **Given** `pictures` that is no list, holds an empty picture, a non-positive id, an id twice, or
+  more than 60,000 ids
+- **When** it is checked or downloaded
+- **Then** the answer is 400 with the error `request` and its reason, and no file is opened
+
+### DOWNLOAD-001.8 – The originals stay as they were
+
+- **Given** a selection downloaded as a ZIP and as a single file
+- **When** the download ends
+- **Then** every file's checksum is the same as before, and no file was opened for writing,
+  moved, renamed or deleted; it works while the originals are protected
+
+### DOWNLOAD-001.9 – A file that fails while streaming is named in the ZIP
+
+- **Given** a ZIP download in which one file vanishes before its turn and another's read fails
+  halfway
+- **When** the download ends
+- **Then** the ZIP is valid, the vanished file has no entry, the other ends at the bytes read,
+  and the last entry `download-problems.txt` names both and what happened
+
+### DOWNLOAD-001.10 – One file open at a time
+
+- **Given** a ZIP download of many files
+- **When** it streams
+- **Then** at most one file is open at any moment, so the size of the selection costs no memory
+
+### DOWNLOAD-001.11 – Logged-in users only, with the CSRF check
+
+- **Given** no logged-in user
+- **When** either endpoint is called
+- **Then** the answer is 401 and nothing is read; both endpoints keep Nextcloud's CSRF check
+
+### DOWNLOAD-001.12 – The selection bar's Download
+
+- **Given** selection mode in a folder, over search results, or with the originals protected
+- **When** the action bar renders
+- **Then** *Download* comes before *Move…* and *Delete…* (where they show) and opens *Download*
+  and *Download with sidecars*; with nothing selected it is disabled
+
+### DOWNLOAD-001.13 – The loupe's Download
+
+- **Given** the loupe on a folder's photo
+- **When** the user opens its more menu
+- **Then** it offers *Download this photo* and *Download with sidecars*; an Immich photo offers
+  neither
+
+### DOWNLOAD-001.14 – D and Shift+D
+
+- **Given** the loupe, selection mode with photos selected, or a focused tile
+- **When** the user presses `D`, or `Shift+D`
+- **Then** the loupe's photo, else the selection, else the focused photo is downloaded, with its
+  sidecars on `Shift+D`; the shortcut sheet lists both
+
+### DOWNLOAD-001.15 – What the user sees
+
+- **Given** a download is chosen
+- **When** the check runs and answers
+- **Then** the trigger shows "Preparing the download…" from the first frame and cannot be pressed
+  again; then a toast says "Downloading 12 photos · 240 MB", with "· 2 files left out: not
+  readable" when the check left files out; with nothing readable an error toast says so and no
+  download starts; a failed check shows the error toast "Could not start the download. Nothing
+  was downloaded. Try again."
+
+### DOWNLOAD-001.16 – With sidecars
+
+- **Given** a picture with an XMP sidecar
+- **When** it is downloaded with sidecars
+- **Then** the ZIP holds the sidecar beside the photo files; a plain *Download* leaves it out
+
+### DOWNLOAD-001.17 – In the browser
+
+- **Given** one JPEG selected in a folder, and then two photos selected across two folders
+- **When** the user chooses *Download*
+- **Then** the browser saves the JPEG with its original bytes, and then one ZIP whose entries are
+  the two photos
+
+## Decisions
+
+Taken by recommendation for honeycomb-305 (ADR 0093):
+
+- **Sidecars are an option, default off**: *Download with sidecars* beside *Download*, no setting.
+- **An own streaming endpoint**, not Nextcloud's multi-file download, which packs one folder
+  only and opens every file first.
+- **No size limit**, only the request's 60,000 file ids; the toast names the size, the browser
+  shows the progress. A failure after the first byte is named inside the ZIP.
+- **Immich photos are not downloaded**; their originals live in Immich.
+
+## Out of scope
+
+Downloading a whole folder (the Files app does that), compression, keeping the folder structure
+inside the ZIP, Immich originals.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-09 | Written for honeycomb-305: download one file or a streamed ZIP (ADR 0093) |
