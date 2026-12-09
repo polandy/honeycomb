@@ -3,8 +3,12 @@
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import LoupeScreen from '../../../src/components/LoupeScreen.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
+import { buildHierarchy } from '../../../src/logic/folder-hierarchy.ts'
+import { DECISIONS_ONLY } from '../../../src/logic/opened-source.ts'
+import { useSearch } from '../../../src/search/search-flow.ts'
 import { SET } from '../app-cull.ts'
 import { fakeCullContext, mountInCullContext } from '../cull-context-fake.ts'
 
@@ -21,7 +25,34 @@ async function mountScreen(index: number | null = 1) {
 	return { ...fake, wrapper, pictures, loupe: () => wrapper.findComponent(PhotoLoupe) }
 }
 
+/** The loupe screen over the search results at `index`, the results being the fake cull's pictures. */
+async function mountOverResults(index: number) {
+	const fake = await fakeCullContext()
+	const pictures = fake.context.cull.view.value
+	const search = useSearch({ tree: () => buildHierarchy([], []), selected: () => null, openFolder: () => undefined, roots: () => [], scanning: () => false, announce: () => undefined, now: () => 0, schedule: () => () => undefined, fetchPage: () => new Promise(() => undefined) })
+	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined, search }
+	fake.opening.openResults(index, () => pictures)
+	const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, folderTree }, { PhotoLoupe: true })
+	return { ...fake, pictures, loupe: () => wrapper.findComponent(PhotoLoupe) }
+}
+
 describe('LoupeScreen', () => {
+	// spec: SEARCH-005.4
+	it('shows a result\'s decisions with its own writability and without the file actions', async () => {
+		const { loupe, context } = await mountOverResults(1)
+
+		expect(loupe().props()).toMatchObject({ capabilities: DECISIONS_ONLY, writabilityOf: context.cull.writabilityOf })
+	})
+
+	// spec: SEARCH-005.5
+	it('decides the shown result and offers no rest of its series', async () => {
+		const { loupe, pictures, calls } = await mountOverResults(1)
+
+		loupe().vm.$emit('decide', PICK, pictures[1])
+
+		expect(calls).toEqual([['decide', PICK, [pictures[1]]]])
+	})
+
 	it('shows no loupe while the grid shows', async () => {
 		const { loupe } = await mountScreen(null)
 

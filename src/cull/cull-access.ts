@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
-import type { ListedAccess, LockedPicture, WriteContext } from '../logic/writability.ts'
+import type { FolderAccess, ListedAccess, LockedPicture, WriteContext } from '../logic/writability.ts'
 
 import { computed, shallowRef } from 'vue'
 import { folderAccess, NO_ACCESS, splitLocks, writability } from '../logic/writability.ts'
@@ -10,7 +10,9 @@ import { folderAccess, NO_ACCESS, splitLocks, writability } from '../logic/writa
 /** Whether the open cull may write each picture's sidecars, and the gate a step passes before it decides (XMP-008). */
 export function useCullAccess() {
 	const access = shallowRef<ListedAccess>(NO_ACCESS)
-	const folders = computed(() => folderAccess(access.value.folders))
+	/** The access of the search results' folders, kept across opens; the open listing's wins (SEARCH-005.4). */
+	const adopted = shallowRef<ReadonlyMap<string, FolderAccess>>(new Map())
+	const folders = computed(() => folderAccess([...adopted.value.values(), ...access.value.folders]))
 	// the pictures the latest step left locked, until its toast takes them
 	let skipped: readonly LockedPicture[] = []
 	const context = (): WriteContext => ({ folders: folders.value })
@@ -28,6 +30,11 @@ export function useCullAccess() {
 		access.value = { folders: [...access.value.folders, ...listed.folders] }
 	}
 
+	/** Adds the access of the search results' folders. */
+	function adopt(listed: ListedAccess) {
+		adopted.value = new Map([...adopted.value, ...folderAccess(listed.folders)])
+	}
+
 	/** Takes the step on the rateable pictures and keeps the locked ones for its toast (XMP-008.14). `required` locked takes nothing. */
 	function gate<S>(chosen: readonly Picture<ListingEntry>[], step: (writable: readonly Picture<ListingEntry>[]) => S | null, required?: Picture<ListingEntry>): S | null {
 		const split = splitLocks(chosen, context())
@@ -43,5 +50,5 @@ export function useCullAccess() {
 		return taken
 	}
 
-	return { writabilityOf, open, add, gate, takeSkipped }
+	return { writabilityOf, open, add, adopt, gate, takeSkipped }
 }

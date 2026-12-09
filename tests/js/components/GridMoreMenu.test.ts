@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import GridMoreMenu from '../../../src/components/GridMoreMenu.vue'
 
-function mountMenu(touch: boolean) {
+function mountMenu(touch: boolean, extra: { filesOff?: string | null, originalsProtected?: boolean } = {}) {
 	return mount(GridMoreMenu, {
 		props: {
 			touch,
@@ -15,16 +15,18 @@ function mountMenu(touch: boolean) {
 			fileNames: false,
 			sortOrder: 'file-name',
 			rawRemovable: 12,
-			clearable: 0,
 			xmpToWrite: 0,
-			movable: 0,
-			allMovable: 0,
+			movable: 5,
+			allMovable: 9,
 			moveFiltered: false,
+			moveBlocked: null,
 			resumeName: null,
 			rejected: 3,
-			series: 0,
-			reducible: 0,
 			originalsProtected: false,
+			series: 2,
+			reducible: 1,
+			clearable: 4,
+			...extra,
 		},
 	})
 }
@@ -44,5 +46,26 @@ describe('GridMoreMenu', () => {
 
 		expect(wrapper.findAll('kbd')).toEqual([])
 		expect(removeRaws.text()).toBe('Remove RAWs… 12')
+	})
+	/** The labels of the menu's buttons, each with whether it is disabled. */
+	const buttons = (wrapper: ReturnType<typeof mountMenu>) => wrapper.findAll('button').map((each) => [each.text().replace(/\s+\d+$/, ''), each.attributes('disabled') !== undefined])
+
+	// spec: SEARCH-005.6
+	it('disables the file actions in the search results with the reason, and leaves out what acts on the folder', () => {
+		const wrapper = mountMenu(true, { filesOff: 'Open the folder to delete or move. Search results only take decisions.' })
+		const shown = Object.fromEntries(buttons(wrapper))
+
+		expect(['Review rejects', 'Remove RAWs…', 'Move picks…', 'Move all…'].map((label) => shown[label])).toEqual([true, true, true, true])
+		expect(['Compare series', 'Reduce series to the sharpest…', 'Clear picks/rejects', 'Write picks/rejects to XMP'].filter((label) => label in shown)).toEqual([])
+		expect(wrapper.find('.grid-more-menu__why').text()).toBe('Open the folder to delete or move. Search results only take decisions.')
+	})
+
+	// spec: SEARCH-005.7
+	it('offers the file actions in a folder, without the reason', () => {
+		const wrapper = mountMenu(true)
+		const shown = Object.fromEntries(buttons(wrapper))
+
+		expect(['Review rejects', 'Remove RAWs…', 'Move picks…', 'Move all…', 'Compare series', 'Reduce series to the sharpest…', 'Clear picks/rejects'].map((label) => shown[label])).toEqual([false, false, false, false, false, false, false])
+		expect(wrapper.find('.grid-more-menu__why').exists()).toBe(false)
 	})
 })

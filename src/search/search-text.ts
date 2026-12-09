@@ -138,3 +138,6 @@ export function reasonText(reason: string): string {
 			return t('honeycomb', 'Could not be read')
 	}
 }
+
+/** Why the file actions are off while the search results show (SEARCH-005.6). */
+export const filesOffText = () => t('honeycomb', 'Open the folder to delete or move. Search results only take decisions.')

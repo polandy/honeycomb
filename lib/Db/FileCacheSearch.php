@@ -126,7 +126,7 @@ final class FileCacheSearch implements SearchRows {
 	private static function readable(array $folders): array {
 		$found = [];
 		foreach ($folders as $id => $folder) {
-			$found[] = new SearchFolder($id, $folder['path']);
+			$found[] = new SearchFolder($id, $folder['path'], null, $folder['permissions']);
 		}
 		return $found;
 	}

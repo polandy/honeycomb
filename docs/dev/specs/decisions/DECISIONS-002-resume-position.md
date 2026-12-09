@@ -209,6 +209,13 @@ continues on another, and *Recent* can list the last folder sets with their prog
 - **When** the user switches to *Cull* and decides a photo
 - **Then** the position of the folder set `B` is stored and *Recent* lists it
 
+### DECISIONS-002.23 – Deciding in the search results stores no resume position
+
+- **Given** `Photos/2026/B` open with 3 of 10 photos decided, and the results of a search
+- **When** the user rejects a result from another folder
+- **Then** the open cull's progress stays at 3 of 10 and no position is stored for the results
+  (SEARCH-005)
+
 ## Out of scope
 
 The progress of the open cull (GRID-002).
@@ -231,3 +238,4 @@ The progress of the open cull (GRID-002).
 | 2026-12-03 | The offer is a toolbar button instead of a toast (DECISIONS-002.7, .14, review U1) |
 | 2026-12-08 | An address pasted into the open page opens its cull (DECISIONS-002.20, #259) |
 | 2026-12-08 | *Browse* stores no resume position (DECISIONS-002.21–.22, ADR 0092) |
+| 2026-12-09 | Deciding in the search results stores no resume position (DECISIONS-002.23, SEARCH-005) |
