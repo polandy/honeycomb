@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { GridDoneOffer } from '../folders/grid-done-flow.ts'
+import type { GridDoneOffer } from '../logic/grid-done.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'

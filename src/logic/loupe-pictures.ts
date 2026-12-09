@@ -7,6 +7,11 @@ export function narrowSnapshot<P>(pictures: readonly P[], index: number, passes:
 	return { pictures: narrowed, index: narrowed.indexOf(pictures[index]!) }
 }
 
+/** Whether both lists hold the same pictures in the same order. */
+export function samePictures<P>(before: readonly P[], after: readonly P[]): boolean {
+	return before.length === after.length && before.every((picture, at) => picture === after[at])
+}
+
 /** The snapshot index of the narrowed list's picture at the index. */
 export function snapshotIndex<P>(pictures: readonly P[], narrowed: readonly P[], index: number): number {
 	return pictures.indexOf(narrowed[index]!)

@@ -19,21 +19,29 @@ function flow(undecided = 98) {
 	const rows = shallowRef<readonly FolderRow[]>([TRIP, SKITAG])
 	const left = ref(undecided)
 	const cut = ref(false)
+	const marking = shallowRef<ReadonlySet<number>>(new Set())
+	/** Whether the next `PUT` takes; a taken one shows the row done, as the list does. */
+	const takes = ref(false)
 	const calls: string[] = []
 	const done = useGridDone({
 		folderSet: () => set.value,
 		rows: () => rows.value,
 		progress: () => ({ decided: 412 - left.value, total: 412 }),
 		cut: () => cut.value,
+		marking: () => marking.value,
 		markDone: async (folder, photos, still) => {
 			calls.push(`mark ${folder.fileId} ${photos} ${still}`)
+			if (takes.value) {
+				rows.value = rows.value.map((each) => (each.fileId === folder.fileId ? doneRow({ fileId: each.fileId, path: each.path }) : each))
+			}
 		},
 		reopen: async (folder) => {
 			calls.push(`reopen ${folder.fileId}`)
 		},
 		cull: (next) => calls.push(`cull ${next.paths.join()} ${next.subfolders}`),
+		step: () => calls.push('step'),
 	})
-	return { done, set, rows, left, cut, calls }
+	return { done, set, rows, left, cut, marking, takes, calls }
 }
 
 describe('useGridDone', () => {
@@ -100,5 +108,60 @@ describe('useGridDone', () => {
 		done.openNext()
 
 		expect(calls).toEqual(['cull /Photos/Skitag false'])
+	})
+
+	// spec: BROWSE-003.9, BROWSE-003.14
+	it('marks the folder done and then steps to the next folder of the tree', async () => {
+		const { done, takes, calls } = flow()
+		takes.value = true
+
+		await done.markDoneAndStep()
+
+		expect(calls).toEqual(['mark 7 412 98', 'step'])
+		expect(done.offer.value?.state).toBe('done')
+	})
+
+	// spec: BROWSE-003.13
+	it('stays when the write did not take', async () => {
+		const { done, calls } = flow()
+
+		await done.markDoneAndStep()
+
+		expect(calls).toEqual(['mark 7 412 98'])
+	})
+
+	// spec: BROWSE-003.13
+	it('stays when another folder opened while the write ran', async () => {
+		const { done, set, rows, calls } = flow()
+		const write = done.markDoneAndStep()
+		set.value = { paths: ['/Photos/Skitag'], subfolders: false }
+		rows.value = [doneRow({ fileId: 7, path: '/Photos/Trip' }), doneRow({ fileId: 8, path: '/Photos/Skitag' })]
+
+		await write
+
+		expect(calls).toEqual(['mark 7 412 98'])
+	})
+
+	// spec: BROWSE-003.14
+	it('only steps for a done folder, and does nothing where Mark done is not offered', async () => {
+		const { done, rows, cut, calls } = flow(0)
+		rows.value = [doneRow({ fileId: 7, path: '/Photos/Trip' }), SKITAG]
+		await done.markDoneAndStep()
+		expect(calls).toEqual(['step'])
+
+		cut.value = true
+		await done.markDoneAndStep()
+		expect(calls).toEqual(['step'])
+	})
+
+	// spec: BROWSE-003.10
+	it('is busy while the folder\'s write runs, and not for another folder\'s', () => {
+		const { done, marking } = flow()
+		expect(done.busy.value).toBe(false)
+
+		marking.value = new Set([8])
+		expect(done.busy.value).toBe(false)
+		marking.value = new Set([7])
+		expect(done.busy.value).toBe(true)
 	})
 })

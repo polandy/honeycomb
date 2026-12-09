@@ -8,6 +8,15 @@ import { isRateable } from './folder-row.ts'
 /** Where the grid's folder stands: photos undecided, every photo decided, or marked done. */
 export type GridDoneState = 'open' | 'complete' | 'done'
 
+/** What the grid offers for its folder: the row, its state, the cull's figures and the next suggested folder. */
+export interface GridDoneOffer {
+	readonly row: FolderRow
+	readonly state: GridDoneState
+	readonly undecided: number
+	readonly total: number
+	readonly next: FolderRow | null
+}
+
 /** The open cull as far as *Mark done* in the grid needs it. */
 export interface GridDoneCull {
 	readonly set: FolderSet | null

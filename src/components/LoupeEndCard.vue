@@ -6,6 +6,7 @@
 import type { LoupeFolderEnd } from '../loupe/photo-loupe-props.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
+import FolderEndDone from './FolderEndDone.vue'
 import { formatNumber, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -15,6 +16,9 @@ const props = defineProps<{
 const emit = defineEmits<{
 	next: []
 	grid: []
+	markDone: []
+	markDoneNext: []
+	reopen: []
 }>()
 </script>
 
@@ -28,7 +32,18 @@ const emit = defineEmits<{
 			<b v-else>{{ t('honeycomb', 'End of the library.') }}</b>
 		</p>
 		<div class="loupe-end-card__actions">
-			<NcButton v-if="props.end.next !== null" variant="primary" @click="emit('next')">
+			<FolderEndDone
+				v-if="props.end.offer"
+				:offer="props.end.offer"
+				:busy="props.end.busy ?? false"
+				:next="props.end.next !== null"
+				@markDone="emit('markDone')"
+				@markDoneNext="emit('markDoneNext')"
+				@reopen="emit('reopen')" />
+			<NcButton
+				v-if="props.end.next !== null"
+				:variant="props.end.offer && props.end.offer.state !== 'done' ? 'secondary' : 'primary'"
+				@click="emit('next')">
 				{{ t('honeycomb', 'Next folder: {folder} ›', { folder: props.end.next }) }}
 			</NcButton>
 			<NcButton @click="emit('grid')">
@@ -62,6 +77,18 @@ const emit = defineEmits<{
 .loupe-end-card__actions {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+/* On a phone the buttons stack at touch size, so the card stays within the screen. */
+@media (max-width: 599px) {
+	.loupe-end-card__actions {
+		--default-clickable-area: 44px;
+	}
+
+	.loupe-end-card__actions > :deep(button) {
+		flex: 1 1 100%;
+	}
 }
 </style>

@@ -144,7 +144,7 @@ for (const device of PHONES) {
 
 			await toolbar.getByRole('button', { name: 'More', exact: true }).click()
 			await expect(page.getByRole('button', { name: 'Switch to Cull view' })).toBeVisible()
-			await expect(page.getByRole('button', { name: 'Mark done', exact: true })).toBeVisible()
+			await expect(page.locator('[data-menu-mark-done]')).toBeVisible()
 			await page.screenshot({ path: testInfo.outputPath(`browse-more-${device.name}.png`) })
 		})
 

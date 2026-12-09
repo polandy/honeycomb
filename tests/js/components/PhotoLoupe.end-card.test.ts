@@ -4,7 +4,8 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import LoupeStage from '../../../src/components/LoupeStage.vue'
-import { indices, mountLoupe } from './mount-loupe.ts'
+import { OPEN_OFFER } from './end-done-offers.ts'
+import { indices, mountLoupe, PICTURES } from './mount-loupe.ts'
 
 enableAutoUnmount(afterEach)
 
@@ -94,5 +95,29 @@ describe('PhotoLoupe end card', () => {
 		await before.root.trigger('keydown', { key: 'ArrowRight' })
 		expect(card(before.wrapper).exists()).toBe(false)
 		expect(indices(before.wrapper)).toEqual([9])
+	})
+
+	// spec: BROWSE-003.9, BROWSE-003.10, BROWSE-003.11
+	it('passes the card\'s Mark done and open next, Mark done and Reopen on, keeping the card', async () => {
+		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: { ...DOLOMITES, offer: OPEN_OFFER } })
+		await root.trigger('keydown', { key: 'ArrowRight' })
+		await cardButton(wrapper, 'Mark done and open next')!.trigger('click')
+		await card(wrapper).findAll('button').find((each) => each.text() === 'Mark done')!.trigger('click')
+		card(wrapper).findComponent({ name: 'FolderEndDone' }).vm.$emit('reopen')
+
+		expect(['markDoneNext', 'markDone', 'reopen'].map((name) => wrapper.emitted(name)?.length)).toEqual([1, 1, 1])
+		expect(card(wrapper).exists()).toBe(true)
+	})
+
+	// spec: LOUPE-001.37
+	it('keeps the card when the pictures come again as a new list of the same pictures, and hides it when they change', async () => {
+		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: DOLOMITES })
+		await root.trigger('keydown', { key: 'ArrowRight' })
+
+		await wrapper.setProps({ pictures: [...PICTURES] })
+		expect(card(wrapper).exists()).toBe(true)
+
+		await wrapper.setProps({ pictures: [...PICTURES].reverse() })
+		expect(card(wrapper).exists()).toBe(false)
 	})
 })

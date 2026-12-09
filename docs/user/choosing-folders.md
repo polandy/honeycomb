@@ -31,6 +31,12 @@ and Enter shows the folder.
 The address in the browser names the folder, the view and the photo open in the loupe, so you can
 reload, bookmark or share it. The browser's Back and Forward step through the folders you opened.
 
+At the end of a folder, the loupe's last card and the grid's last row offer **Mark done and open
+next ›** (`Alt+Shift+↓`), **Mark done** and **Next folder: … ›**. *Mark done and open next* marks
+the folder done and opens the next one; if the write fails the folder stays open. After the last
+folder only **Mark done** is offered. A done folder shows its done line and **Reopen** there
+instead; undo is in the toast.
+
 Narrower than 1000 px, the toolbar shows a folder button with the open folder's name in place of
 its path. It opens the tree as a drawer from the left, or on a phone as a sheet from the bottom.
 Choosing a folder closes it and opens that folder; Esc, a tap beside it or the hide button closes
