@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.9.0](https://github.com/polandy/honeycomb/compare/v0.8.0...v0.9.0) (2026-12-09)
+
+
+### Features
+
+* **cull:** mark done on the folder end card and end row ([#733](https://github.com/polandy/honeycomb/issues/733)) ([9a165d1](https://github.com/polandy/honeycomb/commit/9a165d13f8c1b367ad586bcf50ce5e4243d15968))
+* **grid:** download the selected photos, several as one ZIP ([#742](https://github.com/polandy/honeycomb/issues/742)) ([1edb493](https://github.com/polandy/honeycomb/commit/1edb493d1bcb97318a8d90f8945edeb2cb7561e2))
+* **search:** deciding from search results with the file actions off ([#746](https://github.com/polandy/honeycomb/issues/746)) ([4cfe6d7](https://github.com/polandy/honeycomb/commit/4cfe6d724692a572b7174195affcd9957a489f5c))
+* **search:** phone and tablet layout of the search ([#748](https://github.com/polandy/honeycomb/issues/748)) ([0da6586](https://github.com/polandy/honeycomb/commit/0da6586aba31e55bd869b350009d4470f9cef9e6))
+* **search:** photo results in the grid, loupe over results, back to results ([#736](https://github.com/polandy/honeycomb/issues/736)) ([02235f6](https://github.com/polandy/honeycomb/commit/02235f61e0ff88c8311e1b3c12d9892d914dde1f))
+* **search:** search field, scope segment, folder-name matches and results shell ([#724](https://github.com/polandy/honeycomb/issues/724)) ([5a243f9](https://github.com/polandy/honeycomb/commit/5a243f96a70398ee45b3cac71f825e7a0576abce))
+* **search:** search keys and announcements ([#735](https://github.com/polandy/honeycomb/issues/735)) ([d7c7fa5](https://github.com/polandy/honeycomb/commit/d7c7fa5c4f292350118f2109c01377300fc206a9))
+* **search:** search run with Stop, Search the rest and Try again, and the strip's states ([#728](https://github.com/polandy/honeycomb/issues/728)) ([56540b8](https://github.com/polandy/honeycomb/commit/56540b8d37478bac7644139bbcd5b385e2212344))
+* **trash:** delete queue module for background delete runs ([#743](https://github.com/polandy/honeycomb/issues/743)) ([f908353](https://github.com/polandy/honeycomb/commit/f908353ff6475d50c6cb0bc4889f2d5f0880e885))
+* **trash:** job strip and panel for background delete runs ([#749](https://github.com/polandy/honeycomb/issues/749)) ([2b7041d](https://github.com/polandy/honeycomb/commit/2b7041d0aee260911576e21e238b2b00911ae41d))
+* **trash:** resume an interrupted background delete run after reload ([#750](https://github.com/polandy/honeycomb/issues/750)) ([6beafd8](https://github.com/polandy/honeycomb/commit/6beafd88074899601522507af1499c4f6fa93673))
+* **ui:** hide the app's top bar while the user scrolls down, show it again on scroll up ([#747](https://github.com/polandy/honeycomb/issues/747)) ([aa00bbe](https://github.com/polandy/honeycomb/commit/aa00bbe14dae14ecd0c79cc1092627fb50faa89f)), closes [#311](https://github.com/polandy/honeycomb/issues/311)
+
+
+### Bug Fixes
+
+* **api:** PUT view-state can clear browse_position ([#737](https://github.com/polandy/honeycomb/issues/737)) ([1f90a0b](https://github.com/polandy/honeycomb/commit/1f90a0b072bc63e5aa09fb330248108dc9ca70b2))
+* **browse:** clean folder steps (focus guard and position fileId) ([#729](https://github.com/polandy/honeycomb/issues/729)) ([58245d3](https://github.com/polandy/honeycomb/commit/58245d3bbe86940f7fd21531a1e9f9db487f747c))
+* **cull:** the phone cull toolbar fits into two rows ([#731](https://github.com/polandy/honeycomb/issues/731)) ([7aaebcb](https://github.com/polandy/honeycomb/commit/7aaebcb9bb8b3c92058b9dcf0112439160a3f479))
+* **grid:** fallback for photos whose preview cannot be generated ([#732](https://github.com/polandy/honeycomb/issues/732)) ([bbf4e0f](https://github.com/polandy/honeycomb/commit/bbf4e0fcf3093e209c4abc1a0988aeeffe170ed9))
+* **library:** Mark all done in every open row with subfolders, with every label in reach on a phone ([#738](https://github.com/polandy/honeycomb/issues/738)) ([a756664](https://github.com/polandy/honeycomb/commit/a7566649593e9994f40b0702f3e43b5dbcf4658f))
+* **test:** give the move-big Undo test the time its three move requests need ([#734](https://github.com/polandy/honeycomb/issues/734)) ([dba7bba](https://github.com/polandy/honeycomb/commit/dba7bba306406f7c1376410745284b3802c93bee))
+* **trash:** the delete report's retry button is named Try again ([#744](https://github.com/polandy/honeycomb/issues/744)) ([96da79a](https://github.com/polandy/honeycomb/commit/96da79aed38a0af5dd275d76cdc666e268b3be2d))
+* **trash:** the library-wide rejects listing walks only folders with a rejected file ([#730](https://github.com/polandy/honeycomb/issues/730)) ([3bfc45e](https://github.com/polandy/honeycomb/commit/3bfc45ee5096804bd3a706424335f74d5758dd1d))
+* **trash:** thumbnails in the library-wide reject review load ([#726](https://github.com/polandy/honeycomb/issues/726)) ([2dbf88d](https://github.com/polandy/honeycomb/commit/2dbf88d68f30f8e2d0eb78fcc0436dcca32f9b19))
+
 ## [0.8.0](https://github.com/polandy/honeycomb/compare/v0.7.0...v0.8.0) (2026-12-08)
 
 
