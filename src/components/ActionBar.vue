@@ -190,6 +190,13 @@ const off = computed(() => props.disabled || props.readOnly)
 	cursor: pointer;
 }
 
+/* Nextcloud's own button hover would bring a light background into the dark loupe. */
+.action-bar__keep-raw:hover:not(:disabled, [aria-pressed='true']),
+.action-bar__tags:hover:not(:disabled) {
+	background: var(--color-background-hover);
+	color: var(--color-main-text);
+}
+
 .action-bar__keep-raw[aria-pressed='true'] {
 	border-color: var(--color-primary-element);
 	background: var(--color-primary-element);

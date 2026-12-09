@@ -24,7 +24,7 @@ blocking. The owner approved the design `docs/dev/mockup/background-delete.html`
   navigation inside honeycomb. The job strip (desktop: a floating card bottom right; phone: a
   full-width bar above the thumb zone) shows it and opens a panel (a bottom sheet on a phone) with
   progress per folder, time left, *Stop* and *Hide*, and at the end *Try again*, *Restore*
-  (ADR 0091) and *Close*. Specs: DELETE-005 *Background run*, DELETE-002.49 to .54.
+  (ADR 0091) and *Close*. Specs: DELETE-005 *Background run*, DELETE-002.49.
 - **One queue.** A second delete confirmed while a run is in the strip, from the grid or the
   *Library* screen, is appended to the same queue: one job, one strip, the total grows. A picture
   already queued is not added twice.

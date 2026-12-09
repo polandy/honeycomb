@@ -70,17 +70,17 @@ final class ViewStateService {
 
 	/**
 	 * Stores the keys given and returns the whole view state.
-	 * @throws InvalidRequestException for anything but a non-empty object of known keys with boolean values, a year for the year key, or Immich filters per connection
+	 * @throws InvalidRequestException for anything but a non-empty object of known keys with boolean values, a year for the year key, Immich filters per connection, or a Browse position or null
 	 * @return array<string, bool|int|object|null>
 	 */
 	public function save(IUser $user, mixed $viewState): array {
 		if (!is_array($viewState) || $viewState === []) {
 			throw InvalidRequestException::because(Reason::NotAnObject, 'viewState must be an object with at least one key');
 		}
-		/** @var array<string, bool|int|array<string, array<mixed>>> $valid */
+		/** @var array<string, bool|int|array<string, mixed>|null> $valid */
 		$valid = array_filter($viewState, fn (mixed $value, int|string $key): bool => $this->isValid($key, $value), ARRAY_FILTER_USE_BOTH);
 		if (count($valid) !== count($viewState)) {
-			throw InvalidRequestException::because(Reason::BadValue, 'viewState takes only ' . implode(', ', self::KEYS) . ', each a boolean, ' . self::YEAR_KEY . ', a year, ' . self::IMMICH_FILTERS_KEY . ', an object of filters per connection, ' . self::IMMICH_ALBUM_FILTERS_KEY . ', an object of filters per connection and album, and ' . self::BROWSE_POSITION_KEY . ', a folder path, subfolders and a file id');
+			throw InvalidRequestException::because(Reason::BadValue, 'viewState takes only ' . implode(', ', self::KEYS) . ', each a boolean, ' . self::YEAR_KEY . ', a year, ' . self::IMMICH_FILTERS_KEY . ', an object of filters per connection, ' . self::IMMICH_ALBUM_FILTERS_KEY . ', an object of filters per connection and album, and ' . self::BROWSE_POSITION_KEY . ', a folder path, subfolders and a file id, or null to clear it');
 		}
 		$merged = null;
 		if (isset($valid[self::IMMICH_FILTERS_KEY])) {
@@ -101,14 +101,18 @@ final class ViewStateService {
 			$this->config->setValueArray($user->getUID(), Application::APP_ID, self::IMMICH_ALBUM_FILTERS_KEY, $this->lastSaved($user, $albums));
 			unset($valid[self::IMMICH_ALBUM_FILTERS_KEY]);
 		}
-		if (isset($valid[self::BROWSE_POSITION_KEY])) {
-			/** @var array<string, mixed> $position */
+		if (array_key_exists(self::BROWSE_POSITION_KEY, $valid)) {
+			/** @var array<string, mixed>|null $position */
 			$position = $valid[self::BROWSE_POSITION_KEY];
-			$this->config->setValueArray($user->getUID(), Application::APP_ID, self::BROWSE_POSITION_KEY, $position);
+			if ($position === null) {
+				$this->config->deleteUserConfig($user->getUID(), Application::APP_ID, self::BROWSE_POSITION_KEY);
+			} else {
+				$this->config->setValueArray($user->getUID(), Application::APP_ID, self::BROWSE_POSITION_KEY, $position);
+			}
 			unset($valid[self::BROWSE_POSITION_KEY]);
 		}
 		foreach ($valid as $key => $value) {
-			if (is_array($value)) {
+			if (is_array($value) || $value === null) {
 				continue;
 			}
 			if (is_int($value)) {
@@ -131,7 +135,7 @@ final class ViewStateService {
 			return $this->isImmichFilters($value, true);
 		}
 		if ($key === self::BROWSE_POSITION_KEY) {
-			return $this->isBrowsePosition($value);
+			return $value === null || $this->isBrowsePosition($value);
 		}
 		return in_array($key, self::KEYS, true) && is_bool($value);
 	}

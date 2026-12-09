@@ -4,13 +4,14 @@
 -->
 <script setup lang="ts">
 import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
+import type { GridPlace } from '../grid/photo-grid-props.ts'
 import type { PageView } from '../logic/browse-preset.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
 import type { Series } from '../logic/series.ts'
 
-import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
 import GridDoneBand from './GridDoneBand.vue'
@@ -53,7 +54,26 @@ const search = folderTree?.search
 /** Whether search results take the grid's place (SEARCH-003). */
 const searching = computed(() => search?.open.value === true)
 const grid = useTemplateRef<InstanceType<typeof PhotoGrid>>('grid')
-const filterBar = useTemplateRef<InstanceType<typeof FilterBar>>('filterBar')
+const searchField = useTemplateRef<InstanceType<typeof SearchField>>('searchField')
+const searchResults = useTemplateRef<InstanceType<typeof SearchResults>>('searchResults')
+
+/** The grid's place when the search opened, given back when it closes (SEARCH-003.11). */
+let placeBefore: GridPlace = null
+watch(searching, (open) => {
+	if (open) {
+		placeBefore = grid.value?.place() ?? null
+		return
+	}
+	const kept = placeBefore
+	placeBefore = null
+	fireAndLog(nextTick().then(() => grid.value?.restorePlace(kept)), 'Could not give the grid its place back')
+})
+
+/** A found folder opens at its own start, not at the place before the search. */
+function openFound(path: string) {
+	placeBefore = null
+	search?.openFolder(path)
+}
 
 const common = computed(() => cull.common(selected.value))
 const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))
@@ -122,7 +142,7 @@ function switchView(next: PageView) {
 	toast(viewSwitchedText(next), null)
 }
 
-defineExpose({ grid, filterBar })
+defineExpose({ grid })
 </script>
 
 <template>
@@ -168,12 +188,17 @@ defineExpose({ grid, filterBar })
 			</template>
 			<template v-if="search !== undefined" #search>
 				<SearchField
+					ref="searchField"
 					:text="search.text.value"
 					:fieldOpen="search.fieldOpen.value"
+					:focusAsked="search.focusAsked.value"
 					@update:text="search.setText"
 					@submit="search.submit"
+					@escape="search.escape"
 					@clear="search.clear"
-					@openField="search.openField" />
+					@openField="search.openField"
+					@focused="search.fieldFocused"
+					@down="searchResults?.focusFirst()" />
 			</template>
 		</GridToolbar>
 		<SearchStrip
@@ -181,10 +206,14 @@ defineExpose({ grid, filterBar })
 			:scope="search.scope.value"
 			:folder="search.folderName.value"
 			:short="search.short.value"
-			@update:scope="search.setScope" />
+			:status="search.status.value"
+			:unreadable="search.unreadable.value"
+			@update:scope="search.setScope"
+			@stop="search.stop"
+			@rest="search.rest"
+			@retry="search.retry" />
 		<FilterBar
 			v-if="filtersOpen && headerShown"
-			ref="filterBar"
 			:filters="filters"
 			:folders="folderPaths"
 			:folderSet="folderSet"
@@ -209,12 +238,18 @@ defineExpose({ grid, filterBar })
 			:subtreePhotos="subtree.photos.value" />
 		<SearchResults
 			v-if="searching && search !== undefined"
+			ref="searchResults"
 			:query="search.query.value"
 			:folders="search.folders.value"
 			:shown="search.shownFolders.value"
 			:stale="search.stale.value"
-			@open="search.openFolder"
-			@showAll="search.showAllFolders" />
+			:empty="search.empty.value"
+			:folderScope="search.scope.value === 'folder' ? search.folderName.value : null"
+			@open="openFound"
+			@showAll="search.showAllFolders"
+			@searchLibrary="search.searchLibrary"
+			@clear="search.clear"
+			@up="searchField?.focus()" />
 		<PhotoGrid
 			v-else-if="view.length > 0 || subtree.gridSections.value !== null"
 			ref="grid"
@@ -249,8 +284,16 @@ defineExpose({ grid, filterBar })
 			@retrySection="sections?.retry"
 			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
-			<template v-if="folderTree?.end.value?.next" #end>
-				<GridEndRow :folder="folderTree.end.value.folder" :next="folderTree.end.value.next" @next="folderTree.step(1)" />
+			<template v-if="folderTree?.end.value && (folderTree.end.value.next !== null || home.done.offer.value !== null)" #end>
+				<GridEndRow
+					:folder="folderTree.end.value.folder"
+					:next="folderTree.end.value.next"
+					:offer="home.done.offer.value"
+					:busy="home.done.busy.value"
+					@next="folderTree.step(1)"
+					@markDone="home.done.markDone"
+					@markDoneNext="home.done.markDoneAndStep"
+					@reopen="home.done.reopen" />
 			</template>
 		</PhotoGrid>
 		<CullEmptyState

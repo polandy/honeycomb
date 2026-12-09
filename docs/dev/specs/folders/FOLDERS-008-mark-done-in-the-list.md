@@ -42,6 +42,9 @@ cull just those.
 - **New photos.** A done folder with *n new* > 0 shows the badge *n new* (n: photos now − photos at
   *Mark done*) and *Cull new* in its row; *Cull new* opens the folder as *Cull* does, with the flag
   filter set to *Unflagged* only.
+- **At a folder's end.** The loupe's end card and the grid's end row offer the grid's *Mark done*
+  and *Reopen* with the same write, toast and *Undo*, plus *Mark done and open next*
+  (BROWSE-003.9 to .14).
 - **Cull finished.** The card offers *Mark folder done* when the open folder set is exactly one
   folder without subfolders, that folder is a row of the list (below a library root), rateable and
   not done. It marks the folder as *Mark done* does, closes the card, shows the toast and, for a
@@ -257,3 +260,4 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 | 2026-11-25 | *Mark all done*, *Reopen all* and their *Undo* (FOLDERS-008.11 to .13, ADR 0060, PR 4) |
 | 2026-11-22 | Written with M12 PR 6 |
 | 2026-12-08 | *Mark done* in both views of the cull page (FOLDERS-008.25, ADR 0092) |
+| 2026-12-08 | The end card and the end row offer the grid's *Mark done* and *Reopen* (BROWSE-003.9 to .14, honeycomb-301) |

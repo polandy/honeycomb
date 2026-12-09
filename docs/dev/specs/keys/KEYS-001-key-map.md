@@ -29,16 +29,18 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 | `Ctrl+Z`, `Ctrl+Shift+Z` | undo, redo |
 | `?`, `Ctrl+/` | open, close the shortcut sheet |
 | `h` `j` `k` `l`, `g g`, `G` | with *Vi keys* on: move, first, last |
-| `/` | search field (KEYS-001.14, gap; until S2 ships, with *Vi keys* on: filter bar) |
-| `\` | filter bar (KEYS-001.15, gap) |
+| `/` | search field; from *Folders* opens *Browse* with it (KEYS-001.14) |
+| `\` | filter bar, with and without *Vi keys* (KEYS-001.15) |
 
 - **Browse and search (ADR 0092).** `/` focuses the search field from anywhere on the cull page
   and, from *Folders*, opens *Browse* with the field focused; with *Vi keys* too, so the filter
   bar is `\` with and without them. `Esc` closes, in this order, an open menu, drawer, sheet or
   panel, the filter bar, selection mode, then stops a running search, then closes the search; in
-  the loupe it first closes the loupe. `Alt+Down` and `Alt+Up` open the next and the previous
-  folder (BROWSE-003). Deciding and advancing with `Shift` or `Caps Lock` works the same in both
-  views; `Caps Lock` is read from the key event's state, so it counts for digits too.
+  the loupe it first closes the loupe, and `/` does nothing there. In the search field `Esc` stops a
+  running search, else closes it, and `Down` moves to the results (SEARCH-003.10). `Alt+Down`
+  and `Alt+Up` open the next and the previous folder, `Alt+Shift+Down` marks the folder done
+  and opens the next (BROWSE-003). Deciding and advancing with `Shift` or `Caps Lock` works the
+  same in both views; `Caps Lock` is read from the key event's state, so it counts for digits too.
 
 ## Acceptance criteria
 
@@ -152,20 +154,20 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **Then** no flag changes and a toast says "Not in a series · Shift+P picks a photo and rejects
   the rest of its series"; `Shift+K` does nothing
 
-### KEYS-001.14 – `/` focuses the search field (gap)
+### KEYS-001.14 – `/` focuses the search field
 
 - **Given** the grid of the cull page with a photo focused
 - **When** the user presses `/`
 - **Then** the search field has the focus and holds no character; on *Folders* the same key opens
   *Browse* with the field focused
 
-### KEYS-001.15 – With vi keys `/` searches too (gap)
+### KEYS-001.15 – With vi keys `/` searches too
 
 - **Given** *Vi keys* on and the filter bar closed
 - **When** the user presses `/`, then `Esc`, then `\`
 - **Then** `/` focuses the search field and leaves the filter bar closed, and `\` opens the filter bar
 
-### KEYS-001.16 – Esc closes the innermost first (gap)
+### KEYS-001.16 – Esc closes the innermost first
 
 - **Given** the filter bar open and a search running
 - **When** the user presses `Esc` three times
@@ -200,3 +202,5 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-05 | `Esc` closes an open filter bar before it leaves selection mode (KEYS-001.5) |
 | 2026-12-08 | `/` searches, `Esc` order with the search, `Alt+Up`/`Alt+Down`, `Caps Lock` with digits (KEYS-001.14–.18, ADR 0092) |
 | 2026-12-08 | KEYS-001.17 shipped; the folder keys stand under *Views and photos*, the sheet names Shift and Caps Lock as decide and advance (B3) |
+| 2026-12-08 | `Alt+Shift+Down` marks the folder done and opens the next (BROWSE-003.14, honeycomb-301) |
+| 2026-12-09 | `/` searches from the grid and from *Folders*, with and without vi keys; `Esc` stops, then closes the search; the sheet lists `/` as *Search* (KEYS-001.14–.16) |

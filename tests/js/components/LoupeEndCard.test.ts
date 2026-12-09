@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { LoupeFolderEnd } from '../../../src/loupe/photo-loupe-props.ts'
+
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import LoupeEndCard from '../../../src/components/LoupeEndCard.vue'
+import { DONE_OFFER, OPEN_OFFER } from './end-done-offers.ts'
+
+const DOLOMITES: LoupeFolderEnd = { folder: '2026-10-12 Dolomites', next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
+
+/** The end card of the Dolomites folder. */
+function mountCard(end: Partial<LoupeFolderEnd>) {
+	return mount(LoupeEndCard, { props: { end: { ...DOLOMITES, ...end } } })
+}
+
+type Card = ReturnType<typeof mountCard>
+
+const buttons = (wrapper: Card) => wrapper.findAll('button').map((button) => button.text())
+/** The button reading `text`, or else the first starting with it. */
+function button(wrapper: Card, text: string) {
+	const all = wrapper.findAll('button')
+	return all.find((each) => each.text() === text) ?? all.find((each) => each.text().startsWith(text))!
+}
+const variant = (wrapper: Card, text: string) => wrapper.findAllComponents({ name: 'NcButton' }).find((each) => each.text().startsWith(text))!.props('variant')
+
+describe('LoupeEndCard', () => {
+	// spec: BROWSE-003.1
+	it('offers Next folder as the primary button where Mark done is not offered', () => {
+		const wrapper = mountCard({})
+
+		expect(buttons(wrapper)).toEqual(['Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
+		expect(variant(wrapper, 'Next folder')).toBe('primary')
+	})
+
+	// spec: BROWSE-003.9, BROWSE-003.10
+	it('offers Mark done and open next first, then Mark done, Next folder and Back to the grid, each asking for its own', async () => {
+		const wrapper = mountCard({ offer: OPEN_OFFER })
+
+		expect(wrapper.text()).toContain('End of 2026-10-12 Dolomites. 42 of 120 decided.')
+		expect(buttons(wrapper)).toEqual(['Mark done and open next ›', 'Mark done', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
+		expect(variant(wrapper, 'Mark done and open next')).toBe('primary')
+		expect(variant(wrapper, 'Next folder')).toBe('secondary')
+		for (const text of ['Mark done and open next', 'Mark done', 'Next folder', 'Back to the grid']) {
+			await button(wrapper, text).trigger('click')
+		}
+		expect(['markDoneNext', 'markDone', 'next', 'grid'].map((name) => wrapper.emitted(name)?.length)).toEqual([1, 1, 1, 1])
+	})
+
+	// spec: BROWSE-003.10
+	it('shows the pressed Mark done busy while the write runs', async () => {
+		const wrapper = mountCard({ offer: OPEN_OFFER })
+		await button(wrapper, 'Mark done').trigger('click')
+		await wrapper.setProps({ end: { ...DOLOMITES, offer: OPEN_OFFER, busy: true } })
+
+		expect(buttons(wrapper)).toEqual(['Mark done and open next ›', 'Marking…', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
+		expect(wrapper.find('button[aria-busy="true"]').text()).toBe('Marking…')
+	})
+
+	// spec: BROWSE-003.11
+	it('shows a done folder\'s done line with Reopen instead of Mark done, Next folder primary', async () => {
+		const wrapper = mountCard({ offer: DONE_OFFER })
+
+		expect(wrapper.text()).toContain('Done 2026-11-02 · by Andy')
+		expect(buttons(wrapper)).toEqual(['Reopen', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
+		expect(variant(wrapper, 'Next folder')).toBe('primary')
+		await button(wrapper, 'Reopen').trigger('click')
+		expect(wrapper.emitted('reopen')).toHaveLength(1)
+	})
+
+	// spec: BROWSE-003.12
+	it('offers Mark done and Back to the grid at the end of the library', () => {
+		const wrapper = mountCard({ next: null, offer: OPEN_OFFER })
+
+		expect(wrapper.text()).toContain('End of the library.')
+		expect(buttons(wrapper)).toEqual(['Mark done', 'Back to the grid'])
+	})
+})

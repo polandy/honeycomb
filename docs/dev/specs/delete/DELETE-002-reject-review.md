@@ -357,7 +357,7 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 
 - **Given** a running delete from the grid
 - **When** a request fails, does not answer or answers `429`
-- **Then** it goes as DELETE-005.28 and DELETE-005.29: a `429` waits and sends the chunk again, a
+- **Then** it goes as DELETE-005.31 and DELETE-005.32: a `429` waits and sends the chunk again, a
   failed chunk counts as failed and the run goes on, 3 failed requests in a row leave the rest
   *Not sent*; what was trashed has left the grid, and no picture is lost from the panel
 
@@ -374,7 +374,7 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **When** the user looks for the run
 - **Then** there is no *Run in background* button and no run dialog: the run is the job *Moving
   to trash* in the job strip and under *Background jobs* (APP-001.34), its panel is the run view
-  of DELETE-002.44 to .47, and its ends are the strip's ends of DELETE-005.15, .26 and .12, with
+  of DELETE-002.44 to .47, and its ends are the strip's ends of DELETE-005.15, .29 and .12, with
   *Restore* for every photo the job moved (ADR 0093) and no toast with *Open trash bin*;
   the warning about files the trash bin would not keep pauses the run as DELETE-005.14
 
@@ -422,8 +422,8 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Given** a delete from the grid, from *Review rejects*, *Delete…* or the `Delete` key, and
   perhaps a run of DELETE-005 in the strip
 - **When** the user confirms the summary
-- **Then** its pictures join the one queue of DELETE-005.24 with their listing ETags, are stored
-  for resume (DELETE-005.31), can be rescued while queued (DELETE-005.25), and the grid dims them
+- **Then** its pictures join the one queue of DELETE-005.27 with their listing ETags, are stored
+  for resume (DELETE-005.34), can be rescued while queued (DELETE-005.28), and the grid dims them
   with a *queued* badge until each answer removes them (DELETE-002.42)
 
 ## Out of scope

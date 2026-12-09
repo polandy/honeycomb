@@ -43,6 +43,29 @@ describe('isUnlistedWrite', () => {
 		expect(isUnlistedWrite('PUT', `${API}/settings`, BASE)).toBe(true)
 	})
 
+	it.each(['immich/c1/counts', 'immich/c1/assets', 'immich/7f3a-b2/counts?x=1', 'immich/c1/assets/'])('lets the read POST %s through', (endpoint) => {
+		expect(isUnlistedWrite('POST', `${API}/${endpoint}`, BASE)).toBe(false)
+		expect(isUnlistedWrite('POST', `${PRETTY_API}/${endpoint}`, BASE)).toBe(false)
+	})
+
+	it.each([
+		['PUT', 'immich/c1/counts'],
+		['DELETE', 'immich/c1/assets'],
+		['POST', 'immich/c1/assets/9'],
+		['POST', 'immich/c1/counts/x'],
+		['POST', 'immich/counts'],
+		['POST', 'immich/c1/c2/assets'],
+		['POST', 'immich/c1/assetsx'],
+		['POST', 'xmmich/c1/counts'],
+		['POST', 'immich/c1/write?x=/counts'],
+	])('blocks %s %s, which is no read POST', (method, endpoint) => {
+		expect(isUnlistedWrite(method, `${API}/${endpoint}`, BASE)).toBe(true)
+	})
+
+	it('lets a read POST through only in v1', () => {
+		expect(isUnlistedWrite('POST', `${BASE}/apps/honeycomb/api/v2/immich/c1/counts`, BASE)).toBe(true)
+	})
+
 	it('blocks a write to the app API outside v1', () => {
 		expect(isUnlistedWrite('PUT', `${BASE}/apps/honeycomb/api/v2/flags`, BASE)).toBe(true)
 	})

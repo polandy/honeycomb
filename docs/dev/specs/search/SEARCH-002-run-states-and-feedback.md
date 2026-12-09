@@ -1,6 +1,6 @@
 # SEARCH-002 – Search run states and feedback
 
-- Status: accepted
+- Status: implemented
 - Area: search
 - Origin: ADR 0092, ADR 0086; mockup `docs/dev/mockup/browse/index.html` (search strip, error
   simulation); owner approval 2026-12-08
@@ -18,13 +18,20 @@ the search's own surface (APP-005).
   segment (SEARCH-001), a first line with the state, a determinate bar (`role=progressbar`), a
   second line in a small mono face, and the buttons of the state. It has a fixed height in every
   state (58 px on desktop and tablet, 98 px on a phone, where the text takes its own row), so
-  the results never move when the state changes. Never a toast.
-- **The run.** The client asks the search endpoint (SEARCH-004) for one page at a time, starting
-  without a cursor and passing each answer's `next` cursor, until the answer says `done`. The
-  scanned count is the sum of the pages' `scanned`; the total is the photo count of the folder
-  summaries in the scope.
+  the results never move when the state changes. Never a toast. Before a run, and while the field
+  holds fewer than 2 characters, the strip shows its hint (SEARCH-001) instead of the lines and
+  the bar. The bar is green once done, honey once stopped or partial, red once failed.
+- **The run.** A run starts 250 ms after the last keystroke, or at once on Enter (SEARCH-001).
+  The client asks the search endpoint (SEARCH-004) for one page at a time, starting without a
+  cursor and passing each answer's `nextCursor`, until it is `null`. *Library* searches every
+  root; *This folder* searches the selected folder within its root, the whole root when the root
+  itself is selected. The scanned count is the sum of the pages' `scanned`; the total is the
+  photo count of the folder summaries in the scope. The time is the time spent asking, in
+  seconds with one decimal. The bar's `aria-valuenow` is the percent searched (of 100) and its
+  `aria-valuetext` the first line.
 - **States and words** (the numbers grouped by the locale; `~` before the total while a library
-  root is still being scanned, ADR 0072):
+  root is still being scanned, ADR 0072; "found" counts photos and folders; a running line with
+  nothing found yet ends in "no matches yet"):
 
   | State | First line | Second line | Buttons | Bar |
   |---|---|---|---|---|
@@ -39,17 +46,26 @@ the search's own surface (APP-005).
 - **Stop.** *Stop* (or Esc while a run is active) aborts the request in flight and asks for no
   further page; the results so far stay. *Search the rest* continues from the last cursor.
 - **Partial.** Folders the endpoint reports as unreadable are collected. *Details* opens a panel
-  with each path and its reason. *Try again* searches exactly those folders again and merges
-  their results at their folder's place once the run has ended.
+  headed "2 folders could not be read" with each path and its reason ("Storage not available",
+  "No permission to read it"), a note that every other folder was searched, *Try again* and
+  *Close*; a second press of *Details* closes it too. *Try again* searches exactly those folders
+  again and merges their results at their folder's place once the run has ended.
 - **Failed.** A request that fails (no answer, 5xx, malformed body) ends the run as failed; the
   results so far stay. *Try again* asks for the same cursor again.
 - **Capped.** At 2,000 photo results the run stops asking for pages; folder results are not
   capped.
-- **Refining.** A new query, or a changed scope, aborts the run in flight. The previous results
-  stay on screen, dimmed, until the first page of the new run answers; the view never flashes
-  empty.
-- **Announcements.** One polite status region announces the start ("Searching"), every 25 % of
-  the bar and the end state's first line. With reduced motion the bar does not animate.
+- **Refining.** A new query, or a changed scope, aborts the run in flight when the new run
+  starts. The previous results stay on screen, dimmed, until the first page of the new run
+  answers; the view never flashes empty. A text cut to one character aborts the run and starts
+  none; emptying the field or *Clear search* drops the run and its results.
+- **Nothing found.** A run that ends with no photo and no folder shows the empty state in the
+  results: "No photo or folder matches “⟨query⟩”", "Search looks at folder names and file names
+  inside “⟨folder⟩”. Check the spelling or use fewer letters." (without the folder part when
+  unscoped), *Search the whole library* (scoped only) and *Clear search*.
+- **Announcements.** One polite status region announces the start ("Searching", again on *Search
+  the rest* and *Try again*), every 25 % of the bar once per query ("50 % searched · 3 photos
+  found") and the end state's first line. With reduced motion the bar does not animate; the
+  field shows no spinner.
 
 ## Acceptance criteria
 
@@ -146,15 +162,16 @@ the search's own surface (APP-005).
 
 - **Given** the browser asks for reduced motion
 - **When** a run is active
-- **Then** the bar and the field's spinner do not animate; the numbers still change
+- **Then** the bar does not animate; the numbers still change
 
 ## Out of scope
 
 - Which folders and photos match: SEARCH-001. The endpoint and its cursor: SEARCH-004.
-- Showing and opening the results: SEARCH-003.
+- Showing and opening the results, the photo tiles and the second Esc: SEARCH-003.
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-08 | Implemented: the scope of a run, the time, the empty state, the Details panel and the announcement words; the field has no spinner. |
