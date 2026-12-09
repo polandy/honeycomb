@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { parseBrowsePosition } from '../../../src/logic/browse-position.ts'
+import { normaliseBrowsePath, parseBrowsePosition } from '../../../src/logic/browse-position.ts'
 
 describe('parseBrowsePosition', () => {
 	// spec: BROWSE-004.1
@@ -22,5 +22,23 @@ describe('parseBrowsePosition', () => {
 		['a fractional file id', { path: '/B', subfolders: false, fileId: 1.5 }],
 	])('reads %s as no position', (_case, value) => {
 		expect(parseBrowsePosition(value)).toBeNull()
+	})
+})
+
+describe('normaliseBrowsePath', () => {
+	// spec: BROWSE-004.9
+	it.each([
+		['Photos/2025', '/Photos/2025'],
+		['/Photos/2025', '/Photos/2025'],
+		['//Photos//2025/', '/Photos/2025'],
+		['/', '/'],
+		['', ''],
+	])('reads %j as %j', (path, expected) => {
+		expect(normaliseBrowsePath(path)).toBe(expected)
+	})
+
+	// spec: BROWSE-004.9
+	it('normalises the path of a stored position', () => {
+		expect(parseBrowsePosition({ path: 'Photos/2025', subfolders: true, fileId: null })).toEqual({ path: '/Photos/2025', subfolders: true, fileId: null })
 	})
 })

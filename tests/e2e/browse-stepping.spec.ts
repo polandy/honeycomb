@@ -122,6 +122,25 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			expect(tripPuts.every((put) => put.fileId === null || fileIds.Trip!.includes(put.fileId))).toBe(true)
 		})
 
+		// spec: BROWSE-004.9
+		test('reopens the folder of a #cull address without a leading slash after a reload', async ({ page }) => {
+			const hash = encodeURIComponent(JSON.stringify({ v: 1, paths: [`${ROOT}/Trip`], subfolders: false }))
+			await page.goto(`/index.php/apps/honeycomb/#cull=${hash}`)
+			await appSettled(page)
+			await expect.poll(() => positionPuts.map((put) => put.path)).toContain(`/${ROOT}/Trip`)
+			expect(positionPuts.every((put) => put.path.startsWith('/'))).toBe(true)
+
+			await page.goto('/index.php/apps/honeycomb/')
+			await appSettled(page)
+			const toggle = page.locator('.app-navigation-toggle')
+			if (await toggle.getAttribute('aria-expanded') !== 'true') {
+				await toggle.click()
+			}
+			await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }).click()
+			await expect(page.locator('.grid-end-row')).toContainText('End of Trip')
+			await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(1)
+		})
+
 		// spec: BROWSE-003.9, BROWSE-003.11, BROWSE-003.12, BROWSE-003.15
 		test('marks the folder done and opens the next from the loupe\'s end card', async ({ page }, testInfo) => {
 			await openBrowse(page)
