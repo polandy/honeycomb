@@ -43,10 +43,23 @@ async function searchField(page: Page, phone: boolean): Promise<Locator> {
 	return page.getByRole('searchbox', { name: 'Search folders and photos' })
 }
 
-/** The strip's height once it shows `state` with `first` as its first line. */
+/** The strip's height once it shows `state` with `first` as its first line; each scope label reads on one line, in full, inside the strip. */
 async function stripIn(strip: Locator, state: string, first: RegExp): Promise<number> {
 	await expect(strip).toHaveAttribute('data-state', state)
 	await expect(strip.locator('.search-strip__first')).toHaveText(first)
+	for (const segment of await strip.locator('.search-strip__segment').all()) {
+		const fit = await segment.evaluate((element) => {
+			const range = document.createRange()
+			range.selectNodeContents(element)
+			return { lines: new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size, clipped: element.scrollWidth > element.clientWidth }
+		})
+		expect(fit, `${state}: ${await segment.textContent()}`).toEqual({ lines: 1, clipped: false })
+	}
+	const stripBox = (await strip.boundingBox())!
+	for (const button of await strip.locator(':scope > button, :scope > * > button').filter({ visible: true }).all()) {
+		const box = (await button.boundingBox())!
+		expect(box.y + box.height, `${state}: ${await button.textContent()} inside the strip`).toBeLessThanOrEqual(stripBox.y + stripBox.height)
+	}
 	return (await strip.boundingBox())?.height ?? 0
 }
 
@@ -56,7 +69,7 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 		const phone = PHONES.includes(device)
 		test.use({ viewport: { width: device.width, height: device.height }, hasTouch: touch, isMobile: touch })
 
-		// spec: SEARCH-002.12, SEARCH-002.1, SEARCH-002.3, SEARCH-002.5, SEARCH-002.7, SEARCH-002.8, SEARCH-002.9
+		// spec: SEARCH-002.12, SEARCH-002.15, SEARCH-002.1, SEARCH-002.3, SEARCH-002.5, SEARCH-002.7, SEARCH-002.8, SEARCH-002.9
 		test('keeps the strip\'s height through running, stopped, done, partial, failed and capped', async ({ page }, testInfo) => {
 			let answer: Answer = 'hold'
 			await fakeSearch(page, () => answer)
