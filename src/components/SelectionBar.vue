@@ -29,11 +29,13 @@ const props = defineProps<{
 	seriesOffer: SeriesOffer<Picture<ListingEntry>>
 	/** Whether an admin protects the originals, which hides *Move* and *Delete* (ADR 0079). */
 	originalsProtected?: boolean
+	/** How many selected pictures would lose their RAW to *Remove RAWs…* (DELETE-003.16). */
+	rawRemovable?: number
 	/** Whether a download is being prepared (DOWNLOAD-001.15). */
 	downloadBusy?: boolean
 }>()
 
-const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], series: [edit: SelectionEdit], download: [] }>()
+const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [] }>()
 </script>
 
 <template>
@@ -54,6 +56,13 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 				:title="props.moveBlocked ?? undefined"
 				@click="emit('move')">
 				{{ t('honeycomb', 'Move…') }}
+			</NcButton>
+			<NcButton
+				v-if="!props.originalsProtected"
+				:disabled="props.selected === 0 || (props.rawRemovable ?? 0) === 0 || (props.deleteBlocked ?? null) !== null"
+				:title="props.deleteBlocked ?? undefined"
+				@click="emit('removeRaws')">
+				{{ t('honeycomb', 'Remove RAWs…') }}
 			</NcButton>
 			<NcButton
 				v-if="!props.originalsProtected"

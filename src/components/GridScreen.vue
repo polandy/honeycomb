@@ -385,11 +385,13 @@ defineExpose({ grid })
 			:deleteBlocked="moving.conflict(selected)"
 			:originalsProtected="originalsProtected || searching"
 			:downloadBusy="downloading.busy.value"
+			:rawRemovable="deleting.rawRemovableOf(selected)"
 			@decide="decide($event, selected)"
 			@tag="tagEntry.open(selected)"
 			@move="moving.open(selected)"
 			@download="fireAndLog(downloading.download(selected), 'The download failed')"
 			@delete="deleting.summarise(selected)"
+			@removeRaws="deleting.removeRawsOf(selected)"
 			@series="editSeries($event, selected)" />
 		<SeriesReduction
 			v-if="reduction !== null"
