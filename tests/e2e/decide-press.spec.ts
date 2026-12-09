@@ -42,7 +42,7 @@ async function openLoupe(page: Page, tap = false) {
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	const got = loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' })
 	await (tap ? got.tap() : got.click())
-	await expect(loupe.getByRole('heading', { name: names[0] })).toBeAttached()
+	await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
 	return loupe
 }
 
