@@ -130,10 +130,12 @@
 	gap: calc(1.5 * var(--default-grid-baseline));
 }
 
-/* Mark done and Mark all done take one width, so the size bars of both row kinds line up. */
-.folder-row__mark-done,
-.folder-row__mark-all {
-	min-width: 9em;
+/* On a wide screen Mark done and Mark all done take one width, so the size bars line up; a tablet needs the room for the counts. */
+@media (min-width: 1200px) {
+	.folder-row__mark-done,
+	.folder-row__mark-all {
+		min-width: 9em;
+	}
 }
 
 .folder-row--own .folder-row__name {
