@@ -1,0 +1,246 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>honeycomb mockup – file marker tooltips</title>
+<link rel="icon" href="data:,">
+<style>
+/* Tokens, tile marker and bubble copied from mockup/index.html (.pair, #tip); no new visual language. */
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--warn-bg:#ffe3dc;--warn-text:#a52f14;--focus:#1a62d6;--outer:#d9d9d9;--tip-bg:#1b1b1b;--tip-fg:#fff;--tip-edge:rgba(255,255,255,.25);--shadow:0 4px 18px rgba(0,0,0,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#222;--card-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--warn-bg:#4a2018;--warn-text:#ffb4a2;--focus:#8ab4ff;--outer:#0c0c0c;--tip-bg:#f2f2f2;--tip-fg:#1b1b1b;--tip-edge:rgba(0,0,0,.25)}}
+:root[data-theme="dark"]{--bg:#161616;--card:#222;--card-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--warn-bg:#4a2018;--warn-text:#ffb4a2;--focus:#8ab4ff;--outer:#0c0c0c;--tip-bg:#f2f2f2;--tip-fg:#1b1b1b;--tip-edge:rgba(0,0,0,.25)}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#approval{margin:0;padding:10px 14px;background:var(--honey);color:var(--on-honey);font-weight:700;text-align:center}
+#mock{position:sticky;z-index:40;top:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 10px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .g{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:none}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);font-weight:600}
+main{max-width:1000px;margin:0 auto;padding:0 12px 40px}
+h1{font-size:20px;margin:14px 0 4px}
+h2{font-size:17px;margin:22px 0 6px}
+p{margin:6px 0}
+.rec{display:inline-block;background:var(--honey);color:var(--on-honey);font-weight:700;border-radius:6px;padding:1px 8px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--border)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.wide{overflow-x:auto}
+/* the frame is the desktop frame from 720 px up and the narrow phone frame below, by media query only */
+.frame{position:relative;margin:10px auto;background:var(--bg);border:1px solid #888;border-radius:8px;padding:12px;width:100%;max-width:760px}
+@media (max-width:719px){.frame{max-width:420px;padding:8px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+@media (max-width:719px){.grid{grid-template-columns:repeat(2,1fr)}}
+.tile{position:relative;aspect-ratio:3/2;border-radius:8px;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+.tile:focus-visible{outline:3px solid var(--focus)}
+.tile .ov{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:12px}
+/* .pair copied from the app: the badge is a button here so touch and keyboard can reach it */
+.pair{font:inherit;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;line-height:1.3;border:0;cursor:help}
+.tile .pair{position:absolute;left:6px;top:6px;min-height:24px}
+.pair.p{background:rgba(0,0,0,.55);color:#fff;font-weight:600}
+.pair.p.k{background:var(--honey);color:var(--on-honey)}
+.pair.s{background:var(--warn-bg);color:var(--warn-text);border:1px dashed var(--warn-text)}
+.pair.q{background:rgba(0,0,0,.55);color:#fff;border:1px dashed #fff}
+.tile .hit{position:absolute;left:0;top:0;width:44px;height:44px;border:0;background:none}
+.inl .pair{display:inline-block;vertical-align:middle;position:static}
+.inl .pair.p{background:var(--card-2);color:var(--text)}
+.inl .pair.p.k{background:var(--honey);color:var(--on-honey)}
+.touchhit .pair{position:relative}
+.touchhit .pair::after{content:"";position:absolute;inset:-10px}
+.row{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--card);margin:6px 0;cursor:pointer;flex-wrap:wrap}
+.loupe{background:#101010;color:#fff;border-radius:8px;overflow:hidden}
+.loupe .bar{display:flex;gap:8px;align-items:center;padding:8px 10px;flex-wrap:wrap;font-size:13px}
+.loupe .ph{height:120px;background:linear-gradient(135deg,#5b7a8c,#a9b9a0)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp .cm{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--card);cursor:pointer}
+.cmp .ph{height:80px}
+.cmp .cap{padding:6px 8px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#log{margin:8px 0 0;padding:6px 10px;border-radius:8px;background:var(--card-2);font-size:13px;min-height:30px}
+/* bubble: the #tip of the app (dark, arrow, 8px radius); B adds a legend inside the same bubble */
+#bubble{position:fixed;z-index:120;max-width:min(300px,calc(100vw - 16px));padding:8px 10px;border-radius:8px;background:var(--tip-bg);color:var(--tip-fg);box-shadow:0 0 0 1px var(--tip-edge),var(--shadow);font-size:13px}
+#bubble[hidden]{display:none}
+#bubble b{display:block;font-size:13px}
+#bubble p{margin:2px 0 0}
+#bubble ul{margin:6px 0 0;padding:6px 0 0;list-style:none;border-top:1px solid var(--tip-edge);display:grid;gap:3px}
+#bubble li{display:flex;gap:6px;font-size:12px}
+#bubble li.on{font-weight:700}
+#bubble li span{flex:none;min-width:62px;opacity:.8}
+#bubble .x{margin-top:6px;min-height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--tip-edge);background:none;color:inherit}
+#bubble>i{position:absolute;width:10px;height:10px;background:inherit;transform:rotate(45deg);left:var(--ax,16px);margin-left:-5px}
+#bubble[data-side="bottom"]>i{top:-5px}#bubble[data-side="top"]>i{bottom:-5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<p id="approval">Mockup – awaiting owner approval; implementation only after approval</p>
+<nav id="mock" aria-label="Mockup controls">
+	<span class="g"><b>Variant</b>
+		<button data-v="A" aria-pressed="true">A · Tooltip text only</button>
+		<button data-v="B" aria-pressed="false">B · Bubble with legend</button></span>
+	<span class="g"><b>Input</b>
+		<button data-in="mouse" aria-pressed="true">Mouse + keyboard</button>
+		<button data-in="touch" aria-pressed="false">Touch (no hover)</button></span>
+	<span class="g"><b>Theme</b>
+		<button data-th="auto" aria-pressed="true">Auto</button>
+		<button data-th="light" aria-pressed="false">Light</button>
+		<button data-th="dark" aria-pressed="false">Dark</button></span>
+</nav>
+<main>
+<h1>File markers explain themselves</h1>
+<p>The marker at the top left of a tile says which files a photo has. Today it has a native-style
+bubble on hover only and no explanation of what <em>JPG+CR3 ✓</em> means. This mockup adds a
+short explanation to every state, on every screen that shows the marker (grid tile, loupe,
+compare, search results). The marker itself does not change.</p>
+
+<h2>Recommendation <span class="rec">Variant B</span></h2>
+<div class="card">
+	<p><b>A · Tooltip text only</b>: one line, the state's name and its effect. Cheapest, same
+	bubble as every other icon. A new user still has to hover each state to learn the others.</p>
+	<p><b>B · Bubble with legend</b>: the same bubble, with a one-sentence meaning and a small list
+	of all markers with the current one in bold. One look teaches all five states, so the user
+	needs no manual. It costs a bigger bubble (max 300 px); on touch it is the only way to read
+	the legend. <b>Recommended</b>: the markers are few, rarely seen together, and “Keep RAW”
+	is the one a user must understand before using Remove RAWs.</p>
+	<p>Try both with the Variant switch above; the wording is the same in both.</p>
+</div>
+
+<h2>Wording (English, exact)</h2>
+<div class="card wide"><table>
+	<thead><tr><th>State</th><th>Marker today</th><th>A: tooltip</th><th>B: title · sentence</th></tr></thead>
+	<tbody id="words"></tbody></table>
+	<p style="font-size:13px;color:var(--muted)">A plain pair shows no marker on the tile today, so there is
+	nothing to hover; it is explained in the legend of B and by the tile's <code>aria-label</code>. “RAW will be
+	removed” is not a tile marker: it is the group name in the Remove RAWs summary, where the same bubble
+	explains it on the thumbnails. The “!” and lock marks keep their own existing tooltips and are listed
+	for completeness.</p>
+</div>
+
+<h2>Behaviour</h2>
+<div class="card">
+	<ul style="margin:0;padding-left:18px">
+		<li><b>Desktop hover:</b> the bubble opens after 400 ms over the marker, at once when moving on from another bubble, and closes on leaving the marker, <kbd>Esc</kbd>, scrolling or a click. The bubble itself can be hovered (WCAG 1.4.13).</li>
+		<li><b>Keyboard:</b> focus is on the tile (one tab stop, as today). When the focus ring shows, the bubble for that tile's marker opens beside the marker; moving focus or <kbd>Esc</kbd> closes it. The tile's <code>aria-label</code> carries the same words, so a screen reader needs no bubble. A plain pair has no marker and so no bubble.</li>
+		<li><b>Phone and tablet, no hover:</b> a <em>tap on the marker</em> opens the bubble and does nothing else: the photo is not opened, not selected, not decided. The tap target is 44 × 44 px around the marker. The long-press on a tile stays selection (plan.md Q10), so the long-press is not used.</li>
+		<li><b>How the bubble closes on touch:</b> tap the marker again, tap anywhere else (that tap only closes, it does not open the photo), scroll, or press <kbd>Esc</kbd> on a keyboard. Variant B also has a <em>Got it</em> button inside the bubble. Opening another marker closes the first. There is no timer.</li>
+		<li><b>Placement:</b> below the marker, above if there is no room; the arrow points at the marker; 8 px inside the frame.</li>
+	</ul>
+</div>
+
+<h2>Grid tiles</h2>
+<p id="hint" style="font-size:13px;color:var(--muted)"></p>
+<div class="frame"><div class="grid" id="grid"></div><div id="log" aria-live="polite">Photo opens: nothing yet.</div></div>
+
+<h2>Loupe header, compare, search results</h2>
+<div class="frame">
+	<div class="loupe"><div class="bar inl" id="loupe"></div><div class="ph"></div></div>
+	<p style="font-size:13px;color:var(--muted)">Loupe: the marker sits next to the file name, same bubble.</p>
+	<div class="cmp" id="cmp"></div>
+	<p style="font-size:13px;color:var(--muted)">Compare: the marker in each caption; tapping it does not open the series viewer.</p>
+	<div id="search"></div>
+	<p style="font-size:13px;color:var(--muted)">Search results: the marker after the name; tapping it does not open the photo.</p>
+</div>
+
+<h2>Remove RAWs summary</h2>
+<div class="frame"><div class="grid" id="rm"></div>
+	<p style="font-size:13px;color:var(--muted)">Thumbnails in the groups <em>RAW will be removed</em> and <em>RAW stays (Keep RAW)</em>. Today a tap on the thumbnail toggles Keep RAW (DELETE-003); the marker's tap only opens the bubble.</p></div>
+</main>
+<div id="bubble" role="tooltip" hidden></div>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const ST = {
+	pair:  {label:'', cls:'p', a:'JPEG + RAW pair', title:'JPEG + RAW pair', sen:'Both files stay together; delete and move act on the pair.'},
+	keep:  {label:'JPG+CR3 ✓', cls:'p k', a:'JPEG + RAW pair, Keep RAW', title:'Keep RAW', sen:'Remove RAWs skips this RAW.'},
+	jpg:   {label:'JPG only', cls:'s', a:'JPEG only: no RAW with this name', title:'JPEG only', sen:'No RAW with this name; Keep RAW does not apply.'},
+	raw:   {label:'RAW only', cls:'s', a:'RAW only: no JPEG with this name', title:'RAW only', sen:'No JPEG with this name; the preview comes from the RAW.'},
+	queue: {label:'JPG+CR3', cls:'q', a:'RAW will be removed', title:'RAW will be removed', sen:'Remove RAWs moves this RAW to the trash bin.'},
+}
+const LEG = ['pair', 'keep', 'jpg', 'raw', 'queue']
+const PLAIN = {pair:'JPG+CR3'}
+let V = 'A', INPUT = 'mouse', open = null, timer = 0
+
+const words = [
+	['JPEG + RAW pair', 'none on the tile; “JPG+CR3” in loupe, compare, search', 'pair'],
+	['Pair, Keep RAW', 'honey “JPG+CR3 ✓”', 'keep'], ['JPEG only', 'dashed “JPG only”', 'jpg'],
+	['RAW only', 'dashed “RAW only”', 'raw'], ['RAW queued for removal', 'only in the Remove RAWs summary (dashed)', 'queue'],
+]
+$('words').innerHTML = words.map(([n, m, k]) => `<tr><td>${n}</td><td>${m}</td><td>“${ST[k].a}”</td><td>“${ST[k].title}” · ${ST[k].sen}</td></tr>`).join('')
+$('words').insertAdjacentHTML('beforeend', '<tr><td>Ambiguous name</td><td>amber “!”</td><td colspan="2">unchanged: “Ambiguous name: 2 files are called IMG_0042, ignoring case, so none is paired”</td></tr><tr><td>Read only</td><td>lock</td><td colspan="2">unchanged: “Read only”</td></tr>')
+
+function marker(k, tile) {
+	const s = ST[k], text = s.label || PLAIN[k] || 'JPG+CR3'
+	return `<button type="button" class="pair ${s.cls}" data-st="${k}" aria-label="${s.a}" aria-haspopup="true">${text}</button>`
+}
+const GRAD = ['#7aa2c4,#d9c9a0', '#9bb58a,#e2d6a8', '#c48a7a,#e8c9a0', '#8a8fc4,#c9d9e8', '#6aa8a0,#d4e2b0']
+function tile(i, k, name) {
+	const badge = k === 'pair' ? '' : marker(k, true)
+	return `<div class="tile touchhit" tabindex="0" data-open="${name}" data-st="${k}" aria-label="${name}, ${ST[k].a}" style="background:linear-gradient(135deg,${GRAD[i % 5]})">${badge}<div class="ov">${name}</div></div>`
+}
+const TILES = [['pair', 'IMG_0101'], ['keep', 'IMG_0102'], ['jpg', 'IMG_0103'], ['raw', 'IMG_0104'], ['pair', 'IMG_0105'], ['keep', 'IMG_0106']]
+$('grid').innerHTML = TILES.map(([k, n], i) => tile(i, k, n)).join('')
+$('rm').innerHTML = [['queue', 'IMG_0201'], ['queue', 'IMG_0202'], ['keep', 'IMG_0203']].map(([k, n], i) => tile(i, k, n)).join('')
+$('loupe').innerHTML = `<span>IMG_0102</span>${marker('keep')}<span style="margin-left:auto">${marker('jpg')} <span style="opacity:.7">(next photo)</span></span>`
+$('cmp').innerHTML = [['keep', 'IMG_0102'], ['raw', 'IMG_0104']].map(([k, n], i) => `<div class="cm" data-open="${n}"><div class="ph" style="background:linear-gradient(135deg,${GRAD[i]})"></div><div class="cap inl">${i + 1} · ${n} ${marker(k)}</div></div>`).join('')
+$('search').innerHTML = [['jpg', 'IMG_0103.jpg'], ['pair', 'IMG_0105.jpg'], ['keep', 'IMG_0106.jpg']].map(([k, n]) => `<div class="row inl" data-open="${n}">${n} ${marker(k)}<span style="color:var(--muted);font-size:13px">/Photos/Iceland</span></div>`).join('')
+
+const log = t => { $('log').textContent = t }
+function hide() { clearTimeout(timer); open = null; $('bubble').hidden = true }
+function show(a) {
+	const k = a.dataset.st, s = ST[k], el = $('bubble'), legend = V === 'B'
+	open = a
+	el.innerHTML = legend
+		? `<b>${s.title}</b><p>${s.sen}</p><ul>${LEG.map(l => `<li class="${l === k ? 'on' : ''}"><span>${ST[l].label || 'no marker'}</span>${ST[l].title}</li>`).join('')}</ul>${INPUT === 'touch' ? '<button type="button" class="x" id="got">Got it</button>' : ''}<i></i>`
+		: `<span>${s.a}</span><i></i>`
+	el.hidden = false
+	const r = a.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight
+	const below = r.bottom + 10 + h < innerHeight - 8
+	const x = Math.min(Math.max(8, r.left), innerWidth - w - 8)
+	el.dataset.side = below ? 'bottom' : 'top'
+	el.style.left = x + 'px'; el.style.top = (below ? r.bottom + 10 : r.top - h - 10) + 'px'
+	el.style.setProperty('--ax', Math.min(Math.max(12, r.left + r.width / 2 - x), w - 12) + 'px')
+}
+const anchorOf = e => e.target.closest && e.target.closest('.pair[data-st]')
+document.addEventListener('pointerover', e => {
+	if (INPUT !== 'mouse' || e.pointerType !== 'mouse') return
+	const a = anchorOf(e); if (!a || a === open) return
+	clearTimeout(timer); timer = setTimeout(() => show(a), open ? 0 : 400)
+})
+document.addEventListener('pointerout', e => {
+	if (INPUT !== 'mouse') return
+	const a = anchorOf(e); if (a && !(e.relatedTarget && ($('bubble').contains(e.relatedTarget) || a.contains(e.relatedTarget)))) hide()
+})
+$('bubble').addEventListener('pointerleave', e => { if (INPUT === 'mouse' && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.pair'))) hide() })
+document.addEventListener('focusin', e => {
+	const t = e.target.closest && e.target.closest('.tile[data-st]'); if (!t || !e.target.matches(':focus-visible')) return
+	const a = t.querySelector('.pair'); if (a && INPUT === 'mouse') show(a); else hide()
+})
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.tile')) hide() })
+document.addEventListener('click', e => {
+	if (e.target.id === 'got') { hide(); return }
+	const a = anchorOf(e)
+	if (a) {
+		e.stopPropagation()
+		if (INPUT === 'touch') { open === a ? hide() : show(a); log('Marker tapped: bubble ' + (open ? 'open' : 'closed') + '; the photo was not opened.') }
+		return
+	}
+	if (open) { const was = open; hide(); if (INPUT === 'touch' && !$('bubble').contains(e.target)) { e.stopPropagation(); log('Tap outside: only closed the bubble.'); return } }
+	const o = e.target.closest('[data-open]'); if (o) log('Photo opens: ' + o.dataset.open)
+}, true)
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { hide(); e.stopPropagation() } })
+addEventListener('scroll', hide, true)
+
+function seg(sel, attr, fn) { document.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(sel).forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset[attr]); hide() })) }
+seg('[data-v]', 'v', v => { V = v })
+seg('[data-in]', 'in', v => { INPUT = v; hint() })
+seg('[data-th]', 'th', v => { v === 'auto' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.setAttribute('data-theme', v) })
+function hint() { $('hint').textContent = INPUT === 'mouse' ? 'Hover a marker for 400 ms, or Tab to a tile. A plain pair (IMG_0101, IMG_0105) has no marker.' : 'Tap a marker: it opens the bubble and not the photo. Tap it again, tap elsewhere, scroll or press Esc to close. Tap the tile itself to open the photo.' }
+hint()
+</script>
+</body>
+</html>
