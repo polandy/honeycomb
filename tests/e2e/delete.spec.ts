@@ -145,7 +145,7 @@ test('skips a reject another user picked meanwhile and reports it, but deletes o
 
 	const report = page.getByRole('dialog', { name: 'Some photos were skipped' })
 	await expect(report.getByRole('list', { name: 'Photos skipped' })).toContainText('IMG_0002.jpgNo longer rejected')
-	await expect(report.getByRole('button', { name: 'Try failed files again' })).toBeDisabled()
+	await expect(report.getByRole('button', { name: 'Try again' })).toBeDisabled()
 	await expect(page.getByRole('status').filter({ hasText: 'Moved 1 photo · 2 files' }).filter({ hasText: '1 photo skipped' })).toBeVisible()
 	const locations = await trashLocations(page)
 	for (const file of ['IMG_0001.jpg', 'IMG_0001.jpg.xmp']) {
