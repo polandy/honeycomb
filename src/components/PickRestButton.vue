@@ -22,7 +22,7 @@ const emit = defineEmits<{ pick: [] }>()
 		class="pick-rest-button"
 		:variant="props.secondary ? 'secondary' : 'primary'"
 		wide
-		v-bind="tip(t('honeycomb', 'Pick this, reject the rest'), keyCap('pick-rest'))"
+		v-bind="tip(t('honeycomb', 'Pick this, reject the rest'), keyCap('pick-rest'), true)"
 		@click="emit('pick')">
 		<template #icon>
 			<AppIcon name="flagPick" />
