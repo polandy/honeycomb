@@ -142,7 +142,7 @@ test('keeps select mode compact on a phone, every action reachable', async ({ pa
 		await expect(selection.getByRole('button', { name, exact: true })).toBeVisible()
 	}
 	await page.getByRole('gridcell').first().click()
-	for (const name of ['Move…', 'Delete…', 'Tags']) {
+	for (const name of ['Download', 'Move…', 'Delete…', 'Tags']) {
 		await expect(bar.getByRole('button', { name, exact: true })).toBeVisible()
 	}
 	await expect(bar.getByRole('group', { name: 'Flag' })).toBeVisible()

@@ -41,6 +41,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   SEARCH-001, SEARCH-002, SEARCH-003): not part of the journey, covered by
   `tests/e2e/search-field.spec.ts`, `tests/e2e/search-run.spec.ts` and
   `tests/e2e/search-results.spec.ts`
+- Download of the selection (selection bar, loupe *More* menu, `D`; one file as
+  itself, several as one ZIP; DOWNLOAD-001): not part of the journey, covered by
+  `tests/e2e/download.spec.ts`
 
 ## How to get to it (user POV)
 

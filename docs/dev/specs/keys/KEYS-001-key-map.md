@@ -204,3 +204,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-08 | KEYS-001.17 shipped; the folder keys stand under *Views and photos*, the sheet names Shift and Caps Lock as decide and advance (B3) |
 | 2026-12-08 | `Alt+Shift+Down` marks the folder done and opens the next (BROWSE-003.14, honeycomb-301) |
 | 2026-12-09 | `/` searches from the grid and from *Folders*, with and without vi keys; `Esc` stops, then closes the search; the sheet lists `/` as *Search* (KEYS-001.14–.16) |
+| 2026-12-09 | `D` downloads the loupe's photo, the selection or the focused tile (DOWNLOAD-001.14, honeycomb-305) |

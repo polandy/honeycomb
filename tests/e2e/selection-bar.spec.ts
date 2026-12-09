@@ -89,7 +89,7 @@ test('puts the flags, Move and Delete first on a phone, the decisions below them
 
 	const first = await firstRow(bar)
 	expect(await centre(bar.getByRole('group', { name: 'Rating' }))).toBeGreaterThan(first + ROW_TOLERANCE_PX)
-	for (const name of [...DECISIONS, SERIES]) {
+	for (const name of [...DECISIONS, SERIES, 'Download']) {
 		expect(await centre(bar.getByRole('button', { name })), String(name)).toBeGreaterThan(first + ROW_TOLERANCE_PX)
 	}
 })

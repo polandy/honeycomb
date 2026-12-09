@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CullTagsApi } from '../cull/cull-tags.ts'
 import type { FlagApi } from '../cull/flags-api.ts'
+import type { DownloadApi } from '../download/download-flow.ts'
 import type { HashRunSeams } from '../hashes/hash-run.ts'
 import type { MeasureImage, SaveQualityValues } from '../hashes/quality-values.ts'
 import type { HashImage, SaveVisualHashes } from '../hashes/visual-hashes.ts'
@@ -13,7 +14,7 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, imageUrl, listMissingVisualHashes, listOrphanedSidecars, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes, trashOrphanedSidecars } from '../api/index.ts'
+import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, imageUrl, listMissingVisualHashes, listOrphanedSidecars, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, trashOrphanedSidecars } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
@@ -27,7 +28,7 @@ import { lookupXmpCache, saveXmpCache } from '../sidecars/xmp-cache-api.ts'
 /** The page's one pool of workers, which hashes and measures (SERIES-006.15). */
 const HASH_WORKERS = browserHashWorkers()
 
-/** The seams of the cull: images, hashes, flags, series, sidecars, tags, trash and move. */
+/** The seams of the cull: images, hashes, flags, series, sidecars, tags, trash, move and download. */
 export interface CullSeams {
 	warmPreviews?: WarmPreviews
 	/** The URL of a preview tier, which the grid, the loupe and the series compare load. */
@@ -46,6 +47,7 @@ export interface CullSeams {
 	trashPictures?: (pictures: readonly (readonly TrashRequestFile[])[], expect?: TrashExpectation | null) => Promise<TrashResponseFile[][]>
 	sidecars?: SidecarFlowApi
 	move?: MoveApi
+	download?: DownloadApi
 	tags?: CullTagsApi
 }
 
@@ -65,5 +67,6 @@ export const CULL_SEAMS = {
 	trashPictures: apiTrashPictures,
 	sidecars: () => ({ lookupSidecars, lookupEmbeddedXmp, saveSidecars, lookupXmpCache, saveXmpCache, now: browserNow }),
 	move: () => ({ probeTargets, movePictures }),
+	download: () => ({ check: checkDownload, start: startDownload }),
 	tags: () => ({ loadTagList }),
 }

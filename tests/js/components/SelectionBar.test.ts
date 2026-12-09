@@ -5,6 +5,7 @@ import type { CommonDecision } from '../../../src/logic/decision-change.ts'
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import DownloadButton from '../../../src/components/DownloadButton.vue'
 import SelectionBar from '../../../src/components/SelectionBar.vue'
 
 const MIXED: CommonDecision = { rating: undefined, colourLabel: undefined, flag: undefined, keepRaw: undefined, canKeepRaw: true }
@@ -15,7 +16,7 @@ describe('SelectionBar', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
 		const enabled = wrapper.findAll('button').filter((found) => found.attributes('disabled') === undefined).map((found) => found.text())
 
-		expect(enabled).toEqual(['Move…', 'Delete…'])
+		expect(enabled).toEqual(['Download', 'Move…', 'Delete…'])
 		expect(wrapper.find('.action-bar__note').exists()).toBe(true)
 	})
 	// spec: MOVE-004.41
@@ -41,5 +42,38 @@ describe('SelectionBar', () => {
 		expect(labels).not.toContain('Move…')
 		expect(labels).not.toContain('Delete…')
 		expect(labels.length).toBeGreaterThan(0)
+	})
+})
+
+describe('SelectionBar: Download', () => {
+	const OFFER = { selected: [], touched: [], inSeries: [], loose: [] }
+	const mountBar = (props: Record<string, unknown>) => mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: OFFER, ...props }, global: { stubs: { SeriesMenu: true } } })
+	const labels = (wrapper: ReturnType<typeof mountBar>) => wrapper.findAll('button').map((found) => found.text())
+
+	// spec: DOWNLOAD-001.12
+	it('comes before Move and Delete, and stays while the originals are protected', () => {
+		expect(labels(mountBar({})).filter((label) => ['Download', 'Move…', 'Delete…'].includes(label))).toEqual(['Download', 'Move…', 'Delete…'])
+		expect(labels(mountBar({ originalsProtected: true }))).toContain('Download')
+	})
+
+	// spec: DOWNLOAD-001.12
+	it('is disabled with nothing selected', () => {
+		const download = mountBar({ selected: 0 }).findAll('button').find((found) => found.text() === 'Download')
+
+		expect(download?.attributes('disabled')).toBeDefined()
+	})
+
+	// spec: DOWNLOAD-001.12
+	it('passes the chosen download on', async () => {
+		const wrapper = mountBar({})
+
+		wrapper.findComponent(DownloadButton).vm.$emit('download')
+
+		expect(wrapper.emitted('download')).toEqual([[]])
+	})
+
+	// spec: DOWNLOAD-001.15
+	it('shows the busy trigger while the download is prepared', () => {
+		expect(labels(mountBar({ downloadBusy: true }))).toContain('Preparing the download…')
 	})
 })

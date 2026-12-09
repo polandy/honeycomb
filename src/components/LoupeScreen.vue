@@ -17,7 +17,7 @@ import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
 const { shown, overResults } = loupe
 const search = folderTree?.search
@@ -89,6 +89,7 @@ defineExpose({ loupe: photoLoupe })
 		:settings="settings"
 		:preset="cull.preset.value"
 		:imageUrl="imageUrl"
+		:downloadBusy="downloading.busy.value"
 		:folderEnd="results !== null ? null : folderEnd"
 		:results="results"
 		@update:index="loupe.page"
@@ -101,6 +102,7 @@ defineExpose({ loupe: photoLoupe })
 		@toast="toast($event.message, $event.action)"
 		@allDecided="deleting.allDecided"
 		@move="moving.openShown([], () => 0)"
+		@download="downloading.downloadShown([], () => 0)"
 		@tag="tagEntry.open([listedPicture($event)])"
 		@compareSeries="compareSeries"
 		@pickRest="pickRest"

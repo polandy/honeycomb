@@ -8,9 +8,9 @@ import { ActionsStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
-function mountMenu(props: Partial<{ movable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null }> = {}) {
+function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null }> = {}) {
 	return mount(LoupeMoreMenu, {
-		props: { movable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
+		props: { movable: true, downloadable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
 		global: { stubs: { NcActions: ActionsStub } },
 	})
 }
@@ -22,14 +22,14 @@ describe('LoupeMoreMenu', () => {
 		const wrapper = mountMenu()
 
 		expect(wrapper.find('[data-actions]').attributes('data-actions')).toBe('More')
-		expect(entries(wrapper)).toEqual(['Move this photo', 'Filmstrip', 'Show flag buttons'])
+		expect(entries(wrapper)).toEqual(['Move this photo', 'Download this photo', 'Filmstrip', 'Show flag buttons'])
 	})
 
 	// spec: LOUPE-001.35
 	it('adds Fullscreen and Nextcloud navigation when the header folds them in, and emits their toggles', async () => {
 		const wrapper = mountMenu({ fullscreen: false, navigationShown: true })
 
-		expect(entries(wrapper)).toEqual(['Move this photo', 'Filmstrip', 'Show flag buttons', 'Fullscreen', 'Nextcloud navigation'])
+		expect(entries(wrapper)).toEqual(['Move this photo', 'Download this photo', 'Filmstrip', 'Show flag buttons', 'Fullscreen', 'Nextcloud navigation'])
 		const boxes = wrapper.findAll('input[type="checkbox"]')
 		await boxes[2]!.setValue(true)
 		await boxes[3]!.setValue(false)
@@ -39,7 +39,7 @@ describe('LoupeMoreMenu', () => {
 
 	// spec: LOUPE-001.31
 	it('leaves Move out where the source cannot move', () => {
-		expect(entries(mountMenu({ movable: false }))).toEqual(['Filmstrip', 'Show flag buttons'])
+		expect(entries(mountMenu({ movable: false }))).toEqual(['Download this photo', 'Filmstrip', 'Show flag buttons'])
 	})
 
 	// spec: LOUPE-001.31
@@ -55,12 +55,35 @@ describe('LoupeMoreMenu', () => {
 		const wrapper = mountMenu({ filmstripOpen: true, flagButtonsShown: false })
 		const [filmstrip, flags] = wrapper.findAll('input[type="checkbox"]')
 
-		await wrapper.find('button').trigger('click')
+		await wrapper.findAll('button')[0]!.trigger('click')
 		await filmstrip!.setValue(false)
 		await flags!.setValue(true)
 
 		expect(wrapper.emitted('move')).toHaveLength(1)
 		expect(wrapper.emitted('update:filmstripOpen')).toEqual([[false]])
 		expect(wrapper.emitted('update:flagButtonsShown')).toEqual([[true]])
+	})
+
+	// spec: DOWNLOAD-001.13
+	// spec: DOWNLOAD-001.16
+	it('asks to download the photo from its one entry, with no sidecar choice', async () => {
+		const wrapper = mountMenu()
+
+		await wrapper.findAll('button')[1]!.trigger('click')
+
+		expect(wrapper.emitted('download')).toEqual([[]])
+	})
+
+	// spec: DOWNLOAD-001.13
+	it('offers no download where the source has none', () => {
+		expect(entries(mountMenu({ downloadable: false }))).toEqual(['Move this photo', 'Filmstrip', 'Show flag buttons'])
+	})
+
+	// spec: DOWNLOAD-001.15
+	it('shows the download entry busy and disabled while a download is prepared', () => {
+		const wrapper = mountMenu({ downloadBusy: true })
+
+		expect(entries(wrapper)[1]).toBe('Preparing the download…')
+		expect(wrapper.findAll('button')[1]!.attributes('disabled')).toBe('')
 	})
 })

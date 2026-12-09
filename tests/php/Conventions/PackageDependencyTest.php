@@ -23,6 +23,7 @@ final class PackageDependencyTest extends TestCase {
 		'Immich' => ['Domain', 'AppInfo', 'Service\\Safety', 'Service\\Support'],
 		'Service\\App' => ['Domain', 'AppInfo'],
 		'Service\\Decision' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support'],
+		'Service\\Download' => ['Domain', 'Service\\Files'],
 		'Service\\Files' => ['Domain'],
 		'Service\\Folder' => ['Domain', 'Service\\Files', 'Service\\Listing', 'Service\\Stats', 'Service\\Support'],
 		'Service\\Hash' => ['Domain', 'Service\\Files', 'Service\\Support'],

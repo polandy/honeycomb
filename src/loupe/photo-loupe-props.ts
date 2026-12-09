@@ -51,6 +51,8 @@ export interface PhotoLoupeProps {
 	capabilities?: SourceCapabilities
 	/** The place against the source's own total, for a source that pages (IMMICH-002.9). */
 	counter?: LoupeCounter | null
+	/** Whether a download is being prepared, which disables its entries (DOWNLOAD-001.15). */
+	downloadBusy?: boolean
 	/** Whether the title row and filmstrip show the file kind; a source with its own badges turns it off (LOUPE-001.36). */
 	fileKinds?: boolean
 	decisionOf: (picture: Picture<SourceEntry>) => Decision
@@ -95,6 +97,7 @@ export type PhotoLoupeEmits = {
 	toast: [toast: Toast]
 	allDecided: []
 	move: []
+	download: []
 	updateSettings: [patch: Partial<Settings>]
 	tag: [picture: Picture<SourceEntry>]
 	/** Opens the compare on the series with the picture active (LOUPE-001.25). */
