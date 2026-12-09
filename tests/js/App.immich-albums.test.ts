@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { ImmichAlbumsApi } from '../../src/immich/immich-album-list.ts'
+import type { ImmichFoldersApi } from '../../src/immich/immich-folders.ts'
 import type { ImmichCullApi } from '../../src/immich/immich-picture-source.ts'
 import type { ImmichApi } from '../../src/immich/immich-source.ts'
 import type { AssetsRequest } from '../../src/logic/immich-paging.ts'
@@ -26,7 +26,7 @@ async function onImmich(viewState: Record<string, unknown> = {}) {
 	const asked: string[] = []
 	const requests: [string, AssetsRequest][] = []
 	const writes: ViewStatePatch[] = []
-	const immichAlbums: ImmichAlbumsApi = { albums: async (id) => (asked.push(id), { albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined) }
+	const immichAlbums: ImmichFoldersApi = { albums: async (id) => (asked.push(id), { albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined), done: async (_c, _a, assets) => ({ at: 0, assets }), reopen: async () => undefined, tally: async () => ({ done: 0, albums: 0 }) }
 	const immichCull: ImmichCullApi = { ...SILENT_IMMICH_CULL, assets: (id, request) => (requests.push([id, request]), new Promise(() => undefined)) }
 	const { wrapper } = mountApp({
 		immich,

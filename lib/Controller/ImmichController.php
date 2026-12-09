@@ -9,8 +9,8 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\Connections;
+use OCA\Honeycomb\Immich\ImmichAlbumDone;
 use OCA\Honeycomb\Immich\ImmichAlbums;
-use OCA\Honeycomb\Immich\ImmichCounts;
 use OCA\Honeycomb\Immich\ImmichImages;
 use OCA\Honeycomb\Immich\ImmichPictureSource;
 use OCA\Honeycomb\Immich\ImmichStatus;
@@ -44,7 +44,7 @@ final class ImmichController extends Controller {
 		private ImmichWriteCandidates $writeCandidates,
 		private ImmichWrite $write,
 		private ImmichAlbums $albums,
-		private ImmichCounts $counts,
+		private ImmichAlbumDone $albumDone,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -119,13 +119,44 @@ final class ImmichController extends Controller {
 		));
 	}
 
-	/** An album's assets, picked, rejected and undecided ones and its newest capture time (IMMICH-005.8). */
+	/** An album's assets, picked, rejected and undecided ones, its newest capture time and the user's Done status (IMMICH-005.8, IMMICH-005.15). */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums/{albumId}/summary')]
 	public function albumSummary(string $connectionId, string $albumId): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
-			$this->counts->summary($this->connections->find($user->getUID(), $connectionId), $albumId),
+			$this->albumDone->summary($this->connections->find($user->getUID(), $connectionId), $albumId),
+		));
+	}
+
+	/** Marks the album done for the user, with the assets it holds now or the `assets` they saw; Immich is not written (IMMICH-005.12). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/immich/{connectionId}/albums/{albumId}/done')]
+	public function albumDone(string $connectionId, string $albumId, mixed $assets = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
+			$this->albumDone->mark($this->connections->find($user->getUID(), $connectionId), $albumId, $assets),
+		));
+	}
+
+	/** Reopens the album: removes the user's Done status (IMMICH-005.14). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/immich/{connectionId}/albums/{albumId}/done')]
+	public function albumReopen(string $connectionId, string $albumId): Response {
+		return $this->api->forUser(function (IUser $user) use ($connectionId, $albumId): Response {
+			$this->albumDone->reopen($this->connections->find($user->getUID(), $connectionId), $albumId);
+			return new Response(Http::STATUS_NO_CONTENT);
+		});
+	}
+
+	/** How many albums the connection holds and how many the user marked done (IMMICH-005.19). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/immich/{connectionId}/albums/done')]
+	public function albumsDone(string $connectionId): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(
+			$this->albumDone->tally($this->connections->find($user->getUID(), $connectionId)),
 		));
 	}
 

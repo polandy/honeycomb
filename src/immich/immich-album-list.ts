@@ -14,14 +14,15 @@ export interface ImmichAlbumsApi {
 }
 
 /** The albums of the opened connection in the source list, paged, each counted one after another (IMMICH-005.4 to .11). */
-export function useImmichAlbums(api: ImmichAlbumsApi) {
+export function useImmichAlbums(api: ImmichAlbumsApi, options: { eager?: boolean } = {}) {
+	const eager = options.eager ?? true
 	const list = ref<AlbumList>(EMPTY_ALBUMS)
 	const summaries = ref<Record<string, AlbumSummary | 'failed'>>({})
 	let connectionId: string | null = null
 	/** Bumped on every show and close, so a late answer of a connection left meanwhile is dropped. */
 	let generation = 0
 	let queue: string[] = []
-	let counting = false
+	let counting: string | null = null
 
 	/** Asks the page after the albums shown. */
 	function ask() {
@@ -37,8 +38,10 @@ export function useImmichAlbums(api: ImmichAlbumsApi) {
 				return
 			}
 			list.value = albumsArrived(list.value, page)
-			queue.push(...page.albums.map((album) => album.albumId))
-			count()
+			if (eager) {
+				queue.push(...page.albums.map((album) => album.albumId))
+				count()
+			}
 		}, (error: unknown) => {
 			if (asked === generation) {
 				list.value = albumsFailed(list.value, immichAlbumsFailure(error))
@@ -49,24 +52,53 @@ export function useImmichAlbums(api: ImmichAlbumsApi) {
 	/** Counts the next album in the queue unless one is being counted. */
 	function count() {
 		const albumId = queue.shift()
-		if (counting || connectionId === null || albumId === undefined) {
+		if (counting !== null || connectionId === null || albumId === undefined) {
 			if (albumId !== undefined) {
 				queue.unshift(albumId)
 			}
 			return
 		}
-		counting = true
+		counting = albumId
 		const asked = generation
 		const done = (summary: AlbumSummary | 'failed') => {
 			if (asked !== generation) {
 				return
 			}
 			summaries.value = { ...summaries.value, [albumId]: summary }
-			counting = false
+			counting = null
 			count()
 		}
 		api.summary(connectionId, albumId).then(done, () => done('failed'))
 			.catch((error: unknown) => logger.error('Could not count an Immich album.', { error }))
+	}
+
+	/** Counts the album once when it came into view and was not counted yet. */
+	function request(albumId: string) {
+		if (albumId in summaries.value || albumId === counting || queue.includes(albumId)) {
+			return
+		}
+		queue.push(albumId)
+		count()
+	}
+
+	/** Counts the album again; the numbers shown stay while it counts, a failed one shows counting. */
+	function recount(albumId: string) {
+		if (summaries.value[albumId] === 'failed') {
+			const { [albumId]: _failed, ...rest } = summaries.value
+			summaries.value = rest
+		}
+		if (albumId !== counting && !queue.includes(albumId)) {
+			queue.push(albumId)
+			count()
+		}
+	}
+
+	/** Changes the numbers shown of a counted album, without asking Immich. */
+	function patch(albumId: string, change: Partial<AlbumSummary>) {
+		const shown = summaries.value[albumId]
+		if (shown !== undefined && shown !== 'failed') {
+			summaries.value = { ...summaries.value, [albumId]: { ...shown, ...change } }
+		}
 	}
 
 	/** Starts over with nothing shown. */
@@ -76,7 +108,7 @@ export function useImmichAlbums(api: ImmichAlbumsApi) {
 		list.value = EMPTY_ALBUMS
 		summaries.value = {}
 		queue = []
-		counting = false
+		counting = null
 	}
 
 	/** Shows the albums of a connection; the one already shown stays. */
@@ -107,7 +139,7 @@ export function useImmichAlbums(api: ImmichAlbumsApi) {
 		reset(null)
 	}
 
-	return { list, summaries, show, more, retry, close }
+	return { list, summaries, show, more, retry, close, request, recount, patch }
 }
 
 /** The album list of the opened connection, as the navigation shows it. */

@@ -5,9 +5,11 @@
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
 import type { FoldersHome } from '../folders/folders-home.ts'
+import type { ImmichFolders } from '../immich/immich-folders.ts'
 import type { LibraryRejectsFlow } from '../trash/library-rejects-flow.ts'
 
 import FoldersScreen from './FoldersScreen.vue'
+import ImmichFolderRoots from './ImmichFolderRoots.vue'
 import LibrarySetup from './LibrarySetup.vue'
 
 const props = defineProps<{
@@ -17,6 +19,11 @@ const props = defineProps<{
 	listFolders: (path: string) => Promise<Folder[]>
 	/** Whether an admin protects the originals, which hides *Move folder…* (MOVE-004.31). */
 	originalsProtected?: boolean
+	/** The albums of the Immich connections as rows below the folders; none hides them (IMMICH-005.6). */
+	immich?: { readonly folders: ImmichFolders, readonly connections: readonly { readonly id: string, readonly label: string, readonly total: number | null }[] } | null
+}>()
+const emit = defineEmits<{
+	cullAlbum: [connectionId: string, albumId: string | null]
 }>()
 </script>
 
@@ -39,6 +46,7 @@ const props = defineProps<{
 			:originalsProtected="props.originalsProtected"
 			:last="props.home.last.value"
 			:rejects="props.rejects ?? null"
+			:albumsDone="props.immich?.folders.tally.value ?? null"
 			@cull="props.home.cull"
 			@markDone="props.home.markDone"
 			@reopen="props.home.reopen"
@@ -49,7 +57,13 @@ const props = defineProps<{
 			@browse="props.home.browse"
 			@continue="props.home.continueLast"
 			@update:includeSubfolders="props.home.setIncludeSubfolders"
-			@update:hideDone="props.home.setHideDone" />
+			@update:hideDone="props.home.setHideDone">
+			<ImmichFolderRoots
+				v-if="props.immich"
+				:connections="props.immich.connections"
+				:folders="props.immich.folders"
+				@cull="(connectionId, albumId) => emit('cullAlbum', connectionId, albumId)" />
+		</FoldersScreen>
 	</div>
 </template>
 

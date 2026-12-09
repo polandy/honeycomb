@@ -22,6 +22,7 @@ final class ImmichConnectionSweep {
 		private ImmichConnectionFingerprints $fingerprints,
 		private ImmichVanishedAssets $vanished,
 		private ImmichRetiredStore $retired,
+		private AlbumDoneStore $albumDone,
 		private ImmichConnectionRows $rows,
 		private ITimeFactory $time,
 	) {
@@ -45,6 +46,7 @@ final class ImmichConnectionSweep {
 			}
 		}
 		$this->positions->keepOnly($kept);
+		$this->albumDone->keepOnly($kept);
 		$removed = $this->store->keepOnly($kept);
 		foreach ($expired as $record) {
 			$this->retired->remove($record->userId, $record->connectionId);

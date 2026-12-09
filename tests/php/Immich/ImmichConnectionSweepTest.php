@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Immich;
 
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Immich\AlbumDone;
 use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\Connections;
@@ -38,6 +39,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 	private FakeImmichPositionStore $positions;
 	private FakeImmichLibrary $library;
 	private FakeImmichRetiredStore $retired;
+	private FakeAlbumDoneStore $albumDone;
 	private string $configured = self::PATH;
 	private string $account = 'account-1';
 	private int $now = 1_796_000_000;
@@ -62,6 +64,9 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->decide('alice', 'handed-over');
 		$this->positions = new FakeImmichPositionStore();
 		$this->retired = new FakeImmichRetiredStore();
+		$this->albumDone = new FakeAlbumDoneStore();
+		$this->albumDone->put('alice', 'alice-phone', 'iceland', new AlbumDone(1, 2));
+		$this->albumDone->put('alice', 'alice-removed', 'iceland', new AlbumDone(1, 2));
 		foreach (['alice-phone', 'alice-removed', 'handed-over'] as $connectionId) {
 			$this->positions->save('alice', new ImmichPosition($connectionId, self::ASSET, 1_795_000_000, 1, 2, 1_795_000_000));
 		}
@@ -75,6 +80,26 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->assertSame(2, $this->sweep()->sweep());
 
 		$this->assertSame(['alice-phone/' . self::ASSET], array_keys($this->store->rows));
+	}
+
+	// spec: IMMICH-005.45
+	public function testTheAlbumStatusesOfAConnectionGoneFromTheFileGoWithItsRowsAfterTheGracePeriod(): void {
+		$this->sweep()->sweep();
+		$this->assertCount(2, $this->albumDone->rows);
+		$this->now += ImmichConnectionSweep::RETIRED_GRACE_SECONDS;
+
+		$this->sweep()->sweep();
+
+		$this->assertSame(['alice/alice-phone/iceland'], array_keys($this->albumDone->rows));
+	}
+
+	// spec: IMMICH-005.45
+	public function testNoAlbumStatusIsDroppedWhileTheFileIsBroken(): void {
+		$this->files->files[self::PATH] = '{broken';
+
+		$this->sweep()->sweep();
+
+		$this->assertCount(2, $this->albumDone->rows);
 	}
 
 	// spec: IMMICH-003.18
@@ -287,6 +312,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 			new ImmichConnectionFingerprints($config, $client),
 			new ImmichVanishedAssets($client, new ImmichSearchFilter(), $this->store, $time, new FakeLogger()),
 			$this->retired,
+			$this->albumDone,
 			new FakeImmichConnectionRows($this->store, $this->positions),
 			$time,
 		);

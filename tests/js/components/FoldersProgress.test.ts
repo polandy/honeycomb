@@ -30,4 +30,20 @@ describe('FoldersProgress', () => {
 		expect(untitled.find('.folders-progress__head').exists()).toBe(false)
 		expect(untitled.find('.folders-progress__headline').text()).toBe('100 of 200 photos open, 1 of 2 folders done')
 	})
+
+	// spec: IMMICH-005.19
+	it('shows the Immich albums done as a line of its own, outside the folder share', () => {
+		const wrapper = mount(FoldersProgress, { props: { root: null, roots: 1, progress: PROGRESS.total, perRoot: [], albumsDone: { done: 4, albums: 12 } } })
+
+		expect(wrapper.find('.folders-progress__albums').text()).toContain('Immich albums done')
+		expect(wrapper.find('.folders-progress__albums').text()).toContain('4 of 12')
+		expect(wrapper.find('.folders-progress__bar').attributes('aria-valuenow')).toBe(String(PROGRESS.total.donePhotos))
+	})
+
+	// spec: IMMICH-005.19
+	it('shows no albums line without a tally', () => {
+		const wrapper = mount(FoldersProgress, { props: { root: null, roots: 1, progress: PROGRESS.total, perRoot: [], albumsDone: null } })
+
+		expect(wrapper.find('.folders-progress__albums').exists()).toBe(false)
+	})
 })

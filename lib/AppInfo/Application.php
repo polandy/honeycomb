@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\AppInfo;
 
+use OCA\Honeycomb\Db\AlbumDoneMapper;
 use OCA\Honeycomb\Db\AppDataMapper;
 use OCA\Honeycomb\Db\AppRemovalMapper;
 use OCA\Honeycomb\Db\AtomicFileRowCarryOver;
@@ -48,6 +49,7 @@ use OCA\Honeycomb\Domain\Store\TagStore;
 use OCA\Honeycomb\Domain\Store\TrashBinItems;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\Store\XmpCacheStore;
+use OCA\Honeycomb\Immich\AlbumDoneStore;
 use OCA\Honeycomb\Immich\ImmichConnectionRows;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ImmichPositionStore;
@@ -114,6 +116,7 @@ final class Application extends App implements IBootstrap {
 		$context->registerServiceAlias(ImmichDecisionStore::class, ImmichDecisionMapper::class);
 		$context->registerServiceAlias(ImmichPositionStore::class, ImmichPositionMapper::class);
 		$context->registerServiceAlias(ImmichRetiredStore::class, ImmichRetiredMapper::class);
+		$context->registerServiceAlias(AlbumDoneStore::class, AlbumDoneMapper::class);
 		$context->registerServiceAlias(ImmichConnectionRows::class, ImmichConnectionRowsMapper::class);
 		$context->registerEventListener(UserDeletedEvent::class, ForgetDeletedUser::class);
 		$context->registerEventListener(NodeWrittenEvent::class, RenderWrittenPhotos::class);
