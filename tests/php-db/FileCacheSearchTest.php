@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\DbTests;
 
 use OCA\Honeycomb\Db\FileCacheSearch;
 use OCA\Honeycomb\Db\FileCacheTree;
+use OCA\Honeycomb\Db\FlagMapper;
 use OCA\Honeycomb\Domain\SearchFolder;
 use OCA\Honeycomb\Domain\SearchRow;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -73,7 +74,7 @@ final class FileCacheSearchTest extends DbTestCase {
 
 	private function service(): SearchService {
 		$settings = new SettingsService(Server::get(IUserConfig::class));
-		return new SearchService(new UserFolderResolver(Server::get(IRootFolder::class)), $this->store(), new SearchCursors(Server::get(ICrypto::class)), new SearchScope($settings), $settings);
+		return new SearchService(new UserFolderResolver(Server::get(IRootFolder::class)), $this->store(), new SearchCursors(Server::get(ICrypto::class)), new SearchScope($settings), $settings, new FlagMapper($this->db));
 	}
 
 	/**

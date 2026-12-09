@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain;
 
-/** A folder the search walks: its file cache id and path below the user's files, or why it cannot be read (SEARCH-004). */
+use OCP\Constants;
+
+/** A folder the search walks: its file cache id, path below the user's files and the user's permissions on it, or why it cannot be read (SEARCH-004). */
 final readonly class SearchFolder {
 	public const string UNAVAILABLE = 'unavailable';
 	public const string NOT_READABLE = 'not-readable';
@@ -17,6 +19,7 @@ final readonly class SearchFolder {
 		public int $id,
 		public string $path,
 		public ?string $unreadable = null,
+		public int $permissions = Constants::PERMISSION_ALL,
 	) {
 	}
 }

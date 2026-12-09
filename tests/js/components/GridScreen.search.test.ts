@@ -1,22 +1,30 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { SearchPage } from '../../../src/api/search.ts'
+
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import GridScreen from '../../../src/components/GridScreen.vue'
+import GridToolbar from '../../../src/components/GridToolbar.vue'
+import SelectionBar from '../../../src/components/SelectionBar.vue'
 import { buildHierarchy } from '../../../src/logic/folder-hierarchy.ts'
 import { useSearch } from '../../../src/search/search-flow.ts'
 import { gridStub } from '../app-cull.ts'
 import { fakeCullContext, mountInCullContext } from '../cull-context-fake.ts'
 import { row } from '../logic/folder-fixtures.ts'
+import { listingEntry } from '../logic/listing-entries.ts'
 
 const TREE = buildHierarchy(['/Photos'], [row({ fileId: 1, path: '/Photos/Day 1', photos: 2 }), row({ fileId: 2, path: '/Photos/Day 2', photos: 1 })])
 const BEFORE = { anchor: 1, offset: 40, focused: 2 }
 const RESULTS = { anchor: 11, offset: 0, focused: 12 }
 
-/** The grid screen with a search over TREE whose pages never answer, its grid stubbed at BEFORE. */
-async function mountWithSearch() {
+/** One page that finds IMG_1 in Day 1 and IMG_2 in Day 2. */
+const FOUND: SearchPage = { matches: [1, 2].map((day) => ({ root: '/Photos', folder: `/Photos/Day ${day}`, name: `IMG_${day}`, permissions: 31, files: [listingEntry(30 + day, `/Photos/Day ${day}/IMG_${day}.JPG`)] })), scanned: 2, folder: '/Photos/Day 2', nextCursor: null, unreadable: [] }
+
+/** The grid screen with a search over TREE whose pages never answer, or answer `page`, its grid stubbed at BEFORE. */
+async function mountWithSearch(page?: SearchPage) {
 	const fake = await fakeCullContext()
 	const search = useSearch({
 		tree: () => TREE,
@@ -27,22 +35,48 @@ async function mountWithSearch() {
 		announce: () => undefined,
 		now: () => 0,
 		schedule: () => () => undefined,
-		fetchPage: () => new Promise(() => undefined),
+		fetchPage: () => (page === undefined ? new Promise(() => undefined) : Promise.resolve(page)),
 	})
 	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined, search }
 	const grid = gridStub()
 	grid.calls.place = BEFORE
-	mountInCullContext(GridScreen, { ...fake.context, folderTree }, { PhotoGrid: grid.component, GridToolbar: true, FilterBar: true, GridNotices: true, SelectionBar: true, CullEmptyState: true })
+	const wrapper = mountInCullContext(GridScreen, { ...fake.context, folderTree }, { PhotoGrid: grid.component, GridToolbar: true, FilterBar: true, GridNotices: true, SelectionBar: true, CullEmptyState: true })
 	/** Types the text and presses Enter. */
 	const run = async (text: string) => {
 		search.setText(text)
 		search.submit()
 		await flushPromises()
 	}
-	return { search, grid: grid.calls, run }
+	return { search, grid: grid.calls, run, wrapper }
 }
 
 describe('GridScreen with a search', () => {
+	// spec: SEARCH-005.6, SEARCH-005.7
+	it('turns the toolbar\'s file actions off with the reason while the results show, and on again in the folder', async () => {
+		const { search, run, wrapper } = await mountWithSearch(FOUND)
+		await run('img')
+		const filesOff = () => wrapper.findComponent(GridToolbar).props('tasks').filesOff
+
+		expect(filesOff()).toBe('Open the folder to delete or move. Search results only take decisions.')
+
+		search.showInFolder(search.pictures.value[0]!)
+		await flushPromises()
+
+		expect(filesOff()).toBeNull()
+	})
+
+	// spec: GRID-003.21
+	it('selects among the results with a selection bar that offers no move or delete', async () => {
+		const { search, run, wrapper } = await mountWithSearch(FOUND)
+		await run('img')
+
+		search.selection.selectAll()
+		await flushPromises()
+
+		expect(wrapper.findComponent(GridToolbar).props('selection')).toEqual({ selecting: true, selected: 2 })
+		expect(wrapper.findComponent(SelectionBar).props()).toMatchObject({ selected: 2, originalsProtected: true })
+	})
+
 	// spec: SEARCH-003.11
 	it('gives the grid its place from before the search back when the search closes', async () => {
 		const { search, grid, run } = await mountWithSearch()

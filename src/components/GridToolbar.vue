@@ -200,7 +200,7 @@ const setName = computed(() => {
 				variant="tertiary"
 				:ariaLabel="props.tasks.rejected > 0 ? t('honeycomb', 'Review rejects: {count}', { count: formatNumber(props.tasks.rejected) }) : t('honeycomb', 'Review rejects')"
 				v-bind="tip(t('honeycomb', 'Review rejects'), keyCap('review-rejects'))"
-				:disabled="props.tasks.rejected === 0"
+				:disabled="props.tasks.rejected === 0 || props.tasks.filesOff !== null"
 				@click="emit('reviewRejects')">
 				<template #icon>
 					<AppIcon name="review" />
@@ -208,6 +208,7 @@ const setName = computed(() => {
 				<span v-if="props.tasks.rejected > 0" class="grid-toolbar__badge" aria-hidden="true">{{ formatNumber(props.tasks.rejected) }}</span>
 			</NcButton>
 			<NcButton
+				v-if="props.tasks.filesOff === null"
 				class="grid-toolbar__wide"
 				variant="tertiary"
 				:ariaLabel="compareSeriesLabel(props.tasks.series)"
@@ -245,6 +246,7 @@ const setName = computed(() => {
 					:series="props.tasks.series"
 					:reducible="props.tasks.reducible"
 					:originalsProtected="props.tasks.originalsProtected"
+					:filesOff="props.tasks.filesOff"
 					:pageView="props.view.pageView"
 					:doneState="props.done?.state ?? null"
 					@update:tileSize="emit('update:tileSize', $event)"

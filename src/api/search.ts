@@ -18,6 +18,11 @@ interface FoundFile {
 	readonly size: number
 	readonly mtime: number
 	readonly etag: string
+	/** Its flag row, null without one (SEARCH-004.14). */
+	readonly flag?: ListingEntry['flag']
+	readonly keepRaw?: boolean | null
+	readonly flagUpdated?: number | null
+	readonly sidecarEtag?: string | null
 }
 
 /** A photo whose base name matches, with its files (SEARCH-004). */
@@ -25,6 +30,8 @@ export interface SearchMatch {
 	readonly root: string
 	/** The user path of the folder holding it. */
 	readonly folder: string
+	/** The user's permissions on that folder, which gate a decision on it (SEARCH-004.14). */
+	readonly permissions: number
 	readonly name: string
 	readonly files: readonly ListingEntry[]
 }
@@ -72,7 +79,7 @@ export async function searchPage(request: SearchPageRequest, signal: AbortSignal
 	return { matches, scanned: data.scanned, folder: data.folder, nextCursor: data.nextCursor, unreadable }
 }
 
-/** The found file as a listing entry in `folder`; the search reads no EXIF, flag or hash, so they are unknown. */
-function listingOf(folder: string, { fileId, name, mime, size, mtime, etag }: FoundFile): ListingEntry {
-	return { fileId, path: joinPath(folder, name), mime, size, mtime, etag, captureTime: null, orientation: null, width: null, height: null, camera: null, visualHash: null, quality: null, exposure: null, flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null }
+/** The found file as a listing entry in `folder` with its flag row; the search reads no EXIF or hash, so they are unknown. */
+function listingOf(folder: string, { fileId, name, mime, size, mtime, etag, flag, keepRaw, flagUpdated, sidecarEtag }: FoundFile): ListingEntry {
+	return { fileId, path: joinPath(folder, name), mime, size, mtime, etag, captureTime: null, orientation: null, width: null, height: null, camera: null, visualHash: null, quality: null, exposure: null, flag: flag ?? null, keepRaw: keepRaw ?? null, flagUpdated: flagUpdated ?? null, sidecarEtag: sidecarEtag ?? null }
 }

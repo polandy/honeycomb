@@ -14,6 +14,7 @@ use OCA\Honeycomb\Domain\SearchMatches;
 use OCA\Honeycomb\Domain\SearchPosition;
 use OCA\Honeycomb\Domain\SearchQuery;
 use OCA\Honeycomb\Domain\SearchRow;
+use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\SearchRows;
 use OCA\Honeycomb\Domain\TreeOrder;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
@@ -40,6 +41,7 @@ final class SearchService {
 		private SearchCursors $cursors,
 		private SearchScope $scope,
 		private SettingsService $settings,
+		private FlagStore $flags,
 	) {
 	}
 
@@ -72,12 +74,22 @@ final class SearchService {
 				if ($next === null && $index + 1 < count($scope)) {
 					$next = new SearchPosition($index + 1);
 				}
-				return $page->answer($next === null ? null : $this->cursors->issue($next, $fingerprint));
+				return $this->answer($page, $next === null ? null : $this->cursors->issue($next, $fingerprint));
 			}
-			return $page->answer(null);
+			return $this->answer($page, null);
 		} catch (DbException $e) {
 			throw new GenericFileException('The file cache could not be read', 0, $e);
 		}
+	}
+
+	/**
+	 * `$page` with the flag rows of its files.
+	 * @return SearchAnswer
+	 * @throws DbException
+	 */
+	private function answer(SearchPage $page, ?string $nextCursor): array {
+		$ids = $page->fileIds();
+		return $page->answer($nextCursor, $ids === [] ? [] : $this->flags->find($ids));
 	}
 
 	/** The start folder at the user path `$path`, or null when a library root of the whole run has gone or cannot be read, which the page names. */
