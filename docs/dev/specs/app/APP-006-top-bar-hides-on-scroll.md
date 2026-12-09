@@ -14,8 +14,8 @@ slides away while the user scrolls down through the photos and comes back as soo
 
 *Top bar* means the grid toolbar of the cull page (the rows with the folder, the view switch, the
 filters and the search field). Nextcloud's own header is not touched, and neither is the *Folders*
-screen, whose title row scrolls away with its list, or the Immich grid's own toolbar. The decision is a
-pure function of the scroll position (`src/logic/bar-visibility.ts`); the grid only feeds it
+screen, whose title row scrolls away with its list, or the Immich grid's own toolbar. The
+decision is a pure function of the scroll position (`src/logic/bar-visibility.ts`); the grid only feeds it
 positions and the bar toggles a class with a short slide. The bar's row folds away with it, so
 the grid gains the room.
 
