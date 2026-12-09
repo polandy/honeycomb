@@ -11,7 +11,7 @@ import AppIcon from './AppIcon.vue'
 import FolderCover from './FolderCover.vue'
 import FolderSize from './FolderSize.vue'
 import { imageUrl } from '../api/index.ts'
-import { foldersText, newText, photosText, splitText, subtreeStateText, undecidedText } from '../folders/folders-text.ts'
+import { foldersText, markAllDoneTip, newText, photosText, splitText, subtreeStateText, undecidedText } from '../folders/folders-text.ts'
 import { scopeSums, subtreePreviews, subtreeState } from '../logic/folder-hierarchy.ts'
 import { percent } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -33,8 +33,8 @@ const state = computed(() => subtreeState(sums.value))
 const cullable = computed(() => state.value === 'open')
 const cullableNew = computed(() => sums.value.fresh > 0)
 const previews = computed(() => subtreePreviews(props.node, props.includeSubfolders))
-/** Complete as shown and in the whole subtree, so *Mark all done* marks what the row shows (FOLDERS-009.10). */
-const markable = computed(() => state.value === 'complete' && subtreeState(scopeSums(props.node, true)) === 'complete')
+/** Complete as shown and in the whole subtree, or open with the whole subtree shown, so *Mark all done* marks what the row shows (FOLDERS-009.10, .29). */
+const markable = computed(() => (state.value === 'complete' && subtreeState(scopeSums(props.node, true)) === 'complete') || (cullable.value && props.includeSubfolders))
 const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums.value.undecided], ['rejected', sums.value.rejected]] as const)
 	.map(([kind, count]) => ({ kind, width: `${percent(count, sums.value.photos)}%` })))
 </script>
@@ -76,6 +76,15 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 		</div>
 		<div class="folder-row__actions">
 			<NcButton
+				v-if="markable"
+				class="folder-row__mark-all"
+				:variant="cullable ? 'tertiary' : 'secondary'"
+				:aria-label="t('honeycomb', 'Mark all done: {name}', { name: props.label }, undefined, PLAIN_TEXT)"
+				:aria-description="cullable ? markAllDoneTip(sums.undecided) : undefined"
+				@click="emit('markAllDone')">
+				{{ t('honeycomb', 'Mark all done') }}
+			</NcButton>
+			<NcButton
 				v-if="cullable"
 				class="folder-row__cull"
 				variant="secondary"
@@ -90,14 +99,6 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 				:aria-label="t('honeycomb', 'Cull new in {name}', { name: props.label }, undefined, PLAIN_TEXT)"
 				@click="emit('cullNew')">
 				{{ t('honeycomb', 'Cull new') }}
-			</NcButton>
-			<NcButton
-				v-if="markable"
-				class="folder-row__mark-all"
-				variant="secondary"
-				:aria-label="t('honeycomb', 'Mark all done: {name}', { name: props.label }, undefined, PLAIN_TEXT)"
-				@click="emit('markAllDone')">
-				{{ t('honeycomb', 'Mark all done') }}
 			</NcButton>
 			<NcButton
 				variant="tertiary"
