@@ -867,7 +867,7 @@ function renderMenu(){
    <button data-m="x" ${off?'disabled':''}>Move…</button>
    <button data-m="x" ${off?'disabled':''}>Remove RAWs…</button>
    ${P?'<div class="why">Deleting and moving is turned off by the administrator.</div>':res?'<div class="why">Open the folder to delete or move. Search results only take decisions.</div>':''}
-   <button data-m="x">Write picks/rejects to XMP</button>
+   ${res?'':'<button data-m="x">Write picks/rejects to XMP</button>'}
    ${res?'':'<button data-m="x">Compare series</button>'}`;
   m.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
     S.menu=false;
