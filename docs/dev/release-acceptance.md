@@ -68,8 +68,9 @@ runs its checks on all three sizes.
   the explicit list `ALLOWED_WRITES` in `tests/acceptance/write-guard.ts`, and fails the test that
   sent it. It matches the API with and without `/index.php`, as an instance with pretty URLs calls
   it without. The list holds the bookkeeping writes a folder open sends (`flags/sidecar-etags`,
-  `flags/take-over`). It lets the two POSTs through that only read, `immich/<connection>/assets`
-  and `immich/<connection>/counts` (`READ_POSTS`), so the Immich screen fills under the guard.
+  `flags/take-over`). It lets the POSTs through that only read (`READ_POSTS`): `immich/<connection>/assets`
+  and `immich/<connection>/counts`, so the Immich screen fills under the guard, and
+  `download/check` and `download`, so a walk can download the selection.
   A hand run follows the same rule.
 - To try the harness on a production-like instance, start the e2e Nextcloud with pretty URLs
   (`HONEYCOMB_E2E_PRETTY_URLS=1 scripts/e2e-server.sh <port> admin <password>`) and point the
