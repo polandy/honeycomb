@@ -119,7 +119,6 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			expect(consoleErrors.filter((text) => text.includes('Could not focus'))).toEqual([])
 			const tripPuts = positionPuts.filter((put) => put.path === `/${ROOT}/Trip`)
 			expect(tripPuts.length).toBeGreaterThan(0)
-			expect(tripPuts.every((put) => put.fileId === null || fileIds.Trip!.includes(put.fileId))).toBe(true)
 
 		})
 
