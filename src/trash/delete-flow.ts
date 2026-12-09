@@ -4,10 +4,11 @@ import type { Ref } from 'vue'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { DecisionFlow, SkippedPicture } from '../logic/fresh-check.ts'
-import type { ListingEntry } from '../logic/listing.ts'
+import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ChunkLimits, SendProgress } from '../logic/request-chunks.ts'
+import type { TrashMark } from '../logic/trash-mark.ts'
 import type { TrashBatch, TrashExpectation, TrashReport, TrashRequestFile, TrashResponseFile, UnkeptFile } from '../logic/trash-report.ts'
 import type { FreshCheckResult } from '../shared/fresh-check-run.ts'
 import type { Jobs } from '../shared/jobs.ts'
@@ -16,6 +17,7 @@ import type { ToastAction } from '../shared/toast.ts'
 import { computed, ref, shallowRef, toRaw } from 'vue'
 import { TrashBinOffError } from '../api/index.ts'
 import { rejectedPictures } from '../logic/delete-summary.ts'
+import { memberIds } from '../logic/pairing.ts'
 import { rawBatch, rawRemoval } from '../logic/raw-removal.ts'
 import { sendInChunks, stoppedResults, TRASH_CHUNK_LIMITS } from '../logic/request-chunks.ts'
 import { decisionChanges, followReplaced, mergeReports, permanentBatch, retryBatch, TRASH_STOPS, trashReport, trashRequest, unkeptFiles, wholePictures } from '../logic/trash-report.ts'
@@ -94,7 +96,9 @@ export interface DeleteFlowContext {
 	/** Runs the timer of the stall note; the browser's by default. */
 	readonly schedule?: Schedule | undefined
 	/** The background jobs a running delete joins on *Run in background* (DELETE-002.43). */
-	readonly jobs?: Jobs | undefined
+	readonly jobs?: Pick<Jobs, 'register'> | undefined
+	/** *queued* or *moving* for a picture the background delete holds (DELETE-005.26). */
+	readonly queueMarkOf?: (fileIds: readonly number[]) => TrashMark | null
 	/** Opens Nextcloud's trash bin, which the end toast offers. */
 	readonly openTrashBin: () => void
 }
@@ -308,7 +312,7 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		stalled: runs.stalled,
 		/** Whether the run view shows. */
 		visible: runs.visible,
-		markOf: runs.markOf,
+		markOf: (picture: Picture<SourceEntry>) => runs.markOf(picture) ?? context.queueMarkOf?.(memberIds(picture)) ?? null,
 		stop: runs.requestStop,
 		keepWorking: runs.keepWorking,
 		showRun: runs.showRun,

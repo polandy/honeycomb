@@ -92,7 +92,6 @@ const emit = defineEmits<{
 	connectionDetails: []
 	/** Opens a page shown inside the app. */
 	openPage: [page: Page]
-	openJob: [kind: JobKind]
 }>()
 
 const isMobile = useIsMobile()
@@ -117,13 +116,8 @@ function choose(event: Event) {
 /** The page of a job that has one; a move has none. */
 const JOB_PAGES: Readonly<Partial<Record<JobKind, Page>>> = { similarity: 'similarity', 'orphaned-sidecars': 'orphaned-sidecars' }
 
-/** Opens the page of a job; the trash run has none, so its dialog opens through the app. */
+/** Opens the page of a job; a job without one shows its own view through the job list. */
 function openJob(kind: JobKind) {
-	if (kind === 'trash') {
-		closeOnNarrowScreen()
-		emit('openJob', kind)
-		return
-	}
 	const page = JOB_PAGES[kind]
 	if (page !== undefined) {
 		closeOnNarrowScreen()

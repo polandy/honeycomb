@@ -336,3 +336,33 @@
 	font-size: 12px;
 	font-weight: 600;
 }
+
+/* A photo the background delete holds is dimmed with a centred clock badge, clear of the corner marks; the one on its way is dashed (DELETE-005.26). */
+.photo-tile--queued .photo-tile__image {
+	filter: saturate(0.25) brightness(0.8);
+}
+
+.photo-tile--moving {
+	outline: 3px dashed var(--color-primary-element);
+	outline-offset: -3px;
+}
+
+.photo-tile__queue {
+	position: absolute;
+	inset: 50% auto auto 50%;
+	transform: translate(-50%, -50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 6px;
+	border-radius: var(--border-radius-pill);
+	background: rgb(0 0 0 / 72%);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.photo-tile__queue .app-icon {
+	width: 14px;
+	height: 14px;
+}
