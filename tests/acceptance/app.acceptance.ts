@@ -193,7 +193,9 @@ async function openNavigation(page: Page) {
 async function revealBar(page: Page): Promise<void> {
 	const bar = page.locator('.grid-screen__bar')
 	if (await bar.evaluate((element, hidden) => element.classList.contains(hidden), BAR_HIDDEN_CLASS)) {
-		await page.locator('.photo-grid__scroller').evaluate((element, step) => { element.scrollTop -= step }, BAR_REVEAL_STEP_PX)
+		await page.locator('.photo-grid__scroller').evaluate((element, step) => {
+			element.scrollTop -= step
+		}, BAR_REVEAL_STEP_PX)
 		await expect(bar).not.toHaveClass(BAR_HIDDEN)
 	}
 }
@@ -238,7 +240,9 @@ test('switches the acceptance folder from Cull to Browse and back', async ({ pag
 	await expect(page.getByText('Browse view: every photo, stays on the photo')).toBeVisible()
 	await expect(progress).toHaveCount(0)
 	// A long walk leaves the grid scrolled down, with the toolbar hidden on a phone (APP-006).
-	await page.locator('.photo-grid__scroller').evaluate((element, distance) => { element.scrollTop = distance }, BAR_HIDING_SCROLL_PX)
+	await page.locator('.photo-grid__scroller').evaluate((element, distance) => {
+		element.scrollTop = distance
+	}, BAR_HIDING_SCROLL_PX)
 	if (page.viewportSize()!.width < BAR_HIDING_MAX_WIDTH) {
 		await expect(page.locator('.grid-screen__bar')).toHaveClass(BAR_HIDDEN)
 	}
