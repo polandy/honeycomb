@@ -194,6 +194,36 @@ test('on a phone the run is a bar and its panel a bottom sheet, through a failur
 	await retryAndRestore(page, (name) => testInfo.outputPath(`${name}-phone.png`))
 })
 
+/** What moves inside the strip or the panel, leaving out the buttons' own colour fades. */
+async function motion(page: Page) {
+	return page.evaluate(() => {
+		const parts = [...document.querySelectorAll('.job-strip, .job-strip *, .job-panel, .job-panel *')].filter((part) => part.closest('.button-vue') === null)
+		const transitions = parts.filter((part) => getComputedStyle(part).transitionDuration.split(',').some((duration) => parseFloat(duration) > 0))
+		const animations = document.getAnimations().filter((animation) => parts.includes((animation.effect as KeyframeEffect | null)?.target as Element))
+		return [...transitions.map((part) => `transition on ${part.getAttribute('class') ?? ''}`), ...animations.map((animation) => `animation ${animation.id}`)]
+	})
+}
+
+// spec: DELETE-005.42
+test('under reduced motion the strip and its panel neither spin nor slide', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	const list = await openLibrary(page)
+	const run = await failFirstRequest(page)
+	await startDelete(page, list)
+	await run.firstHeld
+	try {
+		const strip = page.getByRole('button', { name: /^Checking the photos…|^Moving to trash/ })
+		await expect(strip).toBeVisible()
+		expect(await motion(page)).toEqual([])
+		await strip.click()
+		await expect(page.getByRole('dialog', { name: /^Moving to trash|^Checking/ })).toBeVisible()
+		expect(await motion(page)).toEqual([])
+	} finally {
+		run.release()
+	}
+	await expect(page.getByRole('button', { name: /^Moved 7 of 8 · 1 failed\./ }).or(page.getByRole('dialog', { name: 'Moved to trash, with problems' }))).toBeVisible()
+})
+
 // spec: DELETE-005.21
 test('lists the rejects of several folders, skipping those without, and reaches the review on a small phone', async ({ page }, testInfo) => {
 	await createFolder(page, 'Library/City', user.username)
