@@ -194,4 +194,18 @@ describe('useBrowsePosition', () => {
 		expect(await flow(() => Promise.reject(failure)).position.stored()).toBeNull()
 		expect(vi.mocked(logger.error)).toHaveBeenCalledWith('Could not read the Browse position', { error: failure })
 	})
+
+	// spec: BROWSE-004.8
+	it('writes no fileId of the previous folder when a step leaves its photo shown', async () => {
+		const { folderSet, shown, saved } = flow()
+		folderSet.value = B
+		shown.value = 7
+		await nextTick()
+		folderSet.value = { paths: ['/Photos/2026/C'], subfolders: false }
+		await nextTick()
+		expect(saved.at(-1)).toEqual({ path: '/Photos/2026/C', subfolders: false, fileId: null })
+		shown.value = 9
+		await nextTick()
+		expect(saved.every((position) => position.path !== '/Photos/2026/C' || position.fileId !== 7)).toBe(true)
+	})
 })

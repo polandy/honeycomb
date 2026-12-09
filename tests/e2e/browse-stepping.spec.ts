@@ -23,9 +23,21 @@ test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
 let drainRequests = async (): Promise<void> => {}
+const fileIds: Record<string, number[]> = {}
+const consoleErrors: string[] = []
+const positionPuts: { path: string, fileId: number | null }[] = []
 
 test.beforeEach(async ({ page }) => {
 	drainRequests = trackRequests(page)
+	consoleErrors.length = 0
+	positionPuts.length = 0
+	page.on('console', (message) => message.type() === 'error' && consoleErrors.push(message.text()))
+	page.on('request', (request) => {
+		const position = request.method() === 'PUT' && request.url().endsWith('/view-state') ? request.postDataJSON()?.viewState?.browse_position : undefined
+		if (position !== undefined) {
+			positionPuts.push({ path: position.path, fileId: position.fileId })
+		}
+	})
 	user = { username: `step-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -35,9 +47,10 @@ test.beforeEach(async ({ page }) => {
 		await createFolder(page, path, user.username)
 	}
 	for (const [folder, photos] of Object.entries(PHOTOS)) {
+		fileIds[folder] = []
 		for (let photo = 1; photo <= photos; photo++) {
 			// Hours apart, so the photos form no series and its hint stays away.
-			await upload(page, `${ROOT}/${folder}/IMG_000${photo}.jpg`, withCaptureTime(JPEG, `2026:10:12 1${photo}:00:00`), user.username)
+			fileIds[folder]!.push(await upload(page, `${ROOT}/${folder}/IMG_000${photo}.jpg`, withCaptureTime(JPEG, `2026:10:12 1${photo}:00:00`), user.username))
 		}
 	}
 	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
@@ -103,6 +116,10 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(grid.getByRole('gridcell')).toHaveCount(1)
 			await expect(endRow).toContainText('End of Trip')
 			await expect(endRow.getByRole('button')).toHaveText(['Mark done'])
+			expect(consoleErrors.filter((text) => text.includes('Could not focus'))).toEqual([])
+			const tripPuts = positionPuts.filter((put) => put.path === `/${ROOT}/Trip`)
+			expect(tripPuts.length).toBeGreaterThan(0)
+			expect(tripPuts.every((put) => put.fileId === null || fileIds.Trip!.includes(put.fileId))).toBe(true)
 		})
 
 		// spec: BROWSE-003.9, BROWSE-003.11, BROWSE-003.12, BROWSE-003.15
