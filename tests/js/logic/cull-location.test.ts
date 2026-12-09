@@ -31,6 +31,12 @@ describe('locationHash', () => {
 })
 
 describe('parseLocation', () => {
+	// spec: BROWSE-004.9
+	it('reads paths without a leading slash with one', () => {
+		const hash = hashOf('{"v":1,"paths":["Photos/2025"],"subfolders":false,"excluded":["Photos/2025/Skip"]}')
+		expect(parseLocation(hash)?.folderSet).toEqual({ paths: ['/Photos/2025'], subfolders: false, excluded: ['/Photos/2025/Skip'] })
+	})
+
 	// spec: DECISIONS-002.17
 	it.each([
 		['an empty hash', ''],
