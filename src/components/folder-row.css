@@ -4,7 +4,7 @@
  */
 .folder-row {
 	--folder-cover-size: 56px;
-	--folder-size-width: 150px;
+	--folder-size-width: 120px;
 
 	display: grid;
 	grid-template-areas: "cover head size" "cover counts counts" "cover meta meta" "actions actions actions";
@@ -130,8 +130,12 @@
 	gap: calc(1.5 * var(--default-grid-baseline));
 }
 
-/* On a wide screen Mark done and Mark all done take one width, so the size bars line up; a tablet needs the room for the counts. */
+/* On a wide screen the size column widens and Mark done and Mark all done take one width, so the size bars line up; a tablet needs the room for the counts. */
 @media (min-width: 1200px) {
+	.folder-row {
+		--folder-size-width: 150px;
+	}
+
 	.folder-row__mark-done,
 	.folder-row__mark-all {
 		min-width: 9em;
