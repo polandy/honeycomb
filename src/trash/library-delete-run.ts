@@ -5,14 +5,14 @@ import type { ChunkLimits } from '../logic/request-chunks.ts'
 import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
 
 import { sendInChunks, TRASH_CHUNK_LIMITS } from '../logic/request-chunks.ts'
+import { MOVED_RESULTS, SIBLING_SKIPPED, STAYED_RESULTS } from '../logic/trash-report.ts'
 
 const EXPECT: TrashExpectation = 'rejected'
 /** The results of a file that left its folder. */
-export const MOVED: ReadonlySet<string> = new Set(['trashed', 'deleted'])
+export const MOVED = MOVED_RESULTS
 /** The results of a file that stays because its picture is no longer rejected or changed. */
-export const STAYED: ReadonlySet<string> = new Set(['decisionChanged', 'changed'])
+export const STAYED = STAYED_RESULTS
 const UNKEPT = new Set(['noTrashBin', 'tooLarge'])
-const SIBLING = 'skipped'
 
 /** What the run asks of the page: the trash endpoint, whether *Stop* was pressed, and where to show progress. */
 export interface LibraryDeleteHooks {
@@ -41,7 +41,7 @@ export async function runLibraryDelete(request: readonly (readonly TrashRequestF
 		answers: sent.answers,
 		moved: sent.answers.filter((picture) => picture.some((file) => MOVED.has(file.result)) && !picture.some((file) => STAYED.has(file.result))).length,
 		stayed: sent.answers.filter((picture) => picture.some((file) => STAYED.has(file.result))).length,
-		failed: files.filter((file) => !MOVED.has(file.result) && !STAYED.has(file.result) && !UNKEPT.has(file.result) && file.result !== SIBLING),
+		failed: files.filter((file) => !MOVED.has(file.result) && !STAYED.has(file.result) && !UNKEPT.has(file.result) && file.result !== SIBLING_SKIPPED),
 		unkept: files.filter((file) => UNKEPT.has(file.result)).map((file) => file.fileId),
 		notMoved: sent.unanswered.length + sent.unsent.length,
 		stopped: hooks.stopped(),
