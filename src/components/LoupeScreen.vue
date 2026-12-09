@@ -93,6 +93,7 @@ defineExpose({ loupe: photoLoupe })
 		:folderEnd="results !== null ? null : folderEnd"
 		:results="results"
 		@update:index="loupe.page"
+		@previousFolder="folderTree?.step(-1)"
 		@nextFolder="folderTree?.step(1)"
 		@markDone="home.done.markDone"
 		@markDoneNext="home.done.markDoneAndStep"

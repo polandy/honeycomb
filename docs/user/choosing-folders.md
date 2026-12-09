@@ -35,7 +35,8 @@ At the end of a folder, the loupe's last card and the grid's last row offer **Ma
 next ›** (`Alt+Shift+↓`), **Mark done** and **Next folder: … ›**. *Mark done and open next* marks
 the folder done and opens the next one; if the write fails the folder stays open. After the last
 folder only **Mark done** is offered. A done folder shows its done line and **Reopen** there
-instead; undo is in the toast.
+instead; undo is in the toast. **Previous folder: … ‹** (`Alt+↑`) stands just before *Next
+folder*, except at the first folder.
 
 Narrower than 1000 px, the toolbar shows a folder button with the open folder's name in place of
 its path. It opens the tree as a drawer from the left, or on a phone as a sheet from the bottom.

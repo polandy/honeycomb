@@ -12,15 +12,18 @@ import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	folder: string
+	/** The previous folder's name; null before the first folder of the library. */
+	previous?: string | null
 	/** The next folder's name; null after the last folder of the library. */
 	next: string | null
 	/** The grid's offer for the folder; null where it may not be marked done (FOLDERS-008.19). */
 	offer?: GridDoneOffer | null
 	/** Whether the folder's *Mark done* write runs. */
 	busy?: boolean
-}>(), { offer: null, busy: false })
+}>(), { previous: null, offer: null, busy: false })
 
 const emit = defineEmits<{
+	previous: []
 	next: []
 	markDone: []
 	markDoneNext: []
@@ -41,6 +44,12 @@ const emit = defineEmits<{
 				@markDone="emit('markDone')"
 				@markDoneNext="emit('markDoneNext')"
 				@reopen="emit('reopen')" />
+			<NcButton
+				v-if="props.previous !== null"
+				@click="emit('previous')">
+				{{ t('honeycomb', 'Previous folder: {folder} ‹', { folder: props.previous }) }}
+				<kbd>{{ keyCap('previous-folder') }}</kbd>
+			</NcButton>
 			<NcButton
 				v-if="props.next !== null"
 				:variant="props.offer?.state === 'done' ? 'primary' : 'secondary'"
