@@ -32,11 +32,12 @@ async function shoot(page: Page, name: string): Promise<void> {
 	}
 }
 
-/** Scrolls the grid to a position, as a drag of the finger would end. */
+/** Scrolls the grid to a position and returns once the grid has seen the scroll event, as the end of a drag would. */
 async function scrollTo(scroller: Locator, top: number): Promise<void> {
-	await scroller.evaluate((element, y) => {
+	await scroller.evaluate((element, y) => new Promise<void>((resolve) => {
+		element.addEventListener('scroll', () => resolve(), { once: true })
 		element.scrollTop = y
-	}, top)
+	}), top)
 }
 
 // spec: APP-006.1, APP-006.2, APP-006.4
@@ -52,12 +53,12 @@ test('hides the top bar on scrolling down, shows it on scrolling up and at the t
 	const scroller = page.locator('.photo-grid__scroller')
 	const toolbar = page.locator('.grid-toolbar')
 	await expect(toolbar).toBeVisible()
-	const shownHeight = (await bar.boundingBox())!.height
+	const shownHeight = await bar.evaluate((element) => getComputedStyle(element).height)
 	await shoot(page, 'top-bar-shown')
 
 	await scrollTo(scroller, FAR)
 	await expect(bar).toHaveClass(/grid-screen__bar--hidden/)
-	await expect.poll(async () => (await bar.boundingBox())!.height).toBe(0)
+	await expect(bar).toHaveCSS('height', '0px')
 	await expect(page.locator('.grid-screen__bar-clip')).toHaveAttribute('inert', '')
 	await shoot(page, 'top-bar-hidden')
 
@@ -66,7 +67,7 @@ test('hides the top bar on scrolling down, shows it on scrolling up and at the t
 
 	await scrollTo(scroller, FARTHER - FAR / 2)
 	await expect(bar).not.toHaveClass(/grid-screen__bar--hidden/)
-	await expect.poll(async () => (await bar.boundingBox())!.height).toBe(shownHeight)
+	await expect(bar).toHaveCSS('height', shownHeight)
 
 	await scrollTo(scroller, FARTHER - FAR / 2 + FAR / 4)
 	await expect(bar).toHaveClass(/grid-screen__bar--hidden/)
