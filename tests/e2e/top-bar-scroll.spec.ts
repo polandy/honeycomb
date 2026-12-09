@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -16,12 +16,21 @@ const FAR = 400
 const FARTHER = 700
 /** The bar's own height cannot be above this, so a position above it is the top. */
 const TOP = 10
+/** Where a run keeps screenshots for the PR, when asked. */
+const SHOTS_DIR = process.env.HONEYCOMB_PHONE_SHOTS
 
 test.use({ hasTouch: true, viewport: PHONE })
 
 test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)
 })
+
+/** Saves a screenshot for the PR when `HONEYCOMB_PHONE_SHOTS` names a folder. */
+async function shoot(page: Page, name: string): Promise<void> {
+	if (SHOTS_DIR !== undefined) {
+		await page.screenshot({ path: `${SHOTS_DIR}/${name}.png`, animations: 'disabled' })
+	}
+}
 
 /** Scrolls the grid to a position, as a drag of the finger would end. */
 async function scrollTo(scroller: Locator, top: number): Promise<void> {
@@ -44,11 +53,13 @@ test('hides the top bar on scrolling down, shows it on scrolling up and at the t
 	const toolbar = page.locator('.grid-toolbar')
 	await expect(toolbar).toBeVisible()
 	const shownHeight = (await bar.boundingBox())!.height
+	await shoot(page, 'top-bar-shown')
 
 	await scrollTo(scroller, FAR)
 	await expect(bar).toHaveClass(/grid-screen__bar--hidden/)
 	await expect.poll(async () => (await bar.boundingBox())!.height).toBe(0)
 	await expect(page.locator('.grid-screen__bar-clip')).toHaveAttribute('inert', '')
+	await shoot(page, 'top-bar-hidden')
 
 	await scrollTo(scroller, FARTHER)
 	await expect(bar).toHaveClass(/grid-screen__bar--hidden/)
