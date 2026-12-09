@@ -135,7 +135,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
 			const report = page.getByRole('dialog', { name: 'Deletion finished with errors' })
 			await expect(report).toBeVisible()
 			await expect(report).toContainText('failed')
-			await expect(report.getByRole('button', { name: 'Try failed files again' })).toBeVisible()
+			await expect(report.getByRole('button', { name: 'Try again' })).toBeVisible()
 		})
 	})
 }
