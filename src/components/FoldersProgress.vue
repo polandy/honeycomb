@@ -5,10 +5,12 @@
 <script setup lang="ts">
 import type { Figures } from '../folders/folders-text.ts'
 import type { FolderProgress } from '../logic/folder-progress.ts'
+import type { AlbumsDoneTally } from '../logic/immich-albums.ts'
 
 import { computed } from 'vue'
 import ProgressBar from './ProgressBar.vue'
 import { progressSummary, progressTexts, progressTitle, unsettledText } from '../folders/folders-text.ts'
+import { albumsDoneText } from '../immich/immich-album-text.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -23,9 +25,12 @@ const props = withDefaults(defineProps<{
 	titled?: boolean
 	/** Whether the totals are final; the card shows no number otherwise. */
 	figures?: Figures
+	/** The Immich albums done, counted outside the folder share (IMMICH-005.19). */
+	albumsDone?: AlbumsDoneTally | null
 }>(), {
 	titled: true,
 	figures: 'final',
+	albumsDone: null,
 })
 
 const texts = computed(() => progressTexts(props.progress))
@@ -66,6 +71,9 @@ const texts = computed(() => progressTexts(props.progress))
 					<span class="folders-progress__percent">{{ t('honeycomb', '{percent} %', { percent: each.progress.donePercent }) }}</span>
 				</li>
 			</ul>
+			<p v-if="props.albumsDone !== null" class="folders-progress__albums">
+				{{ albumsDoneText(props.albumsDone.done, props.albumsDone.albums) }}
+			</p>
 		</template>
 	</section>
 </template>
@@ -116,6 +124,12 @@ const texts = computed(() => progressTexts(props.progress))
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--default-grid-baseline) calc(3.5 * var(--default-grid-baseline));
+}
+
+.folders-progress__albums {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
 }
 
 .folders-progress__roots {

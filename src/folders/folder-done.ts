@@ -11,10 +11,10 @@ import { folderName } from '../logic/folder-row.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { UNDO_MS } from '../shared/toast.ts'
 import { markedAllText, reopenedAllText } from './folders-text.ts'
 
-/** How long the *Mark done* toast offers *Undo*, as in the mockup (FOLDERS-008.3). */
-export const UNDO_MS = 8000
+export { UNDO_MS }
 
 /** The server seams of the done status (FOLDERS-006). */
 export interface FolderDoneApi {

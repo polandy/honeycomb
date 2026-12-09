@@ -60,6 +60,7 @@ import { useResume } from '../folders/resume.ts'
 import { gridHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
 import { useImmichApp } from '../immich/immich-app.ts'
+import { useImmichFolders } from '../immich/immich-folders.ts'
 import { useImmichOnly } from '../immich/immich-only-flow.ts'
 import { connectionLines } from '../immich/immich-text.ts'
 import { pageHash } from '../logic/browse-address.ts'
@@ -205,6 +206,17 @@ recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
 
 const { immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
+const immichFolders = useImmichFolders(props.immichAlbums, { toast: toast.show, toastError: toast.showError })
+const immichRoots = computed(() => ({ folders: immichFolders, connections: immich.connections.value.map((each) => ({ id: each.id, label: each.label, total: immich.statusOf(each.id)?.total ?? null })) }))
+watch(() => immich.connections.value.map((each) => each.id), (ids) => fireAndLog(immichFolders.loadTally(ids), 'Could not count the Immich albums done'), { immediate: true })
+/** Opens the connection's library or one of its albums as a cull (IMMICH-005.21). */
+function cullAlbum(connectionId: string, albumId: string | null) {
+	immich.choose('immich')
+	openConnection(connectionId)
+	if (albumId !== null) {
+		openAlbum(albumId)
+	}
+}
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
 const HIDDEN_KEYS = { immich: immichHiddenKeys(), folder: originalsProtected ? protectedHiddenKeys() : undefined }
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, search: browseTree.search, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
@@ -317,7 +329,9 @@ useHotkeys(() => {
 			:home="home"
 			:rejects="rejects"
 			:listFolders="listFolders"
-			:originalsProtected="originalsProtected" />
+			:originalsProtected="originalsProtected"
+			:immich="immichRoots"
+			@cullAlbum="cullAlbum" />
 		<SimilarityView
 			v-if="similarity.shown.value"
 			:run="similarity.run"
