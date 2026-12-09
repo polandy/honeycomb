@@ -11,6 +11,8 @@ import { chooseTarget } from './move-steps.ts'
 const UPLOADS_AT_ONCE = 10
 // Three requests of ADR 0029: 5, 10 and 1 pictures.
 const SEVERAL_REQUESTS = 16
+// A move and its Undo run three requests one after the other, each as long as the server needs while the cull still loads previews.
+const MOVE_DONE_TIMEOUT_MS = 30_000
 
 /** A folder of `count` JPEGs and an empty target, the cull open on the folder and its move dialog on Move all with the target chosen. */
 async function openMoveAll(page: Page, count: number): Promise<{ dialog: Locator, folder: string, target: string }> {
@@ -72,12 +74,12 @@ test('brings every request of a move back by its one Undo', async ({ page }) => 
 	await dialog.getByRole('button', { name: 'Next: confirm' }).click()
 	await dialog.getByRole('button', { name: `Move ${SEVERAL_REQUESTS} files` }).click()
 	const toast = page.getByRole('status').filter({ hasText: `Moved ${SEVERAL_REQUESTS} photos to ${target}` })
-	await expect(toast).toBeVisible()
+	await expect(toast).toBeVisible({ timeout: MOVE_DONE_TIMEOUT_MS })
 	expect(moves).toHaveLength(3)
 	expect(await entryCount(page, folder)).toBe(0)
 
 	await toast.getByRole('button', { name: 'Undo' }).click()
-	await expect(page.getByRole('status').filter({ hasText: `Moved ${SEVERAL_REQUESTS} files back` })).toBeVisible()
+	await expect(page.getByRole('status').filter({ hasText: `Moved ${SEVERAL_REQUESTS} files back` })).toBeVisible({ timeout: MOVE_DONE_TIMEOUT_MS })
 	expect(moves).toHaveLength(6)
 	expect(await entryCount(page, folder)).toBe(SEVERAL_REQUESTS)
 	expect(await entryCount(page, target)).toBe(0)
