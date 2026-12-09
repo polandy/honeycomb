@@ -96,8 +96,8 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **Then** each shows the chip at its top left with the slots `RAW` and `JPG` (`HEIC` for the HEIC
   pair) in the same width: a present RAW dark, a present rendered file white, a missing member grey
   and struck out; the *Keep RAW* pair's RAW slot is honey with a check (`RAW ✓`); no chip uses a
-  warning style; the tooltip and the accessible name give the real extensions (`JPG+CR3 pair`,
-  `NEF only`, `JPG only`)
+  warning style; the accessible name gives the real extensions (`JPG+CR3 pair`,
+  `NEF only`, `JPG only`) and the tooltip is the bubble of GRID-001.37
 
 ### GRID-001.28 – A chip only where it tells something
 
@@ -265,6 +265,47 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **Then** each slot's text has at least 4.5:1 contrast against its slot, and the slots keep the
   same colours in both themes
 
+### GRID-001.37 – The marker explains its state in a bubble with a legend
+
+- **Given** the file kind chip on a grid tile, in the loupe's title row, in a compare caption and
+  on a thumbnail of the Remove RAWs summary, in each of the five states: JPEG + RAW pair, *Keep
+  RAW*, JPEG only, RAW only and *RAW will be removed*
+- **When** its bubble shows
+- **Then** the bubble reads the state's title in bold and its sentence under it, then a legend of
+  all five states with the current one in bold; the words are exactly: `JPEG + RAW pair` · `Both
+  files stay together; delete and move act on the pair.`, `Keep RAW` · `Remove RAWs skips this
+  RAW.`, `JPEG only` · `No RAW with this name; Keep RAW does not apply.`, `RAW only` · `No JPEG with
+  this name; the preview comes from the RAW.`, `RAW will be removed` · `Remove RAWs moves this RAW
+  to the trash bin.`; an ambiguous name and a read only photo keep their own words in the tile's
+  accessible name and show no bubble of their own; the Remove RAWs summary shows *RAW will be
+  removed* on the thumbnails of the first group and *Keep RAW* on those of the second
+
+### GRID-001.38 – The mouse and the keyboard open the bubble
+
+- **Given** a tile with a chip on a desktop
+- **When** the mouse rests on the chip for 400 ms, or moves on from another chip's bubble, or the
+  tile gets the keyboard focus with its focus ring showing
+- **Then** the bubble shows after the delay, at once, or at once; the bubble itself can be hovered;
+  leaving, *Escape*, scrolling and a click close it (APP-002.1, APP-002.2); the tile's accessible
+  name carries the state's title and sentence
+
+### GRID-001.39 – A tap on the marker opens the bubble and does nothing else
+
+- **Given** a tile with a chip, a loupe title row, a compare caption or a Remove RAWs thumbnail on
+  a phone or tablet
+- **When** the user taps the chip, which has a tap target of 44 × 44 px
+- **Then** the bubble opens and the photo is not opened, not selected, not decided and the Keep
+  RAW choice does not change; a tap on the chip again, a tap anywhere else (which only closes the
+  bubble and does not open the photo under it), scrolling, *Escape* or the bubble's *Got it*
+  button closes it; opening another chip closes the first; no timer closes it
+
+### GRID-001.40 – The bubble stays inside the frame
+
+- **Given** a shown marker bubble
+- **When** it is placed
+- **Then** it sits below the chip, above it where there is no room below, 8 px inside the frame,
+  and its arrow points at the chip (APP-002.6)
+
 ### GRID-001.34 – The breadcrumb shows the folder's path
 
 - **Given** a cull of one folder, at 900 px and wider
@@ -414,6 +455,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.31: the warm-up holds one of the background requests, so the tiles load after a deep jump on desktop |
 | 2026-12-08 | GRID-001.34: the breadcrumb shows the folder's path, the middle parents shortening first (#259) |
 | 2026-12-08 | GRID-001.30: two rows on a 390 px touch phone with *Mark done* shown; only the first row keeps the toggle's room (#259) |
+| 2026-12-10 | GRID-001.37 to .40: the file marker's bubble with a legend, on every surface (owner sign-off of `docs/dev/mockup/file-kind/marker-tooltips.html`, variant B, 2026-12-09) |
 | 2026-12-08 | Sections near the viewport and the next folder row of *Browse* (GRID-001.35–.36, ADR 0092) |
 | 2026-12-08 | GRID-001.30: *Mark done* moves into the ⋯ menu on a phone (BROWSE-001.13, #273) |
 | 2026-12-08 | GRID-001.30: the phone counter reads "4 of 24 decided", so the one-line view row keeps it on one line whatever the font (#292) |
