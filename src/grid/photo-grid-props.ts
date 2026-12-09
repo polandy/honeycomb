@@ -79,8 +79,8 @@ export type PhotoGridEmits = {
 	'update:selection': [selection: Selection]
 	open: [index: number]
 	compareSeries: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
-	/** The user scrolled the grid; a scroll it made itself does not count. */
-	scroll: []
+	/** The user scrolled the grid to `top`, of at most `max`; a scroll it made itself does not count. */
+	scroll: [top: number, max: number]
 	/** The index of the last tile rendered, one screen below the viewport, for paging (IMMICH-002.6). */
 	shown: [last: number]
 	/** The picture the grid's focus is on, whenever it changes. */

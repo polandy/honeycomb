@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import CullEmptyState from '../../../src/components/CullEmptyState.vue'
 import FilterBar from '../../../src/components/FilterBar.vue'
 import GridScreen from '../../../src/components/GridScreen.vue'
@@ -226,5 +226,54 @@ describe('GridScreen', () => {
 		await wrapper.findComponent(GridScreen).vm.grid?.reveal(1)
 
 		expect(grid.revealed).toEqual([1])
+	})
+
+	describe('the top bar on a scroll', () => {
+		const HIDDEN = '.grid-screen__bar--hidden'
+		/** Scrolls the grid down past the travel, as a finger would. */
+		const scrollDown = (wrapper: Awaited<ReturnType<typeof mountScreen>>['wrapper']) => {
+			wrapper.findComponent(PhotoGrid).vm.$emit('scroll', 200, 2000)
+			wrapper.findComponent(PhotoGrid).vm.$emit('scroll', 300, 2000)
+			return flushPromises()
+		}
+		const windowOf = (narrow: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: narrow, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+
+		// spec: APP-006.1
+		it('hides on a narrow window and shows on scrolling up', async () => {
+			windowOf(true)
+			const { wrapper } = await mountScreen()
+
+			await scrollDown(wrapper)
+			expect(wrapper.find(HIDDEN).exists()).toBe(true)
+			wrapper.findComponent(PhotoGrid).vm.$emit('scroll', 250, 2000)
+			await flushPromises()
+
+			expect(wrapper.find(HIDDEN).exists()).toBe(false)
+		})
+
+		// spec: APP-006.7
+		it('stays shown on a wide window', async () => {
+			windowOf(false)
+			const { wrapper } = await mountScreen()
+
+			await scrollDown(wrapper)
+
+			expect(wrapper.find(HIDDEN).exists()).toBe(false)
+		})
+
+		// spec: APP-006.6
+		it('stays shown in selection mode and shows at once when it starts', async () => {
+			windowOf(true)
+			const { wrapper } = await mountScreen()
+			await scrollDown(wrapper)
+			expect(wrapper.find(HIDDEN).exists()).toBe(true)
+
+			wrapper.findComponent(GridToolbar).vm.$emit('update:selecting', true)
+			await flushPromises()
+			expect(wrapper.find(HIDDEN).exists()).toBe(false)
+			await scrollDown(wrapper)
+
+			expect(wrapper.find(HIDDEN).exists()).toBe(false)
+		})
 	})
 })
