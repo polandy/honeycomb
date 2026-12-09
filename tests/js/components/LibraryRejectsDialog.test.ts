@@ -99,6 +99,15 @@ describe('LibraryRejectsDialog', () => {
 		expect(wrapper.find('input[type="text"]').exists()).toBe(false)
 	})
 
+	// spec: DELETE-005.20
+	it('asks for each tile the small grid tier of its own picture, in every folder', async () => {
+		const { wrapper } = await opened()
+		await button(wrapper, 'Continue').trigger('click')
+
+		const sources = wrapper.findAll('.rejects-review img').map((image) => new URL(image.attributes('src')!, 'https://cloud.example').searchParams)
+		expect(sources.map((params) => [params.get('fileId'), params.get('size')])).toEqual([['100', '256'], ['101', '256'], ['200', '256']])
+	})
+
 	// spec: DELETE-005.9
 	it('names no untouched folder when the scope leaves none out', async () => {
 		const { wrapper, flow } = await opened({ list: vi.fn(async () => ({ folders: FOLDERS.slice(0, 2), truncated: false })) })

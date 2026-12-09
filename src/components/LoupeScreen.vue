@@ -16,13 +16,13 @@ import { useCullContext } from '../cull/cull-context.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 
-const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, saves, tagEntry, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
 const { shown } = loupe
-/** The open folder's end with its decided count, for the end card (LOUPE-001.37). */
+/** The open folder's end with its decided count and *Mark done* offer, for the end card (LOUPE-001.37, BROWSE-003.9). */
 const folderEnd = computed<LoupeFolderEnd | null>(() => {
 	const end = folderTree?.end.value ?? null
-	return end && { ...end, ...cull.progress.value }
+	return end && { ...end, ...cull.progress.value, offer: home.done.offer.value, busy: home.done.busy.value }
 })
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 
@@ -78,6 +78,9 @@ defineExpose({ loupe: photoLoupe })
 		:folderEnd="folderEnd"
 		@update:index="loupe.page"
 		@nextFolder="folderTree?.step(1)"
+		@markDone="home.done.markDone"
+		@markDoneNext="home.done.markDoneAndStep"
+		@reopen="home.done.reopen"
 		@updateSettings="updateSettings"
 		@decide="decideShown"
 		@toast="toast($event.message, $event.action)"

@@ -52,6 +52,11 @@ final class ViewStateServiceTest extends TestCase {
 				return true;
 			},
 		);
+		$config->method('deleteUserConfig')->willReturnCallback(
+			function (string $userId, string $app, string $key): void {
+				unset($this->stored["$userId/$app/$key"]);
+			},
+		);
 		return new ViewStateService($config);
 	}
 
@@ -134,6 +139,8 @@ final class ViewStateServiceTest extends TestCase {
 			'a Browse position with subfolders as text' => [['browse_position' => ['path' => 'Photos/B', 'subfolders' => 'no', 'fileId' => null]]],
 			'a Browse position of a file id as text' => [['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => '4711']]],
 			'a Browse position of a file id below 1' => [['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => 0]]],
+			'a Browse position of false' => [['browse_position' => false]],
+			'a Browse position of an empty object' => [['browse_position' => []]],
 			'a Browse position with another key' => [['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null, 'view' => 'cull']]],
 		];
 	}
@@ -168,6 +175,24 @@ final class ViewStateServiceTest extends TestCase {
 		$this->service()->save($this->user(), ['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null]]);
 
 		$this->assertSame(['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null], $this->stored['alice/honeycomb/browse_position']);
+	}
+
+	// spec: LOUPE-003.11
+	public function testClearsTheBrowsePositionOnNull(): void {
+		$this->service()->save($this->user(), ['browse_position' => ['path' => 'Photos/A', 'subfolders' => true, 'fileId' => 12], 'info_panel_open' => true]);
+
+		$answer = $this->service()->save($this->user(), ['browse_position' => null]);
+
+		$this->assertNull($answer['browse_position']);
+		$this->assertSame(['alice/honeycomb/info_panel_open' => true], $this->stored);
+	}
+
+	// spec: LOUPE-003.11
+	public function testClearingANeverStoredBrowsePositionStoresNothing(): void {
+		$answer = $this->service()->save($this->user(), ['browse_position' => null]);
+
+		$this->assertNull($answer['browse_position']);
+		$this->assertSame([], $this->stored);
 	}
 
 	// spec: LOUPE-003.10

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { GridDoneOffer } from '../../../src/folders/grid-done-flow.ts'
+import type { GridDoneOffer } from '../../../src/logic/grid-done.ts'
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

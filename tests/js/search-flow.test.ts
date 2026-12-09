@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { buildHierarchy } from '../../src/logic/folder-hierarchy.ts'
@@ -21,6 +22,10 @@ function search(selected: string | null = '/Photos/2026') {
 		tree: () => TREE,
 		selected: () => chosen.value,
 		openFolder,
+		roots: () => ['/Photos'],
+		scanning: () => false,
+		announce: () => {},
+		fetchPage: () => new Promise(() => {}),
 		schedule: (run, ms) => {
 			const timer = { run, ms, cancelled: false }
 			timers.push(timer)
@@ -156,7 +161,7 @@ describe('useSearch', () => {
 
 	it('shows five folder rows until all are asked for, and five again for a new query', () => {
 		const many = buildHierarchy(['/P'], Array.from({ length: 7 }, (_, i) => row({ fileId: i, root: '/P', path: `/P/Dolo ${i}`, photos: 1 })))
-		const flow = useSearch({ tree: () => many, selected: () => null, openFolder: () => {}, schedule: () => () => {} })
+		const flow = useSearch({ tree: () => many, selected: () => null, openFolder: () => {}, roots: () => ['/Photos'], scanning: () => false, announce: () => {}, fetchPage: () => new Promise(() => {}), schedule: () => () => {} })
 		flow.setText('dolo')
 		flow.submit()
 
@@ -182,6 +187,19 @@ describe('useSearch', () => {
 		expect(flow.fieldOpen.value).toBe(false)
 		expect(flow.text.value).toBe('')
 		expect(flow.open.value).toBe(false)
+	})
+
+	// spec: KEYS-001.14
+	it('asks the field for the focus when it opens, until the field took it', () => {
+		const { flow } = search()
+		expect(flow.focusAsked.value).toBe(false)
+
+		flow.openField()
+		expect(flow.focusAsked.value).toBe(true)
+		flow.fieldFocused()
+
+		expect(flow.focusAsked.value).toBe(false)
+		expect(flow.fieldOpen.value).toBe(true)
 	})
 
 	it('closes the search and opens a found folder in Browse', () => {

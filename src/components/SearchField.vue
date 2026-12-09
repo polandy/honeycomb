@@ -11,13 +11,21 @@ const props = defineProps<{
 	text: string
 	/** Whether the phone's magnifier turned the first toolbar row into the field. */
 	fieldOpen: boolean
+	/** Whether `/` asked for the focus (KEYS-001.14). */
+	focusAsked: boolean
 }>()
 
 const emit = defineEmits<{
 	'update:text': [text: string]
 	submit: []
+	/** Esc: stops a running search, else closes it (SEARCH-002.5). */
+	escape: []
 	clear: []
 	openField: []
+	/** The field took the focus it was asked for. */
+	focused: []
+	/** Down: the first result takes the focus (SEARCH-003.10). */
+	down: []
 }>()
 
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -28,6 +36,18 @@ watch(() => props.fieldOpen, async (open) => {
 		await nextTick()
 		input.value?.focus()
 	}
+})
+watch(() => props.focusAsked, async (asked) => {
+	if (asked) {
+		await nextTick()
+		input.value?.focus()
+		emit('focused')
+	}
+}, { immediate: true })
+
+defineExpose({
+	/** Takes the focus back from the results (SEARCH-003.10). */
+	focus: () => input.value?.focus(),
 })
 </script>
 
@@ -53,7 +73,10 @@ watch(() => props.fieldOpen, async (open) => {
 				:placeholder="t('honeycomb', 'Search folders and photos')"
 				:aria-label="t('honeycomb', 'Search folders and photos')"
 				@input="emit('update:text', ($event.target as HTMLInputElement).value)"
-				@keydown.enter="emit('submit')">
+				@keydown.enter="emit('submit')"
+				@keydown.esc.prevent="emit('escape')"
+				@keydown.down.prevent="emit('down')">
+			<kbd v-if="props.text === ''" class="search-field__hint" aria-hidden="true">/</kbd>
 			<button
 				v-if="props.text !== ''"
 				type="button"
@@ -112,6 +135,15 @@ watch(() => props.fieldOpen, async (open) => {
 }
 
 /* The box draws the field; the browser's own clear would double Clear search. */
+.search-field__hint {
+	padding-inline: 5px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-small);
+	color: var(--color-text-maxcontrast);
+	font-family: var(--font-face-monospace, monospace);
+	font-size: 12px;
+}
+
 .search-field__input::-webkit-search-cancel-button {
 	appearance: none;
 }
@@ -166,7 +198,8 @@ watch(() => props.fieldOpen, async (open) => {
 		display: inline-flex;
 	}
 
-	.search-field__box {
+	.search-field__box,
+	.search-field__hint {
 		display: none;
 	}
 

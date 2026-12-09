@@ -4,9 +4,11 @@ import type { BrowserContextOptions, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
+import { expectTouchTargets } from './touch-targets.ts'
 
 /** Two folders side by side in the tree, Alps first. */
 const PHOTOS: Record<string, number> = { Alps: 2, Trip: 1 }
@@ -82,15 +84,14 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
 			await expect(card).toContainText('End of Alps. 0 of 2 decided.')
-			await expect(card.getByRole('button')).toHaveText(['Next folder: Trip ›', 'Back to the grid'])
-			await page.screenshot({ path: testInfo.outputPath(`loupe-end-card-${name}.png`) })
+			await expect(card.getByRole('button')).toHaveText(['Mark done and open next ›', 'Mark done', 'Next folder: Trip ›', 'Back to the grid'])
 
 			await page.keyboard.press('ArrowRight')
 			await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
 			await expect(card).toBeHidden()
 			await page.keyboard.press('ArrowRight')
 			await expect(card).toContainText('End of the library.')
-			await expect(card.getByRole('button')).toHaveText(['Back to the grid'])
+			await expect(card.getByRole('button')).toHaveText(['Mark done', 'Back to the grid'])
 
 			await page.keyboard.press('Alt+ArrowUp')
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
@@ -100,7 +101,54 @@ for (const [name, device] of Object.entries(DEVICES)) {
 
 			await page.keyboard.press('Alt+ArrowDown')
 			await expect(grid.getByRole('gridcell')).toHaveCount(1)
-			await expect(endRow).toHaveCount(0)
+			await expect(endRow).toContainText('End of Trip')
+			await expect(endRow.getByRole('button')).toHaveText(['Mark done'])
+		})
+
+		// spec: BROWSE-003.9, BROWSE-003.11, BROWSE-003.12, BROWSE-003.15
+		test('marks the folder done and opens the next from the loupe\'s end card', async ({ page }, testInfo) => {
+			await openBrowse(page)
+			const endRow = page.locator('.grid-end-row')
+			await expect(endRow).toContainText('End of Alps')
+			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002/ }).click()
+			const loupe = page.getByRole('dialog', { name: 'Loupe' })
+			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
+			await page.keyboard.press('ArrowRight')
+			const card = loupe.locator('.loupe-end-card')
+			await expect(card.getByRole('button', { name: 'Mark done and open next ›' })).toBeVisible()
+			const viewport = page.viewportSize()!
+			const box = (await card.boundingBox())!
+			expect(box.x).toBeGreaterThanOrEqual(0)
+			expect(box.y).toBeGreaterThanOrEqual(0)
+			expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+			expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+			if (name === 'pixel-portrait') {
+				await expectTouchTargets(card, 'loupe end card on a phone')
+			}
+			for (const scheme of SCHEMES) {
+				await page.emulateMedia({ colorScheme: scheme })
+				await expectAccessible(page, `loupe end card, ${name}, ${scheme}`)
+				await page.screenshot({ path: testInfo.outputPath(`loupe-end-card-${name}-${scheme}.png`), animations: 'disabled' })
+			}
+
+			await card.getByRole('button', { name: 'Mark done and open next ›' }).click()
+			await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
+			await expect(page.getByText('Marked Alps done with 2 photos undecided')).toBeVisible()
+			await page.keyboard.press('ArrowRight')
+			await expect(card).toContainText('End of the library.')
+			await expect(card.getByRole('button')).toHaveText(['Mark done', 'Back to the grid'])
+
+			await page.keyboard.press('Alt+ArrowUp')
+			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
+			await expect(endRow).toContainText(/End of Alps\s*Done/)
+			await page.keyboard.press('ArrowRight')
+			await expect(card).toContainText(/Done \d{4}-\d{2}-\d{2}/)
+			await expect(card.getByRole('button')).toHaveText(['Reopen', 'Next folder: Trip ›', 'Back to the grid'])
+			for (const scheme of SCHEMES) {
+				await page.emulateMedia({ colorScheme: scheme })
+				await page.screenshot({ path: testInfo.outputPath(`loupe-end-card-done-${name}-${scheme}.png`), animations: 'disabled' })
+			}
 		})
 	})
 }

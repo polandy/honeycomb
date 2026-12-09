@@ -7,6 +7,7 @@ import type { RejectPicture } from '../logic/library-rejects.ts'
 import type { LibraryRejectsFlow } from '../trash/library-rejects-flow.ts'
 
 import { imageUrl } from '../api/index.ts'
+import { smallSource } from '../logic/image-tiers.ts'
 import { pictureKey } from '../logic/library-rejects.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
@@ -15,8 +16,8 @@ const props = defineProps<{
 	flow: LibraryRejectsFlow
 }>()
 
-/** The thumbnail's edge in pixels, as the grid's smallest tile. */
-const THUMB_PX = 160
+/** The listing carries no mtime, so the thumbnail's URL revalidates instead of being immutable. */
+const UNKNOWN_MTIME = 0
 
 /**
  *
@@ -59,7 +60,7 @@ function toggle(picture: RejectPicture): void {
 					:aria-pressed="rescued(picture) ? 'true' : 'false'"
 					:disabled="props.flow.saving.value"
 					@click="toggle(picture)">
-					<img :src="imageUrl(pictureKey(picture), THUMB_PX, 0)" alt="" loading="lazy">
+					<img :src="smallSource({ fileId: pictureKey(picture), mtime: UNKNOWN_MTIME }, imageUrl)" alt="" loading="lazy">
 					<span v-if="rescued(picture)" class="rejects-review__badge">{{ t('honeycomb', 'Rescued') }}</span>
 				</button>
 			</div>

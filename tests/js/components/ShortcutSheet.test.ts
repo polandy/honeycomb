@@ -61,6 +61,22 @@ describe('ShortcutSheet', () => {
 		expect(named).toContainEqual([['Alt+↓'], 'Next folder'])
 	})
 
+	// spec: KEYS-001.14, KEYS-001.15
+	it('names / as Search under Filter and selection, with no vi row for it', () => {
+		const sheet = mountSheet()
+		const filter = sheet.findAll('tbody').find((body) => body.find('th').text() === 'Filter and selection')!
+		const named = filter.findAll('tr:has(td)').map((row) => [row.findAll('kbd').map((cap) => cap.text()), row.find('td:last-child').text()])
+		expect(named).toContainEqual([['/'], 'Search'])
+		expect(rows(sheet).filter(([caps]) => (caps as string[]).includes('/'))).toEqual([[['/'], 'Search']])
+	})
+
+	// spec: BROWSE-003.14
+	it('names Alt+Shift+↓ as marking the folder done and opening the next under Views and photos', () => {
+		const views = mountSheet().findAll('tbody').find((body) => body.find('th').text() === 'Views and photos')!
+		const named = views.findAll('tr:has(td)').map((row) => [row.findAll('kbd').map((cap) => cap.text()), row.find('td:last-child').text()])
+		expect(named).toContainEqual([['Alt+Shift+↓'], 'Mark the folder done and open the next'])
+	})
+
 	// spec: KEYS-001.4
 	it('names Shift with X, U or a digit and Caps Lock as decide and advance, apart from Shift+P', () => {
 		const named = rows(mountSheet())

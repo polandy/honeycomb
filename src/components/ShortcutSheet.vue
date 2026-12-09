@@ -52,6 +52,7 @@ const LABELS: Readonly<Record<string, string>> = {
 	'series-jump': t('honeycomb', 'Grid: previous series, next series'),
 	'previous-folder': t('honeycomb', 'Previous folder'),
 	'next-folder': t('honeycomb', 'Next folder'),
+	'done-next-folder': t('honeycomb', 'Mark the folder done and open the next'),
 	open: t('honeycomb', 'Open the loupe; series compare: view full screen'),
 	grid: t('honeycomb', 'Grid'),
 	loupe: t('honeycomb', 'Loupe'),
@@ -64,6 +65,7 @@ const LABELS: Readonly<Record<string, string>> = {
 	info: t('honeycomb', 'Show or hide the info panel'),
 	'file-names': t('honeycomb', 'Grid: show or hide the file names'),
 	close: t('honeycomb', 'Close loupe / dialog / selection / hint'),
+	search: t('honeycomb', 'Search'),
 	'filter-bar': t('honeycomb', 'Show or hide the filter bar'),
 	'filters-off': t('honeycomb', 'Filters off / on'),
 	'select-all': t('honeycomb', 'Select all (filtered)'),
@@ -78,7 +80,6 @@ const LABELS: Readonly<Record<string, string>> = {
 	'vi-rows': t('honeycomb', 'Grid and series compare: one row down, one row up. Loupe: next photo, previous photo'),
 	'vi-first': t('honeycomb', 'First photo'),
 	'vi-last': t('honeycomb', 'Last photo'),
-	'vi-filter': t('honeycomb', 'Open the filter bar'),
 	'vi-grid': t('honeycomb', 'Back to the grid (g starts g g)'),
 }
 
