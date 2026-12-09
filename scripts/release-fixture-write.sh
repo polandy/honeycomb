@@ -19,6 +19,10 @@ if [ -f "$schema" ] && [ -f "$rows" ]; then
 fi
 
 [ -f "$schema" ] || scripts/schema-fixture.sh "$version" || exit 1
+if [ -f "$rows" ]; then
+  echo "$schema"
+  exit 0
+fi
 previous=$(find "$FIXTURES" -name 'honeycomb-*.json' ! -name "honeycomb-$version.json" | sed -E 's/.*honeycomb-(.*)\.json/\1/' | sort -V | tail -n 1)
 if [ -z "$previous" ] || ! cmp -s "$schema" "$FIXTURES/honeycomb-$previous.json"; then
   echo "Release $version changes the schema: write $rows by hand (migrations and one row per table, docs/dev/releasing.md)."
