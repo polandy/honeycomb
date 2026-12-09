@@ -208,7 +208,7 @@ describe('PhotoGrid', () => {
 		// spec: SEARCH-003.8
 		it('focuses a tile revealed before the grid has its size once it has it', async () => {
 			const { wrapper, resize } = mountGrid({ selection: NO_SELECTION, selecting: false }, true)
-			const { reveal } = wrapper.vm as unknown as { reveal: (index: number) => Promise<void> }
+			const { reveal } = wrapper.vm
 
 			await reveal(41)
 			await resize(432, 220)
