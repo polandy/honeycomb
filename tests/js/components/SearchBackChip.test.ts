@@ -7,16 +7,16 @@ import SearchBackChip from '../../../src/components/SearchBackChip.vue'
 
 describe('SearchBackChip', () => {
 	// spec: SEARCH-003.9
-	it('names the query, marks a running search with … and asks to go back', async () => {
+	it('names the query, marks a running search with … and asks to go back', async () => {
 		const wrapper = mount(SearchBackChip, { props: { query: 'dolo', running: true } })
 
-		expect(wrapper.text()).toBe('← Results “dolo” …')
+		expect(wrapper.text()).toBe('← Results “dolo” …')
 		await wrapper.find('button').trigger('click')
 
 		expect(wrapper.emitted('back')).toEqual([[]])
 	})
 
-	it('drops the … once the run has ended', () => {
+	it('drops the … once the run has ended', () => {
 		expect(mount(SearchBackChip, { props: { query: 'dolo', running: false } }).text()).toBe('← Results “dolo”')
 	})
 })

@@ -52,10 +52,11 @@ describe('PhotoLoupe over the search results', () => {
 		expect(wrapper.emitted('nextFolder')).toBeUndefined()
 	})
 
-	// spec: SEARCH-003.16
-	it('says the run still adds matches on the end card while it runs', async () => {
+	// spec: SEARCH-003.6, SEARCH-003.16
+	it('counts the results found so far and says the run still adds matches on the end card while it runs', async () => {
 		const { wrapper, root } = await overResults(RESULT_COUNT - 1, { query: 'dolo', running: true })
 
+		expect(wrapper.find('.loupe-title-row__count').text()).toBe('52 / 52 found so far')
 		await root.trigger('keydown', { key: 'ArrowRight' })
 
 		expect(card(wrapper).text()).toContain('Last match so far. The search is still running; new matches are added here.')

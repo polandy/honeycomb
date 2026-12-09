@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { PhotoGridEmits, PhotoGridProps } from '../grid/photo-grid-props.ts'
+import type { GridPlace, PhotoGridEmits, PhotoGridProps } from '../grid/photo-grid-props.ts'
 import type { FocusMove } from '../logic/grid-layout.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
@@ -55,6 +55,7 @@ const props = withDefaults(defineProps<PhotoGridProps>(), {
 	touch: () => window.matchMedia('(pointer: coarse)').matches,
 	schedule: browserSchedule,
 	frame: browserFrame,
+	place: null,
 })
 const emit = defineEmits<PhotoGridEmits>()
 
@@ -67,6 +68,9 @@ const OVERLAY_HEIGHT = 22
 const NAME_BAR = 24
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
+const start = useTemplateRef<HTMLElement>('start')
+/** The height of the start slot above the photos, which scrolls with them. */
+const startHeight = ref(0)
 const spacer = useTemplateRef<HTMLElement>('spacer')
 const width = ref(0)
 const height = ref(0)
@@ -91,7 +95,7 @@ const layout = computed(() => gridLayout({
 	groups: groups.value.map((group) => group.count),
 	pending: groups.value.map((group) => group.pending),
 	showHeaders: props.groupByFolder || sectionList.value !== null,
-	top: overlayHeight + GAP,
+	top: overlayHeight + startHeight.value + GAP,
 	nameBar: props.fileNames ? NAME_BAR : 0,
 }))
 const series = useGridSeries({ pictures: () => props.pictures, seriesOf: () => props.seriesOf, offered: () => props.offeredSeries, open: () => props.openSeries, groupStarts: () => groups.value.map((group) => group.start), decisionOf: (picture) => props.decisionOf(picture) })
@@ -225,14 +229,37 @@ watch([layout, () => props.fileNames], ([next, names], [previous, hadNames]) => 
 }, { flush: 'post' })
 
 let stopObserving = () => undefined as void
+let stopObservingStart: (() => void) | null = null
 onMounted(() => {
 	const element = scroller.value!
 	stopObserving = props.observeSize(element, (newWidth, newHeight) => {
 		width.value = newWidth
 		height.value = newHeight
 	})
+	if (start.value !== null) {
+		stopObservingStart = props.observeSize(start.value, (_width, newHeight) => {
+			startHeight.value = newHeight
+		})
+	}
 })
-onBeforeUnmount(() => stopObserving())
+onBeforeUnmount(() => {
+	stopObserving()
+	stopObservingStart?.()
+})
+
+/** The place given to take once, after the grid has its width and so its height. */
+let placeToTake = props.place
+watch(width, (newWidth) => {
+	const taken = placeToTake
+	if (newWidth === 0 || taken === null) {
+		return
+	}
+	placeToTake = null
+	focused.value = taken.focused
+	fireAndLog(nextTick().then(() => {
+		scroller.value!.scrollTop = scrollTop.value = taken.scrollTop
+	}), 'take the results grid place')
+})
 
 /** Scrolls the tile at `index` into view and focuses it, as after closing the loupe. */
 async function reveal(index: number) {
@@ -258,6 +285,8 @@ async function keepPlace(change: () => void) {
 defineExpose({
 	reveal,
 	keepPlace,
+	/** Where the grid is: its scroll position and the focused tile. */
+	place: (): GridPlace => ({ scrollTop: scrollTop.value, focused: focused.value }),
 	/** The index of the tile that has, or last had, the focus. */
 	focusedIndex: () => focused.value,
 	/** Moves the focus one step, as an arrow, Home or End key does. */
@@ -289,7 +318,10 @@ defineExpose({
 			@pointerup="tiles.onPointerEnd"
 			@pointercancel="tiles.onPointerEnd"
 			@contextmenu.prevent>
-			<div ref="spacer" class="photo-grid__spacer" :style="{ height: `${layout.totalHeight}px` }">
+			<div ref="spacer" class="photo-grid__spacer" :style="{ height: `${Math.max(layout.totalHeight, startHeight)}px` }">
+				<div v-if="$slots.start" ref="start" class="photo-grid__start">
+					<slot name="start" />
+				</div>
 				<template v-for="row in rendered" :key="row.kind === 'header' ? `header-${row.group}` : row.kind === 'pending' ? `pending-${row.top}` : `row-${row.first}`">
 					<div
 						v-if="row.kind === 'header'"

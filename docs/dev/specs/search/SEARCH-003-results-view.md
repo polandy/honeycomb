@@ -30,7 +30,8 @@ every result opens and comes back to the same place.
 - **Opening a photo.** Enter or a click on a tile opens the loupe over the results: the position
   reads "7 / 52 results", the subtitle names the photo's folder path, and *Show in folder* opens
   that folder in *Browse* with the photo focused and the chip *← Results*. Esc returns to the same
-  tile. While the run is active the list grows at its end, the position's total with it. Until
+  tile. While the run is active the list grows at its end, the position's total with it, and the
+  position reads "7 / 52 found so far". Until
   deciding from the results ships (SEARCH-005) the loupe shows a result read-only and offers no
   file action.
 - **Opening a folder.** A folder row opens that folder in *Browse*, with or without its
@@ -183,4 +184,4 @@ every result opens and comes back to the same place.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The *Folders (n)* rows are implemented in the browser; the photo count is the subtree's, a root's parent reads *Library*, and an opened folder keeps the tree's subfolder choice. |
-| 2026-12-09 | Photo results, the tail rows, the loupe over the results with its end card, *Show in folder* and the *← Results* chip are implemented (.1, .2, .4, .6–.9, .13, .16); the group header shows the folder's path, a result is read-only in the loupe until SEARCH-005, and the chip's browser Back waits for BROWSE-006. |
+| 2026-12-09 | Photo results, the tail rows, the loupe over the results with its end card, *Show in folder* and the *← Results* chip are implemented (.1, .2, .4, .6–.9, .13, .16); the group header shows the folder's path, a result is read-only in the loupe until SEARCH-005, the position reads "found so far" while the run is active, and the chip's browser Back waits for BROWSE-006. |

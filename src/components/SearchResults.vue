@@ -11,7 +11,7 @@ import AppIcon from './AppIcon.vue'
 import { markedName, searchWords } from '../logic/search-query.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	/** The text the results are for. */
 	query: string
 	folders: readonly FolderMatch[]
@@ -23,7 +23,9 @@ const props = defineProps<{
 	empty: boolean
 	/** The name of the folder *This folder* searched, null for the library. */
 	folderScope: string | null
-}>()
+	/** The photos found for the *Photos (n)* heading; null before a photo is found or the run starts (SEARCH-003.1). */
+	photos?: number | null
+}>(), { photos: null })
 
 const emit = defineEmits<{
 	open: [path: string]
@@ -82,14 +84,14 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 			@click="emit('showAll')">
 			{{ n('honeycomb', 'Show all {count} folder', 'Show all {count} folders', props.folders.length, { count: formatNumber(props.folders.length) }, PLAIN_TEXT) }}
 		</button>
+		<h2 v-if="!props.empty && props.photos !== null" class="search-results__heading search-results__heading--photos">
+			{{ t('honeycomb', 'Photos ({count})', { count: formatNumber(props.photos) }, undefined, PLAIN_TEXT) }}
+		</h2>
 	</section>
 </template>
 
 <style scoped>
 .search-results {
-	flex: 1;
-	min-height: 0;
-	overflow-y: auto;
 	padding: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
 }
 
@@ -125,6 +127,10 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
 	font-weight: 600;
+}
+
+.search-results__heading--photos {
+	margin-top: calc(3 * var(--default-grid-baseline));
 }
 
 .search-results__folders {

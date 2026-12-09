@@ -18,6 +18,12 @@ import type { TrashMark } from '../logic/trash-mark.ts'
 import type { Frame } from '../shared/auto-scroll-run.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
+/** Where a grid was left: its scroll position and the focused tile's index. */
+export interface GridPlace {
+	readonly scrollTop: number
+	readonly focused: number
+}
+
 /** What the photo grid is given. */
 export interface PhotoGridProps {
 	/** The pictures in the grid's order. */
@@ -67,6 +73,8 @@ export interface PhotoGridProps {
 	touch?: boolean
 	/** The sections of a large subtree in the grid's folder order, the listed ones' pictures in `pictures` (BROWSE-005). */
 	sections?: readonly GridSection[] | null
+	/** The place to take once the grid has its size, as when the search results show again (SEARCH-003.9). */
+	place?: GridPlace | null
 }
 
 /** What the photo grid emits. */

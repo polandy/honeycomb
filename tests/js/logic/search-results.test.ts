@@ -7,6 +7,9 @@ import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { resultPairing } from '../../../src/logic/search-results.ts'
 import { listingEntry } from './listing-entries.ts'
 
+/** How many of a picture's RAW and JPEG are present. */
+const members = (picture: { raw: unknown, rendered: unknown }) => Number(picture.raw !== null) + Number(picture.rendered !== null)
+
 /** A match of the photo `name` in `folder`, with a JPEG and, if `raw`, its RAW. */
 function match(folder: string, name: string, fileId: number, raw = false): SearchMatch {
 	const files = [listingEntry(fileId, `${folder}/${name}.JPG`), ...(raw ? [listingEntry(fileId + 1, `${folder}/${name}.CR3`)] : [])]
@@ -20,7 +23,7 @@ describe('resultPairing', () => {
 	it('pairs each match\'s files into one picture, in the walk order', () => {
 		const pictures = resultPairing()([...DAY_1, DAY_2], DEFAULT_PAIRING_SETTINGS)
 
-		expect(pictures.map((picture) => `${picture.folder}/${picture.baseName}:${picture.members.length}`)).toEqual(['/Photos/Day 1/IMG_1:2', '/Photos/Day 1/IMG_2:1', '/Photos/Day 2/IMG_1:1'])
+		expect(pictures.map((picture) => `${picture.folder}/${picture.baseName}:${members(picture)}`)).toEqual(['/Photos/Day 1/IMG_1:2', '/Photos/Day 1/IMG_2:1', '/Photos/Day 2/IMG_1:1'])
 	})
 
 	// spec: SEARCH-003.2
@@ -43,7 +46,7 @@ describe('resultPairing', () => {
 		const after = pair(DAY_1, { ...DEFAULT_PAIRING_SETTINGS, rawExtensions: [] })
 
 		expect(after[0]).not.toBe(before[0])
-		expect(after.map((picture) => picture.members.length)).toEqual([1, 1])
+		expect(after.map(members)).toEqual([1, 1])
 	})
 
 	it('has no pictures for no matches', () => {

@@ -54,6 +54,6 @@ describe('PhotoGrid start slot and place', () => {
 		const scroller = wrapper.find('[role="grid"]').element
 		expect(scroller.scrollTop).toBe(330)
 		expect(wrapper.findAll('[role="gridcell"]').find((cell) => cell.attributes('tabindex') === '0')!.attributes('aria-label')).toMatch(/^IMG_13,/)
-		expect((wrapper.vm as unknown as { place: () => unknown }).place()).toEqual({ scrollTop: 330, focused: 13 })
+		expect(wrapper.vm.place()).toEqual({ scrollTop: 330, focused: 13 })
 	})
 })

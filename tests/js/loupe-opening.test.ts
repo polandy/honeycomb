@@ -18,16 +18,18 @@ function opening() {
 	const revealed: number[] = []
 	const flow = useLoupeOpening(async (index) => {
 		revealed.push(index)
-	}, () => false, () => results.value)
-	return { flow, results, revealed }
+	}, () => false)
+	/** Opens the loupe on the result at the index. */
+	const open = (index: number) => flow.openResults(index, () => results.value)
+	return { flow, results, revealed, open }
 }
 
 describe('useLoupeOpening over the results', () => {
 	// spec: SEARCH-003.6
 	it('shows every result, across folders, and none of the cull\'s filter', () => {
-		const { flow, results } = opening()
+		const { flow, results, open } = opening()
 
-		flow.openResults(1)
+		open(1)
 
 		expect(flow.overResults.value).toBe(true)
 		expect(flow.shown.value).toEqual({ pictures: results.value, index: 1 })
@@ -37,8 +39,8 @@ describe('useLoupeOpening over the results', () => {
 	})
 
 	it('grows with the results while the run appends', () => {
-		const { flow, results } = opening()
-		flow.openResults(2)
+		const { flow, results, open } = opening()
+		open(2)
 
 		results.value = [...results.value, ...pictures('/Day 3/IMG_1.jpg')]
 
@@ -48,8 +50,8 @@ describe('useLoupeOpening over the results', () => {
 
 	// spec: SEARCH-003.7
 	it('closes back to the tile of the result it shows last', async () => {
-		const { flow, revealed } = opening()
-		flow.openResults(0)
+		const { flow, revealed, open } = opening()
+		open(0)
 		flow.page(2)
 
 		await flow.close()
