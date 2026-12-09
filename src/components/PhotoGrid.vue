@@ -118,23 +118,23 @@ const tiles = useTileSelection({
 const failed = new Set<number>()
 const retries = reactive(new Map<number, number>())
 
-/** Loads a failed tile again, unless the click or key is for the selection or the tile is fine; true when it did. */
+/** Loads a failed tile again once, unless the click or key is for the selection or the tile is fine; true when it did. */
 function retryFailed(id: number, event: MouseEvent | KeyboardEvent): boolean {
-	if (props.selecting || !failed.has(id) || event.shiftKey || event.ctrlKey || event.metaKey) {
+	if (props.selecting || !failed.has(id) || retries.has(id) || event.shiftKey || event.ctrlKey || event.metaKey) {
 		return false
 	}
 	retries.set(id, (retries.get(id) ?? 0) + 1)
 	return true
 }
 
-/** A tile's click: a retry of a failed preview, else the selection's or the loupe's. */
+/** A tile's click: the one retry of a failed preview, else the selection's or the loupe's. */
 function onTileClick(id: number, event: MouseEvent): void {
 	if (!retryFailed(id, event)) {
 		tiles.onClick(id, event)
 	}
 }
 
-/** A tile's Enter or Space: a retry of a failed preview, else the selection's or the loupe's. */
+/** A tile's Enter or Space: the one retry of a failed preview, else the selection's or the loupe's. */
 function onTileKeydown(id: number, event: KeyboardEvent): void {
 	if ((event.key === 'Enter' || event.key === ' ') && retryFailed(id, event)) {
 		event.preventDefault()
