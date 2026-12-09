@@ -1,6 +1,6 @@
 # SEARCH-005 – Deciding from results
 
-- Status: accepted
+- Status: implemented
 - Area: search
 - Origin: ADR 0092; mockup `docs/dev/mockup/browse/index.html` (loupe over results, ⋯ menu in
   results); owner approval 2026-12-08
@@ -26,7 +26,12 @@ folder, where their summaries cover one folder set.
   disabled, each with the reason "Open the folder to delete or move. Search results only take
   decisions."; selection mode offers no
   delete or move. Opening the folder (*Show in folder* or a folder result) makes them available
-  again.
+  again. What acts on the whole open folder, *Compare series*, *Reduce series to the sharpest*,
+  *Clear picks/rejects* and *Write picks/rejects to XMP*, is not in the results' ⋯ menu.
+- **Decisions outlive the results.** A result is decided as its folder would be: the search
+  answers each file's flag row and its folder's permissions (SEARCH-004.14). A decision made in
+  the results stays when a folder opens. The results have no resume position: deciding there
+  changes neither the open cull's progress nor its saved position (DECISIONS-002.23).
 
 ## Acceptance criteria
 
@@ -75,6 +80,12 @@ folder, where their summaries cover one folder set.
 - **Then** the file actions are enabled as in any folder (and disabled by `protect_originals` as
   there)
 
+### SEARCH-005.8 – A decision made in the results stays when a folder opens
+
+- **Given** a result the user rated 4 in the results
+- **When** the user opens a folder and comes back to the results
+- **Then** the result still shows 4 stars, and its sidecars are written as in its folder
+
 ## Out of scope
 
 - Deleting or moving across folders from the results: not in this version (ADR 0092).
@@ -85,3 +96,4 @@ folder, where their summaries cover one folder set.
 | Date | Change |
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
+| 2026-12-09 | Implemented: decisions, undo and sidecars in the results, the file actions off (SEARCH-005.1–.8, #282). |

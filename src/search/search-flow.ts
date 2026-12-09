@@ -11,12 +11,13 @@ import type { SearchTarget } from './search-run.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
 import { searchPage } from '../api/search.ts'
+import { useSelectionMode } from '../grid/selection-mode.ts'
 import { findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { rootOf } from '../logic/search-order.ts'
 import { FOLDER_ROWS, folderMatches, SEARCH_DEBOUNCE_MS, SEARCH_MIN_CHARS, searchWords } from '../logic/search-query.ts'
-import { resultPairing } from '../logic/search-results.ts'
+import { resultAccess, resultPairing } from '../logic/search-results.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { ANNOUNCE_STEP_PERCENT, announcedStep } from '../shared/feedback.ts'
 import { t } from '../shared/l10n.ts'
@@ -78,6 +79,8 @@ export function useSearch(options: SearchOptions) {
 	/** Whether the results show, not a found folder. */
 	const showing = computed(() => open.value && !away.value)
 	const pictures = computed<readonly Picture<ListingEntry>[]>(() => pair(run.matches.value, options.pairing?.() ?? DEFAULT_PAIRING_SETTINGS))
+	const access = computed(() => resultAccess(run.matches.value))
+	const selection = useSelectionMode(() => pictures.value, query)
 	const short = computed(() => text.value.trim().length < SEARCH_MIN_CHARS)
 	const stale = computed(() => open.value && (text.value.trim() !== query.value || run.waiting.value))
 	const folderScope = computed(() => options.selected() !== null)
@@ -237,6 +240,10 @@ export function useSearch(options: SearchOptions) {
 		photos: run.matches,
 		/** The photos found, paired into pictures in walk order (SEARCH-003.2). */
 		pictures,
+		/** The permissions of the results' folders (SEARCH-005.4). */
+		access,
+		/** Selection mode over the results, ended by a new query (GRID-003.21). */
+		selection,
 		away,
 		showing,
 		place,

@@ -23,7 +23,7 @@ async function search(page: Page, phone: boolean, query: string): Promise<Locato
 }
 
 /** A found JPEG, as the search endpoint answers it. */
-const found = (fileId: number, name: string) => ({ fileId, name, kind: 'rendered', mime: 'image/jpeg', size: 1, mtime: 1000, etag: `etag-${fileId}` })
+const found = (fileId: number, name: string) => ({ fileId, name, kind: 'rendered', mime: 'image/jpeg', size: 1, mtime: 1000, etag: `etag-${fileId}`, flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null })
 
 /** The grid of the photo results. */
 const results = (page: Page) => page.getByRole('grid', { name: 'Photos' })
@@ -82,6 +82,57 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), 'page width').toBeLessThanOrEqual(device.width)
 		})
 
+		// spec: SEARCH-005.1, SEARCH-005.2, SEARCH-005.5, SEARCH-005.6, SEARCH-005.7
+		test('decides results in place, undoes them, keeps the file actions for the folder', async ({ page }, testInfo) => {
+			const shot = (name: string) => page.screenshot({ path: testInfo.outputPath(`search-decide-${name}-${device.name}.png`) })
+			const third = results(page).getByRole('gridcell').nth(2)
+			const menuButton = (name: string) => page.locator('.grid-more-menu').getByRole('button', { name })
+			await openBrowse(page)
+			await search(page, phone, 'img')
+			await expect(results(page).getByRole('gridcell')).toHaveCount(4)
+			await third.click()
+			const loupe = page.getByRole('dialog', { name: 'Loupe' })
+			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+			await page.keyboard.press('Escape')
+			await expect(third).toBeFocused()
+
+			await page.keyboard.press('x')
+			await expect(third).toHaveClass(/photo-tile--rejected/)
+			await expect(third).toBeFocused()
+			await expect(results(page).getByRole('gridcell')).toHaveCount(4)
+			await shot('rejected')
+			await page.keyboard.press('Control+z')
+			await expect(third).not.toHaveClass(/photo-tile--rejected/)
+
+			const more = page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true })
+			// A phone hides More while the search field is open (SEARCH-001.2).
+			if (!phone) {
+				await more.click()
+				for (const name of ['Review rejects', 'Remove RAWs…', 'Move picks…', 'Move all…']) {
+					await expect(menuButton(name)).toBeDisabled()
+				}
+				await expect(page.locator('.grid-more-menu__why')).toHaveText('Open the folder to delete or move. Search results only take decisions.')
+				await shot('menu')
+				expect(await page.evaluate(() => document.documentElement.scrollWidth), 'page width').toBeLessThanOrEqual(device.width)
+				await more.click()
+				await expect(page.locator('.grid-more-menu')).toBeHidden()
+			}
+
+			await third.focus()
+			await page.keyboard.press('Enter')
+			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('3 / 4 results')
+			await page.keyboard.press('Shift+X')
+			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('4 / 4 results')
+			await shot('loupe')
+			await loupe.getByRole('button', { name: 'Show in folder' }).click()
+			await expect(page.getByRole('button', { name: '← Results “img”' })).toBeVisible()
+			await expect(loupe).toBeHidden()
+			await expect(results(page).getByRole('gridcell')).toHaveCount(1)
+			await more.click()
+			await expect(menuButton('Move all…')).toBeEnabled()
+			await expect(page.locator('.grid-more-menu__why')).toHaveCount(0)
+		})
+
 		// spec: SEARCH-003.9
 		test('opens a folder result while the run goes on and comes back by the chip', async ({ page }, testInfo) => {
 			await page.route(`**${SEARCH_ENDPOINT}?**`, () => undefined)
@@ -111,7 +162,7 @@ test.describe('a large result', () => {
 
 	// spec: SEARCH-003.4
 	test('keeps the DOM small', async ({ page }) => {
-		const matches = Array.from({ length: MANY_RESULTS }, (_, i) => ({ root: `/${ROOT}`, folder: `/${ROOT}/Jura`, name: `IMG_${i}`, files: [found(i + 1, `IMG_${i}.jpg`)] }))
+		const matches = Array.from({ length: MANY_RESULTS }, (_, i) => ({ root: `/${ROOT}`, folder: `/${ROOT}/Jura`, name: `IMG_${i}`, permissions: 31, files: [found(i + 1, `IMG_${i}.jpg`)] }))
 		await page.route(`**${SEARCH_ENDPOINT}?**`, (route) => route.fulfill({ json: { matches, scanned: MANY_RESULTS, folder: `/${ROOT}/Jura`, nextCursor: null, unreadable: [] } }))
 		await openBrowse(page)
 		await search(page, false, 'img')

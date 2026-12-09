@@ -38,12 +38,18 @@ import { flagCounts } from '../logic/picture-filter.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
-import { tailText } from '../search/search-text.ts'
+import { filesOffText, tailText } from '../search/search-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
 const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
-const { selecting, selected } = selection
+const search = folderTree?.search
+/** Whether search results take the grid's place, not a found folder (SEARCH-003). */
+const searching = computed(() => search?.showing.value === true)
+/** The selection mode the grid shows: the results' own while they show (GRID-003.21). */
+const shownSelection = computed(() => (searching.value && search !== undefined ? search.selection : selection))
+const selecting = computed(() => shownSelection.value.selecting.value)
+const selected = computed(() => shownSelection.value.selected.value)
 
 /** Selection mode starts with the filter panel folded, so the grid keeps the room (GRID-003.19). */
 watch(selecting, (on) => {
@@ -52,9 +58,6 @@ watch(selecting, (on) => {
 	}
 })
 const { rejected, rawRemovable } = deleting
-const search = folderTree?.search
-/** Whether search results take the grid's place, not a found folder (SEARCH-003). */
-const searching = computed(() => search?.showing.value === true)
 /** Whether the search still finds more, for the *← Results* chip's "…". */
 const searchRunning = computed(() => search?.status.value.state === 'running')
 /** The *Photos (n)* count, from the first photo found or while the run is active (SEARCH-003.1). */
@@ -102,7 +105,7 @@ const toolbarDone = computed<ToolbarDone | null>(() => {
 })
 const toolbarSelection = computed<ToolbarSelection>(() => ({ selecting: selecting.value, selected: selected.value.length }))
 const toolbarTasks = computed<ToolbarTasks>(() => ({
-	rejected: rejected.value.length,
+	rejected: searching.value ? (search?.pictures.value ?? []).filter((picture) => cull.decisionOf(picture).flag === 'rejected').length : rejected.value.length,
 	series: cull.series.value.length,
 	reducible: cull.reductionPlan.value.reduced.length,
 	rawRemovable: rawRemovable.value,
@@ -114,6 +117,7 @@ const toolbarTasks = computed<ToolbarTasks>(() => ({
 	resumeName: resume.resumeName.value,
 	resumeOffered: resume.offered.value,
 	originalsProtected,
+	filesOff: searching.value ? filesOffText() : null,
 }))
 
 /** The plan the reduction dialog reviews, fixed when it opens; null while it is closed (SERIES-008.3). */
@@ -180,9 +184,9 @@ defineExpose({ grid })
 			@update:pageView="switchView"
 			@update:filtersOpen="filtersOpen = $event"
 			@update:sortOrder="sortOrder = $event"
-			@update:selecting="selection.setSelecting"
-			@selectAll="selection.selectAll"
-			@selectNone="selection.selectNone"
+			@update:selecting="shownSelection.setSelecting"
+			@selectAll="shownSelection.selectAll"
+			@selectNone="shownSelection.selectNone"
 			@reviewRejects="deleting.review"
 			@compareSeries="seriesCompare.start"
 			@reduceSeries="reduction = cull.reductionPlan.value"
@@ -259,10 +263,17 @@ defineExpose({ grid })
 			groupByFolder
 			:fileNames="settings.showFileNames"
 			:tileSize="tileSize"
+			:selecting="selecting"
+			:selection="search.selection.selection.value"
 			:decisionOf="cull.decisionOf"
+			:tagsOf="cull.tags.tagsOf"
+			:readOnly="(picture) => cull.writabilityOf(picture) === 'readOnly'"
+			:unsaved="unsaved"
 			:imageUrl="imageUrl"
 			:loads="loads"
 			@update:tileSize="cull.setTileSize"
+			@update:selecting="search.selection.setSelecting"
+			@update:selection="search.selection.select"
 			@open="openResult">
 			<template #start>
 				<SearchResults
@@ -349,7 +360,7 @@ defineExpose({ grid })
 			:seriesOffer="offer"
 			:moveBlocked="moving.blockedReason.value"
 			:deleteBlocked="moving.conflict(selected)"
-			:originalsProtected="originalsProtected"
+			:originalsProtected="originalsProtected || searching"
 			@decide="decide($event, selected)"
 			@tag="tagEntry.open(selected)"
 			@move="moving.open(selected)"

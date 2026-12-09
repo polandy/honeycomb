@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Search;
 
+use OCA\Honeycomb\Domain\FileFlag;
+use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\SearchFolder;
@@ -18,7 +20,9 @@ use OCA\Honeycomb\Service\Search\SearchScope;
 use OCA\Honeycomb\Service\Search\SearchService;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCP\Config\IUserConfig;
+use OCP\Constants;
 use OCP\DB\Exception as DbException;
 use OCP\Files\GenericFileException;
 use OCP\Security\ICrypto;
@@ -28,10 +32,12 @@ final class SearchServiceTest extends TestCase {
 	use FakeFiles;
 
 	private FakeSearchRows $rows;
+	private FakeFlagStore $flags;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->rows = new FakeSearchRows();
+		$this->flags = new FakeFlagStore();
 	}
 
 	/**
@@ -49,12 +55,12 @@ final class SearchServiceTest extends TestCase {
 		$crypto = $this->createStub(ICrypto::class);
 		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret', true));
 		$settings = new SettingsService($config);
-		return new SearchService(new UserFolderResolver($this->rootWith($nodes)), $this->rows, new SearchCursors($crypto), new SearchScope($settings), $settings);
+		return new SearchService(new UserFolderResolver($this->rootWith($nodes)), $this->rows, new SearchCursors($crypto), new SearchScope($settings), $settings, $this->flags);
 	}
 
 	/**
 	 * Every page of the run, following the cursors from the first.
-	 * @return non-empty-list<array{matches: list<array{root: string, folder: string, name: string, files: list<array{fileId: int, name: string, kind: string, mime: string, size: int, mtime: int, etag: string}>}>, scanned: int, folder: ?string, nextCursor: ?string, unreadable: list<array{path: string, reason: string}>}>
+	 * @return non-empty-list<array{matches: list<array{root: string, folder: string, permissions: int, name: string, files: list<array{fileId: int, name: string, kind: string, mime: string, size: int, mtime: int, etag: string, flag: ?string, keepRaw: ?bool, flagUpdated: ?int, sidecarEtag: ?string}>}>, scanned: int, folder: ?string, nextCursor: ?string, unreadable: list<array{path: string, reason: string}>}>
 	 */
 	private function pages(SearchService $service, string $q, string $root = '', string $path = ''): array {
 		$pages = [];
@@ -98,12 +104,28 @@ final class SearchServiceTest extends TestCase {
 
 		$page = $this->service()->page($this->user(), '0042', '', '', '');
 
-		$this->assertSame([['root' => '/Photos', 'folder' => '/Photos/F0', 'name' => 'IMG_0042']], array_map(static fn (array $match): array => array_diff_key($match, ['files' => true]), $page['matches']));
+		$this->assertSame([['root' => '/Photos', 'folder' => '/Photos/F0', 'permissions' => Constants::PERMISSION_ALL, 'name' => 'IMG_0042']], array_map(static fn (array $match): array => array_diff_key($match, ['files' => true]), $page['matches']));
 		$this->assertSame([['IMG_0042.CR3', 'raw', 'image/x-canon-cr3'], ['IMG_0042.JPG', 'rendered', 'image/jpeg']], array_map(static fn (array $file): array => [$file['name'], $file['kind'], $file['mime']], $page['matches'][0]['files']));
 		$this->assertSame(998, $page['scanned']);
 		$this->assertSame('/Photos/F9', $page['folder']);
 		$this->assertNotNull($page['nextCursor']);
 		$this->assertSame([], $page['unreadable']);
+	}
+
+	// spec: SEARCH-004.14
+	public function testAMatchCarriesItsFolderPermissionsAndItsFilesFlags(): void {
+		$this->rows->add('/Photos');
+		$this->rows->add('/Photos/Locked', ['IMG_0042.JPG', 'IMG_0042.CR3'], null, Constants::PERMISSION_READ);
+		$this->rows->add('/Photos/Open', ['IMG_0420.JPG']);
+		$picked = $this->rows->idOf('IMG_0042.JPG');
+		$this->flags->rows[$picked] = new FileFlag($picked, Flag::Picked, true, 1_700_000_100, 'alice', 'xmp-etag');
+
+		$page = $this->service()->page($this->user(), '042', '', '', '');
+
+		$this->assertSame([['/Photos/Locked', Constants::PERMISSION_READ], ['/Photos/Open', Constants::PERMISSION_ALL]], array_map(static fn (array $match): array => [$match['folder'], $match['permissions']], $page['matches']));
+		$flagsOf = static fn (array $file): array => [$file['name'], $file['flag'], $file['keepRaw'], $file['flagUpdated'], $file['sidecarEtag']];
+		$this->assertSame([['IMG_0042.CR3', null, null, null, null], ['IMG_0042.JPG', 'picked', true, 1_700_000_100, 'xmp-etag']], array_map($flagsOf, $page['matches'][0]['files']));
+		$this->assertSame([['IMG_0420.JPG', null, null, null, null]], array_map($flagsOf, $page['matches'][1]['files']));
 	}
 
 	// spec: SEARCH-004.2
@@ -157,7 +179,7 @@ final class SearchServiceTest extends TestCase {
 
 		$pages = $this->pages($this->service(nodes: ['/Photos/2026' => $this->folder('/Photos/2026')]), 'dolo', '/Photos', 'Photos/2026');
 
-		$this->assertSame([['root' => '/Photos', 'folder' => '/Photos/2026/B', 'name' => 'DOLO_2']], array_map(static fn (array $match): array => array_diff_key($match, ['files' => true]), $pages[0]['matches']));
+		$this->assertSame([['root' => '/Photos', 'folder' => '/Photos/2026/B', 'permissions' => Constants::PERMISSION_ALL, 'name' => 'DOLO_2']], array_map(static fn (array $match): array => array_diff_key($match, ['files' => true]), $pages[0]['matches']));
 		$this->assertNull($pages[0]['nextCursor']);
 	}
 

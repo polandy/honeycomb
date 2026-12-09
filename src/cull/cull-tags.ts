@@ -34,9 +34,9 @@ export function useCullTags(api: CullTagsApi, writeTags: (pictures: Pictures, ch
 		}, (error: unknown) => logger.error('Could not read the tag list; the entry offers the tags of this cull', { error }))
 	}
 
-	/** Forgets the tags of the cull before. */
-	function reset() {
-		tags.value = new Map()
+	/** Forgets the tags of the cull before but those of the `kept` file ids. */
+	function reset(kept: ReadonlySet<PictureId> = new Set()) {
+		tags.value = new Map([...tags.value].filter(([fileId]) => kept.has(fileId)))
 	}
 
 	/** The union of the tags of the picture's members, sorted. */

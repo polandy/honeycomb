@@ -13,7 +13,7 @@ const members = (picture: { raw: unknown, rendered: unknown }) => Number(picture
 /** A match of the photo `name` in `folder`, with a JPEG and, if `raw`, its RAW. */
 function match(folder: string, name: string, fileId: number, raw = false): SearchMatch {
 	const files = [listingEntry(fileId, `${folder}/${name}.JPG`), ...(raw ? [listingEntry(fileId + 1, `${folder}/${name}.CR3`)] : [])]
-	return { root: '/Photos', folder, name, files }
+	return { root: '/Photos', folder, name, permissions: 31, files }
 }
 
 const DAY_1 = [match('/Photos/Day 1', 'IMG_1', 1, true), match('/Photos/Day 1', 'IMG_2', 3)]
