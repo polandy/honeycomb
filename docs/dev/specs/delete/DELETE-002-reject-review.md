@@ -19,27 +19,25 @@ like any decision. *Continue* opens the delete summary. *Delete…* on the selec
 `Delete` key on the focused tile or the loupe's photo go straight to the summary.
 
 The summary counts photos, files, bytes, pairs and singles, lists the folders and every file, and
-says the files go to the Nextcloud trash bin, that the trash bin empties itself after its
-retention time or sooner when space runs short, and to keep a backup. Confirming sends every
-member and sidecar of each picture to the trash endpoint. The pictures that went leave the listing
-and the loupe; a toast says what was freed. Failed files end in the delete report, with a reason
-per file, *Close* and *Try failed files again*. Deleting is not undone by `Ctrl+Z`; the trash bin
-restores. A delete, a *Remove RAWs* and a retry send at most 10 pictures and 500 files per
+says the files go to the Nextcloud trash bin, that the trash bin empties itself after its retention
+time or sooner when space runs short, and to keep a backup. Confirming sends every member and
+sidecar of each picture to the trash endpoint. The pictures that went leave the listing and the
+loupe; the strip's end says what was freed (DELETE-002.46). Failed files end in the panel's end
+view, with a reason per file, *Close* and *Try again*. Deleting is not undone by `Ctrl+Z`; the trash
+bin restores. A delete, a *Remove RAWs* and a retry send at most 10 pictures and 500 files per
 request, starting with 1 and doubling, one request at a time (ADR 0029, ADR 0093). A confirmed
-delete closes the dialog and runs in the job strip of DELETE-005 *Background run*, in the same
-queue as a delete from the *Library* screen (DELETE-002.49). In that run the *delete report*
-below is the panel's end view, *Try failed files again* is its *Try again*, and the strip's end
-replaces the end toast (DELETE-002.46).
+delete closes the dialog and runs in the job strip of DELETE-005 *Background run*, in the same queue
+as a delete from the *Library* screen (DELETE-002.49). No end of a delete shows a toast; the *delete
+report* named below is the panel's end view (DELETE-002.9).
 
-**Files the trash bin would not keep** (ADR 0036). When the answer refuses files as `noTrashBin`
-or `tooLarge`, a warning opens before the report or the toast: *N files will be deleted
-permanently*, every such file with its reason (no trash bin on this storage, larger than the trash
-bin allows), *Cancel* with the focus and a separate destructive *Delete permanently*. No key
+**Files the trash bin would not keep** (ADR 0036). When the answer refuses files as `noTrashBin` or
+`tooLarge`, a warning opens and the run waits in the *asking* state of DELETE-005: *N files will be
+deleted permanently*, every such file with its reason (no trash bin on this storage, larger than the
+trash bin allows), *Cancel* with the focus and a separate destructive *Delete permanently*. No key
 confirms it: the key map is off while it is open, and Enter or Space act on the focused *Cancel*.
-Confirming
-sends those files' pictures again, those files marked `permanent`; the toast and the report then
-count both requests, and the files deleted for good apart. *Cancel* goes on as before: the files
-stay and the report lists them with the warning's words for their reason.
+Confirming sends those files' pictures again, those files marked `permanent`; the strip's end and
+the panel then count both requests, and the files deleted for good apart. *Cancel* goes on as
+before: the files stay and the report lists them with the warning's words for their reason.
 
 **Deleting by decision** (ADR 0040). Confirming the summary that came from the review writes
 the waiting sidecars, waits for the flag saves in flight and lists the pictures' folders again; it
@@ -49,8 +47,8 @@ with `"expect": "rejected"` (DELETE-001.16). A picture is skipped, and stays, wh
 changed; one the server answers `decisionChanged` stays. The delete report lists the skipped
 photos with the reason, e.g. *No longer rejected*. When a folder's fresh listing fails, nothing of
 it is deleted: its pictures are skipped and the failure is logged; when the request fails, nothing
-is deleted and the toast says so. *Delete…* and the `Delete` key delete what the user chose,
-without this check.
+is deleted and the strip's *failed* end says so. *Delete…* and the `Delete` key delete what the
+user chose, without this check.
 
 **honeycomb's own writes** (ADR 0032). *Delete…* and the `Delete` key also write the waiting
 sidecars first. Each sidecar honeycomb saved since the folder was listed is sent with the ETag of
@@ -115,13 +113,14 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
   answer confirms them (DELETE-002.42), and the run ends *done* in the job strip
   (DELETE-002.46), with no toast
 
-### DELETE-002.9 – The delete report
+### DELETE-002.9 – The delete report (gap)
 
 - **Given** a delete in which some files failed
 - **When** the answer arrives
 - **Then** the report lists each failed file with its reason, a picture that lost a member stays
   as what is left of it (a pair becomes a single with its sidecars, a picture left with only
-  sidecars goes), and a toast says how many moved and how many failed
+  sidecars goes), and the run ends *partial* in the strip with how many moved and how many failed
+  (DELETE-002.46); the report is the panel's end view, with no toast
 
 ### DELETE-002.10 – Try failed files again
 
@@ -129,11 +128,12 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 - **When** the user taps *Try failed files again*
 - **Then** only the failed and skipped files are sent again, grouped by their picture
 
-### DELETE-002.11 – A failed request changes nothing
+### DELETE-002.11 – A failed request changes nothing (gap)
 
 - **Given** the trash bin is off, or the request fails
 - **When** the user confirms
-- **Then** the grid is unchanged, the dialog closes and a toast says why
+- **Then** the grid is unchanged, the dialog closes and the run ends *failed* in the strip with
+  the reason (DELETE-002.46), with no toast
 
 ### DELETE-002.12 – Not undone by Ctrl+Z
 
@@ -164,13 +164,13 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
 
 Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
 
-### DELETE-002.16 – The skipped photos are reported
+### DELETE-002.16 – The skipped photos are reported (gap)
 
 - **Given** a delete by decision that skipped pictures
 - **When** it ends
-- **Then** the delete report lists each skipped photo with its reason, *Try failed files again* is held
-  while no file failed, and the toast adds how many photos were skipped; when every picture was
-  skipped, nothing is sent
+- **Then** the panel's end view lists each skipped photo with its reason, *Try again* is held
+  while no file failed, and the strip's end adds how many photos were skipped; when every picture
+  was skipped, nothing is sent
 
 ### DELETE-002.17 – honeycomb's own writes are no change
 
@@ -202,14 +202,14 @@ Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
 - **Then** a warning *N files will be deleted permanently* lists each such file with its reason,
   the focus is on *Cancel*, and the confirm button *Delete permanently* is destructive
 
-### DELETE-002.21 – Confirmed, the files go for good
+### DELETE-002.21 – Confirmed, the files go for good (gap)
 
 - **Given** that warning
 - **When** the user taps *Delete permanently*
 - **Then** the refused files' pictures are sent again with `permanent` on exactly those files, the
-  files that went leave the grid, and the toast counts the files moved to the trash bin and those
-  deleted permanently across both requests; a file refused again is reported without a second
-  warning
+  files that went leave the grid, the run goes on, and the strip's end and the panel count the
+  files moved to the trash bin and those deleted permanently across both requests; a file
+  refused again is reported without a second warning
 
 ### DELETE-002.22 – Cancelled, nothing more goes
 
@@ -459,4 +459,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-07 | Trash run UI by the feedback concept: counts from the first frame, per-answer grid removal, background job, Stop, stalled hint, four ends (.8, .13, .14, .34, .42 to .47, honeycomb-234) |
 | 2026-12-07 | Requests start at 1 picture, double up to 10 and run 3 at once, so the count moves within a second and a large delete takes less time (.13, .40, .41, ADR 0029) |
 | 2026-12-08 | DELETE-002.48: the picker and *Orphaned sidecars* promise no trash bin while originals are protected (#259) |
-| 2026-12-09 | The delete runs in the background job strip with one request in flight and resume from `localStorage` (ADR 0093, owner 2026-12-08): .8, .13, .14, .29, .33, .34, .40 to .47 rewritten, .49 added, gaps for the build |
+| 2026-12-09 | The delete runs in the background job strip with one request in flight and resume from `localStorage` (ADR 0093, owner 2026-12-08): .8, .9, .11, .13, .14, .16, .21, .29, .33, .34, .40 to .47 rewritten, .49 added, gaps for the build |
