@@ -122,10 +122,10 @@ honeycomb's write, keeps the listing's ETag and holds its picture as `changed`.
   sidecars goes), and the run ends *partial* in the strip with how many moved and how many failed
   (DELETE-002.46); the report is the panel's end view, with no toast
 
-### DELETE-002.10 – Try failed files again
+### DELETE-002.10 – Try again
 
 - **Given** the delete report
-- **When** the user taps *Try failed files again*
+- **When** the user taps *Try again*
 - **Then** only the failed and skipped files are sent again, grouped by their picture
 
 ### DELETE-002.11 – A failed request changes nothing (gap)

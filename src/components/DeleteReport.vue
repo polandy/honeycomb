@@ -52,7 +52,7 @@ const confirmLabel = computed(() => {
 	if (timedOut.value) {
 		return t('honeycomb', 'Reload folder')
 	}
-	return props.stopped === undefined ? t('honeycomb', 'Try failed files again') : t('honeycomb', 'Move the remaining {count}', { count: formatNumber(remaining.value) }, undefined, PLAIN_TEXT)
+	return props.stopped === undefined ? t('honeycomb', 'Try again') : t('honeycomb', 'Move the remaining {count}', { count: formatNumber(remaining.value) }, undefined, PLAIN_TEXT)
 })
 const stats = computed(() => [
 	{ value: formatNumber(props.report.trashed.length), label: n('honeycomb', 'file moved to trash', 'files moved to trash', props.report.trashed.length) },
