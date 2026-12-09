@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
-import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
+import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
@@ -151,6 +151,26 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await card.getByRole('button', { name: 'Previous folder: Alps ‹' }).click()
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 			await expect(card).toBeHidden()
+		})
+
+		// spec: BROWSE-004.9
+		test('reopens the folder of a Browse position put without a leading slash after a reload', async ({ page }) => {
+			const put = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', {
+				data: { viewState: { browse_position: { path: `${ROOT}/Trip`, subfolders: false, fileId: null } } },
+				headers: await apiHeaders(page),
+			})
+			expect(put.status(), await put.text()).toBe(200)
+			expect((await put.json()).viewState.browse_position.path).toBe(`/${ROOT}/Trip`)
+
+			await page.goto('/index.php/apps/honeycomb/')
+			await appSettled(page)
+			const toggle = page.locator('.app-navigation-toggle')
+			if (await toggle.getAttribute('aria-expanded') !== 'true') {
+				await toggle.click()
+			}
+			await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }).click()
+			await expect(page.locator('.grid-end-row')).toContainText('End of Trip')
+			await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(1)
 		})
 
 		// spec: BROWSE-003.9, BROWSE-003.11, BROWSE-003.12, BROWSE-003.15

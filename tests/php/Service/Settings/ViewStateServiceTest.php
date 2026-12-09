@@ -93,7 +93,7 @@ final class ViewStateServiceTest extends TestCase {
 	public function testStoresEveryKey(): void {
 		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']], 'immich_album_filters' => ['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null]]);
 
-		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => (object)['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null]], $answer);
+		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => (object)['path' => '/Photos/B', 'subfolders' => false, 'fileId' => null]], $answer);
 	}
 
 	// spec: LOUPE-003.1
@@ -160,12 +160,19 @@ final class ViewStateServiceTest extends TestCase {
 
 	// spec: BROWSE-004.1
 	public function testStoresTheBrowsePositionAndAnswersItAsAnObject(): void {
-		$position = ['path' => 'Photos/2026/B', 'subfolders' => true, 'fileId' => 4711];
+		$position = ['path' => '/Photos/2026/B', 'subfolders' => true, 'fileId' => 4711];
 
 		$answer = $this->service()->save($this->user(), ['browse_position' => $position]);
 
 		$this->assertEquals((object)$position, $answer['browse_position']);
 		$this->assertSame($position, $this->stored['alice/honeycomb/browse_position']);
+	}
+
+	// spec: BROWSE-004.9
+	public function testStoresTheBrowsePositionPathWithOneLeadingSlash(): void {
+		$this->service()->save($this->user(), ['browse_position' => ['path' => 'Photos//2025/', 'subfolders' => false, 'fileId' => null]]);
+
+		$this->assertSame(['path' => '/Photos/2025', 'subfolders' => false, 'fileId' => null], $this->stored['alice/honeycomb/browse_position']);
 	}
 
 	// spec: BROWSE-004.1
@@ -174,7 +181,7 @@ final class ViewStateServiceTest extends TestCase {
 
 		$this->service()->save($this->user(), ['browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null]]);
 
-		$this->assertSame(['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null], $this->stored['alice/honeycomb/browse_position']);
+		$this->assertSame(['path' => '/Photos/B', 'subfolders' => false, 'fileId' => null], $this->stored['alice/honeycomb/browse_position']);
 	}
 
 	// spec: LOUPE-003.11

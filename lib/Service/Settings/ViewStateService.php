@@ -107,6 +107,7 @@ final class ViewStateService {
 			if ($position === null) {
 				$this->config->deleteUserConfig($user->getUID(), Application::APP_ID, self::BROWSE_POSITION_KEY);
 			} else {
+				$position['path'] = '/' . implode('/', array_filter(explode('/', (string)$position['path']), static fn (string $segment): bool => $segment !== ''));
 				$this->config->setValueArray($user->getUID(), Application::APP_ID, self::BROWSE_POSITION_KEY, $position);
 			}
 			unset($valid[self::BROWSE_POSITION_KEY]);
