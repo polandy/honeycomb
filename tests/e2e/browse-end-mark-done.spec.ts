@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { BrowserContextOptions } from '@playwright/test'
+import type { BrowserContextOptions, Locator } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -13,6 +13,11 @@ const FILES = { '01_March': ['IMG_0001.jpg'], '01_March/05': ['IMG_0002.jpg', 'I
 const DEVICES: Record<string, BrowserContextOptions> = {
 	desktop: { viewport: { width: 1440, height: 900 } },
 	'ipad-landscape': { viewport: { width: 1194, height: 834 }, isMobile: true, hasTouch: true },
+}
+
+/** Taps where the device has touch, clicks where it has a mouse. */
+function hit(target: Locator, touch: boolean): Promise<void> {
+	return touch ? target.tap() : target.click()
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -49,6 +54,7 @@ test.afterEach(async () => {
 for (const [name, device] of Object.entries(DEVICES)) {
 	test.describe(name, () => {
 		test.use(device)
+		const touch = device.hasTouch === true
 
 		// spec: BROWSE-003.16
 		test('marks a folder with its subfolders done from the loupe\'s end card while photos are undecided', async ({ page }) => {
@@ -57,29 +63,29 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await appSettled(page)
 			const toggle = page.locator('.app-navigation-toggle')
 			if (await toggle.getAttribute('aria-expanded') !== 'true') {
-				await toggle.tap()
+				await hit(toggle, touch)
 			}
-			await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }).tap()
+			await hit(page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }), touch)
 			const tree = page.getByRole('complementary', { name: 'Folder tree' })
 			const subfolders = tree.getByRole('switch', { name: 'Include subfolders' })
 			if (!await subfolders.isChecked()) {
-				await tree.getByText('Include subfolders', { exact: true }).tap()
+				await hit(tree.getByText('Include subfolders', { exact: true }), touch)
 			}
 			await expect(subfolders).toBeChecked()
-			await tree.getByRole('treeitem', { name: /^01_March/ }).tap()
+			await hit(tree.getByRole('treeitem', { name: /^01_March/ }), touch)
 			const grid = page.getByRole('grid', { name: 'Photos' })
 			await expect(grid.getByRole('gridcell')).toHaveCount(3)
 
-			await grid.getByRole('gridcell', { name: /^IMG_0003/ }).tap()
+			await hit(grid.getByRole('gridcell', { name: /^IMG_0003/ }), touch)
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
-			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).tap()
+			await hit(loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }), touch)
 			await expect(loupe.getByRole('heading', { name: 'IMG_0003' })).toBeVisible()
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
 			await expect(card).toContainText('End of 01_March. 0 of 3 decided.')
 			await expect(card.getByRole('button')).toHaveText(['Mark done and open next ›', 'Mark done', 'Next folder: 02_April ›', 'Back to the grid'])
 
-			await card.getByRole('button', { name: 'Mark done', exact: true }).tap()
+			await hit(card.getByRole('button', { name: 'Mark done', exact: true }), touch)
 			await expect(page.getByText('Marked 2 folders done')).toBeVisible()
 			await expect(card).toContainText('All 2 folders done')
 			await expect(card.getByRole('button')).toHaveText(['Reopen', 'Next folder: 02_April ›', 'Back to the grid'])
