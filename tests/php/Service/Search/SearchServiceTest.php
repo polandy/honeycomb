@@ -60,7 +60,7 @@ final class SearchServiceTest extends TestCase {
 
 	/**
 	 * Every page of the run, following the cursors from the first.
-	 * @return non-empty-list<array{matches: list<array{root: string, folder: string, name: string, files: list<array{fileId: int, name: string, kind: string, mime: string, size: int, mtime: int, etag: string}>}>, scanned: int, folder: ?string, nextCursor: ?string, unreadable: list<array{path: string, reason: string}>}>
+	 * @return non-empty-list<array{matches: list<array{root: string, folder: string, permissions: int, name: string, files: list<array{fileId: int, name: string, kind: string, mime: string, size: int, mtime: int, etag: string, flag: ?string, keepRaw: ?bool, flagUpdated: ?int, sidecarEtag: ?string}>}>, scanned: int, folder: ?string, nextCursor: ?string, unreadable: list<array{path: string, reason: string}>}>
 	 */
 	private function pages(SearchService $service, string $q, string $root = '', string $path = ''): array {
 		$pages = [];

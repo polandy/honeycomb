@@ -80,7 +80,10 @@ final class SearchPage {
 	 * @return SearchAnswer
 	 */
 	public function answer(?string $nextCursor, array $flags = []): array {
-		$matches = array_map(static fn (array $match): array => [...$match, 'files' => array_map(static fn (array $file): array => [...$file, ...self::flagged($flags[$file['fileId']] ?? null)], $match['files'])], $this->matches);
+		$matches = array_map(static function (array $match) use ($flags): array {
+			$match['files'] = array_map(static fn (array $file): array => [...$file, ...self::flagged($flags[$file['fileId']] ?? null)], $match['files']);
+			return $match;
+		}, $this->matches);
 		return ['matches' => $matches, 'scanned' => $this->scanned, 'folder' => $this->folder, 'nextCursor' => $nextCursor, 'unreadable' => $this->unreadable];
 	}
 

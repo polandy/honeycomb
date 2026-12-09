@@ -104,14 +104,19 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			await page.keyboard.press('Control+z')
 			await expect(third).not.toHaveClass(/photo-tile--rejected/)
 
-			await page.locator('.grid-toolbar').getByRole('button', { name: 'More' }).click()
-			for (const name of ['Review rejects', 'Remove RAWs…', 'Move picks…', 'Move all…']) {
-				await expect(menuButton(name)).toBeDisabled()
+			const more = page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true })
+			// A phone hides More while the search field is open (SEARCH-001.2).
+			if (!phone) {
+				await more.click()
+				for (const name of ['Review rejects', 'Remove RAWs…', 'Move picks…', 'Move all…']) {
+					await expect(menuButton(name)).toBeDisabled()
+				}
+				await expect(page.locator('.grid-more-menu__why')).toHaveText('Open the folder to delete or move. Search results only take decisions.')
+				await shot('menu')
+				expect(await page.evaluate(() => document.documentElement.scrollWidth), 'page width').toBeLessThanOrEqual(device.width)
+				await more.click()
+				await expect(page.locator('.grid-more-menu')).toBeHidden()
 			}
-			await expect(page.locator('.grid-more-menu__why')).toHaveText('Open the folder to delete or move. Search results only take decisions.')
-			await shot('menu')
-			expect(await page.evaluate(() => document.documentElement.scrollWidth), 'page width').toBeLessThanOrEqual(device.width)
-			await page.keyboard.press('Escape')
 
 			await third.focus()
 			await page.keyboard.press('Enter')
@@ -121,7 +126,9 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			await shot('loupe')
 			await loupe.getByRole('button', { name: 'Show in folder' }).click()
 			await expect(page.getByRole('button', { name: '← Results “img”' })).toBeVisible()
-			await page.locator('.grid-toolbar').getByRole('button', { name: 'More' }).click()
+			await expect(loupe).toBeHidden()
+			await expect(results(page).getByRole('gridcell')).toHaveCount(1)
+			await more.click()
 			await expect(menuButton('Move all…')).toBeEnabled()
 			await expect(page.locator('.grid-more-menu__why')).toHaveCount(0)
 		})
