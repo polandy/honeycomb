@@ -48,4 +48,21 @@ if ! (cd "$dir" && "$script" 2>&1) | grep -qF "already"; then
   failed=1
 fi
 
+# The rows file landed before the release (changed schema): the script writes the schema file and passes.
+dir=$work/tree
+rm -rf "${dir:?}" && mkdir -p "$dir/tests/fixtures/schema" "$dir/scripts"
+printf '{\n  ".": "0.7.0"\n}\n' >"$dir/.release-please-manifest.json"
+printf '{"a":1}' >"$dir/tests/fixtures/schema/honeycomb-0.6.0.json"
+printf '<?php\nreturn [];\n' >"$dir/tests/fixtures/schema/release-0.6.0.php"
+printf '<?php\nreturn [1];\n' >"$dir/tests/fixtures/schema/release-0.7.0.php"
+printf '#!/usr/bin/env bash\nprintf %%s %s >tests/fixtures/schema/honeycomb-$1.json\n' "'{\"a\":2}'" >"$dir/scripts/schema-fixture.sh"
+chmod +x "$dir/scripts/schema-fixture.sh"
+if ! out=$(cd "$dir" && "$script" 2>&1); then
+  echo "FAIL rows-prewritten: want pass, got '$out'"
+  failed=1
+elif [ ! -f "$dir/tests/fixtures/schema/honeycomb-0.7.0.json" ] || ! grep -qF "return [1];" "$dir/tests/fixtures/schema/release-0.7.0.php"; then
+  echo "FAIL rows-prewritten: want the schema written and the rows file kept"
+  failed=1
+fi
+
 exit $failed
