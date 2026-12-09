@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { RejectFolder } from '../../../src/logic/library-rejects.ts'
-import type { TrashRequestFile } from '../../../src/logic/trash-report.ts'
 import type { LibraryRejectsApi, RejectsStart, RescueFlag } from '../../../src/trash/library-rejects-flow.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -30,14 +29,12 @@ const FOLDERS = [
 ]
 const START: RejectsStart = { scope: 'level', folder: null, level: { path: '/Photos', name: 'Photos' }, roots: ['/Photos'] }
 
-async function opened(api: Partial<LibraryRejectsApi> = {}, start: RejectsStart = START) {
+async function opened(api: Partial<LibraryRejectsApi> = {}, start: RejectsStart = START, startDelete = vi.fn()) {
 	const flow = useLibraryRejects({
 		list: vi.fn(async () => ({ folders: FOLDERS, truncated: false })),
-		trash: vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[]) => chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: 'trashed' })))),
-		restore: vi.fn(async () => []),
 		saveFlags: vi.fn(async (items: readonly RescueFlag[]) => ({ saved: items.map((item) => item.fileId), skipped: [] })),
 		...api,
-	}, { toast: vi.fn(), toastError: vi.fn(), refresh: vi.fn(async () => {}), permanentDelete: () => true })
+	}, { toastError: vi.fn(), startDelete })
 	const wrapper = mount(LibraryRejectsDialog, { props: { flow }, global: { stubs: { NcDialog: DialogStub } } })
 	await flow.start(start)
 	await flushPromises()
@@ -132,9 +129,10 @@ describe('LibraryRejectsDialog', () => {
 		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(false)
 	})
 
-	// spec: DELETE-005.11, DELETE-005.15
-	it('shows the run, then the result with Restore and Close', async () => {
-		const { wrapper, flow } = await opened()
+	// spec: DELETE-005.11, DELETE-005.23
+	it('Move N files hands the run to the background job and closes the dialog', async () => {
+		const startDelete = vi.fn()
+		const { wrapper, flow } = await opened({}, START, startDelete)
 		flow.toReview()
 		flow.toSummary()
 		await flushPromises()
@@ -142,69 +140,9 @@ describe('LibraryRejectsDialog', () => {
 		await button(wrapper, 'Move 8 files to trash').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('h3').text()).toBe('Rejected photos deleted')
-		expect(wrapper.text()).toContain('photos moved')
-		expect(button(wrapper, 'Restore 3').exists()).toBe(true)
-		await button(wrapper, 'Close').trigger('click')
-		await flushPromises()
+		expect(startDelete.mock.calls[0]![0].map(({ id }: { id: number }) => id)).toEqual([100, 101, 200])
 		expect(flow.step.value).toBe('closed')
 		expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
-	})
-
-	// spec: DELETE-005.11, DELETE-005.12
-	it('shows the progress with Stop while the run goes, and Stopped with what did not move', async () => {
-		const answers: (() => void)[] = []
-		const trash = vi.fn((chunk: readonly (readonly TrashRequestFile[])[]) => new Promise<{ fileId: number, result: string }[][]>((resolve) => {
-			answers.push(() => resolve(chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: 'trashed' })))))
-		}))
-		const list = vi.fn(async () => ({ folders: [...FOLDERS, folder(15, '/Photos/Many', 30, 600)], truncated: false }))
-		const { wrapper, flow } = await opened({ trash, list })
-		flow.toReview()
-		flow.toSummary()
-		const moving = flow.move()
-		await flushPromises()
-
-		expect(wrapper.find('h3').text()).toBe('Moving to the trash bin')
-		await button(wrapper, 'Stop').trigger('click')
-		answers.forEach((answer) => answer())
-		await moving
-		await flushPromises()
-
-		expect(wrapper.text()).toContain('Stopped.')
-		expect(flow.result.value.notMoved).toBeGreaterThan(1)
-		expect(wrapper.text()).toContain(`Stopped. ${flow.result.value.notMoved} rejected photos were not moved.`)
-	})
-
-	// spec: DELETE-005.13, DELETE-005.15
-	it('says Deleted with problems, the photos that stayed and the failed files', async () => {
-		const trash = vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[]) => chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: fileId === 100 ? 'locked' : fileId === 101 ? 'decisionChanged' : 'trashed' }))))
-		const { wrapper, flow } = await opened({ trash })
-		flow.toReview()
-		flow.toSummary()
-		await flow.move()
-		await flushPromises()
-
-		expect(wrapper.find('h3').text()).toBe('Deleted with problems')
-		expect(wrapper.text()).toContain('1 photo stayed: no longer rejected or changed since the listing.')
-		expect(wrapper.text()).toContain('IMG_100.CR2')
-		expect(wrapper.text()).toContain('File is locked (another process is writing to it)')
-	})
-
-	// spec: DELETE-005.14
-	it('warns before deleting for good with Cancel focused', async () => {
-		const trash = vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[]) => chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: fileId === 150 ? 'noTrashBin' : fileId === 100 ? 'skipped' : 'trashed' }))))
-		const { wrapper, flow } = await opened({ trash })
-		flow.toReview()
-		flow.toSummary()
-		await flow.move()
-		await flushPromises()
-
-		expect(wrapper.find('h3').text()).toBe('1 file will be deleted permanently')
-		expect(wrapper.text()).toContain('IMG_100.JPG')
-		expect(wrapper.text()).toContain('No trash bin on this storage')
-		expect(wrapper.findComponent(ConfirmDialog).props()).toMatchObject({ focusCancel: true, danger: true, confirmLabel: 'Delete permanently' })
-		await button(wrapper, 'Cancel').trigger('click')
-		expect(flow.step.value).toBe('result')
 	})
 
 	// spec: DELETE-005.6

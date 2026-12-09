@@ -71,11 +71,14 @@ await run(async (page) => {
 	await shot(page, '05-rejects-review.png')
 	await dialog.getByRole('button', { name: 'Continue: delete 1' }).click()
 	await dialog.getByRole('button', { name: 'Move 2 files to trash' }).click()
-	await dialog.getByRole('heading', { name: 'Rejected photos deleted' }).waitFor()
+	await dialog.waitFor({ state: 'hidden' })
+	await page.getByRole('button', { name: /^Moved 1 photo to trash/ }).click()
+	const panel = page.getByRole('dialog', { name: 'Moved to trash' })
+	await panel.getByRole('button', { name: 'Restore 1' }).waitFor()
 	await shot(page, '06-rejects-deleted.png')
-	await dialog.getByRole('button', { name: 'Close' }).click()
-	await page.getByText(/^Moved 1 photo · .+ to the Nextcloud trash bin$/).waitFor()
-	step('Folders: Delete rejected…, reviewed IMG_0002.jpg, moved its 2 files (JPEG and the XMP sidecar the reject wrote) to trash, toast shown')
+	await panel.getByRole('button', { name: 'Close' }).click()
+	await panel.waitFor({ state: 'hidden' })
+	step('Folders: Delete rejected…, reviewed IMG_0002.jpg, the dialog closed at the start, the job strip ended at Moved 1 photo to trash, its panel offered Restore 1 and Close')
 
 	if (await dav.exists(`${folder}/IMG_0002.jpg`) || await dav.exists(`${folder}/IMG_0002.jpg.xmp`) || !(await dav.exists(`${folder}/IMG_0001.NEF`))) {
 		throw new Error('WebDAV after the delete: IMG_0002.jpg and its sidecar should be gone and the pair kept')

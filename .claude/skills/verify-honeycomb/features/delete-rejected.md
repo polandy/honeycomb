@@ -7,6 +7,8 @@ paths:
   - "src/components/Rejects*.vue"
   - "src/components/Delete*.vue"
   - "src/components/FoldersHome.vue"
+  - "src/components/Job*.vue"
+  - "src/app/app-delete-job.ts"
   - "lib/Controller/LibraryRejectsController.php"
   - "lib/Controller/TrashController.php"
   - "lib/Controller/TrashRestoreController.php"
@@ -14,16 +16,20 @@ paths:
 # Delete rejected photos (library-wide)
 
 From the Folders screen the user moves every rejected photo of the library to the Nextcloud trash
-bin, each with all of its files (JPEG, RAW, sidecars), after a scope, review and summary step
-(spec DELETE-005).
+bin, each with all of its files (JPEG, RAW, sidecars), after a scope, review and summary step.
+The dialog closes when the run starts; it runs in the background, shown by the job strip and its
+panel (spec DELETE-005).
 
 ## Sub-features
 
 - The card line "1 rejected photo · about … in 1 folder" with *Delete rejected…*
 - Scope (*Library and subfolders*, *Include folders shared by you*), review with rescue, summary
-  with the file count, the run, the result and the toast with *Restore*
-- Stop mid-run, Restore, a listing that times out and the phone layout: not part of the journey,
-  covered by `tests/e2e/delete-rejected.spec.ts`
+  with the file count
+- The background run: the job strip (a floating card on a desktop, a full-width bar on a phone),
+  its panel with per-folder progress, the end text, *Restore* and *Close*
+- Stop, Hide, a partial failure with *Try again*, Restore, the queued and moving tile marks in the
+  grid, a listing that times out and the phone layout: not part of the journey, covered by
+  `tests/e2e/delete-rejected.spec.ts`
 
 ## How to get to it (user POV)
 
@@ -38,10 +44,11 @@ Preconditions: as `browse`; `IMG_0002` is rejected.
    about … in 1 folder".
 2. Click *Delete rejected…*, then *Continue* in the `dialog` "Delete rejected photos"; observable:
    the review lists `IMG_0002.jpg` (`05-rejects-review.png`).
-3. Click *Continue: delete 1*, then *Move 2 files to trash*; observable: heading "Rejected photos
-   deleted" (`06-rejects-deleted.png`), after *Close* the toast "Moved 1 photo · … to the Nextcloud
-   trash bin".
-4. Side effect: WebDAV `PROPFIND` finds neither `IMG_0002.jpg` nor `IMG_0002.jpg.xmp`, and still
+3. Click *Continue: delete 1*, then *Move 2 files to trash*; observable: the dialog closes, and
+   the job strip ends at "Moved 1 photo to trash".
+4. Click the strip; observable: the panel `dialog` "Moved to trash" with *Restore 1* and *Close*
+   (`06-rejects-deleted.png`); *Close* takes strip and panel away.
+5. Side effect: WebDAV `PROPFIND` finds neither `IMG_0002.jpg` nor `IMG_0002.jpg.xmp`, and still
    finds `IMG_0001.NEF`.
 
 ## Gotchas

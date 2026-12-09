@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { QueuedPicture } from './delete-queue.ts'
 import type { FolderRow } from './folder-row.ts'
-import type { TrashRequestFile, TrashResponseFile } from './trash-report.ts'
 
 /** The Nextcloud permission bit for DELETE; a folder without it keeps its files (DELETE-005.2). */
 export const PERMISSION_DELETE = 8
@@ -11,7 +11,6 @@ export const PERMISSION_DELETE = 8
 const TYPED_CONFIRM_ABOVE = 1000
 /** The word the user types to confirm a large delete. */
 const CONFIRM_WORD = 'delete'
-const TRASHED = 'trashed'
 const RESTORED = 'restored'
 
 /** One file of the rejects listing. */
@@ -152,20 +151,14 @@ export function confirmsTyped(text: string): boolean {
 	return text.trim() === CONFIRM_WORD
 }
 
-/** The trash request of the delete: each picture not rescued, members then sidecars, `permanent` where the user confirmed it (DELETE-005.11). */
-export function rejectsRequest(folders: readonly RejectFolder[], rescued: ReadonlySet<number>, permanent: ReadonlySet<number>): TrashRequestFile[][] {
+/** The pictures of the delete as the delete queue takes them: each not rescued, members then sidecars, with its folder and size (DELETE-005.11). */
+export function queuedPictures(folders: readonly RejectFolder[], rescued: ReadonlySet<number>): QueuedPicture[] {
 	return folders.flatMap((folder) => folder.pictures
 		.filter((picture) => !rescued.has(pictureKey(picture)))
-		.map((picture) => [...picture.members, ...picture.sidecars].map((file) => permanent.has(file.fileId)
-			? { fileId: file.fileId, etag: file.etag, permanent: true as const }
-			: { fileId: file.fileId, etag: file.etag })))
-}
-
-/** The restore request of a run: per picture the files it moved to the trash bin (DELETE-005.19). */
-export function restoreRequest(response: readonly (readonly TrashResponseFile[])[]): number[][] {
-	return response
-		.map((picture) => picture.filter((file) => file.result === TRASHED).map((file) => file.fileId))
-		.filter((fileIds) => fileIds.length > 0)
+		.map((picture) => {
+			const files = [...picture.members, ...picture.sidecars]
+			return { id: pictureKey(picture), folder: folder.path, files: files.map(({ fileId, etag }) => ({ fileId, etag })), bytes: files.reduce((sum, { size }) => sum + size, 0) }
+		}))
 }
 
 /** The folders of a scope: the folder alone, the level and every folder below it, or every folder (DELETE-005.7). */

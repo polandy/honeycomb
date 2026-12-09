@@ -12,16 +12,6 @@ export function rejectsLineText(photos: number, bytes: number, folders: number):
 	})
 }
 
-/** "Moved 10 photos · 120 MB to the Nextcloud trash bin", the toast of a finished delete (DELETE-005.15). */
-export function movedToastText(photos: number, bytes: number): string {
-	return n('honeycomb', 'Moved {count} photo · {size} to the Nextcloud trash bin', 'Moved {count} photos · {size} to the Nextcloud trash bin', photos, { count: formatNumber(photos), size: formatFileSize(bytes) })
-}
-
-/** "Restored 10 photos from the trash bin; they are rejected again" (DELETE-005.19). */
-export function restoredText(photos: number): string {
-	return n('honeycomb', 'Restored {count} photo from the trash bin; it is rejected again', 'Restored {count} photos from the trash bin; they are rejected again', photos, { count: formatNumber(photos) })
-}
-
 /** Why a file did not come back from the trash bin (ADR 0091). */
 export function restoreReason(result: string): string {
 	switch (result) {
@@ -38,16 +28,6 @@ export function restoreReason(result: string): string {
 		default:
 			return t('honeycomb', 'Could not restore the file')
 	}
-}
-
-/** "1 rejected photo was not moved.", after Stop or a failed request (DELETE-005.12). */
-export function notMovedText(photos: number): string {
-	return n('honeycomb', '{count} rejected photo was not moved.', '{count} rejected photos were not moved.', photos, { count: formatNumber(photos) })
-}
-
-/** "2 photos stayed: …", the photos decided elsewhere or changed after the listing (DELETE-005.13). */
-export function stayedText(photos: number): string {
-	return n('honeycomb', '{count} photo stayed: no longer rejected or changed since the listing.', '{count} photos stayed: no longer rejected or changed since the listing.', photos, { count: formatNumber(photos) })
 }
 
 /** "Move 21 files to trash", the summary's confirm (DELETE-005.10). */

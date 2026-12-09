@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { QueuedPicture } from '../../../src/logic/delete-queue.ts'
 import type { RejectFolder } from '../../../src/logic/library-rejects.ts'
-import type { TrashRequestFile, TrashResponseFile } from '../../../src/logic/trash-report.ts'
 import type { LibraryRejectsApi, RejectsStart, RescueFlag } from '../../../src/trash/library-rejects-flow.ts'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -28,24 +28,21 @@ const LIBRARY: Record<string, RejectFolder[]> = {
 
 const LEVEL_START: RejectsStart = { scope: 'level', folder: null, level: { path: '/Photos', name: 'Photos' }, roots: ['/Photos', '/Archive'] }
 
-/** A trash endpoint that answers every file with `results[fileId]`, trashed by default. */
-function trashAnswering(results: Record<number, string> = {}) {
-	return vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[]): Promise<TrashResponseFile[][]> => chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: results[fileId] ?? (picture[0]!.permanent ? 'deleted' : 'trashed') }))))
-}
-
-function setup(api: Partial<LibraryRejectsApi> = {}, permanentDelete = true) {
+function setup(api: Partial<LibraryRejectsApi> = {}) {
 	const full: LibraryRejectsApi = {
 		list: vi.fn(async (root: string) => ({ folders: LIBRARY[root] ?? [], truncated: false })),
-		trash: trashAnswering(),
-		restore: vi.fn(async (pictures: readonly (readonly number[])[]) => pictures.map((picture) => picture.map((fileId) => ({ fileId, result: 'restored' })))),
 		saveFlags: vi.fn(async (items: readonly RescueFlag[]) => ({ saved: items.map((item) => item.fileId), skipped: [] })),
 		...api,
 	}
-	const toast = vi.fn()
 	const toastError = vi.fn()
-	const refresh = vi.fn(async () => {})
-	const flow = useLibraryRejects(full, { toast, toastError, refresh, permanentDelete: () => permanentDelete })
-	return { flow, api: full, toast, toastError, refresh }
+	const startDelete = vi.fn()
+	const flow = useLibraryRejects(full, { toastError, startDelete })
+	return { flow, api: full, toastError, startDelete }
+}
+
+/** The queued picture of a single JPEG `fileId` in `folder`. */
+function queued(folder: string, fileId: number, etag = `e${fileId}`): QueuedPicture {
+	return { id: fileId, folder, files: [{ fileId, etag }], bytes: MB }
 }
 
 describe('useLibraryRejects', () => {
@@ -143,154 +140,59 @@ describe('useLibraryRejects', () => {
 		expect(flow.canMove.value).toBe(true)
 	})
 
-	// spec: DELETE-005.11, DELETE-005.15
-	it('moves the chosen pictures with expect rejected, and Close toasts what moved with Restore', async () => {
-		const { flow, api, toast, refresh } = setup()
+	// spec: DELETE-005.11, DELETE-005.23
+	it('hands the chosen pictures, members and sidecars, to the background job and closes the dialog at once', async () => {
+		const { flow, startDelete } = setup()
 		await flow.start(LEVEL_START)
 		flow.toReview()
 		flow.toSummary()
 
-		await flow.move()
+		flow.move()
 
-		expect(api.trash).toHaveBeenCalled()
-		expect(vi.mocked(api.trash).mock.calls.every(([, expect]) => expect === 'rejected')).toBe(true)
-		expect(vi.mocked(api.trash).mock.calls.flatMap(([chunk]) => chunk.map((picture) => picture[0]!.fileId))).toEqual([100, 101, 102, 200, 201])
-		expect(flow.step.value).toBe('result')
-		expect(flow.result.value).toMatchObject({ moved: 5, files: 5, bytes: 5 * MB, stayed: 0, notMoved: 0, stopped: false, problems: [] })
-
-		await flow.done()
 		expect(flow.step.value).toBe('closed')
-		expect(toast).toHaveBeenCalledWith('Moved 5 photos · 5 MB to the Nextcloud trash bin', expect.objectContaining({ label: 'Restore' }))
-		expect(refresh).toHaveBeenCalled()
+		expect(startDelete).toHaveBeenCalledTimes(1)
+		const [pictures, names] = startDelete.mock.calls[0]!
+		expect(pictures).toEqual([queued('/Photos/Alps', 100), queued('/Photos/Alps', 101), queued('/Photos/Alps', 102), queued('/Photos/Beach', 200), queued('/Photos/Beach', 201)])
+		expect(names.get(201)).toBe('IMG_201.JPG')
 	})
 
-	// spec: DELETE-005.12
-	it('marks the result stopped when Stop was pressed during the run', async () => {
-		let stop = (): void => {}
-		const trash = vi.fn(async (chunk: readonly (readonly TrashRequestFile[])[]) => {
-			stop()
-			return chunk.map((picture) => picture.map(({ fileId }) => ({ fileId, result: 'trashed' })))
-		})
-		const { flow } = setup({ trash })
-		stop = () => flow.stop()
-		await flow.start({ ...LEVEL_START, roots: ['/Archive'], level: null, scope: 'library' })
+	// spec: DELETE-005.8, DELETE-005.11
+	it('leaves a rescued picture out and sends the sidecars with their picture', async () => {
+		const withSidecar = folder(11, '/Photos/Alps', 2, 100)
+		const sidecarPicture = { ...withSidecar.pictures[1]!, sidecars: [{ fileId: 900, name: 'IMG_101.xmp', size: 2, etag: 'x900' }] }
+		const { flow, startDelete } = setup({ list: vi.fn(async () => ({ folders: [{ ...withSidecar, pictures: [withSidecar.pictures[0]!, sidecarPicture] }, folder(15, '/Photos/Zoo', 1, 600)], truncated: false })) })
+		await flow.start({ ...LEVEL_START, roots: ['/Photos'] })
+		await flow.toggleRescue(withSidecar.pictures[0]!)
 		flow.toReview()
 		flow.toSummary()
 
-		await flow.move()
+		flow.move()
 
-		expect(trash).toHaveBeenCalledTimes(1)
-		expect(flow.stopping.value).toBe(true)
-		expect(flow.result.value).toMatchObject({ moved: 1, notMoved: 3, stopped: true })
+		expect(startDelete.mock.calls[0]![0]).toEqual([
+			{ id: 101, folder: '/Photos/Alps', files: [{ fileId: 101, etag: 'e101' }, { fileId: 900, etag: 'x900' }], bytes: MB + 2 },
+			queued('/Photos/Zoo', 600),
+		])
 	})
 
-	// spec: DELETE-005.13
-	it('counts the photos that stayed and names the files that failed', async () => {
-		const { flow } = setup({ trash: trashAnswering({ 100: 'decisionChanged', 101: 'locked' }) })
-		await flow.start({ ...LEVEL_START, scope: 'folder', folder: { path: '/Photos/Alps', name: 'Alps' } })
-		flow.toReview()
-		flow.toSummary()
+	// spec: DELETE-005.29
+	it('lists the failed pictures afresh for Try again, with new ETags, leaving out one no longer rejected', async () => {
+		const list = vi.fn(async (root: string) => ({ folders: LIBRARY[root] ?? [], truncated: false }))
+		const { flow } = setup({ list })
+		await flow.start(LEVEL_START)
+		list.mockImplementation(async (root: string) => ({ folders: root === '/Photos' ? [folder(11, '/Photos/Alps', 2, 100, { pictures: [{ members: [{ fileId: 101, name: 'IMG_101.JPG', size: MB, etag: 'fresh' }], sidecars: [] }] })] : [], truncated: false }))
 
-		await flow.move()
+		const relisted = await flow.relist([queued('/Photos/Alps', 101), queued('/Photos/Alps', 102)])
 
-		expect(flow.result.value).toMatchObject({ moved: 1, stayed: 1, problems: [{ name: 'IMG_101.JPG', reason: 'File is locked (another process is writing to it)' }] })
+		expect(list).toHaveBeenCalledTimes(4)
+		expect(list).toHaveBeenLastCalledWith('/Archive', '', true)
+		expect(relisted).toEqual([queued('/Photos/Alps', 101, 'fresh')])
 	})
 
-	// spec: DELETE-005.14
-	it('asks before deleting for good what the trash bin would not keep, and sends it permanent on confirm', async () => {
-		const trash = trashAnswering({ 101: 'noTrashBin' })
-		trash.mockImplementation(async (chunk) => chunk.map((picture) => picture.map(({ fileId, permanent }) => ({ fileId, result: permanent ? 'deleted' : fileId === 101 ? 'noTrashBin' : 'trashed' }))))
-		const { flow } = setup({ trash })
-		await flow.start({ ...LEVEL_START, scope: 'folder', folder: { path: '/Photos/Alps', name: 'Alps' } })
-		flow.toReview()
-		flow.toSummary()
+	// spec: DELETE-005.29
+	it('lists nothing again before the dialog was opened', async () => {
+		const { flow, api } = setup()
 
-		await flow.move()
-		expect(flow.step.value).toBe('permanent')
-		expect(flow.unkept.value).toEqual([{ name: 'IMG_101.JPG', reason: 'No trash bin on this storage' }])
-
-		await flow.confirmPermanent()
-		expect(trash).toHaveBeenLastCalledWith([[{ fileId: 101, etag: 'e101', permanent: true }]], 'rejected')
-		expect(flow.step.value).toBe('result')
-		expect(flow.result.value).toMatchObject({ moved: 3, problems: [] })
-	})
-
-	// spec: DELETE-005.14
-	it('keeps what the trash bin would not keep when the warning is cancelled or delete for good is off', async () => {
-		const trash = trashAnswering({ 101: 'tooLarge' })
-		const { flow } = setup({ trash })
-		await flow.start({ ...LEVEL_START, scope: 'folder', folder: { path: '/Photos/Alps', name: 'Alps' } })
-		flow.toReview()
-		flow.toSummary()
-		await flow.move()
-
-		flow.skipPermanent()
-		expect(flow.step.value).toBe('result')
-		expect(flow.result.value).toMatchObject({ moved: 2, problems: [{ name: 'IMG_101.JPG', reason: 'Larger than the trash bin allows' }] })
-
-		const off = setup({ trash: trashAnswering({ 101: 'tooLarge' }) }, false)
-		await off.flow.start({ ...LEVEL_START, scope: 'folder', folder: { path: '/Photos/Alps', name: 'Alps' } })
-		off.flow.toReview()
-		off.flow.toSummary()
-		await off.flow.move()
-		expect(off.flow.step.value).toBe('result')
-	})
-
-	// spec: DELETE-005.15
-	it('says a failed request in the result and moves nothing more', async () => {
-		const { flow } = setup({ trash: vi.fn().mockRejectedValue(new Error('offline')) })
-		await flow.start({ ...LEVEL_START, scope: 'folder', folder: { path: '/Photos/Alps', name: 'Alps' } })
-		flow.toReview()
-		flow.toSummary()
-
-		await flow.move()
-
-		expect(flow.result.value).toMatchObject({ moved: 0, notMoved: 3, failed: true })
-	})
-
-	// spec: DELETE-005.19
-	it('restores what moved and toasts it, naming the photos that could not come back', async () => {
-		const restore = vi.fn(async (pictures: readonly (readonly number[])[]) => pictures.map((picture) => picture.map((fileId) => ({ fileId, result: fileId === 102 ? 'conflict' : 'restored' }))))
-		const { flow, api, toast, refresh } = setup({ restore })
-		await flow.start({ ...LEVEL_START, scope: 'folder', folder: { path: '/Photos/Alps', name: 'Alps' } })
-		flow.toReview()
-		flow.toSummary()
-		await flow.move()
-
-		await flow.restore()
-
-		expect(api.restore).toHaveBeenCalledWith([[100], [101], [102]])
-		expect(toast).toHaveBeenCalledWith('Restored 2 photos from the trash bin; they are rejected again', null, undefined, ['IMG_102.JPG: A file of that name is in its place'])
-		expect(flow.step.value).toBe('closed')
-		expect(refresh).toHaveBeenCalled()
-	})
-
-	// spec: DELETE-005.19
-	it('says so when the restore fails, and closes', async () => {
-		const { flow, toastError } = setup({ restore: vi.fn().mockRejectedValue(new Error('offline')) })
-		await flow.start({ ...LEVEL_START, scope: 'folder', folder: { path: '/Photos/Alps', name: 'Alps' } })
-		flow.toReview()
-		flow.toSummary()
-		await flow.move()
-
-		await flow.restore()
-
-		expect(toastError).toHaveBeenCalledWith('Could not restore the photos; they are still in the Nextcloud trash bin.')
-		expect(flow.step.value).toBe('closed')
-	})
-
-	// spec: DELETE-005.15
-	it('closes without a toast when nothing moved', async () => {
-		const { flow, toast } = setup({ trash: trashAnswering({ 100: 'changed', 101: 'changed', 102: 'changed' }) })
-		await flow.start({ ...LEVEL_START, scope: 'folder', folder: { path: '/Photos/Alps', name: 'Alps' } })
-		flow.toReview()
-		flow.toSummary()
-		await flow.move()
-
-		await flow.done()
-
-		expect(toast).not.toHaveBeenCalled()
-		flow.close()
-		expect(flow.step.value).toBe('closed')
+		expect(await flow.relist([queued('/Photos/Alps', 101)])).toEqual([])
+		expect(api.list).not.toHaveBeenCalled()
 	})
 })
