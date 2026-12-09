@@ -37,7 +37,8 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
   bar is `\` with and without them. `Esc` closes, in this order, an open menu, drawer, sheet or
   panel, the filter bar, selection mode, then stops a running search, then closes the search; in
   the loupe it first closes the loupe. `Alt+Down` and `Alt+Up` open the next and the previous
-  folder (BROWSE-003). Deciding and advancing with `Shift` or `Caps Lock` works the same in both
+  folder, `Alt+Shift+Down` marks the folder done and opens the next (BROWSE-003). Deciding and
+  advancing with `Shift` or `Caps Lock` works the same in both
   views; `Caps Lock` is read from the key event's state, so it counts for digits too.
 
 ## Acceptance criteria
@@ -200,3 +201,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-05 | `Esc` closes an open filter bar before it leaves selection mode (KEYS-001.5) |
 | 2026-12-08 | `/` searches, `Esc` order with the search, `Alt+Up`/`Alt+Down`, `Caps Lock` with digits (KEYS-001.14–.18, ADR 0092) |
 | 2026-12-08 | KEYS-001.17 shipped; the folder keys stand under *Views and photos*, the sheet names Shift and Caps Lock as decide and advance (B3) |
+| 2026-12-08 | `Alt+Shift+Down` marks the folder done and opens the next (BROWSE-003.14, honeycomb-301) |

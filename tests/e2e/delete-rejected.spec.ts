@@ -126,6 +126,30 @@ test('deletes the rejects of two folders, rescues one, stops mid-run and restore
 	await expect(page.locator('.folders-screen').getByText(/^8 rejected photos · about .+ in 2 folders$/)).toBeVisible()
 })
 
+// spec: DELETE-005.20
+test('the reject review on a phone loads the thumbnail of every tile in both folders', async ({ page }, testInfo) => {
+	await page.setViewportSize(PHONE)
+	const list = await openLibrary(page)
+	await list.getByRole('button', { name: 'Delete rejected…' }).click()
+	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
+	await dialog.getByRole('button', { name: 'Continue' }).click()
+
+	const images = dialog.locator('.rejects-review img')
+	await expect(images).toHaveCount(9)
+	for (const image of await images.all()) {
+		// The tiles load lazily, so each is scrolled into view before it is checked.
+		await image.scrollIntoViewIfNeeded()
+		// decode() settles once the image has loaded and rejects for a broken one.
+		expect(await image.evaluate(async (element: HTMLImageElement) => {
+			await element.decode()
+			return element.naturalWidth
+		})).toBeGreaterThan(0)
+	}
+	await page.screenshot({ path: testInfo.outputPath('rejects-review-phone.png'), animations: 'disabled' })
+	await dialog.getByRole('button', { name: 'Cancel' }).click()
+	await expect(dialog).toBeHidden()
+})
+
 // spec: DELETE-005.2, DELETE-005.15
 test('a folder row deletes its own rejects on a phone and the toast offers Restore', async ({ page }, testInfo) => {
 	await page.setViewportSize(PHONE)
@@ -148,7 +172,7 @@ test('a folder row deletes its own rejects on a phone and the toast offers Resto
 	expect(await exists(page, 'Library/Beach/IMG_0005.jpg', user.username)).toBe(true)
 })
 
-// spec: DELETE-005.20
+// spec: DELETE-005.21
 test('lists the rejects of several folders, skipping those without, and reaches the review on a small phone', async ({ page }, testInfo) => {
 	await createFolder(page, 'Library/City', user.username)
 	await createFolder(page, 'Library/City/Night', user.username)
@@ -177,7 +201,7 @@ test('lists the rejects of several folders, skipping those without, and reaches 
 	await page.screenshot({ path: testInfo.outputPath('rejects-review-small-phone.png'), animations: 'disabled' })
 })
 
-// spec: DELETE-005.21
+// spec: DELETE-005.22
 test('a listing that runs out of time says so on a small phone, and Try again lists again', async ({ page }, testInfo) => {
 	await page.setViewportSize(SMALL_PHONE)
 	await page.clock.install()

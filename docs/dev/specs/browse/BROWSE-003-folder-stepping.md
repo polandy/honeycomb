@@ -4,7 +4,7 @@
 - Area: browse
 - Origin: ADR 0092; mockup `docs/dev/mockup/browse/index.html` (end card, Alt+Up/Down);
   owner approval 2026-12-08
-- Depends on: BROWSE-001, LOUPE-001, GRID-001, KEYS-001, XMP-008
+- Depends on: BROWSE-001, LOUPE-001, GRID-001, KEYS-001, XMP-008, FOLDERS-008
 
 ## Purpose
 
@@ -21,16 +21,35 @@ tap away, in the loupe and in the grid, without going back to the tree.
   row reads "End of ⟨folder⟩" with the button *Next folder: ⟨next folder⟩ ›* and its key Alt+Down.
   After the last folder of the library the card reads "End of the library." with *Back to the
   grid* only.
+- **Mark done at the end.** Where the grid offers *Mark done* for the open folder (FOLDERS-008,
+  the same write, toast, *Undo* and *Reopen*), the end card and the end row offer it too, so
+  finishing a folder and moving on is one place:
+
+  | Open folder | End card (loupe) | End row (grid) |
+  |---|---|---|
+  | Not done, next folder | *Mark done and open next ›* (primary), *Mark done*, *Next folder: ⟨next⟩ ›*, *Back to the grid* | *Mark done and open next ›* with Alt+Shift+Down, *Mark done*, *Next folder: ⟨next⟩ ›* with Alt+Down |
+  | Not done, end of the library | *Mark done*, *Back to the grid* | "End of ⟨folder⟩" with *Mark done* |
+  | Done | its done line ("Done ⟨date⟩"), *Reopen*, then the buttons without *Mark done* | the same |
+  | No *Mark done* offered (FOLDERS-008.19) | as before | as before; no row at the end of the library |
+
+  *Mark done and open next* opens the next folder once the write succeeded; a failed write keeps
+  the folder open with the error toast. *Mark done* keeps the card or row, which then shows the
+  done line. While the write runs the pressed button reads *Marking…* with a spinner and
+  `aria-busy`, and a second press sends nothing (feedback level F1). On a phone every button is at
+  least 44 px high and the card stays within the viewport.
 - **Keys.** Alt+Down opens the next folder, Alt+Up the previous one, from the grid and the loupe,
-  in both views. In the loupe the next folder opens at its first photo, the previous at its last.
+  in both views. Alt+Shift+Down marks the open folder done and opens the next one, wherever *Mark
+  done* is offered; for a done folder it only opens the next, after the last folder it only
+  marks. In the loupe the next folder opens at its first photo, the previous at its last.
 - **Leaving.** A folder step leaves the folder like any folder switch: waiting sidecars are
   flushed first (XMP-008). The loupe moves only once the next folder has listed; when a write
   failed and the switch asks (XMP-008.26), the loupe stays on its photo.
 - **One folder only.** Stepping and the end card need the open folder set to be one folder of the
   tree; for several folders, *Recent* or an Immich connection the loupe stops at the last photo,
   the grid shows no end row and Alt+Up/Down do nothing.
-- **Shortcut sheet.** Alt+Up and Alt+Down are listed under *Views and photos* as "Previous folder"
-  and "Next folder"; *Shift* with `X`, `U` or a digit and Caps Lock read as deciding and going to
+- **Shortcut sheet.** Alt+Up, Alt+Down and Alt+Shift+Down are listed under *Views and photos* as
+  "Previous folder", "Next folder" and "Mark the folder done and open the next"; *Shift* with
+  `X`, `U` or a digit and Caps Lock read as deciding and going to
   the next photo, while `Shift+P` keeps *Pick this, reject the rest* (KEYS-001.4, .13).
 
 ## Acceptance criteria
@@ -89,6 +108,56 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **When** the user presses Alt+Down
 - **Then** the switch asks whether to leave, and the loupe stays on its photo of the open folder
 
+### BROWSE-003.9 – Mark done and open next from the end card
+
+- **Given** the end card of `2026-10-12 Dolomites`, a rateable folder that is not done, whose next
+  folder is `2026-10-13 Seiser Alm`
+- **When** the user presses *Mark done and open next ›*
+- **Then** the buttons read *Mark done and open next ›*, *Mark done*, *Next folder: 2026-10-13
+  Seiser Alm ›* and *Back to the grid* before; `PUT …/done` marks `2026-10-12 Dolomites` with the
+  toast and *Undo* of FOLDERS-008.15, and the loupe shows the first photo of `2026-10-13 Seiser Alm`
+
+### BROWSE-003.10 – Mark done keeps the folder open
+
+- **Given** the end card or the end row of a folder that is not done
+- **When** the user presses *Mark done*
+- **Then** the folder is marked as in FOLDERS-008.15, the card or row stays and shows the done
+  line with *Reopen* instead of both *Mark done* buttons, and *Next folder* is the primary button
+
+### BROWSE-003.11 – A done folder shows its done state at the end
+
+- **Given** the end card and the end row of a done folder
+- **When** they show
+- **Then** they show its done line and *Reopen*, which reopens it as FOLDERS-008.18 does, and no
+  *Mark done*
+
+### BROWSE-003.12 – Mark done at the end of the library
+
+- **Given** the last folder of the library, rateable and not done
+- **When** the end card and the grid's end show
+- **Then** the card reads "End of the library." with *Mark done* and *Back to the grid*, and the
+  grid ends with a row "End of ⟨folder⟩" with *Mark done*; without *Mark done* offered the grid
+  shows no end row
+
+### BROWSE-003.13 – A failed write stays
+
+- **Given** a server that refuses the `PUT`
+- **When** the user presses *Mark done and open next ›*
+- **Then** the folder stays open and not done, and the error toast of FOLDERS-008.6 shows
+
+### BROWSE-003.14 – Alt+Shift+Down marks done and opens the next folder
+
+- **Given** the grid or the loupe of a folder that is not done, with a next folder
+- **When** the user presses Alt+Shift+Down
+- **Then** the folder is marked done and the next folder opens; for a done folder the next folder
+  opens; where no *Mark done* is offered nothing happens
+
+### BROWSE-003.15 – The end card's buttons fit a phone
+
+- **Given** a phone of 412 px, light and dark
+- **When** the end card shows *Mark done and open next ›* and three more buttons
+- **Then** each button is at least 44 px high and the whole card stays within the viewport
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
@@ -101,3 +170,4 @@ tap away, in the loupe and in the grid, without going back to the tree.
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | Stepping and the end card need one folder of the tree; the shortcut sheet lists the folder keys under *Views and photos* (B3). |
 | 2026-12-08 | The loupe moves only once the next folder listed, and stays when the switch asks (BROWSE-003.8). |
+| 2026-12-08 | *Mark done*, *Mark done and open next* and *Reopen* on the end card and the end row, Alt+Shift+Down (BROWSE-003.9 to .15, honeycomb-301). |

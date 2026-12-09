@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { firstAfter, keptIndex, landingTarget, narrowSnapshot, snapshotIndex } from '../../../src/logic/loupe-pictures.ts'
+import { firstAfter, keptIndex, landingTarget, narrowSnapshot, samePictures, snapshotIndex } from '../../../src/logic/loupe-pictures.ts'
 
 const SNAPSHOT = ['a', 'b', 'c', 'd']
 
@@ -69,5 +69,20 @@ describe('keptIndex', () => {
 		expect(keptIndex(['a', 'b', 'c'], ['a', 'c'], 1)).toBe(1)
 		expect(keptIndex(['a', 'b', 'c'], ['a'], 1)).toBe(0)
 		expect(keptIndex(['a'], [], 0)).toBe(-1)
+	})
+})
+
+describe('samePictures', () => {
+	// spec: LOUPE-001.37
+	it('is true for the same pictures in the same order, even as a new list', () => {
+		expect(samePictures(['a', 'b'], ['a', 'b'])).toBe(true)
+		expect(samePictures([], [])).toBe(true)
+	})
+
+	// spec: LOUPE-001.37
+	it('is false for another length, another order or another picture', () => {
+		expect(samePictures(['a', 'b'], ['a'])).toBe(false)
+		expect(samePictures(['a', 'b'], ['b', 'a'])).toBe(false)
+		expect(samePictures(['a', 'b'], ['a', 'c'])).toBe(false)
 	})
 })
