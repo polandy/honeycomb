@@ -101,10 +101,14 @@ only in the file report. "Sent" is a transport word and leaves the UI ("photos s
   list in the drawer. The indicator is hidden when no job exists.
 - Leaving honeycomb (another Nextcloud app, reload, closing the tab) stops jobs. The next open of
   the page offers **Resume** with the saved position ("The scan stopped at 4,200 of 9,800. Resume").
-- The trash run of rule 9 becomes a job when sent to the background; its row says "Moving to trash".
+- The trash run is a job from its start, shown in the job strip, and its queue resumes after a
+  reload (ADR 0093, DELETE-005 *Background run*); its row says "Moving to trash".
 - Hash and sharpness runs keep their own pass breakdown on their page; the job row shows the sum.
 
 ## Trash run (reference decision 1, honeycomb-228)
+
+Replaced by ADR 0093: the dialog closes on confirm and the run lives in the job strip
+(DELETE-005 *Background run*); the steps below describe the merged code until that is built.
 
 1. Click *Move N files to trash*: the same frame, the dialog footer shows "Moving 0 of N photos to
    trash…", the full-width bar, **Run in background** and **Stop**; the confirm button is busy and

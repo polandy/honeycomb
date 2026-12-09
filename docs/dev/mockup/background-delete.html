@@ -1,0 +1,611 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – delete rejected photos in the background</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--bg-nav:#f0f0f0;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--ok:#1f7a45;--ok-soft:#dff3e6;--danger:#c62f2b;--danger-fill:#b3261e;--danger-soft:#fbe3e2;--warn:#8a5a00;--warn-soft:#fff4d6;--focus:#1a62d6;--scrim:rgba(0,0,0,.45);--shadow:0 4px 18px rgba(0,0,0,.16);--outer:#d9d9d9;--nc:#0072b1;--hit:44px;--pick:#1f8a4c;--rej:#c62f2b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--bg-nav:#1d1d1d;--card:#222;--card-2:#2e2e2e;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--ok:#6fbf73;--ok-soft:#1f3a24;--danger:#ef8a87;--danger-soft:#4a1f1f;--warn:#f7c86a;--warn-soft:#3a3016;--shadow:0 4px 18px rgba(0,0,0,.55);--outer:#0e0e0e;--nc:#0a5f8f}}
+:root[data-theme="dark"]{--bg:#161616;--bg-nav:#1d1d1d;--card:#222;--card-2:#2e2e2e;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--ok:#6fbf73;--ok-soft:#1f3a24;--danger:#ef8a87;--danger-soft:#4a1f1f;--warn:#f7c86a;--warn-soft:#3a3016;--shadow:0 4px 18px rgba(0,0,0,.55);--outer:#0e0e0e;--nc:#0a5f8f}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#mock{position:sticky;z-index:60;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock b{margin-right:2px}
+#mock .grp{display:flex;gap:4px;align-items:center;margin-right:10px}
+#mock button{padding:4px 9px;border-radius:8px;border:1px solid var(--border);background:none;min-height:32px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey)}
+#caption{max-width:1600px;margin:10px auto 0;padding:8px 14px;font-size:14px;background:var(--card);border-radius:10px;border:1px solid var(--border);display:flex;gap:10px;align-items:baseline}
+#caption b{color:var(--honey-text);white-space:nowrap}
+#note{max-width:1600px;margin:6px auto 0;padding:0 14px;font-size:12px;color:var(--muted)}
+.stage{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;padding:12px}
+.stage[data-only="desk"] .frame.phone,.stage[data-only="phone"] .frame.desk{display:none}
+.frame{position:relative;background:var(--bg);border:1px solid #888;overflow:hidden;display:flex;flex-direction:column}
+.frame.phone{width:390px;height:800px;border-radius:28px;border:10px solid #1b1b1b}
+.frame.desk{width:min(1100px,100%);height:760px;border-radius:8px}
+.flabel{font-size:12px;color:var(--muted);text-align:center;margin-bottom:4px}
+.nc{flex:none;height:44px;background:var(--nc);color:#fff;display:flex;align-items:center;gap:10px;padding:0 10px;font-weight:600}
+.nc .logo{width:22px;height:22px;background:var(--honey);display:inline-block;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.burger{position:relative;width:var(--hit);height:var(--hit);border:0;background:none;color:#fff;display:none;align-items:center;justify-content:center}
+.phone .burger{display:inline-flex}
+.burger .dot{position:absolute;right:8px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--honey);box-shadow:0 0 0 2px var(--nc);display:none}
+.burger .dot.on{display:block}
+.body{flex:1;min-height:0;display:flex;position:relative}
+.nav{flex:none;width:220px;background:var(--bg-nav);border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:2px}
+.phone .nav{display:none}
+.nav .it{min-height:var(--hit);display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:22px;border:0;background:none;text-align:left;width:100%}
+.nav .it.on{background:var(--honey-soft);font-weight:600}
+.nav .grow{flex:1}
+.nav .jobs{display:none}.nav .jobs.on{display:flex}
+.badge{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--card-2);border:1px solid var(--border);font-size:12px;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.main{flex:1;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.page{padding:14px 18px 90px;display:flex;flex-direction:column;gap:12px;overflow:auto;flex:1}
+.phone .page{padding:10px 12px 96px}
+h1{margin:0;font-size:20px;font-weight:500}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.rejline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rejline .txt{flex:1;min-width:160px}
+.rejline small{color:var(--muted);display:block}
+.rows{display:grid;gap:6px}
+.frow{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.frow .nm{flex:1;min-width:0}
+.frow .nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .nm small{color:var(--muted);font-size:12px}
+.frow .rj{color:var(--danger);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.frow .rj.zero{color:var(--muted);font-weight:400}
+.btn{min-height:var(--hit);padding:0 16px;border-radius:22px;border:1px solid var(--border);background:var(--card);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;justify-content:center}
+.btn.primary{background:var(--honey);border-color:var(--honey);color:var(--on-honey);font-weight:600}
+.btn.danger{background:var(--danger-fill);border-color:var(--danger-fill);color:#fff;font-weight:600}
+.btn.quiet{border-color:transparent;background:none}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.iconbtn{width:var(--hit);height:var(--hit);border-radius:22px;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tb .sp{flex:1}
+.tb small{color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.phone .tiles{grid-template-columns:repeat(3,1fr);gap:6px}
+.tile{position:relative;aspect-ratio:3/2;border:0;border-radius:8px;overflow:hidden;padding:0;color:#fff;transition:opacity .3s,transform .35s,filter .3s}
+.tile .nm{position:absolute;left:4px;top:4px;font-size:11px;background:rgba(0,0,0,.62);padding:1px 5px;border-radius:4px}
+.tile .fl{position:absolute;right:4px;bottom:4px;width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.tile .fl svg{width:15px;height:15px;stroke-width:3}
+.tile .fl.rej{background:var(--rej)}.tile .fl.pick{background:var(--pick)}
+.tile.queued{filter:saturate(.25) brightness(.8)}
+.tile .q{position:absolute;left:4px;bottom:4px;font-size:11px;font-weight:600;background:rgba(0,0,0,.72);padding:2px 6px;border-radius:10px;display:none;align-items:center;gap:4px}
+.tile.queued .q{display:inline-flex}
+.tile.inflight{outline:3px dashed var(--honey);outline-offset:-3px}
+.tile.leaving{opacity:0;transform:scale(.6)}
+.tile.tapped,.btn.tapped,.iconbtn.tapped,.strip.tapped,.nav .it.tapped{box-shadow:0 0 0 4px var(--focus);animation:tap .6s ease-out}
+@keyframes tap{0%{box-shadow:0 0 0 0 var(--focus)}60%{box-shadow:0 0 0 8px rgba(26,98,214,.35)}100%{box-shadow:0 0 0 4px var(--focus)}}
+.dlgwrap{position:absolute;inset:0;z-index:20;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:20px;transition:opacity .2s}
+.phone .dlgwrap{align-items:flex-end;padding:0}
+.dlg{background:var(--card);border-radius:16px;box-shadow:var(--shadow);width:min(560px,100%);max-height:100%;display:flex;flex-direction:column}
+.phone .dlg{border-radius:16px 16px 0 0}
+.dlg .h{padding:14px 18px 6px}
+.dlg h2{margin:0;font-size:18px;font-weight:500}
+.dlg .bd{padding:4px 18px 12px;display:grid;gap:10px}
+.dlg .ft{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--border)}
+.phone .dlg .ft{flex-direction:column-reverse}.phone .dlg .ft .btn{width:100%}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--card-2);border-radius:10px;padding:8px 12px;min-width:86px}
+.stat b{display:block;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.note{display:flex;gap:8px;padding:9px 12px;border-radius:10px;font-size:13px;background:var(--ok-soft)}
+.note.new{background:var(--honey-soft);color:var(--text)}
+.mini{font-size:13px;color:var(--muted)}
+/* the job strip: collapsed run state, docked at the bottom of the app content */
+.strip{position:absolute;z-index:15;right:16px;bottom:16px;width:400px;max-width:calc(100% - 32px);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);text-align:left;transition:transform .3s,opacity .3s}
+.phone .strip{left:8px;right:8px;bottom:8px;width:auto;max-width:none}
+.strip.hidden{transform:translateY(140%);opacity:0;pointer-events:none}
+.strip .txt{flex:1;min-width:0;display:grid;gap:4px}
+.strip .t1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .t2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip.warn{border-color:var(--warn);background:var(--warn-soft)}
+.strip.ok{border-color:var(--ok)}
+.ring{width:32px;height:32px;flex:none}
+.ring circle{fill:none;stroke-width:4}
+.ring .bg{stroke:var(--card-2)}.ring .fg{stroke:var(--honey);stroke-linecap:round;transition:stroke-dashoffset .3s;transform:rotate(-90deg);transform-origin:50% 50%}
+.ring.spin .fg{animation:spin 1s linear infinite;stroke-dasharray:30 70}
+@keyframes spin{to{transform:rotate(270deg)}}
+.endic{width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+.endic.ok{background:var(--pick)}.endic.warn{background:#a66a00}
+.bar{height:6px;border-radius:3px;background:var(--card-2);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--honey);transition:width .3s}
+.bar i.f{background:var(--danger)}
+.bar.big{height:10px;border-radius:5px}
+/* the expanded run panel: popover above the strip on desktop, a bottom sheet on the phone */
+.panel{position:absolute;z-index:16;right:16px;bottom:16px;width:400px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);transition:transform .3s,opacity .25s;transform-origin:bottom right}
+.panel.hidden{transform:scale(.6);opacity:0;pointer-events:none}
+.phone .panel{left:0;right:0;bottom:0;width:auto;max-width:none;border-radius:16px 16px 0 0;transform-origin:bottom center}
+.phone .panel.hidden{transform:translateY(100%);opacity:1}
+.pscrim{position:absolute;inset:0;z-index:16;background:var(--scrim);display:none}
+.phone .pscrim.on{display:block}
+.panel .ph{display:flex;align-items:center;gap:8px;padding:10px 8px 4px 16px}
+.panel .ph h2{margin:0;font-size:16px;font-weight:600;flex:1}
+.panel .pb{padding:4px 16px 8px;display:grid;gap:10px;overflow:auto}
+.panel .big{font-size:22px;font-variant-numeric:tabular-nums}
+.panel .sub{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel .pf{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:10px 16px 14px;border-top:1px solid var(--border)}
+.phone .panel .pf{flex-direction:column-reverse}.phone .panel .pf .btn{width:100%}
+.fl-row{display:grid;grid-template-columns:20px 1fr auto;gap:2px 8px;align-items:center;font-size:13px;padding:6px 0;border-top:1px solid var(--border)}
+.fl-row:first-child{border-top:0}
+.fl-row .bar{grid-column:2/-1}
+.fl-row .n{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.fl-row .st svg{width:18px;height:18px}
+.fl-row.okr .st{color:var(--ok)}.fl-row.bad .st{color:var(--danger)}.fl-row.cur .st{color:var(--honey-text)}.fl-row.wait .st{color:var(--muted)}
+.fl-row .why{grid-column:2/-1;color:var(--danger);font-size:12px}
+.callout{display:flex;gap:8px;padding:9px 12px;border-radius:10px;font-size:13px;background:var(--warn-soft);color:var(--text);border:1px solid var(--warn)}
+.sheet2{position:absolute;z-index:18;left:50%;bottom:90px;transform:translateX(-50%);width:min(340px,calc(100% - 24px));background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:grid;gap:8px;font-size:14px}
+.sheet2.hidden{display:none}
+.sheet2 .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.motion-off *,.motion-off *::before,.motion-off *::after{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) *,:root:not([data-motion="full"]) *::before,:root:not([data-motion="full"]) *::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<nav id="mock" aria-label="Mockup controls"></nav>
+<p id="caption" aria-hidden="true"><b id="capstep">1/9</b><span id="captext"></span></p>
+<p id="note">Mockup, invented data. One run drives both frames. The job strip and its panel are the new parts; the dialog steps, the <i>Background jobs</i> navigation item and the tile marks exist today. Tapped controls flash a blue ring.</p>
+<div class="stage" id="stage"></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<script>
+'use strict'
+// ---------- data (invented) ----------
+const FOLDERS = [
+	{ name: '2024-07 Norway', total: 97, gb: 4.4 },
+	{ name: '2024-10 Hike', total: 9, gb: 0.4 },
+	{ name: '2023-04 Easter', total: 40, gb: 1.8, },
+	{ name: '2025-09 Wedding Lena', total: 68, gb: 3.2, fails: 3 },
+]
+const FILES_PER_PHOTO = 3
+const GRID_FOLDER = 1
+const CHUNKS = [1, 2, 4, 8, 10]
+const ANSWER_MS = 520
+const TILE_COUNT = 24
+const REJECTED_TILES = [1, 3, 4, 8, 11, 12, 15, 19, 22]
+const KEPT_TILE = 12
+const PICKED_TILE = 6
+const ETA_MIN = 30
+
+const ICON = {
+	trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+	check: '<path d="M5 12l5 5 9-10"/>',
+	x: '<path d="M6 6l12 12M18 6L6 18"/>',
+	warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+	up: '<path d="M6 15l6-6 6 6"/>',
+	down: '<path d="M6 9l6 6 6-6"/>',
+	clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+	folder: '<path d="M3 7h6l2 2h10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+	lib: '<path d="M4 5h16v14H4z"/><path d="M4 15l4-4 4 4 3-3 5 5"/>',
+	stats: '<path d="M5 19V9M12 19V5M19 19v-7"/>',
+	gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+	menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+	restore: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',
+	wait: '<circle cx="12" cy="12" r="8"/>',
+}
+
+// ---------- tiny DOM helper (no innerHTML for data) ----------
+function h(tag, attrs, ...kids) {
+	const el = document.createElement(tag)
+	for (const [k, v] of Object.entries(attrs ?? {})) {
+		if (v === false || v === null || v === undefined) continue
+		if (k === 'class') el.className = v
+		else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+		else el.setAttribute(k, v === true ? '' : v)
+	}
+	for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)))
+	return el
+}
+function icon(name, cls = 'ic') {
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+	svg.setAttribute('class', cls); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true')
+	const tpl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+	// Icons are constant strings defined above, never data.
+	tpl.innerHTML = ICON[name]
+	svg.append(...tpl.childNodes)
+	return svg
+}
+const fmt = (n) => n.toLocaleString('en-US')
+const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`
+
+// ---------- state ----------
+let S
+function fresh() {
+	return {
+		screen: 'library',
+		dialog: 'review',
+		job: null,
+		expanded: false,
+		keepSheet: false,
+		tiles: Array.from({ length: TILE_COUNT }, (_, i) => ({ id: i, name: `IMG_${4410 + i}`, flag: REJECTED_TILES.includes(i) ? 'rej' : 'none', queued: false, inflight: false, gone: false, leaving: false })),
+		tapped: null,
+		step: 0,
+		caption: '',
+	}
+}
+function newJob() {
+	return {
+		phase: 'checking',
+		folders: FOLDERS.map((f) => ({ ...f, done: 0, failed: 0, total: f.total })),
+		chunk: 0,
+		startedAt: clock,
+		answers: 0,
+		retrying: false,
+		restored: 0,
+	}
+}
+const total = () => S.job.folders.reduce((a, f) => a + f.total, 0)
+const done = () => S.job.folders.reduce((a, f) => a + f.done, 0)
+const failed = () => S.job.folders.reduce((a, f) => a + f.failed, 0)
+const gbMoved = () => S.job.folders.reduce((a, f) => a + f.gb * (f.done / Math.max(f.total, 1)), 0)
+const curFolder = () => S.job.folders.findIndex((f) => f.done + f.failed < f.total)
+const running = () => S.job && ['checking', 'running', 'stopping'].includes(S.job.phase)
+
+// ---------- deterministic clock: the timeline advances by ticks, never by wall time drift ----------
+let clock = 0, speed = 1, paused = false, timer = null, script = [], waitUntil = 0
+const TICK = 100
+const reduced = () => document.documentElement.dataset.motion === 'reduced' || (document.documentElement.dataset.motion !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+function say(text) {
+	const live = document.getElementById('live')
+	live.textContent = ''
+	requestAnimationFrame(() => { live.textContent = text })
+}
+let lastQuarter = 0
+function announceProgress() {
+	const q = Math.floor(done() / total() * 4)
+	if (q > lastQuarter && q < 4) { lastQuarter = q; say(`Moving to trash: ${fmt(done())} of ${fmt(total())} photos`) }
+}
+
+// One answer of the trash endpoint: the next chunk of the current folder moves (1, 2, 4, 8, then 10 a request).
+function answer() {
+	const j = S.job
+	const fi = curFolder()
+	if (fi < 0) return
+	const f = j.folders[fi]
+	const size = Math.min(CHUNKS[Math.min(j.chunk, CHUNKS.length - 1)], f.total - f.done - f.failed)
+	j.chunk++
+	j.answers++
+	let ok = size
+	if (f.fails && !j.retrying && f.done + f.failed + size >= f.total) { ok = size - f.fails; f.failed += f.fails }
+	f.done += ok
+	if (fi === GRID_FOLDER) removeTiles(ok)
+	markInflight()
+	announceProgress()
+	if (curFolder() < 0) finish()
+}
+function markInflight() {
+	S.tiles.forEach((t) => { t.inflight = false })
+	const fi = curFolder()
+	if (fi === GRID_FOLDER) S.tiles.filter((t) => t.queued && !t.gone).slice(0, 3).forEach((t) => { t.inflight = true })
+}
+function removeTiles(n) {
+	const going = S.tiles.filter((t) => t.queued && !t.gone).slice(0, n)
+	going.forEach((t) => { t.leaving = true; t.inflight = false })
+	const drop = () => { going.forEach((t) => { t.gone = true; t.queued = false; t.leaving = false }); render() }
+	if (reduced()) drop(); else setTimeout(drop, 380)
+}
+function finish() {
+	const j = S.job
+	j.phase = failed() > 0 ? 'partial' : 'done'
+	S.tiles.forEach((t) => { t.inflight = false })
+	say(j.phase === 'partial'
+		? `Moved ${fmt(done())} of ${fmt(total())} photos to trash. ${plural(failed(), 'photo', 'photos')} could not be moved.`
+		: `Moved ${plural(done(), 'photo', 'photos')} to trash, ${gbMoved().toFixed(1)} GB freed.`)
+}
+
+// ---------- the script: each step waits for its condition, then its delay, then runs ----------
+function tap(target) { S.tapped = target }
+function buildScript() {
+	const withFail = document.getElementById('optFail')?.getAttribute('aria-pressed') !== 'false'
+	FOLDERS[3].fails = withFail ? 3 : 0
+	return [
+		{ wait: 900, cap: 'Library › Delete rejected…: the review step. The owner presses “Continue: delete 214”.', run: () => tap('continue') },
+		{ wait: 700, run: () => { S.dialog = 'summary'; tap(null) } },
+		{ wait: 1300, cap: 'The summary stays (it is the safety check). New: one line says the run goes on in the background.', run: () => tap('move') },
+		{ wait: 600, cap: 'The dialog closes at once. The job strip appears: “Checking the photos…”, then counting.', run: () => { S.dialog = null; tap(null); S.job = newJob(); lastQuarter = 0; S.tiles.forEach((t) => { t.queued = t.flag === 'rej' }); say('Moving 214 photos to trash. It runs in the background.') } },
+		{ wait: 700, run: () => { S.job.phase = 'running'; S.job.startedAt = clock } },
+		{ until: () => done() >= 24, cap: 'Counts rise with every answer (1, 2, 4, 8, then 10 photos a request). The Library rows count down live.', run: () => tap('nav-folders') },
+		{ wait: 500, cap: 'The owner opens “2024-10 Hike” and keeps culling. Its queued rejects are dimmed with a clock badge.', run: () => { S.screen = 'grid'; tap(null) } },
+		{ wait: 900, run: () => tap(`tile-${PICKED_TILE}`) },
+		{ wait: 400, cap: 'Culling goes on: a pick saves at once; the run does not block the grid.', run: () => { S.tiles[PICKED_TILE].flag = 'pick'; tap(null) } },
+		{ wait: 900, cap: 'A queued photo opened: “Keep it” takes it out of the run before it is sent (rejected → unflagged).', run: () => { tap(`tile-${KEPT_TILE}`); S.keepSheet = true } },
+		{ wait: 1300, run: () => tap('keep') },
+		{ wait: 400, cap: 'Total drops from 214 to 213. Had the request been sent already, the server’s “still rejected?” check keeps it.', run: () => { S.keepSheet = false; tap(null); const t = S.tiles[KEPT_TILE]; t.queued = false; t.flag = 'none'; S.job.folders[GRID_FOLDER].total -= 1 } },
+		{ until: () => S.job.folders[GRID_FOLDER].done > 0, cap: 'The run reaches this folder: tiles in flight get a dashed outline and leave the grid as each answer lands.', run: () => {} },
+		{ until: () => done() >= 120, cap: 'Tap the strip to expand: per-folder progress, time left, Stop.', run: () => tap('strip') },
+		{ wait: 400, run: () => { S.expanded = true; tap(null) } },
+		{ until: () => !running(), wait: 600, cap: withFail ? 'End “partial”: 3 photos in “2025-09 Wedding Lena” were locked (open in another app). The strip turns amber and stays until dismissed.' : 'End “done”: the strip turns green and offers Restore.', run: () => { S.expanded = true } },
+		...(withFail ? [
+			{ wait: 1700, run: () => tap('retry') },
+			{ wait: 500, cap: 'Try failed photos again: only those 3 go out again.', run: () => { tap(null); const j = S.job; j.retrying = true; j.phase = 'running'; j.folders[3].failed = 0; j.chunk = 2; say('Trying 3 photos again.') } },
+			{ until: () => !running(), wait: 300, cap: 'All moved. The end state offers “Restore 213” (from the Nextcloud trash bin, ADR 0091) and Done.', run: () => {} },
+		] : []),
+		{ wait: 1800, run: () => tap('restore') },
+		{ wait: 500, cap: 'Restore brings the run back, pairs and sidecars together, and re-rejects the photos.', run: () => { tap(null); S.job.phase = 'restoring'; S.job.restored = 0; say('Restoring 213 photos.') } },
+		{ until: () => S.job.phase === 'restored', wait: 2200, cap: 'Done. Dismissing the strip removes the job; the Background jobs item hides again.', run: () => tap('dismiss') },
+		{ wait: 500, cap: 'Replay with the button above, or jump to a chapter.', run: () => { tap(null); S.job = null; S.expanded = false } },
+	]
+}
+
+function restoreStep() {
+	const j = S.job
+	const all = total()
+	j.restored = Math.min(all, j.restored + 30)
+	if (j.restored >= all) {
+		j.phase = 'restored'
+		S.tiles.forEach((t) => { if (t.gone) { t.gone = false; t.queued = false } })
+		say(`Restored ${plural(all, 'photo', 'photos')}. They are rejected again.`)
+	}
+}
+
+let nextAnswerAt = 0
+function tick() {
+	if (paused) return
+	clock += TICK
+	if (S.job && S.job.phase === 'running' && clock >= nextAnswerAt) { answer(); nextAnswerAt = clock + ANSWER_MS }
+	if (S.job && S.job.phase === 'restoring' && clock >= nextAnswerAt) { restoreStep(); nextAnswerAt = clock + ANSWER_MS }
+	const step = script[S.step]
+	if (step) {
+		if (waitUntil === 0 && (!step.until || step.until())) waitUntil = clock + (step.wait ?? 0)
+		if (waitUntil !== 0 && clock >= waitUntil) {
+			waitUntil = 0
+			if (step.cap) S.caption = step.cap
+			step.run()
+			S.step++
+		}
+	}
+	render()
+}
+function start() {
+	clearInterval(timer)
+	S = fresh(); clock = 0; waitUntil = 0; nextAnswerAt = 0
+	script = buildScript()
+	S.caption = 'Library › Delete rejected…: the review step.'
+	render()
+	timer = setInterval(tick, TICK / speed)
+}
+function jumpTo(stepIndex) {
+	start()
+	const wasPaused = paused
+	paused = false
+	let guard = 0
+	while (S.step < stepIndex && guard++ < 5000) tick()
+	paused = wasPaused
+	render()
+}
+
+// ---------- rendering, once per frame kind ----------
+function ring(pct, spin) {
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+	svg.setAttribute('class', spin ? 'ring spin' : 'ring'); svg.setAttribute('viewBox', '0 0 36 36'); svg.setAttribute('aria-hidden', 'true')
+	const c = (cls) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); e.setAttribute('cx', 18); e.setAttribute('cy', 18); e.setAttribute('r', 15.9); e.setAttribute('class', cls); e.setAttribute('pathLength', 100); return e }
+	const fg = c('fg')
+	if (!spin) { fg.setAttribute('stroke-dasharray', '100 100'); fg.setAttribute('stroke-dashoffset', String(100 - pct)) }
+	svg.append(c('bg'), fg)
+	return svg
+}
+function bar(pct, failPct = 0, big = false, label = '') {
+	return h('div', { class: big ? 'bar big' : 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(pct), 'aria-valuetext': label || `${Math.round(pct)} %` },
+		h('i', { style: `width:${pct}%` }), failPct > 0 ? h('i', { class: 'f', style: `width:${failPct}%` }) : null)
+}
+const T = (id) => (S.tapped === id ? ' tapped' : '')
+
+function etaText() {
+	const j = S.job
+	if (done() < ETA_MIN || j.phase !== 'running') return ''
+	const elapsed = clock - j.startedAt
+	const left = Math.round(elapsed / done() * (total() - done()) / 1000 * 4)
+	return left < 60 ? `about ${left} s left` : `about ${Math.round(left / 60)} min left`
+}
+function stripTexts() {
+	const j = S.job
+	switch (j.phase) {
+		case 'checking': return ['Checking the photos…', '214 rejected photos in 4 folders']
+		case 'running': {
+			const f = j.folders[curFolder()]
+			return [`Moving to trash · ${fmt(done())} of ${fmt(total())}`, f ? `${f.name} · ${etaText() || 'counting…'}` : '']
+		}
+		case 'partial': return [`Moved ${fmt(done())} of ${fmt(total())} · ${fmt(failed())} failed`, 'Tap for details and Try again']
+		case 'done': return [`Moved ${plural(done(), 'photo', 'photos')} to trash`, `${gbMoved().toFixed(1)} GB freed · Restore possible`]
+		case 'restoring': return [`Restoring · ${fmt(j.restored)} of ${fmt(total())}`, 'From the Nextcloud trash bin']
+		case 'restored': return [`Restored ${plural(total(), 'photo', 'photos')}`, 'They are rejected again']
+		default: return ['', '']
+	}
+}
+
+function renderStrip(kind) {
+	const j = S.job
+	const show = j !== null && !S.expanded
+	const [t1, t2] = j ? stripTexts() : ['', '']
+	const pct = j ? (j.phase === 'restoring' || j.phase === 'restored' ? j.restored / total() * 100 : done() / total() * 100) : 0
+	const end = j && ['partial', 'done', 'restored'].includes(j.phase)
+	const lead = !j ? null : end ? h('span', { class: `endic ${j.phase === 'partial' ? 'warn' : 'ok'}` }, icon(j.phase === 'partial' ? 'warn' : 'check')) : ring(pct, j.phase === 'checking')
+	return h('button', {
+		class: `strip${show ? '' : ' hidden'}${j?.phase === 'partial' ? ' warn' : ''}${j && (j.phase === 'done' || j.phase === 'restored') ? ' ok' : ''}${T('strip')}`,
+		'aria-expanded': 'false', 'aria-label': `${t1}. ${t2}. Show details`, tabindex: show ? 0 : -1,
+		onclick: () => { S.expanded = true; render() },
+	}, lead, h('span', { class: 'txt' }, h('span', { class: 't1' }, t1), j && !end ? bar(pct, 0, false, `${fmt(done())} of ${fmt(total())} photos`) : null, h('span', { class: 't2' }, t2)),
+	h('span', { class: 'iconbtn', 'aria-hidden': 'true' }, icon('up')))
+}
+
+function folderRow(f, i) {
+	const cur = running() && curFolder() === i
+	const fin = f.done + f.failed >= f.total
+	const cls = f.failed > 0 && !running() ? 'bad' : fin ? 'okr' : cur ? 'cur' : 'wait'
+	const st = cls === 'bad' ? icon('warn') : cls === 'okr' ? icon('check') : cls === 'cur' ? ring(f.done / f.total * 100, false) : icon('wait')
+	return h('div', { class: `fl-row ${cls}` },
+		h('span', { class: 'st' }, st),
+		h('span', {}, f.name),
+		h('span', { class: 'n' }, `${fmt(f.done)} of ${fmt(f.total)}`),
+		bar(f.done / f.total * 100, f.failed / f.total * 100, false, `${f.name}: ${fmt(f.done)} of ${fmt(f.total)}`),
+		f.failed > 0 && !running() ? h('span', { class: 'why' }, `${plural(f.failed, 'photo', 'photos')} locked: open in another app. Nothing of them moved.`) : null)
+}
+
+function renderPanel(kind) {
+	const j = S.job
+	const open = j !== null && S.expanded
+	const wrap = document.createDocumentFragment()
+	wrap.append(h('div', { class: `pscrim${open ? ' on' : ''}`, onclick: () => { S.expanded = false; render() } }))
+	if (!j) { wrap.append(h('section', { class: 'panel hidden', 'aria-hidden': 'true' })); return wrap }
+	const restoring = j.phase === 'restoring' || j.phase === 'restored'
+	const title = { checking: 'Moving to trash', running: 'Moving to trash', stopping: 'Stopping…', partial: 'Moved to trash, with problems', done: 'Moved to trash', restoring: 'Restoring from the trash bin', restored: 'Restored' }[j.phase]
+	const big = restoring ? `${fmt(j.restored)} of ${fmt(total())} photos` : `${fmt(done())} of ${fmt(total())} photos`
+	const pct = restoring ? j.restored / total() * 100 : done() / total() * 100
+	const files = done() * FILES_PER_PHOTO
+	const footer = []
+	if (running()) {
+		footer.push(h('button', { class: 'btn sm', onclick: () => {} }, 'Stop'))
+		footer.push(h('button', { class: 'btn sm quiet', onclick: () => { S.expanded = false; render() } }, 'Hide'))
+	} else if (j.phase === 'partial') {
+		footer.push(h('button', { class: `btn sm${T('restore')}` }, icon('restore'), `Restore ${fmt(done())}`))
+		footer.push(h('button', { class: `btn sm primary${T('retry')}` }, 'Try failed photos again'))
+	} else if (j.phase === 'done') {
+		footer.push(h('button', { class: `btn sm${T('restore')}` }, icon('restore'), `Restore ${fmt(done())}`))
+		footer.push(h('button', { class: `btn sm primary${T('dismiss')}` }, 'Done'))
+	} else if (j.phase === 'restored') {
+		footer.push(h('button', { class: `btn sm primary${T('dismiss')}` }, 'Done'))
+	}
+	wrap.append(h('section', { class: `panel${open ? '' : ' hidden'}`, role: 'dialog', 'aria-modal': kind === 'phone' ? 'true' : 'false', 'aria-label': title, 'aria-hidden': open ? 'false' : 'true' },
+		h('div', { class: 'ph' }, h('h2', {}, title), h('button', { class: 'iconbtn', 'aria-label': 'Collapse', onclick: () => { S.expanded = false; render() } }, icon('down'))),
+		h('div', { class: 'pb' },
+			h('div', { class: 'big' }, big),
+			bar(pct, restoring ? 0 : failed() / total() * 100, true, big),
+			h('div', { class: 'sub' },
+				h('span', {}, restoring ? 'Pairs and sidecars come back together' : `${fmt(files)} files · ${gbMoved().toFixed(1)} GB`),
+				h('span', {}, j.phase === 'running' ? etaText() : j.phase === 'checking' ? 'Checking the photos…' : '')),
+			j.phase === 'partial' ? h('div', { class: 'callout' }, icon('warn'), h('span', {}, `${plural(failed(), 'photo', 'photos')} could not be moved; they stay rejected in their folder. What moved stays in the trash bin.`)) : null,
+			restoring ? null : h('div', { role: 'list', 'aria-label': 'Folders' }, j.folders.map((f, i) => folderRow(f, i))),
+			running() ? h('p', { class: 'mini', style: 'margin:0' }, 'You can keep culling. Stop ends the run after the requests on their way; what moved stays in the trash bin. Reloading the page pauses the run; honeycomb offers to resume it.') : null),
+		footer.length ? h('div', { class: 'pf' }, footer) : null))
+	return wrap
+}
+
+function renderDialog(kind) {
+	if (S.dialog === null) return null
+	const review = S.dialog === 'review'
+	return h('div', { class: 'dlgwrap' }, h('div', { class: 'dlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Delete rejected photos' },
+		h('div', { class: 'h' }, h('h2', {}, 'Delete rejected photos')),
+		review
+			? h('div', { class: 'bd' }, h('p', { style: 'margin:0' }, '214 rejected photos in 4 folders. Tap a photo to rescue it.'),
+				h('div', { class: 'tiles' }, Array.from({ length: kind === 'phone' ? 6 : 10 }, (_, i) => tileEl({ id: 40 + i, name: `IMG_${3100 + i}`, flag: 'rej' }, true))))
+			: h('div', { class: 'bd' },
+				h('div', { class: 'stats' }, h('div', { class: 'stat' }, h('b', {}, '214'), h('span', {}, 'photos')), h('div', { class: 'stat' }, h('b', {}, '642'), h('span', {}, 'files')), h('div', { class: 'stat' }, h('b', {}, '9.8 GB'), h('span', {}, 'freed'))),
+				h('div', { class: 'note' }, 'They go to the Nextcloud trash bin; you can restore them.'),
+				h('div', { class: 'note new' }, icon('clock'), h('span', {}, h('b', {}, 'New: '), 'The dialog closes at once. The move runs in the background and shows its progress at the bottom; you can keep culling.'))),
+		h('div', { class: 'ft' }, review
+			? [h('button', { class: 'btn quiet' }, 'Cancel'), h('button', { class: 'btn' }, 'Back'), h('button', { class: `btn primary${T('continue')}` }, 'Continue: delete 214')]
+			: [h('button', { class: 'btn quiet' }, 'Cancel'), h('button', { class: 'btn' }, 'Back to review'), h('button', { class: `btn danger${T('move')}` }, 'Move 642 files to trash')])))
+}
+
+function tileEl(t, inDialog = false) {
+	const hue = (t.id * 47) % 360
+	const queued = !inDialog && t.queued && !t.gone
+	return h('button', {
+		class: `tile${queued ? ' queued' : ''}${t.inflight ? ' inflight' : ''}${t.leaving ? ' leaving' : ''}${T(`tile-${t.id}`)}`,
+		style: `background:linear-gradient(135deg,hsl(${hue} 45% 42%),hsl(${(hue + 40) % 360} 50% 28%))`,
+		'aria-label': `${t.name}${t.flag === 'rej' ? ', rejected' : t.flag === 'pick' ? ', picked' : ''}${queued ? ', queued for trash' : ''}`,
+	}, h('span', { class: 'nm' }, t.name),
+	queued ? h('span', { class: 'q' }, icon('clock', 'ic'), t.inflight ? 'moving' : 'queued') : null,
+	t.flag !== 'none' ? h('span', { class: `fl ${t.flag}` }, icon(t.flag === 'pick' ? 'check' : 'x')) : null)
+}
+
+function renderLibrary(kind) {
+	const j = S.job
+	const left = (i) => (j ? FOLDERS[i].total - j.folders[i].done : FOLDERS[i].total)
+	const sum = FOLDERS.reduce((a, _, i) => a + left(i), 0)
+	return h('div', { class: 'page' },
+		h('h1', {}, 'Library'),
+		h('div', { class: 'card rejline' },
+			h('span', { class: 'txt' }, h('b', {}, `${fmt(sum)} rejected photos`), h('small', {}, running() ? 'A delete is running; see the strip below.' : 'in 4 folders')),
+			h('button', { class: 'btn', disabled: running() }, icon('trash'), 'Delete rejected…')),
+		h('div', { class: 'rows' }, FOLDERS.map((f, i) => h('div', { class: 'card frow' },
+			icon('folder'),
+			h('span', { class: 'nm' }, h('b', {}, f.name), h('small', {}, `${f.total * 3 + 120} photos`)),
+			h('span', { class: `rj${left(i) === 0 ? ' zero' : ''}` }, left(i) === 0 ? 'no rejects' : `${fmt(left(i))} rejected`)))))
+}
+
+function renderGrid(kind) {
+	const vis = S.tiles.filter((t) => !t.gone)
+	const rej = vis.filter((t) => t.flag === 'rej').length
+	return h('div', { class: 'page' },
+		h('div', { class: 'tb' }, h('h1', {}, '2024-10 Hike'), h('span', { class: 'sp' }), h('small', {}, `${vis.length} photos · ${rej} rejected`)),
+		h('div', { class: 'tiles' }, vis.map((t) => tileEl(t))))
+}
+
+function renderFrame(kind) {
+	const frame = document.getElementById(`frame-${kind}`)
+	const j = S.job
+	const jobOn = j !== null
+	frame.replaceChildren(
+		h('div', { class: 'nc' },
+			h('button', { class: 'burger', 'aria-label': jobOn ? 'Open navigation, 1 background job' : 'Open navigation' }, icon('menu'), h('span', { class: `dot${jobOn && running() ? ' on' : ''}` })),
+			h('span', { class: 'logo' }), 'honeycomb'),
+		h('div', { class: 'body' },
+			h('nav', { class: 'nav', 'aria-label': 'honeycomb' },
+				h('button', { class: `it${S.screen === 'library' ? ' on' : ''}` }, icon('lib'), 'Library'),
+				h('button', { class: `it${S.screen === 'grid' ? ' on' : ''}${T('nav-folders')}` }, icon('folder'), 'Folders'),
+				h('button', { class: 'it' }, icon('stats'), 'Statistics'),
+				h('span', { class: 'grow' }),
+				h('button', { class: `it jobs${jobOn ? ' on' : ''}`, 'aria-label': 'Background jobs, 1' }, running() ? ring(done() / total() * 100, j.phase === 'checking') : icon(j?.phase === 'partial' ? 'warn' : 'check'), 'Background jobs', h('span', { class: 'badge' }, '1')),
+				h('button', { class: 'it' }, icon('gear'), 'Settings')),
+			h('main', { class: 'main' },
+				S.screen === 'library' ? renderLibrary(kind) : renderGrid(kind),
+				renderStrip(kind),
+				renderPanel(kind),
+				h('div', { class: `sheet2${S.keepSheet ? '' : ' hidden'}`, role: 'dialog', 'aria-label': 'Queued for trash' },
+					h('b', {}, `IMG_${4410 + KEPT_TILE} is queued for trash`),
+					h('span', { class: 'mini' }, 'It is rejected and waits for its turn in the running delete.'),
+					h('div', { class: 'row' }, h('button', { class: 'btn sm quiet' }, 'Close'), h('button', { class: `btn sm primary${T('keep')}` }, 'Keep it')))),
+			renderDialog(kind)))
+	frame.classList.toggle('motion-off', reduced())
+}
+
+function render() {
+	renderFrame('desk')
+	renderFrame('phone')
+	document.getElementById('captext').textContent = S.caption
+	document.getElementById('capstep').textContent = `${Math.min(S.step + 1, script.length)}/${script.length}`
+	const play = document.getElementById('play')
+	if (play) play.textContent = paused ? 'Play' : 'Pause'
+}
+
+// ---------- mockup controls ----------
+function pressGroup(id, value) {
+	document.querySelectorAll(`[data-g="${id}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === value)))
+}
+function controls() {
+	const mock = document.getElementById('mock')
+	const group = (label, id, items, onPick) => h('span', { class: 'grp', role: 'group', 'aria-label': label }, h('b', {}, `${label}:`),
+		items.map(([v, text, on]) => h('button', { 'data-g': id, 'data-v': v, 'aria-pressed': String(Boolean(on)), onclick: () => { pressGroup(id, v); onPick(v) } }, text)))
+	mock.append(
+		h('span', { class: 'grp' }, h('b', {}, 'honeycomb mockup'),
+			h('button', { onclick: () => { paused = false; start() } }, '↻ Replay'),
+			h('button', { id: 'play', onclick: () => { paused = !paused; render() } }, 'Pause')),
+		group('Chapter', 'ch', [['0', 'Confirm'], ['4', 'Running'], ['6', 'Culling'], ['13', 'Details'], ['14', 'End'], ['99', 'Restore']], (v) => jumpTo(v === '99' ? script.length - 4 : Number(v))),
+		group('Speed', 'sp', [['1', '1×', true], ['2', '2×']], (v) => { speed = Number(v); clearInterval(timer); timer = setInterval(tick, TICK / speed) }),
+		group('Theme', 'th', [['auto', 'Auto', true], ['light', 'Light'], ['dark', 'Dark']], (v) => { if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v }),
+		group('Motion', 'mo', [['auto', 'System', true], ['reduced', 'Reduced'], ['full', 'Full']], (v) => { if (v === 'auto') delete document.documentElement.dataset.motion; else document.documentElement.dataset.motion = v; render() }),
+		group('Show', 'sh', [['both', 'Both', true], ['desk', 'Desktop'], ['phone', 'Phone']], (v) => { document.getElementById('stage').dataset.only = v }),
+		h('span', { class: 'grp' }, h('button', { id: 'optFail', 'aria-pressed': 'true', onclick: (e) => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); start() } }, 'Partial failure')))
+	const stage = document.getElementById('stage')
+	stage.append(
+		h('div', {}, h('div', { class: 'flabel' }, 'Desktop'), h('section', { class: 'frame desk', id: 'frame-desk', 'aria-label': 'Desktop frame' })),
+		h('div', {}, h('div', { class: 'flabel' }, 'Phone'), h('section', { class: 'frame phone', id: 'frame-phone', 'aria-label': 'Phone frame' })))
+}
+controls()
+const params = new URLSearchParams(location.search)
+if (params.has('theme')) document.documentElement.dataset.theme = params.get('theme')
+if (params.has('motion')) document.documentElement.dataset.motion = params.get('motion')
+start()
+if (params.has('step')) { paused = true; jumpTo(Number(params.get('step'))) }
+</script>
+</body>
+</html>
