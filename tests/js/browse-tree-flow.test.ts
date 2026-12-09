@@ -288,7 +288,8 @@ describe('useBrowseTree', () => {
 		expect(opened).toHaveLength(1)
 	})
 
-	it('searches the folders of its tree and opens a found folder in the Browse view, closing the search', async () => {
+	// spec: SEARCH-003.9
+	it('searches the folders of its tree and opens a found folder in the Browse view with the results behind the chip', async () => {
 		const { tree, opened, pageView } = flow()
 		tree.select('/Photos/2026/A')
 		await nextTick()
@@ -301,7 +302,8 @@ describe('useBrowseTree', () => {
 
 		expect(opened.at(-1)).toEqual({ paths: ['/Photos/2026'], subfolders: false })
 		expect(pageView.value).toBe('browse')
-		expect(tree.search.open.value).toBe(false)
+		expect(tree.search.open.value).toBe(true)
+		expect(tree.search.away.value).toBe(true)
 	})
 
 	// spec: BROWSE-005.10

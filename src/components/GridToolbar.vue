@@ -168,6 +168,7 @@ const setName = computed(() => {
 				</button>
 				<span v-if="props.done?.at != null" data-done-badge class="grid-toolbar__done">{{ doneBadgeText(props.done.at) }}</span>
 			</nav>
+			<slot name="back" />
 			<slot name="search" />
 			<NcButton
 				v-if="props.tasks.resumeOffered"

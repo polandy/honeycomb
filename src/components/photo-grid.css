@@ -21,6 +21,13 @@
 	position: relative;
 }
 
+.photo-grid__start {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+}
+
 .photo-grid__header,
 .photo-grid__sticky {
 	display: flex;
