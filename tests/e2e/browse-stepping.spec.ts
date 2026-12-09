@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
-import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
+import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
@@ -123,12 +123,13 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		})
 
 		// spec: BROWSE-004.9
-		test('reopens the folder of a #cull address without a leading slash after a reload', async ({ page }) => {
-			const hash = encodeURIComponent(JSON.stringify({ v: 1, paths: [`${ROOT}/Trip`], subfolders: false }))
-			await page.goto(`/index.php/apps/honeycomb/#cull=${hash}`)
-			await appSettled(page)
-			await expect.poll(() => positionPuts.map((put) => put.path)).toContain(`/${ROOT}/Trip`)
-			expect(positionPuts.every((put) => put.path.startsWith('/'))).toBe(true)
+		test('reopens the folder of a Browse position put without a leading slash after a reload', async ({ page }) => {
+			const put = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', {
+				data: { viewState: { browse_position: { path: `${ROOT}/Trip`, subfolders: false, fileId: null } } },
+				headers: await apiHeaders(page),
+			})
+			expect(put.status(), await put.text()).toBe(200)
+			expect((await put.json()).viewState.browse_position.path).toBe(`/${ROOT}/Trip`)
 
 			await page.goto('/index.php/apps/honeycomb/')
 			await appSettled(page)

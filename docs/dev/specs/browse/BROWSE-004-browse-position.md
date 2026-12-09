@@ -90,9 +90,9 @@ without filling *Recent* with every folder they glanced at.
 
 ### BROWSE-004.9 – A path without a leading slash opens its folder
 
-- **Given** the address `#browse=` or `#cull=` names `Photos/2025` without a leading slash, or a
-  stored Browse position holds `Photos/2025`
-- **When** the page loads, and after a reload
+- **Given** a `#cull=` address names `Photos/2025`, or the view state is put with the Browse
+  position `Photos/2025`, both without a leading slash
+- **When** the page reloads and the user presses *Browse*
 - **Then** *Browse* opens `/Photos/2025`, and the server stores the path as `/Photos/2025`
 
 ## Out of scope

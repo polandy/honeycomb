@@ -10,6 +10,11 @@ export interface BrowsePosition {
 	readonly fileId: PictureId | null
 }
 
+/** The path with one leading slash and no empty segment; an empty path stays empty (BROWSE-004.9). */
+export function normaliseBrowsePath(path: string): string {
+	return path === '' ? '' : `/${path.split('/').filter((segment) => segment !== '').join('/')}`
+}
+
 /** The stored Browse position, null for anything but one. */
 export function parseBrowsePosition(value: unknown): BrowsePosition | null {
 	if (typeof value !== 'object' || value === null) {
@@ -19,5 +24,5 @@ export function parseBrowsePosition(value: unknown): BrowsePosition | null {
 	if (typeof path !== 'string' || path === '' || typeof subfolders !== 'boolean' || (fileId !== null && (typeof fileId !== 'number' || !Number.isInteger(fileId) || fileId < 1))) {
 		return null
 	}
-	return { path, subfolders, fileId }
+	return { path: normaliseBrowsePath(path), subfolders, fileId }
 }
