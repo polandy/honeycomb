@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Conventions;
 
 use OCA\Honeycomb\Domain\Store\UserRowStore;
+use OCA\Honeycomb\Immich\AlbumDoneStore;
 use OCA\Honeycomb\Immich\ImmichRetiredStore;
 use OCA\Honeycomb\Service\Lifecycle\UserRowStores;
 use PHPUnit\Framework\TestCase;
@@ -49,6 +50,7 @@ final class UserRowStoreRegistryTest extends TestCase {
 		}
 
 		$this->assertContains(ImmichRetiredStore::class, $registered);
+		$this->assertContains(AlbumDoneStore::class, $registered);
 		$this->assertSame([], $missing);
 	}
 

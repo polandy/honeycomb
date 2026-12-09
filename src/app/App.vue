@@ -204,7 +204,7 @@ const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => hom
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
 
-const { immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
+const { roots: immichRoots, immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
 const HIDDEN_KEYS = { immich: immichHiddenKeys(), folder: originalsProtected ? protectedHiddenKeys() : undefined }
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, search: browseTree.search, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
@@ -234,7 +234,6 @@ function openFirstUndecided() {
 		openLoupe(index)
 	}
 }
-
 /** Stops an opening folder set and shows the folders; the screen alone stops nothing, as a Recent link empties the address (LISTING-003.29). */
 function leaveToFolders() {
 	recent.cancel()
@@ -317,7 +316,8 @@ useHotkeys(() => {
 			:home="home"
 			:rejects="rejects"
 			:listFolders="listFolders"
-			:originalsProtected="originalsProtected" />
+			:originalsProtected="originalsProtected"
+			v-bind="immichRoots" />
 		<SimilarityView
 			v-if="similarity.shown.value"
 			:run="similarity.run"

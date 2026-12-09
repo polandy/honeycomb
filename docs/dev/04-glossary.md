@@ -120,6 +120,8 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **connections file** | The read-only JSON file the server configuration generates with every connection; its path is app config, and no key ever enters the database or the UI (ADR 0041, format and rules in ADR 0042). |
 | **asset** | One picture or video in Immich, keyed by its asset id; a live photo is one asset, a stack shows but only the chosen asset goes (ADR 0041). |
 | **album** | An Immich album of one connection, culled as a scope of it, not a third source; the source list shows *Library* (the whole upload library) first, then the albums (ADR 0077, IMMICH-005). |
+| **Immich albums done** | The line of the progress card that counts the albums a user marked done of all albums, kept apart from the folder share (IMMICH-005.19). |
+| **Could not count** | The state of an album row whose numbers failed, with *Try again*; the stored Done status stays (IMMICH-005.39). |
 | **Shared** (album) | The pill of an album shared with or by the connection's account; it is listed and culled like any other (IMMICH-005.29). |
 | **Empty**, **Could not count** | An album row's line for an album without assets, and for one whose summary failed (IMMICH-005.10, .39). |
 | **Back to the source list** | The button that leaves an album Immich no longer holds for its connection's *Library* (IMMICH-005.42). |

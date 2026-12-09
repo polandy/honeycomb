@@ -9,6 +9,7 @@ import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { FolderFilter, FolderSort, SortDirection } from '../logic/folder-list.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { AlbumsDoneTally } from '../logic/immich-albums.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { ObserveNear } from '../shared/observe-near.ts'
 import type { LibraryRejectsFlow, RejectsPlace } from '../trash/library-rejects-flow.ts'
@@ -61,7 +62,9 @@ const props = withDefaults(defineProps<{
 	rejects?: LibraryRejectsFlow | null
 	/** The folders whose *Mark done* write runs (FOLDERS-008.23). */
 	marking?: ReadonlySet<number>
-}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, marking: () => new Set() })
+	/** The Immich albums done, counted outside the folder share (IMMICH-005.19). */
+	albumsDone?: AlbumsDoneTally | null
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, marking: () => new Set(), albumsDone: null })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -234,7 +237,8 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:roots="props.roots.length"
 				:progress="progress"
 				:perRoot="perRoot"
-				:figures="figures" />
+				:figures="figures"
+				:albumsDone="props.albumsDone ?? null" />
 			<RejectsCardLine
 				v-if="props.rejects !== null && figures === 'final'"
 				:rows="levelRejectRows"
@@ -320,6 +324,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 			</template>
 			<div v-if="props.folders.state.value === 'ready' && !empty && rowWindow.more.value" ref="sentinel" aria-hidden="true" />
 			<FoldersWithoutPhotos :count="progress.withoutPhotos" />
+			<slot />
 		</div>
 		<FolderMenu
 			v-if="menuRow !== null"

@@ -18,6 +18,18 @@ export interface AlbumPage {
 	readonly nextCursor: string | null
 }
 
+/** The user's Done status of an album: when, and the assets it held then (IMMICH-005.12). */
+export interface AlbumDone {
+	readonly at: number
+	readonly assets: number
+}
+
+/** How many albums a connection holds and how many the user marked done (IMMICH-005.19). */
+export interface AlbumsDoneTally {
+	readonly done: number
+	readonly albums: number
+}
+
 /** An album's numbers, counted per request (IMMICH-005.8). */
 export interface AlbumSummary {
 	readonly assetCount: number
@@ -26,6 +38,8 @@ export interface AlbumSummary {
 	readonly undecided: number
 	/** The newest asset's capture time in Unix seconds, null for an empty album. */
 	readonly newestAt: number | null
+	/** The user's Done status, null when the album is open. */
+	readonly done?: AlbumDone | null
 }
 
 /** Why the album list failed: a connection state, a key without `album.read`, or null for any other failure. */
@@ -69,7 +83,7 @@ export function albumsFailed(list: AlbumList, failure: AlbumsFailure): AlbumList
 /** What an album's row says: counting, failed, empty, or its numbers. */
 export type AlbumRow
 	= | { readonly kind: 'counting' | 'failed' | 'empty' }
-		| { readonly kind: 'counted', readonly count: number, readonly undecided: number, readonly newestAt: number, readonly complete: boolean }
+		| { readonly kind: 'counted', readonly count: number, readonly undecided: number, readonly newestAt: number, readonly complete: boolean, readonly done: AlbumDone | null, readonly added: number }
 
 /** The row of an album from its summary, `failed` when it could not be counted, none while asked (IMMICH-005.8, .10, .11). */
 export function albumRow(summary: AlbumSummary | 'failed' | undefined): AlbumRow {
@@ -82,5 +96,6 @@ export function albumRow(summary: AlbumSummary | 'failed' | undefined): AlbumRow
 	if (summary.assetCount === 0 || summary.newestAt === null) {
 		return { kind: 'empty' }
 	}
-	return { kind: 'counted', count: summary.assetCount, undecided: summary.undecided, newestAt: summary.newestAt, complete: summary.undecided === 0 }
+	const done = summary.done ?? null
+	return { kind: 'counted', count: summary.assetCount, undecided: summary.undecided, newestAt: summary.newestAt, complete: summary.undecided === 0, done, added: done === null ? 0 : Math.max(0, summary.assetCount - done.assets) }
 }

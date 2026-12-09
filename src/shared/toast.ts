@@ -7,6 +7,9 @@ import { readonly, ref, toRaw } from 'vue'
 /** How long a toast stays, as in the mockup. */
 export const TOAST_MS = 5200
 
+/** How long a *Mark done* toast offers *Undo*, as in the mockup (FOLDERS-008.3). */
+export const UNDO_MS = 8000
+
 /** How far a touch must move sideways to swipe a toast away, as in the mockup. */
 export const SWIPE_PX = 60
 

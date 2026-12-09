@@ -89,6 +89,14 @@ own filters. Your decisions are the same everywhere, so a photo in two albums is
 album is deleted in Immich while you cull it, honeycomb says so and **Back to the source list**
 takes you to the library.
 
+The **Folders** view lists the same albums under a heading per connection, after your folders:
+a *Library* row, then one row per album with its cover, its split bar of picked, rejected and
+undecided photos and *n new* for photos added since you marked it done. **Mark done** hides nothing
+and writes nothing to Immich; it records for you alone that you are through with the album, and an
+*Undo* in the toast takes it back. A done album shows *Done* with the date and **Reopen**. The
+progress line reads *Immich albums done: x of y*. A connection that cannot be reached shows its
+state with **Retry**, and an album whose photos could not be counted shows **Retry** on its row.
+
 ## Kept per connection
 
 honeycomb keeps each connection's filters for you on the server, so they are back the next time you

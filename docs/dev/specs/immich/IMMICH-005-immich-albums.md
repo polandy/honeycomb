@@ -35,6 +35,10 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
   (`PUT|DELETE …/albums/{albumId}/done`). *Complete* is derived, *done* is marked; marking asks
   nothing of Immich and writes nothing to it. *n new* is `max(0, assets now − assets at Mark
   done)`. A separate headline line *Immich albums done* counts them, outside the folder share.
+  The summary carries the album's `done` (`at`, `assets`, or `null`), and
+  `GET …/albums/done` answers `{done, albums}`: the albums Immich lists and how many of them are
+  marked, for that headline line. A `PUT` may carry the `assets` the user saw, which is then stored
+  without asking Immich (IMMICH-005.41); without it the count is Immich's now.
 - **Decisions** are per (connection, asset id) as in IMMICH-003, whatever album shows the asset.
 - **Shared albums** are listed and culled like others (owner, 2026-12-07); *Shared* marks them, and
   the delete-in-Immich dialog of IMMICH-004.8 asks again for them. Partner shares (a partner's
@@ -88,7 +92,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **When** the user opens *Folders*
 - **Then** *Phone* is one more root, named after the label, holding the albums as rows; each row
   shows the album's name, its asset count, its undecided count, the newest asset date and its done
-  status in the words of a folder row (FOLDERS-007)
+  status in the words of a folder row (FOLDERS-007); the connection's *Library* row comes first
 
 ### IMMICH-005.7 – An album has no folder actions
 
@@ -397,3 +401,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-07 | Growth 1: the listing and the counts take `albumId` (.22, .23), an album opens over its whole time (.24, its per-album storage with growth 2), a gone album is `unknown-album` (.42); the album list (.1-3, .5) moves to growth 2 |
 | 2026-12-07 | Growth 2: the album list and its summary route (.1-5, .8-11), the source list with *Library* first and the albums, *Shared* and *Complete* (.4, .29), an album opens as a cull with its filters kept per album (.21, .24), the empty album (.33) and *Back to the source list* (.42) |
 | 2026-12-08 | .24 names the album filters' own view-state key (#700) |
+| 2026-12-09 | Growth 3: the per-user done status in `honeycomb_album_done` (.12-.19, .41, .45), `done` in the summary and `GET …/albums/done` for the headline line, album rows in *Folders* (.6, .7, .11, .15, .35, .37-.39, .43) |

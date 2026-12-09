@@ -51,6 +51,26 @@ describe('the album list', () => {
 	})
 })
 
+describe('albumRow of a done album', () => {
+	const done = { at: 1_795_000_000, assets: 40 }
+
+	// spec: IMMICH-005.15
+	it('counts the photos Immich added since Mark done', () => {
+		expect(albumRow({ ...summary(43, 0), done })).toMatchObject({ kind: 'counted', done, added: 3 })
+	})
+
+	// spec: IMMICH-005.15
+	it('never counts a negative new number when Immich removed photos', () => {
+		expect(albumRow({ ...summary(38, 0), done })).toMatchObject({ done, added: 0 })
+		expect(albumRow({ ...summary(40, 0), done })).toMatchObject({ added: 0 })
+	})
+
+	// spec: IMMICH-005.15
+	it('keeps an empty album that was marked done as empty', () => {
+		expect(albumRow({ ...summary(0, 0, null), done })).toEqual({ kind: 'empty' })
+	})
+})
+
 describe('albumRow', () => {
 	// spec: IMMICH-005.8
 	it('is counting until its summary came, and failed when it could not be counted', () => {
@@ -65,8 +85,8 @@ describe('albumRow', () => {
 
 	// spec: IMMICH-005.8, IMMICH-005.11
 	it('carries the count, the undecided ones and the newest date, complete once nothing is undecided', () => {
-		expect(albumRow(summary(214, 37))).toEqual({ kind: 'counted', count: 214, undecided: 37, newestAt: 1_794_996_400, complete: false })
-		expect(albumRow(summary(1, 0))).toEqual({ kind: 'counted', count: 1, undecided: 0, newestAt: 1_794_996_400, complete: true })
+		expect(albumRow(summary(214, 37))).toEqual({ kind: 'counted', count: 214, undecided: 37, newestAt: 1_794_996_400, complete: false, done: null, added: 0 })
+		expect(albumRow(summary(1, 0))).toEqual({ kind: 'counted', count: 1, undecided: 0, newestAt: 1_794_996_400, complete: true, done: null, added: 0 })
 	})
 
 	// spec: IMMICH-005.10

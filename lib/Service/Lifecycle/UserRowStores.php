@@ -17,6 +17,7 @@ use OCA\Honeycomb\Domain\Store\TagStore;
 use OCA\Honeycomb\Domain\Store\UserRowStore;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\Store\XmpCacheStore;
+use OCA\Honeycomb\Immich\AlbumDoneStore;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ImmichRetiredStore;
 
@@ -35,11 +36,12 @@ final readonly class UserRowStores {
 		private VisualHashStore $hashes,
 		private QualityStore $quality,
 		private ImmichRetiredStore $retired,
+		private AlbumDoneStore $albumDone,
 	) {
 	}
 
 	/** @return list<UserRowStore> */
 	public function all(): array {
-		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired];
+		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone];
 	}
 }
