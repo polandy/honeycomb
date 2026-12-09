@@ -338,12 +338,12 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 
 - **Given** a stored queue of 120 photos and no tab running it
 - **When** honeycomb opens
-- **Then** the strip shows `Delete paused: 120 photos not moved yet` and `Tap to resume or
-  cancel`, the panel *Delete paused* with its folders at 0 and `The photos stay rejected in their
-  folders until you resume.`, with *Resume* and *Cancel delete*; *Resume* sends the stored pictures with their stored ETags and `expect: rejected`, and
-  pictures changed or rescued meanwhile answer `decisionChanged` or `changed`, stay in place and
-  are counted as stayed (DELETE-005.13), and the result panel says `2 photos stayed in place: they
-  changed or were rescued since the listing.`
+- **Then** the strip shows `Delete paused: 120 photos not moved yet` and `Tap to resume or cancel`,
+  the panel *Delete paused* with its folders at 0 and `The photos stay rejected in their folders
+  until you resume.`, with *Resume* and *Cancel delete*; *Resume* sends the stored pictures with
+  their stored ETags and `expect: rejected`, and pictures changed or rescued meanwhile answer
+  `decisionChanged` or `changed`, stay in place and are counted as stayed (DELETE-005.13), and the
+  result panel says `2 photos stayed in place: they changed or were rescued since the listing.`
 
 ### DELETE-005.36 – Cancel delete forgets the stored queue
 
