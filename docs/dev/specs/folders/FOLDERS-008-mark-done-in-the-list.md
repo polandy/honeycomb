@@ -21,7 +21,8 @@ cull just those.
   complete one (photos, none undecided) shows it alone, in place of *Cull*, filled when the row
   holds the lead. The order is always *Mark done* · *Cull* · ⋯. A done rateable folder offers
   *Reopen* in its ⋯ menu only. A read-only folder, a done one and one without photos show no
-  *Mark done* in the row: hidden, not disabled.
+  *Mark done* in the row: hidden, not disabled. A row with subfolders offers *Mark all done* the
+  same way (FOLDERS-009.29).
 - **Mark done** sends `PUT …/library/folders/{fileId}/done` with the row's photos (FOLDERS-006),
   closes the menu and, once the server answers, shows the row done with the answer's `done`. No
   dialog asks first. A toast says *Marked ⟨folder⟩ done*, or *Marked ⟨folder⟩ done with n photos

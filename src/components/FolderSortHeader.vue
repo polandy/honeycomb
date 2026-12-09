@@ -56,7 +56,7 @@ function choose(column: FolderSort) {
 	/* The row's columns, so each button sits over its column. */
 	.folder-sort-header {
 		/* The size column's width of folder-row.css. */
-		--folder-size-width: 150px;
+		--folder-size-width: 120px;
 
 		display: block;
 		padding: 0 calc(3 * var(--default-grid-baseline));
@@ -75,6 +75,12 @@ function choose(column: FolderSort) {
 
 	.folder-sort-header__size {
 		justify-self: end;
+	}
+}
+
+@media (min-width: 1200px) {
+	.folder-sort-header {
+		--folder-size-width: 150px;
 	}
 }
 
