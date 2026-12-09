@@ -173,7 +173,7 @@ test('removes the RAWs of the selected photos only, skipping Keep RAW and photos
 	const summary = page.getByRole('dialog', { name: /^Remove the RAWs? of/ })
 	await expect(summary).toHaveAccessibleName('Remove the RAW of 1 photo')
 	await expect(summary).toContainText('Skipped: 1 marked Keep RAW · 0 rejected · 1 single.')
-	await summary.getByRole('button', { name: /^Move \d+ files to trash$/ }).click()
+	await summary.getByRole('button', { name: /^Move \d+ files? to trash$/ }).click()
 
 	await expect(summary).toBeHidden()
 	await expect(page.getByRole('status').filter({ hasText: 'Removed the RAWs of 1 photo' })).toBeVisible()
