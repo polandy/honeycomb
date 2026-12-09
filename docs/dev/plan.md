@@ -203,8 +203,8 @@ items are no longer tagged `needs-owner`.
 - Shared albums are listed with a *Shared* hint, and the delete-in-Immich dialog asks again.
   Partner shares (a partner's whole library): not now, a possible later source.
 - Further kinds of IMMICH-006: none for now; the best later candidate is *RAW and other formats*.
-- Albums as rows in *Folders*: a small mockup in `docs/dev/mockup/folders/` goes to the owner
-  before growth 3; growth 1 and 2 start without it.
+- Albums as rows in *Folders*: the mockup `docs/dev/mockup/folders/immich-albums.html` goes to the
+  owner before growth 3; growth 1 and 2 started without it.
 
 ### M11 – Culling aids
 
