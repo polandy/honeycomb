@@ -286,8 +286,10 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **When** the mouse rests on the chip for 400 ms, or moves on from another chip's bubble, or the
   tile gets the keyboard focus with its focus ring showing
 - **Then** the bubble shows after the delay, at once, or at once; the bubble itself can be hovered;
-  leaving, *Escape*, scrolling and a click close it (APP-002.1, APP-002.2); the tile's accessible
-  name carries the state's title and sentence
+  leaving, *Escape*, scrolling and a click close it (APP-002.1, APP-002.2); a click on the chip only
+  closes the bubble and does not open the tile; the tile's accessible name keeps the file kind in
+  words (GRID-001.4) and the focused tile's bubble is shown, so the title and sentence are read
+  from the bubble
 
 ### GRID-001.39 – A tap on the marker opens the bubble and does nothing else
 
