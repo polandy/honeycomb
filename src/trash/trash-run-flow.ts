@@ -17,7 +17,7 @@ import { askStop, begin, finishRun, startRun, stopRequested, trashAnswered } fro
 export interface TrashRunContext {
 	readonly now: () => number
 	readonly schedule: Schedule
-	readonly jobs?: Jobs | undefined
+	readonly jobs?: Pick<Jobs, 'register'> | undefined
 }
 
 /** The photos of a batch that moved whole, as the run view names them. */

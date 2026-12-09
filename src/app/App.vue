@@ -9,7 +9,6 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
-import type { JobKind } from '../shared/jobs.ts'
 import type { AppSeams } from './app-seams.ts'
 
 import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
@@ -25,6 +24,7 @@ import GridSkeleton from '../components/GridSkeleton.vue'
 import ImmichConnectionDialog from '../components/ImmichConnectionDialog.vue'
 import ImmichScreen from '../components/ImmichScreen.vue'
 import ImmichState from '../components/ImmichState.vue'
+import JobStrip from '../components/JobStrip.vue'
 import LeaveCullDialog from '../components/LeaveCullDialog.vue'
 import ListFailedState from '../components/ListFailedState.vue'
 import LoupeScreen from '../components/LoupeScreen.vue'
@@ -94,6 +94,7 @@ import { useActiveTime } from '../statistics/active-time-run.ts'
 import { useYearReviewHint } from '../statistics/year-review-hint.ts'
 import { useDeleteFlow } from '../trash/delete-flow.ts'
 import { useLibraryRejects } from '../trash/library-rejects-flow.ts'
+import { useAppDeleteJob } from './app-delete-job.ts'
 import { useAppDialogs } from './app-dialogs.ts'
 import { useAppOrphanedSidecars } from './app-orphaned-sidecars.ts'
 import { APP_SEAMS } from './app-seams.ts'
@@ -113,9 +114,10 @@ const yearReviewHint = useYearReviewHint(viewStateApi, props.today, props.decide
 const dialogs = useAppDialogs({ clearCache: props.clearCache, cleanUp: props.cleanUp }, toast)
 const { settingsOpen, shortcutsOpen, connectionOpen, toggleShortcuts } = dialogs
 const sidecarFlow = useSidecarFlow(props.sidecars, toast.show, toast.showError)
-const sidecars = useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide)
-const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: (items, options) => props.flags.save(items, options) })
 const jobs = useJobs()
+const deleteJob = useAppDeleteJob({ api: props.rejects, now: props.clock, wait: waitSeconds(props.schedule), permanentDelete: () => permanentDelete, announce: statusRegion.announce }, jobs)
+const sidecars = deleteJob.sparing(useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide))
+const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: deleteJob.keeping((items, options) => props.flags.save(items, options)) })
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
 /** Shows the in-app page, one at a time. */
@@ -175,7 +177,7 @@ async function flushWrites() {
 	await cull.flushFlags()
 }
 const xmpExport = useXmpExport(sidecarFlow, { pictures: () => pictures.value.filter((picture) => cull.writabilityOf(picture) === 'writable'), decisionOf: cull.decisionOf, flush: flushWrites })
-const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs, openTrashBin: props.openTrashBin })
+const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: deleteJob.gridJobs, queueMarkOf: deleteJob.markOf, openTrashBin: props.openTrashBin })
 const { dialog: deleteDialog } = deleting
 cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || deleteDialog.value !== null || deleting.busy.value)
 const moveRecord = useMoveRecord({ store: loggedStorage(props.sessionStorage), user: props.user(), now: props.now, listed: () => pictures.value.flatMap(filesOf) })
@@ -193,7 +195,8 @@ const sections = useSubtreeSections({ listEntries: props.listEntries, pairing: (
 const browsePosition = useBrowsePosition({ folderSet: () => folderSet.value, pageView: () => cull.pageView.value, hidden: () => home.shown.value, shown: shownFile, viewState: viewStateApi.loadViewState, save: (position) => viewStateApi.saveViewState({ browse_position: position }), schedule: props.schedule, onPageHide: props.onPageHide })
 const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, scanning: () => home.updating.value !== null, showFolders: () => leavePrompt.request(home.back), ready: () => settingsSettled.value && (home.roots.value.length === 0 || home.state.value === 'failed' || (home.state.value === 'ready' && home.updating.value === null)), toast: toast.show, stored: browsePosition.stored, focusOf: browsePosition.focusOf, pictures: () => view.value, reveal: (index) => grid.value?.reveal(index), openLoupeAt: resume.resumeAt, folderMode: () => cull.pairing.value.folderMode, openSections: (node) => leavePrompt.switchFolder(() => Promise.resolve(sections.open(node))), pairing: () => cull.pairing.value })
 const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => view.value })
-const rejects = useLibraryRejects(props.rejects, { toast: toast.show, toastError: toast.showError, refresh: home.refresh, permanentDelete: () => permanentDelete })
+const rejects = useLibraryRejects(props.rejects, { toastError: toast.showError, startDelete: (pictures, names) => fireAndLog(deleteJob.start(pictures, names), 'Could not delete the rejected photos') })
+deleteJob.connect({ relist: rejects.relist, removeFiles: cull.removeFiles, refresh: home.refresh, showRun: deleting.showRun })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, cull: home.cull, step: () => stepFolder(1) })
 recent.refresh()
@@ -237,8 +240,6 @@ function leaveToFolders() {
 	recent.cancel()
 	home.back()
 }
-/** Opens the trash run's dialog from its job row. */
-const openJob = (kind: JobKind) => (kind === 'trash' ? deleting.showRun() : undefined)
 
 /** Opens a folder set under *Recent* at its resume position. */
 function openRecent(position: ResumePosition) {
@@ -298,7 +299,6 @@ useHotkeys(() => {
 		:inAppPages="IN_APP_PAGES"
 		:jobs="jobs"
 		@openPage="openPage"
-		@openJob="openJob"
 		@chooseSource="immich.choose"
 		@openConnection="openConnection"
 		@openAlbum="openAlbum"
@@ -311,6 +311,7 @@ useHotkeys(() => {
 		@openRecentConnection="immich.choose('immich'); openConnection($event)"
 		@openSettings="settingsOpen = true">
 		<MoveInterrupted :record="moveRecord" :folderSet="folderSet" />
+		<JobStrip :job="deleteJob" />
 		<FoldersHome
 			v-show="immichOnly.started.value && home.shown.value && !immichShown && !pageShown"
 			:home="home"

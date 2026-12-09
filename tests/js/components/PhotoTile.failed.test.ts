@@ -89,4 +89,19 @@ describe('PhotoTile in a trash run', () => {
 		expect(failed.attributes('aria-label')).toContain('Not moved')
 		expect(pending.find('.photo-tile__trash').exists()).toBe(false)
 	})
+
+	// spec: DELETE-005.26
+	it('dims a photo queued for the background delete with a clock badge, and dashes the one on its way', () => {
+		const queued = mountTile(PAIR, { trashMark: 'queued' })
+		const moving = mountTile(PAIR, { trashMark: 'moving' })
+		const idle = mountTile(PAIR)
+
+		expect([queued, moving, idle].map((tile) => tile.classes('photo-tile--queued'))).toEqual([true, true, false])
+		expect([queued, moving, idle].map((tile) => tile.classes('photo-tile--moving'))).toEqual([false, true, false])
+		expect(queued.find('.photo-tile__queue').text()).toContain('queued')
+		expect(moving.find('.photo-tile__queue').text()).toContain('moving')
+		expect(idle.find('.photo-tile__queue').exists()).toBe(false)
+		expect([queued, moving].map((tile) => tile.attributes('aria-label')!.endsWith('queued for trash'))).toEqual([true, true])
+		expect([queued, moving].map((tile) => tile.classes('photo-tile--trashing'))).toEqual([false, false])
+	})
 })

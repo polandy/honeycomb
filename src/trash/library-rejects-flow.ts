@@ -2,33 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Flag } from '../logic/decision.ts'
-import type { RejectFile, RejectFolder, RejectPicture, RejectScope } from '../logic/library-rejects.ts'
-import type { SendProgress } from '../logic/request-chunks.ts'
-import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
-import type { ToastAction } from '../shared/toast.ts'
-import type { LibraryDeleteOutcome } from './library-delete-run.ts'
+import type { QueuedPicture } from '../logic/delete-queue.ts'
+import type { RejectFolder, RejectPicture, RejectScope } from '../logic/library-rejects.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, pictureKey, rejectsRequest, rejectSummary, restoredCount, restoreRequest } from '../logic/library-rejects.ts'
-import { CHUNK_LIMITS, sendInChunks } from '../logic/request-chunks.ts'
-import { isUnkeptFailure, serverFailure } from '../logic/trash-report.ts'
-import { fireAndLog } from '../shared/fire-and-log.ts'
+import { chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, pictureKey, queuedPictures, rejectSummary } from '../logic/library-rejects.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
-import { MOVED, runLibraryDelete, STAYED } from './library-delete-run.ts'
-import { movedToastText, restoredText, restoreReason } from './rejects-text.ts'
-import { failureReason, unkeptReason } from './trash-text.ts'
-
-const RESTORED = 'restored'
 
 /** The server kept a member of a rescued picture as it was, so the rescue did not happen. */
 class RescueSkippedError extends Error {}
 
-/** The endpoints the flow calls: the rejects listing, the trash, the restore and the flag save. */
+/** The endpoints the flow calls: the rejects listing and the flag save. */
 export interface LibraryRejectsApi {
 	readonly list: (root: string, folder: string, subfolders: boolean) => Promise<{ folders: RejectFolder[], truncated: boolean }>
-	readonly trash: (chunk: readonly (readonly TrashRequestFile[])[], expect: TrashExpectation) => Promise<TrashResponseFile[][]>
-	readonly restore: (pictures: readonly (readonly number[])[]) => Promise<{ fileId: number, result: string }[][]>
 	readonly saveFlags: (items: readonly RescueFlag[]) => Promise<{ readonly skipped: readonly unknown[] }>
 }
 
@@ -39,12 +26,10 @@ export interface RescueFlag {
 	readonly keepRaw: boolean
 }
 
-/** What the page hands the flow: its toasts, the reload of the folder list and the *Delete for good* setting. */
+/** What the page hands the flow: its error toast and the background job that moves the pictures (DELETE-005.23). */
 export interface LibraryRejectsOptions {
-	readonly toast: (message: string, action?: ToastAction | null, offer?: ToastAction, details?: readonly string[]) => void
 	readonly toastError: (message: string) => void
-	readonly refresh: () => Promise<void>
-	readonly permanentDelete: () => boolean
+	readonly startDelete: (pictures: QueuedPicture[], names: ReadonlyMap<number, string>) => void
 }
 
 /** A folder as the scope step names it. */
@@ -62,37 +47,14 @@ export interface RejectsStart {
 }
 
 /** The steps of the dialog (DELETE-005). */
-export type RejectsStep = 'closed' | 'loading' | 'failed' | 'scope' | 'review' | 'summary' | 'running' | 'permanent' | 'result'
-
-/** A file named with why it did not move or come back. */
-export interface NamedReason {
-	readonly name: string
-	readonly reason: string
-}
-
-/** What the result step shows (DELETE-005.15). */
-export interface RejectsResult {
-	readonly moved: number
-	readonly files: number
-	readonly bytes: number
-	readonly stayed: number
-	readonly notMoved: number
-	readonly stopped: boolean
-	readonly failed: boolean
-	readonly problems: NamedReason[]
-}
+export type RejectsStep = 'closed' | 'loading' | 'failed' | 'scope' | 'review' | 'summary'
 
 /** The last path segment, as the dialog names a folder. */
 function baseName(path: string): string {
 	return path.slice(path.lastIndexOf('/') + 1)
 }
 
-/** Every file of the listing by its id. */
-function filesById(folders: readonly RejectFolder[]): Map<number, RejectFile> {
-	return new Map(folders.flatMap((folder) => folder.pictures.flatMap((picture) => [...picture.members, ...picture.sidecars])).map((file) => [file.fileId, file]))
-}
-
-/** The flow of *Delete rejected…* on the *Library* screen: scope, reject review, summary, run, result and restore (DELETE-005). */
+/** The flow of *Delete rejected…* on the *Library* screen: scope, reject review and summary, then the background job (DELETE-005). */
 export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryRejectsOptions) {
 	const step = ref<RejectsStep>('closed')
 	const scope = ref<RejectScope>('level')
@@ -102,11 +64,8 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 	const rescued = ref<Set<number>>(new Set())
 	const saving = ref(false)
 	const typed = ref('')
-	const stopping = ref(false)
-	const progress = ref<SendProgress | null>(null)
 	const opened = shallowRef<RejectsStart | null>(null)
 	const folders = shallowRef<RejectFolder[]>([])
-	const runs = shallowRef<LibraryDeleteOutcome[]>([])
 
 	const place = (which: RejectScope) => which === 'folder' ? opened.value?.folder ?? null : opened.value?.level ?? null
 	const inScope = (which: RejectScope) => foldersInScope(folders.value, which, place(which)?.path ?? null)
@@ -120,38 +79,6 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 	const summary = computed(() => rejectSummary(choice.value.chosen, rescued.value))
 	const typedNeeded = computed(() => needsTypedConfirm(scope.value, summary.value.photos))
 	const canMove = computed(() => summary.value.photos > 0 && (!typedNeeded.value || confirmsTyped(typed.value)))
-	const files = computed(() => filesById(folders.value))
-	const answers = computed(() => runs.value.flatMap((run) => run.answers))
-	const unkept = computed<NamedReason[]>(() => {
-		const latest = new Map(answers.value.flat().map((file) => [file.fileId, file.result]))
-		return (runs.value.at(-1)?.unkept ?? []).flatMap((fileId) => {
-			const result = latest.get(fileId)
-			return result !== undefined && isUnkeptFailure(result) ? [{ name: nameOf(fileId), reason: unkeptReason(result) }] : []
-		})
-	})
-	const result = computed<RejectsResult>(() => {
-		const latest = new Map(answers.value.flat().map((file) => [file.fileId, file.result]))
-		const moved = [...latest].filter(([, outcome]) => MOVED.has(outcome)).map(([fileId]) => fileId)
-		const last = runs.value[0]
-		return {
-			moved: runs.value.reduce((sum, run) => sum + run.moved, 0),
-			files: moved.length,
-			bytes: moved.reduce((sum, fileId) => sum + (files.value.get(fileId)?.size ?? 0), 0),
-			stayed: runs.value.reduce((sum, run) => sum + run.stayed, 0),
-			notMoved: last?.notMoved ?? 0,
-			stopped: last?.stopped ?? false,
-			failed: runs.value.some((run) => run.error !== null),
-			problems: [...latest].filter(([, outcome]) => !MOVED.has(outcome) && !STAYED.has(outcome)).map(([fileId, outcome]) => ({ name: nameOf(fileId), reason: failureReason(serverFailure(outcome)) })),
-		}
-	})
-
-	/**
-	 *
-	 */
-	function nameOf(fileId: number): string {
-		return files.value.get(fileId)?.name ?? String(fileId)
-	}
-
 	/** Lists the rejects of every root once; the scopes filter on the client (ADR 0090). */
 	async function load(): Promise<void> {
 		const start = opened.value
@@ -178,9 +105,6 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 		onlyDone.value = false
 		rescued.value = new Set()
 		typed.value = ''
-		stopping.value = false
-		progress.value = null
-		runs.value = []
 		await load()
 	}
 
@@ -209,73 +133,25 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 		}
 	}
 
-	/** Sends the request and keeps its outcome for the result. */
-	async function send(request: TrashRequestFile[][]): Promise<LibraryDeleteOutcome> {
-		step.value = 'running'
-		const outcome = await runLibraryDelete(request, {
-			trash: api.trash,
-			stopped: () => stopping.value,
-			progress: (done, total) => {
-				progress.value = { done, total }
-			},
-		})
-		runs.value = [...runs.value, outcome]
-		return outcome
+	/** Hands the chosen pictures to the background job and closes; the run goes on in the strip (DELETE-005.11, .23). */
+	function move(): void {
+		const chosen = choice.value.chosen
+		const names = new Map(chosen.flatMap((folder) => folder.pictures.flatMap((picture) => [...picture.members, ...picture.sidecars])).map((file) => [file.fileId, file.name]))
+		options.startDelete(queuedPictures(chosen, rescued.value), names)
+		close()
 	}
 
-	/** Moves the chosen pictures to the trash bin, then asks about what the trash bin would not keep (DELETE-005.11, .14). */
-	async function move(): Promise<void> {
-		const outcome = await send(rejectsRequest(choice.value.chosen, rescued.value, new Set()))
-		step.value = outcome.unkept.length > 0 && options.permanentDelete() ? 'permanent' : 'result'
-	}
-
-	/** Deletes for good the pictures holding a file the trash bin would not keep (ADR 0036). */
-	async function confirmPermanent(): Promise<void> {
-		const ids = new Set(runs.value.at(-1)?.unkept ?? [])
-		const request = rejectsRequest(choice.value.chosen, rescued.value, ids).filter((picture) => picture.some((file) => ids.has(file.fileId)))
-		await send(request)
-		step.value = 'result'
-	}
-
-	/** Leaves what the trash bin would not keep in place. */
-	function skipPermanent(): void {
-		step.value = 'result'
-	}
-
-	/** Brings back what the run moved and toasts the photos that came back (DELETE-005.19). */
-	async function restoreFrom(moved: readonly (readonly TrashResponseFile[])[]): Promise<void> {
-		const sent = await sendInChunks(restoreRequest(moved), (chunk) => api.restore(chunk), () => {}, CHUNK_LIMITS)
-		if (sent.failure !== null) {
-			logger.error('Could not restore the rejected photos', { error: sent.failure.error })
-			options.toastError(t('honeycomb', 'Could not restore the photos; they are still in the Nextcloud trash bin.'))
-		} else {
-			const details = sent.answers.flat().filter((file) => file.result !== RESTORED).map((file) => `${nameOf(file.fileId)}: ${restoreReason(file.result)}`)
-			options.toast(restoredText(restoredCount(sent.answers)), null, undefined, details)
-		}
-		await options.refresh()
+	/** The failed pictures listed afresh for *Try again*; one no longer rejected is left out (DELETE-005.29). */
+	async function relist(failed: readonly QueuedPicture[]): Promise<QueuedPicture[]> {
+		const roots = opened.value?.roots ?? []
+		const wanted = new Set(failed.flatMap((picture) => picture.files.map(({ fileId }) => fileId)))
+		const listings = await Promise.all(roots.map((root) => api.list(root, '', true)))
+		return queuedPictures(listings.flatMap((listing) => listing.folders), new Set()).filter((picture) => picture.files.some(({ fileId }) => wanted.has(fileId)))
 	}
 
 	/** Closes the dialog. */
 	function close(): void {
 		step.value = 'closed'
-	}
-
-	/** Closes the result and toasts what moved, with *Restore* (DELETE-005.15). */
-	async function done(): Promise<void> {
-		const moved = answers.value
-		const { moved: photos, bytes } = result.value
-		close()
-		if (photos > 0) {
-			options.toast(movedToastText(photos, bytes), { label: t('honeycomb', 'Restore'), run: () => fireAndLog(restoreFrom(moved), 'Could not restore the rejected photos') })
-		}
-		await options.refresh()
-	}
-
-	/** *Restore N* in the result step. */
-	async function restore(): Promise<void> {
-		const moved = answers.value
-		close()
-		await restoreFrom(moved)
 	}
 
 	return {
@@ -287,8 +163,6 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 		rescued,
 		saving,
 		typed,
-		stopping,
-		progress,
 		opened,
 		choice,
 		sharedFolders,
@@ -297,8 +171,6 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 		summary,
 		typedNeeded,
 		canMove,
-		unkept,
-		result,
 		scopePhotos: (which: RejectScope) => photosOf(choose(which, onlyDone.value).chosen),
 		chooseScope: (which: RejectScope) => {
 			scope.value = which
@@ -326,14 +198,8 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 			step.value = step.value === 'summary' ? 'review' : 'scope'
 		},
 		move,
-		confirmPermanent,
-		skipPermanent,
-		stop: () => {
-			stopping.value = true
-		},
+		relist,
 		close,
-		done,
-		restore,
 	}
 }
 

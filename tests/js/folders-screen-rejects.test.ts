@@ -19,7 +19,7 @@ afterEach(() => {
 
 function mounted(originalsProtected = false) {
 	const list = vi.fn(async () => ({ folders: [], truncated: false }))
-	const flow = useLibraryRejects({ list, trash: vi.fn(async () => []), restore: vi.fn(async () => []), saveFlags: vi.fn(async (_items: readonly RescueFlag[]) => ({ skipped: [] })) }, { toast: vi.fn(), toastError: vi.fn(), refresh: vi.fn(async () => {}), permanentDelete: () => true })
+	const flow = useLibraryRejects({ list, saveFlags: vi.fn(async (_items: readonly RescueFlag[]) => ({ skipped: [] })) }, { toastError: vi.fn(), startDelete: vi.fn() })
 	const wrapper = mount(FoldersScreen, { props: { folders: fakeList([OPEN, DELETABLE]), roots: ['/Photos'], now: () => NOW, includeSubfolders: true, originalsProtected, rejects: flow }, attachTo: document.body })
 	return { wrapper, flow, list }
 }

@@ -4,7 +4,7 @@ import type { RejectFile, RejectFolder, RejectPicture } from '../../../src/logic
 
 import { describe, expect, it } from 'vitest'
 import { PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
-import { canDeleteRejects, chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, PERMISSION_DELETE, pictureKey, rejectsInRows, rejectsRequest, rejectSummary, restoredCount, restoreRequest } from '../../../src/logic/library-rejects.ts'
+import { canDeleteRejects, chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, PERMISSION_DELETE, pictureKey, queuedPictures, rejectsInRows, rejectSummary, restoredCount } from '../../../src/logic/library-rejects.ts'
 import { row } from './folder-fixtures.ts'
 
 const MB = 1024 * 1024
@@ -131,27 +131,16 @@ describe('typed confirmation', () => {
 	})
 })
 
-describe('rejectsRequest', () => {
+describe('queuedPictures', () => {
 	// spec: DELETE-005.11
-	it('sends every picture whole with its sidecars, without the rescued ones, permanent where confirmed', () => {
+	it('queues every picture whole with its sidecars, folder and size, without the rescued ones', () => {
 		const folders = [folder(1, '/Photos/A', [pair(100, true), single(130)]), folder(2, '/Photos/B', [single(200)])]
 
-		expect(rejectsRequest(folders, new Set([130]), new Set([200]))).toEqual([
-			[{ fileId: 100, etag: 'etag-100' }, { fileId: 101, etag: 'etag-101' }, { fileId: 102, etag: 'etag-102' }],
-			[{ fileId: 200, etag: 'etag-200', permanent: true }],
+		expect(queuedPictures(folders, new Set([130]))).toEqual([
+			{ id: 100, folder: '/Photos/A', files: [{ fileId: 100, etag: 'etag-100' }, { fileId: 101, etag: 'etag-101' }, { fileId: 102, etag: 'etag-102' }], bytes: 5 * MB },
+			{ id: 200, folder: '/Photos/B', files: [{ fileId: 200, etag: 'etag-200' }], bytes: MB },
 		])
-	})
-})
-
-describe('restoreRequest', () => {
-	// spec: DELETE-005.19
-	it('restores the files each picture moved to the trash bin, and no picture without one', () => {
-		expect(restoreRequest([
-			[{ fileId: 1, result: 'trashed' }, { fileId: 2, result: 'trashed' }],
-			[{ fileId: 3, result: 'deleted' }],
-			[{ fileId: 4, result: 'decisionChanged' }, { fileId: 5, result: 'skipped' }],
-			[{ fileId: 6, result: 'trashed' }, { fileId: 7, result: 'failed' }],
-		])).toEqual([[1, 2], [6]])
+		expect(queuedPictures([], new Set())).toEqual([])
 	})
 })
 

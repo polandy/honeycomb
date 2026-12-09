@@ -1,0 +1,140 @@
+/* SPDX-FileCopyrightText: 2026 honeycomb contributors */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The job strip: a floating card bottom right, a full-width bar on a phone (DELETE-005.23). */
+.job-strip {
+	position: fixed;
+	z-index: 1500;
+	inset-inline-end: 16px;
+	bottom: 16px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 400px;
+	max-width: calc(100% - 32px);
+	min-height: 56px;
+	margin: 0;
+	padding: 8px 8px 8px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: 14px;
+	background: var(--color-main-background);
+	box-shadow: 0 4px 16px var(--color-box-shadow);
+	color: var(--color-main-text);
+	text-align: start;
+	font-weight: normal;
+	cursor: pointer;
+}
+
+.job-strip--phone {
+	inset-inline: 8px;
+	bottom: 8px;
+	width: auto;
+	max-width: none;
+}
+
+.job-strip--ok {
+	border-color: var(--color-success);
+}
+
+.job-strip--warn,
+.job-strip--error {
+	border-color: var(--color-warning);
+	background: color-mix(in srgb, var(--color-warning) 14%, var(--color-main-background));
+}
+
+.job-strip__text {
+	display: grid;
+	flex: 1;
+	gap: 4px;
+	min-width: 0;
+}
+
+.job-strip__title,
+.job-strip__detail {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.job-strip__title {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.job-strip__detail {
+	color: var(--color-text-maxcontrast);
+	font-size: 12px;
+}
+
+.job-strip__ring {
+	flex: none;
+	width: 32px;
+	height: 32px;
+}
+
+.job-strip__ring circle {
+	fill: none;
+	stroke-width: 4;
+}
+
+.job-strip__ring-track {
+	stroke: var(--color-background-dark);
+}
+
+.job-strip__ring-done {
+	stroke: var(--color-primary-element);
+	stroke-linecap: round;
+	transform: rotate(-90deg);
+	transform-origin: 50% 50%;
+	transition: stroke-dasharray 0.3s;
+}
+
+.job-strip__ring--spin .job-strip__ring-done {
+	stroke-dasharray: 30 70;
+	animation: job-strip-spin 1s linear infinite;
+}
+
+@keyframes job-strip-spin {
+	to {
+		transform: rotate(270deg);
+	}
+}
+
+.job-strip__end {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	background: var(--color-success);
+	color: var(--color-primary-element-text);
+}
+
+.job-strip--warn .job-strip__end,
+.job-strip--error .job-strip__end {
+	background: var(--color-warning);
+}
+
+.job-strip__chevron {
+	flex: none;
+	margin: 0 6px;
+}
+
+.job-strip__files {
+	max-height: 240px;
+	margin: 0;
+	padding-inline-start: 20px;
+	overflow: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.job-strip__ring--spin .job-strip__ring-done {
+		animation: none;
+	}
+
+	.job-strip__ring-done {
+		transition: none;
+	}
+}

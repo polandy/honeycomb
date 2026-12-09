@@ -142,7 +142,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **Then** Enter moves nothing, *Move N files to trash* stays disabled until the field says
   `delete`, and a smaller delete of one folder needs no typing
 
-### DELETE-005.11 – The run moves whole pictures in chunks with `expect: rejected` (gap)
+### DELETE-005.11 – The run moves whole pictures in chunks with `expect: rejected`
 
 - **Given** a confirmed delete of 2 folders
 - **When** the run starts
@@ -150,7 +150,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   and each next twice as many up to 10 pictures and 500 files, one request in flight at a time
   (ADR 0093), and the strip shows `Moving to trash · N of M`
 
-### DELETE-005.12 – Stop ends after the running chunk (gap)
+### DELETE-005.12 – Stop ends after the running chunk
 
 - **Given** a running delete with chunks left
 - **When** the user presses *Stop* in the panel
@@ -164,7 +164,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **When** the run reaches them
 - **Then** they stay in place and the result says how many photos stayed
 
-### DELETE-005.14 – No trash bin or too large asks before deleting for good (gap)
+### DELETE-005.14 – No trash bin or too large asks before deleting for good
 
 - **Given** a background run, and a file the trash bin would not keep
 - **When** the run reports it
@@ -173,7 +173,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   confirm deletes it for good, and either answer lets the run go on; nothing is deleted for good
   without that confirm
 
-### DELETE-005.15 – The end stays in the strip and offers Restore (gap)
+### DELETE-005.15 – The end stays in the strip and offers Restore
 
 - **Given** a run that moved 10 photos without a failure, the strip hidden
 - **When** it ends
@@ -203,7 +203,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **When** the restore runs
 - **Then** it answers 400 `too-many`, 400 `duplicate`, 409 `trash-bin-disabled` and 403 `protected`
 
-### DELETE-005.19 – Restore from the strip (gap)
+### DELETE-005.19 – Restore from the strip
 
 - **Given** the end of a run that moved 10 photos
 - **When** the user presses *Restore 10* in the panel
@@ -233,15 +233,16 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **When** the dialog waits for it
 - **Then** it shows `Could not list the rejected photos.` with *Try again*, which lists again
 
-### DELETE-005.23 – The dialog closes when the run starts (gap)
+### DELETE-005.23 – The dialog closes when the run starts
 
 - **Given** the summary of a delete of 214 photos in 4 folders
 - **When** the user presses *Move N files to trash*
 - **Then** the dialog closes in the same frame, focus returns to the element that opened it, the
-  strip appears with `Checking the photos…` and then `Moving to trash · 0 of 214`, and the
+  strip appears with `Checking the photos…` until the first request is answered and then `Moving
+  to trash · X of 214`, and the
   summary said before that the run goes on in the background
 
-### DELETE-005.24 – The strip opens its panel (gap)
+### DELETE-005.24 – The strip opens its panel
 
 - **Given** a running delete, on desktop and on a phone
 - **When** the user taps the strip
@@ -250,20 +251,21 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   per folder with its count, and *Stop* and *Hide*; the strip is a button with `aria-expanded`, and
   its touch target is at least 44 px
 
-### DELETE-005.25 – Hide leaves the run under Background jobs (gap)
+### DELETE-005.25 – Hide leaves the run under Background jobs
 
 - **Given** a running delete
 - **When** the user presses *Hide*
 - **Then** the strip goes, the run goes on, *Background jobs* shows it with its count, and opening
   it there shows the strip and panel again
 
-### DELETE-005.26 – The run survives navigation and culling goes on (gap)
+### DELETE-005.26 – The run survives navigation and culling goes on
 
 - **Given** a running delete started on the *Library* screen
 - **When** the user opens another screen and a folder of the run
 - **Then** the run goes on, the *Library* rows count their rejects down as chunks are answered, the
   folder's queued photos show dimmed with a *queued* badge (*moving* while in flight) and leave the
-  grid as their answer lands, and flags still save
+  grid as their answer lands, and flags still save; no sidecar is written for a photo the run
+  holds, so a move under way never reports its sidecar as gone
 
 ### DELETE-005.27 – A second delete joins the running queue (gap)
 
@@ -274,7 +276,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   are added to the panel, and the 3 photos are not sent twice; a delete confirmed while the strip
   shows an end joins the same way and the job runs again
 
-### DELETE-005.28 – Rescuing a queued photo takes it out of the queue (gap)
+### DELETE-005.28 – Rescuing a queued photo takes it out of the queue
 
 - **Given** a running delete with a photo still queued
 - **When** the user opens it and presses *Rescue* (or unflags it in the cull)
@@ -282,23 +284,23 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   badge goes, and the total drops by one; a photo already in a request in flight stays with the
   server's check (`decisionChanged`, DELETE-005.13)
 
-### DELETE-005.29 – Failures show per folder and only they are tried again (gap)
+### DELETE-005.29 – Failures show per folder and only they are tried again
 
 - **Given** a run in which 3 photos of one folder could not be moved because their files are locked
 - **When** the run ends
 - **Then** the strip turns amber with `Moved X of N · 3 failed` and comes back if it was hidden,
-  the folder's row names the cause (`3 photos locked: open in another app. Nothing of them
-  moved.`), the panel says they stay rejected in their folder, and *Try again* sends only those 3
-  photos, whose files are listed afresh
+  the folder's row names the cause (`3 photos: File is locked (another process is writing to it).
+  Nothing of them moved.`), the panel says they stay rejected in their folder, and *Try again*
+  sends only those 3 photos, whose files are listed afresh
 
-### DELETE-005.30 – One request in flight, the first with one picture (gap)
+### DELETE-005.30 – One request in flight, the first with one picture
 
 - **Given** a delete of 500 pictures
 - **When** it runs
 - **Then** never more than one trash request is in flight, the first carries 1 picture, and every
   picture is sent exactly once
 
-### DELETE-005.31 – Too many requests waits and sends again (gap)
+### DELETE-005.31 – Too many requests waits and sends again
 
 - **Given** a running delete
 - **When** a trash request answers `429`
@@ -306,7 +308,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   for a pause`, and after 60 s (an injected scheduler) the same chunk is sent again; the third
   `429` in a row for one chunk fails it like DELETE-005.32
 
-### DELETE-005.32 – A failed or unanswered request fails its chunk (gap)
+### DELETE-005.32 – A failed or unanswered request fails its chunk
 
 - **Given** a running delete with chunks left
 - **When** a trash request fails (network error, `5xx`) or does not answer within 90 s
@@ -376,7 +378,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **Then** the browser asks before it leaves; with no request in flight (waiting, paused, an end)
   it does not ask
 
-### DELETE-005.41 – One status region tells the run (gap)
+### DELETE-005.41 – One status region tells the run
 
 - **Given** a run of 214 photos
 - **When** it starts, passes each quarter, ends and is restored
@@ -384,7 +386,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   background.`, `Moving to trash: X of 214 photos` at 25, 50 and 75 %, the end (with the failed
   count when partial) and `Restored N photos. They are rejected again.`, and nothing in between
 
-### DELETE-005.42 – Reduced motion stills the strip (gap)
+### DELETE-005.42 – Reduced motion stills the strip
 
 - **Given** the browser asks for reduced motion
 - **When** the strip and panel appear, the ring runs and photos leave the grid
@@ -402,3 +404,6 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   0093): .11, .12, .14, .15 and .19 rewritten for the job strip, .23 to .42 added, all gaps for
   the build; the mockup's *Keep it*, *Discard* and *Done* are *Rescue*, *Cancel delete* and
   *Close* by the glossary.
+- 2026-12-09: the job strip and its panel are built for the *Library* delete (D1): the gaps of the
+  run close except .27 (the grid delete joins in D2) and .33 (the stored queue, D3); the checking
+  ring lasts until the first answer, and a folder's cause reuses the trash report's reason text.

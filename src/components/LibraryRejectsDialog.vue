@@ -6,15 +6,12 @@
 import type { LibraryRejectsFlow } from '../trash/library-rejects-flow.ts'
 
 import { computed } from 'vue'
-import NcButton from '@nextcloud/vue/components/NcButton'
 import ConfirmDialog from './ConfirmDialog.vue'
-import RejectsResultStep from './RejectsResultStep.vue'
 import RejectsReviewStep from './RejectsReviewStep.vue'
 import RejectsScopeStep from './RejectsScopeStep.vue'
 import RejectsSummaryStep from './RejectsSummaryStep.vue'
-import { stoppingText } from '../shared/feedback-text.ts'
-import { formatNumber, t } from '../shared/l10n.ts'
-import { continueDeleteText, moveFilesText, permanentTitleText } from '../trash/rejects-text.ts'
+import { t } from '../shared/l10n.ts'
+import { continueDeleteText, moveFilesText } from '../trash/rejects-text.ts'
 
 const props = defineProps<{
 	/** The flow of *Delete rejected…* (DELETE-005). */
@@ -33,12 +30,6 @@ const footer = computed(() => {
 			return { confirmLabel: continueDeleteText(flow.summary.value.photos), confirmDisabled: flow.saving.value || flow.summary.value.photos === 0, back: true, cancel: true, wide: true }
 		case 'summary':
 			return { confirmLabel: moveFilesText(flow.summary.value.files), confirmDisabled: !flow.canMove.value, back: true, backLabel: t('honeycomb', 'Back to review'), cancel: true, danger: true, focusCancel: true }
-		case 'running':
-			return { confirmLabel: flow.stopping.value ? stoppingText() : t('honeycomb', 'Stop'), confirmDisabled: flow.stopping.value, secondary: true, progress: flow.progress.value }
-		case 'permanent':
-			return { confirmLabel: t('honeycomb', 'Delete permanently'), cancel: true, danger: true, focusCancel: true }
-		case 'result':
-			return { confirmLabel: t('honeycomb', 'Close') }
 		case 'scope':
 			return { confirmLabel: t('honeycomb', 'Continue'), confirmDisabled: flow.scopePhotos(flow.scope.value) === 0, cancel: true }
 		default:
@@ -53,20 +44,10 @@ function confirm(): void {
 		scope: flow.toReview,
 		review: flow.toSummary,
 		summary: flow.move,
-		running: flow.stop,
-		permanent: flow.confirmPermanent,
-		result: flow.done,
 	}
 	void actions[step.value]?.()
 }
 
-function cancel(): void {
-	if (step.value === 'permanent') {
-		props.flow.skipPermanent()
-	} else {
-		props.flow.close()
-	}
-}
 </script>
 
 <template>
@@ -76,7 +57,7 @@ function cancel(): void {
 		v-bind="footer"
 		@confirm="confirm"
 		@back="props.flow.back()"
-		@cancel="cancel">
+		@cancel="props.flow.close()">
 		<p v-if="step === 'loading'">
 			{{ t('honeycomb', 'Listing the rejected photos…') }}
 		</p>
@@ -86,24 +67,5 @@ function cancel(): void {
 		<RejectsScopeStep v-else-if="step === 'scope'" :flow="props.flow" />
 		<RejectsReviewStep v-else-if="step === 'review'" :flow="props.flow" />
 		<RejectsSummaryStep v-else-if="step === 'summary'" :flow="props.flow" />
-		<div v-else-if="step === 'running'">
-			<h3>{{ t('honeycomb', 'Moving to the trash bin') }}</h3>
-			<p>{{ t('honeycomb', 'Stop ends the run after the request on its way; what moved stays in the trash bin.') }}</p>
-		</div>
-		<div v-else-if="step === 'permanent'">
-			<h3>{{ permanentTitleText(props.flow.unkept.value.length) }}</h3>
-			<p>{{ t('honeycomb', 'The trash bin would not keep these files. Delete them permanently, or cancel to leave them in place.') }}</p>
-			<ul :aria-label="t('honeycomb', 'Files deleted permanently')">
-				<li v-for="(file, index) in props.flow.unkept.value" :key="index">
-					<strong>{{ file.name }}</strong> {{ file.reason }}
-				</li>
-			</ul>
-		</div>
-		<RejectsResultStep v-else-if="step === 'result'" :flow="props.flow" />
-		<template v-if="step === 'result' && props.flow.result.value.moved > 0" #actions>
-			<NcButton variant="secondary" @click="props.flow.restore()">
-				{{ t('honeycomb', 'Restore {count}', { count: formatNumber(props.flow.result.value.moved) }) }}
-			</NcButton>
-		</template>
 	</ConfirmDialog>
 </template>
