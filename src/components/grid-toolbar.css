@@ -186,6 +186,24 @@
 		overflow: hidden;
 	}
 
+	/* The view row keeps to one line too: the counter wraps its text, so the save state never takes a third row (GRID-001.30). */
+	.grid-toolbar__row--view {
+		flex-wrap: nowrap;
+	}
+
+	.grid-toolbar__row--view > :not(.cull-progress, .grid-toolbar__count, .grid-toolbar__spacer) {
+		flex-shrink: 0;
+	}
+
+	/* The spacer's two gaps would cost the counter its one line (GRID-001.17); an auto margin pushes the save state right instead. */
+	.grid-toolbar__row--view > .grid-toolbar__spacer {
+		display: none;
+	}
+
+	.grid-toolbar__row--view :deep(.save-state) {
+		margin-inline-start: auto;
+	}
+
 	.grid-toolbar__folder-button {
 		min-width: 0;
 		max-width: 100%;
@@ -243,9 +261,18 @@
 		min-width: 0;
 	}
 
-	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count),
+	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count-short),
 	.grid-toolbar__count {
 		white-space: normal;
+	}
+
+	/* The short counter keeps the one-line view row clear of the font's width (GRID-001.17). */
+	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count) {
+		display: none;
+	}
+
+	.grid-toolbar__row > .cull-progress :deep(.cull-progress__count-short) {
+		display: inline;
 	}
 }
 

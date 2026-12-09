@@ -108,6 +108,12 @@ export function cullProgressText(decided: number, total: number, shown: number |
 	return shown === null ? decidedText(decided, total) : `${decidedText(decided, total)} · ${shownText(shown)}`
 }
 
+/** The phone toolbar's progress: "4 of 24 decided", short enough for its one-line view row (GRID-001.30). */
+export function cullProgressShortText(decided: number, total: number, shown: number | null): string {
+	const short = t('honeycomb', '{decided} of {total} decided', { decided: formatNumber(decided), total: formatNumber(total) })
+	return shown === null ? short : `${short} · ${shownText(shown)}`
+}
+
 /** The progress tooltip of a cut folder set: "3 of 20,000 shown photos decided", so it is not read as the whole set. */
 export function shownDecidedText(decided: number, total: number): string {
 	return n('honeycomb', '{decided} of {total} shown photo decided', '{decided} of {total} shown photos decided', total, { decided: formatNumber(decided), total: formatNumber(total) })

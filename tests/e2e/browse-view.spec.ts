@@ -14,6 +14,8 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 	'pixel-portrait': { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true },
 }
 const CULL_COUNT = '1 of 2 photos decided · 1 photo shown'
+/** A phone's toolbar words the progress without "photos" (GRID-001.30). */
+const PHONE_CULL_COUNT = '1 of 2 decided · 1 photo shown'
 const BROWSE_COUNT = '2 photos · 1 decided'
 
 /** Culls a new folder with a rejected IMG_0001 and an undecided IMG_0002. */
@@ -44,12 +46,13 @@ async function switchTo(page: Page, view: 'Browse' | 'Cull') {
 for (const [device, options] of Object.entries(DEVICES)) {
 	test.describe(device, () => {
 		test.use(options)
+		const cullCount = device === 'pixel-portrait' ? PHONE_CULL_COUNT : CULL_COUNT
 
 		// spec: BROWSE-002.1, BROWSE-002.2, BROWSE-002.4, BROWSE-002.6, GRID-002.16
 		test('switches to Browse and back, showing the rejected photo and a count line in Browse', async ({ page }, testInfo) => {
 			const grid = await cullRejectedPair(page)
 			const content = page.locator('#app-content-vue')
-			await expect(content.getByText(CULL_COUNT)).toBeVisible()
+			await expect(content.getByText(cullCount, { exact: true })).toBeVisible()
 			await page.screenshot({ path: testInfo.outputPath(`cull-${device}.png`) })
 
 			await switchTo(page, 'Browse')
@@ -64,7 +67,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			await switchTo(page, 'Cull')
 
 			await expect(grid.getByRole('gridcell')).toHaveCount(1)
-			await expect(content.getByText(CULL_COUNT)).toBeVisible()
+			await expect(content.getByText(cullCount, { exact: true })).toBeVisible()
 		})
 	})
 }
