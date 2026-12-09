@@ -73,7 +73,8 @@ async function markTripDone(page: Page, name: string, testInfo: { outputPath(fil
 
 	await markButton.click()
 	await expect(band).toBeVisible()
-	await page.getByRole('button', { name: 'Reopen' }).click()
+	// The grid's end row offers Reopen too; this is the toolbar's.
+	await page.locator('[data-reopen]').click()
 	const reopened = page.getByRole('status').filter({ hasText: 'Reopened Trip' })
 	await expect(reopened).toBeVisible()
 	await expect(reopened.getByRole('button', { name: 'Undo' })).toHaveCount(0)

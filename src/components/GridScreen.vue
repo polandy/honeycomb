@@ -259,8 +259,16 @@ defineExpose({ grid, filterBar })
 			@retrySection="sections?.retry"
 			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
-			<template v-if="folderTree?.end.value?.next" #end>
-				<GridEndRow :folder="folderTree.end.value.folder" :next="folderTree.end.value.next" @next="folderTree.step(1)" />
+			<template v-if="folderTree?.end.value && (folderTree.end.value.next !== null || home.done.offer.value !== null)" #end>
+				<GridEndRow
+					:folder="folderTree.end.value.folder"
+					:next="folderTree.end.value.next"
+					:offer="home.done.offer.value"
+					:busy="home.done.busy.value"
+					@next="folderTree.step(1)"
+					@markDone="home.done.markDone"
+					@markDoneNext="home.done.markDoneAndStep"
+					@reopen="home.done.reopen" />
 			</template>
 		</PhotoGrid>
 		<CullEmptyState

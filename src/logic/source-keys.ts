@@ -16,7 +16,7 @@ const KEYS_OF: Readonly<Partial<Record<keyof SourceCapabilities, readonly string
 /** The keys of the folder grid's toolbar and filter bar, which the Immich screen does not have (IMMICH-003.25). */
 const TOOLBAR_KEYS = ['header', 'filter-bar', 'filters-off', 'vi-filter']
 /** The folder steps of the folder tree, which the Immich screen does not have (BROWSE-003). */
-const FOLDER_KEYS = ['previous-folder', 'next-folder']
+const FOLDER_KEYS = ['previous-folder', 'next-folder', 'done-next-folder']
 
 /** The key map's entries of what the source does not offer, left out of the shortcut sheet (IMMICH-002.17). */
 export function unofferedKeys(capabilities: SourceCapabilities): ReadonlySet<string> {
