@@ -50,13 +50,20 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
 2. Wait for `gridcell` "IMG_0001" and `gridcell` "IMG_0002, JPG only"; observable: exactly 2 tiles,
    the first with RAW and JPG badges, the second with a struck-through RAW badge, counter "0 of 2
    photos decided" (`03-grid-two-tiles.png`).
-3. Check `result.json` has `"verdict": "pass"` and no console errors.
+3. Click *Select*, the tile `IMG_0002, JPG only`, *Reject*; *Got it* in the `dialog` "digiKam needs
+   two settings"; *Done*; observable: the toast "Rejected IMG_0002. Rejected photos are hidden; …",
+   "1 of 2 photos decided", the tile still there, dimmed; after a reload 1 tile.
+4. The journey goes on with `browse` and `delete-rejected`. Check `result.json` has
+   `"verdict": "pass"` and no `console error` step.
 
 ## Gotchas
 
 - The stand-in RAW is a TIFF header around the JPEG, as in `tests/e2e/files.ts`: its tile shows the
   embedded preview, not a real RAW decode.
 - Thumbnails may still be loading in the screenshot; the assertion is on the tiles, not the pixels.
-- `result.json` lists two browser console errors on a pass (a 404 resource and "could not load
-  recommendation preview"), logged before the grid shows; they are the known baseline of an empty
-  instance. A new console error beyond these is a finding.
+- A pass logs no browser console error (checked 2026-12-09 on `1f90a0b0`); any `console error` step
+  in `result.json` is a finding.
+- The first XMP sidecar write of a user opens the digiKam note once; the journey's user is new, so
+  it always shows.
+- Both photos are the same JPEG, so they form a similarity series ("Comparing photos 1/2" under the
+  toolbar); that is expected.
