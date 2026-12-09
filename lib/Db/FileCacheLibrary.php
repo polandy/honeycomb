@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Db;
 
+use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\SeriesStatus;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
@@ -125,5 +126,25 @@ final class FileCacheLibrary implements LibraryFiles {
 			$result->closeCursor();
 		}
 		return $rows;
+	}
+
+	#[\Override]
+	public function rejectedFolders(array $folderIds): array {
+		$folders = [];
+		foreach (array_chunk($folderIds, self::IN_CHUNK) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$expr = $query->expr();
+			$query->selectDistinct('f.parent')
+				->from('filecache', 'f')
+				->innerJoin('f', 'honeycomb_decisions', 'fl', $expr->eq('fl.file_id', 'f.fileid'))
+				->where($expr->in('f.parent', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($expr->eq('fl.flag', $query->createNamedParameter(Flag::Rejected->value)));
+			$result = $query->executeQuery();
+			while (($row = $result->fetch()) !== false) {
+				$folders[] = (int)$row['parent'];
+			}
+			$result->closeCursor();
+		}
+		return $folders;
 	}
 }
