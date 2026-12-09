@@ -44,12 +44,12 @@ describe('FoldersScreen: Mark all done and Reopen all', () => {
 		document.body.replaceChildren()
 	})
 
-	// spec: FOLDERS-009.10
-	it('offers Mark all done in the row of a complete subtree only', async () => {
+	// spec: FOLDERS-009.10, FOLDERS-009.29
+	it('offers Mark all done in the row of every open or complete subtree', async () => {
 		const wrapper = await screen()
 
 		const marks = wrapper.findAll('.folder-row__mark-all')
-		expect(marks.map((each) => each.attributes('aria-label'))).toEqual([`${MARK}Mark all done: Finished`])
+		expect(marks.map((each) => each.attributes('aria-label'))).toEqual([`${MARK}Mark all done: Finished`, `${MARK}Mark all done: Fresh`, `${MARK}Mark all done: Iceland`])
 		await marks[0]!.trigger('click')
 
 		expect(paths(wrapper, 'markAllDone')).toEqual(['/Photos/Finished'])
