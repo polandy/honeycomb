@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Lifecycle;
 
 use OCA\Honeycomb\Service\Lifecycle\UserRowStores;
-use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
+use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichRetiredStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;

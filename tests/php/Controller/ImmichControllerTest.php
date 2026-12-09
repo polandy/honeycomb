@@ -135,7 +135,7 @@ final class ImmichControllerTest extends TestCase {
 		foreach ([$controller->status('bob-phone'), $controller->assets('bob-phone'), $controller->image('bob-phone', self::ASSET, 'thumbnail'), $controller->status('nobody'), $controller->counts('bob-phone'), $controller->writeCheck('bob-phone', [self::ASSET]), $controller->writeCandidates('bob-phone'), $controller->write('bob-phone', [['assetId' => self::ASSET, 'immichRating' => null]]), $controller->albums('bob-phone'), $controller->albumSummary('bob-phone', self::ALBUM), $controller->albumDone('bob-phone', self::ALBUM), $controller->albumReopen('bob-phone', self::ALBUM), $controller->albumsDone('bob-phone')] as $answer) {
 			$this->assertAnswer(Http::STATUS_NOT_FOUND, ['error' => 'unknown-connection'], $answer);
 		}
-		$this->assertSame(array_fill(0, 10, self::FILE), $this->files->reads);
+		$this->assertSame(array_fill(0, 13, self::FILE), $this->files->reads);
 		$this->assertSame([], $this->immichRequests);
 	}
 
@@ -234,7 +234,7 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertAnswer(Http::STATUS_NOT_FOUND, ['error' => 'unknown-album'], $this->controller()->albumSummary('alice-phone', self::ALBUM));
 	}
 
-	// spec: IMMICH-005.17, IMMICH-005.19
+	// spec: IMMICH-005.12, IMMICH-005.15
 	public function testMarkingAnAlbumDoneStoresItAndTheSummaryCarriesIt(): void {
 		$this->immichAnswers('GET /albums', 200, [['id' => self::ALBUM, 'albumName' => 'Iceland']]);
 		$this->immichAnswers('POST /search/metadata', 200, ['albums' => ['count' => 0, 'facets' => [], 'items' => [], 'total' => 0], 'assets' => ['count' => 0, 'facets' => [], 'items' => [], 'nextPage' => null, 'total' => 0]]);
@@ -244,12 +244,12 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertAnswer(Http::STATUS_OK, ['assetCount' => 0, 'picked' => 0, 'rejected' => 0, 'undecided' => 0, 'newestAt' => null, 'done' => ['at' => 1_795_000_000, 'assets' => 0]], $this->controller()->albumSummary('alice-phone', self::ALBUM));
 	}
 
-	// spec: IMMICH-005.17
+	// spec: IMMICH-005.14
 	public function testReopeningAnAlbumRemovesItsStatus(): void {
 		$this->immichAnswers('GET /albums', 200, [['id' => self::ALBUM, 'albumName' => 'Iceland']]);
 		$this->controller()->albumDone('alice-phone', self::ALBUM, 3);
 
-		$this->assertAnswer(Http::STATUS_OK, [], $this->controller()->albumReopen('alice-phone', self::ALBUM));
+		$this->assertSame(Http::STATUS_NO_CONTENT, $this->controller()->albumReopen('alice-phone', self::ALBUM)->getStatus());
 		$this->assertSame([], $this->albumDone->rows);
 	}
 
@@ -260,22 +260,21 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertAnswer(Http::STATUS_OK, ['at' => 1_795_000_000, 'assets' => 4], $this->controller()->albumDone('alice-phone', self::ALBUM, 4));
 	}
 
-	// spec: IMMICH-005.43
 	public function testAMalformedDoneRequestIsABadRequestThatStoresNothing(): void {
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->albumDone('alice-phone', self::ALBUM, -1));
 		$this->assertAnswer(Http::STATUS_BAD_REQUEST, ['error' => 'request'], $this->controller()->albumDone('alice-phone', 'iceland', 3));
 		$this->assertSame([], $this->albumDone->rows);
 	}
 
-	// spec: IMMICH-005.44
+	// spec: IMMICH-005.19
 	public function testTheTallyCountsTheDoneAlbumsImmichStillLists(): void {
-		$this->immichAnswers('GET /albums', 200, [['id' => self::ALBUM, 'albumName' => 'Iceland'], ['id' => 'a1b2c3d4-0000-4000-8000-000000000002', 'albumName' => 'Norway']]);
+		$this->immichAnswers('GET /albums', 200, [['id' => self::ALBUM, 'albumName' => 'Iceland', 'shared' => false, 'updatedAt' => '2026-11-20T18:00:00.000Z'], ['id' => 'a1b2c3d4-0000-4000-8000-000000000002', 'albumName' => 'Norway', 'shared' => false, 'updatedAt' => '2026-11-20T18:00:00.000Z']]);
 		$this->controller()->albumDone('alice-phone', self::ALBUM, 3);
 
 		$this->assertAnswer(Http::STATUS_OK, ['done' => 1, 'albums' => 2], $this->controller()->albumsDone('alice-phone'));
 	}
 
-	// spec: IMMICH-005.44
+	// spec: IMMICH-005.43
 	public function testTheTallyOfAnUnreachableImmichIsUnavailable(): void {
 		$this->immichDown('GET /albums');
 
