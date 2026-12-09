@@ -58,6 +58,18 @@ describe('SearchField', () => {
 		wrapper.unmount()
 	})
 
+	// spec: SEARCH-001.1
+	it('shows the hint key / while the field is empty', () => {
+		const empty = field()
+		const typed = field('dolo')
+
+		expect(empty.find('kbd').text()).toBe('/')
+		expect(empty.find('kbd').attributes('aria-hidden')).toBe('true')
+		expect(typed.find('kbd').exists()).toBe(false)
+		empty.unmount()
+		typed.unmount()
+	})
+
 	it('hands on Esc', async () => {
 		const wrapper = field('dolo')
 
