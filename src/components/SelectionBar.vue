@@ -10,6 +10,7 @@ import type { SelectionEdit, SeriesOffer } from '../logic/series-menu.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ActionBar from './ActionBar.vue'
+import AppIcon from './AppIcon.vue'
 import DownloadButton from './DownloadButton.vue'
 import SeriesMenu from './SeriesMenu.vue'
 import { t } from '../shared/l10n.ts'
@@ -48,6 +49,18 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 		<template #tools>
 			<SeriesMenu :offer="props.seriesOffer" @edit="emit('series', $event)" />
 			<DownloadButton :disabled="props.selected === 0" :busy="props.downloadBusy ?? false" @download="emit('download')" />
+			<NcButton
+				v-if="!props.originalsProtected"
+				class="selection-bar__remove-raws"
+				variant="secondary"
+				:disabled="props.selected === 0 || (props.rawRemovable ?? 0) === 0 || (props.deleteBlocked ?? null) !== null"
+				:title="props.deleteBlocked ?? undefined"
+				@click="emit('removeRaws')">
+				<template #icon>
+					<AppIcon name="imageBroken" />
+				</template>
+				{{ t('honeycomb', 'Remove RAWs…') }}
+			</NcButton>
 		</template>
 		<template #end>
 			<NcButton
@@ -56,13 +69,6 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 				:title="props.moveBlocked ?? undefined"
 				@click="emit('move')">
 				{{ t('honeycomb', 'Move…') }}
-			</NcButton>
-			<NcButton
-				v-if="!props.originalsProtected"
-				:disabled="props.selected === 0 || (props.rawRemovable ?? 0) === 0 || (props.deleteBlocked ?? null) !== null"
-				:title="props.deleteBlocked ?? undefined"
-				@click="emit('removeRaws')">
-				{{ t('honeycomb', 'Remove RAWs…') }}
 			</NcButton>
 			<NcButton
 				v-if="!props.originalsProtected"
@@ -75,3 +81,17 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 		</template>
 	</ActionBar>
 </template>
+
+<style scoped>
+/* A phone keeps the icon only, as Download does, and the hidden text names the button (GRID-003.20). */
+@container action-bar (max-width: 480px) {
+	.selection-bar__remove-raws :deep(.button-vue__text) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+</style>

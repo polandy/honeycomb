@@ -24,7 +24,7 @@ describe('SelectionBar', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, moveBlocked: 'Moving is running', deleteBlocked: 'Moving is running', seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
 		const blocked = wrapper.findAll('button').filter((found) => found.attributes('title') === 'Moving is running')
 
-		expect(blocked.map((found) => [found.text(), found.attributes('disabled') !== undefined])).toEqual([['Move…', true], ['Remove RAWs…', true], ['Delete…', true]])
+		expect(blocked.map((found) => [found.text(), found.attributes('disabled') !== undefined])).toEqual([['Remove RAWs…', true], ['Move…', true], ['Delete…', true]])
 	})
 	// spec: MOVE-004.41
 	it('keeps Delete usable when only Move waits', () => {
@@ -51,10 +51,10 @@ describe('SelectionBar: Remove RAWs', () => {
 	const button = (wrapper: ReturnType<typeof mountBar>) => wrapper.findAll('button').find((found) => found.text() === 'Remove RAWs…')
 
 	// spec: DELETE-003.16
-	it('sits before Delete, emits removeRaws and is held while no selected RAW can go', async () => {
+	it('sits after Download, emits removeRaws and is held while no selected RAW can go', async () => {
 		const wrapper = mountBar({ rawRemovable: 1 })
 		const labels = wrapper.findAll('button').map((found) => found.text())
-		expect(labels.indexOf('Remove RAWs…')).toBe(labels.indexOf('Delete…') - 1)
+		expect(labels.indexOf('Remove RAWs…')).toBe(labels.indexOf('Download') + 1)
 
 		await button(wrapper)!.trigger('click')
 		expect(wrapper.emitted('removeRaws')).toHaveLength(1)
