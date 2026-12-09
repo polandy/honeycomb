@@ -66,7 +66,7 @@ describe('GridScreen with a search', () => {
 		expect(filesOff()).toBeNull()
 	})
 
-	// spec: GRID-003.21
+	// spec: GRID-003.21, DELETE-003.18
 	it('selects among the results with a selection bar that offers no move or delete', async () => {
 		const { search, run, wrapper } = await mountWithSearch(FOUND)
 		await run('img')
