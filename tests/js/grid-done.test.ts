@@ -4,10 +4,11 @@ import type { FolderRow } from '../../src/logic/folder-row.ts'
 // @vitest-environment happy-dom
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { nextTick, ref, shallowRef } from 'vue'
 import { useGridDone } from '../../src/folders/grid-done-flow.ts'
-import { buildHierarchy, findLevel } from '../../src/logic/folder-hierarchy.ts'
+import { buildHierarchy } from '../../src/logic/folder-hierarchy.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
 
 const TRIP = row({ fileId: 7, path: '/Photos/Trip', photos: 400 })
@@ -39,7 +40,7 @@ function flow(undecided = 98) {
 		reopen: async (folder) => {
 			calls.push(`reopen ${folder.fileId}`)
 		},
-		node: (path) => findLevel(buildHierarchy(['/Photos'], rows.value), path),
+		tree: () => buildHierarchy(['/Photos'], rows.value),
 		markAllDone: async (node) => {
 			calls.push(`mark all ${node.path}`)
 			if (takes.value) {
@@ -201,7 +202,8 @@ describe('useGridDone', () => {
 			const { done, takes, calls } = subtree()
 			takes.value = true
 
-			await done.markDoneAndStep()
+			done.markDoneAndStep()
+			await flushPromises()
 
 			expect(calls).toEqual(['mark all /Photos/03_March', 'step'])
 		})
@@ -210,8 +212,10 @@ describe('useGridDone', () => {
 		it('marks the subtree by itself, and stays when the write did not take', async () => {
 			const { done, calls } = subtree()
 
-			await done.markDone()
-			await done.markDoneAndStep()
+			done.markDone()
+			await flushPromises()
+			done.markDoneAndStep()
+			await flushPromises()
 
 			expect(calls).toEqual(['mark all /Photos/03_March', 'mark all /Photos/03_March'])
 		})
@@ -222,7 +226,8 @@ describe('useGridDone', () => {
 			rows.value = [doneRow({ fileId: 20, path: '/Photos/03_March' }), doneRow({ fileId: 21, path: '/Photos/03_March/05' }), SKITAG]
 
 			expect(done.endOffer.value).toEqual({ state: 'done', doneLine: 'All 2 folders done' })
-			await done.reopen()
+			done.reopen()
+			await flushPromises()
 			expect(calls).toEqual(['reopen all /Photos/03_March'])
 		})
 

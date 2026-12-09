@@ -30,6 +30,7 @@ tap away, in the loupe and in the grid, without going back to the tree.
   | Not done, next folder | *Mark done and open next ›* (primary), *Mark done*, *Next folder: ⟨next⟩ ›*, *Back to the grid* | *Mark done and open next ›* with Alt+Shift+Down, *Mark done*, *Next folder: ⟨next⟩ ›* with Alt+Down |
   | Not done, end of the library | *Mark done*, *Back to the grid* | "End of ⟨folder⟩" with *Mark done* |
   | Done | its done line ("Done ⟨date⟩"), *Reopen*, then the buttons without *Mark done* | the same |
+  | One folder with its subfolders (*Include subfolders*), rateable folders in it, not cut | the same buttons; *Mark done* marks every rateable open folder of the subtree as *Mark all done* does (FOLDERS-009.11), its done line reads "All ⟨n⟩ folders done" with *Reopen* (*Reopen all*) | the same |
   | No *Mark done* offered (FOLDERS-008.19) | as before | as before; no row at the end of the library |
 
   *Mark done and open next* opens the next folder once the write succeeded; a failed write keeps
@@ -157,6 +158,16 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **Given** a phone of 412 px, light and dark
 - **When** the end card shows *Mark done and open next ›* and three more buttons
 - **Then** each button is at least 44 px high and the whole card stays within the viewport
+
+### BROWSE-003.16 – Mark done at the end of a folder with its subfolders
+
+- **Given** the end card of `01_March` taken with its subfolders, 3 of its 79 photos decided,
+  on a desktop and a touch tablet
+- **When** the user presses *Mark done*
+- **Then** the toolbar still offers no *Mark done* (FOLDERS-008.19), but the card offers *Mark done
+  and open next ›* and *Mark done*, the press writes every rateable folder of the subtree with the
+  toast and *Undo* of *Mark all done*, and the card reads "All 2 folders done" with *Reopen*;
+  with photos undecided the buttons are offered all the same (owner 2026-12-10)
 
 ## Out of scope
 
