@@ -18,10 +18,10 @@ import type { TrashMark } from '../logic/trash-mark.ts'
 import type { Frame } from '../shared/auto-scroll-run.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
-/** What the photo grid is given. */
 /** Where a grid stands, by file id: the photo that holds its place, that photo's offset from the top and the focused photo. */
 export type GridPlace = { readonly anchor: number, readonly offset: number, readonly focused: number } | null
 
+/** What the photo grid is given. */
 export interface PhotoGridProps {
 	/** The pictures in the grid's order. */
 	pictures: readonly Picture<SourceEntry>[]
