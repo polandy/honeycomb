@@ -29,6 +29,7 @@ import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
 import { viewSwitchedText } from '../browse/view-text.ts'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { isPicked } from '../logic/decision.ts'
 import { imageMember } from '../logic/image-tiers.ts'
@@ -40,6 +41,7 @@ import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 import { filesOffText, tailText } from '../search/search-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { useMediaQuery } from '../shared/media-query.ts'
 
 const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
@@ -50,6 +52,21 @@ const searching = computed(() => search?.showing.value === true)
 const shownSelection = computed(() => (searching.value && search !== undefined ? search.selection : selection))
 const selecting = computed(() => shownSelection.value.selecting.value)
 const selected = computed(() => shownSelection.value.selected.value)
+
+/** The bar hides below the drawer breakpoint, where its row is dear (APP-006.7). */
+const narrow = useMediaQuery('(max-width: 1023px)')
+const barContent = useTemplateRef<HTMLElement>('barContent')
+const bar = useBarOnScroll({
+	barHeight: () => barContent.value?.offsetHeight ?? 0,
+	enabled: () => narrow.value,
+	pinned: () => selecting.value || search?.fieldOpen.value === true,
+})
+
+/** Dismisses the resume offer and lets the bar follow the scroll. */
+function onGridScroll(top: number, max: number) {
+	resume.dismiss()
+	bar.scrolled(top, max)
+}
 
 /** Selection mode starts with the filter panel folded, so the grid keeps the room (GRID-003.19). */
 watch(selecting, (on) => {
@@ -163,63 +180,68 @@ defineExpose({ grid })
 
 <template>
 	<template v-if="folderSet !== null && toolbarFolders !== null">
-		<GridToolbar
-			v-if="headerShown"
-			:folders="toolbarFolders"
-			:view="toolbarView"
-			:progress="toolbarProgress"
-			:selection="toolbarSelection"
-			:tasks="toolbarTasks"
-			:done="toolbarDone"
-			:searching="search?.fieldOpen.value === true"
-			@changeFolders="pickerOpen = true"
-			@home="home.back"
-			@back="home.back"
-			@toggleTree="folderTree?.toggle()"
-			@openTree="folderTree?.openDrawer()"
-			@update:tileSize="cull.setTileSize"
-			@update:groupByFolder="groupByFolder = $event"
-			@update:fileNames="updateSettings({ showFileNames: $event })"
-			@update:flags="cull.setFlags"
-			@update:pageView="switchView"
-			@update:filtersOpen="filtersOpen = $event"
-			@update:sortOrder="sortOrder = $event"
-			@update:selecting="shownSelection.setSelecting"
-			@selectAll="shownSelection.selectAll"
-			@selectNone="shownSelection.selectNone"
-			@reviewRejects="deleting.review"
-			@compareSeries="seriesCompare.start"
-			@reduceSeries="reduction = cull.reductionPlan.value"
-			@removeRaws="deleting.removeRaws"
-			@clearFlags="clearFlags"
-			@writeXmp="xmpExport.run"
-			@move="moving.open(movable)"
-			@moveAll="moving.open(pictures)"
-			@resume="resume.resume"
-			@openSettings="openSettings"
-			@markDone="home.done.markDone"
-			@reopen="home.done.reopen">
-			<template #saveState>
-				<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
-			</template>
-			<template v-if="search?.away.value" #back>
-				<SearchBackChip :query="search.query.value" :running="searchRunning" @back="search.back" />
-			</template>
-			<template v-if="search !== undefined" #search>
-				<SearchField
-					ref="searchField"
-					:text="search.text.value"
-					:fieldOpen="search.fieldOpen.value"
-					:focusAsked="search.focusAsked.value"
-					@update:text="search.setText"
-					@submit="search.submit"
-					@escape="search.escape"
-					@clear="search.clear"
-					@openField="search.openField"
-					@focused="search.fieldFocused"
-					@down="searchResults?.focusFirst()" />
-			</template>
-		</GridToolbar>
+		<div v-if="headerShown" class="grid-screen__bar" :class="{ 'grid-screen__bar--hidden': bar.hidden.value }">
+			<div class="grid-screen__bar-clip" :inert="bar.hidden.value">
+				<div ref="barContent" class="grid-screen__bar-content">
+					<GridToolbar
+						:folders="toolbarFolders"
+						:view="toolbarView"
+						:progress="toolbarProgress"
+						:selection="toolbarSelection"
+						:tasks="toolbarTasks"
+						:done="toolbarDone"
+						:searching="search?.fieldOpen.value === true"
+						@changeFolders="pickerOpen = true"
+						@home="home.back"
+						@back="home.back"
+						@toggleTree="folderTree?.toggle()"
+						@openTree="folderTree?.openDrawer()"
+						@update:tileSize="cull.setTileSize"
+						@update:groupByFolder="groupByFolder = $event"
+						@update:fileNames="updateSettings({ showFileNames: $event })"
+						@update:flags="cull.setFlags"
+						@update:pageView="switchView"
+						@update:filtersOpen="filtersOpen = $event"
+						@update:sortOrder="sortOrder = $event"
+						@update:selecting="shownSelection.setSelecting"
+						@selectAll="shownSelection.selectAll"
+						@selectNone="shownSelection.selectNone"
+						@reviewRejects="deleting.review"
+						@compareSeries="seriesCompare.start"
+						@reduceSeries="reduction = cull.reductionPlan.value"
+						@removeRaws="deleting.removeRaws"
+						@clearFlags="clearFlags"
+						@writeXmp="xmpExport.run"
+						@move="moving.open(movable)"
+						@moveAll="moving.open(pictures)"
+						@resume="resume.resume"
+						@openSettings="openSettings"
+						@markDone="home.done.markDone"
+						@reopen="home.done.reopen">
+						<template #saveState>
+							<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
+						</template>
+						<template v-if="search?.away.value" #back>
+							<SearchBackChip :query="search.query.value" :running="searchRunning" @back="search.back" />
+						</template>
+						<template v-if="search !== undefined" #search>
+							<SearchField
+								ref="searchField"
+								:text="search.text.value"
+								:fieldOpen="search.fieldOpen.value"
+								:focusAsked="search.focusAsked.value"
+								@update:text="search.setText"
+								@submit="search.submit"
+								@escape="search.escape"
+								@clear="search.clear"
+								@openField="search.openField"
+								@focused="search.fieldFocused"
+								@down="searchResults?.focusFirst()" />
+						</template>
+					</GridToolbar>
+				</div>
+			</div>
+		</div>
 		<SearchStrip
 			v-if="search !== undefined && headerShown && !search.away.value && (search.text.value !== '' || search.fieldOpen.value)"
 			:scope="search.scope.value"
@@ -274,6 +296,7 @@ defineExpose({ grid })
 			@update:tileSize="cull.setTileSize"
 			@update:selecting="search.selection.setSelecting"
 			@update:selection="search.selection.select"
+			@scroll="bar.scrolled"
 			@open="openResult">
 			<template #start>
 				<SearchResults
@@ -326,7 +349,7 @@ defineExpose({ grid })
 			@update:selection="selection.select"
 			@open="openLoupe"
 			@compareSeries="onCompareSeries"
-			@scroll="resume.dismiss"
+			@scroll="onGridScroll"
 			@near="sections?.near"
 			@retrySection="sections?.retry"
 			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
@@ -379,6 +402,37 @@ defineExpose({ grid })
 <style scoped>
 .grid-screen__grid {
 	flex: 1;
+}
+
+/* The bar's row folds away, so the grid gains it; the content slides up inside (APP-006.1). */
+.grid-screen__bar {
+	display: grid;
+	grid-template-rows: 1fr;
+	transition: grid-template-rows 150ms ease;
+}
+
+.grid-screen__bar--hidden {
+	grid-template-rows: 0fr;
+}
+
+.grid-screen__bar-clip {
+	min-height: 0;
+	overflow: hidden;
+}
+
+.grid-screen__bar-content {
+	transition: transform 150ms ease;
+}
+
+.grid-screen__bar--hidden .grid-screen__bar-content {
+	transform: translateY(-100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.grid-screen__bar,
+	.grid-screen__bar-content {
+		transition: none;
+	}
 }
 
 .grid-screen__search-tail {
