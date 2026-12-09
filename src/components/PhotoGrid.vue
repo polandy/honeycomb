@@ -249,7 +249,14 @@ onBeforeUnmount(() => {
 
 /** The place given to take once, after the grid has its width and so its height. */
 let placeToTake = props.place
+/** The tile revealed before the grid had its width, revealed once it has it. */
+let revealToTake: number | null = null
 watch(width, (newWidth) => {
+	if (newWidth !== 0 && revealToTake !== null) {
+		const index = revealToTake
+		revealToTake = null
+		fireAndLog(reveal(index), 'reveal the photo')
+	}
 	const taken = placeToTake
 	if (newWidth === 0 || taken === null) {
 		return
@@ -263,6 +270,10 @@ watch(width, (newWidth) => {
 
 /** Scrolls the tile at `index` into view and focuses it, as after closing the loupe. */
 async function reveal(index: number) {
+	if (width.value === 0) {
+		revealToTake = index
+		return
+	}
 	scroller.value!.scrollTop = scrollTop.value = revealScrollTop(layout.value, index, scrollTop.value, height.value)
 	focused.value = index
 	await nextTick()
