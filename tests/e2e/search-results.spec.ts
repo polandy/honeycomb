@@ -22,8 +22,8 @@ async function search(page: Page, phone: boolean, query: string): Promise<Locato
 	return field
 }
 
-/** A listing entry of a JPEG without EXIF basics, as the endpoint answers it. */
-const entry = (fileId: number, path: string) => ({ fileId, path, size: 1, mtime: 1000, etag: `etag-${fileId}`, mime: 'image/jpeg', captureTime: null, orientation: null, width: null, height: null, camera: null, visualHash: null, quality: null, exposure: null, flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null })
+/** A found JPEG, as the search endpoint answers it. */
+const found = (fileId: number, name: string) => ({ fileId, name, kind: 'rendered', mime: 'image/jpeg', size: 1, mtime: 1000, etag: `etag-${fileId}` })
 
 /** The grid of the photo results. */
 const results = (page: Page) => page.getByRole('grid', { name: 'Photos' })
@@ -51,6 +51,9 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('2 / 4 results')
 			await expect(loupe.locator('.loupe-title-row__folder')).toHaveText(`/${ROOT}/Iceland/Day 1`)
+			const guide = loupe.getByRole('dialog', { name: 'How to cull' })
+			await guide.getByRole('button', { name: 'Got it' }).click()
+			await expect(guide).toBeHidden()
 			await shot('loupe')
 			await page.keyboard.press('ArrowRight')
 			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('3 / 4 results')
@@ -108,7 +111,7 @@ test.describe('a large result', () => {
 
 	// spec: SEARCH-003.4
 	test('keeps the DOM small', async ({ page }) => {
-		const matches = Array.from({ length: MANY_RESULTS }, (_, i) => ({ root: `/${ROOT}`, folder: `/${ROOT}/Jura`, name: `IMG_${i}`, files: [entry(i + 1, `/${ROOT}/Jura/IMG_${i}.jpg`)] }))
+		const matches = Array.from({ length: MANY_RESULTS }, (_, i) => ({ root: `/${ROOT}`, folder: `/${ROOT}/Jura`, name: `IMG_${i}`, files: [found(i + 1, `IMG_${i}.jpg`)] }))
 		await page.route(`**${SEARCH_ENDPOINT}?**`, (route) => route.fulfill({ json: { matches, scanned: MANY_RESULTS, folder: `/${ROOT}/Jura`, nextCursor: null, unreadable: [] } }))
 		await openBrowse(page)
 		await search(page, false, 'img')
