@@ -173,7 +173,14 @@ only in an XMP sidecar are not part of it, and the scope step says so. Immich is
 - **Then** the files come back, the toast says `Restored 10 photos from the trash bin; they are
   rejected again`, and photos that could not come back are named with the reason
 
+### DELETE-005.20 – Every review tile shows its photo
+
+- **Given** the reject review of rejects in 2 folders, on a phone
+- **When** the review opens
+- **Then** every tile loads the grid's small preview tier of its own picture
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
 - 2026-12-08: the result says *Close*, not *Done*: the glossary keeps *Done* for leaving a mode.
+- 2026-12-08: DELETE-005.20: the review tiles ask for a preview tier the image endpoint serves.
