@@ -16,6 +16,8 @@ use ReflectionMethod;
 final class WriteRateLimitTest extends TestCase {
 	/** The routes that are not `GET` but only read, each `Controller::method`. */
 	private const array READING = [
+		'DownloadController::check',
+		'DownloadController::download',
 		'EmbeddedXmpController::lookup',
 		'FlagController::lookup',
 		'ImageController::warm',

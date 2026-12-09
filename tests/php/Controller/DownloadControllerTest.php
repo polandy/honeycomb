@@ -14,6 +14,9 @@ use OCA\Honeycomb\Service\Download\DownloadPlanner;
 use OCA\Honeycomb\Service\Download\ZipStream;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Tests\Service\Download\ZipEntries;
+use OCA\Honeycomb\Tests\Service\FakeFileIdSearch;
+use OCA\Honeycomb\Tests\Service\MemoryStream;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -35,6 +38,8 @@ use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 final class DownloadControllerTest extends TestCase {
+	use FakeFileIdSearch;
+
 	private const int NOW = 1_796_810_400;
 	private const array CONTENTS = [
 		1 => 'jpeg-one-1',
@@ -52,7 +57,7 @@ final class DownloadControllerTest extends TestCase {
 
 	private function controller(bool $loggedIn = true): DownloadController {
 		$userFolder = $this->createStub(Folder::class);
-		$userFolder->method('getFirstNodeById')->willReturnCallback(fn (int $id): ?Node => isset(self::CONTENTS[$id]) ? $this->file($id) : null);
+		$userFolder->method('search')->willReturnCallback(self::fileIdSearch(fn (int $id): ?Node => isset(self::CONTENTS[$id]) ? $this->file($id) : null));
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$user = $this->createStub(IUser::class);
@@ -75,10 +80,7 @@ final class DownloadControllerTest extends TestCase {
 		$file->method('isReadable')->willReturn($id !== 4);
 		$file->method('fopen')->willReturnCallback(function (string $mode) use ($id) {
 			$this->opened[] = "$id:$mode";
-			$handle = fopen('php://memory', 'w+b');
-			fwrite($handle, self::CONTENTS[$id]);
-			rewind($handle);
-			return $handle;
+			return MemoryStream::of(self::CONTENTS[$id]);
 		});
 		foreach (['putContent', 'delete', 'move', 'copy', 'touch', 'lock', 'changeLock'] as $mutation) {
 			$file->expects($this->never())->method($mutation);
@@ -92,7 +94,7 @@ final class DownloadControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(self::CONTENTS[1], $this->body($response));
-		$headers = $response->getHeaders();
+		$headers = $this->headers($response);
 		$this->assertSame('attachment; filename="IMG_1.JPG"; filename*=UTF-8\'\'IMG_1.JPG', $headers['Content-Disposition']);
 		$this->assertSame('image/jpeg', $headers['Content-Type']);
 		$this->assertSame('10', $headers['Content-Length']);
@@ -112,8 +114,8 @@ final class DownloadControllerTest extends TestCase {
 	public function testSeveralFilesAreOneZipOfExactlyTheReadableSelection(): void {
 		$response = $this->controller()->download('[[1, 2], [3], [4], [5], [99]]');
 
-		$this->assertSame('attachment; filename="honeycomb-2-photos-2026-12-09.zip"; filename*=UTF-8\'\'honeycomb-2-photos-2026-12-09.zip', $response->getHeaders()['Content-Disposition']);
-		$this->assertSame('application/zip', $response->getHeaders()['Content-Type']);
+		$this->assertSame('attachment; filename="honeycomb-2-photos-2026-12-09.zip"; filename*=UTF-8\'\'honeycomb-2-photos-2026-12-09.zip', $this->headers($response)['Content-Disposition']);
+		$this->assertSame('application/zip', $this->headers($response)['Content-Type']);
 		$this->assertSame(['IMG_1.JPG' => self::CONTENTS[1], 'IMG_1.NEF' => self::CONTENTS[2], 'img_1 (2).jpg' => self::CONTENTS[3]], $this->entries($this->body($response)));
 	}
 
@@ -126,13 +128,13 @@ final class DownloadControllerTest extends TestCase {
 
 	// spec: DOWNLOAD-001.8
 	public function testTheOriginalsAreOnlyReadAndStayAsTheyWere(): void {
-		$before = array_map('md5', self::CONTENTS);
+		$before = array_map(self::checksum(...), self::CONTENTS);
 
 		$entries = $this->entries($this->body($this->controller()->download('[[1, 2], [3]]')));
 		$single = $this->body($this->controller()->download('[[3]]'));
 
-		$this->assertSame([$before[1], $before[2], $before[3]], array_values(array_map('md5', $entries)));
-		$this->assertSame($before[3], md5($single));
+		$this->assertSame([$before[1], $before[2], $before[3]], array_values(array_map(self::checksum(...), $entries)));
+		$this->assertSame($before[3], self::checksum($single));
 		$this->assertSame(['1:rb', '2:rb', '3:rb', '3:rb'], $this->opened);
 	}
 
@@ -208,6 +210,12 @@ final class DownloadControllerTest extends TestCase {
 		$this->assertCount(0, $method->getAttributes(NoCSRFRequired::class));
 	}
 
+	/** @return array<string, string> the headers set, without the server's defaults */
+	private function headers(Response $response): array {
+		/** @var array<string, string> */
+		return (new \ReflectionProperty(Response::class, 'headers'))->getValue($response);
+	}
+
 	private function body(Response $response): string {
 		$this->assertInstanceOf(StreamTraversableResponse::class, $response);
 		$body = '';
@@ -219,18 +227,12 @@ final class DownloadControllerTest extends TestCase {
 		return $body;
 	}
 
+	private static function checksum(string $bytes): string {
+		return hash('sha256', $bytes);
+	}
+
 	/** @return array<string, string> */
 	private function entries(string $zipBytes): array {
-		$path = (string)tempnam(sys_get_temp_dir(), 'zip');
-		file_put_contents($path, $zipBytes);
-		$zip = new \ZipArchive();
-		$this->assertTrue($zip->open($path, \ZipArchive::CHECKCONS));
-		$entries = [];
-		for ($index = 0; $index < $zip->numFiles; $index++) {
-			$entries[(string)$zip->getNameIndex($index)] = (string)$zip->getFromIndex($index);
-		}
-		$zip->close();
-		unlink($path);
-		return $entries;
+		return ZipEntries::bytes($zipBytes);
 	}
 }

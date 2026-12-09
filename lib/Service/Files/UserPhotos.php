@@ -100,6 +100,15 @@ final class UserPhotos {
 		return $this->reached($user, $fileIds, self::isJpeg(...));
 	}
 
+	/**
+	 * The photos and sidecars among `$fileIds` the user reaches, by file id, searched 1,000 ids at a time.
+	 * @param list<int> $fileIds
+	 * @return array<int, File>
+	 */
+	public function listedFiles(IUser $user, array $fileIds): array {
+		return $this->filesOf($user, $fileIds, PhotoFiles::isListedType(...));
+	}
+
 	/** The user's folder, to look up many file ids in one request. */
 	public function userFolder(IUser $user): Folder {
 		return $this->userFolders->userFolder($user);

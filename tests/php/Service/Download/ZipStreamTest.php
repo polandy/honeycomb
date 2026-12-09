@@ -9,22 +9,16 @@ namespace OCA\Honeycomb\Tests\Service\Download;
 
 use OCA\Honeycomb\Service\Download\DownloadFile;
 use OCA\Honeycomb\Service\Download\ZipStream;
+use OCA\Honeycomb\Tests\Service\MemoryStream;
 use OCP\Files\File;
 use OCP\Files\NotFoundException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class ZipStreamTest extends TestCase {
-	/** @var list<resource> */
+	/** @var list<mixed> the streams handed out, closed or not */
 	private array $handles = [];
 	private int $mostOpen = 0;
-	/** @var list<string> */
-	private array $paths = [];
-
-	#[\Override]
-	protected function tearDown(): void {
-		array_map('unlink', $this->paths);
-	}
 
 	// spec: DOWNLOAD-001.2
 	public function testTheZipHoldsEachFileByteForByteAndNothingElse(): void {
@@ -40,7 +34,7 @@ final class ZipStreamTest extends TestCase {
 	public function testEachEntryCarriesTheFilesModificationTime(): void {
 		$zip = $this->zipOf([new DownloadFile('a.jpg', $this->file('a', 1_765_000_000))]);
 
-		$this->assertSame(1_765_000_000, $zip->statIndex(0)['mtime'] ?? null);
+		$this->assertSame(1_765_000_000, ZipEntries::of($zip)[0]['mtime']);
 	}
 
 	// spec: DOWNLOAD-001.9
@@ -93,9 +87,7 @@ final class ZipStreamTest extends TestCase {
 		$file->method('getMTime')->willReturn($mtime);
 		$file->method('fopen')->willReturnCallback(function (string $mode) use ($content) {
 			$this->assertSame('rb', $mode);
-			$handle = fopen('php://memory', 'w+b');
-			fwrite($handle, $content);
-			rewind($handle);
+			$handle = MemoryStream::of($content);
 			$this->handles[] = $handle;
 			$this->mostOpen = max($this->mostOpen, count(array_filter($this->handles, 'is_resource')));
 			return $handle;
@@ -108,21 +100,11 @@ final class ZipStreamTest extends TestCase {
 	 * @return array<string, string>
 	 */
 	private function readBack(array $files): array {
-		$zip = $this->zipOf($files);
-		$entries = [];
-		for ($index = 0; $index < $zip->numFiles; $index++) {
-			$entries[(string)$zip->getNameIndex($index)] = (string)$zip->getFromIndex($index);
-		}
-		return $entries;
+		return ZipEntries::bytes($this->zipOf($files));
 	}
 
 	/** @param list<DownloadFile> $files */
-	private function zipOf(array $files): \ZipArchive {
-		$path = (string)tempnam(sys_get_temp_dir(), 'zip');
-		$this->paths[] = $path;
-		file_put_contents($path, implode('', iterator_to_array((new ZipStream($this->createStub(LoggerInterface::class)))->write($files), false)));
-		$zip = new \ZipArchive();
-		$this->assertTrue($zip->open($path, \ZipArchive::CHECKCONS));
-		return $zip;
+	private function zipOf(array $files): string {
+		return implode('', iterator_to_array((new ZipStream($this->createStub(LoggerInterface::class)))->write($files, 0), false));
 	}
 }
