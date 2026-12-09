@@ -931,6 +931,7 @@ takes its sizes from the pointer type ([Control sizes](#control-sizes)), not fro
 | `BusyButton` | a button that turns busy in the first frame of its action: busy label, `NcLoadingIcon`, `aria-busy`, focus kept, repeat press blocked (APP-005.2, ADR 0086) | settings *Clear cache* and *Clean up orphaned data*, *Stop* of `RunProgress` | `feedback` |
 | `ProgressBar` | a bar, small (80 px) or full width, determinate or indeterminate, its counts in words through `aria-valuetext` (APP-005.3) | `ConfirmDialog`, `RunProgress`, Immich write | `feedback` |
 | `RunProgress` | a run at the progress level: full-width bar with both counts from the first frame, the line, *Stop*, and one of the four ends as a note with the caller's actions (APP-005.3–.5) | runs of the feedback concept, as they move to it | `feedback` |
+| `JobStrip` / `JobPanel` | a background run's strip (a floating card bottom right, a full-width bar on a phone) with a ring, its two lines and an amber or green end, and the panel it opens (a modal bottom sheet over a scrim on a phone): count, bar, time left, per-folder rows, *Stop*, *Hide*, *Try failed photos again*, *Restore N*, *Close* (DELETE-005.23–.29, ADR 0093) | the background delete | `delete-job` |
 | `StatusRegion` | the one visually hidden `role="status"` region of the app, fed by `statusRegion.announce` (APP-005.6) | `AppLayout`; announced by `RunProgress` | `feedback` |
 
 ### Tooltip

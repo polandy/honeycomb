@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page, Route } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -60,70 +60,95 @@ async function openLibrary(page: Page) {
 	return list
 }
 
-// spec: DELETE-005.1, DELETE-005.7, DELETE-005.8, DELETE-005.9, DELETE-005.11, DELETE-005.12, DELETE-005.15, DELETE-005.19
-test('deletes the rejects of two folders, rescues one, stops mid-run and restores what moved', async ({ page }, testInfo) => {
+/** Holds the first trash request until `release`, then answers it with every file locked; later requests reach the server. */
+async function failFirstRequest(page: Page) {
+	let release = (): void => {}
+	const released = new Promise<void>((resolve) => (release = resolve))
+	let held = (): void => {}
+	const firstHeld = new Promise<void>((resolve) => (held = resolve))
+	const bodies: { expect?: string, pictures: { fileId: number }[][] }[] = []
+	await page.route('**/apps/honeycomb/api/v1/trash', async (route) => {
+		const body = route.request().postDataJSON() as (typeof bodies)[number]
+		bodies.push(body)
+		if (bodies.length > 1) {
+			await route.continue()
+			return
+		}
+		held()
+		await released
+		await route.fulfill({ json: { pictures: body.pictures.map((files) => files.map(({ fileId }) => ({ fileId, result: 'locked' }))) } })
+	})
+	return { bodies, firstHeld, release }
+}
+
+/** Starts the delete of the library's rejects with IMG_0001 of Alps rescued: 8 photos. */
+async function startDelete(page: Page, list: ReturnType<Page['locator']>) {
+	await list.getByRole('button', { name: 'Delete rejected…' }).click()
+	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
+	await dialog.getByRole('button', { name: 'Continue' }).click()
+	const rescued = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags') && response.request().method() === 'PUT' && response.ok())
+	await dialog.getByRole('button', { name: 'IMG_0001.jpg', exact: true }).first().click()
+	await rescued
+	await dialog.getByRole('button', { name: 'Continue: delete 8' }).click()
+	await dialog.getByRole('button', { name: 'Move 8 files to trash' }).click()
+	await expect(dialog).toBeHidden()
+}
+
+/** Leaves for the Beach grid while the run waits, where its photos are queued, and comes back. */
+async function visitBeach(page: Page, list: ReturnType<Page['locator']>, shot: string) {
+	await list.getByRole('button', { name: 'Open Beach' }).click()
+	await expect(page.getByLabel(/queued for trash/).first()).toBeVisible()
+	await expect(page.getByRole('button', { name: /^Checking the photos…|^Moving to trash/ })).toBeVisible()
+	await page.screenshot({ path: shot, animations: 'disabled' })
+	await page.getByRole('button', { name: 'Back to folders' }).click()
+	await expect(list.getByRole('article', { name: 'Beach' })).toBeVisible()
+}
+
+/** Ends amber with one photo failed, retries it, then restores all 8 and checks they are back. */
+async function retryAndRestore(page: Page, shot: (name: string) => string) {
+	const strip = page.getByRole('button', { name: /^Moved 7 of 8 · 1 failed\./ })
+	await expect(strip).toBeVisible()
+	await page.screenshot({ path: shot('job-strip-partial'), animations: 'disabled' })
+	await strip.click()
+	const panel = page.getByRole('dialog', { name: 'Moved to trash, with problems' })
+	await expect(panel.getByText(/^1 photo could not be moved/)).toBeVisible()
+	await page.screenshot({ path: shot('job-panel-partial'), animations: 'disabled' })
+	await page.unrouteAll({ behavior: 'wait' })
+	await panel.getByRole('button', { name: 'Try failed photos again' }).click()
+
+	const done = page.getByRole('dialog', { name: 'Moved to trash' })
+	await expect(done.getByRole('button', { name: 'Restore 8' })).toBeVisible()
+	expect(await exists(page, 'Library/Alps/IMG_0002.jpg', user.username)).toBe(false)
+	expect(await exists(page, 'Library/Alps/IMG_0001.jpg', user.username)).toBe(true)
+	await page.screenshot({ path: shot('job-panel-done'), animations: 'disabled' })
+	await done.getByRole('button', { name: 'Restore 8' }).click()
+	const restored = page.getByRole('dialog', { name: 'Restored' })
+	await expect(restored.getByRole('button', { name: 'Close' })).toBeVisible()
+	expect(await exists(page, 'Library/Alps/IMG_0002.jpg', user.username)).toBe(true)
+	await restored.getByRole('button', { name: 'Close' }).click()
+	await expect(restored).toBeHidden()
+	await expect(page.locator('.folders-screen').getByText(/^8 rejected photos · about .+ in 2 folders$/)).toBeVisible()
+}
+
+// spec: DELETE-005.1, DELETE-005.7, DELETE-005.8, DELETE-005.9, DELETE-005.11, DELETE-005.12, DELETE-005.23, DELETE-005.26, DELETE-005.29, DELETE-005.19
+test('deletes the rejects in the background past a visit to a folder, retries the one that failed and restores all', async ({ page }, testInfo) => {
 	const list = await openLibrary(page)
 	await expect(list.getByText(/^9 rejected photos · about .+ in 2 folders$/)).toBeVisible()
-	await page.screenshot({ path: testInfo.outputPath('rejects-card-desktop.png'), animations: 'disabled' })
-
 	await list.getByRole('button', { name: 'Delete rejected…' }).click()
 	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
 	await expect(dialog.getByRole('radio', { name: /Library and subfolders/ })).toBeChecked()
 	await expect(dialog.getByRole('switch', { name: 'Include folders shared by you' })).not.toBeChecked()
 	await expect(dialog.getByText('Rejects saved only in XMP sidecars are not included.')).toBeVisible()
-	await page.screenshot({ path: testInfo.outputPath('rejects-scope-desktop.png'), animations: 'disabled' })
-	await dialog.getByRole('button', { name: 'Continue' }).click()
+	await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-	const rescued = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags') && response.request().method() === 'PUT' && response.ok())
-	await dialog.getByRole('button', { name: 'IMG_0001.jpg', exact: true }).first().click()
-	await rescued
-	await expect(dialog.getByText('Rescued')).toBeVisible()
-	await page.screenshot({ path: testInfo.outputPath('rejects-review-desktop.png'), animations: 'disabled' })
-	await dialog.getByRole('button', { name: 'Continue: delete 8' }).click()
+	const run = await failFirstRequest(page)
+	await startDelete(page, list)
+	await run.firstHeld
+	await visitBeach(page, list, testInfo.outputPath('job-strip-desktop.png'))
+	run.release()
 
-	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
-	await page.screenshot({ path: testInfo.outputPath('rejects-summary-desktop.png'), animations: 'disabled' })
-	await page.keyboard.press('Enter')
-	await expect(dialog).toBeHidden()
-	await list.getByRole('button', { name: 'Delete rejected…' }).click()
-	await dialog.getByRole('button', { name: 'Continue' }).click()
-	await dialog.getByRole('button', { name: 'Continue: delete 8' }).click()
-
-	// The first three chunks wait until Stop is pressed; the fourth must never be sent.
-	const held: Route[] = []
-	const bodies: unknown[] = []
-	let release = (): void => {}
-	const released = new Promise<void>((resolve) => (release = resolve))
-	let threeHeld = (): void => {}
-	const allHeld = new Promise<void>((resolve) => (threeHeld = resolve))
-	await page.route('**/apps/honeycomb/api/v1/trash', async (route) => {
-		bodies.push(route.request().postDataJSON())
-		held.push(route)
-		if (held.length === 3) {
-			threeHeld()
-		}
-		await released
-		await route.continue()
-	})
-	await dialog.getByRole('button', { name: 'Move 8 files to trash' }).click()
-	await expect(dialog.getByText('Moving to the trash bin')).toBeVisible()
-	await allHeld
-	await dialog.getByRole('button', { name: 'Stop' }).click()
-	release()
-
-	await expect(dialog.getByText('Stopped.')).toBeVisible()
-	expect(bodies).toHaveLength(3)
-	expect(bodies.every((body) => (body as { expect: string }).expect === 'rejected')).toBe(true)
-	await expect(dialog.getByText('1 rejected photo was not moved.')).toBeVisible()
-	await page.screenshot({ path: testInfo.outputPath('rejects-result-desktop.png'), animations: 'disabled' })
-	expect(await exists(page, 'Library/Alps/IMG_0001.jpg', user.username)).toBe(true)
-	expect(await exists(page, 'Library/Alps/IMG_0002.jpg', user.username)).toBe(false)
-
-	await dialog.getByRole('button', { name: 'Restore 7' }).click()
-	await expect(page.getByText('Restored 7 photos from the trash bin; they are rejected again')).toBeVisible()
-	expect(await exists(page, 'Library/Alps/IMG_0002.jpg', user.username)).toBe(true)
-	await page.reload()
-	await expect(page.locator('.folders-screen').getByText(/^8 rejected photos · about .+ in 2 folders$/)).toBeVisible()
+	await retryAndRestore(page, (name) => testInfo.outputPath(`${name}-desktop.png`))
+	expect(run.bodies.every((body) => body.expect === 'rejected')).toBe(true)
 })
 
 // spec: DELETE-005.20
@@ -150,26 +175,22 @@ test('the reject review on a phone loads the thumbnail of every tile in both fol
 	await expect(dialog).toBeHidden()
 })
 
-// spec: DELETE-005.2, DELETE-005.15
-test('a folder row deletes its own rejects on a phone and the toast offers Restore', async ({ page }, testInfo) => {
+// spec: DELETE-005.2, DELETE-005.24, DELETE-005.29
+test('on a phone the run is a bar and its panel a bottom sheet, through a failure, a retry and a restore', async ({ page }, testInfo) => {
 	await page.setViewportSize(PHONE)
 	const list = await openLibrary(page)
-	await list.getByRole('button', { name: 'More for Beach' }).click()
-	await page.getByRole('dialog', { name: 'Beach' }).getByRole('button', { name: 'Delete 4 rejected…' }).click()
+	const run = await failFirstRequest(page)
+	await startDelete(page, list)
+	await run.firstHeld
+	await visitBeach(page, list, testInfo.outputPath('job-strip-phone.png'))
+	await page.getByRole('button', { name: /^Checking the photos…|^Moving to trash/ }).click()
+	const sheet = page.getByRole('dialog', { name: /^Moving to trash|^Checking/ })
+	await expect(sheet).toHaveAttribute('aria-modal', 'true')
+	await page.screenshot({ path: testInfo.outputPath('job-panel-phone.png'), animations: 'disabled' })
+	await sheet.getByRole('button', { name: 'Collapse' }).click()
+	run.release()
 
-	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
-	await expect(dialog.getByRole('radio', { name: 'Only Beach' })).toBeChecked()
-	await page.screenshot({ path: testInfo.outputPath('rejects-scope-phone.png'), animations: 'disabled' })
-	await dialog.getByRole('button', { name: 'Continue' }).click()
-	await dialog.getByRole('button', { name: 'Continue: delete 4' }).click()
-	await dialog.getByRole('button', { name: 'Move 4 files to trash' }).click()
-
-	await expect(dialog.getByRole('heading', { name: 'Rejected photos deleted' })).toBeVisible()
-	await page.screenshot({ path: testInfo.outputPath('rejects-result-phone.png'), animations: 'disabled' })
-	await dialog.getByRole('button', { name: 'Close' }).click()
-	await expect(page.getByText(/^Moved 4 photos · .+ to the Nextcloud trash bin$/)).toBeVisible()
-	expect(await exists(page, 'Library/Beach/IMG_0001.jpg', user.username)).toBe(false)
-	expect(await exists(page, 'Library/Beach/IMG_0005.jpg', user.username)).toBe(true)
+	await retryAndRestore(page, (name) => testInfo.outputPath(`${name}-phone.png`))
 })
 
 // spec: DELETE-005.21
