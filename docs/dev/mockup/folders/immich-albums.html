@@ -1,0 +1,285 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>honeycomb mockup – Immich albums in Folders</title>
+<link rel="icon" href="data:,">
+<style>
+/* Tokens and row language copied from folders/index.html (FOLDERS-007). */
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--bg-nav:#f0f0f0;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--ok:#1f8a4c;--ok-soft:#dff3e6;--danger:#c62f2b;--danger-soft:#fbe3e2;--neutral:#b5b5b5;--focus:#1a62d6;--scrim:rgba(0,0,0,.45);--shadow:0 4px 18px rgba(0,0,0,.14);--outer:#d9d9d9;--nc:#0082c9;--immich-soft:#e4e7fb;--hit:44px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--bg-nav:#1d1d1d;--card:#222;--card-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--ok:#6fbf73;--ok-soft:#1f3a24;--danger:#e57373;--danger-soft:#4a1f1f;--neutral:#6a6a6a;--focus:#8ab4ff;--scrim:rgba(0,0,0,.6);--shadow:0 4px 22px rgba(0,0,0,.5);--outer:#0c0c0c;--immich-soft:#262b4d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161616;--bg-nav:#1d1d1d;--card:#222;--card-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--ok:#6fbf73;--ok-soft:#1f3a24;--danger:#e57373;--danger-soft:#4a1f1f;--neutral:#6a6a6a;--focus:#8ab4ff;--scrim:rgba(0,0,0,.6);--shadow:0 4px 22px rgba(0,0,0,.5);--outer:#0c0c0c;--immich-soft:#262b4d;color-scheme:dark}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#mock{position:sticky;z-index:40;top:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 10px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .g{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock b{margin-right:2px}
+#mock button{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:none}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);font-weight:600}
+#note{max-width:1000px;margin:10px auto 0;padding:0 12px;font-size:13px}
+.frame{position:relative;margin:12px auto 32px;background:var(--bg);border:1px solid #888;overflow:hidden;display:flex;flex-direction:column;height:780px}
+.frame.desk{width:min(1180px,calc(100% - 24px));border-radius:8px}
+.frame.narrow{width:min(600px,calc(100% - 24px));border-radius:8px}
+.nc{flex:none;height:44px;background:var(--nc);color:#fff;display:flex;align-items:center;gap:10px;padding:0 10px;font-weight:600}
+.nc .burger{display:none;width:var(--hit);height:var(--hit);border:0;background:none;color:#fff;align-items:center;justify-content:center}
+.narrow .nc .burger{display:inline-flex}
+.body{flex:1;min-height:0;display:flex}
+.nav{flex:none;width:220px;background:var(--bg-nav);border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:2px}
+.narrow .nav{display:none}
+.nav .it{min-height:var(--hit);display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:22px;border:0;background:none;text-align:left;width:100%}
+.nav .it.on{background:var(--honey-soft);font-weight:600}
+.main{flex:1;min-width:0;overflow:auto}
+.page{padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.narrow .page{padding:10px 12px}
+h1{margin:0;font-size:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.prog{display:grid;gap:6px}
+.prog .big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.prog .big small{font-size:13px;font-weight:400;color:var(--muted);margin-left:6px}
+.prog .ln{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.prog .ln b{color:var(--text)}
+.bar{height:12px;border-radius:6px;background:var(--card-2);overflow:hidden;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--honey);border-radius:6px}
+.chips{display:flex;gap:6px;overflow-x:auto}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--border);background:var(--card);font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);font-weight:600}
+.rh{display:flex;align-items:center;gap:8px;padding:10px 2px 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.rh .imm{width:16px;height:16px;border-radius:5px;background:conic-gradient(#fa2921 0 25%,#ed79b5 0 50%,#ffb400 0 75%,#1e83f7 0)}
+.rh .sp{flex:1}
+.rh button{text-transform:none;letter-spacing:0;min-height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--border);background:var(--card)}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:36px 1fr auto;grid-template-areas:"ck head size" "ck cnt cnt" "ck meta meta" "ck act act";gap:4px 8px;align-items:start;padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer}
+.desk .row{grid-template-columns:36px 1fr auto 110px auto;grid-template-areas:"ck head cnt size act" "ck meta meta size act";align-items:center}
+.row:hover{border-color:var(--honey)}
+.row.kb{outline:3px solid var(--focus);outline-offset:2px}
+.row.lib .ck{background:var(--immich-soft)}
+.row.done{opacity:.8}
+.row .ck{grid-area:ck;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card-2);color:var(--muted)}
+.row.done .ck,.row.complete .ck{background:var(--ok-soft);color:var(--ok)}
+.row .head{grid-area:head;min-width:0}
+.row .head b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row .head small{display:block;color:var(--muted);font-size:12px}
+.row .cnt{grid-area:cnt;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;text-align:right}
+.narrow .row .cnt{text-align:left}
+.row .cnt b{color:var(--text)}
+.row .size{grid-area:size;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.row .meta{grid-area:meta;display:grid;gap:5px;min-width:0}
+.split{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--card-2)}
+.split i{display:block;height:100%}.split .p{background:var(--ok)}.split .u{background:var(--neutral)}.split .r{background:var(--danger)}
+.why{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:10px;background:var(--card-2);color:var(--muted);font-size:12px;font-weight:600}
+.pill.new{background:var(--honey-soft);color:var(--honey-text)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.sh{background:var(--immich-soft);color:var(--text)}
+.pill.bad{background:var(--danger-soft);color:var(--danger)}
+.row .act{grid-area:act;display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.btn{min-height:var(--hit);padding:0 14px;border-radius:22px;border:1px solid var(--border);background:var(--card);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.primary{background:var(--honey);border-color:var(--honey);color:var(--on-honey);font-weight:600}
+.btn.quiet{border-color:transparent;background:none;text-decoration:underline}
+.btn:disabled{opacity:.5;cursor:default}
+.state{padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--card);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.state.err{background:var(--danger-soft);border-color:transparent}
+.state span{flex:1;min-width:180px}
+.more{text-align:center;color:var(--muted);font-size:13px;display:grid;gap:6px;justify-items:center;padding:6px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 16px;border-radius:24px;background:#1b1b1b;color:#fff;box-shadow:var(--shadow);font-size:14px;max-width:calc(100% - 24px)}
+.toast button{min-height:36px;padding:0 12px;border:0;background:none;color:var(--honey);font-weight:600}
+.cap{margin:0;padding:8px 12px;border-radius:10px;background:var(--honey-soft);font-size:13px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<nav id="mock" aria-label="Mockup controls"></nav>
+<div id="note"></div>
+<div id="root"></div>
+<script>
+'use strict'
+const SCEN = [
+	['many', 'Many albums'], ['empty', 'Empty connection'], ['newdone', 'Done → n new'],
+	['down', 'Immich unreachable'], ['focus', 'Keyboard focus on a row'],
+]
+const NOTES = {
+	many: 'Library first, then the albums ranked by the folder score without the burst term (undecided work first). Summaries are asked for the rows in view only: one row still says Counting…, one says Could not count with Try again; the rest load page by page (IMMICH-005.37, .39).',
+	empty: 'A connection without albums stays a root with “No albums yet.”; its Library row still culls (IMMICH-005.35).',
+	newdone: 'Best of 2024 was marked done at 40 photos. Press “Immich adds 3 photos” (mock bar below) to see Done become 3 new with Cull new; “Immich removes 5” shows 38 photos never gives a negative count (IMMICH-005.15).',
+	down: 'The connection’s state shows as a state line with Try again in place of its rows; the folder roots and the other connection work, and a stored done status is neither shown nor changed (IMMICH-005.43).',
+	focus: 'Rows are one tab stop each, then Mark done / Reopen, then Cull. Enter on a row culls it; the focus ring is the 3 px focus colour of every screen.',
+}
+const mk = (name, count, picked, rejected, newest, extra = {}) => ({ name, count, picked, rejected, newest, shared: false, done: null, ...extra })
+const fresh = () => [
+	mk('Iceland', 412, 120, 40, '3 Nov 2026'),
+	mk('Best of 2024', 43, 28, 12, '19 Nov 2026', { done: { at: '12 Nov 2026', assets: 40 }, id: 'bo24' }),
+	mk('Family 2026', 260, 90, 10, '6 Dec 2026', { shared: true }),
+	mk('Engadin', 58, 40, 18, '14 Aug 2026'),
+	mk('Lofoten', 0, 0, 0, null, { failed: true, count: null }),
+	mk('Winter 2025', 0, 0, 0, null, { empty: true }),
+	mk('Kids', 190, 20, 4, '1 Dec 2026', { shared: true, owned: false }),
+	mk('Dolomites 2019', 640, 300, 340, '30 Jul 2019', { done: { at: '2 Oct 2026', assets: 640 } }),
+	mk('Road trip', 77, 5, 2, '22 Sep 2026'),
+	mk('Wedding Lena', 1860, 700, 900, '20 Sep 2025'),
+	mk('Sunsets', 33, 0, 0, '28 Nov 2026', { counting: true, count: null }),
+	mk('Birthday Mia', 96, 40, 56, '5 May 2024'),
+]
+const S = { scen: 'many', width: 'desk', theme: 'auto', albums: fresh(), toast: null, other: 'Family iPad' }
+let toastTimer = null
+const ic = {
+	folder: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+	check: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+	menu: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+	photos: '<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg>',
+}
+const undecided = (a) => a.count - a.picked - a.rejected
+const newCount = (a) => (a.done ? Math.max(0, a.count - a.done.assets) : 0)
+const complete = (a) => a.count > 0 && undecided(a) === 0
+const isReady = (a) => !a.failed && !a.counting
+const rank = (a) => (a.done && newCount(a) > 0 ? 0 : a.done ? 3 : complete(a) ? 2 : 1)
+const nfmt = (n) => n.toLocaleString('en')
+
+function pills(a) {
+	const out = []
+	if (a.shared) out.push('<span class="pill sh">Shared</span>')
+	if (!isReady(a)) return out.join('')
+	if (a.done && newCount(a) > 0) out.push(`<span class="pill new">${newCount(a)} new</span>`)
+	else if (a.done) out.push('<span class="pill ok">Done</span>')
+	else if (complete(a)) out.push('<span class="pill ok">Complete</span>')
+	return out.join('')
+}
+function albumRow(a, i) {
+	const u = undecided(a)
+	let cnt, meta, act = ''
+	if (a.failed) {
+		cnt = '<span class="pill bad">Could not count</span>'
+		meta = '<div class="why">The album’s photos are unaffected.</div>'
+		act = `<button class="btn" data-retry="${i}">Try again</button>`
+	} else if (a.counting) {
+		cnt = 'Counting…'
+		meta = '<div class="split"></div>'
+	} else if (a.empty || a.count === 0) {
+		cnt = '<b>0</b> photos · <b>Empty</b>'
+		meta = '<div class="why">No photos yet · nothing to mark done</div>'
+	} else {
+		const pc = (n) => (n / a.count) * 100
+		cnt = `<b>${nfmt(a.count)}</b> photos${u ? ` · <b>${nfmt(u)}</b> undecided` : ''} · newest ${a.newest}`
+		const why = a.done
+			? `Done · ${a.done.at} · ${a.done.assets} photos at the time${newCount(a) ? ` · ${newCount(a)} new` : ''}`
+			: complete(a) ? 'Complete · not marked done' : `${nfmt(u)} still to decide`
+		meta = `<div class="split" aria-hidden="true"><i class="p" style="width:${pc(a.picked)}%"></i><i class="u" style="width:${pc(u)}%"></i><i class="r" style="width:${pc(a.rejected)}%"></i></div><div class="why">${why}</div>`
+		const n = newCount(a)
+		if (a.done) {
+			act = `<button class="btn quiet" data-reopen="${i}" aria-label="Reopen ${a.name}">Reopen</button>`
+			if (n) act += `<button class="btn primary" data-cull="${i}">Cull new</button>`
+			else if (u) act += `<button class="btn" data-cull="${i}">Cull</button>`
+		} else {
+			act = `<button class="btn" data-done="${i}" aria-label="Mark ${a.name} done">Mark done</button>`
+			if (u) act += `<button class="btn ${i === 0 ? 'primary' : ''}" data-cull="${i}">Cull</button>`
+		}
+	}
+	const cls = ['row', a.done && isReady(a) ? 'done' : '', complete(a) && !a.done ? 'complete' : '', S.scen === 'focus' && i === 2 ? 'kb' : ''].join(' ')
+	const size = a.count == null ? '' : nfmt(a.count)
+	return `<div class="${cls}" tabindex="0" role="group" aria-label="${a.name}" data-open="${i}">
+		<div class="ck">${a.done && isReady(a) ? ic.check : ic.photos}</div>
+		<div class="head"><b>${a.name} ${pills(a)}</b><small>Album${a.shared ? (a.owned === false ? ' · shared with you' : ' · you share it') : ''}</small></div>
+		<div class="cnt">${cnt}</div><div class="size">${size}</div><div class="meta">${meta}</div><div class="act">${act}</div></div>`
+}
+function libraryRow() {
+	return `<div class="row lib" tabindex="0" role="group" aria-label="Library" data-open="lib">
+		<div class="ck">${ic.photos}</div>
+		<div class="head"><b>Library</b><small>The whole upload library</small></div>
+		<div class="cnt"><b>8,420</b> photos · <b>3,106</b> undecided · newest 8 Dec 2026</div><div class="size">8,420</div>
+		<div class="meta"><div class="split" aria-hidden="true"><i class="p" style="width:30%"></i><i class="u" style="width:37%"></i><i class="r" style="width:33%"></i></div><div class="why">Not an album · has no done status</div></div>
+		<div class="act"><button class="btn" data-cull="lib">Cull</button></div></div>`
+}
+function connection() {
+	const head = (label, extra = '') => `<div class="rh"><span class="imm"></span><b>${label}</b> · Immich${extra}</div>`
+	if (S.scen === 'down') {
+		return head('Andy’s phone') + `<div class="state err" role="alert"><span><b>Immich is unreachable.</b> The photos and decisions stay as they are; done statuses are hidden until it answers.</span><button class="btn" data-retry="conn">Try again</button></div>`
+			+ head('Family iPad') + `<div class="list">${[mk('Kids', 190, 20, 4, '1 Dec 2026', { shared: true, owned: false })].map((a, i) => albumRow(a, 100 + i)).join('')}</div>`
+	}
+	if (S.scen === 'empty') return head('Andy’s phone') + `<div class="list">${libraryRow()}</div><div class="state"><span>No albums yet.</span></div>`
+	let albums = S.albums
+	if (S.scen === 'newdone') albums = albums.filter((a) => a.id === 'bo24' || a.name === 'Iceland' || a.name === 'Engadin')
+	const order = albums.map((a, i) => [a, S.albums.indexOf(a)]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1])
+	const many = S.scen === 'many'
+	return head('Andy’s phone', '<span class="sp"></span>') + `<div class="list">${libraryRow()}${order.map(([a, i]) => albumRow(a, i)).join('')}</div>`
+		+ (many ? '<div class="more"><span>12 of 300 albums · the next page loads when this row comes into view</span><button class="btn" data-more>Load more albums</button></div>' : '')
+}
+function doneLine() {
+	const albums = S.scen === 'down' ? [] : S.albums
+	const n = albums.filter((a) => a.done).length
+	return `<div class="ln"><span><b>Immich albums done</b> ${n} of ${S.scen === 'many' ? 300 : albums.length}</span><span>counted outside the folder share above</span></div>`
+}
+function page() {
+	return `<div class="page"><h1>Folders</h1>
+	<div class="card prog"><div class="big">38 %<small>of the folder share done · 13 of 34 folders</small></div><div class="bar"><i style="width:38%"></i></div>
+	<div class="ln"><span>Folders only; Immich albums never count here</span></div>${doneLine()}</div>
+	<div class="chips"><button class="chip" aria-pressed="true">All</button><button class="chip" aria-pressed="false">Suggested</button><button class="chip" aria-pressed="false">New photos</button></div>
+	${S.scen === 'focus' ? '<p class="cap">Focus is on <b>Family 2026</b>: Tab moves to Mark done, then Cull; Shift+Tab goes back; Enter on the row culls it.</p>' : ''}
+	<div class="rh"><b>Photos</b> · Nextcloud root</div>
+	<div class="list"><div class="state"><span>Nextcloud folder rows as in the Folders mockup (unchanged, unaffected by Immich).</span></div></div>
+	${connection()}</div>`
+}
+function paint() {
+	document.documentElement.dataset.theme = S.theme === 'auto' ? '' : S.theme
+	if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme')
+	const bar = (key, items) => `<span class="g"><b>${key.label}</b>${items.map(([v, l]) => `<button aria-pressed="${S[key.k] === v}" data-set="${key.k}:${v}">${l}</button>`).join('')}</span>`
+	let extra = ''
+	if (S.scen === 'newdone') extra = '<span class="g"><button data-add="3">Immich adds 3 photos</button><button data-add="-5">Immich removes 5</button></span>'
+	document.getElementById('mock').innerHTML = bar({ label: 'Scenario', k: 'scen' }, SCEN) + extra
+		+ bar({ label: 'Width', k: 'width' }, [['desk', 'Desktop'], ['narrow', 'Narrow (&lt;1024 px)']]) + bar({ label: 'Theme', k: 'theme' }, [['auto', 'System'], ['light', 'Light'], ['dark', 'Dark']])
+	document.getElementById('note').innerHTML = `<b>${SCEN.find((s) => s[0] === S.scen)[1]}.</b> ${NOTES[S.scen]}`
+	document.getElementById('root').innerHTML = `<div class="frame ${S.width}"><div class="nc"><button class="burger" aria-label="Menu">${ic.menu}</button>honeycomb</div>
+	<div class="body"><div class="nav"><button class="it on">${ic.folder} Folders</button><button class="it">Browse</button><button class="it">Recent</button></div><div class="main">${page()}</div></div>
+	${S.toast ? `<div class="toast" role="status"><span>${S.toast.text}</span><button data-undo>Undo</button></div>` : ''}</div>`
+}
+function toast(text, undo) {
+	S.toast = { text, undo }
+	clearTimeout(toastTimer)
+	toastTimer = setTimeout(() => { S.toast = null; paint() }, 6000)
+}
+document.addEventListener('click', (e) => {
+	const t = e.target.closest('button,[data-open]')
+	if (!t) return
+	const d = t.dataset
+	const album = (i) => S.albums[+i]
+	if (d.set) {
+		const [k, v] = d.set.split(':')
+		S[k] = v
+		S.toast = null
+		if (k === 'scen') { S.albums = fresh(); if (v === 'newdone') S.albums[1].count = 40 }
+	} else if (d.done !== undefined) {
+		const a = album(d.done), was = a.done
+		a.done = { at: '9 Dec 2026', assets: a.count }
+		toast(`Marked ${a.name} done`, () => { a.done = was })
+	} else if (d.reopen !== undefined) {
+		const a = album(d.reopen), was = a.done
+		a.done = null
+		toast(`Reopened ${a.name}`, () => { a.done = was })
+	} else if (d.undo !== undefined) {
+		S.toast.undo(); S.toast = null
+	} else if (d.add) {
+		const a = S.albums.find((x) => x.id === 'bo24'); a.count += +d.add
+	} else if (d.retry !== undefined) {
+		if (d.retry === 'conn') S.scen = 'many'
+		else { const a = album(d.retry); a.failed = false; a.count = 120; a.picked = 60; a.rejected = 20; a.newest = '2 Oct 2026' }
+	} else if (d.cull !== undefined || d.open !== undefined) {
+		if (e.target.closest('button') && d.open !== undefined) return
+		toast('Opens the album’s cull grid (Immich mockup)', () => {})
+	} else if (d.more !== undefined) {
+		toast('Loads the next page of albums', () => {})
+	} else return
+	paint()
+})
+document.addEventListener('keydown', (e) => {
+	const r = e.target.closest && e.target.closest('.row')
+	if (e.key === 'Enter' && r && e.target === r) { toast('Opens the album’s cull grid (Immich mockup)', () => {}); paint() }
+})
+paint()
+</script>
+</body>
+</html>
