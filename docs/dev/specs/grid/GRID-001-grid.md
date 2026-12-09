@@ -241,10 +241,12 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 - **Given** a tile whose small preview failed to load
 - **When** it renders
-- **Then** it is dimmed and shows a broken-image glyph and the picture's name, and its label says
-  *Preview failed to load*; the user can still flag, rate and tag it; a plain click, tap or
-  Enter or Space on it, outside selection mode, loads the preview again in place of opening the
-  loupe, and a tile that loaded opens the loupe again
+- **Then** it is dimmed and shows a broken-image glyph, the picture's name, its file type (such as
+  *JPG*) and *No preview*, and its label says *Preview failed to load*; the user can still flag,
+  rate and tag it; a plain click, tap or Enter or Space on it, outside selection mode, loads the
+  preview again in place of opening the loupe, a tile that loaded opens the loupe again, and a
+  tile whose preview failed again after that reload opens the loupe, as a server that cannot
+  render a preview (such as a 10,000 × 14,000 px JPEG) refuses it every time
 
 ### GRID-001.32 – A tile shows its place in a running trash run
 

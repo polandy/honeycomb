@@ -51,17 +51,31 @@ describe('PhotoGrid failed previews', () => {
 	})
 
 	// spec: GRID-001.23
-	it('loads a failed tile again on Enter and Space', async () => {
+	it('loads a failed tile again on Enter, and opens the loupe on Space once that reload failed too', async () => {
 		const { wrapper, loader, tile } = await mountFailed()
 		const requested = loader.started.length
 
 		await tile.trigger('keydown', { key: 'Enter' })
+		expect(wrapper.emitted('open')).toBeUndefined()
 		await loader.finish('reject')
 		await loader.finishAll()
+		expect(tile.classes()).toContain('photo-tile--failed')
 		await tile.trigger('keydown', { key: ' ' })
 
-		expect(loader.started.slice(requested)).toEqual(['/img/1/256', '/img/1/256'])
-		expect(wrapper.emitted('open')).toBeUndefined()
+		expect(loader.started.slice(requested)).toEqual(['/img/1/256'])
+		expect(wrapper.emitted('open')).toEqual([[0]])
+	})
+
+	// spec: GRID-001.23
+	it('opens the loupe on a click on a tile whose reload failed too', async () => {
+		const { wrapper, loader, tile } = await mountFailed()
+
+		await tile.trigger('click')
+		await loader.finish('reject')
+		await loader.finishAll()
+		await tile.trigger('click')
+
+		expect(wrapper.emitted('open')).toEqual([[0]])
 	})
 
 	// spec: GRID-001.23

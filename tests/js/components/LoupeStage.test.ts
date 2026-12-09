@@ -296,3 +296,46 @@ describe('LoupeStage', () => {
 		expect(stopped()).toBe(true)
 	})
 })
+
+describe('LoupeStage without a preview', () => {
+	// spec: LOUPE-001.39
+	it('shows the full image when the preview fails, and a No preview fallback when that fails too', async () => {
+		const { wrapper } = await mountStage()
+
+		await current(wrapper).trigger('error')
+		expect(current(wrapper).attributes('src')).toBe('/img/2/0')
+		await current(wrapper).trigger('error')
+
+		expect(current(wrapper).exists()).toBe(false)
+		const fallback = wrapper.find('.loupe-stage__fallback')
+		expect(fallback.find('svg').exists()).toBe(true)
+		expect(fallback.find('.preview-fallback__name').text()).toBe('IMG_2')
+		expect(fallback.find('.preview-fallback__type').text()).toBe('JPG')
+		expect(fallback.find('.preview-fallback__note').text()).toBe('No preview')
+		expect(fallback.attributes('style')).toContain('width: 900px; height: 600px')
+	})
+
+	// spec: LOUPE-001.39
+	it('loads a neighbour\'s full image only once it is the current picture', async () => {
+		const { wrapper } = await mountStage()
+		const next = () => wrapper.findAll('.loupe-stage__slide')[2]!
+
+		await next().find('img').trigger('error')
+		expect(next().find('img').exists()).toBe(false)
+		expect(next().find('.loupe-stage__fallback').exists()).toBe(true)
+		await wrapper.setProps({ index: 2 })
+
+		expect(wrapper.find('img[alt="IMG_3"]').attributes('src')).toBe('/img/3/0')
+	})
+
+	// spec: LOUPE-001.39
+	it('keeps the loupe tier once it loaded, even after the grid tier failed', async () => {
+		const { wrapper, ready } = await mountStage()
+
+		await current(wrapper).trigger('error')
+		ready.add('/img/2/4096')
+		await wrapper.vm.$nextTick()
+
+		expect(current(wrapper).attributes('src')).toBe('/img/2/4096')
+	})
+})

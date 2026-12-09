@@ -426,6 +426,13 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
   for resume (DELETE-005.34), can be rescued while queued (DELETE-005.28), and the grid dims them
   with a *queued* badge until each answer removes them (DELETE-002.42)
 
+### DELETE-002.50 – A reject without a preview still shows and can be rescued
+
+- **Given** the reject review with a photo whose small preview fails to load
+- **When** its tile renders
+- **Then** the tile shows a broken-image glyph, the photo's file type and *No preview* in place of
+  the image, keeps its name and caption, and a tap rescues it as on any tile
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
