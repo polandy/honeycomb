@@ -48,10 +48,13 @@ const props = withDefaults(defineProps<{
 	embeddedPreview?: boolean
 	/** The shown picture's file kind next to its name; null where the loupe shows none (LOUPE-001.36). */
 	kind?: FileKind | null
-}>(), { counter: null, movable: true, downloadable: true, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null })
+	/** Over the search results: the shown photo's folder, and whether the run still finds more (SEARCH-003.6); null elsewhere. */
+	results?: { folder: string, running: boolean } | null
+}>(), { counter: null, movable: true, downloadable: true, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null })
 
 const emit = defineEmits<{
 	close: []
+	showInFolder: []
 	compareSeries: []
 	dismissSeriesHint: []
 	move: []
@@ -71,6 +74,12 @@ const fullscreen = useFullscreenState()
 /** A phone folds fullscreen and the Nextcloud navigation into the More menu, so the row stays one line (LOUPE-001.35). */
 const folded = useMediaQuery(PHONE_QUERY)
 const countText = computed(() => {
+	if (props.results !== null) {
+		const place = { position: formatNumber(props.index + 1), count: formatNumber(props.count) }
+		return props.results.running
+			? t('honeycomb', '{position} / {count} found so far', place, undefined, PLAIN_TEXT)
+			: t('honeycomb', '{position} / {count} results', place, undefined, PLAIN_TEXT)
+	}
 	if (props.counter === null) {
 		return t('honeycomb', '{position} of {count}', { position: formatNumber(props.index + 1), count: formatNumber(props.count) }, undefined, PLAIN_TEXT)
 	}
@@ -79,6 +88,7 @@ const countText = computed(() => {
 		? n('honeycomb', '{count} photo', '{count} photos', total, { count: formatNumber(total) }, PLAIN_TEXT)
 		: t('honeycomb', '{position} / {count}', { position: formatNumber(position), count: formatNumber(total) }, undefined, PLAIN_TEXT)
 })
+const closeLabel = computed(() => (props.results === null ? t('honeycomb', 'Close loupe') : t('honeycomb', 'Back to the results')))
 const row = useTemplateRef<HTMLElement>('row')
 const chip = useTemplateRef<HTMLButtonElement>('chip')
 
@@ -90,14 +100,20 @@ const SERIES_MARK = '⧉'
 	<header ref="row" class="loupe-title-row">
 		<NcButton
 			variant="tertiary"
-			:aria-label="t('honeycomb', 'Close loupe')"
-			v-bind="tip(t('honeycomb', 'Close loupe'), keyCap('close'))"
+			:aria-label="closeLabel"
+			v-bind="tip(closeLabel, keyCap('close'))"
 			@click="emit('close')">
 			<template #icon>
 				<AppIcon name="close" />
 			</template>
 		</NcButton>
-		<h2 class="loupe-title-row__name">
+		<div v-if="props.results !== null" class="loupe-title-row__titles">
+			<h2 class="loupe-title-row__name">
+				{{ props.name }}
+			</h2>
+			<span class="loupe-title-row__folder">{{ props.results.folder }}</span>
+		</div>
+		<h2 v-else class="loupe-title-row__name">
 			{{ props.name }}
 		</h2>
 		<FileKindChip
@@ -113,6 +129,9 @@ const SERIES_MARK = '⧉'
 		<span v-if="props.embeddedPreview && props.zoom !== null" class="loupe-title-row__embedded">{{ t('honeycomb', 'Embedded preview') }}</span>
 		<span class="loupe-title-row__count">{{ countText }}</span>
 		<slot name="saveState" />
+		<NcButton v-if="props.results !== null" variant="secondary" @click="emit('showInFolder')">
+			{{ t('honeycomb', 'Show in folder') }}
+		</NcButton>
 		<span v-if="props.series !== null" class="loupe-title-row__series-anchor">
 			<button
 				ref="chip"
@@ -302,6 +321,27 @@ const SERIES_MARK = '⧉'
 .loupe-title-row__embedded {
 	flex-shrink: 0;
 	color: var(--color-text-maxcontrast);
+}
+
+/* Over the results the name and the folder line share the name's place. */
+.loupe-title-row__titles {
+	display: flex;
+	flex: 1 1 8em;
+	flex-direction: column;
+	min-width: 6em;
+}
+
+.loupe-title-row__titles .loupe-title-row__name {
+	flex: none;
+	min-width: 0;
+}
+
+.loupe-title-row__folder {
+	overflow: hidden;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 0.875em);
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .loupe-title-row__count {

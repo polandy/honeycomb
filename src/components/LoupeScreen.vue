@@ -7,18 +7,22 @@ import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
-import type { LoupeFolderEnd } from '../loupe/photo-loupe-props.ts'
+import type { LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import { computed, useTemplateRef, watch } from 'vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
-import { EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
+import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 
 const { cull, staleSidecarOf, decide, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
-const { shown } = loupe
+const { shown, overResults } = loupe
+const search = folderTree?.search
+/** The search the loupe pages the results of; null over the cull's own pictures (SEARCH-003.6). */
+const results = computed<LoupeResults | null>(() => (overResults.value && search !== undefined ? { query: search.query.value, running: search.status.value.state === 'running' } : null))
 /** The open folder's end with its decided count and *Mark done* offer, for the end card (LOUPE-001.37, BROWSE-003.9). */
 const folderEnd = computed<LoupeFolderEnd | null>(() => {
 	const end = folderTree?.end.value ?? null
@@ -28,13 +32,17 @@ const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 
 /** Reads the shown picture's sidecars first (XMP-003.55). */
 watch(() => shown.value?.pictures[shown.value.index], (picture) => {
-	if (picture !== undefined) {
+	if (picture !== undefined && !overResults.value) {
 		cull.readFirst(listedPicture(picture))
 	}
 }, { immediate: true })
 
 /** Decides the shown picture, offering *Reject the other N* after a Pick. */
 function decideShown(intent: DecisionIntent, picture: Picture<SourceEntry>) {
+	// A result stays read-only until deciding from the results ships (SEARCH-005).
+	if (overResults.value) {
+		return
+	}
 	decide(intent, [picture], () => restOffer(intent, listedPicture(picture)))
 }
 
@@ -50,6 +58,12 @@ function pickRest(series: Series<Picture<SourceEntry>>, picture: Picture<SourceE
 	seriesCompare.pickRestAndLand(series, listedPicture(picture), loupe.land)
 }
 
+/** *Show in folder*: closes the loupe and opens the result's folder with it focused (SEARCH-003.8). */
+async function showInFolder(picture: Picture<SourceEntry>) {
+	await loupe.close()
+	search?.showInFolder(listedPicture(picture))
+}
+
 defineExpose({ loupe: photoLoupe })
 </script>
 
@@ -60,13 +74,13 @@ defineExpose({ loupe: photoLoupe })
 		:index="shown.index"
 		:pictures="shown.pictures"
 		:folderSet="folderSet"
-		:capabilities="originalsProtected ? PROTECTED_ORIGINALS : EVERYTHING"
+		:capabilities="results !== null ? DECISIONS_ONLY : originalsProtected ? PROTECTED_ORIGINALS : EVERYTHING"
 		:decisionOf="cull.decisionOf"
 		:decidedOf="cull.decidedOf"
 		:seriesOf="cull.seriesOf.value"
 		:qualityOf="cull.qualityOf"
 		:tagsOf="cull.tags.tagsOf"
-		:writabilityOf="cull.writabilityOf"
+		:writabilityOf="results !== null ? () => 'readOnly' : cull.writabilityOf"
 		:staleSidecarOf="staleSidecarOf"
 		:sidecarsLoadingOf="cull.isUnread"
 		:unsaved="unsaved"
@@ -76,7 +90,8 @@ defineExpose({ loupe: photoLoupe })
 		:preset="cull.preset.value"
 		:imageUrl="imageUrl"
 		:downloadBusy="downloading.busy.value"
-		:folderEnd="folderEnd"
+		:folderEnd="results !== null ? null : folderEnd"
+		:results="results"
 		@update:index="loupe.page"
 		@nextFolder="folderTree?.step(1)"
 		@markDone="home.done.markDone"
@@ -91,6 +106,7 @@ defineExpose({ loupe: photoLoupe })
 		@tag="tagEntry.open([listedPicture($event)])"
 		@compareSeries="compareSeries"
 		@pickRest="pickRest"
+		@showInFolder="fireAndLog(showInFolder(shown.pictures[shown.index]!), 'show the result in its folder')"
 		@close="loupe.close">
 		<template #saveState>
 			<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />

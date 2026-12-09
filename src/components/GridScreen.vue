@@ -20,6 +20,7 @@ import GridNotices from './GridNotices.vue'
 import GridToolbar from './GridToolbar.vue'
 import PhotoGrid from './PhotoGrid.vue'
 import SaveState from './SaveState.vue'
+import SearchBackChip from './SearchBackChip.vue'
 import SearchField from './SearchField.vue'
 import SearchResults from './SearchResults.vue'
 import SearchStrip from './SearchStrip.vue'
@@ -37,9 +38,10 @@ import { flagCounts } from '../logic/picture-filter.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
+import { tailText } from '../search/search-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
@@ -51,29 +53,39 @@ watch(selecting, (on) => {
 })
 const { rejected, rawRemovable } = deleting
 const search = folderTree?.search
-/** Whether search results take the grid's place (SEARCH-003). */
-const searching = computed(() => search?.open.value === true)
+/** Whether search results take the grid's place, not a found folder (SEARCH-003). */
+const searching = computed(() => search?.showing.value === true)
+/** Whether the search still finds more, for the *← Results* chip's "…". */
+const searchRunning = computed(() => search?.status.value.state === 'running')
+/** The *Photos (n)* count, from the first photo found or while the run is active (SEARCH-003.1). */
+const foundPhotos = computed(() => (search !== undefined && (searchRunning.value || search.pictures.value.length > 0) ? search.pictures.value.length : null))
 const grid = useTemplateRef<InstanceType<typeof PhotoGrid>>('grid')
 const searchField = useTemplateRef<InstanceType<typeof SearchField>>('searchField')
 const searchResults = useTemplateRef<InstanceType<typeof SearchResults>>('searchResults')
+/** Opens the loupe over the results at the photo. */
+const openResult = (index: number) => loupe.openResults(index, () => search?.pictures.value ?? [])
 
 /** The grid's place when the search opened, given back when it closes (SEARCH-003.11). */
 let placeBefore: GridPlace = null
-watch(searching, (open) => {
+watch(() => search?.open.value === true, (open) => {
 	if (open) {
 		placeBefore = grid.value?.place() ?? null
-		return
 	}
-	const kept = placeBefore
-	placeBefore = null
+}, { flush: 'pre' })
+// Before the results grid unmounts, so the chip shows it where it was left; a found folder opens at its own start (SEARCH-003.9).
+watch(() => search?.away.value, (away) => {
+	if (away === true && search !== undefined) {
+		search.place.value = grid.value?.place() ?? null
+		placeBefore = null
+	}
+}, { flush: 'pre' })
+watch(searching, (showing) => {
+	const kept = showing ? search?.place.value ?? null : placeBefore
+	if (!showing) {
+		placeBefore = null
+	}
 	fireAndLog(nextTick().then(() => grid.value?.restorePlace(kept)), 'Could not give the grid its place back')
 })
-
-/** A found folder opens at its own start, not at the place before the search. */
-function openFound(path: string) {
-	placeBefore = null
-	search?.openFolder(path)
-}
 
 const common = computed(() => cull.common(selected.value))
 const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))
@@ -186,6 +198,9 @@ defineExpose({ grid })
 			<template #saveState>
 				<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
 			</template>
+			<template v-if="search?.away.value" #back>
+				<SearchBackChip :query="search.query.value" :running="searchRunning" @back="search.back" />
+			</template>
 			<template v-if="search !== undefined" #search>
 				<SearchField
 					ref="searchField"
@@ -202,7 +217,7 @@ defineExpose({ grid })
 			</template>
 		</GridToolbar>
 		<SearchStrip
-			v-if="search !== undefined && headerShown && (search.text.value !== '' || search.fieldOpen.value)"
+			v-if="search !== undefined && headerShown && !search.away.value && (search.text.value !== '' || search.fieldOpen.value)"
 			:scope="search.scope.value"
 			:folder="search.folderName.value"
 			:short="search.short.value"
@@ -236,20 +251,41 @@ defineExpose({ grid })
 			:capped="capped"
 			:hashesPaused="cull.hashesPaused.value"
 			:subtreePhotos="subtree.photos.value" />
-		<SearchResults
+		<PhotoGrid
 			v-if="searching && search !== undefined"
-			ref="searchResults"
-			:query="search.query.value"
-			:folders="search.folders.value"
-			:shown="search.shownFolders.value"
-			:stale="search.stale.value"
-			:empty="search.empty.value"
-			:folderScope="search.scope.value === 'folder' ? search.folderName.value : null"
-			@open="openFound"
-			@showAll="search.showAllFolders"
-			@searchLibrary="search.searchLibrary"
-			@clear="search.clear"
-			@up="searchField?.focus()" />
+			ref="grid"
+			class="grid-screen__grid"
+			:pictures="search.pictures.value"
+			groupByFolder
+			:fileNames="settings.showFileNames"
+			:tileSize="tileSize"
+			:decisionOf="cull.decisionOf"
+			:imageUrl="imageUrl"
+			:loads="loads"
+			@update:tileSize="cull.setTileSize"
+			@open="openResult">
+			<template #start>
+				<SearchResults
+					ref="searchResults"
+					:query="search.query.value"
+					:folders="search.folders.value"
+					:shown="search.shownFolders.value"
+					:stale="search.stale.value"
+					:empty="search.empty.value"
+					:folderScope="search.scope.value === 'folder' ? search.folderName.value : null"
+					:photos="foundPhotos"
+					@open="search.openFolder"
+					@showAll="search.showAllFolders"
+					@searchLibrary="search.searchLibrary"
+					@clear="search.clear"
+					@up="searchField?.focus()" />
+			</template>
+			<template v-if="!search.empty.value" #end>
+				<p class="grid-screen__search-tail search-tail">
+					{{ tailText(search.status.value.state) }}
+				</p>
+			</template>
+		</PhotoGrid>
 		<PhotoGrid
 			v-else-if="view.length > 0 || subtree.gridSections.value !== null"
 			ref="grid"
@@ -334,5 +370,12 @@ defineExpose({ grid })
 <style scoped>
 .grid-screen__grid {
 	flex: 1;
+}
+
+.grid-screen__search-tail {
+	margin: 0;
+	padding: calc(3 * var(--default-grid-baseline));
+	color: var(--color-text-maxcontrast);
+	text-align: center;
 }
 </style>

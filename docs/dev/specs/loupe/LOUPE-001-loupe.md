@@ -408,7 +408,7 @@ IMAGES-001.
 - **Then** the end card of BROWSE-003.1 shows over the picture, and stays while the loupe's
   pictures come again unchanged, as after a sidecar read; it hides when they change
 
-### LOUPE-001.38 – Over search results the loupe counts results (gap)
+### LOUPE-001.38 – Over search results the loupe counts results
 
 - **Given** the results of a finished search with 52 photos
 - **When** the user opens the 7th

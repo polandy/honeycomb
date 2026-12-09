@@ -58,6 +58,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	fileKinds: true,
 	preset: () => VIEW_PRESETS.cull,
 	folderEnd: null,
+	results: null,
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
@@ -123,13 +124,13 @@ function go(index: number) {
 	}
 }
 
-/** Pages forward; past the last photo shows the end card, and on it asks for the next folder (BROWSE-003). */
+/** Pages forward; past the last photo shows the end card, and on a folder's asks for the next folder (BROWSE-003, SEARCH-003.16). */
 function forward() {
-	if (props.index < props.pictures.length - 1 || props.folderEnd === null) {
+	if (props.index < props.pictures.length - 1 || (props.folderEnd === null && props.results === null)) {
 		go(props.index + 1)
 	} else if (!endShown.value) {
 		endShown.value = true
-	} else if (props.folderEnd.next !== null) {
+	} else if (props.folderEnd?.next) {
 		emit('nextFolder')
 	}
 }
@@ -207,10 +208,12 @@ onMounted(() => {
 			:unsaved="picture === props.unsaved"
 			:embeddedPreview="isEmbeddedPreview(picture)"
 			:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
+			:results="props.results === null ? null : { folder: picture.folder, running: props.results.running }"
 			@pointerdown="overlays.wake"
 			@compareSeries="loupeSeries.compareAt(props.index)"
 			@dismissSeriesHint="dismissAndFocus(seriesHint.dismiss)"
 			@close="emit('close')"
+			@showInFolder="emit('showInFolder')"
 			@move="emit('move')"
 			@download="emit('download')"
 			@toggleZoom="stage!.toggleZoom()"
@@ -302,8 +305,10 @@ onMounted(() => {
 			</template>
 		</ActionBar>
 		<LoupeEndCard
-			v-if="endShown && props.folderEnd !== null"
+			v-if="endShown && (props.folderEnd !== null || props.results !== null)"
 			:end="props.folderEnd"
+			:results="props.results"
+			:count="props.pictures.length"
 			@next="emit('nextFolder')"
 			@grid="emit('close')"
 			@markDone="emit('markDone')"
