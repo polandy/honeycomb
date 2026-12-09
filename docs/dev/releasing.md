@@ -71,6 +71,8 @@ commit (with the app token, so CI runs on it):
 When the release changed the schema, the workflow commits the schema file, fails with "write
 tests/fixtures/schema/release-<version>.php by hand" and the pull request stays red until you add
 that file on its branch (the one case a person writes it: migrations and rows cannot be derived).
+A rows file that already exists (landed on `main` before the release) is kept; the workflow then
+writes only the schema file and passes.
 To run the script by hand, run `scripts/release-fixture-write.sh` on the pull request branch.
 
 A fixture is never edited afterwards. Run `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with
