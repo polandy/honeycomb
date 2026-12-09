@@ -101,7 +101,7 @@ describe('JobStrip', () => {
 		expect(wrapper.find('.job-panel').exists()).toBe(false)
 	})
 
-	it('turns amber on a partial end, comes back when hidden, names the cause and offers Try failed photos again', async () => { // spec: DELETE-005.29
+	it('turns amber on a partial end, comes back when hidden, names the cause and offers Try again', async () => { // spec: DELETE-005.29
 		const { job, wrapper } = setup((fileId) => (fileId === 1 ? 'locked' : 'trashed'))
 		const started = job.start(pictures('/Alps', 2, 0), NAMES)
 		job.hide()
@@ -113,7 +113,7 @@ describe('JobStrip', () => {
 		await wrapper.vm.$nextTick()
 		expect(panel(wrapper).find('.job-panel__callout').text()).toContain('1 photo could not be moved')
 		expect(panel(wrapper).find('.job-panel__cause').text()).toContain('1 photo:')
-		expect(buttonTexts(wrapper)).toEqual(['Restore 1', 'Try failed photos again', 'Close'])
+		expect(buttonTexts(wrapper)).toEqual(['Restore 1', 'Try again', 'Close'])
 	})
 
 	it('asks before deleting for good, Cancel focused, naming the files', async () => { // spec: DELETE-005.14

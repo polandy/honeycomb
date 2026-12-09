@@ -115,7 +115,7 @@ async function retryAndRestore(page: Page, shot: (name: string) => string) {
 	await expect(panel.getByText(/^1 photo could not be moved/)).toBeVisible()
 	await page.screenshot({ path: shot('job-panel-partial'), animations: 'disabled' })
 	await page.unrouteAll({ behavior: 'wait' })
-	await panel.getByRole('button', { name: 'Try failed photos again' }).click()
+	await panel.getByRole('button', { name: 'Try again' }).click()
 
 	const done = page.getByRole('dialog', { name: 'Moved to trash' })
 	await expect(done.getByRole('button', { name: 'Restore 8' })).toBeVisible()
