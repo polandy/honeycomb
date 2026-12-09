@@ -40,9 +40,10 @@ every result opens and comes back to the same place.
   While the folder shows, the results and the search strip are hidden and the field keeps its
   text; the chip stays until the search closes. The chip returns to the results at the same
   scroll position; browser Back does the same once the search has its address (BROWSE-006).
-- **Keys.** Down in the field moves the focus to the first result; Up on the first result returns
-  it to the field. Esc stops a running search first (SEARCH-002); a second Esc closes the search
-  and restores the folder, scroll position and focused photo from before the search.
+- **Keys.** Down in the field moves the focus to the first result; Down and Up step between the
+  folder rows, and Up on the first result returns it to the field. Esc stops a running search
+  first (SEARCH-002); a second Esc closes the search and restores the folder, scroll position
+  and focused photo from before the search.
 - **Tail rows.** Below the last result one row says how the list ends: "Still searching. You can
   scroll, open and decide meanwhile." while the run is active, "End of the results" when it is
   done, "End of the results · some folders could not be read" when partial, "The search is not
@@ -184,4 +185,5 @@ every result opens and comes back to the same place.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The *Folders (n)* rows are implemented in the browser; the photo count is the subtree's, a root's parent reads *Library*, and an opened folder keeps the tree's subfolder choice. |
+| 2026-12-09 | The keys between field and folder rows, and Esc or an empty field closing the search with the folder, scroll position and focused photo restored, are implemented; closing the search from an opened folder result restores nothing. |
 | 2026-12-09 | Photo results, the tail rows, the loupe over the results with its end card, *Show in folder* and the *← Results* chip are implemented (.1, .2, .4, .6–.9, .13, .16); the group header shows the folder's path, a result is read-only in the loupe until SEARCH-005, the position reads "found so far" while the run is active, and the chip's browser Back waits for BROWSE-006. |

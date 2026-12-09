@@ -19,9 +19,9 @@ Add items with `/todo`.
 - [ ] Browse B7 (ADR 0092): a folder switch writes waiting sidecars at once and asks only when the write fails; statistics count decisions in both views and active time from the first decision of a visit; the gaps XMP-008.24, XMP-008.26 and spec STATS-001.93-95; after B1
 - [ ] Browse B6 (ADR 0092): the address `#/browse/…` with real history entries (`pushState`; `src/shared/browser-location.ts` only replaces today); spec BROWSE-006.1-11; after B2
 - [ ] Browse B7 (ADR 0092): statistics count decisions in both views and active time from the first decision of a visit; spec STATS-001.93-95 (the folder switch's writes are done, #276); after B1
-- [ ] Search S2 (ADR 0092), rest: the hint key `/` on the search field (SEARCH-001.1) and the gaps KEYS-001.14, KEYS-001.15 (moves `/` off the filter bar, so the `/` case of the KEYS-001.7 tests moves to KEYS-001.15); the field, the magnifier, the scope and folder-name matching are done
 - [ ] Search S3 (ADR 0092), rest: opening the search writes waiting sidecars; the gap XMP-008.25; the run and its strip are done
 - [ ] Search S4 (ADR 0092), rest: the flag chips and filter bar over the results, the keys between field and results, Esc's restore and the search address; spec SEARCH-003.5, .10, .11, .12, .15, BROWSE-006.2, BROWSE-006.5, BROWSE-006.6 and the gap KEYS-001.16; the photo results, the loupe over them, *Show in folder* and the *← Results* chip are done
+- [ ] Search S4 (ADR 0092): the results view (the *Folders (n)* shell is done), the loupe over results, *Show in folder*, the *← Results* chip and the search address; spec SEARCH-003.1-16, BROWSE-006.2, BROWSE-006.5, BROWSE-006.6 and the gap LOUPE-001.38; after S3
 - [ ] Search S5 (ADR 0092): deciding from the results with the file actions disabled; spec SEARCH-005.1-7 and the gap GRID-003.21; after S4
 
 ## Later

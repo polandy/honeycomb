@@ -47,14 +47,21 @@ describe('PhotoGrid start slot and place', () => {
 	})
 
 	// spec: SEARCH-003.9
-	it('tells its place and takes it back when it shows again', async () => {
-		const { wrapper, resize } = mountWithStart({ place: { scrollTop: 330, focused: 13 } })
-		await resize(432, 600)
+	it('tells its place below the start slot and takes it back when it shows again', async () => {
+		const first = mountWithStart()
+		await first.resize(432, 600)
+		const scroller = first.wrapper.find('[role="grid"]')
+		scroller.element.scrollTop = 330
+		await scroller.trigger('scroll')
+		const kept = first.wrapper.vm.place()
 
-		const scroller = wrapper.find('[role="grid"]').element
-		expect(scroller.scrollTop).toBe(330)
-		expect(wrapper.findAll('[role="gridcell"]').find((cell) => cell.attributes('tabindex') === '0')!.attributes('aria-label')).toMatch(/^IMG_13,/)
-		expect(wrapper.vm.place()).toEqual({ scrollTop: 330, focused: 13 })
+		const second = mountWithStart()
+		const restored = second.wrapper.vm.restorePlace(kept)
+		await second.resize(432, 600)
+		await restored
+
+		expect(second.wrapper.find('[role="grid"]').element.scrollTop).toBe(330)
+		expect(second.wrapper.vm.place()).toEqual(kept)
 	})
 
 	// spec: SEARCH-003.1

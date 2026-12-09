@@ -95,11 +95,11 @@ describe('useSearch with its results', () => {
 		const { flow, run, answer } = search()
 		run('img')
 		await answer({ matches: [found('/Photos/Day 1', 'IMG_1', 11)] })
-		flow.place.value = { scrollTop: 300, focused: 4 }
+		flow.place.value = { anchor: 11, offset: 40, focused: 11 }
 		flow.openFolder('/Photos/Day 2')
 
 		flow.back()
-		expect(flow.place.value).toEqual({ scrollTop: 300, focused: 4 })
+		expect(flow.place.value).toEqual({ anchor: 11, offset: 40, focused: 11 })
 
 		flow.openFolder('/Photos/Day 2')
 		run('imgs')

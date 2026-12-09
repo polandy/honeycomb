@@ -62,11 +62,13 @@ export function useSearch(options: SearchOptions) {
 	/** The text the shown results are for, empty while the search is closed. */
 	const query = ref('')
 	const fieldOpen = ref(false)
+	/** Set by `/` until the field has taken the focus (KEYS-001.14). */
+	const focusAsked = ref(false)
 	const allFolders = ref(false)
 	/** Whether a found folder shows in place of the results, which stay with the *← Results* chip (SEARCH-003.9). */
 	const away = ref(false)
 	/** Where the results grid was left, to take back when they show again. */
-	const place = shallowRef<GridPlace | null>(null)
+	const place = shallowRef<GridPlace>(null)
 	/** Whether the phone field was open when a found folder took the results' place. */
 	let fieldWasOpen = false
 	const pair = resultPairing()
@@ -203,6 +205,7 @@ export function useSearch(options: SearchOptions) {
 		text.value = ''
 		query.value = ''
 		fieldOpen.value = false
+		focusAsked.value = false
 		closeRun()
 	}
 
@@ -227,6 +230,7 @@ export function useSearch(options: SearchOptions) {
 		folderScope,
 		folderName,
 		fieldOpen,
+		focusAsked,
 		/** The strip's state and lines (SEARCH-002). */
 		status,
 		/** The photos found, in walk order. */
@@ -260,18 +264,27 @@ export function useSearch(options: SearchOptions) {
 		stop: run.stop,
 		rest: run.rest,
 		retry: run.retry,
-		/** Esc in the field: stops a running search; false when there was none to stop (SEARCH-002.5). */
+		/** Esc: stops a running search, else closes an open one; false when there was neither (SEARCH-002.5, SEARCH-003.11). */
 		escape() {
-			if (run.state.value !== 'running') {
+			if (run.state.value === 'running') {
+				run.stop()
+				return true
+			}
+			if (!open.value && text.value === '' && !fieldOpen.value) {
 				return false
 			}
-			run.stop()
+			clear()
 			return true
 		},
 		/** *Show all {n} folders* (SEARCH-003.1). */
 		showAllFolders: () => (allFolders.value = true),
 		/** The phone's magnifier: turns the first toolbar row into the field (SEARCH-001.2). */
-		openField: () => (fieldOpen.value = true),
+		openField() {
+			fieldOpen.value = true
+			focusAsked.value = true
+		},
+		/** The field took the focus `/` asked for. */
+		fieldFocused: () => (focusAsked.value = false),
 		clear,
 		/** Opens a found folder in Browse; the run goes on and the results wait behind the chip (SEARCH-003.9). */
 		openFolder: (path: string) => leave(path),

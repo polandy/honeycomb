@@ -4,13 +4,14 @@
 -->
 <script setup lang="ts">
 import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
+import type { GridPlace } from '../grid/photo-grid-props.ts'
 import type { PageView } from '../logic/browse-preset.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
 import type { Series } from '../logic/series.ts'
 
-import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
 import GridDoneBand from './GridDoneBand.vue'
@@ -59,15 +60,32 @@ const searchRunning = computed(() => search?.status.value.state === 'running')
 /** The *Photos (n)* count, from the first photo found or while the run is active (SEARCH-003.1). */
 const foundPhotos = computed(() => (search !== undefined && (searchRunning.value || search.pictures.value.length > 0) ? search.pictures.value.length : null))
 const grid = useTemplateRef<InstanceType<typeof PhotoGrid>>('grid')
-// Before the results grid unmounts, so the chip shows it where it was left (SEARCH-003.9).
+const searchField = useTemplateRef<InstanceType<typeof SearchField>>('searchField')
+const searchResults = useTemplateRef<InstanceType<typeof SearchResults>>('searchResults')
 /** Opens the loupe over the results at the photo. */
 const openResult = (index: number) => loupe.openResults(index, () => search?.pictures.value ?? [])
-watch(() => search?.away.value, (away) => {
-	if (away === true && search !== undefined && grid.value) {
-		search.place.value = grid.value.place()
+
+/** The grid's place when the search opened, given back when it closes (SEARCH-003.11). */
+let placeBefore: GridPlace = null
+watch(() => search?.open.value === true, (open) => {
+	if (open) {
+		placeBefore = grid.value?.place() ?? null
 	}
 }, { flush: 'pre' })
-const filterBar = useTemplateRef<InstanceType<typeof FilterBar>>('filterBar')
+// Before the results grid unmounts, so the chip shows it where it was left; a found folder opens at its own start (SEARCH-003.9).
+watch(() => search?.away.value, (away) => {
+	if (away === true && search !== undefined) {
+		search.place.value = grid.value?.place() ?? null
+		placeBefore = null
+	}
+}, { flush: 'pre' })
+watch(searching, (showing) => {
+	const kept = showing ? search?.place.value ?? null : placeBefore
+	if (!showing) {
+		placeBefore = null
+	}
+	fireAndLog(nextTick().then(() => grid.value?.restorePlace(kept)), 'Could not give the grid its place back')
+})
 
 const common = computed(() => cull.common(selected.value))
 const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))
@@ -136,7 +154,7 @@ function switchView(next: PageView) {
 	toast(viewSwitchedText(next), null)
 }
 
-defineExpose({ grid, filterBar })
+defineExpose({ grid })
 </script>
 
 <template>
@@ -185,13 +203,17 @@ defineExpose({ grid, filterBar })
 			</template>
 			<template v-if="search !== undefined" #search>
 				<SearchField
+					ref="searchField"
 					:text="search.text.value"
 					:fieldOpen="search.fieldOpen.value"
+					:focusAsked="search.focusAsked.value"
 					@update:text="search.setText"
 					@submit="search.submit"
 					@escape="search.escape"
 					@clear="search.clear"
-					@openField="search.openField" />
+					@openField="search.openField"
+					@focused="search.fieldFocused"
+					@down="searchResults?.focusFirst()" />
 			</template>
 		</GridToolbar>
 		<SearchStrip
@@ -207,7 +229,6 @@ defineExpose({ grid, filterBar })
 			@retry="search.retry" />
 		<FilterBar
 			v-if="filtersOpen && headerShown"
-			ref="filterBar"
 			:filters="filters"
 			:folders="folderPaths"
 			:folderSet="folderSet"
@@ -241,11 +262,11 @@ defineExpose({ grid, filterBar })
 			:decisionOf="cull.decisionOf"
 			:imageUrl="imageUrl"
 			:loads="loads"
-			:place="search.place.value"
 			@update:tileSize="cull.setTileSize"
 			@open="openResult">
 			<template #start>
 				<SearchResults
+					ref="searchResults"
 					:query="search.query.value"
 					:folders="search.folders.value"
 					:shown="search.shownFolders.value"
@@ -256,7 +277,8 @@ defineExpose({ grid, filterBar })
 					@open="search.openFolder"
 					@showAll="search.showAllFolders"
 					@searchLibrary="search.searchLibrary"
-					@clear="search.clear" />
+					@clear="search.clear"
+					@up="searchField?.focus()" />
 			</template>
 			<template v-if="!search.empty.value" #end>
 				<p class="grid-screen__search-tail search-tail">

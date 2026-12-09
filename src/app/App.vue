@@ -203,7 +203,7 @@ const { immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immic
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
 const IMMICH_HIDDEN_KEYS = immichHiddenKeys()
 const FOLDER_HIDDEN_KEYS = originalsProtected ? protectedHiddenKeys() : undefined
-const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, filterBar: () => gridScreen.value?.filterBar?.$el, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
+const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, search: browseTree.search, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 
 const resultKeys = () => searchHotkeys({ shown: () => browseTree.search.showing.value, overResults: () => loupe.value !== null && loupeOpening.overResults.value, loupe: () => loupeScreen.value?.loupe?.hotkeys, grid: () => grid.value, count: () => browseTree.search.pictures.value.length, openLoupe: (index) => loupeOpening.openResults(index, () => browseTree.search.pictures.value), shortcuts: toggleShortcuts })
 const pictureUrl = folderImageUrl(folderPictures)
@@ -270,13 +270,13 @@ useHotkeys(() => {
 		return { undo: immichCull.undo, redo: immichCull.redo, shortcuts: toggleShortcuts, ...immichScreen.value?.hotkeys() }
 	}
 	if (shortcutsOpen.value || folderSet.value === null || immichShown.value || home.shown.value) {
-		return { shortcuts: toggleShortcuts }
+		return { shortcuts: toggleShortcuts, ...(home.shown.value && !shortcutsOpen.value && !immichShown.value && { search: browseTree.searchFromFolders }) }
 	}
 	if (seriesCompare.open.value) {
 		return { undo, redo, shortcuts: toggleShortcuts, ...(seriesScreen.value?.hotkeys() ?? seriesCompare.hotkeys) }
 	}
 	const files = originalsProtected ? {} : { 'review-rejects': deleting.review, delete: () => deleteShown(), move: () => moving.openShown(selected.value, () => grid.value?.focusedIndex() ?? 0) }
-	return resultKeys() ?? { undo, redo, shortcuts: toggleShortcuts, ...files, 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames } : loupeScreen.value?.loupe?.hotkeys) }
+	return resultKeys() ?? { undo, redo, shortcuts: toggleShortcuts, ...files, 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames, search: browseTree.search.openField } : loupeScreen.value?.loupe?.hotkeys) }
 }, () => settings.value.viKeys)
 </script>
 

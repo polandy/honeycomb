@@ -55,7 +55,6 @@ const props = withDefaults(defineProps<PhotoGridProps>(), {
 	touch: () => window.matchMedia('(pointer: coarse)').matches,
 	schedule: browserSchedule,
 	frame: browserFrame,
-	place: null,
 })
 const emit = defineEmits<PhotoGridEmits>()
 
@@ -248,8 +247,6 @@ onBeforeUnmount(() => {
 	stopObservingStart?.()
 })
 
-/** The place given to take once, after the grid has its width and so its height. */
-let placeToTake = props.place
 /** The tile revealed before the grid had its width, revealed once it has it. */
 let revealToTake: number | null = null
 watch(width, (newWidth) => {
@@ -258,15 +255,6 @@ watch(width, (newWidth) => {
 		revealToTake = null
 		fireAndLog(reveal(index), 'reveal the photo')
 	}
-	const taken = placeToTake
-	if (newWidth === 0 || taken === null) {
-		return
-	}
-	placeToTake = null
-	focused.value = taken.focused
-	fireAndLog(nextTick().then(() => {
-		scroller.value!.scrollTop = scrollTop.value = taken.scrollTop
-	}), 'take the results grid place')
 })
 
 /** Scrolls the tile at `index` into view and focuses it, as after closing the loupe. */
@@ -294,11 +282,42 @@ async function keepPlace(change: () => void) {
 	}
 }
 
+/** Where the grid stands now, for a grid mounted again later (SEARCH-003.11). */
+function place(): GridPlace {
+	const at = focused.value < props.pictures.length ? focused.value : null
+	const anchor = placeAnchor(layout.value, scrollTop.value, height.value, at)
+	return anchor && { anchor: order.value[anchor.item]!, offset: anchor.offset, focused: order.value[at ?? anchor.item]! }
+}
+
+/** Puts the grid back at a place `place` took, once it has its size; a place without its photo here is left (SEARCH-003.11). */
+async function restorePlace(kept: GridPlace) {
+	if (kept === null) {
+		return
+	}
+	if (width.value === 0) {
+		await new Promise<void>((resolve) => {
+			const stop = watch(width, () => {
+				stop()
+				resolve()
+			})
+		})
+	}
+	const anchor = order.value.indexOf(kept.anchor)
+	if (anchor < 0) {
+		return
+	}
+	const at = order.value.indexOf(kept.focused)
+	focused.value = at < 0 ? anchor : at
+	scroller.value!.scrollTop = scrollTop.value = placedScrollTop(layout.value, anchor, kept.offset, height.value)
+	await nextTick()
+	scroller.value?.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+}
+
 defineExpose({
 	reveal,
 	keepPlace,
-	/** Where the grid is: its scroll position and the focused tile. */
-	place: (): GridPlace => ({ scrollTop: scrollTop.value, focused: focused.value }),
+	place,
+	restorePlace,
 	/** The index of the tile that has, or last had, the focus. */
 	focusedIndex: () => focused.value,
 	/** Moves the focus one step, as an arrow, Home or End key does. */
