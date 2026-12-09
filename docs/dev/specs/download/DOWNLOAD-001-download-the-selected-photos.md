@@ -42,14 +42,12 @@ the selection, without honeycomb ever changing an original.
 - **Limits.** One request holds at most 60,000 file ids (`Limits::ENTRIES`, a listing's most); no
   size limit, since nothing is held in memory or on disk.
 
-### The request and the check's answer
+- **The request and the check's answer.** Both endpoints take `pictures`, a list of pictures,
+  each a non-empty list of file ids, every id once (the download takes it as a JSON string, from
+  the form post). The check answers `{pictures, files, skipped, bytes}`: the pictures with a
+  readable file, the readable files, the files left out and the readable files' size.
 
-Both endpoints take `pictures`, a list of pictures, each a non-empty list of file ids, every id
-once (the download takes it as a JSON string, from the form post). The check answers
-`{pictures, files, skipped, bytes}`: the pictures with a readable file, the readable files, the
-files left out and the readable files' size.
-
-### Words
+**Words:**
 
 | State | Text |
 |---|---|
