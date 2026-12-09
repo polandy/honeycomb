@@ -56,4 +56,17 @@ describe('PhotoGrid start slot and place', () => {
 		expect(wrapper.findAll('[role="gridcell"]').find((cell) => cell.attributes('tabindex') === '0')!.attributes('aria-label')).toMatch(/^IMG_13,/)
 		expect(wrapper.vm.place()).toEqual({ scrollTop: 330, focused: 13 })
 	})
+
+	// spec: SEARCH-003.1
+	it('sticks no folder header while the start slot is in view, only once it has scrolled away', async () => {
+		const { wrapper, resize } = mountWithStart({ pictures: picturesIn({ '/P/A': 20, '/P/B': 20 }), groupByFolder: true })
+		await resize(432, 600)
+		expect(wrapper.find('.photo-grid__sticky').exists()).toBe(false)
+
+		const scroller = wrapper.find('[role="grid"]')
+		scroller.element.scrollTop = START_HEIGHT + 50
+		await scroller.trigger('scroll')
+
+		expect(wrapper.find('.photo-grid__sticky').text()).toBe('/P/A')
+	})
 })
