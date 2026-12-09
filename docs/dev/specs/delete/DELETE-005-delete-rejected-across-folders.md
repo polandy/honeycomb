@@ -289,8 +289,8 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **When** the run ends
 - **Then** the strip turns amber with `Moved X of N · 3 failed` and comes back if it was hidden,
   the folder's row names the cause (`3 photos: File is locked (another process is writing to it).
-  Nothing of them moved.`), the panel says they stay rejected in their folder, and *Try again* sends only those 3
-  photos, whose files are listed afresh
+  Nothing of them moved.`), the panel says they stay rejected in their folder, and *Try again*
+  sends only those 3 photos, whose files are listed afresh
 
 ### DELETE-005.30 – One request in flight, the first with one picture
 
