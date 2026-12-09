@@ -23,7 +23,7 @@ export const PROGRESS_MIN_ITEMS = 20
 export const PROGRESS_MIN_REQUESTS = 2
 
 /** The status region announces a run each time it passes this share of its total. */
-const ANNOUNCE_STEP_PERCENT = 25
+export const ANNOUNCE_STEP_PERCENT = 25
 
 /** The level of feedback an action gets (APP-005.1). */
 export type FeedbackLevel = 'instant' | 'busy' | 'progress' | 'job' | 'ambient'

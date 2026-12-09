@@ -28,6 +28,7 @@ function mountPane(rows = [row({ fileId: 1, path: '/Photos/2026/A', photos: 120 
 			return true
 		},
 		announce: () => {},
+		scanning: () => false,
 		showFolders: () => {},
 		ready: () => true,
 		toast: () => {},

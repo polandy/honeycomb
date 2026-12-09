@@ -1,12 +1,20 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { SearchPage, SearchPageRequest } from '../api/search.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { Schedule } from '../logic/long-press.ts'
+import type { SearchTarget } from './search-run.ts'
 
-import { computed, ref } from 'vue'
-import { findLevel } from '../logic/folder-hierarchy.ts'
+import { computed, ref, watch } from 'vue'
+import { searchPage } from '../api/search.ts'
+import { findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
+import { rootOf } from '../logic/search-order.ts'
 import { FOLDER_ROWS, folderMatches, SEARCH_DEBOUNCE_MS, SEARCH_MIN_CHARS, searchWords } from '../logic/search-query.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
+import { ANNOUNCE_STEP_PERCENT, announcedStep } from '../shared/feedback.ts'
+import { t } from '../shared/l10n.ts'
+import { useSearchRun } from './search-run.ts'
+import { quarterText, searchStatus } from './search-text.ts'
 
 /** Where a search looks: the whole library or the folder selected in the tree (SEARCH-001.3). */
 export type SearchScope = 'library' | 'folder'
@@ -18,12 +26,28 @@ export interface SearchOptions {
 	selected(): string | null
 	/** Opens a found folder in Browse. */
 	openFolder(path: string): void
+	/** The library roots in their order. */
+	roots(): readonly string[]
+	/** True while a library root is still being scanned, so the total is not final (SEARCH-002.2). */
+	scanning(): boolean
+	/** Announces in the page's polite status region. */
+	announce(text: string): void
 	schedule?: Schedule
+	now?: () => number
+	fetchPage?: (request: SearchPageRequest, signal: AbortSignal) => Promise<SearchPage>
 }
+
+/** The step of the quarter announcements that is the end, announced by the end's line instead. */
+const LAST_STEP = 100 / ANNOUNCE_STEP_PERCENT
 
 /** The search of the Browse view: the field's text, the scope, and the folders found in the browser (SEARCH-001). */
 export function useSearch(options: SearchOptions) {
 	const schedule = options.schedule ?? browserSchedule
+	const run = useSearchRun({
+		fetchPage: options.fetchPage ?? ((request, signal) => searchPage(request, signal)),
+		now: options.now ?? (() => performance.now()),
+		roots: options.roots,
+	})
 	const text = ref('')
 	const scope = ref<SearchScope>('library')
 	/** The text the shown results are for, empty while the search is closed. */
@@ -34,7 +58,7 @@ export function useSearch(options: SearchOptions) {
 
 	const open = computed(() => query.value !== '')
 	const short = computed(() => text.value.trim().length < SEARCH_MIN_CHARS)
-	const stale = computed(() => open.value && text.value.trim() !== query.value)
+	const stale = computed(() => open.value && (text.value.trim() !== query.value || run.waiting.value))
 	const folderScope = computed(() => options.selected() !== null)
 	/** The folder *This folder* searches. */
 	const scopeNode = computed(() => {
@@ -53,6 +77,67 @@ export function useSearch(options: SearchOptions) {
 		return scopeNode.value === null ? [] : folderMatches(options.tree(), scopeNode.value, words)
 	})
 	const shownFolders = computed(() => (allFolders.value ? folders.value : folders.value.slice(0, FOLDER_ROWS)))
+	/** The photos the scope holds, what the run counts against. */
+	const total = computed(() => {
+		if (scope.value === 'folder') {
+			return scopeNode.value === null ? 0 : scopeSums(scopeNode.value, true).photos
+		}
+		return options.tree().reduce((sum, node) => sum + scopeSums(node, true).photos, 0)
+	})
+	const status = computed(() => ({
+		state: run.state.value,
+		...searchStatus({
+			state: run.state.value,
+			query: query.value,
+			scanned: run.scanned.value,
+			total: total.value,
+			approximate: options.scanning(),
+			photos: run.matches.value.length,
+			folders: folders.value.length,
+			elapsedMs: run.elapsedMs.value,
+			folder: run.folder.value,
+			unreadable: run.unreadable.value,
+		}),
+	}))
+	const empty = computed(() => run.state.value === 'done' && run.matches.value.length === 0 && folders.value.length === 0)
+	/** The quarter last announced for this query, so Stop and *Search the rest* do not repeat one. */
+	let announcedQuarter = 0
+
+	watch(run.serial, () => options.announce(t('honeycomb', 'Searching')), { flush: 'sync' })
+	watch(run.state, (state) => {
+		if (state !== 'idle' && state !== 'running') {
+			options.announce(status.value.first)
+		}
+	}, { flush: 'sync' })
+	// After the page's photos are counted in, and not at the end, whose line says it.
+	watch(() => announcedStep(run.scanned.value, total.value), (step) => {
+		if (run.state.value === 'running' && step > announcedQuarter && step < LAST_STEP) {
+			announcedQuarter = step
+			options.announce(quarterText(step * ANNOUNCE_STEP_PERCENT, run.matches.value.length, folders.value.length))
+		}
+	})
+
+	/** Where the run looks: every root, or the selected folder in its root (SEARCH-001.3). */
+	function target(): SearchTarget {
+		const selected = options.selected()
+		if (scope.value === 'library' || selected === null) {
+			return { root: null, path: null }
+		}
+		const root = rootOf(options.roots(), selected)
+		return { root, path: selected === root ? null : selected }
+	}
+
+	/** Runs the query in the scope, aborting the run in flight (SEARCH-002.10). */
+	function runQuery() {
+		announcedQuarter = 0
+		run.start(query.value, target())
+	}
+
+	/** Aborts the run and forgets its results. */
+	function closeRun() {
+		run.cancel()
+		run.matches.value = []
+	}
 
 	/** Drops the start still waiting for the quiet after a keystroke. */
 	function dropStart() {
@@ -63,10 +148,13 @@ export function useSearch(options: SearchOptions) {
 	/** Starts the search for the field's text, if it is long enough. */
 	function start() {
 		dropStart()
-		if (!short.value) {
-			query.value = text.value.trim()
-			allFolders.value = false
+		if (short.value) {
+			run.cancel()
+			return
 		}
+		query.value = text.value.trim()
+		allFolders.value = false
+		runQuery()
 	}
 
 	/** Closes the search and empties the field. */
@@ -75,6 +163,16 @@ export function useSearch(options: SearchOptions) {
 		text.value = ''
 		query.value = ''
 		fieldOpen.value = false
+		closeRun()
+	}
+
+	/** Searches the query in `next` again while the search is open (SEARCH-001.4). */
+	function setScope(next: SearchScope) {
+		scope.value = next
+		allFolders.value = false
+		if (open.value) {
+			runQuery()
+		}
 	}
 
 	return {
@@ -89,22 +187,41 @@ export function useSearch(options: SearchOptions) {
 		folderScope,
 		folderName,
 		fieldOpen,
+		/** The strip's state and lines (SEARCH-002). */
+		status,
+		/** The photos found, in walk order. */
+		photos: run.matches,
+		unreadable: run.unreadable,
+		/** The run ended with nothing found (SEARCH-002.4). */
+		empty,
 		/** Takes a keystroke: closes on an empty field, else starts 250 ms after the last one (SEARCH-001.6, .11). */
 		setText(value: string) {
 			text.value = value
 			dropStart()
 			if (value.trim() === '') {
 				query.value = ''
-			} else if (!short.value) {
+				closeRun()
+			} else if (short.value) {
+				run.cancel()
+			} else {
 				cancelStart = schedule(start, SEARCH_DEBOUNCE_MS)
 			}
 		},
 		/** Enter: starts at once (SEARCH-001.11). */
 		submit: start,
-		/** Searches again in `next` (SEARCH-001.4). */
-		setScope(next: SearchScope) {
-			scope.value = next
-			allFolders.value = false
+		setScope,
+		/** *Search the whole library* from the empty state (SEARCH-002.4). */
+		searchLibrary: () => setScope('library'),
+		stop: run.stop,
+		rest: run.rest,
+		retry: run.retry,
+		/** Esc in the field: stops a running search; false when there was none to stop (SEARCH-002.5). */
+		escape() {
+			if (run.state.value !== 'running') {
+				return false
+			}
+			run.stop()
+			return true
 		},
 		/** *Show all {n} folders* (SEARCH-003.1). */
 		showAllFolders: () => (allFolders.value = true),

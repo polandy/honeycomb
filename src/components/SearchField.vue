@@ -16,6 +16,8 @@ const props = defineProps<{
 const emit = defineEmits<{
 	'update:text': [text: string]
 	submit: []
+	/** Esc: stops a running search, else closes it (SEARCH-002.5). */
+	escape: []
 	clear: []
 	openField: []
 }>()
@@ -53,7 +55,8 @@ watch(() => props.fieldOpen, async (open) => {
 				:placeholder="t('honeycomb', 'Search folders and photos')"
 				:aria-label="t('honeycomb', 'Search folders and photos')"
 				@input="emit('update:text', ($event.target as HTMLInputElement).value)"
-				@keydown.enter="emit('submit')">
+				@keydown.enter="emit('submit')"
+				@keydown.esc.prevent="emit('escape')">
 			<button
 				v-if="props.text !== ''"
 				type="button"
