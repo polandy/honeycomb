@@ -1,7 +1,9 @@
+import type { BarState } from '../../../src/logic/bar-visibility.ts'
+
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { BAR_TRAVEL_PX, barVisibility, INITIAL_BAR, type BarState } from '../../../src/logic/bar-visibility.ts'
+import { BAR_TRAVEL_PX, barVisibility, INITIAL_BAR } from '../../../src/logic/bar-visibility.ts'
 
 const BAR = 80
 const MAX = 2000

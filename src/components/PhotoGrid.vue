@@ -205,10 +205,11 @@ function rowPictures(first: number, count: number) {
 
 /** Follows the scroll position for the rendered rows; the grid's own scrolls already set it. */
 function onScroll(event: Event) {
-	const top = (event.target as HTMLElement).scrollTop
+	const element = event.target as HTMLElement
+	const top = element.scrollTop
 	if (top !== scrollTop.value) {
 		scrollTop.value = top
-		emit('scroll')
+		emit('scroll', top, element.scrollHeight - element.clientHeight)
 	}
 }
 
