@@ -4,10 +4,11 @@
 import type { SearchPage } from '../../../src/api/search.ts'
 
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import GridScreen from '../../../src/components/GridScreen.vue'
 import GridToolbar from '../../../src/components/GridToolbar.vue'
+import PhotoGrid from '../../../src/components/PhotoGrid.vue'
 import SelectionBar from '../../../src/components/SelectionBar.vue'
 import { buildHierarchy } from '../../../src/logic/folder-hierarchy.ts'
 import { useSearch } from '../../../src/search/search-flow.ts'
@@ -102,5 +103,19 @@ describe('GridScreen with a search', () => {
 		await flushPromises()
 
 		expect(grid.restored).toEqual([null, null, RESULTS, null])
+	})
+
+	// spec: APP-006.6
+	it('keeps the top bar shown while the search field is open', async () => {
+		vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+		const { search, wrapper } = await mountWithSearch()
+		search.openField()
+		await flushPromises()
+
+		wrapper.findComponent(PhotoGrid).vm.$emit('scroll', 200, 2000)
+		wrapper.findComponent(PhotoGrid).vm.$emit('scroll', 300, 2000)
+		await flushPromises()
+
+		expect(wrapper.find('.grid-screen__bar--hidden').exists()).toBe(false)
 	})
 })

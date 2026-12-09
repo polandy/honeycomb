@@ -34,6 +34,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   *Preview failed to load*, a tap loads it again; GRID-001.23): not part of the journey, as the
   stand-in photos always render, covered by `tests/e2e/failed-preview.spec.ts`
 - Decision filters and the "photos decided" counter
+- On a narrow window (below 1024 px) the top bar folds away while scrolling down and returns on
+  scrolling up (APP-006, `tests/e2e/top-bar-scroll.spec.ts`); at desktop width it stays.
 - Search in Browse (field, scope, status strip with Stop, *Search the rest*, *Try again*; photo
   results in the grid, the loupe over the results, *Show in folder* and the *← Results* chip;
   SEARCH-001, SEARCH-002, SEARCH-003): not part of the journey, covered by
