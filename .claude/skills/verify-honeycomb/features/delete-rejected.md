@@ -28,7 +28,8 @@ panel (spec DELETE-005).
 - The background run: the job strip (a floating card on a desktop, a full-width bar on a phone),
   its panel with per-folder progress, the end text, *Restore* and *Close*
 - Stop, Hide, a partial failure with *Try again*, Restore, the queued and moving tile marks in the
-  grid, a listing that times out and the phone layout: not part of the journey, covered by
+  grid, a listing that times out, the phone layout and a reload mid-run (*Delete paused* with
+  *Resume* and *Cancel delete*): not part of the journey, covered by
   `tests/e2e/delete-rejected.spec.ts`
 
 ## How to get to it (user POV)

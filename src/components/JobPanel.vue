@@ -40,6 +40,10 @@ function actionLabel(action: Exclude<DeleteJobAction, 'retry'>): string {
 			return props.job.restoreLabel.value
 		case 'close':
 			return t('honeycomb', 'Close')
+		case 'resume':
+			return t('honeycomb', 'Resume')
+		case 'cancel':
+			return t('honeycomb', 'Cancel delete')
 	}
 }
 
@@ -55,13 +59,20 @@ function act(action: Exclude<DeleteJobAction, 'retry'>) {
 		case 'restore':
 			fireAndLog(props.job.restore(), 'Could not restore the rejected photos')
 			return
+		case 'resume':
+			fireAndLog(props.job.resume(), 'Could not resume the delete')
+			return
 		case 'close':
+		case 'cancel':
 			props.job.close()
 	}
 }
 
-/** The last action leads: *Close* or *Hide* is the primary. */
-const primary = (index: number) => index === props.job.actions.value.length - 1 && props.job.actions.value[index] !== 'hide'
+/** *Resume* leads, else the last action unless it is *Hide* or *Cancel delete*. */
+function primary(index: number) {
+	const action = props.job.actions.value[index]
+	return action === 'resume' || (index === props.job.actions.value.length - 1 && action !== 'hide' && action !== 'cancel')
+}
 </script>
 
 <template>
@@ -132,6 +143,9 @@ const primary = (index: number) => index === props.job.actions.value.length - 1 
 			</div>
 			<p v-if="props.job.phase.value !== 'partial' && panel.note !== ''" class="job-panel__note">
 				{{ panel.note }}
+			</p>
+			<p v-if="panel.stayed !== ''" class="job-panel__note job-panel__stayed">
+				{{ panel.stayed }}
 			</p>
 		</div>
 		<footer v-if="props.job.actions.value.length > 0" class="job-panel__footer">

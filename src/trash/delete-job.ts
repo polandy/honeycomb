@@ -6,16 +6,21 @@ import type { DeleteRun, DeleteRunHooks, DeleteRunOutcome } from '../logic/delet
 import type { DeleteQueue, QueuedPicture, QueueProgress } from '../logic/delete-queue.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
+import type { TabLock } from '../shared/tab-lock.ts'
+import type { DeleteJobAction, FolderState } from './delete-job-phase.ts'
 import type { DeletePhase, StripFacts } from './delete-job-text.ts'
+import type { DeleteQueueStore } from './delete-queue-store.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { createDeleteRun } from '../logic/delete-queue-run.ts'
-import { createQueue, failedPictures, nextChunk, PICTURE_STATE, QUEUE_END, queueProgress, remainingMs } from '../logic/delete-queue.ts'
+import { appendPictures, createQueue, failedPictures, nextChunk, PICTURE_STATE, QUEUE_END, queueProgress, remainingMs } from '../logic/delete-queue.ts'
 import { restoredCount } from '../logic/library-rejects.ts'
 import { CHUNK_LIMITS, sendInChunks } from '../logic/request-chunks.ts'
 import { isUnkeptFailure } from '../logic/trash-report.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
-import { countText, endAnnouncement, folderCause, folderName, movedSizeText, panelTitle, partialNote, progressAnnouncement, relistFailedText, restoredAnnouncement, restoreFailedText, restoreLabelText, runningNote, startAnnouncement, stripLines, timeLeftText } from './delete-job-text.ts'
+import { folderState, jobStatus, phaseActions, phaseTone } from './delete-job-phase.ts'
+import { countText, endAnnouncement, folderCause, folderName, movedSizeText, panelTitle, partialNote, pausedNote, progressAnnouncement, relistFailedText, restoredAnnouncement, restoreFailedText, restoreLabelText, runningNote, startAnnouncement, stayedNote, stripLines, timeLeftText } from './delete-job-text.ts'
 import { restoreReason } from './rejects-text.ts'
 import { unkeptReason } from './trash-text.ts'
 
@@ -39,10 +44,14 @@ export interface DeleteJobHooks {
 	/** The file ids of the pictures an answer moved. */
 	readonly answered: (fileIds: ReadonlySet<number>) => void
 	readonly ended: () => void
+	/** Where the unanswered pictures are kept for a resume after a reload (DELETE-005.34). */
+	readonly store: DeleteQueueStore
+	/** The lock a tab holds while it runs or offers the stored queue (DELETE-005.37). */
+	readonly lock: TabLock
+	readonly originalsProtected: () => boolean
 }
 
-/** The strip's buttons and the panel's footer actions. */
-export type DeleteJobAction = 'stop' | 'hide' | 'restore' | 'retry' | 'close'
+export type { DeleteJobAction } from './delete-job-phase.ts'
 
 /** One folder row of the panel. */
 export interface FolderRow {
@@ -51,7 +60,7 @@ export interface FolderRow {
 	readonly done: number
 	readonly failed: number
 	readonly total: number
-	readonly state: 'queued' | 'current' | 'done' | 'partial' | 'failed'
+	readonly state: FolderState
 	readonly cause: string
 }
 
@@ -62,6 +71,8 @@ export interface DeletePanel {
 	readonly moved: string
 	readonly timeLeft: string
 	readonly note: string
+	/** How many photos stayed in place because they changed meanwhile (DELETE-005.13), or empty. */
+	readonly stayed: string
 	readonly folders: readonly FolderRow[]
 	readonly problems: readonly string[]
 }
@@ -81,7 +92,10 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	let names = new Map<number, string>()
 	let quarter = 0
 	let moved = new Set<number>()
+	let held: Promise<() => void> | null = null
 	const queue = shallowRef<DeleteQueue | null>(null)
+	const paused = ref(false)
+	const storable = ref(true)
 	const outcome = shallowRef<DeleteRunOutcome | null>(null)
 	const waiting = ref(false)
 	const unkept = shallowRef<{ files: UnkeptName[], resolve: (yes: boolean) => void } | null>(null)
@@ -95,6 +109,9 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	const phase = computed<DeletePhase | null>(() => {
 		if (queue.value === null) {
 			return null
+		}
+		if (paused.value) {
+			return 'paused'
 		}
 		if (restoring.value !== null) {
 			return 'restoring'
@@ -123,47 +140,20 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		protectedEnd: outcome.value !== null && outcome.value.end === QUEUE_END.failed && hooks.protectedError(outcome.value.error),
 		restoreDone: restoring.value?.done ?? 0,
 		restored: restored.value ?? 0,
+		originalsProtected: hooks.originalsProtected(),
 	}))
 	const lines = computed<[string, string]>(() => (phase.value === null ? ['', ''] : stripLines(phase.value, progress.value, facts.value)))
-	const tone = computed(() => {
-		switch (phase.value) {
-			case 'done':
-			case 'restored':
-				return 'ok'
-			case 'partial':
-				return 'warn'
-			case 'failed':
-				return 'error'
-			default:
-				return 'neutral'
-		}
-	})
-	const actions = computed<DeleteJobAction[]>(() => {
-		switch (phase.value) {
-			case 'checking':
-			case 'running':
-			case 'waiting':
-			case 'asking':
-				return ['stop', 'hide']
-			case 'done':
-			case 'stopped':
-				return progress.value.moved > 0 ? ['restore', 'close'] : ['close']
-			case 'partial':
-				return ['restore', 'retry', 'close']
-			case 'failed':
-			case 'restored':
-				return ['close']
-			default:
-				return []
-		}
-	})
+	const tone = computed(() => phaseTone(phase.value))
+	const actions = computed<DeleteJobAction[]>(() => phaseActions(phase.value, progress.value.moved, hooks.originalsProtected()))
+	const inFlight = computed(() => queue.value?.entries.some(({ state }) => state === PICTURE_STATE.sent) ?? false)
 	const restoreLabel = computed(() => restoreLabelText(progress.value.moved))
 	const panel = computed<DeletePanel>(() => ({
 		title: panelTitle(phase.value ?? 'checking'),
 		count: countText(progress.value.done, progress.value.total),
 		moved: movedSizeText(progress.value.files, progress.value.bytes),
 		timeLeft: outcome.value === null ? timeLeft.value : '',
-		note: phase.value === 'partial' ? partialNote(progress.value.failed) : outcome.value === null ? runningNote() : '',
+		note: panelNote(phase.value),
+		stayed: outcome.value === null ? '' : stayedNote(progress.value.skipped),
 		folders: progress.value.folders.map((folder) => ({
 			name: folderName(folder.folder),
 			count: `${folder.done} of ${folder.total}`,
@@ -177,9 +167,21 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	}))
 	const asking = computed(() => unkept.value?.files ?? null)
 
+	/** The panel's note: the partial callout, the paused offer, or how a reload treats the run. */
+	function panelNote(now: DeletePhase | null): string {
+		if (now === 'partial') {
+			return partialNote(progress.value.failed)
+		}
+		if (now === 'paused') {
+			return pausedNote(hooks.originalsProtected())
+		}
+		return outcome.value === null ? runningNote(storable.value) : ''
+	}
+
 	/** Keeps the queue's next state, tells which pictures moved and announces each quarter. */
 	function changed(next: DeleteQueue) {
 		queue.value = next
+		storable.value = hooks.store.save(next)
 		const fresh = next.entries.filter(({ picture, state }) => state === PICTURE_STATE.moved && !moved.has(picture.id))
 		if (fresh.length > 0) {
 			fresh.forEach(({ picture }) => moved.add(picture.id))
@@ -214,6 +216,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			if (run !== current) {
 				return
 			}
+			hooks.store.remove()
 			outcome.value = result
 			if (result.end === QUEUE_END.partial || result.end === QUEUE_END.failed) {
 				hidden.value = false
@@ -231,24 +234,58 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		restored.value = null
 		problems.value = []
 		if (run === null) {
+			// A delete confirmed while one is paused takes the paused pictures along, under the lock the offer holds.
+			held ??= hooks.lock()
+			const next = paused.value ? appendPictures(queue.value!, pictures) : createQueue(`trash-${hooks.now()}`, pictures)
+			paused.value = false
 			hidden.value = false
 			expanded.value = false
-			run = createDeleteRun(createQueue(`trash-${hooks.now()}`, pictures), {
-				send: hooks.send,
-				wait: hooks.wait,
-				now: hooks.now,
-				changed,
-				waiting: (seconds) => {
-					waiting.value = seconds !== null
-				},
-				...(hooks.permanentDelete() ? { confirmPermanent } : {}),
-				ends: hooks.protectedError,
-			})
-			queue.value = run.queue()
+			begin(next)
 		} else {
 			run.append(pictures)
 		}
 		hooks.announce(startAnnouncement(progress.value.total - progress.value.done))
+		return drive()
+	}
+
+	/** A new run over the queue, shown and stored. */
+	function begin(start: DeleteQueue) {
+		run = createDeleteRun(start, {
+			send: hooks.send,
+			wait: hooks.wait,
+			now: hooks.now,
+			changed,
+			waiting: (seconds) => {
+				waiting.value = seconds !== null
+			},
+			...(hooks.permanentDelete() ? { confirmPermanent } : {}),
+			ends: hooks.protectedError,
+		})
+		changed(run.queue())
+	}
+
+	/** Offers the queue a reload left, once no other tab holds the lock; the lock stays with the offer (DELETE-005.35, .37). */
+	async function offerStored(): Promise<void> {
+		const release = await hooks.lock()
+		const stored = queue.value === null ? hooks.store.load() : null
+		if (stored === null) {
+			release()
+			return
+		}
+		held = Promise.resolve(release)
+		queue.value = stored
+		paused.value = true
+		hidden.value = false
+	}
+
+	/** *Resume*: runs the offered queue with its stored ETags; refused while the originals are protected (DELETE-005.33, .35). */
+	function resume(): Promise<void> {
+		if (!paused.value || hooks.originalsProtected()) {
+			return Promise.resolve()
+		}
+		paused.value = false
+		begin(queue.value!)
+		hooks.announce(startAnnouncement(progress.value.total))
 		return drive()
 	}
 
@@ -292,11 +329,19 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		hooks.ended()
 	}
 
-	/** *Close*: the ended run leaves the strip and Background jobs. */
+	/** *Close*, or *Cancel delete* of a paused one, which forgets the stored queue: the run leaves the strip and Background jobs (DELETE-005.36). */
 	function close(): void {
 		if (driving !== null) {
 			return
 		}
+		if (paused.value) {
+			hooks.store.remove()
+			paused.value = false
+		}
+		if (held !== null) {
+			fireAndLog(held.then((release) => release()), 'Could not release the delete lock')
+		}
+		held = null
 		run = null
 		queue.value = null
 		outcome.value = null
@@ -340,7 +385,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 	const job: Job = {
 		kind: 'trash',
 		row,
-		stop: () => run?.stop(),
+		stop: () => (paused.value ? close() : run?.stop()),
 		open: () => {
 			hidden.value = false
 			expanded.value = true
@@ -359,8 +404,11 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		hidden,
 		expanded,
 		progress,
+		inFlight,
 		job,
 		start,
+		offerStored,
+		resume,
 		stop: job.stop,
 		open: job.open!,
 		hide: () => {
@@ -381,31 +429,3 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 
 /** The background job of the app's delete runs. */
 export type DeleteJob = ReturnType<typeof useDeleteJob>
-
-/** A folder row's state: failed or partial with failures, done when all answered, current while its photos are sent. */
-function folderState(done: number, failed: number, total: number, current: boolean): FolderRow['state'] {
-	if (failed > 0 && done === total) {
-		return failed === total ? 'failed' : 'partial'
-	}
-	if (done === total) {
-		return 'done'
-	}
-	return current ? 'current' : 'queued'
-}
-
-/** The job status Background jobs shows for a phase. */
-function jobStatus(phase: DeletePhase): JobRow['status'] {
-	switch (phase) {
-		case 'done':
-		case 'restored':
-			return 'done'
-		case 'partial':
-		case 'stopped':
-		case 'failed':
-			return phase
-		case 'stopping':
-			return 'stopping'
-		default:
-			return 'running'
-	}
-}

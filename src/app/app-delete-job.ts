@@ -6,13 +6,17 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
+import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { Job, Jobs } from '../shared/jobs.ts'
 
 import { isOriginalsProtected } from '../api/core.ts'
+import { storedQueueKey } from '../logic/delete-queue-storage.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { asRateLimited } from '../logic/retry-after.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { tabLock } from '../shared/tab-lock.ts'
 import { useDeleteJob } from '../trash/delete-job.ts'
+import { deleteQueueStore } from '../trash/delete-queue-store.ts'
 
 const REJECTED = 'rejected'
 
@@ -29,6 +33,10 @@ export interface AppDeleteJobContext {
 	readonly wait: (seconds: number) => Promise<void>
 	readonly permanentDelete: () => boolean
 	readonly announce: (text: string) => void
+	/** Where the run's queue is kept for a resume, per user (DELETE-005.34). */
+	readonly storage: BrowserStorage
+	readonly user: string | null
+	readonly originalsProtected: boolean
 }
 
 /** The app parts the background delete reaches, set up after it, as they need it. */
@@ -87,7 +95,11 @@ export function useAppDeleteJob(context: AppDeleteJobContext, jobs: Pick<Jobs, '
 			refresh()
 		},
 		ended: refresh,
+		store: deleteQueueStore(context.storage, context.user),
+		lock: tabLock(storedQueueKey(context.user ?? '')),
+		originalsProtected: () => context.originalsProtected,
 	})
+	fireAndLog(queue.offerStored(), 'Could not offer the paused delete')
 
 	let grid: Job | null = null
 	/** The queue's job while it has a run, else the grid's. */

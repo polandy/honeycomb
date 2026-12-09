@@ -29,7 +29,7 @@ function setup(stored: Record<string, string> = {}) {
 	const refresh = vi.fn(() => Promise.resolve())
 	const showRun = vi.fn()
 	const jobs = useJobs()
-	const deleteJob = useAppDeleteJob({ api: { trash, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {}, storage: () => storage, user: 'alice', originalsProtected: false, locks: undefined }, jobs)
+	const deleteJob = useAppDeleteJob({ api: { trash, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {}, storage: () => storage, user: 'alice', originalsProtected: false }, jobs)
 	deleteJob.connect({ relist: () => Promise.resolve([]), removeFiles, refresh, showRun })
 	return { trash, removeFiles, refresh, showRun, jobs, deleteJob, items }
 }
@@ -91,7 +91,7 @@ describe('useAppDeleteJob', () => {
 
 	it('fails loud when used before the app connects its parts', () => {
 		const jobs = useJobs()
-		const deleteJob = useAppDeleteJob({ api: { trash: () => Promise.resolve([]), restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {} }, jobs)
+		const deleteJob = useAppDeleteJob({ api: { trash: () => Promise.resolve([]), restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {}, storage: () => ({ getItem: () => null, setItem: () => {}, removeItem: () => {} }), user: 'alice', originalsProtected: false }, jobs)
 		deleteJob.gridJobs.register(gridJob())
 		expect(() => jobs.open('trash')).toThrow('The background delete is not connected')
 	})
