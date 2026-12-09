@@ -179,8 +179,26 @@ only in an XMP sidecar are not part of it, and the scope step says so. Immich is
 - **When** the review opens
 - **Then** every tile loads the grid's small preview tier of its own picture
 
+### DELETE-005.21 – The listing reads only the folders with a rejected file
+
+- **Given** a library of 1,000 folders where 10 hold a rejected picture, opened on a phone
+  (390x844) or a desktop
+- **When** *Delete rejected…* lists the whole library
+- **Then** the server finds the folders holding a rejected file in one query and reads the files of
+  those folders only, so the listing scales with the folders with rejects, not with the library
+  (100,000 files: 0.84 s before, 0.11 s after, SQLite), and the review shows the rejects of every
+  folder
+
+### DELETE-005.22 – A listing that runs out of time says so and offers Try again
+
+- **Given** the rejects listing does not answer within 30 s
+- **When** the dialog waits for it
+- **Then** it shows `Could not list the rejected photos.` with *Try again*, which lists again
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
 - 2026-12-08: the result says *Close*, not *Done*: the glossary keeps *Done* for leaving a mode.
 - 2026-12-08: DELETE-005.20: the review tiles ask for a preview tier the image endpoint serves.
+- 2026-12-08: the listing reads only folders with a rejected file (DELETE-005.21), and its timeout
+  is a criterion (DELETE-005.22); found in the 0.8.0 release acceptance on a phone.

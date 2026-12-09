@@ -26,6 +26,7 @@ Add items with `/todo`.
 ## Later
 
 - [ ] Once PR #707 is merged, state the owner-confirmed delete-rejected decisions as spec text in DELETE-005 and ADR 0091: the restore goes through Nextcloud's `ITrashManager`; *shared* means folders the user shares out to others; under `protect_originals` the listing and the restore both answer 403 (link ADR 0079, 0090, 0091); the result says *Close*, not *Done* (ADR 0091 still says *Done*) (2026-12-08)
+- [ ] Rejects listing, share check (DELETE-005.5, ADR 0090): with a reject in each of 1,000 folders the listing takes 2.9 s (SQLite), 65 % of it one `IShareManager::getSharesInFolder` per folder; find the user's shares once per call (Nextcloud 35 refuses the non-shallow variant), or page the listing with progress if a culled library still passes 30 s (2026-12-08)
 - [ ] Series analysis in the cull (SERIES-004 out of scope): analyse one series on demand from the cull and let the run go on inside the cull page, instead of a second tab on the similarity page (2026-12-06)
 - [ ] Protect the originals (ADR 0079, APP-001.29): render `protectOriginals` on the app element and hide or disable Delete, Move and an Immich trash while the switch is on, instead of answering `protected` after the click (2026-12-05)
 - [ ] Review rejects: a tile for a picture rejected with its series shows the reason *Series* (mockup `ui-polish.html` section 2); the review holds no series data yet, so the pairs need it first (DELETE-002.30, PR #552)

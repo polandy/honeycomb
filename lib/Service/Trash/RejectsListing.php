@@ -74,6 +74,8 @@ final class RejectsListing {
 				$paths[$libraryFolder->fileId] = $path;
 			}
 		}
+		// Only folders with a rejected file are read, so the walk scales with the rejects, not the library.
+		$paths = $paths === [] ? [] : array_intersect_key($paths, array_flip($this->library->rejectedFolders(array_keys($paths))));
 		asort($paths, SORT_STRING);
 		$done = $paths === [] ? [] : $this->done->find(array_keys($paths));
 		$userFolder = $this->folders->userFolder($user);
