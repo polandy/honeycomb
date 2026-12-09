@@ -332,11 +332,11 @@ describe('useBrowseTree folder stepping', () => {
 
 		tree.select('/Photos/2026/A')
 		await nextTick()
-		expect(tree.end.value).toEqual({ folder: 'A', next: 'B' })
+		expect(tree.end.value).toEqual({ folder: 'A', previous: null, next: 'B' })
 
 		tree.select('/Photos/2026/B')
 		await nextTick()
-		expect(tree.end.value).toEqual({ folder: 'B', next: null })
+		expect(tree.end.value).toEqual({ folder: 'B', previous: 'A', next: null })
 	})
 
 	// spec: BROWSE-003.5

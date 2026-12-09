@@ -9,7 +9,7 @@ import { indices, mountLoupe, PICTURES } from './mount-loupe.ts'
 
 enableAutoUnmount(afterEach)
 
-const DOLOMITES = { folder: '2026-10-12 Dolomites', next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
+const DOLOMITES = { folder: '2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
 const card = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => wrapper.find('.loupe-end-card')
 const cardButton = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper'], text: string) => card(wrapper).findAll('button').find((each) => each.text().startsWith(text))
 

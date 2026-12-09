@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import LoupeEndCard from '../../../src/components/LoupeEndCard.vue'
 import { DONE_OFFER, OPEN_OFFER } from './end-done-offers.ts'
 
-const DOLOMITES: LoupeFolderEnd = { folder: '2026-10-12 Dolomites', next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
+const DOLOMITES: LoupeFolderEnd = { folder: '2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
 
 /** The end card of the Dolomites folder. */
 function mountCard(end: Partial<LoupeFolderEnd>) {
@@ -46,6 +46,20 @@ describe('LoupeEndCard', () => {
 			await button(wrapper, text).trigger('click')
 		}
 		expect(['markDoneNext', 'markDone', 'next', 'grid'].map((name) => wrapper.emitted(name)?.length)).toEqual([1, 1, 1, 1])
+	})
+
+	// spec: BROWSE-003.16
+	it('offers Previous folder before Next folder and asks for the previous folder on a press', async () => {
+		const wrapper = mountCard({ previous: '2026-10-11 Lake' })
+
+		expect(buttons(wrapper)).toEqual(['Previous folder: 2026-10-11 Lake ‹', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
+		await button(wrapper, 'Previous folder').trigger('click')
+		expect(wrapper.emitted('previous')).toHaveLength(1)
+	})
+
+	// spec: BROWSE-003.16
+	it('offers Previous folder at the end of the library, before Back to the grid', () => {
+		expect(buttons(mountCard({ previous: '2026-10-11 Lake', next: null }))).toEqual(['Previous folder: 2026-10-11 Lake ‹', 'Back to the grid'])
 	})
 
 	// spec: BROWSE-003.10

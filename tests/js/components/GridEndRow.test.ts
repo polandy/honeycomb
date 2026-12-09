@@ -12,8 +12,8 @@ const FOLDER = '2026-10-12 Dolomites'
 const NEXT = '2026-10-13 Seiser Alm'
 
 /** The end row of the Dolomites folder. */
-function mountRow(next: string | null, offer: GridDoneOffer | null = null, busy = false) {
-	return mount(GridEndRow, { props: { folder: FOLDER, next, offer, busy } })
+function mountRow(next: string | null, offer: GridDoneOffer | null = null, busy = false, previous: string | null = null) {
+	return mount(GridEndRow, { props: { folder: FOLDER, previous, next, offer, busy } })
 }
 
 type Row = ReturnType<typeof mountRow>
@@ -35,6 +35,16 @@ describe('GridEndRow', () => {
 		expect(wrapper.find('button kbd').text()).toBe('Alt+↓')
 		await wrapper.find('button').trigger('click')
 		expect(wrapper.emitted('next')).toHaveLength(1)
+	})
+
+	// spec: BROWSE-003.16
+	it('offers Previous folder with Alt+↑ before Next folder, and none at the first folder', async () => {
+		const wrapper = mountRow(NEXT, null, false, '2026-10-11 Lake')
+
+		expect(buttons(wrapper)).toEqual(['Previous folder: 2026-10-11 Lake ‹ Alt+↑', 'Next folder: 2026-10-13 Seiser Alm › Alt+↓'])
+		await button(wrapper, 'Previous folder').trigger('click')
+		expect(wrapper.emitted('previous')).toHaveLength(1)
+		expect(buttons(mountRow(NEXT))).toEqual(['Next folder: 2026-10-13 Seiser Alm › Alt+↓'])
 	})
 
 	// spec: GRID-001.36

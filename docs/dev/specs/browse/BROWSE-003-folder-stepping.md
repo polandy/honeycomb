@@ -37,6 +37,9 @@ tap away, in the loupe and in the grid, without going back to the tree.
   done line. While the write runs the pressed button reads *Marking…* with a spinner and
   `aria-busy`, and a second press sends nothing (feedback level F1). On a phone every button is at
   least 44 px high and the card stays within the viewport.
+- **Previous folder.** Both the end card and the end row offer *Previous folder: ⟨previous
+  folder⟩ ‹* just before *Next folder* (the row with Alt+Up), by the same order and skipping rules;
+  at the first folder it is absent (BROWSE-003.16).
 - **Keys.** Alt+Down opens the next folder, Alt+Up the previous one, from the grid and the loupe,
   in both views. Alt+Shift+Down marks the open folder done and opens the next one, wherever *Mark
   done* is offered; for a done folder it only opens the next, after the last folder it only
@@ -158,6 +161,17 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **When** the end card shows *Mark done and open next ›* and three more buttons
 - **Then** each button is at least 44 px high and the whole card stays within the viewport
 
+### BROWSE-003.16 – Previous folder at the end
+
+- **Given** the end row of the grid and the end card of the loupe of a folder with a previous folder
+  in the tree's order, such as `2026-10-13 Seiser Alm` after `2026-10-12 Dolomites`
+- **When** they show
+- **Then** both offer *Previous folder: 2026-10-12 Dolomites ‹* before *Next folder*, the row with
+  its key Alt+Up; pressing it opens the previous folder, in the loupe at its last photo; for the
+  first folder of the library neither offers it, and after the last folder it stands before *Back
+  to the grid* and the grid's end row shows it even without *Mark done*; on a phone it is as
+  high as the other buttons (BROWSE-003.15)
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
@@ -171,3 +185,4 @@ tap away, in the loupe and in the grid, without going back to the tree.
 | 2026-12-08 | Stepping and the end card need one folder of the tree; the shortcut sheet lists the folder keys under *Views and photos* (B3). |
 | 2026-12-08 | The loupe moves only once the next folder listed, and stays when the switch asks (BROWSE-003.8). |
 | 2026-12-08 | *Mark done*, *Mark done and open next* and *Reopen* on the end card and the end row, Alt+Shift+Down (BROWSE-003.9 to .15, honeycomb-301). |
+| 2026-12-09 | *Previous folder* on the end card and the end row (BROWSE-003.16, honeycomb-319). |
