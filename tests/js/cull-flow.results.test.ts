@@ -6,6 +6,7 @@ import type { Picture } from '../../src/logic/pairing.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { UNDECIDED } from '../../src/logic/decision.ts'
 import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../src/logic/pairing.ts'
 import { ENTRIES, SET } from './app-cull.ts'
 import { cullWith } from './cull-sidecars-fake.ts'
@@ -97,6 +98,21 @@ describe('useCull: deciding search results', () => {
 		expect(cull.decisionOf(picture).rating).toBe(4)
 		expect(cull.writabilityOf(picture)).toBe('writable')
 	})
+
+	// spec: SEARCH-005.8
+	it('reads a result\'s sidecars again when a folder opens before they were read, and keeps its tags', async () => {
+		const { cull, reads } = cullWith({ takenOver: Promise.resolve(new Map([['IMG_5', { ...UNDECIDED, rating: 2 }]])), tagsTakenOver: new Map([['IMG_5', ['Holiday']]]) })
+		const picture = result()
+		cull.adopt([picture], found(31))
+
+		cull.open(SET, ENTRIES)
+		await flushPromises()
+		cull.open(SET, ENTRIES)
+
+		expect(reads.filter((names) => names.includes('IMG_5'))).toEqual([['IMG_5'], ['IMG_5']])
+		expect([cull.decisionOf(picture).rating, cull.tags.tagsOf(picture)]).toEqual([2, ['Holiday']])
+	})
+
 	// spec: DECISIONS-002.23
 	it('leaves the open cull\'s progress, which the resume position follows, as it was', async () => {
 		const { cull } = cullWith()

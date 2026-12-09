@@ -39,8 +39,9 @@ so the browser can show results while it searches and stop at any time.
   bits, as the listing's `folders` carry them, so a result in a read-only folder shows its lock,
   XMP-008) and its `files` (`fileId`, `name`, `kind`, `mime`, `size`, `mtime`, `etag`, and the
   flag row's `flag`, `keepRaw`, `flagUpdated` and `sidecarEtag`, `null` without a row) as an
-  entry of LISTING-001 does, so a result is decided as in its folder (SEARCH-005). `scanned` counts the photos (pairs
-  as one) the page looked at, matching or not; `folder` is the last folder the page read.
+  entry of LISTING-001 does, so a result is decided as in its folder (SEARCH-005). `scanned`
+  counts the photos (pairs as one) the page looked at, matching or not;
+  `folder` is the last folder the page read.
   `nextCursor` follows APP-004: opaque, `null` after the last page. Matches arrive in the walk's
   order.
 - **Unreadable folders.** A folder or storage that cannot be read (an unavailable external storage,

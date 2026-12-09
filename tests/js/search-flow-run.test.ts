@@ -23,7 +23,7 @@ interface Asked {
 	answer(page: Partial<SearchPage>): Promise<void>
 }
 
-const photos = (count: number) => Array.from({ length: count }, (_, i) => ({ root: '/Photos', folder: '/Photos/2026/Garda', name: `IMG_${i}`, files: [] }))
+const photos = (count: number) => Array.from({ length: count }, (_, i) => ({ root: '/Photos', folder: '/Photos/2026/Garda', permissions: 31, name: `IMG_${i}`, files: [] }))
 
 /** A search over TREE whose pages, clock, debounce and scanning the test controls; it records the announcements. */
 function search(selected: string | null = '/Photos/2026') {

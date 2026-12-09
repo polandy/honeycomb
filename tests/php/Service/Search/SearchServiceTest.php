@@ -104,7 +104,7 @@ final class SearchServiceTest extends TestCase {
 
 		$page = $this->service()->page($this->user(), '0042', '', '', '');
 
-		$this->assertSame([['root' => '/Photos', 'folder' => '/Photos/F0', 'name' => 'IMG_0042']], array_map(static fn (array $match): array => array_diff_key($match, ['files' => true]), $page['matches']));
+		$this->assertSame([['root' => '/Photos', 'folder' => '/Photos/F0', 'permissions' => Constants::PERMISSION_ALL, 'name' => 'IMG_0042']], array_map(static fn (array $match): array => array_diff_key($match, ['files' => true]), $page['matches']));
 		$this->assertSame([['IMG_0042.CR3', 'raw', 'image/x-canon-cr3'], ['IMG_0042.JPG', 'rendered', 'image/jpeg']], array_map(static fn (array $file): array => [$file['name'], $file['kind'], $file['mime']], $page['matches'][0]['files']));
 		$this->assertSame(998, $page['scanned']);
 		$this->assertSame('/Photos/F9', $page['folder']);
@@ -179,7 +179,7 @@ final class SearchServiceTest extends TestCase {
 
 		$pages = $this->pages($this->service(nodes: ['/Photos/2026' => $this->folder('/Photos/2026')]), 'dolo', '/Photos', 'Photos/2026');
 
-		$this->assertSame([['root' => '/Photos', 'folder' => '/Photos/2026/B', 'name' => 'DOLO_2']], array_map(static fn (array $match): array => array_diff_key($match, ['files' => true]), $pages[0]['matches']));
+		$this->assertSame([['root' => '/Photos', 'folder' => '/Photos/2026/B', 'permissions' => Constants::PERMISSION_ALL, 'name' => 'DOLO_2']], array_map(static fn (array $match): array => array_diff_key($match, ['files' => true]), $pages[0]['matches']));
 		$this->assertNull($pages[0]['nextCursor']);
 	}
 
