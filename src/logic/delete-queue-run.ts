@@ -10,9 +10,9 @@ import { RequestTimeoutError } from './timed-request.ts'
 import { TRASH_STOPS } from './trash-report.ts'
 
 /** How often one chunk is sent while the server limits it; the last `429` fails it (DELETE-005.31). */
-export const LIMITED_TRIES = 3
+const LIMITED_TRIES = 3
 /** After this many failed requests in a row no further chunk is sent (DELETE-005.32). */
-export const FAILURES_IN_ROW = 3
+const FAILURES_IN_ROW = 3
 
 /** What the run asks of the page: the trash endpoint with `expect: rejected`, a wait, the clock, and where each change goes. */
 export interface DeleteRunHooks {
