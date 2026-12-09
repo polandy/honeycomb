@@ -116,7 +116,7 @@ Replaced by ADR 0093: the dialog closes on confirm and the run lives in the job 
 2. Counts move with every answered request (chunks 5, doubling to 50).
 3. *Run in background* closes the dialog; the run is a job; the grid dims the photos in flight.
 4. End: toast "Moved N photos to trash · size freed" with **Open trash bin**; no Undo; partial and
-   stopped as rule 11 with **Try failed files again**.
+   stopped as rule 11 with **Try again**.
 
 The orphaned-sidecar trash and *Remove RAWs* use the identical component and text patterns with
 their own nouns.
@@ -171,8 +171,8 @@ in the footer, bar 160 px or more.
 |---|---|---|---|
 | Trash selected / Delete rejects (`DeleteSummary`) | Confirm button "Checking the photos…" then "Moving to trash…"; 80 px bar and "N of M photos sent" in the dialog footer; dialog locked | Counts only after the first request; tiny bar, hard to see on a phone; no Stop, no background; no trash link at the end; "sent" wording | 1, 3, 6, 9, 11, Trash run |
 | Remove RAWs (`RawRemovalSummary`) | Same dialog and footer | Same | same as trash |
-| Try failed files again (`DeleteReport`) | Same busy label and footer | Same | same as trash |
-| Download (`DownloadMenu`, loupe More menu) | "Preparing the download…" on the trigger while the files are counted; then "Downloading N photos · size · M left out"; the browser shows the transfer | No Stop once the browser has it; a file lost mid-ZIP is named only inside the ZIP | 1, 3, 9, 11 |
+| Download (`DownloadButton`, loupe More menu) | "Preparing the download…" on the trigger while the files are counted; then "Downloading N photos · size · M left out"; the browser shows the transfer | No Stop once the browser has it; a file lost mid-ZIP is named only inside the ZIP | 1, 3, 9, 11 |
+| Try again (`DeleteReport`) | Same busy label and footer | Same | same as trash |
 | Move (`MoveDialogs`, move report) | "Checking the target folder…", then footer progress; permanent replace "Replacing permanently…" | Same footer limits; no Stop; no background | 1, 3, 6, 9, 11 |
 | Orphaned sidecar scan | Line "Looking for orphaned sidecars …", buttons disabled | No count while pages arrive, no Stop, lost when navigating away, inconsistent "…" | 3, 6, 7, F3 |
 | Orphaned sidecar trash (`OrphanedSidecarsPage`) | Button disabled, no label change, no progress; result note at the end | The owner's gap: nothing visible for up to 500-sidecar requests | 1, 2, 3, 6, F2/F3 |
