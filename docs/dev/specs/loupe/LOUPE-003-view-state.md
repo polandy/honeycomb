@@ -22,8 +22,9 @@ stored. `immich_filters` keeps the Immich filters per connection (IMMICH-002.32)
 connection ids, `null` while never stored. A write names only the keys it changes, and for
 `immich_filters` only the connections it changes. `browse_position` keeps the Browse position
 (BROWSE-004): `path` (the folder, at most 4096 bytes), `subfolders` and `fileId` (the focused
-photo, `null` for none); a write replaces it whole, and a write of `null` clears it. The info panel's width and the Nextcloud
-navigation toggle stay in browser storage (LOUPE-001), since they depend on the device's screen.
+photo, `null` for none); a write replaces it whole, and a write of `null` clears it. The info
+panel's width and the Nextcloud navigation toggle stay in browser storage (LOUPE-001), since they
+depend on the device's screen.
 
 The app reads the view state once when it starts. Until the answer arrives none of the gesture
 guide, the first-series hint and the first-reject hint shows; without a stored value the info panel
