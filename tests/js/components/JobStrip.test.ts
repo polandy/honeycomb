@@ -142,4 +142,19 @@ describe('JobStrip', () => {
 		await wrapper.find('.job-panel__scrim').trigger('click')
 		expect(panel(wrapper).exists()).toBe(false)
 	})
+
+	it('takes the phone layout from the screen width when the prop is left out', async () => { // spec: DELETE-005.24
+		Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 400 })
+		window.dispatchEvent(new Event('resize'))
+		try {
+			const job = setup().job
+			const wrapper = mount(JobStrip, { props: { job }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
+			void job.start(pictures('/Alps', 1, 0), NAMES)
+			await wrapper.vm.$nextTick()
+			expect(strip(wrapper).classes()).toContain('job-strip--phone')
+		} finally {
+			Reflect.deleteProperty(document.documentElement, 'clientWidth')
+			window.dispatchEvent(new Event('resize'))
+		}
+	})
 })
