@@ -101,12 +101,12 @@ final class UserPhotos {
 	}
 
 	/**
-	 * The photos and sidecars among `$fileIds` the user reaches, by file id, searched 1,000 ids at a time.
+	 * The photos among `$fileIds` the user reaches, by file id, searched 1,000 ids at a time.
 	 * @param list<int> $fileIds
 	 * @return array<int, File>
 	 */
-	public function listedFiles(IUser $user, array $fileIds): array {
-		return $this->filesOf($user, $fileIds, PhotoFiles::isListedType(...));
+	public function photoFiles(IUser $user, array $fileIds): array {
+		return $this->filesOf($user, $fileIds, PhotoFiles::isPhoto(...));
 	}
 
 	/** The user's folder, to look up many file ids in one request. */

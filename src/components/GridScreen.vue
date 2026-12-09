@@ -318,7 +318,7 @@ defineExpose({ grid })
 			@decide="decide($event, selected)"
 			@tag="tagEntry.open(selected)"
 			@move="moving.open(selected)"
-			@download="fireAndLog(downloading.download(selected, $event), 'The download failed')"
+			@download="fireAndLog(downloading.download(selected), 'The download failed')"
 			@delete="deleting.summarise(selected)"
 			@series="editSeries($event, selected)" />
 		<SeriesReduction

@@ -10,7 +10,7 @@ import type { SelectionEdit, SeriesOffer } from '../logic/series-menu.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ActionBar from './ActionBar.vue'
-import DownloadMenu from './DownloadMenu.vue'
+import DownloadButton from './DownloadButton.vue'
 import SeriesMenu from './SeriesMenu.vue'
 import { t } from '../shared/l10n.ts'
 
@@ -33,7 +33,7 @@ const props = defineProps<{
 	downloadBusy?: boolean
 }>()
 
-const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], series: [edit: SelectionEdit], download: [withSidecars: boolean] }>()
+const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], series: [edit: SelectionEdit], download: [] }>()
 </script>
 
 <template>
@@ -45,7 +45,7 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 		@tag="emit('tag')">
 		<template #tools>
 			<SeriesMenu :offer="props.seriesOffer" @edit="emit('series', $event)" />
-			<DownloadMenu :disabled="props.selected === 0" :busy="props.downloadBusy ?? false" @download="emit('download', $event)" />
+			<DownloadButton :disabled="props.selected === 0" :busy="props.downloadBusy ?? false" @download="emit('download')" />
 		</template>
 		<template #end>
 			<NcButton

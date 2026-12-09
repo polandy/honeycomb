@@ -36,12 +36,12 @@ export function useDownloadFlow(context: DownloadFlowContext) {
 	/**
 	 *
 	 */
-	async function download(pictures: Pictures, withSidecars: boolean): Promise<void> {
+	async function download(pictures: Pictures): Promise<void> {
 		if (busy.value || pictures.length === 0) {
 			return
 		}
 		busy.value = true
-		const ids = downloadIds(pictures, withSidecars)
+		const ids = downloadIds(pictures)
 		try {
 			const check = await context.check(ids)
 			context.start(ids)
@@ -59,10 +59,10 @@ export function useDownloadFlow(context: DownloadFlowContext) {
 	}
 
 	/** Downloads the loupe's photo, else the chosen pictures, else the focused tile (DOWNLOAD-001.14). */
-	function downloadShown(chosen: Pictures, focused: () => number, withSidecars: boolean): void {
+	function downloadShown(chosen: Pictures, focused: () => number): void {
 		const loupe = context.loupe.value
 		const shown = loupe === null ? context.view()[focused()] : toRaw(loupe.pictures[loupe.index])
-		fireAndLog(download(loupe === null && chosen.length > 0 ? chosen : [shown].filter((each) => each !== undefined), withSidecars), 'The download failed')
+		fireAndLog(download(loupe === null && chosen.length > 0 ? chosen : [shown].filter((each) => each !== undefined)), 'The download failed')
 	}
 
 	return { busy, download, downloadShown }

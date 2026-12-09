@@ -30,7 +30,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
 	move: []
-	download: [withSidecars: boolean]
+	download: []
 	'update:filmstripOpen': [open: boolean]
 	'update:flagButtonsShown': [shown: boolean]
 	toggleFullscreen: []
@@ -49,20 +49,16 @@ const emit = defineEmits<{
 			</template>
 			{{ t('honeycomb', 'Move this photo') }}
 		</NcActionButton>
-		<template v-if="props.downloadable">
-			<NcActionButton :disabled="props.downloadBusy" closeAfterClick @click="emit('download', false)">
-				<template #icon>
-					<ActionIcon name="download" />
-				</template>
-				{{ props.downloadBusy ? preparingDownloadText() : t('honeycomb', 'Download this photo') }}
-			</NcActionButton>
-			<NcActionButton :disabled="props.downloadBusy" closeAfterClick @click="emit('download', true)">
-				<template #icon>
-					<ActionIcon name="download" />
-				</template>
-				{{ props.downloadBusy ? preparingDownloadText() : t('honeycomb', 'Download with sidecars') }}
-			</NcActionButton>
-		</template>
+		<NcActionButton
+			v-if="props.downloadable"
+			:disabled="props.downloadBusy"
+			closeAfterClick
+			@click="emit('download')">
+			<template #icon>
+				<ActionIcon name="download" />
+			</template>
+			{{ props.downloadBusy ? preparingDownloadText() : t('honeycomb', 'Download this photo') }}
+		</NcActionButton>
 		<NcActionCheckbox :modelValue="props.filmstripOpen" @update:modelValue="emit('update:filmstripOpen', $event)">
 			{{ t('honeycomb', 'Filmstrip') }}
 		</NcActionCheckbox>

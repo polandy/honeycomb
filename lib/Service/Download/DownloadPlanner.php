@@ -22,13 +22,13 @@ final class DownloadPlanner {
 	}
 
 	/**
-	 * The readable photo and sidecar files of `$pictures`, a list of pictures each a list of file ids.
+	 * The readable photo files of `$pictures`, a list of pictures each a list of file ids.
 	 * @throws InvalidRequestException for a malformed request
 	 * @throws NothingToDownloadException when no file is readable
 	 */
 	public function plan(IUser $user, mixed $pictures): DownloadPlan {
 		$requested = self::parse($pictures);
-		$found = $this->photos->listedFiles($user, array_merge(...$requested));
+		$found = $this->photos->photoFiles($user, array_merge(...$requested));
 		$kept = [];
 		$skipped = 0;
 		foreach ($requested as $fileIds) {

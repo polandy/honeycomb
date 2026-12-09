@@ -34,7 +34,7 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - Search in Browse (field, scope, status strip with Stop, *Search the rest*, *Try again*; SEARCH-001,
   SEARCH-002): not part of the journey, covered by `tests/e2e/search-field.spec.ts` and
   `tests/e2e/search-run.spec.ts`
-- Download of the selection (selection bar, loupe *More* menu, `D` / `Shift+D`; one file as
+- Download of the selection (selection bar, loupe *More* menu, `D`; one file as
   itself, several as one ZIP; DOWNLOAD-001): not part of the journey, covered by
   `tests/e2e/download.spec.ts`
 

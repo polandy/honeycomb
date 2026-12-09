@@ -276,8 +276,8 @@ useHotkeys(() => {
 		return { undo, redo, shortcuts: toggleShortcuts, ...(seriesScreen.value?.hotkeys() ?? seriesCompare.hotkeys) }
 	}
 	const files = originalsProtected ? {} : { 'review-rejects': deleting.review, delete: () => deleteShown(), move: () => moving.openShown(selected.value, () => grid.value?.focusedIndex() ?? 0) }
-	const downloads = { download: () => downloading.downloadShown(selected.value, () => grid.value?.focusedIndex() ?? 0, false), 'download-sidecars': () => downloading.downloadShown(selected.value, () => grid.value?.focusedIndex() ?? 0, true) }
-	return { undo, redo, shortcuts: toggleShortcuts, ...files, ...downloads, 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames, search: browseTree.search.openField } : loupeScreen.value?.loupe?.hotkeys) }
+	const download = () => downloading.downloadShown(selected.value, () => grid.value?.focusedIndex() ?? 0)
+	return { undo, redo, shortcuts: toggleShortcuts, ...files, download, 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames, search: browseTree.search.openField } : loupeScreen.value?.loupe?.hotkeys) }
 }, () => settings.value.viKeys)
 </script>
 

@@ -11,7 +11,7 @@ const KEYS_OF: Readonly<Partial<Record<keyof SourceCapabilities, readonly string
 	delete: ['delete', 'review-rejects'],
 	move: ['move'],
 	keepRaw: ['keep-raw'],
-	download: ['download', 'download-sidecars'],
+	download: ['download'],
 }
 
 /** The keys of the folder grid's toolbar, filter bar and search, which the Immich screen does not have (IMMICH-003.25). */

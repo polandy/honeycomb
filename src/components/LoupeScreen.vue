@@ -87,7 +87,7 @@ defineExpose({ loupe: photoLoupe })
 		@toast="toast($event.message, $event.action)"
 		@allDecided="deleting.allDecided"
 		@move="moving.openShown([], () => 0)"
-		@download="downloading.downloadShown([], () => 0, $event)"
+		@download="downloading.downloadShown([], () => 0)"
 		@tag="tagEntry.open([listedPicture($event)])"
 		@compareSeries="compareSeries"
 		@pickRest="pickRest"

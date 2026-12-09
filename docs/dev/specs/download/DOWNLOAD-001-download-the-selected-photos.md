@@ -13,14 +13,13 @@ the selection, without honeycomb ever changing an original.
 ## Behaviour
 
 - **Where.** The grid's selection bar has *Download* after *Series…*, so the flags, *Move…* and
-  *Delete…* keep the first row when the bar wraps, and a phone shows its icon only; it opens a
-  menu with *Download* and *Download with sidecars*. The loupe's more menu has
-  *Download this photo* and *Download with sidecars*. The bar offers it over search
-  results and while the originals are protected, since a download only reads. `D` downloads,
-  `Shift+D` with sidecars: the loupe's photo, else the selection in selection mode, else the
-  focused tile. An Immich connection offers no download.
-- **What.** A picture's photo files (RAW and JPEG); *with sidecars* adds its XMP sidecars. The
-  pictures go in the order they were chosen.
+  *Delete…* keep the first row when the bar wraps, and a phone shows its icon only; it is one
+  button, no menu. The loupe's more menu has *Download this photo*. The bar offers it over
+  search results and while the originals are protected, since a download only reads. `D`
+  downloads the loupe's photo, else the selection in selection mode, else the focused tile. An
+  Immich connection offers no download.
+- **What.** A picture's photo files (RAW and JPEG), never its XMP sidecars. The pictures go in
+  the order they were chosen.
 - **Check, then download.** The trigger turns busy, "Preparing the download…", while
   `POST /api/v1/download/check` counts what is readable. Then the browser downloads from
   `POST /api/v1/download` (a form post into a hidden frame, with the request token) and its own
@@ -32,7 +31,7 @@ the selection, without honeycomb ever changing an original.
 - **Names in the ZIP** are flat. A picture whose file name is taken, compared without case, gets
   “ (2)”, “ (3)” … before the extension of each of its files, in the order sent, so a pair keeps
   one stem.
-- **Left out.** A file id that is missing, not the user's, not a photo or sidecar, or not
+- **Left out.** A file id that is missing, not the user's, not a photo (a sidecar too), or not
   readable to the user is left out and counted. Nothing readable answers 404 `image-not-found`.
 - **Read-only.** Nothing is written, moved, renamed or deleted; the files' contents and ETags stay
   as they were.
@@ -136,37 +135,37 @@ the selection, without honeycomb ever changing an original.
 - **Given** selection mode in a folder, over search results, or with the originals protected
 - **When** the action bar renders
 - **Then** *Download* follows *Series…*, named *Download* even where it shows only its icon, and
-  opens *Download* and *Download with sidecars*; with nothing selected it is disabled
+  starts the download on one click, without a menu; with nothing selected it is disabled
 
 ### DOWNLOAD-001.13 – The loupe's Download
 
 - **Given** the loupe on a folder's photo
 - **When** the user opens its more menu
-- **Then** it offers *Download this photo* and *Download with sidecars*; an Immich photo offers
-  neither
+- **Then** it offers *Download this photo*, one entry; an Immich photo does not offer it
 
-### DOWNLOAD-001.14 – D and Shift+D
+### DOWNLOAD-001.14 – D
 
 - **Given** the loupe, selection mode with photos selected, or a focused tile
-- **When** the user presses `D`, or `Shift+D`
-- **Then** the loupe's photo, else the selection, else the focused photo is downloaded, with its
-  sidecars on `Shift+D`; the shortcut sheet lists both
+- **When** the user presses `D`
+- **Then** the loupe's photo, else the selection, else the focused photo is downloaded; the
+  shortcut sheet lists `D`, and `Shift+D` downloads nothing
 
 ### DOWNLOAD-001.15 – What the user sees
 
 - **Given** a download is chosen
 - **When** the check runs and answers
 - **Then** the trigger shows "Preparing the download…" from the first frame and cannot be pressed
-  again (in the loupe's more menu both entries show it, disabled); then a toast says
+  again (in the loupe's more menu its entry shows it, disabled); then a toast says
   "Downloading 12 photos · 240 MB", with "· 2 files left out: not readable" when the check left
   files out; with nothing readable an error toast says so and no download starts; a failed
   check shows the error toast "Could not start the download. Nothing was downloaded. Try again."
 
-### DOWNLOAD-001.16 – With sidecars
+### DOWNLOAD-001.16 – Sidecars are never sent
 
 - **Given** a picture with an XMP sidecar
-- **When** it is downloaded with sidecars
-- **Then** the ZIP holds the sidecar beside the photo files; a plain *Download* leaves it out
+- **When** it is downloaded, or a request names the sidecar's file id
+- **Then** only the photo files are sent; a requested sidecar is left out and counted, and no
+  trigger offers a choice to add sidecars
 
 ### DOWNLOAD-001.17 – In the browser
 
@@ -177,9 +176,10 @@ the selection, without honeycomb ever changing an original.
 
 ## Decisions
 
-Taken by recommendation for honeycomb-305 (ADR 0094):
+Taken for honeycomb-305 (ADR 0094):
 
-- **Sidecars are an option, default off**: *Download with sidecars* beside *Download*, no setting.
+- **Sidecars are never downloaded** (owner, 2026-12-09): a download carries only the photo
+  files; no option, no second entry, no `Shift+D`.
 - **An own streaming endpoint**, not Nextcloud's multi-file download, which packs one folder
   only and opens every file first.
 - **No size limit**, only the request's 60,000 file ids; the toast names the size, the browser
@@ -196,3 +196,4 @@ inside the ZIP, Immich originals.
 | Date | Change |
 |---|---|
 | 2026-12-09 | Written for honeycomb-305: download one file or a streamed ZIP (ADR 0094) |
+| 2026-12-09 | The owner ruled out sidecars: one *Download* button, `D` only (.12–.16) |

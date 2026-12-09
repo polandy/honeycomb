@@ -89,7 +89,7 @@ export type PhotoLoupeEmits = {
 	toast: [toast: Toast]
 	allDecided: []
 	move: []
-	download: [withSidecars: boolean]
+	download: []
 	updateSettings: [patch: Partial<Settings>]
 	tag: [picture: Picture<SourceEntry>]
 	/** Opens the compare on the series with the picture active (LOUPE-001.25). */

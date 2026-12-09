@@ -7,6 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Download;
 
-/** None of the requested files is a photo or sidecar the user may read (DOWNLOAD-001.6). */
+/** None of the requested files is a photo the user may read (DOWNLOAD-001.6). */
 final class NothingToDownloadException extends \RuntimeException {
 }

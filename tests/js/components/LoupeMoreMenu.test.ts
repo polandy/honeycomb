@@ -80,11 +80,10 @@ describe('LoupeMoreMenu', () => {
 	})
 
 	// spec: DOWNLOAD-001.15
-	it('shows the download entries busy and disabled while a download is prepared', () => {
+	it('shows the download entry busy and disabled while a download is prepared', () => {
 		const wrapper = mountMenu({ downloadBusy: true })
-		const buttons = wrapper.findAll('button')
 
-		expect(entries(wrapper).slice(1, 3)).toEqual(['Preparing the download…', 'Preparing the download…'])
-		expect([buttons[1]!.attributes('disabled'), buttons[2]!.attributes('disabled')]).toEqual(['', ''])
+		expect(entries(wrapper)[1]).toBe('Preparing the download…')
+		expect(wrapper.findAll('button')[1]!.attributes('disabled')).toBe('')
 	})
 })

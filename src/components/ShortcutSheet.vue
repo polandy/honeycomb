@@ -76,7 +76,6 @@ const LABELS: Readonly<Record<string, string>> = {
 	'review-rejects': t('honeycomb', 'Review rejects'),
 	move: t('honeycomb', 'Move dialog for the selection or focused tile'),
 	download: t('honeycomb', 'Download the photo, the selection or the focused tile'),
-	'download-sidecars': t('honeycomb', 'Download with sidecars'),
 	shortcuts: t('honeycomb', 'This sheet'),
 	'vi-sideways': t('honeycomb', 'Previous photo, next photo'),
 	'vi-rows': t('honeycomb', 'Grid and series compare: one row down, one row up. Loupe: next photo, previous photo'),

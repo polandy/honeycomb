@@ -9,8 +9,6 @@ namespace OCA\Honeycomb\Service\Download;
 
 /** Unique, flat names for the files of a ZIP, numbered per picture so a pair keeps one stem (DOWNLOAD-001.3). */
 final class ZipNames {
-	private const string SIDECAR_EXTENSION = '.xmp';
-
 	/**
 	 * Each picture's names, with ` (n)` before the extension where a name is taken, compared without case.
 	 * @param list<list<string>> $pictures
@@ -42,7 +40,7 @@ final class ZipNames {
 		return mb_strtolower($name);
 	}
 
-	/** The name with ` (n)` before its extension, before both of a sidecar's `.NEF.xmp`; the first is the name itself. */
+	/** The name with ` (n)` before its extension; the first is the name itself. */
 	private static function numbered(string $name, int $number): string {
 		if ($number === 1) {
 			return $name;
@@ -50,10 +48,6 @@ final class ZipNames {
 		$dot = strrpos($name, '.');
 		if ($dot === false || $dot === 0) {
 			return "$name ($number)";
-		}
-		if (strcasecmp(substr($name, $dot), self::SIDECAR_EXTENSION) === 0) {
-			$inner = strrpos(substr($name, 0, $dot), '.');
-			$dot = $inner === false || $inner === 0 ? $dot : $inner;
 		}
 		return substr($name, 0, $dot) . " ($number)" . substr($name, $dot);
 	}

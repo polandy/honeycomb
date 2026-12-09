@@ -55,7 +55,7 @@ const emit = defineEmits<{
 	compareSeries: []
 	dismissSeriesHint: []
 	move: []
-	download: [withSidecars: boolean]
+	download: []
 	toggleZoom: []
 	toggleFullscreen: []
 	'update:infoOpen': [open: boolean]
@@ -184,7 +184,7 @@ const SERIES_MARK = '⧉'
 			@toggleFullscreen="emit('toggleFullscreen')"
 			@update:navigationShown="emit('update:navigationShown', $event)"
 			@move="emit('move')"
-			@download="emit('download', $event)"
+			@download="emit('download')"
 			@update:filmstripOpen="emit('update:filmstripOpen', $event)"
 			@update:flagButtonsShown="emit('update:flagButtonsShown', $event)" />
 	</header>

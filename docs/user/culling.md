@@ -72,8 +72,8 @@ action bar: flag, rating, colour label, *Keep RAW*, **Tags**, **Series…**, **D
 
 **Download** saves the selected photos to your device: one file arrives as itself, unchanged,
 several as one ZIP named after their count and the date, such as
-`honeycomb-12-photos-2026-12-09.zip`. *Download with sidecars* adds each photo's XMP sidecars.
-In the loupe the ⋯ menu has *Download this photo*; `D` downloads, `Shift+D` with sidecars. While
+`honeycomb-12-photos-2026-12-09.zip`. Only the photo files go along, never their XMP sidecars.
+In the loupe the ⋯ menu has *Download this photo*; `D` downloads. While
 honeycomb counts the files the button says *Preparing the download…*, then a message says what
 started, for example *Downloading 12 photos · 240 MB*, and your browser shows the progress. A file
 you may not read is left out and counted in that message. Two files with the same name get a

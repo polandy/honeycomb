@@ -32,8 +32,8 @@ thousands of photos hold thousands of open streams. Its writer, `OC\Streamer`, i
   so a pair keeps one stem.
 - **Strictly read-only.** Files are opened `rb` only; nothing is written, moved or locked for
   writing, and the originals guard (ADR 0079) does not apply.
-- **Sidecars are opt-in**: *Download* takes the photos, *Download with sidecars* adds their XMP
-  sidecars.
+- **Sidecars are never downloaded** (owner, 2026-12-09): a download carries only the photo
+  files, and a requested sidecar is left out.
 - **No size limit** beyond the listing's own (ADR 0082). A file that vanishes or fails while the
   ZIP is written is named in a last entry, `download-problems.txt`, since the response has begun.
 

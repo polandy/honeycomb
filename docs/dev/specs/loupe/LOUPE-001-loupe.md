@@ -224,7 +224,7 @@ IMAGES-001.
 | 2026-12-08 | End card past the last picture; the loupe over search results (LOUPE-001.37–.38, ADR 0092) |
 | 2026-12-08 | LOUPE-001.37 shipped; LOUPE-001.3 stops at the last picture only outside one folder of the tree (B3) |
 | 2026-12-09 | LOUPE-001.37: the end card stays while the pictures come again unchanged |
-| 2026-12-09 | The More menu offers *Download this photo*, *with sidecars* (DOWNLOAD-001.13) |
+| 2026-12-09 | The More menu offers *Download this photo* (DOWNLOAD-001.13) |
 
 ### LOUPE-001.18 – One photo in view
 
