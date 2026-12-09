@@ -189,7 +189,7 @@ describe('useSearch', () => {
 		expect(flow.open.value).toBe(false)
 	})
 
-	it('closes the search and opens a found folder in Browse', () => {
+	it('opens a found folder in Browse and keeps the search open', () => {
 		const { flow, openFolder } = search()
 		flow.setText('dolo')
 		flow.submit()
@@ -197,6 +197,7 @@ describe('useSearch', () => {
 		flow.openFolder('/Photos/2026/2026-10-12 Dolomites')
 
 		expect(openFolder).toHaveBeenCalledWith('/Photos/2026/2026-10-12 Dolomites')
-		expect(flow.open.value).toBe(false)
+		expect(flow.open.value).toBe(true)
+		expect(flow.text.value).toBe('dolo')
 	})
 })

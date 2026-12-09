@@ -17,8 +17,9 @@ every result opens and comes back to the same place.
   the heading *Folders (n)* with up to 5 folder rows (name with the match marked, parent path,
   photo count of its whole subtree, *Open*; a library root's parent reads *Library*), then
   *Show all {n} folders* when there are more; with no matching folder the heading reads
-  *Folders (0)*; then the heading *Photos (n)* with
-  the photo tiles grouped under one header per folder (name and path).
+  *Folders (0)*; then, once a photo is found or while the run is active, the heading
+  *Photos (n)* with the photo tiles grouped under one header per folder, which shows the folder's
+  path. Folder rows and photos scroll as one list.
 - **Append only.** While the run is active new results are only appended: photo groups arrive in
   the folder order the endpoint walks, and nothing is re-sorted or inserted above the viewport.
   Sorting the results is offered only after the run has ended.
@@ -28,12 +29,16 @@ every result opens and comes back to the same place.
   (GRID-002); the chip counts count the photo results.
 - **Opening a photo.** Enter or a click on a tile opens the loupe over the results: the position
   reads "7 / 52 results", the subtitle names the photo's folder path, and *Show in folder* opens
-  that folder in *Browse* with the photo focused. Esc returns to the same tile. While the run is
-  active the list grows at its end, the position's total with it.
+  that folder in *Browse* with the photo focused and the chip *← Results*. Esc returns to the same
+  tile. While the run is active the list grows at its end, the position's total with it. Until
+  deciding from the results ships (SEARCH-005) the loupe shows a result read-only and offers no
+  file action.
 - **Opening a folder.** A folder row opens that folder in *Browse*, with or without its
   subfolders as the folder tree has it. The toolbar then shows the
   chip *← Results “⟨query⟩”*; the run, if active, continues and the chip shows it with "…".
-  The chip or browser Back returns to the results at the same scroll position.
+  While the folder shows, the results and the search strip are hidden and the field keeps its
+  text; the chip stays until the search closes. The chip returns to the results at the same
+  scroll position; browser Back does the same once the search has its address (BROWSE-006).
 - **Keys.** Down in the field moves the focus to the first result; Up on the first result returns
   it to the field. Esc stops a running search first (SEARCH-002); a second Esc closes the search
   and restores the folder, scroll position and focused photo from before the search.
@@ -178,3 +183,4 @@ every result opens and comes back to the same place.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The *Folders (n)* rows are implemented in the browser; the photo count is the subtree's, a root's parent reads *Library*, and an opened folder keeps the tree's subfolder choice. |
+| 2026-12-09 | Photo results, the tail rows, the loupe over the results with its end card, *Show in folder* and the *← Results* chip are implemented (.1, .2, .4, .6–.9, .13, .16); the group header shows the folder's path, a result is read-only in the loupe until SEARCH-005, and the chip's browser Back waits for BROWSE-006. |

@@ -11,7 +11,7 @@ const DOLOMITES: FolderMatch = { name: '2026-10-12 Dolomites', path: '/Photos/20
 const SEVEN: FolderMatch[] = Array.from({ length: 7 }, (_, i) => ({ name: `Dolo ${i}`, path: `/P/Dolo ${i}`, parent: '/P', photos: 1 }))
 
 /** The results for "dolo" with `shown` of `folders` rows on screen. */
-const results = (folders: readonly FolderMatch[], shown = folders, stale = false) => mount(SearchResults, { props: { query: 'dolo', folders, shown, stale, empty: false, folderScope: null } })
+const results = (folders: readonly FolderMatch[], shown = folders, stale = false, photos: number | null = null) => mount(SearchResults, { props: { query: 'dolo', folders, shown, stale, empty: false, folderScope: null, photos } })
 
 describe('SearchResults', () => {
 	// spec: SEARCH-003.1
@@ -25,6 +25,17 @@ describe('SearchResults', () => {
 		await all.trigger('click')
 
 		expect(wrapper.emitted('showAll')).toEqual([[]])
+	})
+
+	// spec: SEARCH-003.1
+	it('heads the photo results with Photos (n) below the folder rows', () => {
+		const headings = results(SEVEN, SEVEN.slice(0, 5), false, 1234).findAll('h2').map((heading) => heading.text())
+
+		expect(headings).toEqual(['Folders (7)', 'Photos (1,234)'])
+	})
+
+	it('shows no photo heading before a photo is found or the run starts', () => {
+		expect(results(SEVEN).findAll('h2').map((heading) => heading.text())).toEqual(['Folders (7)'])
 	})
 
 	it('offers no Show all when every row shows', () => {
