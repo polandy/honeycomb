@@ -3,6 +3,7 @@
 
 export * from './client-errors.ts'
 export * from './core.ts'
+export * from './download.ts'
 export * from './folder-create.ts'
 export * from './files.ts'
 export * from './immich.ts'

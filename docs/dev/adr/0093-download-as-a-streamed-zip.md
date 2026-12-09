@@ -27,8 +27,8 @@ thousands of photos hold thousands of open streams. Its writer, `OC\Streamer`, i
   readable, how many are left out and their size, so the UI can say what it starts and what it
   skips before the browser takes over. The download itself is a form post into a hidden frame,
   so the browser's own download manager shows its progress and the page stays as it is.
-- **The ZIP is flat.** Names repeat across folders; a picture whose name is taken gets ` (2)`,
-  ` (3)` … before the extension of each of its files, in the order sent, compared without case,
+- **The ZIP is flat.** Names repeat across folders; a picture whose name is taken gets “ (2)”,
+  “ (3)” … before the extension of each of its files, in the order sent, compared without case,
   so a pair keeps one stem.
 - **Strictly read-only.** Files are opened `rb` only; nothing is written, moved or locked for
   writing, and the originals guard (ADR 0079) does not apply.

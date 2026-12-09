@@ -413,3 +413,4 @@ IMAGES-001.
 - **When** the user opens the 7th
 - **Then** the position reads "7 / 52 results", the subtitle names the photo's folder and the
   title row holds *Show in folder*
+| 2026-12-09 | The More menu offers *Download this photo*, *with sidecars* (DOWNLOAD-001.13) |

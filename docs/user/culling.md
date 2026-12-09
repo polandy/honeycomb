@@ -67,8 +67,19 @@ touch screen, tap the ⓘ button at the end of the name bar instead; tap it agai
 scroll or press `Esc` to close it. A long-press on the tile still selects it.
 
 To decide many photos at once, press **Select** (or long-press a tile), select photos and use the
-action bar: flag, rating, colour label, *Keep RAW*, **Tags**, **Series…**, **Move…** and
-**Delete**. **Done** leaves the selection.
+action bar: flag, rating, colour label, *Keep RAW*, **Tags**, **Series…**, **Download**,
+**Move…** and **Delete**. **Done** leaves the selection.
+
+**Download** saves the selected photos to your device: one file arrives as itself, unchanged,
+several as one ZIP named after their count and the date, such as
+`honeycomb-12-photos-2026-12-09.zip`. *Download with sidecars* adds each photo's XMP sidecars.
+In the loupe the ⋯ menu has *Download this photo*; `D` downloads, `Shift+D` with sidecars. While
+honeycomb counts the files the button says *Preparing the download…*, then a message says what
+started, for example *Downloading 12 photos · 240 MB*, and your browser shows the progress. A file
+you may not read is left out and counted in that message. Two files with the same name get a
+number in the ZIP (`IMG_0001 (2).JPG`). If a file vanishes while the ZIP is sent, the ZIP ends with
+`download-problems.txt`, which names it. Downloading only reads your files, so it stays when an
+admin protects the originals; it is not offered on an Immich connection.
 
 ## 4. Decide in the loupe
 

@@ -3,6 +3,7 @@
 import type { InjectionKey, Ref } from 'vue'
 import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { SubtreeSectionsFlow } from '../browse/subtree-sections-flow.ts'
+import type { DownloadFlow } from '../download/download-flow.ts'
 import type { GridDone } from '../folders/grid-done-flow.ts'
 import type { useResume } from '../folders/resume.ts'
 import type { useSelectionMode } from '../grid/selection-mode.ts'
@@ -41,6 +42,7 @@ export interface CullContext {
 	readonly editSeries: ReturnType<typeof useToastedDecisions>['editSelection']
 	readonly deleting: Pick<DeleteFlow, 'rejected' | 'rawRemovable' | 'review' | 'removeRaws' | 'summarise' | 'allDecided' | 'markOf'>
 	readonly moving: Pick<MoveFlow, 'open' | 'openShown' | 'blockedReason' | 'inFlight' | 'conflict'>
+	readonly downloading: DownloadFlow
 	readonly resume: Pick<ReturnType<typeof useResume>, 'resumeName' | 'offered' | 'resume' | 'dismiss'>
 	/** Whole, as the series compare screen binds nearly all of it. */
 	readonly seriesCompare: SeriesCompareFlow<Picture<ListingEntry>>

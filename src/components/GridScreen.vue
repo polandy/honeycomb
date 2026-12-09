@@ -39,7 +39,7 @@ import { toggleGroup } from '../logic/selection.ts'
 import { seriesOffer } from '../logic/series-menu.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const { selecting, selected } = selection
 
@@ -314,9 +314,11 @@ defineExpose({ grid })
 			:moveBlocked="moving.blockedReason.value"
 			:deleteBlocked="moving.conflict(selected)"
 			:originalsProtected="originalsProtected"
+			:downloadBusy="downloading.busy.value"
 			@decide="decide($event, selected)"
 			@tag="tagEntry.open(selected)"
 			@move="moving.open(selected)"
+			@download="fireAndLog(downloading.download(selected, $event), 'The download failed')"
 			@delete="deleting.summarise(selected)"
 			@series="editSeries($event, selected)" />
 		<SeriesReduction

@@ -8,12 +8,17 @@ import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
+import { preparingDownloadText } from '../download/download-text.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** Whether the source offers *Move* (IMMICH-002.17). */
 	movable: boolean
+	/** Whether the source offers *Download* (DOWNLOAD-001.13). */
+	downloadable: boolean
+	/** Whether a download is being prepared, which disables its entries (DOWNLOAD-001.15). */
+	downloadBusy?: boolean
 	filmstripOpen: boolean
 	/** Whether the large flag buttons show. */
 	flagButtonsShown: boolean
@@ -21,10 +26,11 @@ const props = withDefaults(defineProps<{
 	fullscreen?: boolean | null
 	/** Whether Nextcloud's navigation shows, or null where the header keeps its own button for it. */
 	navigationShown?: boolean | null
-}>(), { fullscreen: null, navigationShown: null })
+}>(), { downloadBusy: false, fullscreen: null, navigationShown: null })
 
 const emit = defineEmits<{
 	move: []
+	download: [withSidecars: boolean]
 	'update:filmstripOpen': [open: boolean]
 	'update:flagButtonsShown': [shown: boolean]
 	toggleFullscreen: []
@@ -43,6 +49,20 @@ const emit = defineEmits<{
 			</template>
 			{{ t('honeycomb', 'Move this photo') }}
 		</NcActionButton>
+		<template v-if="props.downloadable">
+			<NcActionButton :disabled="props.downloadBusy" closeAfterClick @click="emit('download', false)">
+				<template #icon>
+					<ActionIcon name="download" />
+				</template>
+				{{ props.downloadBusy ? preparingDownloadText() : t('honeycomb', 'Download this photo') }}
+			</NcActionButton>
+			<NcActionButton :disabled="props.downloadBusy" closeAfterClick @click="emit('download', true)">
+				<template #icon>
+					<ActionIcon name="download" />
+				</template>
+				{{ props.downloadBusy ? preparingDownloadText() : t('honeycomb', 'Download with sidecars') }}
+			</NcActionButton>
+		</template>
 		<NcActionCheckbox :modelValue="props.filmstripOpen" @update:modelValue="emit('update:filmstripOpen', $event)">
 			{{ t('honeycomb', 'Filmstrip') }}
 		</NcActionCheckbox>

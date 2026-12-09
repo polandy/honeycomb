@@ -28,7 +28,7 @@ export type HotkeyCommand
 	= | 'previous' | 'next' | 'up' | 'down' | 'first' | 'last'
 		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
 		| 'filter-bar' | 'filters-off' | 'search' | 'select-all' | 'select-none'
-		| 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'review-rejects' | 'compare' | 'pick-rest' | 'tag' | 'file-names'
+		| 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'download' | 'download-sidecars' | 'review-rejects' | 'compare' | 'pick-rest' | 'tag' | 'file-names'
 		| 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
@@ -92,6 +92,8 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'delete', group: 'undo', caps: ['Delete'] },
 	{ id: 'review-rejects', group: 'undo', caps: ['Ctrl+Backspace'] },
 	{ id: 'move', group: 'undo', caps: ['M'] },
+	{ id: 'download', group: 'undo', caps: ['D'] },
+	{ id: 'download-sidecars', group: 'undo', caps: ['Shift+D'] },
 	{ id: 'shortcuts', group: 'undo', caps: ['Ctrl+/', '?'] },
 	{ id: 'vi-sideways', group: 'vi', caps: ['h', 'l'] },
 	{ id: 'vi-rows', group: 'vi', caps: ['j', 'k'] },
@@ -144,6 +146,7 @@ const COMMANDS: Readonly<Record<string, HotkeyCommand>> = {
 	'?': 'shortcuts',
 	Delete: 'delete',
 	m: 'move',
+	d: 'download',
 	t: 'tag',
 }
 const CTRL_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { a: 'select-all', d: 'select-none', l: 'filters-off', z: 'undo', '=': 'zoom-in', '+': 'zoom-in', '-': 'zoom-out', '/': 'shortcuts', Backspace: 'review-rejects' }
@@ -162,7 +165,7 @@ function ctrlKey(event: HotkeyEvent, key: string): HotkeyAction | null {
 	return event.shiftKey && !['+', '/'].includes(key) ? null : command(CTRL_COMMANDS[key])
 }
 
-const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names' }
+const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names', d: 'download-sidecars' }
 
 /** The action of a key with Shift: decide and go to the next photo, pick-rest, the file names or the help sheet. */
 function shiftKey(event: HotkeyEvent, key: string): HotkeyAction | null {

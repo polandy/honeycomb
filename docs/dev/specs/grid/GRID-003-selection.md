@@ -195,7 +195,8 @@ write is reported (XMP-003.13).
 
 - **Given** the results of a search
 - **When** the user enters selection mode and selects 3 photos
-- **Then** the bar offers the flags, rating, colour label and tags, and no *Move* or *Delete*
+- **Then** the bar offers the flags, rating, colour label, tags and *Download* (DOWNLOAD-001),
+  and no *Move* or *Delete*
 
 ## Out of scope
 
@@ -219,3 +220,4 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-12-05 | GRID-003.19: selection mode folds the filter panel and Escape closes it first (#128) |
 | 2026-12-06 | GRID-003.20: a compact select mode on a phone, three bar rows, a two-row header (#201) |
 | 2026-12-08 | Selection over search results has no file actions (GRID-003.21, ADR 0092) |
+| 2026-12-09 | The bar has *Download* after *Series…*, icon only on a phone (DOWNLOAD-001.12, honeycomb-305) |

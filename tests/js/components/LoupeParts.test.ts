@@ -320,7 +320,7 @@ describe('LoupeTitleRow', () => {
 		for (const label of ['Move this photo', 'Toggle filmstrip', 'Flag buttons']) {
 			expect(button(wrapper, label).exists(), label).toBe(false)
 		}
-		expect(wrapper.findComponent(LoupeMoreMenu).props()).toEqual({ movable: true, filmstripOpen: true, flagButtonsShown: true, fullscreen: null, navigationShown: null })
+		expect(wrapper.findComponent(LoupeMoreMenu).props()).toEqual({ movable: true, downloadable: true, downloadBusy: false, filmstripOpen: true, flagButtonsShown: true, fullscreen: null, navigationShown: null })
 	})
 
 	it('emits close, the zoom toggle and the panel toggles', async () => {

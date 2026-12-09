@@ -50,6 +50,7 @@ const PATHS = {
 	tree: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16',
 	trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
 	up: 'M12 19V5M5 12l7-7 7 7',
+	download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
 	upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
 	undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
 	imageBroken: 'M4 4h16v16H4zM4 16l5-5 3 3M14 14l2-2 4 4M15 8h.01M3 21 21 3',

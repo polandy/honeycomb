@@ -16,7 +16,7 @@ import { useCullContext } from '../cull/cull-context.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 
-const { cull, staleSidecarOf, decide, deleting, moving, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
 const { shown } = loupe
 /** The open folder's end with its decided count and *Mark done* offer, for the end card (LOUPE-001.37, BROWSE-003.9). */
@@ -75,6 +75,7 @@ defineExpose({ loupe: photoLoupe })
 		:settings="settings"
 		:preset="cull.preset.value"
 		:imageUrl="imageUrl"
+		:downloadBusy="downloading.busy.value"
 		:folderEnd="folderEnd"
 		@update:index="loupe.page"
 		@nextFolder="folderTree?.step(1)"
@@ -86,6 +87,7 @@ defineExpose({ loupe: photoLoupe })
 		@toast="toast($event.message, $event.action)"
 		@allDecided="deleting.allDecided"
 		@move="moving.openShown([], () => 0)"
+		@download="downloading.downloadShown([], () => 0, $event)"
 		@tag="tagEntry.open([listedPicture($event)])"
 		@compareSeries="compareSeries"
 		@pickRest="pickRest"

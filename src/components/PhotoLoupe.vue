@@ -54,6 +54,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	observeSize: observeElementSize,
 	capabilities: () => EVERYTHING,
 	counter: null,
+	downloadBusy: false,
 	fileKinds: true,
 	preset: () => VIEW_PRESETS.cull,
 	folderEnd: null,
@@ -194,6 +195,8 @@ onMounted(() => {
 			:count="props.pictures.length"
 			:counter="props.counter"
 			:movable="props.capabilities.move"
+			:downloadable="props.capabilities.download"
+			:downloadBusy="props.downloadBusy"
 			:zoom="zoom"
 			:infoOpen="infoOpen"
 			:filmstripOpen="filmstripOpen"
@@ -209,6 +212,7 @@ onMounted(() => {
 			@dismissSeriesHint="dismissAndFocus(seriesHint.dismiss)"
 			@close="emit('close')"
 			@move="emit('move')"
+			@download="emit('download', $event)"
 			@toggleZoom="stage!.toggleZoom()"
 			@toggleFullscreen="props.toggleFullscreen(root!)"
 			@update:infoOpen="panels.setInfoOpen"
