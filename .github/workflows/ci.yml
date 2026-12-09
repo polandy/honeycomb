@@ -334,9 +334,8 @@ jobs:
       # github.com refused the Team folders download (HTTP 403) and turned a shard red; the cache holds the sha256-checked tarball.
       - id: team-folders
         run: |
-          source <(grep '^TEAM_FOLDERS_' scripts/e2e-server.sh)
-          echo "version=$TEAM_FOLDERS_VERSION" >> "$GITHUB_OUTPUT"
-          echo "sha256=$TEAM_FOLDERS_SHA256" >> "$GITHUB_OUTPUT"
+          grep '^TEAM_FOLDERS_VERSION=' scripts/e2e-server.sh | sed 's/^TEAM_FOLDERS_VERSION=/version=/' >> "$GITHUB_OUTPUT"
+          grep '^TEAM_FOLDERS_SHA256=' scripts/e2e-server.sh | sed 's/^TEAM_FOLDERS_SHA256=/sha256=/' >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/honeycomb-e2e/groupfolders-${{ steps.team-folders.outputs.version }}.tar.gz
