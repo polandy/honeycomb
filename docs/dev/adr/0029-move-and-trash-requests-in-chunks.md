@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-15
+- Amended by: [0093](0093-delete-runs-as-a-client-background-job.md) (one trash request in flight)
 - Extends: [0013](0013-trash-endpoint-and-pair-atomicity.md), [0018](0018-move-endpoint-and-pair-atomicity.md)
 
 ## Context

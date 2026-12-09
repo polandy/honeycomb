@@ -56,6 +56,10 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **reject review** | The grid of all rejected pictures, where single ones can be rescued before the delete summary. |
 | **rescue** | In a reject review: tap a rejected picture so it is unflagged again and stays out of the delete (DELETE-002, DELETE-005). |
 | **Delete rejected…** | The action of the *Library* screen that moves the rejected photos of a folder, the shown level or the whole library to the trash bin after a reject review; its result offers **Restore** (DELETE-005, ADR 0091). |
+| **job strip** | The small card (bottom right on a desktop, a full-width bar above the thumb zone on a phone) that shows a running delete and its end; it opens the **panel** (ADR 0093, DELETE-005). |
+| **panel** | The view a **job strip** opens (a bottom sheet on a phone): progress per folder, time left, *Stop*, *Hide*, and at the end *Try again*, *Restore* and *Close* (ADR 0093). |
+| **Hide** | Hides the **job strip** while its run goes on; the run then shows only under *Background jobs* (DELETE-005.25). |
+| **Resume** / **Cancel delete** | The two choices for a delete whose queue a reload or a closed tab left stored: send the rest, or drop the stored queue and leave its photos rejected (DELETE-005.35, .36). |
 | **series** | Pictures taken within a short interval that look alike, compared side by side to pick the best. |
 | **automatic series** | A series computed from capture time and visual hash (SERIES-001) out of the pictures that are neither in a stored series nor kept out. |
 | **stored series** | A series the user has made, changed, merged or marked done; stored on the server and never changed automatically (ADR 0027). |
