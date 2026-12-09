@@ -7,7 +7,7 @@ import { nextTick } from 'vue'
 import SearchField from '../../../src/components/SearchField.vue'
 
 /** The field with `text`, the phone's field open or not. */
-const field = (text = '', fieldOpen = false) => mount(SearchField, { props: { text, fieldOpen }, attachTo: document.body })
+const field = (text = '', fieldOpen = false, focusAsked = false) => mount(SearchField, { props: { text, fieldOpen, focusAsked }, attachTo: document.body })
 
 describe('SearchField', () => {
 	it('is a text field labelled Search folders and photos with a magnifier button Search for a phone', () => {
@@ -64,6 +64,47 @@ describe('SearchField', () => {
 		await wrapper.find('input').trigger('keydown', { key: 'Escape' })
 
 		expect(wrapper.emitted('escape')).toEqual([[]])
+		wrapper.unmount()
+	})
+
+	// spec: KEYS-001.14
+	it('takes the focus it is asked for, also when it shows only then, and says so', async () => {
+		const wrapper = field('', true, true)
+		await nextTick()
+
+		expect(document.activeElement).toBe(wrapper.find('input').element)
+		expect(wrapper.emitted('focused')).toEqual([[]])
+		wrapper.unmount()
+	})
+
+	it('takes the focus when asked while shown', async () => {
+		const wrapper = field('dolo')
+		await wrapper.setProps({ focusAsked: true })
+		await nextTick()
+
+		expect(document.activeElement).toBe(wrapper.find('input').element)
+		expect(wrapper.emitted('focused')).toEqual([[]])
+		wrapper.unmount()
+	})
+
+	// spec: SEARCH-003.10
+	it('hands Down on to the results and keeps the caret where it is', async () => {
+		const wrapper = field('dolo')
+
+		const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
+		wrapper.find('input').element.dispatchEvent(event)
+
+		expect(wrapper.emitted('down')).toEqual([[]])
+		expect(event.defaultPrevented).toBe(true)
+		wrapper.unmount()
+	})
+
+	it('focuses its text field when the results hand Up back', () => {
+		const wrapper = field('dolo')
+
+		wrapper.vm.focus()
+
+		expect(document.activeElement).toBe(wrapper.find('input').element)
 		wrapper.unmount()
 	})
 })

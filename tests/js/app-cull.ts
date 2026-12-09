@@ -139,6 +139,13 @@ export function gridStub() {
 	return { component, calls }
 }
 
+/** A toolbar stub that renders only its search slot, so the real search field shows. */
+export const SEARCH_TOOLBAR = defineComponent({
+	setup(_props, { slots }) {
+		return () => h('div', slots.search?.())
+	},
+})
+
 /** The `#skip-actions` target Nextcloud's page holds, where NcContent teleports its skip links. */
 export function provideSkipActions() {
 	if (document.getElementById('skip-actions') === null) {

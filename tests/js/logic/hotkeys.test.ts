@@ -114,6 +114,7 @@ describe('hotkey', () => {
 		['n', 'compare'],
 		['m', 'move'],
 		['t', 'tag'],
+		['/', 'search'],
 	])('runs %j as %s', (key, kind) => {
 		expect(action(press(key))).toEqual({ kind })
 	})
@@ -158,8 +159,14 @@ describe('hotkey', () => {
 
 	describe('with vi keys', () => {
 		// spec: KEYS-001.7
-		it.each([['h', 'previous'], ['l', 'next'], ['j', 'down'], ['k', 'up'], ['/', 'filter-focus'], ['G', 'last']])('runs %s as %s', (key, kind) => {
+		it.each([['h', 'previous'], ['l', 'next'], ['j', 'down'], ['k', 'up'], ['G', 'last']])('runs %s as %s', (key, kind) => {
 			expect(action(press(key, { shiftKey: key === 'G' }), VI)).toEqual({ kind })
+		})
+
+		// spec: KEYS-001.15
+		it('searches by / and toggles the filter bar by \\ as without them', () => {
+			expect(action(press('/'), VI)).toEqual({ kind: 'search' })
+			expect(action(press('\\'), VI)).toEqual({ kind: 'filter-bar' })
 		})
 
 		// spec: KEYS-001.7
@@ -224,6 +231,12 @@ describe('KEYMAP', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'flag-next')?.caps).toEqual(['Shift+X', 'Shift+U'])
 		const caps = KEYMAP.filter((entry) => entry.group !== 'vi').flatMap((entry) => entry.caps)
 		expect(caps.filter((cap, at) => caps.indexOf(cap) !== at)).toEqual([])
+	})
+
+	// spec: KEYS-001.14
+	it('lists / for the search among the filter keys, and no vi key for the filter bar', () => {
+		expect(KEYMAP.find((entry) => entry.id === 'search')).toEqual({ id: 'search', group: 'filter', caps: ['/'] })
+		expect(KEYMAP.filter((entry) => entry.caps.includes('/')).map((entry) => entry.id)).toEqual(['search'])
 	})
 
 	// spec: GRID-004.3

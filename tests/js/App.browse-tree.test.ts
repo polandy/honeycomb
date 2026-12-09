@@ -13,9 +13,10 @@ import GridEndRow from '../../src/components/GridEndRow.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SearchField from '../../src/components/SearchField.vue'
 import { memberIds } from '../../src/logic/pairing.ts'
 import { statusRegion } from '../../src/shared/status-region.ts'
-import { ENTRIES, mountApp, NO_LIBRARY } from './app-cull.ts'
+import { ENTRIES, mountApp, NO_LIBRARY, SEARCH_TOOLBAR } from './app-cull.ts'
 import { row } from './logic/folder-fixtures.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 
@@ -24,7 +25,7 @@ const TRIP = { paths: ['/Photos/Trip'], subfolders: false }
 const TRIP_ENTRIES = [listingEntry(7, '/Photos/Trip/IMG_7.JPG')]
 
 /** The app with the root /Photos holding Alps and Trip, and the folder sets it lists. */
-function openApp() {
+function openApp(stubs: Record<string, unknown> = {}) {
 	const listed: string[] = []
 	const reads: string[] = []
 	const marked: string[] = []
@@ -46,7 +47,7 @@ function openApp() {
 			listed.push(`${path}${subfolders ? ' +' : ''}`)
 			return { entries: path === TRIP.paths[0] ? TRIP_ENTRIES : ENTRIES, truncated: false, folders: [] }
 		},
-	})
+	}, [], stubs)
 	return { ...mounted, listed, reads, marked }
 }
 
@@ -204,6 +205,21 @@ describe('App: Browse and the folder tree', () => {
 		expect(marked).toHaveLength(1)
 		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip'])
 	})
+
+	// spec: KEYS-001.14
+	it('opens Browse with the search field asking for the focus by / on Folders', async () => {
+		const { wrapper, listed } = openApp({ GridToolbar: SEARCH_TOOLBAR })
+		await flushPromises()
+		expect(wrapper.findComponent(FoldersHome).exists()).toBe(true)
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', cancelable: true }))
+		await flushPromises()
+
+		expect(listed).toEqual(['/Photos/Alps'])
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
+		expect(wrapper.findComponent(SearchField).props()).toMatchObject({ fieldOpen: true, focusAsked: true })
+	})
+
 })
 
 /** Presses Alt with the key on the window, as the app listens. */

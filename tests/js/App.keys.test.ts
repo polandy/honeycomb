@@ -10,10 +10,11 @@ import FilterBar from '../../src/components/FilterBar.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SearchField from '../../src/components/SearchField.vue'
 import ShortcutSheet from '../../src/components/ShortcutSheet.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { DEFAULT_FILTERS } from '../../src/logic/picture-filter.ts'
-import { decidedRows, mountApp, openCull, shownNames, toolbarProps } from './app-cull.ts'
+import { decidedRows, mountApp, openCull, SEARCH_TOOLBAR, shownNames, toolbarProps } from './app-cull.ts'
 
 /** Presses a key on the page and returns whether the app handled it. */
 async function press(key: string, fields: KeyboardEventInit = {}) {
@@ -163,18 +164,38 @@ describe('App: keys on the grid', () => {
 		expect(active()).toBe(1)
 	})
 
-	// spec: KEYS-001.7
-	it('opens the filter bar and focuses its first control by / with the vi keys on', async () => {
-		const focus = vi.spyOn(HTMLElement.prototype, 'focus')
-		const { wrapper } = await openApp({ loadSettings: async () => ({ viKeys: true }) }, { FilterBar: false })
-		await press('Tab')
+	// spec: KEYS-001.14
+	it('opens the search field and asks for its focus by /', async () => {
+		const { wrapper } = await openApp({}, { GridToolbar: SEARCH_TOOLBAR })
+		expect(wrapper.findComponent(SearchField).props()).toMatchObject({ text: '', fieldOpen: false, focusAsked: false })
+
+		expect(await press('/')).toBe(true)
+
+		expect(wrapper.findComponent(SearchField).props()).toMatchObject({ text: '', fieldOpen: true, focusAsked: true })
+	})
+
+	// spec: KEYS-001.15
+	it('searches by / and opens the filter bar by \\ with the vi keys on', async () => {
+		const { wrapper } = await openApp({ loadSettings: async () => ({ viKeys: true }) }, { GridToolbar: SEARCH_TOOLBAR })
+		const field = () => wrapper.findComponent(SearchField)
 
 		await press('/')
+		expect(field().props('fieldOpen')).toBe(true)
+		expect(wrapper.findComponent(FilterBar).exists()).toBe(false)
 
-		expect(wrapper.findComponent(GridToolbar).exists()).toBe(true)
-		const bar = wrapper.findComponent(FilterBar)
-		expect(bar.exists()).toBe(true)
-		expect(focus.mock.contexts).toEqual([bar.find('button, input, select').element])
+		expect(await press('Escape')).toBe(true)
+		expect(field().props('fieldOpen')).toBe(false)
+		await press('\\')
+		expect(wrapper.findComponent(FilterBar).exists()).toBe(true)
+	})
+
+	// spec: KEYS-001.14
+	it('leaves / to the loupe while it is open', async () => {
+		const { wrapper } = await openApp({}, { GridToolbar: SEARCH_TOOLBAR })
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+
+		expect(await press('/')).toBe(false)
 	})
 
 	// spec: KEYS-001.5

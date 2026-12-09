@@ -34,8 +34,8 @@ every result opens and comes back to the same place.
   subfolders as the folder tree has it. The toolbar then shows the
   chip *← Results “⟨query⟩”*; the run, if active, continues and the chip shows it with "…".
   The chip or browser Back returns to the results at the same scroll position.
-- **Keys.** Down in the field moves the focus to the first result; Up on the first result returns
-  it to the field. Esc stops a running search first (SEARCH-002); a second Esc closes the search
+- **Keys.** Down in the field moves the focus to the first result; Down and Up step between the
+  folder rows, and Up on the first result returns it to the field. Esc stops a running search first (SEARCH-002); a second Esc closes the search
   and restores the folder, scroll position and focused photo from before the search.
 - **Tail rows.** Below the last result one row says how the list ends: "Still searching. You can
   scroll, open and decide meanwhile." while the run is active, "End of the results" when it is
@@ -178,3 +178,4 @@ every result opens and comes back to the same place.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The *Folders (n)* rows are implemented in the browser; the photo count is the subtree's, a root's parent reads *Library*, and an opened folder keeps the tree's subfolder choice. |
+| 2026-12-09 | The keys between field and folder rows, and Esc or an empty field closing the search with the folder, scroll position and focused photo restored, are implemented; an opened folder result restores nothing. |
