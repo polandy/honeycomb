@@ -20,6 +20,8 @@ const LISTING_TIMEOUT_MS = 120_000
 const FOLDER_SET_VERSION = 1
 const SIDECAR_EXTENSION = /\.(xmp|dop|pp3|on1)$/i
 const PROBE_KEY = 'gesture_guide_seen'
+// The toolbar moves the view switch into the ⋯ menu below this width (grid-toolbar.css).
+const PHONE_MAX_WIDTH = 600
 // Every section but *General*, which shows only while an admin protects the originals.
 const SETTINGS_SECTIONS = ['File types', 'Folder layout', 'Library', 'Loupe gestures', 'Keyboard', 'Moving photos', 'XMP sidecars', 'Statistics', 'Cache']
 
@@ -97,12 +99,14 @@ test('restores a flag after a pick', async ({ page }) => {
 	expect(after.keepRaw ?? false).toBe(before.keepRaw)
 })
 
+async function viewState(page: Page): Promise<Record<string, unknown>> {
+	const response = await api(page).get(`${API}/view-state`)
+	expect(response.status(), await response.text()).toBe(200)
+	return (await response.json() as { viewState: Record<string, unknown> }).viewState
+}
+
 test('restores the view state after a change', async ({ page }) => {
-	const read = async (): Promise<Record<string, unknown>> => {
-		const response = await api(page).get(`${API}/view-state`)
-		expect(response.status(), await response.text()).toBe(200)
-		return (await response.json() as { viewState: Record<string, unknown> }).viewState
-	}
+	const read = async (): Promise<Record<string, unknown>> => await viewState(page)
 	const put = async (value: unknown): Promise<void> => {
 		const response = await api(page).put(`${API}/view-state`, { data: { viewState: { [PROBE_KEY]: value } } })
 		expect(response.status(), await response.text()).toBe(200)
@@ -155,3 +159,56 @@ for (const [form, api] of [['with the front controller', API], ['under pretty UR
 		writes.length = 0
 	})
 }
+
+/** Opens the app settled, with the navigation open on a phone or a tablet. */
+async function openNavigation(page: Page) {
+	await page.goto(APP)
+	await page.locator('#content-vue[data-settled]').waitFor()
+	const toggle = page.locator('.app-navigation-toggle')
+	if (await toggle.getAttribute('aria-expanded') !== 'true') {
+		await toggle.click()
+	}
+	return page.getByRole('navigation', { name: 'honeycomb navigation' })
+}
+
+/** Switches the grid's view, by the toolbar group, or on a phone by the ⋯ menu, opened only when closed. */
+async function switchTo(page: Page, view: 'Browse' | 'Cull') {
+	if (page.viewportSize()!.width >= PHONE_MAX_WIDTH) {
+		await page.getByRole('group', { name: 'View' }).getByRole('button', { name: view }).click()
+		return
+	}
+	const more = page.getByRole('button', { name: 'More', exact: true })
+	if (await more.getAttribute('aria-expanded') !== 'true') {
+		await more.click()
+	}
+	await page.getByRole('button', { name: `Switch to ${view} view` }).click()
+}
+
+test('steps past the last photo of a Browse folder and back to the grid by the end card', async ({ page }) => {
+	const guideSeen = (await viewState(page))[PROBE_KEY]
+	const navigation = await openNavigation(page)
+	await navigation.getByRole('link', { name: 'Browse', exact: true }).click()
+	const grid = page.getByRole('grid', { name: 'Photos' })
+	await grid.getByRole('gridcell').first().click({ timeout: LISTING_TIMEOUT_MS })
+	const loupe = page.getByRole('dialog', { name: 'Loupe' })
+	await expect(loupe).toBeVisible()
+	if (guideSeen !== true) {
+		await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+	}
+	await page.keyboard.press('End')
+	await page.keyboard.press('ArrowRight')
+	await loupe.getByRole('status').getByRole('button', { name: 'Back to the grid' }).click()
+	await expect(loupe).toBeHidden()
+	await expect(grid.getByRole('gridcell').first()).toBeVisible()
+})
+
+test('switches the acceptance folder from Cull to Browse and back', async ({ page }) => {
+	await openCull(page, acceptanceFolder())
+	const progress = page.locator('#app-content-vue .cull-progress')
+	await expect(progress).toBeVisible()
+	await switchTo(page, 'Browse')
+	await expect(page.getByText('Browse view: every photo, stays on the photo')).toBeVisible()
+	await expect(progress).toHaveCount(0)
+	await switchTo(page, 'Cull')
+	await expect(progress).toBeVisible()
+})

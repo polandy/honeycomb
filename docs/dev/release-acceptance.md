@@ -4,8 +4,12 @@ For the maintainer and for an agent or human tester. The fixed walk-through that
 release install, once the [smoke test](../user/admin/smoke-test.md) is green. It is repeatable:
 the same scenarios every release, plus one check per user-visible change of that release.
 
-The deterministic parts run as `npm run test:acceptance`. What needs judgement (layout, look,
-real-life flow) is walked by hand or by an agent following the scenarios below.
+The deterministic parts run as `npm run test:acceptance`, among them the loupe end card's *Back to
+the grid* in Browse and the switch from Cull to Browse and back (on a phone by the ⋯ menu). What
+needs judgement (layout, look, real-life flow) is walked by hand or by an agent following the
+scenarios below. An agent's walk reuses the suite's steps (`tests/acceptance/app.acceptance.ts`):
+it waits on the settled app and on roles, never on time, and picks the phone's ⋯ menu by the
+viewport width, not by what happens to be visible.
 
 ## Preconditions
 
@@ -64,7 +68,9 @@ runs its checks on all three sizes.
   the explicit list `ALLOWED_WRITES` in `tests/acceptance/write-guard.ts`, and fails the test that
   sent it. It matches the API with and without `/index.php`, as an instance with pretty URLs calls
   it without. The list holds the bookkeeping writes a folder open sends (`flags/sidecar-etags`,
-  `flags/take-over`). A hand run follows the same rule.
+  `flags/take-over`). It lets the two POSTs through that only read, `immich/<connection>/assets`
+  and `immich/<connection>/counts` (`READ_POSTS`), so the Immich screen fills under the guard.
+  A hand run follows the same rule.
 - To try the harness on a production-like instance, start the e2e Nextcloud with pretty URLs
   (`HONEYCOMB_E2E_PRETTY_URLS=1 scripts/e2e-server.sh <port> admin <password>`) and point the
   variables below at it.

@@ -10,11 +10,15 @@ export const ALLOWED_WRITES: readonly string[] = [
 	...BOOKKEEPING_WRITES,
 ]
 
+/** The POSTs below `v1/` that only read: the Immich screen sends its filter as a body (ImmichController). */
+export const READ_POSTS: readonly RegExp[] = [/^v1\/immich\/[^/]+\/(?:assets|counts)$/]
+
 /** Whether a request changes data in the app API of `baseUrl` and is not on the allowed list; the acceptance suite aborts it and fails. */
 export function isUnlistedWrite(method: string, url: string, baseUrl: string): boolean {
 	const path = appApiPath(url, baseUrl)
 	if (isRead(method) || path === null) {
 		return false
 	}
-	return !isListed(method, path, ALLOWED_WRITES)
+	const readPost = method.toUpperCase() === 'POST' && READ_POSTS.some((pattern) => pattern.test(path))
+	return !readPost && !isListed(method, path, ALLOWED_WRITES)
 }
