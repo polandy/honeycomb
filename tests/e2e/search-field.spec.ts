@@ -67,13 +67,14 @@ for (const device of WIDE) {
 			await expect(results.getByRole('heading', { name: 'Folders (2)' })).toBeVisible()
 			await expect(results.getByRole('button', { name: /^Open Day/ })).toHaveText([/Day 1.*in \/Library\/Iceland.*2 photos.*Open/, /Day 2.*in \/Library\/Iceland.*1 photo.*Open/])
 			await expect(page.getByRole('group', { name: 'Search in' }).getByRole('button', { name: 'Library' })).toHaveAttribute('aria-pressed', 'true')
-			await expect(page.getByRole('grid', { name: 'Photos' })).toBeHidden()
+			// The results' own grid takes the folder's place; the failed run found no photo.
+			await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(0)
 			await expect(page.getByRole('tree', { name: 'Folders' })).toBeVisible()
 			await expectNoOverflow(page, device.width)
 			await page.screenshot({ path: testInfo.outputPath(`search-results-${device.name}.png`) })
 		})
 
-		// spec: SEARCH-001.4, SEARCH-002.4
+		// spec: SEARCH-001.4, SEARCH-002.4, SEARCH-003.9
 		test('keeps to the selected folder with This folder, and a found folder opens in Browse', async ({ page }) => {
 			await openBrowse(page)
 			const field = page.getByRole('searchbox', { name: 'Search folders and photos' })
@@ -88,7 +89,8 @@ for (const device of WIDE) {
 			await page.getByRole('group', { name: 'Search in' }).getByRole('button', { name: 'Library' }).click()
 			await results.getByRole('button', { name: 'Open Jura in /Library' }).click()
 			await expect(results).toBeHidden()
-			await expect(field).toHaveValue('')
+			await expect(field).toHaveValue('ju')
+			await expect(page.getByRole('button', { name: /^← Results “ju”/ })).toBeVisible()
 			await expect(page.getByRole('tree', { name: 'Folders' }).getByRole('treeitem', { selected: true })).toHaveText(/^Jura/)
 			await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(1)
 		})

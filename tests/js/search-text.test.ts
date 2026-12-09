@@ -3,7 +3,7 @@
 import type { SearchStatusInput } from '../../src/search/search-text.ts'
 
 import { describe, expect, it } from 'vitest'
-import { quarterText, reasonText, searchStatus } from '../../src/search/search-text.ts'
+import { quarterText, reasonText, searchStatus, tailText } from '../../src/search/search-text.ts'
 
 const RUNNING: SearchStatusInput = { state: 'running', query: 'img', scanned: 12_400, total: 48_000, approximate: false, photos: 37, folders: 2, elapsedMs: 0, folder: '/Photos/2026/B', unreadable: [] }
 
@@ -79,5 +79,21 @@ describe('reasonText', () => {
 	// spec: SEARCH-002.7
 	it('words why a folder could not be read', () => {
 		expect([reasonText('unavailable'), reasonText('not-readable'), reasonText('other')]).toEqual(['Storage not available', 'No permission to read it', 'Could not be read'])
+	})
+})
+
+describe('tailText', () => {
+	// spec: SEARCH-003.13
+	it('says below the last result how the list ends, for each state of the run', () => {
+		expect(tailText('running')).toBe('Still searching. You can scroll, open and decide meanwhile.')
+		expect(tailText('done')).toBe('End of the results')
+		expect(tailText('partial')).toBe('End of the results · some folders could not be read')
+		expect(tailText('stopped')).toBe('The search is not complete')
+		expect(tailText('failed')).toBe('The search is not complete')
+		expect(tailText('capped')).toBe('Only the first 2,000 photos are shown. Type more letters to narrow the search.')
+	})
+
+	it('says nothing before a run', () => {
+		expect(tailText('idle')).toBe('')
 	})
 })
