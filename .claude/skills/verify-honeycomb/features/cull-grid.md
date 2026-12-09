@@ -30,6 +30,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 
 - Folder listing into pairs and singles (`IMG_0001` RAW+JPG pair, `IMG_0002, JPG only`)
 - Thumbnails through the preview tiers
+- *No preview* fallback tile for a photo whose preview failed to load (dimmed, file type, label
+  *Preview failed to load*, a tap loads it again; GRID-001.23): not part of the journey, as the
+  stand-in photos always render, covered by `tests/e2e/failed-preview.spec.ts`
 - Decision filters and the "photos decided" counter
 - Search in Browse (field, scope, status strip with Stop, *Search the rest*, *Try again*; SEARCH-001,
   SEARCH-002): not part of the journey, covered by `tests/e2e/search-field.spec.ts` and
