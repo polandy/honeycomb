@@ -1,0 +1,40 @@
+// Journey immich-albums: alice opens the Immich source on the in-container stub, sees its albums and culls one.
+import { expect } from '@playwright/test'
+import { logIn, run, shot, step } from './lib.mjs'
+
+// The e2e connections file gives alice two connections to the stub Immich (tests/fixtures/immich/e2e/).
+const user = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
+// A day after the stub's newest upload, so the default month holds all of it.
+const STUB_TODAY = new Date(Date.UTC(2026, 10, 20, 12))
+
+await run(async (page) => {
+	await page.clock.setFixedTime(STUB_TODAY)
+	await logIn(page, user)
+	await page.goto('/index.php/apps/honeycomb/')
+	await page.getByRole('button', { name: 'Immich', exact: true }).click()
+	const main = page.getByRole('main')
+	await expect(main).toContainText('3,660 of 3,660 photos')
+	await page.getByRole('gridcell', { name: /^PXL_E2E_0001,/ }).waitFor()
+	await shot(page, '01-immich-library.png')
+	step('pressed Immich: Family phones library, 3,660 of 3,660 photos, newest tile PXL_E2E_0001')
+
+	const navigation = page.getByRole('navigation', { name: 'honeycomb navigation' })
+	const rows = navigation.getByRole('button', { name: /^(Library|Favourites 2026|Family summer)/ })
+	await expect(rows).toHaveText([/^Library\s*All phone uploads$/, /^Favourites 2026\s*12 photos · 12 undecided · Nov 18, 2026$/, /^Family summer\s*Shared\s*Empty$/])
+	step('navigation lists Library, Favourites 2026 (12 photos · 12 undecided · Nov 18, 2026) and Family summer (Shared, Empty)')
+
+	await navigation.getByRole('button', { name: /^Favourites 2026/ }).click()
+	await expect(main).toContainText('12 of 12 photos')
+	await expect(page.getByRole('gridcell', { name: /^PXL_E2E_0012,/ })).toBeVisible()
+	await expect(page.getByRole('gridcell', { name: /^PXL_E2E_0013,/ })).toHaveCount(0)
+	await shot(page, '02-album-open.png')
+	step('opened Favourites 2026: 12 of 12 photos, PXL_E2E_0012 shown, PXL_E2E_0013 not')
+
+	await navigation.getByRole('button', { name: /^Family summer/ }).click()
+	await expect(main).toContainText('This album has no photos yet.')
+	await navigation.getByRole('button', { name: /^Library/ }).click()
+	await expect(main).toContainText('3,660 of 3,660 photos')
+	await shot(page, '03-back-to-library.png')
+	step('opened Family summer: This album has no photos yet.; Library: back to 3,660 of 3,660 photos')
+	return { user: user.username }
+})
