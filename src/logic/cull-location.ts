@@ -3,6 +3,8 @@
 import type { FolderSet } from './folder-set.ts'
 import type { PictureId } from './picture-id.ts'
 
+import { normaliseBrowsePath } from './browse-position.ts'
+
 /** The hash parameter that carries the open cull. */
 const PARAMETER = '#cull='
 
@@ -40,7 +42,7 @@ export function parseLocation(hash: string): CullLocation | null {
 	if (v !== VERSION || !isStrings(paths) || paths.length === 0 || typeof subfolders !== 'boolean' || (excluded !== undefined && !isStrings(excluded)) || (fileId !== undefined && typeof fileId !== 'number')) {
 		return null
 	}
-	return { folderSet: { paths, subfolders, ...(excluded === undefined ? {} : { excluded }) }, fileId: fileId ?? null }
+	return { folderSet: { paths: paths.map(normaliseBrowsePath), subfolders, ...(excluded === undefined ? {} : { excluded: excluded.map(normaliseBrowsePath) }) }, fileId: fileId ?? null }
 }
 
 /** What a page of its own asks the cull page to open (APP-001.26). */

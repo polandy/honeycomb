@@ -25,6 +25,10 @@ without filling *Recent* with every folder they glanced at.
   photo; when the folder is gone it opens the first folder of the tree and the toast reads "The
   last folder is no longer there". Without a Browse position it opens the first folder of the
   tree; without a library root it shows the library setup (FOLDERS-007).
+- **Leading slash.** The path of a Browse position always starts with one `/` and has no empty
+  segment: `Photos//2025` and `Photos/2025` both read `/Photos/2025`. The rule holds where a path
+  enters: the paths of a `#cull=` address, the server when it stores `browse_position`, and the
+  reading of a stored value, so a position stored without it still opens its folder.
 - **Apart from culls.** The Browse position is not a resume position (DECISIONS-002): it is not
   listed in *Recent*, not offered by *Continue*, and does not change any folder set's stored
   position. Switching to *Cull* on a folder stores that folder set's resume position from then on
@@ -84,6 +88,13 @@ without filling *Recent* with every folder they glanced at.
 - **Then** no `browse_position` write for `B` carries a file id of `A`; it carries none until a
   photo of `B` is focused
 
+### BROWSE-004.9 – A path without a leading slash opens its folder
+
+- **Given** a `#cull=` address names `Photos/2025`, or the view state is put with the Browse
+  position `Photos/2025`, both without a leading slash
+- **When** the page reloads and the user presses *Browse*
+- **Then** *Browse* opens `/Photos/2025`, and the server stores the path as `/Photos/2025`
+
 ## Out of scope
 
 - The resume position of a folder set: DECISIONS-002.
@@ -95,3 +106,4 @@ without filling *Recent* with every folder they glanced at.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The stored shape, and written only in the *Browse* view. |
+| 2026-12-09 | The path is normalised to one leading slash (BROWSE-004.9). |
