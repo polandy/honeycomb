@@ -100,7 +100,8 @@ const layout = computed(() => gridLayout({
 }))
 const series = useGridSeries({ pictures: () => props.pictures, seriesOf: () => props.seriesOf, offered: () => props.offeredSeries, open: () => props.openSeries, groupStarts: () => groups.value.map((group) => group.start), decisionOf: (picture) => props.decisionOf(picture) })
 const loads = props.loads ?? createLoadQueue(props.loadImage, IMAGE_LOADS_IN_FLIGHT, { onError: (error) => logger.error('A tile image callback failed', { error }) })
-const sticky = computed(() => stickyHeader(layout.value, scrollTop.value))
+// The start slot heads the list; a folder header sticks only once it has scrolled away.
+const sticky = computed(() => (scrollTop.value < startHeight.value ? null : stickyHeader(layout.value, scrollTop.value)))
 const order = computed(() => props.pictures.map((picture) => imageMember(picture).fileId))
 const tiles = useTileSelection({
 	selecting: () => props.selecting,
