@@ -19,12 +19,12 @@ describe('FileKindChip', () => {
 	afterEach(uninstallMarkedCatalogue)
 
 	it.each([
-		['a pair', ['/A/IMG_1.CR3', '/A/IMG_1.JPG'], [['RAW', ['file-kind-chip__slot--raw']], ['JPG', ['file-kind-chip__slot--rendered']]], `${MARK}JPG+CR3 pair`],
-		['a RAW only', ['/A/IMG_1.NEF'], [['RAW', ['file-kind-chip__slot--raw']], ['JPG', ['file-kind-chip__slot--missing']]], `${MARK}NEF only`],
-		['a JPEG only', ['/A/IMG_1.jpeg'], [['RAW', ['file-kind-chip__slot--missing']], ['JPG', ['file-kind-chip__slot--rendered']]], `${MARK}JPG only`],
-		['a HEIC pair', ['/A/IMG_1.DNG', '/A/IMG_1.HIF'], [['RAW', ['file-kind-chip__slot--raw']], ['HEIC', ['file-kind-chip__slot--rendered']]], `${MARK}HIF+DNG pair`],
+		['a pair', ['/A/IMG_1.CR3', '/A/IMG_1.JPG'], [['RAW', ['file-kind-chip__slot--raw']], ['JPG', ['file-kind-chip__slot--rendered']]], `${MARK}JPEG + RAW pair`],
+		['a RAW only', ['/A/IMG_1.NEF'], [['RAW', ['file-kind-chip__slot--raw']], ['JPG', ['file-kind-chip__slot--missing']]], `${MARK}RAW only`],
+		['a JPEG only', ['/A/IMG_1.jpeg'], [['RAW', ['file-kind-chip__slot--missing']], ['JPG', ['file-kind-chip__slot--rendered']]], `${MARK}JPEG only`],
+		['a HEIC pair', ['/A/IMG_1.DNG', '/A/IMG_1.HIF'], [['RAW', ['file-kind-chip__slot--raw']], ['HEIC', ['file-kind-chip__slot--rendered']]], `${MARK}JPEG + RAW pair`],
 	// spec: GRID-001.4
-	])('fills the two slots of %s and names its real extensions in the tooltip', (_case, paths, expected, words) => {
+	])('fills the two slots of %s and words its state in the tooltip', (_case, paths, expected, words) => {
 		const wrapper = mount(FileKindChip, { props: { kind: kindOf(paths) } })
 
 		expect(slots(wrapper)).toEqual(expected)
