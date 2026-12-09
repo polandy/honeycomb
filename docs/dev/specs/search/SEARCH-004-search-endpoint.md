@@ -35,8 +35,11 @@ so the browser can show results while it searches and stop at any time.
   `{"matches": [...], "scanned": <n>, "folder": "<path>", "nextCursor": "<cursor>"|null,`
   `"unreadable": [{"path": "<path>", "reason": "<reason>"}]}`.
   Each match carries `root`, `folder` (the user path of the folder holding it, such as
-  `/Photos/2026/B`), `name` (the base name) and its `files` (`fileId`, `name`, `kind`, `mime`,
-  `size`, `mtime`, `etag`) as an entry of LISTING-001 does. `scanned` counts the photos (pairs
+  `/Photos/2026/B`), `name` (the base name), `permissions` (the folder's Nextcloud permission
+  bits, as the listing's `folders` carry them, so a result in a read-only folder shows its lock,
+  XMP-008) and its `files` (`fileId`, `name`, `kind`, `mime`, `size`, `mtime`, `etag`, and the
+  flag row's `flag`, `keepRaw`, `flagUpdated` and `sidecarEtag`, `null` without a row) as an
+  entry of LISTING-001 does, so a result is decided as in its folder (SEARCH-005). `scanned` counts the photos (pairs
   as one) the page looked at, matching or not; `folder` is the last folder the page read.
   `nextCursor` follows APP-004: opaque, `null` after the last page. Matches arrive in the walk's
   order.
@@ -143,6 +146,13 @@ so the browser can show results while it searches and stop at any time.
 - **Then** its query count and peak memory stay within the budget recorded there; the 0.5 s
   target is measured there, never asserted by a test
 
+### SEARCH-004.14 – A match carries its folder's permissions and its files' flags
+
+- **Given** `IMG_0042.JPG` picked in honeycomb, in a folder the user may read but not update
+- **When** the client searches `0042`
+- **Then** the match's `permissions` lack UPDATE and its file carries `flag` `pick`, `keepRaw`,
+  `flagUpdated` and `sidecarEtag` as the listing would; a file without a row carries `null`
+
 ## Out of scope
 
 - Folder matches: found in the browser (SEARCH-001).
@@ -154,3 +164,4 @@ so the browser can show results while it searches and stop at any time.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | Implemented: no roots walk `/`, `path` is a user path inside `root`, `folder` a user path, the file fields, one root per page, a removed or unreadable root named in `unreadable` or answered `403` when chosen, a roots change makes a bad cursor. |
+| 2026-12-09 | A match carries its folder's `permissions` and its files' flag rows, so results are decided as in their folder (SEARCH-004.14, SEARCH-005). |

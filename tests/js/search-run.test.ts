@@ -17,7 +17,7 @@ interface Asked {
 	fail(error: unknown): Promise<void>
 }
 
-const match = (name: string, folder = '/Photos/A', root = '/Photos'): SearchMatch => ({ root, folder, name, files: [] })
+const match = (name: string, folder = '/Photos/A', root = '/Photos'): SearchMatch => ({ root, folder, name, permissions: 31, files: [] })
 const matches = (count: number, folder = '/Photos/A') => Array.from({ length: count }, (_, i) => match(`IMG_${i}`, folder))
 
 /** A run whose pages the test answers and whose clock it sets. */

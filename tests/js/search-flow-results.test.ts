@@ -12,8 +12,8 @@ import { listingEntry } from './logic/listing-entries.ts'
 
 const TREE = buildHierarchy(['/Photos'], [row({ fileId: 1, path: '/Photos/Day 1', photos: 2 }), row({ fileId: 2, path: '/Photos/Day 2', photos: 1 })])
 
-/** The photo `name` found in `folder`, a JPEG with the file id. */
-const found = (folder: string, name: string, fileId: number): SearchMatch => ({ root: '/Photos', folder, name, files: [listingEntry(fileId, `${folder}/${name}.jpg`)] })
+/** The photo `name` found in `folder`, a JPEG with the file id, in a folder with the permission bits. */
+const found = (folder: string, name: string, fileId: number, permissions = 31): SearchMatch => ({ root: '/Photos', folder, name, permissions, files: [listingEntry(fileId, `${folder}/${name}.jpg`)] })
 
 /** A search over TREE whose pages the test answers; it records the folders it opens. */
 function search() {
@@ -46,6 +46,30 @@ function search() {
 }
 
 describe('useSearch with its results', () => {
+	// spec: SEARCH-005.4
+	it('gives each result folder\'s permissions once, so a decision on a result is gated as in its folder', async () => {
+		const { flow, run, answer } = search()
+		run('img')
+		await answer({ matches: [found('/Photos/Day 1', 'IMG_1', 11, 1), found('/Photos/Day 1', 'IMG_2', 12, 1), found('/Photos/Day 2', 'IMG_1', 21)] })
+
+		expect(flow.access.value).toEqual({ folders: [{ path: '/Photos/Day 1', permissions: 1 }, { path: '/Photos/Day 2', permissions: 31 }] })
+	})
+
+	// spec: GRID-003.21
+	it('selects among the results and ends selection mode with a new query', async () => {
+		const { flow, run, answer } = search()
+		run('img')
+		await answer({ matches: [found('/Photos/Day 1', 'IMG_1', 11), found('/Photos/Day 2', 'IMG_1', 21)] })
+
+		flow.selection.selectAll()
+		expect(flow.selection.selected.value).toEqual(flow.pictures.value)
+
+		run('img_1')
+		await flushPromises()
+		expect(flow.selection.selecting.value).toBe(false)
+		expect(flow.selection.selected.value).toEqual([])
+	})
+
 	it('shows the found photos as pictures in the walk order', async () => {
 		const { flow, run, answer } = search()
 		run('img')

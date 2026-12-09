@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Service\Search;
 use OCA\Honeycomb\Domain\SearchFolder;
 use OCA\Honeycomb\Domain\SearchRow;
 use OCA\Honeycomb\Domain\Store\SearchRows;
+use OCP\Constants;
 use OCP\DB\Exception as DbException;
 use OCP\Files\Folder;
 
@@ -28,16 +29,26 @@ final class FakeSearchRows implements SearchRows {
 	public ?string $failing = null;
 
 	/**
-	 * Adds the folder at `$path` with files named `$names`, or one that cannot be read for `$unreadable`.
+	 * Adds the folder at `$path` with files named `$names` and the user's `$permissions`, or one that cannot be read for `$unreadable`.
 	 * @param list<string> $names
 	 */
-	public function add(string $path, array $names = [], ?string $unreadable = null): self {
-		$folder = new SearchFolder($this->nextId++, $path, $unreadable);
+	public function add(string $path, array $names = [], ?string $unreadable = null, int $permissions = Constants::PERMISSION_ALL): self {
+		$folder = new SearchFolder($this->nextId++, $path, $unreadable, $permissions);
 		$this->folders[$path] = $folder;
 		foreach ($names as $name) {
 			$this->rows[] = new SearchRow($this->nextId++, $folder->id, $name, 1000, 1_700_000_000, 'etag', str_ends_with($name, '.JPG') ? 'image/jpeg' : 'image/x-canon-cr3');
 		}
 		return $this;
+	}
+
+	/** The file id of the file named `$name`. */
+	public function idOf(string $name): int {
+		foreach ($this->rows as $row) {
+			if ($row->name === $name) {
+				return $row->fileId;
+			}
+		}
+		throw new \LogicException('No file named ' . $name);
 	}
 
 	public function remove(string $path): void {
