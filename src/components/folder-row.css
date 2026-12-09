@@ -7,7 +7,7 @@
 	--folder-size-width: 150px;
 
 	display: grid;
-	grid-template-areas: "cover head size" "cover counts counts" "cover meta meta" "cover actions actions";
+	grid-template-areas: "cover head size" "cover counts counts" "cover meta meta" "actions actions actions";
 	grid-template-columns: var(--folder-cover-size) minmax(0, 1fr) auto;
 	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
 	align-items: start;
@@ -128,6 +128,12 @@
 	align-items: center;
 	justify-content: flex-end;
 	gap: calc(1.5 * var(--default-grid-baseline));
+}
+
+/* Mark done and Mark all done take one width, so the size bars of both row kinds line up. */
+.folder-row__mark-done,
+.folder-row__mark-all {
+	min-width: 9em;
 }
 
 .folder-row--own .folder-row__name {
