@@ -94,9 +94,10 @@ async function startDelete(page: Page, list: ReturnType<Page['locator']>) {
 	await expect(dialog).toBeHidden()
 }
 
-/** Leaves for the Beach grid while the run waits, where its photos are queued, and comes back. */
-async function visitBeach(page: Page, list: ReturnType<Page['locator']>, shot: string) {
-	await list.getByRole('button', { name: 'Open Beach' }).click()
+/** Leaves for the library's grid while the run waits, where its photos are queued, and comes back. */
+async function visitGrid(page: Page, list: ReturnType<Page['locator']>, shot: string) {
+	await page.getByRole('button', { name: 'Cull this folder' }).click()
+	await page.locator('.flag-filter').getByRole('button', { name: 'Rejected' }).click()
 	await expect(page.getByLabel(/queued for trash/).first()).toBeVisible()
 	await expect(page.getByRole('button', { name: /^Checking the photos…|^Moving to trash/ })).toBeVisible()
 	await page.screenshot({ path: shot, animations: 'disabled' })
@@ -144,7 +145,7 @@ test('deletes the rejects in the background past a visit to a folder, retries th
 	const run = await failFirstRequest(page)
 	await startDelete(page, list)
 	await run.firstHeld
-	await visitBeach(page, list, testInfo.outputPath('job-strip-desktop.png'))
+	await visitGrid(page, list, testInfo.outputPath('job-strip-desktop.png'))
 	run.release()
 
 	await retryAndRestore(page, (name) => testInfo.outputPath(`${name}-desktop.png`))
@@ -182,7 +183,7 @@ test('on a phone the run is a bar and its panel a bottom sheet, through a failur
 	const run = await failFirstRequest(page)
 	await startDelete(page, list)
 	await run.firstHeld
-	await visitBeach(page, list, testInfo.outputPath('job-strip-phone.png'))
+	await visitGrid(page, list, testInfo.outputPath('job-strip-phone.png'))
 	await page.getByRole('button', { name: /^Checking the photos…|^Moving to trash/ }).click()
 	const sheet = page.getByRole('dialog', { name: /^Moving to trash|^Checking/ })
 	await expect(sheet).toHaveAttribute('aria-modal', 'true')

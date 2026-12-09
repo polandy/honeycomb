@@ -83,7 +83,7 @@ describe('useAppDeleteJob', () => {
 	it('leaves the photos it holds out of sidecar writes, so a move under way reports no sidecar gone', async () => { // spec: DELETE-005.26
 		const { trash, deleteJob } = setup()
 		trash.mockImplementationOnce(() => new Promise(() => {}))
-		const written = (pictures: readonly Picture<ListingEntry>[]) => Promise.resolve({ written: pictures.length, failed: [] })
+		const written = (pictures: readonly Picture<ListingEntry>[], ..._rest: unknown[]) => Promise.resolve({ written: pictures.length, failed: [] })
 		const base = { read: vi.fn(), write: vi.fn(written), writeTags: vi.fn(written) }
 		const sidecars = deleteJob.sparing(base)
 		const held = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))

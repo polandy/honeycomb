@@ -15,12 +15,13 @@ import { t } from '../shared/l10n.ts'
 import { countText } from '../trash/delete-job-text.ts'
 import { permanentTitleText } from '../trash/rejects-text.ts'
 
-const props = defineProps<{
+// A null default, as Vue casts a left-out boolean prop to false.
+const props = withDefaults(defineProps<{
 	/** The background delete the strip shows (DELETE-005.23). */
 	job: DeleteJob
-	/** A full-width bar and a bottom sheet; the screen width decides when unset. */
-	phone?: boolean | undefined
-}>()
+	/** A full-width bar and a bottom sheet; the screen width decides when null. */
+	phone?: boolean | null
+}>(), { phone: null })
 
 const mobile = useIsMobile()
 const phone = computed(() => props.phone ?? mobile.value)
@@ -54,12 +55,14 @@ const askingTitle = computed(() => permanentTitleText(asking.value?.length ?? 0)
 			:class="{ 'job-strip__ring--spin': phase === 'checking' }"
 			viewBox="0 0 36 36"
 			aria-hidden="true">
-			<circle class="job-strip__ring-track"
+			<circle
+				class="job-strip__ring-track"
 				cx="18"
 				cy="18"
 				r="15.9"
 				pathLength="100" />
-			<circle class="job-strip__ring-done"
+			<circle
+				class="job-strip__ring-done"
 				cx="18"
 				cy="18"
 				r="15.9"

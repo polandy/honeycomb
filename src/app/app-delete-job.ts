@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { RestoreResponseFile } from '../api/rejects.ts'
 import type { QueuedPicture } from '../logic/delete-queue.ts'
+import type { ListingEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
+import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
 import type { Job, Jobs } from '../shared/jobs.ts'
 
 import { isOriginalsProtected } from '../api/core.ts'
+import { memberIds } from '../logic/pairing.ts'
 import { asRateLimited } from '../logic/retry-after.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useDeleteJob } from '../trash/delete-job.ts'
@@ -114,10 +118,20 @@ export function useAppDeleteJob(context: AppDeleteJobContext, jobs: Pick<Jobs, '
 		}
 	}
 
+	/** Wraps the sidecar writes so a photo the run holds gets none: its files are on their way to the trash (DELETE-005.26). */
+	function sparing<Writes extends SidecarWrites>(sidecars: Writes): Writes {
+		const free = (pictures: readonly Picture<ListingEntry>[]) => pictures.filter((picture) => queue.markOf(memberIds(picture)) === null)
+		return {
+			...sidecars,
+			write: (pictures, ...rest) => sidecars.write(free(pictures), ...rest),
+			writeTags: (pictures, ...rest) => sidecars.writeTags(free(pictures), ...rest),
+		}
+	}
+
 	/** Hands over the parts set up after the delete job. */
 	function connect(next: AppDeleteJobParts) {
 		parts = next
 	}
 
-	return { ...queue, gridJobs, keeping, connect }
+	return { ...queue, gridJobs, keeping, sparing, connect }
 }

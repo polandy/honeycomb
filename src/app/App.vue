@@ -114,9 +114,9 @@ const yearReviewHint = useYearReviewHint(viewStateApi, props.today, props.decide
 const dialogs = useAppDialogs({ clearCache: props.clearCache, cleanUp: props.cleanUp }, toast)
 const { settingsOpen, shortcutsOpen, connectionOpen, toggleShortcuts } = dialogs
 const sidecarFlow = useSidecarFlow(props.sidecars, toast.show, toast.showError)
-const sidecars = useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide)
 const jobs = useJobs()
 const deleteJob = useAppDeleteJob({ api: props.rejects, now: props.clock, wait: waitSeconds(props.schedule), permanentDelete: () => permanentDelete, announce: statusRegion.announce }, jobs)
+const sidecars = deleteJob.sparing(useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide))
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: deleteJob.keeping((items, options) => props.flags.save(items, options)) })
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
