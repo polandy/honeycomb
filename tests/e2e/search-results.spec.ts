@@ -63,7 +63,7 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			await expect(loupe.locator('.loupe-end-card')).toContainText('End of the results. 4 photos for “img”.')
 			await shot('loupe-end')
 			await page.keyboard.press('ArrowLeft')
-			await page.keyboard.press('ArrowLeft')
+			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('3 / 4 results')
 			await page.keyboard.press('Escape')
 
 			await expect(loupe).toHaveCount(0)
