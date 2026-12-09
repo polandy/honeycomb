@@ -54,7 +54,9 @@ const props = withDefaults(defineProps<{
 	pageView?: PageView | null
 	/** The open folder's done state, whose *Mark done* or *Reopen* a phone offers here; null without one (BROWSE-001.13). */
 	doneState?: GridDoneState | null
-}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null })
+	/** Why the file actions are off, shown under them; null in a folder (SEARCH-005.6). */
+	filesOff?: string | null
+}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null, filesOff: null })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -143,7 +145,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
-				:disabled="rejected === 0"
+				:disabled="rejected === 0 || filesOff !== null"
 				@click="emit('reviewRejects')">
 				<template #icon>
 					<AppIcon name="review" />
@@ -153,6 +155,7 @@ const emit = defineEmits<{
 				<kbd v-if="!props.touch" class="grid-more-menu__key" translate="no">{{ keyCap('review-rejects') }}</kbd>
 			</NcButton>
 			<NcButton
+				v-if="filesOff === null"
 				class="grid-more-menu__narrow"
 				variant="tertiary"
 				alignment="start"
@@ -167,6 +170,7 @@ const emit = defineEmits<{
 				<span class="grid-more-menu__count">{{ formatNumber(series) }}</span>
 			</NcButton>
 			<NcButton
+				v-if="filesOff === null"
 				variant="tertiary"
 				alignment="start"
 				wide
@@ -186,7 +190,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="rawRemovable === 0"
+					:disabled="rawRemovable === 0 || filesOff !== null"
 					@click="emit('removeRaws')">
 					<template #icon>
 						<AppIcon name="trash" />
@@ -198,7 +202,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="movable === 0 || moveBlocked !== null"
+					:disabled="movable === 0 || moveBlocked !== null || filesOff !== null"
 					:title="moveBlocked ?? undefined"
 					@click="emit('move')">
 					<template #icon>
@@ -211,7 +215,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="allMovable === 0 || moveBlocked !== null"
+					:disabled="allMovable === 0 || moveBlocked !== null || filesOff !== null"
 					:title="moveBlocked ?? undefined"
 					@click="emit('moveAll')">
 					<template #icon>
@@ -222,34 +226,39 @@ const emit = defineEmits<{
 				</NcButton>
 			</GridMoreGroup>
 		</template>
-		<hr class="grid-more-menu__separator">
-		<GridMoreGroup :heading="t('honeycomb', 'Picks and rejects')">
-			<NcButton
-				variant="tertiary"
-				alignment="start"
-				wide
-				:disabled="clearable === 0"
-				@click="emit('clearFlags')">
-				<template #icon>
-					<AppIcon name="undo" />
-				</template>
-				{{ t('honeycomb', 'Clear picks/rejects') }}
-				<span class="grid-more-menu__count">{{ formatNumber(clearable) }}</span>
-			</NcButton>
-			<NcButton
-				variant="tertiary"
-				alignment="start"
-				wide
-				:disabled="xmpToWrite === 0"
-				v-bind="tip(t('honeycomb', 'Saves your picks, rejects and Keep RAW in the .xmp files next to the photos, so digiKam and darktable show them too.'))"
-				@click="emit('writeXmp')">
-				<template #icon>
-					<AppIcon name="flagPick" />
-				</template>
-				{{ t('honeycomb', 'Write picks/rejects to XMP') }}
-				<span class="grid-more-menu__count">{{ formatNumber(xmpToWrite) }}</span>
-			</NcButton>
-		</GridMoreGroup>
+		<p v-if="filesOff !== null" class="grid-more-menu__why">
+			{{ filesOff }}
+		</p>
+		<template v-if="filesOff === null">
+			<hr class="grid-more-menu__separator">
+			<GridMoreGroup :heading="t('honeycomb', 'Picks and rejects')">
+				<NcButton
+					variant="tertiary"
+					alignment="start"
+					wide
+					:disabled="clearable === 0"
+					@click="emit('clearFlags')">
+					<template #icon>
+						<AppIcon name="undo" />
+					</template>
+					{{ t('honeycomb', 'Clear picks/rejects') }}
+					<span class="grid-more-menu__count">{{ formatNumber(clearable) }}</span>
+				</NcButton>
+				<NcButton
+					variant="tertiary"
+					alignment="start"
+					wide
+					:disabled="xmpToWrite === 0"
+					v-bind="tip(t('honeycomb', 'Saves your picks, rejects and Keep RAW in the .xmp files next to the photos, so digiKam and darktable show them too.'))"
+					@click="emit('writeXmp')">
+					<template #icon>
+						<AppIcon name="flagPick" />
+					</template>
+					{{ t('honeycomb', 'Write picks/rejects to XMP') }}
+					<span class="grid-more-menu__count">{{ formatNumber(xmpToWrite) }}</span>
+				</NcButton>
+			</GridMoreGroup>
+		</template>
 		<hr class="grid-more-menu__separator">
 		<NcButton
 			variant="tertiary"
@@ -283,6 +292,12 @@ const emit = defineEmits<{
 	margin-inline-start: calc(2 * var(--default-grid-baseline));
 	color: var(--color-text-maxcontrast);
 	font-family: inherit;
+}
+
+.grid-more-menu__why {
+	margin: 0;
+	padding-inline: calc(2 * var(--default-grid-baseline));
+	color: var(--color-text-maxcontrast);
 }
 
 .grid-more-menu__separator {

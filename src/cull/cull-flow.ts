@@ -48,6 +48,7 @@ import { nameComparer } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { usePreviewWarmer } from '../shared/preview-warmer.ts'
 import { useCullAccess } from './cull-access.ts'
+import { useAdoptedResults } from './cull-adopted.ts'
 import { useCullSteps } from './cull-core.ts'
 import { syncFlags } from './cull-flag-sync.ts'
 import { useCullFlags } from './cull-flags.ts'
@@ -73,8 +74,11 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Set while the cap cut the folder set: the photos the grid shows of all of them. */
 	const capped = computed(() => (omitted.value > 0 ? { shown: paired.value.length, total: paired.value.length + omitted.value } : null))
 	const indexed = computed(() => pictureIndex(paired.value))
-	/** The listed picture a file id belongs to, or undefined for a file id of none. */
-	const pictureOf = (fileId: PictureId) => indexed.value.get(fileId)
+	const adopted = useAdoptedResults()
+	/** The listed or adopted picture a file id belongs to, or undefined for a file id of none. */
+	const pictureOf = (fileId: PictureId) => indexed.value.get(fileId) ?? adopted.pictureOf(fileId)
+	/** The file ids of the listing and the adopted results, whose reads and steps still apply. */
+	const liveIds = () => new Set([...entries.value.map((entry) => entry.fileId), ...adopted.ids()])
 	const pictures = computed(() => (settings().showSingles ? paired.value : paired.value.filter((picture) => picture.raw !== null && picture.rendered !== null)))
 	/** The file ids a read or a step has set, so a later read leaves them as they are (XMP-003.3). */
 	let settled = new Set<PictureId>()
@@ -92,7 +96,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		effects: (step, back) => (step.kind === 'tags'
 			? changeTags(step.pictures, back ? inverseChange(step.change) : step.change, back ? -1 : 1)
 			: fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
-		gone: (step) => stepGone(step, new Set(entries.value.map((entry) => entry.fileId))),
+		gone: (step) => stepGone(step, liveIds()),
 	})
 
 	/** Whether a step on the picture is saved and written through (XMP-008.12). */
@@ -129,19 +133,28 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		access.open(listedAccess)
 		omitted.value = listedAccess.omitted ?? 0
 		opening++
+		const listedIds = new Set(listed.map((entry) => entry.fileId))
+		const kept = adopted.keep((fileId) => listedIds.has(fileId))
+		// a result whose sidecars are still read is read again, the others keep their decisions
+		const reread = kept.filter((picture) => !memberIds(picture).every((fileId) => settled.has(fileId)))
+		const carried = kept.filter((picture) => !reread.includes(picture)).flatMap((picture) => memberIds(picture).map((fileId) => ({ fileId, ...decisionOf(picture) })))
 		entries.value = listed
 		pair(listed)
 		steps.open()
-		steps.put(listedRows(paired.value))
+		steps.put([...listedRows([...paired.value, ...reread]), ...carried])
 		settled = new Set()
+		settle(carried)
 		unread.value = new Set()
 		readings.clear()
-		tags.reset()
+		tags.reset(new Set(carried.map(({ fileId }) => fileId)))
 		storedSeries.reset()
 		tags.loadList()
 		options.reset()
 		warmer.warm(warmMembers(view.value))
 		loadDecisions(paired.value)
+		if (reread.length > 0) {
+			readPictures(reread)
+		}
 	}
 
 	watch(pairing, () => {
@@ -164,7 +177,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 			if (opening !== cull || pairingKey.value !== pairedBy) {
 				return
 			}
-			const live = new Set(entries.value.map((entry) => entry.fileId))
+			const live = liveIds()
 			const kept = read.filter((picture) => memberIds(picture).every((fileId) => live.has(fileId)))
 			const keptSet = new Set(kept)
 			tags.fromSidecars(fromSidecars.tagged.filter(({ picture }) => keptSet.has(picture)))
@@ -186,6 +199,16 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		})
 		unread.value = new Set([...unread.value, ...waiting])
 		waiting.forEach((fileId) => readings.set(fileId, reading))
+	}
+
+	/** Decides the search results beside the open folders: their flag rows show, their sidecars are read once and their folders' permissions gate them (SEARCH-005). */
+	function adopt(results: readonly Picture<ListingEntry>[], listedAccess: ListedAccess) {
+		access.adopt(listedAccess)
+		const fresh = adopted.add(results, (fileId) => indexed.value.has(fileId))
+		if (fresh.length > 0) {
+			steps.put(listedRows(fresh))
+			readPictures(fresh)
+		}
 	}
 
 	/** Whether the picture's sidecars are not read yet. */
@@ -360,6 +383,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		isUnread,
 		sidecarsLoading: computed(() => unread.value.size > 0),
 		readFirst,
+		adopt,
 		decidedOf,
 		passes,
 		common,

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Search;
 
+use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\SearchFolder;
 use OCA\Honeycomb\Domain\SearchMatches;
@@ -15,10 +16,11 @@ use OCA\Honeycomb\Domain\SearchRow;
 
 /**
  * One search page as it is read: the matches, the photos looked at, the unreadable folders and the rows left to read (SEARCH-004).
- * @psalm-type SearchAnswer = array{matches: list<array{root: string, folder: string, name: string, files: list<array{fileId: int, name: string, kind: string, mime: string, size: int, mtime: int, etag: string}>}>, scanned: int, folder: ?string, nextCursor: ?string, unreadable: list<array{path: string, reason: string}>}
+ * @psalm-type FoundFile = array{fileId: int, name: string, kind: string, mime: string, size: int, mtime: int, etag: string}
+ * @psalm-type SearchAnswer = array{matches: list<array{root: string, folder: string, permissions: int, name: string, files: list<array{fileId: int, name: string, kind: string, mime: string, size: int, mtime: int, etag: string, flag: ?string, keepRaw: ?bool, flagUpdated: ?int, sidecarEtag: ?string}>}>, scanned: int, folder: ?string, nextCursor: ?string, unreadable: list<array{path: string, reason: string}>}
  */
 final class SearchPage {
-	/** @var list<array{root: string, folder: string, name: string, files: list<array{fileId: int, name: string, kind: string, mime: string, size: int, mtime: int, etag: string}>}> */
+	/** @var list<array{root: string, folder: string, permissions: int, name: string, files: list<FoundFile>}> */
 	private array $matches = [];
 	/** @var list<array{path: string, reason: string}> */
 	private array $unreadable = [];
@@ -48,7 +50,7 @@ final class SearchPage {
 		$found = SearchMatches::of($rows, $this->query, $this->extensions);
 		$this->scanned += $found['scanned'];
 		foreach ($found['matches'] as $match) {
-			$this->matches[] = ['root' => $root, 'folder' => $folder->path, ...$match];
+			$this->matches[] = ['root' => $root, 'folder' => $folder->path, 'permissions' => $folder->permissions, ...$match];
 		}
 	}
 
@@ -58,8 +60,32 @@ final class SearchPage {
 		$this->unreadable[] = ['path' => $folder->path, 'reason' => $folder->unreadable ?? SearchFolder::UNAVAILABLE];
 	}
 
-	/** @return SearchAnswer */
-	public function answer(?string $nextCursor): array {
-		return ['matches' => $this->matches, 'scanned' => $this->scanned, 'folder' => $this->folder, 'nextCursor' => $nextCursor, 'unreadable' => $this->unreadable];
+	/**
+	 * The ids of the files the page found.
+	 * @return list<int>
+	 */
+	public function fileIds(): array {
+		$ids = [];
+		foreach ($this->matches as $match) {
+			foreach ($match['files'] as $file) {
+				$ids[] = $file['fileId'];
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * The page, each found file with its flag row from `$flags`, null without one (SEARCH-004.14).
+	 * @param array<int, FileFlag> $flags
+	 * @return SearchAnswer
+	 */
+	public function answer(?string $nextCursor, array $flags = []): array {
+		$matches = array_map(static fn (array $match): array => [...$match, 'files' => array_map(static fn (array $file): array => [...$file, ...self::flagged($flags[$file['fileId']] ?? null)], $match['files'])], $this->matches);
+		return ['matches' => $matches, 'scanned' => $this->scanned, 'folder' => $this->folder, 'nextCursor' => $nextCursor, 'unreadable' => $this->unreadable];
+	}
+
+	/** @return array{flag: ?string, keepRaw: ?bool, flagUpdated: ?int, sidecarEtag: ?string} */
+	private static function flagged(?FileFlag $flag): array {
+		return ['flag' => $flag?->flag->value, 'keepRaw' => $flag?->keepRaw, 'flagUpdated' => $flag?->updatedAt, 'sidecarEtag' => $flag?->sidecarEtag];
 	}
 }
