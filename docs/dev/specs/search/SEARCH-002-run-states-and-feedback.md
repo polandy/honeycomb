@@ -18,9 +18,11 @@ the search's own surface (APP-005).
   segment (SEARCH-001), a first line with the state, a determinate bar (`role=progressbar`), a
   second line in a small mono face, and the buttons of the state. It has a fixed height in every
   state (58 px on desktop and tablet, 98 px on a phone, where the text takes its own row), so
-  the results never move when the state changes. Never a toast. Before a run, and while the field
-  holds fewer than 2 characters, the strip shows its hint (SEARCH-001) instead of the lines and
-  the bar. The bar is green once done, honey once stopped or partial, red once failed.
+  the results never move when the state changes. On a phone the scope segment fills the row
+  beside the buttons, and each scope label reads in full on one line. Never a toast. Before a
+  run, and while the field holds fewer than 2 characters, the strip shows its hint (SEARCH-001)
+  instead of the lines and the bar. The bar is green once done, honey once stopped or partial,
+  red once failed.
 - **The run.** A run starts 250 ms after the last keystroke, or at once on Enter (SEARCH-001).
   The client asks the search endpoint (SEARCH-004) for one page at a time, starting without a
   cursor and passing each answer's `nextCursor`, until it is `null`. *Library* searches every
@@ -164,6 +166,14 @@ the search's own surface (APP-005).
 - **When** a run is active
 - **Then** the bar does not animate; the numbers still change
 
+### SEARCH-002.15 – The scope reads in full on every screen
+
+- **Given** a search open on a phone 390 px wide, in the partial state with *Details* and *Try
+  again*
+- **When** the strip renders
+- **Then** *Library* and *This folder* each stand on one line, neither cut off, and the strip
+  keeps its 98 px
+
 ## Out of scope
 
 - Which folders and photos match: SEARCH-001. The endpoint and its cursor: SEARCH-004.
@@ -175,3 +185,4 @@ the search's own surface (APP-005).
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | Implemented: the scope of a run, the time, the empty state, the Details panel and the announcement words; the field has no spinner. |
+| 2026-12-09 | The scope labels stay on one line on a phone (.15), checked on the reference devices. |
