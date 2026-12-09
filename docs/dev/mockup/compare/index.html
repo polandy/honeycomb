@@ -1,0 +1,734 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>honeycomb mockup – compare two photos</title>
+<link rel="icon" href="data:,">
+<style>
+/* Tokens, buttons, .pair marker and .later copied from mockup/index.html; no new visual language. */
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--warn-bg:#ffe3dc;--warn-text:#a52f14;--focus:#1a62d6;--outer:#d9d9d9;--shadow:0 4px 18px rgba(0,0,0,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#222;--card-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--warn-bg:#4a2018;--warn-text:#ffb4a2;--focus:#8ab4ff;--outer:#0c0c0c}}
+:root[data-theme="dark"]{--bg:#161616;--card:#222;--card-2:#2a2a2a;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--warn-bg:#4a2018;--warn-text:#ffb4a2;--focus:#8ab4ff;--outer:#0c0c0c}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+kbd{font:600 12px/1 ui-monospace,monospace;padding:2px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;background:var(--card-2);white-space:nowrap}
+#approval{margin:0;padding:10px 14px;background:var(--honey);color:var(--on-honey);font-weight:700;text-align:center}
+#mock{position:sticky;z-index:40;top:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 10px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .g{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:none}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);font-weight:600}
+main{max-width:1040px;margin:0 auto;padding:0 12px 40px}
+h1{font-size:20px;margin:14px 0 4px}
+h2{font-size:17px;margin:22px 0 6px}
+p{margin:6px 0}
+.rec{display:inline-block;background:var(--honey);color:var(--on-honey);font-weight:700;border-radius:6px;padding:1px 8px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:8px 0}
+.card ul{margin:4px 0;padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--border)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.wide{overflow-x:auto}
+.small{font-size:13px;color:var(--muted)}
+.later{display:inline-block;border:1px solid var(--border);border-radius:10px;padding:0 7px;font-size:11px;font-weight:700;color:var(--muted);vertical-align:middle}
+.pair{font:inherit;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;line-height:1.3;border:0;background:var(--card-2);color:var(--text);display:inline-block}
+.pair.k{background:var(--honey);color:var(--on-honey)}
+.pair.s{background:var(--warn-bg);color:var(--warn-text);border:1px dashed var(--warn-text)}
+.btn{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);font-weight:600}
+.btn.primary{background:var(--honey);border-color:var(--honey);color:var(--on-honey);font-weight:700}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex}.seg .btn{border-radius:0;margin-left:-1px}.seg .btn:first-child{border-radius:8px 0 0 8px;margin-left:0}.seg .btn:last-child{border-radius:0 8px 8px 0}
+.seg .btn[aria-pressed=true]{position:relative;z-index:1}
+
+/* viewport frame: the preset sets width and height; below 720 px the narrow phone frame is used by media query */
+.vp{margin:10px auto;width:min(var(--w),100%);--w:1000px;--h:780px}
+.vp[data-vp=tablet]{--w:820px;--h:640px}
+.vp[data-vp=tabletp]{--w:600px;--h:900px}
+.vp[data-vp=phone]{--w:412px;--h:920px}
+@media (max-width:719px){.vp,.vp[data-vp]{--w:412px;--h:920px}}
+.cv{display:flex;flex-direction:column;height:var(--h);background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;position:relative;outline:none;box-shadow:var(--shadow)}
+.cv-head{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border)}
+.cv-head h2{margin:0;font-size:16px}
+.chip{font-size:12px;border-radius:10px;padding:1px 8px;background:var(--card-2);color:var(--muted)}
+.cv-head .sp{flex:1}
+.tb{display:flex;flex-wrap:wrap;gap:6px 12px;padding:6px 10px;border-bottom:1px solid var(--border);align-items:center}
+.tb .gr{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.tb .gl{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.tb [hidden]{display:none}
+.more{display:contents}.tools{display:none}
+.narrow .tools{display:inline-flex}.narrow .more{display:none;flex-basis:100%;flex-wrap:wrap;gap:6px 8px}.narrow .more.open{display:flex}
+.narrow .tb{gap:6px 8px}.narrow .tb .gl{display:none}
+.narrow .btn{min-height:40px;padding:0 9px;font-size:14px}
+@media (pointer:coarse){.btn{min-height:44px}}
+.stage{flex:1;min-height:0;display:grid;gap:4px;background:#101010;padding:4px;position:relative}
+.stage[data-mode=side]{grid-template-columns:1fr 1fr}
+.stage.stack[data-mode=side]{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+.stage:not([data-mode=side]) .pane+.pane{display:none}
+.pane{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none;border-radius:6px;background:#0a0a0a;cursor:grab;user-select:none;-webkit-user-select:none;outline:none}
+.pane.grabbing{cursor:grabbing}
+.pane canvas.view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage[data-mode=side] .pane.act{box-shadow:inset 0 0 0 3px var(--honey)}
+.pane:focus-visible{box-shadow:inset 0 0 0 3px var(--focus)}
+.tag{position:absolute;top:6px;max-width:48%;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag.l{left:6px}.tag.r{right:6px}
+.tag b{font-size:13px;margin-right:4px}
+.tag .fl.pick{color:var(--honey)}.tag .fl.reject{color:#ff9d8a}
+.tag.big b{font-size:22px}
+.ovl{position:absolute;bottom:6px;display:flex;gap:6px;align-items:flex-end;pointer-events:none}
+.ovl.l{left:6px;flex-direction:row}.ovl.r{right:6px;flex-direction:column;align-items:flex-end}
+.hist{background:rgba(0,0,0,.65);color:#fff;border-radius:6px;padding:3px 4px;font-size:10px;line-height:1.2}
+.hist canvas{display:block;width:96px;height:34px}
+.hist[hidden],.mini[hidden]{display:none}
+.mini{position:relative;pointer-events:auto;border:2px solid rgba(255,255,255,.8);border-radius:4px;background:#000;cursor:crosshair;touch-action:none}
+.mini canvas{display:block;width:96px;height:64px}
+.wipe{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center;outline:none}
+.wipe::before{content:"";position:absolute;top:0;bottom:0;left:21px;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.wipe i{position:relative;width:34px;height:34px;border-radius:50%;background:var(--honey);color:var(--on-honey);font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.wipe:focus-visible i{outline:3px solid var(--focus);outline-offset:2px}
+.wipe[hidden]{display:none}
+.caps{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 10px;border-top:1px solid var(--border)}
+.cap{border:1px solid var(--border);border-radius:8px;padding:5px 8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0;font-size:13px}
+.cap.act{border-color:var(--honey);box-shadow:inset 0 0 0 1px var(--honey)}
+.cap .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cap .fb{display:flex;gap:3px;margin-left:auto}
+.cap .fb .btn{min-height:32px;padding:0 8px}
+.narrow .cap .fb .btn{min-height:40px;padding:0 10px}.narrow .lbl{display:none}
+.narrow .stat{flex-wrap:wrap}.narrow .stat #say{flex-basis:100%}
+.fb .btn.pick[aria-pressed=true]{background:var(--honey);border-color:var(--honey);color:var(--on-honey)}
+.fb .btn.reject[aria-pressed=true]{background:var(--warn-bg);border-color:var(--warn-text);color:var(--warn-text)}
+.sharper{background:var(--honey);color:var(--on-honey);font-weight:700;font-size:11px;border-radius:6px;padding:1px 6px}
+.sharper[hidden]{display:none}
+.stat{display:flex;gap:8px;align-items:center;padding:4px 10px;border-top:1px solid var(--border);font-size:13px;min-height:36px;background:var(--card-2)}
+.stat #say{flex:1;min-width:0}
+.info{border-top:1px solid var(--border);padding:4px 10px 6px;overflow:auto;max-height:34%;flex:none}
+.info[hidden]{display:none}
+.info table{font-size:13px}
+.info th,.info td{padding:3px 6px}
+.info td.diff{background:var(--honey-soft);font-weight:700}
+.info .ne{color:var(--muted);font-weight:700}
+.help{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:10px}
+.help[hidden]{display:none}
+.help .box{background:var(--card);border:1px solid var(--border);border-radius:12px;max-width:560px;max-height:100%;overflow:auto;padding:12px 14px;box-shadow:var(--shadow)}
+.help h3{margin:0 0 6px;font-size:16px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;font-size:13px}
+.keys dt{text-align:right}.keys dd{margin:0}
+.closed{margin:10px auto;max-width:600px;text-align:center}
+.closed[hidden]{display:none}
+
+/* entry points: the three screens that open the compare view */
+.entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tile{position:relative;aspect-ratio:3/2;border-radius:8px;overflow:hidden;border:2px solid transparent;padding:0;background:#222;min-height:44px}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile[aria-pressed=true]{border-color:var(--honey);box-shadow:0 0 0 2px var(--honey)}
+.tile .ov{position:absolute;left:0;right:0;bottom:0;padding:10px 5px 3px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:11px;text-align:left}
+.tile .chk{position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--honey);color:var(--on-honey);font-weight:700;display:none;align-items:center;justify-content:center;font-size:13px}
+.tile[aria-pressed=true] .chk{display:flex}
+.dlgrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.loupe{background:#101010;color:#fff;border-radius:8px;overflow:hidden;position:relative}
+.loupe .bar{display:flex;gap:8px;align-items:center;padding:8px 10px;flex-wrap:wrap;font-size:13px}
+.loupe img{width:100%;height:150px;object-fit:cover;display:block}
+.loupe .btn{background:#2a2a2a;color:#fff;border-color:#444}
+.menu{position:absolute;left:10px;top:48px;z-index:5;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:4px;min-width:220px}
+.menu[hidden]{display:none}
+.menu button{display:flex;width:100%;gap:8px;align-items:center;background:none;border:0;padding:4px 6px;border-radius:6px;min-height:44px;text-align:left}
+.menu button:hover{background:var(--card-2)}
+.menu img{width:48px;height:32px;object-fit:cover;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<p id="approval">Mockup – awaiting owner approval; implementation only after approval</p>
+<nav id="mock" aria-label="Mockup controls">
+	<span class="g"><b>Viewport</b>
+		<button data-vp="desktop" aria-pressed="true">Desktop</button>
+		<button data-vp="tablet" aria-pressed="false">Tablet landscape</button>
+		<button data-vp="tabletp" aria-pressed="false">Tablet portrait</button>
+		<button data-vp="phone" aria-pressed="false">Phone</button></span>
+	<span class="g"><b>Theme</b>
+		<button data-th="auto" aria-pressed="true">Auto</button>
+		<button data-th="light" aria-pressed="false">Light</button>
+		<button data-th="dark" aria-pressed="false">Dark</button></span>
+	<span class="g"><button id="reset">Reset demo</button></span>
+</nav>
+<main>
+<h1>Compare two photos</h1>
+<p>A two-photo mode inside the existing <em>Compare series</em> view (S8), not a second view. It answers the
+question “which of these two is better?” at pixel level: both photos side by side (or stacked), one zoom
+and pan for both, a blink and a wipe, decisions right there, and the next candidate of the series sliding in
+beside the keeper. Everything below is live: wheel, drag, pinch (touch), keyboard. The photos are generated
+(a test scene with faces, fine grass, a text sign and a shifted, soft, bright or dark frame in the series), no external files.</p>
+<p class="small">Try: <kbd>L</kbd> unlink and drag one photo, link again · click a photo for 100 % ·
+<kbd>Space</kbd> blink · <kbd>V</kbd> wipe · <kbd>W</kbd> winner mode, then <kbd>P</kbd> · <kbd>?</kbd> all keys.</p>
+
+<div class="vp" id="vp" data-vp="desktop">
+<section class="cv" id="cv" tabindex="-1" aria-label="Compare two photos">
+	<div class="cv-head">
+		<button class="btn" data-act="close" aria-label="Close compare" title="Close (Esc)">✕</button>
+		<h2>Compare 2 photos</h2><span class="chip" id="from"></span><span class="sp"></span>
+		<button class="btn" data-act="help" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+	</div>
+	<div class="tb" role="toolbar" aria-label="Compare tools">
+		<span class="gr"><span class="gl">View</span><span class="seg" role="group" aria-label="View">
+			<button class="btn" data-act="mode" data-v="side" title="Side by side (Esc)">Side by side</button>
+			<button class="btn" data-act="mode" data-v="blink" title="Blink A/B (Space)">Blink</button>
+			<button class="btn" data-act="mode" data-v="wipe" title="Wipe (V cycles)">Wipe</button></span>
+			<button class="btn" data-act="flip" id="flipBtn" hidden title="Show the other photo (Space)">Show <span id="flipTo">B</span></button></span>
+		<span class="gr"><span class="gl">Zoom</span><span class="seg" role="group" aria-label="Zoom">
+			<button class="btn" data-act="zoom" data-v="fit" title="Fit">Fit</button>
+			<button class="btn" data-act="zoom" data-v="1" title="100 % (Z cycles)">100 %</button>
+			<button class="btn" data-act="zoom" data-v="2" title="200 %">200 %</button></span>
+			<span class="chip" id="zl" aria-live="polite"></span></span>
+		<span class="gr"><span class="gl">Align</span>
+			<button class="btn" data-act="link" aria-pressed="true" title="Link zoom and pan (L)"><span id="linkTxt">Linked</span></button>
+			<button class="btn" data-act="swap" title="Swap sides (S)">Swap</button>
+			<button class="btn tools" data-act="tools" aria-expanded="false" aria-controls="more">Tools ▾</button></span>
+		<div class="more" id="more">
+		<span class="gr"><span class="gl">Overlays</span>
+			<button class="btn" data-act="ov" data-v="hist" aria-pressed="false" title="Histogram (H)">Histogram</button>
+			<button class="btn" data-act="ov" data-v="clip" aria-pressed="false" title="Clipping: highlights red, shadows blue (C)">Clipping</button>
+			<button class="btn" data-act="ov" data-v="peak" aria-pressed="false" title="Focus peaking (Shift+F)">Peaking <span class="later">Phase 2</span></button>
+			<button class="btn" data-act="ov" data-v="hint" aria-pressed="false" title="Say which photo is sharper">Sharper hint <span class="later">Phase 2</span></button></span>
+		<span class="gr"><span class="gl">Faces</span>
+			<button class="btn" data-act="ov" data-v="faces" aria-pressed="false" title="Show detected faces">Faces <span class="later">Phase 2</span></button>
+			<button class="btn" data-act="jump" data-v="face" title="Jump to the next face (J)">Face ▸</button>
+			<button class="btn" data-act="jump" data-v="eyes" title="Jump to the eyes (Shift+J)">Eyes ▸</button></span>
+		<span class="gr"><span class="gl">Decide</span>
+			<button class="btn" data-act="winner" aria-pressed="false" title="Winner mode (W)">Winner mode</button>
+			<button class="btn" data-act="info" aria-pressed="true" title="EXIF side by side (I)">Info</button></span>
+		</div>
+	</div>
+	<div class="stage" id="stage" data-mode="side">
+		<div class="pane" id="p0" tabindex="0" role="group"><canvas class="view" aria-hidden="true"></canvas>
+			<span class="tag l"></span><span class="tag r"></span>
+			<div class="ovl l"><div class="hist" hidden><canvas width="192" height="68"></canvas><span></span></div></div>
+			<div class="ovl r"><div class="hist" hidden><canvas width="192" height="68"></canvas><span></span></div>
+				<div class="mini" hidden><canvas width="192" height="128"></canvas></div></div>
+			<div class="wipe" id="wipe" role="slider" tabindex="0" aria-label="Wipe position" aria-valuemin="0" aria-valuemax="100" hidden><i>◂▸</i></div></div>
+		<div class="pane" id="p1" tabindex="0" role="group"><canvas class="view" aria-hidden="true"></canvas>
+			<span class="tag l"></span><span class="tag r"></span>
+			<div class="ovl l"><div class="hist" hidden><canvas width="192" height="68"></canvas><span></span></div></div>
+			<div class="ovl r"><div class="hist" hidden><canvas width="192" height="68"></canvas><span></span></div>
+				<div class="mini" hidden><canvas width="192" height="128"></canvas></div></div></div>
+	</div>
+	<div class="caps" id="caps"></div>
+	<div class="stat"><span id="say" aria-live="polite">Compare two photos.</span>
+		<button class="btn" data-act="next" id="nextBtn" hidden>Next candidate</button>
+		<button class="btn" data-act="undo" id="undoBtn" hidden>Undo</button></div>
+	<div class="info" id="info"></div>
+	<div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="box">
+		<h3 id="helpT">Keyboard shortcuts</h3><dl class="keys" id="helpKeys"></dl>
+		<p style="text-align:right;margin:8px 0 0"><button class="btn primary" data-act="help">Close</button></p></div></div>
+</section>
+<div class="card closed" id="closed" hidden><p><b>Compare closed.</b> The series stays as it was; decisions are kept.</p>
+	<button class="btn primary" data-act="reopen">Open again</button></div>
+</div>
+
+<h2>Entry points</h2>
+<p>Three ways in, all ending in the same view. Each button below opens the view above.</p>
+<div class="entries">
+	<div class="card"><b>1 · Select exactly 2 photos</b>
+		<p class="small">Grid or Browse: tap tiles to select. <em>Compare</em> is enabled for exactly two.</p>
+		<div class="tiles" id="tiles"></div>
+		<div class="dlgrow"><button class="btn primary" id="selGo" disabled>Compare</button><span class="small" id="selHint">Select exactly 2 photos (now 0).</span></div></div>
+	<div class="card"><b>2 · From a series</b>
+		<p class="small">The existing <em>Compare series</em> dialog, with one new button. It opens the first two photos; the others queue for winner mode.</p>
+		<div class="tiles" id="serTiles" style="grid-template-columns:repeat(5,1fr)"></div>
+		<div class="dlgrow"><button class="btn">Close</button><button class="btn">100 % crop</button>
+			<button class="btn primary" id="serGo">Compare 2 photos</button><button class="btn">Skip</button></div>
+		<p class="small">The 100 % crop button of today becomes Fit / 100 % / 200 % plus Link in this view; the dialog keeps showing all photos of a series.</p></div>
+	<div class="card"><b>3 · From the loupe</b>
+		<p class="small">The loupe of a series photo gets <em>Compare with …</em>; the open photo becomes A.</p>
+		<div class="loupe" id="loupeBox"><div class="bar"><b>IMG_4022</b><span class="pair k">JPG+CR3 ✓</span><span style="flex:1"></span>
+			<button class="btn" id="lpBtn" aria-haspopup="true" aria-expanded="false">Compare with …</button></div>
+			<img id="lpImg" alt="IMG_4022 in the loupe"><div class="menu" id="lpMenu" hidden role="menu"></div></div></div>
+</div>
+
+<h2>Recommendation <span class="rec">Phase 1 now, Phase 2 later</span></h2>
+<div class="card wide"><table>
+	<thead><tr><th>Phase 1 (build)</th><th>Phase 2 (heavier, clickable here)</th></tr></thead>
+	<tbody><tr><td><ul>
+		<li>Side by side / stacked, entry from selection, series and loupe, swap</li>
+		<li>Linked zoom and pan with the Link toggle; re-linking keeps the offset</li>
+		<li>Fit / 100 % / 200 %, wheel, click or double-tap, pinch, drag, position navigator</li>
+		<li>Blink (Space) and wipe</li>
+		<li>Pick / Reject per side, winner mode with the next candidate</li>
+		<li>EXIF side by side with differences, histogram, clipping overlay</li></ul></td>
+	<td><ul>
+		<li><b>Focus peaking and the “sharper” hint.</b> Needs a client-side edge filter (Sobel or Laplacian) on the full-size JPEG, run in a worker and only on the visible part when zoomed; the mockup computes it on the generated image. A later step can reuse the server's sharpness value (ADR 0046) for the hint at no cost.</li>
+		<li><b>Jump to faces and eyes.</b> Needs face boxes. Immich already has them per asset, so this works first for the Immich source (ADR 0041). Nextcloud files have none; an on-device detector is a new dependency (ADR needed). Eyes need landmarks; Immich gives boxes only, so “eyes” would be the upper third of the box. The mockup draws both from known positions.</li></ul></td></tr></tbody></table>
+	<p class="small">Phase 1 is the whole decision loop and needs no new dependency, table or API. Phase 2 each need an ADR (new dependency or data source) before code.</p></div>
+
+<h2>Behaviour</h2>
+<div class="card"><ul>
+	<li><b>Layout:</b> left/right on desktop and tablet landscape; stacked on tablet portrait, phone and any frame narrower than 560 px (A on top). Photos are always shown whole at Fit, with letterboxing.</li>
+	<li><b>Linked (default):</b> a zoom or pan on either photo moves both, anchored at the pointer. <b>Unlinked:</b> a gesture moves only the photo under it (in blink, the photo shown) to align shifted burst frames. <b>Link again</b> keeps the offset you made; if the zoom levels differ, B takes A's view. <b>Fit</b> realigns both and drops the offset.</li>
+	<li><b>Zoom:</b> Fit, 100 % and 200 % buttons, wheel and trackpad pinch continuous up to 400 %. A click (mouse) or double-tap (touch) zooms to 100 % at that point, in both when linked; another click returns to Fit. Two fingers pinch and pan. Pixels are shown unsmoothed from 100 %.</li>
+	<li><b>Position navigator:</b> a small thumbnail with the visible rectangle, bottom right of a zoomed photo; drag in it to move (both, when linked).</li>
+	<li><b>Blink:</b> <kbd>Space</kbd> shows A and B alternately in the same place with the same zoom; a big A or B names the photo. <b>Wipe:</b> one frame, A left, B right, drag the handle (or <kbd>←</kbd> <kbd>→</kbd> on it).</li>
+	<li><b>Deciding:</b> Pick, Unflag and Reject per side under each photo, or <kbd>P</kbd> <kbd>U</kbd> <kbd>X</kbd> for the active side (honey frame; <kbd>Tab</kbd> moves it; in blink, the photo shown). Flags are written at once like in the loupe and can be undone.</li>
+	<li><b>Winner mode (off by default):</b> Pick keeps that photo, rejects the other one if it is still undecided, and slides the next candidate of the series in on the other side at the same zoom spot. Reject sends that photo away and slides in the next candidate. <em>Next candidate</em> (<kbd>N</kbd>) skips without deciding. When no candidate is left the series is decided. It needs a series, so it is off when the pair has none.</li>
+	<li><b>Info:</b> time, exposure, aperture, ISO, focal length and lens of both photos; a difference is bold on a honey background and marked ≠ (not by colour alone). Histogram per photo with the share of clipped highlights and shadows; Clipping tints them red and blue on the photo.</li>
+	<li><b>Touch:</b> every button is 44 px high on touch; the toolbar wraps instead of scrolling; the stage keeps the whole width.</li>
+	<li><b>Accessibility:</b> all functions have a button; the keys are shortcuts only. Each photo is a labelled group announcing its name and zoom; status changes go to a live region.</li></ul></div>
+
+<h2>Keyboard</h2>
+<div class="card"><dl class="keys" id="noteKeys"></dl>
+	<p class="small">Existing keys keep their meaning where the compare view does not need them: <kbd>P</kbd> Pick, <kbd>X</kbd> Reject, <kbd>U</kbd> Unflag, <kbd>N</kbd> compare, <kbd>I</kbd> info, <kbd>Esc</kbd> close. Not used here: ratings (<kbd>0</kbd>–<kbd>5</kbd>) and labels, so the number keys stay free for a later rating step.</p></div>
+
+<h2>Open questions, with the recommended answer</h2>
+<div class="card wide"><table>
+	<thead><tr><th>Question</th><th>Recommended answer</th></tr></thead><tbody>
+	<tr><td><kbd>Space</kbd> is Fit in the loupe and Blink here.</td><td>Blink in this view only (a dialog of its own); Fit moves to <kbd>Z</kbd> (cycle) and the Fit button. The shortcut overlay says so.</td></tr>
+	<tr><td>Does Pick in winner mode reject the other photo?</td><td>Yes, but only if it is undecided, with a message and Undo. Winner mode is off by default and remembered per user.</td></tr>
+	<tr><td>Linked or unlinked at the start?</td><td>Linked. Fit drops the offset, so a session never starts misaligned.</td></tr>
+	<tr><td>Which photo is A?</td><td>The earlier capture time; the selection order is not meaningful. Swap lasts for the open view.</td></tr>
+	<tr><td>More than two photos?</td><td>No N-up. The series dialog already shows all; this view compares two at a time and winner mode walks the rest.</td></tr>
+	<tr><td>100 % of what: CSS or device pixels?</td><td>Device pixels, so 100 % is the real sensor pixel. The mockup uses CSS pixels.</td></tr>
+	<tr><td>Selection of 2 from different series?</td><td>Allowed; winner mode stays off (no queue).</td></tr>
+	<tr><td>Does the view replace the 100 % crop button?</td><td>Yes. The crop of the existing dialog is the linked 100 % of this view.</td></tr></tbody></table></div>
+
+<h2>Performance notes</h2>
+<div class="card"><ul>
+	<li><b>Fit</b> uses the preview the grid and loupe already load (about 1600 px). The <b>full-size JPEG is requested only when a zoom passes about 150 % of Fit</b>, for both photos at once, and shown scaled up from the preview until it arrives (a “loading detail” hint on the chip, no blocking).</li>
+	<li><b>Memory:</b> decode with <code>createImageBitmap</code>; keep the full-size bitmaps of the two photos on screen only (a 24 MP photo is about 96 MB decoded). Winner mode prefetches the next candidate at preview size only and drops the loser's full-size bitmap.</li>
+	<li><b>Pinch, pan and wheel</b> change a transform only; the canvas draws the visible rectangle of the bitmap, never the whole.</li>
+	<li><b>RAW-only photos</b> have no JPEG: Fit and 100 % use the <b>largest embedded preview</b> of the RAW (resolution varies by camera, often well under full size). The chip then says <em>Preview 100 %</em> so nobody mistakes it for the sensor pixel; peaking and clipping use the same preview.</li>
+	<li><b>Histogram and clipping</b> come from the preview, computed once per photo. <b>Peaking</b> (phase 2) runs in a worker on the visible part of the full-size image, and is skipped for RAW-only previews under 2 MP.</li>
+	<li>The mockup draws 1200 × 800 images; at 412 px the whole interaction stays at 60 fps on a mid-range phone, but that proves the interaction, not the full-size load.</li></ul></div>
+</main>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const W = 1200, H = 800, MAXZ = 4, HI = 250, LO = 7, EDGE = 90
+const L1 = 'RF 70-200mm F2.8 L IS', L2 = 'RF 24-70mm F2.8 L IS'
+/* the generated series: IMG_4021–4025 are a burst (the series), IMG_4031 is a later single shot */
+const FRAMES = [
+	{id:'IMG_4021', k:'JPG+CR3', dx:0, dy:0, blur:1.6, gain:0, eyes:[1, 1, 1], time:'14:32:07.1', exp:'1/500 s', ap:'f/5.6', iso:'200', focal:'85 mm', lens:L1},
+	{id:'IMG_4022', k:'JPG+CR3', dx:6, dy:-4, blur:0, gain:0, eyes:[1, 1, 1], time:'14:32:07.4', exp:'1/640 s', ap:'f/5.6', iso:'250', focal:'85 mm', lens:L1},
+	{id:'IMG_4023', k:'JPG+CR3', dx:10, dy:3, blur:0.4, gain:.14, eyes:[1, 0, 1], time:'14:32:07.7', exp:'1/400 s', ap:'f/5.6', iso:'200', focal:'85 mm', lens:L1},
+	{id:'IMG_4024', k:'JPG only', dx:-5, dy:6, blur:0.2, gain:-.35, eyes:[1, 1, 0], time:'14:32:08.0', exp:'1/800 s', ap:'f/5.6', iso:'320', focal:'85 mm', lens:L1},
+	{id:'IMG_4025', k:'RAW only', dx:3, dy:8, blur:1.1, gain:0, eyes:[1, 1, 1], time:'14:32:08.3', exp:'1/500 s', ap:'f/5.6', iso:'200', focal:'85 mm', lens:L1},
+	{id:'IMG_4031', k:'JPG+CR3', dx:22, dy:-12, blur:0.1, gain:0, eyes:[1, 1, 1], time:'14:41:52.0', exp:'1/500 s', ap:'f/8', iso:'320', focal:'50 mm', lens:L2},
+]
+const SERIES = [0, 1, 2, 3, 4], SERIES_NO = 'series 2 of 7'
+const name = i => FRAMES[i].id
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+
+/* ---------- generated photos ---------- */
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+function person(c, x, y, s, open, col){
+	c.fillStyle = col; c.beginPath(); c.roundRect(x - s * 24, y + s * 24, s * 48, s * 80, s * 14); c.fill()
+	c.fillStyle = '#e0ac86'; c.beginPath(); c.arc(x, y, s * 26, 0, 7); c.fill()
+	c.fillStyle = '#4a3322'; c.beginPath(); c.arc(x, y - s * 5, s * 26, Math.PI * 1.05, Math.PI * 1.95); c.fill()
+	c.strokeStyle = '#1b1b1b'; c.fillStyle = '#1b1b1b'; c.lineWidth = Math.max(1.5, s * 1.6)
+	for (const sx of [-1, 1]) { const ex = x + sx * s * 9, ey = y - s * 1
+		if (open) { c.beginPath(); c.arc(ex, ey, s * 2.8, 0, 7); c.fill() } else { c.beginPath(); c.moveTo(ex - s * 4, ey); c.lineTo(ex + s * 4, ey); c.stroke() } }
+	c.beginPath(); c.arc(x, y + s * 8, s * 8, .2, Math.PI - .2); c.stroke()
+}
+function drawScene(c, f, idx){
+	const r = rng(7), faces = []
+	c.save(); c.translate(f.dx, f.dy)
+	let g = c.createLinearGradient(0, -100, 0, 420); g.addColorStop(0, '#5f8fd0'); g.addColorStop(.7, '#f2c27b'); g.addColorStop(1, '#fbe9c0')
+	c.fillStyle = g; c.fillRect(-100, -100, W + 200, 540)
+	g = c.createRadialGradient(900, 190, 0, 900, 190, 280); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.22, 'rgba(255,252,235,1)'); g.addColorStop(1, 'rgba(255,240,200,0)')
+	c.fillStyle = g; c.fillRect(-100, -100, W + 200, 540)
+	const ridge = (base, amp, col, seed) => { const rr = rng(seed); c.fillStyle = col; c.beginPath(); c.moveTo(-100, 440)
+		for (let x = -100; x <= W + 100; x += 20) c.lineTo(x, base + Math.sin(x / 130 + seed) * amp + Math.sin(x / 37 + seed * 2) * amp * .3 + (rr() - .5) * amp * .25)
+		c.lineTo(W + 100, 440); c.closePath(); c.fill() }
+	ridge(300, 60, '#8d9fb8', 3); ridge(350, 40, '#5f7690', 5)
+	for (let i = 0; i < 900; i++) { const x = -100 + r() * (W + 200), h = 14 + r() * 34, y = 400 + r() * 80, w = h * .45, v = 4 + r() * 16
+		c.fillStyle = `rgb(${v},${v + 6},${v})`; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + w, y); c.lineTo(x - w, y); c.fill() }
+	g = c.createLinearGradient(0, 470, 0, H + 100); g.addColorStop(0, '#7aa04a'); g.addColorStop(1, '#2f5a22')
+	c.fillStyle = g; c.beginPath(); c.moveTo(-100, H + 100); c.lineTo(-100, 520)
+	for (let x = -100; x <= W + 100; x += 40) c.lineTo(x, 500 + Math.sin(x / 200) * 22); c.lineTo(W + 100, H + 100); c.fill()
+	const P = [[420, 455, 1.3, '#2d5c9a'], [560, 470, 1.15, '#a8402f'], [700, 462, 1.05, '#3c7d4f']]
+	P.forEach(([x, y, s, col], i) => { const jr = rng(idx * 13 + i + 1), jx = (jr() - .5) * 16, jy = (jr() - .5) * 10
+		person(c, x + jx, y + jy, s, f.eyes[i], col)
+		const rad = s * 26, cx = x + jx + f.dx, cy = y + jy + f.dy
+		faces.push({face:{x:cx - rad * 1.15, y:cy - rad * 1.25, w:rad * 2.3, h:rad * 2.5}, eyes:{x:cx - rad * .8, y:cy - rad * .35, w:rad * 1.6, h:rad * .6}}) })
+	for (let i = 0; i < 2600; i++) { const x = -100 + r() * (W + 200), y = 520 + r() * 330, l = 6 + r() * 12, a = (r() - .5) * .8, v = r()
+		c.strokeStyle = v < .5 ? '#9cc45a' : v < .8 ? '#2f5a22' : '#d9e8a0'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(a) * l, y - Math.cos(a) * l); c.stroke() }
+	c.fillStyle = '#6b4a2b'; for (let x = 20; x < W + 100; x += 140) c.fillRect(x, 610, 14, 150)
+	c.fillStyle = '#8a6339'; c.fillRect(-100, 630, W + 200, 10); c.fillRect(-100, 690, W + 200, 10)
+	c.strokeStyle = '#ddd'; c.lineWidth = 1; for (let y = 650; y < 690; y += 8) { c.beginPath(); c.moveTo(-100, y); c.lineTo(W + 100, y); c.stroke() }
+	c.fillStyle = '#f4f1e6'; c.fillRect(70, 560, 330, 62); c.strokeStyle = '#333'; c.lineWidth = 2; c.strokeRect(70, 560, 330, 62)
+	c.fillStyle = '#111'; c.font = '700 20px sans-serif'; c.fillText('HONEYCOMB 0123456789', 80, 584)
+	c.font = '11px sans-serif'; c.fillText('The quick brown fox jumps over the lazy dog', 80, 602)
+	c.font = '8px sans-serif'; c.fillText('abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOP', 80, 614)
+	c.restore(); return faces
+}
+const IM = FRAMES.map((f, i) => {
+	const c = mkc(W, H), x = c.getContext('2d')
+	f.faces = drawScene(x, f, i)
+	if (f.blur) { const k = 1 + f.blur, s = mkc(Math.round(W / k), Math.round(H / k)); s.getContext('2d').drawImage(c, 0, 0, s.width, s.height); x.imageSmoothingEnabled = true; x.drawImage(s, 0, 0, W, H) }
+	if (f.gain > 0) { x.globalCompositeOperation = 'lighter'; const v = Math.round(f.gain * 255); x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, 0, W, H) }
+	if (f.gain < 0) { x.globalCompositeOperation = 'multiply'; const v = Math.round((1 + f.gain) * 255); x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, 0, W, H) }
+	return c
+})
+const THUMB = IM.map(c => { const t = mkc(300, 200); t.getContext('2d').drawImage(c, 0, 0, 300, 200); return t.toDataURL('image/jpeg', .7) })
+
+/* histogram, clipping masks and edge mask, computed once per photo when an overlay needs them */
+const AN = []
+function analyse(i){
+	if (AN[i]) return AN[i]
+	const d = IM[i].getContext('2d').getImageData(0, 0, W, H).data, n = W * H, lum = new Uint8Array(n), bins = new Uint32Array(64)
+	const mk = () => { const c = mkc(W, H), x = c.getContext('2d'); return {c, x, d:x.createImageData(W, H)} }
+	const mh = mk(), ms = mk(), me = mk(); let hi = 0, lo = 0, ed = 0
+	for (let p = 0; p < n; p++) { const l = d[p * 4] * 54 + d[p * 4 + 1] * 183 + d[p * 4 + 2] * 19 >> 8; lum[p] = l; bins[l >> 2]++
+		if (l >= HI) { hi++; mh.d.data.set([255, 40, 40, 235], p * 4) } else if (l <= LO) { lo++; ms.d.data.set([40, 110, 255, 235], p * 4) } }
+	for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const p = y * W + x
+		const gx = lum[p - W + 1] + 2 * lum[p + 1] + lum[p + W + 1] - lum[p - W - 1] - 2 * lum[p - 1] - lum[p + W - 1]
+		const gy = lum[p + W - 1] + 2 * lum[p + W] + lum[p + W + 1] - lum[p - W - 1] - 2 * lum[p - W] - lum[p - W + 1]
+		if (Math.abs(gx) + Math.abs(gy) > EDGE) { ed++; me.d.data.set([0, 229, 160, 240], p * 4) } }
+	for (const m of [mh, ms, me]) m.x.putImageData(m.d, 0, 0)
+	return AN[i] = {bins, max:Math.max(...bins), hi:hi / n * 100, lo:lo / n * 100, sharp:ed / n * 100, mh:mh.c, ms:ms.c, me:me.c}
+}
+
+/* ---------- state ---------- */
+const mkView = () => ({s:1, cx:W / 2, cy:H / 2, fit:true})
+const S = {mode:'side', link:true, active:0, shown:0, cur:[0, 1], queue:[2, 3, 4], flags:FRAMES.map(() => 'none'), view:[mkView(), mkView()],
+	winner:false, ov:{hist:false, clip:false, peak:false, hint:false, faces:false}, info:true, wipe:.5, from:'series', undo:[], vp:'desktop', stack:false, narrow:false}
+const J = {face:-1, eyes:-1}
+const P = [{w:0, h:0}, {w:0, h:0}]
+const PANE = [$('p0'), $('p1')], CV = PANE.map(p => p.querySelector('canvas.view'))
+const geo = k => P[S.mode === 'side' ? k : 0]
+const fitScale = k => { const g = geo(k); return Math.min(g.w / W, g.h / H) || 1 }
+const activeSide = () => S.mode === 'blink' ? S.shown : S.active
+const linkedSides = k => S.link ? [0, 1] : [k]
+const sidesAt = (pi, x) => S.link ? [0, 1] : [S.mode === 'side' ? pi : S.mode === 'blink' ? S.shown : x < P[0].w * S.wipe ? 0 : 1]
+
+function clampView(k){
+	const v = S.view[k], g = geo(k), f = fitScale(k)
+	if (v.fit || v.s <= f * 1.0005) { Object.assign(v, {s:f, fit:true, cx:W / 2, cy:H / 2}); return }
+	v.s = Math.min(v.s, MAXZ)
+	v.cx = W * v.s <= g.w ? W / 2 : clamp(v.cx, g.w / 2 / v.s, W - g.w / 2 / v.s)
+	v.cy = H * v.s <= g.h ? H / 2 : clamp(v.cy, g.h / 2 / v.s, H - g.h / 2 / v.s)
+}
+function zoomTo(sides, px, py, sNew){
+	for (const k of sides) { const v = S.view[k], g = geo(k), ix = v.cx + (px - g.w / 2) / v.s, iy = v.cy + (py - g.h / 2) / v.s, f = fitScale(k), ns = clamp(sNew, f, MAXZ)
+		Object.assign(v, {s:ns, fit:ns <= f * 1.0005, cx:ix - (px - g.w / 2) / ns, cy:iy - (py - g.h / 2) / ns}); clampView(k) }
+	changed()
+}
+function panBy(sides, dx, dy){
+	for (const k of sides) { const v = S.view[k]; v.cx -= dx / v.s; v.cy -= dy / v.s; clampView(k) }
+	changed()
+}
+function fitSides(sides){ for (const k of sides) S.view[k].fit = true; sides.forEach(clampView); changed() }
+function zoomStep(step){
+	const sides = linkedSides(activeSide()), k = sides[0], g = geo(k)
+	if (step === 'fit') return fitSides(sides)
+	zoomTo(sides, g.w / 2, g.h / 2, +step)
+}
+function cycleZoom(){ const v = S.view[activeSide()]; zoomStep(v.fit ? 1 : Math.abs(v.s - 1) < .02 ? 2 : 'fit') }
+function setLink(on){
+	if (on && !S.link) { const [a, b] = S.view; if (a.fit !== b.fit || Math.abs(a.s - b.s) > 1e-6) Object.assign(b, a) }
+	S.link = on
+	say(on ? 'Linked: both photos move together; the offset you made is kept.' : 'Unlinked: a drag, zoom or click moves only the photo you touch. Link again keeps the offset.')
+	ui()
+}
+
+/* ---------- drawing ---------- */
+let raf = 0
+function changed(){ if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw() }) }
+function drawPhoto(x, k, w, h){
+	const v = S.view[k], i = S.cur[k]
+	x.save(); x.translate(w / 2 - v.cx * v.s, h / 2 - v.cy * v.s); x.scale(v.s, v.s); x.imageSmoothingEnabled = v.s < 1
+	x.drawImage(IM[i], 0, 0)
+	if (S.ov.clip) { const a = analyse(i); x.drawImage(a.mh, 0, 0); x.drawImage(a.ms, 0, 0) }
+	if (S.ov.peak) x.drawImage(analyse(i).me, 0, 0)
+	if (S.ov.faces) { x.lineWidth = 2 / v.s; x.setLineDash([6 / v.s, 4 / v.s]); x.strokeStyle = '#F4A51C'; x.fillStyle = '#F4A51C'; x.font = `700 ${13 / v.s}px sans-serif`
+		FRAMES[i].faces.forEach((f, n) => { x.strokeRect(f.face.x, f.face.y, f.face.w, f.face.h); x.fillText(String(n + 1), f.face.x + 3 / v.s, f.face.y - 4 / v.s) }) }
+	x.restore()
+}
+function draw(){
+	for (const k of [0, 1]) clampView(k)
+	const panes = S.mode === 'side' ? [0, 1] : [0]
+	for (const pi of panes) { const {w, h} = P[pi]; if (!w) continue
+		const x = CV[pi].getContext('2d'); x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, w, h)
+		if (S.mode === 'side') drawPhoto(x, pi, w, h)
+		else if (S.mode === 'blink') drawPhoto(x, S.shown, w, h)
+		else { drawPhoto(x, 0, w, h); x.save(); x.beginPath(); x.rect(w * S.wipe, 0, w, h); x.clip(); drawPhoto(x, 1, w, h); x.restore() } }
+	overlays(); zoomLabel()
+}
+function histDraw(box, i){
+	const key = `${i}`; if (box.dataset.k !== key || box.dataset.hi !== String(S.ov.clip)) { const a = analyse(i), c = box.querySelector('canvas'), x = c.getContext('2d')
+		x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#fff'
+		a.bins.forEach((b, n) => { const h = Math.sqrt(b / a.max) * c.height; x.fillRect(n * 3, c.height - h, 2, h) })
+		x.fillStyle = '#ff5a5a'; if (a.hi > .05) x.fillRect(c.width - 3, 0, 3, c.height); x.fillStyle = '#5a8cff'; if (a.lo > .05) x.fillRect(0, 0, 3, c.height)
+		box.querySelector('span').textContent = `Hi ${a.hi.toFixed(1)} % · Lo ${a.lo.toFixed(1)} %`; box.dataset.k = key; box.dataset.hi = String(S.ov.clip) }
+}
+function overlays(){
+	const panes = S.mode === 'side' ? [0, 1] : [0]
+	for (const pi of panes) { const el = PANE[pi], hl = el.querySelector('.ovl.l .hist'), hr = el.querySelector('.ovl.r .hist'), mini = el.querySelector('.mini')
+		const hs = S.mode === 'side' ? [pi, null] : S.mode === 'blink' ? [S.shown, null] : [0, 1]
+		const ms = S.mode === 'side' ? pi : activeSide()
+		for (const [box, side] of [[hl, hs[0]], [hr, hs[1]]]) { box.hidden = !S.ov.hist || side === null; if (!box.hidden) histDraw(box, S.cur[side]) }
+		const v = S.view[ms]; mini.hidden = v.fit; mini.dataset.side = ms
+		if (!v.fit) { const c = mini.querySelector('canvas'), x = c.getContext('2d'), g = geo(ms)
+			x.drawImage(IM[S.cur[ms]], 0, 0, c.width, c.height); x.strokeStyle = '#F4A51C'; x.lineWidth = 3
+			x.strokeRect((v.cx - g.w / 2 / v.s) / W * c.width, (v.cy - g.h / 2 / v.s) / H * c.height, g.w / v.s / W * c.width, g.h / v.s / H * c.height) } }
+}
+const zoomText = v => v.fit ? `Fit · ${Math.round(v.s * 100)} %` : `${Math.round(v.s * 100)} %`
+function zoomLabel(){
+	const v = S.view[activeSide()]; $('zl').textContent = zoomText(v)
+	document.querySelectorAll('[data-act=zoom]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === 'fit' ? v.fit : !v.fit && Math.abs(v.s - +b.dataset.v) < .02)))
+	PANE.forEach((p, k) => p.setAttribute('aria-label', `Photo ${'AB'[S.mode === 'side' ? k : activeSide()]}, ${name(S.cur[S.mode === 'side' ? k : activeSide()])}, zoom ${zoomText(S.view[S.mode === 'side' ? k : activeSide()])}`))
+}
+
+/* ---------- chrome ---------- */
+const FLAGNAME = {pick:'Picked', reject:'Rejected', none:'Unflagged'}
+const flagMark = f => f === 'pick' ? '<span class="fl pick">✓ Pick</span>' : f === 'reject' ? '<span class="fl reject">✕ Reject</span>' : ''
+const capsEl = $('caps')
+capsEl.innerHTML = [0, 1].map(k => `<div class="cap" data-k="${k}"><span class="nm"></span><span class="pair"></span><span class="sharper" hidden>Sharper</span>
+	<span class="fb" role="group" aria-label="Flag ${'AB'[k]}">
+	<button class="btn pick" data-act="flag" data-side="${k}" data-v="pick" aria-label="Pick ${'AB'[k]}" title="Pick (P)">✓<span class="lbl"> Pick</span></button>
+	<button class="btn" data-act="flag" data-side="${k}" data-v="none" aria-label="Unflag ${'AB'[k]}" title="Unflag (U)">–</button>
+	<button class="btn reject" data-act="flag" data-side="${k}" data-v="reject" aria-label="Reject ${'AB'[k]}" title="Reject (X)">✕<span class="lbl"> Reject</span></button></span></div>`).join('')
+function say(t){ $('say').textContent = t }
+function ui(){
+	const act = activeSide()
+	document.querySelectorAll('[data-act=mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.mode)))
+	document.querySelectorAll('[data-act=ov]').forEach(b => b.setAttribute('aria-pressed', String(S.ov[b.dataset.v])))
+	const lb = document.querySelector('[data-act=link]'); lb.setAttribute('aria-pressed', String(S.link)); $('linkTxt').textContent = S.link ? 'Linked' : 'Unlinked'
+	const wb = document.querySelector('[data-act=winner]'), can = S.queue.length > 0 || S.winner
+	wb.setAttribute('aria-pressed', String(S.winner)); wb.setAttribute('aria-disabled', String(!can && !S.winner)); wb.title = can ? 'Winner mode (W)' : 'Winner mode needs a series with more candidates'
+	document.querySelector('[data-act=info]').setAttribute('aria-pressed', String(S.info)); $('info').hidden = !S.info
+	$('flipBtn').hidden = S.mode !== 'blink'; $('flipTo').textContent = 'AB'[1 - S.shown]
+	$('nextBtn').hidden = !S.winner; $('nextBtn').disabled = !S.queue.length
+	$('nextBtn').textContent = S.queue.length ? `Next candidate: ${name(S.queue[0])} · ${S.queue.length} left` : 'No candidate left'
+	$('undoBtn').hidden = !S.undo.length
+	$('stage').dataset.mode = S.mode; $('stage').classList.toggle('stack', S.stack); $('wipe').hidden = S.mode !== 'wipe'
+	$('wipe').style.left = S.wipe * 100 + '%'; $('wipe').setAttribute('aria-valuenow', String(Math.round(S.wipe * 100)))
+	const ls = AN.length && S.ov.hint && S.ov.peak ? sharpPair() : null
+	capsEl.querySelectorAll('.cap').forEach(c => { const k = +c.dataset.k, i = S.cur[k], f = FRAMES[i]
+		c.classList.toggle('act', k === act); c.querySelector('.nm').textContent = `${'AB'[k]} · ${f.id}`
+		const pr = c.querySelector('.pair'); pr.textContent = f.k + (f.k === 'JPG+CR3' && S.flags[i] === 'pick' ? ' ✓' : ''); pr.className = 'pair' + (f.k === 'JPG+CR3' && S.flags[i] === 'pick' ? ' k' : f.k === 'JPG+CR3' ? '' : ' s')
+		c.querySelectorAll('[data-act=flag]').forEach(b => b.setAttribute('aria-pressed', String(S.flags[i] === b.dataset.v)))
+		const sh = c.querySelector('.sharper'); sh.hidden = !(ls && ls.k === k); if (ls) sh.textContent = `Sharper +${ls.pct} %` })
+	PANE.forEach((p, k) => { p.classList.toggle('act', S.mode === 'side' && k === S.active)
+		const tl = p.querySelector('.tag.l'), tr = p.querySelector('.tag.r'), side = S.mode === 'side' ? k : S.mode === 'blink' ? S.shown : 0
+		tl.className = 'tag l' + (S.mode === 'blink' ? ' big' : ''); tl.innerHTML = `<b>${'AB'[side]}</b>${name(S.cur[side])} ${flagMark(S.flags[S.cur[side]])}`
+		tr.hidden = S.mode !== 'wipe'; if (S.mode === 'wipe') tr.innerHTML = `<b>B</b>${name(S.cur[1])} ${flagMark(S.flags[S.cur[1]])}` })
+	infoTable(); $('from').textContent = ({series:`From the series compare · ${SERIES_NO}`, selection:'From a selection of 2', loupe:'From the loupe'})[S.from]
+	changed()
+}
+function sharpPair(){
+	const a = analyse(S.cur[0]).sharp, b = analyse(S.cur[1]).sharp, hi = Math.max(a, b)
+	return Math.abs(a - b) / hi < .08 ? null : {k:a > b ? 0 : 1, pct:Math.round(Math.abs(a - b) / Math.min(a, b) * 100)}
+}
+function infoTable(){
+	const [a, b] = S.cur.map(i => FRAMES[i]), rows = [['Time', 'time'], ['Exposure', 'exp'], ['Aperture', 'ap'], ['ISO', 'iso'], ['Focal length', 'focal'], ['Lens', 'lens']]
+	$('info').innerHTML = `<table><thead><tr><th scope="col">EXIF</th><th scope="col">A · ${a.id}</th><th scope="col">B · ${b.id}</th></tr></thead><tbody>${rows.map(([l, k]) => {
+		const d = a[k] !== b[k], c = d ? ' class="diff"' : ''
+		return `<tr><th scope="row">${l}${d ? ' <span class="ne" title="Differs">≠</span><span class="sr"> differs</span>' : ''}</th><td${c}>${a[k]}</td><td${c}>${b[k]}</td></tr>` }).join('')}</tbody></table>`
+}
+
+/* ---------- decisions and winner mode ---------- */
+const snap = () => JSON.stringify({f:S.flags, c:S.cur, q:S.queue})
+function slideIn(side){
+	const el = CV[S.mode === 'side' ? side : 0]; if (matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) return
+	const from = S.stack ? `translateY(${side ? 40 : -40}%)` : `translateX(${side ? 40 : -40}%)`
+	el.animate([{transform:from, opacity:0}, {transform:'none', opacity:1}], {duration:260, easing:'ease-out'})
+}
+function advance(side){
+	if (!S.queue.length) return ' No candidate is left: the series is decided.'
+	S.cur[side] = S.queue.shift(); slideIn(side); return ` ${name(S.cur[side])} slides in as ${'AB'[side]}.`
+}
+function decide(side, flag){
+	const before = snap(), i = S.cur[side]; S.flags[i] = flag; let msg = `${name(i)}: ${FLAGNAME[flag]}.`
+	if (S.winner && flag === 'pick') { const o = 1 - side, oi = S.cur[o]
+		if (S.flags[oi] === 'none') { S.flags[oi] = 'reject'; msg += ` ${name(oi)}: Rejected.` }
+		msg += advance(o) }
+	else if (S.winner && flag === 'reject') msg += advance(side)
+	if (before !== snap()) S.undo.push(before)
+	say(msg); ui()
+}
+function undo(){
+	const p = S.undo.pop(); if (!p) return; const o = JSON.parse(p); S.flags = o.f; S.cur = o.c; S.queue = o.q; say('Undone.'); ui()
+}
+function swap(){
+	S.cur.reverse(); S.view.reverse(); S.active = 1 - S.active; S.shown = 1 - S.shown; S.wipe = 1 - S.wipe
+	say(`Swapped: ${name(S.cur[0])} is A.`); ui()
+}
+function setMode(m){ S.mode = m; say(m === 'blink' ? 'Blink: Space shows the other photo in the same place.' : m === 'wipe' ? 'Wipe: A left, B right; drag the handle.' : 'Side by side.'); ui() }
+function jump(kind){
+	const n = FRAMES[S.cur[0]].faces.length; J[kind] = (J[kind] + 1) % n
+	for (const k of [0, 1]) { const b = FRAMES[S.cur[k]].faces[J[kind]][kind], g = geo(k), v = S.view[k]
+		Object.assign(v, {s:clamp(Math.min(g.w * .8 / b.w, g.h * .8 / b.h), 1, MAXZ), fit:false, cx:b.x + b.w / 2, cy:b.y + b.h / 2}); clampView(k) }
+	say(`${kind === 'face' ? 'Face' : 'Eyes'} ${J[kind] + 1} of ${n}, in both photos (${zoomText(S.view[0])}).`); changed(); zoomLabel()
+}
+
+/* ---------- pointer, wheel, keyboard ---------- */
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), mid = (a, b) => ({x:(a.x + b.x) / 2, y:(a.y + b.y) / 2})
+function bindPane(pi){
+	const el = PANE[pi], ptr = new Map(); let g = null, lastTap = {t:0, x:0, y:0}
+	const pos = e => { const r = el.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top} }
+	const toggle = (p, sides) => S.view[sides[0]].fit ? zoomTo(sides, p.x, p.y, 1) : fitSides(sides)
+	el.addEventListener('pointerdown', e => {
+		if (e.target.closest('.mini, .wipe')) return
+		el.setPointerCapture(e.pointerId); const p = pos(e); ptr.set(e.pointerId, p)
+		if (S.mode === 'side' && S.active !== pi) { S.active = pi; ui() }
+		if (ptr.size === 1) { g = {moved:false, start:p, sides:sidesAt(pi, p.x), type:e.pointerType}; el.classList.add('grabbing') } else if (g) g.moved = true
+	})
+	el.addEventListener('pointermove', e => {
+		if (!ptr.has(e.pointerId) || !g) return
+		const p = pos(e), prev = ptr.get(e.pointerId); ptr.set(e.pointerId, p)
+		if (ptr.size === 2) { const other = [...ptr].find(([id]) => id !== e.pointerId)[1], d0 = dist(prev, other), d1 = dist(p, other), m0 = mid(prev, other), m1 = mid(p, other)
+			if (d0 > 0) zoomTo(g.sides, m1.x, m1.y, S.view[g.sides[0]].s * d1 / d0); panBy(g.sides, m1.x - m0.x, m1.y - m0.y) }
+		else { if (!g.moved && dist(p, g.start) > 4) g.moved = true; if (g.moved) panBy(g.sides, p.x - prev.x, p.y - prev.y) }
+	})
+	const up = e => {
+		if (!ptr.has(e.pointerId)) return
+		const p = pos(e); ptr.delete(e.pointerId)
+		if (ptr.size) return
+		el.classList.remove('grabbing')
+		if (g && !g.moved && e.type === 'pointerup') {
+			if (g.type !== 'touch') toggle(p, g.sides)
+			else { const now = performance.now(); if (now - lastTap.t < 320 && dist(p, lastTap) < 30) { toggle(p, g.sides); lastTap.t = 0 } else lastTap = {t:now, x:p.x, y:p.y} } }
+		g = null
+	}
+	el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
+	el.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e), sides = sidesAt(pi, p.x), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
+		zoomTo(sides, p.x, p.y, S.view[sides[0]].s * Math.exp(-dy * (e.ctrlKey ? .01 : .0018))) }, {passive:false})
+	el.addEventListener('focus', () => { if (S.mode === 'side' && S.active !== pi) { S.active = pi; ui() } })
+	el.addEventListener('contextmenu', e => e.preventDefault())
+}
+PANE.forEach((_, i) => bindPane(i))
+/* position navigator: drag to move the view; linked moves both by the same amount */
+PANE.forEach(p => { const m = p.querySelector('.mini')
+	const go = e => { const r = m.getBoundingClientRect(), k = +m.dataset.side, v = S.view[k]
+		const nx = clamp((e.clientX - r.left) / r.width, 0, 1) * W, ny = clamp((e.clientY - r.top) / r.height, 0, 1) * H, dx = nx - v.cx, dy = ny - v.cy
+		for (const s of linkedSides(k)) { S.view[s].cx += dx; S.view[s].cy += dy; clampView(s) } changed() }
+	m.addEventListener('pointerdown', e => { e.stopPropagation(); m.setPointerCapture(e.pointerId); go(e) })
+	m.addEventListener('pointermove', e => { if (m.hasPointerCapture(e.pointerId)) go(e) }) })
+/* wipe handle */
+const wipe = $('wipe')
+const setWipe = v => { S.wipe = clamp(v, 0, 1); wipe.style.left = S.wipe * 100 + '%'; wipe.setAttribute('aria-valuenow', String(Math.round(S.wipe * 100))); changed() }
+wipe.addEventListener('pointerdown', e => { e.stopPropagation(); wipe.setPointerCapture(e.pointerId); wipe.focus({preventScroll:true}) })
+wipe.addEventListener('pointermove', e => { if (wipe.hasPointerCapture(e.pointerId)) setWipe((e.clientX - PANE[0].getBoundingClientRect().left) / P[0].w) })
+wipe.addEventListener('keydown', e => { const d = e.shiftKey ? .1 : .02
+	if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { setWipe(S.wipe + (e.key === 'ArrowLeft' ? -d : d)); e.preventDefault(); e.stopPropagation() } })
+
+const KEYS = [
+	['Space', 'Blink: show A, then B, in the same place (enters Blink)'], ['V', 'Next view: side by side, blink, wipe'], ['Esc', 'Back to side by side; again: close'],
+	['S', 'Swap sides'], ['L', 'Link / unlink zoom and pan'], ['Z', 'Zoom: Fit, 100 %, 200 %, Fit (replaces Space = Fit here)'], ['+  −', 'Zoom in / out'],
+	['← → ↑ ↓', 'Pan when zoomed (Shift: 4 times as far); on the wipe handle: move it'], ['Tab', 'Move between A and B'],
+	['P  U  X', 'Pick, Unflag, Reject the active photo'], ['W', 'Winner mode'], ['N', 'Next candidate (winner mode)'],
+	['I', 'EXIF side by side'], ['H', 'Histogram'], ['C', 'Clipping overlay'], ['Shift F', 'Focus peaking (phase 2)'], ['J  Shift J', 'Jump to the next face / its eyes (phase 2)'],
+	['? or Ctrl/⌘ /', 'This list'], ['Mouse', 'Wheel zooms at the pointer, drag pans, click toggles 100 % / Fit'], ['Touch', 'Drag pans, pinch zooms, double-tap toggles 100 % / Fit'],
+]
+const keysHtml = KEYS.map(([k, d]) => `<dt>${k.split(' ').map(x => ['or', '/', '−'].includes(x) && x !== '−' ? x : `<kbd>${x}</kbd>`).join(' ')}</dt><dd>${d}</dd>`).join('')
+$('helpKeys').innerHTML = keysHtml; $('noteKeys').innerHTML = keysHtml
+const toggleHelp = () => { const h = $('help'); h.hidden = !h.hidden; if (h.hidden) PANE[S.active].focus({preventScroll:true}); else h.querySelector('button').focus() }
+const toggleOv = v => { S.ov[v] = !S.ov[v]; ui() }
+function key(e){
+	if (e.target.closest('.wipe') && /^Arrow/.test(e.key)) return
+	const k = e.key, lk = k.toLowerCase(), act = activeSide()
+	if (e.ctrlKey || e.metaKey) { if (k === '/') { toggleHelp(); e.preventDefault() } else if (lk === 'z') { undo(); e.preventDefault() } return }
+	if (e.altKey) return
+	if (!$('help').hidden) { if (k === 'Escape' || k === '?') { toggleHelp(); e.preventDefault() } return }
+	if (e.target.closest('button') && (k === ' ' || k === 'Enter')) return
+	let used = true
+	if (k === ' ') { if (S.mode === 'blink') S.shown = 1 - S.shown; else { S.shown = S.active; setMode('blink') } ; ui() }
+	else if (lk === 'v') setMode(({side:'blink', blink:'wipe', wipe:'side'})[S.mode])
+	else if (k === 'Escape') { if (S.mode !== 'side') setMode('side'); else closeCv() }
+	else if (lk === 's' && !e.shiftKey) swap()
+	else if (lk === 'l') setLink(!S.link)
+	else if (lk === 'z') cycleZoom()
+	else if (k === '+' || k === '=') { const g = geo(act); zoomTo(linkedSides(act), g.w / 2, g.h / 2, S.view[act].s * 1.25) }
+	else if (k === '-') { const g = geo(act); zoomTo(linkedSides(act), g.w / 2, g.h / 2, S.view[act].s / 1.25) }
+	else if (/^Arrow/.test(k)) { const d = e.shiftKey ? 320 : 80; panBy(linkedSides(act), k === 'ArrowLeft' ? d : k === 'ArrowRight' ? -d : 0, k === 'ArrowUp' ? d : k === 'ArrowDown' ? -d : 0) }
+	else if (lk === 'p') decide(act, 'pick')
+	else if (lk === 'u') decide(act, 'none')
+	else if (lk === 'x') decide(act, 'reject')
+	else if (lk === 'w') toggleWinner()
+	else if (lk === 'n') nextCandidate()
+	else if (lk === 'i') { S.info = !S.info; ui() }
+	else if (lk === 'h') toggleOv('hist')
+	else if (lk === 'c') toggleOv('clip')
+	else if (lk === 'f' && e.shiftKey) toggleOv('peak')
+	else if (lk === 'j') jump(e.shiftKey ? 'eyes' : 'face')
+	else if (k === '?') toggleHelp()
+	else if (k === 'Tab') { S.active = 1 - S.active; PANE[S.active].focus({preventScroll:true}); ui() }
+	else used = false
+	if (used) e.preventDefault()
+}
+document.addEventListener('keydown', e => { const cv = $('cv'); if (cv.hidden || !e.target.closest || e.target.closest('input,textarea,select')) return
+	if (cv.contains(e.target) || e.target === document.body) { if (e.key === 'Tab' && !e.shiftKey && e.target.closest('.pane')) { key(e); return } if (e.key !== 'Tab') key(e) } })
+function toggleWinner(){
+	if (!S.winner && !S.queue.length) { say('Winner mode needs a series with more candidates; this pair has none.'); return }
+	S.winner = !S.winner; say(S.winner ? 'Winner mode: Pick keeps a photo and slides the next candidate in; Reject sends one away.' : 'Winner mode off.'); ui()
+}
+function nextCandidate(){
+	if (!S.winner) return
+	if (!S.queue.length) { say('No candidate is left: the series is decided.'); return }
+	const before = snap(), side = 1 - activeSide(); const m = advance(side); S.undo.push(before); say(`Skipped without deciding.${m}`); ui()
+}
+
+/* ---------- toolbar, viewport, theme ---------- */
+$('cv').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.getAttribute('aria-disabled') === 'true') return
+	const a = b.dataset.act, v = b.dataset.v
+	if (a === 'mode') setMode(v); else if (a === 'flip') { S.shown = 1 - S.shown; ui() } else if (a === 'zoom') zoomStep(v)
+	else if (a === 'link') setLink(!S.link); else if (a === 'swap') swap(); else if (a === 'ov') toggleOv(v)
+	else if (a === 'jump') jump(v); else if (a === 'winner') toggleWinner(); else if (a === 'info') { S.info = !S.info; ui() }
+	else if (a === 'tools') { const m = $('more').classList.toggle('open'); b.setAttribute('aria-expanded', String(m)) } else if (a === 'help') toggleHelp(); else if (a === 'close') closeCv(); else if (a === 'undo') undo(); else if (a === 'next') nextCandidate()
+	else if (a === 'flag') decide(+b.dataset.side, v)
+	if (e.detail > 0 && a !== 'help') PANE[S.active].focus({preventScroll:true}) })
+function closeCv(){ $('cv').hidden = true; $('closed').hidden = false }
+$('closed').addEventListener('click', e => { if (e.target.closest('[data-act=reopen]')) { $('cv').hidden = false; $('closed').hidden = true; layout(); PANE[S.active].focus({preventScroll:true}) } })
+const ro = new ResizeObserver(es => { for (const en of es) { const pi = PANE.indexOf(en.target), r = en.contentRect; if (!r.width || !r.height) continue
+	P[pi] = {w:r.width, h:r.height}; CV[pi].width = Math.round(r.width * devicePixelRatio); CV[pi].height = Math.round(r.height * devicePixelRatio) }
+	changed() })
+PANE.forEach(p => ro.observe(p))
+function layout(){
+	const vp = $('vp'), eff = innerWidth < 720 ? 'phone' : S.vp; vp.dataset.vp = eff
+	const w = vp.getBoundingClientRect().width; S.stack = eff === 'phone' || eff === 'tabletp' || w < 560; S.narrow = w < 560
+	$('cv').classList.toggle('narrow', S.narrow); if (S.narrow && !S.narrowSeen) { S.narrowSeen = true; S.info = false } ui()
+}
+new ResizeObserver(layout).observe($('vp')); addEventListener('resize', layout)
+document.querySelectorAll('[data-vp]').forEach(b => b.addEventListener('click', () => { S.vp = b.dataset.vp
+	document.querySelectorAll('#mock [data-vp]').forEach(o => o.setAttribute('aria-pressed', String(o === b))); layout() }))
+document.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.th
+	if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t
+	document.querySelectorAll('[data-th]').forEach(o => o.setAttribute('aria-pressed', String(o === b))) }))
+
+/* ---------- entry points ---------- */
+function openCv(a, b, from){
+	S.cur = [a, b]; S.from = from; S.mode = 'side'; S.active = 0; S.shown = 0; S.wipe = .5; S.undo = []
+	S.queue = SERIES.includes(a) || SERIES.includes(b) ? SERIES.filter(i => i !== a && i !== b) : []
+	if (S.winner && !S.queue.length) S.winner = false
+	S.view = [mkView(), mkView()]; J.face = J.eyes = -1
+	$('cv').hidden = false; $('closed').hidden = true
+	say(`Compare ${name(a)} with ${name(b)}.`); layout()
+	$('vp').scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); PANE[0].focus({preventScroll:true})
+}
+const sel = new Set()
+$('tiles').innerHTML = FRAMES.map((f, i) => `<button class="tile" data-i="${i}" aria-pressed="false" aria-label="${f.id}"><img alt="" src="${THUMB[i]}"><span class="chk" aria-hidden="true">✓</span><span class="ov">${f.id}</span></button>`).join('')
+$('tiles').addEventListener('click', e => { const t = e.target.closest('.tile'); if (!t) return; const i = +t.dataset.i
+	sel.has(i) ? sel.delete(i) : sel.add(i); t.setAttribute('aria-pressed', String(sel.has(i)))
+	$('selGo').disabled = sel.size !== 2; $('selHint').textContent = sel.size === 2 ? `${[...sel].map(name).join(' and ')} selected.` : `Select exactly 2 photos (now ${sel.size}).` })
+$('selGo').addEventListener('click', () => { const [a, b] = [...sel].sort((x, y) => x - y); openCv(a, b, 'selection') })
+$('serTiles').innerHTML = SERIES.map(i => `<div class="tile" style="cursor:default"><img alt="" src="${THUMB[i]}"><span class="ov">${i + 1} · ${name(i)}</span></div>`).join('')
+$('serGo').addEventListener('click', () => openCv(0, 1, 'series'))
+$('lpImg').src = THUMB[1]
+const menu = $('lpMenu')
+menu.innerHTML = FRAMES.map((f, i) => i === 1 ? '' : `<button role="menuitem" data-i="${i}"><img alt="" src="${THUMB[i]}"><span>${f.id} <span class="small">${SERIES.includes(i) ? 'same series' : 'other shot'}</span></span></button>`).join('')
+const lpToggle = on => { menu.hidden = !on; $('lpBtn').setAttribute('aria-expanded', String(on)); if (on) menu.querySelector('button').focus() }
+$('lpBtn').addEventListener('click', () => lpToggle(menu.hidden))
+menu.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lpToggle(false); openCv(1, +b.dataset.i, 'loupe') })
+menu.addEventListener('keydown', e => { if (e.key === 'Escape') { lpToggle(false); $('lpBtn').focus() } })
+$('reset').addEventListener('click', () => { S.flags = FRAMES.map(() => 'none'); S.winner = false; S.ov = {hist:false, clip:false, peak:false, hint:false, faces:false}; S.link = true; sel.clear()
+	document.querySelectorAll('#tiles .tile').forEach(t => t.setAttribute('aria-pressed', 'false')); $('selGo').disabled = true; $('selHint').textContent = 'Select exactly 2 photos (now 0).'; openCv(0, 1, 'series') })
+layout(); ui()
+</script>
+</body>
+</html>
