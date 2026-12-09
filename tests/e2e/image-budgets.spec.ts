@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page } from '@playwright/test'
+import type { Page, Request } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -144,16 +144,19 @@ test('measures the first sharp image, the six loads in flight and the 4096 px ti
 	const stored = previewFiles(renderedIds)
 	expect(stored).toBeGreaterThanOrEqual(RENDERED_PREVIEWS * renderedIds.length)
 	const warmUps: Promise<unknown>[] = []
-	page.on('request', (request) => {
+	const collectWarmUp = (request: Request): void => {
 		if (request.url().includes(WARM_UP)) {
 			warmUps.push(request.response())
 		}
-	})
+	}
+	page.on('request', collectWarmUp)
 	const { times: rendered } = await openFolder(page, renderedFolder)
 	const lastRendered = page.getByRole('gridcell', { name: /^IMG_0012,/ })
 	await expect(lastRendered.locator('.photo-tile__image')).toHaveAttribute('src', /size=1024/, { timeout: 120_000 })
 	// Every chunk of the warm-up is sent by now, as it starts with the listing.
 	await Promise.all(warmUps)
+	// A request after this point has nobody to await its response.
+	page.off('request', collectWarmUp)
 
 	const megabytes = photos.map(({ jpeg }) => (jpeg.length / 1e6).toFixed(1)).join(', ')
 	const raws = photos.filter(({ raw }) => raw !== null).length

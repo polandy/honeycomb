@@ -77,6 +77,13 @@ without filling *Recent* with every folder they glanced at.
 - **Then** no toast or dialog shows, the failure is logged, and the next write sends the then
   current position
 
+### BROWSE-004.8 – A step writes no photo of the folder it left
+
+- **Given** the loupe shows a photo of folder `A`
+- **When** the user steps to folder `B`
+- **Then** no `browse_position` write for `B` carries a file id of `A`; it carries none until a
+  photo of `B` is focused
+
 ## Out of scope
 
 - The resume position of a folder set: DECISIONS-002.
