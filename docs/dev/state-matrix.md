@@ -11,6 +11,7 @@ exist, and what repairs them when they drift. The specs hold the details; this p
 | Series, their files | `honeycomb_series`, `honeycomb_series_files` per user (SERIES-005) | Visual hashes (`honeycomb_hashes`) the series are computed from | The user edits; the daily sweep drops rows of files deleted for good |
 | Resume positions | `honeycomb_positions` per user, 20 newest (DECISIONS-002) | None | Pruned on write |
 | XMP cache | The sidecar files themselves | `honeycomb_xmp_cache` per user-independent file id and ETag | Re-read by ETag; the daily sweep drops rows of vanished files |
+| A delete run's queue (pictures not yet answered) | The tab that runs it (ADR 0093) | `localStorage` per user: run id, folders, per picture its file ids, ETags and `expect: rejected`; no names (DELETE-005.31) | The server's check on resume: `decisionChanged`, `changed` or `notFound` keep a changed picture in place (DELETE-005.32); an unreadable entry is dropped (.35) |
 | Quality values, folder summaries, done marks, statistics | Derived from the files or the user's own acts (ADR 0046, 0049) | The tables of those names | Recomputed by their jobs; the sweep and `occ honeycomb:cleanup` drop orphans |
 
 Three rules follow:
