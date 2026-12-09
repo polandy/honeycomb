@@ -13,7 +13,7 @@ describe('PhotoTile failed preview', () => {
 	afterEach(uninstallMarkedCatalogue)
 
 	// spec: GRID-001.23
-	it('dims a tile whose small preview failed, with a broken-image glyph, its name and the failure in its label', async () => {
+	it('dims a tile whose small preview failed, with a broken-image glyph, its name, its type, No preview and the failure in its label', async () => {
 		const { loads, settled } = fakeLoads()
 		const wrapper = mountTile(PAIR, { loads })
 		expect(wrapper.find('.photo-tile__failed').exists()).toBe(false)
@@ -22,7 +22,9 @@ describe('PhotoTile failed preview', () => {
 
 		expect(wrapper.classes()).toContain('photo-tile--failed')
 		expect(wrapper.find('.photo-tile__failed svg').exists()).toBe(true)
-		expect(wrapper.find('.photo-tile__failed').text()).toBe('IMG_0001')
+		expect(wrapper.find('.preview-fallback__name').text()).toBe('IMG_0001')
+		expect(wrapper.find('.preview-fallback__type').text()).toBe('JPG')
+		expect(wrapper.find('.preview-fallback__note').text()).toBe('[de] No preview')
 		expect(wrapper.attributes('aria-label')).toContain('Preview failed to load')
 		expect(wrapper.emitted('imageFailed')).toEqual([[true]])
 	})

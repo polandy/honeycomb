@@ -90,6 +90,9 @@ Tap a tile to open the **loupe**: one photo full screen.
   For a picture that is only a RAW file, 100 % shows the *embedded preview* the camera stored in
   the RAW, not a full development of it, and the title row says so. That is enough to judge sharpness
   and focus, which is what honeycomb is for; a picture with a JPEG shows the JPEG.
+- **No preview:** Nextcloud renders no preview of a very large image (such as 10,000 × 14,000 px).
+  Its tile then shows its name, file type and *No preview*; a first tap tries the preview again,
+  the next opens the loupe, which shows the original JPEG, PNG, WebP or GIF in its place.
 - **Decide** with the **Pick**, **Unflag** and **Reject** buttons, by swiping up (pick) or down
   (reject), or by keys. Below the photo you set stars, a colour label and *Keep RAW*. After a pick
   or reject the loupe goes on to the next undecided photo; the settings change the swipes and
