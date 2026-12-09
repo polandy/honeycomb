@@ -283,6 +283,7 @@ function choose(scope: SearchScope) {
 	background: var(--color-main-background);
 	color: var(--color-main-text);
 	font-size: 13px;
+	white-space: nowrap;
 	cursor: pointer;
 }
 
@@ -331,6 +332,7 @@ function choose(scope: SearchScope) {
 
 	.search-strip__segment {
 		flex: 1;
+		padding-inline: calc(2 * var(--default-grid-baseline));
 	}
 
 	.search-strip__status,
