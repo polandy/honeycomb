@@ -38,9 +38,9 @@ const slotText = (slot: KindSlot, keepRaw: boolean) => props.mini ? '' : keepRaw
 		:class="{ 'file-kind-chip--mini': props.mini, 'file-kind-chip--queued': props.queued }"
 		v-bind="props.mini ? {} : bubble"
 		:role="props.labelled ? 'img' : undefined"
-		@pointerdown.stop
 		:aria-label="props.labelled ? words : undefined"
-		:aria-hidden="props.labelled ? undefined : 'true'">
+		:aria-hidden="props.labelled ? undefined : 'true'"
+		@pointerdown.stop>
 		<span
 			class="file-kind-chip__slot"
 			:class="props.kind.raw.present ? ['file-kind-chip__slot--raw', { 'file-kind-chip__slot--keep-raw': props.kind.keepRaw }] : 'file-kind-chip__slot--missing'"

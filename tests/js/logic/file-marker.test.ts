@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { markerState, MARKER_STATES } from '../../../src/logic/file-marker.ts'
+import { MARKER_STATES, markerState } from '../../../src/logic/file-marker.ts'
 import { fileKind } from '../../../src/logic/pair-badge.ts'
 import { listingEntry, pictureOf, picturesOf } from './listing-entries.ts'
 

@@ -42,6 +42,9 @@ export function tip(label: string, key?: string): TipAttributes {
 /** The control with a tooltip that the event target is in, if any. */
 const tipOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(TIP) : null
 
+/** The element the event target is, if it is one. */
+const tapOf = (target: EventTarget | null) => target instanceof Element ? target : null
+
 /** The marker with a bubble that the event target is, is in, or holds, as a focused tile does. */
 const focusTipOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(TIP) ?? target.querySelector<HTMLElement>(FOCUS_TIP) : null
 
@@ -127,7 +130,7 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 			listen('focusin', (event) => {
 				const next = focusTipOf(event.target)
 				if (next !== null && liveTip(next) !== null) {
-					tips.focus(next, (event.target as Element).matches(':focus-visible'))
+					tips.focus(next, event.target instanceof Element && event.target.matches(':focus-visible'))
 				}
 			}),
 			listen('focusout', (event) => {
