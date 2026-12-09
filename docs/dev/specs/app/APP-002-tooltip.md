@@ -112,8 +112,8 @@ Controls with a tooltip:
 
 ### APP-002.10 – A decision control never swallows a press
 
-- **Given** *Pick*, *Reject*, *Unflag*, a star, a colour swatch or *Pick this, reject the rest*
-  on a touch screen
+- **Given** *Pick*, *Reject*, *Unflag*, a star, a colour swatch, *Pick this, reject the rest* or
+  the undo toast's *Reject the other N* on a touch screen
 - **When** a finger stays on it, however long, and lifts
 - **Then** no tooltip shows and the click is not swallowed, so the press decides; the tooltip
   shows on mouse hover and keyboard focus as before
