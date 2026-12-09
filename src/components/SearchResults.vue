@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import type { FolderMatch } from '../logic/search-query.ts'
 
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { markedName, searchWords } from '../logic/search-query.ts'
@@ -30,7 +30,31 @@ const emit = defineEmits<{
 	showAll: []
 	searchLibrary: []
 	clear: []
+	/** Up on the first row: the field takes the focus back (SEARCH-003.10). */
+	up: []
 }>()
+
+const list = useTemplateRef<HTMLUListElement>('list')
+// A v-for's ref array keeps no order, so the rows come from the list in document order.
+const rows = () => [...(list.value?.querySelectorAll<HTMLButtonElement>('.search-results__folder') ?? [])]
+
+/** Steps the focus from the row at `index` by `by`; Up off the first row goes back to the field. */
+function stepRow(index: number, by: 1 | -1) {
+	if (index + by < 0) {
+		emit('up')
+		return
+	}
+	rows()[Math.min(index + by, props.shown.length - 1)]?.focus()
+}
+
+defineExpose({
+	/** Focuses the first folder row; false without one (SEARCH-003.10). */
+	focusFirst() {
+		const first = rows()[0]
+		first?.focus()
+		return first !== undefined
+	},
+})
 
 const words = computed(() => searchWords(props.query))
 
@@ -60,13 +84,15 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 		<h2 v-else class="search-results__heading">
 			{{ t('honeycomb', 'Folders ({count})', { count: formatNumber(props.folders.length) }, undefined, PLAIN_TEXT) }}
 		</h2>
-		<ul v-if="!props.empty" class="search-results__folders">
-			<li v-for="match in props.shown" :key="match.path">
+		<ul v-if="!props.empty" ref="list" class="search-results__folders">
+			<li v-for="(match, index) in props.shown" :key="match.path">
 				<button
 					type="button"
 					class="search-results__folder"
 					:aria-label="t('honeycomb', 'Open {name} {parent}', { name: match.name, parent: parentText(match) }, undefined, PLAIN_TEXT)"
-					@click="emit('open', match.path)">
+					@click="emit('open', match.path)"
+					@keydown.down.prevent="stepRow(index, 1)"
+					@keydown.up.prevent="stepRow(index, -1)">
 					<AppIcon name="folder" />
 					<span class="search-results__name"><template v-for="(part, i) in markedName(match.name, words)" :key="i"><mark v-if="part.marked">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
 					<span class="search-results__parent">{{ parentText(match) }}</span>

@@ -189,6 +189,15 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		}
 	}
 
+	const search = useSearch({
+		tree: () => tree.value,
+		selected: () => selected.value,
+		openFolder: (path) => openAndLog(path, includeSubfolders.value, 'browse'),
+		roots: options.roots,
+		scanning: options.scanning,
+		announce: options.announce,
+	})
+
 	return {
 		tree,
 		shown,
@@ -222,14 +231,12 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		/** The navigation's *Browse*: the Browse position, else the tree's first folder, else *Folders* (BROWSE-004). */
 		browse: () => fireAndLog(openAddress(null), 'Could not open Browse'),
 		/** The search over the tree's folders; a found folder opens in Browse (SEARCH-001). */
-		search: useSearch({
-			tree: () => tree.value,
-			selected: () => selected.value,
-			openFolder: (path) => openAndLog(path, includeSubfolders.value, 'browse'),
-			roots: options.roots,
-			scanning: options.scanning,
-			announce: options.announce,
-		}),
+		search,
+		/** `/` on *Folders*: opens Browse with the search field focused (KEYS-001.14). */
+		searchFromFolders() {
+			fireAndLog(openAddress(null), 'Could not open Browse')
+			search.openField()
+		},
 	}
 }
 

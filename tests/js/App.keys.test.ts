@@ -165,13 +165,15 @@ describe('App: keys on the grid', () => {
 	})
 
 	// spec: KEYS-001.14
-	it('opens the search field and asks for its focus by /', async () => {
+	it('opens the search field and focuses it by /', async () => {
 		const { wrapper } = await openApp({}, { GridToolbar: SEARCH_TOOLBAR })
-		expect(wrapper.findComponent(SearchField).props()).toMatchObject({ text: '', fieldOpen: false, focusAsked: false })
+		const field = () => wrapper.findComponent(SearchField)
+		expect(field().props()).toMatchObject({ text: '', fieldOpen: false, focusAsked: false })
 
 		expect(await press('/')).toBe(true)
 
-		expect(wrapper.findComponent(SearchField).props()).toMatchObject({ text: '', fieldOpen: true, focusAsked: true })
+		expect(field().props()).toMatchObject({ text: '', fieldOpen: true, focusAsked: false })
+		expect(field().emitted('focused')).toEqual([[]])
 	})
 
 	// spec: KEYS-001.15

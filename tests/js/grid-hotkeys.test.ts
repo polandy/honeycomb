@@ -8,7 +8,7 @@ import { ref } from 'vue'
 import { gridHotkeys } from '../../src/grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../../src/grid/selection-mode.ts'
 
-const unused = () => {
+function unused(): never {
 	throw new Error('not reached')
 }
 
@@ -32,7 +32,6 @@ function keysWith(searchSteps: string[]) {
 		openTags: unused,
 		headerShown: ref(true),
 		filtersOpen,
-		filterBar: () => undefined,
 		search: {
 			escape: () => {
 				const step = searchSteps.shift()

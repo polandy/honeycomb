@@ -5,9 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { NO_SELECTION } from '../../../src/logic/selection.ts'
 import { mountGrid, picturesIn } from './mount-grid.ts'
 
-type Place = unknown
-type Grid = { reveal: (index: number) => Promise<void>, focusedIndex: () => number, place: () => Place, restorePlace: (place: Place) => void }
-
 const pictures = picturesIn({ '/P': 100 })
 
 /** A grid of the 100 pictures in the document; sized to show a few rows unless `sized` is false. */
@@ -16,7 +13,7 @@ async function mounted(sized = true) {
 	if (sized) {
 		await resize(432, 220)
 	}
-	return { wrapper, resize, grid: wrapper.vm as unknown as Grid, scroller: wrapper.find('.photo-grid__scroller').element }
+	return { wrapper, resize, grid: wrapper.vm, scroller: wrapper.find('.photo-grid__scroller').element }
 }
 
 const focusedName = () => document.activeElement?.getAttribute('aria-label')?.split(',')[0]
@@ -51,7 +48,7 @@ describe('PhotoGrid hands its place to a grid mounted again', () => {
 		first.wrapper.unmount()
 
 		const { wrapper, resize } = mountGrid({ pictures: picturesIn({ '/Q': 3 }), selection: NO_SELECTION, selecting: false }, true)
-		const grid = wrapper.vm as unknown as Grid
+		const grid = wrapper.vm
 		grid.restorePlace(place)
 		await resize(432, 220)
 		await wrapper.vm.$nextTick()

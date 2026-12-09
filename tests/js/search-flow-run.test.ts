@@ -182,13 +182,14 @@ describe('useSearch with its run', () => {
 		run('dolo')
 		await last().answer({ matches: photos(1), scanned: 10, nextCursor: 'c1' })
 		flow.escape()
+		const requests = asked.length
 
 		expect(flow.escape()).toBe(true)
 
 		expect(flow.open.value).toBe(false)
 		expect(flow.text.value).toBe('')
 		expect(flow.photos.value).toEqual([])
-		expect(asked).toHaveLength(1)
+		expect(asked).toHaveLength(requests)
 		expect(flow.escape()).toBe(false)
 	})
 

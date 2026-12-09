@@ -145,7 +145,6 @@ describe('hotkey', () => {
 		press('Backspace'),
 		press('Delete', { shiftKey: true }),
 		press('h'),
-		press('/'),
 	// spec: KEYS-001.8
 	])('leaves %o alone', (event) => {
 		expect(action(event)).toBeNull()

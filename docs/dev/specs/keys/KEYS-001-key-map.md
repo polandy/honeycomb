@@ -37,10 +37,10 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
   bar is `\` with and without them. `Esc` closes, in this order, an open menu, drawer, sheet or
   panel, the filter bar, selection mode, then stops a running search, then closes the search; in
   the loupe it first closes the loupe, and `/` does nothing there. In the search field `Esc` stops a
-  running search, else closes it, and `Down` moves to the results (SEARCH-003.10). `Alt+Down` and `Alt+Up` open the next and the previous
-  folder, `Alt+Shift+Down` marks the folder done and opens the next (BROWSE-003). Deciding and
-  advancing with `Shift` or `Caps Lock` works the same in both
-  views; `Caps Lock` is read from the key event's state, so it counts for digits too.
+  running search, else closes it, and `Down` moves to the results (SEARCH-003.10). `Alt+Down`
+  and `Alt+Up` open the next and the previous folder, `Alt+Shift+Down` marks the folder done
+  and opens the next (BROWSE-003). Deciding and advancing with `Shift` or `Caps Lock` works the
+  same in both views; `Caps Lock` is read from the key event's state, so it counts for digits too.
 
 ## Acceptance criteria
 

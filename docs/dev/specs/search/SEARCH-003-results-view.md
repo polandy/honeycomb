@@ -35,8 +35,9 @@ every result opens and comes back to the same place.
   chip *← Results “⟨query⟩”*; the run, if active, continues and the chip shows it with "…".
   The chip or browser Back returns to the results at the same scroll position.
 - **Keys.** Down in the field moves the focus to the first result; Down and Up step between the
-  folder rows, and Up on the first result returns it to the field. Esc stops a running search first (SEARCH-002); a second Esc closes the search
-  and restores the folder, scroll position and focused photo from before the search.
+  folder rows, and Up on the first result returns it to the field. Esc stops a running search
+  first (SEARCH-002); a second Esc closes the search and restores the folder, scroll position
+  and focused photo from before the search.
 - **Tail rows.** Below the last result one row says how the list ends: "Still searching. You can
   scroll, open and decide meanwhile." while the run is active, "End of the results" when it is
   done, "End of the results · some folders could not be read" when partial, "The search is not
