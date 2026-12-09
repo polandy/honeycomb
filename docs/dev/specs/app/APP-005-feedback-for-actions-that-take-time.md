@@ -101,7 +101,7 @@ no-answer reason and the job row.
   once with no space before it, facts are joined with " · ", a zero part of the partial end is
   left out and a failed end closes with *Try again.*
 
-### APP-005.8 – A search owns its strip (gap)
+### APP-005.8 – A search owns its strip
 
 - **Given** a search run that takes longer than 2 s
 - **When** it runs and ends
@@ -119,3 +119,4 @@ jobs shell: each is its own change, using these pieces.
 |---|---|
 | 2026-12-07 | #230: the feedback concept is binding; its thresholds, BusyButton, ProgressBar sizes and indeterminate state, RunProgress, the status region and the text patterns |
 | 2026-12-08 | The search strip is the search's own surface (APP-005.8, ADR 0092) |
+| 2026-12-08 | APP-005.8 implemented by the search run and its strip (SEARCH-002) |
