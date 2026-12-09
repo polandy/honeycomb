@@ -172,6 +172,7 @@ defineExpose({ grid, filterBar })
 					:fieldOpen="search.fieldOpen.value"
 					@update:text="search.setText"
 					@submit="search.submit"
+					@escape="search.escape"
 					@clear="search.clear"
 					@openField="search.openField" />
 			</template>
@@ -181,7 +182,12 @@ defineExpose({ grid, filterBar })
 			:scope="search.scope.value"
 			:folder="search.folderName.value"
 			:short="search.short.value"
-			@update:scope="search.setScope" />
+			:status="search.status.value"
+			:unreadable="search.unreadable.value"
+			@update:scope="search.setScope"
+			@stop="search.stop"
+			@rest="search.rest"
+			@retry="search.retry" />
 		<FilterBar
 			v-if="filtersOpen && headerShown"
 			ref="filterBar"
@@ -213,8 +219,12 @@ defineExpose({ grid, filterBar })
 			:folders="search.folders.value"
 			:shown="search.shownFolders.value"
 			:stale="search.stale.value"
+			:empty="search.empty.value"
+			:folderScope="search.scope.value === 'folder' ? search.folderName.value : null"
 			@open="search.openFolder"
-			@showAll="search.showAllFolders" />
+			@showAll="search.showAllFolders"
+			@searchLibrary="search.searchLibrary"
+			@clear="search.clear" />
 		<PhotoGrid
 			v-else-if="view.length > 0 || subtree.gridSections.value !== null"
 			ref="grid"
@@ -249,8 +259,16 @@ defineExpose({ grid, filterBar })
 			@retrySection="sections?.retry"
 			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
-			<template v-if="folderTree?.end.value?.next" #end>
-				<GridEndRow :folder="folderTree.end.value.folder" :next="folderTree.end.value.next" @next="folderTree.step(1)" />
+			<template v-if="folderTree?.end.value && (folderTree.end.value.next !== null || home.done.offer.value !== null)" #end>
+				<GridEndRow
+					:folder="folderTree.end.value.folder"
+					:next="folderTree.end.value.next"
+					:offer="home.done.offer.value"
+					:busy="home.done.busy.value"
+					@next="folderTree.step(1)"
+					@markDone="home.done.markDone"
+					@markDoneNext="home.done.markDoneAndStep"
+					@reopen="home.done.reopen" />
 			</template>
 		</PhotoGrid>
 		<CullEmptyState

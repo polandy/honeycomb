@@ -29,7 +29,7 @@ export type HotkeyCommand
 		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
 		| 'filter-bar' | 'filters-off' | 'filter-focus' | 'select-all' | 'select-none'
 		| 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'review-rejects' | 'compare' | 'pick-rest' | 'tag' | 'file-names'
-		| 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder'
+		| 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
 export type HotkeyAction
@@ -69,6 +69,7 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'series-jump', group: 'views', caps: ['Alt+←', 'Alt+→'] },
 	{ id: 'previous-folder', group: 'views', caps: ['Alt+↑'] },
 	{ id: 'next-folder', group: 'views', caps: ['Alt+↓'] },
+	{ id: 'done-next-folder', group: 'views', caps: ['Alt+Shift+↓'] },
 	{ id: 'open', group: 'views', caps: ['Enter'] },
 	{ id: 'grid', group: 'views', caps: ['G'] },
 	{ id: 'loupe', group: 'views', caps: ['E'] },
@@ -146,6 +147,7 @@ const COMMANDS: Readonly<Record<string, HotkeyCommand>> = {
 }
 const CTRL_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { a: 'select-all', d: 'select-none', l: 'filters-off', z: 'undo', '=': 'zoom-in', '+': 'zoom-in', '-': 'zoom-out', '/': 'shortcuts', Backspace: 'review-rejects' }
 const ALT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { ArrowLeft: 'previous-series', ArrowRight: 'next-series', ArrowUp: 'previous-folder', ArrowDown: 'next-folder' }
+const ALT_SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { ArrowDown: 'done-next-folder' }
 const VI_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { h: 'previous', l: 'next', j: 'down', k: 'up', '/': 'filter-focus' }
 
 const decide = (intent: HotkeyIntent, advance: boolean): HotkeyAction => ({ kind: 'decide', intent, advance })
@@ -205,7 +207,7 @@ export function hotkey(event: HotkeyEvent, state: HotkeyState): { action: Hotkey
 	const next = { ...state, pendingG: false }
 	const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
 	if (event.altKey) {
-		return { action: event.shiftKey || event.ctrlKey || event.metaKey ? null : command(ALT_COMMANDS[key]), state: next }
+		return { action: event.ctrlKey || event.metaKey ? null : command((event.shiftKey ? ALT_SHIFT_COMMANDS : ALT_COMMANDS)[key]), state: next }
 	}
 	if (event.ctrlKey || event.metaKey) {
 		return { action: ctrlKey(event, key), state: next }

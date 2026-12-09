@@ -40,6 +40,8 @@ final class RejectsListingTest extends TestCase {
 	private array $folders = [];
 	/** @var array<int, list<int>> the shared children of each folder, by the folder's file id */
 	private array $shares = [];
+	/** @var list<string> the folders whose files the listing read, in order */
+	private array $opened = [];
 
 	#[\Override]
 	protected function setUp(): void {
@@ -109,6 +111,17 @@ final class RejectsListingTest extends TestCase {
 		], $flags);
 	}
 
+	// spec: DELETE-005.4
+	public function testOpensOnlyTheFoldersThatHoldARejectedFile(): void {
+		$this->tripLibrary();
+
+		$listing = $this->service()->list($this->user(), '/Photos', '', true);
+
+		$this->assertSame(['/Photos/Trip', '/Photos/Trip/Day2'], array_column($listing['folders'], 'path'));
+		$this->assertSame(['/Photos/Trip', '/Photos/Trip/Day2'], $this->opened);
+		$this->assertSame([[10, 11, 12, 13]], $this->library->rejectedCalls);
+	}
+
 	// spec: DELETE-005.6
 	public function testRefusesARootOrFolderOutsideTheUsersOwnFiles(): void {
 		$this->tripLibrary();
@@ -163,8 +176,14 @@ final class RejectsListingTest extends TestCase {
 	private function libraryFolder(int $fileId, string $path, array $files, int $permissions = Constants::PERMISSION_ALL): void {
 		$parent = dirname($path);
 		$folder = $this->folder($path, permissions: $permissions, fileId: $fileId, parent: fn (): Folder => $this->folders[$parent] ?? $this->folder($parent));
-		$folder->method('getDirectoryListing')->willReturn($files);
+		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path, $files): array {
+			$this->opened[] = $path;
+			return $files;
+		});
 		$this->folders[$path] = $folder;
+		if (array_filter($files, fn (File $file): bool => ($this->flags->rows[$file->getId()] ?? null)?->flag === Flag::Rejected) !== []) {
+			$this->library->rejected[] = $fileId;
+		}
 		$this->library->folders[] = new LibraryFolder($fileId, $path === '/Photos' ? '' : substr($path, strlen('/Photos')), "etag-$fileId", $permissions);
 	}
 

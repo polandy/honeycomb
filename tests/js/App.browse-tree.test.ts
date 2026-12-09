@@ -27,8 +27,13 @@ const TRIP_ENTRIES = [listingEntry(7, '/Photos/Trip/IMG_7.JPG')]
 function openApp() {
 	const listed: string[] = []
 	const reads: string[] = []
+	const marked: string[] = []
 	const library: LibraryApi & FolderDoneApi = {
 		...NO_LIBRARY,
+		markFolderDone: async (fileId, photos) => {
+			marked.push(`${fileId} ${photos}`)
+			return { by: null, at: Date.UTC(2026, 11, 8) / 1000, photos }
+		},
 		listLibraryFolders: async (root) => {
 			reads.push(root)
 			return { folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 12 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: null }
@@ -42,7 +47,7 @@ function openApp() {
 			return { entries: path === TRIP.paths[0] ? TRIP_ENTRIES : ENTRIES, truncated: false, folders: [] }
 		},
 	})
-	return { ...mounted, listed, reads }
+	return { ...mounted, listed, reads, marked }
 }
 
 type App = ReturnType<typeof openApp>['wrapper']
@@ -114,7 +119,7 @@ describe('App: Browse and the folder tree', () => {
 		expect(wrapper.findComponent(BrowseTree).exists()).toBe(true)
 	})
 
-	// spec: BROWSE-003.4, BROWSE-003.5, KEYS-001.17, GRID-001.36
+	// spec: BROWSE-003.4, BROWSE-003.5, BROWSE-003.12, KEYS-001.17, GRID-001.36
 	it('steps folders by Alt+Down and Alt+Up from the grid, and by the grid\'s end row', async () => {
 		const { wrapper, listed } = openApp()
 		await flushPromises()
@@ -126,7 +131,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
 		expect(toolbar(wrapper).props('view').pageView).toBe('browse')
-		expect(wrapper.findComponent(GridEndRow).exists()).toBe(false)
+		expect(wrapper.findComponent(GridEndRow).props()).toMatchObject({ folder: 'Trip', next: null })
 
 		altKey('ArrowDown')
 		altKey('ArrowUp')
@@ -145,7 +150,7 @@ describe('App: Browse and the folder tree', () => {
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 		await flushPromises()
 		const loupe = () => wrapper.findComponent(PhotoLoupe)
-		expect(loupe().props('folderEnd')).toEqual({ folder: 'Alps', next: 'Trip', decided: 0, total: loupe().props('pictures').length })
+		expect(loupe().props('folderEnd')).toMatchObject({ folder: 'Alps', next: 'Trip', decided: 0, total: loupe().props('pictures').length, busy: false })
 
 		loupe().vm.$emit('nextFolder')
 		await flushPromises()
@@ -159,6 +164,45 @@ describe('App: Browse and the folder tree', () => {
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
 		expect(loupe().props('pictures')).toHaveLength(3)
 		expect(loupe().props('index')).toBe(2)
+	})
+
+	// spec: BROWSE-003.9
+	it('marks the folder done and opens the next at its first photo from the loupe\'s end card', async () => {
+		const { wrapper, marked } = openApp()
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
+		await flushPromises()
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		const loupe = () => wrapper.findComponent(PhotoLoupe)
+		expect(loupe().props('folderEnd')?.offer).toMatchObject({ row: { fileId: 1 }, state: 'open' })
+
+		loupe().vm.$emit('markDoneNext')
+		await flushPromises()
+
+		expect(marked).toEqual(['1 12'])
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
+		expect(loupe().props('pictures').flatMap(memberIds)).toEqual([7])
+		expect(loupe().props('index')).toBe(0)
+	})
+
+	// spec: BROWSE-003.10, BROWSE-003.11, BROWSE-003.14
+	it('marks done from the grid\'s end row, staying, and Alt+Shift+Down then opens the next folder', async () => {
+		const { wrapper, listed, marked } = openApp()
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
+		await flushPromises()
+
+		wrapper.findComponent(GridEndRow).vm.$emit('markDone')
+		await flushPromises()
+		expect(marked).toEqual(['1 12'])
+		expect(wrapper.findComponent(GridEndRow).props('offer')).toMatchObject({ state: 'done' })
+		expect(listed).toEqual(['/Photos/Alps'])
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
+		await flushPromises()
+		expect(marked).toHaveLength(1)
+		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip'])
 	})
 })
 

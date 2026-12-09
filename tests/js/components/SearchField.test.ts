@@ -57,4 +57,13 @@ describe('SearchField', () => {
 		expect(wrapper.classes()).toContain('search-field--open')
 		wrapper.unmount()
 	})
+
+	it('hands on Esc', async () => {
+		const wrapper = field('dolo')
+
+		await wrapper.find('input').trigger('keydown', { key: 'Escape' })
+
+		expect(wrapper.emitted('escape')).toEqual([[]])
+		wrapper.unmount()
+	})
 })
