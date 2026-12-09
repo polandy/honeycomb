@@ -413,3 +413,11 @@ IMAGES-001.
 - **When** the user opens the 7th
 - **Then** the position reads "7 / 52 results", the subtitle names the photo's folder and the
   title row holds *Show in folder*
+
+### LOUPE-001.39 – A photo without a preview shows its original, else a fallback
+
+- **Given** a photo whose preview tiers the server cannot render, such as a 10,000 × 14,000 px JPEG
+- **When** the loupe shows it
+- **Then** the stage shows the full image in their place, which for a JPEG, PNG, WebP or GIF is
+  the file itself; when that fails too, the stage shows a broken-image glyph, the picture's name,
+  its file type and *No preview*, and the loupe's keys, paging and decisions work as for any photo

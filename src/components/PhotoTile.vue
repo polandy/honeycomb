@@ -16,6 +16,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
+import PreviewFallback from './PreviewFallback.vue'
 import ShakeHint from './ShakeHint.vue'
 import StarRating from './StarRating.vue'
 import TilePills from './TilePills.vue'
@@ -25,7 +26,7 @@ import { seriesBadge, seriesLabelParts } from '../grid/tile-series.ts'
 import { isDecided, UNDECIDED } from '../logic/decision.ts'
 import { GRID_TIERS, imageMember, loadPriority, sharpTier, smallSource, tierSource } from '../logic/image-tiers.ts'
 import { nameParts } from '../logic/name-bar.ts'
-import { fileKind } from '../logic/pair-badge.ts'
+import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
 import { pictureShakeRisk } from '../logic/shake-risk.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -238,10 +239,12 @@ onBeforeUnmount(() => {
 				alt=""
 				draggable="false"
 				:src="shown">
-			<span v-if="failed" class="photo-tile__failed" aria-hidden="true">
-				<AppIcon name="imageBroken" />
-				<span class="photo-tile__failed-name">{{ props.picture.baseName }}</span>
-			</span>
+			<PreviewFallback
+				v-if="failed"
+				class="photo-tile__failed"
+				aria-hidden="true"
+				:name="props.picture.baseName"
+				:type="badgeExtension(member)" />
 			<TilePills v-if="props.badges !== null && props.badges.pills.length > 0" :pills="props.badges.pills" />
 			<FileKindChip v-if="kindShown" class="photo-tile__kind" :kind="kind" />
 			<span v-if="props.picture.ambiguous" class="photo-tile__ambiguous" aria-hidden="true">!</span>

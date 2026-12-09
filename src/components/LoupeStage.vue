@@ -14,9 +14,11 @@ import type { ObserveSize } from '../shared/observe-size.ts'
 
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import LoupeSwipeHint from './LoupeSwipeHint.vue'
+import PreviewFallback from './PreviewFallback.vue'
 import { fullLongEdge, imageMember, loupeSources } from '../logic/image-tiers.ts'
 import { DEFAULT_SWIPES, loupeGestures, swipeHint } from '../logic/loupe-gesture.ts'
 import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, spotOf, toggleZoom, zoomPercent } from '../logic/loupe-zoom.ts'
+import { badgeExtension } from '../logic/pair-badge.ts'
 import { focusTileCentre } from '../logic/sharpness.ts'
 
 const props = withDefaults(defineProps<{
@@ -60,6 +62,8 @@ const liftY = ref(0)
 const liftSwipe = ref<SwipeDirection | null>(null)
 /** Aspects learnt from loaded images, by file id; they win over the listing's size. */
 const aspects = reactive(new Map<PictureId, number>())
+/** Sources whose image failed to load, such as a preview the server cannot render (LOUPE-001.39). */
+const broken = reactive(new Set<string>())
 
 const member = computed(() => imageMember(props.pictures[props.index]!))
 const sources = computed(() => loupeSources(member.value, props.imageUrl))
@@ -71,9 +75,10 @@ const hint = computed(() => swipeHint(liftY.value, liftSwipe.value, size.value.h
 const slides = computed(() => [-1, 0, 1]
 	.filter((offset) => props.pictures[props.index + offset] !== undefined)
 	.map((offset) => {
-		const shown = imageMember(props.pictures[props.index + offset]!)
+		const picture = props.pictures[props.index + offset]!
+		const shown = imageMember(picture)
 		const fit = fitSize(aspectOf(shown), size.value)
-		return { offset, member: shown, src: sourceOf(shown, offset === 0), width: fit.width, height: fit.height }
+		return { offset, member: shown, name: picture.baseName, src: sourceOf(shown, offset === 0), width: fit.width, height: fit.height }
 	}))
 
 /** The loaded image's aspect, which is upright, else the listing's, else the default. */
@@ -82,13 +87,19 @@ function aspectOf(shown: SourceEntry): number {
 	return aspects.get(shown.fileId) ?? listed
 }
 
-/** The sharpest loaded source: the full image while zoomed, else the loupe tier, else the grid's. */
-function sourceOf(shown: SourceEntry, current: boolean): string {
+/** The sharpest loaded source: the full image while zoomed, else the loupe tier, else the grid's; past a broken grid tier the full image of the current one, else null. */
+function sourceOf(shown: SourceEntry, current: boolean): string | null {
 	const tiers = loupeSources(shown, props.imageUrl)
 	if (current && zoomed.value && props.ready.has(tiers.full)) {
 		return tiers.full
 	}
-	return props.ready.has(tiers.loupe) ? tiers.loupe : tiers.preview
+	if (props.ready.has(tiers.loupe)) {
+		return tiers.loupe
+	}
+	if (!broken.has(tiers.preview)) {
+		return tiers.preview
+	}
+	return current && !broken.has(tiers.full) ? tiers.full : null
 }
 
 watch(() => props.index, () => {
@@ -228,6 +239,7 @@ defineExpose({
 				class="loupe-stage__slide"
 				:style="{ transform: `translateX(${slide.offset * 100}%)`, visibility: slide.offset === 0 || dragX !== 0 ? undefined : 'hidden' }">
 				<img
+					v-if="slide.src !== null"
 					class="loupe-stage__image"
 					:alt="slide.offset === 0 ? props.pictures[props.index]!.baseName : ''"
 					draggable="false"
@@ -237,7 +249,14 @@ defineExpose({
 						height: `${slide.height}px`,
 						transform: slide.offset === 0 ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : undefined,
 					}"
-					@load="onLoad(slide.member.fileId, $event)">
+					@load="onLoad(slide.member.fileId, $event)"
+					@error="broken.add(slide.src)">
+				<PreviewFallback
+					v-else
+					class="loupe-stage__fallback"
+					:name="slide.name"
+					:type="badgeExtension(slide.member)"
+					:style="{ width: `${slide.width}px`, height: `${slide.height}px` }" />
 			</div>
 		</div>
 		<LoupeSwipeHint v-if="hint" :hint="hint" />
@@ -266,7 +285,8 @@ defineExpose({
 	justify-content: center;
 }
 
-.loupe-stage__image {
+.loupe-stage__image,
+.loupe-stage__fallback {
 	flex: none;
 	max-width: none;
 	transform-origin: center;
