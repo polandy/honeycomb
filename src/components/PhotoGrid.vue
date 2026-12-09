@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { PhotoGridEmits, PhotoGridProps } from '../grid/photo-grid-props.ts'
+import type { GridPlace, PhotoGridEmits, PhotoGridProps } from '../grid/photo-grid-props.ts'
 import type { FocusMove } from '../logic/grid-layout.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
@@ -266,9 +266,42 @@ async function keepPlace(change: () => void) {
 	}
 }
 
+/** Where the grid stands now, for a grid mounted again later (SEARCH-003.11). */
+function place(): GridPlace {
+	const at = focused.value < props.pictures.length ? focused.value : null
+	const anchor = placeAnchor(layout.value, scrollTop.value, height.value, at)
+	return anchor && { anchor: order.value[anchor.item]!, offset: anchor.offset, focused: order.value[at ?? anchor.item]! }
+}
+
+/** Puts the grid back at a place `place` took, once it has its size; a place without its photo here is left (SEARCH-003.11). */
+async function restorePlace(kept: GridPlace) {
+	if (kept === null) {
+		return
+	}
+	if (width.value === 0) {
+		await new Promise<void>((resolve) => {
+			const stop = watch(width, () => {
+				stop()
+				resolve()
+			})
+		})
+	}
+	const anchor = order.value.indexOf(kept.anchor)
+	if (anchor < 0) {
+		return
+	}
+	const at = order.value.indexOf(kept.focused)
+	focused.value = at < 0 ? anchor : at
+	scroller.value!.scrollTop = scrollTop.value = placedScrollTop(layout.value, anchor, kept.offset, height.value)
+	await nextTick()
+	scroller.value?.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+}
+
 defineExpose({
 	reveal,
 	keepPlace,
+	place,
+	restorePlace,
 	/** The index of the tile that has, or last had, the focus. */
 	focusedIndex: () => focused.value,
 	/** Moves the focus one step, as an arrow, Home or End key does. */

@@ -55,7 +55,8 @@ every screen; each button's tooltip names its key.
 
 | Keys | What it does |
 |---|---|
-| `\` (backslash) | Show or hide the filter bar. |
+| `/` | Search folders and photos. On *Folders* it opens *Browse* with the search field. In the field `↓` moves to the results and `↑` on the first result back; `Esc` stops a running search, a second `Esc` closes it and puts the grid back where it was. |
+| `\` (backslash) | Show or hide the filter bar, with and without the vi keys. |
 | `Ctrl+L` | Switch the filters off, and on again. |
 | `Ctrl+A` | Select all photos that match the filter. |
 | `Ctrl+D` | Select none. |
@@ -140,7 +141,6 @@ the grid. Like every [setting](settings.md), it follows you to every device.
 | `j` and `k` | Grid and series compare: one row down and up. Elsewhere: next and previous photo. |
 | `g g` | Go to the first photo. |
 | `Shift+G` | Go to the last photo. |
-| `/` | Open the filter bar. |
 
 The other vi keys keep their honeycomb meaning: `x` rejects, `u` unflags, `p` picks and the
 digits set the rating. Undo is `Ctrl+Z`.

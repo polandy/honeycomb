@@ -3,15 +3,24 @@
 // @vitest-environment happy-dom
 import type { FolderMatch } from '../../../src/logic/search-query.ts'
 
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import SearchResults from '../../../src/components/SearchResults.vue'
 
 const DOLOMITES: FolderMatch = { name: '2026-10-12 Dolomites', path: '/Photos/2026/2026-10-12 Dolomites', parent: '/Photos/2026', photos: 1234 }
 const SEVEN: FolderMatch[] = Array.from({ length: 7 }, (_, i) => ({ name: `Dolo ${i}`, path: `/P/Dolo ${i}`, parent: '/P', photos: 1 }))
 
 /** The results for "dolo" with `shown` of `folders` rows on screen. */
-const results = (folders: readonly FolderMatch[], shown = folders, stale = false) => mount(SearchResults, { props: { query: 'dolo', folders, shown, stale, empty: false, folderScope: null } })
+const results = (folders: readonly FolderMatch[], shown = folders, stale = false) => mount(SearchResults, { props: { query: 'dolo', folders, shown, stale, empty: false, folderScope: null }, attachTo: document.body })
+
+/** Presses `key` on the element and returns whether the results took it. */
+function press(element: Element, key: string) {
+	const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+	element.dispatchEvent(event)
+	return event.defaultPrevented
+}
+
+enableAutoUnmount(afterEach)
 
 describe('SearchResults', () => {
 	// spec: SEARCH-003.1
@@ -92,5 +101,37 @@ describe('SearchResults', () => {
 
 		expect(state.find('p').text()).toBe('Search looks at folder names and file names. Check the spelling or use fewer letters.')
 		expect(state.findAll('button').map((button) => button.text())).toEqual(['Clear search'])
+	})
+
+	// spec: SEARCH-003.10
+	it('steps the folder rows by Down and Up and hands Up on the first row back to the field', () => {
+		const wrapper = results(SEVEN, SEVEN.slice(0, 3))
+		const rows = wrapper.findAll('.search-results__folder').map((row) => row.element as HTMLElement)
+
+		expect(wrapper.vm.focusFirst()).toBe(true)
+		expect(document.activeElement).toBe(rows[0])
+		expect(press(rows[0]!, 'ArrowDown')).toBe(true)
+		expect(document.activeElement).toBe(rows[1])
+		expect(press(rows[1]!, 'ArrowUp')).toBe(true)
+		expect(document.activeElement).toBe(rows[0])
+		expect(wrapper.emitted('up')).toBeUndefined()
+
+		expect(press(rows[0]!, 'ArrowUp')).toBe(true)
+		expect(wrapper.emitted('up')).toEqual([[]])
+	})
+
+	it('keeps the focus on the last row on Down', () => {
+		const wrapper = results(SEVEN, SEVEN.slice(0, 2))
+		const rows = wrapper.findAll('.search-results__folder').map((row) => row.element as HTMLElement)
+		rows[1]!.focus()
+
+		expect(press(rows[1]!, 'ArrowDown')).toBe(true)
+		expect(document.activeElement).toBe(rows[1])
+	})
+
+	it('has no result to focus without a folder row', () => {
+		const wrapper = mount(SearchResults, { props: { query: 'xyzzy', folders: [], shown: [], stale: false, empty: true, folderScope: null } })
+
+		expect(wrapper.vm.focusFirst()).toBe(false)
 	})
 })

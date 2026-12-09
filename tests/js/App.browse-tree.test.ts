@@ -4,8 +4,8 @@
 import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
 import type { LibraryApi } from '../../src/folders/folders.ts'
 
-import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import BrowseTree from '../../src/components/BrowseTree.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
@@ -13,9 +13,10 @@ import GridEndRow from '../../src/components/GridEndRow.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SearchField from '../../src/components/SearchField.vue'
 import { memberIds } from '../../src/logic/pairing.ts'
 import { statusRegion } from '../../src/shared/status-region.ts'
-import { ENTRIES, mountApp, NO_LIBRARY } from './app-cull.ts'
+import { ENTRIES, mountApp, NO_LIBRARY, SEARCH_TOOLBAR } from './app-cull.ts'
 import { row } from './logic/folder-fixtures.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 
@@ -24,7 +25,7 @@ const TRIP = { paths: ['/Photos/Trip'], subfolders: false }
 const TRIP_ENTRIES = [listingEntry(7, '/Photos/Trip/IMG_7.JPG')]
 
 /** The app with the root /Photos holding Alps and Trip, and the folder sets it lists. */
-function openApp() {
+function openApp(stubs: Record<string, unknown> = {}) {
 	const listed: string[] = []
 	const reads: string[] = []
 	const marked: string[] = []
@@ -46,13 +47,15 @@ function openApp() {
 			listed.push(`${path}${subfolders ? ' +' : ''}`)
 			return { entries: path === TRIP.paths[0] ? TRIP_ENTRIES : ENTRIES, truncated: false, folders: [] }
 		},
-	})
+	}, [], stubs)
 	return { ...mounted, listed, reads, marked }
 }
 
 type App = ReturnType<typeof openApp>['wrapper']
 
 const toolbar = (wrapper: App) => wrapper.findComponent(GridToolbar)
+
+enableAutoUnmount(afterEach)
 
 describe('App: Browse and the folder tree', () => {
 	// spec: APP-001.38, BROWSE-004.5
@@ -203,6 +206,21 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		expect(marked).toHaveLength(1)
 		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip'])
+	})
+
+	// spec: KEYS-001.14
+	it('opens Browse with the search field focused by / on Folders', async () => {
+		const { wrapper, listed } = openApp({ GridToolbar: SEARCH_TOOLBAR })
+		await flushPromises()
+		expect(wrapper.findComponent(FoldersHome).isVisible()).toBe(true)
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', cancelable: true }))
+		await flushPromises()
+
+		expect(listed).toEqual(['/Photos/Alps'])
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
+		expect(wrapper.findComponent(SearchField).props('fieldOpen')).toBe(true)
+		expect(wrapper.findComponent(SearchField).emitted('focused')).toEqual([[]])
 	})
 })
 
