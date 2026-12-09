@@ -1,4 +1,18 @@
 {
+    "honeycomb_album_done": {
+        "columns": {
+            "album_id": "string(64) notnull",
+            "assets": "bigint notnull",
+            "connection_id": "string(64) notnull",
+            "done_at": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_album_done_user_id_connection_id_album_id": "unique(user_id, connection_id, album_id)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_decisions": {
         "columns": {
             "asset_id": "string(255) null",
