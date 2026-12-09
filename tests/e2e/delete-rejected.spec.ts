@@ -161,7 +161,7 @@ test('a reload mid-run asks first, offers the paused delete, and Resume moves al
 	await page.route('**/apps/honeycomb/api/v1/trash', () => held())
 	await startDelete(page, list)
 	await firstHeld
-	await upload(page, 'Library/Beach/IMG_0001.jpg', JPEG, user.username)
+	await upload(page, 'Library/Beach/IMG_0001.jpg', Buffer.concat([JPEG, Buffer.from([0])]), user.username)
 
 	const asked: string[] = []
 	page.on('dialog', async (dialog) => {
