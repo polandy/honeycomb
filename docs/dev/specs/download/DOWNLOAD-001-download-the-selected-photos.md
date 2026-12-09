@@ -2,7 +2,7 @@
 
 - Status: implemented
 - Area: download
-- Origin: honeycomb-305 (owner request 2026-12-09), ADR 0093
+- Origin: honeycomb-305 (owner request 2026-12-09), ADR 0094
 - Depends on: GRID-003, LOUPE-001, KEYS-001, SEARCH-005, APP-004
 
 ## Purpose
@@ -177,7 +177,7 @@ the selection, without honeycomb ever changing an original.
 
 ## Decisions
 
-Taken by recommendation for honeycomb-305 (ADR 0093):
+Taken by recommendation for honeycomb-305 (ADR 0094):
 
 - **Sidecars are an option, default off**: *Download with sidecars* beside *Download*, no setting.
 - **An own streaming endpoint**, not Nextcloud's multi-file download, which packs one folder
@@ -195,4 +195,4 @@ inside the ZIP, Immich originals.
 
 | Date | Change |
 |---|---|
-| 2026-12-09 | Written for honeycomb-305: download one file or a streamed ZIP (ADR 0093) |
+| 2026-12-09 | Written for honeycomb-305: download one file or a streamed ZIP (ADR 0094) |

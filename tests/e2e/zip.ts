@@ -6,7 +6,7 @@ const ZIP64_EXTRA = 1
 const LOCAL_HEADER_SIZE = 30
 const CENTRAL_HEADER_SIZE = 46
 
-/** The entries of a stored ZIP64 archive as honeycomb writes it, by name in central directory order (ADR 0093). */
+/** The entries of a stored ZIP64 archive as honeycomb writes it, by name in central directory order (ADR 0094). */
 export function zipEntries(zip: Buffer): Map<string, Buffer> {
 	const entries = new Map<string, Buffer>()
 	let at = zip.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]))

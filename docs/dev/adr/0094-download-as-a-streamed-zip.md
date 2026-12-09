@@ -1,4 +1,4 @@
-# 0093 – Download the selected photos as one file or a streamed ZIP
+# 0094 – Download the selected photos as one file or a streamed ZIP
 
 - Status: accepted
 - Date: 2026-12-09

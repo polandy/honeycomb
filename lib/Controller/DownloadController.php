@@ -53,7 +53,7 @@ final class DownloadController extends Controller {
 		});
 	}
 
-	/** Sends the one readable file of `$pictures` as itself, or several as one streamed ZIP (ADR 0093). */
+	/** Sends the one readable file of `$pictures` as itself, or several as one streamed ZIP (ADR 0094). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/download')]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]

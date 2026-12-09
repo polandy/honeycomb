@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\Service\Download;
 
 use Psr\Log\LoggerInterface;
 
-/** Writes a ZIP as a stream of byte strings, one file open at a time: stored entries, ZIP64, UTF-8 names (ADR 0093). */
+/** Writes a ZIP as a stream of byte strings, one file open at a time: stored entries, ZIP64, UTF-8 names (ADR 0094). */
 final class ZipStream {
 	/** The last entry, naming each file that could not be written in full (DOWNLOAD-001.9). */
 	public const string PROBLEMS = 'download-problems.txt';

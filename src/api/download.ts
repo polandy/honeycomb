@@ -34,7 +34,7 @@ const AXIOS_HTTP: DownloadHttp = {
 	post: async (path, body, signal) => (await axios.post<unknown>(generateUrl(`${API}${path}`), body, { signal })).data,
 }
 
-/** Counts what downloading `pictures` would send, without the server opening a file (ADR 0093). */
+/** Counts what downloading `pictures` would send, without the server opening a file (ADR 0094). */
 export async function checkDownload(pictures: readonly (readonly number[])[], http: DownloadHttp = AXIOS_HTTP, schedule: Schedule = browserSchedule): Promise<DownloadCheck> {
 	const data = await withTimeout((signal) => http.post('/download/check', { pictures }, signal), CHUNK_TIMEOUT_MS, schedule).catch((error: unknown) => {
 		throw errorCodeOf(error) === NOTHING_READABLE ? new NothingToDownloadError('None of the selected files can be read.') : error
@@ -45,7 +45,7 @@ export async function checkDownload(pictures: readonly (readonly number[])[], ht
 	return { pictures: Number(data.pictures), files: Number(data.files), skipped: Number(data.skipped), bytes: Number(data.bytes) }
 }
 
-/** Lets the browser save the download of `pictures`, streamed by the server, through a form posted into a hidden frame (ADR 0093). */
+/** Lets the browser save the download of `pictures`, streamed by the server, through a form posted into a hidden frame (ADR 0094). */
 export function startDownload(pictures: readonly (readonly number[])[], submit: (form: HTMLFormElement) => void = (form) => form.submit()): void {
 	const form = document.createElement('form')
 	form.action = generateUrl(`${API}/download`)
