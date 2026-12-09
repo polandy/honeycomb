@@ -140,7 +140,7 @@ const primary = (index: number) => index === props.job.actions.value.length - 1 
 					v-if="action === 'retry'"
 					:busyLabel="t('honeycomb', 'Listing the failed photos…')"
 					:action="props.job.retry">
-					{{ t('honeycomb', 'Try failed photos again') }}
+					{{ t('honeycomb', 'Try again') }}
 				</BusyButton>
 				<NcButton v-else :variant="primary(index) ? 'primary' : 'secondary'" @click="act(action)">
 					{{ actionLabel(action) }}
