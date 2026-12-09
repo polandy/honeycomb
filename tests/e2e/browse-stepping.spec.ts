@@ -123,7 +123,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		})
 
 		// spec: BROWSE-003.16
-		test('opens the previous folder from the grid\'s end row and the loupe\'s end card', async ({ page }) => {
+		test('opens the previous folder from the grid\'s end row and the loupe\'s end card', async ({ page }, testInfo) => {
 			await openBrowse(page)
 			const grid = page.getByRole('grid', { name: 'Photos' })
 			const endRow = page.locator('.grid-end-row')
@@ -136,6 +136,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			if (name === 'pixel-portrait') {
 				await expectTouchTargets(endRow, 'grid end row on a phone')
 			}
+			await page.screenshot({ path: testInfo.outputPath(`grid-end-row-previous-${name}.png`) })
 			await endRow.getByRole('button', { name: /^Previous folder: Alps ‹/ }).click()
 			await expect(grid.getByRole('gridcell')).toHaveCount(2)
 			await expect(endRow).toContainText('End of Alps')
