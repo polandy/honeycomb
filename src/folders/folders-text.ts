@@ -106,6 +106,11 @@ export function undecidedText(count: number): string {
 	return t('honeycomb', '{count} undecided', { count: formatNumber(count) })
 }
 
+/** The accessible description of an open subtree row's *Mark all done* (FOLDERS-009.29). */
+export function markAllDoneTip(undecided: number): string {
+	return n('honeycomb', '{count} photo is still undecided; the folders can be marked done anyway', '{count} photos are still undecided; the folders can be marked done anyway', undecided, { count: formatNumber(undecided) })
+}
+
 /** The `YYYY-MM-DD` day of Unix seconds. */
 export function dayText(at: number): string {
 	return new Date(at * 1000).toISOString().slice(0, DATE_LENGTH)
