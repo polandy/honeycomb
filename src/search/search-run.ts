@@ -56,9 +56,6 @@ export function useSearchRun(options: SearchRunOptions) {
 		controller = new AbortController()
 	}
 
-	/**
-	 *
-	 */
 	function end(next: Exclude<SearchRunState, 'idle' | 'running'>) {
 		elapsedMs.value += options.now() - startedAt
 		if (added !== null) {
@@ -71,9 +68,6 @@ export function useSearchRun(options: SearchRunOptions) {
 		state.value = next
 	}
 
-	/**
-	 *
-	 */
 	function take(page: SearchPage) {
 		if (waiting.value) {
 			matches.value = []
