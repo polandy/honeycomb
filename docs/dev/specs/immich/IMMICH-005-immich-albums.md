@@ -92,7 +92,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **When** the user opens *Folders*
 - **Then** *Phone* is one more root, named after the label, holding the albums as rows; each row
   shows the album's name, its asset count, its undecided count, the newest asset date and its done
-  status in the words of a folder row (FOLDERS-007)
+  status in the words of a folder row (FOLDERS-007); the connection's *Library* row comes first
 
 ### IMMICH-005.7 – An album has no folder actions
 
