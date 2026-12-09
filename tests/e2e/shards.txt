@@ -118,6 +118,7 @@
 2 12.0 tests/e2e/move-interrupted.spec.ts
 2 30.0 tests/e2e/delete-rejected.spec.ts
 2 30.0 tests/e2e/file-kind.spec.ts
+2 30.0 tests/e2e/file-marker-bubble.spec.ts
 5 20.0 tests/e2e/browse-view.spec.ts
 1 40.0 tests/e2e/browse-tree.spec.ts
 1 6.0 tests/e2e/folders-done-subtree.spec.ts

@@ -8,8 +8,11 @@ import type { Box, TipPlacement } from '../logic/tooltip.ts'
 
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { placeTip } from '../logic/tooltip.ts'
+import { MARKER_STATES } from '../logic/file-marker.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
+import { t } from '../shared/l10n.ts'
 import { TIP_ID, useTooltip } from '../shared/tooltip-flow.ts'
+import { markerLegend } from './file-kind-words.ts'
 
 const props = withDefaults(defineProps<{
 	/** The timer of the hover delay and the long-press. */
@@ -26,10 +29,14 @@ const props = withDefaults(defineProps<{
 
 const bubble = useTemplateRef<HTMLElement>('bubble')
 const safe = useTemplateRef<HTMLElement>('safe')
-const { anchor } = useTooltip({ schedule: props.schedule, now: () => props.now() }, () => bubble.value)
+const { anchor, tapped, hide } = useTooltip({ schedule: props.schedule, now: () => props.now() }, () => bubble.value)
 const placement = ref<TipPlacement | null>(null)
 const label = computed(() => anchor.value?.dataset.tip ?? '')
 const key = computed(() => anchor.value?.dataset.tipKey)
+/** The marker state a bubble with a legend explains; undefined for a plain tooltip (GRID-001.37). */
+const state = computed(() => MARKER_STATES.find((each) => each === anchor.value?.dataset.tipState))
+const sentence = computed(() => anchor.value?.dataset.tipSentence ?? '')
+const legend = computed(() => state.value === undefined ? [] : markerLegend(state.value))
 
 /** A rectangle as a box. */
 const boxOf = ({ left, top, right, bottom }: DOMRect): Box => ({ left, top, right, bottom })
@@ -70,11 +77,28 @@ const style = computed(() => placement.value === null
 			:id="TIP_ID"
 			ref="bubble"
 			class="tip-bubble app-tooltip"
+			:class="{ 'app-tooltip--marker': state !== undefined }"
 			role="tooltip"
 			:data-side="placement?.side"
 			:style="style">
 			<span class="app-tooltip__label">{{ label }}</span>
 			<kbd v-if="key !== undefined">{{ key }}</kbd>
+			<template v-if="state !== undefined">
+				<span class="app-tooltip__sentence">{{ sentence }}</span>
+				<ul class="app-tooltip__legend">
+					<li v-for="row in legend" :key="row.state" :class="{ 'app-tooltip__current': row.current }">
+						<span class="app-tooltip__mark">{{ row.mark }}</span>{{ row.title }}
+					</li>
+				</ul>
+				<button
+					v-if="tapped"
+					type="button"
+					class="app-tooltip__got"
+					tabindex="-1"
+					@click="hide">
+					{{ t('honeycomb', 'Got it') }}
+				</button>
+			</template>
 			<i class="tip-bubble__arrow" aria-hidden="true" />
 		</div>
 	</Teleport>
@@ -93,6 +117,54 @@ const style = computed(() => placement.value === null
 	align-items: center;
 	gap: 8px;
 	font-weight: 600;
+}
+
+.app-tooltip--marker {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	max-width: min(300px, calc(100vw - 16px));
+	font-weight: 400;
+}
+
+.app-tooltip--marker .app-tooltip__label {
+	font-weight: 700;
+}
+
+.app-tooltip__legend {
+	display: grid;
+	gap: 3px;
+	width: 100%;
+	margin: 6px 0 0;
+	padding: 6px 0 0;
+	border-top: 1px solid currentColor;
+	font-size: 12px;
+	list-style: none;
+}
+
+.app-tooltip__legend li {
+	display: flex;
+	gap: 6px;
+}
+
+.app-tooltip__current {
+	font-weight: 700;
+}
+
+.app-tooltip__mark {
+	flex: none;
+	min-width: 62px;
+	opacity: 0.8;
+}
+
+.app-tooltip__got {
+	min-height: 32px;
+	margin-top: 6px;
+	padding: 0 10px;
+	border: 1px solid currentColor;
+	border-radius: var(--border-radius-small, 4px);
+	background: none;
+	color: inherit;
 }
 
 .app-tooltip kbd {

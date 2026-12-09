@@ -133,6 +133,8 @@ export function tipController<A>(seams: TipSeams, show: (anchor: A | null) => vo
 				}, TIP_DELAY_MS)
 			}
 		},
+		/** Shows the tooltip of a control at once, as a tap does. */
+		show: open,
 		/** The mouse left for a place without a tooltip. */
 		leave: hide,
 		/** The mouse left for another control, which takes over. */

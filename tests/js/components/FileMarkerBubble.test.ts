@@ -59,7 +59,7 @@ enableAutoUnmount(afterEach)
 describe('the file marker bubble', () => {
 	afterEach(() => document.body.replaceChildren())
 
-	// spec: GRID-001.37, GRID-001.38
+	// spec: GRID-001.37, GRID-001.38, APP-002.10
 	it('shows the title, the sentence and the legend with the current state in bold after the hover delay', async () => {
 		const page = mountPage()
 		const chip = page.element('.tile-keep .file-kind-chip')

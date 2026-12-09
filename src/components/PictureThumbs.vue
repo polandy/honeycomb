@@ -8,9 +8,10 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 
 import { reactive } from 'vue'
+import FileKindChip from './FileKindChip.vue'
 import PreviewFallback from './PreviewFallback.vue'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
-import { badgeExtension } from '../logic/pair-badge.ts'
+import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<ListingEntry>[]
@@ -21,7 +22,9 @@ const props = withDefaults(defineProps<{
 	imageUrl: ImageUrlFor
 	/** A second line under the name. */
 	caption?: (picture: Picture<ListingEntry>) => string
-}>(), { caption: () => '' })
+	/** Shows the file marker: a RAW the summary will trash, or one it keeps (GRID-001.37). */
+	marker?: 'queued' | 'kept' | null
+}>(), { caption: () => '', marker: null })
 
 const emit = defineEmits<{
 	tap: [picture: Picture<ListingEntry>]
@@ -50,6 +53,11 @@ const failed = reactive(new Set<string>())
 					alt=""
 					loading="lazy"
 					@error="failed.add(smallSource(imageMember(picture), props.imageUrl))">
+				<FileKindChip
+					v-if="props.marker !== null"
+					class="picture-thumbs__kind"
+					:kind="fileKind(picture, props.marker === 'kept')"
+					:queued="props.marker === 'queued'" />
 				<span class="picture-thumbs__name">{{ picture.baseName }}</span>
 				<span v-if="props.caption(picture)" class="picture-thumbs__caption">{{ props.caption(picture) }}</span>
 				<span class="picture-thumbs__action">{{ props.action }}</span>
@@ -102,6 +110,10 @@ const failed = reactive(new Set<string>())
 	width: 100%;
 	aspect-ratio: 1;
 	object-fit: cover;
+}
+
+.picture-thumbs__kind {
+	align-self: flex-start;
 }
 
 .picture-thumbs__name {

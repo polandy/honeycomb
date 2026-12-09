@@ -92,6 +92,7 @@ const groups = computed(() => [
 					:pictures="group.pictures"
 					:action="group.action"
 					:tone="group.tone"
+					:marker="group.tone === 'error' ? 'queued' : 'kept'"
 					:imageUrl="props.imageUrl"
 					@tap="emit('toggle', $event)" />
 			</template>

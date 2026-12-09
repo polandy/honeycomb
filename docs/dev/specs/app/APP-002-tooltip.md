@@ -109,6 +109,13 @@ Controls with a tooltip:
 - **Then** each carries its tooltip, with its key cap from the key map where it has a key, and
   none uses the native `title`
 
+### APP-002.10 – The file marker's bubble adds a sentence and a legend
+
+- **Given** a file marker on a tile, the Loupe header, a compare caption or the Remove RAWs summary
+- **When** its tooltip shows
+- **Then** it is the bubble of GRID-001.37: the state's title, its sentence and the legend of all
+  markers with the current one bold; a tap opens it with a *Got it* button (GRID-001.39)
+
 ## Out of scope
 
   shows text labels (GRID-002).
@@ -121,3 +128,4 @@ Controls with a tooltip:
 | 2026-11-14 | The undo toast's *Reject the other N* names `Shift+K` (series concept step 10) |
 | 2026-11-16 | The folder tree's arrow: *Expand {name}* and *Collapse {name}* |
 | 2026-11-26 | *Pick this, reject the rest* is `Shift+P` instead of `Shift+K`, its toast "Picked 1, rejected N" (owner, KEYS-001.13) |
+| 2026-12-10 | The file marker's tooltip becomes a bubble with a sentence and a legend (APP-002.10, GRID-001.37) |
