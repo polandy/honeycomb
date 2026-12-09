@@ -28,6 +28,12 @@ describe('hotkey', () => {
 		expect(action(press('X', { capsLock: true }))).toEqual({ kind: 'decide', intent: { kind: 'flag', flag: 'rejected' }, advance: true })
 	})
 
+	// spec: DOWNLOAD-001.14
+	it('downloads with the sidecars on Shift+D, and Ctrl+D still selects none', () => {
+		expect(action(press('D', { shiftKey: true }))).toEqual({ kind: 'download-sidecars' })
+		expect(action(press('d', { ctrlKey: true }))).toEqual({ kind: 'select-none' })
+	})
+
 	// spec: KEYS-001.13, SERIES-001.10
 	it('picks this and rejects the rest with Shift+P, also with Caps Lock on, and Shift+K no longer', () => {
 		expect(action(press('P', { shiftKey: true }))).toEqual({ kind: 'pick-rest' })
@@ -113,6 +119,7 @@ describe('hotkey', () => {
 		['Delete', 'delete'],
 		['n', 'compare'],
 		['m', 'move'],
+		['d', 'download'],
 		['t', 'tag'],
 		['/', 'search'],
 	])('runs %j as %s', (key, kind) => {
@@ -217,6 +224,11 @@ describe('KEYMAP', () => {
 	// spec: MOVE-004.1
 	it('lists M for the move dialog', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'move')?.caps).toEqual(['M'])
+	})
+
+	// spec: DOWNLOAD-001.14
+	it('lists D for the download and Shift+D with the sidecars', () => {
+		expect(KEYMAP.filter((entry) => entry.id.startsWith('download')).map((entry) => [entry.id, entry.caps])).toEqual([['download', ['D']], ['download-sidecars', ['Shift+D']]])
 	})
 
 	// spec: TAGS-003.1
