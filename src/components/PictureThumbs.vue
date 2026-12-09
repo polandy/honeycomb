@@ -27,7 +27,7 @@ const emit = defineEmits<{
 	tap: [picture: Picture<ListingEntry>]
 }>()
 
-/** The sources whose image failed to load; their tile shows the fallback (DELETE-002.49). */
+/** The sources whose image failed to load; their tile shows the fallback (DELETE-002.50). */
 const failed = reactive(new Set<string>())
 </script>
 

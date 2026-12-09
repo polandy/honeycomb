@@ -38,7 +38,7 @@ test('shows a failed preview as a broken tile and loads it again on a tap', asyn
 	await expect(page.getByRole('dialog', { name: /IMG_0001/ }).or(page.locator('.photo-loupe'))).toBeVisible()
 })
 
-// spec: GRID-001.23, LOUPE-001.39, DELETE-002.49
+// spec: GRID-001.23, LOUPE-001.39, DELETE-002.50
 test('shows a photo whose preview the server cannot render as a No preview tile, its original in the loupe', async ({ page }, testInfo) => {
 	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `No preview ${randomUUID().slice(0, 8)}`

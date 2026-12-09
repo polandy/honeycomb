@@ -15,7 +15,7 @@ function mountThumbs() {
 }
 
 describe('PictureThumbs', () => {
-	// spec: DELETE-002.49
+	// spec: DELETE-002.50
 	it('shows a No preview fallback in place of an image that failed, keeping the name, caption and the tap', async () => {
 		const wrapper = mountThumbs()
 		const [failed, fine] = wrapper.findAll('.picture-thumbs__tile')

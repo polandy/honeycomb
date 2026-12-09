@@ -2,7 +2,8 @@
 
 - Status: accepted
 - Date: 2026-12-07
-- Amended by: [0091](0091-restore-after-delete-rejected.md) (rule 8)
+- Amended by: [0091](0091-restore-after-delete-rejected.md) (rule 8),
+  [0093](0093-delete-runs-as-a-client-background-job.md) (trash run, leaving honeycomb)
 
 ## Context
 
