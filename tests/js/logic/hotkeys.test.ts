@@ -51,6 +51,14 @@ describe('hotkey', () => {
 		expect(action(press('ArrowUp', { altKey: true, shiftKey: true }))).toBeNull()
 	})
 
+	// spec: BROWSE-003.14
+	it('marks the folder done and opens the next with Alt+Shift+↓, not with Ctrl or ⌘ too', () => {
+		expect(action(press('ArrowDown', { altKey: true, shiftKey: true }))).toEqual({ kind: 'done-next-folder' })
+		expect(action(press('ArrowDown', { altKey: true, shiftKey: true }), VI)).toEqual({ kind: 'done-next-folder' })
+		expect(action(press('ArrowDown', { altKey: true, shiftKey: true, ctrlKey: true }))).toBeNull()
+		expect(action(press('ArrowDown', { altKey: true, shiftKey: true, metaKey: true }))).toBeNull()
+	})
+
 	// spec: GRID-004.3
 	it('toggles the file names with Shift+J, with or without vi keys, but not with Caps Lock alone', () => {
 		expect(action(press('J', { shiftKey: true }))).toEqual({ kind: 'file-names' })
@@ -106,6 +114,7 @@ describe('hotkey', () => {
 		['n', 'compare'],
 		['m', 'move'],
 		['t', 'tag'],
+		['/', 'search'],
 	])('runs %j as %s', (key, kind) => {
 		expect(action(press(key))).toEqual({ kind })
 	})
@@ -136,7 +145,6 @@ describe('hotkey', () => {
 		press('Backspace'),
 		press('Delete', { shiftKey: true }),
 		press('h'),
-		press('/'),
 	// spec: KEYS-001.8
 	])('leaves %o alone', (event) => {
 		expect(action(event)).toBeNull()
@@ -150,8 +158,14 @@ describe('hotkey', () => {
 
 	describe('with vi keys', () => {
 		// spec: KEYS-001.7
-		it.each([['h', 'previous'], ['l', 'next'], ['j', 'down'], ['k', 'up'], ['/', 'filter-focus'], ['G', 'last']])('runs %s as %s', (key, kind) => {
+		it.each([['h', 'previous'], ['l', 'next'], ['j', 'down'], ['k', 'up'], ['G', 'last']])('runs %s as %s', (key, kind) => {
 			expect(action(press(key, { shiftKey: key === 'G' }), VI)).toEqual({ kind })
+		})
+
+		// spec: KEYS-001.15
+		it('searches by / and toggles the filter bar by \\ as without them', () => {
+			expect(action(press('/'), VI)).toEqual({ kind: 'search' })
+			expect(action(press('\\'), VI)).toEqual({ kind: 'filter-bar' })
 		})
 
 		// spec: KEYS-001.7
@@ -216,6 +230,12 @@ describe('KEYMAP', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'flag-next')?.caps).toEqual(['Shift+X', 'Shift+U'])
 		const caps = KEYMAP.filter((entry) => entry.group !== 'vi').flatMap((entry) => entry.caps)
 		expect(caps.filter((cap, at) => caps.indexOf(cap) !== at)).toEqual([])
+	})
+
+	// spec: KEYS-001.14
+	it('lists / for the search among the filter keys, and no vi key for the filter bar', () => {
+		expect(KEYMAP.find((entry) => entry.id === 'search')).toEqual({ id: 'search', group: 'filter', caps: ['/'] })
+		expect(KEYMAP.filter((entry) => entry.caps.includes('/')).map((entry) => entry.id)).toEqual(['search'])
 	})
 
 	// spec: GRID-004.3

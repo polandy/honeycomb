@@ -7,6 +7,7 @@ import type { ViewPreset } from '../logic/browse-preset.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
+import type { GridDoneOffer } from '../logic/grid-done.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { LoupeCounter } from '../logic/immich-paging.ts'
 import type { WriteState } from '../logic/immich-write-plan.ts'
@@ -27,6 +28,10 @@ import type { Toast } from '../shared/toast.ts'
 export interface LoupeFolderEnd extends FolderEnd {
 	readonly decided: number
 	readonly total: number
+	/** The grid's *Mark done* offer for the folder; absent or null where it may not be marked (BROWSE-003.9). */
+	readonly offer?: GridDoneOffer | null
+	/** Whether the folder's *Mark done* write runs. */
+	readonly busy?: boolean
 }
 
 /** What the loupe is given. */
@@ -90,5 +95,9 @@ export type PhotoLoupeEmits = {
 	pickRest: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
 	/** Opens the next folder from the end card (BROWSE-003). */
 	nextFolder: []
+	/** The end card's *Mark done*, *Mark done and open next* and *Reopen* (BROWSE-003.9 to .11). */
+	markDone: []
+	markDoneNext: []
+	reopen: []
 	close: []
 }

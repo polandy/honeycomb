@@ -61,7 +61,7 @@ describe('ImmichScreen grid keys and selection', () => {
 	it('leaves out the keys of a toolbar and filter bar the screen does not have, and of what Immich does not offer', async () => {
 		const { keys, toggleFullscreen, wrapper } = await mountScreen()
 
-		for (const absent of ['header', 'filter-bar', 'filter-focus', 'filters-off', 'tag', 'pick-rest', 'compare', 'previous-series', 'next-series', 'delete', 'move']) {
+		for (const absent of ['header', 'filter-bar', 'search', 'filters-off', 'tag', 'pick-rest', 'compare', 'previous-series', 'next-series', 'delete', 'move']) {
 			expect(keys()[absent], absent).toBeUndefined()
 		}
 		expect(keys().close!()).toBe(false)

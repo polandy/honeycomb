@@ -31,4 +31,11 @@ interface LibraryFiles {
 	 * @return list<array{parent: int, name: string, flag: ?string, updatedAt: ?int, doneSeries: bool}>
 	 */
 	public function decisionRows(string $userId, array $folderIds): array;
+
+	/**
+	 * The folders among `$folderIds` that directly hold a file flagged rejected.
+	 * @param list<int> $folderIds
+	 * @return list<int>
+	 */
+	public function rejectedFolders(array $folderIds): array;
 }

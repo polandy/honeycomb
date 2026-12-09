@@ -31,6 +31,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - Folder listing into pairs and singles (`IMG_0001` RAW+JPG pair, `IMG_0002, JPG only`)
 - Thumbnails through the preview tiers
 - Decision filters and the "photos decided" counter
+- Search in Browse (field, scope, status strip with Stop, *Search the rest*, *Try again*; SEARCH-001,
+  SEARCH-002): not part of the journey, covered by `tests/e2e/search-field.spec.ts` and
+  `tests/e2e/search-run.spec.ts`
 
 ## How to get to it (user POV)
 

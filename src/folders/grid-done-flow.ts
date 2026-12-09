@@ -2,21 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
-import type { GridDoneState } from '../logic/grid-done.ts'
+import type { GridDoneOffer } from '../logic/grid-done.ts'
 
 import { computed, ref, watch } from 'vue'
 import { nextSuggested } from '../logic/folder-list.ts'
 import { gridDoneRow, gridDoneState } from '../logic/grid-done.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-
-/** What the grid offers for its folder: the row, its state, the cull's figures and the next suggested folder. */
-export interface GridDoneOffer {
-	readonly row: FolderRow
-	readonly state: GridDoneState
-	readonly undecided: number
-	readonly total: number
-	readonly next: FolderRow | null
-}
 
 /** What *Mark done* in the grid needs of the cull and the list. */
 export interface GridDoneOptions {
@@ -26,13 +17,17 @@ export interface GridDoneOptions {
 	progress(): { readonly decided: number, readonly total: number }
 	/** Whether the picture cap cut the set. */
 	cut(): boolean
+	/** The folders whose *Mark done* write runs. */
+	marking(): ReadonlySet<number>
 	markDone(row: FolderRow, photos: number, undecided: number): Promise<void>
 	reopen(row: FolderRow): Promise<void>
 	/** Culls a folder as the list does. */
 	cull(set: FolderSet): void
+	/** Opens the next folder of the tree (BROWSE-003). */
+	step(): void
 }
 
-/** *Mark done*, the all-decided banner, *Reopen* and *Open next folder* in the grid (FOLDERS-008.15 to .21). */
+/** *Mark done*, the all-decided banner, *Reopen* and *Open next folder* in the grid (FOLDERS-008.15 to .21), and at a folder's end (BROWSE-003.9 to .14). */
 export function useGridDone(options: GridDoneOptions) {
 	/** Whether *Not yet* hid the banner; any folder set opened shows it again. */
 	const dismissed = ref(false)
@@ -52,6 +47,8 @@ export function useGridDone(options: GridDoneOptions) {
 	})
 
 	const prompt = computed(() => offer.value?.state === 'complete' && !dismissed.value)
+	/** Whether the folder's *Mark done* write runs. */
+	const busy = computed(() => offer.value !== null && options.marking().has(offer.value.row.fileId))
 
 	/** Marks the folder done with the cull's photos. */
 	async function markDone(): Promise<void> {
@@ -59,6 +56,22 @@ export function useGridDone(options: GridDoneOptions) {
 		if (current !== null) {
 			await options.markDone(current.row, current.total, current.undecided)
 		}
+	}
+
+	/** Marks the folder done, then opens the next folder of the tree once the write took and the folder is still open; a done folder only steps. */
+	async function markDoneAndStep(): Promise<void> {
+		const current = offer.value
+		if (current === null) {
+			return
+		}
+		if (current.state !== 'done') {
+			await options.markDone(current.row, current.total, current.undecided)
+			const after = offer.value
+			if (after?.row.fileId !== current.row.fileId || after.state !== 'done') {
+				return
+			}
+		}
+		options.step()
 	}
 
 	/** Reopens the done folder. */
@@ -85,7 +98,9 @@ export function useGridDone(options: GridDoneOptions) {
 	return {
 		offer,
 		prompt,
+		busy,
 		markDone: () => fireAndLog(markDone(), 'Could not mark the folder done'),
+		markDoneAndStep: () => fireAndLog(markDoneAndStep(), 'Could not mark the folder done'),
 		reopen: () => fireAndLog(reopen(), 'Could not reopen the folder'),
 		notYet,
 		openNext,

@@ -41,6 +41,8 @@ export interface BrowseTreeOptions {
 	openSet(set: FolderSet): Promise<boolean>
 	/** Announces in the page's polite status region. */
 	announce(text: string): void
+	/** True while a library root is still being scanned. */
+	scanning(): boolean
 	/** Shows *Folders*, for *Browse* while the tree holds no folder. */
 	showFolders(): void
 	/** True once the tree is built from the finished summaries, or known to hold none. */
@@ -187,6 +189,15 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		}
 	}
 
+	const search = useSearch({
+		tree: () => tree.value,
+		selected: () => selected.value,
+		openFolder: (path) => openAndLog(path, includeSubfolders.value, 'browse'),
+		roots: options.roots,
+		scanning: options.scanning,
+		announce: options.announce,
+	})
+
 	return {
 		tree,
 		shown,
@@ -220,11 +231,12 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		/** The navigation's *Browse*: the Browse position, else the tree's first folder, else *Folders* (BROWSE-004). */
 		browse: () => fireAndLog(openAddress(null), 'Could not open Browse'),
 		/** The search over the tree's folders; a found folder opens in Browse (SEARCH-001). */
-		search: useSearch({
-			tree: () => tree.value,
-			selected: () => selected.value,
-			openFolder: (path) => openAndLog(path, includeSubfolders.value, 'browse'),
-		}),
+		search,
+		/** `/` on *Folders*: opens Browse with the search field focused (KEYS-001.14). */
+		searchFromFolders() {
+			fireAndLog(openAddress(null), 'Could not open Browse')
+			search.openField()
+		},
 	}
 }
 

@@ -22,8 +22,9 @@ stored. `immich_filters` keeps the Immich filters per connection (IMMICH-002.32)
 connection ids, `null` while never stored. A write names only the keys it changes, and for
 `immich_filters` only the connections it changes. `browse_position` keeps the Browse position
 (BROWSE-004): `path` (the folder, at most 4096 bytes), `subfolders` and `fileId` (the focused
-photo, `null` for none); a write replaces it whole. The info panel's width and the Nextcloud
-navigation toggle stay in browser storage (LOUPE-001), since they depend on the device's screen.
+photo, `null` for none); a write replaces it whole, and a write of `null` clears it. The info
+panel's width and the Nextcloud navigation toggle stay in browser storage (LOUPE-001), since they
+depend on the device's screen.
 
 The app reads the view state once when it starts. Until the answer arrives none of the gesture
 guide, the first-series hint and the first-reject hint shows; without a stored value the info panel
@@ -117,6 +118,7 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 | 2026-11-20 | `year_review_hint_closed` for the year-in-review hint (STATS-001.26, .48) |
 | 2026-12-02 | `xmp_setup_seen` for the digiKam setup note (XMP-003.50) |
 | 2026-11-24 | `reject_hint_seen` for the first-reject hint (LOUPE-003.9) |
+| 2026-12-09 | A write of `browse_position: null` clears the Browse position (LOUPE-003.11) |
 | 2026-11-22 | The four keys are snake_case, like every other stored key (no read of the old names: no production install yet) |
 
 ### LOUPE-003.10 – Immich filters per connection
@@ -127,4 +129,12 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
   `immich_filters` is not an object of connection ids (as in the connections file: 1 to 64 lower-case
   letters, digits and hyphens, so `0` is an id too) with object values of
   at most 4,096 bytes as JSON, or that would keep more than 50 connections, is refused with
+  `400` `request`
+
+### LOUPE-003.11 – Clearing the Browse position
+
+- **Given** a stored Browse position, or none
+- **When** the client writes `{"browse_position": null}`
+- **Then** the Browse position is removed, the other keys keep their values, and the answer's
+  `browse_position` is `null`; any other value that is not a Browse position is still refused with
   `400` `request`

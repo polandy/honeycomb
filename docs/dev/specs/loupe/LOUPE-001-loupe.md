@@ -223,6 +223,7 @@ IMAGES-001.
 | 2026-11-29 | .29 the title row wraps and keeps the picture's name visible on a phone |
 | 2026-12-08 | End card past the last picture; the loupe over search results (LOUPE-001.37–.38, ADR 0092) |
 | 2026-12-08 | LOUPE-001.37 shipped; LOUPE-001.3 stops at the last picture only outside one folder of the tree (B3) |
+| 2026-12-09 | LOUPE-001.37: the end card stays while the pictures come again unchanged |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -403,7 +404,8 @@ IMAGES-001.
 
 - **Given** the loupe on the last picture of a folder with a next folder
 - **When** the user presses Right Arrow
-- **Then** the end card of BROWSE-003.1 shows over the picture
+- **Then** the end card of BROWSE-003.1 shows over the picture, and stays while the loupe's
+  pictures come again unchanged, as after a sidecar read; it hides when they change
 
 ### LOUPE-001.38 – Over search results the loupe counts results (gap)
 
