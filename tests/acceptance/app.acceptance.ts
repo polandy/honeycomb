@@ -20,13 +20,31 @@ const LISTING_TIMEOUT_MS = 120_000
 const FOLDER_SET_VERSION = 1
 const SIDECAR_EXTENSION = /\.(xmp|dop|pp3|on1)$/i
 const PROBE_KEY = 'gesture_guide_seen'
+// Scrolling up this far shows the hidden toolbar again (bar-visibility.ts: 24 px of travel).
+const BAR_HIDDEN_CLASS = 'grid-screen__bar--hidden'
+const BAR_HIDDEN = new RegExp(BAR_HIDDEN_CLASS)
+// The toolbar hides on scroll below this width (APP-006).
+const BAR_HIDING_MAX_WIDTH = 1024
+// Clear of the toolbar's height and of the bottom, where it keeps its state.
+const BAR_HIDING_SCROLL_PX = 400
+const BAR_REVEAL_STEP_PX = 60
+const BROWSE_POSITION_KEY = 'browse_position'
 // The toolbar moves the view switch into the ⋯ menu below this width (grid-toolbar.css).
 const PHONE_MAX_WIDTH = 600
 // Every section but *General*, which shows only while an admin protects the originals.
 const SETTINGS_SECTIONS = ['File types', 'Folder layout', 'Library', 'Loupe gestures', 'Keyboard', 'Moving photos', 'XMP sidecars', 'Statistics', 'Cache']
 
-/** Every write off the allowed list is aborted and fails the test that sent it. */
-const test = base.extend<{ writes: string[] }>({
+/** Every write off the allowed list is aborted and fails the test that sent it; the Browse position is put back after every test, failed or not. */
+const test = base.extend<{ writes: string[], browsePosition: void }>({
+	browsePosition: [async ({ page }, use) => {
+		const before = (await viewState(page))[BROWSE_POSITION_KEY] ?? null
+		try {
+			await use()
+		} finally {
+			const response = await api(page).put(`${API}/view-state`, { data: { viewState: { [BROWSE_POSITION_KEY]: before } } })
+			expect(response.status(), await response.text()).toBe(200)
+		}
+	}, { auto: true }],
 	writes: [async ({ context, baseURL }, use) => {
 		const attempted: string[] = []
 		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted })
@@ -171,8 +189,20 @@ async function openNavigation(page: Page) {
 	return page.getByRole('navigation', { name: 'honeycomb navigation' })
 }
 
+/** Shows the toolbar again when the grid's scroll hid it (APP-006): a small step up brings it back, the grid stays where it is. */
+async function revealBar(page: Page): Promise<void> {
+	const bar = page.locator('.grid-screen__bar')
+	if (await bar.evaluate((element, hidden) => element.classList.contains(hidden), BAR_HIDDEN_CLASS)) {
+		await page.locator('.photo-grid__scroller').evaluate((element, step) => {
+			element.scrollTop -= step
+		}, BAR_REVEAL_STEP_PX)
+		await expect(bar).not.toHaveClass(BAR_HIDDEN)
+	}
+}
+
 /** Switches the grid's view, by the toolbar group, or on a phone by the ⋯ menu, opened only when closed. */
 async function switchTo(page: Page, view: 'Browse' | 'Cull') {
+	await revealBar(page)
 	if (page.viewportSize()!.width >= PHONE_MAX_WIDTH) {
 		await page.getByRole('group', { name: 'View' }).getByRole('button', { name: view }).click()
 		return
@@ -209,6 +239,13 @@ test('switches the acceptance folder from Cull to Browse and back', async ({ pag
 	await switchTo(page, 'Browse')
 	await expect(page.getByText('Browse view: every photo, stays on the photo')).toBeVisible()
 	await expect(progress).toHaveCount(0)
+	// A long walk leaves the grid scrolled down, with the toolbar hidden on a phone (APP-006).
+	await page.locator('.photo-grid__scroller').evaluate((element, distance) => {
+		element.scrollTop = distance
+	}, BAR_HIDING_SCROLL_PX)
+	if (page.viewportSize()!.width < BAR_HIDING_MAX_WIDTH) {
+		await expect(page.locator('.grid-screen__bar')).toHaveClass(BAR_HIDDEN)
+	}
 	await switchTo(page, 'Cull')
 	await expect(progress).toBeVisible()
 })
