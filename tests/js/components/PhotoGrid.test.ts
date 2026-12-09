@@ -216,6 +216,21 @@ describe('PhotoGrid', () => {
 			wrapper.unmount()
 		})
 
+		// spec: SEARCH-003.8
+		it('focuses a tile revealed before the grid has its size once it has it', async () => {
+			const { wrapper, resize } = mountGrid({ selection: NO_SELECTION, selecting: false }, true)
+			const { reveal } = wrapper.vm
+
+			await reveal(41)
+			await resize(432, 220)
+			await wrapper.vm.$nextTick()
+
+			const focused = document.activeElement as HTMLElement
+			expect(focused.getAttribute('aria-label')).toMatch(/^IMG_41,/)
+			expect(wrapper.find('.photo-grid__scroller').element.scrollTop).toBeGreaterThan(0)
+			wrapper.unmount()
+		})
+
 		it('moves the focus a step by the keys\' moves, keeping the column across rows, and reports it', async () => {
 			const { wrapper, resize } = mountGrid({ selection: NO_SELECTION, selecting: false }, true)
 			await resize(432, 220)

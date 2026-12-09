@@ -3,15 +3,19 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { LoupeFolderEnd } from '../loupe/photo-loupe-props.ts'
+import type { LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import FolderEndDone from './FolderEndDone.vue'
-import { formatNumber, t } from '../shared/l10n.ts'
+import { formatNumber, n, t } from '../shared/l10n.ts'
 
-const props = defineProps<{
-	end: LoupeFolderEnd
-}>()
+const props = withDefaults(defineProps<{
+	end?: LoupeFolderEnd | null
+	/** The search whose results end here, in place of a folder (SEARCH-003.16). */
+	results?: LoupeResults | null
+	/** How many results the loupe pages through. */
+	count?: number
+}>(), { end: null, results: null, count: 0 })
 
 const emit = defineEmits<{
 	next: []
@@ -24,14 +28,29 @@ const emit = defineEmits<{
 
 <template>
 	<div class="loupe-end-card" role="status">
-		<p class="loupe-end-card__text">
+		<p v-if="props.results !== null" class="loupe-end-card__text">
+			<template v-if="props.results.running">
+				<b>{{ t('honeycomb', 'Last match so far.') }}</b>
+				{{ t('honeycomb', 'The search is still running; new matches are added here.') }}
+			</template>
+			<template v-else>
+				<b>{{ t('honeycomb', 'End of the results.') }}</b>
+				{{ n('honeycomb', '{count} photo for “{query}”.', '{count} photos for “{query}”.', props.count, { count: formatNumber(props.count), query: props.results.query }) }}
+			</template>
+		</p>
+		<p v-else-if="props.end !== null" class="loupe-end-card__text">
 			<template v-if="props.end.next !== null">
 				<b>{{ t('honeycomb', 'End of {folder}.', { folder: props.end.folder }) }}</b>
 				{{ t('honeycomb', '{decided} of {total} decided.', { decided: formatNumber(props.end.decided), total: formatNumber(props.end.total) }) }}
 			</template>
 			<b v-else>{{ t('honeycomb', 'End of the library.') }}</b>
 		</p>
-		<div class="loupe-end-card__actions">
+		<div v-if="props.results !== null" class="loupe-end-card__actions">
+			<NcButton variant="primary" @click="emit('grid')">
+				{{ t('honeycomb', 'Back to the results') }}
+			</NcButton>
+		</div>
+		<div v-else-if="props.end !== null" class="loupe-end-card__actions">
 			<FolderEndDone
 				v-if="props.end.offer"
 				:offer="props.end.offer"

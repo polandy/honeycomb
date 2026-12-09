@@ -1,15 +1,22 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SearchPage, SearchPageRequest } from '../api/search.ts'
+import type { GridPlace } from '../grid/photo-grid-props.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
+import type { ListingEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
+import type { PairingSettings, Picture } from '../logic/pairing.ts'
+import type { PictureId } from '../logic/picture-id.ts'
 import type { SearchTarget } from './search-run.ts'
 
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { searchPage } from '../api/search.ts'
 import { findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
+import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
+import { positionFileId } from '../logic/resume-position.ts'
 import { rootOf } from '../logic/search-order.ts'
 import { FOLDER_ROWS, folderMatches, SEARCH_DEBOUNCE_MS, SEARCH_MIN_CHARS, searchWords } from '../logic/search-query.ts'
+import { resultPairing } from '../logic/search-results.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { ANNOUNCE_STEP_PERCENT, announcedStep } from '../shared/feedback.ts'
 import { t } from '../shared/l10n.ts'
@@ -24,8 +31,10 @@ export interface SearchOptions {
 	tree(): readonly FolderNode[]
 	/** The folder selected in the tree, null without one. */
 	selected(): string | null
-	/** Opens a found folder in Browse. */
-	openFolder(path: string): void
+	/** Opens a found folder in Browse, with the photo `fileId` focused if given. */
+	openFolder(path: string, fileId?: PictureId): void
+	/** How the found files pair into pictures. */
+	pairing?: (() => PairingSettings) | undefined
 	/** The library roots in their order. */
 	roots(): readonly string[]
 	/** True while a library root is still being scanned, so the total is not final (SEARCH-002.2). */
@@ -56,9 +65,19 @@ export function useSearch(options: SearchOptions) {
 	/** Set by `/` until the field has taken the focus (KEYS-001.14). */
 	const focusAsked = ref(false)
 	const allFolders = ref(false)
+	/** Whether a found folder shows in place of the results, which stay with the *← Results* chip (SEARCH-003.9). */
+	const away = ref(false)
+	/** Where the results grid was left, to take back when they show again. */
+	const place = shallowRef<GridPlace>(null)
+	/** Whether the phone field was open when a found folder took the results' place. */
+	let fieldWasOpen = false
+	const pair = resultPairing()
 	let cancelStart: (() => void) | null = null
 
 	const open = computed(() => query.value !== '')
+	/** Whether the results show, not a found folder. */
+	const showing = computed(() => open.value && !away.value)
+	const pictures = computed<readonly Picture<ListingEntry>[]>(() => pair(run.matches.value, options.pairing?.() ?? DEFAULT_PAIRING_SETTINGS))
 	const short = computed(() => text.value.trim().length < SEARCH_MIN_CHARS)
 	const stale = computed(() => open.value && (text.value.trim() !== query.value || run.waiting.value))
 	const folderScope = computed(() => options.selected() !== null)
@@ -135,10 +154,30 @@ export function useSearch(options: SearchOptions) {
 		run.start(query.value, target())
 	}
 
-	/** Aborts the run and forgets its results. */
+	/** Aborts the run and forgets its results and where they were left. */
 	function closeRun() {
 		run.cancel()
 		run.matches.value = []
+		comeBack()
+	}
+
+	/** Shows the results again in place of a found folder. */
+	function comeBack() {
+		away.value = false
+		place.value = null
+	}
+
+	/** Puts the results aside and opens a folder in Browse. */
+	function leave(path: string, fileId?: PictureId) {
+		away.value = true
+		fieldWasOpen = fieldOpen.value
+		// The phone field takes the first row alone; folded away, the row shows the folder and the chip.
+		fieldOpen.value = false
+		if (fileId === undefined) {
+			options.openFolder(path)
+		} else {
+			options.openFolder(path, fileId)
+		}
 	}
 
 	/** Drops the start still waiting for the quiet after a keystroke. */
@@ -156,6 +195,7 @@ export function useSearch(options: SearchOptions) {
 		}
 		query.value = text.value.trim()
 		allFolders.value = false
+		comeBack()
 		runQuery()
 	}
 
@@ -195,6 +235,11 @@ export function useSearch(options: SearchOptions) {
 		status,
 		/** The photos found, in walk order. */
 		photos: run.matches,
+		/** The photos found, paired into pictures in walk order (SEARCH-003.2). */
+		pictures,
+		away,
+		showing,
+		place,
 		unreadable: run.unreadable,
 		/** The run ended with nothing found (SEARCH-002.4). */
 		empty,
@@ -241,10 +286,14 @@ export function useSearch(options: SearchOptions) {
 		/** The field took the focus `/` asked for. */
 		fieldFocused: () => (focusAsked.value = false),
 		clear,
-		/** Opens a found folder in Browse and closes the search. */
-		openFolder(path: string) {
-			clear()
-			options.openFolder(path)
+		/** Opens a found folder in Browse; the run goes on and the results wait behind the chip (SEARCH-003.9). */
+		openFolder: (path: string) => leave(path),
+		/** *Show in folder*: opens the result's folder with it focused (SEARCH-003.8). */
+		showInFolder: (picture: Picture<ListingEntry>) => leave(picture.folder, positionFileId(picture)),
+		/** The *← Results* chip: shows the results where they were left. */
+		back() {
+			away.value = false
+			fieldOpen.value = fieldWasOpen
 		},
 	}
 }

@@ -3,6 +3,7 @@
 import type { SearchRunState } from './search-run.ts'
 
 import { getCanonicalLocale } from '@nextcloud/l10n'
+import { SEARCH_PHOTO_CAP } from '../logic/search-query.ts'
 import { countOfText, factsText } from '../shared/feedback-text.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 
@@ -98,6 +99,25 @@ export function searchStatus(input: SearchStatusInput): SearchStatus {
 			return { first: t('honeycomb', 'Could not search: the server did not answer'), second: '', percent }
 		case 'capped':
 			return { first: factsText(t('honeycomb', 'Showing the first {count} photos', { count: formatNumber(input.photos) }), t('honeycomb', 'type more letters to narrow the search')), second: '', percent: FULL }
+	}
+}
+
+/** The row below the last result: how the list ends (SEARCH-003.13). */
+export function tailText(state: SearchRunState): string {
+	switch (state) {
+		case 'idle':
+			return ''
+		case 'running':
+			return t('honeycomb', 'Still searching. You can scroll, open and decide meanwhile.')
+		case 'done':
+			return t('honeycomb', 'End of the results')
+		case 'partial':
+			return factsText(t('honeycomb', 'End of the results'), t('honeycomb', 'some folders could not be read'))
+		case 'stopped':
+		case 'failed':
+			return t('honeycomb', 'The search is not complete')
+		case 'capped':
+			return t('honeycomb', 'Only the first {count} photos are shown. Type more letters to narrow the search.', { count: formatNumber(SEARCH_PHOTO_CAP) })
 	}
 }
 
