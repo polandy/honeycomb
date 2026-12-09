@@ -3,7 +3,7 @@
 import type { DecisionChange } from '../../src/logic/decision-change.ts'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { changeText, decidedText, flagsNotSavedText, redoneText, shownText, undoneText } from '../../src/cull/decision-text.ts'
+import { changeText, cullProgressShortText, decidedText, flagsNotSavedText, redoneText, shownText, undoneText } from '../../src/cull/decision-text.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from './l10n/marked-catalogue.ts'
 
 const escapeMark = TRANSLATED_MARK.replace(/[[\]]/g, '\\$&')
@@ -62,6 +62,14 @@ describe('decidedText', () => {
 	it('words the progress as "x of y photos decided"', () => {
 		expect(decidedText(1200, 1840)).toBe('1,200 of 1,840 photos decided')
 		expect(decidedText(1, 1)).toBe('1 of 1 photo decided')
+	})
+})
+
+describe('cullProgressShortText', () => {
+	// spec: GRID-001.30
+	it('words the phone progress without "photos", keeping the shown count while the filters hide photos', () => {
+		expect(cullProgressShortText(1200, 1840, null)).toBe('1,200 of 1,840 decided')
+		expect(cullProgressShortText(0, 2, 1)).toBe('0 of 2 decided · 1 photo shown')
 	})
 })
 

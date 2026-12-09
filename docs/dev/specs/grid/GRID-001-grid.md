@@ -121,7 +121,9 @@ a glance, at any size, without waiting for a sharp image of every tile.
 - **When** the toolbar shows
 - **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
   and ⋯ stay reachable; only the first row keeps room for the navigation toggle; *Mark done* is
-  an entry of the ⋯ menu (BROWSE-001.13), and the counter wraps before a button leaves the row
+  an entry of the ⋯ menu (BROWSE-001.13); each row keeps to one line, the counter words the
+  progress without "photos" ("4 of 24 decided") and wraps its text before a button or the save
+  state leaves the row, and every control keeps its 44 px touch target
 
 ### GRID-001.31 – Visible tiles load ahead of the background work
 
@@ -414,5 +416,6 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.30: two rows on a 390 px touch phone with *Mark done* shown; only the first row keeps the toggle's room (#259) |
 | 2026-12-08 | Sections near the viewport and the next folder row of *Browse* (GRID-001.35–.36, ADR 0092) |
 | 2026-12-08 | GRID-001.30: *Mark done* moves into the ⋯ menu on a phone (BROWSE-001.13, #273) |
+| 2026-12-08 | GRID-001.30: the phone counter reads "4 of 24 decided", so the one-line view row keeps it on one line whatever the font (#292) |
 | 2026-12-08 | GRID-001.35 implemented: a subtree over 20,000 photos lists its sections near the viewport (BROWSE-005) |
 | 2026-12-08 | GRID-001.36 shipped (B3) |

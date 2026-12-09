@@ -4,11 +4,16 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, openLoupe } from './cull.ts'
+import { cullFolder, E2E_SETTINGS, openLoupe, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
+import { expectTouchTargets } from './touch-targets.ts'
 
 /** Pixel 7 in portrait. */
 const PHONE = { width: 412, height: 915 }
+/** The narrowest phone the toolbar is laid out for (GRID-001.30). */
+const SMALL_PHONE = { width: 390, height: 844 }
+/** Two toolbar rows of 50 px (the chips) and their gap; a third row adds at least 18 px. */
+const TOOLBAR_TWO_ROWS_MAX_PX = 112
 /** Controls whose centres lie closer than this share a row. */
 const ROW_TOLERANCE_PX = 12
 /** The most a bar may take of a phone's height in select mode, leaving the grid its rows. */
@@ -18,6 +23,10 @@ const SELECT_BAR_MAX_PX = 190
 const SHOTS_DIR = process.env.HONEYCOMB_PHONE_SHOTS
 
 test.use({ hasTouch: true, viewport: PHONE })
+
+test.afterEach(async ({ page }) => {
+	await putSettings(page, E2E_SETTINGS)
+})
 
 /** How many rows the visible children of a bar fill. */
 async function rowsOf(bar: Locator): Promise<number> {
@@ -58,7 +67,7 @@ async function expectNoOverflow(page: Page, bar: Locator, what: string): Promise
 /** Saves a screenshot for the PR description when `HONEYCOMB_PHONE_SHOTS` names a folder. */
 async function shoot(page: Page, name: string): Promise<void> {
 	if (SHOTS_DIR !== undefined) {
-		await page.screenshot({ path: `${SHOTS_DIR}/${name}.png` })
+		await page.screenshot({ path: `${SHOTS_DIR}/${name}.png`, animations: 'disabled' })
 	}
 }
 
@@ -84,6 +93,34 @@ test('keeps the cull toolbar to two rows on a phone', async ({ page }) => {
 	for (const name of ['Filters', 'Select', 'More']) {
 		await expect(toolbar.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible()
 	}
+})
+
+// spec: GRID-001.30
+test('keeps the cull toolbar to two rows on a 390 px phone with Mark done in the More menu', async ({ page }) => {
+	await page.setViewportSize(SMALL_PHONE)
+	await page.goto('/index.php/apps/honeycomb/')
+	await resetViewState(page)
+	const root = `Phone toolbar ${randomUUID().slice(0, 8)}`
+	await createFolder(page, root)
+	await createFolder(page, `${root}/Trip`)
+	await upload(page, `${root}/Trip/IMG_0001.jpg`, JPEG)
+	await upload(page, `${root}/Trip/IMG_0002.jpg`, JPEG)
+	await putSettings(page, { libraryRoots: [`/${root}`] })
+	await page.reload()
+	await page.locator('.folders-screen').getByRole('button', { name: 'Cull Trip' }).click()
+	await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(2)
+	const toolbar = page.locator('.grid-toolbar')
+	await expect(toolbar.locator('.save-state')).toHaveAttribute('data-settled', 'true')
+	await shoot(page, 'cull-toolbar-390-light')
+	await page.emulateMedia({ colorScheme: 'dark' })
+	await shoot(page, 'cull-toolbar-390-dark')
+	expect((await toolbar.boundingBox())!.height, 'toolbar height').toBeLessThanOrEqual(TOOLBAR_TWO_ROWS_MAX_PX)
+	await expectOneRow(toolbar.locator('.grid-toolbar__row--view'), 'view row')
+	await expectNoOverflow(page, toolbar, 'toolbar')
+	await expectTouchTargets(toolbar, 'cull toolbar on a 390 px phone')
+	await toolbar.getByRole('button', { name: 'More' }).click()
+	await page.locator('[data-menu-mark-done]').click()
+	await expect(page.locator('[data-done-badge]')).toHaveText(/^Done · \d{4}-\d{2}-\d{2}$/)
 })
 
 // spec: GRID-003.20
