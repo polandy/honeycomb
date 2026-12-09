@@ -4,20 +4,40 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { CompareLanding } from '../series/series-compare.ts'
 
-import { computed, nextTick, shallowRef } from 'vue'
+import { computed, nextTick, ref, shallowRef } from 'vue'
 import { landingTarget, narrowSnapshot, snapshotIndex } from '../logic/loupe-pictures.ts'
 
-/** The open loupe's snapshot of the cull's own pictures, not reactive proxies, and shown index, null while the grid shows, what it shows of them and its picture, and closing it back to the grid. */
+/** The open loupe's snapshot of the cull's own pictures, not reactive proxies, and shown index, null while the grid shows, what it shows of them and its picture, and closing it back to the grid; or the loupe over the search results, which grow while it shows them (SEARCH-003.6). */
 export function useLoupeOpening(reveal: (index: number) => Promise<void> | undefined, passes: (picture: Picture<ListingEntry>) => boolean) {
 	const loupe = shallowRef<{ pictures: readonly Picture<ListingEntry>[], index: number } | null>(null)
-	const shown = computed(() => (loupe.value === null ? null : narrowSnapshot(loupe.value.pictures, loupe.value.index, passes)))
+	/** Whether the loupe shows the search results, not the cull's pictures. */
+	const overResults = ref(false)
+	/** The search results while the loupe shows them. */
+	let results: () => readonly Picture<ListingEntry>[] = () => []
+	const shown = computed(() => {
+		if (loupe.value === null) {
+			return null
+		}
+		if (overResults.value) {
+			const pictures = results()
+			return loupe.value.index < pictures.length ? { pictures, index: loupe.value.index } : null
+		}
+		return narrowSnapshot(loupe.value.pictures, loupe.value.index, passes)
+	})
 
-	/** The picture the loupe shows, null while the grid shows. */
-	const picture = () => (loupe.value === null ? null : loupe.value.pictures[loupe.value.index] ?? null)
+	/** The cull's picture the loupe shows, null while the grid or the results show. */
+	const picture = () => (loupe.value === null || overResults.value ? null : loupe.value.pictures[loupe.value.index] ?? null)
+
+	/** Opens the loupe on the result at the index of the results, which may grow while it shows them. */
+	function openResults(index: number, found: () => readonly Picture<ListingEntry>[]) {
+		results = found
+		overResults.value = true
+		loupe.value = { pictures: results(), index }
+	}
 
 	/** Shows the picture at the index of the shown pictures. */
 	function page(index: number) {
-		loupe.value = { ...loupe.value!, index: snapshotIndex(loupe.value!.pictures, shown.value!.pictures, index) }
+		loupe.value = { ...loupe.value!, index: overResults.value ? index : snapshotIndex(loupe.value!.pictures, shown.value!.pictures, index) }
 	}
 
 	/** Shows where a compare opened from the loupe lands, if the loupe still shows it (SERIES-001.24). */
@@ -36,9 +56,10 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 	async function close() {
 		const { index } = loupe.value!
 		loupe.value = null
+		overResults.value = false
 		await nextTick()
 		await reveal(index)
 	}
 
-	return { loupe, shown, picture, page, land, close }
+	return { loupe, shown, overResults, picture, openResults, page, land, close }
 }

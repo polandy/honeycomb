@@ -34,9 +34,11 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   *Preview failed to load*, a tap loads it again; GRID-001.23): not part of the journey, as the
   stand-in photos always render, covered by `tests/e2e/failed-preview.spec.ts`
 - Decision filters and the "photos decided" counter
-- Search in Browse (field, scope, status strip with Stop, *Search the rest*, *Try again*; SEARCH-001,
-  SEARCH-002): not part of the journey, covered by `tests/e2e/search-field.spec.ts` and
-  `tests/e2e/search-run.spec.ts`
+- Search in Browse (field, scope, status strip with Stop, *Search the rest*, *Try again*; photo
+  results in the grid, the loupe over the results, *Show in folder* and the *← Results* chip;
+  SEARCH-001, SEARCH-002, SEARCH-003): not part of the journey, covered by
+  `tests/e2e/search-field.spec.ts`, `tests/e2e/search-run.spec.ts` and
+  `tests/e2e/search-results.spec.ts`
 
 ## How to get to it (user POV)
 

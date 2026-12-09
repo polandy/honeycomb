@@ -189,6 +189,22 @@ describe('useSearch', () => {
 		expect(flow.open.value).toBe(false)
 	})
 
+	// spec: SEARCH-003.9
+	it('folds the phone field away while a found folder shows, and opens it again with the results', () => {
+		const { flow } = search()
+		flow.openField()
+		flow.setText('dolo')
+		flow.submit()
+
+		flow.openFolder('/Photos/2026/2026-10-12 Dolomites')
+		expect(flow.fieldOpen.value).toBe(false)
+		expect(flow.text.value).toBe('dolo')
+		flow.back()
+
+		expect(flow.fieldOpen.value).toBe(true)
+		expect(flow.showing.value).toBe(true)
+	})
+
 	// spec: KEYS-001.14
 	it('asks the field for the focus when it opens, until the field took it', () => {
 		const { flow } = search()
@@ -202,7 +218,7 @@ describe('useSearch', () => {
 		expect(flow.fieldOpen.value).toBe(true)
 	})
 
-	it('closes the search and opens a found folder in Browse', () => {
+	it('opens a found folder in Browse and keeps the search open', () => {
 		const { flow, openFolder } = search()
 		flow.setText('dolo')
 		flow.submit()
@@ -210,6 +226,7 @@ describe('useSearch', () => {
 		flow.openFolder('/Photos/2026/2026-10-12 Dolomites')
 
 		expect(openFolder).toHaveBeenCalledWith('/Photos/2026/2026-10-12 Dolomites')
-		expect(flow.open.value).toBe(false)
+		expect(flow.open.value).toBe(true)
+		expect(flow.text.value).toBe('dolo')
 	})
 })

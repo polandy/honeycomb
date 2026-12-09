@@ -3,6 +3,7 @@
 import type { FlagApi, FlagItem, SidecarEtagItem } from '../../src/cull/flags-api.ts'
 import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
 import type { LibraryApi } from '../../src/folders/folders.ts'
+import type { GridPlace } from '../../src/grid/photo-grid-props.ts'
 import type { ImmichAlbumsApi } from '../../src/immich/immich-album-list.ts'
 import type { ImmichCullApi } from '../../src/immich/immich-picture-source.ts'
 import type { ImmichApi } from '../../src/immich/immich-source.ts'
@@ -114,7 +115,7 @@ const flagTables = new WeakMap<object, ReturnType<typeof fakeFlags>>()
 
 /** A grid that records the moves and reveals it is asked for and has its focus where the test puts it. */
 export function gridStub() {
-	const calls = { steps: [] as string[], revealed: [] as number[], jumps: [] as string[], focused: 0 }
+	const calls = { steps: [] as string[], revealed: [] as number[], jumps: [] as string[], focused: 0, place: null as GridPlace, restored: [] as GridPlace[] }
 	const component = defineComponent({
 		props: ['pictures', 'folderSet', 'groupByFolder', 'tileSize', 'selecting', 'selection', 'decisionOf', 'tagsOf', 'seriesOf', 'offeredSeries', 'openSeries', 'unsaved', 'fileNames', 'imageUrl'],
 		setup(_props, { expose, slots }) {
@@ -131,6 +132,10 @@ export function gridStub() {
 				},
 				keepPlace: async (change: () => void) => {
 					change()
+				},
+				place: () => calls.place,
+				restorePlace: async (kept: GridPlace) => {
+					calls.restored.push(kept)
 				},
 			})
 			return () => h('div', [slots.default?.(), slots.end?.()])

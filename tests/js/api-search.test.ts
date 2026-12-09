@@ -25,6 +25,16 @@ describe('searchPage', () => {
 		expect(config.signal).toBeInstanceOf(AbortSignal)
 	})
 
+	// spec: SEARCH-003.1
+	it('turns each found file into a listing entry in the match\'s folder, with nothing yet known of it', async () => {
+		const file = { fileId: 42, name: 'IMG_0042.CR3', kind: 'raw', mime: 'image/x-canon-cr3', size: 2048, mtime: 1700, etag: 'e42' }
+		const get = answering({ ...PAGE, matches: [{ ...PAGE.matches[0], files: [file] }] })
+
+		const page = await searchPage({ q: 'img', root: null, path: null, cursor: null }, new AbortController().signal, get, never)
+
+		expect(page.matches[0]!.files).toEqual([{ fileId: 42, path: '/Photos/A/IMG_0042.CR3', mime: 'image/x-canon-cr3', size: 2048, mtime: 1700, etag: 'e42', captureTime: null, orientation: null, width: null, height: null, camera: null, visualHash: null, quality: null, exposure: null, flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null }])
+	})
+
 	it('leaves out the parts of a request that are not set', async () => {
 		const get = answering({ ...PAGE, nextCursor: null })
 

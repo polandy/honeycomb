@@ -62,7 +62,7 @@ export interface CullContext {
 	openLoupe(index: number): void
 	openSettings(): void
 	/** The open loupe: what it shows, paging, landing a compare in it and closing it. */
-	readonly loupe: Pick<ReturnType<typeof useLoupeOpening>, 'shown' | 'page' | 'land' | 'close'>
+	readonly loupe: Pick<ReturnType<typeof useLoupeOpening>, 'shown' | 'overResults' | 'openResults' | 'page' | 'land' | 'close'>
 	/** Offers *Reject the other N* after a Pick in the loupe. */
 	readonly restOffer: ReturnType<typeof useRestOffer<Picture<ListingEntry>>>
 	readonly toast: ReturnType<typeof useToast>['show']

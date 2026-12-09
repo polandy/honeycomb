@@ -34,6 +34,12 @@ export interface LoupeFolderEnd extends FolderEnd {
 	readonly busy?: boolean
 }
 
+/** The search the loupe shows the results of, for its count, folder line and end card (SEARCH-003.6, .16). */
+export interface LoupeResults {
+	readonly query: string
+	readonly running: boolean
+}
+
 /** What the loupe is given. */
 export interface PhotoLoupeProps {
 	/** The pictures the loupe pages through, the grid's order when it opened. */
@@ -78,6 +84,8 @@ export interface PhotoLoupeProps {
 	observeSize?: ObserveSize
 	/** The open folder's end; past the last photo it shows the end card, none stops there (LOUPE-001.37). */
 	folderEnd?: LoupeFolderEnd | null
+	/** The search whose results the loupe pages through; null outside a search. */
+	results?: LoupeResults | null
 }
 
 /** What the loupe emits. */
@@ -99,5 +107,7 @@ export type PhotoLoupeEmits = {
 	markDone: []
 	markDoneNext: []
 	reopen: []
+	/** *Show in folder* over the search results (SEARCH-003.8). */
+	showInFolder: []
 	close: []
 }
