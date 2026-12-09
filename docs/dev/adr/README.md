@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0093). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0094). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -38,7 +38,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Sidecar endpoints | [0017](0017-sidecar-endpoints.md) |
 | Trash, delete for good | [0013](0013-trash-endpoint-and-pair-atomicity.md), [0030](0030-trash-only-where-the-trash-bin-keeps-the-file.md), [0036](0036-delete-for-good-after-an-explicit-warning.md), [0037](0037-trash-files-of-one-name-in-different-seconds.md) |
 | Move | [0018](0018-move-endpoint-and-pair-atomicity.md), [0048](0048-replace-for-good-on-a-move-after-an-explicit-warning.md), [0063](0063-folder-move-and-job-code.md), [0065](0065-create-folder-in-the-target-picker.md), [0081](0081-stranded-replacing-move-restored-by-admin.md) (stranded replace) |
-| Chunked move and trash requests | [0029](0029-move-and-trash-requests-in-chunks.md) |
+| Chunked move and trash requests | [0029](0029-move-and-trash-requests-in-chunks.md), [0093](0093-delete-runs-as-a-client-background-job.md) (one trash request at a time) |
 | Orphaned sidecars | [0047](0047-orphaned-sidecars-found-and-rechecked-on-the-server.md) |
 | Write access check, rate limit | [0031](0031-access-check-and-rate-limit-on-every-write.md) |
 | Errors and cursors of the API | [0052](0052-one-error-body-and-one-cursor-convention.md), [0057](0057-a-malformed-request-names-its-reason.md) |
@@ -58,6 +58,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Feedback for actions that take time | [0086](0086-one-feedback-concept-for-actions-that-take-time.md) |
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
 | Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
+| Delete runs in the background, resume after a reload | [0093](0093-delete-runs-as-a-client-background-job.md) |
 | Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
