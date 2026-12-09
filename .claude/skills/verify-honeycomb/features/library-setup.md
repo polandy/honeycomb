@@ -33,10 +33,10 @@ library question shows; after choosing a root, *Show folders* opens the Folders 
 
 ## Driving it with Playwright (journey `cull-grid`, first half)
 
-Preconditions: a fresh instance (Launch), a folder with photos in the admin's files (the journey
-puts it there over WebDAV).
+Preconditions: an instance from Launch. The journey creates its own user `verify-<id>` through the
+OCS provisioning API as the admin and puts a folder with photos into that user's files over WebDAV.
 
-1. `drive.sh cull-grid` logs in at `/index.php/login`; observable: redirect to `/apps/`.
+1. `drive.sh cull-grid` logs in as that user at `/index.php/login`; observable: redirect to `/apps/`.
 2. Open `/index.php/apps/honeycomb/`; observable: heading "Where is your library?", the uploaded
    folder listed with its photo count `2` (`01-app-first-open.png`).
 3. Click the `treeitem` named after the folder, click *Add as root*, click *Show folders*;
@@ -44,6 +44,6 @@ puts it there over WebDAV).
 
 ## Gotchas
 
-- Only the first journey on an instance sees the first-use screen; a second one fails at step 3 with
-  a timeout on the folder `treeitem`. That is a stale instance, not a regression: start a fresh one.
+- Every run of the journey is a new user, so it sees the first-use screen on any instance; the
+  library question also lists the skeleton folders (*Documents*, *Photos*, *Templates*).
 - The folder row is a `treeitem`, not a `radio`, although it looks like one.
