@@ -46,13 +46,14 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 | State | Strip, first line | Panel actions | Leaves by |
 |---|---|---|---|
 | checking | *Checking the photos…*, ring spinning | *Stop*, *Hide* | the first chunk sent → running |
-| running | *Moving to trash · X of N* | *Stop*, *Hide* | queue empty → done or partial; *Stop* → stopping; 429 → waiting; the warning of DELETE-005.14 → asking |
+| running | *Moving to trash · X of N* | *Stop*, *Hide* | queue empty → done, partial or failed (nothing moved); *Stop* → stopping; 429 → waiting; the warning of DELETE-005.14 → asking |
 | waiting | *Waiting: the server asks for a pause* | *Stop*, *Hide* | 60 s passed → running (the same chunk again) |
 | asking | *A decision waits* | the warning dialog | *Cancel* or *Delete permanently* → running |
 | stopping | *Stopping…* | none | the request in flight answered → stopped |
 | done | *Moved N photos to trash*, green | *Restore N*, *Close* | *Close* → gone; *Restore* → restoring |
 | partial | *Moved X of N · F failed*, amber | *Restore X*, *Try again*, *Close* | *Try again* → running; *Close* → gone |
 | stopped | *Stopped: moved X of N* | *Restore X*, *Close* | *Close* → gone |
+| failed | *Not moved*, the reason, red | *Close* | *Close* → gone |
 | restoring | *Restoring · X of N* | none | answered → restored |
 | restored | *Restored N photos*, green | *Close* | *Close* → gone |
 | paused | *Delete paused: R photos not moved yet* | *Resume*, *Cancel delete* | *Resume* → running; *Cancel delete* → gone |
