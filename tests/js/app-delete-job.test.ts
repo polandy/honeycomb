@@ -2,13 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { QueuedPicture } from '../../src/logic/delete-queue.ts'
+import type { ListingEntry } from '../../src/logic/listing.ts'
+import type { Picture } from '../../src/logic/pairing.ts'
 import type { TrashRequestFile } from '../../src/logic/trash-report.ts'
 import type { Job } from '../../src/shared/jobs.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { useAppDeleteJob } from '../../src/app/app-delete-job.ts'
+import { FLAG_FIELDS, UNDECIDED } from '../../src/logic/decision.ts'
 import { useJobs } from '../../src/shared/jobs.ts'
+import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 
 /** Two single-file pictures of Alps. */
 const PICTURES: QueuedPicture[] = [0, 1].map((id) => ({ id, folder: '/Alps', files: [{ fileId: id, etag: `e${id}` }], bytes: 1 }))
@@ -74,6 +78,23 @@ describe('useAppDeleteJob', () => {
 		const deleteJob = useAppDeleteJob({ api: { trash: () => Promise.resolve([]), restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {} }, jobs)
 		deleteJob.gridJobs.register(gridJob())
 		expect(() => jobs.open('trash')).toThrow('The background delete is not connected')
+	})
+
+	it('leaves the photos it holds out of sidecar writes, so a move under way reports no sidecar gone', async () => { // spec: DELETE-005.26
+		const { trash, deleteJob } = setup()
+		trash.mockImplementationOnce(() => new Promise(() => {}))
+		const written = (pictures: readonly Picture<ListingEntry>[]) => Promise.resolve({ written: pictures.length, failed: [] })
+		const base = { read: vi.fn(), write: vi.fn(written), writeTags: vi.fn(written) }
+		const sidecars = deleteJob.sparing(base)
+		const held = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))
+		const free = pictureOf(listingEntry(5, '/Alps/IMG_5.JPG'))
+		void deleteJob.start(PICTURES, NAMES)
+		await flushPromises()
+		await sidecars.write([held, free], () => UNDECIDED, FLAG_FIELDS)
+		await sidecars.writeTags([held, free], { added: [], removed: [] })
+		expect(base.write.mock.calls[0]![0]).toEqual([free])
+		expect(base.writeTags.mock.calls[0]![0]).toEqual([free])
+		expect(sidecars.read).toBe(base.read)
 	})
 
 	it('refuses a second grid run job, as there is one trash row', () => {

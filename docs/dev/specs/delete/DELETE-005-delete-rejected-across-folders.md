@@ -264,7 +264,8 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **When** the user opens another screen and a folder of the run
 - **Then** the run goes on, the *Library* rows count their rejects down as chunks are answered, the
   folder's queued photos show dimmed with a *queued* badge (*moving* while in flight) and leave the
-  grid as their answer lands, and flags still save
+  grid as their answer lands, and flags still save; no sidecar is written for a photo the run
+  holds, so a move under way never reports its sidecar as gone
 
 ### DELETE-005.27 – A second delete joins the running queue (gap)
 
