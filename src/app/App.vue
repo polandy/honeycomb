@@ -116,7 +116,7 @@ const dialogs = useAppDialogs({ clearCache: props.clearCache, cleanUp: props.cle
 const { settingsOpen, shortcutsOpen, connectionOpen, toggleShortcuts } = dialogs
 const sidecarFlow = useSidecarFlow(props.sidecars, toast.show, toast.showError)
 const jobs = useJobs()
-const deleteJob = useAppDeleteJob({ api: props.rejects, now: props.clock, wait: waitSeconds(props.schedule), permanentDelete: () => permanentDelete, announce: statusRegion.announce }, jobs)
+const deleteJob = useAppDeleteJob({ api: props.rejects, now: props.clock, wait: waitSeconds(props.schedule), permanentDelete: () => permanentDelete, announce: statusRegion.announce, storage: props.storage, user: props.user(), originalsProtected }, jobs)
 const sidecars = deleteJob.sparing(useBundledSidecars(sidecarFlow.sync, props.schedule, props.onPageHide))
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: deleteJob.keeping((items, options) => props.flags.save(items, options)) })
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
@@ -190,7 +190,7 @@ const resume = useResume(recent.positions, { folderSet: () => folderSet.value, p
 // Flag rows, ETag records and held sidecar writes that closing the tab could lose (XMP-008.19).
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
 jobs.register(moving.job)
-useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
+useLeaveGuard(() => deleting.busy.value || deleteJob.inFlight.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
 const sections = useSubtreeSections({ listEntries: props.listEntries, pairing: () => cull.pairing.value, compareNames: cull.compareNames, sectioned: () => cull.sectioned.value, stop: recent.cancel, openEmpty: cull.openSectioned, append: cull.append })

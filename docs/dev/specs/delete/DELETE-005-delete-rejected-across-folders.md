@@ -317,7 +317,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   the rest count as *Not sent*, the run ends *partial* and *Try again* sends the failed and not
   sent photos with fresh listings
 
-### DELETE-005.33 – Protected originals are refused before the start (gap)
+### DELETE-005.33 – Protected originals are refused before the start
 
 - **Given** `protect_originals` on, a page loaded before the admin turned it on, and a stored queue
 - **When** the page loads, the user confirms a delete, and a chunk answers `403 protected`
@@ -326,7 +326,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   the stored queue and ends *failed* with `Deleting and moving is turned off by the
   administrator.`
 
-### DELETE-005.34 – The queue is stored after each answer (gap)
+### DELETE-005.34 – The queue is stored after each answer
 
 - **Given** a running delete of user `alice`
 - **When** the run starts and each chunk is answered
@@ -334,30 +334,32 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   picture not yet answered, its files' ids and ETags and `expect: rejected`, no file names; an
   answered, rescued or stopped picture is gone from it, and an end removes the entry
 
-### DELETE-005.35 – After a reload the run is offered to resume (gap)
+### DELETE-005.35 – After a reload the run is offered to resume
 
 - **Given** a stored queue of 120 photos and no tab running it
 - **When** honeycomb opens
-- **Then** the strip shows `Delete paused: 120 photos not moved yet` with *Resume* and *Cancel
-  delete*; *Resume* sends the stored pictures with their stored ETags and `expect: rejected`, and
-  pictures changed or rescued meanwhile answer `decisionChanged` or `changed`, stay in place and
-  are counted as stayed (DELETE-005.13)
+- **Then** the strip shows `Delete paused: 120 photos not moved yet` and `Tap to resume or cancel`,
+  the panel *Delete paused* with its folders at 0 and `The photos stay rejected in their folders
+  until you resume.`, with *Resume* and *Cancel delete*; *Resume* sends the stored pictures with
+  their stored ETags and `expect: rejected`, and pictures changed or rescued meanwhile answer
+  `decisionChanged` or `changed`, stay in place and are counted as stayed (DELETE-005.13), and the
+  result panel says `2 photos stayed in place: they changed or were rescued since the listing.`
 
-### DELETE-005.36 – Cancel delete forgets the stored queue (gap)
+### DELETE-005.36 – Cancel delete forgets the stored queue
 
 - **Given** the offer to resume a stored queue
 - **When** the user presses *Cancel delete*
 - **Then** the entry is removed, no request is sent, the photos stay rejected in their folders,
   and the strip goes
 
-### DELETE-005.37 – A second tab never resumes a live run (gap)
+### DELETE-005.37 – A second tab never resumes a live run
 
 - **Given** a run in one tab, and honeycomb opened in a second tab of the same browser
 - **When** the second tab starts
 - **Then** it offers no resume while the first tab holds the run's Web Lock, and offers it once
   the first tab is closed
 
-### DELETE-005.38 – A stored queue it cannot read is dropped (gap)
+### DELETE-005.38 – A stored queue it cannot read is dropped
 
 - **Given** a stored entry that is not valid JSON, has an unknown version, or belongs to another
   user's key
@@ -365,13 +367,14 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **Then** an invalid entry of this user is removed and logged with no offer, and another user's
   entry is neither offered nor removed
 
-### DELETE-005.39 – Without storage the run goes on without resume (gap)
+### DELETE-005.39 – Without storage the run goes on without resume
 
 - **Given** a browser where `localStorage` cannot be written
 - **When** a delete runs
-- **Then** the run goes on, and the panel says `This run cannot resume after a reload`
+- **Then** the run goes on, and the panel says `This run cannot resume after a reload`; a run
+  that is stored says `Reloading the page pauses the run; honeycomb offers to resume it.`
 
-### DELETE-005.40 – Closing the tab mid-request asks first (gap)
+### DELETE-005.40 – Closing the tab mid-request asks first
 
 - **Given** a background run with a request in flight
 - **When** the user reloads or closes the tab
@@ -407,3 +410,7 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - 2026-12-09: the job strip and its panel are built for the *Library* delete (D1): the gaps of the
   run close except .27 (the grid delete joins in D2) and .33 (the stored queue, D3); the checking
   ring lasts until the first answer, and a folder's cause reuses the trash report's reason text.
+- 2026-12-09: the stored queue, its Web Lock, *Resume* and *Cancel delete* after a reload and the
+  leave guard while a request is in flight are built (D3): .33 to .40 close; a delete confirmed
+  while one is paused takes the paused pictures along, and without Web Locks (an insecure
+  context) the lock is granted at once.

@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { QueuedPicture } from '../../../src/logic/delete-queue.ts'
+import type { DeleteQueue, QueuedPicture } from '../../../src/logic/delete-queue.ts'
 import type { TrashRequestFile, TrashResponseFile } from '../../../src/logic/trash-report.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ConfirmDialog from '../../../src/components/ConfirmDialog.vue'
 import JobStrip from '../../../src/components/JobStrip.vue'
+import { createQueue } from '../../../src/logic/delete-queue.ts'
 import { useDeleteJob } from '../../../src/trash/delete-job.ts'
 import { DialogStub } from './stubs.ts'
 
@@ -18,7 +19,7 @@ function pictures(folder: string, count: number, first: number): QueuedPicture[]
 const NAMES = new Map(Array.from({ length: 10 }, (_, id) => [id, `IMG_${id}.JPG`]))
 
 /** A job whose sends answer `result` for every file, or wait for `held` to resolve them. */
-function setup(result: (fileId: number) => TrashResponseFile['result'] = () => 'trashed', options: { held?: boolean, permanent?: boolean, phone?: boolean } = {}) {
+function setup(result: (fileId: number) => TrashResponseFile['result'] = () => 'trashed', options: { held?: boolean, permanent?: boolean, phone?: boolean, stored?: DeleteQueue } = {}) {
 	const release: (() => void)[] = []
 	const answer = (chunk: readonly (readonly TrashRequestFile[])[]) => chunk.map((files) => files.map((file) => ({ fileId: file.fileId, result: file.permanent === true ? 'deleted' as const : result(file.fileId) })))
 	const job = useDeleteJob({
@@ -32,6 +33,9 @@ function setup(result: (fileId: number) => TrashResponseFile['result'] = () => '
 		announce: () => {},
 		answered: () => {},
 		ended: () => {},
+		store: { load: () => options.stored ?? null, save: () => true, remove: () => {} },
+		lock: () => Promise.resolve(() => {}),
+		originalsProtected: () => false,
 	})
 	const wrapper = mount(JobStrip, { props: { job, phone: options.phone === true }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
 	return { job, wrapper, release }
@@ -130,6 +134,34 @@ describe('JobStrip', () => {
 		await wrapper.vm.$nextTick()
 		expect(wrapper.findComponent(ConfirmDialog).exists()).toBe(false)
 		expect(job.phase.value).toBe('done')
+	})
+
+	it('offers a paused delete with Resume and Cancel delete, and Resume runs it', async () => { // spec: DELETE-005.35
+		const { job, wrapper } = setup((fileId) => (fileId === 1 ? 'changed' : 'trashed'), { stored: createQueue('run-1', pictures('/Alps', 2, 0)) })
+		await job.offerStored()
+		await wrapper.vm.$nextTick()
+
+		expect(strip(wrapper).text()).toContain('Delete paused: 2 photos not moved yet')
+		expect(strip(wrapper).find('.job-strip__ring--spin').exists()).toBe(false)
+		await strip(wrapper).trigger('click')
+		expect(panel(wrapper).find('h2').text()).toBe('Delete paused')
+		expect(buttonTexts(wrapper)).toEqual(['Resume', 'Cancel delete'])
+
+		await panel(wrapper).findAll('.job-panel__footer button')[0]!.trigger('click')
+		await flushPromises()
+		expect(panel(wrapper).find('h2').text()).toBe('Moved to trash')
+		expect(panel(wrapper).find('.job-panel__stayed').text()).toBe('1 photo stayed in place: it changed or was rescued since the listing.')
+	})
+
+	it('Cancel delete takes the paused delete away', async () => { // spec: DELETE-005.36
+		const { job, wrapper } = setup(undefined, { stored: createQueue('run-1', pictures('/Alps', 2, 0)) })
+		await job.offerStored()
+		job.open()
+		await wrapper.vm.$nextTick()
+
+		await panel(wrapper).findAll('.job-panel__footer button')[1]!.trigger('click')
+		expect(wrapper.find('.job-strip').exists()).toBe(false)
+		expect(wrapper.find('.job-panel').exists()).toBe(false)
 	})
 
 	it('is a modal bottom sheet over a scrim on a phone', async () => { // spec: DELETE-005.24

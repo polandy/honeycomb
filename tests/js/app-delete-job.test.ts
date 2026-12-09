@@ -11,6 +11,8 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { useAppDeleteJob } from '../../src/app/app-delete-job.ts'
 import { FLAG_FIELDS, UNDECIDED } from '../../src/logic/decision.ts'
+import { serialiseQueue } from '../../src/logic/delete-queue-storage.ts'
+import { createQueue } from '../../src/logic/delete-queue.ts'
 import { useJobs } from '../../src/shared/jobs.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 
@@ -18,16 +20,18 @@ import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 const PICTURES: QueuedPicture[] = [0, 1].map((id) => ({ id, folder: '/Alps', files: [{ fileId: id, etag: `e${id}` }], bytes: 1 }))
 const NAMES = new Map([[0, 'IMG_0.JPG'], [1, 'IMG_1.JPG']])
 
-/** The app's delete job over fakes that move every file. */
-function setup() {
+/** The app's delete job over fakes that move every file, with `stored` in the browser's storage. */
+function setup(stored: Record<string, string> = {}) {
+	const items = new Map(Object.entries(stored))
+	const storage = { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), removeItem: (key: string) => void items.delete(key) }
 	const trash = vi.fn((pictures: readonly (readonly TrashRequestFile[])[], _expect: string | null) => Promise.resolve(pictures.map((files) => files.map((file) => ({ fileId: file.fileId, result: 'trashed' as const })))))
 	const removeFiles = vi.fn<(fileIds: ReadonlySet<number>) => void>()
 	const refresh = vi.fn(() => Promise.resolve())
 	const showRun = vi.fn()
 	const jobs = useJobs()
-	const deleteJob = useAppDeleteJob({ api: { trash, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {} }, jobs)
+	const deleteJob = useAppDeleteJob({ api: { trash, restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {}, storage: () => storage, user: 'alice', originalsProtected: false }, jobs)
 	deleteJob.connect({ relist: () => Promise.resolve([]), removeFiles, refresh, showRun })
-	return { trash, removeFiles, refresh, showRun, jobs, deleteJob }
+	return { trash, removeFiles, refresh, showRun, jobs, deleteJob, items }
 }
 
 /** A grid run's job with a row. */
@@ -36,6 +40,18 @@ function gridJob(): Job {
 }
 
 describe('useAppDeleteJob', () => {
+	it('offers the user\'s stored queue when the app opens and resumes it with the rejected expectation', async () => { // spec: DELETE-005.35
+		const { trash, deleteJob, items } = setup({ 'honeycomb.deleteQueue.alice': serialiseQueue(createQueue('run-1', PICTURES)) })
+		await flushPromises()
+		expect(deleteJob.phase.value).toBe('paused')
+
+		await deleteJob.resume()
+
+		expect(trash.mock.calls.map((call) => call[1])).toEqual(['rejected', 'rejected'])
+		expect(deleteJob.phase.value).toBe('done')
+		expect(items.size).toBe(0)
+	})
+
 	it('sends with the rejected expectation, takes the moved files out of the cull and refreshes the folders', async () => { // spec: DELETE-005.26
 		const { trash, removeFiles, refresh, deleteJob } = setup()
 		void deleteJob.start(PICTURES, NAMES)
@@ -75,7 +91,7 @@ describe('useAppDeleteJob', () => {
 
 	it('fails loud when used before the app connects its parts', () => {
 		const jobs = useJobs()
-		const deleteJob = useAppDeleteJob({ api: { trash: () => Promise.resolve([]), restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {} }, jobs)
+		const deleteJob = useAppDeleteJob({ api: { trash: () => Promise.resolve([]), restore: () => Promise.resolve([]) }, now: () => 0, wait: () => Promise.resolve(), permanentDelete: () => false, announce: () => {}, storage: () => ({ getItem: () => null, setItem: () => {}, removeItem: () => {} }), user: 'alice', originalsProtected: false }, jobs)
 		deleteJob.gridJobs.register(gridJob())
 		expect(() => jobs.open('trash')).toThrow('The background delete is not connected')
 	})

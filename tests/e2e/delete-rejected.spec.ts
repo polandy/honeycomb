@@ -152,6 +152,46 @@ test('deletes the rejects in the background past a visit to a folder, retries th
 	expect(run.bodies.every((body) => body.expect === 'rejected')).toBe(true)
 })
 
+// spec: DELETE-005.34, DELETE-005.35, DELETE-005.40, DELETE-005.13
+test('a reload mid-run asks first, offers the paused delete, and Resume moves all but the photo changed meanwhile', async ({ page }, testInfo) => {
+	const list = await openLibrary(page)
+	let held = (): void => {}
+	const firstHeld = new Promise<void>((resolve) => (held = resolve))
+	// The first request never answers: the reload cuts it off before it reaches the server.
+	await page.route('**/apps/honeycomb/api/v1/trash', () => held())
+	await startDelete(page, list)
+	await firstHeld
+	await upload(page, 'Library/Beach/IMG_0001.jpg', Buffer.concat([JPEG, Buffer.from([0])]), user.username)
+
+	const asked: string[] = []
+	page.on('dialog', async (dialog) => {
+		asked.push(dialog.type())
+		await dialog.accept()
+	})
+	await page.reload()
+	await page.unrouteAll({ behavior: 'ignoreErrors' })
+	expect(asked).toEqual(['beforeunload'])
+
+	const strip = page.getByRole('button', { name: /^Delete paused: 8 photos not moved yet\./ })
+	await expect(strip).toBeVisible()
+	await page.screenshot({ path: testInfo.outputPath('job-strip-paused-desktop.png'), animations: 'disabled' })
+	await strip.click()
+	const paused = page.getByRole('dialog', { name: 'Delete paused' })
+	await page.screenshot({ path: testInfo.outputPath('job-panel-paused-desktop.png'), animations: 'disabled' })
+	await paused.getByRole('button', { name: 'Resume' }).click()
+
+	const done = page.getByRole('dialog', { name: 'Moved to trash' })
+	await expect(done.getByText('1 photo stayed in place: it changed or was rescued since the listing.')).toBeVisible()
+	await expect(done.getByRole('button', { name: 'Restore 7' })).toBeVisible()
+	await page.screenshot({ path: testInfo.outputPath('job-panel-resumed-desktop.png'), animations: 'disabled' })
+	expect(await exists(page, 'Library/Beach/IMG_0001.jpg', user.username)).toBe(true)
+	expect(await exists(page, 'Library/Beach/IMG_0002.jpg', user.username)).toBe(false)
+	expect(await exists(page, 'Library/Alps/IMG_0002.jpg', user.username)).toBe(false)
+	expect(await page.evaluate((key) => localStorage.getItem(key), `honeycomb.deleteQueue.${user.username}`)).toBeNull()
+	await done.getByRole('button', { name: 'Close' }).click()
+	await expect(done).toBeHidden()
+})
+
 // spec: DELETE-005.20
 test('the reject review on a phone loads the thumbnail of every tile in both folders', async ({ page }, testInfo) => {
 	await page.setViewportSize(PHONE)

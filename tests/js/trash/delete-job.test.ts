@@ -50,6 +50,9 @@ function setup(overrides: Partial<DeleteJobHooks> = {}) {
 		announce: vi.fn(),
 		answered: vi.fn(),
 		ended: vi.fn(),
+		store: { load: () => null, save: () => true, remove: vi.fn() },
+		lock: async () => () => {},
+		originalsProtected: () => false,
 		...overrides,
 	}
 	const jobs = useJobs()
