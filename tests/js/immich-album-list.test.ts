@@ -222,5 +222,4 @@ describe('useImmichAlbums', () => {
 		expect(albums.summaries.value).toEqual({ [album(1).albumId]: { ...SUMMARY, done: { at: 1_795_000_000, assets: 3 } } })
 		expect(summaries).toHaveLength(1)
 	})
-
 })
