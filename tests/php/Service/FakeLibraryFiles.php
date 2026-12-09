@@ -19,6 +19,10 @@ final class FakeLibraryFiles implements LibraryFiles {
 	public array $photos = [];
 	/** @var array<string, list<array{parent: int, name: string, flag: ?string, updatedAt: ?int, doneSeries: bool}>> */
 	public array $decisions = [];
+	/** @var list<int> The folders that hold a rejected file. */
+	public array $rejected = [];
+	/** @var list<list<int>> The folder ids of each `rejectedFolders()` call. */
+	public array $rejectedCalls = [];
 	/** @var list<list<int>> The folder ids of each `photoFiles()` call. */
 	public array $photoCalls = [];
 
@@ -36,5 +40,11 @@ final class FakeLibraryFiles implements LibraryFiles {
 	#[\Override]
 	public function decisionRows(string $userId, array $folderIds): array {
 		return array_values(array_filter($this->decisions[$userId] ?? [], static fn (array $row): bool => in_array($row['parent'], $folderIds, true)));
+	}
+
+	#[\Override]
+	public function rejectedFolders(array $folderIds): array {
+		$this->rejectedCalls[] = $folderIds;
+		return array_values(array_intersect($folderIds, $this->rejected));
 	}
 }

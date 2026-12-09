@@ -47,6 +47,7 @@ final class LibraryRejectsControllerTest extends TestCase {
 		$trip->method('getDirectoryListing')->willReturn([$jpeg]);
 		$library = new FakeLibraryFiles();
 		$library->folders = [new LibraryFolder(11, '/Trip', 'etag-11', 31)];
+		$library->rejected = [11];
 		$flags = new FakeFlagStore();
 		$flags->rows[102] = new FileFlag(102, Flag::Rejected, false, 100);
 		$resolver = new UserFolderResolver($this->rootWith(['/Photos' => $photos, '/Photos/Trip' => $trip]));
