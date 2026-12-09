@@ -63,7 +63,11 @@ folders; a parent's state is derived.
 - **Previews.** A row with subfolders shows up to 3 pictures of its scope as its cover: the
   `previews` of its folders (FOLDERS-005.18) in subtree order, spread evenly over that list.
 - **Mark all done.** In the ⋯ menu of every row with subfolders, with open photos too, and in
-  the row of a complete subtree. It sends one `PUT /library/done` with every rateable folder
+  its row as the flat rows offer *Mark done* (FOLDERS-008): with *Include subfolders* on an open
+  row shows a quiet (tertiary) *Mark all done* left of *Cull* that names the undecided photos in
+  its accessible description; a complete subtree shows it alone, in place of *Cull*, with the
+  switch on or off. With the switch off an open row shows none, as it would mark folders the row
+  does not show. It sends one `PUT /library/done` with every rateable folder
   with photos in the subtree that is not done, each with its photos. A toast says *Marked n
   folders done* with *Undo* for 8 s, and *· k read-only skipped* when folders were skipped; with
   nothing to mark the toast says so and sends nothing. *Undo* sends `DELETE /library/done` for
@@ -285,6 +289,15 @@ folders; a parent's state is derived.
 - **When** *Folders* and the folder tree of *Browse* show it
 - **Then** every folder has the same photo count, *n new* badge and done mark in both
 
+### FOLDERS-009.29 – Mark all done in an open row with subfolders
+
+- **Given** *Include subfolders* on and a row with subfolders whose photos are not all decided,
+  on a desktop and on a phone
+- **When** the row shows
+- **Then** it shows a quiet *Mark all done* · *Cull* · ⋯ in that order, as a flat open row shows
+  *Mark done* · *Cull* · ⋯; a press marks the subtree as the menu's *Mark all done* does. With the
+  switch off, or once every folder is done, the row shows no *Mark all done*
+
 ## Out of scope
 
 The folder summaries and the list's data: FOLDERS-005. The single-folder done endpoints:
@@ -304,3 +317,4 @@ folders: phase 2.
 | 2026-11-25 | › at the right edge, its slot kept in every row of the level (FOLDERS-009.24) |
 | 2026-12-07 | The breadcrumb and the title row as the sticky header with *Up*; the level card is gone; the phone breadcrumb shortens from 4 levels (.25–.27, #225) |
 | 2026-12-08 | The folder tree of *Browse* uses the hierarchy (FOLDERS-009.28, ADR 0092) |
+| 2026-12-09 | A quiet *Mark all done* left of *Cull* in an open row with subfolders, as the 0.8.0 release note says of every open row (FOLDERS-009.29, #293) |
