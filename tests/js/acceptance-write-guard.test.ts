@@ -48,6 +48,22 @@ describe('isUnlistedWrite', () => {
 		expect(isUnlistedWrite('POST', `${PRETTY_API}/${endpoint}`, BASE)).toBe(false)
 	})
 
+	it.each(['download/check', 'download'])('lets the read POST %s through', (endpoint) => {
+		expect(isUnlistedWrite('POST', `${API}/${endpoint}`, BASE)).toBe(false)
+		expect(isUnlistedWrite('POST', `${PRETTY_API}/${endpoint}`, BASE)).toBe(false)
+	})
+
+	it.each([
+		['PUT', 'download'],
+		['DELETE', 'download/check'],
+		['POST', 'download/other'],
+		['POST', 'download/check/x'],
+		['POST', 'downloads'],
+		['POST', 'trash'],
+	])('blocks %s %s next to the download POSTs', (method, endpoint) => {
+		expect(isUnlistedWrite(method, `${API}/${endpoint}`, BASE)).toBe(true)
+	})
+
 	it.each([
 		['PUT', 'immich/c1/counts'],
 		['DELETE', 'immich/c1/assets'],
