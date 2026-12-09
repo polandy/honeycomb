@@ -43,7 +43,7 @@ import { filesOffText, tailText } from '../search/search-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const search = folderTree?.search
 /** Whether search results take the grid's place, not a found folder (SEARCH-003). */
@@ -384,9 +384,11 @@ defineExpose({ grid })
 			:moveBlocked="moving.blockedReason.value"
 			:deleteBlocked="moving.conflict(selected)"
 			:originalsProtected="originalsProtected || searching"
+			:downloadBusy="downloading.busy.value"
 			@decide="decide($event, selected)"
 			@tag="tagEntry.open(selected)"
 			@move="moving.open(selected)"
+			@download="fireAndLog(downloading.download(selected), 'The download failed')"
 			@delete="deleting.summarise(selected)"
 			@series="editSeries($event, selected)" />
 		<SeriesReduction

@@ -16,7 +16,8 @@
 		"ext-dom": "Provided by Nextcloud",
 		"ext-filter": "Provided by Nextcloud",
 		"ext-pdo": "Provided by Nextcloud",
-		"ext-simplexml": "Provided by Nextcloud"
+		"ext-simplexml": "Provided by Nextcloud",
+		"ext-zip": "Provided by Nextcloud; the download tests read the ZIP back"
 	},
 	"autoload": {
 		"psr-4": {

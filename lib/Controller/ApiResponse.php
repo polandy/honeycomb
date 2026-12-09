@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Service\Download\NothingToDownloadException;
 use OCA\Honeycomb\Service\Files\FolderExistsException;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
@@ -39,6 +40,7 @@ final class ApiResponse {
 	private const array ERRORS = [
 		FolderNotFoundException::class => ApiError::FolderNotFound,
 		ImageNotFoundException::class => ApiError::ImageNotFound,
+		NothingToDownloadException::class => ApiError::ImageNotFound,
 		FolderNotReadableException::class => ApiError::FolderNotReadable,
 		ImageNotReadableException::class => ApiError::ImageNotReadable,
 		ListingTooLargeException::class => ApiError::TooLarge,

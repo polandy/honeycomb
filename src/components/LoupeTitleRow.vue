@@ -27,6 +27,10 @@ const props = withDefaults(defineProps<{
 	counter?: LoupeCounter | null
 	/** Whether the source offers *Move* (IMMICH-002.17). */
 	movable?: boolean
+	/** Whether the source offers *Download* (DOWNLOAD-001.13). */
+	downloadable?: boolean
+	/** Whether a download is being prepared. */
+	downloadBusy?: boolean
 	/** The zoom in percent of the full image, null when fitted. */
 	zoom: number | null
 	infoOpen: boolean
@@ -46,7 +50,7 @@ const props = withDefaults(defineProps<{
 	kind?: FileKind | null
 	/** Over the search results: the shown photo's folder, and whether the run still finds more (SEARCH-003.6); null elsewhere. */
 	results?: { folder: string, running: boolean } | null
-}>(), { counter: null, movable: true, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null })
+}>(), { counter: null, movable: true, downloadable: true, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null })
 
 const emit = defineEmits<{
 	close: []
@@ -54,6 +58,7 @@ const emit = defineEmits<{
 	compareSeries: []
 	dismissSeriesHint: []
 	move: []
+	download: []
 	toggleZoom: []
 	toggleFullscreen: []
 	'update:infoOpen': [open: boolean]
@@ -189,6 +194,8 @@ const SERIES_MARK = '⧉'
 		</NcButton>
 		<LoupeMoreMenu
 			:movable="props.movable"
+			:downloadable="props.downloadable"
+			:downloadBusy="props.downloadBusy"
 			:filmstripOpen="props.filmstripOpen"
 			:flagButtonsShown="props.flagButtonsShown"
 			:fullscreen="folded && fullscreen.available ? fullscreen.active.value : null"
@@ -196,6 +203,7 @@ const SERIES_MARK = '⧉'
 			@toggleFullscreen="emit('toggleFullscreen')"
 			@update:navigationShown="emit('update:navigationShown', $event)"
 			@move="emit('move')"
+			@download="emit('download')"
 			@update:filmstripOpen="emit('update:filmstripOpen', $event)"
 			@update:flagButtonsShown="emit('update:flagButtonsShown', $event)" />
 	</header>
