@@ -27,11 +27,8 @@ final class ZipNamesTest extends TestCase {
 		);
 	}
 
-	public function testASidecarOfTheRawKeepsThePairsStem(): void {
-		$this->assertSame(
-			[['IMG_1.NEF', 'IMG_1.NEF.xmp'], ['IMG_1 (2).NEF', 'IMG_1 (2).NEF.xmp', 'IMG_1 (2).xmp']],
-			ZipNames::unique([['IMG_1.NEF', 'IMG_1.NEF.xmp'], ['IMG_1.NEF', 'IMG_1.NEF.xmp', 'IMG_1.xmp']]),
-		);
+	public function testADoubleExtensionTakesTheNumberBeforeItsLastPart(): void {
+		$this->assertSame([['a.tar.jpg'], ['a.tar (2).jpg']], ZipNames::unique([['a.tar.jpg'], ['a.tar.jpg']]));
 	}
 
 	public function testANameWithoutAnExtensionOrWithALeadingDotTakesTheNumberAtItsEnd(): void {

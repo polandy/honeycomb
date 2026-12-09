@@ -5,7 +5,7 @@ import type { CommonDecision } from '../../../src/logic/decision-change.ts'
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import DownloadMenu from '../../../src/components/DownloadMenu.vue'
+import DownloadButton from '../../../src/components/DownloadButton.vue'
 import SelectionBar from '../../../src/components/SelectionBar.vue'
 
 const MIXED: CommonDecision = { rating: undefined, colourLabel: undefined, flag: undefined, keepRaw: undefined, canKeepRaw: true }
@@ -67,9 +67,9 @@ describe('SelectionBar: Download', () => {
 	it('passes the chosen download on', async () => {
 		const wrapper = mountBar({})
 
-		wrapper.findComponent(DownloadMenu).vm.$emit('download', true)
+		wrapper.findComponent(DownloadButton).vm.$emit('download')
 
-		expect(wrapper.emitted('download')).toEqual([[true]])
+		expect(wrapper.emitted('download')).toEqual([[]])
 	})
 
 	// spec: DOWNLOAD-001.15

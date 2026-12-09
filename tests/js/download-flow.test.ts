@@ -49,7 +49,7 @@ describe('useDownloadFlow', () => {
 	it('is busy from the first frame, then starts the download and says what started', async () => {
 		const { flow, started, toasts, errors } = downloadFlow()
 
-		const done = flow.download([PAIR!, SINGLE!], false)
+		const done = flow.download([PAIR!, SINGLE!])
 		expect(flow.busy.value).toBe(true)
 		await done
 
@@ -63,7 +63,7 @@ describe('useDownloadFlow', () => {
 	it('names the files left out', async () => {
 		const { flow, toasts } = downloadFlow(async () => ({ ...COUNTS, skipped: 2 }))
 
-		await flow.download([PAIR!], false)
+		await flow.download([PAIR!])
 
 		expect(toasts).toEqual(['Downloading 2 photos · 3 MB · 2 files left out: not readable'])
 	})
@@ -73,8 +73,8 @@ describe('useDownloadFlow', () => {
 		let answer: (counts: DownloadCheck) => void = () => undefined
 		const { flow, checked, started } = downloadFlow(() => new Promise((resolve) => (answer = resolve)))
 
-		const first = flow.download([PAIR!], false)
-		await flow.download([SINGLE!], false)
+		const first = flow.download([PAIR!])
+		await flow.download([SINGLE!])
 		answer(COUNTS)
 		await first
 
@@ -86,7 +86,7 @@ describe('useDownloadFlow', () => {
 	it('starts nothing when nothing is readable, and says so', async () => {
 		const { flow, started, toasts, errors } = downloadFlow(async () => Promise.reject(new NothingToDownloadError('none')))
 
-		await flow.download([PAIR!], false)
+		await flow.download([PAIR!])
 
 		expect(started).toEqual([])
 		expect(toasts).toEqual([])
@@ -100,7 +100,7 @@ describe('useDownloadFlow', () => {
 		const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
 		const { flow, started, errors } = downloadFlow(async () => Promise.reject(failure))
 
-		await flow.download([PAIR!], false)
+		await flow.download([PAIR!])
 
 		expect(started).toEqual([])
 		expect(errors).toEqual(['Could not start the download. Nothing was downloaded. Try again.'])
@@ -111,27 +111,27 @@ describe('useDownloadFlow', () => {
 	it('downloads nothing for no pictures', async () => {
 		const { flow, checked } = downloadFlow()
 
-		await flow.download([], false)
+		await flow.download([])
 
 		expect(checked).toEqual([])
 		expect(flow.busy.value).toBe(false)
 	})
 
 	// spec: DOWNLOAD-001.14
-	it('downloads the loupe\'s photo, else the chosen pictures, else the focused tile, with sidecars when asked', async () => {
+	it('downloads the loupe\'s photo, else the chosen pictures, else the focused tile, never with sidecars', async () => {
 		const { flow, loupe, checked } = downloadFlow()
 
-		flow.downloadShown([], () => 0, true)
+		flow.downloadShown([], () => 0)
 		await flushPromises()
-		flow.downloadShown([SUNSET!, SINGLE!], () => 0, false)
+		flow.downloadShown([SUNSET!, SINGLE!], () => 0)
 		await flushPromises()
 		loupe.value = { pictures: [SUNSET!], index: 0 }
-		flow.downloadShown([PAIR!], () => 0, false)
+		flow.downloadShown([PAIR!], () => 0)
 		await flushPromises()
 		loupe.value = null
-		flow.downloadShown([], () => 7, false)
+		flow.downloadShown([], () => 7)
 		await flushPromises()
 
-		expect(checked).toEqual([[[2, 1, 3]], [[5], [4]], [[5]]])
+		expect(checked).toEqual([[[2, 1]], [[5], [4]], [[5]]])
 	})
 })

@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import DownloadMenu from '../../src/components/DownloadMenu.vue'
+import DownloadButton from '../../src/components/DownloadButton.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
@@ -35,13 +35,13 @@ async function press(key: string, fields: KeyboardEventInit = {}) {
 
 describe('App: download', () => {
 	// spec: DOWNLOAD-001.14
-	it('downloads the focused tile by D, with its sidecars by Shift+D, and says what started', async () => {
+	it('downloads the focused tile by D, nothing by Shift+D, and says what started', async () => {
 		const { wrapper, started } = await openApp()
 
-		await press('d')
 		await press('D', { shiftKey: true })
+		await press('d')
 
-		expect(started).toEqual([[[1]], [[1]]])
+		expect(started).toEqual([[[1]]])
 		expect(wrapper.findComponent(UndoToast).text()).toContain('Downloading 1 photo · 2 kB')
 	})
 
@@ -53,7 +53,7 @@ describe('App: download', () => {
 		toolbar.vm.$emit('selectAll')
 		await flushPromises()
 
-		wrapper.findComponent(DownloadMenu).vm.$emit('download', false)
+		wrapper.findComponent(DownloadButton).vm.$emit('download')
 		await flushPromises()
 
 		expect(started).toEqual([[[1], [4], [3, 2]]])
@@ -65,7 +65,7 @@ describe('App: download', () => {
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 1)
 		await flushPromises()
 
-		wrapper.findComponent(PhotoLoupe).vm.$emit('download', true)
+		wrapper.findComponent(PhotoLoupe).vm.$emit('download')
 		await flushPromises()
 
 		expect(started).toEqual([[[4]]])

@@ -13,9 +13,8 @@ const SECOND = withCaptureTime(JPEG, '2026:01:02 10:00:00')
 
 /** Starts the selection bar's Download and returns the saved file's name and bytes. */
 async function downloadSelection(page: Page): Promise<{ name: string, bytes: Buffer }> {
-	await page.getByRole('button', { name: 'Download', exact: true }).click()
 	const saved = page.waitForEvent('download')
-	await page.getByRole('menuitem', { name: 'Download', exact: true }).click()
+	await page.getByRole('button', { name: 'Download', exact: true }).click()
 	const download = await saved
 	return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) }
 }

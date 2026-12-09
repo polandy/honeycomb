@@ -120,10 +120,12 @@ final class DownloadControllerTest extends TestCase {
 	}
 
 	// spec: DOWNLOAD-001.16
-	public function testASidecarSentWithItsPictureIsBesideItsPhotos(): void {
+	public function testASidecarIsNeverSentButCountedAsLeftOut(): void {
 		$entries = $this->entries($this->body($this->controller()->download('[[1, 2, 6]]')));
 
-		$this->assertSame(['IMG_1.JPG', 'IMG_1.NEF', 'IMG_1.NEF.xmp'], array_keys($entries));
+		$this->assertSame(['IMG_1.JPG', 'IMG_1.NEF'], array_keys($entries));
+		$this->assertSame(['pictures' => 1, 'files' => 2, 'skipped' => 1, 'bytes' => 20], json_decode($this->controller()->check([[1, 2, 6]])->render(), true));
+		$this->assertSame(self::CONTENTS[1], $this->body($this->controller()->download('[[1, 6]]')));
 	}
 
 	// spec: DOWNLOAD-001.8

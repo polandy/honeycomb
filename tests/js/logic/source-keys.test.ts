@@ -12,7 +12,7 @@ describe('unofferedKeys', () => {
 	// spec: IMMICH-002.17
 	// spec: DOWNLOAD-001.13
 	it('leaves out the keys of series, tags, delete, move, Keep RAW and download where the source does not offer them', () => {
-		expect(unofferedKeys(immichSource('andy-phone').capabilities)).toEqual(new Set(['series-jump', 'compare', 'pick-rest', 'tag', 'delete', 'review-rejects', 'move', 'keep-raw', 'download', 'download-sidecars']))
+		expect(unofferedKeys(immichSource('andy-phone').capabilities)).toEqual(new Set(['series-jump', 'compare', 'pick-rest', 'tag', 'delete', 'review-rejects', 'move', 'keep-raw', 'download']))
 	})
 })
 

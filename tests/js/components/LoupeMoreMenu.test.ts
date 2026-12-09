@@ -22,14 +22,14 @@ describe('LoupeMoreMenu', () => {
 		const wrapper = mountMenu()
 
 		expect(wrapper.find('[data-actions]').attributes('data-actions')).toBe('More')
-		expect(entries(wrapper)).toEqual(['Move this photo', 'Download this photo', 'Download with sidecars', 'Filmstrip', 'Show flag buttons'])
+		expect(entries(wrapper)).toEqual(['Move this photo', 'Download this photo', 'Filmstrip', 'Show flag buttons'])
 	})
 
 	// spec: LOUPE-001.35
 	it('adds Fullscreen and Nextcloud navigation when the header folds them in, and emits their toggles', async () => {
 		const wrapper = mountMenu({ fullscreen: false, navigationShown: true })
 
-		expect(entries(wrapper)).toEqual(['Move this photo', 'Download this photo', 'Download with sidecars', 'Filmstrip', 'Show flag buttons', 'Fullscreen', 'Nextcloud navigation'])
+		expect(entries(wrapper)).toEqual(['Move this photo', 'Download this photo', 'Filmstrip', 'Show flag buttons', 'Fullscreen', 'Nextcloud navigation'])
 		const boxes = wrapper.findAll('input[type="checkbox"]')
 		await boxes[2]!.setValue(true)
 		await boxes[3]!.setValue(false)
@@ -39,7 +39,7 @@ describe('LoupeMoreMenu', () => {
 
 	// spec: LOUPE-001.31
 	it('leaves Move out where the source cannot move', () => {
-		expect(entries(mountMenu({ movable: false }))).toEqual(['Download this photo', 'Download with sidecars', 'Filmstrip', 'Show flag buttons'])
+		expect(entries(mountMenu({ movable: false }))).toEqual(['Download this photo', 'Filmstrip', 'Show flag buttons'])
 	})
 
 	// spec: LOUPE-001.31
@@ -65,14 +65,13 @@ describe('LoupeMoreMenu', () => {
 	})
 
 	// spec: DOWNLOAD-001.13
-	it('asks to download the photo, with its sidecars from the second entry', async () => {
+	// spec: DOWNLOAD-001.16
+	it('asks to download the photo from its one entry, with no sidecar choice', async () => {
 		const wrapper = mountMenu()
-		const buttons = wrapper.findAll('button')
 
-		await buttons[1]!.trigger('click')
-		await buttons[2]!.trigger('click')
+		await wrapper.findAll('button')[1]!.trigger('click')
 
-		expect(wrapper.emitted('download')).toEqual([[false], [true]])
+		expect(wrapper.emitted('download')).toEqual([[]])
 	})
 
 	// spec: DOWNLOAD-001.13

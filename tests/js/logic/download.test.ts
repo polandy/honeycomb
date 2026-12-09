@@ -13,12 +13,11 @@ const PICTURES = picturesOf([
 
 describe('downloadIds', () => {
 	// spec: DOWNLOAD-001.16
-	it('sends each picture\'s photo files, RAW first, and its sidecars only when asked', () => {
-		expect(downloadIds(PICTURES, false)).toEqual([[2, 1], [4]])
-		expect(downloadIds(PICTURES, true)).toEqual([[2, 1, 3], [4]])
+	it('sends each picture\'s photo files, RAW first, and never its sidecars', () => {
+		expect(downloadIds(PICTURES)).toEqual([[2, 1], [4]])
 	})
 
 	it('sends nothing for no pictures', () => {
-		expect(downloadIds([], true)).toEqual([])
+		expect(downloadIds([])).toEqual([])
 	})
 })

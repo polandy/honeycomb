@@ -29,8 +29,9 @@ describe('hotkey', () => {
 	})
 
 	// spec: DOWNLOAD-001.14
-	it('downloads with the sidecars on Shift+D, and Ctrl+D still selects none', () => {
-		expect(action(press('D', { shiftKey: true }))).toEqual({ kind: 'download-sidecars' })
+	it('downloads on D only, not on Shift+D, and Ctrl+D still selects none', () => {
+		expect(action(press('d'))).toEqual({ kind: 'download' })
+		expect(action(press('D', { shiftKey: true }))).toBeNull()
 		expect(action(press('d', { ctrlKey: true }))).toEqual({ kind: 'select-none' })
 	})
 
@@ -227,8 +228,8 @@ describe('KEYMAP', () => {
 	})
 
 	// spec: DOWNLOAD-001.14
-	it('lists D for the download and Shift+D with the sidecars', () => {
-		expect(KEYMAP.filter((entry) => entry.id.startsWith('download')).map((entry) => [entry.id, entry.caps])).toEqual([['download', ['D']], ['download-sidecars', ['Shift+D']]])
+	it('lists D for the download and nothing else for it', () => {
+		expect(KEYMAP.filter((entry) => entry.id.startsWith('download')).map((entry) => [entry.id, entry.caps])).toEqual([['download', ['D']]])
 	})
 
 	// spec: TAGS-003.1
