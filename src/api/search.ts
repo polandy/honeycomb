@@ -5,9 +5,20 @@ import type { Schedule } from '../logic/long-press.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
+import { joinPath } from '../logic/move-plan.ts'
 import { LISTING_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
+
+/** A found file as the endpoint answers it: by name in its match's folder (SEARCH-004). */
+interface FoundFile {
+	readonly fileId: number
+	readonly name: string
+	readonly mime: string
+	readonly size: number
+	readonly mtime: number
+	readonly etag: string
+}
 
 /** A photo whose base name matches, with its files (SEARCH-004). */
 export interface SearchMatch {
@@ -55,7 +66,13 @@ export async function searchPage(request: SearchPageRequest, signal: AbortSignal
 		|| !(typeof data.nextCursor === 'string' || data.nextCursor === null) || !Array.isArray(data.unreadable)) {
 		throw new ApiResponseError('The search answered without matches, scanned, folder, nextCursor and unreadable; check the server\'s version.')
 	}
-	const matches = data.matches as SearchMatch[] // cast: the server's shape, checked as an array above
+	const found = data.matches as (Omit<SearchMatch, 'files'> & { files: FoundFile[] })[] // cast: the server's shape, checked as an array above
+	const matches = found.map((match) => ({ ...match, files: match.files.map((file) => listingOf(match.folder, file)) }))
 	const unreadable = data.unreadable as UnreadableFolder[] // cast: the server's shape, checked as an array above
 	return { matches, scanned: data.scanned, folder: data.folder, nextCursor: data.nextCursor, unreadable }
+}
+
+/** The found file as a listing entry in `folder`; the search reads no EXIF, flag or hash, so they are unknown. */
+function listingOf(folder: string, { fileId, name, mime, size, mtime, etag }: FoundFile): ListingEntry {
+	return { fileId, path: joinPath(folder, name), mime, size, mtime, etag, captureTime: null, orientation: null, width: null, height: null, camera: null, visualHash: null, quality: null, exposure: null, flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null }
 }

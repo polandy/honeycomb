@@ -67,6 +67,9 @@ const OVERLAY_HEIGHT = 22
 const NAME_BAR = 24
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
+const start = useTemplateRef<HTMLElement>('start')
+/** The height of the start slot above the photos, which scrolls with them. */
+const startHeight = ref(0)
 const spacer = useTemplateRef<HTMLElement>('spacer')
 const width = ref(0)
 const height = ref(0)
@@ -91,12 +94,13 @@ const layout = computed(() => gridLayout({
 	groups: groups.value.map((group) => group.count),
 	pending: groups.value.map((group) => group.pending),
 	showHeaders: props.groupByFolder || sectionList.value !== null,
-	top: overlayHeight + GAP,
+	top: overlayHeight + startHeight.value + GAP,
 	nameBar: props.fileNames ? NAME_BAR : 0,
 }))
 const series = useGridSeries({ pictures: () => props.pictures, seriesOf: () => props.seriesOf, offered: () => props.offeredSeries, open: () => props.openSeries, groupStarts: () => groups.value.map((group) => group.start), decisionOf: (picture) => props.decisionOf(picture) })
 const loads = props.loads ?? createLoadQueue(props.loadImage, IMAGE_LOADS_IN_FLIGHT, { onError: (error) => logger.error('A tile image callback failed', { error }) })
-const sticky = computed(() => stickyHeader(layout.value, scrollTop.value))
+// The start slot heads the list; a folder header sticks only once it has scrolled away.
+const sticky = computed(() => (scrollTop.value < startHeight.value ? null : stickyHeader(layout.value, scrollTop.value)))
 const order = computed(() => props.pictures.map((picture) => imageMember(picture).fileId))
 const tiles = useTileSelection({
 	selecting: () => props.selecting,
@@ -225,17 +229,40 @@ watch([layout, () => props.fileNames], ([next, names], [previous, hadNames]) => 
 }, { flush: 'post' })
 
 let stopObserving = () => undefined as void
+let stopObservingStart: (() => void) | null = null
 onMounted(() => {
 	const element = scroller.value!
 	stopObserving = props.observeSize(element, (newWidth, newHeight) => {
 		width.value = newWidth
 		height.value = newHeight
 	})
+	if (start.value !== null) {
+		stopObservingStart = props.observeSize(start.value, (_width, newHeight) => {
+			startHeight.value = newHeight
+		})
+	}
 })
-onBeforeUnmount(() => stopObserving())
+onBeforeUnmount(() => {
+	stopObserving()
+	stopObservingStart?.()
+})
+
+/** The tile revealed before the grid had its width, revealed once it has it. */
+let revealToTake: number | null = null
+watch(width, (newWidth) => {
+	if (newWidth !== 0 && revealToTake !== null) {
+		const index = revealToTake
+		revealToTake = null
+		fireAndLog(reveal(index), 'reveal the photo')
+	}
+})
 
 /** Scrolls the tile at `index` into view and focuses it, as after closing the loupe. */
 async function reveal(index: number) {
+	if (width.value === 0) {
+		revealToTake = index
+		return
+	}
 	scroller.value!.scrollTop = scrollTop.value = revealScrollTop(layout.value, index, scrollTop.value, height.value)
 	focused.value = index
 	await nextTick()
@@ -322,7 +349,10 @@ defineExpose({
 			@pointerup="tiles.onPointerEnd"
 			@pointercancel="tiles.onPointerEnd"
 			@contextmenu.prevent>
-			<div ref="spacer" class="photo-grid__spacer" :style="{ height: `${layout.totalHeight}px` }">
+			<div ref="spacer" class="photo-grid__spacer" :style="{ height: `${Math.max(layout.totalHeight, startHeight)}px` }">
+				<div v-if="$slots.start" ref="start" class="photo-grid__start">
+					<slot name="start" />
+				</div>
 				<template v-for="row in rendered" :key="row.kind === 'header' ? `header-${row.group}` : row.kind === 'pending' ? `pending-${row.top}` : `row-${row.first}`">
 					<div
 						v-if="row.kind === 'header'"

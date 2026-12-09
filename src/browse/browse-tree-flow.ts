@@ -6,7 +6,7 @@ import type { PageView } from '../logic/browse-preset.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
-import type { FolderMode, Picture } from '../logic/pairing.ts'
+import type { FolderMode, PairingSettings, Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 
 import { computed, nextTick, ref, watch } from 'vue'
@@ -61,6 +61,8 @@ export interface BrowseTreeOptions {
 	folderMode(): FolderMode
 	/** Opens a subtree over the picture limit by section (BROWSE-005); false when the switch asked instead. */
 	openSections(node: FolderNode): Promise<boolean>
+	/** How the found files pair into pictures, the open cull's. */
+	pairing?(): PairingSettings
 }
 
 /** The photo to show once the folder opens: focused in the grid or in the loupe. */
@@ -135,6 +137,16 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		}), 'Could not focus the photo')
 	}
 
+	/** Opens a found folder in Browse, with the photo focused if given, also when it is the open one (SEARCH-003.8, .9). */
+	function openFound(path: string, fileId?: PictureId) {
+		const current = options.folderSet()
+		if (fileId !== undefined && current !== null && folderSetKey(current) === folderSetKey({ paths: [path], subfolders: includeSubfolders.value })) {
+			focusFile(fileId)
+		} else {
+			openAndLog(path, includeSubfolders.value, 'browse', fileId === undefined ? null : { fileId, loupe: false })
+		}
+	}
+
 	/** Resolves once the tree is ready. */
 	function whenReady(): Promise<void> {
 		return new Promise((resolve) => {
@@ -192,7 +204,8 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	const search = useSearch({
 		tree: () => tree.value,
 		selected: () => selected.value,
-		openFolder: (path) => openAndLog(path, includeSubfolders.value, 'browse'),
+		openFolder: (path, fileId) => openFound(path, fileId),
+		pairing: options.pairing,
 		roots: options.roots,
 		scanning: options.scanning,
 		announce: options.announce,
