@@ -67,6 +67,8 @@ export function useSearch(options: SearchOptions) {
 	const away = ref(false)
 	/** Where the results grid was left, to take back when they show again. */
 	const place = shallowRef<GridPlace | null>(null)
+	/** Whether the phone field was open when a found folder took the results' place. */
+	let fieldWasOpen = false
 	const pair = resultPairing()
 	let cancelStart: (() => void) | null = null
 
@@ -166,6 +168,9 @@ export function useSearch(options: SearchOptions) {
 	/** Puts the results aside and opens a folder in Browse. */
 	function leave(path: string, fileId?: PictureId) {
 		away.value = true
+		fieldWasOpen = fieldOpen.value
+		// The phone field takes the first row alone; folded away, the row shows the folder and the chip.
+		fieldOpen.value = false
 		if (fileId === undefined) {
 			options.openFolder(path)
 		} else {
@@ -273,7 +278,10 @@ export function useSearch(options: SearchOptions) {
 		/** *Show in folder*: opens the result's folder with it focused (SEARCH-003.8). */
 		showInFolder: (picture: Picture<ListingEntry>) => leave(picture.folder, positionFileId(picture)),
 		/** The *← Results* chip: shows the results where they were left. */
-		back: () => void (away.value = false),
+		back() {
+			away.value = false
+			fieldOpen.value = fieldWasOpen
+		},
 	}
 }
 
