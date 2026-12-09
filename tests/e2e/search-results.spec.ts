@@ -87,7 +87,7 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			await expect(page.locator('.search-strip')).toHaveAttribute('data-state', 'running')
 			await expect(page.locator('.search-tail')).toHaveText('Still searching. You can scroll, open and decide meanwhile.')
 
-			await page.getByRole('button', { name: 'Open Jura in Library' }).click()
+			await page.getByRole('button', { name: 'Open Jura in /Library' }).click()
 
 			const chip = page.getByRole('button', { name: '← Results “jura” …' })
 			await expect(chip).toBeVisible()
