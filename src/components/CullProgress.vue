@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ProgressBar from './ProgressBar.vue'
-import { cullProgressText, shownDecidedText } from '../cull/decision-text.ts'
+import { cullProgressShortText, cullProgressText, shownDecidedText } from '../cull/decision-text.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
@@ -19,11 +19,13 @@ const props = defineProps<{
 }>()
 
 const progressText = computed(() => cullProgressText(props.decided, props.total, props.shown))
+const shortText = computed(() => cullProgressShortText(props.decided, props.total, props.shown))
 </script>
 
 <template>
 	<div class="cull-progress" v-bind="props.cut ? tip(shownDecidedText(props.decided, props.total)) : {}">
 		<span class="cull-progress__count" aria-live="polite">{{ progressText }}</span>
+		<span class="cull-progress__count-short" aria-live="polite">{{ shortText }}</span>
 		<ProgressBar
 			class="cull-progress__bar"
 			:label="t('honeycomb', 'Decided')"
@@ -40,10 +42,15 @@ const progressText = computed(() => cullProgressText(props.decided, props.total,
 	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
 }
 
-.cull-progress__count {
+.cull-progress__count,
+.cull-progress__count-short {
 	white-space: nowrap;
 	font-weight: bold;
 	font-variant-numeric: tabular-nums;
+}
+
+.cull-progress__count-short {
+	display: none;
 }
 
 .cull-progress__bar {
