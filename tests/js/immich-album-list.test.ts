@@ -159,4 +159,68 @@ describe('useImmichAlbums', () => {
 		albums.retry()
 		expect(pages).toHaveLength(1)
 	})
+
+	// spec: IMMICH-005.37
+	it('counts only the albums asked for when it does not count eagerly, each once', async () => {
+		const { api, pages, summaries } = fakeApi()
+		const albums = useImmichAlbums(api, { eager: false })
+		albums.show('andy-phone')
+		pages[0]!.answer.resolve({ albums: [album(1), album(2), album(3)], nextCursor: null })
+		await flushPromises()
+
+		expect(summaries).toEqual([])
+		albums.request(album(2).albumId)
+		albums.request(album(2).albumId)
+		albums.request(album(3).albumId)
+		await flushPromises()
+
+		expect(summaries.map((each) => each.albumId)).toEqual([album(2).albumId])
+		summaries[0]!.answer.resolve(SUMMARY)
+		await flushPromises()
+		albums.request(album(2).albumId)
+
+		expect(summaries.map((each) => each.albumId)).toEqual([album(2).albumId, album(3).albumId])
+		expect(albums.summaries.value).toEqual({ [album(2).albumId]: SUMMARY })
+	})
+
+	// spec: IMMICH-005.39
+	it('counts a failed album again on request and keeps its old numbers while it recounts', async () => {
+		const { api, pages, summaries } = fakeApi()
+		const albums = useImmichAlbums(api, { eager: false })
+		albums.show('andy-phone')
+		pages[0]!.answer.resolve({ albums: [album(1)], nextCursor: null })
+		await flushPromises()
+		albums.request(album(1).albumId)
+		summaries[0]!.answer.reject(failure(502, 'unreachable'))
+		await flushPromises()
+		expect(albums.summaries.value).toEqual({ [album(1).albumId]: 'failed' })
+
+		albums.recount(album(1).albumId)
+		expect(summaries).toHaveLength(2)
+		summaries[1]!.answer.resolve(SUMMARY)
+		await flushPromises()
+		albums.recount(album(1).albumId)
+
+		expect(albums.summaries.value).toEqual({ [album(1).albumId]: SUMMARY })
+		expect(summaries).toHaveLength(3)
+	})
+
+	// spec: IMMICH-005.12, IMMICH-005.14
+	it('changes the shown summary of an album without asking Immich', async () => {
+		const { api, pages, summaries } = fakeApi()
+		const albums = useImmichAlbums(api, { eager: false })
+		albums.show('andy-phone')
+		pages[0]!.answer.resolve({ albums: [album(1)], nextCursor: null })
+		await flushPromises()
+		albums.request(album(1).albumId)
+		summaries[0]!.answer.resolve(SUMMARY)
+		await flushPromises()
+
+		albums.patch(album(1).albumId, { done: { at: 1_795_000_000, assets: 3 } })
+		albums.patch(album(2).albumId, { done: null })
+
+		expect(albums.summaries.value).toEqual({ [album(1).albumId]: { ...SUMMARY, done: { at: 1_795_000_000, assets: 3 } } })
+		expect(summaries).toHaveLength(1)
+	})
+
 })
