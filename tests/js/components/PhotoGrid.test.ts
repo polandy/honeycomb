@@ -205,6 +205,17 @@ describe('PhotoGrid', () => {
 			wrapper.unmount()
 		})
 
+		it('focuses the first tile once the tiles mount when a reveal finds none', async () => {
+			const { wrapper, resize } = mountGrid({ pictures: picturesIn({ '/P': 3 }) }, true)
+			const { reveal } = wrapper.vm
+
+			await expect(reveal(0)).resolves.toBeUndefined()
+			await resize(432, 220)
+
+			expect((document.activeElement as HTMLElement).getAttribute('aria-label')).toMatch(/^IMG_0,/)
+			wrapper.unmount()
+		})
+
 		// spec: SEARCH-003.8
 		it('focuses a tile revealed before the grid has its size once it has it', async () => {
 			const { wrapper, resize } = mountGrid({ selection: NO_SELECTION, selecting: false }, true)

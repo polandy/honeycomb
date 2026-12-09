@@ -267,8 +267,19 @@ async function reveal(index: number) {
 	scroller.value!.scrollTop = scrollTop.value = revealScrollTop(layout.value, index, scrollTop.value, height.value)
 	focused.value = index
 	await nextTick()
-	scroller.value!.querySelector<HTMLElement>('[tabindex="0"]')!.focus()
+	focusTile()
 }
+
+let focusWaiting = false
+
+/** Focuses the tile that takes the tab stop; waits for the tiles when none is mounted yet. */
+function focusTile() {
+	const tile = scroller.value?.querySelector<HTMLElement>('[tabindex="0"]')
+	focusWaiting = tile === null || tile === undefined
+	tile?.focus()
+}
+
+watch([layout, () => props.pictures], () => focusWaiting && focusTile(), { flush: 'post' })
 
 /** Runs a change of the grid's pictures that keeps the focused photo and its place on screen (BROWSE-002.2). */
 async function keepPlace(change: () => void) {
