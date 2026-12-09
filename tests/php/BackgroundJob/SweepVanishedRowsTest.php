@@ -33,6 +33,7 @@ use OCA\Honeycomb\Service\Lifecycle\JobRuns;
 use OCA\Honeycomb\Service\Lifecycle\VanishedFileSweep;
 use OCA\Honeycomb\Service\Move\StrandedMoves;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
+use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichConnectionRows;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichPositionStore;
@@ -101,7 +102,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$positions = new FakeImmichPositionStore();
 		// An Immich that answers nothing: no fingerprint and no asset is known gone.
 		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
-		return new ImmichConnectionSweep(new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger()), $store, $positions, new ImmichConnectionFingerprints($this->appConfigStub(), $client), new ImmichVanishedAssets($client, new ImmichSearchFilter(), $store, $this->createStub(ITimeFactory::class), new FakeLogger()), $this->retired, new FakeImmichConnectionRows($store, $positions), $this->createStub(ITimeFactory::class));
+		return new ImmichConnectionSweep(new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger()), $store, $positions, new ImmichConnectionFingerprints($this->appConfigStub(), $client), new ImmichVanishedAssets($client, new ImmichSearchFilter(), $store, $this->createStub(ITimeFactory::class), new FakeLogger()), $this->retired, new FakeAlbumDoneStore(), new FakeImmichConnectionRows($store, $positions), $this->createStub(ITimeFactory::class));
 	}
 
 	private function runs(): JobRuns {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { AlbumRow, AlbumsFailure } from '../logic/immich-albums.ts'
 
-import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { formatCaptureDate, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { stateText } from './immich-text.ts'
 
 /** The sub-line of an album in the source list: its photos, the undecided ones and its newest day (IMMICH-005.8, .10, .11). */
@@ -30,4 +30,14 @@ export function albumsFailedText(failure: AlbumsFailure): string {
 	return failure === null
 		? t('honeycomb', 'Albums can’t be listed.')
 		: t('honeycomb', 'Albums can’t be listed: {state}.', { state: stateText(failure) }, undefined, PLAIN_TEXT)
+}
+
+/** The badge of a done album: the day the user marked it (IMMICH-005.14). */
+export function albumDoneText(at: number): string {
+	return t('honeycomb', 'Done {day}', { day: formatCaptureDate(at) })
+}
+
+/** The line of the albums done count, kept apart from the folder share (IMMICH-005.19). */
+export function albumsDoneText(done: number, albums: number): string {
+	return t('honeycomb', 'Immich albums done: {done} of {albums}', { done: formatNumber(done), albums: formatNumber(albums) })
 }

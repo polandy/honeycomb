@@ -8,7 +8,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { computed, ref, shallowRef } from 'vue'
 import FoldersHome from '../../../src/components/FoldersHome.vue'
 import FoldersScreen from '../../../src/components/FoldersScreen.vue'
+import ImmichFolderRoots from '../../../src/components/ImmichFolderRoots.vue'
 import LibrarySetup from '../../../src/components/LibrarySetup.vue'
+import { useImmichFolders } from '../../../src/immich/immich-folders.ts'
 import { row } from '../logic/folder-fixtures.ts'
 
 const LAST = { folderSet: { paths: ['/Photos/Trip'], subfolders: false }, fileId: 5, decided: 1, total: 3 }
@@ -141,5 +143,35 @@ describe('FoldersHome', () => {
 		screen.vm.$emit('update:hideDone', false)
 
 		expect(home.setHideDone).toHaveBeenCalledWith(false)
+	})
+
+	// spec: IMMICH-005.6, IMMICH-005.19
+	it('shows no Immich rows and no albums done tally without connections', () => {
+		const wrapper = mountHome(fakeHome(['/Photos']))
+
+		expect(wrapper.findComponent(ImmichFolderRoots).exists()).toBe(false)
+		expect(wrapper.findComponent(FoldersScreen).props('albumsDone')).toBeNull()
+	})
+
+	// spec: IMMICH-005.6, IMMICH-005.19
+	it('puts the Immich rows into the screen, hands it the tally and passes on the album to cull', async () => {
+		const folders = useImmichFolders({
+			albums: async () => ({ albums: [], nextCursor: null }),
+			summary: async () => { throw new Error('not asked') },
+			done: async () => ({ at: 1, assets: 1 }),
+			reopen: async () => undefined,
+			tally: async () => ({ done: 1, albums: 3 }),
+		}, { toast: () => () => undefined, toastError: vi.fn() })
+		await folders.loadTally(['family'])
+		const immich = { folders, connections: [{ id: 'family', label: 'Family phones', total: 5 }] }
+		const wrapper = mount(FoldersHome, {
+			props: { home: fakeHome(['/Photos']), listFolders: async () => [], immich },
+			global: { stubs: { LibrarySetup: true, FoldersScreen: { template: '<div><slot /></div>', props: ['albumsDone'] }, ImmichFolderRoots: true } },
+		})
+
+		expect(wrapper.findComponent(FoldersScreen).props('albumsDone')).toEqual({ done: 1, albums: 3 })
+		wrapper.findComponent(ImmichFolderRoots).vm.$emit('cull', 'family', 'a1')
+
+		expect(wrapper.emitted('cullAlbum')).toEqual([['family', 'a1']])
 	})
 })

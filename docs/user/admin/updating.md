@@ -25,6 +25,9 @@ so *Photos added* on the statistics page fills in as the next folder scan writes
 The update to 0.1.5 drops the folder summaries without previews, so a folder of RAW files alone shows
 its RAW's picture as its cover once the next folder scan writes them again.
 
+The update after 0.2.0 adds the table `honeycomb_album_done`, which keeps for each user the Immich
+albums they marked done. Nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

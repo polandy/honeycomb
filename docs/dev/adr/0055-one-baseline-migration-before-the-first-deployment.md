@@ -165,6 +165,13 @@ frozen.
 connection gone from the connections file (ADR 0085). The fixture `honeycomb.json` gains the
 table and `honeycomb-0.2.0.json` stays frozen.
 
+## Amendment 2026-12-09: the Done status of Immich albums
+
+`Version000205Date20261209120000` creates `honeycomb_album_done` (`user_id`, `connection_id`,
+`album_id`, `done_at`, `assets`, unique per user, connection and album): the user's own Done status
+of an Immich album, never written to Immich (IMMICH-005.12). The fixture `honeycomb.json` gains the
+table and the frozen fixtures stay.
+
 ## Amendment 2026-12-07: a fixture for every release
 
 `tests/fixtures/schema/honeycomb-<version>.json` is frozen for every release since 0.2.0, made by

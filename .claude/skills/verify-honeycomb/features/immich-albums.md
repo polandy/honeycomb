@@ -22,6 +22,8 @@ the navigation and culls one album (spec IMMICH-005).
 - The album list: *Library* first, each album with its count, undecided count and newest day, a
   shared one marked *Shared*, an empty one *Empty*
 - An album opens as a cull over its whole time; an empty album has its own line
+- The same albums as rows in *Folders* under *Family phones*: *Mark done* with *Undo*, *Reopen*, the
+  *Done* badge and the *Immich albums done* line of the progress card
 - Writing decisions to Immich, the filter pills, keys and resume: not part of the journey, covered by
   `tests/e2e/immich-*.spec.ts`
 
@@ -44,10 +46,18 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
    (`02-album-open.png`).
 4. Click *Family summer*; observable: "This album has no photos yet.". Click *Library*; observable:
    "3,660 of 3,660 photos" (`03-back-to-library.png`).
+5. Press *Nextcloud*, open *Folders* of a library root; observable: below the folders the heading
+   *Family phones* with the rows *Library* "3,660 photos", *Favourites 2026* "12 photos · 12
+   undecided" with *Mark done*, *Family summer* "Shared" "Empty"; the card shows "Immich albums done:
+   0 of 2" (`04-folders-album-rows.png`).
+6. Click *Mark done: Favourites 2026*; observable: toast "Marked Favourites 2026 done" with *Undo*,
+   the row shows the *Done* badge and *Reopen*, the line reads "Immich albums done: 1 of 2"
+   (`05-album-done.png`). Reload; the row is still done. Click *Reopen Favourites 2026*; observable:
+   *Mark done* is back and the line reads 0 of 2.
 
 ## Gotchas
 
 - Only `alice` has connections; any other user sees no *Immich* button.
 - Without the fixed clock the default time filter may not hold the stub's uploads.
-- The stub keeps its state for the container's life; the journey only reads, so a second run on the
-  same instance sees the same albums.
+- The stub keeps its state for the container's life; steps 1 to 4 only read, so a second run sees the
+  same albums. Steps 5 and 6 write the user's Done state: end with *Reopen* so a rerun starts clean.

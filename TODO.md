@@ -9,7 +9,6 @@ Add items with `/todo`.
 
 ## Milestones
 
-- [ ] Immich growth 3 (M10, ADR 0077 item 2): album rows in *Folders* and `honeycomb_album_done` with its migration, schema fixture, `AppDataMapper::TABLES` and `docs/user/admin/removing.md`; spec IMMICH-005.6-20; mockup `docs/dev/mockup/immich/index.html` (a small *Folders* row mockup goes to the owner first, plan M10); after growth 2
 - [ ] Immich growth 4 (M10, ADR 0077 item 4): the classification job, the classifier table and the kinds *Screenshots* and *Messenger images* in the *Kind* facet, replacing the old *Immich kinds* line; spec IMMICH-006.1-14; mockup `docs/dev/mockup/immich/index.html`; after growth 3
 - [ ] Browse B1 rest (ADR 0092): a Browse proof of Caps Lock and Shift+P (BROWSE-002.9, .10), viewing writes nothing and the entry decides the view (BROWSE-002.13, .14), with the gaps DECISIONS-002.21, DECISIONS-002.22, FOLDERS-008.25 and KEYS-001.18; the switch and the presets are done (#270); mockup `docs/dev/mockup/browse/index.html`
 - [ ] Browse B2, rest (ADR 0092): protected originals in *Browse*; the gap APP-001.39; the sidebar tree and the navigation came with #271, the folder tree below 1,000 px with #273

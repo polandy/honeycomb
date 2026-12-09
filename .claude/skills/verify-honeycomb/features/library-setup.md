@@ -22,7 +22,8 @@ library root and see the Folders screen for it (specs FOLDERS-004, FOLDERS-007).
 
 - First-use screen "Where is your library?" listing the top-level folders with photo counts
 - Choosing and adding a library root
-- Folders screen of the root with its progress summary
+- Folders screen of the root with its progress summary; for a user with an Immich connection it also
+  shows that connection's album rows and an *Immich albums done* line (journey `immich-albums`)
 - The app passes whether a root is still scanning to the search (SEARCH-002.2); search itself is
   not part of this journey (see `cull-grid`)
 

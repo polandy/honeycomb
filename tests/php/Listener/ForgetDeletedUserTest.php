@@ -21,6 +21,7 @@ use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Listener\ForgetDeletedUser;
 use OCA\Honeycomb\Service\Lifecycle\UserRowStores;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
+use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichRetiredStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
@@ -49,6 +50,7 @@ final class ForgetDeletedUserTest extends TestCase {
 	private FakeImmichDecisionStore $immich;
 	private FakeFolderDoneStore $done;
 	private FakeImmichRetiredStore $retired;
+	private FakeAlbumDoneStore $albumDone;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -67,6 +69,7 @@ final class ForgetDeletedUserTest extends TestCase {
 		$this->immich = new FakeImmichDecisionStore();
 		$this->done = new FakeFolderDoneStore();
 		$this->retired = new FakeImmichRetiredStore();
+		$this->albumDone = new FakeAlbumDoneStore();
 		$this->done->put(new FolderDone(11, 'alice', 100, 5));
 		$this->done->put(new FolderDone(12, 'bob', 100, 5));
 		foreach (['alice', 'bob'] as $userId) {
@@ -81,7 +84,7 @@ final class ForgetDeletedUserTest extends TestCase {
 	}
 
 	private function registry(): UserRowStores {
-		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality, $this->retired);
+		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone);
 	}
 
 	private function deleted(string $userId): UserDeletedEvent {
