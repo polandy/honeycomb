@@ -195,6 +195,11 @@ during a task becomes an issue as above.
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
   The limit and the shard count stay: they change only from this measured runtime, never to
   cover a red test.
+- No container leaves a root-owned file in a worktree, which no one but root could delete. A
+  `docker run` that mounts the checkout passes `--user "$(id -u):$(id -g)"`, or carries a
+  `# docker-user-exempt: <why>` line when it needs root inside (Nextcloud) and mounts read-only
+  (`scripts/docker-user.sh`). `scripts/no-root-files.sh` runs after the phpunit db and e2e runs
+  and fails on any `find . -user root` hit.
 - No honeycomb container joins or leaves Docker's bridge network, in any worktree: that adds or
   removes a host interface address, and Chromium then aborts its queued requests with
   `net::ERR_NETWORK_CHANGED`, so a page loads without its scripts. The e2e Nextcloud containers

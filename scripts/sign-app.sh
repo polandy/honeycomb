@@ -11,15 +11,11 @@ set -euo pipefail
 # shellcheck source=nextcloud-images.sh
 . "$(dirname "$0")/nextcloud-images.sh"
 
-# occ needs an installed instance; SQLite in /tmp is enough to sign.
-docker run --rm -v "$(realpath "$1"):/app" -v "$(realpath "$2"):/keys/app.key:ro" \
+# occ needs an installed instance; SQLite in /tmp is enough to sign. It runs as the caller, so the app dir never gets a root-owned file.
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$(realpath "$1"):/app" -v "$(realpath "$2"):/keys/app.key:ro" \
   -v "$(realpath "$3"):/keys/app.crt:ro" --entrypoint sh "$NEWEST_NEXTCLOUD_IMAGE" -c '
   set -e
-  cp -a /usr/src/nextcloud /tmp/nc && chown -R www-data /tmp/nc /app
-  install -o www-data -m 400 /keys/app.key /keys/app.crt /tmp/
-  status=0
-  su -s /bin/sh www-data -c "cd /tmp/nc &&
-    php occ maintenance:install --database sqlite --admin-user signer --admin-pass signer -n >/dev/null &&
-    php occ integrity:sign-app --path=/app --privateKey=/tmp/app.key --certificate=/tmp/app.crt" || status=$?
-  chown -R '"$(id -u):$(id -g)"' /app
-  exit $status'
+  cp -a /usr/src/nextcloud /tmp/nc
+  cd /tmp/nc
+  php occ maintenance:install --database sqlite --admin-user signer --admin-pass signer -n >/dev/null
+  php occ integrity:sign-app --path=/app --privateKey=/keys/app.key --certificate=/keys/app.crt'

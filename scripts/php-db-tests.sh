@@ -26,6 +26,7 @@ run_phpunit() {
   local image=$1 status=0
   shift
   database_start "$run_id" || return 1
+  # docker-user-exempt: Nextcloud needs root inside and the checkout mount is :ro
   docker run --rm --label "$(e2e_owner_label)" "${DATABASE_DOCKER_ARGS[@]}" -e NEXTCLOUD_ADMIN_USER=admin -e NEXTCLOUD_ADMIN_PASSWORD=admin \
     -e NEXTCLOUD_UPDATE=1 -e PHPUNIT_ARGS="$*" -v "$PWD:/var/www/html/custom_apps/honeycomb:ro" "$image" \
     sh -c '/entrypoint.sh true && su -s /bin/sh www-data -c "php occ app:enable honeycomb && cd custom_apps/honeycomb && php vendor/bin/phpunit -c phpunit-db.xml $PHPUNIT_ARGS"' || status=$?
