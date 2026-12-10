@@ -47,11 +47,10 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
 4. Click *Family summer*; observable: "This album has no photos yet.". Click *Library*; observable:
    "3,660 of 3,660 photos" (`03-back-to-library.png`).
 5. Press *Nextcloud*, open *Folders* of a library root; observable: below the folders the one
-   heading
-   *Family phones* (no extra "Immich" word), at the folder rows' indent, with the rows *Library*
+   heading *Family phones* (no extra "Immich" word), at the folder rows' indent, with the rows *Library*
    "3,660 photos" with its undecided count and split bar, *Favourites 2026* with its cover
-   thumbnail, "12 photos · 12 undecided" with *Mark done*, *Family summer* "Shared" "Empty"; the card shows "Immich albums done:
-   0 of 2" (`04-folders-album-rows.png`).
+   thumbnail, "12 photos · 12 undecided" with *Mark done*, *Family summer* "Shared" "Empty"; the card
+   shows "Immich albums done: 0 of 2" (`04-folders-album-rows.png`).
 6. Click *Mark done: Favourites 2026*; observable: toast "Marked Favourites 2026 done" with *Undo*,
    the row shows the *Done* badge and *Reopen*, the line reads "Immich albums done: 1 of 2"
    (`05-album-done.png`). Reload; the row is still done. Click *Reopen Favourites 2026*; observable:
