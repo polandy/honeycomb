@@ -51,7 +51,9 @@ await run(async (page) => {
 	const line = page.locator('.folders-progress__albums')
 	await expect(roots.getByRole('article').nth(0)).toContainText('Library')
 	await expect(roots.getByRole('article', { name: 'Family summer' })).toContainText('Shared')
-	await expect(album).toContainText('12 photos · 12 undecided')
+	// The row draws its '·' separators in CSS, so the rendered text holds the counts without them.
+	await expect(album).toContainText('12 photos')
+	await expect(album).toContainText('12 undecided')
 	await expect(line).toContainText('Immich albums done: 0 of 2')
 	await shot(page, '04-folders-album-rows.png')
 	step('Folders: Family phones rows Library, Favourites 2026 (12 photos · 12 undecided), Family summer (Shared); Immich albums done: 0 of 2')
