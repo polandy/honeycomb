@@ -200,6 +200,3 @@ export function useComparePair<P>(context: ComparePairContext<P>) {
 
 	return { open, origin, candidates, winnerOn, message, next, openSelection, openSeries, openLoupe, close, decide, nextCandidate, swap, toggleWinner, undo, canUndo: () => history.length > 0 }
 }
-
-/** The two-photo compare flow. */
-export type ComparePairFlow<P> = ReturnType<typeof useComparePair<P>>

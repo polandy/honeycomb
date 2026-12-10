@@ -108,6 +108,3 @@ export function useCompareStage(images: () => readonly [Size, Size], devicePixel
 		swap: () => { pair.value = swapPair(pair.value) },
 	}
 }
-
-/** The compare stage. */
-export type CompareStage = ReturnType<typeof useCompareStage>

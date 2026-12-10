@@ -43,7 +43,7 @@ function canvasOf(dom: CanvasDom, width: number, height: number): { canvas: HTML
 }
 
 /** The pixels of the image at a URL, drawn to a canvas of its natural size. */
-export async function imagePixels(url: string, dom: CanvasDom = BROWSER_DOM): Promise<Pixels> {
+async function imagePixels(url: string, dom: CanvasDom = BROWSER_DOM): Promise<Pixels> {
 	const image = await dom.loadImage(url)
 	const drawn = canvasOf(dom, image.naturalWidth, image.naturalHeight)
 	if (drawn === null) {
@@ -54,7 +54,7 @@ export async function imagePixels(url: string, dom: CanvasDom = BROWSER_DOM): Pr
 }
 
 /** The histogram and clipping masks of pixels. */
-export function analysePixels(pixels: Pixels): PreviewAnalysis {
+function analysePixels(pixels: Pixels): PreviewAnalysis {
 	return { histogram: histogram(pixels.data), clipping: { ...clippingMasks(pixels.data), width: pixels.width, height: pixels.height } }
 }
 

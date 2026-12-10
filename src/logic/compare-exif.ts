@@ -15,9 +15,8 @@ export interface ExifFacts {
 	readonly camera: string | null
 }
 
-/** The rows of the EXIF table, in their order. */
 /** The EXIF rows, in the order the table shows them. */
-export const EXIF_ROW_IDS = ['time', 'exposure', 'aperture', 'iso', 'focal', 'camera'] as const
+const EXIF_ROW_IDS = ['time', 'exposure', 'aperture', 'iso', 'focal', 'camera'] as const
 export type ExifRowId = typeof EXIF_ROW_IDS[number]
 
 /** One row: the texts of A and B and whether they differ. */
