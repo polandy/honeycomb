@@ -3,18 +3,17 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { GridDoneOffer } from '../logic/grid-done.ts'
+import type { EndDoneOffer } from '../logic/grid-done.ts'
 
 import { ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import BusyButton from './BusyButton.vue'
-import { doneText } from '../folders/folders-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
-	/** The grid's offer for the open folder (FOLDERS-008). */
-	offer: GridDoneOffer
+	/** The open folder's done state (FOLDERS-008). */
+	offer: EndDoneOffer
 	/** Whether the folder's *Mark done* write runs. */
 	busy: boolean
 	/** Whether a next folder follows, so *Mark done and open next* has somewhere to go. */
@@ -45,7 +44,7 @@ function press(action: 'markDone' | 'markDoneNext') {
 
 <template>
 	<template v-if="props.offer.state === 'done'">
-		<span class="folder-end-done__line">{{ doneText(props.offer.row) }}</span>
+		<span class="folder-end-done__line">{{ props.offer.doneLine }}</span>
 		<NcButton variant="tertiary" @click="emit('reopen')">
 			{{ t('honeycomb', 'Reopen') }}
 		</NcButton>

@@ -26,7 +26,7 @@ const results = computed<LoupeResults | null>(() => (overResults.value && search
 /** The open folder's end with its decided count and *Mark done* offer, for the end card (LOUPE-001.37, BROWSE-003.9). */
 const folderEnd = computed<LoupeFolderEnd | null>(() => {
 	const end = folderTree?.end.value ?? null
-	return end && { ...end, ...cull.progress.value, offer: home.done.offer.value, busy: home.done.busy.value }
+	return end && { ...end, ...cull.progress.value, offer: home.done.endOffer.value, busy: home.done.busy.value }
 })
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 

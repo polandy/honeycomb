@@ -46,7 +46,7 @@ function buttonText(value: number) {
 			:disabled="props.disabled"
 			:aria-pressed="props.rating === value"
 			:aria-label="rateLabel(value)"
-			v-bind="tip(rateLabel(value), String(value))"
+			v-bind="tip(rateLabel(value), String(value), true)"
 			@click="emit('rate', value)">
 			{{ buttonText(value) }}
 		</button>

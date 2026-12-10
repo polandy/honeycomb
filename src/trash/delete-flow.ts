@@ -142,6 +142,18 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		dialog.value = { kind: 'raws', pictures: context.view() }
 	}
 
+	/** How many of the chosen pictures *Remove RAWs* would take. */
+	function rawRemovableOf(chosen: Pictures) {
+		return rawRemoval(chosen, context.decisionOf).removed.length
+	}
+
+	/** Opens the *Remove RAWs* summary of exactly the chosen pictures, if any (DELETE-003.16). */
+	function removeRawsOf(chosen: Pictures) {
+		if (chosen.length > 0) {
+			dialog.value = { kind: 'raws', pictures: chosen }
+		}
+	}
+
 	/** Toggles Keep RAW on a picture of the *Remove RAWs* summary, as an ordinary decision with its undo. */
 	function toggleKeepRaw(picture: Picture<ListingEntry>) {
 		context.decide({ kind: 'keepRaw' }, [picture])
@@ -328,6 +340,8 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		},
 		close,
 		removeRaws,
+		removeRawsOf,
+		rawRemovableOf,
 		toggleKeepRaw,
 		rescue,
 		confirm,

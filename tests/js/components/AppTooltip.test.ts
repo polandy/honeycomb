@@ -19,6 +19,7 @@ function mountPage() {
 			h(AppTooltip, { schedule: scheduler.schedule, now: () => 0 }),
 			h('div', { class: 'list' }, shown.value ? [h('button', { class: 'pick', ...tip('Pick', 'P'), onClick: () => clicks.push('pick') }, '✓')] : []),
 			h('button', { class: 'more', ...tip('More') }, '…'),
+			h('button', { class: 'reject', ...tip('Reject', 'X', true), onClick: () => clicks.push('reject') }, '✗'),
 			h('div', { class: 'tile', 'data-tip-hover-only': '', onClick: () => clicks.push('tile') }, [h('span', { class: 'badge', ...tip('Series of 3') }, '⧉')]),
 			h('span', { class: 'plain' }, 'text'),
 		]),
@@ -160,6 +161,20 @@ describe('AppTooltip', () => {
 		await hover(page, '.badge')
 
 		expect(bubble().querySelector('.app-tooltip__label')!.textContent).toBe('Series of 3')
+	})
+
+	// spec: APP-002.10
+	it('lets a slow press on a decision control act and shows its tooltip on mouse hover only', async () => {
+		const page = mountPage()
+
+		await pointer(page.control('.reject'), 'pointerdown', { pointerType: 'touch' })
+		expect(page.timers).toEqual([])
+		await pointer(page.control('.reject'), 'pointerup', { pointerType: 'touch' })
+		page.control('.reject').click()
+		await hover(page, '.reject')
+
+		expect(page.clicks).toEqual(['reject'])
+		expect(bubble().querySelector('kbd')!.textContent).toBe('X')
 	})
 
 	// spec: APP-002.4
