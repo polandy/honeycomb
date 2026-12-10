@@ -25,6 +25,8 @@ export interface ImmichResumeContext {
 	/** Shows the offer's toast and answers how to close it. */
 	readonly toast: (message: string, action: ToastAction) => () => void
 	readonly connections: () => readonly ImmichConnection[]
+	/** The connection's live library total, if known; the Library row's number. */
+	readonly totalOf: (connectionId: string) => number | null
 	readonly now: () => number
 }
 
@@ -32,7 +34,7 @@ export interface ImmichResumeContext {
 export function useImmichResume(context: ImmichResumeContext) {
 	const { api, cull } = context
 	const positions = shallowRef<readonly ImmichPosition[]>([])
-	const recent = computed(() => recentConnections(positions.value, context.connections()))
+	const recent = computed(() => recentConnections(positions.value, context.connections(), context.totalOf))
 	// The loupe's index once a resume's first page arrived, until the screen takes it.
 	const loupeAt = ref<number | null>(null)
 	let shown: { assetId: string, takenAt: number } | null = null
