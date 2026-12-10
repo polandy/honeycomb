@@ -251,6 +251,22 @@ describe('useDeleteFlow: Remove RAWs', () => {
 		expect(toasts).toEqual(['Removed the RAWs of 1 photo · 2 files · 3 kB freed to the Nextcloud trash bin'])
 	})
 
+	// spec: DELETE-003.17
+	it('removes only the RAWs of the chosen pictures, skipping Keep RAW, and counts what it skips', async () => {
+		const { deleting, sent } = rawFlow(allTrashed)
+
+		expect(deleting.rawRemovableOf([KEEP!, DROP!])).toBe(1)
+		expect(deleting.rawRemovableOf([KEEP!])).toBe(0)
+		deleting.removeRawsOf([])
+		expect(deleting.dialog.value).toBeNull()
+		deleting.removeRawsOf([KEEP!, DROP!])
+		expect(deleting.rawRemoval.value).toMatchObject({ removed: [DROP], kept: [KEEP], rejected: 0, singles: 0 })
+
+		await deleting.confirm()
+
+		expect(sent).toEqual([[[{ fileId: 21, etag: 'etag-21' }, { fileId: 23, etag: 'etag-23' }]]])
+	})
+
 	// spec: DELETE-003.7
 	it('keeps the pair whose RAW failed and reports it', async () => {
 		const { deleting, pictures, toasts } = rawFlow(async () => [[{ fileId: 21, result: 'locked' }, { fileId: 23, result: 'skipped' }], [{ fileId: 31, result: 'trashed' }]])

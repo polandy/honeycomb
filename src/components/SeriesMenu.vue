@@ -58,3 +58,17 @@ const entries = computed(() => menuEntries(props.offer).map((entry) => ({ ...ent
 		</template>
 	</NcActions>
 </template>
+
+<style scoped>
+/* A phone keeps the icon only, as Download does, and the hidden text names the button (GRID-003.20). */
+@container action-bar (max-width: 480px) {
+	:deep(.button-vue__text) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+</style>
