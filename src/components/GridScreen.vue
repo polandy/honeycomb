@@ -354,12 +354,14 @@ defineExpose({ grid })
 			@retrySection="sections?.retry"
 			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
-			<template v-if="folderTree?.end.value && (folderTree.end.value.next !== null || home.done.endOffer.value !== null)" #end>
+			<template v-if="folderTree?.end.value && (folderTree.end.value.previous !== null || folderTree.end.value.next !== null || home.done.endOffer.value !== null)" #end>
 				<GridEndRow
 					:folder="folderTree.end.value.folder"
+					:previous="folderTree.end.value.previous"
 					:next="folderTree.end.value.next"
 					:offer="home.done.endOffer.value"
 					:busy="home.done.busy.value"
+					@previous="folderTree.step(-1)"
 					@next="folderTree.step(1)"
 					@markDone="home.done.markDone"
 					@markDoneNext="home.done.markDoneAndStep"

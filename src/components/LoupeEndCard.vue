@@ -18,6 +18,7 @@ const props = withDefaults(defineProps<{
 }>(), { end: null, results: null, count: 0 })
 
 const emit = defineEmits<{
+	previous: []
 	next: []
 	grid: []
 	markDone: []
@@ -59,6 +60,11 @@ const emit = defineEmits<{
 				@markDone="emit('markDone')"
 				@markDoneNext="emit('markDoneNext')"
 				@reopen="emit('reopen')" />
+			<NcButton
+				v-if="props.end.previous !== null"
+				@click="emit('previous')">
+				{{ t('honeycomb', 'Previous folder: {folder} ‹', { folder: props.end.previous }) }}
+			</NcButton>
 			<NcButton
 				v-if="props.end.next !== null"
 				:variant="props.end.offer && props.end.offer.state !== 'done' ? 'secondary' : 'primary'"

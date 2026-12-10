@@ -120,6 +120,13 @@ describe('neighbourFolder', () => {
 		expect(neighbourFolder(TREE, '/Photos/2026', true, -1)).toBe('/Photos/2025')
 	})
 
+	// spec: BROWSE-003.17
+	it('has no previous folder for the first folder of a nested tree, and skips a parent without photos going back', () => {
+		expect(neighbourFolder(TREE, '/Photos/2025', true, -1)).toBeNull()
+		expect(neighbourFolder(TREE, '/Photos/2026/A', true, -1)).toBe('/Photos/2025')
+		expect(neighbourFolder(TREE, '/Photos/2026/B', false, -1)).toBe('/Photos/2026/A')
+	})
+
 	it('steps from a folder without photos of its own to the first folder below it', () => {
 		expect(neighbourFolder(TREE, '/Photos/2026', false, 1)).toBe('/Photos/2026/A')
 	})
