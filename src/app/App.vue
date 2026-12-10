@@ -75,9 +75,9 @@ import { useLoupeOpening } from '../loupe/loupe-opening.ts'
 import { useMoveFlow } from '../move/move-flow.ts'
 import { useMoveRecord } from '../move/move-record-flow.ts'
 import { searchHotkeys } from '../search/search-keys.ts'
+import { useCullCompare } from '../series/cull-compare.ts'
 import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useRestOffer } from '../series/rest-offer.ts'
-import { useSeriesCompare } from '../series/series-compare.ts'
 import { useSettings } from '../settings/settings-flow.ts'
 import { readOnce, useViewState } from '../settings/view-state-flow.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -161,7 +161,7 @@ sidecarFlow.onSaved((saved) => {
 })
 const { decide, pickRest, clearFlags, reduceSeries, tag, removeFromSeries, dissolveSeries, mergeSeries, markSeries, editSelection, undo, redo } = cullFinished.watching(useToastedDecisions(cull, toast.show, toast.showError, { seen: () => viewState.rejectHintSeen.value, dismiss: viewState.dismissRejectHint }))
 const tagEntry = useTagEntryTargets()
-const seriesCompare = useSeriesCompare({ series: () => cull.series.value, decisionOf: cull.decisionOf, decide: decideInCompare, pickRest, removeFromSeries, dissolve: dissolveSeries, everySeries: () => cull.everySeries.value, merge: mergeSeries, markSeries, settings: () => settings.value, updateSettings, toast: (shown) => toast.show(shown.message, shown.action), holdHashes: cull.holdHashes })
+const seriesCompare = useCullCompare({ series: () => cull.series.value, decisionOf: cull.decisionOf, decide: decideInCompare, pickRest, removeFromSeries, dissolve: dissolveSeries, everySeries: () => cull.everySeries.value, merge: mergeSeries, markSeries, settings: () => settings.value, updateSettings, toast: (shown) => toast.show(shown.message, shown.action), holdHashes: cull.holdHashes, undo })
 const restOffer = useRestOffer({ seriesOf: () => cull.seriesOf.value, decisionOf: cull.decisionOf, compare: seriesCompare, shown: shownInLoupe, land: landInLoupe })
 /** Decides in the series compare, offering *Reject the other N* after a Pick in its viewer. */
 function decideInCompare(intent: DecisionIntent, picture: Picture<ListingEntry>, inViewer: boolean) {
@@ -180,7 +180,7 @@ async function flushWrites() {
 const xmpExport = useXmpExport(sidecarFlow, { pictures: () => pictures.value.filter((picture) => cull.writabilityOf(picture) === 'writable'), decisionOf: cull.decisionOf, flush: flushWrites })
 const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: deleteJob.gridJobs, queueMarkOf: deleteJob.markOf, openTrashBin: props.openTrashBin })
 const { dialog: deleteDialog } = deleting
-cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || deleteDialog.value !== null || deleting.busy.value)
+cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || seriesCompare.pair.open.value || deleteDialog.value !== null || deleting.busy.value)
 const moveRecord = useMoveRecord({ store: loggedStorage(props.sessionStorage), user: props.user(), now: props.now, listed: () => pictures.value.flatMap(filesOf) })
 const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, record: moveRecord })
 const downloading = useDownloadFlow({ ...props.download, view: () => view.value, loupe, toast: toast.show, error: toast.showError })

@@ -33,7 +33,10 @@ const props = defineProps<{
 	downloadBusy?: boolean
 }>()
 
-const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], series: [edit: SelectionEdit], download: [] }>()
+const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], series: [edit: SelectionEdit], download: [], compare: [] }>()
+
+/** *Compare* opens the two-photo compare on exactly two pictures (SERIES-010.13). */
+const COMPARED = 2
 </script>
 
 <template>
@@ -44,6 +47,9 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 		@decide="emit('decide', $event)"
 		@tag="emit('tag')">
 		<template #tools>
+			<NcButton :disabled="props.selected !== COMPARED" :title="t('honeycomb', 'Compare the 2 selected photos side by side')" @click="emit('compare')">
+				{{ t('honeycomb', 'Compare') }}
+			</NcButton>
 			<SeriesMenu :offer="props.seriesOffer" @edit="emit('series', $event)" />
 			<DownloadButton :disabled="props.selected === 0" :busy="props.downloadBusy ?? false" @download="emit('download')" />
 		</template>

@@ -39,6 +39,8 @@ export interface Settings extends PairingSettings {
 	readonly foldersIncludeSubfolders: boolean
 	/** Whether *All* of *Folders* hides the done rows (FOLDERS-002). */
 	readonly foldersHideDone: boolean
+	/** Whether the two-photo compare starts in winner mode (SERIES-010.7). */
+	readonly compareWinnerMode: boolean
 }
 
 /** The settings lists stored and saved each on its own, so another tab's save of the rest keeps them (ADR 0051). */
@@ -83,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	writeFlagsToXmp: true,
 	foldersIncludeSubfolders: true,
 	foldersHideDone: false,
+	compareWinnerMode: false,
 }
 
 const OTHER_LIST: Record<ExtensionList, ExtensionList> = { rawExtensions: 'renderedExtensions', renderedExtensions: 'rawExtensions' }
@@ -91,7 +94,7 @@ const SWIPE_FLAGS: readonly (Flag | null)[] = ['picked', 'rejected', null]
 /** The settings as stored, each missing or invalid field at its default; pairing never fails on them. */
 export function parseSettings(value: unknown): Settings {
 	const stored: Record<string, unknown> = isObject(value) ? value : {}
-	const boolean = (key: 'showSingles' | 'autoAdvance' | 'flagButtonsShown' | 'filmstripPinned' | 'ratingRowPinned' | 'viKeys' | 'showFileNames' | 'keepStatistics' | 'immichOnly' | 'writeFlagsToXmp' | 'foldersIncludeSubfolders' | 'foldersHideDone') => (typeof stored[key] === 'boolean' ? stored[key] : DEFAULT_SETTINGS[key])
+	const boolean = (key: 'showSingles' | 'autoAdvance' | 'flagButtonsShown' | 'filmstripPinned' | 'ratingRowPinned' | 'viKeys' | 'showFileNames' | 'keepStatistics' | 'immichOnly' | 'writeFlagsToXmp' | 'foldersIncludeSubfolders' | 'foldersHideDone' | 'compareWinnerMode') => (typeof stored[key] === 'boolean' ? stored[key] : DEFAULT_SETTINGS[key])
 	return {
 		...extensionLists(stored.rawExtensions, stored.renderedExtensions),
 		folderMode: parseFolderMode(stored.folderMode),
@@ -113,6 +116,7 @@ export function parseSettings(value: unknown): Settings {
 		writeFlagsToXmp: boolean('writeFlagsToXmp'),
 		foldersIncludeSubfolders: boolean('foldersIncludeSubfolders'),
 		foldersHideDone: boolean('foldersHideDone'),
+		compareWinnerMode: boolean('compareWinnerMode'),
 	}
 }
 

@@ -390,6 +390,7 @@ defineExpose({ grid })
 			@move="moving.open(selected)"
 			@download="fireAndLog(downloading.download(selected), 'The download failed')"
 			@delete="deleting.summarise(selected)"
+			@compare="seriesCompare.pair.openSelection(selected[0]!, selected[1]!)"
 			@series="editSeries($event, selected)" />
 		<SeriesReduction
 			v-if="reduction !== null"
