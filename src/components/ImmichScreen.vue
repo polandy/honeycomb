@@ -165,6 +165,7 @@ defineExpose({
 			:filters="filters"
 			:choices="choices"
 			:changed="filtersChanged"
+			:counts="counts"
 			@update:filters="props.cull.setFilters"
 			@clear="props.cull.clearFilters" />
 		<NcEmptyContent
@@ -255,6 +256,7 @@ defineExpose({
 
 <style scoped>
 .immich-screen {
+	container: immich-screen / inline-size;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
