@@ -38,6 +38,7 @@ async function mountScreen() {
 			return () => {}
 		},
 		connections: () => [{ id: 'andy-phone', label: 'Andy’s phone', url: 'https://immich.example.org', picksAsFavorites: false }],
+		totalOf: () => null,
 		now: () => NOW,
 	})
 	on.cull.open('andy-phone')

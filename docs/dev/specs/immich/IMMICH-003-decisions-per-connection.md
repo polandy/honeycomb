@@ -172,8 +172,9 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 
 - **Given** a position of a connection and one of a folder set
 - **When** *Recent* renders
-- **Then** it lists both, the connection first by its label with *Immich · x of y photos decided*;
-  tapping it opens the connection with the offer
+- **Then** it lists both, the connection first by its label with *Immich · x of y photos decided*,
+  where y is the library's live total, as the *Library* row shows it, not the total saved with
+  the position; tapping it opens the connection with the offer
 
 ### IMMICH-003.16 – No statistics in Phase 1
 
