@@ -152,13 +152,13 @@ describe('PhotoTile', () => {
 	})
 
 	it.each([
-		['/A/IMG_0002.JPEG', `${MARK}JPG only`, 'file-kind-chip__slot--missing'],
-		['/A/IMG_0003.NEF', `${MARK}NEF only`, 'file-kind-chip__slot--raw'],
+		['/A/IMG_0002.JPEG', 'jpg', 'file-kind-chip__slot--missing'],
+		['/A/IMG_0003.NEF', 'raw', 'file-kind-chip__slot--raw'],
 	// spec: GRID-001.4
-	])('shows the single %s as %s with neutral slots', (path, label, rawSlot) => {
+	])('shows the single %s as the %s marker with neutral slots', (path, state, rawSlot) => {
 		const chip = mountTile(pictureOf(listingEntry(3, path))).find('.photo-tile__kind')
 
-		expect(chip.attributes('data-tip')).toBe(label)
+		expect(chip.attributes('data-tip-state')).toBe(state)
 		expect(chip.find('.file-kind-chip__slot').classes()).toContain(rawSlot)
 		expect(chip.html()).not.toContain('warning')
 	})
@@ -171,7 +171,7 @@ describe('PhotoTile', () => {
 
 		expect(jpg.find('.photo-tile__kind').exists()).toBe(false)
 		expect(jpg.attributes('aria-label')).toBe(`IMG_0002, ${MARK}JPG only`)
-		expect(raw.find('.photo-tile__kind').attributes('data-tip')).toBe(`${MARK}NEF only`)
+		expect(raw.find('.photo-tile__kind').attributes('data-tip-state')).toBe('raw')
 	})
 
 	it('names the photo, its badge and an ambiguous name for assistive technology', () => {

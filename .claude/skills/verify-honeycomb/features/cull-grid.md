@@ -64,6 +64,8 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
 2. Wait for `gridcell` "IMG_0001" and `gridcell` "IMG_0002, JPG only"; observable: exactly 2 tiles,
    the first with RAW and JPG badges, the second with a struck-through RAW badge, counter "0 of 2
    photos decided" (`03-grid-two-tiles.png`).
+   Resting the mouse on a tile's RAW/JPG badge for 400 ms shows its bubble (title, sentence and
+   legend); a tap on it on a phone or tablet only opens the bubble, not the photo.
 3. Click *Select*, the tile `IMG_0002, JPG only`, *Reject*; *Got it* in the `dialog` "digiKam needs
    two settings"; *Done*; observable: the toast "Rejected IMG_0002. Rejected photos are hidden; …",
    "1 of 2 photos decided", the tile still there, dimmed; after a reload 1 tile.

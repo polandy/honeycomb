@@ -181,7 +181,7 @@
 /* Under the file kind chip, as in the mockup; Nextcloud's own button sizes outrank a single class. */
 .photo-tile .photo-tile__series {
 	position: absolute;
-	top: 30px;
+	top: 38px;
 	inset-inline-start: 6px;
 	min-width: 0;
 	height: 20px;

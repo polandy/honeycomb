@@ -13,12 +13,14 @@ import NcActionCaption from '@nextcloud/vue/components/NcActionCaption'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
+import FileKindChip from './FileKindChip.vue'
 import FlagButtons from './FlagButtons.vue'
 import FlagMark from './FlagMark.vue'
 import SharpestMark from './SharpestMark.vue'
 import StarRating from './StarRating.vue'
 import { isDecided } from '../logic/decision.ts'
 import { gridSrcset, imageMember, smallSource } from '../logic/image-tiers.ts'
+import { fileKind } from '../logic/pair-badge.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { useReportedMenu } from '../shared/reported-menu.ts'
@@ -107,6 +109,7 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 		</div>
 		<span class="series-compare__label">
 			<span class="series-compare__name">{{ formatNumber(props.index + 1) }} · {{ props.picture.baseName }}</span>
+			<FileKindChip :kind="fileKind(props.picture, props.decision.keepRaw)" />
 			<StarRating :rating="props.decision.rating" readonly />
 			<FlagMark v-if="isDecided(props.decision)" :flag="props.decision.flag" />
 		</span>
