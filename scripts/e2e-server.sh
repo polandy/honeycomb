@@ -26,9 +26,12 @@ mkdir -p "$(dirname "$TEAM_FOLDERS")"
 (
   flock 9
   if [ ! -f "$TEAM_FOLDERS.tar.gz" ]; then
-    curl -fsSL --connect-timeout "$CONNECT_SECONDS" --retry "$DOWNLOAD_ATTEMPTS" --retry-all-errors \
-      -o "$TEAM_FOLDERS.tar.gz.part" \
-      "https://github.com/nextcloud-releases/groupfolders/releases/download/v$TEAM_FOLDERS_VERSION/groupfolders-v$TEAM_FOLDERS_VERSION.tar.gz"
+    TEAM_FOLDERS_URL="https://github.com/nextcloud-releases/groupfolders/releases/download/v$TEAM_FOLDERS_VERSION/groupfolders-v$TEAM_FOLDERS_VERSION.tar.gz"
+    status=$(curl -fsSL --connect-timeout "$CONNECT_SECONDS" --retry "$DOWNLOAD_ATTEMPTS" --retry-all-errors \
+      -o "$TEAM_FOLDERS.tar.gz.part" -w '%{http_code}' "$TEAM_FOLDERS_URL") || {
+      echo "Team folders download refused: $TEAM_FOLDERS_URL answered HTTP ${status:-none}" >&2
+      exit 1
+    }
     mv "$TEAM_FOLDERS.tar.gz.part" "$TEAM_FOLDERS.tar.gz"
   fi
   echo "$TEAM_FOLDERS_SHA256  $TEAM_FOLDERS.tar.gz" | sha256sum --check --quiet
