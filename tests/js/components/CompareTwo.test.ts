@@ -8,6 +8,7 @@ import type { PreviewAnalysis } from '../../../src/series/compare-analysis.ts'
 
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import CompareTwo from '../../../src/components/CompareTwo.vue'
 import FileKindChip from '../../../src/components/FileKindChip.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
@@ -121,6 +122,7 @@ describe('CompareTwo', () => {
 	// spec: SERIES-010.3
 	it('says the zoom in its chip and steps it with Z and the zoom buttons', async () => {
 		const wrapper = mountTwo()
+		await nextTick()
 
 		expect(wrapper.find('.compare-two__zoom').text()).toBe('Fit · 20 %')
 		await press(wrapper, 'z')
@@ -182,7 +184,7 @@ describe('CompareTwo', () => {
 		expect(rows.map((row) => row.find('th').text())).toEqual(['Time', 'Exposure', 'Aperture', 'ISO', 'Focal length', 'Camera'])
 		expect(rows[3]!.classes('compare-two__differs')).toBe(true)
 		expect(rows[3]!.text()).toContain('differs')
-		expect(rows[3]!.findAll('td').map((cell) => cell.text())).toEqual(['ISO 400', 'ISO 800'])
+		expect(rows[3]!.findAll('td.compare-two__value').map((cell) => cell.text())).toEqual(['ISO 400', 'ISO 800'])
 		expect(rows[2]!.classes('compare-two__differs')).toBe(false)
 		await press(wrapper, 'i')
 		expect(wrapper.find('.compare-two__info').exists()).toBe(false)
@@ -206,8 +208,9 @@ describe('CompareTwo', () => {
 	})
 
 	// spec: SERIES-010.14
-	it('stacks the photos and starts without the EXIF table on a narrow screen', () => {
+	it('stacks the photos and starts without the EXIF table on a narrow screen', async () => {
 		const wrapper = mountTwo({}, 412, 915)
+		await nextTick()
 
 		expect(wrapper.find('.compare-two__stage').classes('compare-two__stage--stacked')).toBe(true)
 		expect(wrapper.find('.compare-two__info').exists()).toBe(false)

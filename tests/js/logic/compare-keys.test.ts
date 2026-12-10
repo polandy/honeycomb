@@ -19,6 +19,7 @@ describe('compareCommand', () => {
 		expect(compareCommand(press('S', { shiftKey: true }))).toBeNull()
 		expect(compareCommand(press('l'))).toEqual({ kind: 'link' })
 		expect(compareCommand(press('Tab'))).toEqual({ kind: 'tab' })
+		expect(compareCommand(press('Tab', { shiftKey: true }))).toBeNull()
 	})
 
 	// spec: SERIES-010.3
