@@ -10,6 +10,7 @@ import type { PeakingAnswer, PeakingRequest } from '../../../src/series/peaking-
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import CompareHelp from '../../../src/components/CompareHelp.vue'
 import CompareTwo from '../../../src/components/CompareTwo.vue'
 import FileKindChip from '../../../src/components/FileKindChip.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
@@ -251,6 +252,26 @@ describe('CompareTwo', () => {
 		await nextTick()
 
 		expect(wrapper.find('.compare-two__help').exists()).toBe(false)
+		expect(wrapper.emitted('close')).toBeUndefined()
+	})
+
+	// spec: SERIES-010.15
+	it('keeps the view open on the Escape that its dialog closes the list with, before the list sees it', async () => {
+		const add = window.addEventListener.bind(window)
+		const skipList = vi.spyOn(window, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+			if (!(typeof listener === 'function' && listener.name === 'onKeydown')) {
+				add(type, listener, options)
+			}
+		})
+		const wrapper = mountTwo()
+		await press(wrapper, '?', { shiftKey: true })
+		skipList.mockRestore()
+		const closeList = (event: KeyboardEvent) => event.key === 'Escape' && wrapper.findComponent(CompareHelp).vm.$emit('close')
+		window.addEventListener('keydown', closeList, true)
+
+		await wrapper.find('.compare-two__pane').trigger('keydown', { key: 'Escape' })
+		window.removeEventListener('keydown', closeList, true)
+
 		expect(wrapper.emitted('close')).toBeUndefined()
 	})
 
