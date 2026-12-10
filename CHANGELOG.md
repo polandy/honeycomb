@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.10.0](https://github.com/polandy/honeycomb/compare/v0.9.0...v0.10.0) (2026-12-10)
+
+
+### Features
+
+* **browse:** mark a folder with its subfolders done from the loupe end card and the grid end row ([#763](https://github.com/polandy/honeycomb/issues/763)) ([0ac28da](https://github.com/polandy/honeycomb/commit/0ac28dafeed980b8fa346d9ebfe14dabfab64e90))
+* **browse:** offer Previous folder at the end of a folder in the grid and the loupe ([#757](https://github.com/polandy/honeycomb/issues/757)) ([61d4540](https://github.com/polandy/honeycomb/commit/61d45407da95e28d2e8dfdd4b6b65595ca5f9cd4))
+* **grid:** explain the file marker's state in a bubble with a legend, on every surface ([#764](https://github.com/polandy/honeycomb/issues/764)) ([40ba6f5](https://github.com/polandy/honeycomb/commit/40ba6f53294769fdf284149880ecb56ca66528dd))
+* **grid:** Remove RAWs for the selected photos from the selection bar ([#758](https://github.com/polandy/honeycomb/issues/758)) ([f513f76](https://github.com/polandy/honeycomb/commit/f513f76996f24f3e35b823edfb95006cae4eee19))
+* **immich:** album rows in the Folders view and the per-user Done state ([#752](https://github.com/polandy/honeycomb/issues/752)) ([1e2dc50](https://github.com/polandy/honeycomb/commit/1e2dc50640eafe6a54823e1f777039e6f3e387d3))
+* **series:** compare two photos side by side, phase 1 ([#765](https://github.com/polandy/honeycomb/issues/765)) ([990d570](https://github.com/polandy/honeycomb/commit/990d570c40e2166394dcfa264cc291863c819669))
+* **series:** compare two photos, phase 2: focus peaking, the sharper hint and the face jump ([#766](https://github.com/polandy/honeycomb/issues/766)) ([8713bc9](https://github.com/polandy/honeycomb/commit/8713bc984a6987c824ab6954f1cab7191adf476f))
+
+
+### Bug Fixes
+
+* **browse:** normalise the Browse position path to a leading slash ([#755](https://github.com/polandy/honeycomb/issues/755)) ([e6ab17c](https://github.com/polandy/honeycomb/commit/e6ab17c1a5c064be2ad084aa96ca084a439342ba))
+* **decide:** one press decides, a slow tap on a decision control no longer shows a tooltip instead ([#760](https://github.com/polandy/honeycomb/issues/760)) ([b04f7fe](https://github.com/polandy/honeycomb/commit/b04f7fecc79a2fe8e4fb61ef4bd4f732f5fd1a83))
+* **release:** keep the release PR green when its rows fixture landed before the release ([#754](https://github.com/polandy/honeycomb/issues/754)) ([ea55489](https://github.com/polandy/honeycomb/commit/ea55489d41996749287be7442a0c82cb102ca88e))
+* **series:** keep Compare 2 photos open when Escape closes its key list ([#767](https://github.com/polandy/honeycomb/issues/767)) ([22b2ae4](https://github.com/polandy/honeycomb/commit/22b2ae4b14eca7aa0bd6b88f7dba432cbbd52583))
+
 ## [0.9.0](https://github.com/polandy/honeycomb/compare/v0.8.0...v0.9.0) (2026-12-09)
 
 
