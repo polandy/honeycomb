@@ -36,7 +36,8 @@ next ›** (`Alt+Shift+↓`), **Mark done** and **Next folder: … ›**. *Mark 
 the folder done and opens the next one; if the write fails the folder stays open. After the last
 folder only **Mark done** is offered. A done folder shows its done line and **Reopen** there
 instead; undo is in the toast. With **Include subfolders** on, *Mark done* there marks the open
-folder and every subfolder below it done at once, and the done line reads "All 3 folders done". **Previous folder: … ‹** (`Alt+↑`) stands just before
+folder and every subfolder below it done at once, and the done line reads "All 3 folders done".
+**Previous folder: … ‹** (`Alt+↑`) stands just before
 *Next folder*, except at the first folder.
 
 Narrower than 1000 px, the toolbar shows a folder button with the open folder's name in place of
