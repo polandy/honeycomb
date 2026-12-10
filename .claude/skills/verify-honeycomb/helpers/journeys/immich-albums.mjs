@@ -43,7 +43,7 @@ await run(async (page) => {
 	await page.route('**/apps/honeycomb/api/v1/library/folders?**', (route) => route.fulfill({ json: { folders: [], nextCursor: null, withoutPhotos: 0, scanning: null } }))
 	await page.goto('/index.php/apps/honeycomb/')
 	const requesttoken = await page.locator('head').getAttribute('data-requesttoken')
-	const saved = await page.request.put('/index.php/apps/honeycomb/api/v1/settings', { data: { settings: { libraryRoots: ['/Library'] } }, headers: { requesttoken } })
+	const saved = await page.request.put('/index.php/apps/honeycomb/api/v1/settings/lists/libraryRoots', { data: { items: ['/Library'] }, headers: { requesttoken } })
 	expect(saved.status(), await saved.text()).toBe(200)
 	await page.reload()
 	const roots = page.locator('.immich-roots__connection').filter({ has: page.getByRole('heading', { name: 'Family phones' }) })
