@@ -32,6 +32,9 @@ panel (spec DELETE-005).
   *Resume* and *Cancel delete*): not part of the journey, covered by
   `tests/e2e/delete-rejected.spec.ts`
 
+Not part of this feature: *Remove RAWs…* in the selection bar acts on the selected photos only (not
+library-wide; hidden while originals are protected and on search results; DELETE-003.16–.18).
+
 ## How to get to it (user POV)
 
 Reject a photo in the Cull view (it is saved to the database), then open *Folders* in the app

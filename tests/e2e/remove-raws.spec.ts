@@ -146,3 +146,40 @@ test('seeds the JPEG sidecar from the RAW sidecar read again, other programs\' f
 	expect(entries.find((entry) => entry.fileId === jpegs[0])?.flag).toBe('picked')
 	expect(await trashLocations(page)).toContain(`${folder}/IMG_0001.NEF<`)
 })
+
+// spec: DELETE-003.16, DELETE-003.17
+test('removes the RAWs of the selected photos only, skipping Keep RAW and photos without a RAW', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	const folder = `Raws ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	const ids = new Map<string, number>()
+	for (const name of ['IMG_0001', 'IMG_0002', 'IMG_0004']) {
+		ids.set(`${name}.jpg`, await upload(page, `${folder}/${name}.jpg`, JPEG))
+		ids.set(`${name}.NEF`, await upload(page, `${folder}/${name}.NEF`, RAW))
+	}
+	await upload(page, `${folder}/IMG_0003.jpg`, JPEG)
+	const marked = ['IMG_0002.jpg', 'IMG_0002.NEF'].map((name) => ({ fileId: ids.get(name), flag: 'unflagged', keepRaw: true }))
+	expect((await page.request.put(`${API}/flags`, { data: { flags: marked }, headers: await apiHeaders(page) })).status()).toBe(200)
+
+	await cullFolder(page, folder)
+	const grid = page.getByRole('grid', { name: 'Photos' })
+	await expect(grid.getByRole('gridcell')).toHaveCount(4)
+	await page.getByRole('button', { name: 'Select', exact: true }).click()
+	for (const name of [/^IMG_0001/, /^IMG_0002/, /^IMG_0003/]) {
+		await grid.getByRole('gridcell', { name }).click()
+	}
+	await page.getByRole('button', { name: 'Remove RAWs…', exact: true }).click()
+
+	const summary = page.getByRole('dialog', { name: /^Remove the RAWs? of/ })
+	await expect(summary).toHaveAccessibleName('Remove the RAW of 1 photo')
+	await expect(summary).toContainText('Skipped: 1 marked Keep RAW · 0 rejected · 1 single.')
+	await summary.getByRole('button', { name: /^Move \d+ files? to trash$/ }).click()
+
+	await expect(summary).toBeHidden()
+	await expect(page.getByRole('status').filter({ hasText: 'Removed the RAWs of 1 photo' })).toBeVisible()
+	const locations = await trashLocations(page)
+	expect(locations).toContain(`${folder}/IMG_0001.NEF<`)
+	for (const file of ['IMG_0001.jpg', 'IMG_0002.NEF', 'IMG_0003.jpg', 'IMG_0004.NEF']) {
+		expect(locations).not.toContain(`${folder}/${file}<`)
+	}
+})
