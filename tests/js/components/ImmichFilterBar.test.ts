@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { ImmichCounts } from '../../../src/logic/immich-counts.ts'
 import type { ImmichFilterChoices } from '../../../src/logic/immich-filter-choices.ts'
 import type { ImmichFilters } from '../../../src/logic/immich-filters.ts'
 
@@ -8,6 +9,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ImmichFilterBar from '../../../src/components/ImmichFilterBar.vue'
 import { defaultImmichFilters } from '../../../src/logic/immich-filters.ts'
+import { COUNTS } from '../immich-cull-fixtures.ts'
 import { NOW, UTC_CALENDAR } from '../logic/immich-fixtures.ts'
 
 const DEFAULTS = defaultImmichFilters(NOW, UTC_CALENDAR)
@@ -22,8 +24,8 @@ const CHOICES: ImmichFilterChoices = {
 	kinds: [{ value: 'photo', count: 100 }, { value: 'live', count: 15 }, { value: 'video', count: 5 }],
 }
 
-function mountBar(filters: Partial<ImmichFilters> = {}, choices: ImmichFilterChoices = CHOICES, changed = false) {
-	return mount(ImmichFilterBar, { props: { filters: { ...DEFAULTS, ...filters }, choices, changed } })
+function mountBar(filters: Partial<ImmichFilters> = {}, choices: ImmichFilterChoices = CHOICES, changed = false, counts: ImmichCounts | null = null) {
+	return mount(ImmichFilterBar, { props: { filters: { ...DEFAULTS, ...filters }, choices, changed, counts } })
 }
 
 type Bar = ReturnType<typeof mountBar>
@@ -34,6 +36,20 @@ const chip = (wrapper: Bar, label: string) => wrapper.findAll('button').find((bu
 const emitted = (wrapper: Bar) => wrapper.emitted<[ImmichFilters]>('update:filters')!.map(([filters]) => filters)
 
 describe('ImmichFilterBar', () => {
+	// spec: IMMICH-002.39
+	it('opens with the summary line, the matching count in bold', () => {
+		const counts: ImmichCounts = { ...COUNTS, total: 45809, decided: 809, matching: 1234 }
+		const summary = mountBar({}, CHOICES, false, counts).find('.filter-bar__summary')
+
+		expect(summary.text()).toBe('1,234 of 45,809 photos · 809 decided')
+		expect(summary.find('b').text()).toBe('1,234')
+	})
+
+	// spec: IMMICH-002.39
+	it('says Counting… in the summary line until the counts arrive', () => {
+		expect(mountBar().find('.filter-bar__summary').text()).toBe('Counting…')
+	})
+
 	// spec: IMMICH-002.30
 	it('shows the time, device and kind options with their counts', () => {
 		const wrapper = mountBar()
