@@ -1,4 +1,4 @@
-import type { AlbumDone, AlbumsDoneTally, AlbumSummary, ImmichAlbum } from '../logic/immich-albums.ts'
+import type { AlbumDone, AlbumsDoneTally, AlbumSummary, ImmichAlbum, LibrarySummary } from '../logic/immich-albums.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ToastAction } from '../shared/toast.ts'
@@ -16,6 +16,7 @@ export interface ImmichFoldersApi extends ImmichAlbumsApi {
 	done(connectionId: string, albumId: string, assets: number): Promise<AlbumDone>
 	reopen(connectionId: string, albumId: string): Promise<void>
 	tally(connectionId: string): Promise<AlbumsDoneTally>
+	library(connectionId: string): Promise<LibrarySummary>
 }
 
 /** What the folders flow needs of the app. */
@@ -29,6 +30,8 @@ export function useImmichFolders(api: ImmichFoldersApi, options: ImmichFoldersOp
 	const lists = new Map<string, ReturnType<typeof useImmichAlbums>>()
 	const marking = shallowRef<ReadonlySet<string>>(new Set())
 	const tallies = ref<Record<string, AlbumsDoneTally>>({})
+	const asked = new Set<string>()
+	const libraries = ref<Record<string, LibrarySummary | 'failed'>>({})
 
 	/** The album list of the connection, its first page asked on the first call. */
 	function albums(connectionId: string) {
@@ -122,13 +125,27 @@ export function useImmichFolders(api: ImmichFoldersApi, options: ImmichFoldersOp
 		tallies.value = Object.fromEntries(answers.filter((answer) => answer !== null))
 	}
 
+	/** Counts the connection's library once; `failed` stays when it could not be counted (IMMICH-005.6). */
+	async function loadLibrary(connectionId: string): Promise<void> {
+		if (asked.has(connectionId)) {
+			return
+		}
+		asked.add(connectionId)
+		try {
+			libraries.value = { ...libraries.value, [connectionId]: await api.library(connectionId) }
+		} catch (error: unknown) {
+			logger.warn('Could not count the Immich library', { error })
+			libraries.value = { ...libraries.value, [connectionId]: 'failed' }
+		}
+	}
+
 	/** The albums done and held over the connections that answered, none when none did. */
 	const tally = computed<AlbumsDoneTally | null>(() => {
 		const all = Object.values(tallies.value)
 		return all.length === 0 ? null : { done: all.reduce((sum, each) => sum + each.done, 0), albums: all.reduce((sum, each) => sum + each.albums, 0) }
 	})
 
-	return { albums, marking, tally, markDone, reopen, loadTally }
+	return { albums, libraries, loadLibrary, marking, tally, markDone, reopen, loadTally }
 }
 
 /** The Immich folders flow of the app. */

@@ -10,6 +10,8 @@ export interface ImmichAlbum {
 	readonly shared: boolean
 	readonly owned: boolean
 	readonly updatedAt: string
+	/** Immich's thumbnail asset of the album, null when it has none (IMMICH-005.1). */
+	readonly coverAssetId: string | null
 }
 
 /** One page of the album list. */
@@ -40,6 +42,14 @@ export interface AlbumSummary {
 	readonly newestAt: number | null
 	/** The user's Done status, null when the album is open. */
 	readonly done?: AlbumDone | null
+}
+
+/** The numbers of a connection's whole library, as its *Library* row shows them (IMMICH-005.6). */
+export interface LibrarySummary {
+	readonly assetCount: number
+	readonly picked: number
+	readonly rejected: number
+	readonly undecided: number
 }
 
 /** Why the album list failed: a connection state, a key without `album.read`, or null for any other failure. */

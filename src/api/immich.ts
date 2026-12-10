@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AlbumDone, AlbumPage, AlbumsDoneTally, AlbumsFailure, AlbumSummary, ImmichAlbum } from '../logic/immich-albums.ts'
+import type { AlbumDone, AlbumPage, AlbumsDoneTally, AlbumsFailure, AlbumSummary, ImmichAlbum, LibrarySummary } from '../logic/immich-albums.ts'
 import type { DecisionRow, ImmichImageSize } from '../logic/immich-asset.ts'
 import type { ConnectionState, ConnectionStatus, FailedState, ImmichAvailability, ImmichConnection } from '../logic/immich-connections.ts'
 import type { CountsRequest, ImmichCounts } from '../logic/immich-counts.ts'
@@ -114,7 +114,7 @@ export async function immichAlbums(connectionId: string, cursor: string | null):
 
 /** An album as the album list answers it. */
 function isAlbum(value: unknown): value is ImmichAlbum {
-	return isRecord(value) && typeof value.albumId === 'string' && typeof value.name === 'string' && typeof value.shared === 'boolean' && typeof value.owned === 'boolean' && typeof value.updatedAt === 'string'
+	return isRecord(value) && typeof value.albumId === 'string' && typeof value.name === 'string' && typeof value.shared === 'boolean' && typeof value.owned === 'boolean' && typeof value.updatedAt === 'string' && (value.coverAssetId === null || typeof value.coverAssetId === 'string')
 }
 
 /** The user's Done status of an album as the server answers it. */
@@ -130,6 +130,12 @@ export async function immichAlbumSummary(connectionId: string, albumId: string):
 	}
 	const count = (value: unknown) => (typeof value === 'number' ? value : 0)
 	return { assetCount: data.assetCount, picked: count(data.picked), rejected: count(data.rejected), undecided: data.undecided, newestAt: typeof data.newestAt === 'number' ? data.newestAt : null, done: isAlbumDone(data.done) ? data.done : null }
+}
+
+/** The numbers of the connection's whole library, from the counts without filters (IMMICH-005.6, IMMICH-002.13). */
+export async function immichLibrarySummary(connectionId: string): Promise<LibrarySummary> {
+	const counts = await immichCounts(connectionId, { filters: { takenAfter: null, takenBefore: null, devices: [], kinds: [], flags: [], rating: null, colourLabels: [] }, periods: [] })
+	return { assetCount: counts.total, picked: counts.flags.picked, rejected: counts.flags.rejected, undecided: counts.undecided }
 }
 
 /** Marks the album done for the user with the `assets` they saw; Immich is not written (IMMICH-005.12, .41). */

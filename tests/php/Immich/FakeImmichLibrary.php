@@ -13,7 +13,7 @@ final class FakeImmichLibrary {
 	public array $assets = [];
 	/** @var array<string, string> the album names by id */
 	public array $albums = [];
-	/** @var array<string, array{updatedAt?: string, shared?: bool, owned?: bool}> what the album list tells beside the name */
+	/** @var array<string, array{updatedAt?: string, shared?: bool, owned?: bool, cover?: ?string}> what the album list tells beside the name */
 	public array $albumDetails = [];
 
 	/**

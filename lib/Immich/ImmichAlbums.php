@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Immich;
 /**
  * The album list of a connection: pages of its albums, the most recently modified in Immich first,
  * ties by album id (IMMICH-005.1 to .3, .20).
- * @psalm-type Album = array{albumId: string, name: string, shared: bool, owned: bool, updatedAt: string}
+ * @psalm-type Album = array{albumId: string, name: string, shared: bool, owned: bool, updatedAt: string, coverAssetId: ?string}
  */
 final class ImmichAlbums {
 	private const int DEFAULT_SIZE = 50;
@@ -43,7 +43,7 @@ final class ImmichAlbums {
 		$last = end($page);
 		$next = count($albums) > $limit && $last !== false ? $this->cursors->issue($connection->id, $last['at'], $last['albumId']) : null;
 		return [
-			'albums' => array_map(static fn (array $album): array => ['albumId' => $album['albumId'], 'name' => $album['name'], 'shared' => $album['shared'], 'owned' => isset($owned[$album['albumId']]), 'updatedAt' => $album['updatedAt']], $page),
+			'albums' => array_map(static fn (array $album): array => ['albumId' => $album['albumId'], 'name' => $album['name'], 'shared' => $album['shared'], 'owned' => isset($owned[$album['albumId']]), 'updatedAt' => $album['updatedAt'], 'coverAssetId' => $album['coverAssetId']], $page),
 			'nextCursor' => $next,
 		];
 	}

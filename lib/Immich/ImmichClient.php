@@ -109,7 +109,7 @@ final class ImmichClient {
 
 	/**
 	 * The albums the key's account owns or that are shared with it, or only those it owns, with their last modified time in milliseconds (IMMICH-005.1).
-	 * @return list<array{albumId: string, name: string, shared: bool, updatedAt: string, at: int}>
+	 * @return list<array{albumId: string, name: string, shared: bool, updatedAt: string, coverAssetId: ?string, at: int}>
 	 */
 	public function albumList(Connection $connection, bool $ownedOnly): array {
 		$albums = $this->json($connection, 'GET', '/albums', 'album.read', $ownedOnly ? ['query' => ['isOwned' => 'true']] : []);
@@ -123,8 +123,14 @@ final class ImmichClient {
 			if (!is_string($id) || !is_string($name) || !is_bool($shared) || !is_string($updatedAt) || $at === false) {
 				throw $this->failure($connection, ImmichError::Version, 'an album does not fit');
 			}
-			return ['albumId' => $id, 'name' => $name, 'shared' => $shared, 'updatedAt' => $updatedAt, 'at' => (int)$at->format('Uv')];
+			$cover = $this->coverId($album);
+			return ['albumId' => $id, 'name' => $name, 'shared' => $shared, 'updatedAt' => $updatedAt, 'coverAssetId' => $cover, 'at' => (int)$at->format('Uv')];
 		}, $albums);
+	}
+
+	/** The album's cover asset id, null when it has none. */
+	private function coverId(array $album): ?string {
+		return isset($album['albumThumbnailAssetId']) && is_string($album['albumThumbnailAssetId']) && $album['albumThumbnailAssetId'] !== '' ? $album['albumThumbnailAssetId'] : null;
 	}
 
 	/**
