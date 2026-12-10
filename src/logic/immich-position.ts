@@ -57,11 +57,11 @@ export function resumeFilters(filters: ImmichFilters, takenAt: number, now: numb
 	return defaultAlbumFilters(now, calendar)
 }
 
-/** The positions under *Recent* by their connection's label, in the positions' order; a connection the user no longer has is left out. */
-export function recentConnections(positions: readonly ImmichPosition[], connections: readonly ImmichConnection[]): RecentConnection[] {
+/** The positions under *Recent* by their connection's label, in the positions' order, with the live library total where known; a connection the user no longer has is left out. */
+export function recentConnections(positions: readonly ImmichPosition[], connections: readonly ImmichConnection[], totalOf: (connectionId: string) => number | null = () => null): RecentConnection[] {
 	return positions.flatMap(({ connectionId, decided, total }) => {
 		const connection = connections.find(({ id }) => id === connectionId)
-		return connection === undefined ? [] : [{ connectionId, label: connection.label, decided, total }]
+		return connection === undefined ? [] : [{ connectionId, label: connection.label, decided, total: totalOf(connectionId) ?? total }]
 	})
 }
 
