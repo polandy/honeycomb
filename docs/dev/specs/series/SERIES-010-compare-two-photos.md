@@ -82,7 +82,7 @@ viewer.
   Faces go in reading order, rows top down and left to right in a row. Each side shows its own face
   of that number, a side with fewer faces the leader's box; the leader is A, or B when A has none.
   The box fills 80 % of the pane, never below Fit nor above 400 %. The status says "Face 1 of 2, in
-  both photos (100 %)." Without face regions in either photo *Face* and *Eyes* are disabled and
+  both photos (100 %).", or "in photo A only" when only the leader has that face. Without face regions in either photo *Face* and *Eyes* are disabled and
   say "No face regions in these photos' XMP."
 - **Replaces** the series compare's *100 % crop* (SERIES-001.26): its linked 100 % is this view.
 
@@ -107,6 +107,9 @@ viewer.
 | How are peaking and the hint computed? | In a worker on the visible part of the full image at screen size, Sobel for the mask, the SERIES-006 measure for the hint (ADR 0095) |
 | Does the hint need peaking on? | No; each has its own button, both use the same worker answer |
 | The mockup's *Faces* overlay? | Not built: the task names the jump only |
+| Sidecar without faces? | The JPEG's embedded XMP is read too: a sidecar often holds only the flag |
+| A face only one photo has? | The status names it: "in photo A only" |
+| A failed peaking or face read? | The status says so in a sentence, the error goes to the log |
 
 ## Acceptance criteria
 
@@ -249,7 +252,7 @@ viewer.
 - **Given** a sidecar with MWG regions of type Face, Pet and Face in another unit
 - **When** the compare reads its faces
 - **Then** only the normalized faces count, turned from centre to corner and kept inside the photo;
-  without a sidecar the JPEG's embedded XMP is read; a failed or empty read gives none
+  without faces in a sidecar the JPEG's embedded XMP is read; a failed or empty read gives none
 
 ### SERIES-010.21 – Face and eye jump order
 

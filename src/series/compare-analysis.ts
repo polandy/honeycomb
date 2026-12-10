@@ -1,8 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { EdgeMask } from '../logic/focus-peaking.ts'
 import type { ClippingMasks, Histogram } from '../logic/histogram.ts'
 
 import { clippingMasks, histogram } from '../logic/histogram.ts'
+
+/** Bytes per RGBA pixel and the offset of its alpha. */
+const RGBA = 4
+const ALPHA = 3
 
 /** The RGBA pixels of a decoded image. */
 export interface Pixels {
@@ -86,4 +91,23 @@ export function paintClipping(target: HTMLCanvasElement, clipping: PreviewAnalys
 		layer.context.fillRect(0, 0, width, height)
 		context.drawImage(layer.canvas, 0, 0)
 	}
+}
+
+/** Paints a peaking edge mask onto a canvas, tinted in one colour where it marks an edge (SERIES-010.16). */
+export function paintPeaking(target: HTMLCanvasElement, edges: EdgeMask, colour: string): void {
+	target.width = edges.width
+	target.height = edges.height
+	const context = target.getContext('2d')
+	if (context === null) {
+		return
+	}
+	const image = context.createImageData(edges.width, edges.height)
+	edges.mask.forEach((value, index) => {
+		image.data[index * RGBA + ALPHA] = value
+	})
+	context.putImageData(image, 0, 0)
+	// Keeps the colour only where the mask is opaque.
+	context.globalCompositeOperation = 'source-in'
+	context.fillStyle = colour
+	context.fillRect(0, 0, edges.width, edges.height)
 }

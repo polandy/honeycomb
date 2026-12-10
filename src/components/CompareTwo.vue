@@ -11,6 +11,8 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PreviewAnalysis } from '../series/compare-analysis.ts'
+import type { LoadedFaces } from '../series/compare-faces.ts'
+import type { PeakingWorker } from '../series/compare-peaking.ts'
 import type { CompareOrigin, NextCandidate } from '../series/compare-two.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { ToolbarToggles, ZoomStep } from './CompareToolbar.vue'
@@ -32,6 +34,7 @@ import { imageSize, zoomLevel } from '../logic/compare-view.ts'
 import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tiers.ts'
 import { fileKind } from '../logic/pair-badge.ts'
 import { useCompareStage } from '../series/compare-stage.ts'
+import { useCompareTools } from '../series/compare-tools.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatDateTimeSeconds, t } from '../shared/l10n.ts'
 
@@ -51,6 +54,10 @@ const props = defineProps<{
 	devicePixelRatio: () => number
 	/** The histogram and clipping masks of a preview URL. */
 	analyse: (url: string) => Promise<PreviewAnalysis>
+	/** Starts the focus peaking worker. */
+	startPeaking: () => PeakingWorker
+	/** The face regions of a picture's XMP. */
+	loadFaces: (picture: Picture<ListingEntry>) => Promise<LoadedFaces>
 	/** Where it mounts: inside the loupe when opened from it. */
 	container?: string
 }>()
@@ -78,7 +85,7 @@ const analyses = shallowRef(new Map<string, PreviewAnalysis>())
 const requested = new Set<string>()
 const status = shallowRef('')
 const helpOpen = shallowRef(false)
-const overlays = shallowRef({ info: true, histogram: false, clipping: false })
+const overlays = shallowRef({ info: true, histogram: false, clipping: false, peaking: false, hint: false })
 
 const sources = computed(() => [loupeSources(imageMember(props.pictures[0]), props.imageUrl), loupeSources(imageMember(props.pictures[1]), props.imageUrl)] as const)
 /** A side's photo size, from the listing turned to its loaded preview. */
@@ -131,6 +138,20 @@ const zoomStep = computed((): ZoomStep | null => {
 	const level = Math.round(zoomLevel(view, stage.geometries.value[active.value]) * 100)
 	return view.fit ? 'fit' : level === 100 ? 1 : level === 200 ? 2 : null
 })
+const tools = useCompareTools({
+	pictures: () => props.pictures,
+	fullUrls: () => [sources.value[0].full, sources.value[1].full],
+	views: () => pair.value.views,
+	geometries: () => stage.geometries.value,
+	peakingOn: () => overlays.value.peaking,
+	hintOn: () => overlays.value.hint,
+	zoomText: (side) => zoomTextOf(side),
+	show: stage.show,
+	say: (message) => { status.value = message },
+	startPeaking: props.startPeaking,
+	loadFaces: props.loadFaces,
+})
+
 const toggles = computed((): ToolbarToggles => ({ linked: pair.value.linked, winner: props.winnerOn, ...overlays.value }))
 const exif = computed(() => exifRows(pictureFacts(props.pictures[0]), pictureFacts(props.pictures[1]), formatDateTimeSeconds))
 
@@ -179,6 +200,9 @@ const OWN_COMMANDS: Partial<Record<CompareCommand['kind'], () => void>> = {
 	info: () => toggle('info'),
 	histogram: () => toggle('histogram'),
 	clipping: () => toggle('clipping'),
+	peaking: () => toggle('peaking'),
+	face: () => tools.jump('face'),
+	eyes: () => tools.jump('eyes'),
 	help: () => { helpOpen.value = true },
 	undo: () => emit('undo'),
 }
@@ -267,11 +291,13 @@ function paneLabel(pane: Side): string {
 				:toggles="toggles"
 				:other="LETTERS[otherSide(pair.shown)]"
 				:compact="compact"
+				:noFaces="tools.noFaces.value"
 				@mode="stage.mode"
 				@flip="run({ kind: 'blink' })"
 				@zoom="stage.zoomTo"
 				@toggle="toggle"
-				@swap="emit('swap')" />
+				@swap="emit('swap')"
+				@jump="tools.jump" />
 			<div ref="stageElement" class="compare-two__stage" :class="{ 'compare-two__stage--stacked': stacked }">
 				<ComparePane
 					v-for="pane in stage.paneSides.value"
@@ -284,6 +310,7 @@ function paneLabel(pane: Side): string {
 					:analyses="shownAnalyses"
 					:histogram="overlays.histogram"
 					:clipping="overlays.clipping"
+					:peaking="tools.masks.value"
 					:active="pair.mode === 'side' && active === pane"
 					:label="paneLabel(pane)"
 					:observeSize="props.observeSize"
@@ -303,6 +330,7 @@ function paneLabel(pane: Side): string {
 					:class="{ 'compare-two__caption--active': active === side }">
 					<span class="compare-two__name">{{ LETTERS[side] }} · {{ props.pictures[side].baseName }}</span>
 					<FileKindChip :kind="fileKind(props.pictures[side], props.decisionOf(props.pictures[side]).keepRaw)" labelled />
+					<span v-if="tools.notes.value[side] !== null" class="compare-two__note">{{ tools.notes.value[side] }}</span>
 					<FlagButtons :flag="props.decisionOf(props.pictures[side]).flag" :subject="LETTERS[side]" @flag="emit('decide', side, $event)" />
 				</div>
 			</div>
@@ -379,6 +407,14 @@ function paneLabel(pane: Side): string {
 }
 
 .compare-two__caption--active .compare-two__name {
+	font-weight: bold;
+}
+
+.compare-two__note {
+	padding: 0 6px;
+	border-radius: var(--border-radius-element);
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
 	font-weight: bold;
 }
 

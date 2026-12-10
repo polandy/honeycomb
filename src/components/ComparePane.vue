@@ -7,12 +7,14 @@ import type { Geometries, PairState, Side } from '../logic/compare-pair.ts'
 import type { Point, Size } from '../logic/loupe-zoom.ts'
 import type { PaneAction } from '../logic/pane-gesture.ts'
 import type { PreviewAnalysis } from '../series/compare-analysis.ts'
+import type { PeakingResult } from '../series/compare-peaking.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import CompareClipping from './CompareClipping.vue'
 import CompareHistogram from './CompareHistogram.vue'
 import CompareNavigator from './CompareNavigator.vue'
+import ComparePeaking from './ComparePeaking.vue'
 import { activeSide } from '../logic/compare-pair.ts'
 import { fitScale, imageBox, visibleRect, zoomLevel } from '../logic/compare-view.ts'
 import { paneGesture } from '../logic/pane-gesture.ts'
@@ -30,6 +32,8 @@ const props = defineProps<{
 	analyses: readonly [PreviewAnalysis | null, PreviewAnalysis | null]
 	histogram: boolean
 	clipping: boolean
+	/** The peaking answers of both sides, null while peaking is off. */
+	peaking: readonly [PeakingResult | null, PeakingResult | null] | null
 	active: boolean
 	/** The pane's accessible name: the photo, its side and its zoom. */
 	label: string
@@ -177,6 +181,7 @@ function onWipeKey(event: KeyboardEvent) {
 					alt=""
 					draggable="false">
 				<CompareClipping v-if="props.clipping" :clipping="props.analyses[layer.side]?.clipping ?? null" />
+				<ComparePeaking v-if="props.peaking !== null" :result="props.peaking[layer.side]" />
 			</div>
 		</div>
 		<span v-if="props.pair.mode === 'blink'" class="compare-two__big-tag" aria-hidden="true">{{ LETTERS[props.layers[0]!] }}</span>

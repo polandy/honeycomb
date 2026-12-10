@@ -13,7 +13,7 @@ export interface KeyPress {
 
 /** What a key does in the two-photo compare. */
 export type CompareCommand
-	= | { readonly kind: 'blink' | 'next-view' | 'escape' | 'swap' | 'link' | 'tab' | 'zoom-cycle' | 'winner' | 'next-candidate' | 'info' | 'histogram' | 'clipping' | 'help' | 'undo' }
+	= | { readonly kind: 'blink' | 'next-view' | 'escape' | 'swap' | 'link' | 'tab' | 'zoom-cycle' | 'winner' | 'next-candidate' | 'info' | 'histogram' | 'clipping' | 'help' | 'undo' | 'peaking' | 'face' | 'eyes' }
 		| { readonly kind: 'zoom', readonly factor: number }
 		| { readonly kind: 'pan', readonly dx: number, readonly dy: number }
 		| { readonly kind: 'flag', readonly flag: Flag }
@@ -39,6 +39,12 @@ const LETTERS: Readonly<Record<string, CompareCommand>> = {
 	i: { kind: 'info' },
 	h: { kind: 'histogram' },
 	c: { kind: 'clipping' },
+}
+
+/** The letter keys that differ with Shift: plain, then with Shift (SERIES-010.16, SERIES-010.21). */
+const SHIFTED_LETTERS: Readonly<Record<string, readonly [CompareCommand | null, CompareCommand]>> = {
+	f: [null, { kind: 'peaking' }],
+	j: [{ kind: 'face' }, { kind: 'eyes' }],
 }
 
 /** Letters that mean nothing with Shift: Shift+S stays free for a later tool. */
@@ -87,6 +93,9 @@ export function compareCommand(press: KeyPress): CompareCommand | null {
 		return press.shiftKey ? null : { kind: 'tab' }
 	}
 	const letter = press.key.toLowerCase()
+	if (Object.hasOwn(SHIFTED_LETTERS, letter)) {
+		return SHIFTED_LETTERS[letter]![press.shiftKey ? 1 : 0]
+	}
 	if (Object.hasOwn(LETTERS, letter) && !(press.shiftKey && WITHOUT_SHIFT.has(letter))) {
 		return LETTERS[letter]!
 	}
