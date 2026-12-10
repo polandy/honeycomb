@@ -44,7 +44,7 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 			:disabled="props.disabled"
 			:aria-pressed="props.flag === button.flag"
 			:aria-label="flagLabel(button.flag)"
-			v-bind="tip(flagLabel(button.flag), keyCap(button.key))"
+			v-bind="tip(flagLabel(button.flag), keyCap(button.key), true)"
 			@click="emit('flag', button.flag)">
 			<AppIcon :name="FLAG_ICONS[button.flag]" />
 			<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(button.flag) }}</span>
