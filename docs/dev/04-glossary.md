@@ -71,6 +71,9 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **two-photo compare** | The series compare's mode for exactly two pictures, A and B, at one linked zoom; *Compare*, *Compare 2 photos* or *Compare with …* opens it (SERIES-010). |
 | **blink** | The two-photo compare view that shows A or B in the same place, `Space` switching. |
 | **wipe** | The two-photo compare view that shows A left and B right of a movable handle. |
+| **focus peaking** | In the two-photo compare: the sharp edges of the visible part tinted, filtered from the full-size image (SERIES-010, ADR 0095). |
+| **sharper hint** | In the two-photo compare: the note naming the photo that is sharper in the visible part (SERIES-010, ADR 0095). |
+| **face jump** | In the two-photo compare: `J` zooms both photos to the next XMP face region, `Shift J` to its eyes (SERIES-010, ADR 0096). |
 | **winner mode** | In the two-photo compare: a decision keeps one picture and slides the series' next candidate in for the other (SERIES-010). |
 | **series reduction** | *Reduce series to the sharpest…*: one reviewed step that picks the sharpest photo of every open series that has one and rejects the rest; a series without a sharpest is left out (SERIES-008). |
 | **quality hint** | A note that a picture may be shaken (shake risk, from EXIF) or clipped (clipping, from the preview); shown in the info panel, as a filter and as a small icon on the tile; never a suggestion to reject. |

@@ -82,8 +82,8 @@ viewer.
   Faces go in reading order, rows top down and left to right in a row. Each side shows its own face
   of that number, a side with fewer faces the leader's box; the leader is A, or B when A has none.
   The box fills 80 % of the pane, never below Fit nor above 400 %. The status says "Face 1 of 2, in
-  both photos (100 %).", or "in photo A only" when only the leader has that face. Without face regions in either photo *Face* and *Eyes* are disabled and
-  say "No face regions in these photos' XMP."
+  both photos (100 %).", or "in photo A only" when only the leader has that face. Without face
+  regions in either photo *Face* and *Eyes* are disabled and say "No face regions in these photos' XMP."
 - **Replaces** the series compare's *100 % crop* (SERIES-001.26): its linked 100 % is this view.
 
 ## Decisions (owner, 2026-12-10)
