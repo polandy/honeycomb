@@ -87,8 +87,11 @@ const filtersLabel = computed(() => props.activeFilters > 0
 <template>
 	<div class="immich-toolbar">
 		<div class="grid-toolbar grid-toolbar--immich">
-			<div class="grid-toolbar__lead">
-				<FlagFilter :flags="props.flags" :counts="props.counts?.flags ?? null" @update:flags="emit('update:flags', $event)" />
+			<div ref="lead" class="grid-toolbar__lead">
+				<FlagFilter :flags="props.flags"
+					:counts="props.counts?.flags ?? null"
+					:iconsOnly="iconsOnly"
+					@update:flags="emit('update:flags', $event)" />
 				<span class="immich-toolbar__count immich-toolbar__count--long">{{ countText }}</span>
 				<span class="immich-toolbar__count immich-toolbar__count--short">{{ shortCountText }}</span>
 			</div>

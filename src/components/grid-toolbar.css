@@ -390,6 +390,10 @@
 }
 
 @media (pointer: coarse) {
+	.grid-toolbar--immich :deep(.flag-filter__chip) {
+		min-width: var(--default-clickable-area);
+	}
+
 	.grid-toolbar__set {
 		min-height: var(--default-clickable-area);
 	}

@@ -103,12 +103,15 @@ test.describe('Immich toolbar in one row', () => {
 })
 
 /** One phone, tablet or desktop run of the one-row check: the toolbar width, the pointer and the theme. */
+/** Hides the button, as a connection without *Write to Immich* would not render it. */
+const WITHOUT_WRITE = '.grid-toolbar__actions button[aria-label^="Write to Immich"] { display: none !important; }'
+
 const MATRIX = [
 	{ width: 360, height: 740, write: true, compact: true },
-	{ width: 360, height: 740, write: false, compact: false },
-	{ width: 412, height: 915, write: true, compact: false },
-	{ width: 820, height: 1180, write: true, compact: false },
-	{ width: 1440, height: 900, write: true, compact: false },
+	{ width: 360, height: 740, write: false },
+	{ width: 412, height: 915, write: true },
+	{ width: 820, height: 1180, write: true },
+	{ width: 1440, height: 900, write: true },
 ]
 
 for (const scheme of ['dark', 'light'] as const) {
@@ -116,7 +119,7 @@ for (const scheme of ['dark', 'light'] as const) {
 		const touch = width < 1000
 		const name = `${width} px, ${write ? 'with' : 'without'} Write to Immich, ${scheme}, ${touch ? 'touch' : 'mouse'}`
 		test.describe(`Immich toolbar at ${name}`, () => {
-			test.use({ storageState: { cookies: [], origins: [] }, viewport: { width, height }, hasTouch: touch, colorScheme: scheme })
+			test.use({ storageState: { cookies: [], origins: [] }, hasTouch: touch, colorScheme: scheme })
 
 			test.beforeEach(async ({ page }) => {
 				occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
@@ -134,10 +137,12 @@ for (const scheme of ['dark', 'light'] as const) {
 			test('holds one header row without overflow, names the chips with their counts and keeps the count in the filter bar', async ({ page }) => {
 				await openFamily(page)
 				if (!write) {
-					await page.addStyleTag({ content: '.grid-toolbar__actions button[aria-label^="Write to Immich"] { display: none !important; }' })
+					await page.addStyleTag({ content: WITHOUT_WRITE })
 				}
+				await page.setViewportSize({ width, height })
 				const toolbar = toolbarOf(page)
 				await expect.poll(() => rows(toolbar)).toHaveLength(1)
+				await page.screenshot({ path: test.info().outputPath(`immich-toolbar-${width}-${write ? 'write' : 'nowrite'}-${scheme}.png`) })
 				const overflow = await page.evaluate(() => {
 					const bar = document.querySelector('.grid-toolbar')!
 					return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, toolbar: bar.scrollWidth - bar.clientWidth }
@@ -160,14 +165,45 @@ for (const scheme of ['dark', 'light'] as const) {
 					await expect(page.locator('.filter-bar__summary')).toBeHidden()
 				}
 				if (touch) {
-					const sizes = await toolbar.locator('button:visible').evaluateAll((buttons) => buttons.map((button) => {
+					const small = await toolbar.locator('button:visible').evaluateAll((buttons) => buttons.map((button) => {
 						const box = button.getBoundingClientRect()
-						return Math.min(box.width, box.height)
-					}))
-					expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44)
+						return { name: button.getAttribute('aria-label'), width: box.width, height: box.height }
+					}).filter(({ width: w, height: h }) => Math.min(w, h) < 44))
+					expect(small).toEqual([])
 				}
-				await page.screenshot({ path: test.info().outputPath(`immich-toolbar-${width}-${write ? 'write' : 'nowrite'}-${scheme}.png`) })
 			})
 		})
 	}
 }
+
+test.describe('Immich toolbar chips that do not fit', () => {
+	test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
+
+	test.beforeEach(async ({ page }) => {
+		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await logIn(page, ALICE)
+		await page.goto('/index.php/apps/honeycomb/')
+		await resetViewState(page)
+	})
+
+	test.afterEach(async ({ page }) => {
+		await leavePage(page)
+		occ(['user:delete', ALICE.username])
+	})
+
+	// spec: IMMICH-002.39
+	test('show icons only at 360 px when a large font leaves no room, the counts staying in name and title', async ({ page }) => {
+		await openFamily(page)
+		await page.addStyleTag({ content: WITHOUT_WRITE })
+		await page.setViewportSize({ width: 360, height: 740 })
+		const toolbar = toolbarOf(page)
+		const unflagged = toolbar.locator('.flag-filter__chip').nth(1)
+		await expect(unflagged.locator('.flag-filter__count')).toBeVisible()
+		await page.addStyleTag({ content: '.flag-filter__count { font-size: 30px !important; }' })
+		await page.setViewportSize({ width: 361, height: 740 })
+		await expect(unflagged.locator('.flag-filter__count')).toBeHidden()
+		await expect(unflagged).toHaveAccessibleName('Unflagged 3,660')
+		await expect(unflagged).toHaveAttribute('title', 'Unflagged 3,660')
+		expect(await rows(toolbar)).toHaveLength(1)
+	})
+})
