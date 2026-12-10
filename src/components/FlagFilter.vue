@@ -16,7 +16,9 @@ const props = withDefaults(defineProps<{
 	counts?: Readonly<Record<Flag, number>> | null
 	/** Below 1024 px the chips show icon and count, from 1024 px icon, name and count (GRID-002.13) */
 	compact?: boolean
-}>(), { counts: null, compact: false })
+	/** The chips show no counts when the row has no room; the title and name keep them (IMMICH-002.39). */
+	iconsOnly?: boolean
+}>(), { counts: null, compact: false, iconsOnly: false })
 
 const emit = defineEmits<{
 	'update:flags': [flags: ReadonlySet<Flag>]
@@ -49,6 +51,7 @@ const countText = (count: number): string => ` ${formatNumber(count)}`
 			type="button"
 			class="flag-filter__chip"
 			:aria-label="chipName(chip)"
+			:title="props.iconsOnly ? chipName(chip) : undefined"
 			:aria-pressed="props.flags.has(chip.flag)"
 			@click="emit('update:flags', toggleChip(props.flags, chip.flag))">
 			<AppIcon :name="FLAG_ICONS[chip.flag]" />
