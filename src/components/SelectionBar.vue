@@ -50,7 +50,14 @@ const COMPARED = 2
 		@decide="emit('decide', $event)"
 		@tag="emit('tag')">
 		<template #tools>
-			<NcButton :disabled="props.selected !== COMPARED" :title="t('honeycomb', 'Compare the 2 selected photos side by side')" @click="emit('compare')">
+			<NcButton
+				class="selection-bar__compare"
+				:disabled="props.selected !== COMPARED"
+				:title="t('honeycomb', 'Compare the 2 selected photos side by side')"
+				@click="emit('compare')">
+				<template #icon>
+					<AppIcon name="compare" />
+				</template>
 				{{ t('honeycomb', 'Compare') }}
 			</NcButton>
 			<SeriesMenu :offer="props.seriesOffer" @edit="emit('series', $event)" />
@@ -91,6 +98,13 @@ const COMPARED = 2
 <style scoped>
 /* A phone keeps the icon only, as Download does, and the hidden text names the button (GRID-003.20). */
 @container action-bar (max-width: 480px) {
+	.selection-bar__compare,
+	.selection-bar__remove-raws {
+		padding-inline: 0;
+		min-width: 44px;
+	}
+
+	.selection-bar__compare :deep(.button-vue__text),
 	.selection-bar__remove-raws :deep(.button-vue__text) {
 		position: absolute;
 		width: 1px;

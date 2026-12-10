@@ -37,6 +37,11 @@ const emit = defineEmits<{ download: [] }>()
 <style scoped>
 /* A phone keeps the icon only, as Tags does, and the hidden text names the button (GRID-003.20). */
 @container action-bar (max-width: 480px) {
+	.download-button {
+		padding-inline: 0;
+		min-width: 44px;
+	}
+
 	.download-button :deep(.button-vue__text) {
 		position: absolute;
 		width: 1px;
