@@ -380,7 +380,14 @@ what is on screen is loaded, and every number comes from the server.
   badge, its name in the tooltip and the accessible name; the row stays one row in any font, the
   count ending in an ellipsis where it does not fit
 - **When** the toolbar's own width is below 600 px
-- **Then** the buttons take the first row, and the flag chips and the count the second
+- **Then** the row stays one: the navigation toggle, the flag chips (icon and count, the folder
+  grid's compact look), *Filters*, *Select* and *Write to Immich*; the count leaves the row and is
+  the first line of the filter bar, *N of M photos · K decided* with the matching count in bold;
+  the badges sit on their icons' corners and the chips pad 6 px, so every target stays 44 px on
+  touch
+- **When** the chips with their counts do not fit that row (measured, so a larger font or a
+  seven-digit count is handled)
+- **Then** the chips show their icons only; each keeps the count in its accessible name and title
 
 ### IMMICH-002.40 – Counts are kept a few seconds
 
