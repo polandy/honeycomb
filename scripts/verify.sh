@@ -28,6 +28,7 @@ else
 fi
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
+step "docker user" scripts/docker-user.sh
 step "e2e shards" scripts/e2e-shards.sh check
 step "e2e waits" scripts/e2e-waits.sh
 step words scripts/words.sh
@@ -88,6 +89,7 @@ else
 fi
 parallel_wait
 e2e_remove_own || failed=1
+step "no root files" scripts/no-root-files.sh
 e2e_slot_release
 
 verify_total

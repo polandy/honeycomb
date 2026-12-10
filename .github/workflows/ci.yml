@@ -95,6 +95,7 @@ jobs:
         run: scripts/gate-tests.sh
       - run: scripts/source-sizes.sh
       - run: scripts/pins.sh
+      - run: scripts/docker-user.sh
       - run: scripts/e2e-shards.sh check
       - run: scripts/e2e-waits.sh
       - run: scripts/words.sh
@@ -220,6 +221,7 @@ jobs:
       - run: scripts/php-db-tests.sh
         env:
           HONEYCOMB_DB: ${{ matrix.db }}
+      - run: scripts/no-root-files.sh
 
   typescript:
     name: TypeScript
@@ -361,6 +363,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
           HONEYCOMB_E2E_IMAGE: ${{ steps.image.outputs.tag }}
+      - run: scripts/no-root-files.sh
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

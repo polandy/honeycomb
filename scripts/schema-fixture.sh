@@ -22,6 +22,7 @@ mkdir "$work/app" "$work/out"
 chmod 777 "$work/out"
 git archive "$ref" appinfo lib | tar -x -C "$work/app"
 
+# docker-user-exempt: Nextcloud needs root inside, the checkout mounts are :ro and /out is a temp dir
 docker run --rm --label "$(e2e_owner_label)" --network none -e SQLITE_DATABASE=nextcloud \
   -e NEXTCLOUD_ADMIN_USER=admin -e NEXTCLOUD_ADMIN_PASSWORD=admin -e NEXTCLOUD_UPDATE=1 \
   -v "$work/app:/var/www/html/custom_apps/honeycomb:ro" \
