@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs one journey (helpers/journeys/<name>.mjs) in the pinned Playwright container against the run port.
-# Usage: EVIDENCE_DIR=<dir> drive.sh <journey>   (run from the checkout root)
+# Usage: bash drive.sh (EVIDENCE_DIR set in the environment) <journey>   (run from the checkout root)
 set -euo pipefail
-: "${EVIDENCE_DIR:?}"
+: "${EVIDENCE_DIR:?EVIDENCE_DIR is not set; fanin sets it, a manual run exports it first}"
 IMAGE=mcr.microsoft.com/playwright:v1.65.1-noble
 mkdir -p "$EVIDENCE_DIR/$1"
 docker run --rm --network host --user "$(id -u):$(id -g)" \

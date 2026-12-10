@@ -6,16 +6,22 @@ description: Verify honeycomb, the Nextcloud photo-culling app, end to end on a 
 # Verify honeycomb
 
 Surface: the web UI of the Nextcloud app (Vue frontend, PHP backend), the only surface. Run
-everything from the checkout root of the head under test. Needs Docker, Node and npm. Set
-`EVIDENCE_DIR` to a new empty directory the run owns, e.g. `export EVIDENCE_DIR=$(mktemp -d)`.
+everything from the checkout root of the head under test. Needs Docker, Node and npm. The
+helpers read `EVIDENCE_DIR` (a new empty directory the run owns) from the environment and exit 1
+with a message when it is unset; fanin sets it. Call each helper on its own, as `bash <path>`, with
+no variable prefix, pipe or chained command. Read logs and evidence with the Read and Grep tools.
+Manual run outside fanin only: create a directory and start the session with `EVIDENCE_DIR` set to it.
 Features are in `features/`; pick those whose `paths` match the diff, all of them when a changed
 code file matches none.
 
 ## Launch
 
 ```bash
-EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/start.sh
-EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/wait-ready.sh
+bash .claude/skills/verify-honeycomb/helpers/start.sh
+```
+
+```bash
+bash .claude/skills/verify-honeycomb/helpers/wait-ready.sh
 ```
 
 `start.sh` runs `npm ci` (when `node_modules` is absent) and `npm run build`, records `HEAD`, picks
@@ -36,7 +42,7 @@ ready in time: the verdict is then `skill_broken`, never `pass`.
 ## Doctor
 
 ```bash
-EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/doctor.sh
+bash .claude/skills/verify-honeycomb/helpers/doctor.sh
 ```
 
 Read-only. It checks that the recorded PID is the `docker run` client, `HEAD` and the tracked files
@@ -50,7 +56,7 @@ open the app) is the first step of every journey. Any failure: `skill_broken`, w
 ## Drive
 
 ```bash
-EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/drive.sh cull-grid
+bash .claude/skills/verify-honeycomb/helpers/drive.sh cull-grid
 ```
 
 `drive.sh <journey>` runs `helpers/journeys/<journey>.mjs` in
@@ -74,15 +80,16 @@ Written below `$EVIDENCE_DIR/<journey>/`: numbered screenshots of the resulting 
 file names its own) and `result.json`
 (verdict, the steps taken with what was typed or clicked, browser console errors). Side effects:
 `$EVIDENCE_DIR/server.log` holds Nextcloud's error log and Apache's request lines; after the drive
-run `grep -iE "exception|fatal|error" $EVIDENCE_DIR/server.log` and report each hit other than
-`log_type set to string errorlog` and `Fontconfig error`. Also kept: `build.log`, `status.json`,
+search it with the Grep tool, case-insensitive, for `exception`, `fatal` and `error`, and
+report each hit other than `log_type set to string errorlog` and `Fontconfig error`. Also kept:
+`build.log`, `status.json`,
 `head.txt`, `pids.txt`, `cid.txt`, `port.txt`. Write the verdict and manifest as the run prompt
 names them.
 
 ## Cleanup
 
 ```bash
-EVIDENCE_DIR=$EVIDENCE_DIR .claude/skills/verify-honeycomb/helpers/stop.sh
+bash .claude/skills/verify-honeycomb/helpers/stop.sh
 ```
 
 Stops the container by the ID in `cid.txt` and signals the process groups in `pids.txt`, nothing
@@ -94,11 +101,11 @@ its files are still there afterwards.
 
 | Script | Does | Call |
 |---|---|---|
-| `helpers/start.sh` | build, free port, start the instance, record PID and port | `EVIDENCE_DIR=… start.sh` |
-| `helpers/wait-ready.sh` | block on the ready log line, record the container ID | `EVIDENCE_DIR=… wait-ready.sh` |
-| `helpers/doctor.sh` | read-only readiness check | `EVIDENCE_DIR=… doctor.sh` |
-| `helpers/drive.sh` | run a journey in the pinned Playwright container | `EVIDENCE_DIR=… drive.sh <journey>` |
-| `helpers/stop.sh` | stop by recorded PID and container ID | `EVIDENCE_DIR=… stop.sh` |
+| `helpers/start.sh` | build, free port, start the instance, record PID and port | `bash .claude/skills/verify-honeycomb/helpers/start.sh` |
+| `helpers/wait-ready.sh` | block on the ready log line, record the container ID | `bash .claude/skills/verify-honeycomb/helpers/wait-ready.sh` |
+| `helpers/doctor.sh` | read-only readiness check | `bash .claude/skills/verify-honeycomb/helpers/doctor.sh` |
+| `helpers/drive.sh` | run a journey in the pinned Playwright container | `bash .claude/skills/verify-honeycomb/helpers/drive.sh <journey>` |
+| `helpers/stop.sh` | stop by recorded PID and container ID | `bash .claude/skills/verify-honeycomb/helpers/stop.sh` |
 
 `helpers/journeys/lib.mjs` holds the shared steps (new user, login, WebDAV, `result.json`);
 `cull-grid.mjs` and `immich-albums.mjs` are the journeys.
