@@ -113,6 +113,13 @@ describe('UndoToast', () => {
 		expect(wrapper.emitted('act')).toBeUndefined()
 	})
 
+	// spec: APP-002.10
+	it('keeps a touch press on its offer from being a tooltip long-press', () => {
+		const wrapper = mount(UndoToast, { props: { toast: { message: 'Picked IMG_2', action: null, offer: { label: 'Reject the other 2', run: () => undefined } } } })
+
+		expect(wrapper.find('.undo-toast__offer').attributes()).toHaveProperty('data-tip-hover-only')
+	})
+
 	it('shows the message and its Close button alone without an action', () => {
 		const wrapper = mountToast(null)
 

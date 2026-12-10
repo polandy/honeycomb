@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { GridDoneOffer } from '../../../src/logic/grid-done.ts'
+import type { EndDoneOffer } from '../../../src/logic/grid-done.ts'
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +12,7 @@ const FOLDER = '2026-10-12 Dolomites'
 const NEXT = '2026-10-13 Seiser Alm'
 
 /** The end row of the Dolomites folder. */
-function mountRow(next: string | null, offer: GridDoneOffer | null = null, busy = false, previous: string | null = null) {
+function mountRow(next: string | null, offer: EndDoneOffer | null = null, busy = false, previous: string | null = null) {
 	return mount(GridEndRow, { props: { folder: FOLDER, previous, next, offer, busy } })
 }
 

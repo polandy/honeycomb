@@ -354,12 +354,12 @@ defineExpose({ grid })
 			@retrySection="sections?.retry"
 			@focus="folderTree?.focus(positionFileId(listedPicture($event)))">
 			<SimilarityStrip :progress="cull.hashProgress.value" />
-			<template v-if="folderTree?.end.value && (folderTree.end.value.previous !== null || folderTree.end.value.next !== null || home.done.offer.value !== null)" #end>
+			<template v-if="folderTree?.end.value && (folderTree.end.value.previous !== null || folderTree.end.value.next !== null || home.done.endOffer.value !== null)" #end>
 				<GridEndRow
 					:folder="folderTree.end.value.folder"
 					:previous="folderTree.end.value.previous"
 					:next="folderTree.end.value.next"
-					:offer="home.done.offer.value"
+					:offer="home.done.endOffer.value"
 					:busy="home.done.busy.value"
 					@previous="folderTree.step(-1)"
 					@next="folderTree.step(1)"
@@ -387,11 +387,13 @@ defineExpose({ grid })
 			:deleteBlocked="moving.conflict(selected)"
 			:originalsProtected="originalsProtected || searching"
 			:downloadBusy="downloading.busy.value"
+			:rawRemovable="deleting.rawRemovableOf(selected)"
 			@decide="decide($event, selected)"
 			@tag="tagEntry.open(selected)"
 			@move="moving.open(selected)"
 			@download="fireAndLog(downloading.download(selected), 'The download failed')"
 			@delete="deleting.summarise(selected)"
+			@removeRaws="deleting.removeRawsOf(selected)"
 			@series="editSeries($event, selected)" />
 		<SeriesReduction
 			v-if="reduction !== null"

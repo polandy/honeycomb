@@ -141,6 +141,29 @@ Withdrawn by ADR 0040 (M8 PR 8); the server reads *Keep RAW* from the rows (.11)
 - **When** the grid's *More* menu is drawn
 - **Then** it has no *Remove RAWs…*; *Keep RAW* still marks a picture
 
+### DELETE-003.16 – *Remove RAWs…* in the selection bar
+
+- **Given** the grid in selection mode with photos selected, on a desktop, a tablet or a phone
+- **When** the user looks at the selection bar
+- **Then** *Remove RAWs…* sits after *Download*, held while nothing selected would lose a RAW or
+  while a selected photo is in flight (as *Delete…*), and opens the summary of DELETE-003.3; a
+  phone shows it and *Series…* as icons only, so the bar keeps its three rows (GRID-003.20)
+
+### DELETE-003.17 – Only the selected photos
+
+- **Given** a selection of a pair, a pair marked *Keep RAW*, a single JPEG and a rejected pair, and
+  further unselected pairs in the view
+- **When** the user confirms *Remove RAWs…*
+- **Then** the summary counts the RAWs that go and the skipped ones (marked Keep RAW, rejected,
+  singles, as in DELETE-003.2), only the unmarked, unrejected selected pair is sent to the trash
+  endpoint with `"expect": "rawRemovable"`, and the other RAWs stay
+
+### DELETE-003.18 – Protected originals and search results
+
+- **Given** an admin turned `protect_originals` on, or the grid shows search results
+- **When** the selection bar is drawn
+- **Then** it has no *Remove RAWs…*, as it has no *Delete…*
+
 ## Out of scope
 
 Marking *Keep RAW* elsewhere and its filter: DECISIONS-001, GRID-002, GRID-003. Writing the marker
@@ -161,3 +184,4 @@ to XMP: M5.
 | 2026-11-20 | Owner (#187, D68): the JPEG's new sidecar is seeded from the RAW sidecar read again, keeping other programs' fields, not from the values the cull shows (.9, .12) |
 | 2026-11-21 | Owner (#187, H6): the JPEG's new sidecar keeps digiKam's pick fields, only `honeycomb:KeepRaw` is dropped (.12) |
 | 2026-12-05 | Protected originals hide *Remove RAWs* (.15, ADR 0079, arch review H02b) |
+| 2026-12-09 | *Remove RAWs…* for the selection in the selection bar (.16–.18, owner #318) |

@@ -21,11 +21,16 @@ const HOVER_ONLY = '[data-tip-hover-only]'
 export interface TipAttributes {
 	readonly 'data-tip': string
 	readonly 'data-tip-key'?: string
+	readonly 'data-tip-hover-only'?: ''
 }
 
-/** The tooltip of a control: its label and, where it has one, the key cap from the key map. */
-export function tip(label: string, key?: string): TipAttributes {
-	return key === undefined ? { 'data-tip': label } : { 'data-tip': label, 'data-tip-key': key }
+/** The tooltip of a control: its label and, where it has one, the key cap from the key map; `hoverOnly` keeps a touch press from being a long-press (APP-002.10). */
+export function tip(label: string, key?: string, hoverOnly = false): TipAttributes {
+	return {
+		'data-tip': label,
+		...(key === undefined ? {} : { 'data-tip-key': key }),
+		...(hoverOnly ? { 'data-tip-hover-only': '' as const } : {}),
+	}
 }
 
 /** The control with a tooltip that the event target is in, if any. */

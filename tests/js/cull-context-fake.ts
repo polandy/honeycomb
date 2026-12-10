@@ -67,7 +67,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 			return null
 		},
 		xmpExport: { count: computed(() => counts.value.xmpToWrite ?? 0), run: async () => record('writeXmp')() },
-		deleting: { rejected: computed(() => counts.value.rejected), rawRemovable: computed(() => counts.value.rawRemovable), review: record('review'), removeRaws: record('removeRaws'), summarise: record('summarise'), allDecided: record('allDecided'), markOf: () => null },
+		deleting: { rejected: computed(() => counts.value.rejected), rawRemovable: computed(() => counts.value.rawRemovable), review: record('review'), removeRaws: record('removeRaws'), removeRawsOf: record('removeRawsOf'), rawRemovableOf: () => 0, summarise: record('summarise'), allDecided: record('allDecided'), markOf: () => null },
 		moving: { open: record('move'), openShown: record('moveShown'), blockedReason: computed(() => null), inFlight: shallowRef(new Set()), conflict: () => null },
 		downloading: { busy: ref(false), download: async () => undefined, downloadShown: () => undefined },
 		resume: { resumeName: computed(() => counts.value.resumeName), offered: computed(() => counts.value.resumeOffered ?? false), resume: record('resume'), dismiss: record('dismissResume') },
@@ -79,7 +79,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 			return true
 		} },
 		headerShown: ref(true),
-		home: { fromList: ref(false), back: record('backToFolders'), done: useGridDone({ folderSet: () => null, rows: () => [], progress: () => ({ decided: 0, total: 0 }), cut: () => false, marking: () => new Set(), markDone: async () => undefined, reopen: async () => undefined, cull: record('cull'), step: record('stepNext') }) },
+		home: { fromList: ref(false), back: record('backToFolders'), done: useGridDone({ folderSet: () => null, rows: () => [], progress: () => ({ decided: 0, total: 0 }), cut: () => false, marking: () => new Set(), markDone: async () => undefined, reopen: async () => undefined, tree: () => [], markAllDone: async () => undefined, reopenAll: async () => undefined, cull: record('cull'), step: record('stepNext') }) },
 		openLoupe: record('openLoupe'),
 		openSettings: record('openSettings'),
 		loupe: opening,

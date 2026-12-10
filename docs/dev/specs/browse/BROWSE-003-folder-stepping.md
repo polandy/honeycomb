@@ -30,6 +30,7 @@ tap away, in the loupe and in the grid, without going back to the tree.
   | Not done, next folder | *Mark done and open next ›* (primary), *Mark done*, *Next folder: ⟨next⟩ ›*, *Back to the grid* | *Mark done and open next ›* with Alt+Shift+Down, *Mark done*, *Next folder: ⟨next⟩ ›* with Alt+Down |
   | Not done, end of the library | *Mark done*, *Back to the grid* | "End of ⟨folder⟩" with *Mark done* |
   | Done | its done line ("Done ⟨date⟩"), *Reopen*, then the buttons without *Mark done* | the same |
+  | One folder with its subfolders (*Include subfolders*), rateable folders in it, not cut | the same buttons; *Mark done* marks every rateable open folder of the subtree as *Mark all done* does (FOLDERS-009.11), its done line reads "All ⟨n⟩ folders done" with *Reopen* (*Reopen all*) | the same |
   | No *Mark done* offered (FOLDERS-008.19) | as before | as before; no row at the end of the library |
 
   *Mark done and open next* opens the next folder once the write succeeded; a failed write keeps
@@ -39,7 +40,7 @@ tap away, in the loupe and in the grid, without going back to the tree.
   least 44 px high and the card stays within the viewport.
 - **Previous folder.** Both the end card and the end row offer *Previous folder: ⟨previous
   folder⟩ ‹* just before *Next folder* (the row with Alt+Up), by the same order and skipping rules;
-  at the first folder it is absent (BROWSE-003.16).
+  at the first folder it is absent (BROWSE-003.17).
 - **Keys.** Alt+Down opens the next folder, Alt+Up the previous one, from the grid and the loupe,
   in both views. Alt+Shift+Down marks the open folder done and opens the next one, wherever *Mark
   done* is offered; for a done folder it only opens the next, after the last folder it only
@@ -161,7 +162,17 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **When** the end card shows *Mark done and open next ›* and three more buttons
 - **Then** each button is at least 44 px high and the whole card stays within the viewport
 
-### BROWSE-003.16 – Previous folder at the end
+### BROWSE-003.16 – Mark done at the end of a folder with its subfolders
+
+- **Given** the end card of `01_March` taken with its subfolders, 3 of its 79 photos decided,
+  on a desktop and a touch tablet
+- **When** the user presses *Mark done*
+- **Then** the toolbar still offers no *Mark done* (FOLDERS-008.19), but the card offers *Mark done
+  and open next ›* and *Mark done*, the press writes every rateable folder of the subtree with the
+  toast and *Undo* of *Mark all done*, and the card reads "All 2 folders done" with *Reopen*;
+  with photos undecided the buttons are offered all the same (owner 2026-12-10)
+
+### BROWSE-003.17 – Previous folder at the end
 
 - **Given** the end row of the grid and the end card of the loupe of a folder with a previous folder
   in the tree's order, such as `2026-10-13 Seiser Alm` after `2026-10-12 Dolomites`
@@ -185,4 +196,4 @@ tap away, in the loupe and in the grid, without going back to the tree.
 | 2026-12-08 | Stepping and the end card need one folder of the tree; the shortcut sheet lists the folder keys under *Views and photos* (B3). |
 | 2026-12-08 | The loupe moves only once the next folder listed, and stays when the switch asks (BROWSE-003.8). |
 | 2026-12-08 | *Mark done*, *Mark done and open next* and *Reopen* on the end card and the end row, Alt+Shift+Down (BROWSE-003.9 to .15, honeycomb-301). |
-| 2026-12-09 | *Previous folder* on the end card and the end row (BROWSE-003.16, honeycomb-319). |
+| 2026-12-09 | *Previous folder* on the end card and the end row (BROWSE-003.17, honeycomb-319). |

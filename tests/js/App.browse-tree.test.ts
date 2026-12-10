@@ -187,7 +187,7 @@ describe('App: Browse and the folder tree', () => {
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 		await flushPromises()
 		const loupe = () => wrapper.findComponent(PhotoLoupe)
-		expect(loupe().props('folderEnd')?.offer).toMatchObject({ row: { fileId: 1 }, state: 'open' })
+		expect(loupe().props('folderEnd')?.offer).toMatchObject({ state: 'open', doneLine: null })
 
 		loupe().vm.$emit('markDoneNext')
 		await flushPromises()

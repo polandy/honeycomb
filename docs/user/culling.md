@@ -140,6 +140,9 @@ check the summary, and the rejected photos go with all their files to the Nextcl
 To keep only the JPEGs of the photos you do not edit, **⋯ → Remove RAWs…** moves the RAW files
 (and their own sidecars) of every pair that is neither rejected nor marked *Keep RAW* to the trash
 bin.
+With photos selected, **Remove RAWs…** in the selection bar does the same for the selected photos
+only; the summary says how many RAWs go and how many photos it skips (marked *Keep RAW*,
+rejected, no RAW).
 
 ## 7. Move the keepers
 
