@@ -7,7 +7,7 @@ import type { ViewPreset } from '../logic/browse-preset.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
-import type { GridDoneOffer } from '../logic/grid-done.ts'
+import type { EndDoneOffer } from '../logic/grid-done.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { LoupeCounter } from '../logic/immich-paging.ts'
 import type { WriteState } from '../logic/immich-write-plan.ts'
@@ -29,7 +29,7 @@ export interface LoupeFolderEnd extends FolderEnd {
 	readonly decided: number
 	readonly total: number
 	/** The grid's *Mark done* offer for the folder; absent or null where it may not be marked (BROWSE-003.9). */
-	readonly offer?: GridDoneOffer | null
+	readonly offer?: EndDoneOffer | null
 	/** Whether the folder's *Mark done* write runs. */
 	readonly busy?: boolean
 }
