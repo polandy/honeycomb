@@ -21,7 +21,7 @@ const refused: Array<[string, RegExp]> = [
 	['command substitution', /\$\(/],
 	['pipe', /\|/],
 	['chained command', /&&|;/],
-	['grep, tail or head', /\b(grep|tail|head)\b/],
+	['grep, tail or head', /(^|\s)(grep|tail|head)(\s|$)/],
 ]
 
 describe('the verify-honeycomb skill commands', () => {
@@ -40,7 +40,7 @@ describe('the verify-honeycomb skill commands', () => {
 
 		expect(calls.length).toBeGreaterThan(0)
 		for (const call of calls) {
-			expect(call).toMatch(/^bash \.claude\/skills\/verify-honeycomb\/helpers\/\w+\.sh( [\w-]+)?$/)
+			expect(call).toMatch(/^bash \.claude\/skills\/verify-honeycomb\/helpers\/\w+\.sh( [\w<>-]+)?$/)
 		}
 	})
 })

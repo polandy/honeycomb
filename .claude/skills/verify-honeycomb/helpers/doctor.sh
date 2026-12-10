@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Read-only: is this instance the recorded process, the head's build, on the run's port, installed, with honeycomb enabled? Exit 1 names the failure.
-# Usage: EVIDENCE_DIR=<dir> doctor.sh
+# Usage: bash doctor.sh (EVIDENCE_DIR set in the environment)
 set -euo pipefail
-: "${EVIDENCE_DIR:?}"
+: "${EVIDENCE_DIR:?EVIDENCE_DIR is not set; fanin sets it, a manual run exports it first}"
 PORT=$(<"$EVIDENCE_DIR/port.txt"); PID=$(<"$EVIDENCE_DIR/pids.txt"); CID=$(<"$EVIDENCE_DIR/cid.txt")
 fail() { echo "DOCTOR FAIL: $1" >&2; exit 1; }
 ps -p "$PID" -o args= | grep -q "docker run" || fail "recorded PID $PID is not the docker run client"
