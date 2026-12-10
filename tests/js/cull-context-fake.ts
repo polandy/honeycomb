@@ -79,7 +79,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 			return true
 		} },
 		headerShown: ref(true),
-		home: { fromList: ref(false), back: record('backToFolders'), done: useGridDone({ folderSet: () => null, rows: () => [], progress: () => ({ decided: 0, total: 0 }), cut: () => false, marking: () => new Set(), markDone: async () => undefined, reopen: async () => undefined, cull: record('cull'), step: record('stepNext') }) },
+		home: { fromList: ref(false), back: record('backToFolders'), done: useGridDone({ folderSet: () => null, rows: () => [], progress: () => ({ decided: 0, total: 0 }), cut: () => false, marking: () => new Set(), markDone: async () => undefined, reopen: async () => undefined, tree: () => [], markAllDone: async () => undefined, reopenAll: async () => undefined, cull: record('cull'), step: record('stepNext') }) },
 		openLoupe: record('openLoupe'),
 		openSettings: record('openSettings'),
 		loupe: opening,

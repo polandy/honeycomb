@@ -17,6 +17,12 @@ export interface GridDoneOffer {
 	readonly next: FolderRow | null
 }
 
+/** What the end card and the end row show of the open folder's done state: the state and the line of a done one (BROWSE-003). */
+export interface EndDoneOffer {
+	readonly state: GridDoneState
+	readonly doneLine: string | null
+}
+
 /** The open cull as far as *Mark done* in the grid needs it. */
 export interface GridDoneCull {
 	readonly set: FolderSet | null
