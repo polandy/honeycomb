@@ -111,6 +111,11 @@ export function markAllDoneTip(undecided: number): string {
 	return n('honeycomb', '{count} photo is still undecided; the folders can be marked done anyway', '{count} photos are still undecided; the folders can be marked done anyway', undecided, { count: formatNumber(undecided) })
 }
 
+/** The done line of a subtree whose `count` rateable folders are all done (BROWSE-003.16). */
+export function subtreeDoneText(count: number): string {
+	return n('honeycomb', 'All {count} folder done', 'All {count} folders done', count, { count: formatNumber(count) }, PLAIN_TEXT)
+}
+
 /** The `YYYY-MM-DD` day of Unix seconds. */
 export function dayText(at: number): string {
 	return new Date(at * 1000).toISOString().slice(0, DATE_LENGTH)

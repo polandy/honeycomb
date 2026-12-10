@@ -4,9 +4,11 @@ import type { FolderRow } from '../../src/logic/folder-row.ts'
 // @vitest-environment happy-dom
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { nextTick, ref, shallowRef } from 'vue'
 import { useGridDone } from '../../src/folders/grid-done-flow.ts'
+import { buildHierarchy } from '../../src/logic/folder-hierarchy.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
 
 const TRIP = row({ fileId: 7, path: '/Photos/Trip', photos: 400 })
@@ -37,6 +39,16 @@ function flow(undecided = 98) {
 		},
 		reopen: async (folder) => {
 			calls.push(`reopen ${folder.fileId}`)
+		},
+		tree: () => buildHierarchy(['/Photos'], rows.value),
+		markAllDone: async (node) => {
+			calls.push(`mark all ${node.path}`)
+			if (takes.value) {
+				rows.value = rows.value.map((each) => doneRow({ fileId: each.fileId, path: each.path }))
+			}
+		},
+		reopenAll: async (node) => {
+			calls.push(`reopen all ${node.path}`)
 		},
 		cull: (next) => calls.push(`cull ${next.paths.join()} ${next.subfolders}`),
 		step: () => calls.push('step'),
@@ -163,5 +175,83 @@ describe('useGridDone', () => {
 		expect(done.busy.value).toBe(false)
 		marking.value = new Set([7])
 		expect(done.busy.value).toBe(true)
+	})
+
+	describe('a folder set with subfolders', () => {
+		const MARCH = row({ fileId: 20, path: '/Photos/03_March', photos: 40, undecided: 30 })
+		const DAY = row({ fileId: 21, path: '/Photos/03_March/05', photos: 39, undecided: 38 })
+
+		/** The flow over `/Photos/03_March` taken with its subfolders, 3 of 79 decided. */
+		function subtree() {
+			const made = flow(76)
+			made.rows.value = [MARCH, DAY, SKITAG]
+			made.set.value = { paths: ['/Photos/03_March'], subfolders: true }
+			return made
+		}
+
+		// spec: BROWSE-003.16
+		it('offers Mark done at the end, not in the toolbar, while photos are undecided', () => {
+			const { done } = subtree()
+
+			expect(done.offer.value).toBeNull()
+			expect(done.endOffer.value).toEqual({ state: 'open', doneLine: null })
+		})
+
+		// spec: BROWSE-003.16
+		it('marks the whole subtree done and then steps to the next folder', async () => {
+			const { done, takes, calls } = subtree()
+			takes.value = true
+
+			done.markDoneAndStep()
+			await flushPromises()
+
+			expect(calls).toEqual(['mark all /Photos/03_March', 'step'])
+		})
+
+		// spec: BROWSE-003.16
+		it('marks the subtree by itself, and stays when the write did not take', async () => {
+			const { done, calls } = subtree()
+
+			done.markDone()
+			await flushPromises()
+			done.markDoneAndStep()
+			await flushPromises()
+
+			expect(calls).toEqual(['mark all /Photos/03_March', 'mark all /Photos/03_March'])
+		})
+
+		// spec: BROWSE-003.16
+		it('reads done once every folder is done, and reopens them all', async () => {
+			const { done, rows, calls } = subtree()
+			rows.value = [doneRow({ fileId: 20, path: '/Photos/03_March' }), doneRow({ fileId: 21, path: '/Photos/03_March/05' }), SKITAG]
+
+			expect(done.endOffer.value).toEqual({ state: 'done', doneLine: 'All 2 folders done' })
+			done.reopen()
+			await flushPromises()
+			expect(calls).toEqual(['reopen all /Photos/03_March'])
+		})
+
+		// spec: BROWSE-003.16
+		it('offers nothing for a cut set, for two folders and for a subtree without a folder to mark', () => {
+			const { done, cut, set, rows } = subtree()
+
+			cut.value = true
+			expect(done.endOffer.value).toBeNull()
+			cut.value = false
+			set.value = { paths: ['/Photos/03_March', '/Photos/Skitag'], subfolders: true }
+			expect(done.endOffer.value).toBeNull()
+			set.value = { paths: ['/Photos/03_March'], subfolders: true }
+			rows.value = [row({ ...MARCH, permissions: 0 }), row({ ...DAY, permissions: 0 })]
+			expect(done.endOffer.value).toBeNull()
+		})
+	})
+
+	// spec: BROWSE-003.10
+	it('gives the end offer of one folder its state and done line', () => {
+		const { done, rows } = flow()
+		expect(done.endOffer.value).toEqual({ state: 'open', doneLine: null })
+
+		rows.value = [doneRow({ fileId: 7, path: '/Photos/Trip' }), SKITAG]
+		expect(done.endOffer.value).toEqual({ state: 'done', doneLine: expect.stringMatching(/^Done \d{4}-\d{2}-\d{2} · by Andy$/) })
 	})
 })

@@ -203,6 +203,7 @@ cull just those.
   roots, of a read-only folder, of a folder without photos, or of a folder cut by the picture cap
 - **When** the toolbar shows
 - **Then** it offers neither *Mark done* nor *Reopen*, and no banner shows
+  (the end card and end row of one folder with its subfolders still offer *Mark done*, BROWSE-003.16)
 
 ### FOLDERS-008.20 – A failed write in the grid
 
