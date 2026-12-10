@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the head and starts a fresh Nextcloud with honeycomb on a free port; records PID, container ID, port in $EVIDENCE_DIR.
-# Usage: EVIDENCE_DIR=<dir> start.sh   (run from the checkout root)
+# Usage: bash start.sh (EVIDENCE_DIR set in the environment)   (run from the checkout root)
 set -euo pipefail
-: "${EVIDENCE_DIR:?}"
+: "${EVIDENCE_DIR:?EVIDENCE_DIR is not set; fanin sets it, a manual run exports it first}"
 mkdir -p "$EVIDENCE_DIR"
 [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund >"$EVIDENCE_DIR/npm-ci.log" 2>&1
 npm run build >"$EVIDENCE_DIR/build.log" 2>&1

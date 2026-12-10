@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { ImmichFilterChoices } from '../logic/immich-filter-choices.ts'
 import type { ImmichFilters, TimeOption } from '../logic/immich-filters.ts'
 
@@ -12,7 +13,7 @@ import RatingFilter from './RatingFilter.vue'
 import { deviceLabel, kindLabel, timeLabel } from '../immich/immich-filter-text.ts'
 import { sameTimeOption } from '../logic/immich-filters.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
-import { formatNumber, t } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	filters: ImmichFilters
@@ -20,6 +21,8 @@ const props = defineProps<{
 	choices: ImmichFilterChoices
 	/** Whether a filter differs from its default, so *Clear filters* shows (IMMICH-002.31). */
 	changed: boolean
+	/** The listing's counts for the summary line a phone's toolbar no longer holds; `null` until they arrive. */
+	counts: ImmichCounts | null
 }>()
 
 const emit = defineEmits<{
@@ -55,6 +58,15 @@ const groups = computed(() => {
 	return shown
 })
 
+/** The summary after its bold matching count, "of M photos · K decided". */
+const summaryRest = computed(() => {
+	if (props.counts === null) {
+		return ''
+	}
+	const { total, decided } = props.counts
+	return ` ${n('honeycomb', 'of {total} photo', 'of {total} photos', total, { total: formatNumber(total) }, PLAIN_TEXT)} · ${n('honeycomb', '{count} decided', '{count} decided', decided, { count: formatNumber(decided) }, PLAIN_TEXT)}`
+})
+
 /** Emits the filters with the changes applied. */
 function update(changes: Partial<ImmichFilters>) {
 	emit('update:filters', { ...props.filters, ...changes })
@@ -68,6 +80,14 @@ function timeKey(option: TimeOption): string {
 
 <template>
 	<div class="filter-bar">
+		<p class="filter-bar__summary">
+			<template v-if="props.counts === null">
+				{{ t('honeycomb', 'Counting…') }}
+			</template>
+			<template v-else>
+				<b>{{ formatNumber(props.counts.matching) }}</b>{{ summaryRest }}
+			</template>
+		</p>
 		<RatingFilter :rating="props.filters.rating" :comparison="props.filters.comparison" @update="update" />
 		<div
 			v-for="group in groups"
@@ -101,6 +121,25 @@ function timeKey(option: TimeOption): string {
 <style scoped src="./filter-bar.css" />
 
 <style scoped>
+/* The toolbar's count leaves its row below 600 px and opens the bar instead (IMMICH-002.39). */
+.filter-bar__summary {
+	display: none;
+	flex-basis: 100%;
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+	font-variant-numeric: tabular-nums;
+}
+
+.filter-bar__summary b {
+	color: var(--color-main-text);
+}
+
+@container immich-screen (max-width: 599px) {
+	.filter-bar__summary {
+		display: block;
+	}
+}
+
 .immich-filter-bar__count {
 	font-weight: normal;
 }

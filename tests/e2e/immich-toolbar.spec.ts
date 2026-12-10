@@ -73,19 +73,6 @@ test.describe('Immich toolbar in one row', () => {
 		await expect.poll(() => rows(toolbar)).toHaveLength(1)
 	})
 
-	// spec: IMMICH-002.39
-	test('wraps below 600 px with the buttons on the first row and the chips and count on the second', async ({ page }) => {
-		await openFamily(page)
-		await page.setViewportSize(SIZES.phone)
-		const toolbar = toolbarOf(page)
-		const filter = toolbar.getByRole('button', { name: 'Filters' })
-		const count = toolbar.locator('.immich-toolbar__count--short')
-		const [filterBox, countBox] = [await filter.boundingBox(), await count.boundingBox()]
-		expect(filterBox!.y + filterBox!.height).toBeLessThanOrEqual(countBox!.y)
-		await expect.poll(() => rows(toolbar)).toHaveLength(2)
-		await page.screenshot({ path: test.info().outputPath('immich-toolbar-390.png') })
-	})
-
 	// spec: IMMICH-002.39, IMMICH-004.27
 	test('disables Write to Immich at 0 pending and shows the pending count as a badge once a decision is made', async ({ page }) => {
 		await openFamily(page)
@@ -112,5 +99,111 @@ test.describe('Immich toolbar in one row', () => {
 		await filter.click()
 		await expect(filter).toHaveAttribute('aria-expanded', 'false')
 		await expect(filter).toHaveAttribute('aria-pressed', 'false')
+	})
+})
+
+/** One phone, tablet or desktop run of the one-row check: the toolbar width, the pointer and the theme. */
+/** Hides the button, as a connection without *Write to Immich* would not render it. */
+const WITHOUT_WRITE = '.grid-toolbar__actions button[aria-label^="Write to Immich"] { display: none !important; }'
+
+const MATRIX = [
+	{ width: 360, height: 740, write: true, compact: true },
+	{ width: 360, height: 740, write: false },
+	{ width: 412, height: 915, write: true },
+	{ width: 820, height: 1180, write: true },
+	{ width: 1440, height: 900, write: true },
+]
+
+for (const scheme of ['dark', 'light'] as const) {
+	for (const { width, height, write, compact } of MATRIX) {
+		const touch = width < 1000
+		const name = `${width} px, ${write ? 'with' : 'without'} Write to Immich, ${scheme}, ${touch ? 'touch' : 'mouse'}`
+		test.describe(`Immich toolbar at ${name}`, () => {
+			test.use({ storageState: { cookies: [], origins: [] }, hasTouch: touch, colorScheme: scheme })
+
+			test.beforeEach(async ({ page }) => {
+				occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+				await logIn(page, ALICE)
+				await page.goto('/index.php/apps/honeycomb/')
+				await resetViewState(page)
+			})
+
+			test.afterEach(async ({ page }) => {
+				await leavePage(page)
+				occ(['user:delete', ALICE.username])
+			})
+
+			// spec: IMMICH-002.39
+			test('holds one header row without overflow, names the chips with their counts and keeps the count in the filter bar', async ({ page }) => {
+				await openFamily(page)
+				if (!write) {
+					await page.addStyleTag({ content: WITHOUT_WRITE })
+				}
+				await page.setViewportSize({ width, height })
+				const toolbar = toolbarOf(page)
+				await expect.poll(() => rows(toolbar)).toHaveLength(1)
+				await page.screenshot({ path: test.info().outputPath(`immich-toolbar-${width}-${write ? 'write' : 'nowrite'}-${scheme}.png`) })
+				const overflow = await page.evaluate(() => {
+					const bar = document.querySelector('.grid-toolbar')!
+					return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, toolbar: bar.scrollWidth - bar.clientWidth }
+				})
+				expect(overflow).toEqual({ page: 0, toolbar: 0 })
+				const chips = toolbar.locator('.flag-filter__chip')
+				await expect(chips).toHaveCount(3)
+				for (const [index, flag] of ['Picked', 'Unflagged', 'Rejected'].entries()) {
+					await expect(chips.nth(index)).toHaveAccessibleName(new RegExp(`^${flag} [\\d,]+$`))
+				}
+				const counts = toolbar.locator('.flag-filter__count')
+				if (width < 600) {
+					await expect(counts.first()).toBeVisible({ visible: !compact })
+					await expect(toolbar.locator('.immich-toolbar__count:visible')).toHaveCount(0)
+					await expect(page.locator('.filter-bar__summary')).toHaveText('3,660 of 3,660 photos · 0 decided')
+					await expect(page.locator('.filter-bar__summary b')).toHaveText('3,660')
+				} else {
+					await expect(counts.first()).toBeVisible()
+					await expect(toolbar.locator('.immich-toolbar__count:visible')).toHaveCount(1)
+					await expect(page.locator('.filter-bar__summary')).toBeHidden()
+				}
+				if (touch) {
+					const small = await toolbar.locator('button:visible').evaluateAll((buttons) => buttons.map((button) => {
+						const box = button.getBoundingClientRect()
+						return { name: button.getAttribute('aria-label'), width: box.width, height: box.height }
+					}).filter(({ width: w, height: h }) => Math.min(w, h) < 44))
+					expect(small).toEqual([])
+				}
+			})
+		})
+	}
+}
+
+test.describe('Immich toolbar chips that do not fit', () => {
+	test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
+
+	test.beforeEach(async ({ page }) => {
+		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await logIn(page, ALICE)
+		await page.goto('/index.php/apps/honeycomb/')
+		await resetViewState(page)
+	})
+
+	test.afterEach(async ({ page }) => {
+		await leavePage(page)
+		occ(['user:delete', ALICE.username])
+	})
+
+	// spec: IMMICH-002.39
+	test('show icons only at 360 px when a large font leaves no room, the counts staying in name and title', async ({ page }) => {
+		await openFamily(page)
+		await page.addStyleTag({ content: WITHOUT_WRITE })
+		await page.setViewportSize({ width: 360, height: 740 })
+		const toolbar = toolbarOf(page)
+		const unflagged = toolbar.locator('.flag-filter__chip').nth(1)
+		await expect(unflagged.locator('.flag-filter__count')).toBeVisible()
+		await page.addStyleTag({ content: '.flag-filter__count { font-size: 30px !important; }' })
+		await page.setViewportSize({ width: 361, height: 740 })
+		await expect(unflagged.locator('.flag-filter__count')).toBeHidden()
+		await expect(unflagged).toHaveAccessibleName('Unflagged 3,660')
+		await expect(unflagged).toHaveAttribute('title', 'Unflagged 3,660')
+		expect(await rows(toolbar)).toHaveLength(1)
 	})
 })

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Blocks until the server log shows Apache serving (install and post-installation hooks done), at most 600 s, else exits 1.
-# Usage: EVIDENCE_DIR=<dir> wait-ready.sh
+# Usage: bash wait-ready.sh (EVIDENCE_DIR set in the environment)
 set -euo pipefail
-: "${EVIDENCE_DIR:?}"
+: "${EVIDENCE_DIR:?EVIDENCE_DIR is not set; fanin sets it, a manual run exports it first}"
 PORT=$(<"$EVIDENCE_DIR/port.txt")
 while read -r line; do
   [[ $line == *"resuming normal operations"* ]] && ready=1 && break

@@ -7,7 +7,7 @@ import type { ImmichWrite } from '../immich/immich-write.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { ImmichCounts } from '../logic/immich-counts.ts'
 
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FlagFilter from './FlagFilter.vue'
@@ -51,6 +51,34 @@ const shortCountText = computed(() => {
 	const { matching, total, decided } = props.counts
 	return `${t('honeycomb', '{matching} of {total}', { matching: formatNumber(matching), total: formatNumber(total) }, undefined, PLAIN_TEXT)} · ${n('honeycomb', '{count} decided', '{count} decided', decided, { count: formatNumber(decided) }, PLAIN_TEXT)}`
 })
+const lead = ref<HTMLElement | null>(null)
+const iconsOnly = ref(false)
+/** The lead's class that hides the chips' counts. */
+const ICONS_ONLY = 'grid-toolbar__lead--icons-only'
+let observer: ResizeObserver | undefined
+
+/** Shows the chip counts, then drops them when the lead overflows, so any font or count size fits (IMMICH-002.39). */
+function fit() {
+	const element = lead.value
+	if (element === null) {
+		return
+	}
+	element.classList.remove(ICONS_ONLY)
+	const overflows = element.scrollWidth > element.clientWidth
+	element.classList.toggle(ICONS_ONLY, overflows)
+	iconsOnly.value = overflows
+}
+
+onMounted(() => {
+	fit()
+	observer = new ResizeObserver(fit)
+	if (lead.value?.parentElement) {
+		observer.observe(lead.value.parentElement)
+	}
+})
+onBeforeUnmount(() => observer?.disconnect())
+watch(() => [props.counts, props.activeFilters, props.selecting, props.selected, props.write?.pending.value], fit, { flush: 'post' })
+
 const filtersLabel = computed(() => props.activeFilters > 0
 	? t('honeycomb', 'Filters ({count})', { count: formatNumber(props.activeFilters) })
 	: t('honeycomb', 'Filters'))
@@ -59,8 +87,11 @@ const filtersLabel = computed(() => props.activeFilters > 0
 <template>
 	<div class="immich-toolbar">
 		<div class="grid-toolbar grid-toolbar--immich">
-			<div class="grid-toolbar__lead">
-				<FlagFilter :flags="props.flags" :counts="props.counts?.flags ?? null" @update:flags="emit('update:flags', $event)" />
+			<div ref="lead" class="grid-toolbar__lead">
+				<FlagFilter :flags="props.flags"
+					:counts="props.counts?.flags ?? null"
+					:iconsOnly="iconsOnly"
+					@update:flags="emit('update:flags', $event)" />
 				<span class="immich-toolbar__count immich-toolbar__count--long">{{ countText }}</span>
 				<span class="immich-toolbar__count immich-toolbar__count--short">{{ shortCountText }}</span>
 			</div>

@@ -46,7 +46,8 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
    (`02-album-open.png`).
 4. Click *Family summer*; observable: "This album has no photos yet.". Click *Library*; observable:
    "3,660 of 3,660 photos" (`03-back-to-library.png`).
-5. Press *Nextcloud*, open *Folders* of a library root; observable: below the folders the one
+5. Press *Nextcloud* (the page reopens on the source last chosen, so press it before any
+   reload), open *Folders* of a library root; observable: below the folders the one
    heading *Family phones* (no extra "Immich" word), at the folder rows' indent, with the rows *Library*
    "3,660 photos" with its undecided count and split bar, *Favourites 2026* with its cover
    thumbnail, "12 photos · 12 undecided" with *Mark done*, *Family summer* "Shared" "Empty"; the card
