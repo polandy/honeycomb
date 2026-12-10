@@ -1,13 +1,16 @@
+import type { FolderNode } from '../logic/folder-hierarchy.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
-import type { GridDoneOffer } from '../logic/grid-done.ts'
+import type { EndDoneOffer, GridDoneOffer } from '../logic/grid-done.ts'
 
 import { computed, ref, watch } from 'vue'
+import { findLevel, scopeSums, subtreeState } from '../logic/folder-hierarchy.ts'
 import { nextSuggested } from '../logic/folder-list.ts'
 import { gridDoneRow, gridDoneState } from '../logic/grid-done.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { doneText, subtreeDoneText } from './folders-text.ts'
 
 /** What *Mark done* in the grid needs of the cull and the list. */
 export interface GridDoneOptions {
@@ -21,6 +24,11 @@ export interface GridDoneOptions {
 	marking(): ReadonlySet<number>
 	markDone(row: FolderRow, photos: number, undecided: number): Promise<void>
 	reopen(row: FolderRow): Promise<void>
+	/** The folder tree of Browse. */
+	tree(): readonly FolderNode[]
+	/** Marks every rateable folder of the subtree done (FOLDERS-009.11). */
+	markAllDone(node: FolderNode): Promise<void>
+	reopenAll(node: FolderNode): Promise<void>
 	/** Culls a folder as the list does. */
 	cull(set: FolderSet): void
 	/** Opens the next folder of the tree (BROWSE-003). */
@@ -46,15 +54,55 @@ export function useGridDone(options: GridDoneOptions) {
 		return { row, state: gridDoneState(row, undecided), undecided, total, next: nextSuggested(rows, row.fileId) }
 	})
 
+	/** The one folder with its subfolders the end card and end row may mark done as a whole (BROWSE-003.16); null elsewhere. */
+	const subtree = computed(() => {
+		const set = options.folderSet()
+		const node = set !== null && set.subfolders && set.paths.length === 1 && !options.cut() ? findLevel(options.tree(), set.paths[0]!) : null
+		if (node === null) {
+			return null
+		}
+		const sums = scopeSums(node, true)
+		const state = subtreeState(sums)
+		return state === 'open' || state === 'complete' || state === 'done' ? { node, state, rateable: sums.rateable } : null
+	})
+
+	/** The done state the end card and end row show: the grid's for one folder, the subtree's for one with subfolders. */
+	const endOffer = computed<EndDoneOffer | null>(() => {
+		const current = offer.value
+		if (current !== null) {
+			return { state: current.state, doneLine: doneText(current.row) }
+		}
+		const whole = subtree.value
+		return whole && { state: whole.state === 'done' ? 'done' : 'open', doneLine: whole.state === 'done' ? subtreeDoneText(whole.rateable) : null }
+	})
+
 	const prompt = computed(() => offer.value?.state === 'complete' && !dismissed.value)
+	/** Whether the subtree's batch write runs. */
+	const batching = ref(false)
 	/** Whether the folder's *Mark done* write runs. */
-	const busy = computed(() => offer.value !== null && options.marking().has(offer.value.row.fileId))
+	const busy = computed(() => (offer.value !== null && options.marking().has(offer.value.row.fileId)) || batching.value)
 
 	/** Marks the folder done with the cull's photos. */
 	async function markDone(): Promise<void> {
 		const current = offer.value
 		if (current !== null) {
 			await options.markDone(current.row, current.total, current.undecided)
+		} else {
+			await markSubtree()
+		}
+	}
+
+	/** Marks the subtree done in one write; a second press while it runs sends nothing. */
+	async function markSubtree(): Promise<void> {
+		const whole = subtree.value
+		if (whole === null || whole.state === 'done' || batching.value) {
+			return
+		}
+		batching.value = true
+		try {
+			await options.markAllDone(whole.node)
+		} finally {
+			batching.value = false
 		}
 	}
 
@@ -62,6 +110,7 @@ export function useGridDone(options: GridDoneOptions) {
 	async function markDoneAndStep(): Promise<void> {
 		const current = offer.value
 		if (current === null) {
+			await markSubtreeAndStep()
 			return
 		}
 		if (current.state !== 'done') {
@@ -74,11 +123,25 @@ export function useGridDone(options: GridDoneOptions) {
 		options.step()
 	}
 
-	/** Reopens the done folder. */
+	/** Marks the subtree done, then steps once every folder of it is done; a done subtree only steps. */
+	async function markSubtreeAndStep(): Promise<void> {
+		const whole = subtree.value
+		if (whole === null) {
+			return
+		}
+		await markSubtree()
+		if (subtree.value?.node.path === whole.node.path && subtree.value.state === 'done') {
+			options.step()
+		}
+	}
+
+	/** Reopens the done folder, or every folder of the done subtree. */
 	async function reopen(): Promise<void> {
 		const current = offer.value
 		if (current !== null) {
 			await options.reopen(current.row)
+		} else if (subtree.value?.state === 'done') {
+			await options.reopenAll(subtree.value.node)
 		}
 	}
 
@@ -97,6 +160,7 @@ export function useGridDone(options: GridDoneOptions) {
 
 	return {
 		offer,
+		endOffer,
 		prompt,
 		busy,
 		markDone: () => fireAndLog(markDone(), 'Could not mark the folder done'),
