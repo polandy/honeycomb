@@ -62,6 +62,29 @@ every screen; each button's tooltip names its key.
 | `Ctrl+D` | Select none. |
 | `Shift` + click | Select a range. |
 
+## Compare two photos
+
+In the two-photo compare ([culling](culling.md#compare-two-photos)) these keys apply; `?` lists
+them in the app.
+
+| Key | What it does |
+|---|---|
+| `V` | Cycle side by side, blink and wipe. |
+| `Space` | Blink: show the other photo. |
+| `Z` | Cycle Fit, 100 % and 200 %. |
+| `+` `-` | Zoom in or out at the centre. |
+| `←` `→` `↑` `↓` | Pan, with `Shift` further. On the wipe handle: move it. |
+| `L` | Link or unlink zoom and pan. |
+| `S` | Swap A and B. |
+| `Tab` | Make the other photo active. |
+| `P` `U` `X` | Pick, unflag or reject the active photo. |
+| `W` | Winner mode on or off. |
+| `N` | Winner mode: the next candidate without deciding. |
+| `I` `H` `C` | Show or hide the info, the histogram and the clipping. |
+| `Ctrl+Z` | Undo the last decision. |
+| `?`, `Ctrl+/` | List the keys. |
+| `Esc` | Back to side by side, then close. |
+
 ## Series
 
 Photos of one camera taken within a few seconds of each other, or up to 30 seconds apart while

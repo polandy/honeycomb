@@ -29,6 +29,10 @@ The words honeycomb uses, in brief: the ones a cull needs.
 | **done** | A folder you marked as gone through; new photos leave it done and show as *n new*. |
 | **undecided** | A photo with no flag, and not in a series you marked done. |
 | **series** | Photos taken within a short time that look alike, compared side by side to pick the best. |
+| **compare two photos** | Two photos side by side at one zoom, with blink, wipe and the decisions, to pick the better. |
+| **blink** | The compare view that shows one of the two photos at a time in the same place. |
+| **wipe** | The compare view that shows A left and B right of a handle you move. |
+| **winner mode** | In the two-photo compare, the kept photo stays and the next candidate of the series replaces the other. |
 | **sharpest** | The clearly sharpest photo of a series; a hint only, it picks nothing. |
 | **burst** | Photos taken at most 3 seconds apart, used to rank folders. Not a *series*. |
 | **similarity** | How alike two photos look; honeycomb computes it ahead of a cull to group series. |

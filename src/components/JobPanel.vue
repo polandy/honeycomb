@@ -86,8 +86,7 @@ function primary(index: number) {
 		@keydown.esc="props.job.collapse()">
 		<header class="job-panel__head">
 			<h2>{{ panel.title }}</h2>
-			<NcButton
-				class="job-panel__collapse"
+			<NcButton class="job-panel__collapse"
 				variant="tertiary"
 				:aria-label="t('honeycomb', 'Collapse')"
 				@click="props.job.collapse()">
@@ -118,13 +117,11 @@ function primary(index: number) {
 				<AppIcon name="warn" />
 				<span>{{ problem }}</span>
 			</p>
-			<div
-				v-if="!restoring"
+			<div v-if="!restoring"
 				role="list"
 				:aria-label="t('honeycomb', 'Folders')"
 				class="job-panel__folders">
-				<div
-					v-for="row in panel.folders"
+				<div v-for="row in panel.folders"
 					:key="row.name"
 					role="listitem"
 					class="job-panel__folder"

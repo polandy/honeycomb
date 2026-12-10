@@ -48,6 +48,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   pairs, skips *Keep RAW*, rejected and RAW-less photos and counts them in the summary; hidden
   while originals are protected and on search results; DELETE-003.16–.18): not part of the
   journey, covered by `tests/e2e/remove-raws.spec.ts`
+- *Compare* in the selection bar (enabled for exactly two selected photos; opens the two-photo
+  compare, SERIES-010.13): not part of the journey, covered by `tests/e2e/compare-two.spec.ts`
 
 ## How to get to it (user POV)
 
