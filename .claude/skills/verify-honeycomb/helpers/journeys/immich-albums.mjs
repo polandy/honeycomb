@@ -37,6 +37,8 @@ await run(async (page) => {
 	await shot(page, '03-back-to-library.png')
 	step('opened Family summer: This album has no photos yet.; Library: back to 3,660 of 3,660 photos')
 
+	// The page reopens on the source last chosen (IMMICH-001.30): go back to Nextcloud first.
+	await page.getByRole('button', { name: 'Nextcloud', exact: true }).click()
 	// Alice has no folders: a library root and an empty folder list show the connection's block alone.
 	await page.route('**/apps/honeycomb/api/v1/library/folders?**', (route) => route.fulfill({ json: { folders: [], nextCursor: null, withoutPhotos: 0, scanning: null } }))
 	await page.goto('/index.php/apps/honeycomb/')
