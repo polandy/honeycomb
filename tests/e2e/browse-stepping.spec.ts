@@ -99,7 +99,15 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(card).toContainText('End of Alps. 0 of 2 decided.')
 			await expect(card.getByRole('button')).toHaveText(['Mark done and open next ›', 'Mark done', 'Next folder: Trip ›', 'Back to the grid'])
 
+			// A held key's repeat and further presses leave the card open and the folder unchanged.
+			await page.keyboard.down('ArrowRight')
+			await page.keyboard.down('ArrowRight')
+			await page.keyboard.up('ArrowRight')
 			await page.keyboard.press('ArrowRight')
+			await page.keyboard.press('ArrowDown')
+			await expect(card).toContainText('End of Alps. 0 of 2 decided.')
+			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
+			await card.getByRole('button', { name: /^Next folder: Trip ›/ }).click()
 			await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
 			await expect(card).toBeHidden()
 			await page.keyboard.press('ArrowRight')
