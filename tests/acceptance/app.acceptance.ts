@@ -214,7 +214,8 @@ async function switchTo(page: Page, view: 'Browse' | 'Cull') {
 	await page.getByRole('button', { name: `Switch to ${view} view` }).click()
 }
 
-test('steps past the last photo of a Browse folder and back to the grid by the end card', async ({ page }) => {
+/** Opens Browse from the navigation and the first photo in the loupe, the how-to-cull guide dismissed. */
+async function openBrowseLoupe(page: Page) {
 	const guideSeen = (await viewState(page))[PROBE_KEY]
 	const navigation = await openNavigation(page)
 	await navigation.getByRole('link', { name: 'Browse', exact: true }).click()
@@ -225,11 +226,40 @@ test('steps past the last photo of a Browse folder and back to the grid by the e
 	if (guideSeen !== true) {
 		await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
 	}
+	return { grid, loupe }
+}
+
+test('steps past the last photo of a Browse folder and back to the grid by the end card', async ({ page }) => {
+	const { grid, loupe } = await openBrowseLoupe(page)
 	await page.keyboard.press('End')
 	await page.keyboard.press('ArrowRight')
 	await loupe.getByRole('status').getByRole('button', { name: 'Back to the grid' }).click()
 	await expect(loupe).toBeHidden()
 	await expect(grid.getByRole('gridcell').first()).toBeVisible()
+})
+
+test('opens the loupe ⋯ menu and lists its entries', async ({ page }) => {
+	const { loupe } = await openBrowseLoupe(page)
+	const more = loupe.getByRole('button', { name: 'More', exact: true })
+	await more.click()
+	await expect(more).toHaveAttribute('aria-expanded', 'true')
+	await expect(page.getByRole('menuitem', { name: 'Download this photo' })).toBeVisible()
+	await expect(page.getByRole('menuitem', { name: 'Move this photo' })).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(more).toHaveAttribute('aria-expanded', 'false')
+	await expect(loupe).toBeVisible()
+})
+
+test('offers Mark done and open next on the end card of a folder with subfolders', async ({ page }) => {
+	const { loupe } = await openBrowseLoupe(page)
+	const tree = page.getByRole('complementary', { name: 'Folder tree' })
+	test.skip(await tree.getByRole('treeitem').count() < 2, 'the acceptance library has no second folder, so no next folder')
+	await page.keyboard.press('End')
+	await page.keyboard.press('ArrowRight')
+	const card = loupe.getByRole('status')
+	await expect(card.getByRole('button', { name: /^Mark done and open next/ })).toBeVisible()
+	await expect(card.getByRole('button', { name: 'Mark done', exact: true })).toBeVisible()
+	await expect(card.getByRole('button', { name: 'Back to the grid' })).toBeVisible()
 })
 
 test('switches the acceptance folder from Cull to Browse and back', async ({ page }) => {
@@ -248,4 +278,13 @@ test('switches the acceptance folder from Cull to Browse and back', async ({ pag
 	}
 	await switchTo(page, 'Cull')
 	await expect(progress).toBeVisible()
+})
+
+test('switches the Browse view to Cull', async ({ page }) => {
+	const navigation = await openNavigation(page)
+	await navigation.getByRole('link', { name: 'Browse', exact: true }).click()
+	await expect(page.getByText('Browse view: every photo, stays on the photo')).toBeVisible({ timeout: LISTING_TIMEOUT_MS })
+	await switchTo(page, 'Cull')
+	await expect(page.locator('#app-content-vue .cull-progress')).toBeVisible()
+	await expect(page.getByText('Browse view: every photo, stays on the photo')).toHaveCount(0)
 })
