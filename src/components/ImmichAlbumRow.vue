@@ -10,7 +10,7 @@ import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue
 import NcButton from '@nextcloud/vue/components/NcButton'
 import BusyButton from './BusyButton.vue'
 import FolderCover from './FolderCover.vue'
-import { imageUrl } from '../api/index.ts'
+import { imageUrl, immichImageUrl } from '../api/index.ts'
 import { photosText, undecidedText } from '../folders/folders-text.ts'
 import { albumDoneText } from '../immich/immich-album-text.ts'
 import { percent } from '../logic/folder-row.ts'
@@ -19,6 +19,7 @@ import { formatCaptureDate, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10
 import { observeNearEnd } from '../shared/observe-near.ts'
 
 const props = withDefaults(defineProps<{
+	connectionId: string
 	album: ImmichAlbum
 	/** The album's numbers, `failed` when it could not be counted, none while it is not asked. */
 	summary: AlbumSummary | 'failed' | undefined
@@ -40,6 +41,7 @@ const emit = defineEmits<{
 
 const row = computed(() => albumRow(props.summary))
 const name = computed(() => props.album.name)
+const cover = computed(() => (props.album.coverAssetId === null ? null : immichImageUrl(props.connectionId, props.album.coverAssetId, 'thumbnail', '')))
 const nameId = useId()
 const card = useTemplateRef<HTMLElement>('card')
 const counted = computed(() => (row.value.kind === 'counted' ? row.value : null))
@@ -89,6 +91,7 @@ onBeforeUnmount(() => stop?.())
 		<FolderCover
 			class="folder-row__cover"
 			:previews="[]"
+			:src="cover"
 			:done="!open"
 			:imageUrl="imageUrl" />
 		<div class="folder-row__head">

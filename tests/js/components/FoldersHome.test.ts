@@ -161,6 +161,7 @@ describe('FoldersHome', () => {
 			done: async () => ({ at: 1, assets: 1 }),
 			reopen: async () => undefined,
 			tally: async () => ({ done: 1, albums: 3 }),
+			library: async () => ({ assetCount: 0, picked: 0, rejected: 0, undecided: 0 }),
 		}, { toast: () => () => undefined, toastError: vi.fn() })
 		await folders.loadTally(['family'])
 		const immich = { folders, connections: [{ id: 'family', label: 'Family phones', total: 5 }] }

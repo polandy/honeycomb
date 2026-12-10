@@ -12,6 +12,7 @@ const ROOT = '/Library'
 const OWN_ALBUM = 'Favourites 2026'
 const SHARED_ALBUM = 'Family summer'
 const PHONE = { width: 390, height: 844 }
+const TABLET = { width: 820, height: 1180 }
 const DESKTOP = { width: 1280, height: 900 }
 
 /** Opens *Folders* of Alice below a library without folders and answers the Family phones connection's block. */
@@ -47,16 +48,28 @@ test.describe('the albums of an Immich connection in Folders', () => {
 	})
 
 	// spec: IMMICH-005.6, IMMICH-005.8, IMMICH-005.29
-	test('shows the library first, then each album with its numbers and Shared, at desktop and phone width', async ({ page }, testInfo) => {
-		for (const [name, size] of [['desktop', DESKTOP], ['phone', PHONE]] as const) {
+	test('shows the library first, then each album with its numbers and Shared, at desktop, tablet and phone width', async ({ page }, testInfo) => {
+		for (const [name, size] of [['desktop', DESKTOP], ['tablet', TABLET], ['phone', PHONE]] as const) {
 			await page.setViewportSize(size)
 			const roots = await openFolders(page)
 			const rows = roots.getByRole('article')
 
 			await expect(rows.nth(0)).toContainText('Library')
+			await expect(rows.nth(0).locator('.folder-row__split')).toBeVisible()
+			await expect(rows.nth(0).locator('.folder-row__counts')).toContainText('undecided')
+			await expect(roots.getByRole('heading')).toHaveCount(1)
+			await expect(roots).not.toContainText('Immich')
 			await expect(rows.nth(1)).toContainText(OWN_ALBUM)
 			await expect(rows.nth(1)).toContainText('12 photos')
 			await expect(rows.nth(1)).toContainText('12 undecided')
+			await expect(rows.nth(1).locator('.folder-row__split')).toBeVisible()
+			const cover = rows.nth(1).locator('.folder-cover img')
+			await expect(cover).toBeVisible()
+			expect(await cover.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true)
+			await expect(rows.nth(2).locator('.folder-cover img')).toHaveCount(0)
+			const body = await page.locator('.folders-screen__body').evaluate((element) => ({ left: element.getBoundingClientRect().left, padding: parseFloat(getComputedStyle(element).paddingLeft) }))
+			expect((await rows.nth(0).boundingBox())!.x).toBeCloseTo(body.left + body.padding, 0)
+			expect((await rows.nth(1).boundingBox())!.x).toBeCloseTo(body.left + body.padding, 0)
 			await expect(rows.nth(2)).toContainText(SHARED_ALBUM)
 			await expect(rows.nth(2)).toContainText('Shared')
 			await expect(rows.nth(2)).toContainText('Empty')

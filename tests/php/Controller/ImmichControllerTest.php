@@ -202,7 +202,7 @@ final class ImmichControllerTest extends TestCase {
 	public function testTheAlbumsAreAPageOfTheConnectionsAlbums(): void {
 		$this->immichAnswers('GET /albums', 200, [['id' => self::ALBUM, 'albumName' => 'Iceland', 'shared' => false, 'updatedAt' => '2026-11-20T18:00:00.000Z']]);
 
-		$this->assertAnswer(Http::STATUS_OK, ['albums' => [['albumId' => self::ALBUM, 'name' => 'Iceland', 'shared' => false, 'owned' => true, 'updatedAt' => '2026-11-20T18:00:00.000Z']], 'nextCursor' => null], $this->controller()->albums('alice-phone'));
+		$this->assertAnswer(Http::STATUS_OK, ['albums' => [['albumId' => self::ALBUM, 'name' => 'Iceland', 'shared' => false, 'owned' => true, 'updatedAt' => '2026-11-20T18:00:00.000Z', 'coverAssetId' => null]], 'nextCursor' => null], $this->controller()->albums('alice-phone'));
 	}
 
 	// spec: IMMICH-005.3

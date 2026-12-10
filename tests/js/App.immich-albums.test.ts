@@ -18,7 +18,7 @@ enableAutoUnmount(afterEach)
 const PHONE = { id: 'andy-phone', label: 'Andy · Phone', url: 'https://immich.example', picksAsFavorites: false }
 const KIDS = { id: 'kids', label: 'Kids', url: 'https://immich.example', picksAsFavorites: false }
 const OK = { state: 'ok', account: 'andy', version: '2.3.1', total: 3660 } as const
-const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' }
+const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null }
 const immich: ImmichApi = { listConnections: async () => ({ kind: 'connections', connections: [PHONE, KIDS] }), status: async () => OK }
 
 /** The app on Immich, recording the album pages and the asset requests it asks. */
@@ -26,7 +26,7 @@ async function onImmich(viewState: Record<string, unknown> = {}) {
 	const asked: string[] = []
 	const requests: [string, AssetsRequest][] = []
 	const writes: ViewStatePatch[] = []
-	const immichAlbums: ImmichFoldersApi = { albums: async (id) => (asked.push(id), { albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined), done: async (_c, _a, assets) => ({ at: 0, assets }), reopen: async () => undefined, tally: async () => ({ done: 0, albums: 0 }) }
+	const immichAlbums: ImmichFoldersApi = { albums: async (id) => (asked.push(id), { albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined), done: async (_c, _a, assets) => ({ at: 0, assets }), reopen: async () => undefined, tally: async () => ({ done: 0, albums: 0 }), library: async () => ({ assetCount: 0, picked: 0, rejected: 0, undecided: 0 }) }
 	const immichCull: ImmichCullApi = { ...SILENT_IMMICH_CULL, assets: (id, request) => (requests.push([id, request]), new Promise(() => undefined)) }
 	const { wrapper } = mountApp({
 		immich,

@@ -14,15 +14,21 @@ const props = defineProps<{
 	previews: readonly FolderPreview[]
 	done: boolean
 	imageUrl: ImageUrlFor
+	/** One ready-made image URL in place of the previews, as an Immich album's cover. */
+	src?: string | null
 }>()
 
-/** The previews whose image failed to load; they leave the cover. */
+/** The keys of the images that failed to load; they leave the cover. */
 const failed = ref<ReadonlySet<number>>(new Set())
-const shown = computed(() => props.previews.filter((preview) => !failed.value.has(preview.fileId)))
+const COVER_KEY = -1
+const shown = computed(() => {
+	const images = props.src ? [{ key: COVER_KEY, url: props.src }] : props.previews.map((preview) => ({ key: preview.fileId, url: smallSource(preview, props.imageUrl) }))
+	return images.filter((image) => !failed.value.has(image.key))
+})
 
-/** Drops the preview whose image failed to load. */
-function fail(fileId: number) {
-	failed.value = new Set([...failed.value, fileId])
+/** Drops the image that failed to load. */
+function fail(key: number) {
+	failed.value = new Set([...failed.value, key])
 }
 </script>
 
@@ -30,13 +36,13 @@ function fail(fileId: number) {
 	<span class="folder-cover" :class="shown.length > 0 ? `folder-cover--${shown.length}` : 'folder-cover--none'" aria-hidden="true">
 		<template v-if="shown.length > 0">
 			<img
-				v-for="preview in shown"
-				:key="preview.fileId"
-				:src="smallSource(preview, props.imageUrl)"
+				v-for="image in shown"
+				:key="image.key"
+				:src="image.url"
 				alt=""
 				loading="lazy"
 				draggable="false"
-				@error="fail(preview.fileId)">
+				@error="fail(image.key)">
 			<span v-if="props.done" class="folder-cover__done"><AppIcon name="check" /></span>
 		</template>
 		<span v-else class="folder-cover__icon">

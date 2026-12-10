@@ -109,7 +109,7 @@ describe('AppNavigation: the sources', () => {
 
 	// spec: IMMICH-005.4, IMMICH-005.21
 	it('lists the opened connection\'s albums under its connections and opens one', async () => {
-		const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' }
+		const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null }
 		const albums = useImmichAlbums({ albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined) })
 		albums.show('andy-phone')
 		const wrapper = mountNavigation({ source: 'immich', connections: LINES, connectionId: 'andy-phone', albums, albumId: ICELAND.albumId })

@@ -13,7 +13,7 @@ final class FakeImmichLibrary {
 	public array $assets = [];
 	/** @var array<string, string> the album names by id */
 	public array $albums = [];
-	/** @var array<string, array{updatedAt?: string, shared?: bool, owned?: bool}> what the album list tells beside the name */
+	/** @var array<string, array{updatedAt?: string, shared?: bool, owned?: bool, cover?: ?string}> what the album list tells beside the name */
 	public array $albumDetails = [];
 
 	/**
@@ -75,9 +75,9 @@ final class FakeImmichLibrary {
 		}
 		$listed = [];
 		foreach ($this->albums as $albumId => $name) {
-			$details = [...['updatedAt' => '2026-11-19T08:00:00.000Z', 'shared' => false, 'owned' => true], ...$this->albumDetails[$albumId] ?? []];
+			$details = [...['updatedAt' => '2026-11-19T08:00:00.000Z', 'shared' => false, 'owned' => true, 'cover' => null], ...$this->albumDetails[$albumId] ?? []];
 			if (($query['isOwned'] ?? null) !== 'true' || $details['owned']) {
-				$listed[] = ['id' => $albumId, 'albumName' => $name, 'shared' => $details['shared'], 'updatedAt' => $details['updatedAt'], 'assetCount' => 0];
+				$listed[] = ['id' => $albumId, 'albumName' => $name, 'shared' => $details['shared'], 'updatedAt' => $details['updatedAt'], 'albumThumbnailAssetId' => $details['cover'], 'assetCount' => 0];
 			}
 		}
 		return [200, json_encode(array_reverse($listed), JSON_THROW_ON_ERROR), 'application/json'];

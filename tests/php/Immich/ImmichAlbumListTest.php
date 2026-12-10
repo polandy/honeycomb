@@ -23,6 +23,7 @@ final class ImmichAlbumListTest extends TestCase {
 
 	private const string ICELAND = 'a1b2c3d4-0000-4000-8000-000000000001';
 	private const string BEST_OF = 'a1b2c3d4-0000-4000-8000-000000000002';
+	private const string COVER = '00000000-0000-4000-8000-000000000007';
 	private const string KIDS = 'a1b2c3d4-0000-4000-8000-000000000003';
 
 	private FakeImmichLibrary $library;
@@ -32,7 +33,7 @@ final class ImmichAlbumListTest extends TestCase {
 		$this->library = new FakeImmichLibrary();
 		$this->library->albums = [self::KIDS => 'Kids', self::ICELAND => 'Iceland', self::BEST_OF => 'Best of 2024'];
 		$this->library->albumDetails = [
-			self::ICELAND => ['updatedAt' => '2026-11-20T18:00:00.000Z'],
+			self::ICELAND => ['updatedAt' => '2026-11-20T18:00:00.000Z', 'cover' => self::COVER],
 			self::BEST_OF => ['updatedAt' => '2026-10-01T08:00:00.000Z', 'shared' => true, 'owned' => false],
 			self::KIDS => ['updatedAt' => '2026-10-01T08:00:00.000Z', 'shared' => true],
 		];
@@ -46,10 +47,10 @@ final class ImmichAlbumListTest extends TestCase {
 		$second = $this->albums()->page($this->connection(), $first['nextCursor'], 2);
 
 		$this->assertSame([
-			['albumId' => self::ICELAND, 'name' => 'Iceland', 'shared' => false, 'owned' => true, 'updatedAt' => '2026-11-20T18:00:00.000Z'],
-			['albumId' => self::BEST_OF, 'name' => 'Best of 2024', 'shared' => true, 'owned' => false, 'updatedAt' => '2026-10-01T08:00:00.000Z'],
+			['albumId' => self::ICELAND, 'name' => 'Iceland', 'shared' => false, 'owned' => true, 'updatedAt' => '2026-11-20T18:00:00.000Z', 'coverAssetId' => self::COVER],
+			['albumId' => self::BEST_OF, 'name' => 'Best of 2024', 'shared' => true, 'owned' => false, 'updatedAt' => '2026-10-01T08:00:00.000Z', 'coverAssetId' => null],
 		], $first['albums']);
-		$this->assertSame([['albumId' => self::KIDS, 'name' => 'Kids', 'shared' => true, 'owned' => true, 'updatedAt' => '2026-10-01T08:00:00.000Z']], $second['albums']);
+		$this->assertSame([['albumId' => self::KIDS, 'name' => 'Kids', 'shared' => true, 'owned' => true, 'updatedAt' => '2026-10-01T08:00:00.000Z', 'coverAssetId' => null]], $second['albums']);
 		$this->assertNull($second['nextCursor']);
 	}
 
