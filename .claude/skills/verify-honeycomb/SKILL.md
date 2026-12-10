@@ -81,7 +81,8 @@ file names its own) and `result.json`
 (verdict, the steps taken with what was typed or clicked, browser console errors). Side effects:
 `$EVIDENCE_DIR/server.log` holds Nextcloud's error log and Apache's request lines; after the drive
 search it with the Grep tool, case-insensitive, for `exception`, `fatal` and `error`, and
-report each hit other than `log_type set to string errorlog` and `Fontconfig error`. Also kept: `build.log`, `status.json`,
+report each hit other than `log_type set to string errorlog` and `Fontconfig error`. Also kept:
+`build.log`, `status.json`,
 `head.txt`, `pids.txt`, `cid.txt`, `port.txt`. Write the verdict and manifest as the run prompt
 names them.
 
