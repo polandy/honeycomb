@@ -104,6 +104,8 @@ const loupeSeries = useLoupeSeries({
 	pickRest: (series, shown) => emit('pickRest', series, shown),
 	notInSeries: () => emit('toast', { message: notInSeriesHint(), action: null }),
 })
+/** The series' other pictures, each offered for the two-photo compare (SERIES-010.13). */
+const others = computed(() => (props.capabilities.series ? (loupeSeries.series.value?.members ?? []).filter((member) => member !== picture.value) : []))
 const sourcesAt = (index: number) => loupeSources(imageMember(props.pictures[index]!), props.imageUrl)
 
 watch(() => props.index, (index) => prefetcher.prefetchAround(index, props.pictures.length, sourcesAt), { immediate: true })
@@ -209,8 +211,10 @@ onMounted(() => {
 			:embeddedPreview="isEmbeddedPreview(picture)"
 			:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
 			:results="props.results === null ? null : { folder: picture.folder, running: props.results.running }"
+			:compareWith="others.map((other) => other.baseName)"
 			@pointerdown="overlays.wake"
 			@compareSeries="loupeSeries.compareAt(props.index)"
+			@compareWith="emit('compareTwo', loupeSeries.series.value!.members, picture, others[$event]!)"
 			@dismissSeriesHint="dismissAndFocus(seriesHint.dismiss)"
 			@close="emit('close')"
 			@showInFolder="emit('showInFolder')"
@@ -309,6 +313,7 @@ onMounted(() => {
 			:end="props.folderEnd"
 			:results="props.results"
 			:count="props.pictures.length"
+			@previous="emit('previousFolder')"
 			@next="emit('nextFolder')"
 			@grid="emit('close')"
 			@markDone="emit('markDone')"

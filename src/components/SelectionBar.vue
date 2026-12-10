@@ -36,7 +36,10 @@ const props = defineProps<{
 	downloadBusy?: boolean
 }>()
 
-const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [] }>()
+const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [] }>()
+
+/** *Compare* opens the two-photo compare on exactly two pictures (SERIES-010.13). */
+const COMPARED = 2
 </script>
 
 <template>
@@ -47,6 +50,16 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 		@decide="emit('decide', $event)"
 		@tag="emit('tag')">
 		<template #tools>
+			<NcButton
+				class="selection-bar__compare"
+				:disabled="props.selected !== COMPARED"
+				:title="t('honeycomb', 'Compare the 2 selected photos side by side')"
+				@click="emit('compare')">
+				<template #icon>
+					<AppIcon name="compare" />
+				</template>
+				{{ t('honeycomb', 'Compare') }}
+			</NcButton>
 			<SeriesMenu :offer="props.seriesOffer" @edit="emit('series', $event)" />
 			<DownloadButton :disabled="props.selected === 0" :busy="props.downloadBusy ?? false" @download="emit('download')" />
 			<NcButton
@@ -85,6 +98,13 @@ const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], 
 <style scoped>
 /* A phone keeps the icon only, as Download does, and the hidden text names the button (GRID-003.20). */
 @container action-bar (max-width: 480px) {
+	.selection-bar__compare,
+	.selection-bar__remove-raws {
+		padding-inline: 0;
+		min-width: 44px;
+	}
+
+	.selection-bar__compare :deep(.button-vue__text),
 	.selection-bar__remove-raws :deep(.button-vue__text) {
 		position: absolute;
 		width: 1px;

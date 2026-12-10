@@ -102,8 +102,12 @@ export type PhotoLoupeEmits = {
 	tag: [picture: Picture<SourceEntry>]
 	/** Opens the compare on the series with the picture active (LOUPE-001.25). */
 	compareSeries: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
+	/** Compares the shown picture with another of its series (SERIES-010.13). */
+	compareTwo: [members: readonly Picture<SourceEntry>[], picture: Picture<SourceEntry>, other: Picture<SourceEntry>]
 	/** Picks the shown picture and rejects the rest of its series (LOUPE-002.15). */
 	pickRest: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
+	/** Opens the previous folder from the end card (BROWSE-003.17). */
+	previousFolder: []
 	/** Opens the next folder from the end card (BROWSE-003). */
 	nextFolder: []
 	/** The end card's *Mark done*, *Mark done and open next* and *Reopen* (BROWSE-003.9 to .11). */

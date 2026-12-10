@@ -131,4 +131,6 @@
 5 40.0 tests/e2e/browse-large-subtree.spec.ts
 3 60.0 tests/e2e/browse-address.spec.ts
 3 80.0 tests/e2e/search-results.spec.ts
+2 60.0 tests/e2e/compare-two.spec.ts
+2 40.0 tests/e2e/compare-tools.spec.ts
 2 20.0 tests/e2e/decide-press.spec.ts

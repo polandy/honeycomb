@@ -26,9 +26,13 @@ const props = withDefaults(defineProps<{
 	fullscreen?: boolean | null
 	/** Whether Nextcloud's navigation shows, or null where the header keeps its own button for it. */
 	navigationShown?: boolean | null
-}>(), { downloadBusy: false, fullscreen: null, navigationShown: null })
+	/** The names of the series' other photos, each offered for the two-photo compare (SERIES-010.13). */
+	compareWith?: readonly string[]
+}>(), { downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
 
 const emit = defineEmits<{
+	/** *Compare with* the series' other photo at `index` of `compareWith`. */
+	compareWith: [index: number]
 	move: []
 	download: []
 	'update:filmstripOpen': [open: boolean]
@@ -43,6 +47,13 @@ const emit = defineEmits<{
 		<template #icon>
 			<AppIcon name="more" />
 		</template>
+		<NcActionButton
+			v-for="(name, index) in props.compareWith"
+			:key="name"
+			closeAfterClick
+			@click="emit('compareWith', index)">
+			{{ t('honeycomb', 'Compare with {name}', { name }) }}
+		</NcActionButton>
 		<NcActionButton v-if="props.movable" closeAfterClick @click="emit('move')">
 			<template #icon>
 				<ActionIcon name="move" />

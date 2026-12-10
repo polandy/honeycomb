@@ -50,12 +50,15 @@ const props = withDefaults(defineProps<{
 	kind?: FileKind | null
 	/** Over the search results: the shown photo's folder, and whether the run still finds more (SEARCH-003.6); null elsewhere. */
 	results?: { folder: string, running: boolean } | null
-}>(), { counter: null, movable: true, downloadable: true, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null })
+	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
+	compareWith?: readonly string[]
+}>(), { compareWith: () => [], counter: null, movable: true, downloadable: true, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null })
 
 const emit = defineEmits<{
 	close: []
 	showInFolder: []
 	compareSeries: []
+	compareWith: [index: number]
 	dismissSeriesHint: []
 	move: []
 	download: []
@@ -200,6 +203,8 @@ const SERIES_MARK = '⧉'
 			:flagButtonsShown="props.flagButtonsShown"
 			:fullscreen="folded && fullscreen.available ? fullscreen.active.value : null"
 			:navigationShown="folded ? props.navigationShown : null"
+			:compareWith="props.compareWith"
+			@compareWith="emit('compareWith', $event)"
 			@toggleFullscreen="emit('toggleFullscreen')"
 			@update:navigationShown="emit('update:navigationShown', $event)"
 			@move="emit('move')"

@@ -17,7 +17,7 @@ export default defineConfig({
 			provider: 'v8',
 			include: ['src/**/*.ts', 'src/**/*.vue'],
 			// Entry and logger wiring; the e2e case covers them.
-			exclude: ['src/app/main.ts', 'src/trash/orphaned-sidecars-main.ts', 'src/statistics/statistics-main.ts', 'src/hashes/hash-worker.ts', 'src/shared/logger.ts'],
+			exclude: ['src/app/main.ts', 'src/trash/orphaned-sidecars-main.ts', 'src/statistics/statistics-main.ts', 'src/hashes/hash-worker.ts', 'src/series/peaking-worker.ts', 'src/shared/logger.ts'],
 			reporter: ['text', 'lcov'],
 			thresholds: {
 				'src/logic/**/*.ts': { lines: 95, branches: 90 },

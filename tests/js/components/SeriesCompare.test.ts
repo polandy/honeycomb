@@ -68,7 +68,7 @@ describe('SeriesCompare', () => {
 		expect(plain(wrapper.find('[role="dialog"]').attributes('name'))).toBe('Compare series 2 of 4 · photo 3 of 3')
 	})
 
-	// spec: SERIES-001.7, SERIES-001.19
+	// spec: SERIES-001.7, SERIES-001.19, SERIES-001.26
 	it('ends in a bottom bar with one line of instructions, Skip secondary and Pick this, reject the rest primary', () => {
 		const wrapper = mountCompare()
 		const bar = wrapper.find('.series-compare__bar')
@@ -77,7 +77,7 @@ describe('SeriesCompare', () => {
 		expect(wrapper.findAllComponents(PickRestButton)).toHaveLength(1)
 		expect(wrapper.findComponent(PickRestButton).findComponent(NcButton).props('variant')).toBe('primary')
 		expect(button(wrapper, 'Skip').props('variant')).toBe('secondary')
-		expect(bar.findAll('button').map((found) => plain(found.text()))).toEqual(['100 % crop', 'Skip', 'Pick this, reject the rest'])
+		expect(bar.findAll('button').map((found) => plain(found.text()))).toEqual(['Compare 2 photos', 'Skip', 'Pick this, reject the rest'])
 	})
 
 	// spec: SERIES-001.24
@@ -85,7 +85,7 @@ describe('SeriesCompare', () => {
 		const wrapper = mountCompare(SERIES, () => 0, true)
 
 		expect(plain(wrapper.find('[role="dialog"]').attributes('name'))).toBe('Series of 3 · photo 2')
-		expect(wrapper.find('.series-compare__bar').findAll('button').map((found) => plain(found.text()))).toEqual(['100 % crop', 'Pick this, reject the rest'])
+		expect(wrapper.find('.series-compare__bar').findAll('button').map((found) => plain(found.text()))).toEqual(['Compare 2 photos', 'Pick this, reject the rest'])
 	})
 
 	// spec: SERIES-001.7, SERIES-001.9
@@ -99,6 +99,15 @@ describe('SeriesCompare', () => {
 
 		expect(wrapper.emitted('decide')).toEqual([[{ kind: 'flag', flag: 'rejected' }, SERIES[2]]])
 		expect(wrapper.emitted('pickRest')).toEqual([[SERIES[1]], [SERIES[0]]])
+	})
+
+	// spec: SERIES-001.26
+	it('asks for the two-photo compare from the bar', async () => {
+		const wrapper = mountCompare()
+
+		await button(wrapper, 'Compare 2 photos').trigger('click')
+
+		expect(wrapper.emitted('compareTwo')).toEqual([[]])
 	})
 
 	// spec: SERIES-001.23
