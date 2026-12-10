@@ -40,7 +40,7 @@ export interface CullContext {
 	readonly xmpExport: ReturnType<typeof useXmpExport>
 	/** The grid's *Series…* menu edits, with their toasts. */
 	readonly editSeries: ReturnType<typeof useToastedDecisions>['editSelection']
-	readonly deleting: Pick<DeleteFlow, 'rejected' | 'rawRemovable' | 'review' | 'removeRaws' | 'summarise' | 'allDecided' | 'markOf'>
+	readonly deleting: Pick<DeleteFlow, 'rejected' | 'rawRemovable' | 'review' | 'removeRaws' | 'removeRawsOf' | 'rawRemovableOf' | 'summarise' | 'allDecided' | 'markOf'>
 	readonly moving: Pick<MoveFlow, 'open' | 'openShown' | 'blockedReason' | 'inFlight' | 'conflict'>
 	readonly downloading: DownloadFlow
 	readonly resume: Pick<ReturnType<typeof useResume>, 'resumeName' | 'offered' | 'resume' | 'dismiss'>
