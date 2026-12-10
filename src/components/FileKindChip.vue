@@ -40,7 +40,8 @@ const slotText = (slot: KindSlot, keepRaw: boolean) => props.mini ? '' : keepRaw
 		:role="props.labelled ? 'img' : undefined"
 		:aria-label="props.labelled ? words : undefined"
 		:aria-hidden="props.labelled ? undefined : 'true'"
-		@pointerdown.stop>
+		@pointerdown.stop
+		@click.stop>
 		<span
 			class="file-kind-chip__slot"
 			:class="props.kind.raw.present ? ['file-kind-chip__slot--raw', { 'file-kind-chip__slot--keep-raw': props.kind.keepRaw }] : 'file-kind-chip__slot--missing'"

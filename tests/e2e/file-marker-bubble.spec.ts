@@ -29,6 +29,16 @@ async function cullMarkers(page: Page): Promise<Locator> {
 	return page.getByRole('grid', { name: 'Photos' })
 }
 
+/** A point in the tile outside the open bubble, to tap on the photo itself. */
+async function clearOf(tile: Locator, bubble: Locator) {
+	const box = (await tile.boundingBox())!
+	const shown = (await bubble.boundingBox())!
+	const x = box.width - 6
+	const y = box.height - 6
+	expect(box.x + x > shown.x + shown.width || box.y + y > shown.y + shown.height).toBe(true)
+	return { x, y }
+}
+
 const chipOf = (tile: Locator) => tile.locator('.photo-tile__kind')
 
 /** The bubble's legend rows in bold. */
@@ -104,7 +114,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 			await expect(bubble).toBeVisible()
 			await expect(bubble.locator('.app-tooltip__label')).toHaveText('JPEG + RAW pair')
 			await expect(page.getByRole('dialog', { name: 'Loupe' })).toBeHidden()
-			await expect(grid.getByRole('gridcell', { name: /^IMG_0001/ })).toHaveAccessibleName('IMG_0001, JPG+CR3 pair')
+			await expect(grid.getByRole('gridcell', { name: /^IMG_0001/ })).toHaveAccessibleName('IMG_0001, JPG+CR3 pair, Series, photo 1 of 2')
 			await chip.tap()
 			await expect(bubble).toBeHidden()
 			await expect(page.getByRole('dialog', { name: 'Loupe' })).toBeHidden()
@@ -122,11 +132,13 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 
 			await expect(bubble).toBeVisible()
 			await expect(tile).toHaveAttribute('aria-selected', 'false')
-			await tile.tap({ position: { x: 60, y: 60 } })
+			const other = grid.getByRole('gridcell', { name: /^IMG_0002/ })
+			await other.tap({ position: await clearOf(other, bubble) })
 			await expect(bubble).toBeHidden()
 			await expect(tile).toHaveAttribute('aria-selected', 'false')
-			await tile.tap({ position: { x: 60, y: 60 } })
-			await expect(tile).toHaveAttribute('aria-selected', 'true')
+			await expect(other).toHaveAttribute('aria-selected', 'false')
+			await other.tap()
+			await expect(other).toHaveAttribute('aria-selected', 'true')
 		})
 	})
 }
