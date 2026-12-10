@@ -46,7 +46,7 @@ describe('faceJump', () => {
 		const second = faceJump(faces, first.number, 'face')!
 		const third = faceJump(faces, second.number, 'face')!
 
-		expect(first).toEqual({ number: 0, count: 3, boxes: [LEFT, LEFT], both: true })
+		expect(first).toEqual({ number: 0, count: 3, boxes: [LEFT, LEFT], only: null })
 		expect(second.boxes).toEqual([RIGHT, RIGHT])
 		expect(third.boxes).toEqual([BELOW, BELOW])
 		expect(faceJump(faces, third.number, 'face')!.number).toBe(0)
@@ -54,13 +54,13 @@ describe('faceJump', () => {
 
 	// spec: SERIES-010.21
 	it('gives the eyes of the face of that number', () => {
-		expect(faceJump([[RIGHT, LEFT], [LEFT]], -1, 'eyes')).toEqual({ number: 0, count: 2, boxes: [eyesOf(LEFT), eyesOf(LEFT)], both: true })
+		expect(faceJump([[RIGHT, LEFT], [LEFT]], -1, 'eyes')).toEqual({ number: 0, count: 2, boxes: [eyesOf(LEFT), eyesOf(LEFT)], only: null })
 	})
 
 	// spec: SERIES-010.21
 	it('shows the leader box on a side with fewer faces, B leading when A has none', () => {
-		expect(faceJump([[LEFT, RIGHT], [BELOW]], 0, 'face')).toEqual({ number: 1, count: 2, boxes: [RIGHT, RIGHT], both: false })
-		expect(faceJump([[], [RIGHT, LEFT]], -1, 'face')).toEqual({ number: 0, count: 2, boxes: [LEFT, LEFT], both: false })
+		expect(faceJump([[LEFT, RIGHT], [BELOW]], 0, 'face')).toEqual({ number: 1, count: 2, boxes: [RIGHT, RIGHT], only: 0 })
+		expect(faceJump([[], [RIGHT, LEFT]], -1, 'face')).toEqual({ number: 0, count: 2, boxes: [LEFT, LEFT], only: 1 })
 	})
 
 	// spec: SERIES-010.21

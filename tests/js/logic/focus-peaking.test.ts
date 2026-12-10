@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { drawnPart, EDGE_THRESHOLD, edgeMask, partDisplay, peakingSkipped, PEAKING_MIN_PIXELS, previewMegapixels, sharperHint } from '../../../src/logic/focus-peaking.ts'
+import { drawnPart, EDGE_THRESHOLD, edgeMask, partDisplay, PEAKING_MIN_PIXELS, peakingSkipped, previewMegapixels, sharperHint } from '../../../src/logic/focus-peaking.ts'
 
 /** A grey RGBA image whose columns from `step` on have the value `high`, the others 0. */
 function stepImage(width: number, height: number, step: number, high: number): Uint8ClampedArray {

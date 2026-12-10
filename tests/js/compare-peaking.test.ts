@@ -1,6 +1,6 @@
-import type { PeakingTarget } from '../../src/series/compare-peaking.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { PeakingTarget } from '../../src/series/compare-peaking.ts'
 import type { PeakingAnswer, PeakingRequest } from '../../src/series/peaking-job.ts'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -114,12 +114,12 @@ describe('useComparePeaking', () => {
 	})
 
 	// spec: SERIES-010.17
-	it('reports a failed side with its reason', async () => {
+	it('reports a failed side with its error', async () => {
 		const { worker, failed } = setUp([null, target('/b')])
 		await nextTick()
 
-		worker.answer({ id: worker.posted[0]!.id, result: 'failed', reason: 'Full image answered 404' })
+		worker.answer({ id: worker.posted[0]!.id, result: 'failed', error: new Error('Full image answered 404') })
 
-		expect(failed).toHaveBeenCalledWith(1, 'Full image answered 404')
+		expect(failed).toHaveBeenCalledWith(1, new Error('Full image answered 404'))
 	})
 })

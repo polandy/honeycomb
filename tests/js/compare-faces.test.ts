@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { ShareRect } from '../../src/logic/compare-view.ts'
 
-import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, shallowRef } from 'vue'
 import { loadFaces, useCompareFaces } from '../../src/series/compare-faces.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
@@ -24,7 +25,7 @@ const WITH_SIDECAR = pictureOf(listingEntry(1, '/s/IMG_1.jpg'), listingEntry(2, 
 const JPEG_ONLY = pictureOf(listingEntry(3, '/s/IMG_2.jpg'))
 
 /** Lookups that answer the sidecar and embedded XMP of the given file ids. */
-function lookups(sidecars: Record<number, Uint8Array | 'notFound'>, embedded: Record<number, Uint8Array | 'none' | 'forbidden'>) {
+function lookups(sidecars: Record<number, Uint8Array | 'notFound'>, embedded: Record<number, Uint8Array | 'none' | 'notPermitted'>) {
 	return {
 		sidecars: vi.fn(async (ids: readonly number[]) => ids.map((id) => {
 			const bytes = sidecars[id]!
@@ -62,7 +63,7 @@ describe('loadFaces', () => {
 	// spec: SERIES-010.20
 	it('gives none for no XMP, and none that failed for a refused read', async () => {
 		await expect(loadFaces(JPEG_ONLY, lookups({}, { 3: 'none' }))).resolves.toEqual({ faces: [], failed: false })
-		await expect(loadFaces(JPEG_ONLY, lookups({}, { 3: 'forbidden' }))).resolves.toEqual({ faces: [], failed: true })
+		await expect(loadFaces(JPEG_ONLY, lookups({}, { 3: 'notPermitted' }))).resolves.toEqual({ faces: [], failed: true })
 		await expect(loadFaces(pictureOf(listingEntry(4, '/s/IMG_3.cr3', { mime: 'image/x-canon-cr3' })), lookups({}, {}))).resolves.toEqual({ faces: [], failed: false })
 	})
 })
@@ -82,8 +83,8 @@ describe('useCompareFaces', () => {
 		await flushPromises()
 
 		expect(faces.state.value).toEqual({ any: true, failed: false })
-		expect(faces.jump('face')).toMatchObject({ number: 0, count: 2, boxes: [box(0.3), box(0.5)], both: true })
-		expect(faces.jump('face')).toMatchObject({ number: 1, boxes: [box(0.7), box(0.7)], both: false })
+		expect(faces.jump('face')).toMatchObject({ number: 0, count: 2, boxes: [box(0.3), box(0.5)], only: null })
+		expect(faces.jump('face')).toMatchObject({ number: 1, boxes: [box(0.7), box(0.7)], only: 0 })
 		expect(faces.jump('eyes')).toMatchObject({ number: 0 })
 	})
 

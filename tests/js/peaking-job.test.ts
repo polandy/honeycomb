@@ -28,8 +28,8 @@ function context() {
 function seams(bitmaps: Record<string, ReturnType<typeof bitmap>>, drawn: ReturnType<typeof context> | null = context()) {
 	return {
 		fetch: vi.fn(async (url: string) => (url in bitmaps ? new Response(new Blob([url])) : new Response(null, { status: 404 }))),
-		decode: vi.fn(async (blob: Blob) => bitmaps[await blob.text()] as unknown as ImageBitmap),
-		canvas: vi.fn(() => ({ getContext: () => drawn }) as unknown as OffscreenCanvas),
+		decode: vi.fn(async (blob: Blob) => bitmaps[await blob.text()]!),
+		context: vi.fn(() => drawn),
 	}
 }
 
@@ -76,11 +76,11 @@ describe('peakingJob', () => {
 	})
 
 	// spec: SERIES-010.17
-	it('answers failed with the reason for a missing photo and tries it again later', async () => {
+	it('answers failed with the error for a missing photo and tries it again later', async () => {
 		const fake = seams({})
 		const job = peakingJob(fake)
 
-		await expect(job(request(1, '/gone'))).resolves.toEqual({ id: 1, result: 'failed', reason: 'Full image answered 404' })
+		await expect(job(request(1, '/gone'))).resolves.toEqual({ id: 1, result: 'failed', error: new Error('Full image answered 404') })
 		await job(request(2, '/gone'))
 		expect(fake.fetch).toHaveBeenCalledTimes(2)
 	})
@@ -89,6 +89,6 @@ describe('peakingJob', () => {
 	it('answers failed without a 2D canvas', async () => {
 		const job = peakingJob(seams({ '/a': bitmap(600, 400) }, null))
 
-		await expect(job(request(1, '/a'))).resolves.toEqual({ id: 1, result: 'failed', reason: 'No 2D canvas for focus peaking' })
+		await expect(job(request(1, '/a'))).resolves.toEqual({ id: 1, result: 'failed', error: new Error('No 2D canvas for focus peaking') })
 	})
 })
