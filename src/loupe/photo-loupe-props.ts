@@ -104,7 +104,7 @@ export type PhotoLoupeEmits = {
 	compareSeries: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
 	/** Picks the shown picture and rejects the rest of its series (LOUPE-002.15). */
 	pickRest: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
-	/** Opens the previous folder from the end card (BROWSE-003.16). */
+	/** Opens the previous folder from the end card (BROWSE-003.17). */
 	previousFolder: []
 	/** Opens the next folder from the end card (BROWSE-003). */
 	nextFolder: []

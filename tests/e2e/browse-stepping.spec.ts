@@ -122,7 +122,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			expect(tripPuts.every((put) => put.fileId === null || fileIds.Trip!.includes(put.fileId))).toBe(true)
 		})
 
-		// spec: BROWSE-003.16
+		// spec: BROWSE-003.17
 		test('opens the previous folder from the grid\'s end row and the loupe\'s end card', async ({ page }, testInfo) => {
 			await openBrowse(page)
 			const grid = page.getByRole('grid', { name: 'Photos' })

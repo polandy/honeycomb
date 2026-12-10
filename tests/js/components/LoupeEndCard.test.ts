@@ -48,7 +48,7 @@ describe('LoupeEndCard', () => {
 		expect(['markDoneNext', 'markDone', 'next', 'grid'].map((name) => wrapper.emitted(name)?.length)).toEqual([1, 1, 1, 1])
 	})
 
-	// spec: BROWSE-003.16
+	// spec: BROWSE-003.17
 	it('offers Previous folder before Next folder and asks for the previous folder on a press', async () => {
 		const wrapper = mountCard({ previous: '2026-10-11 Lake' })
 
@@ -57,7 +57,7 @@ describe('LoupeEndCard', () => {
 		expect(wrapper.emitted('previous')).toHaveLength(1)
 	})
 
-	// spec: BROWSE-003.16
+	// spec: BROWSE-003.17
 	it('offers Previous folder at the end of the library, before Back to the grid', () => {
 		expect(buttons(mountCard({ previous: '2026-10-11 Lake', next: null }))).toEqual(['Previous folder: 2026-10-11 Lake ‹', 'Back to the grid'])
 	})

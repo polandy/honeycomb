@@ -37,7 +37,7 @@ describe('GridEndRow', () => {
 		expect(wrapper.emitted('next')).toHaveLength(1)
 	})
 
-	// spec: BROWSE-003.16
+	// spec: BROWSE-003.17
 	it('offers Previous folder with Alt+↑ before Next folder, and none at the first folder', async () => {
 		const wrapper = mountRow(NEXT, null, false, '2026-10-11 Lake')
 
