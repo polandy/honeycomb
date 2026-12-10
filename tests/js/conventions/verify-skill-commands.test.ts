@@ -7,7 +7,7 @@ const skill = new URL('../../../.claude/skills/verify-honeycomb/', import.meta.u
 const files = ['SKILL.md', ...readdirSync(new URL('features/', skill)).map((f) => `features/${f}`)]
 
 /** Every fenced line and inline code span of a markdown file. */
-const codeOf = (md: string): string[] => {
+function codeOf(md: string): string[] {
 	const fenced = [...md.matchAll(/^```\w*\n([\s\S]*?)^```/gm)].flatMap((m) => m[1].split('\n'))
 	const prose = md.replace(/^```\w*\n[\s\S]*?^```/gm, '')
 	return [...fenced, ...[...prose.matchAll(/`([^`\n]+)`/g)].map((m) => m[1])]
@@ -27,9 +27,7 @@ const refused: Array<[string, RegExp]> = [
 describe('the verify-honeycomb skill commands', () => {
 	for (const file of files) {
 		it(`${file} shows only calls fanin's verify run allows`, () => {
-			const hits = codeOf(readFileSync(new URL(file, skill), 'utf8')).flatMap((code) =>
-				refused.filter(([, re]) => re.test(code)).map(([name]) => `${name}: ${code}`),
-			)
+			const hits = codeOf(readFileSync(new URL(file, skill), 'utf8')).flatMap((code) => refused.filter(([, re]) => re.test(code)).map(([name]) => `${name}: ${code}`))
 
 			expect(hits).toEqual([])
 		})
