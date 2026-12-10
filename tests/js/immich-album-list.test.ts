@@ -8,7 +8,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { useImmichAlbums } from '../../src/immich/immich-album-list.ts'
 
-const album = (n: number): ImmichAlbum => ({ albumId: `a1b2c3d4-0000-4000-8000-${String(n).padStart(12, '0')}`, name: `Album ${n}`, shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' })
+const album = (n: number): ImmichAlbum => ({ albumId: `a1b2c3d4-0000-4000-8000-${String(n).padStart(12, '0')}`, name: `Album ${n}`, shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null })
 const SUMMARY: AlbumSummary = { assetCount: 3, picked: 1, rejected: 1, undecided: 1, newestAt: 1_794_996_400 }
 
 function deferred<T>() {

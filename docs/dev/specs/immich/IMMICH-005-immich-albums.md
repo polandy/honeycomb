@@ -56,8 +56,9 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **Given** a connection with 3 albums and a library
 - **When** the album list is asked with `size` 2 and then with the `nextCursor`
 - **Then** two pages of 2 and 1 albums arrive, the most recently modified in Immich first, ties by
-  album id, each with `albumId`, `name`, `assetCount`, `shared`, `owned` and `updatedAt`, and the
-  last `nextCursor` is `null`
+  album id, each with `albumId`, `name`, `assetCount`, `shared`, `owned`, `updatedAt` and
+  `coverAssetId` (Immich's album thumbnail asset, `null` when it has none), and the last
+  `nextCursor` is `null`
 
 ### IMMICH-005.2 – The list never holds the library
 
@@ -90,9 +91,12 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 - **Given** a connection labelled *Phone* with albums
 - **When** the user opens *Folders*
-- **Then** *Phone* is one more root, named after the label, holding the albums as rows; each row
-  shows the album's name, its asset count, its undecided count, the newest asset date and its done
-  status in the words of a folder row (FOLDERS-007); the connection's *Library* row comes first
+- **Then** *Phone* is one more root with one heading, its label (no further *Immich* word), holding
+  the albums as rows at the width and indent of the folder rows; each row shows the album's cover
+  (its thumbnail asset, the folder icon when it has none), name, asset count, undecided count, the
+  newest asset date, the progress bar and its done status in the words of a folder row
+  (FOLDERS-007); the connection's *Library* row comes first and shows its asset count, undecided
+  count and progress bar the same way, counted from the connection's counts (IMMICH-002.13)
 
 ### IMMICH-005.7 – An album has no folder actions
 
@@ -402,3 +406,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-07 | Growth 2: the album list and its summary route (.1-5, .8-11), the source list with *Library* first and the albums, *Shared* and *Complete* (.4, .29), an album opens as a cull with its filters kept per album (.21, .24), the empty album (.33) and *Back to the source list* (.42) |
 | 2026-12-08 | .24 names the album filters' own view-state key (#700) |
 | 2026-12-09 | Growth 3: the per-user done status in `honeycomb_album_done` (.12-.19, .41, .45), `done` in the summary and `GET …/albums/done` for the headline line, album rows in *Folders* (.6, .7, .11, .15, .35, .37-.39, .43) |
+| 2026-12-10 | .1 and .6: the album's cover asset, one heading per connection, the *Library* row's progress and undecided count, the folder rows' indent |

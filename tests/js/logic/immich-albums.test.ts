@@ -5,7 +5,7 @@ import type { AlbumSummary, ImmichAlbum } from '../../../src/logic/immich-albums
 import { describe, expect, it } from 'vitest'
 import { albumRow, albumsArrived, albumsAsked, albumsFailed, EMPTY_ALBUMS, wantsAlbums } from '../../../src/logic/immich-albums.ts'
 
-const album = (n: number, name = `Album ${n}`): ImmichAlbum => ({ albumId: `a1b2c3d4-0000-4000-8000-${String(n).padStart(12, '0')}`, name, shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' })
+const album = (n: number, name = `Album ${n}`): ImmichAlbum => ({ albumId: `a1b2c3d4-0000-4000-8000-${String(n).padStart(12, '0')}`, name, shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null })
 const summary = (assetCount: number, undecided: number, newestAt: number | null = 1_794_996_400): AlbumSummary => ({ assetCount, picked: assetCount - undecided, rejected: 0, undecided, newestAt })
 
 describe('the album list', () => {

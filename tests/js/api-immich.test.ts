@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, isUnknownAlbum, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
+import { ApiResponseError, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichFailureState, immichImageUrl, immichLibrarySummary, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, isUnknownAlbum, listImmichConnections, saveImmichDecisions, saveImmichPosition } from '../../src/api/index.ts'
 import { immichEntry } from './logic/immich-fixtures.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
@@ -98,6 +98,17 @@ describe('immichCounts', () => {
 	it('refuses counts without a total', async () => {
 		vi.mocked(axios.post).mockResolvedValue({ data: {} })
 		await expect(immichCounts('andy-phone', { filters: FILTERS, periods: [] })).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('immichLibrarySummary', () => {
+	// spec: IMMICH-005.6
+	it('counts the whole library from the counts without filters', async () => {
+		const counts = { total: 30, undecided: 20, decided: 10, matching: 30, flags: { picked: 6, rejected: 4, unflagged: 20 }, ratings: {}, colourLabels: {}, devices: [], kinds: { photo: 30, live: 0, video: 0 }, periods: [] }
+		vi.mocked(axios.post).mockResolvedValue({ data: counts })
+
+		await expect(immichLibrarySummary('andy-phone')).resolves.toEqual({ assetCount: 30, picked: 6, rejected: 4, undecided: 20 })
+		expect(axios.post).toHaveBeenCalledWith(`${BASE}/counts`, { filters: { takenAfter: null, takenBefore: null, devices: [], kinds: [], flags: [], rating: null, colourLabels: [] }, periods: [] })
 	})
 })
 
@@ -238,7 +249,7 @@ describe('immichFailureState', () => {
 })
 
 describe('immichAlbums', () => {
-	const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' }
+	const ICELAND = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null }
 
 	// spec: IMMICH-005.1
 	it('answers one page of the albums at the cursor', async () => {
@@ -248,8 +259,8 @@ describe('immichAlbums', () => {
 		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/immich/andy-phone/albums', { params: { cursor: 'c1' } })
 	})
 
-	it('refuses a page without albums or a cursor', async () => {
-		for (const data of [{ nextCursor: null }, { albums: [], nextCursor: 3 }, { albums: {}, nextCursor: null }]) {
+	it('refuses a page without albums or a cursor, or an album with a cover that is no id', async () => {
+		for (const data of [{ nextCursor: null }, { albums: [], nextCursor: 3 }, { albums: {}, nextCursor: null }, { albums: [{ ...ICELAND, coverAssetId: 7 }], nextCursor: null }]) {
 			vi.mocked(axios.get).mockReset().mockResolvedValueOnce({ data })
 			await expect(immichAlbums('andy-phone', null)).rejects.toThrow(ApiResponseError)
 		}

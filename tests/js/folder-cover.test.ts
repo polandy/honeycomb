@@ -21,6 +21,16 @@ describe('FolderCover', () => {
 		expect(images.every((each) => each.attributes('loading') === 'lazy' && each.attributes('alt') === '')).toBe(true)
 	})
 
+	// spec: IMMICH-005.6
+	it('shows one given image in place of the previews and the icon when it fails', async () => {
+		const wrapper = mount(FolderCover, { props: { previews: PREVIEWS, done: false, imageUrl, src: '/cover.jpg' } })
+
+		expect(wrapper.findAll('img').map((each) => each.attributes('src'))).toEqual(['/cover.jpg'])
+		await wrapper.find('img').trigger('error')
+		expect(wrapper.find('img').exists()).toBe(false)
+		expect(wrapper.find('.folder-cover__icon').exists()).toBe(true)
+	})
+
 	// spec: FOLDERS-007.18
 	it('lays out one, two and three previews differently', () => {
 		expect([1, 2, 3].map((count) => cover(count).classes())).toEqual([

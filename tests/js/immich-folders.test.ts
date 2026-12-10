@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { useImmichFolders } from '../../src/immich/immich-folders.ts'
 import { UNDO_MS } from '../../src/shared/toast.ts'
 
-const ICELAND: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' }
+const ICELAND: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null }
 const OPEN: AlbumSummary = { assetCount: 43, picked: 1, rejected: 1, undecided: 41, newestAt: 1_794_996_400, done: null }
 const DONE_AT = 1_795_000_000
 
@@ -21,6 +21,7 @@ async function counted(overrides: Partial<ImmichFoldersApi> = {}, summary: Album
 		done: vi.fn(async (_connection: string, _album: string, assets: number) => ({ at: DONE_AT, assets })),
 		reopen: vi.fn(async () => undefined),
 		tally: vi.fn(async () => ({ done: 0, albums: 1 })),
+		library: vi.fn(async () => ({ assetCount: 20, picked: 5, rejected: 3, undecided: 12 })),
 		...overrides,
 	}
 	const toast = vi.fn(() => () => undefined)
@@ -51,6 +52,26 @@ describe('useImmichFolders', () => {
 		expect(folders.albums('andy-phone')).toBe(albums)
 		expect(folders.albums('family-ipad')).not.toBe(albums)
 		expect(api.albums).toHaveBeenCalledTimes(2)
+	})
+
+	// spec: IMMICH-005.6
+	it('counts the library of a connection once and keeps the answer', async () => {
+		const { api, folders } = await counted()
+
+		await folders.loadLibrary('andy-phone')
+		await folders.loadLibrary('andy-phone')
+
+		expect(api.library).toHaveBeenCalledTimes(1)
+		expect(folders.libraries.value['andy-phone']).toEqual({ assetCount: 20, picked: 5, rejected: 3, undecided: 12 })
+	})
+
+	// spec: IMMICH-005.6
+	it('marks the library failed when it cannot be counted', async () => {
+		const { folders } = await counted({ library: vi.fn(() => Promise.reject(new Error('down'))) })
+
+		await folders.loadLibrary('andy-phone')
+
+		expect(folders.libraries.value['andy-phone']).toBe('failed')
 	})
 
 	// spec: IMMICH-005.12, IMMICH-005.41

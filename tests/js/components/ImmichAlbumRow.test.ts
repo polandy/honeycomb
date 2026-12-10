@@ -9,7 +9,7 @@ import ImmichAlbumRow from '../../../src/components/ImmichAlbumRow.vue'
 
 enableAutoUnmount(afterEach)
 
-const ICELAND: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' }
+const ICELAND: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null }
 const NORWAY: ImmichAlbum = { ...ICELAND, albumId: 'a1b2c3d4-0000-4000-8000-000000000002', name: 'Norway', shared: true, owned: false }
 const NEWEST = 1_794_996_400
 const OPEN: AlbumSummary = { assetCount: 214, picked: 100, rejected: 77, undecided: 37, newestAt: NEWEST, done: null }
@@ -18,7 +18,7 @@ const DONE_AT = 1_795_000_000
 
 function mountRow(summary: AlbumSummary | 'failed' | undefined, props: Record<string, unknown> = {}) {
 	const observeNear = vi.fn(() => () => undefined)
-	const wrapper = mount(ImmichAlbumRow, { props: { album: ICELAND, summary, observeNear, ...props } })
+	const wrapper = mount(ImmichAlbumRow, { props: { connectionId: 'andy-phone', album: ICELAND, summary, observeNear, ...props } })
 	return { wrapper, observeNear }
 }
 
@@ -36,6 +36,17 @@ describe('ImmichAlbumRow', () => {
 		expect(wrapper.findAll('.folder-row__split span').map((each) => each.attributes('style'))).toEqual([expect.stringContaining('47'), expect.stringContaining('17'), expect.stringContaining('36')])
 		expect(buttons(wrapper)).toEqual(['Mark done: Iceland', 'Cull Iceland'])
 		expect(wrapper.find('.folder-row--done').exists()).toBe(false)
+	})
+
+	// spec: IMMICH-005.6
+	it('shows the album\'s cover asset as its thumbnail, the folder icon without one', () => {
+		const withCover = mountRow(OPEN, { album: { ...ICELAND, coverAssetId: 'a1b2c3d4-0000-4000-8000-0000000000c1' } }).wrapper
+		const src = withCover.find('.folder-cover img').attributes('src')
+
+		expect(src).toContain('/immich/andy-phone/assets/a1b2c3d4-0000-4000-8000-0000000000c1/image')
+		expect(src).toContain('size=thumbnail')
+		expect(mountRow(OPEN).wrapper.find('.folder-cover img').exists()).toBe(false)
+		expect(mountRow(OPEN).wrapper.find('.folder-cover__icon').exists()).toBe(true)
 	})
 
 	// spec: IMMICH-005.29

@@ -10,9 +10,9 @@ import { EMPTY_ALBUMS } from '../../../src/logic/immich-albums.ts'
 
 enableAutoUnmount(afterEach)
 
-const ICELAND: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z' }
-const BEST_OF: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000002', name: 'Best of 2024', shared: true, owned: false, updatedAt: '2026-10-01T08:00:00.000Z' }
-const KIDS: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000003', name: 'Kids', shared: false, owned: true, updatedAt: '2026-10-01T08:00:00.000Z' }
+const ICELAND: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Iceland', shared: false, owned: true, updatedAt: '2026-11-20T18:00:00.000Z', coverAssetId: null }
+const BEST_OF: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000002', name: 'Best of 2024', shared: true, owned: false, updatedAt: '2026-10-01T08:00:00.000Z', coverAssetId: null }
+const KIDS: ImmichAlbum = { albumId: 'a1b2c3d4-0000-4000-8000-000000000003', name: 'Kids', shared: false, owned: true, updatedAt: '2026-10-01T08:00:00.000Z', coverAssetId: null }
 const listed = (albums: ImmichAlbum[], more: Partial<AlbumList> = {}): AlbumList => ({ ...EMPTY_ALBUMS, albums, started: true, ...more })
 
 function mountAlbums(props: Record<string, unknown> = {}) {
