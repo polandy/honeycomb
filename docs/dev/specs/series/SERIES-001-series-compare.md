@@ -259,13 +259,13 @@ phone *Pick this, reject the rest* wraps its label to two balanced lines instead
 - **Then** each photo frame takes its column's full width and the height its row leaves over the
   card's other parts, so the photo is as large as the screen allows
 
-### SERIES-001.26 – A coupled 100 % crop shows the same spot in all photos
+### SERIES-001.26 – *Compare 2 photos* opens the two-photo compare
 
 - **Given** the series compare dialog shows a series
-- **When** the user switches on *100 % crop*
-- **Then** every card shows its photo at 100 % in its frame, the same spot in all of them; dragging
-  one crop moves all, the spot is kept while the button is switched off and on, and a drag does
-  not count as a tap on the photo
+- **When** the user presses *Compare 2 photos*
+- **Then** the two-photo compare (SERIES-010) opens on the series' first two pictures with the
+  rest queued for winner mode, and closing it returns to the dialog; the *100 % crop* is gone, its
+  linked 100 % being that view's
 
 ## Out of scope
 
@@ -292,3 +292,4 @@ camera come from LISTING-001.
 | 2026-11-14 | Opened from the loupe the compare holds one series, returns to the loupe and lands after the series on *Pick this, reject the rest* (series concept step 8). |
 | 2026-11-26 | *Pick this, reject the rest* is `Shift+P` instead of `Shift+K`, its toast "Picked 1, rejected N" (owner, KEYS-001.13) |
 | 2026-12-05 | Photo frames stretch to the row's height and a coupled *100 % crop* shows the same spot in all photos (review 2026-12-02 D7, SERIES-001.25, .26). |
+| 2026-12-10 | *Compare 2 photos* opens the two-photo compare, which replaces the *100 % crop* (owner decision, SERIES-010, SERIES-001.26). |

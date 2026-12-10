@@ -78,6 +78,9 @@ export function compareOf(...series: string[][]) {
 		updateSettings: () => undefined,
 		toast: () => undefined,
 		holdHashes: (hold) => held.push(hold),
+		undo: () => calls.push('undo'),
+		captureTime: () => null,
+		nameOf: (shot) => shot.name,
 	})
 	const shown = () => compare.current.value?.members.map((shot) => shot.name) ?? null
 	const bringBack = () => {

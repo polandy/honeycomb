@@ -131,6 +131,31 @@ opens the series of the shown photo.
   **Series…** in the action bar corrects series by hand; select photos of one series and choose
   *Series done* there, or *Reopen series* when it is done.
 
+### Compare two photos
+
+When two photos are close, compare them at pixel level. There are three ways in: **Compare** in
+the grid's selection bar with exactly two photos selected, **Compare 2 photos** in the series
+compare (the first two of the series, the rest queue up), and **⋯ → Compare with …** in the loupe
+for another photo of the shown one's series. A is the earlier photo, from the loupe the shown one;
+**Swap** (`S`) exchanges them.
+
+- **Side by side**, **Blink** and **Wipe** (`V` cycles them): blink shows one photo at a time,
+  `Space` switches; wipe shows A left and B right of a handle you drag or move with `←` `→`. On
+  a phone or a tall window the photos stack, A on top.
+- **Fit**, **100 %** and **200 %** (`Z` cycles them); the wheel, a pinch, `+` and `-` zoom, a
+  click or double tap goes to 100 % at that point. A drag or the arrow keys pan; a zoomed photo
+  shows a small navigator you can drag.
+- Zoom and pan are **Linked** at the start; **Unlinked** (`L`) moves only one photo, to line up
+  shifted frames.
+- *Pick*, *Unflag* and *Reject* sit under each photo; `P` `U` `X` decide the framed, active one
+  and `Tab` switches it. `Ctrl+Z` takes a decision back.
+- **Winner mode** (`W`) walks a series: *Pick* keeps a photo and rejects the other if it is still
+  undecided, then the next candidate slides in; `N` brings the next one without deciding.
+- **Info** (`I`) lists the EXIF of both and marks the rows that differ; **Histogram** (`H`) and
+  **Clipping** (`C`) show the tones and the clipped highlights and shadows.
+- `?` lists the keys. `Esc` returns to side by side, a second `Esc` closes and returns where you
+  came from.
+
 ## 6. Delete the rejects
 
 Open **⋯ → Review rejects**, or press `Ctrl+Backspace`. Rescue any photo you rejected by mistake,

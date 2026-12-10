@@ -17,9 +17,14 @@ const props = withDefaults(defineProps<{
 	disabled?: boolean
 	/** Large buttons carry their label: a row of their own in portrait, the side edges and the bottom centre in landscape. */
 	size?: 'small' | 'large'
-}>(), { disabled: false, size: 'small' })
+	/** Whom the buttons decide, named in their labels: "Pick A" (SERIES-010.4). */
+	subject?: string | undefined
+}>(), { disabled: false, size: 'small', subject: undefined })
 
 const emit = defineEmits<{ flag: [flag: Flag] }>()
+
+/** A button's accessible name, with the subject where there is one. */
+const labelOf = (flag: Flag) => props.subject === undefined ? flagLabel(flag) : t('honeycomb', '{action} {subject}', { action: flagLabel(flag), subject: props.subject })
 
 // One order everywhere, so a hand learns it once (GRID-003.15).
 const FLAGS: readonly { flag: Flag, key: string }[] = [
@@ -43,8 +48,8 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 			:class="`flag-buttons__button--${button.flag}`"
 			:disabled="props.disabled"
 			:aria-pressed="props.flag === button.flag"
-			:aria-label="flagLabel(button.flag)"
-			v-bind="tip(flagLabel(button.flag), keyCap(button.key), true)"
+			:aria-label="labelOf(button.flag)"
+			v-bind="tip(labelOf(button.flag), keyCap(button.key), true)"
 			@click="emit('flag', button.flag)">
 			<AppIcon :name="FLAG_ICONS[button.flag]" />
 			<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(button.flag) }}</span>

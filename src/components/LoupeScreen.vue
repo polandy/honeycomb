@@ -52,6 +52,11 @@ function compareSeries(series: Series<Picture<SourceEntry>>, picture: Picture<So
 	seriesCompare.startOn(series, listedPicture(picture), loupe.land, 'loupe')
 }
 
+/** Opens the two-photo compare on the shown picture and another of its series, landing the loupe on A. */
+function compareTwo(members: readonly Picture<SourceEntry>[], picture: Picture<SourceEntry>, other: Picture<SourceEntry>) {
+	seriesCompare.pair.openLoupe(listedPicture(picture), listedPicture(other), members.map(listedPicture), (landed) => loupe.land({ kind: 'on', picture: landed }))
+}
+
 /** Picks the shown picture and rejects the rest of its series, landing the loupe. */
 function pickRest(series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>) {
 	assertListedSeries(series)
@@ -106,6 +111,7 @@ defineExpose({ loupe: photoLoupe })
 		@download="downloading.downloadShown([], () => 0)"
 		@tag="tagEntry.open([listedPicture($event)])"
 		@compareSeries="compareSeries"
+		@compareTwo="compareTwo"
 		@pickRest="pickRest"
 		@showInFolder="fireAndLog(showInFolder(shown.pictures[shown.index]!), 'show the result in its folder')"
 		@close="loupe.close">

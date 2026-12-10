@@ -74,7 +74,6 @@ watch(selecting, (on) => {
 		filtersOpen.value = false
 	}
 })
-const { rejected, rawRemovable } = deleting
 /** Whether the search still finds more, for the *← Results* chip's "…". */
 const searchRunning = computed(() => search?.status.value.state === 'running')
 /** The *Photos (n)* count, from the first photo found or while the run is active (SEARCH-003.1). */
@@ -122,10 +121,10 @@ const toolbarDone = computed<ToolbarDone | null>(() => {
 })
 const toolbarSelection = computed<ToolbarSelection>(() => ({ selecting: selecting.value, selected: selected.value.length }))
 const toolbarTasks = computed<ToolbarTasks>(() => ({
-	rejected: searching.value ? (search?.pictures.value ?? []).filter((picture) => cull.decisionOf(picture).flag === 'rejected').length : rejected.value.length,
+	rejected: searching.value ? (search?.pictures.value ?? []).filter((picture) => cull.decisionOf(picture).flag === 'rejected').length : deleting.rejected.value.length,
 	series: cull.series.value.length,
 	reducible: cull.reductionPlan.value.reduced.length,
-	rawRemovable: rawRemovable.value,
+	rawRemovable: deleting.rawRemovable.value,
 	clearable: cull.clearable.value,
 	xmpToWrite: xmpExport.count.value,
 	movable: movable.value.length,
@@ -371,7 +370,7 @@ defineExpose({ grid })
 		<CullEmptyState
 			v-else
 			:reason="empty"
-			:rejected="rejected.length"
+			:rejected="deleting.rejected.value.length"
 			:originalsProtected="originalsProtected"
 			@changeFolders="pickerOpen = true"
 			@clearFilters="filters = cull.defaultFilters.value"
@@ -393,6 +392,7 @@ defineExpose({ grid })
 			@move="moving.open(selected)"
 			@download="fireAndLog(downloading.download(selected), 'The download failed')"
 			@delete="deleting.summarise(selected)"
+			@compare="seriesCompare.pair.openSelection(selected[0]!, selected[1]!)"
 			@removeRaws="deleting.removeRawsOf(selected)"
 			@series="editSeries($event, selected)" />
 		<SeriesReduction

@@ -16,7 +16,7 @@ import { IMAGE_LOADS_IN_FLIGHT } from '../../src/logic/image-tiers.ts'
 import { createLoadQueue } from '../../src/logic/load-queue.ts'
 import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
 import { useLoupeOpening } from '../../src/loupe/loupe-opening.ts'
-import { useSeriesCompare } from '../../src/series/series-compare.ts'
+import { useCullCompare } from '../../src/series/cull-compare.ts'
 import { ENTRIES, fakeFlags, fakeStorage, fakeViewState, NO_SERIES, NO_SIDECARS, NO_TAGS, SAVED_SERIES, SET } from './app-cull.ts'
 
 /** One call of a context action: its name and arguments. */
@@ -53,7 +53,7 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 	cull.open(SET, entries)
 	await flushPromises()
 	const opening = useLoupeOpening(async (index) => record('reveal')(index), () => true)
-	const flow = useSeriesCompare<Picture<ListingEntry>>({ series: () => cull.series.value, decisionOf: cull.decisionOf, decide: record('compareDecide'), pickRest: record('comparePickRest'), removeFromSeries: record('compareRemove'), dissolve: record('compareDissolve'), everySeries: () => cull.everySeries.value, merge: record('compareMerge'), markSeries: record('compareMarkSeries'), settings: () => DEFAULT_SETTINGS, updateSettings: record('updateSettings'), toast: (shown) => record('toast')(shown.message, shown.action), holdHashes: () => undefined })
+	const flow = useCullCompare({ series: () => cull.series.value, decisionOf: cull.decisionOf, decide: record('compareDecide'), pickRest: record('comparePickRest'), removeFromSeries: record('compareRemove'), dissolve: record('compareDissolve'), everySeries: () => cull.everySeries.value, merge: record('compareMerge'), markSeries: record('compareMarkSeries'), settings: () => DEFAULT_SETTINGS, updateSettings: record('updateSettings'), toast: (shown) => record('toast')(shown.message, shown.action), holdHashes: () => undefined, undo: record('undo') })
 	const context: CullContext = {
 		cull,
 		staleSidecarOf: () => false,

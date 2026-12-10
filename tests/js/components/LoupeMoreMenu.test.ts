@@ -8,7 +8,7 @@ import { ActionsStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
-function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null }> = {}) {
+function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null, compareWith: readonly string[] }> = {}) {
 	return mount(LoupeMoreMenu, {
 		props: { movable: true, downloadable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
 		global: { stubs: { NcActions: ActionsStub } },
@@ -85,5 +85,15 @@ describe('LoupeMoreMenu', () => {
 
 		expect(entries(wrapper)[1]).toBe('Preparing the download…')
 		expect(wrapper.findAll('button')[1]!.attributes('disabled')).toBe('')
+	})
+
+	// spec: SERIES-010.13
+	it('offers Compare with each other photo of the series first, and names the one picked', async () => {
+		const wrapper = mountMenu({ compareWith: ['IMG_1', 'IMG_3'] })
+
+		expect(entries(wrapper).slice(0, 3)).toEqual(['Compare with IMG_1', 'Compare with IMG_3', 'Move this photo'])
+		await wrapper.findAll('li button')[1]!.trigger('click')
+
+		expect(wrapper.emitted('compareWith')).toEqual([[1]])
 	})
 })

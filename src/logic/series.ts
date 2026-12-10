@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision } from './decision.ts'
-import type { ListingEntry } from './listing.ts'
+import type { ListingEntry, SourceEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { StoredGroup, StoredSeriesInfo } from './stored-series.ts'
 
@@ -62,7 +62,7 @@ export function allSeries<P extends Picture<ListingEntry>>(candidates: readonly 
 		return members.length > 1 ? [{ members, stored: info }] : []
 	})
 	return [...automatic, ...kept]
-		.sort((a, b) => timeOrder(captureTime(a.members[0]!), captureTime(b.members[0]!)))
+		.sort((a, b) => timeOrder(pictureCaptureTime(a.members[0]!), pictureCaptureTime(b.members[0]!)))
 		.map((series) => ({ key: Math.min(...memberIds(series.members[0]!)), ...series }))
 }
 
@@ -98,19 +98,19 @@ function cameraShots<P extends Picture<ListingEntry>>(pictures: readonly P[], ha
 
 /** The shot of a picture with an EXIF capture time; pictures without a camera share one. */
 function shotOf<P extends Picture<ListingEntry>>(picture: P, hashOf: HashOf<P>): Shot<P> | null {
-	const time = captureTime(picture)
+	const time = pictureCaptureTime(picture)
 	const camera = pictureMembers(picture).find((member) => member.camera !== null)?.camera ?? ''
 	return time === null ? null : { picture, time, camera, hash: hashOf(picture) }
 }
 
 /** The EXIF capture time of a picture, taken from its RAW member first, or null without one. */
-function captureTime(picture: Picture<ListingEntry>): number | null {
+export function pictureCaptureTime(picture: Picture<SourceEntry>): number | null {
 	return pictureMembers(picture).find((member) => member.captureTime !== null)?.captureTime ?? null
 }
 
 /** Orders pictures by capture time, then name, those without a capture time last. */
 function byCaptureTime(a: Picture<ListingEntry>, b: Picture<ListingEntry>): number {
-	return timeOrder(captureTime(a), captureTime(b)) || compare(a.baseName, b.baseName) || compare(a.folder, b.folder)
+	return timeOrder(pictureCaptureTime(a), pictureCaptureTime(b)) || compare(a.baseName, b.baseName) || compare(a.folder, b.folder)
 }
 
 /** Orders capture times, a missing one last. */

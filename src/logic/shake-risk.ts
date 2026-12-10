@@ -53,11 +53,16 @@ export function exposureTimeText(seconds: number): string {
 	return seconds >= 0.5 ? `${Number(seconds.toFixed(1))} s` : `1/${Math.round(1 / seconds)} s`
 }
 
+/** An aperture as `f/5.6`. */
+export function apertureText(aperture: number): string {
+	return `f/${Number(aperture.toFixed(1))}`
+}
+
 /** `1/15 s · f/5.6 · ISO 800` with each unknown part left out, null while all are. */
 export function exposureText(exposure: Exposure): string | null {
 	const parts = [
 		exposure.exposureTime === null ? null : exposureTimeText(exposure.exposureTime),
-		exposure.aperture === null ? null : `f/${Number(exposure.aperture.toFixed(1))}`,
+		exposure.aperture === null ? null : apertureText(exposure.aperture),
 		exposure.iso === null ? null : `ISO ${exposure.iso}`,
 	].filter((part) => part !== null)
 	return parts.length === 0 ? null : parts.join(' · ')

@@ -6,14 +6,22 @@
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 
 import { computed, useTemplateRef } from 'vue'
+import CompareTwo from './CompareTwo.vue'
 import SeriesCompare from './SeriesCompare.vue'
 import SeriesViewer from './SeriesViewer.vue'
+import { imageUrl } from '../api/index.ts'
 import { useCullContext } from '../cull/cull-context.ts'
+import { analysePreview } from '../series/compare-analysis.ts'
+import { observeElementSize } from '../shared/observe-size.ts'
 
 const { cull, seriesCompare: flow, tagEntry } = useCullContext()
 const viewer = useTemplateRef<InstanceType<typeof SeriesViewer>>('viewer')
 /** Where the compare and its viewer mount: inside the loupe when opened from it. */
 const container = computed(() => (flow.inLoupe.value ? '.photo-loupe' : 'body'))
+const pair = flow.pair
+/** The two-photo compare mounts in the loupe when opened from it or from a series compare there. */
+const pairContainer = computed(() => (pair.origin.value === 'loupe' ? '.photo-loupe' : container.value))
+const devicePixelRatio = () => window.devicePixelRatio
 
 /** The keys of the series viewer while it is open, else those of the compare. */
 function hotkeys(): HotkeyHandlers {
@@ -25,7 +33,7 @@ defineExpose({ hotkeys })
 
 <template>
 	<SeriesCompare
-		v-if="flow.open.value && !flow.viewer.open.value"
+		v-if="flow.open.value && !flow.viewer.open.value && !pair.open.value"
 		:series="flow.current.value"
 		:position="flow.position.value"
 		:count="flow.count.value"
@@ -46,7 +54,29 @@ defineExpose({ hotkeys })
 		@view="flow.view"
 		@columns="flow.setColumns"
 		@skip="flow.skip"
+		@compareTwo="flow.compareTwo"
 		@close="flow.close" />
+	<CompareTwo
+		v-if="pair.open.value && pair.candidates.value !== null"
+		:pictures="pair.candidates.value.pair"
+		:origin="pair.origin.value ?? 'selection'"
+		:place="pair.origin.value === 'series' ? { position: flow.position.value, count: flow.count.value } : null"
+		:decisionOf="cull.decisionOf"
+		:winnerOn="pair.winnerOn.value"
+		:next="pair.next.value"
+		:message="pair.message.value"
+		:canUndo="pair.canUndo()"
+		:imageUrl="imageUrl"
+		:observeSize="observeElementSize"
+		:devicePixelRatio="devicePixelRatio"
+		:analyse="analysePreview"
+		:container="pairContainer"
+		@decide="pair.decide"
+		@swap="pair.swap"
+		@nextCandidate="pair.nextCandidate"
+		@winner="pair.toggleWinner"
+		@undo="pair.undo"
+		@close="pair.close" />
 	<Teleport :to="container">
 		<SeriesViewer
 			v-if="flow.viewer.open.value"

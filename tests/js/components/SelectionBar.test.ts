@@ -16,7 +16,7 @@ describe('SelectionBar', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
 		const enabled = wrapper.findAll('button').filter((found) => found.attributes('disabled') === undefined).map((found) => found.text())
 
-		expect(enabled).toEqual(['Download', 'Move…', 'Delete…'])
+		expect(enabled).toEqual(['Compare', 'Download', 'Move…', 'Delete…'])
 		expect(wrapper.find('.action-bar__note').exists()).toBe(true)
 	})
 	// spec: MOVE-004.41
@@ -42,6 +42,26 @@ describe('SelectionBar', () => {
 		expect(labels).not.toContain('Move…')
 		expect(labels).not.toContain('Delete…')
 		expect(labels.length).toBeGreaterThan(0)
+	})
+})
+
+describe('SelectionBar: Compare', () => {
+	const OFFER = { selected: [], touched: [], inSeries: [], loose: [] }
+	const mountBar = (selected: number) => mount(SelectionBar, { props: { common: MIXED, selected, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true } } })
+	const compare = (wrapper: ReturnType<typeof mountBar>) => wrapper.findAll('button').find((found) => found.text() === 'Compare')!
+
+	// spec: SERIES-010.13
+	it.each([0, 1, 3])('offers Compare only for exactly two selected, not for %i', (selected) => {
+		expect(compare(mountBar(selected)).attributes('disabled')).toBeDefined()
+	})
+
+	// spec: SERIES-010.13
+	it('asks to compare the two selected', async () => {
+		const wrapper = mountBar(2)
+
+		await compare(wrapper).trigger('click')
+
+		expect(wrapper.emitted('compare')).toEqual([[]])
 	})
 })
 

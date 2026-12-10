@@ -9,15 +9,17 @@ import type { Settings } from '../logic/settings.ts'
 import type { SeriesStatus } from '../logic/stored-series.ts'
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { Toast } from '../shared/toast.ts'
+import type { ComparePairContext } from './compare-two.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
 import { rowStep } from '../logic/compare-grid.ts'
 import { stepRating } from '../logic/hotkeys.ts'
 import { seriesNeighbours, visibleMembers } from '../logic/series.ts'
+import { useComparePair } from './compare-two.ts'
 import { useSeriesViewer } from './series-viewer.ts'
 
-/** What the series compare reads from the cull and hands to it. */
-export interface SeriesCompareContext<P> {
+/** What the series compare reads from the cull and hands to it, with what its two-photo compare needs. */
+export interface SeriesCompareContext<P> extends Pick<ComparePairContext<P>, 'undo' | 'captureTime' | 'nameOf'> {
 	readonly series: () => readonly Series<P>[]
 	readonly decisionOf: (picture: P) => Decision
 	/** `inViewer` when the series viewer decided, whose pick offers to reject the rest (SERIES-002.11). */
@@ -268,6 +270,13 @@ export function useSeriesCompare<P>(context: SeriesCompareContext<P>) {
 		}
 	}
 
+	const pair = useComparePair<P>({ ...context, decide: (intent, picture) => context.decide(intent, picture, false) })
+
+	/** Opens the two-photo compare on the first two pictures of the shown series, the rest queued (SERIES-001.26). */
+	function compareTwo() {
+		pair.openSeries(current.value?.members ?? [])
+	}
+
 	const hotkeys: HotkeyHandlers = {
 		decide: decideByKey,
 		previous: () => setActive(active.value - 1),
@@ -279,7 +288,7 @@ export function useSeriesCompare<P>(context: SeriesCompareContext<P>) {
 	}
 
 	const { settings, updateSettings, toast } = context
-	return { open, oneSeries, inLoupe, current, position, count, active, neighbours, setActive, setColumns, start, startOn, close, skip, decide, decideInViewer, pickRest, pickRestAndLand, removeFromSeries, dissolve, merge, markDone, hotkeys, viewer, view, settings, updateSettings, toast }
+	return { open, oneSeries, inLoupe, current, position, count, active, neighbours, setActive, setColumns, start, startOn, close, skip, decide, decideInViewer, pickRest, pickRestAndLand, removeFromSeries, dissolve, merge, markDone, hotkeys, viewer, view, pair, compareTwo, settings, updateSettings, toast }
 }
 
 export type SeriesCompareFlow<P> = ReturnType<typeof useSeriesCompare<P>>
