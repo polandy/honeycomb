@@ -22,9 +22,10 @@ import { folderGoneText, folderShownText, lastFolderGoneText } from './tree-text
 /** The log text when a folder does not open. */
 export const FOLDER_NOT_OPENED = 'Could not open the folder'
 
-/** The open folder and the next one for the end card; `next` null after the library's last folder (BROWSE-003). */
+/** The open folder and its neighbours for the end card; `next` null after the library's last folder, `previous` null before its first (BROWSE-003). */
 export interface FolderEnd {
 	readonly folder: string
+	readonly previous: string | null
 	readonly next: string | null
 }
 
@@ -109,8 +110,8 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		if (selected.value === null) {
 			return null
 		}
-		const next = neighbour(1)
-		return { folder: findLevel(tree.value, selected.value)!.name, next: next === null ? null : findLevel(tree.value, next)!.name }
+		const nameOf = (path: string | null) => (path === null ? null : findLevel(tree.value, path)!.name)
+		return { folder: findLevel(tree.value, selected.value)!.name, previous: nameOf(neighbour(-1)), next: nameOf(neighbour(1)) }
 	})
 
 	// The open resets the view; the one the page was in goes back on once the folder shows.

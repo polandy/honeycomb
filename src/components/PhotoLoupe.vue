@@ -313,6 +313,7 @@ onMounted(() => {
 			:end="props.folderEnd"
 			:results="props.results"
 			:count="props.pictures.length"
+			@previous="emit('previousFolder')"
 			@next="emit('nextFolder')"
 			@grid="emit('close')"
 			@markDone="emit('markDone')"

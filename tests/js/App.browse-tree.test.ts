@@ -128,20 +128,22 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
 		await flushPromises()
-		expect(wrapper.findComponent(GridEndRow).props()).toMatchObject({ folder: 'Alps', next: 'Trip' })
+		expect(wrapper.findComponent(GridEndRow).props()).toMatchObject({ folder: 'Alps', previous: null, next: 'Trip' })
 
 		altKey('ArrowDown')
 		await flushPromises()
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
 		expect(toolbar(wrapper).props('view').pageView).toBe('browse')
-		expect(wrapper.findComponent(GridEndRow).props()).toMatchObject({ folder: 'Trip', next: null })
+		expect(wrapper.findComponent(GridEndRow).props()).toMatchObject({ folder: 'Trip', previous: 'Alps', next: null })
 
 		altKey('ArrowDown')
 		altKey('ArrowUp')
 		await flushPromises()
 		wrapper.findComponent(GridEndRow).vm.$emit('next')
 		await flushPromises()
-		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip', '/Photos/Alps', '/Photos/Trip'])
+		wrapper.findComponent(GridEndRow).vm.$emit('previous')
+		await flushPromises()
+		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip', '/Photos/Alps', '/Photos/Trip', '/Photos/Alps'])
 	})
 
 	// spec: BROWSE-003.2, BROWSE-003.5
@@ -160,12 +162,19 @@ describe('App: Browse and the folder tree', () => {
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
 		expect(loupe().props('pictures').flatMap(memberIds)).toEqual([7])
 		expect(loupe().props('index')).toBe(0)
-		expect(loupe().props('folderEnd')).toMatchObject({ folder: 'Trip', next: null })
+		expect(loupe().props('folderEnd')).toMatchObject({ folder: 'Trip', previous: 'Alps', next: null })
 
 		altKey('ArrowUp')
 		await flushPromises()
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
 		expect(loupe().props('pictures')).toHaveLength(3)
+		expect(loupe().props('index')).toBe(2)
+
+		loupe().vm.$emit('nextFolder')
+		await flushPromises()
+		loupe().vm.$emit('previousFolder')
+		await flushPromises()
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
 		expect(loupe().props('index')).toBe(2)
 	})
 
