@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder } from './cull.ts'
+import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 
 const PHONE = { width: 412, height: 915 }
@@ -14,6 +14,7 @@ const TOUCH_TARGET = 44
 /** Culls a new folder of one series of three photos, a second apart. */
 async function cullSeries(page: Page): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/')
+	await resetViewState(page)
 	const folder = `Compare ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	for (const second of [0, 1, 2]) {
@@ -90,10 +91,11 @@ test('opens from the loupe with its photo as A and lands the loupe on A', async 
 	await page.getByRole('gridcell', { name: /^IMG_0002/ }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeAttached()
-	// A pointer move wakes the title row the idle loupe hides.
-	await page.mouse.move(200, 200)
+	const saved = viewStateSaved(page)
+	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+	await saved
 	await loupe.getByRole('button', { name: 'More', exact: true }).click()
-	await page.getByRole('button', { name: 'Compare with IMG_0003' }).click()
+	await page.getByRole('menuitem', { name: 'Compare with IMG_0003' }).click()
 
 	const compare = page.getByRole('dialog', { name: 'Compare 2 photos' })
 	await expect(compare.getByText('From the loupe')).toBeVisible()
