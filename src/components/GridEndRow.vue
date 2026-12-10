@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { GridDoneOffer } from '../logic/grid-done.ts'
+import type { EndDoneOffer } from '../logic/grid-done.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import FolderEndDone from './FolderEndDone.vue'
@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<{
 	/** The next folder's name; null after the last folder of the library. */
 	next: string | null
 	/** The grid's offer for the folder; null where it may not be marked done (FOLDERS-008.19). */
-	offer?: GridDoneOffer | null
+	offer?: EndDoneOffer | null
 	/** Whether the folder's *Mark done* write runs. */
 	busy?: boolean
 }>(), { offer: null, busy: false })
