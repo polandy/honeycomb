@@ -261,6 +261,13 @@ viewer.
 - **Then** both photos go to the left face, the right one, the one below, and to the eyes of the
   first face; with no faces in either photo the buttons are disabled
 
+### SERIES-010.22 – *Compare* shows only its icon on a phone
+
+- **Given** the selection bar at 480 px wide or less, with two pictures selected
+- **When** the bar renders
+- **Then** *Compare* shows its icon only, at least 44 px wide, and its hidden text still names it
+  "Compare" for assistive technology; wider, the word shows beside the icon
+
 ## Out of scope
 
 The mockup's *Faces* overlay, face detection on the device and Immich's face boxes (ADR 0096). The
@@ -272,3 +279,4 @@ series compare dialog itself: SERIES-001.
 |---|---|
 | 2026-12-10 | Created with phase 1 of the owner-approved mockup; replaces the series compare's *100 % crop*. |
 | 2026-12-10 | Phase 2: focus peaking, the sharper hint and the face and eye jump (.16–.21). |
+| 2026-12-10 | .22: *Compare* is icon-only at 480 px and below. |

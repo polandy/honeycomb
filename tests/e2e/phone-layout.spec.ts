@@ -19,6 +19,8 @@ const ROW_TOLERANCE_PX = 12
 /** The most a bar may take of a phone's height in select mode, leaving the grid its rows. */
 const SELECT_HEADER_MAX_PX = 130
 const SELECT_BAR_MAX_PX = 190
+/** A button with its word beside the icon is wider than this. */
+const COMPARE_ICON_ONLY_MAX_PX = 60
 /** Where a run keeps screenshots for the PR, when asked. */
 const SHOTS_DIR = process.env.HONEYCOMB_PHONE_SHOTS
 
@@ -154,6 +156,22 @@ test('keeps select mode compact on a phone, every action reachable', async ({ pa
 		expect(await button.evaluate((element) => element.scrollWidth - element.clientWidth), `${name} is not cut`).toBeLessThanOrEqual(0)
 	}
 	await shoot(page, 'select-mode-selected')
+})
+
+// spec: SERIES-010.22
+test('shows Compare as an icon only in the selection bar on a phone', async ({ page }) => {
+	const folder = await culling(page)
+	await cullFolder(page, folder)
+	await page.getByRole('button', { name: 'Select', exact: true }).click()
+	await page.getByRole('gridcell').nth(0).click()
+	await page.getByRole('gridcell').nth(1).click()
+	const compare = page.locator('.action-bar').getByRole('button', { name: 'Compare', exact: true })
+	await expect(compare).toBeEnabled()
+	const box = (await compare.boundingBox())!
+	expect(box.width, 'icon-only width').toBeLessThan(COMPARE_ICON_ONLY_MAX_PX)
+	expect(box.width, 'touch target').toBeGreaterThanOrEqual(44)
+	const text = compare.locator('.button-vue__text')
+	expect((await text.boundingBox())!.width, 'hidden text').toBeLessThanOrEqual(1)
 })
 
 // spec: LOUPE-001.35
