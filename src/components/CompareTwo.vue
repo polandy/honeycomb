@@ -85,6 +85,13 @@ const analyses = shallowRef(new Map<string, PreviewAnalysis>())
 const requested = new Set<string>()
 const status = shallowRef('')
 const helpOpen = shallowRef(false)
+/** The key press the list was open for, which the list or its dialog may have closed before the view sees it. */
+let helpKey: KeyboardEvent | null = null
+function noteHelpKey(event: KeyboardEvent) {
+	helpKey = helpOpen.value ? event : null
+}
+onMounted(() => window.addEventListener('keydown', noteHelpKey, true))
+onBeforeUnmount(() => window.removeEventListener('keydown', noteHelpKey, true))
 const overlays = shallowRef({ info: true, histogram: false, clipping: false, peaking: false, hint: false })
 
 const sources = computed(() => [loupeSources(imageMember(props.pictures[0]), props.imageUrl), loupeSources(imageMember(props.pictures[1]), props.imageUrl)] as const)
@@ -231,7 +238,7 @@ function run(command: CompareCommand) {
 /** The view's keys; a focused button keeps Space and Enter, and Tab moves the active photo only from a photo. */
 function onKeydown(event: KeyboardEvent) {
 	const target = event.target instanceof HTMLElement ? event.target : null
-	if (helpOpen.value) {
+	if (helpOpen.value || event === helpKey) {
 		return
 	}
 	if ((event.key === ' ' || event.key === 'Enter') && (target?.closest('button') ?? null) !== null) {
