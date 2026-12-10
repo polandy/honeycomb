@@ -44,7 +44,7 @@ describe('PhotoTile pills', () => {
 		const wrapper = mountTile(SINGLE)
 
 		expect(wrapper.find('.photo-tile__pills').exists()).toBe(false)
-		expect(wrapper.find('.photo-tile__kind').attributes('data-tip')).toBe('JPG only')
+		expect(wrapper.find('.photo-tile__kind').attributes('data-tip-state')).toBe('jpg')
 		expect(wrapper.attributes('aria-label')).toBe('IMG_0001, JPG only')
 	})
 })

@@ -16,6 +16,8 @@ const TAP = '[data-tip-tap]'
 
 /** A marker whose bubble shows when the element around it gets the keyboard focus (GRID-001.38). */
 const FOCUS_TIP = '[data-tip-focus]'
+/** A grid tile, whose keyboard focus shows its marker's bubble (GRID-001.38). */
+const TILE = '[role="gridcell"]'
 
 /** An area whose controls have faded out and show no tooltip. */
 const TIPS_OFF = '[data-tips-off]'
@@ -46,7 +48,7 @@ const tipOf = (target: EventTarget | null) => target instanceof Element ? target
 const tapOf = (target: EventTarget | null) => target instanceof Element ? target : null
 
 /** The marker with a bubble that the event target is, is in, or holds, as a focused tile does. */
-const focusTipOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(TIP) ?? target.querySelector<HTMLElement>(FOCUS_TIP) : null
+const focusTipOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(TIP) ?? (target.matches(TILE) ? target.querySelector<HTMLElement>(FOCUS_TIP) : null) : null
 
 /** The control the event target is in, unless its area has faded out. */
 function liveTip(target: EventTarget | null) {

@@ -21,6 +21,7 @@ function mountPage() {
 	const tile = (name: string, paths: string[], keepRaw: boolean) => h('div', {
 		class: `tile tile-${name}`,
 		tabindex: 0,
+		role: 'gridcell',
 		'data-tip-hover-only': '',
 		onClick: () => opened.push(name),
 	}, [h(FileKindChip, { kind: kindOf(paths, keepRaw) })])
