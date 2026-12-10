@@ -126,14 +126,12 @@ function go(index: number) {
 	}
 }
 
-/** Pages forward; past the last photo shows the end card, and on a folder's asks for the next folder (BROWSE-003, SEARCH-003.16). */
+/** Pages forward; past the last photo shows the end card, which only its buttons act on (BROWSE-003.2, SEARCH-003.16). */
 function forward() {
 	if (props.index < props.pictures.length - 1 || (props.folderEnd === null && props.results === null)) {
 		go(props.index + 1)
-	} else if (!endShown.value) {
+	} else {
 		endShown.value = true
-	} else if (props.folderEnd?.next) {
-		emit('nextFolder')
 	}
 }
 

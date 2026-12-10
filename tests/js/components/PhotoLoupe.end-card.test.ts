@@ -28,13 +28,19 @@ describe('PhotoLoupe end card', () => {
 	})
 
 	// spec: BROWSE-003.2
-	it('asks for the next folder by Right Arrow on the card and by its button', async () => {
+	it('asks for the next folder only by its button, never by further Right Arrow presses or key repeat', async () => {
 		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: DOLOMITES })
 		await root.trigger('keydown', { key: 'ArrowRight' })
+		await root.trigger('keydown', { key: 'ArrowRight', repeat: true })
 		await root.trigger('keydown', { key: 'ArrowRight' })
+		await root.trigger('keydown', { key: 'ArrowDown' })
+
+		expect(wrapper.emitted('nextFolder')).toBeUndefined()
+		expect(card(wrapper).exists()).toBe(true)
+
 		await cardButton(wrapper, 'Next folder')!.trigger('click')
 
-		expect(wrapper.emitted('nextFolder')).toHaveLength(2)
+		expect(wrapper.emitted('nextFolder')).toHaveLength(1)
 	})
 
 	// spec: BROWSE-003.3

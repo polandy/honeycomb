@@ -17,7 +17,8 @@ tap away, in the loupe and in the grid, without going back to the tree.
   tree's order (BROWSE-001), depth first, skipping folders without photos of their own.
 - **End card.** In the loupe, Right Arrow or a swipe past the last photo shows the end card over
   the photo: "End of ⟨folder⟩. ⟨n⟩ of ⟨m⟩ decided." with *Next folder: ⟨next folder⟩ ›* and *Back
-  to the grid*; Right Arrow on the card opens the next folder. In the grid a row below the last
+  to the grid*; the card stays until the user presses one of its buttons or Esc, and further
+  arrow presses or a held key's repeat do nothing on it. In the grid a row below the last
   row reads "End of ⟨folder⟩" with the button *Next folder: ⟨next folder⟩ ›* and its key Alt+Down.
   After the last folder of the library the card reads "End of the library." with *Back to the
   grid* only.
@@ -69,7 +70,7 @@ tap away, in the loupe and in the grid, without going back to the tree.
 ### BROWSE-003.2 – Next folder opens the next folder at its first photo
 
 - **Given** the end card in the loupe
-- **When** the user presses *Next folder: …* or Right Arrow again
+- **When** the user presses *Next folder: …* (Right Arrow on the card does nothing)
 - **Then** the loupe shows the first photo of the next folder and the tree selects that folder
 
 ### BROWSE-003.3 – Back to the grid closes the loupe
@@ -197,3 +198,4 @@ tap away, in the loupe and in the grid, without going back to the tree.
 | 2026-12-08 | The loupe moves only once the next folder listed, and stays when the switch asks (BROWSE-003.8). |
 | 2026-12-08 | *Mark done*, *Mark done and open next* and *Reopen* on the end card and the end row, Alt+Shift+Down (BROWSE-003.9 to .15, honeycomb-301). |
 | 2026-12-09 | *Previous folder* on the end card and the end row (BROWSE-003.17, honeycomb-319). |
+| 2026-12-10 | The end card stays until a button or Esc; arrow keys and key repeat do nothing on it (BROWSE-003.2). |
