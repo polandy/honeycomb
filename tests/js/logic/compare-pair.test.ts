@@ -107,6 +107,16 @@ describe('zoom steps', () => {
 	})
 
 	// spec: SERIES-010.3
+	it('skips the levels a small photo already passes at fit', () => {
+		const small: Geometries = [{ pane: { width: 700, height: 500 }, image: { width: 600, height: 400 }, dpr: 1 }, { pane: { width: 700, height: 500 }, image: { width: 600, height: 400 }, dpr: 1 }]
+
+		const first = cycleZoom(startPair(small), small)
+
+		expect(first.views[0].scale).toBe(2)
+		expect(cycleZoom(first, small).views[0]).toEqual(fitView(small[0]))
+	})
+
+	// spec: SERIES-010.3
 	it('steps to a zoom level or fit on the active side and its linked one', () => {
 		const unlinked = setActive(setLinked(startPair(GEOS), false), 1)
 		const stepped = stepZoom(unlinked, GEOS, 2)

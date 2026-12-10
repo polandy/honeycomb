@@ -42,8 +42,9 @@ test('compares a selection of two with the earlier photo as A, blinks, zooms, pi
 	await expect(compare.locator('.compare-two__name')).toHaveText(['A · IMG_0001', 'B · IMG_0002'])
 	await expect(compare.locator('.compare-two__zoom').first()).toHaveText(/^Fit · \d+ %$/)
 
+	// The 600 px fixture fits above 100 %, so Z steps to 200 %.
 	await page.keyboard.press('z')
-	await expect(compare.locator('.compare-two__zoom').first()).toHaveText('100 %')
+	await expect(compare.locator('.compare-two__zoom').first()).toHaveText('200 %')
 	await expect(compare.locator('.compare-two__navigator')).toHaveCount(2)
 	await page.keyboard.press('Space')
 	await expect(compare.getByRole('button', { name: 'Blink' })).toHaveAttribute('aria-pressed', 'true')
@@ -89,6 +90,8 @@ test('opens from the loupe with its photo as A and lands the loupe on A', async 
 	await page.getByRole('gridcell', { name: /^IMG_0002/ }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeAttached()
+	// A pointer move wakes the title row the idle loupe hides.
+	await page.mouse.move(200, 200)
 	await loupe.getByRole('button', { name: 'More', exact: true }).click()
 	await page.getByRole('button', { name: 'Compare with IMG_0003' }).click()
 
