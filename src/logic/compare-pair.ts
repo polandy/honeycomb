@@ -119,12 +119,12 @@ export function stepZoom(pair: PairState, geometries: Geometries, level: number 
 	return zoomSides(pair, geometries, sides, activeCentre(pair, geometries), level / geometries[side].dpr)
 }
 
-/** Z: fit, 100 %, 200 % and fit again, judged by the active photo. */
+/** Z: fit, 100 %, 200 % and fit again, judged by the active photo; a level at or below fit is skipped. */
 export function cycleZoom(pair: PairState, geometries: Geometries): PairState {
 	const side = activeSide(pair)
 	const view = pair.views[side]
 	const level = zoomLevel(view, geometries[side])
-	const next = view.fit ? CYCLE_LEVELS[0] : CYCLE_LEVELS.find((step) => level < step - LEVEL_TOLERANCE)
+	const next = CYCLE_LEVELS.find((step) => level < step - LEVEL_TOLERANCE)
 	return stepZoom(pair, geometries, next ?? 'fit')
 }
 

@@ -29,15 +29,15 @@ viewer.
   and a second `Esc` closes. Blink shows one photo, named by a large A or B; `Space` or *Show B*
   shows the other in the same place. Wipe shows A left and B right of a handle (a slider, 0 to
   100); dragging it or `←` `→` on it move it by 2 %, with `Shift` by 10 %.
-- **Zoom.** *Fit*, *100 %* and *200 %*; `Z` cycles Fit, 100 %, 200 %. 100 % is one image pixel
-  on one device pixel. The wheel and a trackpad pinch zoom continuously at the pointer, up to
-  400 %; `+` and `-` zoom by 1.25 at the centre. A click (mouse) or double tap (touch) zooms to
-  100 % at that point, and again returns to Fit. Two fingers pinch and pan; a drag pans; the
-  arrow keys pan by 80 px, with `Shift` 320 px. A zoomed photo never leaves an edge uncovered and
-  is centred where smaller than its pane; Fit centres it. The chip says "Fit · 23 %" or "100 %",
-  "Preview 100 %" for a picture shown from the RAW's embedded preview. From 100 % pixels are
-  shown unsmoothed. Fit shows the grid's large preview; the full image loads once a zoom passes
-  150 % of Fit.
+- **Zoom.** *Fit*, *100 %* and *200 %*; `Z` cycles Fit, 100 %, 200 %, skipping a level a small photo
+  already passes at Fit. 100 % is one image pixel on one device pixel. The wheel and a trackpad
+  pinch zoom continuously at the pointer, up to 400 %; `+` and `-` zoom by 1.25 at the centre. A
+  click (mouse) or double tap (touch) zooms to 100 % at that point, and again returns to Fit. Two
+  fingers pinch and pan; a drag pans; the arrow keys pan by 80 px, with `Shift` 320 px. A zoomed
+  photo never leaves an edge uncovered and is centred where smaller than its pane; Fit centres it.
+  The chip says "Fit · 23 %" or "100 %", "Preview 100 %" for a picture shown from the RAW's embedded
+  preview. From 100 % pixels are shown unsmoothed. Fit shows the grid's large preview; the full
+  image loads once a zoom passes 150 % of Fit.
 - **Linked.** At the start a zoom or pan of either photo moves both, at the same image point.
   *Unlinked* (`L`) moves only the photo under the gesture (in blink the shown one, in wipe the
   side of the pointer), to align shifted burst frames. Linking again keeps the offset; where the
