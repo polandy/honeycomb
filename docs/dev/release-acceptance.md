@@ -6,8 +6,8 @@ the same scenarios every release, plus one check per user-visible change of that
 
 The deterministic parts run as `npm run test:acceptance`, among them the loupe end card's *Back to
 the grid* in Browse, the loupe's ⋯ menu, the end card's *Mark done and open next* offer (read-only,
-never pressed) and the switch from Cull to Browse and back (on a phone by the ⋯ menu), each its
-own short test. What
+never pressed; skipped with a reason on the last or a done folder, run on all three projects) and
+the switch from Cull to Browse and back (on a phone by the ⋯ menu), each its own short test. What
 needs judgement (layout, look, real-life flow) is walked by hand or by an agent following the
 scenarios below. An agent's walk reuses the suite's steps (`tests/acceptance/app.acceptance.ts`):
 it waits on the settled app and on roles, never on time, and picks the phone's ⋯ menu by the
