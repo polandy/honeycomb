@@ -153,6 +153,13 @@ for another photo of the shown one's series. A is the earlier photo, from the lo
   undecided, then the next candidate slides in; `N` brings the next one without deciding.
 - **Info** (`I`) lists the EXIF of both and marks the rows that differ; **Histogram** (`H`) and
   **Clipping** (`C`) show the tones and the clipped highlights and shadows.
+- **Peaking** (`Shift F`) tints the sharp edges of both photos green, measured on the full-size
+  image of the part you see. A RAW without its JPEG whose embedded preview is under 2 MP shows
+  *No peaking: preview 0.2 MP* instead. **Sharper hint** names the sharper photo in the part you
+  see, *Sharper +12 %* under it, or says they are about as sharp.
+- **Face ▸** (`J`) zooms both photos to the next face of their XMP face regions, from a sidecar
+  or the JPEG; **Eyes ▸** (`Shift J`) to that face's eyes. The status line says which face and
+  whether only one photo has it. Without face regions both buttons are off.
 - `?` lists the keys. `Esc` returns to side by side, a second `Esc` closes and returns where you
   came from.
 

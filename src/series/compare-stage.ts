@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CompareCommand } from '../logic/compare-keys.ts'
 import type { CompareMode, PairState, Side } from '../logic/compare-pair.ts'
+import type { CompareView } from '../logic/compare-view.ts'
 import type { Point, Size } from '../logic/loupe-zoom.ts'
 import type { PaneAction } from '../logic/pane-gesture.ts'
 
@@ -106,5 +107,6 @@ export function useCompareStage(images: () => readonly [Size, Size], devicePixel
 		activate: (side: Side) => { pair.value = setActive(pair.value, side) },
 		wipeTo: (to: number) => { pair.value = moveWipe(pair.value, to) },
 		swap: () => { pair.value = swapPair(pair.value) },
+		show: (views: readonly [CompareView, CompareView]) => { pair.value = { ...pair.value, views } },
 	}
 }

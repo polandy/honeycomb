@@ -33,6 +33,9 @@ const KEYS: readonly { keys: string, does: string }[] = [
 	{ keys: 'I', does: t('honeycomb', 'Info') },
 	{ keys: 'H', does: t('honeycomb', 'Histogram') },
 	{ keys: 'C', does: t('honeycomb', 'Clipping') },
+	{ keys: 'Shift F', does: t('honeycomb', 'Focus peaking') },
+	{ keys: 'J', does: t('honeycomb', 'Jump to the next face') },
+	{ keys: 'Shift J', does: t('honeycomb', 'Jump to the eyes') },
 	{ keys: '?', does: t('honeycomb', 'This list') },
 ]
 

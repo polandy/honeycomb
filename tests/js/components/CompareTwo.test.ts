@@ -5,6 +5,7 @@ import type { Decision } from '../../../src/logic/decision.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { Picture } from '../../../src/logic/pairing.ts'
 import type { PreviewAnalysis } from '../../../src/series/compare-analysis.ts'
+import type { PeakingAnswer, PeakingRequest } from '../../../src/series/peaking-job.ts'
 
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -25,6 +26,24 @@ const ANALYSIS: PreviewAnalysis = {
 	histogram: { bins: Array.from({ length: HISTOGRAM_BINS }, (_, bin) => bin), max: HISTOGRAM_BINS - 1, highlights: 1.25, shadows: 0 },
 	clipping: { width: 2, height: 1, highlights: new Uint8ClampedArray(8), shadows: new Uint8ClampedArray(8) },
 }
+
+const FACE = { x: 0.45, y: 0.3, width: 0.05, height: 0.3 }
+const MASK = { width: 1, height: 1, mask: new Uint8Array([255]), share: 1 }
+
+/** A peaking worker that records its requests and answers when told. */
+function fakeWorker() {
+	const worker = {
+		onmessage: null as ((event: MessageEvent<PeakingAnswer>) => void) | null,
+		posted: [] as PeakingRequest[],
+		postMessage: (request: PeakingRequest) => worker.posted.push(request),
+		terminate: () => undefined,
+		answer: (answer: PeakingAnswer) => worker.onmessage!({ data: answer } as MessageEvent<PeakingAnswer>),
+	}
+	return worker
+}
+
+/** A measured peaking answer. */
+const measured = (id: number, sharpness: number): PeakingAnswer => ({ id, result: 'measured', mask: MASK, sharpness })
 
 /** The compare of IMG_1 and IMG_2 measured at `width` × `height`, IMG_2 picked; `props` override the defaults. */
 function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 800) {
@@ -47,6 +66,8 @@ function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 80
 			},
 			devicePixelRatio: () => 1,
 			analyse: vi.fn(async () => ANALYSIS),
+			startPeaking: () => fakeWorker(),
+			loadFaces: async () => ({ faces: [], failed: false }),
 			...props,
 		},
 		global: { stubs: { NcDialog: DialogStub } },
@@ -56,6 +77,8 @@ function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 80
 const press = (wrapper: ReturnType<typeof mountTwo>, key: string, init: KeyboardEventInit = {}) => wrapper.find('.compare-two').trigger('keydown', { key, ...init })
 const pressed = (wrapper: ReturnType<typeof mountTwo>, label: string) => wrapper.findAll('button').find((button) => button.text() === label)!.attributes('aria-pressed')
 const status = (wrapper: ReturnType<typeof mountTwo>) => wrapper.find('.compare-two__status [aria-live]').text()
+const button = (wrapper: ReturnType<typeof mountTwo>, label: string) => wrapper.findAll('button').find((each) => each.text() === label)!
+const text = (wrapper: ReturnType<typeof mountTwo>, selector: string) => wrapper.find(selector).text()
 
 enableAutoUnmount(afterEach)
 
@@ -231,10 +254,97 @@ describe('CompareTwo', () => {
 		expect(wrapper.emitted('close')).toBeUndefined()
 	})
 
-	// spec: SERIES-010.15
-	it('keeps the phase 2 tools out', () => {
-		const text = mountTwo().text()
+	// spec: SERIES-010.16
+	it('turns focus peaking with Shift F and tints the edges of each photo\'s visible part', async () => {
+		const worker = fakeWorker()
+		const wrapper = mountTwo({ startPeaking: () => worker })
 
-		expect(text).not.toMatch(/Peaking|Sharper|Faces|Eyes/)
+		await press(wrapper, 'F', { shiftKey: true })
+		expect(worker.posted.map(({ url }) => url)).toEqual(['/image/1/0', '/image/2/0'])
+		expect(worker.posted[0]!.part).toEqual({ x: 0, y: 0, width: 1, height: 1 })
+		worker.answer(measured(worker.posted[0]!.id, 5))
+		await nextTick()
+
+		expect(pressed(wrapper, 'Peaking')).toBe('true')
+		const masks = wrapper.findAll('.compare-two__peaking')
+		expect(masks.map((mask) => mask.isVisible())).toEqual([true, false])
+		expect(masks[0]!.attributes('style')).toContain('width: 100%')
+		expect(text(wrapper, '.compare-two__captions')).not.toContain('Sharper')
+	})
+
+	// spec: SERIES-010.18
+	it('puts the sharper hint on the caption of the sharper photo and says when both are about as sharp', async () => {
+		const worker = fakeWorker()
+		const wrapper = mountTwo({ startPeaking: () => worker })
+
+		await button(wrapper, 'Sharper hint').trigger('click')
+		worker.answer(measured(worker.posted[0]!.id, 100))
+		worker.answer(measured(worker.posted[1]!.id, 112))
+		await nextTick()
+
+		const captions = wrapper.findAll('.compare-two__caption')
+		expect(captions[1]!.find('.compare-two__note').text()).toBe('Sharper +12 %')
+		expect(captions[0]!.find('.compare-two__note').exists()).toBe(false)
+		expect(wrapper.findAll('.compare-two__peaking')).toHaveLength(0)
+
+		await press(wrapper, '+')
+		worker.answer(measured(worker.posted[2]!.id, 100))
+		worker.answer(measured(worker.posted[3]!.id, 102))
+		await nextTick()
+		expect(wrapper.find('.compare-two__note').exists()).toBe(false)
+		expect(status(wrapper)).toBe('About as sharp in the visible part.')
+	})
+
+	// spec: SERIES-010.19
+	it('names a skipped small RAW preview in its caption', async () => {
+		const worker = fakeWorker()
+		const wrapper = mountTwo({ startPeaking: () => worker })
+
+		await press(wrapper, 'F', { shiftKey: true })
+		worker.answer({ id: worker.posted[0]!.id, result: 'skipped', pixels: 240_000 })
+		worker.answer(measured(worker.posted[1]!.id, 100))
+		await nextTick()
+
+		expect(wrapper.findAll('.compare-two__caption')[0]!.find('.compare-two__note').text()).toBe('No peaking: preview 0.2 MP')
+		expect(wrapper.findAll('.compare-two__note')).toHaveLength(1)
+	})
+
+	// spec: SERIES-010.17
+	it('says which photo\'s peaking failed without the error text', async () => {
+		const worker = fakeWorker()
+		const wrapper = mountTwo({ startPeaking: () => worker })
+
+		await press(wrapper, 'F', { shiftKey: true })
+		worker.answer({ id: worker.posted[1]!.id, result: 'failed', error: new Error('Full image answered 404') })
+		await nextTick()
+
+		expect(status(wrapper)).toBe('Focus peaking of IMG_2 could not be computed.')
+	})
+
+	// spec: SERIES-010.21
+	it('jumps both photos to the face with J and to its eyes with Shift J and says where', async () => {
+		const loadFaces = vi.fn(async (picture: Picture<ListingEntry>) => ({ faces: picture.baseName === 'IMG_1' ? [FACE] : [], failed: false }))
+		const wrapper = mountTwo({ loadFaces })
+		await flushPromises()
+
+		expect(button(wrapper, 'Face ▸').attributes('disabled')).toBeUndefined()
+		await press(wrapper, 'j')
+		expect(status(wrapper)).toBe('Face 1 of 1, in photo A only (53 %).')
+		expect(text(wrapper, '.compare-two__zoom')).toBe('53 %')
+		await button(wrapper, 'Eyes ▸').trigger('click')
+		expect(status(wrapper)).toBe('Eyes 1 of 1, in photo A only (152 %).')
+	})
+
+	// spec: SERIES-010.21
+	it('disables Face and Eyes without face regions and says when they could not be read', async () => {
+		const wrapper = mountTwo({ loadFaces: async () => ({ faces: [], failed: true }) })
+		expect(button(wrapper, 'Face ▸').attributes('title')).toBe('Reading the face regions…')
+		await flushPromises()
+
+		expect(button(wrapper, 'Face ▸').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Eyes ▸').attributes('title')).toBe('No face regions in these photos\' XMP.')
+		expect(status(wrapper)).toBe('The face regions of a photo could not be read.')
+		await press(wrapper, 'j')
+		expect(text(wrapper, '.compare-two__zoom')).toBe('Fit · 20 %')
 	})
 })

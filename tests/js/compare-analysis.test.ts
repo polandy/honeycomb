@@ -4,7 +4,7 @@
 import type { CanvasDom } from '../../src/series/compare-analysis.ts'
 
 import { describe, expect, it } from 'vitest'
-import { analysePreview, paintClipping } from '../../src/series/compare-analysis.ts'
+import { analysePreview, paintClipping, paintPeaking } from '../../src/series/compare-analysis.ts'
 
 /** A fake 2D context that records the calls the analysis makes. */
 function fakeContext(pixels: Uint8ClampedArray, calls: string[]) {
@@ -88,5 +88,29 @@ describe('paintClipping', () => {
 		paintClipping(fakeCanvas(fakeContext(new Uint8ClampedArray(), calls)), clipping, { highlights: 'red', shadows: 'blue' }, fakeDom(new Uint8ClampedArray(), calls, 1, 1, false))
 
 		expect(calls).toEqual([])
+	})
+})
+
+describe('paintPeaking', () => {
+	const edges = { width: 2, height: 1, mask: new Uint8Array([255, 0]), share: 0.5 }
+
+	// spec: SERIES-010.16
+	it('tints the marked pixels in the colour and leaves the others clear', () => {
+		const calls: string[] = []
+		const target = fakeCanvas(fakeContext(new Uint8ClampedArray(), calls))
+
+		paintPeaking(target, edges, 'green')
+
+		expect([target.width, target.height]).toEqual([2, 1])
+		expect(calls).toEqual(['putImageData 0 0 0 255 0 0 0 0', 'fillRect green source-in'])
+	})
+
+	// spec: SERIES-010.16
+	it('leaves the target blank without a 2D context', () => {
+		const target = fakeCanvas(null)
+
+		paintPeaking(target, edges, 'green')
+
+		expect([target.width, target.height]).toEqual([2, 1])
 	})
 })

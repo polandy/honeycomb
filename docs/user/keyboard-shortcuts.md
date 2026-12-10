@@ -81,6 +81,9 @@ them in the app.
 | `W` | Winner mode on or off. |
 | `N` | Winner mode: the next candidate without deciding. |
 | `I` `H` `C` | Show or hide the info, the histogram and the clipping. |
+| `Shift+F` | Focus peaking on or off. |
+| `J` | Zoom both photos to the next face. |
+| `Shift+J` | Zoom both photos to the eyes of the next face. |
 | `Ctrl+Z` | Undo the last decision. |
 | `?`, `Ctrl+/` | List the keys. |
 | `Esc` | Back to side by side, then close. |

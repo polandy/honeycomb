@@ -2,7 +2,8 @@
 
 - Status: implemented
 - Area: series
-- Origin: mockup `docs/dev/mockup/compare/index.html` (owner approval 2026-12-10), phase 1
+- Origin: mockup `docs/dev/mockup/compare/index.html` (owner approval 2026-12-10), phases 1 and 2;
+  ADR 0095, ADR 0096
 - Depends on: SERIES-001, LOUPE-001, DECISIONS-001, GRID-003
 
 ## Purpose
@@ -60,10 +61,29 @@ viewer.
 - **Histogram** (`H`): a luminance histogram of 64 bins per photo with the share of clipped
   highlights and shadows. **Clipping** (`C`) tints clipped highlights red and shadows blue. Both
   come from the grid's large preview, once per photo.
-- **Shortcuts.** `?` or `Ctrl+/` lists the keys in a dialog. Every function has a button.
+- **Shortcuts.** `?` or `Ctrl+/` lists the keys in a dialog, the phase 2 keys `Shift F`, `J` and
+  `Shift J` too. Every function has a button.
 - **Closing.** ✕ or `Esc` in side by side: back to the series compare dialog when it came from
   there, to the loupe on A when it came from the loupe, else to the grid.
-- **Phase 2**, not here: focus peaking, the sharper hint and the jump to faces and eyes.
+- **Focus peaking** (`Shift F`, *Peaking*) tints the edges of each photo's visible part. A worker
+  draws the visible part of the full image, at most at the pane's size in device pixels, and marks
+  each pixel whose 3×3 Sobel magnitude `|gx| + |gy|` on the grey values exceeds 90. A zoom or pan
+  measures the new visible part; the answer to an older view is replaced, never shown over a newer
+  one (ADR 0095).
+- **Sharper hint** (*Sharper hint*) measures both visible parts with the sharpness measure of
+  SERIES-006 and puts "Sharper +12 %" on the caption of the sharper photo, at least 5 % ahead, or
+  "Sharper" when the other measures 0; closer, the status says "About as sharp in the visible
+  part."
+- **Skipped** for a RAW-only picture whose embedded preview has fewer than 2 MP: no peaking and no
+  hint value for it; its caption says "No peaking: preview 0.2 MP" and the hint names nothing.
+- **Faces** come from the face regions (`mwg-rs` type `Face`) in the picture's sidecar, else in its
+  JPEG's embedded XMP, read only (ADR 0096). `J` (*Face*) zooms both photos to the next face,
+  `Shift J` (*Eyes*) to the next face's eyes: the band from 20 % to 55 % of the face box's height.
+  Faces go in reading order, rows top down and left to right in a row. Each side shows its own face
+  of that number, a side with fewer faces the leader's box; the leader is A, or B when A has none.
+  The box fills 80 % of the pane, never below Fit nor above 400 %. The status says "Face 1 of 2, in
+  both photos (100 %).", or "in photo A only" when only the leader has that face. Without face
+  regions in either photo *Face* and *Eyes* are disabled and say "No face regions in these photos' XMP."
 - **Replaces** the series compare's *100 % crop* (SERIES-001.26): its linked 100 % is this view.
 
 ## Decisions (owner, 2026-12-10)
@@ -78,6 +98,18 @@ viewer.
 | 100 % of what? | Device pixels |
 | A selection of two from different series? | Allowed, winner mode stays off (no queue) |
 | Does the view replace the 100 % crop? | Yes |
+
+## Decisions (self, 2026-12-10)
+
+| Question | Answer |
+|---|---|
+| Where do face boxes come from? | MWG face regions in the XMP (ADR 0096); the compare runs on Nextcloud files, which Immich's boxes do not reach, and a detector is a large new dependency |
+| How are peaking and the hint computed? | In a worker on the visible part of the full image at screen size, Sobel for the mask, the SERIES-006 measure for the hint (ADR 0095) |
+| Does the hint need peaking on? | No; each has its own button, both use the same worker answer |
+| The mockup's *Faces* overlay? | Not built: the task names the jump only |
+| Sidecar without faces? | The JPEG's embedded XMP is read too: a sidecar often holds only the flag |
+| A face only one photo has? | The status names it: "in photo A only" |
+| A failed peaking or face read? | The status says so in a sentence, the error goes to the log |
 
 ## Acceptance criteria
 
@@ -187,13 +219,56 @@ viewer.
 - **Then** a dialog lists its keys, saying that `Space` is Blink and `Z` is Fit here; `Esc` or `?`
   closes it without closing the compare
 
+### SERIES-010.16 – Focus peaking marks the edges of the visible part
+
+- **Given** a grey image with a vertical step from 0 to 255, and a flat one
+- **When** the edge mask is computed
+- **Then** exactly the pixels beside the step are marked, the border pixels never, the share is the
+  marked pixels over all, and the flat image has none
+
+### SERIES-010.17 – Only the visible part, at most at screen size, latest view wins
+
+- **Given** a 6000 px wide photo zoomed so a tenth of it shows in a pane of 800 device pixels
+- **When** peaking runs
+- **Then** the worker draws that tenth, 600 px, scaled to at most 800 px, and at Fit the whole photo
+  at the displayed size; an answer for a view that changed meanwhile triggers the newer view
+
+### SERIES-010.18 – The sharper hint
+
+- **Given** two measured visible parts
+- **When** one measures at least 5 % more than the other
+- **Then** its caption says "Sharper +N %" with N the rounded percentage it is ahead; closer the
+  status says "About as sharp in the visible part."; a missing value shows nothing
+
+### SERIES-010.19 – Peaking skips a small RAW preview
+
+- **Given** a RAW-only picture whose embedded preview has fewer than 2,000,000 pixels
+- **When** peaking or the hint is on
+- **Then** that side has no mask and no value, its caption says "No peaking: preview 0.2 MP", and a
+  JPEG of the same size is measured
+
+### SERIES-010.20 – Face regions from the XMP
+
+- **Given** a sidecar with MWG regions of type Face, Pet and Face in another unit
+- **When** the compare reads its faces
+- **Then** only the normalized faces count, turned from centre to corner and kept inside the photo;
+  without faces in a sidecar the JPEG's embedded XMP is read; a failed or empty read gives none
+
+### SERIES-010.21 – Face and eye jump order
+
+- **Given** faces at the right, the left and below
+- **When** the user presses `J` three times and then `Shift J`
+- **Then** both photos go to the left face, the right one, the one below, and to the eyes of the
+  first face; with no faces in either photo the buttons are disabled
+
 ## Out of scope
 
-Focus peaking, the sharper hint and the jump to faces and eyes (phase 2). The series compare
-dialog itself: SERIES-001.
+The mockup's *Faces* overlay, face detection on the device and Immich's face boxes (ADR 0096). The
+series compare dialog itself: SERIES-001.
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-10 | Created with phase 1 of the owner-approved mockup; replaces the series compare's *100 % crop*. |
+| 2026-12-10 | Phase 2: focus peaking, the sharper hint and the face and eye jump (.16–.21). |

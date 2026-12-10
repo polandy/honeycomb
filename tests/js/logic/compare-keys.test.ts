@@ -67,4 +67,16 @@ describe('compareCommand', () => {
 		expect(compareCommand(press('p', { altKey: true }))).toBeNull()
 		expect(compareCommand(press('q'))).toBeNull()
 	})
+
+	// spec: SERIES-010.16
+	it('turns focus peaking with Shift F only', () => {
+		expect(compareCommand(press('F', { shiftKey: true }))).toEqual({ kind: 'peaking' })
+		expect(compareCommand(press('f'))).toBeNull()
+	})
+
+	// spec: SERIES-010.21
+	it('jumps to the next face with J and to its eyes with Shift J', () => {
+		expect(compareCommand(press('j'))).toEqual({ kind: 'face' })
+		expect(compareCommand(press('J', { shiftKey: true }))).toEqual({ kind: 'eyes' })
+	})
 })

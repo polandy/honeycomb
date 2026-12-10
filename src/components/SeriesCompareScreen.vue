@@ -3,6 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { ListingEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 
 import { computed, useTemplateRef } from 'vue'
@@ -10,8 +12,11 @@ import CompareTwo from './CompareTwo.vue'
 import SeriesCompare from './SeriesCompare.vue'
 import SeriesViewer from './SeriesViewer.vue'
 import { imageUrl } from '../api/index.ts'
+import { lookupEmbeddedXmp, lookupSidecars } from '../api/sidecars.ts'
 import { useCullContext } from '../cull/cull-context.ts'
 import { analysePreview } from '../series/compare-analysis.ts'
+import { loadFaces } from '../series/compare-faces.ts'
+import { startPeakingWorker } from '../series/compare-peaking.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 
 const { cull, seriesCompare: flow, tagEntry } = useCullContext()
@@ -22,6 +27,8 @@ const pair = flow.pair
 /** The two-photo compare mounts in the loupe when opened from it or from a series compare there. */
 const pairContainer = computed(() => (pair.origin.value === 'loupe' ? '.photo-loupe' : container.value))
 const devicePixelRatio = () => window.devicePixelRatio
+/** The face regions of a picture, from the read-only XMP lookups (ADR 0096). */
+const facesOf = (picture: Picture<ListingEntry>) => loadFaces(picture, { sidecars: (ids) => lookupSidecars(ids), embedded: (ids) => lookupEmbeddedXmp(ids) })
 
 /** The keys of the series viewer while it is open, else those of the compare. */
 function hotkeys(): HotkeyHandlers {
@@ -70,6 +77,8 @@ defineExpose({ hotkeys })
 		:observeSize="observeElementSize"
 		:devicePixelRatio="devicePixelRatio"
 		:analyse="analysePreview"
+		:startPeaking="startPeakingWorker"
+		:loadFaces="facesOf"
 		:container="pairContainer"
 		@decide="pair.decide"
 		@swap="pair.swap"

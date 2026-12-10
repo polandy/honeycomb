@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { CompareMode } from '../logic/compare-pair.ts'
+import type { JumpKind } from '../logic/face-jump.ts'
 
 import { shallowRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -17,6 +18,8 @@ export interface ToolbarToggles {
 	readonly linked: boolean
 	readonly histogram: boolean
 	readonly clipping: boolean
+	readonly peaking: boolean
+	readonly hint: boolean
 	readonly winner: boolean
 	readonly info: boolean
 }
@@ -32,6 +35,8 @@ const props = defineProps<{
 	other: 'A' | 'B'
 	/** On a narrow screen the overlays and Decide groups fold behind Tools. */
 	compact: boolean
+	/** Why Face and Eyes are disabled, or null when they can jump. */
+	noFaces: string | null
 }>()
 
 const emit = defineEmits<{
@@ -40,6 +45,7 @@ const emit = defineEmits<{
 	zoom: [step: ZoomStep]
 	toggle: [toggle: keyof ToolbarToggles]
 	swap: []
+	jump: [kind: JumpKind]
 }>()
 
 const toolsOpen = shallowRef(false)
@@ -57,8 +63,13 @@ const ZOOMS: readonly { step: ZoomStep, label: string }[] = [
 const OVERLAYS: readonly { toggle: keyof ToolbarToggles, label: string, key: string }[] = [
 	{ toggle: 'histogram', label: t('honeycomb', 'Histogram'), key: 'H' },
 	{ toggle: 'clipping', label: t('honeycomb', 'Clipping'), key: 'C' },
+	{ toggle: 'peaking', label: t('honeycomb', 'Peaking'), key: 'Shift F' },
 	{ toggle: 'winner', label: t('honeycomb', 'Winner mode'), key: 'W' },
 	{ toggle: 'info', label: t('honeycomb', 'Info'), key: 'I' },
+]
+const JUMPS: readonly { kind: JumpKind, label: string, title: string }[] = [
+	{ kind: 'face', label: t('honeycomb', 'Face ▸'), title: t('honeycomb', 'Jump to the next face (J)') },
+	{ kind: 'eyes', label: t('honeycomb', 'Eyes ▸'), title: t('honeycomb', 'Jump to the eyes (Shift J)') },
 ]
 </script>
 
@@ -120,6 +131,22 @@ const OVERLAYS: readonly { toggle: keyof ToolbarToggles, label: string, key: str
 				:title="`${each.label} (${each.key})`"
 				:pressed="props.toggles[each.toggle]"
 				@update:pressed="emit('toggle', each.toggle)">
+				{{ each.label }}
+			</NcButton>
+			<NcButton
+				variant="tertiary"
+				:title="t('honeycomb', 'Say which photo is sharper')"
+				:pressed="props.toggles.hint"
+				@update:pressed="emit('toggle', 'hint')">
+				{{ t('honeycomb', 'Sharper hint') }}
+			</NcButton>
+			<NcButton
+				v-for="each in JUMPS"
+				:key="each.kind"
+				variant="tertiary"
+				:title="props.noFaces ?? each.title"
+				:disabled="props.noFaces !== null"
+				@click="emit('jump', each.kind)">
 				{{ each.label }}
 			</NcButton>
 		</div>

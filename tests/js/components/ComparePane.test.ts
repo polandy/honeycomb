@@ -35,6 +35,7 @@ function mountPane(pair: PairState = FITTED, layers: readonly Side[] = [0], extr
 			analyses: [ANALYSIS, null],
 			histogram: false,
 			clipping: false,
+			peaking: null,
 			active: true,
 			label: 'IMG_1, A',
 			observeSize: (_element: Element, onSize: (width: number, height: number) => void) => {
