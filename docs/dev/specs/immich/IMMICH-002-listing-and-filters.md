@@ -419,6 +419,7 @@ what is on screen is loaded, and every number comes from the server.
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | One toolbar row below 600 px: the count moves into the filter bar, the chips drop to icons only when they do not fit (.39, mockup variant A) |
 | 2026-12-07 | The image URL carries the asset's version and only a versioned answer is immutable (.42) |
 | 2026-12-04 | The preview proxy passes five raster types up to 10 MB with `nosniff` (.41, review 2026-12-02 I6) |
 | 2026-12-04 | Counts cached for five seconds (.40, review 2026-12-02 I4) |
