@@ -6,7 +6,7 @@ import type { ToastAction } from '../../src/shared/toast.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useImmichResume } from '../../src/immich/immich-resume.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { COUNTS, cullOn, page } from './immich-cull-fixtures.ts'
@@ -20,7 +20,7 @@ const CONNECTIONS = [{ id: 'andy-phone', label: 'Andy’s phone', url: 'https://
 const stored = (assetId: string, connectionId = 'andy-phone') => ({ immich: connectionId, assetId, takenAt: NOW - 60, decided: 1, total: 1000, updatedAt: NOW - 3600 })
 
 /** The resume of an Immich cull over a fake server that answers `positions`; saves settle as `save` says. */
-function resumeOn(positions: () => Promise<unknown>, save: () => Promise<void> = async () => undefined) {
+function resumeOn(positions: () => Promise<unknown>, save: () => Promise<void> = async () => undefined, liveTotal: () => number | null = () => null) {
 	const on = cullOn()
 	const saved: ImmichPositionSave[] = []
 	const toasts: { message: string, action: ToastAction, closed: boolean }[] = []
@@ -36,6 +36,7 @@ function resumeOn(positions: () => Promise<unknown>, save: () => Promise<void> =
 			return () => (toast.closed = true)
 		},
 		connections: () => CONNECTIONS,
+		totalOf: liveTotal,
 		now: () => NOW,
 	})
 	return { ...on, resume, saved, toasts }
@@ -207,5 +208,21 @@ describe('useImmichResume', () => {
 		await flushPromises()
 		expect(resume.recent.value).toHaveLength(1)
 		expect(logger.error).toHaveBeenCalledWith('Could not read the Immich positions.', expect.anything())
+	})
+
+	// spec: IMMICH-003.15
+	it('shows the live library total under Recent and follows it when the count changes', async () => {
+		const live = ref<number | null>(1790)
+		const { resume } = resumeOn(async () => [{ ...stored('a6'), total: 1789 }], undefined, () => live.value)
+
+		resume.refresh()
+		await flushPromises()
+		expect(resume.recent.value[0]!.total).toBe(1790)
+
+		live.value = 1801
+		expect(resume.recent.value[0]!.total).toBe(1801)
+
+		live.value = null
+		expect(resume.recent.value[0]!.total).toBe(1789)
 	})
 })
