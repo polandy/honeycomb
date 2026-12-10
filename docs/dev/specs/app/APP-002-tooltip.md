@@ -19,9 +19,10 @@ used. The bubble shows the label and the key, and an arrow that points at the co
 
 Mouse: it shows after 400 ms of hover, at once when moving on from a shown tooltip or from one
 hidden less than 300 ms ago; the bubble itself can be hovered. Keyboard: on focus when the focus
-ring shows. Touch and pen: a long-press of 500 ms; the release hides it and swallows the click
-that follows. It hides on leaving, blur, a click or tap, scrolling the control's container, the
-control leaving the page, the loupe's and the series viewer's controls fading out, and *Escape*,
+ring shows. Touch and pen: a long-press of 500 ms, except on the decision controls
+(APP-002.10); the release hides it and swallows the click that follows. It hides on leaving,
+blur, a click or tap, scrolling the control's container, the control leaving the page, the
+loupe's and the series viewer's controls fading out, and *Escape*,
 which then goes no further. Its colours are Nextcloud's main text and background colours,
 swapped, so it follows the theme. While the loupe or the series viewer is open the bubble lives
 inside it, since the browser shows nothing outside a full-screen element. It shows and hides
@@ -109,7 +110,15 @@ Controls with a tooltip:
 - **Then** each carries its tooltip, with its key cap from the key map where it has a key, and
   none uses the native `title`
 
-### APP-002.10 – The file marker's bubble adds a sentence and a legend
+### APP-002.10 – A decision control never swallows a press
+
+- **Given** *Pick*, *Reject*, *Unflag*, a star, a colour swatch, *Pick this, reject the rest* or
+  the undo toast's *Reject the other N* on a touch screen
+- **When** a finger stays on it, however long, and lifts
+- **Then** no tooltip shows and the click is not swallowed, so the press decides; the tooltip
+  shows on mouse hover and keyboard focus as before
+
+### APP-002.11 – The file marker's bubble adds a sentence and a legend
 
 - **Given** a file marker on a tile, the Loupe header, a compare caption or the Remove RAWs summary
 - **When** its tooltip shows
@@ -128,4 +137,5 @@ Controls with a tooltip:
 | 2026-11-14 | The undo toast's *Reject the other N* names `Shift+K` (series concept step 10) |
 | 2026-11-16 | The folder tree's arrow: *Expand {name}* and *Collapse {name}* |
 | 2026-11-26 | *Pick this, reject the rest* is `Shift+P` instead of `Shift+K`, its toast "Picked 1, rejected N" (owner, KEYS-001.13) |
-| 2026-12-10 | The file marker's tooltip becomes a bubble with a sentence and a legend (APP-002.10, GRID-001.37) |
+| 2026-12-09 | A decision control has no touch long-press, so a slow tap decides (APP-002.10, KEYS-001.19, honeycomb-317) |
+| 2026-12-10 | The file marker's tooltip becomes a bubble with a sentence and a legend (APP-002.11, GRID-001.37) |

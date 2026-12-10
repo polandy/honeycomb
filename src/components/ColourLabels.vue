@@ -58,7 +58,7 @@ function choose(colourLabel: ColourLabel | null) {
 				type="button"
 				class="colour-labels__swatch"
 				:aria-label="colourLabelName(label)"
-				v-bind="tip(colourLabelName(label), colourLabelKey(label))"
+				v-bind="tip(colourLabelName(label), colourLabelKey(label), true)"
 				:aria-pressed="props.colourLabel === label"
 				@click="choose(label)">
 				<span class="colour-labels__dot" :style="{ backgroundColor: COLOUR_LABEL_SWATCHES[label] }" />
@@ -67,7 +67,7 @@ function choose(colourLabel: ColourLabel | null) {
 				type="button"
 				class="colour-labels__swatch"
 				:aria-label="t('honeycomb', 'No label')"
-				v-bind="tip(t('honeycomb', 'No label'))"
+				v-bind="tip(t('honeycomb', 'No label'), undefined, true)"
 				@click="choose(null)">
 				<!-- eslint-disable-next-line vue/no-bare-strings-in-template -- a symbol; the button's label names it -->
 				<span class="colour-labels__dot colour-labels__dot--none" aria-hidden="true">∅</span>
