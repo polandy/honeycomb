@@ -1,11 +1,9 @@
 # Immich filters: jump in time, smooth disclosure, phone sheet
 
-- Status: proposal, awaiting the owner's approval (task 361, owner report 2026-12-12)
+- Status: approved by the owner on 2026-12-12 (A + B1 + P1), built in task 374
 - Mockup: [`docs/dev/mockup/immich-filters.html`](../mockup/immich-filters.html)
 - Patterns: [`docs/dev/ux/disclosure-and-time-jump.md`](../ux/disclosure-and-time-jump.md)
-- Spec: [IMMICH-007](../specs/immich/IMMICH-007-time-jump-and-filter-panel.md) (draft)
-
-Nothing here is built. Step 2 (the build) is queued as separate tasks once the owner approves.
+- Spec: [IMMICH-007](../specs/immich/IMMICH-007-time-jump-and-filter-panel.md)
 
 ## The owner's report
 
@@ -108,5 +106,5 @@ Further choices (recorded under *Decisions* in the pull request):
 
 ## Open for the owner
 
-- Approve A + B1 + P1, or pick other options in the mockup.
+- Approved 2026-12-12: A + B1 + P1.
 - Whether the time rail (C) is wanted later.

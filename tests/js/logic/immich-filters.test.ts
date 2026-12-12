@@ -3,12 +3,13 @@
 import type { ImmichFilters, TimeOption } from '../../../src/logic/immich-filters.ts'
 
 import { describe, expect, it } from 'vitest'
-import { browserCalendar, countsRequest, defaultAlbumFilters, defaultImmichFilters, requestFilters, shownTimeOptions, timeOptions, timeRange } from '../../../src/logic/immich-filters.ts'
+import { browserCalendar, chosenYear, COUNTED_YEARS, countsRequest, defaultAlbumFilters, defaultImmichFilters, requestFilters, sameTimeOption, timeOptions, timeRange } from '../../../src/logic/immich-filters.ts'
 import { NOW, UTC_CALENDAR } from './immich-fixtures.ts'
 
 const DAY = 86400
 const month = (year: number, monthNumber: number): TimeOption => ({ kind: 'month', year, month: monthNumber })
 const utc = (year: number, monthIndex: number) => Date.UTC(year, monthIndex, 1) / 1000
+const year = (value: number): TimeOption => ({ kind: 'year', year: value })
 
 describe('defaultImmichFilters', () => {
 	// spec: IMMICH-002.11
@@ -31,16 +32,54 @@ describe('defaultAlbumFilters', () => {
 })
 
 describe('timeOptions', () => {
-	// spec: IMMICH-002.26
-	it('lists the last seven days, the current month and the eleven before it, and all uploads', () => {
-		const options = timeOptions(NOW, UTC_CALENDAR)
+	// spec: IMMICH-002.26, IMMICH-007.1
+	it('lists the last seven days, thirty years newest first, the chosen year\'s twelve months and all uploads', () => {
+		const options = timeOptions(NOW, UTC_CALENDAR, month(2014, 7))
 
-		expect(options).toHaveLength(14)
+		expect(options).toHaveLength(44)
 		expect(options[0]).toEqual({ kind: 'last-7-days' })
-		expect(options[1]).toEqual(month(2026, 11))
-		expect(options[2]).toEqual(month(2026, 10))
-		expect(options[12]).toEqual(month(2025, 12))
-		expect(options[13]).toEqual({ kind: 'all' })
+		expect(options[1]).toEqual(year(2026))
+		expect(options[30]).toEqual(year(1997))
+		expect(options.slice(31, 43)).toEqual(Array.from({ length: 12 }, (_, index) => month(2014, index + 1)))
+		expect(options[43]).toEqual({ kind: 'all' })
+	})
+
+	// spec: IMMICH-002.26
+	it('counts the months of the current year for the default, of a chosen year, and none without a year', () => {
+		expect(timeOptions(NOW, UTC_CALENDAR, month(2026, 11)).slice(31, 43).map((option) => option.kind === 'month' && option.year)).toEqual(Array.from({ length: 12 }, () => 2026))
+		expect(timeOptions(NOW, UTC_CALENDAR, year(2015)).slice(31, 33)).toEqual([month(2015, 1), month(2015, 2)])
+		expect(timeOptions(NOW, UTC_CALENDAR, { kind: 'all' })).toHaveLength(32)
+		expect(timeOptions(NOW, UTC_CALENDAR, { kind: 'last-7-days' })).toHaveLength(32)
+	})
+
+	// spec: IMMICH-002.25
+	it('stays under the counts request\'s limit of 50 periods', () => {
+		expect(timeOptions(NOW, UTC_CALENDAR, month(2026, 11)).length).toBeLessThanOrEqual(50)
+		expect(COUNTED_YEARS).toBe(30)
+	})
+})
+
+describe('chosenYear', () => {
+	// spec: IMMICH-007.1, IMMICH-007.3
+	it('names the year of a chosen year or month inside the counted thirty, none otherwise', () => {
+		expect(chosenYear(year(2014), NOW, UTC_CALENDAR)).toBe(2014)
+		expect(chosenYear(month(1997, 3), NOW, UTC_CALENDAR)).toBe(1997)
+		expect(chosenYear(month(1996, 12), NOW, UTC_CALENDAR)).toBeNull()
+		expect(chosenYear(year(2027), NOW, UTC_CALENDAR)).toBeNull()
+		expect(chosenYear({ kind: 'all' }, NOW, UTC_CALENDAR)).toBeNull()
+		expect(chosenYear({ kind: 'last-7-days' }, NOW, UTC_CALENDAR)).toBeNull()
+	})
+})
+
+describe('sameTimeOption', () => {
+	// spec: IMMICH-007.1
+	it('tells a year from its months and from another year', () => {
+		expect(sameTimeOption(year(2014), year(2014))).toBe(true)
+		expect(sameTimeOption(year(2014), year(2015))).toBe(false)
+		expect(sameTimeOption(year(2014), month(2014, 7))).toBe(false)
+		expect(sameTimeOption(month(2014, 7), month(2014, 7))).toBe(true)
+		expect(sameTimeOption(month(2014, 7), month(2015, 7))).toBe(false)
+		expect(sameTimeOption({ kind: 'all' }, { kind: 'all' })).toBe(true)
 	})
 })
 
@@ -49,6 +88,11 @@ describe('timeRange', () => {
 	it('bounds a month by its first second and the next month\'s, December into January', () => {
 		expect(timeRange(month(2026, 10), NOW, UTC_CALENDAR)).toEqual({ takenAfter: utc(2026, 9), takenBefore: utc(2026, 10) })
 		expect(timeRange(month(2025, 12), NOW, UTC_CALENDAR)).toEqual({ takenAfter: utc(2025, 11), takenBefore: utc(2026, 0) })
+	})
+
+	// spec: IMMICH-007.1
+	it('bounds a year by its first second and the next year\'s', () => {
+		expect(timeRange(year(2014), NOW, UTC_CALENDAR)).toEqual({ takenAfter: utc(2014, 0), takenBefore: utc(2015, 0) })
 	})
 
 	it('bounds the last seven days from now and leaves all uploads open', () => {
@@ -96,45 +140,15 @@ describe('countsRequest', () => {
 	// spec: IMMICH-002.26
 	it('counts every time option under the filters', () => {
 		const filters = defaultImmichFilters(NOW, UTC_CALENDAR)
-		const options = timeOptions(NOW, UTC_CALENDAR)
+		const options = timeOptions(NOW, UTC_CALENDAR, filters.time)
 		const request = countsRequest(filters, options, NOW, UTC_CALENDAR)
 
 		expect(request.filters).toEqual(requestFilters(filters, NOW, UTC_CALENDAR))
-		expect(request.periods).toHaveLength(14)
+		expect(request.periods).toHaveLength(44)
 		expect(request.periods[0]).toEqual({ takenAfter: NOW - 7 * DAY, takenBefore: null })
-		expect(request.periods[1]).toEqual({ takenAfter: utc(2026, 10), takenBefore: utc(2026, 11) })
-		expect(request.periods[13]).toEqual({ takenAfter: null, takenBefore: null })
-	})
-})
-
-describe('shownTimeOptions', () => {
-	const options = timeOptions(NOW, UTC_CALENDAR)
-	const counts = options.map((option) => option.kind === 'month' && option.month === 9 ? 4 : 0)
-
-	// spec: IMMICH-002.26
-	it('shows the months with uploads, the current month, and the last seven days and all uploads always', () => {
-		const shown = shownTimeOptions(options, counts, month(2026, 11), NOW, UTC_CALENDAR)
-
-		expect(shown).toEqual([
-			{ option: { kind: 'last-7-days' }, count: 0 },
-			{ option: month(2026, 11), count: 0 },
-			{ option: month(2026, 9), count: 4 },
-			{ option: { kind: 'all' }, count: 0 },
-		])
-	})
-
-	// spec: IMMICH-002.26
-	it('keeps an empty month while it is chosen', () => {
-		const shown = shownTimeOptions(options, counts, month(2026, 3), NOW, UTC_CALENDAR)
-
-		expect(shown.map((item) => item.option)).toContainEqual(month(2026, 3))
-	})
-
-	it('shows no count until the counts arrive', () => {
-		const shown = shownTimeOptions(options, null, month(2026, 11), NOW, UTC_CALENDAR)
-
-		expect(shown).toHaveLength(14)
-		expect(shown[0]).toEqual({ option: { kind: 'last-7-days' }, count: null })
+		expect(request.periods[1]).toEqual({ takenAfter: utc(2026, 0), takenBefore: utc(2027, 0) })
+		expect(request.periods[41]).toEqual({ takenAfter: utc(2026, 10), takenBefore: utc(2026, 11) })
+		expect(request.periods[43]).toEqual({ takenAfter: null, takenBefore: null })
 	})
 })
 

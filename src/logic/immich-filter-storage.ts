@@ -11,7 +11,7 @@ import { IMMICH_KINDS } from './immich-asset.ts'
 import { defaultImmichFilters, REQUEST_RATING_OPS, sameTimeOption, timeOptions } from './immich-filters.ts'
 
 /** A stored time: the current month as `'current'`, so it follows the calendar, or a fixed choice. */
-export type StoredTime = 'current' | 'last-7-days' | 'all' | { readonly year: number, readonly month: number }
+export type StoredTime = 'current' | 'last-7-days' | 'all' | { readonly year: number } | { readonly year: number, readonly month: number }
 
 /** One connection's filters as the view state keeps them (ADR 0019). */
 export interface StoredImmichFilters {
@@ -87,21 +87,29 @@ export function filtersKey(connectionId: string, albumId: string | null): string
 
 /** The time as stored: the current month as `'current'`. */
 function storedTime(time: TimeOption, now: number, calendar: Calendar): StoredTime {
+	if (time.kind === 'year') {
+		return { year: time.year }
+	}
 	if (time.kind !== 'month') {
 		return time.kind
 	}
 	return sameTimeOption(time, { kind: 'month', ...calendar.monthOf(now) }) ? 'current' : { year: time.year, month: time.month }
 }
 
-/** The stored time if it is one of today's options, otherwise `null`. */
+/** The stored time if it is one of today's options, a year or month within the counted years, otherwise `null`. */
 function readTime(stored: unknown, now: number, calendar: Calendar): TimeOption | null {
 	if (stored === 'current') {
 		return { kind: 'month', ...calendar.monthOf(now) }
 	}
 	const wanted: TimeOption | null = stored === 'last-7-days' || stored === 'all'
 		? { kind: stored }
-		: isRecord(stored) ? { kind: 'month', year: Number(stored.year), month: Number(stored.month) } : null
-	return wanted === null ? null : timeOptions(now, calendar).find((option) => sameTimeOption(option, wanted)) ?? null
+		: isRecord(stored) ? storedPeriod(stored) : null
+	return wanted === null ? null : timeOptions(now, calendar, wanted).find((option) => sameTimeOption(option, wanted)) ?? null
+}
+
+/** A stored year, or a month when it names one. */
+function storedPeriod(stored: Record<string, unknown>): TimeOption {
+	return Object.hasOwn(stored, 'month') ? { kind: 'month', year: Number(stored.year), month: Number(stored.month) } : { kind: 'year', year: Number(stored.year) }
 }
 
 /** The known values of a stored list, or `null` when it is not a list. */

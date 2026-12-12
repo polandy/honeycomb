@@ -69,7 +69,31 @@ describe('useImmichCull with the filter bar', () => {
 		cull.setFilters({ ...cull.filters.value, kinds: new Set(['video']) })
 
 		expect(cull.choices.value.devices).toEqual([{ value: 'Pixel 9 Pro', count: null }, { value: null, count: null }])
-		expect(cull.choices.value.times.every(({ count }) => count === null)).toBe(true)
+		expect(cull.choices.value.time.row.every(({ count }) => count === null)).toBe(true)
+	})
+
+	// spec: IMMICH-007.1, IMMICH-007.2, IMMICH-002.26
+	it('counts the chosen year\'s months, keeping the other filters, and keeps the last answer\'s years while counting', async () => {
+		const { cull, assets, counts } = cullOn()
+		cull.open('andy-phone', { kinds: ['video'] })
+		expect(counts[0]!.request.periods).toHaveLength(44)
+		assets[0]!.answer(page(['a1']))
+		counts[0]!.answer({ ...COUNTS, periods: counts[0]!.request.periods.map((_, index) => index === 13 ? 7 : 1) })
+		await flushPromises()
+		const years = cull.choices.value.time.row.map(({ option }) => option)
+
+		cull.setFilters({ ...cull.filters.value, time: { kind: 'year', year: 2014 } })
+
+		expect(assets[1]!.request.filters).toMatchObject({ takenAfter: Date.UTC(2014, 0, 1) / 1000, takenBefore: Date.UTC(2015, 0, 1) / 1000, kinds: ['video'] })
+		expect(counts[1]!.request.periods[31]).toEqual({ takenAfter: Date.UTC(2014, 0, 1) / 1000, takenBefore: Date.UTC(2014, 1, 1) / 1000 })
+		expect(cull.choices.value.time.row.map(({ option }) => option)).toEqual(years)
+		expect(cull.choices.value.time.year).toBe(2014)
+		expect(cull.choices.value.time.months).toHaveLength(13)
+
+		cull.setFilters({ ...cull.filters.value, time: { kind: 'all' } })
+
+		expect(counts[2]!.request.periods).toHaveLength(32)
+		expect(cull.choices.value.time.months).toEqual([])
 	})
 
 	// spec: IMMICH-002.32

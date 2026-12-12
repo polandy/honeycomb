@@ -9,9 +9,13 @@ import type { WriteCandidate } from '../../../src/logic/immich-write-plan.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import AppIcon from '../../../src/components/AppIcon.vue'
+import DisclosurePanel from '../../../src/components/DisclosurePanel.vue'
+import FilterSheet from '../../../src/components/FilterSheet.vue'
 import ImmichFilterBar from '../../../src/components/ImmichFilterBar.vue'
 import ImmichScreen from '../../../src/components/ImmichScreen.vue'
+import ImmichSummaryRow from '../../../src/components/ImmichSummaryRow.vue'
 import PhotoGrid from '../../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import { useImmichCull } from '../../../src/immich/immich-cull.ts'
@@ -33,7 +37,7 @@ const COUNTS: ImmichCounts = { total: 3660, undecided: 3412, decided: 248, match
 const page = (first: number, count: number, nextCursor: string | null): Page => ({ entries: Array.from({ length: count }, (_, at) => immichEntry(`a${first + at}`)), nextCursor, previousCursor: null })
 
 /** The Immich screen over a fake server whose requests wait until the test answers them. */
-async function mountScreen(write: ImmichWrite | undefined = undefined) {
+async function mountScreen(write: ImmichWrite | undefined = undefined, narrow = false) {
 	const assets: { cursor: string | null, answer: (page: Page) => void, fail: (error: Error) => void }[] = []
 	const counts: ((counts: ImmichCounts) => void)[] = []
 	const api: ImmichCullApi = {
@@ -51,8 +55,10 @@ async function mountScreen(write: ImmichWrite | undefined = undefined) {
 			storage: fakeStorage({}),
 			viewState: fakeViewState({ gesture_guide_seen: true, series_hint_seen: true }, []),
 			write,
+			narrow: ref(narrow),
 		},
 		global: { stubs: { teleport: true } },
+		attachTo: document.body,
 	})
 	await flushPromises()
 	return { wrapper, assets, counts, cull }
@@ -251,5 +257,90 @@ describe('ImmichScreen', () => {
 		expect(assets).toHaveLength(3)
 		expect(cull.filters.value.kinds.size).toBe(0)
 		expect(wrapper.findComponent(ImmichFilterBar).props('changed')).toBe(false)
+	})
+
+	// spec: IMMICH-007.4
+	it('opens the filter panel in place from 900 px, starting open, with no sheet and no summary row', async () => {
+		const { wrapper } = await mountScreen()
+		const filters = wrapper.find('.grid-toolbar button[aria-label="Filters"]')
+
+		expect(wrapper.findComponent(DisclosurePanel).props('open')).toBe(true)
+		expect(wrapper.findComponent(FilterSheet).exists()).toBe(false)
+		expect(wrapper.findComponent(ImmichSummaryRow).exists()).toBe(false)
+		expect(filters.attributes('aria-controls')).toBe(wrapper.findComponent(DisclosurePanel).attributes('id'))
+		await filters.trigger('click')
+
+		expect(wrapper.findComponent(DisclosurePanel).props('open')).toBe(false)
+		expect(wrapper.findComponent(ImmichFilterBar).exists()).toBe(true)
+		wrapper.unmount()
+	})
+
+	// spec: IMMICH-007.5
+	it('starts below 900 px with the sheet closed and the summary row, opens the sheet from either and returns the focus to Filters', async () => {
+		const { wrapper, assets, counts } = await mountScreen(undefined, true)
+		assets[0]!.answer(page(1, 3, null))
+		counts[0]!(COUNTS)
+		await flushPromises()
+		const sheet = () => wrapper.findComponent(FilterSheet)
+		const filters = wrapper.find('.grid-toolbar button[aria-label="Filters"]')
+
+		expect(sheet().props('open')).toBe(false)
+		expect(sheet().props('count')).toBe('3,412 photos')
+		expect(wrapper.findComponent(DisclosurePanel).exists()).toBe(false)
+		expect(wrapper.findComponent(ImmichSummaryRow).props('summary')).toEqual({ time: 'Nov 2026', others: [] })
+		expect(wrapper.findComponent(ImmichSummaryRow).props('count')).toBe(3412)
+		expect(filters.attributes('aria-controls')).toBe(sheet().find('[role="dialog"]').attributes('id'))
+		await wrapper.findComponent(ImmichSummaryRow).find('button').trigger('click')
+		expect(sheet().props('open')).toBe(true)
+		expect(filters.attributes('aria-expanded')).toBe('true')
+
+		sheet().vm.$emit('close')
+		await flushPromises()
+		expect(sheet().props('open')).toBe(false)
+		expect(document.activeElement).toBe(filters.element)
+
+		await filters.trigger('click')
+		expect(sheet().props('open')).toBe(true)
+		wrapper.unmount()
+	})
+
+	// spec: IMMICH-007.5
+	it('closes the sheet once the grid scrolled 24 px from where it opened', async () => {
+		const { wrapper, assets, counts } = await mountScreen(undefined, true)
+		assets[0]!.answer(page(1, 3, null))
+		counts[0]!(COUNTS)
+		await flushPromises()
+		const grid = wrapper.findComponent(PhotoGrid)
+		grid.vm.$emit('scroll', 200, 2000)
+		await wrapper.findComponent(ImmichSummaryRow).find('button').trigger('click')
+
+		grid.vm.$emit('scroll', 220, 2000)
+		await flushPromises()
+		expect(wrapper.findComponent(FilterSheet).props('open')).toBe(true)
+		grid.vm.$emit('scroll', 224, 2000)
+		await flushPromises()
+		expect(wrapper.findComponent(FilterSheet).props('open')).toBe(false)
+		wrapper.unmount()
+	})
+
+	// spec: IMMICH-007.6
+	it('slides the summary row away on scrolling the grid down 24 px and back on 24 px up', async () => {
+		const { wrapper, assets, counts } = await mountScreen(undefined, true)
+		assets[0]!.answer(page(1, 3, null))
+		counts[0]!(COUNTS)
+		await flushPromises()
+		const grid = wrapper.findComponent(PhotoGrid)
+		const away = () => wrapper.findComponent(ImmichSummaryRow).props('away')
+
+		grid.vm.$emit('scroll', 100, 2000)
+		await flushPromises()
+		expect(away()).toBe(true)
+		grid.vm.$emit('scroll', 90, 2000)
+		await flushPromises()
+		expect(away()).toBe(true)
+		grid.vm.$emit('scroll', 66, 2000)
+		await flushPromises()
+		expect(away()).toBe(false)
+		wrapper.unmount()
 	})
 })

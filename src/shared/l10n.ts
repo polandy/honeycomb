@@ -74,6 +74,16 @@ export function formatMonth(year: number, month: number): string {
 	return new Intl.DateTimeFormat(uiLanguage(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(year, month - 1, 1))
 }
 
+/** A month's short name in the UI language, e.g. "Jul". */
+export function formatShortMonthName(month: number): string {
+	return new Intl.DateTimeFormat(uiLanguage(), { month: 'short', timeZone: 'UTC' }).format(Date.UTC(2000, month - 1, 1))
+}
+
+/** A month and year short in the UI language, e.g. "Jul 2014". */
+export function formatShortMonth(year: number, month: number): string {
+	return new Intl.DateTimeFormat(uiLanguage(), { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(year, month - 1, 1))
+}
+
 /** The days from `from` to `to` in the UI language, by default e.g. "Oct 24 – 30". */
 export function formatDayRange(from: string, to: string, style: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }): string {
 	return new Intl.DateTimeFormat(uiLanguage(), { ...style, timeZone: 'UTC' }).formatRange(Date.parse(from), Date.parse(to))

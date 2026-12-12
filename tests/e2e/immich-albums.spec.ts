@@ -54,7 +54,7 @@ test.describe('the albums of an Immich connection', () => {
 
 		await navigation.getByRole('button', { name: new RegExp(`^${SHARED_ALBUM}`) }).click()
 		await expect(main).toContainText('This album has no photos yet.')
-		await expect(main.getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
+		await expect(main.locator('.immich-screen__empty').getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
 
 		await navigation.getByRole('button', { name: /^Library/ }).click()
 		await expect(main).toContainText('3,660 of 3,660 photos')

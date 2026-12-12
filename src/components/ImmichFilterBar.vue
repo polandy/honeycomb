@@ -5,13 +5,13 @@
 <script setup lang="ts">
 import type { ImmichCounts } from '../logic/immich-counts.ts'
 import type { ImmichFilterChoices } from '../logic/immich-filter-choices.ts'
-import type { ImmichFilters, TimeOption } from '../logic/immich-filters.ts'
+import type { ImmichFilters } from '../logic/immich-filters.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import ImmichTimeFilter from './ImmichTimeFilter.vue'
 import RatingFilter from './RatingFilter.vue'
-import { deviceLabel, kindLabel, timeLabel } from '../immich/immich-filter-text.ts'
-import { sameTimeOption } from '../logic/immich-filters.ts'
+import { deviceLabel, kindLabel } from '../immich/immich-filter-text.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
@@ -19,7 +19,7 @@ const props = defineProps<{
 	filters: ImmichFilters
 	/** The chips with the server's counts, none while counting (IMMICH-002.30). */
 	choices: ImmichFilterChoices
-	/** Whether a filter differs from its default, so *Clear filters* shows (IMMICH-002.31). */
+	/** Whether a filter differs from its default, so *Clear filters* is enabled (IMMICH-002.31). */
 	changed: boolean
 	/** The listing's counts for the summary line a phone's toolbar no longer holds; `null` until they arrive. */
 	counts: ImmichCounts | null
@@ -42,8 +42,8 @@ interface Chip {
 const groups = computed(() => {
 	const { filters, choices } = props
 	const shown: { label: string, chips: Chip[] }[] = [{
-		label: t('honeycomb', 'Time'),
-		chips: choices.times.map(({ option, count }) => ({ key: timeKey(option), label: timeLabel(option), count, pressed: sameTimeOption(option, filters.time), choose: () => update({ time: option }) })),
+		label: t('honeycomb', 'Kind'),
+		chips: choices.kinds.map(({ value, count }) => ({ key: value, label: kindLabel(value), count, pressed: filters.kinds.has(value), choose: () => update({ kinds: toggleChip(filters.kinds, value) }) })),
 	}]
 	if (choices.devices.length > 0) {
 		shown.push({
@@ -51,10 +51,6 @@ const groups = computed(() => {
 			chips: choices.devices.map(({ value, count }) => ({ key: String(value), label: deviceLabel(value), count, pressed: filters.devices.has(value), choose: () => update({ devices: toggleChip(filters.devices, value) }) })),
 		})
 	}
-	shown.push({
-		label: t('honeycomb', 'Kind'),
-		chips: choices.kinds.map(({ value, count }) => ({ key: value, label: kindLabel(value), count, pressed: filters.kinds.has(value), choose: () => update({ kinds: toggleChip(filters.kinds, value) }) })),
-	})
 	return shown
 })
 
@@ -71,11 +67,6 @@ const summaryRest = computed(() => {
 function update(changes: Partial<ImmichFilters>) {
 	emit('update:filters', { ...props.filters, ...changes })
 }
-
-/** A key unique among the time options. */
-function timeKey(option: TimeOption): string {
-	return option.kind === 'month' ? `${option.year}-${option.month}` : option.kind
-}
 </script>
 
 <template>
@@ -88,6 +79,7 @@ function timeKey(option: TimeOption): string {
 				<b>{{ formatNumber(props.counts.matching) }}</b>{{ summaryRest }}
 			</template>
 		</p>
+		<ImmichTimeFilter :time="props.filters.time" :choices="props.choices.time" @choose="update({ time: $event })" />
 		<RatingFilter :rating="props.filters.rating" :comparison="props.filters.comparison" @update="update" />
 		<div
 			v-for="group in groups"
@@ -110,8 +102,8 @@ function timeKey(option: TimeOption): string {
 				</button>
 			</div>
 		</div>
-		<div v-if="props.changed" class="filter-bar__end">
-			<NcButton @click="emit('clear')">
+		<div class="filter-bar__end">
+			<NcButton :disabled="!props.changed" @click="emit('clear')">
 				{{ t('honeycomb', 'Clear filters') }}
 			</NcButton>
 		</div>

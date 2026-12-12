@@ -93,7 +93,7 @@ test.describe('Immich toolbar in one row', () => {
 	test('folds the filter bar with the funnel button, which names its state and the key', async ({ page }) => {
 		await openFamily(page)
 		await page.setViewportSize(SIZES.tablet)
-		const filter = toolbarOf(page).getByRole('button', { name: 'Filters' })
+		const filter = toolbarOf(page).getByRole('button', { name: 'Filters', exact: true })
 		await expect(filter).toHaveAttribute('aria-expanded', 'true')
 		await expect(filter).toHaveAttribute('aria-pressed', 'true')
 		await filter.click()
