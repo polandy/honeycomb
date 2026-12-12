@@ -327,4 +327,25 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$this->assertSame(['job' => null], $this->job($logger)->status($this->treeUser()));
 		$this->assertSame([], $this->jobStore->stored);
 	}
+
+	// spec: XMP-009.27
+	public function testAStatusWhileAWorkerRewritesTheJobReadsItWholeAndKeepsIt(): void {
+		$this->addFiles([1 => '/P/o1.xmp', 2 => '/P/o2.xmp', 3 => '/P/o3.xmp']);
+		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1, 2, 3));
+		$stored = $this->jobStore->stored;
+		$this->jobStore->tornWithout = $this->jobLocks;
+
+		$this->assertSame(3, self::jobOf($this->job()->status($this->treeUser()))['total']);
+		$this->assertSame($stored, $this->jobStore->stored);
+	}
+
+	// spec: XMP-009.26
+	public function testTheStatusAStepAnswersIsReadWholeUnderTheLock(): void {
+		$this->addFiles([1 => '/P/o1.xmp', 2 => '/P/o2.xmp', 3 => '/P/o3.xmp']);
+		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1, 2, 3));
+		$this->jobStore->tornWithout = $this->jobLocks;
+
+		$this->assertSame('done', self::jobOf($this->job()->step($this->treeUser(), 10))['state']);
+		$this->assertArrayHasKey('alice', $this->jobStore->stored);
+	}
 }
