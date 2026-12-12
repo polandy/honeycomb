@@ -361,7 +361,7 @@ const SERIES_MARK = '⧉'
 	display: flex;
 	flex-shrink: 0;
 	flex-wrap: wrap;
-	gap: 0 var(--default-grid-baseline);
+	gap: 0 calc(var(--default-grid-baseline) * 3);
 	justify-content: flex-end;
 	color: var(--color-text-maxcontrast);
 	font-variant-numeric: tabular-nums;
