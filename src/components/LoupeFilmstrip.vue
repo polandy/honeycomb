@@ -23,6 +23,7 @@ import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { tip } from '../shared/tooltip-flow.ts'
+import { useTurnOf } from '../shared/turn-context.ts'
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<SourceEntry>[]
@@ -44,6 +45,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ select: [index: number], 'update:pinned': [pinned: boolean] }>()
 
+const turnOf = useTurnOf()
 const strip = useTemplateRef<HTMLElement>('strip')
 const viewport = ref(0)
 const offset = ref(0)
@@ -100,7 +102,11 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 					:aria-label="item.picture.baseName"
 					:aria-current="item.index === props.index ? 'true' : undefined"
 					@click="emit('select', item.index)">
-					<img alt="" draggable="false" :src="smallSource(item.member, props.imageUrl)">
+					<img
+						alt=""
+						draggable="false"
+						:style="turnOf(item.picture).css === '' ? undefined : { transform: turnOf(item.picture).css }"
+						:src="smallSource(item.member, props.imageUrl)">
 					<FileKindChip
 						v-if="props.fileKinds"
 						mini

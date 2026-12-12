@@ -30,6 +30,7 @@ import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
 import { pictureShakeRisk } from '../logic/shake-risk.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
+import { useTurnOf } from '../shared/turn-context.ts'
 import { fileKindWords } from './file-kind-words.ts'
 
 const props = withDefaults(defineProps<{
@@ -102,7 +103,10 @@ const emit = defineEmits<{
 	imageFailed: [failed: boolean]
 }>()
 
+const turnOf = useTurnOf()
 const member = computed(() => imageMember(props.picture))
+/** The CSS transform of the user's rotation, empty for none (LOUPE-004.2). */
+const turn = computed(() => turnOf(props.picture).css)
 const name = computed(() => nameParts(props.picture.baseName))
 const small = computed(() => smallSource(member.value, props.imageUrl))
 const sharp = computed(() => {
@@ -241,6 +245,7 @@ onBeforeUnmount(() => {
 				class="photo-tile__image"
 				alt=""
 				draggable="false"
+				:style="turn === '' ? undefined : { transform: turn }"
 				:src="shown">
 			<PreviewFallback
 				v-if="failed"

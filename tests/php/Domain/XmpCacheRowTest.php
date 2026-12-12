@@ -30,6 +30,7 @@ final class XmpCacheRowTest extends TestCase {
 			'flag' => 'rejected',
 			'colourLabel' => 'red',
 			'keepRaw' => true,
+			'orientation' => 6,
 			'tags' => ['People/Anna', 'Holiday'],
 			...$changes,
 		];
@@ -39,7 +40,7 @@ final class XmpCacheRowTest extends TestCase {
 	public function testReadsEveryFieldOfARequestItem(): void {
 		$row = XmpCacheRow::fromRequest(self::item());
 
-		$this->assertEquals(new XmpCacheRow(9, XmpSource::Sidecar, 'etag-9', 1, XmpReadState::Read, null, 4, Flag::Rejected, ColourLabel::Red, true, ['Holiday', 'People/Anna']), $row);
+		$this->assertEquals(new XmpCacheRow(9, XmpSource::Sidecar, 'etag-9', 1, XmpReadState::Read, null, 4, Flag::Rejected, ColourLabel::Red, true, ['Holiday', 'People/Anna'], 6), $row);
 	}
 
 	// spec: XMP-006.1
@@ -58,16 +59,24 @@ final class XmpCacheRowTest extends TestCase {
 
 	// spec: XMP-006.1
 	public function testEveryValueMayBeNull(): void {
-		$item = self::item(['kind' => 'embedded', 'state' => 'none', 'rating' => null, 'flag' => null, 'colourLabel' => null, 'keepRaw' => null, 'tags' => null]);
+		$item = self::item(['kind' => 'embedded', 'state' => 'none', 'rating' => null, 'flag' => null, 'colourLabel' => null, 'keepRaw' => null, 'orientation' => null, 'tags' => null]);
 
 		$this->assertSame($item, XmpCacheRow::fromRequest($item)->jsonSerialize());
 	}
 
 	// spec: XMP-006.1
 	public function testARefusedRowKeepsItsReason(): void {
-		$item = self::item(['state' => 'refused', 'reason' => 'not-utf-8', 'rating' => null, 'flag' => null, 'colourLabel' => null, 'keepRaw' => null, 'tags' => null]);
+		$item = self::item(['state' => 'refused', 'reason' => 'not-utf-8', 'rating' => null, 'flag' => null, 'colourLabel' => null, 'keepRaw' => null, 'orientation' => null, 'tags' => null]);
 
 		$this->assertSame($item, XmpCacheRow::fromRequest($item)->jsonSerialize());
+	}
+
+	// spec: LOUPE-004.3
+	public function testAnOldRowWithoutAnOrientationStatesNone(): void {
+		$item = self::item();
+		unset($item['orientation']);
+
+		$this->assertNull(XmpCacheRow::fromRequest($item)->orientation);
 	}
 
 	/** @return array<string, array{mixed}> */
@@ -89,6 +98,9 @@ final class XmpCacheRowTest extends TestCase {
 			'unknown flag' => [self::item(['flag' => 'maybe'])],
 			'unknown colour label' => [self::item(['colourLabel' => 'pink'])],
 			'keep raw a number' => [self::item(['keepRaw' => 1])],
+			'orientation zero' => [self::item(['orientation' => 0])],
+			'orientation nine' => [self::item(['orientation' => 9])],
+			'orientation a string' => [self::item(['orientation' => '6'])],
 			'tags not a list' => [self::item(['tags' => 'Anna'])],
 			'malformed tag' => [self::item(['tags' => ['People//Anna']])],
 			'missing field' => [array_diff_key(self::item(), ['flag' => null])],

@@ -19,7 +19,7 @@ import { pictureTags } from './xmp/tags.ts'
 import { sidecarTargets } from './xmp/targets.ts'
 
 /** The version of the reading rules; a row read by another version is read again (ADR 0032). */
-export const XMP_READER = 2
+export const XMP_READER = 3
 
 /** Whether a row holds a sidecar or a JPEG's embedded XMP. */
 export type XmpCacheKind = 'sidecar' | 'embedded'
@@ -39,6 +39,8 @@ export interface XmpCacheRow {
 	readonly flag: Flag | null
 	readonly colourLabel: ColourLabel | null
 	readonly keepRaw: boolean | null
+	/** The EXIF orientation the source states, `null` where it states none (LOUPE-004.3). */
+	readonly orientation: number | null
 	readonly tags: Tag[] | null
 }
 
@@ -57,12 +59,14 @@ export interface PictureXmpState {
 	readonly ratingOnlyReject: boolean
 	/** Whether a newer JPEG's embedded decision contradicts a sidecar, which digiKam did not write (XMP-003.51). */
 	readonly staleSidecar: boolean
+	/** The orientation the newest read source states, `null` where it states none (LOUPE-004.3). */
+	readonly orientation: number | null
 }
 
 type Rows = ReadonlyMap<number, XmpCacheRow>
 type LeftOut = (tag: Tag) => void
 
-const NOTHING_STATED: SidecarValues = { rating: null, flag: null, colourLabel: null, keepRaw: null }
+const NOTHING_STATED: SidecarValues = { rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null }
 
 /** Each listed sidecar of the pictures and each JPEG whose embedded XMP counts, once. */
 export function xmpCacheSources(pictures: readonly Picture<ListingEntry>[]): XmpCacheSource[] {
@@ -121,7 +125,7 @@ export function pictureState(picture: Picture<ListingEntry>, rows: Rows): Pictur
 	const probe = newerJpeg(picture)
 	const probed = probe === null ? undefined : rows.get(probe.fileId)
 	const staleSidecar = probed?.state === 'read' && best !== null && !sameDecision(decisionOfValues(probed, pair), decision)
-	return { decision, tags, warnings, ratingOnlyReject: best !== null && decision.flag === 'rejected' && isRatingOnlyReject(best.row), staleSidecar }
+	return { decision, tags, warnings, ratingOnlyReject: best !== null && decision.flag === 'rejected' && isRatingOnlyReject(best.row), staleSidecar, orientation: best?.row.orientation ?? null }
 }
 
 /** The row of a source's bytes: what it states, or refused with the reason. */
