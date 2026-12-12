@@ -75,6 +75,11 @@ What the library and honeycomb already use:
 The flow is the move dialog's (MOVE-004): three steps, then a run in the job strip (ADR 0093,
 DELETE-005 *Background run*). The mockup plays it.
 
+It is built from the parts of the design concept (`docs/dev/design-concept.md`, ADR 0100):
+`ModalPanel` of size `full` on a phone, a segment for the pattern, the summary view and *Keep* or
+*Archive*, `NcCheckboxRadioSwitch` for the switches, `JobStrip` and `JobPanel` for the run, and
+the red `ConfirmDialog` with the focus on *Cancel* for the Immich trash (§5.6).
+
 1. **Select** in the Immich source. Three entry points, one dialog:
    - the grid's selection (*Copy to Nextcloud…* in the selection bar),
    - one photo in the loupe (its menu),

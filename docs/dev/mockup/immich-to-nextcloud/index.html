@@ -82,9 +82,6 @@ input[type=text]{width:100%;min-height:44px;padding:0 12px;border:1px solid var(
 input.bad{border-color:var(--danger)}
 .err{color:var(--danger);font-size:13px;margin-top:4px}
 .hint{color:var(--muted);font-size:13px;margin-top:4px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--border);background:none}
-.chip[aria-checked=true],.chip[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text);font-weight:600}
 .sw{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:6px 0;border:0;background:none;text-align:left;width:100%}
 .sw .knob{flex:none;width:40px;height:24px;border-radius:12px;background:var(--border);position:relative;margin-top:1px}
 .sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
@@ -120,7 +117,7 @@ input.bad{border-color:var(--danger)}
 .row .act{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:18px;overflow:hidden}
 .seg button{min-height:36px;padding:0 12px;border:0;background:none;font-size:13px}
-.seg button[aria-checked=true]{background:var(--honey-soft);color:var(--honey-text);font-weight:600}
+.seg{flex-wrap:wrap}.seg button{min-height:44px}.seg button[aria-checked=true],.seg button[aria-pressed=true]{background:var(--honey-soft);color:var(--honey-text);font-weight:600}
 #dev[data-w=phone] .row{grid-template-columns:44px 1fr}
 #dev[data-w=phone] .row .th{width:44px;height:44px}
 #dev[data-w=phone] .row .state{grid-column:2}
@@ -344,7 +341,7 @@ input.bad{border-color:var(--danger)}
 			h('input', { type: 'text', value: S.job, placeholder: 'e.g. Zoo', 'aria-label': 'Event', oninput: (e) => { S.job = e.target.value; redrawKeepFocus(e.target) } }),
 			h('div', { class: 'hint' }, S.job ? `In names as ${jobCode() || '…'}` : (S.entry === 'album' ? '' : 'Started from a selection: name the event. From an album, its name fills this.')),
 			h('h3', {}, 'Pattern'),
-			h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Pattern' }, PRESETS.map((p) => h('button', { class: 'chip', role: 'radio', 'aria-checked': S.preset === p.id ? 'true' : 'false', onclick: () => set({ preset: p.id }) }, p.label))),
+			h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Pattern' }, PRESETS.map((p) => h('button', { role: 'radio', 'aria-checked': S.preset === p.id ? 'true' : 'false', onclick: () => set({ preset: p.id }) }, p.label))),
 			h('div', { class: 'hint' }, h('code', {}, template())),
 			S.preset === 'custom' ? h('div', {}, h('input', { type: 'text', class: tErr ? 'bad' : '', value: S.custom, 'aria-label': 'Custom pattern', oninput: (e) => { S.custom = e.target.value; redrawKeepFocus(e.target) } }), tErr ? h('div', { class: 'err', role: 'alert' }, tErr, '. The last valid pattern stays in use.') : null) : null,
 			sw(S.keepOne, 'Keep the event in one folder', 'Folders by the earliest photo, names by each photo’s own time', () => set({ keepOne: !S.keepOne })),
@@ -367,10 +364,10 @@ input.bad{border-color:var(--danger)}
 		const groups = {};
 		shown.forEach((r) => { (groups[r.folder] ||= []).push(r) });
 		let bad = false;
-		const body = [h('div', { class: 'chips', role: 'group', 'aria-label': 'Show' },
-			h('button', { class: 'chip', 'aria-pressed': S.filter === 'all' ? 'true' : 'false', onclick: () => set({ filter: 'all' }) }, `All ${pl.length}`),
-			h('button', { class: 'chip', 'aria-pressed': S.filter === 'conf' ? 'true' : 'false', onclick: () => set({ filter: 'conf' }) }, `Conflicts ${conf}`),
-			h('button', { class: 'chip', 'aria-pressed': S.filter === 'skip' ? 'true' : 'false', onclick: () => set({ filter: 'skip' }) }, `Skipped ${skip}`))];
+		const body = [h('div', { class: 'seg', role: 'group', 'aria-label': 'Show' },
+			h('button', { 'aria-pressed': S.filter === 'all' ? 'true' : 'false', onclick: () => set({ filter: 'all' }) }, `All ${pl.length}`),
+			h('button', { 'aria-pressed': S.filter === 'conf' ? 'true' : 'false', onclick: () => set({ filter: 'conf' }) }, `Conflicts ${conf}`),
+			h('button', { 'aria-pressed': S.filter === 'skip' ? 'true' : 'false', onclick: () => set({ filter: 'skip' }) }, `Skipped ${skip}`))];
 		for (const [f, rows] of Object.entries(groups)) {
 			body.push(h('div', { class: 'grp' }, h('h4', {}, h('code', {}, '/' + f + '/'), h('span', { style: 'color:var(--muted);font-weight:400' }, `${rows.length} photos`)), rows.map((r) => {
 				const [cls, txt] = STATE_TXT[r.state];
@@ -405,9 +402,9 @@ input.bad{border-color:var(--danger)}
 			h('li', {}, h('span', {}, 'Decisions'), h('span', {}, 'Flags, ratings and colour labels go along, in sidecars as digiKam writes them')),
 			h('li', {}, h('span', {}, 'Checked'), h('span', {}, 'Each file against Immich’s size and checksum before it gets its name'))),
 		h('h3', {}, 'Afterwards in Immich'),
-		h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Afterwards in Immich' },
-			h('button', { class: 'chip', role: 'radio', 'aria-checked': S.immich === 'keep' ? 'true' : 'false', onclick: () => set({ immich: 'keep' }) }, 'Keep'),
-			h('button', { class: 'chip', role: 'radio', 'aria-checked': S.immich === 'archive' ? 'true' : 'false', onclick: () => set({ immich: 'archive' }) }, 'Archive')),
+		h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Afterwards in Immich' },
+			h('button', { role: 'radio', 'aria-checked': S.immich === 'keep' ? 'true' : 'false', onclick: () => set({ immich: 'keep' }) }, 'Keep'),
+			h('button', { role: 'radio', 'aria-checked': S.immich === 'archive' ? 'true' : 'false', onclick: () => set({ immich: 'archive' }) }, 'Archive')),
 		h('div', { class: 'hint' }, S.immich === 'keep' ? 'The photos stay in Immich as they are. Nothing is deleted or replaced, here or there.' : 'Hidden from Immich’s timeline after a verified copy, still in Immich. Nothing is deleted.')];
 		return dialog('confirm', body, [h('button', { class: 'btn', onclick: () => set({ step: 'names' }) }, 'Back'), h('button', { class: 'btn', onclick: () => set({ step: 'select' }) }, 'Cancel'), h('button', { class: 'btn primary', onclick: () => go() }, `Copy ${pl.length} photos`)]);
 	}
@@ -492,7 +489,7 @@ input.bad{border-color:var(--danger)}
 			acts.push(h('button', { class: 'btn', onclick: () => set({ run: null, panel: false, step: 'select' }) }, 'Dismiss'));
 		}
 		const immich = st === 'running' ? null : h('div', {}, h('h3', {}, 'In Immich'),
-			S.immichDone ? h('div', { class: 'note' }, S.immichDone) : h('div', { class: 'acts', style: 'margin-top:0' },
+			S.immichDone ? h('div', { class: 'note' }, S.immichDone, S.immichDone.startsWith('Moved') ? h('button', { class: 'link', onclick: () => set({ immichDone: 'Restored the photos from Immich trash.' }) }, 'Restore') : null) : h('div', { class: 'acts', style: 'margin-top:0' },
 				S.immich === 'archive' ? h('span', { class: 'hint' }, `${c.done} verified copies archived in Immich.`) : h('button', { class: 'btn', onclick: () => set({ immichDone: `Archived ${c.done} photos in Immich. They stay there, hidden from the timeline.` }) }, `Archive ${c.done} in Immich`),
 				h('button', { class: 'btn', onclick: () => set({ trashAsk: true }) }, 'Move to Immich trash…')),
 			h('div', { class: 'hint' }, 'Only photos whose copy was verified. Immich keeps the others as they are.'));
@@ -505,7 +502,7 @@ input.bad{border-color:var(--danger)}
 		const n = counts().done;
 		return h('div', { class: 'scrim' }, h('div', { class: 'dlg', role: 'alertdialog', 'aria-modal': 'true', style: 'width:480px' },
 			h('header', {}, h('h2', {}, `Move ${n} copied photos to Immich trash?`)),
-			h('div', { class: 'body' }, h('p', {}, `Only the ${n} photos whose copy in Nextcloud was verified. Immich keeps them in its trash for 30 days, where they can be restored. Nothing is deleted for good.`)),
+			h('div', { class: 'body' }, h('p', {}, `Only the ${n} photos whose copy in Nextcloud was verified. Immich keeps them in its trash for 30 days, where they can be restored. Nothing is deleted permanently.`)),
 			h('footer', {}, h('button', { class: 'btn', autofocus: true, onclick: () => set({ trashAsk: false }) }, 'Cancel'), h('button', { class: 'btn danger', onclick: () => set({ trashAsk: false, immichDone: `Moved ${n} photos to Immich trash. Restorable there for 30 days.` }) }, `Move ${n} to Immich trash`))));
 	}
 
