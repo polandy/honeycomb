@@ -31,7 +31,7 @@ const KEYS = [
 	{ caps: [keyCap('pick')], label: t('honeycomb', 'Pick') },
 	{ caps: [keyCap('reject')], label: t('honeycomb', 'Reject') },
 	{ caps: [keyCap('unflag')], label: t('honeycomb', 'Unflag') },
-	{ caps: [keyCap('zoom', 1)], label: t('honeycomb', 'Zoom') },
+	{ caps: [keyCap('zoom')], label: t('honeycomb', 'Zoom') },
 	{ caps: [keyCap('shortcuts', 1)], label: t('honeycomb', 'All keys') },
 ]
 

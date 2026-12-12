@@ -203,7 +203,7 @@ Delete from the loupe: DELETE-002.
 - **Then** one bar under the rating row holds *Undo*, *Reject* and *Next* in this order, each at
   least 44 px high, *Reject* and *Next* of equal width; it replaces the row *Pick*, *Unflag*,
   *Reject* of LOUPE-002.11, and with a fine pointer it is centred and its buttons show `X` and
-  the key of *Next* (`→`; `Space` once KEYS-001.20 is built); *Browse*, the search results, the
+  the key of *Next* (`Space`); *Browse*, the search results, the
   Immich loupe and the setting *Pick, Unflag, Reject* keep the row, and in landscape with a coarse
   pointer the controls sit at the edges (LOUPE-002.22)
 

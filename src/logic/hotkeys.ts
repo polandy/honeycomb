@@ -74,7 +74,8 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'grid', group: 'views', caps: ['G'] },
 	{ id: 'loupe', group: 'views', caps: ['E'] },
 	{ id: 'compare', group: 'views', caps: ['N'] },
-	{ id: 'zoom', group: 'views', caps: ['Space', 'Z'] },
+	{ id: 'space-next', group: 'views', caps: ['Space', 'Shift+Space'] },
+	{ id: 'zoom', group: 'views', caps: ['Z'] },
 	{ id: 'zoom-in', group: 'views', caps: ['Ctrl+='] },
 	{ id: 'zoom-out', group: 'views', caps: ['Ctrl+-'] },
 	{ id: 'fullscreen', group: 'views', caps: ['F'] },
@@ -132,7 +133,7 @@ const COMMANDS: Readonly<Record<string, HotkeyCommand>> = {
 	End: 'last',
 	g: 'grid',
 	e: 'loupe',
-	' ': 'zoom',
+	' ': 'next',
 	z: 'zoom',
 	f: 'fullscreen',
 	Tab: 'header',
@@ -164,7 +165,7 @@ function ctrlKey(event: HotkeyEvent, key: string): HotkeyAction | null {
 	return event.shiftKey && !['+', '/'].includes(key) ? null : command(CTRL_COMMANDS[key])
 }
 
-const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names' }
+const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names', ' ': 'previous' }
 
 /** The action of a key with Shift: decide and go to the next photo, pick-rest, the file names or the help sheet. */
 function shiftKey(event: HotkeyEvent, key: string): HotkeyAction | null {
