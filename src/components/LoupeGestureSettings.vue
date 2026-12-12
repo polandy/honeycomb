@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Flag } from '../logic/decision.ts'
+import type { FlagButtonsLayout } from '../logic/loupe-bar.ts'
 import type { SwipeDirection } from '../logic/loupe-gesture.ts'
 import type { Settings } from '../logic/settings.ts'
 
@@ -29,9 +30,14 @@ const SWIPES = [
 	{ direction: 'down', label: t('honeycomb', 'Swipe down') },
 ] as const
 
+const FLAG_BUTTONS: readonly { layout: FlagButtonsLayout, label: string }[] = [
+	{ layout: 'rejectNext', label: t('honeycomb', 'Reject and Next') },
+	{ layout: 'pickUnflagReject', label: t('honeycomb', 'Pick, Unflag, Reject') },
+]
+
 const SWITCHES = [
 	{ key: 'autoAdvance', label: t('honeycomb', 'Auto-advance to the next undecided photo'), description: t('honeycomb', 'After pick or reject, not after rating or colour label') },
-	{ key: 'flagButtonsShown', label: t('honeycomb', 'Show flag buttons'), description: t('honeycomb', 'Pick, Unflag and Reject in the loupe and the series viewer. Hidden, the photo gets their room; keys, swipes and tooltips keep working, and the flag in the title row shows them again.') },
+	{ key: 'flagButtonsShown', label: t('honeycomb', 'Show flag buttons'), description: t('honeycomb', 'The flag buttons in the loupe and the series viewer. Hidden, the photo gets their room; keys, swipes and tooltips keep working, and the flag in the title row shows them again.') },
 	{ key: 'filmstripPinned', label: t('honeycomb', 'Pin the filmstrip'), description: t('honeycomb', 'Always shown below the photo instead of over it, also when the other controls fade') },
 	{ key: 'ratingRowPinned', label: t('honeycomb', 'Pin the rating row'), description: t('honeycomb', 'Stars, colour labels and Keep RAW always shown below the photo instead of over it') },
 ] as const
@@ -56,6 +62,18 @@ function setSwipe(direction: SwipeDirection, value: string) {
 				<option value="picked">{{ t('honeycomb', 'Pick') }}</option>
 				<option value="rejected">{{ t('honeycomb', 'Reject') }}</option>
 				<option value="">{{ t('honeycomb', 'Nothing') }}</option>
+			</select>
+		</label>
+		<label class="loupe-gesture-settings__row settings-text">
+			<span>
+				<span>{{ t('honeycomb', 'Flag buttons') }}</span>
+				<span class="loupe-gesture-settings__hint">{{ t('honeycomb', 'In the loupe of the Cull view: Undo, Reject and Next in one bar with Pick in the rating row, or the three flag buttons') }}</span>
+			</span>
+			<select
+				:value="settings.flagButtons"
+				:aria-label="t('honeycomb', 'Flag buttons')"
+				@change="emit('update', { flagButtons: ($event.target as HTMLSelectElement).value as FlagButtonsLayout })">
+				<option v-for="{ layout, label } in FLAG_BUTTONS" :key="layout" :value="layout">{{ label }}</option>
 			</select>
 		</label>
 		<NcCheckboxRadioSwitch

@@ -93,17 +93,27 @@ Tap a tile to open the **loupe**: one photo full screen.
 - **No preview:** Nextcloud renders no preview of a very large image (such as 10,000 × 14,000 px).
   Its tile then shows its name, file type and *No preview*; a first tap tries the preview again,
   the next opens the loupe, which shows the original JPEG, PNG, WebP or GIF in its place.
-- **Decide** with the **Pick**, **Unflag** and **Reject** buttons, by swiping up (pick) or down
-  (reject), or by keys. Below the photo you set stars, a colour label and *Keep RAW*. After a pick
-  or reject the loupe goes on to the next undecided photo; the settings change the swipes and
-  turn this off.
+- **Decide** in the *Cull* view with the bar under the photo: **Reject** rejects the photo and
+  goes on, **Next** goes on and leaves it unflagged, and **Undo** takes back your last step and
+  shows that photo again; press it again for the step before. **Pick** sits at the end of the
+  rating row and is pressed while the photo is picked. Pressing *Reject* on a rejected photo, or
+  *Pick* on a picked one, unflags it. The keys are `X`, `→` and `P`, and with a mouse the bar
+  shows them. A line under the title says what the last step did, such as "Rejected IMG_0001";
+  if it could not be saved it says "Not saved: IMG_0001" with **Try again**, and the photo keeps
+  its flag. *Reject* waits until the photo shows, so you never reject a photo you have not seen.
+  On the last photo, *Next* or a flag opens the end card. In *Browse*, over search results, on a
+  tablet held sideways and with the setting *Flag buttons* at *Pick, Unflag, Reject*, the loupe
+  shows the **Pick**, **Unflag** and **Reject** buttons instead. You can also swipe up (pick) or
+  down (reject), or use the keys. Below the photo you set stars, a colour label and *Keep RAW*.
+  After a pick or reject the loupe goes on to the next undecided photo; the settings change the
+  swipes and turn this off.
 - **Info** (`I`) shows the photo's files, its decision and tags.
 - The **filmstrip** shows the photos around the current one; a primary frame marks a series.
 
 - **Rotate** (`,` left, `.` right, or the ⋯ menu) turns the photo a quarter turn; see
   [sidecars](sidecars.md#what-honeycomb-writes). It is not a decision and has no Undo toast.
 
-Every decision shows a message with **Undo**. `Esc` returns to the grid at the photo you saw last.
+Every other decision shows a message with **Undo**. `Esc` returns to the grid at the photo you saw last.
 When you open the folder set again, on any device, the toolbar offers a
 **Resume** button (*Continue where you left off*). It goes once you open a photo, decide or scroll;
 the ⋯ menu keeps *Resume at …*.

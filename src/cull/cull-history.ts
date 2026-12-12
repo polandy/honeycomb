@@ -2,21 +2,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { UndoHistory } from '../logic/undo.ts'
 
+import { readonly, shallowRef } from 'vue'
 import { NO_HISTORY, recordStep, redoStep, undoStep } from '../logic/undo.ts'
 
 /** The cull's undo history; `apply` puts a step into effect, or takes it back when `back`; undo and redo pass over a step `gone` says has nothing left to change. */
 export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone: (entry: E) => boolean = () => false) {
 	let history: UndoHistory<E> = NO_HISTORY
+	/** Whether a step is left to take back, for the loupe's *Undo* (LOUPE-002.25). */
+	const undoable = shallowRef(false)
+	const keep = (next: UndoHistory<E>) => {
+		history = next
+		undoable.value = next.done.length > 0
+	}
 
 	/** Forgets every step. */
 	function reset() {
-		history = NO_HISTORY
+		keep(NO_HISTORY)
 	}
 
 	/** Records the step and puts it into effect; returns it, or null for none. */
 	function record<S extends E>(entry: S | null): S | null {
 		if (entry !== null) {
-			history = recordStep(history, entry)
+			keep(recordStep(history, entry))
 			apply(entry, false)
 		}
 		return entry
@@ -26,13 +33,13 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone
 	function undo(): E | null {
 		let step = undoStep(history)
 		while (step !== null && gone(step.entry)) {
-			history = step.history
+			keep(step.history)
 			step = undoStep(history)
 		}
 		if (step === null) {
 			return null
 		}
-		history = step.history
+		keep(step.history)
 		apply(step.entry, true)
 		return step.entry
 	}
@@ -41,16 +48,16 @@ export function useCullHistory<E>(apply: (entry: E, back: boolean) => void, gone
 	function redo(): E | null {
 		let step = redoStep(history)
 		while (step !== null && gone(step.entry)) {
-			history = step.history
+			keep(step.history)
 			step = redoStep(history)
 		}
 		if (step === null) {
 			return null
 		}
-		history = step.history
+		keep(step.history)
 		apply(step.entry, false)
 		return step.entry
 	}
 
-	return { reset, record, undo, redo }
+	return { reset, record, undo, redo, undoable: readonly(undoable) }
 }

@@ -47,6 +47,8 @@ const emit = defineEmits<{
 	swipe: [direction: SwipeDirection]
 	/** The zoom in percent of the full image, null when fitted. */
 	'update:zoom': [percent: number | null]
+	/** Whether a preview tier of the shown photo, or its fallback, painted (LOUPE-002.28). */
+	painted: [painted: boolean]
 }>()
 
 /** The aspect a photo is drawn at before its size is known. */
@@ -65,6 +67,8 @@ const liftSwipe = ref<SwipeDirection | null>(null)
 const aspects = reactive(new Map<PictureId, number>())
 /** Sources whose image failed to load, such as a preview the server cannot render (LOUPE-001.39). */
 const broken = reactive(new Set<string>())
+/** The photos an image of which has loaded. */
+const loaded = reactive(new Set<PictureId>())
 
 const turnOf = useTurnOf()
 const member = computed(() => imageMember(props.pictures[props.index]!))
@@ -125,6 +129,7 @@ watch(() => props.index, () => {
 	liftY.value = 0
 	liftSwipe.value = null
 })
+watch(() => loaded.has(member.value.fileId) || sourceOf(member.value, true) === null, (painted) => emit('painted', painted), { immediate: true })
 watch(() => (zoomed.value ? zoomPercent(zoom.value, maxScale.value) : null), (percent) => emit('update:zoom', percent), { immediate: true })
 watch(() => zoomed.value && sources.value.full, (full) => {
 	if (full) {
@@ -202,9 +207,10 @@ function onPointerDown(event: PointerEvent) {
 	act(gestures.down(pointerOf(event)))
 }
 
-/** Learns the upright aspect of a loaded photo. */
+/** Notes that the photo painted and learns its upright aspect. */
 function onLoad(fileId: PictureId, event: Event) {
 	const image = event.target as HTMLImageElement
+	loaded.add(fileId)
 	if (image.naturalWidth > 0 && image.naturalHeight > 0) {
 		aspects.set(fileId, image.naturalWidth / image.naturalHeight)
 	}

@@ -157,7 +157,7 @@ const off = computed(() => props.disabled || props.readOnly)
 		position: absolute;
 		z-index: 1;
 		inset-inline: var(--photo-loupe-rail, 0px) calc(var(--photo-loupe-panel, 0px) + var(--photo-loupe-rail, 0px));
-		bottom: var(--photo-loupe-strip, 0px);
+		bottom: calc(var(--photo-loupe-strip, 0px) + var(--photo-loupe-bar, 0px));
 		box-sizing: border-box;
 		min-height: var(--photo-loupe-row, 56px);
 		padding: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));

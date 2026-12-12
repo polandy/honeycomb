@@ -330,6 +330,18 @@ describe('SettingsDialog', () => {
 		expect(wrapper.emitted('update')).toEqual([[{ [key]: false }]])
 	})
 
+	// spec: SETTINGS-001.40
+	it('offers Flag buttons Reject and Next, the default, and Pick, Unflag, Reject', async () => {
+		const wrapper = mountDialog()
+		const choice = wrapper.find(`select[aria-label="${MARK}Flag buttons"]`)
+		expect((choice.element as HTMLSelectElement).value).toBe('rejectNext')
+		expect(choice.findAll('option').map((option) => option.text())).toEqual([`${MARK}Reject and Next`, `${MARK}Pick, Unflag, Reject`])
+
+		await choice.setValue('pickUnflagReject')
+
+		expect(wrapper.emitted('update')).toEqual([[{ flagButtons: 'pickUnflagReject' }]])
+	})
+
 	// spec: SETTINGS-001.10
 	it('sets what each swipe does, Nothing turning it off', async () => {
 		const wrapper = mountDialog()
