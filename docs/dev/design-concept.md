@@ -612,4 +612,3 @@ and dark, and a read of `src/`). None is fixed here; each becomes a `TODO.md` it
 5. `ux/disclosure-and-time-jump.md` §2: the sheet is at most 55 % high; §4.4 says 60 %.
 6. ADR 0007's example string says "picture"; the UI word is *photo*.
 7. ADR 0091 says *Done* where the glossary and ADR 0093 say *Close*.
-8. `CLAUDE.md` *Read first* and rule 7 do not point to this concept yet.

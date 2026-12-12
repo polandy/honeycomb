@@ -1,6 +1,6 @@
 # 0100 – One binding design concept
 
-- Status: proposed, awaiting owner approval
+- Status: accepted
 - Date: 2026-12-12
 - Extends: [0003](0003-mockup-before-production-code.md) (mockup first),
   [0086](0086-one-feedback-concept-for-actions-that-take-time.md) (feedback concept)

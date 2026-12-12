@@ -32,6 +32,7 @@ only. **Don't grow it**: move detail into `docs/` and keep a pointer here.
 | What the merged code does, per feature | `docs/dev/specs/` (rules in its `README.md`) |
 | Plan, milestones, open questions | `docs/dev/plan.md` |
 | Branch, test, PR, review | `docs/dev/02-workflow.md` — **binding**, read before the first commit |
+| How the UI looks and behaves | `docs/dev/design-concept.md` — **binding** for every UI change (ADR 0100) |
 | How code is written here | `docs/dev/conventions.md` (every language), `docs/dev/03-coding-standards.md` (stack) |
 | Words we use | `docs/dev/04-glossary.md` |
 | Why decisions were made | `docs/dev/adr/` |
@@ -71,7 +72,7 @@ Every tool result is re-read, and paid for, on each later turn.
 6. **Write an ADR before an architectural choice:** storage format, new dependency, new table,
    public API shape (ADR 0001).
 7. **Use the glossary's words** (`docs/dev/04-glossary.md`); no synonyms. New UI uses its UI words
-   and the shared components (`docs/dev/plan.md` Shared UI components) before adding new ones.
+   and the shared components (`docs/dev/design-concept.md` §4) before adding new ones.
 8. **Everything in the repository is English** — code, docs, UI strings, commits, PRs, issues —
    even when the owner writes in another language.
 9. **REUSE compliant.** A new file carries an SPDX header or is covered by `REUSE.toml`.
