@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { OrphanedSidecar, OrphanedSidecarAnswer } from '../../../src/logic/orphaned-sidecars.ts'
+import type { OrphanedSidecar, OrphanedSidecarResult, OrphanedTrashJob } from '../../../src/logic/orphaned-sidecars.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
@@ -9,6 +9,7 @@ import FolderTree from '../../../src/components/FolderTree.vue'
 import OrphanedSidecarsView from '../../../src/components/OrphanedSidecarsView.vue'
 import { useOrphanedSidecars } from '../../../src/trash/orphaned-sidecars-run.ts'
 import { fakeStorage } from '../app-cull.ts'
+import { fakeOrphanedJob } from '../orphaned-job-fake.ts'
 
 /** A promise settled by hand, so a test holds a request in flight. */
 function gate<T>() {
@@ -23,15 +24,16 @@ vi.mock('../../../src/shared/logger.ts', () => ({ logger: { error: vi.fn(), warn
 
 const sidecar = (fileId: number, path: string, size: number): OrphanedSidecar => ({ fileId, etag: `etag-${fileId}`, path, size })
 
-/** Seams with two pages: two orphans in `/Photos`, one in `/Photos/2024`; the trash skips file 2. */
+/** Seams with two pages: two orphans in `/Photos`, one in `/Photos/2024`; the server job answers each sidecar from `answers`, else `trashed`. */
 function seams(stored: Record<string, string> = {}) {
+	const answers = new Map<number, OrphanedSidecarResult>([[2, 'notOrphaned']])
 	return {
 		scan: vi.fn(async (_path: string, after: string) => (after === ''
 			? { sidecars: [sidecar(1, '/Photos/a.xmp', 1024), sidecar(2, '/Photos/b.CR2.xmp', 1024)], nextCursor: '/' }
 			: { sidecars: [sidecar(3, '/Photos/2024/c.xmp', 2048)], nextCursor: null })),
-		trash: vi.fn(async (sidecars: readonly { fileId: number }[]): Promise<OrphanedSidecarAnswer[]> => sidecars.map(({ fileId }) => ({ fileId, result: fileId === 2 ? 'notOrphaned' : 'trashed' }))),
+		...fakeOrphanedJob((fileId) => answers.get(fileId) ?? 'trashed'),
+		answers,
 		wait: vi.fn(async () => {}),
-		now: () => 0,
 		storage: fakeStorage(stored),
 	}
 }
@@ -153,10 +155,10 @@ describe('OrphanedSidecarsView', () => {
 		expect(wrapper.text()).toContain('3 orphaned sidecars, 4 kB')
 	})
 
-	// spec: XMP-009.20
-	it('turns the move button busy at the click and counts "0 of 3" in the same frame', async () => {
+	// spec: XMP-009.20, XMP-009.26
+	it('turns the move button busy at the click, counts "0 of 3" in the same frame and says the move goes on without the page', async () => {
 		const fake = seams()
-		fake.trash.mockImplementation(() => new Promise(() => {}))
+		fake.startJob.mockImplementation(() => new Promise(() => {}))
 		const { wrapper } = mountView(fake)
 		await scanIn(wrapper)
 
@@ -167,6 +169,7 @@ describe('OrphanedSidecarsView', () => {
 		expect(button(wrapper, 'Stop')).toBeDefined()
 		expect(button(wrapper, 'Pause')).toBeUndefined()
 		expect(wrapper.text()).toContain('Locked while a job is running')
+		expect(wrapper.find('.orphaned-sidecars__server-job').text()).toBe('The move runs on the server: you can close honeycomb, it goes on and its report waits here.')
 	})
 
 	// spec: XMP-009.10
@@ -179,13 +182,13 @@ describe('OrphanedSidecarsView', () => {
 
 		expect(button(wrapper, 'Move 3 sidecars to trash')).toBeUndefined()
 		expect(wrapper.findAll('.orphaned-sidecars__folder')).toHaveLength(0)
-		expect(fake.trash).not.toHaveBeenCalled()
+		expect(fake.startJob).not.toHaveBeenCalled()
 	})
 
 	// spec: XMP-009.22
 	it('ends partly done with the moved and the skipped with their reason, a Retry for the ones that can move now and the trash bin', async () => {
 		const fake = seams()
-		fake.trash.mockImplementation(async (batch) => batch.map(({ fileId }) => ({ fileId, result: ['trashed', 'notOrphaned', 'locked'][fileId - 1] as OrphanedSidecarAnswer['result'] })))
+		fake.answers.set(3, 'locked')
 		const { wrapper } = mountView(fake)
 		await scanIn(wrapper)
 
@@ -197,12 +200,13 @@ describe('OrphanedSidecarsView', () => {
 		expect(button(wrapper, 'Retry')).toBeDefined()
 		expect(wrapper.findAll('a').find((each) => each.text() === 'Open trash bin')!.attributes('href')).toContain('/apps/files/trashbin')
 		expect(wrapper.text()).not.toContain('Undo')
+		expect(wrapper.find('.orphaned-sidecars__server-job').exists()).toBe(false)
 	})
 
 	// spec: XMP-009.22
 	it('ends done with the moved count and the freed size, and offers no Retry', async () => {
 		const fake = seams()
-		fake.trash.mockImplementation(async (batch) => batch.map(({ fileId }) => ({ fileId, result: 'trashed' as const })))
+		fake.answers.clear()
 		const { wrapper } = mountView(fake)
 		await scanIn(wrapper)
 
@@ -214,70 +218,67 @@ describe('OrphanedSidecarsView', () => {
 		expect(button(wrapper, 'Open trash bin')).toBeDefined()
 	})
 
-	// spec: XMP-009.22
-	it('counts the whole list, not the retried part, when a Retry is stopped', async () => {
+	// spec: XMP-009.22, XMP-009.23
+	it('ends stopped with what moved of the total and moves the rest with Retry as a new job', async () => {
 		const fake = seams()
-		const list = Array.from({ length: 10 }, (_, index) => sidecar(index + 1, `/Photos/s${index}.xmp`, 10))
-		fake.scan.mockImplementation(async () => ({ sidecars: list, nextCursor: null }))
-		fake.trash.mockImplementationOnce(async () => list.map(({ fileId }) => ({ fileId, result: fileId <= 7 ? 'trashed' as const : 'locked' as const })))
-		let release!: (answers: OrphanedSidecarAnswer[]) => void
-		fake.trash.mockImplementationOnce(() => new Promise((resolve) => {
-			release = resolve
-		}))
-		const { wrapper } = mountView(fake)
-		await scanIn(wrapper)
-		await button(wrapper, 'Move 10 sidecars to trash')!.trigger('click')
-		await flushPromises()
-		await button(wrapper, 'Retry')!.trigger('click')
-
-		await button(wrapper, 'Stop')!.trigger('click')
-		release([{ fileId: 8, result: 'trashed' }])
-		await flushPromises()
-
-		expect(wrapper.text()).toContain('Stopped: moved 8 of 10 sidecars to trash')
-	})
-
-	// spec: XMP-009.22
-	it('ends stopped with what moved of the total and goes on with Retry', async () => {
-		const fake = seams()
+		fake.answers.clear()
 		const list = Array.from({ length: 100 }, (_, index) => sidecar(index + 1, `/Photos/s${index}.xmp`, 10))
 		fake.scan.mockImplementation(async () => ({ sidecars: list, nextCursor: null }))
-		let release!: (answers: OrphanedSidecarAnswer[]) => void
-		fake.trash.mockImplementationOnce(() => new Promise((resolve) => {
+		let release!: (job: OrphanedTrashJob | null) => void
+		fake.runJob.mockImplementationOnce(() => new Promise((resolve) => {
 			release = resolve
 		}))
 		const { wrapper } = mountView(fake)
 		await scanIn(wrapper)
 		await button(wrapper, 'Move 100 sidecars to trash')!.trigger('click')
+		await flushPromises()
 
 		await button(wrapper, 'Stop')!.trigger('click')
 		expect(wrapper.text()).toContain('Stopping…')
-		release(list.slice(0, 25).map(({ fileId }) => ({ fileId, result: 'trashed' as const })))
+		list.slice(0, 25).forEach(({ fileId }) => fake.server.answers.set(fileId, 'trashed'))
+		release(await fake.jobStatus())
 		await flushPromises()
 
 		expect(wrapper.text()).toContain('Stopped: moved 25 of 100 sidecars to trash')
-		expect(fake.trash).toHaveBeenCalledTimes(1)
 		await button(wrapper, 'Retry')!.trigger('click')
 		await flushPromises()
-		expect(fake.trash.mock.calls.slice(1).flatMap(([sent]) => sent)).toHaveLength(75)
-		expect(wrapper.text()).toContain('Moved 100 sidecars to trash')
+		expect(fake.startJob.mock.calls.at(-1)![1]).toHaveLength(75)
+		expect(wrapper.text()).toContain('Moved 75 sidecars to trash')
 	})
 
 	// spec: XMP-009.22
-	it('says nothing was moved and that the server may have run it when no request got an answer', async () => {
+	it('says nothing was moved when the server refused the start, and offers Retry', async () => {
 		const fake = seams()
-		fake.trash.mockRejectedValue(new Error('offline'))
+		fake.startJob.mockRejectedValueOnce(new Error('offline'))
 		const { wrapper } = mountView(fake)
 		await scanIn(wrapper)
 
 		await button(wrapper, 'Move 3 sidecars to trash')!.trigger('click')
 		await flushPromises()
 
-		expect(fake.trash).toHaveBeenCalledTimes(2)
 		expect(wrapper.text()).toContain('Could not move the sidecars to trash. Nothing was moved. Try again.')
 		expect(wrapper.text()).toContain('No answer in time: it may have run on the server')
 		expect(button(wrapper, 'Retry')).toBeDefined()
 		expect(wrapper.find('.orphaned-sidecars__skipped').exists()).toBe(false)
+	})
+
+	// spec: XMP-009.26
+	it('takes the job up again with Retry after two run requests went unanswered', async () => {
+		const fake = seams()
+		fake.answers.clear()
+		fake.runJob.mockRejectedValueOnce(new Error('offline'))
+		fake.runJob.mockRejectedValueOnce(new Error('offline'))
+		const { wrapper } = mountView(fake)
+		await scanIn(wrapper)
+		await button(wrapper, 'Move 3 sidecars to trash')!.trigger('click')
+		await flushPromises()
+		expect(wrapper.text()).toContain('No answer in time: it may have run on the server')
+
+		await button(wrapper, 'Retry')!.trigger('click')
+		await flushPromises()
+
+		expect(fake.startJob).toHaveBeenCalledTimes(1)
+		expect(wrapper.text()).toContain('Moved 3 sidecars to trash')
 	})
 
 	// spec: XMP-009.11

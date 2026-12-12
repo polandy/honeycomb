@@ -247,7 +247,7 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$this->assertSame([1], $this->trashed);
 	}
 
-	// spec: XMP-009.7
+	// spec: XMP-009.7, XMP-009.24
 	public function testAMediaFileAnotherClientAddsDuringTheRequestKeepsItsSidecar(): void {
 		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/IMG.CR2.xmp', 3 => '/P/z.xmp']);
 		$this->afterDelete[1] = fn () => $this->addFilesLater([5 => '/P/IMG.CR2']);
