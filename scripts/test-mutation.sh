@@ -12,6 +12,11 @@ for tool in npm npx composer; do
   printf '#!/bin/sh\necho "%s $*" >>"$FAKE_LOG"\nexit "${FAKE_EXIT_%s:-${FAKE_EXIT:-0}}"\n' "$tool" "$tool" >"$work/$tool"
   chmod +x "$work/$tool"
 done
+# The fake composer also logs a process timeout set for it, as `timeout=<value> <command>`.
+printf '#!/bin/sh\n[ -z "${COMPOSER_PROCESS_TIMEOUT+x}" ] || echo "timeout=$COMPOSER_PROCESS_TIMEOUT $*" >>"$FAKE_LOG"\n. "%s"\n' "$work/composer.run" >"$work/composer.wrap"
+mv "$work/composer" "$work/composer.run"
+mv "$work/composer.wrap" "$work/composer"
+chmod +x "$work/composer"
 
 failed=0
 check() {
@@ -43,6 +48,7 @@ check safety-passes 0 ./mutation.sh safety
 logged safety-php-allow-plugin '^composer global config --no-plugins allow-plugins.infection/extension-installer true$'
 logged safety-php-install '^composer global require .*infection/infection:[0-9.]+$'
 logged safety-php-run '^composer global exec infection -- .*--configuration=.*/infection-safety\.json5$'
+logged safety-php-no-time-limit '^timeout=0 global exec infection -- '
 logged safety-ts-install '^npm install --no-save --no-package-lock @stryker-mutator/core@[0-9.]+ @stryker-mutator/vitest-runner@[0-9.]+$'
 logged safety-ts-run '^npx stryker run stryker-safety\.config\.json$'
 FAKE_EXIT_composer=1 check safety-php-below-floor 1 ./mutation.sh safety

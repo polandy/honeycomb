@@ -68,6 +68,11 @@ export function moveProgressText(answered: number, total: number): string {
 	return n('honeycomb', '{done} of {total} sidecar moved', '{done} of {total} sidecars moved', total, { done: formatNumber(answered), total: formatNumber(total) })
 }
 
+/** Says the move goes on without the page (XMP-009.26). */
+export function serverJobText(): string {
+	return t('honeycomb', 'The move runs on the server: you can close honeycomb, it goes on and its report waits here.')
+}
+
 /** The line of an ended scan: the total, what a Stop kept, or the failure. */
 export function scanEndText(end: RunEnd, count: number, size: number): string {
 	switch (end) {

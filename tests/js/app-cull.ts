@@ -197,6 +197,17 @@ export const SILENT_IMMICH_CULL: ImmichCullApi = { assets: () => new Promise(() 
 /** A library without folders, never scanning. */
 export const NO_LIBRARY: LibraryApi & FolderDoneApi = { listLibraryFolders: async () => ({ folders: [], nextCursor: null, withoutPhotos: 0, scanning: null }), checkLibraryRoot: async () => undefined, scanLibrary: async () => ({ done: 0, total: 0 }), markFolderDone: async () => ({ by: '', at: 0, photos: 0 }), reopenFolder: async () => undefined, markFoldersDone: async () => ({ done: [], skipped: [] }), reopenFolders: async () => undefined }
 
+/** Orphaned-sidecar seams with no scan and no server job, so the app shell takes up nothing. */
+export const NO_ORPHANED_JOB = {
+	scan: async () => ({ sidecars: [], nextCursor: null }),
+	startJob: async () => null,
+	runJob: async () => null,
+	jobStatus: async () => null,
+	stopJob: async () => null,
+	dismissJob: async () => undefined,
+	wait: async () => undefined,
+}
+
 export function mountApp(props: Record<string, unknown> = {}, decisions: StoredDecision[] = [], stubs: Record<string, unknown> = {}) {
 	provideSkipActions()
 	const warmed: number[][] = []
@@ -228,6 +239,7 @@ export function mountApp(props: Record<string, unknown> = {}, decisions: StoredD
 			decidedIn: async () => 0,
 			sidecars: sidecarApi(sidecarSaves),
 			immich: NO_IMMICH_API,
+			orphanedSidecars: NO_ORPHANED_JOB,
 			immichCull: SILENT_IMMICH_CULL,
 			immichAlbums: NO_IMMICH_ALBUMS,
 			immichPositions: { loadPositions: async () => [], savePosition: async () => undefined },
