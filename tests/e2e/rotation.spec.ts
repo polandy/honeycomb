@@ -39,7 +39,8 @@ test('rotates the shown photo by a key and the menu, stores it in the sidecar an
 
 	await page.keyboard.press('.')
 
-	await expect.poll(() => renderedShape(page)).toMatchObject({ tall: true })
+	await expect(loupe.getByRole('img', { name: 'IMG_0001' })).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)')
+	expect((await renderedShape(page)).tall).toBe(true)
 	expect((await renderedShape(page)).transform).toBe('matrix(0, 1, -1, 0, 0, 0)')
 	await expect(loupe.locator('.save-state')).toHaveAttribute('data-settled', 'true')
 
@@ -50,5 +51,6 @@ test('rotates the shown photo by a key and the menu, stores it in the sidecar an
 
 	await reloaded.getByRole('button', { name: 'More' }).click()
 	await page.getByRole('menuitem', { name: 'Rotate left' }).click()
-	await expect.poll(() => renderedShape(page)).toEqual({ transform: UPRIGHT, tall: false })
+	await expect(reloaded.getByRole('img', { name: 'IMG_0001' })).toHaveCSS('transform', UPRIGHT)
+	expect((await renderedShape(page)).tall).toBe(false)
 })
