@@ -101,6 +101,22 @@ describe('SimilarityServerRuns', () => {
 		expect(queue).not.toHaveBeenCalled()
 	})
 
+	// spec: SERIES-011.14
+	it('says so when the run cannot be queued, and keeps the rows', async () => {
+		const queue = vi.fn(async () => {
+			throw new Error('offline')
+		})
+		const { wrapper, timer } = mountCard({ list: vi.fn(async () => [run('/Photos', { status: 'done', hashed: 3, found: 3, listed: true })]), queue })
+		await flushPromises()
+
+		await wrapper.get('[data-run-on-server]').trigger('click')
+		await flushPromises()
+
+		expect(rows(wrapper)).toEqual(['/Photos Hashed 3 photos'])
+		expect(wrapper.text()).toContain('Could not start the run on the server. Try again.')
+		expect(timer.live()).toEqual([])
+	})
+
 	// spec: SERIES-011.15
 	it('keeps the rows when asking again fails and says so', async () => {
 		const list = vi.fn()

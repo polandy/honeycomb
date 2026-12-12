@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
-import type { ServerRunsApi } from '../hashes/server-hash-runs.ts'
+import type { ServerRunsApi } from '../hashes/server-runs-poll.ts'
 import type { SimilarityFolderRow, SimilarityRun } from '../hashes/similarity-run.ts'
 
 import { computed } from 'vue'

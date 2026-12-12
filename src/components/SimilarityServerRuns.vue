@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { ServerRunsApi } from '../hashes/server-hash-runs.ts'
+import type { ServerRunsApi } from '../hashes/server-runs-poll.ts'
 import type { Schedule } from '../logic/long-press.ts'
 
 import { onMounted, onUnmounted } from 'vue'
@@ -11,7 +11,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import BusyButton from './BusyButton.vue'
 import ProgressBar from './ProgressBar.vue'
 import { serverRunText } from '../hashes/server-hash-runs-text.ts'
-import { useServerHashRuns } from '../hashes/server-hash-runs.ts'
+import { useServerHashRuns } from '../hashes/server-runs-poll.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
@@ -33,7 +33,7 @@ onUnmounted(() => server.stop())
 
 /** Queues the chosen folders; the button stays busy until the server answered (SERIES-011.14). */
 function runOnServer(): Promise<void> {
-	return props.chosen.length === 0 ? Promise.resolve() : server.queue(props.chosen)
+	return server.queue(props.chosen)
 }
 </script>
 
