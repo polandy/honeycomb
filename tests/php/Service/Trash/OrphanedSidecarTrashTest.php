@@ -250,7 +250,9 @@ final class OrphanedSidecarTrashTest extends TestCase {
 	// spec: XMP-009.7, XMP-009.24
 	public function testAMediaFileAnotherClientAddsDuringTheRequestKeepsItsSidecar(): void {
 		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/IMG.CR2.xmp', 3 => '/P/z.xmp']);
-		$this->afterDelete[1] = fn () => $this->addFilesLater([5 => '/P/IMG.CR2']);
+		$this->afterDelete[1] = function (): void {
+			$this->addFilesLater([5 => '/P/IMG.CR2']);
+		};
 
 		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 2, 3));
 

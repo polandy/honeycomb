@@ -36,6 +36,8 @@ final class FileMutationSitesTest extends TestCase {
 		'lib/Db/' => 'query builders and mappers, rows not files',
 		'lib/Immich/ImmichClient.php' => 'HTTP client delete to the Immich API',
 		'lib/Controller/MoveController.php' => 'calls MoveService, the reviewed site',
+		'lib/Service/Trash/AppDataOrphanedTrashJobs.php' => 'the job state in the app data, no user file (ADR 0097)',
+		'lib/Service/Trash/OrphanedSidecarJob.php' => 'forgets a job through its store, no user file',
 	];
 
 	private const MUTATING_METHOD = '/->\s*(delete|move|putContent|newFile|newFolder|copy|touch|unlink|rename|mkdir|rmdir|file_put_contents)\s*\(/';

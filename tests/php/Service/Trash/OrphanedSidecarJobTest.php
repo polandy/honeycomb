@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Service\Trash;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
+use OCA\Honeycomb\Service\Trash\OrphanedTrashJob;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobRunningException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Service\FakeTree;
@@ -18,6 +19,7 @@ use OCP\Files\GenericFileException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
+/** @psalm-import-type View from OrphanedTrashJob */
 final class OrphanedSidecarJobTest extends TestCase {
 	use FakeTree;
 	use OrphanedJobFixture;
@@ -28,10 +30,24 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$this->setUpJob();
 	}
 
-	/** @return array<string, mixed> the job of the status, failing without one */
-	private static function jobOf(array $status): array {
-		self::assertIsArray($status['job']);
+	/**
+	 * The job of the status, failing without one.
+	 * @param ?array{job: ?View} $status
+	 * @return View
+	 */
+	private static function jobOf(?array $status): array {
+		self::assertNotNull($status);
+		self::assertNotNull($status['job']);
 		return $status['job'];
+	}
+
+	/**
+	 * The skipped sidecars of an ended job as file id and result.
+	 * @param View $job
+	 * @return list<array{int, string}>
+	 */
+	private static function skips(array $job): array {
+		return array_map(static fn (array $each): array => [$each['fileId'], $each['result']], $job['skipped'] ?? []);
 	}
 
 	// spec: XMP-009.25
@@ -83,7 +99,8 @@ final class OrphanedSidecarJobTest extends TestCase {
 
 	// spec: XMP-009.25
 	#[\PHPUnit\Framework\Attributes\DataProvider('malformed')]
-	public function testAMalformedListStoresNothing(array $sidecars): void {
+	public function testAMalformedListStoresNothing(mixed $sidecars): void {
+		self::assertIsArray($sidecars);
 		$this->expectException(InvalidRequestException::class);
 		try {
 			$this->job()->start($this->treeUser(), '/P', $sidecars);
@@ -132,7 +149,7 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$job = self::jobOf($this->job()->step($this->treeUser(), 10));
 
 		$this->assertSame(['done', 25, 25, 25], [$job['state'], $job['answered'], $job['trashed'], count($this->trashed)]);
-		$this->assertSame([[], []], [$job['skipped'], $job['left']]);
+		$this->assertSame([[], []], [$job['skipped'] ?? null, $job['left'] ?? null]);
 		$this->assertSame(array_sum(array_map(static fn (int $id): int => 100 * $id, array_keys($files))), $job['freed']);
 		$this->assertSame(1 + 2 + 1, $this->jobStore->saves, 'start, one save per chunk, no release after the end');
 	}
@@ -148,7 +165,7 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$job = self::jobOf($this->job()->step($this->treeUser(), 10));
 
 		$this->assertSame('done', $job['state']);
-		$this->assertSame([[1, 'notFound'], [2, 'changed'], [3, 'notOrphaned']], array_map(static fn (array $each): array => [$each['fileId'], $each['result']], $job['skipped']));
+		$this->assertSame([[1, 'notFound'], [2, 'changed'], [3, 'notOrphaned']], self::skips($job));
 		$this->assertSame([4], $this->trashed);
 	}
 
@@ -160,7 +177,7 @@ final class OrphanedSidecarJobTest extends TestCase {
 
 		$job = self::jobOf($this->job()->step($this->treeUser(), 10));
 
-		$this->assertSame([[2, 'failed']], array_map(static fn (array $each): array => [$each['fileId'], $each['result']], $job['skipped']));
+		$this->assertSame([[2, 'failed']], self::skips($job));
 		$this->assertSame([1, 3], $this->trashed);
 	}
 
@@ -179,8 +196,8 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$job = self::jobOf($this->job($logger)->step($this->treeUser(), 10));
 
 		$this->assertSame('done', $job['state']);
-		$this->assertCount(OrphanedSidecarJob::CHUNK, $job['skipped']);
-		$this->assertSame(['failed'], array_values(array_unique(array_column($job['skipped'], 'result'))));
+		$this->assertCount(OrphanedSidecarJob::CHUNK, $job['skipped'] ?? []);
+		$this->assertSame(['failed'], array_values(array_unique(array_column($job['skipped'] ?? [], 'result'))));
 		$this->assertSame([OrphanedSidecarJob::CHUNK + 1], $this->trashed);
 	}
 
@@ -191,7 +208,9 @@ final class OrphanedSidecarJobTest extends TestCase {
 			$files[$id] = "/P/o$id.xmp";
 		}
 		$this->addFiles($files);
-		$this->afterDelete[3] = fn () => $this->jobClock->now += 10;
+		$this->afterDelete[3] = function (): void {
+			$this->jobClock->now += 10;
+		};
 		$this->job()->start($this->treeUser(), '/P', $this->confirmed(...array_keys($files)));
 
 		$first = self::jobOf($this->job()->step($this->treeUser(), 10));
@@ -206,9 +225,7 @@ final class OrphanedSidecarJobTest extends TestCase {
 	public function testAJobAWorkerHoldsIsLeftAloneUntilItsLeaseRunsOut(): void {
 		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
 		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1, 2));
-		$stored = json_decode($this->jobStore->stored['alice'], true);
-		$stored['lease'] = ['token' => 'dead-worker', 'until' => $this->jobClock->now + OrphanedSidecarJob::LEASE_SECONDS];
-		$this->jobStore->stored['alice'] = json_encode($stored);
+		$this->jobStore->stored['alice'] = str_replace('"lease":null', '"lease":{"token":"dead-worker","until":' . ($this->jobClock->now + OrphanedSidecarJob::LEASE_SECONDS) . '}', $this->jobStore->stored['alice']);
 
 		$busy = self::jobOf($this->job()->step($this->treeUser(), 10));
 		$this->jobClock->now += OrphanedSidecarJob::LEASE_SECONDS;
@@ -243,7 +260,7 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$after = self::jobOf($this->job()->step($this->treeUser(), 10));
 
 		$this->assertSame(['stopped', 0], [$job['state'], $job['answered']]);
-		$this->assertSame([1, 2], array_column($job['left'], 'fileId'));
+		$this->assertSame([1, 2], array_column($job['left'] ?? [], 'fileId'));
 		$this->assertSame('stopped', $after['state']);
 		$this->assertSame([], $this->trashed);
 	}
@@ -264,7 +281,7 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$job = self::jobOf($this->job()->step($this->treeUser(), 10));
 
 		$this->assertSame('stopping', self::jobOf($stopping)['state']);
-		$this->assertSame(['stopped', OrphanedSidecarJob::CHUNK, OrphanedSidecarJob::CHUNK], [$job['state'], $job['trashed'], count($job['left'])]);
+		$this->assertSame(['stopped', OrphanedSidecarJob::CHUNK, OrphanedSidecarJob::CHUNK], [$job['state'], $job['trashed'], count($job['left'] ?? [])]);
 	}
 
 	// spec: XMP-009.30
@@ -283,7 +300,7 @@ final class OrphanedSidecarJobTest extends TestCase {
 
 		$job = self::jobOf($this->job()->step($this->treeUser(), 10));
 
-		$this->assertSame(['failed', 'protected', OrphanedSidecarJob::CHUNK, 1], [$job['state'], $job['reason'], $job['trashed'], count($job['left'])]);
+		$this->assertSame(['failed', 'protected', OrphanedSidecarJob::CHUNK, 1], [$job['state'], $job['reason'] ?? null, $job['trashed'], count($job['left'] ?? [])]);
 		$this->assertCount(OrphanedSidecarJob::CHUNK, $this->trashed);
 	}
 

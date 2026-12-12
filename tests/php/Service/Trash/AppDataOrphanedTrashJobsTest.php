@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Service\Trash\AppDataOrphanedTrashJobs;
-use OCP\Files\AppData\IAppDataFactory;
 use OCP\Files\IAppData;
 use OCP\Files\NotFoundException;
 use OCP\Files\SimpleFS\ISimpleFile;
@@ -35,16 +34,14 @@ final class AppDataOrphanedTrashJobsTest extends TestCase {
 			$this->folderExists = true;
 			return $folder;
 		});
-		$factory = $this->createStub(IAppDataFactory::class);
-		$factory->method('get')->willReturn($appData);
-		return new AppDataOrphanedTrashJobs($factory);
+		return new AppDataOrphanedTrashJobs($appData);
 	}
 
 	private function file(string $name): ISimpleFile {
 		$file = $this->createStub(ISimpleFile::class);
 		$file->method('getContent')->willReturnCallback(fn (): string => $this->files[$name]);
-		$file->method('putContent')->willReturnCallback(function ($content) use ($name): void {
-			$this->files[$name] = (string)$content;
+		$file->method('putContent')->willReturnCallback(function (mixed $content) use ($name): void {
+			$this->files[$name] = is_string($content) ? $content : '';
 		});
 		$file->method('delete')->willReturnCallback(function () use ($name): void {
 			unset($this->files[$name]);

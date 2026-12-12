@@ -21,7 +21,10 @@ final class OrphanedTrashJobTest extends TestCase {
 	public function testTheStoredFormReadsBackAsTheSameJob(): void {
 		$job = self::job()->answered([['fileId' => 2, 'result' => TrashResult::Locked]])->leased(['token' => 't', 'until' => 5]);
 
-		$read = OrphanedTrashJob::fromArray(json_decode(json_encode($job->toArray(), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR));
+		/** @var mixed $stored */
+		$stored = json_decode(json_encode($job->toArray(), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+		self::assertIsArray($stored);
+		$read = OrphanedTrashJob::fromArray($stored);
 
 		$this->assertSame($job->toArray(), $read->toArray());
 		$this->assertSame([['fileId' => 1, 'etag' => 'e1']], $read->pending(5));

@@ -72,6 +72,6 @@ trait OrphanedJobFixture {
 	 * @return list<array{fileId: int, etag: string, path: string, size: int}>
 	 */
 	private function confirmed(int ...$fileIds): array {
-		return array_map(fn (int $id): array => ['fileId' => $id, 'etag' => "etag-$id", 'path' => $this->files[$id] ?? "/gone-$id.xmp", 'size' => 100 * $id], $fileIds);
+		return array_values(array_map(fn (int $id): array => ['fileId' => $id, 'etag' => "etag-$id", 'path' => $this->files[$id] ?? "/gone-$id.xmp", 'size' => 100 * $id], $fileIds));
 	}
 }

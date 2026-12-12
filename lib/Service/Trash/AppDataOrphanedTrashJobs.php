@@ -7,9 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Trash;
 
-use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Domain\Store\OrphanedTrashJobs;
-use OCP\Files\AppData\IAppDataFactory;
 use OCP\Files\IAppData;
 use OCP\Files\NotFoundException;
 use OCP\Files\SimpleFS\ISimpleFile;
@@ -20,16 +18,16 @@ final class AppDataOrphanedTrashJobs implements OrphanedTrashJobs {
 	private const string FOLDER = 'orphaned-trash-jobs';
 	private const string USER_KEY = 'userId';
 
-	private IAppData $appData;
-
-	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through the service alias. */
-	public function __construct(IAppDataFactory $appData) {
-		$this->appData = $appData->get(Application::APP_ID);
+	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through the service alias, with the app's own data. */
+	public function __construct(
+		private IAppData $appData,
+	) {
 	}
 
 	#[\Override]
 	public function load(string $userId): ?array {
 		try {
+			/** @var mixed $stored */
 			$stored = json_decode($this->folder()->getFile(self::name($userId))->getContent(), true, flags: JSON_THROW_ON_ERROR);
 		} catch (NotFoundException) {
 			return null;
@@ -71,10 +69,12 @@ final class AppDataOrphanedTrashJobs implements OrphanedTrashJobs {
 	/** The user id stored in a job file, null for one that cannot be read. */
 	private static function userOf(ISimpleFile $file): ?string {
 		try {
+			/** @var mixed $stored */
 			$stored = json_decode($file->getContent(), true, flags: JSON_THROW_ON_ERROR);
 		} catch (\JsonException|NotFoundException) {
 			return null;
 		}
+		/** @var mixed $userId */
 		$userId = is_array($stored) ? $stored[self::USER_KEY] ?? null : null;
 		return is_string($userId) ? $userId : null;
 	}

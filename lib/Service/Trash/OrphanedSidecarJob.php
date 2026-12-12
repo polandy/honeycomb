@@ -21,7 +21,10 @@ use OCP\Lock\ILockingProvider;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
-/** Runs the move of confirmed orphaned sidecars to the trash bin as a server job of the user: started by the page, run a slice at a time by the page or the cron job, one worker at a time (XMP-009.25–.31, ADR 0097). */
+/**
+ * Runs the move of confirmed orphaned sidecars to the trash bin as a server job of the user: started by the page, run a slice at a time by the page or the cron job, one worker at a time (XMP-009.25–.30, ADR 0097).
+ * @psalm-import-type View from OrphanedTrashJob
+ */
 final class OrphanedSidecarJob {
 	/** Sidecars one trash call carries; the job is saved after each. */
 	public const int CHUNK = 20;
@@ -48,7 +51,7 @@ final class OrphanedSidecarJob {
 	/**
 	 * Stores the confirmed sidecars below `$path` as the user's job and answers its status; an ended job is replaced.
 	 * @param array<array-key, mixed> $sidecars
-	 * @return array{job: ?array<string, mixed>}
+	 * @return array{job: ?View}
 	 * @throws InvalidRequestException for a malformed list; nothing is stored
 	 * @throws OriginalsProtectedException while the admin protects the originals
 	 * @throws TrashBinDisabledException when deleting would not be restorable
@@ -72,7 +75,7 @@ final class OrphanedSidecarJob {
 
 	/**
 	 * The user's job as the page shows it, null when there is none.
-	 * @return array{job: ?array<string, mixed>}
+	 * @return array{job: ?View}
 	 */
 	public function status(IUser $user): array {
 		return ['job' => $this->load($user->getUID())?->view()];
@@ -80,7 +83,7 @@ final class OrphanedSidecarJob {
 
 	/**
 	 * Moves the job's next sidecars for at most `$seconds`, a chunk at a time, saving after each; another worker's job is left alone (XMP-009.26).
-	 * @return array{job: ?array<string, mixed>}
+	 * @return array{job: ?View}
 	 */
 	public function step(IUser $user, int $seconds): array {
 		$userId = $user->getUID();
@@ -104,7 +107,7 @@ final class OrphanedSidecarJob {
 
 	/**
 	 * Asks the job to stop after the chunk in flight; a job no worker runs ends at once.
-	 * @return array{job: ?array<string, mixed>}
+	 * @return array{job: ?View}
 	 */
 	public function stop(IUser $user): array {
 		return $this->locked($user->getUID(), function (string $userId): array {

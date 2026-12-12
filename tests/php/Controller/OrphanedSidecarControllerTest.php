@@ -45,9 +45,22 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		return new OrphanedSidecarController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new OrphanedSidecarScan(new UserFolderResolver($this->treeRoot())), $this->job(), $this->rootsGuard($roots));
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * The answer's job, failing without one.
+	 * @return array<array-key, mixed>
+	 */
+	private static function jobIn(\OCP\AppFramework\Http\Response $response): array {
+		$job = self::body($response)['job'] ?? null;
+		self::assertIsArray($job);
+		return $job;
+	}
+
+	/** @return array<array-key, mixed> */
 	private static function body(\OCP\AppFramework\Http\Response $response): array {
-		return (array)json_decode($response->render(), true);
+		/** @var mixed $body */
+		$body = json_decode($response->render(), true);
+		self::assertIsArray($body);
+		return $body;
 	}
 
 	// spec: SETTINGS-001.36
@@ -84,12 +97,12 @@ final class OrphanedSidecarControllerTest extends TestCase {
 
 		$started = $this->controller()->start('/P', $this->confirmed(1, 3));
 		$run = $this->controller()->run();
-		$status = self::body($this->controller()->status());
+		$status = self::jobIn($this->controller()->status());
 		$dismissed = $this->controller()->dismiss();
 
-		$this->assertSame([Http::STATUS_OK, 'running', 2], [$started->getStatus(), self::body($started)['job']['state'], self::body($started)['job']['total']]);
-		$this->assertSame(['done', 1], [self::body($run)['job']['state'], self::body($run)['job']['trashed']]);
-		$this->assertSame([3, 'notOrphaned'], [$status['job']['skipped'][0]['fileId'], $status['job']['skipped'][0]['result']]);
+		$this->assertSame([Http::STATUS_OK, 'running', 2], [$started->getStatus(), self::jobIn($started)['state'] ?? null, self::jobIn($started)['total'] ?? null]);
+		$this->assertSame(['done', 1], [self::jobIn($run)['state'] ?? null, self::jobIn($run)['trashed'] ?? null]);
+		$this->assertSame([['fileId' => 3, 'etag' => 'etag-3', 'path' => '/P/b.xmp', 'size' => 300, 'result' => 'notOrphaned']], $status['skipped'] ?? null);
 		$this->assertSame(['job' => null], self::body($dismissed));
 		$this->assertSame(['job' => null], self::body($this->controller()->status()));
 		$this->assertSame([1], $this->trashed);
@@ -112,7 +125,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 
 		$response = $this->controller()->stop();
 
-		$this->assertSame('stopped', self::body($response)['job']['state'] ?? null);
+		$this->assertSame('stopped', self::jobIn($response)['state'] ?? null);
 		$this->assertSame([], $this->trashed);
 	}
 

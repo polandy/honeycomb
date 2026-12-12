@@ -11,6 +11,7 @@ namespace OCA\Honeycomb\Service\Trash;
  * The state of one user's move of confirmed orphaned sidecars to the trash bin: the list, each answer so far, a Stop and the end (XMP-009.25, ADR 0097).
  * @psalm-type Sidecar = array{fileId: int, etag: string, path: string, size: int}
  * @psalm-type Lease = array{token: string, until: int}
+ * @psalm-type View = array{path: string, state: string, total: int, answered: int, trashed: int, freed: int, reason?: ?string, skipped?: list<array{fileId: int, etag: string, path: string, size: int, result: string}>, left?: list<Sidecar>}
  */
 final class OrphanedTrashJob {
 	/** The end of a job whose every sidecar has an answer. */
@@ -106,7 +107,7 @@ final class OrphanedTrashJob {
 
 	/**
 	 * What the page shows: the counts while it runs, and at the end each skipped sidecar with its reason and those left without an answer.
-	 * @return array<string, mixed>
+	 * @return View
 	 */
 	public function view(): array {
 		$trashed = 0;
@@ -144,12 +145,15 @@ final class OrphanedTrashJob {
 		$results = $stored['results'] ?? null;
 		$end = $stored['end'] ?? null;
 		$reason = $stored['reason'] ?? null;
+		/** @var mixed $stop */
+		$stop = $stored['stop'] ?? null;
+		/** @var mixed $lease */
 		$lease = $stored['lease'] ?? null;
-		if (($stored['version'] ?? null) !== self::VERSION || !is_string($path) || !is_array($sidecars) || !is_array($results) || !is_bool($stored['stop'] ?? null)
+		if (($stored['version'] ?? null) !== self::VERSION || !is_string($path) || !is_array($sidecars) || !is_array($results) || !is_bool($stop)
 			|| !in_array($end, [null, self::DONE, self::STOPPED, self::FAILED], true) || !($reason === null || is_string($reason))) {
 			throw new \UnexpectedValueException('No stored orphaned-sidecar trash job');
 		}
-		return new self($path, self::sidecarsOf($sidecars), self::resultsOf($results), $stored['stop'], $end, $reason, self::leaseOf($lease));
+		return new self($path, self::sidecarsOf($sidecars), self::resultsOf($results), $stop, $end, $reason, self::leaseOf($lease));
 	}
 
 	/**
@@ -160,10 +164,19 @@ final class OrphanedTrashJob {
 		$parsed = [];
 		/** @var mixed $sidecar */
 		foreach ($sidecars as $sidecar) {
-			if (!is_array($sidecar) || !is_int($sidecar['fileId'] ?? null) || !is_string($sidecar['etag'] ?? null) || !is_string($sidecar['path'] ?? null) || !is_int($sidecar['size'] ?? null)) {
+			$sidecar = is_array($sidecar) ? $sidecar : [];
+			/** @var mixed $fileId */
+			$fileId = $sidecar['fileId'] ?? null;
+			/** @var mixed $etag */
+			$etag = $sidecar['etag'] ?? null;
+			/** @var mixed $path */
+			$path = $sidecar['path'] ?? null;
+			/** @var mixed $size */
+			$size = $sidecar['size'] ?? null;
+			if (!is_int($fileId) || !is_string($etag) || !is_string($path) || !is_int($size)) {
 				throw new \UnexpectedValueException('A stored sidecar lacks a field');
 			}
-			$parsed[] = ['fileId' => $sidecar['fileId'], 'etag' => $sidecar['etag'], 'path' => $sidecar['path'], 'size' => $sidecar['size']];
+			$parsed[] = ['fileId' => $fileId, 'etag' => $etag, 'path' => $path, 'size' => $size];
 		}
 		return $parsed;
 	}
@@ -189,9 +202,13 @@ final class OrphanedTrashJob {
 		if ($lease === null) {
 			return null;
 		}
-		if (!is_array($lease) || !is_string($lease['token'] ?? null) || !is_int($lease['until'] ?? null)) {
+		/** @var mixed $token */
+		$token = is_array($lease) ? $lease['token'] ?? null : null;
+		/** @var mixed $until */
+		$until = is_array($lease) ? $lease['until'] ?? null : null;
+		if (!is_string($token) || !is_int($until)) {
 			throw new \UnexpectedValueException('A stored lease lacks a field');
 		}
-		return ['token' => $lease['token'], 'until' => $lease['until']];
+		return ['token' => $token, 'until' => $until];
 	}
 }

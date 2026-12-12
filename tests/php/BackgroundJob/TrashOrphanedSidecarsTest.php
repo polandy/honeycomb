@@ -81,7 +81,7 @@ final class TrashOrphanedSidecarsTest extends TestCase {
 		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1));
 		$this->jobStore->stored = ['zed' => $this->jobStore->stored['alice']] + $this->jobStore->stored;
 		$users = $this->createStub(IUserManager::class);
-		$users->method('get')->willReturnCallback(function (string $uid): ?IUser {
+		$users->method('get')->willReturnCallback(function (): ?IUser {
 			$this->jobClock->now += TrashOrphanedSidecars::BUDGET_SECONDS;
 			return null;
 		});
