@@ -22,11 +22,6 @@
       "count": 2
     }
   },
-  "src/api/orphaned-sidecars.ts": {
-    "assertions/no-plain-assertion": {
-      "count": 1
-    }
-  },
   "src/api/sidecars.ts": {
     "assertions/no-plain-assertion": {
       "count": 7
