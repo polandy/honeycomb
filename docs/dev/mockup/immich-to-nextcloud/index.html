@@ -1,0 +1,560 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – copy Immich photos to Nextcloud</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--bg:#f7f7f7;--card:#fff;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--pick:#1f7a45;--ok-soft:#e3f3e8;--danger:#b3261e;--danger-soft:#fbe7e5;--warn:#8a5a00;--warn-soft:#fff3d6;--focus:#1a62d6;--outer:#d9d9d9;--nav:#efefef;--shadow:0 6px 28px #0003;--scrim:#0006}
+:root[data-theme=dark]{--bg:#161616;--card:#222;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--pick:#6fbf73;--ok-soft:#1d3323;--danger:#ff8a80;--danger-soft:#3a1d1b;--warn:#f7c86a;--warn-soft:#3a2e12;--outer:#0e0e0e;--nav:#1b1b1b;--focus:#7fb0ff;--shadow:0 6px 28px #000a;--scrim:#000a}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+code{font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+/* mockup chrome, not part of the design */
+#mock{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 16px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock b{margin-right:4px}
+#mock button{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:none;min-height:36px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text);font-weight:600}
+#cap{max-width:1100px;margin:8px auto 0;padding:0 16px;font-size:13px;color:var(--muted)}
+#stage{display:flex;justify-content:center;padding:12px 0 40px}
+/* the app frame */
+#dev{position:relative;background:var(--bg);color:var(--text);overflow:hidden;display:flex;box-shadow:var(--shadow)}
+#dev[data-w=phone]{width:412px;height:892px;border-radius:18px}
+#dev[data-w=desktop]{width:1440px;max-width:100%;height:900px}
+nav{width:260px;flex:none;background:var(--nav);border-right:1px solid var(--border);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+#dev[data-w=phone] nav{display:none}
+nav .it{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--text);border:0;background:none;text-align:left}
+nav .it[aria-current=page]{background:var(--honey-soft);color:var(--honey-text);font-weight:600}
+nav .grow{flex:1}
+nav .badge{margin-left:auto;font-size:12px;padding:0 7px;border-radius:9px;background:var(--honey);color:#1b1b1b}
+main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.top{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 12px;border-bottom:1px solid var(--border)}
+.top h1{font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .sub{color:var(--muted);font-size:13px;white-space:nowrap}
+.ibtn{width:44px;height:44px;flex:none;border:0;background:none;border-radius:10px;font-size:20px}
+#dev[data-w=desktop] .ibtn.menu{display:none}
+.grid{flex:1;overflow:auto;padding:12px;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));align-content:start}
+#dev[data-w=phone] .grid{grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 3px 140px}
+.day{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--muted);padding:8px 4px 2px}
+.tile{position:relative;aspect-ratio:1;border:0;border-radius:6px;padding:0;overflow:hidden}
+.tile .ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:6px;font-size:11px;color:#fffd;text-shadow:0 1px 2px #0008}
+.tile .sel{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#0003;display:flex;align-items:center;justify-content:center;color:#1b1b1b;font-size:14px;font-weight:700}
+.tile[aria-pressed=true]{outline:3px solid var(--honey);outline-offset:-3px}
+.tile[aria-pressed=true] .sel{background:var(--honey);border-color:var(--honey)}
+.tile .kind{position:absolute;top:6px;right:6px;font-size:11px;padding:0 6px;border-radius:8px;background:#000a;color:#fff}
+.tile .pill{position:absolute;left:6px;bottom:6px;font-size:11px;padding:1px 7px;border-radius:8px;background:var(--card);color:var(--text);font-weight:600}
+.tile .pill.ok{background:var(--pick);color:#fff}
+.tile.rej .ph{filter:grayscale(1) brightness(.6)}
+.tile.rej::after{content:"✕ Rejected";position:absolute;right:6px;bottom:6px;font-size:11px;color:#fff;background:var(--danger);padding:0 6px;border-radius:8px}
+.selbar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);z-index:4}
+#dev[data-w=desktop] .selbar{left:auto;width:560px}
+.selbar .n{flex:1;font-weight:600}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--border);background:var(--card)}
+.btn.primary{background:var(--honey);border-color:var(--honey);color:#1b1b1b;font-weight:600}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{border:0;background:none;color:var(--focus);text-decoration:underline;min-height:44px;padding:0 4px}
+/* dialog */
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:10;display:flex;align-items:center;justify-content:center}
+.dlg{background:var(--card);color:var(--text);border-radius:16px;width:760px;max-width:calc(100% - 32px);max-height:calc(100% - 64px);display:flex;flex-direction:column;box-shadow:var(--shadow)}
+#dev[data-w=phone] .dlg{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
+.dlg header{padding:16px 20px 8px}
+.dlg h2{margin:0 0 8px;font-size:20px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{font-size:13px;padding:2px 10px;border-radius:12px;border:1px solid var(--border);color:var(--muted)}
+.steps span[aria-current=step]{border-color:var(--honey);background:var(--honey-soft);color:var(--honey-text);font-weight:600}
+.dlg .body{padding:8px 20px 12px;overflow:auto;flex:1}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;padding:12px 20px 16px;border-top:1px solid var(--border)}
+.dlg footer .why{flex:1 1 100%;text-align:right;font-size:13px;color:var(--muted)}
+#dev[data-w=phone] .dlg footer .btn{flex:1}
+h3{font-size:14px;margin:14px 0 6px;color:var(--muted);font-weight:600}
+.field{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.field .val{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+input[type=text]{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+input.bad{border-color:var(--danger)}
+.err{color:var(--danger);font-size:13px;margin-top:4px}
+.hint{color:var(--muted);font-size:13px;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--border);background:none}
+.chip[aria-checked=true],.chip[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text);font-weight:600}
+.sw{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:6px 0;border:0;background:none;text-align:left;width:100%}
+.sw .knob{flex:none;width:40px;height:24px;border-radius:12px;background:var(--border);position:relative;margin-top:1px}
+.sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true] .knob{background:var(--honey)}.sw[aria-checked=true] .knob::after{left:19px}
+.sw small{display:block;color:var(--muted)}
+.land{border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.land div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.note{padding:8px 12px;border-radius:10px;background:var(--honey-soft);color:var(--honey-text);font-size:13px;margin-top:8px}
+.tree{border:1px solid var(--border);border-radius:10px;margin-top:8px;padding:4px}
+.tree button{display:flex;width:100%;align-items:center;gap:8px;min-height:44px;border:0;background:none;border-radius:8px;text-align:left;padding:0 8px}
+.tree button:hover:not(:disabled){background:var(--honey-soft)}
+.tree button[aria-selected=true]{background:var(--honey-soft);font-weight:600}
+.tree button:disabled{color:var(--muted);cursor:not-allowed}
+.tree small{margin-left:auto;color:var(--muted)}
+/* new names */
+.grp{margin-top:10px}
+.grp h4{margin:0 0 4px;font-size:13px;font-weight:600;display:flex;gap:8px}
+.grp h4 code{font-weight:600}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:4px 12px;align-items:start;padding:8px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px}
+.row.skip{opacity:.65}
+.row .th{width:56px;height:56px;border-radius:6px}
+.row .names{min-width:0}
+.row .old{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.row .new{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:2px 0}
+.row .new code{font-size:14px;font-weight:600;color:var(--text)}
+.row .files{font-size:12px;color:var(--muted)}
+.row .edit{border:1px solid var(--border);background:none;border-radius:8px;min-height:32px;min-width:44px;padding:0 8px;font-size:13px}
+.state{font-size:12px;padding:2px 8px;border-radius:10px;white-space:nowrap;border:1px solid var(--border)}
+.state.new{border-color:var(--pick);color:var(--pick)}
+.state.conf{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.state.same{border-color:var(--honey);color:var(--honey-text)}
+.state.skip{color:var(--muted)}
+.row .act{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.seg button{min-height:36px;padding:0 12px;border:0;background:none;font-size:13px}
+.seg button[aria-checked=true]{background:var(--honey-soft);color:var(--honey-text);font-weight:600}
+#dev[data-w=phone] .row{grid-template-columns:44px 1fr}
+#dev[data-w=phone] .row .th{width:44px;height:44px}
+#dev[data-w=phone] .row .state{grid-column:2}
+.facts{margin:0;padding:0;list-style:none}
+.facts li{padding:8px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.facts li span:first-child{color:var(--muted)}
+/* job strip and panel (DELETE-005 pattern) */
+.strip{position:absolute;z-index:6;right:16px;bottom:16px;width:420px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);text-align:left}
+#dev[data-w=phone] .strip{left:8px;right:8px;bottom:8px;width:auto}
+.strip .txt{flex:1;min-width:0;display:grid;gap:4px}
+.strip .t1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .t2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip.ok{border-color:var(--pick)}.strip.warn{border-color:var(--warn);background:var(--warn-soft)}
+.bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--honey)}
+.strip.ok .bar i{background:var(--pick)}
+.panel{position:absolute;z-index:7;right:16px;bottom:84px;width:460px;max-height:calc(100% - 120px);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+#dev[data-w=phone] .panel{left:0;right:0;bottom:0;width:auto;max-height:78%;border-radius:16px 16px 0 0;padding-bottom:80px}
+.panel h2{font-size:17px;margin:0 0 6px}
+.panel .line{font-size:14px;margin:6px 0}
+.panel .pr{display:grid;grid-template-columns:36px 1fr auto;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.panel .pr .th{width:36px;height:36px;border-radius:4px;grid-row:span 2}
+.panel .pr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel .pr .why{grid-column:2/-1;color:var(--muted);font-size:12px}
+.panel .pr .why.bad{color:var(--danger)}
+.panel .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.st-ok{color:var(--pick);font-weight:600}.st-bad{color:var(--danger);font-weight:600}.st-run{color:var(--honey-text);font-weight:600}
+</style>
+</head>
+<body>
+<div id="mock" aria-label="Mockup controls">
+<div class="grp"><b>Width</b><button data-k="w" data-v="phone">Phone 412</button><button data-k="w" data-v="desktop">Desktop 1440</button></div>
+<div class="grp"><b>Theme</b><button data-k="theme" data-v="dark">Dark</button><button data-k="theme" data-v="light">Light</button></div>
+<div class="grp"><b>Entry</b><button data-k="entry" data-v="selection">Grid selection</button><button data-k="entry" data-v="album">Album</button></div>
+<div class="grp"><b>End</b><button data-k="end" data-v="done">Done</button><button data-k="end" data-v="partial">Partial</button><button data-k="end" data-v="stopped">Stopped</button></div>
+<div class="grp"><b>Jump</b><button data-k="step" data-v="select">Select</button><button data-k="step" data-v="dest">Destination</button><button data-k="step" data-v="names">New names</button><button data-k="step" data-v="confirm">Confirm</button><button data-k="step" data-v="run">Run</button><button data-k="step" data-v="end">End</button></div>
+</div>
+<p id="cap">Mockup with invented data and coloured placeholders, no photos. Concept: <code>docs/dev/plans/immich-to-nextcloud-concept.md</code>. Click through the flow; the controls above jump to a state. URL: <code>?w=phone&amp;step=names&amp;end=partial</code>.</p>
+<div id="stage"><div id="dev"></div></div>
+<script>
+'use strict';
+(() => {
+	const MONTHS_DE = ['Januar', 'Februar', 'Maerz', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+	const PRESETS = [
+		{ id: 'month', label: 'By month and event', tpl: '{date:%Y}/{date:%m}_{date:%B}/{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number:4}.{ext}' },
+		{ id: 'day', label: 'By day and job', tpl: '{date:%Y}/{date:%Y-%m-%d}_{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number}.{ext}' },
+		{ id: 'keep', label: 'Keep names', tpl: '{name}.{ext}' },
+		{ id: 'custom', label: 'Custom', tpl: null },
+	];
+	// One picture per entry; members are Immich assets. exists: what the target already holds.
+	const PICS = [
+		{ id: 'p1', hue: 200, names: ['PXL_20260731_101500123.jpg'], exts: ['jpg'], cam: 'Pixel 9 Pro', t: '2026-07-31T10:15:00', mb: [3.1] },
+		{ id: 'p2', hue: 30, names: ['IMG_0123.JPG'], exts: ['JPG'], cam: 'iPhone 15', t: '2026-07-31T10:15:00', mb: [2.8], note: 'Second phone, same second' },
+		{ id: 'p6', hue: 160, names: ['PXL_20260731_150910010.jpg'], exts: ['jpg'], cam: 'Pixel 9 Pro', t: '2026-07-31T15:09:10', mb: [3.4], exists: 'identical' },
+		{ id: 'r1', hue: 0, names: ['PXL_20260731_150912220.jpg'], exts: ['jpg'], cam: 'Pixel 9 Pro', t: '2026-07-31T15:09:12', mb: [3.3], rej: true },
+		{ id: 'p3', hue: 95, names: ['DSCF1234.RAF', 'DSCF1234.JPG'], exts: ['RAF', 'JPG'], cam: 'X-T5', t: '2026-08-01T09:02:11', mb: [52.4, 12.1], kind: 'RAW+JPG', xmp: 'Picked · ★★★★', partner: true },
+		{ id: 'p5', hue: 260, names: ['PXL_20260801_120000777.jpg'], exts: ['jpg'], cam: 'Pixel 9 Pro', t: '2026-08-01T12:00:00', mb: [2.9], exists: 'different' },
+		{ id: 'p4', hue: 320, names: ['IMG_4402.HEIC', 'IMG_4402.MOV'], exts: ['HEIC', 'MOV'], cam: 'iPhone 15 Pro', t: '2026-08-01T18:30:05', mb: [2.2, 4.6], kind: 'LIVE', motion: true },
+		{ id: 'r2', hue: 10, names: ['IMG_4405.HEIC'], exts: ['HEIC'], cam: 'iPhone 15 Pro', t: '2026-08-01T18:31:40', mb: [2.1], rej: true },
+		{ id: 'p8', hue: 55, names: ['IMG_0456.HEIC'], exts: ['HEIC'], cam: 'iPhone 15', t: '2026-08-01T20:11:09', mb: [2.4], before: 'Photos/2026/08_August/Grillabend/20260801-201109_Grillabend_0456.HEIC' },
+		{ id: 'p7', hue: 230, names: ['PXL_20260802_071512345.mp4'], exts: ['mp4'], cam: 'Pixel 9 Pro', t: '2026-08-02T07:15:12', mb: [88.0], kind: 'VIDEO' },
+		{ id: 'p9', hue: 130, names: ['PXL_20260802_083000901.jpg'], exts: ['jpg'], cam: 'Pixel 9 Pro', t: '2026-08-02T08:30:00', mb: [3.0], xmp: '★★★★★ · Green' },
+	];
+	const TREE = [
+		{ path: 'Photos', depth: 0 }, { path: 'Photos/2025', depth: 1 }, { path: 'Photos/2026', depth: 1 },
+		{ path: 'Photos/2026/07_Juli', depth: 2 }, { path: 'Photos/2026/08_August', depth: 2 },
+		{ path: 'Inbox', depth: 0 }, { path: 'Shared/Family', depth: 0, ro: true },
+	];
+	const FREE_GB = 120;
+	const q = new URLSearchParams(location.search);
+	const S = {
+		w: q.get('w') === 'phone' ? 'phone' : 'desktop', theme: q.get('theme') || (q.get('w') === 'phone' ? 'dark' : 'light'),
+		entry: q.get('entry') === 'selection' ? 'selection' : 'album', end: q.get('end') || 'done', step: 'select',
+		target: 'Photos', picker: false, preset: 'month', custom: PRESETS[0].tpl, keepOne: true, inclRej: false, motion: true,
+		job: '', filter: 'all', editing: null, edits: {}, choice: { p5: 'suffix' }, again: {}, immich: 'keep',
+		run: null, panel: false, trashAsk: false, immichDone: '', hidden: false,
+	};
+	const dev = document.getElementById('dev');
+	let timer = null;
+
+	function h(tag, attrs, ...kids) {
+		const el = document.createElement(tag);
+		for (const [k, v] of Object.entries(attrs || {})) {
+			if (v === false || v == null) continue;
+			if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+			else if (k === 'class') el.className = v;
+			else if (k === 'style') el.style.cssText = v;
+			else el.setAttribute(k, v === true ? '' : v);
+		}
+		for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+		return el;
+	}
+	const set = (patch) => { Object.assign(S, patch); draw() };
+	const pad = (n, w = 2) => String(n).padStart(w, '0');
+	const sanitize = (s) => s.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+	const mb = (n) => n >= 1024 ? (n / 1024).toFixed(1) + ' GB' : Math.round(n) + ' MB';
+	const thumb = (p, cls) => h('span', { class: cls, style: `background:linear-gradient(135deg,hsl(${p.hue} 45% 55%),hsl(${(p.hue + 40) % 360} 40% 30%))`, 'aria-hidden': 'true' });
+
+	const jobCode = () => sanitize(S.job);
+	const template = () => S.preset === 'custom' ? S.custom : PRESETS.find((p) => p.id === S.preset).tpl;
+	function templateError(t) {
+		const ws = t.search(/\s/);
+		if (ws >= 0) return `col ${ws + 1}: Whitespace is not allowed; use - or _`;
+		if (!t.endsWith('.{ext}')) return `col ${t.length}: The name must end with .{ext}`;
+		return '';
+	}
+	const usesJob = () => template().includes('{job}');
+	const selected = () => PICS.filter((p) => !p.rej || S.inclRej);
+	function renderPart(part, p, d) {
+		return part.replace(/\{(\w+)(?::([^}]*))?\}/g, (m, tok, arg) => {
+			if (tok === 'date') return arg.replace(/%Y/g, d.getFullYear()).replace(/%m/g, pad(d.getMonth() + 1)).replace(/%d/g, pad(d.getDate())).replace(/%H/g, pad(d.getHours())).replace(/%M/g, pad(d.getMinutes())).replace(/%S/g, pad(d.getSeconds())).replace(/%B/g, MONTHS_DE[d.getMonth()]);
+			if (tok === 'job') return jobCode() || 'Job';
+			if (tok === 'name') return p.names[0].replace(/\.[^.]+$/, '');
+			if (tok === 'camera') return sanitize(p.cam);
+			if (tok === 'number') { const n = (p.names[0].replace(/\.[^.]+$/, '').match(/(\d+)$/) || ['', '1'])[1]; return arg ? pad(n.slice(-arg), +arg) : n }
+			return m;
+		});
+	}
+	// The plan: per picture its folder, base name, state and files, collisions resolved in view order.
+	function plan() {
+		const t = template();
+		const cut = t.lastIndexOf('/');
+		const folderT = cut < 0 ? '' : t.slice(0, cut);
+		const fileT = t.slice(cut + 1).replace(/\.\{ext\}$/, '');
+		const list = selected();
+		const first = new Date(list.map((p) => p.t).sort()[0]);
+		const taken = new Set();
+		return list.map((p) => {
+			const own = new Date(p.t);
+			const folder = [S.target, renderPart(folderT, p, S.keepOne ? first : own)].filter(Boolean).join('/');
+			let base = S.edits[p.id] || renderPart(fileT, p, own);
+			let state = 'new';
+			const key = (b) => p.exts.map((e) => `${folder}/${b}.${e}`.toLowerCase());
+			if (p.before && !S.again[p.id]) state = 'before';
+			else if (p.exists === 'identical' && !S.edits[p.id]) state = 'identical';
+			else if (p.exists === 'different' && !S.edits[p.id]) state = S.choice[p.id] === 'skip' ? 'skipconf' : 'conflict';
+			let n = 1;
+			if (!['before', 'identical', 'skipconf'].includes(state)) {
+				const b0 = base;
+				while (key(base).some((k) => taken.has(k)) || (state === 'conflict' && n === 1)) { n += 1; base = `${b0}-${n}` }
+				if (n > 1 && state !== 'conflict') state = 'same';
+				key(base).forEach((k) => taken.add(k));
+			}
+			const files = p.exts.filter((e, i) => i === 0 || e !== 'MOV' || S.motion).map((e) => `${base}.${e}`);
+			if (p.xmp) files.push(`${base}.${p.exts[0]}.xmp`);
+			const size = p.mb.filter((x, i) => i === 0 || p.exts[i] !== 'MOV' || S.motion).reduce((a, b) => a + b, 0);
+			return { p, folder, base, state, files, size, copies: !['before', 'identical', 'skipconf'].includes(state) };
+		});
+	}
+	const editError = (v) => !v ? 'A name is needed' : /[^A-Za-z0-9._-]/.test(v) ? 'Only A–Z, a–z, 0–9, . _ - are allowed' : '';
+
+	// ---------- screens ----------
+	function nav() {
+		const items = ['Browse', 'Folders', 'Immich', 'Recent', 'Search'];
+		const run = S.run && S.run.status === 'running';
+		return h('nav', {}, items.map((t) => h('button', { class: 'it', 'aria-current': t === 'Immich' ? 'page' : null }, t)), h('span', { class: 'grow' }),
+			h('button', { class: 'it', onclick: () => S.run && set({ hidden: false, panel: true }) }, 'Background jobs', S.run ? h('span', { class: 'badge' }, run ? '1' : '✓') : null),
+			h('button', { class: 'it' }, 'Settings'));
+	}
+	function grid() {
+		const sel = S.step === 'select' || S.step === 'dest' || S.step === 'names' || S.step === 'confirm';
+		const pl = S.run ? S.run.items : [];
+		const days = {};
+		PICS.forEach((p) => { (days[p.t.slice(0, 10)] ||= []).push(p) });
+		const kids = [];
+		for (const [day, ps] of Object.entries(days)) {
+			kids.push(h('div', { class: 'day' }, new Date(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })));
+			for (const p of ps) {
+				const on = sel && !p.rej;
+				const item = pl.find((i) => i.id === p.id);
+				let pill = null;
+				if (p.before || p.exists === 'identical') pill = h('span', { class: 'pill ok' }, 'In Nextcloud');
+				if (item && item.st === 'done') pill = h('span', { class: 'pill ok' }, 'In Nextcloud');
+				if (item && (item.st === 'copy' || item.st === 'check')) pill = h('span', { class: 'pill' }, 'Copying');
+				kids.push(h('button', { class: 'tile' + (p.rej ? ' rej' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': p.names[0] },
+					h('span', { class: 'ph', style: `background:linear-gradient(135deg,hsl(${p.hue} 45% 55%),hsl(${(p.hue + 40) % 360} 40% 30%))` }, p.names[0]),
+					sel ? h('span', { class: 'sel' }, on ? '✓' : '') : null,
+					p.kind ? h('span', { class: 'kind' }, p.kind) : null, p.rej ? null : pill));
+			}
+		}
+		return h('div', { class: 'grid' }, kids);
+	}
+	function topbar() {
+		const t = S.entry === 'album' ? 'Summer trip' : 'Immich · Family';
+		const sub = S.entry === 'album' ? 'Album · 11 photos' : 'July – August 2026';
+		return h('div', { class: 'top' }, h('button', { class: 'ibtn menu', 'aria-label': 'Navigation' }, '☰'),
+			h('h1', {}, t), h('span', { class: 'sub' }, sub), h('span', { style: 'flex:1' }),
+			S.entry === 'album' && S.step === 'select' ? h('button', { class: 'btn', onclick: () => start() }, S.w === 'phone' ? 'Copy…' : 'Copy album to Nextcloud…') : null);
+	}
+	function selbar() {
+		const n = PICS.filter((p) => !p.rej).length;
+		const label = S.entry === 'album' ? `Album: ${PICS.length} photos` : `${n} selected`;
+		return h('div', { class: 'selbar' }, h('span', { class: 'n' }, label), h('button', { class: 'btn primary', onclick: () => start() }, 'Copy to Nextcloud…'));
+	}
+	function start() { set({ step: 'dest', job: S.entry === 'album' ? 'Summer trip' : S.job, editing: null }) }
+
+	function steps(cur) {
+		return h('div', { class: 'steps', 'aria-label': 'Steps' }, [['dest', '1 · Destination'], ['names', '2 · New names'], ['confirm', '3 · Confirm']].map(([k, t]) => h('span', { 'aria-current': k === cur ? 'step' : null }, t)));
+	}
+	function dialog(cur, body, foot) {
+		const n = selected().length;
+		return h('div', { class: 'scrim' }, h('div', { class: 'dlg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dlgt' },
+			h('header', {}, h('h2', { id: 'dlgt' }, `Copy ${n} photos to Nextcloud`), steps(cur)),
+			h('div', { class: 'body' }, body), h('footer', {}, foot)));
+	}
+	function sw(on, label, small, onclick) {
+		return h('button', { class: 'sw', role: 'switch', 'aria-checked': on ? 'true' : 'false', onclick }, h('span', { class: 'knob' }), h('span', {}, label, small ? h('small', {}, small) : null));
+	}
+	function destStep() {
+		const tErr = S.preset === 'custom' ? templateError(S.custom) : '';
+		const needJob = usesJob() && !jobCode();
+		const pl = plan();
+		const folders = {};
+		pl.forEach((r) => { folders[r.folder] = (folders[r.folder] || 0) + 1 });
+		const rejN = PICS.filter((p) => p.rej).length;
+		const body = [
+			h('h3', {}, 'Copy into'),
+			h('div', { class: 'field' }, h('span', { class: 'val' }, h('code', {}, '/' + S.target)), h('button', { class: 'btn', 'aria-expanded': S.picker ? 'true' : 'false', onclick: () => set({ picker: !S.picker }) }, 'Change')),
+			S.picker ? h('div', { class: 'tree', role: 'tree' }, TREE.map((f) => h('button', { role: 'treeitem', 'aria-selected': f.path === S.target ? 'true' : 'false', disabled: f.ro, style: `padding-left:${8 + f.depth * 20}px`, onclick: () => set({ target: f.path, picker: false }) }, '📁 ' + f.path.split('/').pop(), f.ro ? h('small', {}, 'No permission to create files here') : null))) : null,
+			h('h3', {}, 'Event'),
+			h('input', { type: 'text', value: S.job, placeholder: 'e.g. Zoo', 'aria-label': 'Event', oninput: (e) => { S.job = e.target.value; redrawKeepFocus(e.target) } }),
+			h('div', { class: 'hint' }, S.job ? `In names as ${jobCode() || '…'}` : (S.entry === 'album' ? '' : 'Started from a selection: name the event. From an album, its name fills this.')),
+			h('h3', {}, 'Pattern'),
+			h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Pattern' }, PRESETS.map((p) => h('button', { class: 'chip', role: 'radio', 'aria-checked': S.preset === p.id ? 'true' : 'false', onclick: () => set({ preset: p.id }) }, p.label))),
+			h('div', { class: 'hint' }, h('code', {}, template())),
+			S.preset === 'custom' ? h('div', {}, h('input', { type: 'text', class: tErr ? 'bad' : '', value: S.custom, 'aria-label': 'Custom pattern', oninput: (e) => { S.custom = e.target.value; redrawKeepFocus(e.target) } }), tErr ? h('div', { class: 'err', role: 'alert' }, tErr, '. The last valid pattern stays in use.') : null) : null,
+			sw(S.keepOne, 'Keep the event in one folder', 'Folders by the earliest photo, names by each photo’s own time', () => set({ keepOne: !S.keepOne })),
+			sw(S.motion, 'Include the motion part of live photos', 'Saved next to the photo under the same name', () => set({ motion: !S.motion })),
+			sw(S.inclRej, `Include rejected photos (${rejN})`, 'Left out by default', () => set({ inclRej: !S.inclRej })),
+			h('h3', {}, 'The photos will land in'),
+			h('div', { class: 'land' }, Object.entries(folders).map(([f, n]) => h('div', {}, h('code', {}, '/' + f + '/'), h('span', {}, `${n} photos`)))),
+			S.entry === 'selection' ? h('div', { class: 'note' }, 'Added the RAW of 1 pair, so DSCF1234 stays whole.') : null,
+			S.inclRej ? null : h('div', { class: 'note' }, `${rejN} rejected photos are left out.`),
+		];
+		const why = tErr ? 'Fix the pattern first' : needJob ? 'Name the event, e.g. Zoo' : '';
+		return dialog('dest', body, [why ? h('span', { class: 'why' }, why) : null, h('button', { class: 'btn', onclick: () => set({ step: 'select' }) }, 'Cancel'), h('button', { class: 'btn primary', disabled: !!why, onclick: () => set({ step: 'names' }) }, 'Next: new names')]);
+	}
+	const STATE_TXT = { new: ['new', 'New'], same: ['same', 'Same name in this copy: -2 added'], conflict: ['conf', 'Conflict: a different file has this name'], skipconf: ['skip', 'Skipped: a different file has this name'], identical: ['skip', 'Already in Nextcloud · identical'], before: ['skip', 'Copied before'] };
+	function namesStep() {
+		const pl = plan();
+		const conf = pl.filter((r) => r.state === 'conflict' || r.state === 'skipconf').length;
+		const skip = pl.filter((r) => !r.copies).length;
+		const shown = pl.filter((r) => S.filter === 'all' || (S.filter === 'conf' ? (r.state === 'conflict' || r.state === 'skipconf') : !r.copies));
+		const groups = {};
+		shown.forEach((r) => { (groups[r.folder] ||= []).push(r) });
+		let bad = false;
+		const body = [h('div', { class: 'chips', role: 'group', 'aria-label': 'Show' },
+			h('button', { class: 'chip', 'aria-pressed': S.filter === 'all' ? 'true' : 'false', onclick: () => set({ filter: 'all' }) }, `All ${pl.length}`),
+			h('button', { class: 'chip', 'aria-pressed': S.filter === 'conf' ? 'true' : 'false', onclick: () => set({ filter: 'conf' }) }, `Conflicts ${conf}`),
+			h('button', { class: 'chip', 'aria-pressed': S.filter === 'skip' ? 'true' : 'false', onclick: () => set({ filter: 'skip' }) }, `Skipped ${skip}`))];
+		for (const [f, rows] of Object.entries(groups)) {
+			body.push(h('div', { class: 'grp' }, h('h4', {}, h('code', {}, '/' + f + '/'), h('span', { style: 'color:var(--muted);font-weight:400' }, `${rows.length} photos`)), rows.map((r) => {
+				const [cls, txt] = STATE_TXT[r.state];
+				const editing = S.editing === r.p.id;
+				const err = editing ? editError(S.editVal) : '';
+				if (err) bad = true;
+				const newLine = editing
+					? h('div', {}, h('input', { type: 'text', class: err ? 'bad' : '', value: S.editVal, 'aria-label': 'New name', oninput: (e) => { S.editVal = e.target.value; redrawKeepFocus(e.target) } }), err ? h('div', { class: 'err' }, err) : null,
+						h('div', { class: 'act', style: 'margin-top:6px' }, h('button', { class: 'btn', onclick: () => set({ editing: null }) }, 'Cancel'), h('button', { class: 'btn primary', disabled: !!err, onclick: () => { S.edits[r.p.id] = S.editVal; set({ editing: null }) } }, 'Use name')))
+					: h('div', { class: 'new' }, h('code', {}, r.base), h('span', { style: 'color:var(--muted);font-size:13px' }, '.' + r.p.exts[0]), r.copies ? h('button', { class: 'edit', 'aria-label': `Edit the name of ${r.p.names[0]}`, onclick: () => set({ editing: r.p.id, editVal: r.base }) }, '✎ Edit') : null, S.edits[r.p.id] ? h('button', { class: 'link', onclick: () => { delete S.edits[r.p.id]; draw() } }, 'Reset') : null);
+				let act = null;
+				if (r.state === 'conflict' || r.state === 'skipconf') act = h('div', { class: 'act' }, h('span', { style: 'font-size:13px;color:var(--muted)' }, 'Never replaced:'), h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Conflict' }, [['suffix', 'Add suffix'], ['skip', 'Skip']].map(([k, t]) => h('button', { role: 'radio', 'aria-checked': (S.choice[r.p.id] || 'suffix') === k ? 'true' : 'false', onclick: () => { S.choice[r.p.id] = k; draw() } }, t))));
+				if (r.state === 'before') act = h('div', { class: 'act' }, h('span', { class: 'files' }, 'At ', h('code', {}, '/' + r.p.before)), h('button', { class: 'link', onclick: () => { S.again[r.p.id] = true; draw() } }, 'Copy again'));
+				return h('div', { class: 'row' + (r.copies ? '' : ' skip') }, thumb(r.p, 'th'),
+					h('div', { class: 'names' }, h('div', { class: 'old' }, r.p.names.join(' + '), r.p.note ? ` · ${r.p.note}` : ''), newLine,
+						h('div', { class: 'files' }, r.copies ? `${r.files.length} ${r.files.length === 1 ? 'file' : 'files'}: ${r.files.map((x) => x.slice(r.base.length + 1)).join(', ')} · ${mb(r.size)}` : 'Not copied')),
+					h('span', { class: 'state ' + cls }, txt), act);
+			})));
+		}
+		return dialog('names', body, [bad || S.editing ? h('span', { class: 'why' }, 'Finish the name you are editing') : null, h('button', { class: 'btn', onclick: () => set({ step: 'dest', editing: null }) }, 'Back'), h('button', { class: 'btn', onclick: () => set({ step: 'select', editing: null }) }, 'Cancel'), h('button', { class: 'btn primary', disabled: !!S.editing, onclick: () => set({ step: 'confirm' }) }, 'Next: confirm')]);
+	}
+	function confirmStep() {
+		const pl = plan().filter((r) => r.copies);
+		const files = pl.reduce((a, r) => a + r.files.length, 0);
+		const size = pl.reduce((a, r) => a + r.size, 0);
+		const skipped = plan().length - pl.length;
+		const body = [h('ul', { class: 'facts' },
+			h('li', {}, h('span', {}, 'Photos'), h('span', {}, `${pl.length} photos, ${files} files, ${mb(size)}`)),
+			h('li', {}, h('span', {}, 'Into'), h('span', {}, h('code', {}, '/' + S.target), ' ', h('button', { class: 'link', onclick: () => set({ step: 'dest' }) }, 'Change'))),
+			h('li', {}, h('span', {}, 'Skipped'), h('span', {}, `${skipped} photos already in Nextcloud or skipped `, h('button', { class: 'link', onclick: () => set({ step: 'names', filter: 'skip' }) }, 'Review'))),
+			h('li', {}, h('span', {}, 'Free space'), h('span', {}, `${mb(size)} of ${FREE_GB} GB free`)),
+			h('li', {}, h('span', {}, 'Decisions'), h('span', {}, 'Flags, ratings and colour labels go along, in sidecars as digiKam writes them')),
+			h('li', {}, h('span', {}, 'Checked'), h('span', {}, 'Each file against Immich’s size and checksum before it gets its name'))),
+		h('h3', {}, 'Afterwards in Immich'),
+		h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Afterwards in Immich' },
+			h('button', { class: 'chip', role: 'radio', 'aria-checked': S.immich === 'keep' ? 'true' : 'false', onclick: () => set({ immich: 'keep' }) }, 'Keep'),
+			h('button', { class: 'chip', role: 'radio', 'aria-checked': S.immich === 'archive' ? 'true' : 'false', onclick: () => set({ immich: 'archive' }) }, 'Archive')),
+		h('div', { class: 'hint' }, S.immich === 'keep' ? 'The photos stay in Immich as they are. Nothing is deleted or replaced, here or there.' : 'Hidden from Immich’s timeline after a verified copy, still in Immich. Nothing is deleted.')];
+		return dialog('confirm', body, [h('button', { class: 'btn', onclick: () => set({ step: 'names' }) }, 'Back'), h('button', { class: 'btn', onclick: () => set({ step: 'select' }) }, 'Cancel'), h('button', { class: 'btn primary', onclick: () => go() }, `Copy ${pl.length} photos`)]);
+	}
+
+	// ---------- run ----------
+	const FAIL = { p4: 'Checksum differs from Immich’s. Nothing was kept.', p7: 'Immich did not answer in time. The record decides on the next try.' };
+	function newRun() {
+		const items = plan().filter((r) => r.copies).map((r) => ({ id: r.p.id, r, st: 'wait', got: 0 }));
+		return { items, status: 'running', idx: 0 };
+	}
+	function tick() {
+		const R = S.run;
+		if (!R || R.status !== 'running') return;
+		const it = R.items[R.idx];
+		if (!it) return finish();
+		if (S.end === 'stopped' && R.items.filter((i) => i.st === 'done').length === 3) { R.status = 'stopped'; return finish(true) }
+		if (it.st === 'wait') it.st = 'copy';
+		else if (it.st === 'copy') { it.got = Math.min(it.r.size, it.got + Math.max(4, it.r.size / 2)); if (it.got >= it.r.size) it.st = 'check' }
+		else if (it.st === 'check') { it.st = S.end === 'partial' && FAIL[it.id] ? 'fail' : 'done'; R.idx += 1 }
+		draw();
+	}
+	function finish(stopped) {
+		clearInterval(timer); timer = null;
+		const R = S.run;
+		if (!stopped) R.status = R.items.some((i) => i.st === 'fail') ? 'partial' : 'done';
+		set({ step: 'end', panel: true, hidden: false });
+	}
+	function go() {
+		clearInterval(timer);
+		S.run = newRun(); S.immichDone = '';
+		set({ step: 'run', panel: false, hidden: false });
+		timer = setInterval(tick, 350);
+	}
+	function fastForward(toEnd) {
+		clearInterval(timer); timer = null;
+		S.run = newRun();
+		if (!toEnd) { S.run.items.slice(0, 3).forEach((i) => { i.st = 'done' }); S.run.idx = 3; S.run.items[3].st = 'copy'; S.run.items[3].got = 30; S.panel = true; return }
+		const stopAt = S.end === 'stopped' ? 3 : S.run.items.length;
+		S.run.items.forEach((i, k) => { if (k < stopAt) i.st = S.end === 'partial' && FAIL[i.id] ? 'fail' : 'done' });
+		S.run.idx = stopAt;
+		S.run.status = S.end === 'stopped' ? 'stopped' : S.end === 'partial' ? 'partial' : 'done';
+		S.panel = true;
+	}
+	function counts() {
+		const it = S.run.items;
+		const done = it.filter((i) => i.st === 'done');
+		return { total: it.length, done: done.length, fail: it.filter((i) => i.st === 'fail').length, notSent: it.filter((i) => i.st === 'wait').length, mbDone: done.reduce((a, i) => a + i.r.size, 0) + it.filter((i) => i.st === 'copy' || i.st === 'check').reduce((a, i) => a + i.got, 0), mbAll: it.reduce((a, i) => a + i.r.size, 0) };
+	}
+	function headline() {
+		const c = counts();
+		const st = S.run.status;
+		if (st === 'running') return [`Copying ${c.done} of ${c.total} photos to Nextcloud…`, `${mb(c.mbDone)} of ${mb(c.mbAll)} · about ${Math.max(1, Math.round((c.mbAll - c.mbDone) / 40))} s left`];
+		if (st === 'done') return [`Copied ${c.done} photos to Nextcloud · ${mb(c.mbDone)}`, `Into /${S.target}` + (S.immich === 'archive' ? ' · archived in Immich' : ' · kept in Immich')];
+		if (st === 'partial') return [`Copied ${c.done} photos to Nextcloud · ${c.fail} failed` + (c.notSent ? ` · ${c.notSent} not sent` : ''), 'Nothing half-written was kept. Try again copies only the failed ones.'];
+		return [`Stopped: copied ${c.done} of ${c.total} photos to Nextcloud`, 'The copies made stay. Copy the rest goes on where it stopped.'];
+	}
+	function strip() {
+		const [t1, t2] = headline();
+		const c = counts();
+		const st = S.run.status;
+		const cls = st === 'done' ? ' ok' : st === 'running' ? '' : ' warn';
+		return h('button', { class: 'strip' + cls, 'aria-expanded': S.panel ? 'true' : 'false', onclick: () => set({ panel: !S.panel }) },
+			h('span', { class: 'txt' }, h('span', { class: 't1' }, t1), h('span', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(c.total), 'aria-valuenow': String(c.done) }, h('i', { style: `width:${c.total ? (c.done / c.total) * 100 : 0}%` })), h('span', { class: 't2' }, t2)),
+			h('span', { 'aria-hidden': 'true', style: 'font-size:18px;padding:0 6px' }, S.panel ? '▾' : '▴'));
+	}
+	const ITEM_TXT = { wait: ['', 'Waiting'], copy: ['st-run', 'Copying'], check: ['st-run', 'Checking size and checksum'], done: ['st-ok', '✓ Copied'], fail: ['st-bad', 'Failed'] };
+	function panel() {
+		const [t1] = headline();
+		const st = S.run.status;
+		const rows = S.run.items.map((i) => {
+			const [cls, txt] = ITEM_TXT[i.st];
+			const why = i.st === 'fail' ? FAIL[i.id] : i.st === 'copy' ? `${mb(i.got)} of ${mb(i.r.size)}` : i.st === 'done' ? '/' + i.r.folder + '/' + i.r.files[0] : (st === 'stopped' ? 'Not sent' : '');
+			return h('div', { class: 'pr' }, thumb(i.r.p, 'th'), h('span', { class: 'nm' }, i.r.p.names.join(' + ')), h('span', { class: cls }, st === 'stopped' && i.st === 'wait' ? 'Not sent' : txt), h('span', { class: 'why' + (i.st === 'fail' ? ' bad' : '') }, why));
+		});
+		const c = counts();
+		const acts = [];
+		if (st === 'running') acts.push(h('button', { class: 'btn', onclick: () => { S.run.status = 'stopped'; finish(true) } }, 'Stop'), h('button', { class: 'btn', onclick: () => set({ panel: false, hidden: true }) }, 'Hide'));
+		else {
+			acts.push(h('button', { class: 'btn primary' }, 'Open folder'));
+			if (st === 'partial') acts.push(h('button', { class: 'btn', onclick: () => go() }, `Try again (${c.fail})`));
+			if (st === 'stopped') acts.push(h('button', { class: 'btn', onclick: () => go() }, `Copy the rest (${c.notSent})`));
+			acts.push(h('button', { class: 'btn', onclick: () => set({ run: null, panel: false, step: 'select' }) }, 'Dismiss'));
+		}
+		const immich = st === 'running' ? null : h('div', {}, h('h3', {}, 'In Immich'),
+			S.immichDone ? h('div', { class: 'note' }, S.immichDone) : h('div', { class: 'acts', style: 'margin-top:0' },
+				S.immich === 'archive' ? h('span', { class: 'hint' }, `${c.done} verified copies archived in Immich.`) : h('button', { class: 'btn', onclick: () => set({ immichDone: `Archived ${c.done} photos in Immich. They stay there, hidden from the timeline.` }) }, `Archive ${c.done} in Immich`),
+				h('button', { class: 'btn', onclick: () => set({ trashAsk: true }) }, 'Move to Immich trash…')),
+			h('div', { class: 'hint' }, 'Only photos whose copy was verified. Immich keeps the others as they are.'));
+		return h('div', { class: 'panel', role: 'region', 'aria-label': 'Copy to Nextcloud' }, h('h2', {}, t1), h('div', { class: 'line' }, `${c.done} of ${c.total} photos · ${mb(c.mbDone)} of ${mb(c.mbAll)}`),
+			h('div', { class: 'bar' }, h('i', { style: `width:${(c.done / c.total) * 100}%` })),
+			st === 'running' ? h('div', { class: 'hint' }, 'You can go on culling. A reload pauses the copy; the next open offers Resume.') : null,
+			h('div', { style: 'margin-top:8px' }, rows), immich, h('div', { class: 'acts' }, acts));
+	}
+	function trashDialog() {
+		const n = counts().done;
+		return h('div', { class: 'scrim' }, h('div', { class: 'dlg', role: 'alertdialog', 'aria-modal': 'true', style: 'width:480px' },
+			h('header', {}, h('h2', {}, `Move ${n} copied photos to Immich trash?`)),
+			h('div', { class: 'body' }, h('p', {}, `Only the ${n} photos whose copy in Nextcloud was verified. Immich keeps them in its trash for 30 days, where they can be restored. Nothing is deleted for good.`)),
+			h('footer', {}, h('button', { class: 'btn', autofocus: true, onclick: () => set({ trashAsk: false }) }, 'Cancel'), h('button', { class: 'btn danger', onclick: () => set({ trashAsk: false, immichDone: `Moved ${n} photos to Immich trash. Restorable there for 30 days.` }) }, `Move ${n} to Immich trash`))));
+	}
+
+	// ---------- frame ----------
+	function redrawKeepFocus(input) {
+		const label = input.getAttribute('aria-label');
+		const pos = input.selectionStart;
+		draw();
+		const again = dev.querySelector(`input[aria-label="${label}"]`);
+		if (again) { again.focus(); again.setSelectionRange(pos, pos) }
+	}
+	function draw() {
+		document.documentElement.dataset.theme = S.theme;
+		dev.dataset.w = S.w;
+		dev.replaceChildren();
+		const m = h('main', {}, topbar(), grid());
+		if (S.step === 'select') m.append(selbar());
+		dev.append(nav(), m);
+		if (S.step === 'dest') dev.append(destStep());
+		if (S.step === 'names') dev.append(namesStep());
+		if (S.step === 'confirm') dev.append(confirmStep());
+		if (S.run && (S.step === 'run' || S.step === 'end')) {
+			if (!S.hidden) m.append(strip());
+			if (S.panel && !S.hidden) m.append(panel());
+		}
+		if (S.trashAsk) dev.append(trashDialog());
+		for (const b of document.querySelectorAll('#mock button')) b.setAttribute('aria-pressed', String(S[b.dataset.k] === b.dataset.v));
+	}
+	function jump(step) {
+		clearInterval(timer); timer = null;
+		if (step !== 'select' && !S.job && S.entry === 'album') S.job = 'Summer trip';
+		if (step !== 'select' && step !== 'dest' && !S.job) S.job = 'Summer trip';
+		S.trashAsk = false; S.immichDone = ''; S.editing = null;
+		if (step === 'run' || step === 'end') fastForward(step === 'end'); else S.run = null;
+		set({ step });
+	}
+	document.getElementById('mock').addEventListener('click', (e) => {
+		const b = e.target.closest('button');
+		if (!b) return;
+		const { k, v } = b.dataset;
+		if (k === 'step') return jump(v);
+		if (k === 'w') { S.theme = v === 'phone' ? 'dark' : 'light' }
+		if (k === 'entry') { S.job = v === 'album' ? 'Summer trip' : '' }
+		S[k] = v;
+		if (k === 'end' && (S.step === 'end')) return jump('end');
+		draw();
+	});
+	jump(q.get('step') || 'select');
+})();
+</script>
+</body>
+</html>
