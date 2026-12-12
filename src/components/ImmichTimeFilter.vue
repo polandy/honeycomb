@@ -56,14 +56,28 @@ function rove(event: KeyboardEvent) {
 	if (next !== null) {
 		event.preventDefault()
 		chips[next]!.focus()
-		chips[next]!.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+		revealChip(chips[next]!)
 	}
 }
 
-/** Scrolls the chosen year into view on a narrow row. */
+/** Scrolls the row sideways only as far as a cut-off chip needs, never the page around it. */
+function revealChip(chip: Element) {
+	const row = years.value!.getBoundingClientRect()
+	const box = chip.getBoundingClientRect()
+	if (box.left < row.left) {
+		years.value!.scrollLeft += box.left - row.left
+	} else if (box.right > row.right) {
+		years.value!.scrollLeft += box.right - row.right
+	}
+}
+
+/** Brings the chosen year's chip into the narrow row. */
 async function revealChosen() {
 	await nextTick()
-	years.value?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+	const chosen = years.value?.querySelector('[aria-pressed="true"]')
+	if (chosen) {
+		revealChip(chosen)
+	}
 }
 
 onMounted(revealChosen)

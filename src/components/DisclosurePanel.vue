@@ -37,6 +37,13 @@ const props = defineProps<{
 .disclosure__inner {
 	overflow: hidden;
 	min-height: 0;
+	visibility: hidden;
+	transition: visibility 0s linear 180ms;
+}
+
+.disclosure--open .disclosure__inner {
+	visibility: visible;
+	transition: none;
 }
 
 .disclosure__inner > :deep(*) {
@@ -51,6 +58,7 @@ const props = defineProps<{
 
 @media (prefers-reduced-motion: reduce) {
 	.disclosure,
+	.disclosure__inner,
 	.disclosure__inner > :deep(*),
 	.disclosure--open .disclosure__inner > :deep(*) {
 		transition: none;
