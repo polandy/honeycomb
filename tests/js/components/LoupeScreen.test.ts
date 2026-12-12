@@ -53,6 +53,19 @@ describe('LoupeScreen', () => {
 		expect(calls).toEqual([['decide', PICK, [pictures[1]]]])
 	})
 
+	// spec: LOUPE-001.40
+	it('counts the flags over the open folder set while the loupe pages a filtered view', async () => {
+		const fake = await fakeCullContext()
+		const all = fake.context.cull.pictures.value
+		const rejected = new Set(all.slice(0, 1))
+		const decisionOf = (picture: (typeof all)[number]) => ({ ...fake.context.cull.decisionOf(picture), flag: rejected.has(picture) ? 'rejected' as const : picture === all[1] ? 'picked' as const : 'unflagged' as const })
+		fake.opening.loupe.value = { pictures: all.slice(2), index: 0 }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf } }, { PhotoLoupe: true })
+
+		expect(all.length).toBeGreaterThan(2)
+		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 1, picked: 1 })
+	})
+
 	it('shows no loupe while the grid shows', async () => {
 		const { loupe } = await mountScreen(null)
 

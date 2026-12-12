@@ -264,6 +264,14 @@ describe('the title row over the bar loupe', () => {
 	})
 
 	// spec: LOUPE-001.40
+	it('reads the flags in Cull with any flag buttons layout', async () => {
+		const { wrapper } = await mountBar(2, { flagCounts: TALLY }, { flagButtons: 'pickUnflagReject' })
+
+		expect(wrapper.find('.loupe-bar').exists()).toBe(false)
+		expect(wrapper.find('.loupe-title-row__flags').text()).toBe('22 rejected · 1 picked')
+	})
+
+	// spec: LOUPE-001.40
 	it('leaves Browse as it was, with no flags in the title row', async () => {
 		const { wrapper } = await mountBar(2, { flagCounts: TALLY, preset: VIEW_PRESETS.browse })
 

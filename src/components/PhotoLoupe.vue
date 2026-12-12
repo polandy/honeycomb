@@ -138,10 +138,12 @@ watch(() => props.pictures, (after, before) => void (samePictures(before, after)
 const touchLandscape = useMediaQuery('(orientation: landscape) and (pointer: coarse)')
 /** Whether a preview tier of the shown photo painted (LOUPE-002.28). */
 const painted = ref(false)
+/** Whether the loupe is in the Cull view, whatever the flag buttons' layout (LOUPE-001.40). */
+const inCull = computed(() => props.preset.autoAdvance && props.undoable !== null && props.results === null)
 /** The bar's controls; the Cull view is the one that advances (LOUPE-002.21–.31). */
 const controls = computed((): LoupeBarControls => loupeBarControls({
 	layout: props.settings.flagButtons,
-	cull: props.preset.autoAdvance && props.undoable !== null && props.results === null,
+	cull: inCull.value,
 	touchLandscape: touchLandscape.value,
 	mirrored: props.settings.mirrorControls,
 	flag: decisions.common.value.flag,
@@ -270,7 +272,7 @@ onMounted(() => {
 				:unsaved="picture === props.unsaved"
 				:embeddedPreview="isEmbeddedPreview(picture)"
 				:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
-				:flags="controls.rejectFirst ? props.flagCounts : null"
+				:flags="inCull ? props.flagCounts : null"
 				:results="props.results === null ? null : { folder: picture.folder, running: props.results.running }"
 				:compareWith="others.map((other) => other.baseName)"
 				@pointerdown="overlays.wake"
