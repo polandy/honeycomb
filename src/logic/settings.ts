@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Flag } from './decision.ts'
+import type { FlagButtonsLayout } from './loupe-bar.ts'
 import type { SwipeSetting } from './loupe-gesture.ts'
 import type { FolderMode, PairingSettings } from './pairing.ts'
 
 import { parseJobCodes } from './job-codes.ts'
 import { addLibraryRoot } from './library-roots.ts'
+import { FLAG_BUTTONS_LAYOUTS } from './loupe-bar.ts'
 import { DEFAULT_SWIPES } from './loupe-gesture.ts'
 import { parseNameTemplate } from './name-template/parse.ts'
 import { DEFAULT_NAME_TEMPLATE } from './name-template/presets.ts'
@@ -18,6 +20,8 @@ export interface Settings extends PairingSettings {
 	readonly swipes: SwipeSetting
 	readonly autoAdvance: boolean
 	readonly flagButtonsShown: boolean
+	/** The loupe's controls in the Cull view (SETTINGS-001.40). */
+	readonly flagButtons: FlagButtonsLayout
 	readonly filmstripPinned: boolean
 	readonly ratingRowPinned: boolean
 	readonly viKeys: boolean
@@ -71,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	swipes: DEFAULT_SWIPES,
 	autoAdvance: true,
 	flagButtonsShown: true,
+	flagButtons: 'rejectNext',
 	filmstripPinned: false,
 	ratingRowPinned: false,
 	viKeys: false,
@@ -102,6 +107,7 @@ export function parseSettings(value: unknown): Settings {
 		swipes: parseSwipes(stored.swipes),
 		autoAdvance: boolean('autoAdvance'),
 		flagButtonsShown: boolean('flagButtonsShown'),
+		flagButtons: FLAG_BUTTONS_LAYOUTS.find((layout) => layout === stored.flagButtons) ?? DEFAULT_SETTINGS.flagButtons,
 		filmstripPinned: boolean('filmstripPinned'),
 		ratingRowPinned: boolean('ratingRowPinned'),
 		viKeys: boolean('viKeys'),

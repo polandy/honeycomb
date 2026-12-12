@@ -3,7 +3,7 @@
 import type { DecisionChange } from '../../src/logic/decision-change.ts'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { changeText, cullProgressShortText, decidedText, flagsNotSavedText, notSavedLine, redoneText, shownText, undoneText } from '../../src/cull/decision-text.ts'
+import { changeText, cullProgressShortText, decidedText, flagsNotSavedText, redoneText, shownText, undoneText } from '../../src/cull/decision-text.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from './l10n/marked-catalogue.ts'
 
 const escapeMark = TRANSLATED_MARK.replace(/[[\]]/g, '\\$&')
@@ -129,13 +129,5 @@ describe('the texts of Clear picks/rejects and of a failed flag save', () => {
 	it('counts the photos whose flags are back', () => {
 		expect(flagsNotSavedText(1)).toBe('Could not save the flag of 1 photo; it is back as it was')
 		expect(flagsNotSavedText(2)).toBe('Could not save the flags of 2 photos; they are back as they were')
-	})
-})
-
-describe('notSavedLine', () => {
-	// spec: LOUPE-002.29
-	it('names the photo whose flag was not saved, or counts the photos', () => {
-		expect(notSavedLine(['IMG_0001'])).toBe('Not saved: IMG_0001')
-		expect(notSavedLine(['IMG_0001', 'IMG_0002'])).toBe('Not saved: 2 photos')
 	})
 })

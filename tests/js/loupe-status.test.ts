@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { useLoupeStatus } from '../../src/loupe/loupe-status.ts'
+import { notSavedLine, useLoupeStatus } from '../../src/loupe/loupe-status.ts'
 
 describe('useLoupeStatus', () => {
 	it('starts empty with the bar hidden', () => {
@@ -47,5 +47,13 @@ describe('useLoupeStatus', () => {
 		status.say('Rejected IMG_1')
 		status.clear()
 		expect(status.line.value).toBeNull()
+	})
+})
+
+describe('notSavedLine', () => {
+	// spec: LOUPE-002.29
+	it('names the photo whose flag was not saved, or counts the photos', () => {
+		expect(notSavedLine(['IMG_0001'])).toBe('Not saved: IMG_0001')
+		expect(notSavedLine(['IMG_0001', 'IMG_0002'])).toBe('Not saved: 2 photos')
 	})
 })

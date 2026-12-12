@@ -62,6 +62,32 @@ export function useToastedDecisions(cull: Decisions, show: (message: string, act
 		toastChange(cull.decide(intent, chosen, (step) => toastChange(step, offer)), offer)
 	}
 
+	/** Decides the pictures and hands the change to `say`, the loupe's status line, without Undo; the first-reject hint gets a toast of its own (LOUPE-002.26). */
+	function decideSaying(intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[], say: (text: string) => void) {
+		const report = (step: CullStep | null) => {
+			const skipped = cull.takeSkipped()
+			if (step !== null) {
+				say(partialText(changeText(step), skipped))
+				if (rejectHint !== undefined && !rejectHint.seen() && rejects(step)) {
+					show(REJECT_HINT_TEXT(), null, undefined, lockDetails(skipped), REJECT_HINT_MS)
+					rejectHint.dismiss()
+				}
+			} else if (skipped.length > 0) {
+				showError(lockedText(), null, lockDetails(skipped))
+			}
+		}
+		report(cull.decide(intent, chosen, report))
+	}
+
+	/** Takes back the latest step, hands what it took back to `say` and returns it, or null (LOUPE-002.25). */
+	function undoSaying(say: (text: string) => void): CullStep | null {
+		const entry = cull.undo()
+		if (entry !== null) {
+			say(undoneText(entry))
+		}
+		return entry
+	}
+
 	/** Picks one picture, rejects the rest and says so, with Undo. */
 	function pickRest(picked: Picture<SourceEntry>, rest: readonly Picture<SourceEntry>[]) {
 		toastChange(cull.pickRest(picked, rest))
@@ -122,7 +148,7 @@ export function useToastedDecisions(cull: Decisions, show: (message: string, act
 		}
 	}
 
-	return { decide, pickRest, clearFlags, reduceSeries, tag, removeFromSeries, dissolveSeries, mergeSeries, markSeries, editSelection, undo, redo }
+	return { decide, decideSaying, undoSaying, pickRest, clearFlags, reduceSeries, tag, removeFromSeries, dissolveSeries, mergeSeries, markSeries, editSelection, undo, redo }
 }
 
 /** Undo and redo of a cull's history that say in a toast what they took back or put again. */

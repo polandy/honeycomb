@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
+import { BAR_SETTINGS, cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 
 const PHONE = { width: 412, height: 915 }
@@ -13,6 +13,10 @@ const NAMES = ['IMG_0001', 'IMG_0002', 'IMG_0003', 'IMG_0004', 'IMG_0005']
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
+	await putSettings(page, BAR_SETTINGS)
+})
+
+test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)
 })
 

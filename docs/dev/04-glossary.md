@@ -162,11 +162,12 @@ loupe, series compare, series viewer). The controls come from the shared compone
   of large buttons of their own, or in landscape *Pick* at the left edge, *Reject* at the right
   edge and *Unflag* at the bottom centre above the filmstrip. *Show flag buttons* (setting) and
   *Flag buttons* (toggle, `B`) hide them there.
-- **Reject first** (owner 2026-12-12, LOUPE-002.21–.33, not built yet). In the loupe of the *Cull*
-  view the controls are *Undo*, *Reject*, *Next* in this order, with *Pick* as a toggle in the
-  rating row and no *Unflag* button; the order above stays for the grid, the series views and the
-  setting *Pick, Unflag, Reject*. A photo the user goes past stays *unflagged*: the UI says "n of
-  m photos stay" for the not rejected ones and never calls them *kept*.
+- **Reject first** (owner 2026-12-12, LOUPE-002.21–.33; the bar is built, the edges not yet). In
+  the loupe of the *Cull* view the controls are *Undo*, *Reject*, *Next* in this order, with
+  *Pick* as a toggle in the rating row and no *Unflag* button; the order above stays for the grid,
+  the series views and the setting *Pick, Unflag, Reject*. A photo the user goes past stays
+  *unflagged*: the UI says "n of m photos stay" for the not rejected ones and never calls them
+  *kept*.
 - **Toggle.** Pressing the flag a picture already has, by button or key, unflags it.
 - **Photo.** The UI and the user docs say *photo* for a picture; code and specs say *picture*.
 - **Retry, Close, primary frame.** The UI says *Try again* for every retry, *Close* on a

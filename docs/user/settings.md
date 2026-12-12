@@ -41,7 +41,11 @@ Changing a list pairs the open folders again at once; your decisions stay.
 - **Auto-advance to the next undecided photo:** after a pick or reject the loupe goes to the next
   photo you have not decided yet. A rating or colour label never moves on. With it off, the loupe
   stays; `Shift` with a decision key still goes on.
-- **Show flag buttons:** *Pick*, *Unflag* and *Reject* in the loupe and the series viewer: a row
+- **Flag buttons:** what the loupe of the *Cull* view shows. *Reject and Next*, the default, is
+  one bar of *Undo*, *Reject* and *Next* with *Pick* in the rating row and a line that says what
+  each flag did; *Pick, Unflag, Reject* keeps the three flag buttons and a message with *Undo* for
+  every flag. On a tablet held sideways the three flag buttons stay for now.
+- **Show flag buttons:** the flag buttons, or the bar, in the loupe and the series viewer: a row
   below the photo when the screen is taller than wide, otherwise *Pick* at the left edge, *Reject*
   at the right edge and *Unflag* at the bottom centre. Hidden, the photo gets their room; the keys
   and swipes keep working, and the flag in the loupe's title row or `B` shows them again.

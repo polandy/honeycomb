@@ -18,6 +18,7 @@
 	--color-border: #3d3d3d;
 	--color-success-text: #5fd88a;
 	--color-error-text: #ff8c8c;
+	--loupe-bar-height: 72px;
 	background-color: var(--color-main-background);
 	color: var(--color-main-text);
 }
@@ -64,7 +65,13 @@
 
 	.photo-loupe__filmstrip {
 		inset-inline: 0 var(--photo-loupe-panel);
-		bottom: var(--photo-loupe-row, 56px);
+		bottom: calc(var(--photo-loupe-row, 56px) + var(--photo-loupe-bar, 0px));
+	}
+
+	.photo-loupe .photo-loupe__series-slot {
+		flex-basis: auto;
+		order: 0;
+		width: 18em;
 	}
 
 	.photo-loupe__top--pinned {
@@ -90,6 +97,23 @@
 		opacity: 0;
 		pointer-events: none;
 	}
+}
+
+/* The series action's slot is kept on every photo, so the controls never move (LOUPE-002.27). */
+.photo-loupe__series-slot {
+	display: flex;
+	flex-basis: 100%;
+	order: -1;
+	min-height: 44px;
+}
+
+.photo-loupe__series-slot > * {
+	flex: 1;
+	min-width: 0;
+}
+
+.photo-loupe--chrome-free .photo-loupe__bar {
+	display: none;
 }
 
 @media (max-width: 520px), (orientation: portrait) {

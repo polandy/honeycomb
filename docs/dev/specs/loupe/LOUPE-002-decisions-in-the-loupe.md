@@ -169,7 +169,9 @@ Delete from the loupe: DELETE-002.
   "Picked 1, rejected 2 · Undo", as *Pick this, reject the rest* does, and the loupe
   lands on the first picture after the series only while it still shows a picture of that series,
   else it stays; its tooltip names `Shift+P`; a plain *Pick* never rejects the others by itself,
-  and no other decision, nor a pick in the grid or on a compare card, offers it
+  and no other decision, nor a pick in the grid or on a compare card, offers it; under the bar of
+  LOUPE-002.21 a flag shows no toast and so no offer, and the series slot offers *Pick this,
+  reject the rest*
 
 ### LOUPE-002.17 – Toast buttons stay readable
 

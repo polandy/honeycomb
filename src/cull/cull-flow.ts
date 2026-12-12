@@ -60,8 +60,8 @@ import { useCullWrites } from './cull-writes.ts'
 /** A step of the cull's undo history. */
 export type CullStep = UndoStep<Picture<ListingEntry>>
 
-/** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back, and a function that saves the same flags again. */
-export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void) => void = () => undefined) {
+/** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back, a function that saves the same flags again, and the photos. */
+export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void, pictures: readonly Picture<ListingEntry>[]) => void = () => undefined) {
 	const compareNames = nameComparer()
 	const source = shallowRef<OpenedSource | null>(null)
 	const folderSet = computed(() => folderSetOf(source.value))
@@ -102,7 +102,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	/** Whether a step on the picture is saved and written through (XMP-008.12). */
 	const writesThrough = (picture: Picture<ListingEntry>) => access.writabilityOf(picture) === 'writable'
 	const tags = useCullTags(api.tags, sidecars.writeTags, writesThrough)
-	const writes = useCullWrites(flags, sidecars, { decisions: steps, pictureOf, writesThrough, writeFlags: () => settings().writeFlagsToXmp, onFlagsNotSaved: (taken) => onFlagsNotSaved(taken.length, () => tryAgain(taken)) })
+	const writes = useCullWrites(flags, sidecars, { decisions: steps, pictureOf, writesThrough, writeFlags: () => settings().writeFlagsToXmp, onFlagsNotSaved: (taken) => onFlagsNotSaved(taken.length, () => tryAgain(taken), taken.map(({ picture }) => picture)) })
 	const folderPaths = computed(() => pictureFolders(pictures.value, compareNames))
 	const folders = computed(() => folderPaths.value.length)
 	const options = useViewOptions(storage, () => folders.value)
@@ -407,6 +407,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		...seriesEdits,
 		undo: steps.undo,
 		redo: steps.redo,
+		/** Whether a step is left to take back (LOUPE-002.25). */
+		undoable: steps.undoable,
 		open,
 		removeFiles,
 		restoreFiles,
