@@ -24,6 +24,7 @@ enum ApiError: string {
 	case Storage = 'storage';
 	case TooLarge = 'too-large';
 	case Protected = 'protected';
+	case JobRunning = 'job-running';
 	case Internal = 'internal';
 
 	/**
@@ -36,7 +37,7 @@ enum ApiError: string {
 			self::Request => Http::STATUS_BAD_REQUEST,
 			self::FolderNotFound, self::ImageNotFound => Http::STATUS_NOT_FOUND,
 			self::FolderNotReadable, self::ImageNotReadable, self::FolderNotWritable, self::Protected => Http::STATUS_FORBIDDEN,
-			self::TrashBinDisabled, self::FolderExists => Http::STATUS_CONFLICT,
+			self::TrashBinDisabled, self::FolderExists, self::JobRunning => Http::STATUS_CONFLICT,
 			self::TooLarge => Http::STATUS_REQUEST_ENTITY_TOO_LARGE,
 			self::Storage, self::Internal => Http::STATUS_INTERNAL_SERVER_ERROR,
 		};

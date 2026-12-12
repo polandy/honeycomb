@@ -22,7 +22,8 @@ infection() {
   "$COMPOSER" global config --no-plugins allow-plugins.infection/extension-installer true || return 1
   "$COMPOSER" global require --no-interaction --no-progress "infection/infection:$INFECTION_VERSION" || return 1
   # Without pcov.directory, pcov may guess a directory outside the checkout and see no line covered.
-  "$COMPOSER" global exec infection -- --threads=max --no-progress --initial-tests-php-options='-d pcov.directory=lib' \
+  # composer exec stops a command after 300 s; the file-safety run takes longer, the job's timeout bounds it.
+  COMPOSER_PROCESS_TIMEOUT=0 "$COMPOSER" global exec infection -- --threads=max --no-progress --initial-tests-php-options='-d pcov.directory=lib' \
     --configuration="$PWD/$1" | tee "$OUT/${1%%.*}.txt"
   local status=${PIPESTATUS[0]}
   summarise "$2" "$OUT/${1%%.*}.txt"
