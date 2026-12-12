@@ -293,13 +293,16 @@ Delete from the loupe: DELETE-002.
 - **Then** the bar reads *Next*, *Reject*, *Undo* from the left, and in landscape *Next* and
   *Reject* sit at the left edge, *Pick* and *Undo* at the right
 
-### LOUPE-002.33 – Reject the rest without a pick (gap)
+### LOUPE-002.33 – Reject the rest without a pick
 
 - **Given** the loupe on a photo of a series of 5 whose other photos are unflagged
 - **When** the user presses *Reject the rest* in the rating row's series slot
 - **Then** the other 4 are rejected, the shown photo stays unflagged, the status line reads
   "Rejected 4 photos", the loupe lands on the first photo after the series, and one *Undo* takes
-  all 4 back; *Pick this, reject the rest* (LOUPE-002.15) stays beside it
+  all 4 back; *Pick this, reject the rest* (LOUPE-002.15) stays beside it, in the same reserved
+  slot, so nothing in the bar moves; a member that is picked stays picked and one already
+  rejected stays so, neither counted; a read-only member is reported and the others are rejected;
+  when no photo follows the series the loupe stays on the shown one; it has no key
 
 ## History
 
@@ -323,3 +326,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-12 | Reject-first, owner approved option A: the bar *Undo*, *Reject*, *Next*, the edges, *Pick* in the rating row, the status line in place of the toast, the end and error states (LOUPE-002.21–.33, gaps; `docs/dev/plans/reject-first-concept.md`) |
 | 2026-12-12 | R2: the bar *Undo*, *Reject*, *Next*, the *Pick* toggle, the status line, the reserved series slot and the loading, not-saved and last-photo states (LOUPE-002.21, .23–.30 implemented; .31 stays a gap) |
 | 2026-12-12 | R3: the controls at the edges in landscape on touch and *Mirror the loupe controls* (.22, .32 implemented) |
+| 2026-12-12 | R7: *Reject the rest* without a pick in the series slot (.33 implemented) |

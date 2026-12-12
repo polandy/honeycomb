@@ -151,6 +151,7 @@ loupe, series compare, series viewer). The controls come from the shared compone
 | **Reject** | *Rejected* | `flagX`, a flag with an x | red | `X` |
 | **Unflag** | *Unflagged* | `flag`, an empty flag outline | neutral | `U` |
 | **Next** | the next photo of the view; nothing is written | a chevron | neutral | `Space`, `→` (KEYS-001.20) |
+| **Reject the rest** | the rest of the shown photo's series *Rejected*, the shown one left as it is | `flagX` | secondary | none; in the loupe's series slot |
 | **Pick this, reject the rest** | one *Picked*, the rest of the series *Rejected* | `flagPick` | primary | `Shift+P` in the series compare and viewer |
 | **Rating** 0–5 ★ (0 clears it) | *n stars* | ★ | primary | `0`–`5` |
 | **Label** (colour label) | the colour's name | a colour dot | the label's colour | `6`–`9` |

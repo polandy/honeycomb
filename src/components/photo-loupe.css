@@ -71,7 +71,7 @@
 	.photo-loupe .photo-loupe__series-slot {
 		flex-basis: auto;
 		order: 0;
-		width: 18em;
+		width: 28em;
 	}
 
 	.photo-loupe__top--pinned {
