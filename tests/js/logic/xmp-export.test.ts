@@ -15,7 +15,7 @@ const KEPT: Decision = { ...UNDECIDED, keepRaw: true }
 
 /** A read sidecar row of the file with the values, the rest stating nothing. */
 function row(fileId: number, values: Partial<XmpCacheRow> = {}): XmpCacheRow {
-	return { fileId, kind: 'sidecar', etag: `etag-${fileId}`, reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, tags: null, ...values }
+	return { fileId, kind: 'sidecar', etag: `etag-${fileId}`, reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, tags: null, ...values }
 }
 
 const byId = (...rows: XmpCacheRow[]) => new Map(rows.map((each) => [each.fileId, each]))

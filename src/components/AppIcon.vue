@@ -53,6 +53,8 @@ const PATHS = {
 	trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
 	up: 'M12 19V5M5 12l7-7 7 7',
 	download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
+	rotateLeft: 'M9 4L5 8l4 4M5 8h9a5 5 0 0 1 0 10h-3',
+	rotateRight: 'M15 4l4 4-4 4M19 8h-9a5 5 0 0 0 0 10h3',
 	warn: 'M12 3 2 20h20zM12 10v4M12 17h.01',
 	upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
 	undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',

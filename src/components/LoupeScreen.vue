@@ -19,7 +19,7 @@ import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, staleSidecarOf, decide, decideSaying, undoSaying, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
 const { shown, overResults, status } = loupe
 const search = folderTree?.search
@@ -136,6 +136,7 @@ defineExpose({ loupe: photoLoupe })
 		@allDecided="deleting.allDecided"
 		@move="moving.openShown([], () => 0)"
 		@download="downloading.downloadShown([], () => 0)"
+		@rotate="(picture, direction) => rotation.rotate(listedPicture(picture), direction)"
 		@tag="tagEntry.open([listedPicture($event)])"
 		@compareSeries="compareSeries"
 		@compareTwo="compareTwo"

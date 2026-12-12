@@ -31,6 +31,7 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 | `h` `j` `k` `l`, `g g`, `G` | with *Vi keys* on: move, first, last |
 | `/` | search field; from *Folders* opens *Browse* with it (KEYS-001.14) |
 | `\` | filter bar, with and without *Vi keys* (KEYS-001.15) |
+| `,` `.` (`<` `>`) | rotate left, right by a quarter turn (LOUPE-004) |
 
 - **Browse and search (ADR 0092).** `/` focuses the search field from anywhere on the cull page
   and, from *Folders*, opens *Browse* with the field focused; with *Vi keys* too, so the filter
@@ -221,3 +222,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-09 | `D` downloads the loupe's photo, the selection or the focused tile (DOWNLOAD-001.14, honeycomb-305) |
 | 2026-12-09 | One press is one decision, whatever its length (KEYS-001.19, APP-002.10, honeycomb-317) |
 | 2026-12-12 | Reject-first: `Space` is *Next* and `Shift+Space` goes back in the loupe; fit and 100 % stay on `Z` (KEYS-001.20, gap; owner 2026-12-12) |
+| 2026-12-12 | `,` `.` rotate the shown photo left and right (LOUPE-004, honeycomb-353) |

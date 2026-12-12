@@ -12,6 +12,7 @@ const KEYS_OF: Readonly<Partial<Record<keyof SourceCapabilities, readonly string
 	move: ['move'],
 	keepRaw: ['keep-raw'],
 	download: ['download'],
+	rotate: ['rotate-left', 'rotate-right'],
 }
 
 /** The keys of the folder grid's toolbar, filter bar and search, which the Immich screen does not have (IMMICH-003.25). */

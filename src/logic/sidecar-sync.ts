@@ -17,7 +17,7 @@ import { parseFileName } from './file-name.ts'
 import { isMemberSidecar } from './sidecars.ts'
 import { holdsForeignData } from './stats-counts.ts'
 import { pictureSidecarDecision, sidecarDecision } from './xmp/decision.ts'
-import { checkedSidecar, mergeDelta } from './xmp/merge.ts'
+import { checkedSidecar, mergeDelta, mergeOrientation } from './xmp/merge.ts'
 import { EMPTY_PACKET, XmpError, XmpSelfCheckError } from './xmp/model.ts'
 import { readableXmp, readXmp } from './xmp/parse.ts'
 import { serializeXmp } from './xmp/serialize.ts'
@@ -58,7 +58,10 @@ export interface SidecarFailure {
 }
 
 /** What a write changes in a picture's sidecars: a decision delta, the tag fields by a change, or both. */
-export type SidecarEdit = { readonly decision: DecisionDelta, readonly tags?: TagChange } | { readonly decision?: DecisionDelta, readonly tags: TagChange }
+export type SidecarEdit
+	= | { readonly decision: DecisionDelta, readonly tags?: TagChange, readonly orientation?: number }
+		| { readonly decision?: DecisionDelta, readonly tags: TagChange, readonly orientation?: number }
+		| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation: number }
 
 /** A sidecar honeycomb knows by path: its file id and, while nobody else changed it, what honeycomb saved. */
 export interface KnownSidecar {
@@ -179,12 +182,14 @@ function targetsOf(picture: Picture<ListingEntry>, known: Known, paths?: Readonl
 
 /** How the edit changes a sidecar, a new one (with a `base`) starting from that decision, and whether it creates missing ones: a decision does as `createsFor` says; a tag change applies to the union of the sources read, and creates them only while tags are left. */
 function editorOf(edit: SidecarEdit, pair: boolean, sources: readonly XmpPacket[]): { change: (packet: XmpPacket, base: Decision | null) => XmpPacket, creates: boolean } {
-	const { decision, tags } = edit
+	const { decision, tags, orientation } = edit
 	const write = tags === undefined ? null : tagWrite(sources, tags)
 	const decide = (packet: XmpPacket, base: Decision | null) => (base !== null ? mergeDelta(packet, decision ?? {}, pair, base) : (decision === undefined ? packet : mergeDelta(packet, decision, pair)))
+	const orientationOnly = orientation !== undefined && decision === undefined && write === null
+	const decided = (packet: XmpPacket, base: Decision | null) => (orientationOnly ? packet : (write === null ? decide(packet, base) : mergeTags(decide(packet, base), write)))
 	return {
-		change: (packet, base) => (write === null ? decide(packet, base) : mergeTags(decide(packet, base), write)),
-		creates: (decision !== undefined && createsFor(decision, pair)) || (write !== null && write.tags.length > 0),
+		change: (packet, base) => (orientation === undefined ? decided(packet, base) : mergeOrientation(decided(packet, base), orientation)),
+		creates: (decision !== undefined && createsFor(decision, pair)) || (write !== null && write.tags.length > 0) || orientation !== undefined,
 	}
 }
 
