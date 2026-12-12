@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import type { ImmichCounts } from '../../../src/logic/immich-counts.ts'
 import type { ImmichFilterChoices } from '../../../src/logic/immich-filter-choices.ts'
-import type { ImmichFilters } from '../../../src/logic/immich-filters.ts'
+import type { ImmichFilters, TimeOption } from '../../../src/logic/immich-filters.ts'
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
@@ -13,25 +13,37 @@ import { COUNTS } from '../immich-cull-fixtures.ts'
 import { NOW, UTC_CALENDAR } from '../logic/immich-fixtures.ts'
 
 const DEFAULTS = defaultImmichFilters(NOW, UTC_CALENDAR)
-const CHOICES: ImmichFilterChoices = {
-	times: [
+const month = (year: number, monthNumber: number): TimeOption => ({ kind: 'month', year, month: monthNumber })
+const year = (value: number): TimeOption => ({ kind: 'year', year: value })
+const MONTH_COUNTS = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1840, 120, 0]
+/** The time group of 2026 chosen, with uploads in 2026, 2014 and 2011. */
+const TIME = {
+	row: [
 		{ option: { kind: 'last-7-days' }, count: 40 },
-		{ option: { kind: 'month', year: 2026, month: 11 }, count: 120 },
-		{ option: { kind: 'month', year: 2026, month: 10 }, count: 1840 },
+		{ option: year(2026), count: 1960 },
+		{ option: year(2014), count: 1500 },
+		{ option: year(2011), count: 200 },
 		{ option: { kind: 'all' }, count: 3660 },
 	],
+	year: 2026,
+	months: [{ option: year(2026), count: 1960 }, ...MONTH_COUNTS.map((count, index) => ({ option: month(2026, index + 1), count }))],
+} as const satisfies ImmichFilterChoices['time']
+const CHOICES: ImmichFilterChoices = {
+	time: TIME,
 	devices: [{ value: 'Pixel 9 Pro', count: 90 }, { value: 'SM-S918B', count: 20 }, { value: null, count: 10 }],
 	kinds: [{ value: 'photo', count: 100 }, { value: 'live', count: 15 }, { value: 'video', count: 5 }],
 }
+const NO_YEAR: ImmichFilterChoices = { ...CHOICES, time: { row: TIME.row, year: null, months: [] } }
 
 function mountBar(filters: Partial<ImmichFilters> = {}, choices: ImmichFilterChoices = CHOICES, changed = false, counts: ImmichCounts | null = null) {
-	return mount(ImmichFilterBar, { props: { filters: { ...DEFAULTS, ...filters }, choices, changed, counts } })
+	return mount(ImmichFilterBar, { props: { filters: { ...DEFAULTS, ...filters }, choices, changed, counts }, attachTo: document.body })
 }
 
 type Bar = ReturnType<typeof mountBar>
 
 const group = (wrapper: Bar, label: string) => wrapper.findAll('[role="group"]').find((found) => found.attributes('aria-label') === label)!
 const chips = (wrapper: Bar, label: string) => group(wrapper, label).findAll('button').map((button) => ({ label: button.attributes('aria-label'), text: button.text(), pressed: button.attributes('aria-pressed') }))
+const row = (wrapper: Bar, label: string) => group(wrapper, label).findAll('button').map((button) => ({ text: button.text(), pressed: button.attributes('aria-pressed'), disabled: button.attributes('disabled') !== undefined }))
 const chip = (wrapper: Bar, label: string) => wrapper.findAll('button').find((button) => button.attributes('aria-label') === label || button.text() === label)!
 const emitted = (wrapper: Bar) => wrapper.emitted<[ImmichFilters]>('update:filters')!.map(([filters]) => filters)
 
@@ -50,42 +62,91 @@ describe('ImmichFilterBar', () => {
 		expect(mountBar().find('.filter-bar__summary').text()).toBe('Counting…')
 	})
 
-	// spec: IMMICH-002.30
-	it('shows the time, device and kind options with their counts', () => {
+	// spec: IMMICH-002.30, IMMICH-007.1
+	it('shows the year row, the month row of the chosen year, and the kind and device options with their counts', () => {
 		const wrapper = mountBar()
 
-		expect(chips(wrapper, 'Time')).toEqual([
-			{ label: 'Last 7 days', text: 'Last 7 days 40', pressed: 'false' },
-			{ label: 'November 2026', text: 'November 2026 120', pressed: 'true' },
-			{ label: 'October 2026', text: 'October 2026 1,840', pressed: 'false' },
-			{ label: 'All phone uploads', text: 'All phone uploads 3,660', pressed: 'false' },
+		expect(row(wrapper, 'Year')).toEqual([
+			{ text: 'Last 7 days 40', pressed: 'false', disabled: false },
+			{ text: '2026 1,960', pressed: 'true', disabled: false },
+			{ text: '2014 1,500', pressed: 'false', disabled: false },
+			{ text: '2011 200', pressed: 'false', disabled: false },
+			{ text: 'All phone uploads 3,660', pressed: 'false', disabled: false },
 		])
-		expect(chips(wrapper, 'Device').map(({ text }) => text)).toEqual(['Pixel 9 Pro 90', 'SM-S918B 20', 'No camera data 10'])
+		expect(row(wrapper, 'Month of 2026')).toEqual([
+			{ text: 'All of 2026 1,960', pressed: 'false', disabled: false },
+			...['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'].map((text) => ({ text: `${text} 0`, pressed: 'false', disabled: true })),
+			{ text: 'Oct 1,840', pressed: 'false', disabled: false },
+			{ text: 'Nov 120', pressed: 'true', disabled: false },
+			{ text: 'Dec 0', pressed: 'false', disabled: true },
+		])
 		expect(chips(wrapper, 'Kind').map(({ text }) => text)).toEqual(['Photos 100', 'Motion photos 15', 'Videos 5'])
+		expect(chips(wrapper, 'Device').map(({ text }) => text)).toEqual(['Pixel 9 Pro 90', 'SM-S918B 20', 'No camera data 10'])
 	})
 
-	// spec: IMMICH-002.30
-	it('chooses one time option and ticks devices and kinds', async () => {
+	// spec: IMMICH-007.2
+	it('keeps the month row in its place, disabled and asking for a year, while no year is chosen', () => {
+		const wrapper = mountBar({ time: { kind: 'all' } }, NO_YEAR)
+
+		expect(row(wrapper, 'Month')).toEqual([
+			{ text: 'Pick a year', pressed: 'false', disabled: true },
+			...['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((text) => ({ text, pressed: 'false', disabled: true })),
+		])
+	})
+
+	// spec: IMMICH-007.3
+	it('keeps a chosen month counted 0 pressed and enabled, and presses the whole year with its chip', () => {
+		const counted = { ...TIME, months: TIME.months.map((choice, index) => index === 3 ? { ...choice, count: 0 } : choice) }
+		const wrapper = mountBar({ time: month(2026, 3) }, { ...CHOICES, time: counted })
+
+		expect(row(wrapper, 'Month of 2026')[3]).toEqual({ text: 'Mar 0', pressed: 'true', disabled: false })
+		expect(row(mountBar({ time: year(2026) }), 'Month of 2026')[0]).toEqual({ text: 'All of 2026 1,960', pressed: 'true', disabled: false })
+	})
+
+	// spec: IMMICH-007.1, IMMICH-002.30
+	it('chooses a year, a month of it and the whole year, keeping the other filters, and ticks devices and kinds', async () => {
 		const wrapper = mountBar({ devices: new Set(['Pixel 9 Pro']) })
 
-		await chip(wrapper, 'October 2026').trigger('click')
+		await chip(wrapper, '2014 1,500').trigger('click')
+		await chip(wrapper, 'Oct 1,840').trigger('click')
+		await chip(wrapper, 'All of 2026 1,960').trigger('click')
 		await chip(wrapper, 'No camera data').trigger('click')
 		await chip(wrapper, 'Pixel 9 Pro').trigger('click')
 		await chip(wrapper, 'Videos').trigger('click')
 
 		expect(emitted(wrapper)).toEqual([
-			{ ...DEFAULTS, devices: new Set(['Pixel 9 Pro']), time: { kind: 'month', year: 2026, month: 10 } },
+			{ ...DEFAULTS, devices: new Set(['Pixel 9 Pro']), time: year(2014) },
+			{ ...DEFAULTS, devices: new Set(['Pixel 9 Pro']), time: month(2026, 10) },
+			{ ...DEFAULTS, devices: new Set(['Pixel 9 Pro']), time: year(2026) },
 			{ ...DEFAULTS, devices: new Set(['Pixel 9 Pro', null]) },
 			{ ...DEFAULTS, devices: new Set() },
 			{ ...DEFAULTS, devices: new Set(['Pixel 9 Pro']), kinds: new Set(['video']) },
 		])
+		wrapper.unmount()
 	})
 
-	// spec: IMMICH-002.36
-	it('shows the rating group first, with Any selected and the comparison off', () => {
+	// spec: IMMICH-007.1
+	it('moves the focus along the year row with the arrow keys, Home and End', async () => {
+		const wrapper = mountBar()
+		const years = group(wrapper, 'Year').findAll('button')
+
+		years[1]!.element.focus()
+		await years[1]!.trigger('keydown', { key: 'ArrowRight' })
+		expect(document.activeElement).toBe(years[2]!.element)
+		await years[2]!.trigger('keydown', { key: 'End' })
+		expect(document.activeElement).toBe(years[4]!.element)
+		await years[4]!.trigger('keydown', { key: 'Home' })
+		expect(document.activeElement).toBe(years[0]!.element)
+		await years[0]!.trigger('keydown', { key: 'ArrowLeft' })
+		expect(document.activeElement).toBe(years[0]!.element)
+		wrapper.unmount()
+	})
+
+	// spec: IMMICH-002.30, IMMICH-002.36
+	it('orders the groups time, rating, kind, device, with Any selected and the comparison off', () => {
 		const wrapper = mountBar()
 
-		expect(wrapper.findAll('[role="group"]').map((found) => found.attributes('aria-label'))).toEqual(['Rating', 'Time', 'Device', 'Kind'])
+		expect(wrapper.findAll('.filter-bar__group').map((found) => found.attributes('aria-label'))).toEqual(['Time', 'Rating', 'Kind', 'Device'])
 		expect(chips(wrapper, 'Rating').map(({ text, pressed }) => ({ text, pressed }))).toEqual([
 			{ text: '≥', pressed: undefined },
 			{ text: 'Any', pressed: 'true' },
@@ -114,22 +175,29 @@ describe('ImmichFilterBar', () => {
 
 	// spec: IMMICH-002.33
 	it('shows no numbers while counting and no device group without devices', () => {
-		const counting: ImmichFilterChoices = { times: CHOICES.times.map(({ option }) => ({ option, count: null })), devices: [], kinds: CHOICES.kinds.map(({ value }) => ({ value, count: null })) }
+		const counting: ImmichFilterChoices = {
+			time: { row: TIME.row.map(({ option }) => ({ option, count: null })), year: 2026, months: TIME.months.map(({ option }) => ({ option, count: null })) },
+			devices: [],
+			kinds: CHOICES.kinds.map(({ value }) => ({ value, count: null })),
+		}
 		const wrapper = mountBar({}, counting)
 
-		expect(chips(wrapper, 'Time').map(({ text }) => text)).toEqual(['Last 7 days', 'November 2026', 'October 2026', 'All phone uploads'])
+		expect(row(wrapper, 'Year').map(({ text }) => text)).toEqual(['Last 7 days', '2026', '2014', '2011', 'All phone uploads'])
+		expect(row(wrapper, 'Month of 2026').filter(({ disabled }) => disabled)).toEqual([])
 		expect(chips(wrapper, 'Kind').map(({ text }) => text)).toEqual(['Photos', 'Motion photos', 'Videos'])
 		expect(group(wrapper, 'Device')).toBeUndefined()
 	})
 
 	// spec: IMMICH-002.31
-	it('offers Clear filters only while a filter differs from its default', async () => {
-		expect(mountBar().text()).not.toContain('Clear filters')
+	it('always shows Clear filters, disabled on the defaults and enabled once a filter differs', async () => {
+		const clearOf = (wrapper: Bar) => wrapper.findAll('button').find((button) => button.text() === 'Clear filters')!
+		expect(clearOf(mountBar()).attributes('disabled')).toBe('')
 		const wrapper = mountBar({ kinds: new Set(['video']) }, CHOICES, true)
 
-		const clear = wrapper.findAll('button').find((button) => button.text() === 'Clear filters')!
-		await clear.trigger('click')
+		expect(clearOf(wrapper).attributes('disabled')).toBeUndefined()
+		await clearOf(wrapper).trigger('click')
 
 		expect(wrapper.emitted('clear')).toHaveLength(1)
+		wrapper.unmount()
 	})
 })

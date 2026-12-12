@@ -49,7 +49,7 @@ test.describe('Immich acceptance', () => {
 	// spec: IMMICH-002.38
 	test('folds the filter bar away and shows it again', async ({ page }) => {
 		const main = await openFamily(page)
-		const toggle = main.getByRole('button', { name: 'Filters' })
+		const toggle = main.getByRole('button', { name: 'Filters', exact: true })
 		const chip = main.getByRole('button', { name: 'Photos', exact: true })
 		await expect(toggle).toHaveAttribute('aria-expanded', 'true')
 		await expect(chip).toBeVisible()

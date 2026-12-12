@@ -7,7 +7,7 @@ import type { ImmichWrite } from '../immich/immich-write.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { ImmichCounts } from '../logic/immich-counts.ts'
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FlagFilter from './FlagFilter.vue'
@@ -22,6 +22,8 @@ const props = defineProps<{
 	counts: ImmichCounts | null
 	activeFilters: number
 	filtersOpen: boolean
+	/** The id of the filter panel or sheet *Filters* opens. */
+	filtersId?: string | undefined
 	selecting: boolean
 	selected: number
 	/** *Write to Immich* on the opened connection; without it the button is not shown (IMMICH-004.25). */
@@ -82,13 +84,26 @@ watch(() => [props.counts, props.activeFilters, props.selecting, props.selected,
 const filtersLabel = computed(() => props.activeFilters > 0
 	? t('honeycomb', 'Filters ({count})', { count: formatNumber(props.activeFilters) })
 	: t('honeycomb', 'Filters'))
+
+const filtersButton = useTemplateRef<InstanceType<typeof NcButton>>('filtersButton')
+
+defineExpose({
+	/** Puts the focus back on *Filters*, as the closed sheet asks (IMMICH-007.5). */
+	focusFilters: () => {
+		const element: unknown = filtersButton.value?.$el
+		if (element instanceof HTMLElement) {
+			element.focus()
+		}
+	},
+})
 </script>
 
 <template>
 	<div class="immich-toolbar">
 		<div class="grid-toolbar grid-toolbar--immich">
 			<div ref="lead" class="grid-toolbar__lead">
-				<FlagFilter :flags="props.flags"
+				<FlagFilter
+					:flags="props.flags"
 					:counts="props.counts?.flags ?? null"
 					:iconsOnly="iconsOnly"
 					@update:flags="emit('update:flags', $event)" />
@@ -97,11 +112,13 @@ const filtersLabel = computed(() => props.activeFilters > 0
 			</div>
 			<div class="grid-toolbar__actions">
 				<NcButton
+					ref="filtersButton"
 					variant="tertiary"
 					:ariaLabel="filtersLabel"
 					v-bind="tip(t('honeycomb', 'Filter'))"
 					:aria-pressed="props.filtersOpen"
 					:aria-expanded="props.filtersOpen"
+					:aria-controls="props.filtersId"
 					@click="emit('update:filtersOpen', !props.filtersOpen)">
 					<template #icon>
 						<AppIcon name="filter" />
