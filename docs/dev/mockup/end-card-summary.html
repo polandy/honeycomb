@@ -1,0 +1,342 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – end card summary</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--danger:#b3261e;--danger-soft:#fbe3e2;--pick:#1f7a45;--pick-soft:#dff3e6;--focus:#1a62d6;--outer:#d9d9d9;--photo-bg:#111;--hit:44px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#222;--card-2:#2e2e2e;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--danger:#ef8a87;--danger-soft:#4a1f1f;--pick:#6fbf73;--pick-soft:#1f3a24;--focus:#7fb0ff;--outer:#0e0e0e}}
+:root[data-theme="dark"]{--bg:#161616;--card:#222;--card-2:#2e2e2e;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--danger:#ef8a87;--danger-soft:#4a1f1f;--pick:#6fbf73;--pick-soft:#1f3a24;--focus:#7fb0ff;--outer:#0e0e0e}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default;opacity:.4}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+kbd{font:11px/1 ui-monospace,Menlo,Consolas,monospace;padding:2px 5px;border:1px solid var(--border);border-radius:4px;background:var(--card-2);color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* mockup chrome, not part of the design */
+#mock{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 16px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock button{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:none;min-height:36px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text);font-weight:600}
+#about{max-width:1100px;margin:10px auto 0;padding:0 16px;font-size:14px}
+#about p{margin:0 0 6px}
+#about .how{color:var(--muted);font-size:13px}
+#meter{max-width:1100px;margin:8px auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px}
+#meter div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--muted);min-width:120px}
+#meter b{display:block;font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+#meter .bad b{color:var(--danger)}
+#scroll{overflow-x:auto;padding:4px 16px 24px}
+
+/* device frame and loupe around the card (from reject-first.html) */
+.frame{position:relative;margin:0 auto;background:var(--bg);border:1px solid #888;overflow:hidden;display:flex;flex-direction:column;border-radius:8px}
+[data-w=phone] .frame{width:min(390px,100%);height:780px;border-radius:26px;border:8px solid #1b1b1b}
+[data-w=tablet] .frame{width:820px;height:640px;border-radius:18px;border:8px solid #1b1b1b}
+[data-w=desk] .frame{width:1180px;height:700px}
+.head{flex:none;height:48px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--border)}
+.head .where{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .counts{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.photo{position:relative;flex:1;min-height:0;background:var(--photo-bg);overflow:hidden}
+.photo svg.pic{position:absolute;inset:0;width:100%;height:100%;display:block}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;padding:8px 14px;border-radius:10px;background:#222;color:#fff;font-size:14px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.bar{flex:none;height:76px;display:grid;gap:8px;padding:8px 12px;background:var(--card);border-top:1px solid var(--border);grid-template-columns:56px 1fr 1fr}
+[data-w=desk] .bar,[data-w=tablet] .bar{grid-template-columns:56px 200px 200px;justify-content:center}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;border:2px solid var(--border);background:var(--card);font-weight:700;font-size:16px}
+.big.rej{border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
+.big.undo{border-style:dashed}
+
+/* ===== the end card: the design under review ===== */
+.scrim{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:rgba(0,0,0,.72);padding:12px;overflow:auto}
+.ec{width:min(440px,100%);background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.ec:focus{outline:none}
+.ec .eyebrow{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.ec h2{margin:0;font-size:18px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ec .doneline{font-size:13px;color:var(--pick);font-weight:600;display:flex;gap:8px;align-items:center}
+.ec .doneline button{border:0;background:none;text-decoration:underline;color:var(--text);min-height:32px;font-weight:400}
+/* the summary region: fixed height, content swaps inside it, buttons below never move */
+.sum{height:var(--sum-h,166px);display:flex;flex-direction:column;gap:8px;min-height:0}
+.tabs{flex:none;display:flex;gap:4px;font-size:13px}
+.tabs button{border:1px solid var(--border);background:none;border-radius:8px;min-height:32px;padding:0 10px}
+.tabs button[aria-selected=true]{background:var(--card-2);font-weight:700}
+.pane{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.split{flex:none;display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--card-2)}
+.split i{display:block}.split .r{background:var(--danger)}.split .u{background:var(--muted)}.split .p{background:var(--pick)}
+.legend{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;font-variant-numeric:tabular-nums;min-height:19px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--muted)}
+.legend .r::before{background:var(--danger)}.legend .p::before{background:var(--pick)}
+.stay{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin:0;min-height:19px}
+.attn{flex:none;min-height:var(--hit);display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:10px;font-size:13px;background:var(--card-2);color:var(--muted)}
+.attn .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.attn.warn{background:var(--honey-soft);color:var(--honey-text);font-weight:600}
+.attn.err{background:var(--danger-soft);color:var(--danger);font-weight:600}
+.attn button{flex:none;border:0;background:none;color:inherit;text-decoration:underline;min-height:var(--hit);padding:0 4px;font-weight:600}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin:0;font-variant-numeric:tabular-nums}
+.dl dt{color:var(--muted)}.dl dd{margin:0;text-align:right}
+.dl .w{color:var(--honey-text);font-weight:600}
+.sk{display:inline-block;height:.9em;width:5.5em;border-radius:4px;background:var(--card-2);vertical-align:-2px}
+/* actions: one primary row, then rows of two equal columns */
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts button{min-height:var(--hit);border-radius:12px;border:1px solid var(--border);background:none;padding:4px 10px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.acts .go{grid-column:1/-1;min-height:52px;border:0;background:var(--honey);color:var(--on-honey);font-weight:700;font-size:16px}
+.acts .go kbd{background:rgba(255,255,255,.5);color:var(--on-honey);border-color:transparent}
+.acts .nav{flex-direction:column;align-items:stretch;gap:0;min-height:56px;text-align:left}
+.acts .nav.n{text-align:right}
+.acts .nav small{font-size:12px;color:var(--muted);display:flex;gap:6px;justify-content:space-between}
+.acts .nav.n small{flex-direction:row-reverse}
+.acts .nav span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.acts .ph{visibility:hidden}
+.acts kbd{display:none}
+[data-w=desk] .acts kbd,[data-w=tablet] .acts kbd{display:inline}
+.acts .busy{opacity:.7;cursor:progress}
+
+/* B · side by side from 700 px */
+[data-l=b]:not([data-w=phone]) .ec{width:min(760px,100%);display:grid;grid-template-columns:1fr 300px;grid-template-rows:auto auto 1fr;column-gap:20px}
+[data-l=b]:not([data-w=phone]) .ec>.hd{grid-column:1}
+[data-l=b]:not([data-w=phone]) .ec>.sum{grid-column:1;height:auto}
+[data-l=b]:not([data-w=phone]) .ec>.acts{grid-column:2;grid-row:1/4;grid-template-columns:1fr;align-content:start}
+[data-l=b]:not([data-w=phone]) .acts .ph{display:none}
+
+/* C · compact strip, details in a sheet over the card */
+.strip{display:flex;gap:12px;font-size:14px;font-variant-numeric:tabular-nums;align-items:center;min-height:var(--hit)}
+.strip b.r{color:var(--danger)}.strip b.p{color:var(--pick)}
+.strip button{margin-left:auto;border:1px solid var(--border);background:none;border-radius:8px;min-height:var(--hit);padding:0 10px}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;background:var(--card);border-radius:16px 16px 0 0;padding:16px;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+.sheet h3{margin:0 0 8px;font-size:16px}
+.sheet .close{margin-top:12px;width:100%;min-height:var(--hit);border-radius:12px;border:1px solid var(--border);background:none}
+
+/* today, as built (BROWSE-003): uneven widths */
+.today .acts{display:flex;flex-wrap:wrap}
+.today .acts button{flex:0 1 auto;max-width:100%}
+.today .acts .go{flex-basis:100%}
+.today .acts .nav{min-height:var(--hit);flex-direction:row}
+.today .acts .nav span{max-width:180px}
+</style>
+</head>
+<body>
+<div id="mock" role="region" aria-label="Mockup controls">
+  <div class="grp" id="g-l"><b>Layout</b>
+    <button data-l="today">Today</button>
+    <button data-l="a">A · Summary card (recommended)</button>
+    <button data-l="b">B · Side by side</button>
+    <button data-l="c">C · Strip + sheet</button>
+  </div>
+  <div class="grp" id="g-f"><b>Folder</b></div>
+  <div class="grp" id="g-w"><b>Width</b>
+    <button data-w="phone">Phone 390</button>
+    <button data-w="tablet">Tablet 820</button>
+    <button data-w="desk">Desktop 1180</button>
+  </div>
+  <div class="grp"><b>State</b>
+    <button id="t-load" aria-pressed="false">Series still loading</button>
+    <button id="t-theme">Theme: system</button>
+  </div>
+</div>
+<div id="about">
+  <p><b>End card summary</b> (concept <code>docs/dev/plans/end-card-summary-concept.md</code>, proposal pending owner approval). The loupe has just passed the last photo of the folder; the card shows where the folder stands before <i>Mark done and open next</i>. Static mockup, no backend.</p>
+  <p class="how">Keys on the card: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> mark done and open next · <kbd>Alt</kbd>+<kbd>↓</kbd> next folder · <kbd>Alt</kbd>+<kbd>↑</kbd> previous folder · <kbd>Esc</kbd> back to the last photo · <kbd>Space</kbd> and arrows do nothing. Focus starts on the card, not on a button, so the <kbd>Space</kbd> rhythm of <i>Next</i> cannot mark the folder done. The meter below proves that the buttons do not move between folders, tabs and the loading state.</p>
+</div>
+<div id="meter" aria-live="polite"></div>
+<div id="scroll"><div id="stage"></div></div>
+<script>
+const FOLDERS = {
+  done: { label: 'All decided', path: 'Photos/2026/Travel', name: '2026-10-12 Dolomites', n: 120, r: 40, p: 2, shown: 120,
+    series: 4, seriesOpen: 4, pairs: 118, raw: 0, jpeg: 2, size: 3.1, free: 1.0, from: '12 Oct 2026 07:14', to: '18:52', unsaved: 0,
+    prev: '2026-10-11 Bolzano', next: '2026-10-13 Seiser Alm' },
+  open: { label: 'Many not shown', path: 'Photos/2026/Family', name: 'Wedding 2026 – Ceremony', n: 640, r: 85, p: 1, shown: 212,
+    series: 9, seriesOpen: 3, pairs: 640, raw: 0, jpeg: 0, size: 18.4, free: 2.4, from: '6 Jun 2026 13:02', to: '16:40', unsaved: 0,
+    prev: 'Wedding 2026 – Getting ready', next: 'Wedding 2026 – Reception' },
+  raw: { label: 'RAW-heavy', path: 'Photos/2026/Wildlife', name: '2026-11-02 Owls', n: 300, r: 180, p: 0, shown: 300,
+    series: 12, seriesOpen: 12, pairs: 90, raw: 210, jpeg: 0, size: 9.8, free: 5.9, from: '2 Nov 2026 05:48', to: '07:31', unsaved: 0,
+    prev: '2026-10-30 Deer', next: '2026-11-04 Kingfisher', deleting: 64 },
+  long: { label: 'Long names', path: 'Photos/2026/Family/Holidays/Summer at grandma’s in the Bernese Oberland',
+    name: '2026-08-15 Summer holiday at grandma’s house in Lauterbrunnen – day 3, rainy afternoon at the Staubbach falls', n: 58, r: 12, p: 3, shown: 58,
+    series: 2, seriesOpen: 2, pairs: 50, raw: 0, jpeg: 8, size: 1.6, free: 0.3, from: '15 Aug 2026 09:10', to: '17:22', unsaved: 0,
+    prev: '2026-08-14 Summer holiday at grandma’s house in Lauterbrunnen – day 2, Schynige Platte',
+    next: '2026-08-16 Summer holiday at grandma’s house in Lauterbrunnen – day 4, Trümmelbach' },
+  unsaved: { label: 'Not saved', path: 'Photos/2026/Sports', name: '2026-09-20 Marathon', n: 410, r: 230, p: 4, shown: 410,
+    series: 30, seriesOpen: 30, pairs: 410, raw: 0, jpeg: 0, size: 12.2, free: 6.8, from: '20 Sep 2026 08:00', to: '12:55', unsaved: 3,
+    prev: '2026-09-13 Club race', next: '2026-09-27 Relay' },
+  isdone: { label: 'Already done', path: 'Photos/2026/Travel', name: '2026-10-13 Seiser Alm', n: 96, r: 30, p: 1, shown: 96, done: '12 Dec 2026',
+    series: 3, seriesOpen: 3, pairs: 96, raw: 0, jpeg: 0, size: 2.5, free: 0.8, from: '13 Oct 2026 08:20', to: '17:05', unsaved: 0,
+    prev: '2026-10-12 Dolomites', next: '2026-10-14 Lago di Braies' },
+  last: { label: 'End of library', path: 'Photos/2026/Travel', name: '2026-12-10 Advent market', n: 44, r: 9, p: 0, shown: 44, last: true,
+    series: 1, seriesOpen: 1, pairs: 44, raw: 0, jpeg: 0, size: 1.1, free: 0.2, from: '10 Dec 2026 17:30', to: '19:02', unsaved: 0,
+    prev: '2026-12-01 First snow', next: null },
+  set: { label: 'Folder set', set: 3, path: '', name: '3 folders', n: 450, r: 140, p: 2, shown: 450,
+    series: 6, seriesOpen: 6, pairs: 400, raw: 20, jpeg: 30, size: 11.0, free: 3.3, from: '12 Oct 2026', to: '14 Oct 2026', unsaved: 0 },
+}
+const KEY = 'hc-mock-endcard'
+const st = { l: 'a', f: 'open', w: 'desk', load: false, tab: 'sum', sheet: false, toast: '', theme: 'system', busy: false }
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}'), { busy: false, toast: '', sheet: false }) } catch (e) { /* private window: defaults */ }
+new URLSearchParams(location.search).forEach((v, k) => { if (k in st) st[k] = v === 'true' ? true : v })
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const gb = (x) => (x >= 10 ? Math.round(x) : x.toFixed(1)) + ' GB'
+
+function warnings(f) {
+  const w = []
+  if (f.unsaved) w.push({ lvl: 'err', t: `${f.unsaved} changes not saved`, act: 'Try again' })
+  if (f.shown < f.n) w.push({ lvl: 'warn', t: `${f.n - f.shown} photos not shown yet`, act: 'Show' })
+  if (!st.load && f.seriesOpen < f.series) w.push({ lvl: 'warn', t: `${f.series - f.seriesOpen} series not done`, act: 'Open the first' })
+  return w
+}
+function attn(f) {
+  const w = warnings(f)
+  if (!w.length) return `<div class="attn" role="status"><span aria-hidden="true">✓</span><span class="t">All ${f.n} photos shown · all saved${st.load ? ' · checking series…' : ''}</span></div>`
+  const more = w.length > 1 ? ` <button data-act="tab-det" aria-label="${w.length - 1} more in Details">+${w.length - 1}</button>` : ''
+  return `<div class="attn ${w[0].lvl}" role="status"><span aria-hidden="true">${w[0].lvl === 'err' ? '!' : '▲'}</span><span class="t">${esc(w[0].t)}</span>${more}<button data-act="fix">${w[0].act}</button></div>`
+}
+function bar(f) {
+  const u = f.n - f.r - f.p, pct = (x) => (100 * x) / f.n
+  return `<div class="split" aria-hidden="true"><i class="r" style="width:${pct(f.r)}%"></i><i class="u" style="width:${pct(u)}%"></i><i class="p" style="width:${pct(f.p)}%"></i></div>
+    <div class="legend"><span class="r">${f.r} rejected</span><span>${u} unflagged</span><span class="p">${f.p} picked</span></div>
+    <p class="stay"><b>${f.n - f.r} of ${f.n} stay</b> · reject rate ${Math.round((100 * f.r) / f.n)} %</p>`
+}
+function details(f) {
+  const v = (x) => (st.load ? '<span class="sk" aria-hidden="true"></span><span class="sr">Loading</span>' : x)
+  const lone = []
+  if (f.raw) lone.push(`${f.raw} RAW only`)
+  if (f.jpeg) lone.push(`${f.jpeg} JPEG only`)
+  const w = warnings(f)
+  return `<dl class="dl">
+    ${w.map((x) => `<dt class="w">▲</dt><dd class="w">${esc(x.t)}</dd>`).join('')}
+    <dt>Photos</dt><dd>${f.n} · ${f.pairs} RAW+JPEG${lone.length ? ' · ' + lone.join(' · ') : ''}</dd>
+    <dt>Series</dt><dd>${v(`${f.series} · ${f.seriesOpen} done`)}</dd>
+    <dt>Size now</dt><dd>${gb(f.size)}</dd>
+    <dt>Rejects free</dt><dd>${f.deleting ? `${gb(f.free)} · deleting ${f.deleting} of ${f.r}…` : `${gb(f.free)} after <i>Delete rejected</i>`}</dd>
+    <dt>Taken</dt><dd>${esc(f.from)} – ${esc(f.to)}</dd></dl>`
+}
+// words the neighbour shares with the open folder are elided, so the part that differs is seen
+function shortName(name, ref) {
+  const a = name.split(' '), b = ref.split(' ')
+  let i = 0
+  while (i < a.length - 1 && a[i] === b[i]) i++
+  return i ? '… ' + a.slice(i).join(' ') : name
+}
+function navBtn(dir, name) {
+  if (!name) return '<button class="nav ph" aria-hidden="true" tabindex="-1"><small>&nbsp;</small><span>&nbsp;</span></button>'
+  const prev = dir === 'prev'
+  return `<button class="nav ${prev ? 'p' : 'n'}" data-act="${dir}" title="${esc(name)}" aria-label="${prev ? 'Previous' : 'Next'} folder: ${esc(name)}">
+    <small><span>${prev ? '‹ Previous folder' : 'Next folder ›'}</span><kbd>Alt+${prev ? '↑' : '↓'}</kbd></small><span>${esc(shortName(name, FOLDERS[st.f].name))}</span></button>`
+}
+function actions(f) {
+  const busy = st.busy ? ' busy" aria-busy="true' : ''
+  if (f.set) return `<div class="acts"><button data-act="back">Back to the last photo</button><button data-act="grid">Back to the grid</button></div>`
+  let go
+  if (f.done) go = f.next ? `<button class="go" data-act="next">Open next folder › <kbd>Alt+↓</kbd></button>` : ''
+  else if (f.last) go = `<button class="go${busy}" data-act="mark">${st.busy ? 'Marking…' : 'Mark done'} <kbd>Alt+Shift+↓</kbd></button>`
+  else go = `<button class="go${busy}" data-act="marknext">${st.busy ? 'Marking…' : 'Mark done and open next ›'} <kbd>Alt+Shift+↓</kbd></button>`
+  const second = f.done ? '<button data-act="reopen">Reopen</button>' : f.last ? '<button data-act="grid">Back to the grid</button>' : '<button data-act="mark">Mark done</button>'
+  return `<div class="acts">${go}${second}<button data-act="back">Back to the last photo</button>${navBtn('prev', f.prev)}${navBtn('next', f.next)}</div>`
+}
+function head(f) {
+  const title = f.set ? `End of ${f.set} folders.` : f.last ? 'End of the library.' : `End of ${f.name}`
+  return `<div class="hd"><p class="eyebrow" title="${esc(f.path)}">${f.set ? 'Folder set' : esc(f.path) || '&nbsp;'}</p>
+    <h2 id="ec-t" title="${esc(f.name)}">${esc(title)}</h2>
+    ${f.last ? `<p class="eyebrow">${esc(f.name)}</p>` : ''}
+    ${f.done ? `<p class="doneline">✓ Done ${esc(f.done)}</p>` : ''}</div>`
+}
+function cardToday(f) {
+  const nav = (d, n) => n ? `<button class="nav" data-act="${d}"><span>${d === 'prev' ? 'Previous folder: ' : 'Next folder: '}${esc(n)}</span> ${d === 'prev' ? '‹' : '›'}</button>` : ''
+  return `<div class="ec today" role="dialog" aria-labelledby="ec-t" tabindex="-1"><h2 id="ec-t">End of ${esc(f.name)}. ${f.r + f.p} of ${f.n} decided.</h2>
+    <div class="acts"><button class="go" data-act="marknext">Mark done and open next › <kbd>Alt+Shift+↓</kbd></button><button data-act="mark">Mark done</button>${nav('prev', f.prev)}${nav('next', f.next)}<button data-act="grid">Back to the grid</button></div></div>`
+}
+function card(f) {
+  if (st.l === 'today') return cardToday(f)
+  if (st.l === 'c') {
+    const u = f.n - f.r - f.p, w = warnings(f)
+    return `<div class="ec" role="dialog" aria-labelledby="ec-t" tabindex="-1">${head(f)}
+      <div class="sum" style="--sum-h:96px"><div class="strip"><span><b class="r">${f.r}</b> rejected</span><span><b>${u}</b> unflagged</span><span><b class="p">${f.p}</b> picked</span><button data-act="sheet">Details</button></div>${attn(f)}</div>
+      ${actions(f)}</div>`
+  }
+  const tab = st.tab
+  return `<div class="ec" role="dialog" aria-labelledby="ec-t" tabindex="-1">${head(f)}
+    <div class="sum"><div class="tabs" role="tablist"><button role="tab" data-act="tab-sum" aria-selected="${tab === 'sum'}">Summary</button><button role="tab" data-act="tab-det" aria-selected="${tab === 'det'}">Details</button></div>
+    <div class="pane" role="tabpanel">${tab === 'sum' ? bar(f) + attn(f) : details(f)}</div></div>
+    ${actions(f)}</div>`
+}
+function photoSvg() {
+  return '<svg class="pic" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b7ea6"/><stop offset="1" stop-color="#d9b48a"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><path d="M0 220 L90 120 L160 190 L240 90 L330 180 L400 140 L400 300 L0 300Z" fill="#3c4a3a"/></svg>'
+}
+function render() {
+  try { localStorage.setItem(KEY, JSON.stringify({ l: st.l, f: st.f, w: st.w, load: st.load, tab: st.tab, theme: st.theme })) } catch (e) { /* not kept */ }
+  if (st.theme === 'system') document.documentElement.removeAttribute('data-theme')
+  else document.documentElement.dataset.theme = st.theme
+  document.getElementById('t-theme').textContent = 'Theme: ' + st.theme
+  document.getElementById('t-load').setAttribute('aria-pressed', st.load)
+  document.querySelectorAll('#g-l button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === st.l))
+  document.querySelectorAll('#g-f button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === st.f))
+  document.querySelectorAll('#g-w button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.w === st.w))
+  const f = FOLDERS[st.f]
+  const stage = document.getElementById('stage')
+  stage.dataset.w = st.w
+  stage.dataset.l = st.l
+  stage.innerHTML = `<div class="frame"><div class="head"><span class="where">${esc(f.name)}</span><span class="counts">${f.n} of ${f.n} · ${f.r} rejected · ${f.p} picked</span></div>
+    <div class="photo">${photoSvg()}${st.toast ? `<div class="toast" role="status">${esc(st.toast)}</div>` : ''}<div class="scrim">${card(f)}</div>
+    ${st.sheet ? `<div class="sheet" role="dialog" aria-label="Details"><h3>${esc(f.name)}</h3>${bar(f)}${details(f)}<button class="close" data-act="sheet">Close</button></div>` : ''}</div>
+    <div class="bar"><button class="big undo">↶</button><button class="big rej" disabled>Reject</button><button class="big" disabled>Next</button></div></div>`
+  measure()
+}
+function measure() {
+  const ec = document.querySelector('.ec'), go = ec && ec.querySelector('.go')
+  const frame = document.querySelector('.frame').getBoundingClientRect()
+  const r = go ? go.getBoundingClientRect() : null
+  const widths = [...document.querySelectorAll('.ec .acts button:not(.go):not(.ph)')].map((b) => Math.round(b.getBoundingClientRect().width))
+  const even = widths.length < 2 || Math.max(...widths) - Math.min(...widths) <= 1
+  const fits = ec && ec.getBoundingClientRect().bottom <= document.querySelector('.photo').getBoundingClientRect().bottom + 1
+  const pos = r ? `${Math.round(r.left - frame.left)}, ${Math.round(r.top - frame.top)}` : '—'
+  const same = r && st.lastPos && st.lastKey === st.l + st.w && st.lastPos !== pos ? 'moved' : 'stays'
+  if (r) { st.lastPos = pos; st.lastKey = st.l + st.w }
+  const lead = (st.f === 'set' || st.f === 'isdone' || st.f === 'last') ? ' (other buttons)' : ''
+  document.getElementById('meter').innerHTML = `<div>Primary button at<b>${pos}</b></div>
+    <div class="${same === 'moved' && !lead ? 'bad' : ''}">Since last view${lead}<b>${same}</b></div>
+    <div class="${even ? '' : 'bad'}">Secondary widths<b>${even ? 'equal' : widths.join(' / ')}</b></div>
+    <div class="${fits ? '' : 'bad'}">Card in viewport<b>${fits ? 'yes' : 'no'}</b></div>`
+}
+function act(a) {
+  const f = FOLDERS[st.f]
+  if (a === 'tab-sum' || a === 'tab-det') { if (st.l === 'c') st.sheet = true; else st.tab = a.slice(4) }
+  else if (a === 'sheet') st.sheet = !st.sheet
+  else if (a === 'marknext' || a === 'mark') { st.busy = true; render(); st.busy = false; st.toast = a === 'mark' ? `Marked ${f.name} done · Undo` : `Marked done · opened ${f.next}` }
+  else if (a === 'next') st.toast = `Opened ${f.next}`
+  else if (a === 'prev') st.toast = `Opened ${f.prev} at its last photo`
+  else if (a === 'back') st.toast = 'Back on the last photo (card closed)'
+  else if (a === 'grid') st.toast = 'Grid of the folder, last photo focused'
+  else if (a === 'reopen') st.toast = `Reopened ${f.name}`
+  else if (a === 'fix') st.toast = warnings(f)[0].act + ': the loupe goes there'
+  render()
+  const ec = document.querySelector('.ec')
+  if (ec && !a.startsWith('tab')) ec.focus()
+}
+const gf = document.getElementById('g-f')
+Object.entries(FOLDERS).forEach(([k, v]) => { const b = document.createElement('button'); b.dataset.f = k; b.textContent = v.label; gf.appendChild(b) })
+document.getElementById('mock').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.dataset.l) st.l = b.dataset.l
+  if (b.dataset.f) { st.f = b.dataset.f; st.toast = '' }
+  if (b.dataset.w) st.w = b.dataset.w
+  if (b.id === 't-load') st.load = !st.load
+  if (b.id === 't-theme') st.theme = { system: 'light', light: 'dark', dark: 'system' }[st.theme]
+  st.sheet = false
+  render()
+})
+document.getElementById('stage').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act) })
+document.addEventListener('keydown', (e) => {
+  if (!document.querySelector('.ec')) return
+  const f = FOLDERS[st.f]
+  if (e.altKey && e.shiftKey && e.key === 'ArrowDown') { e.preventDefault(); act(f.set ? 'back' : f.done ? 'next' : f.last ? 'mark' : 'marknext') }
+  else if (e.altKey && e.key === 'ArrowDown' && f.next) { e.preventDefault(); act('next') }
+  else if (e.altKey && e.key === 'ArrowUp' && f.prev) { e.preventDefault(); act('prev') }
+  else if (e.key === 'Escape') { if (st.sheet) { st.sheet = false; render() } else act('back') }
+  else if ((e.key === ' ' || e.key.startsWith('Arrow')) && document.activeElement === document.querySelector('.ec')) e.preventDefault()
+})
+window.addEventListener('resize', measure)
+render()
+</script>
+</body>
+</html>
