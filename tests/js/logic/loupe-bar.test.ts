@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { FLAG_BUTTONS_LAYOUTS, loupeBarControls } from '../../../src/logic/loupe-bar.ts'
 
 /** A painted, writable, unflagged photo in the Cull view with the default layout, nothing to undo. */
-const SHOWN: LoupeBarState = { layout: 'rejectNext', cull: true, edges: false, flag: 'unflagged', canUndo: false, ended: false, empty: false, readOnly: false, painted: true }
+const SHOWN: LoupeBarState = { layout: 'rejectNext', cull: true, touchLandscape: false, mirrored: false, flag: 'unflagged', canUndo: false, ended: false, empty: false, readOnly: false, painted: true }
 
-const ALL_ON = { bar: true, undo: true, reject: true, rejectPressed: false, rejectActs: true, next: true, pick: true, pickPressed: false }
+const ALL_ON = { rejectFirst: true, bar: true, edges: false, mirrored: false, undo: true, reject: true, rejectPressed: false, rejectActs: true, next: true, pick: true, pickPressed: false }
 
 describe('FLAG_BUTTONS_LAYOUTS', () => {
 	// spec: SETTINGS-001.40
@@ -32,8 +32,28 @@ describe('loupeBarControls', () => {
 		expect(loupeBarControls({ ...SHOWN, cull: false }).bar).toBe(false)
 	})
 
-	it('keeps today\'s edge buttons in landscape on touch until the edges are built', () => {
-		expect(loupeBarControls({ ...SHOWN, edges: true }).bar).toBe(false)
+	// spec: LOUPE-002.22
+	it('puts the controls at the edges, no bar, in landscape with a coarse pointer', () => {
+		expect(loupeBarControls({ ...SHOWN, touchLandscape: true })).toEqual({ ...ALL_ON, undo: false, bar: false, edges: true })
+	})
+
+	// spec: LOUPE-002.22
+	it('keeps the bar in portrait or with a fine pointer, which is every state but landscape on touch', () => {
+		expect(loupeBarControls(SHOWN)).toMatchObject({ bar: true, edges: false })
+	})
+
+	// spec: LOUPE-002.22
+	it('keeps today\'s buttons, neither bar nor edges, outside the reject-first layout in landscape on touch', () => {
+		const landscape = { ...SHOWN, touchLandscape: true }
+		for (const state of [{ ...landscape, layout: 'pickUnflagReject' as const }, { ...landscape, cull: false }]) {
+			expect(loupeBarControls(state)).toMatchObject({ rejectFirst: false, bar: false, edges: false })
+		}
+	})
+
+	// spec: LOUPE-002.32
+	it('passes the mirrored setting on to the bar and the edges', () => {
+		expect(loupeBarControls({ ...SHOWN, mirrored: true })).toMatchObject({ bar: true, mirrored: true })
+		expect(loupeBarControls({ ...SHOWN, mirrored: true, touchLandscape: true })).toMatchObject({ edges: true, mirrored: true })
 	})
 
 	// spec: LOUPE-002.25
