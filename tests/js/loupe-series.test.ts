@@ -11,7 +11,7 @@ const [a, b, c] = [photo('a'), photo('b'), photo('c')] as [Shown, Shown, Shown]
 const series = { members: [a, b] } as unknown as Parameters<Parameters<typeof useLoupeSeries>[0]['compare']>[0]
 
 function setup(shown: Shown, sharpness: Record<string, number> = {}) {
-	const targets = { dismissHint: vi.fn(), compare: vi.fn(), pickRest: vi.fn(), notInSeries: vi.fn() }
+	const targets = { dismissHint: vi.fn(), compare: vi.fn(), pickRest: vi.fn(), rejectRest: vi.fn(), notInSeries: vi.fn() }
 	const loupe = useLoupeSeries({
 		pictures: () => [a, b, c],
 		picture: () => shown,
@@ -69,5 +69,17 @@ describe('useLoupeSeries', () => {
 		expect(outside.pickRest).not.toHaveBeenCalled()
 		expect(outside.dismissHint).not.toHaveBeenCalled()
 		expect(outside.notInSeries).toHaveBeenCalledOnce()
+	})
+
+	// spec: LOUPE-002.33
+	it('asks to reject the rest only inside a series', () => {
+		const inside = setup(a)
+		inside.loupe.rejectRest()
+		expect(inside.rejectRest).toHaveBeenCalledWith(series, a)
+		expect(inside.dismissHint).toHaveBeenCalledOnce()
+		const outside = setup(c)
+		outside.loupe.rejectRest()
+		expect(outside.rejectRest).not.toHaveBeenCalled()
+		expect(outside.notInSeries).not.toHaveBeenCalled()
 	})
 })
