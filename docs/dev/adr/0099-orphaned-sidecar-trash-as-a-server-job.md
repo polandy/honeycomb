@@ -1,4 +1,4 @@
-# 0098 – The orphaned-sidecar trash runs as a server job
+# 0099 – The orphaned-sidecar trash runs as a server job
 
 - Status: accepted
 - Date: 2026-12-12

@@ -13,7 +13,7 @@ use OCP\BackgroundJob\TimedJob;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
-/** Goes on with every user's orphaned-sidecar trash job at each cron run, so a job ends with no page open (XMP-009.27, ADR 0098). */
+/** Goes on with every user's orphaned-sidecar trash job at each cron run, so a job ends with no page open (XMP-009.27, ADR 0099). */
 final class TrashOrphanedSidecars extends TimedJob {
 	/** At most one run a minute; system cron runs every five. */
 	private const int INTERVAL_SECONDS = 60;
