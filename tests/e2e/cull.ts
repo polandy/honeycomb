@@ -129,16 +129,19 @@ export async function openLoupe(page: Page, keepGuide = false): Promise<Locator>
 	return loupe
 }
 
-/** The settings every test starts from: the defaults. */
-export const E2E_SETTINGS = {}
+/** The settings every test starts from: the defaults, but the flag buttons *Pick, Unflag, Reject* the journeys before the loupe bar drive; `loupe-bar.spec.ts` covers the bar (SETTINGS-001.40). */
+export const E2E_SETTINGS = { flagButtons: 'pickUnflagReject' }
+
+/** The settings with the default loupe bar *Undo*, *Reject*, *Next* (LOUPE-002.21). */
+export const BAR_SETTINGS = { ...E2E_SETTINGS, flagButtons: 'rejectNext' }
 
 /** The settings stored under their own keys (ADR 0051). */
 const SETTINGS_LISTS = ['moveRecent', 'moveFavourites', 'moveJobCodes', 'libraryRoots']
 
-/** Stores the settings for the user whole, lists included, `E2E_SETTINGS` putting back the ones every test starts from. */
+/** Stores the settings for the user whole, lists included, over `E2E_SETTINGS`, which alone puts back the ones every test starts from. */
 export async function putSettings(page: Page, settings: Record<string, unknown>): Promise<void> {
 	const headers = await apiHeaders(page)
-	const object = Object.fromEntries(Object.entries(settings).filter(([field]) => !SETTINGS_LISTS.includes(field)))
+	const object = Object.fromEntries(Object.entries({ ...E2E_SETTINGS, ...settings }).filter(([field]) => !SETTINGS_LISTS.includes(field)))
 	const responses = [await page.request.put(SETTINGS_URL, { data: { settings: object }, headers })]
 	for (const name of SETTINGS_LISTS) {
 		responses.push(await page.request.put(`${SETTINGS_URL}/lists/${name}`, { data: { items: settings[name] ?? [] }, headers }))
