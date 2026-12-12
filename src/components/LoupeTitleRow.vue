@@ -378,9 +378,10 @@ const SERIES_MARK = '⧉'
 @media (max-width: 520px) {
 	.loupe-title-row__place {
 		flex-direction: column;
+		flex-shrink: 4;
 		flex-wrap: nowrap;
 		align-items: flex-end;
-		min-width: 0;
+		min-width: 5em;
 		line-height: 1.2;
 	}
 
