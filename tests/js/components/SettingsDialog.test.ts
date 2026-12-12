@@ -319,6 +319,7 @@ describe('SettingsDialog', () => {
 		['Show singles', 'showSingles'],
 		['Auto-advance to the next undecided photo', 'autoAdvance'],
 		['Show flag buttons', 'flagButtonsShown'],
+		['Mirror the loupe controls', 'mirrorControls'],
 		['Pin the filmstrip', 'filmstripPinned'],
 		['Pin the rating row', 'ratingRowPinned'],
 		['Vi keys', 'viKeys'],
