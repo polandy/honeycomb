@@ -1,0 +1,87 @@
+# IMMICH-007 – Time jump and filter panel
+
+- Status: draft
+- Area: immich
+- Origin: owner report 2026-12-12 (task 361), concept `docs/dev/plans/immich-filters-concept.md`,
+  mockup `docs/dev/mockup/immich-filters.html` (A + B1 + P1), awaiting the owner's approval
+- Depends on: IMMICH-002, APP-006
+
+## Purpose
+
+The Immich source's filter reaches any year and month in three taps, opens and closes without a
+jump, and leaves a phone's screen to the photos.
+
+## Behaviour
+
+- **Time group:** first in the panel. A year row (*Last 7 days*, the years with uploads newest
+  first, *All phone uploads*) and a month row of the chosen year (*All of {year}*, *Jan* to *Dec*
+  in fixed places, a month without uploads disabled, the row disabled until a year is chosen).
+  A year and a month are time options like today's months (IMMICH-002.11); choosing one keeps the
+  other filters and starts the listing over. The counts ask for *Last 7 days*, thirty years back
+  from the current one, the chosen year's months and *All*. A year counted 0 shows only while
+  chosen or current. The current month stays the default.
+- **Order:** time, rating, kind, device; *Clear filters* is always shown and disabled on the
+  defaults.
+- **From 900 px:** *Filters* opens and closes the panel in place with the disclosure motion of
+  `docs/dev/ux/disclosure-and-time-jump.md` §1; the toolbar does not move and the grid keeps its
+  first photo.
+- **Below 900 px:** *Filters* opens a bottom sheet and a summary row sits over the grid
+  (`docs/dev/ux/disclosure-and-time-jump.md` §2). The sheet starts closed.
+- **Reload:** the chosen time, year or month comes back as the other filters do (IMMICH-002.32);
+  a stored year outside the counted thirty falls back to the default.
+
+## Acceptance criteria
+
+### IMMICH-007.1 – A year and a month far back
+
+- **Given** uploads from 2011 to December 2026 and the default filters
+- **When** the user opens the filter, chooses *2014* and then *Jul*
+- **Then** the listing starts over with July 2014's uploads only, the month row shows *Jan* to
+  *Dec* of 2014 with their counts, and the device and kind chosen before still apply
+
+### IMMICH-007.2 – Fixed places
+
+- **Given** the time *All phone uploads*
+- **When** the user chooses a year, then a month
+- **Then** no chip of the year row, the month row or a later group moves; the month row was there,
+  disabled, before the year was chosen
+
+### IMMICH-007.3 – Years at the edges
+
+- **Given** no uploads in 2015 and a stored choice *March 2015*
+- **When** the counts arrive
+- **Then** *2015* shows with 0 and *Mar* is chosen with 0; without the stored choice *2015* does not
+  show; *2026* shows while it is the current year, counted 0 or not
+
+### IMMICH-007.4 – Disclosure from 900 px
+
+- **Given** a screen 900 px wide or more, the grid scrolled to a photo in its fourth row
+- **When** the user closes and opens the panel with *Filters*
+- **Then** the panel's height animates, the toolbar and *Filters* do not move, and the same photo is
+  the first in the grid afterwards; under reduced motion the panel shows and hides at once
+
+### IMMICH-007.5 – Bottom sheet below 900 px
+
+- **Given** a screen below 900 px wide
+- **When** the Immich source opens
+- **Then** the sheet is closed and the summary row names the time and the count; *Filters* or the
+  summary row opens the sheet, at most 55 % of the screen high, and *Done*, `Esc`, a swipe down, a
+  tap on the grid and scrolling the grid by 24 px each close it, the focus back on *Filters*
+
+### IMMICH-007.6 – The summary row on scrolling
+
+- **Given** the sheet closed, below 900 px
+- **When** the user scrolls the grid down 24 px, then up 24 px
+- **Then** the summary row slides away and comes back; no photo moves when it does
+
+## Out of scope
+
+- The time rail (mockup option C): it needs a listing that starts at a date; a later step if the
+  owner wants it.
+- The folder grid's filter panel: it may take the disclosure pattern in its own task.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-12 | Draft from the owner report on the Immich filters (task 361) |
