@@ -225,6 +225,7 @@ IMAGES-001.
 | 2026-12-08 | LOUPE-001.37 shipped; LOUPE-001.3 stops at the last picture only outside one folder of the tree (B3) |
 | 2026-12-09 | LOUPE-001.37: the end card stays while the pictures come again unchanged |
 | 2026-12-09 | The More menu offers *Download this photo* (DOWNLOAD-001.13) |
+| 2026-12-12 | LOUPE-001.41 proposed (pending owner approval): a context line under the title row (`docs/dev/plans/loupe-context-concept.md`) |
 | 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
 
 ### LOUPE-001.18 – One photo in view
@@ -437,3 +438,16 @@ IMAGES-001.
 - **And** at 520 px or less the flags stack under the position and the row stays one line: the
   picture's name truncates first, the position never; *Browse*, the search results (LOUPE-001.38)
   and a source that pages (IMMICH-002.9) show no flags
+
+### LOUPE-001.41 – A context line shows where the photo comes from (gap)
+
+- **Pending owner approval** (honeycomb-355).
+- **Given** the loupe shows a photo opened from a folder, a filtered folder, a series, an Immich
+  year or album, the search results or *Recent*
+- **When** the title row shows
+- **Then** a reserved one-line row under it shows the path as tappable segments (for example
+  `Photos › 2026 › 2026-07-18_Dolomiten-…ugio-Lavaredo`), the filter as its last segment where one
+  is active, and the folder state (*Open* or *Done*) where the folder has one; the last segment is
+  cut in the middle so its end stays, a phone folds the earlier segments into "…" that opens the
+  full path, the line never wraps, has the same height on every entry path, and moves no control
+- **And** a tap on a segment leads to that level

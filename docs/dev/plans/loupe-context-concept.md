@@ -1,0 +1,86 @@
+<!--
+SPDX-FileCopyrightText: 2026 honeycomb contributors
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+# The loupe shows where the photo comes from (concept)
+
+Status: **proposal, awaiting owner approval** (honeycomb-355, 2026-12-12). Nothing is built; the
+spec criterion LOUPE-001.41 is a gap marked pending. Interactive mockup:
+[`docs/dev/mockup/loupe-context.html`](../mockup/loupe-context.html), open it in a browser: it
+plays today's header and three options, eight entry paths, phone, tablet and desktop width,
+short and long names, light and dark. A meter under the controls checks that the context line
+keeps its height, that the rating row does not move and that nothing wraps.
+`?opt=a&path=search&w=phone` opens a given state.
+
+## Problem
+
+The loupe's title row shows the file name, the file kind and "n of m". It does not say which
+folder, year, album or filter the photo comes from, nor how far the folder is done.
+
+## What exists today, per entry path
+
+| Entry path | Context that exists | What the title row shows today |
+|---|---|---|
+| Browse, a folder of the tree | folder path, folder state (open / done) | name, kind, "n of m" |
+| Folders, *Cull this folder* | folder path in the hierarchy, state | same |
+| Folder grid with a flag or rating filter | folder, the filter | same; "n of m" counts the filtered set, unnamed |
+| A photo in a series | folder, series | same plus the series chip "⧉ 2/5" |
+| Immich, time jump (IMMICH-007) | source, year, month | name, kind, "pos / total" |
+| Immich album | source, album | same |
+| Search results | query, the photo's folder | subtitle with the folder (SEARCH-003.6), "n / m results" |
+| Recent | folder | same as Browse |
+
+## Options
+
+All three are display only, add no control that acts on files and reserve their room, so no
+control moves when the path, the photo or a name changes (the rule of honeycomb-354).
+
+- **A · Breadcrumb line.** A reserved 32 px line under the title row: `Photos › 2026 ›
+  2026-07-18_Dolomiten-Hochtour-…ugio-Lavaredo`, each segment tappable (44 px high hit area
+  through its padding) and leading back to that level, the folder state (*Open* / *✓ Done*) at
+  the right. The last segment, the meaningful one, shrinks last and is cut in the middle, so its
+  end stays. On a phone the earlier segments fold into one "…" that opens the full path; the
+  state pill moves into that sheet. A filter is the last segment (*Filter: Rejected*).
+  Position stays in the title row.
+- **B · Context chip.** No extra line: a chip "📁 …Lavaredo ▾" in the title row opens a popover
+  with the full path as tappable levels, the position and the state. Costs no height, but on a
+  phone the name, kind, chip, count and series chip share one row; the name shrinks to "I…".
+- **C · Position strip.** A 32 px strip above the filmstrip: folder name (end kept), a thin
+  progress bar and the state pill. Not tappable, no path; the title row stays as it is. Far from
+  the name and idle-hidden with the filmstrip, so it is easy to miss.
+
+## Recommendation: A
+
+- It answers the owner's question, *folder, year, series, filter*, in one glance and with no tap,
+  which B needs; C shows only the last level.
+- The segments are the way back to a level (*Browse* at that folder), which B only offers after a
+  tap and C not at all.
+- The fixed height is the answer to no layout shift: the line is there on every path (an empty
+  path shows *Library*), so the photo and the controls never move, and a long name cannot wrap.
+- On a phone it costs 32 px of photo height, no more than the 28 px status line under the photo;
+  it hides with the title row when idle.
+- The title row stays untouched, so the reject-first position and "n rejected · n picked"
+  (LOUPE-001.40) keep their place.
+
+## Rules the proposal sets
+
+- The line is one line of a reserved height, never two; names never wrap.
+- Meaningful end kept: the last segment is cut in the middle, earlier segments fold first.
+- The context is the same set the position counts: with a filter, the filter is named.
+- Series stays on its chip; the line does not repeat it.
+- Folder state shows only where a folder has one (Browse, Folders, Recent, Search); Immich shows
+  none.
+
+## Open for the owner
+
+1. Option A, B or C (recommended A).
+2. Whether the state pill belongs in the line (recommended yes; folder state is the quickest
+   answer to "am I done here?").
+3. Whether on a phone the line stays visible with the title row only (recommended) or always.
+
+## Step 2
+
+Implementation is a separate task after approval. It needs a real-render e2e test at phone and
+desktop width that checks the line's text per entry path and that the rating row's top does not
+change between paths, with no sleeps.
