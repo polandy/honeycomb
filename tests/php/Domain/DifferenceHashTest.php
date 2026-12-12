@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Domain;
 
 use OCA\Honeycomb\Domain\DifferenceHash;
+use OCA\Honeycomb\Tests\Fixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -17,7 +18,7 @@ final class DifferenceHashTest extends TestCase {
 	/** @return array<string, array{list<int>, string}> */
 	public static function vectors(): array {
 		/** @var array{cases: list<array{name: string, hash: string, rgb: list<int>}>} $vectors */
-		$vectors = json_decode((string)file_get_contents(self::VECTORS), true, 512, JSON_THROW_ON_ERROR);
+		$vectors = json_decode(Fixture::read(self::VECTORS), true, 512, JSON_THROW_ON_ERROR);
 		$cases = [];
 		foreach ($vectors['cases'] as $case) {
 			$cases[$case['name']] = [$case['rgb'], $case['hash']];
@@ -60,7 +61,7 @@ final class DifferenceHashTest extends TestCase {
 
 	// spec: DUPLICATES-001.4
 	public function testACellAveragesThePixelsItCoversByArea(): void {
-		$row = [0, 90, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+		$row = [0, 96, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 		$rgb = [];
 		for ($line = 0; $line < DifferenceHash::ROWS; $line++) {
 			foreach ($row as $level) {
@@ -71,9 +72,9 @@ final class DifferenceHashTest extends TestCase {
 		$cells = DifferenceHash::cells(count($row), DifferenceHash::ROWS, $rgb);
 
 		$this->assertCount(DifferenceHash::COLUMNS * DifferenceHash::ROWS, $cells);
-		$this->assertEqualsWithDelta(23.0, $cells[0], 1e-9);
-		$this->assertEqualsWithDelta(60.0, $cells[1], 1e-9);
-		$this->assertEqualsWithDelta(23.0, $cells[DifferenceHash::COLUMNS], 1e-9);
+		$this->assertEqualsWithDelta(24.0, $cells[0], 1e-9);
+		$this->assertEqualsWithDelta(63.0, $cells[1], 1e-9);
+		$this->assertEqualsWithDelta(24.0, $cells[DifferenceHash::COLUMNS], 1e-9);
 	}
 
 	public function testAFallingRampSetsEveryBitAndAFlatImageNone(): void {

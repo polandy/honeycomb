@@ -274,8 +274,9 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Given** 120 folders below `/Photos` without a fresh summary
 - **When** the scan job of alice for `/Photos` runs, and then runs again
 - **Then** the first run stores all 120 summaries (up to 10 batches of 50, in path order) and queues
-  no further scan, only the root's hashing (DUPLICATES-001.1); with 600 stale folders the first run stores 500 and queues itself once; a root that
-  is gone or unreadable is logged and queues nothing
+  no further scan, only the root's hashing (DUPLICATES-001.1); with 600 stale folders the first
+  run stores 500 and queues itself once; a root that is gone or unreadable is logged and queues
+  nothing
 
 ## Out of scope
 

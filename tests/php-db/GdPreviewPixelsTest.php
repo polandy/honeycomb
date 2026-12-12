@@ -17,6 +17,9 @@ final class GdPreviewPixelsTest extends TestCase {
 	private static function png(array $rows, bool $palette = false): string {
 		$width = count($rows[0]);
 		$image = $palette ? imagecreate($width, count($rows)) : imagecreatetruecolor($width, count($rows));
+		if ($image === false) {
+			throw new \RuntimeException('GD made no image');
+		}
 		foreach ($rows as $y => $row) {
 			foreach ($row as $x => $rgb) {
 				imagesetpixel($image, $x, $y, (int)imagecolorallocate($image, ($rgb >> 16) & 0xff, ($rgb >> 8) & 0xff, $rgb & 0xff));

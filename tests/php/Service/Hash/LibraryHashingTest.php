@@ -35,9 +35,9 @@ final class LibraryHashingTest extends TestCase {
 	private FakeHashSource $source;
 	/** @var array<string, string> alice's user config of the app */
 	private array $config = [];
-	/** @var list<int> the times the clock answers, in turn; the last one stays */
+	/** @var non-empty-list<int> the times the clock answers, in turn; the last one stays */
 	private array $times = [1_000];
-	/** @var list<array{string, array<string, mixed>}> */
+	/** @var list<array{string, array<array-key, mixed>}> */
 	private array $warnings = [];
 
 	#[\Override]
@@ -73,7 +73,7 @@ final class LibraryHashingTest extends TestCase {
 		$this->files->hashable[] = ['fileId' => $fileId, 'parent' => $parent, 'name' => $name, 'size' => $size, 'etag' => "e$fileId"];
 	}
 
-	private function run(): bool {
+	private function hashOnce(): bool {
 		return $this->hashing()->run($this->user(), '/Photos');
 	}
 
@@ -84,7 +84,7 @@ final class LibraryHashingTest extends TestCase {
 		$this->hashable(6, 'B.nef', 900, parent: 500);
 		$this->hashable(3, 'C.jpg', 200);
 
-		$this->assertFalse($this->run());
+		$this->assertFalse($this->hashOnce());
 
 		$this->assertSame(['content 4', 'content 6', 'visual 2', 'visual 3', 'visual 6'], $this->source->calls);
 		$this->assertEquals([4 => new ContentHash(4, 'e4', 100, str_repeat('04', 32)), 6 => new ContentHash(6, 'e6', 100, str_repeat('06', 32))], $this->contentHashes->rows);
@@ -100,7 +100,7 @@ final class LibraryHashingTest extends TestCase {
 		$this->contentHashes->rows = [1 => new ContentHash(1, 'e1', 100, str_repeat('aa', 32)), 2 => new ContentHash(2, 'old', 100, str_repeat('bb', 32))];
 		$this->visualHashes->rows = [1 => new VisualHash(1, 'e1', DifferenceHash::METHOD, 'ffffffffffffffff'), 2 => new VisualHash(2, 'old', DifferenceHash::METHOD, 'ffffffffffffffff'), 3 => new VisualHash(3, 'e3', 2, 'ffffffffffffffff')];
 
-		$this->run();
+		$this->hashOnce();
 
 		$this->assertSame(['content 2', 'content 3', 'visual 2', 'visual 3'], $this->source->calls);
 		$this->assertSame(str_repeat('aa', 32), $this->contentHashes->rows[1]->sha256);
@@ -115,12 +115,12 @@ final class LibraryHashingTest extends TestCase {
 			$this->hashable($fileId, "p$fileId.jpg", $fileId);
 		}
 
-		$this->assertTrue($this->run());
+		$this->assertTrue($this->hashOnce());
 		$this->assertCount(LibraryHashing::SLICE, $this->source->calls);
 		$this->assertSame('visual ' . LibraryHashing::SLICE, $this->source->calls[LibraryHashing::SLICE - 1]);
 
 		$this->source->calls = [];
-		$this->assertFalse($this->run());
+		$this->assertFalse($this->hashOnce());
 		$this->assertSame(array_map(static fn (int $id): string => "visual $id", range(LibraryHashing::SLICE + 1, LibraryHashing::SLICE + 50)), $this->source->calls);
 	}
 
@@ -131,11 +131,11 @@ final class LibraryHashingTest extends TestCase {
 		}
 		$this->hashable(LibraryHashing::SLICE + 1, 'raw.nef', 7_777);
 
-		$this->assertTrue($this->run());
+		$this->assertTrue($this->hashOnce());
 		$this->assertNotContains('visual ' . (LibraryHashing::SLICE + 1), $this->source->calls);
 
 		$this->source->calls = [];
-		$this->assertFalse($this->run());
+		$this->assertFalse($this->hashOnce());
 		$this->assertSame(['visual ' . (LibraryHashing::SLICE + 1)], $this->source->calls);
 	}
 
@@ -146,12 +146,12 @@ final class LibraryHashingTest extends TestCase {
 		}
 		$this->times = [1_000, 1_000, 1_010, 1_000 + LibraryHashing::BUDGET_SECONDS - 1, 1_000 + LibraryHashing::BUDGET_SECONDS];
 
-		$this->assertTrue($this->run());
+		$this->assertTrue($this->hashOnce());
 		$this->assertSame(['visual 1', 'visual 2', 'visual 3'], $this->source->calls);
 
 		$this->source->calls = [];
 		$this->times = [2_000];
-		$this->assertFalse($this->run());
+		$this->assertFalse($this->hashOnce());
 		$this->assertSame(['visual 4', 'visual 5'], $this->source->calls);
 	}
 
@@ -161,7 +161,7 @@ final class LibraryHashingTest extends TestCase {
 		$this->hashable(2, 'b.jpg', 100);
 		$this->source->failing = [1];
 
-		$this->assertFalse($this->run());
+		$this->assertFalse($this->hashOnce());
 
 		$this->assertSame(['content 1', 'content 2', 'visual 1', 'visual 2'], $this->source->calls);
 		$this->assertSame([2], array_keys($this->contentHashes->rows));
@@ -171,7 +171,7 @@ final class LibraryHashingTest extends TestCase {
 	}
 
 	public function testAnEmptyLibraryHashesNothing(): void {
-		$this->assertFalse($this->run());
+		$this->assertFalse($this->hashOnce());
 		$this->assertSame([], $this->source->calls);
 	}
 
@@ -179,7 +179,7 @@ final class LibraryHashingTest extends TestCase {
 		$this->hashable(1, 'a.jpg');
 		$this->config = [HashCursors::key('/Photos') => 'nonsense'];
 
-		$this->assertFalse($this->run());
+		$this->assertFalse($this->hashOnce());
 
 		$this->assertSame(['visual 1'], $this->source->calls);
 		$this->assertSame([], $this->config);

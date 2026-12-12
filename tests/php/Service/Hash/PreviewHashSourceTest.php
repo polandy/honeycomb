@@ -17,7 +17,9 @@ use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Hash\HashFailedException;
 use OCA\Honeycomb\Service\Hash\PreviewHashSource;
 use OCA\Honeycomb\Service\Image\ImageService;
+use OCA\Honeycomb\Tests\Fixture;
 use OCA\Honeycomb\Tests\Service\FakePreviewLock;
+use OCA\Honeycomb\Tests\Service\MemoryStream;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -49,12 +51,7 @@ final class PreviewHashSourceTest extends TestCase {
 		$file->method('isReadable')->willReturn(true);
 		$file->method('getEtag')->willReturn("etag-$id");
 		$file->method('getSize')->willReturn(3);
-		$file->method('fopen')->willReturnCallback($open ?? static function (): mixed {
-			$stream = fopen('php://memory', 'w+b');
-			fwrite($stream, 'abc');
-			rewind($stream);
-			return $stream;
-		});
+		$file->method('fopen')->willReturnCallback($open ?? static fn (): mixed => MemoryStream::of('abc'));
 		return $file;
 	}
 
@@ -99,7 +96,9 @@ final class PreviewHashSourceTest extends TestCase {
 
 	// spec: DUPLICATES-001.7
 	public function testAFileThatCannotBeOpenedHasNoContentHash(): void {
-		$denied = $this->photo(7, static fn (): mixed => throw new NotPermittedException('locked'));
+		$denied = $this->photo(7, static function (): void {
+			throw new NotPermittedException('locked');
+		});
 		$closed = $this->photo(8, static fn (): bool => false);
 		$source = $this->source([7 => $denied, 8 => $closed]);
 
@@ -116,7 +115,7 @@ final class PreviewHashSourceTest extends TestCase {
 	// spec: DUPLICATES-001.4
 	public function testTheVisualHashIsTheDifferenceHashOfThe256PixelPreview(): void {
 		/** @var array{cases: list<array{hash: string, rgb: list<int>}>} $vectors */
-		$vectors = json_decode((string)file_get_contents(self::VECTORS), true, 512, JSON_THROW_ON_ERROR);
+		$vectors = json_decode(Fixture::read(self::VECTORS), true, 512, JSON_THROW_ON_ERROR);
 		$case = $vectors['cases'][0];
 		$photo = $this->photo(7);
 		$preview = $this->createMock(IPreview::class);
