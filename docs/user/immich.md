@@ -40,12 +40,20 @@ and never go to its trash, and the dialog says so.
 
 ## Filters
 
-The filter bar above the grid narrows the uploads. Each chip shows how many uploads it would
-show under the other filters; the numbers come from the server, so they cover the whole library,
-not only what the grid has loaded.
+**Filter** opens the filter panel above the grid; it slides open and closed without moving the
+toolbar or the photo at the top of the grid. On a screen narrower than 900 px it is a sheet from
+the bottom instead: it starts closed, and **Done**, `Esc`, a swipe down on its handle or
+scrolling the photos closes it. There a row over the grid names the chosen time, the other
+filters and the count; tap it to open the sheet. It slides away while you scroll down.
 
-- **Time:** *Last 7 days*, each month with uploads among the current month and the eleven before
-  it, and *All phone uploads*. One at a time; the current month is the default.
+Each chip shows how many uploads it would show under the other filters; the numbers come from the
+server, so they cover the whole library, not only what the grid has loaded. The groups are Time,
+Rating, Kind and Device.
+
+- **Time:** a row of years, *Last 7 days*, each year with uploads (newest first) and *All phone
+  uploads*, and under it the months of the chosen year, *All of 2014* and *Jan* to *Dec*. A
+  month without uploads is greyed out. To jump far back, tap the year, then the month: three
+  taps from anywhere. One time at a time; the current month is the default.
 - **Device:** the camera models that took the uploads, and *No camera data* for uploads without
   one. Tick any number; none ticked shows every device. A device shows only while it has uploads
   under the other filters, or while you have ticked it.
@@ -55,7 +63,7 @@ not only what the grid has loaded.
 Chips in one group add up, the groups narrow each other: *Videos* with two devices shows the
 videos of either device. When nothing passes the filters, the grid says so.
 
-**Clear filters** shows while any filter differs from its default and puts them all back.
+**Clear filters** puts every filter back to its default; it is greyed out while they are.
 
 A tile's pills, top left, say what the upload is: *LIVE* for a motion photo, ▶ with the length for a
 video, and the number of photos in a stack. The grid loads more uploads as you scroll; when a page
@@ -102,6 +110,6 @@ state with **Retry**, and an album whose photos could not be counted shows **Ret
 ## Kept per connection
 
 honeycomb keeps each connection's filters for you on the server, so they are back the next time you
-open that connection, on any device. A month you chose stays chosen until it leaves the time options
-a year later; the current month follows the calendar, so on the first of a month you see the new
-one.
+open that connection, on any device. A year or month you chose stays chosen until it is more than
+thirty years back; the current month follows the calendar, so on the first of a month you see the
+new one.

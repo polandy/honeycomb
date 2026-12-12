@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
-import { ALICE, openFamily } from './immich-grid.ts'
+import { ALICE, openFamily, tile } from './immich-grid.ts'
 import { leavePage, logIn, occ } from './server.ts'
 
 const PHONE = { width: 390, height: 844 }
@@ -105,24 +105,22 @@ test.describe('Immich filters', () => {
 			const disclosure = page.locator('.disclosure')
 			await expect(filters).toHaveAttribute('aria-expanded', 'true')
 			await expect(disclosure).toHaveCSS('transition-duration', '0.22s')
-			await page.locator('.photo-grid__scroller').evaluate((scroller) => {
-				scroller.scrollTop = 3 * (scroller.querySelector('[role="gridcell"]')!.getBoundingClientRect().height + 4)
-			})
-			await expect.poll(async () => (await firstPhoto(page)).name).not.toBe('PXL_E2E_0001')
+			await wheel(page, 500)
+			await expect(tile(page, 1)).not.toBeInViewport()
 			const photo = (await firstPhoto(page)).name
 			const toolbar = await boxes(page.locator('.grid-toolbar button:visible'))
-			const openHeight = (await disclosure.boundingBox())!.height
+			const openRows = await disclosure.evaluate((element) => getComputedStyle(element).gridTemplateRows)
 
 			await filters.click()
 			await expect(filters).toHaveAttribute('aria-expanded', 'false')
 			await expect(disclosure).toHaveCSS('transition-duration', '0.18s')
-			await expect.poll(async () => (await disclosure.boundingBox())!.height).toBe(0)
+			await expect(disclosure).toHaveCSS('grid-template-rows', '0px')
 			expect(await boxes(page.locator('.grid-toolbar button:visible'))).toEqual(toolbar)
 			expect((await firstPhoto(page)).name).toBe(photo)
 			await expect(disclosure.locator('.disclosure__inner')).toHaveAttribute('inert', '')
 
 			await filters.click()
-			await expect.poll(async () => (await disclosure.boundingBox())!.height).toBe(openHeight)
+			await expect(disclosure).toHaveCSS('grid-template-rows', openRows)
 			expect(await boxes(page.locator('.grid-toolbar button:visible'))).toEqual(toolbar)
 			expect((await firstPhoto(page)).name).toBe(photo)
 		})
@@ -155,7 +153,8 @@ test.describe('Immich filters', () => {
 				await summary.click()
 				await expect(sheet).toBeVisible()
 				await expect(filters).toHaveAttribute('aria-expanded', 'true')
-				await expect.poll(async () => (await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height).toBe(viewport.height)
+				await expect(sheet).toHaveCSS('transform', 'none')
+				expect(Math.round((await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height)).toBe(viewport.height)
 				expect((await sheet.boundingBox())!.height).toBeLessThanOrEqual(Math.ceil(viewport.height * 0.55))
 				await page.screenshot({ path: test.info().outputPath(`immich-filters-${name}-open.png`) })
 				await sheet.getByRole('button', { name: 'Done' }).click()
@@ -170,7 +169,7 @@ test.describe('Immich filters', () => {
 				await expect(filters).toBeFocused()
 
 				await filters.click()
-				await expect.poll(async () => (await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height).toBe(viewport.height)
+				await expect(sheet).toHaveCSS('transform', 'none')
 				const handle = (await sheet.locator('.filter-sheet__handle').boundingBox())!
 				await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
 				await page.mouse.down()
@@ -188,16 +187,19 @@ test.describe('Immich filters', () => {
 			test('slides the summary row away on scrolling down and back on scrolling up, moving no photo', async ({ page }) => {
 				await openFamily(page)
 				const row = page.locator('.immich-summary')
+				const scroller = page.locator('.photo-grid__scroller')
+				const gridBox = await scroller.boundingBox()
+				await expect(row).toHaveCSS('transform', 'none')
 				await wheel(page, 300)
-				await expect.poll(async () => (await firstPhoto(page)).name).not.toBe('PXL_E2E_0001')
+				await expect(tile(page, 1)).not.toBeInViewport()
 				await expect(row).toHaveClass(/immich-summary--away/)
-				const photo = await firstPhoto(page)
-				await expect.poll(async () => (await row.boundingBox())!.y + (await row.boundingBox())!.height).toBeLessThanOrEqual((await page.locator('.photo-grid__scroller').boundingBox())!.y)
-				expect(await firstPhoto(page)).toEqual(photo)
+				await expect(row).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -44)')
+				expect(await scroller.boundingBox()).toEqual(gridBox)
 
 				await wheel(page, -60)
 				await expect(row).not.toHaveClass(/immich-summary--away/)
-				await expect.poll(async () => (await row.boundingBox())!.y).toBe((await page.locator('.photo-grid__scroller').boundingBox())!.y)
+				await expect(row).toHaveCSS('transform', 'none')
+				expect(await scroller.boundingBox()).toEqual(gridBox)
 			})
 
 			// spec: IMMICH-007.1, IMMICH-007.2
