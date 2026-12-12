@@ -1,9 +1,9 @@
 # IMMICH-007 – Time jump and filter panel
 
-- Status: draft
+- Status: accepted
 - Area: immich
 - Origin: owner report 2026-12-12 (task 361), concept `docs/dev/plans/immich-filters-concept.md`,
-  mockup `docs/dev/mockup/immich-filters.html` (A + B1 + P1), awaiting the owner's approval
+  mockup `docs/dev/mockup/immich-filters.html` (A + B1 + P1), approved by the owner on 2026-12-12
 - Depends on: IMMICH-002, APP-006
 
 ## Purpose
@@ -15,7 +15,10 @@ jump, and leaves a phone's screen to the photos.
 
 - **Time group:** first in the panel. A year row (*Last 7 days*, the years with uploads newest
   first, *All phone uploads*) and a month row of the chosen year (*All of {year}*, *Jan* to *Dec*
-  in fixed places, a month without uploads disabled, the row disabled until a year is chosen).
+  in fixed places, each with its count, a month without uploads disabled, the row there but
+  disabled and saying *Pick a year* until a year is chosen). The year row is one line that scrolls
+  sideways, the chosen year scrolled into view; the arrow keys, `Home` and `End` move between its
+  chips.
   A year and a month are time options like today's months (IMMICH-002.11); choosing one keeps the
   other filters and starts the listing over. The counts ask for *Last 7 days*, thirty years back
   from the current one, the chosen year's months and *All*. A year counted 0 shows only while
@@ -26,7 +29,9 @@ jump, and leaves a phone's screen to the photos.
   `docs/dev/ux/disclosure-and-time-jump.md` §1; the toolbar does not move and the grid keeps its
   first photo.
 - **Below 900 px:** *Filters* opens a bottom sheet and a summary row sits over the grid
-  (`docs/dev/ux/disclosure-and-time-jump.md` §2). The sheet starts closed.
+  (`docs/dev/ux/disclosure-and-time-jump.md` §2). The sheet starts closed; *Done*, `Esc`, a swipe
+  down on its handle or scrolling the grid by 24 px closes it. A tap on the grid does not close
+  it: the sheet is not modal, so the tap reaches the photo.
 - **Reload:** the chosen time, year or month comes back as the other filters do (IMMICH-002.32);
   a stored year outside the counted thirty falls back to the default.
 
@@ -65,8 +70,8 @@ jump, and leaves a phone's screen to the photos.
 - **Given** a screen below 900 px wide
 - **When** the Immich source opens
 - **Then** the sheet is closed and the summary row names the time and the count; *Filters* or the
-  summary row opens the sheet, at most 55 % of the screen high, and *Done*, `Esc`, a swipe down, a
-  tap on the grid and scrolling the grid by 24 px each close it, the focus back on *Filters*
+  summary row opens the sheet, at most 55 % of the screen high, and *Done*, `Esc`, a swipe down and
+  scrolling the grid by 24 px each close it, the focus back on *Filters*
 
 ### IMMICH-007.6 – The summary row on scrolling
 
@@ -85,3 +90,4 @@ jump, and leaves a phone's screen to the photos.
 | Date | Change |
 |---|---|
 | 2026-12-12 | Draft from the owner report on the Immich filters (task 361) |
+| 2026-12-12 | Accepted with A + B1 + P1 (owner); a tap on the grid does not close the sheet |

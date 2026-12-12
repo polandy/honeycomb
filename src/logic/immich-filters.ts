@@ -9,6 +9,7 @@ import { DEFAULT_FILTERS } from './picture-filter.ts'
 /** A choice of the time filter; `month` counts from 1. */
 export type TimeOption
 	= | { readonly kind: 'last-7-days' }
+		| { readonly kind: 'year', readonly year: number }
 		| { readonly kind: 'month', readonly year: number, readonly month: number }
 		| { readonly kind: 'all' }
 
@@ -54,8 +55,8 @@ const MS_PER_SECOND = 1000
 const DAY_SECONDS = 86400
 const RECENT_DAYS = 7
 const MONTHS_PER_YEAR = 12
-/** The current month and the eleven before it: cheap to count on every change of filter (IMMICH-002.26). */
-const COUNTED_MONTHS = 12
+/** The years counted back from the current one, so the counts request stays under its 50 periods (IMMICH-007). */
+export const COUNTED_YEARS = 30
 
 /** The rating op a request sends for each comparison of the grid. */
 export const REQUEST_RATING_OPS: Readonly<Record<RatingComparison, RatingOp>> = { 'at-least': 'atLeast', 'at-most': 'atMost', exactly: 'exactly' }
@@ -80,11 +81,22 @@ export function defaultAlbumFilters(now: number, calendar: Calendar): ImmichFilt
 	return { ...defaultImmichFilters(now, calendar), time: { kind: 'all' } }
 }
 
-/** *Last 7 days*, the counted months newest first, and *All phone uploads*. */
-export function timeOptions(now: number, calendar: Calendar): TimeOption[] {
-	const current = calendar.monthOf(now)
-	const months = Array.from({ length: COUNTED_MONTHS }, (_, back): TimeOption => ({ kind: 'month', ...shiftMonth(current.year, current.month, -back) }))
-	return [{ kind: 'last-7-days' }, ...months, { kind: 'all' }]
+/** *Last 7 days*, the counted years newest first, the chosen year's twelve months and *All phone uploads* (IMMICH-002.26). */
+export function timeOptions(now: number, calendar: Calendar, chosen: TimeOption): TimeOption[] {
+	const current = calendar.monthOf(now).year
+	const years = Array.from({ length: COUNTED_YEARS }, (_, back): TimeOption => ({ kind: 'year', year: current - back }))
+	const year = chosenYear(chosen, now, calendar)
+	const months = year === null ? [] : Array.from({ length: MONTHS_PER_YEAR }, (_, index): TimeOption => ({ kind: 'month', year, month: index + 1 }))
+	return [{ kind: 'last-7-days' }, ...years, ...months, { kind: 'all' }]
+}
+
+/** The year of a chosen year or month within the counted years, `null` for any other choice. */
+export function chosenYear(option: TimeOption, now: number, calendar: Calendar): number | null {
+	if (option.kind !== 'year' && option.kind !== 'month') {
+		return null
+	}
+	const current = calendar.monthOf(now).year
+	return option.year <= current && option.year > current - COUNTED_YEARS ? option.year : null
 }
 
 /** The time range a time option stands for. */
@@ -94,6 +106,9 @@ export function timeRange(option: TimeOption, now: number, calendar: Calendar): 
 	}
 	if (option.kind === 'last-7-days') {
 		return { takenAfter: Math.floor(now) - RECENT_DAYS * DAY_SECONDS, takenBefore: null }
+	}
+	if (option.kind === 'year') {
+		return { takenAfter: calendar.monthStart(option.year, 1), takenBefore: calendar.monthStart(option.year + 1, 1) }
 	}
 	const next = shiftMonth(option.year, option.month, 1)
 	return { takenAfter: calendar.monthStart(option.year, option.month), takenBefore: calendar.monthStart(next.year, next.month) }
@@ -116,18 +131,13 @@ export function countsRequest(filters: ImmichFilters, options: readonly TimeOpti
 	return { filters: requestFilters(filters, now, calendar), periods: options.map((option) => timeRange(option, now, calendar)) }
 }
 
-/** The time options to show: all until counted, then a month only with uploads, while chosen or when current. */
-export function shownTimeOptions(options: readonly TimeOption[], counts: readonly number[] | null, chosen: TimeOption, now: number, calendar: Calendar): CountedTimeOption[] {
-	const current: TimeOption = { kind: 'month', ...calendar.monthOf(now) }
-	return options
-		.map((option, index) => ({ option, count: counts?.[index] ?? null }))
-		.filter(({ option, count }) => option.kind !== 'month' || count !== 0 || sameTimeOption(option, chosen) || sameTimeOption(option, current))
-}
-
 /** Whether two time options are the same choice. */
 export function sameTimeOption(a: TimeOption, b: TimeOption): boolean {
 	if (a.kind === 'month' && b.kind === 'month') {
 		return a.year === b.year && a.month === b.month
+	}
+	if (a.kind === 'year' && b.kind === 'year') {
+		return a.year === b.year
 	}
 	return a.kind === b.kind
 }
