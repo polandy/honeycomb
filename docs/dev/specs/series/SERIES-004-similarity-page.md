@@ -342,7 +342,8 @@ user culls.
 ## Out of scope
 
 - Analysing one series on demand from the cull (TODO.md).
-- A run that survives leaving honeycomb: the browser holds it, so leaving stops it (SERIES-004.35).
+- A run that survives leaving honeycomb: the browser holds it, so leaving stops it (SERIES-004.35);
+  the server hash run (SERIES-011) computes the hashes without a tab.
 
 - The hash and the link rule: SERIES-001. Storing and delivering the hashes: SERIES-003.
 - Telling a pair's RAW from a RAW-only picture: the server knows no pairing, so every photo

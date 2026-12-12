@@ -46,7 +46,7 @@ final class DifferenceHashTest extends TestCase {
 	}
 
 	/** @param list<int> $rgb */
-	// spec: DUPLICATES-001.4
+	// spec: DUPLICATES-001.4, SERIES-011.1
 	#[DataProvider('vectors')]
 	public function testAHashSizedImageHashesAsTheBrowserDoes(array $rgb, string $hash): void {
 		$this->assertSame($hash, DifferenceHash::of(DifferenceHash::COLUMNS, DifferenceHash::ROWS, $rgb));

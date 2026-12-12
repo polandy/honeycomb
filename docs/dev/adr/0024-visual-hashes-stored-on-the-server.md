@@ -6,7 +6,8 @@
 - Amended by: [0055](0055-one-baseline-migration-before-the-first-deployment.md), the table has no `user_id`
 - Extended by: [0025](0025-missing-visual-hashes-by-path-cursor.md), hashing a folder tree in bulk;
   [0026](0026-rate-limit-of-the-visual-hash-saves.md), the rate limit of the saves;
-  [0027](0027-series-stored-on-the-server.md), stored series
+  [0027](0027-series-stored-on-the-server.md), stored series;
+  [0098](0098-visual-hashes-computed-in-a-server-job.md), the server computes hashes too
 - Amended by: [0046](0046-quality-values-per-file-version.md), one row per file instead of per
   user and file
 
