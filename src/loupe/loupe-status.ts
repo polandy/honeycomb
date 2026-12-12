@@ -53,6 +53,3 @@ export function useLoupeStatus() {
 
 	return { line: readonly(line), barShown, say, fail, tryAgain, clear }
 }
-
-/** The loupe's status line as the app provides it. */
-export type LoupeStatusFlow = ReturnType<typeof useLoupeStatus>

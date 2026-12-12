@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
+import { cullFolder, E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 
 const PREVIEWS = '**/api/v1/image?*'
@@ -43,6 +43,7 @@ test('shows a photo whose preview the server cannot render as a No preview tile,
 	await page.goto('/index.php/apps/honeycomb/')
 	const folder = `No preview ${randomUUID().slice(0, 8)}`
 	await putSettings(page, { sidecarWrite: 'off' })
+	await resetViewState(page)
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
 	await upload(page, `${folder}/IMG_0002.jpg`, JPEG)
