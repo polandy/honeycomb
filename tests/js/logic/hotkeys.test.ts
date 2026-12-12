@@ -10,6 +10,21 @@ const action = (event: HotkeyEvent, state: HotkeyState = NO_HOTKEY_STATE) => hot
 const VI: HotkeyState = { vi: true, pendingG: false }
 
 describe('hotkey', () => {
+	// spec: KEYS-001.20
+	it('goes on with Space and back with Shift+Space, and leaves fit and 100 % to Z', () => {
+		expect(action(press(' '))).toEqual({ kind: 'next' })
+		expect(action(press(' ', { shiftKey: true }))).toEqual({ kind: 'previous' })
+		expect(action(press(' ', { capsLock: true }))).toEqual({ kind: 'next' })
+		expect(action(press('z'))).toEqual({ kind: 'zoom' })
+		expect(action(press(' '), VI)).toEqual({ kind: 'next' })
+	})
+
+	// spec: KEYS-001.20
+	it('lists Space and Shift+Space as the next and previous photo, and Z alone as zoom', () => {
+		expect(KEYMAP.find((entry) => entry.id === 'zoom')!.caps).toEqual(['Z'])
+		expect(KEYMAP.find((entry) => entry.id === 'space-next')!.caps).toEqual(['Space', 'Shift+Space'])
+	})
+
 	it.each([
 		['p', 'picked'],
 		['X', 'rejected'],
@@ -113,7 +128,6 @@ describe('hotkey', () => {
 		['End', 'last'],
 		['g', 'grid'],
 		['e', 'loupe'],
-		[' ', 'zoom'],
 		['z', 'zoom'],
 		['f', 'fullscreen'],
 		['Tab', 'header'],
