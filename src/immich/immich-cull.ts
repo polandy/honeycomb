@@ -4,6 +4,7 @@ import type { DecisionMove } from '../cull/cull-core.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { DecisionRow, ImmichEntry, ImmichSourceEntry } from '../logic/immich-asset.ts'
 import type { ImmichCounts } from '../logic/immich-counts.ts'
+import type { KnownOptions } from '../logic/immich-filter-choices.ts'
 import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { Calendar, ImmichFilters, RequestFilters, TimeOption } from '../logic/immich-filters.ts'
 import type { ListingAnchor } from '../logic/immich-paging.ts'
@@ -21,7 +22,7 @@ import { useCullCore } from '../cull/cull-core.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assetDecision, assetPicture, decisionRow } from '../logic/immich-asset.ts'
 import { countsAfterDecision } from '../logic/immich-counts.ts'
-import { changedImmichFilters, filterChoices } from '../logic/immich-filter-choices.ts'
+import { changedImmichFilters, filterChoices, knownOptions, NOTHING_KNOWN } from '../logic/immich-filter-choices.ts'
 import { readImmichFilters, storedImmichFilters } from '../logic/immich-filter-storage.ts'
 import { countsRequest, defaultAlbumFilters, defaultImmichFilters, requestFilters, timeOptions } from '../logic/immich-filters.ts'
 import { EMPTY_LIST, pageArrived, pageAsked, pageFailed, shownList, wantsNext, wantsPrevious } from '../logic/immich-paging.ts'
@@ -57,8 +58,8 @@ export function useImmichCull(context: ImmichCullContext) {
 	const counts = shallowRef<ImmichCounts | null>(null)
 	const settled = shallowRef<ReadonlyMap<string, Decision>>(new Map())
 	// The time options the counts' periods line up with, and the device models of the last counts answer.
-	const periodOptions = shallowRef<readonly TimeOption[]>(timeOptions(now(), calendar))
-	const known = shallowRef<readonly (string | null)[]>([])
+	const periodOptions = shallowRef<readonly TimeOption[]>(timeOptions(now(), calendar, filters.value.time))
+	const known = shallowRef<KnownOptions>(NOTHING_KNOWN)
 	let held = false
 	const { writtenSince, wrote, forget: forgetWrites } = useWrittenSince()
 	// Grid ids and pictures stay the same for an asset while the connection is open, so tiles keep their place.
@@ -113,7 +114,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		shown.clear()
 		held = false
 		forgetWrites()
-		known.value = []
+		known.value = NOTHING_KNOWN
 		filters.value = readImmichFilters(stored, now(), calendar, defaults())
 		restart()
 	}
@@ -150,7 +151,7 @@ export function useImmichCull(context: ImmichCullContext) {
 		generation += 1
 		from = anchor
 		request = requestFilters(filters.value, now(), calendar)
-		periodOptions.value = timeOptions(now(), calendar)
+		periodOptions.value = timeOptions(now(), calendar, filters.value.time)
 		loaded.value = EMPTY_LIST
 		counts.value = null
 		core.clear()
@@ -166,7 +167,7 @@ export function useImmichCull(context: ImmichCullContext) {
 			const answer = await source!.counts(countsRequest(filters.value, periodOptions.value, now(), calendar))
 			if (asked === generation) {
 				counts.value = answer
-				known.value = answer.devices.map(({ model }) => model)
+				known.value = knownOptions(answer, periodOptions.value)
 			}
 		} catch (error) {
 			logger.error('Could not count the Immich uploads', { error })
