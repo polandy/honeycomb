@@ -74,11 +74,11 @@ final class OrphanedSidecarJob {
 	}
 
 	/**
-	 * The user's job as the page shows it, null when there is none.
+	 * The user's job as the page shows it, null when there is none; read under the lock, so a worker's half-written save is never seen.
 	 * @return array{job: ?View}
 	 */
 	public function status(IUser $user): array {
-		return ['job' => $this->load($user->getUID())?->view()];
+		return $this->locked($user->getUID(), fn (string $userId): array => ['job' => $this->load($userId)?->view()]);
 	}
 
 	/**
@@ -202,7 +202,7 @@ final class OrphanedSidecarJob {
 		});
 	}
 
-	/** The user's stored job; one that cannot be read is logged and forgotten. */
+	/** The user's stored job; one that cannot be read is logged and forgotten. Called only under the lock, so an unreadable file is not a save in flight. */
 	private function load(string $userId): ?OrphanedTrashJob {
 		$stored = $this->store->load($userId);
 		if ($stored === null) {
