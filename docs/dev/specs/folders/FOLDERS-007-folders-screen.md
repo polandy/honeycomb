@@ -261,8 +261,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 - **Given** a read of the list that is loading or failed, or a scan that still runs
 - **When** the screen shows
 - **Then** the progress card shows dashes instead of counters while the read loads or failed and
-  *Counting…* while the scan runs (not the quiet read after a delete, DELETE-005.43), so totals never change under the eye; the title row's totals and
-  the filter chips' counts show dashes or *Counting…* alike, the title row's *Cull this folder* is
+  *Counting…* while the scan runs (not the quiet read after a delete, DELETE-005.43), so totals
+  never change under the eye; the title row's totals and the filter chips' counts show dashes or *Counting…* alike, the title row's *Cull this folder* is
   disabled until the read is ready, and a failed read shows *Try again* as the filled button
 
 ### FOLDERS-007.26 – The Continue card
