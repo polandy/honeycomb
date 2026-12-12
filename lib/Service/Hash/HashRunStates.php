@@ -49,6 +49,6 @@ final class HashRunStates {
 
 	/** The key of a folder's state; the hash keeps any path within the key's length. */
 	private static function key(string $path): string {
-		return self::PREFIX . sha1($path);
+		return self::PREFIX . hash('xxh128', $path);
 	}
 }
