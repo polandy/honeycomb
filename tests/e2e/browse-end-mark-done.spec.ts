@@ -61,6 +61,18 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.goto('/index.php/apps/honeycomb/')
 			await expect(page.getByRole('button', { name: 'More for 02_April' })).toBeVisible()
 			await appSettled(page)
+			// Holds the stored Browse position back until the test releases it, the late load the switch must wait for.
+			let release = (): void => {}
+			const released = new Promise<void>((resolve) => {
+				release = resolve
+			})
+			await page.route('**/apps/honeycomb/api/v1/view-state', async (route) => {
+				if (route.request().method() !== 'GET') {
+					return route.fallback()
+				}
+				await released
+				return route.continue()
+			})
 			const toggle = page.locator('.app-navigation-toggle')
 			if (await toggle.getAttribute('aria-expanded') !== 'true') {
 				await hit(toggle, touch)
@@ -68,6 +80,9 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await hit(page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }), touch)
 			const tree = page.getByRole('complementary', { name: 'Folder tree' })
 			const subfolders = tree.getByRole('switch', { name: 'Include subfolders' })
+			await expect(subfolders).toBeDisabled()
+			release()
+			await expect(subfolders).toBeEnabled()
 			if (!await subfolders.isChecked()) {
 				await hit(tree.getByText('Include subfolders', { exact: true }), touch)
 			}
