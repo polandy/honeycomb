@@ -16,6 +16,7 @@ use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Lifecycle\CacheClear;
 use OCA\Honeycomb\Service\Xmp\XmpCacheService;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
+use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFileIdSearch;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
@@ -58,7 +59,7 @@ final class XmpCacheControllerTest extends TestCase {
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$service = new XmpCacheService($this->store, new FakeTagStore(), new UserPhotos(new UserFolderResolver($root)));
-		return new XmpCacheController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service, new CacheClear($this->store, $this->visualHashes, new FakeQualityStore()));
+		return new XmpCacheController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service, new CacheClear($this->store, $this->visualHashes, new FakeQualityStore(), new FakeContentHashStore()));
 	}
 
 	// spec: XMP-006.1

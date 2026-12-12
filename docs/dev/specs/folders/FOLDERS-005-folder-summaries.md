@@ -274,7 +274,7 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Given** 120 folders below `/Photos` without a fresh summary
 - **When** the scan job of alice for `/Photos` runs, and then runs again
 - **Then** the first run stores all 120 summaries (up to 10 batches of 50, in path order) and queues
-  no further job; with 600 stale folders the first run stores 500 and queues itself once; a root that
+  no further scan, only the root's hashing (DUPLICATES-001.1); with 600 stale folders the first run stores 500 and queues itself once; a root that
   is gone or unreadable is logged and queues nothing
 
 ## Out of scope
@@ -297,3 +297,4 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-12-03 | The migrations behind FOLDERS-005.19, .23 and .24 are squashed into the baseline (ADR 0055), so those criteria are removed. |
 | 2026-12-03 | `withoutPhotos` in the list answer (FOLDERS-005.25, ADR 0068; review 2026-12-02 U2). |
 | 2026-12-04 | The scan runs as a background job too (FOLDERS-005.26, .27; review 2026-12-02 A2). |
+| 2026-12-12 | A complete scan queues the root's hashing (FOLDERS-005.27, DUPLICATES-001.1, ADR 0097). |
