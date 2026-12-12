@@ -175,8 +175,8 @@ a hash of their current version, and without touching a photo file.
 
 - **Given** a folder of photos without hashes in a real Nextcloud
 - **When** the user presses *Run on the server* and the background jobs run
-- **Then** the card shows the folder *Done* with every photo hashed, and the grid's series use the
-  stored hashes
+- **Then** the card shows the folder hashed, no photo is missing its hash, and the listing hands
+  out the stored hash as method 1
 
 ## Out of scope
 
