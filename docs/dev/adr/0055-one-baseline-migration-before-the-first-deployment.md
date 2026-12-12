@@ -172,6 +172,13 @@ table and `honeycomb-0.2.0.json` stays frozen.
 of an Immich album, never written to Immich (IMMICH-005.12). The fixture `honeycomb.json` gains the
 table and the frozen fixtures stay.
 
+## Amendment 2026-12-12: the orientation in the XMP cache
+
+`Version000206Date20261212120000` adds `honeycomb_xmp_cache.orientation` (`smallint`, null): the EXIF
+orientation 1 to 8 a sidecar states in `tiff:Orientation`, null where it states none (LOUPE-004.3).
+It is idempotent (`hasColumn`), and the cache rows read by the earlier reader are read again
+(`XMP_READER` 3). The fixture `honeycomb.json` gains the column and the frozen fixtures stay.
+
 ## Amendment 2026-12-07: a fixture for every release
 
 `tests/fixtures/schema/honeycomb-<version>.json` is frozen for every release since 0.2.0, made by

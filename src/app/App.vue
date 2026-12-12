@@ -44,6 +44,7 @@ import { useFolderStep } from '../browse/folder-step.ts'
 import { useSubtreeSections } from '../browse/subtree-sections-flow.ts'
 import { useCullBack } from '../cull/cull-back.ts'
 import { provideCullContext } from '../cull/cull-context.ts'
+import { provideTurnOf } from '../cull/turn-context.ts'
 import { useCullFinished } from '../cull/cull-finished.ts'
 import { useCull } from '../cull/cull-flow.ts'
 import { flagsNotSavedText, flagsTryAgain } from '../cull/decision-text.ts'
@@ -88,6 +89,7 @@ import { useLeaveGuard } from '../shared/leave-guard.ts'
 import { loggedStorage } from '../shared/logged-storage.ts'
 import { statusRegion } from '../shared/status-region.ts'
 import { useToast } from '../shared/toast.ts'
+import { useRotation } from '../sidecars/rotation-flow.ts'
 import { useBundledSidecars } from '../sidecars/sidecar-bundle.ts'
 import { useSidecarFlow } from '../sidecars/sidecar-flow.ts'
 import { useXmpExport } from '../sidecars/xmp-export-flow.ts'
@@ -188,7 +190,9 @@ const recent = useRecent(props.positions, folderPictures, { folderSet: () => fol
 const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
 // Flag rows, ETag records and held sidecar writes that closing the tab could lose (XMP-008.19).
-const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value)
+const rotation = useRotation(sidecarFlow.sync.rows, sidecarFlow.sync.writeOrientation)
+provideTurnOf(rotation.turnOf)
+const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value + rotation.pending.value)
 jobs.register(moving.job)
 useLeaveGuard(() => deleting.busy.value || deleteJob.inFlight.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
@@ -211,7 +215,7 @@ const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, s
 const resultKeys = () => searchHotkeys({ shown: () => browseTree.search.showing.value, overResults: () => loupe.value !== null && loupeOpening.overResults.value, loupe: () => loupeScreen.value?.loupe?.hotkeys, grid: () => grid.value, view: () => browseTree.search.pictures.value, selection: browseTree.search.selection, common: cull.common, decide, openLoupe: (index) => loupeOpening.openResults(index, () => browseTree.search.pictures.value), openTags: tagEntry.open, toggleFullscreen: () => props.toggleFullscreen(document.documentElement), undo, redo, shortcuts: toggleShortcuts })
 watch([browseTree.search.pictures, browseTree.search.access], ([found, access]) => cull.adopt(found, access))
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, focus: browsePosition.focus }, sections, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
+provideCullContext({ cull, rotation, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, focus: browsePosition.focus }, sections, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
 
 /** Whether the Browse tree holds the folder, so the address may name it (BROWSE-006.12). */
 const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots(home.roots.value, path)

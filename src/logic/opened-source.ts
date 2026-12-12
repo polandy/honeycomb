@@ -16,6 +16,8 @@ export interface SourceCapabilities {
 	readonly xmp: boolean
 	/** Whether the originals may be downloaded (DOWNLOAD-001.13). */
 	readonly download: boolean
+	/** Whether photos may be rotated, which writes only their sidecars (LOUPE-004). */
+	readonly rotate: boolean
 }
 
 /** The confirmed folders of a Nextcloud cull. */
@@ -42,9 +44,9 @@ export interface ImmichSource {
 export type OpenedSource = FolderSource | ImmichSource
 
 /** What a folder source offers: everything. */
-export const EVERYTHING: SourceCapabilities = { series: true, similarity: true, tags: true, delete: true, move: true, removeRaws: true, keepRaw: true, xmp: true, download: true }
+export const EVERYTHING: SourceCapabilities = { series: true, similarity: true, tags: true, delete: true, move: true, removeRaws: true, keepRaw: true, xmp: true, download: true, rotate: true }
 /** What an Immich source offers: deciding only (IMMICH-002.17). */
-export const DECISIONS_ONLY: SourceCapabilities = { series: false, similarity: false, tags: false, delete: false, move: false, removeRaws: false, keepRaw: false, xmp: false, download: false }
+export const DECISIONS_ONLY: SourceCapabilities = { series: false, similarity: false, tags: false, delete: false, move: false, removeRaws: false, keepRaw: false, xmp: false, download: false, rotate: false }
 
 /** What a folder source offers while an admin protects the originals: no delete, no *Remove RAWs*, no move (ADR 0079). */
 export const PROTECTED_ORIGINALS: SourceCapabilities = { ...EVERYTHING, delete: false, move: false, removeRaws: false }

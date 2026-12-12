@@ -15,6 +15,7 @@ import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
 import SharpestMark from './SharpestMark.vue'
+import { useTurnOf } from '../cull/turn-context.ts'
 import { isDecided, isRejected } from '../logic/decision.ts'
 import { FILMSTRIP_TAB, FILMSTRIP_THUMB, filmstripFrames, filmstripLayout, filmstripLeft } from '../logic/filmstrip.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
@@ -23,6 +24,8 @@ import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { tip } from '../shared/tooltip-flow.ts'
+
+const turnOf = useTurnOf()
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<SourceEntry>[]
@@ -100,7 +103,11 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 					:aria-label="item.picture.baseName"
 					:aria-current="item.index === props.index ? 'true' : undefined"
 					@click="emit('select', item.index)">
-					<img alt="" draggable="false" :src="smallSource(item.member, props.imageUrl)">
+					<img
+						alt=""
+						draggable="false"
+						:style="turnOf(item.picture).css === '' ? undefined : { transform: turnOf(item.picture).css }"
+						:src="smallSource(item.member, props.imageUrl)">
 					<FileKindChip
 						v-if="props.fileKinds"
 						mini

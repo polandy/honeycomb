@@ -15,6 +15,7 @@ import type { ObserveSize } from '../shared/observe-size.ts'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import LoupeSwipeHint from './LoupeSwipeHint.vue'
 import PreviewFallback from './PreviewFallback.vue'
+import { useTurnOf } from '../cull/turn-context.ts'
 import { fullLongEdge, imageMember, loupeSources } from '../logic/image-tiers.ts'
 import { DEFAULT_SWIPES, loupeGestures, swipeHint } from '../logic/loupe-gesture.ts'
 import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, spotOf, toggleZoom, zoomPercent } from '../logic/loupe-zoom.ts'
@@ -65,9 +66,10 @@ const aspects = reactive(new Map<PictureId, number>())
 /** Sources whose image failed to load, such as a preview the server cannot render (LOUPE-001.39). */
 const broken = reactive(new Set<string>())
 
+const turnOf = useTurnOf()
 const member = computed(() => imageMember(props.pictures[props.index]!))
 const sources = computed(() => loupeSources(member.value, props.imageUrl))
-const fitted = computed(() => fitSize(aspectOf(member.value), size.value))
+const fitted = computed(() => fitSize(turnedAspect(props.pictures[props.index]!), size.value))
 const maxScale = computed(() => fullScale(fullLongEdge(member.value), fitted.value, props.devicePixelRatio))
 const zoomed = computed(() => isZoomed(zoom.value))
 const focusTile = computed(() => props.qualityOf(props.pictures[props.index]!)?.focusTile ?? null)
@@ -77,9 +79,22 @@ const slides = computed(() => [-1, 0, 1]
 	.map((offset) => {
 		const picture = props.pictures[props.index + offset]!
 		const shown = imageMember(picture)
-		const fit = fitSize(aspectOf(shown), size.value)
-		return { offset, member: shown, name: picture.baseName, src: sourceOf(shown, offset === 0), width: fit.width, height: fit.height }
+		const turn = turnOf(picture)
+		const fit = fitSize(turnedAspect(picture), size.value)
+		return { offset, member: shown, name: picture.baseName, src: sourceOf(shown, offset === 0), width: turn.swapsAxes ? fit.height : fit.width, height: turn.swapsAxes ? fit.width : fit.height, turn: turn.css }
 	}))
+
+/** The image's transform: the zoom of the current photo, then the user's turn (LOUPE-004.2). */
+function imageTransform(slide: { readonly offset: number, readonly turn: string }): string | undefined {
+	const pan = slide.offset === 0 ? `translate(${zoom.value.x}px, ${zoom.value.y}px) scale(${zoom.value.scale})` : ''
+	return `${pan} ${slide.turn}`.trim() || undefined
+}
+
+/** The aspect the picture shows: the loaded image's, turned by the user's rotation. */
+function turnedAspect(picture: Picture<SourceEntry>): number {
+	const aspect = aspectOf(imageMember(picture))
+	return turnOf(picture).swapsAxes ? 1 / aspect : aspect
+}
 
 /** The loaded image's aspect, which is upright, else the listing's, else the default. */
 function aspectOf(shown: SourceEntry): number {
@@ -247,7 +262,7 @@ defineExpose({
 					:style="{
 						width: `${slide.width}px`,
 						height: `${slide.height}px`,
-						transform: slide.offset === 0 ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : undefined,
+						transform: imageTransform(slide),
 					}"
 					@load="onLoad(slide.member.fileId, $event)"
 					@error="broken.add(slide.src)">

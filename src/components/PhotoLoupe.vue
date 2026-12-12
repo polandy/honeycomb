@@ -152,6 +152,7 @@ const hotkeys: HotkeyHandlers = {
 	'zoom-out': () => stage.value!.toggleZoom(true),
 	info: () => panels.setInfoOpen(!infoOpen.value),
 	'flag-buttons': () => decisions.setFlagButtonsShown(!props.settings.flagButtonsShown, true),
+	...(props.capabilities.rotate && { 'rotate-left': () => emit('rotate', picture.value, 'left'), 'rotate-right': () => emit('rotate', picture.value, 'right') }),
 	...(props.capabilities.tags && { tag: () => emit('tag', picture.value) }),
 	...(props.capabilities.series && { compare: () => loupeSeries.compareAt(props.index), 'pick-rest': loupeSeries.pickRest }),
 	decide: (intent, advance) => (intent.kind !== 'keepRaw' || props.capabilities.keepRaw) && decisions.decideByKey(intent, advance),
@@ -197,6 +198,7 @@ onMounted(() => {
 			:counter="props.counter"
 			:movable="props.capabilities.move"
 			:downloadable="props.capabilities.download"
+			:rotatable="props.capabilities.rotate"
 			:downloadBusy="props.downloadBusy"
 			:zoom="zoom"
 			:infoOpen="infoOpen"
@@ -218,6 +220,7 @@ onMounted(() => {
 			@showInFolder="emit('showInFolder')"
 			@move="emit('move')"
 			@download="emit('download')"
+			@rotate="emit('rotate', picture, $event)"
 			@toggleZoom="stage!.toggleZoom()"
 			@toggleFullscreen="props.toggleFullscreen(root!)"
 			@update:infoOpen="panels.setInfoOpen"

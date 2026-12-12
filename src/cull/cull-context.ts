@@ -21,6 +21,7 @@ import type { SeriesCompareFlow } from '../series/series-compare.ts'
 import type { ViewStateStore } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { useToast } from '../shared/toast.ts'
+import type { Rotation } from '../sidecars/rotation-flow.ts'
 import type { useXmpExport } from '../sidecars/xmp-export-flow.ts'
 import type { DeleteFlow } from '../trash/delete-flow.ts'
 import type { useCull } from './cull-flow.ts'
@@ -52,6 +53,8 @@ export interface CullContext {
 	readonly unsaved: Readonly<Ref<Picture<ListingEntry> | null>>
 	/** The count of open writes and whether the last answered one was taken back (XMP-008.22). */
 	readonly saves: { readonly pending: Readonly<Ref<number>>, readonly notSaved: Readonly<Ref<boolean>> }
+	/** Turns the shown photo a quarter to the left or right (LOUPE-004.1). */
+	readonly rotation: Pick<Rotation, 'rotate'>
 	readonly tagEntry: Pick<ReturnType<typeof useTagEntryTargets>, 'open'>
 	/** Whether the toolbar and the filter bar show above the grid. */
 	readonly headerShown: Ref<boolean>

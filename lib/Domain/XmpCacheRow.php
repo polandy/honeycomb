@@ -13,12 +13,16 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 	public const int MAX_RATING = 5;
 	/** Marks a reject that only `xmp:Rating` -1 states, digiKam shows no label for it. */
 	public const int RATING_ONLY_REJECT = -1;
+	/** The lowest and highest EXIF orientation. */
+	public const int MIN_ORIENTATION = 1;
+	public const int MAX_ORIENTATION = 8;
 	/** A refusal reason as the client names it, such as `not-utf-8`; the width of its column. */
 	private const string REASON_PATTERN = '/^[a-z0-9-]{1,32}$/';
 	/** Every field of a row, all required. */
 	private const array FIELDS = ['fileId', 'kind', 'etag', 'reader', 'state', 'reason', 'rating', 'flag', 'colourLabel', 'keepRaw', 'tags'];
 
-	/** @param ?list<string> $tags sorted */
+	/** @param ?list<string> $tags sorted
+	 * @param ?int $orientation the EXIF orientation 1 to 8 the source states; a row without one states none */
 	public function __construct(
 		public int $fileId,
 		public XmpSource $kind,
@@ -31,6 +35,7 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 		public ?ColourLabel $colourLabel,
 		public ?bool $keepRaw,
 		public ?array $tags,
+		public ?int $orientation = null,
 	) {
 	}
 
@@ -63,6 +68,10 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 		if ($keepRaw !== null && !is_bool($keepRaw)) {
 			throw InvalidRequestException::because(Reason::BadValue, "keepRaw of file $fileId must be a boolean or null");
 		}
+		$orientation = $item['orientation'] ?? null;
+		if ($orientation !== null && (!is_int($orientation) || $orientation < self::MIN_ORIENTATION || $orientation > self::MAX_ORIENTATION)) {
+			throw InvalidRequestException::because(Reason::BadValue, "orientation of file $fileId must be " . self::MIN_ORIENTATION . ' to ' . self::MAX_ORIENTATION . ' or null');
+		}
 		return new self(
 			$fileId,
 			self::caseOf(XmpSource::class, $item['kind'], "kind of file $fileId"),
@@ -75,11 +84,12 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 			$item['colourLabel'] === null ? null : self::caseOf(ColourLabel::class, $item['colourLabel'], "colourLabel of file $fileId"),
 			$keepRaw,
 			$item['tags'] === null ? null : self::tagsOf($fileId, $item['tags']),
+			$orientation,
 		);
 	}
 
 	/**
-	 * @return array{fileId: int, kind: string, etag: string, reader: int, state: string, reason: ?string, rating: ?int, flag: ?string, colourLabel: ?string, keepRaw: ?bool, tags: ?list<string>}
+	 * @return array{fileId: int, kind: string, etag: string, reader: int, state: string, reason: ?string, rating: ?int, flag: ?string, colourLabel: ?string, keepRaw: ?bool, orientation: ?int, tags: ?list<string>}
 	 */
 	#[\Override]
 	public function jsonSerialize(): array {
@@ -94,6 +104,7 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 			'flag' => $this->flag?->value,
 			'colourLabel' => $this->colourLabel?->value,
 			'keepRaw' => $this->keepRaw,
+			'orientation' => $this->orientation,
 			'tags' => $this->tags,
 		];
 	}
