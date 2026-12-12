@@ -158,7 +158,7 @@ test('the progress card never shows Counting… nor changes its height while the
 	const card = list.getByLabel('Library progress')
 	await expect(card).toContainText(' of ')
 	// Records the card's text and height at every change of the page until the run ended.
-	await page.evaluate(() => {
+	const recorded = await page.evaluateHandle(() => {
 		const card = document.querySelector('.folders-progress')!
 		const seen = { texts: new Set<string>(), heights: new Set<number>() }
 		const note = () => {
@@ -167,16 +167,13 @@ test('the progress card never shows Counting… nor changes its height while the
 		}
 		note()
 		new MutationObserver(note).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
-		;(window as unknown as { seenCard: typeof seen }).seenCard = seen
+		return seen
 	})
 	const before = await card.boundingBox()
 	await startDelete(page, list)
 	await expect(page.getByRole('button', { name: /^Moved 8 photos to trash|^Moved to trash/ })).toBeVisible()
 	await expect(list.getByText('No rejected photos here.')).toBeVisible()
-	const seen = await page.evaluate(() => {
-		const { texts, heights } = (window as unknown as { seenCard: { texts: Set<string>, heights: Set<number> } }).seenCard
-		return { texts: [...texts], heights: [...heights] }
-	})
+	const seen = await recorded.evaluate(({ texts, heights }) => ({ texts: [...texts], heights: [...heights] }))
 	expect(seen.texts.filter((text) => text.includes('Counting…'))).toEqual([])
 	expect(seen.heights).toEqual([Math.round(before!.height)])
 })
