@@ -7,9 +7,11 @@ import LoupeTitleRow from '../../../src/components/LoupeTitleRow.vue'
 
 enableAutoUnmount(afterEach)
 
-const mountRow = (props: Record<string, unknown>) => mount(LoupeTitleRow, {
-	props: { name: 'IMG_7', index: 36, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, ...props },
-})
+function mountRow(props: Record<string, unknown>) {
+	return mount(LoupeTitleRow, {
+		props: { name: 'IMG_7', index: 36, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, ...props },
+	})
+}
 const text = (wrapper: ReturnType<typeof mountRow>, selector: string) => wrapper.find(selector).text()
 
 describe('LoupeTitleRow: the flags set', () => {

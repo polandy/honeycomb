@@ -91,6 +91,8 @@ export interface PhotoLoupeProps {
 	results?: LoupeResults | null
 	/** Whether a step is left to take back; null where the loupe has no bar *Undo*, *Reject*, *Next* (LOUPE-002.21, .25). */
 	undoable?: boolean | null
+	/** How many photos of the open folder set are rejected and picked, for the title row in Cull (LOUPE-001.40). */
+	flagCounts?: { readonly rejected: number, readonly picked: number } | null
 	/** What the bar's status line says (LOUPE-002.26). */
 	status?: LoupeStatus | null
 }

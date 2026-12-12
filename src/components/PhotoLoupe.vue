@@ -68,6 +68,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	folderEnd: null,
 	results: null,
 	undoable: null,
+	flagCounts: null,
 	status: null,
 })
 
@@ -269,6 +270,7 @@ onMounted(() => {
 				:unsaved="picture === props.unsaved"
 				:embeddedPreview="isEmbeddedPreview(picture)"
 				:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
+				:flags="controls.rejectFirst ? props.flagCounts : null"
 				:results="props.results === null ? null : { folder: picture.folder, running: props.results.running }"
 				:compareWith="others.map((other) => other.baseName)"
 				@pointerdown="overlays.wake"
