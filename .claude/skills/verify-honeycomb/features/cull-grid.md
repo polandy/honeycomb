@@ -54,6 +54,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   and screenshots do not change
 - *Compare* in the selection bar (enabled for exactly two selected photos; opens the two-photo
   compare, SERIES-010.13): not part of the journey, covered by `tests/e2e/compare-two.spec.ts`
+- The Cull loupe bar (Undo, Reject, Next and Pick stay in place through a reject-heavy run, by
+  tap, mouse and keyboard, on desktop and tablet, mirrored with *Mirror the loupe controls*):
+  not part of the journey, covered by `tests/e2e/loupe-bar.spec.ts`
 
 ## How to get to it (user POV)
 
