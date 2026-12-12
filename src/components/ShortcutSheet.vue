@@ -57,6 +57,7 @@ const LABELS: Readonly<Record<string, string>> = {
 	grid: t('honeycomb', 'Grid'),
 	loupe: t('honeycomb', 'Loupe'),
 	compare: t('honeycomb', 'Compare series; loupe: the shown photo\'s series'),
+	'space-next': t('honeycomb', 'Loupe: next photo, previous photo'),
 	zoom: t('honeycomb', 'Loupe: fit / 100 %'),
 	'zoom-in': t('honeycomb', 'Zoom in'),
 	'zoom-out': t('honeycomb', 'Zoom out'),
