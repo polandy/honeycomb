@@ -40,6 +40,7 @@ function libraryFolder(path: string, doneAt: number | null) {
 		picked: doneAt === null ? 20 : 100,
 		rejected: 0,
 		undecided: doneAt === null ? 80 : 0,
+		unflagged: doneAt === null ? 80 : 0,
 		bursts: 0,
 		oldest: 1_590_000_000,
 		newest: 1_590_100_000,

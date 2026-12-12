@@ -22,7 +22,7 @@ const dayPath = (index: number) => `${TRIP}/Day ${String(index + 1).padStart(2, 
 
 /** A folder summary of the stubbed subtree, every photo undecided as the stubbed listings answer them. */
 function folder(index: number) {
-	return { fileId: 200_000 + index, root: ROOT, path: dayPath(index), photos: PHOTOS_PER_FOLDER, bytes: 8_000_000_000, rawBytes: 0, picked: 0, rejected: 0, undecided: PHOTOS_PER_FOLDER, bursts: 0, oldest: 1_700_000_000, newest: 1_700_003_600, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null }
+	return { fileId: 200_000 + index, root: ROOT, path: dayPath(index), photos: PHOTOS_PER_FOLDER, bytes: 8_000_000_000, rawBytes: 0, picked: 0, rejected: 0, undecided: PHOTOS_PER_FOLDER, unflagged: PHOTOS_PER_FOLDER, bursts: 0, oldest: 1_700_000_000, newest: 1_700_003_600, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null }
 }
 
 /**

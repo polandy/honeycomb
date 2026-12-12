@@ -13,6 +13,8 @@ use OCA\Honeycomb\Domain\FolderDoneBatch;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
+use OCA\Honeycomb\Domain\Store\FolderSummaryStore;
+use OCA\Honeycomb\Domain\Store\LibraryFiles;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -23,7 +25,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\Folder;
 use OCP\IUser;
 
-/** Marks a folder or a batch done and reopens them, counting each mark (FOLDERS-006, ADR 0049, ADR 0060). */
+/** Marks a folder or a batch done and reopens them, counting each mark and the photos it decides (FOLDERS-006, STATS-001.99, ADR 0049, ADR 0060). */
 final class FolderDoneService {
 	private const string OWN_MOUNT = '';
 
@@ -31,6 +33,8 @@ final class FolderDoneService {
 	public function __construct(
 		private UserPhotos $photos,
 		private FolderDoneStore $store,
+		private LibraryFiles $files,
+		private FolderSummaryStore $summaries,
 		private ITimeFactory $time,
 		private StatsService $stats,
 	) {
@@ -48,9 +52,13 @@ final class FolderDoneService {
 		if (!$this->rateable($this->photos->userFolder($user), $fileId)) {
 			throw new FolderNotReadableException((string)$fileId);
 		}
+		$known = $this->store->find([$fileId]);
 		$done = new FolderDone($fileId, $user->getUID(), $this->time->getTime(), $photos);
 		RetryOnConflict::run(fn () => $this->store->put($done));
-		$this->stats->count($user, new StatsCount(StatsMetric::FoldersDone, 1));
+		$this->stats->countLazily($user, fn (): array => [
+			new StatsCount(StatsMetric::FoldersDone, 1),
+			new StatsCount(StatsMetric::PicturesDecided, $this->decided($user, [$fileId => $photos], $known, [$fileId => $done])),
+		]);
 		return $done;
 	}
 
@@ -89,7 +97,11 @@ final class FolderDoneService {
 		}
 		if ($done !== []) {
 			RetryOnConflict::run(fn () => $this->store->put(...$done));
-			$this->stats->count($user, new StatsCount(StatsMetric::FoldersDone, count($done)));
+			$marked = array_combine(array_map(static fn (FolderDone $each): int => $each->fileId, $done), $done);
+			$this->stats->countLazily($user, fn (): array => [
+				new StatsCount(StatsMetric::FoldersDone, count($done)),
+				new StatsCount(StatsMetric::PicturesDecided, $this->decided($user, array_map(static fn (FolderDone $each): int => $each->photos, $marked), [], $marked)),
+			]);
 		}
 		return new FolderDoneBatch($done, $skipped);
 	}
@@ -109,7 +121,30 @@ final class FolderDoneService {
 				throw new FolderNotReadableException((string)$fileId);
 			}
 		}
+		$known = $this->store->find($fileIds);
 		RetryOnConflict::run(fn () => $this->store->remove(...$fileIds));
+		if ($known !== []) {
+			$this->stats->countLazily($user, function () use ($user, $known): array {
+				$summaries = $this->summaries->find(array_keys($known));
+				$photos = array_map(static fn (FolderDone $done): int => ($summaries[$done->fileId] ?? $done)->photos, $known);
+				return [new StatsCount(StatsMetric::PicturesDecided, $this->decided($user, $photos, $known, []))];
+			});
+		}
+	}
+
+	/**
+	 * The photos of the folders, `$photos` each, that turn decided from the statuses `$before` to `$after`; negative for those turning undecided (FOLDERS-006.19).
+	 * @param array<int, int> $photos by folder file id
+	 * @param array<int, FolderDone> $before
+	 * @param array<int, FolderDone> $after
+	 */
+	private function decided(IUser $user, array $photos, array $before, array $after): int {
+		$decisions = FolderDecisions::of($this->files->decisionRows($user->getUID(), array_keys($photos)));
+		$decided = 0;
+		foreach ($photos as $fileId => $count) {
+			$decided += FolderUndecided::of($count, $decisions[$fileId] ?? null, $before[$fileId] ?? null) - FolderUndecided::of($count, $decisions[$fileId] ?? null, $after[$fileId] ?? null);
+		}
+		return $decided;
 	}
 
 	/**

@@ -14,7 +14,7 @@ const VIEWPORTS = [
 
 /** A rateable row of the stubbed list. */
 function folder(fileId: number, name: string, fields: object) {
-	return { fileId, root: ROOT, path: `${ROOT}/${name}`, photos: 3, bytes: 3_000_000, rawBytes: 0, picked: 1, rejected: 0, undecided: 2, bursts: 0, oldest: 1_600_000_000, newest: 1_600_000_100, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null, ...fields }
+	return { fileId, root: ROOT, path: `${ROOT}/${name}`, photos: 3, bytes: 3_000_000, rawBytes: 0, picked: 1, rejected: 0, undecided: 2, unflagged: 2, bursts: 0, oldest: 1_600_000_000, newest: 1_600_000_100, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null, ...fields }
 }
 
 // A flat open row beside an open row with subfolders.
