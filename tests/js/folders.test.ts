@@ -6,7 +6,7 @@ import type { LibraryApi } from '../../src/folders/folders.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useFolders } from '../../src/folders/folders.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { row } from './logic/folder-fixtures.ts'
@@ -112,6 +112,30 @@ describe('useFolders', () => {
 
 		expect(calls).toEqual(['list /Photos 0', 'list /Photos 0', 'list /Phone 0'])
 		expect(folders.rows.value).toEqual([A, C])
+	})
+
+	it('scans a stale root without showing the scan when it is refreshed quietly, and reads the new rows in place', async () => { // spec: DELETE-005.43
+		const pages = { '/Photos': { 0: page([A], null, { done: 7, total: 12 }) } }
+		const { api } = fakeLibrary(pages)
+		const answers: ((value: LibraryScanning) => void)[] = []
+		api.scanLibrary = () => new Promise((resolve) => answers.push(resolve))
+		const { folders } = mountFolders(api)
+		await flushPromises()
+		answers.shift()!({ done: 12, total: 12 })
+		await flushPromises()
+		expect(folders.updating.value).toBeNull()
+
+		const seen: unknown[] = []
+		const stop = watch(folders.updating, (value) => seen.push(value))
+		const quiet = folders.refreshQuietly()
+		await flushPromises()
+		expect(folders.rows.value).toEqual([A])
+		pages['/Photos'][0] = page([A, B])
+		answers.shift()!({ done: 12, total: 12 })
+		await quiet
+		stop()
+		expect(seen).toEqual([])
+		expect(folders.rows.value).toEqual([A, B])
 	})
 
 	// spec: FOLDERS-007.7

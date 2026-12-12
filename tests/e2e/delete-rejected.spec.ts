@@ -152,6 +152,35 @@ test('deletes the rejects in the background past a visit to a folder, retries th
 	expect(run.bodies.every((body) => body.expect === 'rejected')).toBe(true)
 })
 
+// spec: DELETE-005.43
+test('the progress card never shows Counting… nor changes its height while the run goes on', async ({ page }) => {
+	const list = await openLibrary(page)
+	const card = list.getByLabel('Library progress')
+	await expect(card).toContainText(' of ')
+	// Records the card's text and height at every change of the page until the run ended.
+	await page.evaluate(() => {
+		const card = document.querySelector('.folders-progress')!
+		const seen = { texts: new Set<string>(), heights: new Set<number>() }
+		const note = () => {
+			seen.texts.add(card.textContent ?? '')
+			seen.heights.add(Math.round(card.getBoundingClientRect().height))
+		}
+		note()
+		new MutationObserver(note).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
+		;(window as unknown as { seenCard: typeof seen }).seenCard = seen
+	})
+	const before = await card.boundingBox()
+	await startDelete(page, list)
+	await expect(page.getByRole('button', { name: /^Moved 8 photos to trash|^Moved to trash/ })).toBeVisible()
+	await expect(list.getByText('No rejected photos here.')).toBeVisible()
+	const seen = await page.evaluate(() => {
+		const { texts, heights } = (window as unknown as { seenCard: { texts: Set<string>, heights: Set<number> } }).seenCard
+		return { texts: [...texts], heights: [...heights] }
+	})
+	expect(seen.texts.filter((text) => text.includes('Counting…'))).toEqual([])
+	expect(seen.heights).toEqual([Math.round(before!.height)])
+})
+
 // spec: DELETE-005.34, DELETE-005.35, DELETE-005.40, DELETE-005.13
 test('a reload mid-run asks first, offers the paused delete, and Resume moves all but the photo changed meanwhile', async ({ page }, testInfo) => {
 	const list = await openLibrary(page)
