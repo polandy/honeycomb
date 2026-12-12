@@ -32,7 +32,7 @@ describe('clearCache', () => {
 	})
 })
 
-const ROW: XmpCacheRow = { fileId: 11, kind: 'sidecar', etag: 'e', reader: 1, state: 'read', reason: null, rating: 4, flag: null, colourLabel: null, keepRaw: null, tags: ['Trip'] }
+const ROW: XmpCacheRow = { fileId: 11, kind: 'sidecar', etag: 'e', reader: 1, state: 'read', reason: null, rating: 4, flag: null, colourLabel: null, keepRaw: null, orientation: null, tags: ['Trip'] }
 
 describe('lookupXmpCache', () => {
 	// spec: XMP-006.1, XMP-006.7
