@@ -22,7 +22,7 @@ import { jobStatusText, noAnswerText } from '../shared/feedback-text.ts'
 import { isRunEnd } from '../shared/feedback.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
-import { folderText, interruptedScanText, moveEndText, moveProgressText, moveText, scanEndText, scanFactsText, scanProgressText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
+import { folderText, interruptedScanText, moveEndText, moveProgressText, moveText, scanEndText, scanFactsText, scanProgressText, serverJobText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
 
 const props = withDefaults(defineProps<{
 	/** The run, kept by the app shell so it goes on while the view is closed (APP-001.34). */
@@ -30,7 +30,7 @@ const props = withDefaults(defineProps<{
 	listFolders: (path: string) => Promise<Folder[]>
 	/** The library roots; the folders to scan lie inside them while any is set (SETTINGS-001.36). */
 	roots?: readonly string[]
-	/** The admin protects the originals, so nothing moves (XMP-009.16). */
+	/** The admin protects the originals, so nothing moves (XMP-009.18). */
 	protectedOriginals?: boolean
 }>(), {
 	roots: () => [],
@@ -196,6 +196,9 @@ function choose(path: string) {
 				:text="moveProgressText(run.trashProgress.value.answered, moveTotal)"
 				stoppable
 				@stop="run.stop()" />
+			<p v-if="trashing" class="orphaned-sidecars__server-job">
+				{{ serverJobText() }}
+			</p>
 			<template v-if="trashEnded && runState !== null && run.report.value !== null">
 				<RunProgress
 					:label="t('honeycomb', 'Moving to trash')"
@@ -205,7 +208,7 @@ function choose(path: string) {
 					unit="sidecars"
 					:text="moveEndText(runState as 'done' | 'partial' | 'stopped' | 'failed', run.report.value, run.freed.value, moveAll)">
 					<template #actions>
-						<NcButton v-if="run.retriable.value.length > 0" variant="primary" @click="run.retry()">
+						<NcButton v-if="run.canRetry.value" variant="primary" @click="run.retry()">
 							{{ t('honeycomb', 'Retry') }}
 						</NcButton>
 						<NcButton :href="TRASH_BIN_URL">

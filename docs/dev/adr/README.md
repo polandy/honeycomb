@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0097). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0098). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -59,6 +59,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
 | Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
 | Delete runs in the background, resume after a reload | [0093](0093-delete-runs-as-a-client-background-job.md) |
+| The orphaned-sidecar trash as a server job | [0097](0097-orphaned-sidecar-trash-as-a-server-job.md) |
 | Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md) |
 | Download the selected photos, one file or a streamed ZIP | [0094](0094-download-as-a-streamed-zip.md) |
 | Compare phase 2: focus peaking and the sharper hint, face regions for the jump | [0095](0095-focus-peaking-and-sharper-hint-in-a-worker.md), [0096](0096-face-regions-from-xmp-for-the-compare-jump.md) |

@@ -33,6 +33,9 @@ Add items with `/todo`.
 
 ## Later
 
+- [ ] Delete rejected as a server job (ADR 0097): move the delete of rejected pictures (DELETE-005, ADR 0093's client job) onto the server job of the orphaned-sidecar trash, so it survives a closed tab too; measured 65 ms a file, 195 ms a picture, 70 % of it Nextcloud's own move (`scripts/measure-delete.sh`) (2026-12-12)
+- [ ] Orphaned-sidecar re-check (XMP-009.24, ADR 0097): read the folder's child names and MIME types with one file cache query instead of `getDirectoryListing()` per sidecar (9.9 ms of 59.6 ms a sidecar at 1,500 files a folder, linear in its size), still fresh for every sidecar (2026-12-12)
+
 - [ ] Once PR #707 is merged, state the owner-confirmed delete-rejected decisions as spec text in DELETE-005 and ADR 0091: the restore goes through Nextcloud's `ITrashManager`; *shared* means folders the user shares out to others; under `protect_originals` the listing and the restore both answer 403 (link ADR 0079, 0090, 0091); the result says *Close*, not *Done* (ADR 0091 still says *Done*) (2026-12-08)
 - [ ] Rejects listing, share check (DELETE-005.5, ADR 0090): with a reject in each of 1,000 folders the listing takes 2.9 s (SQLite), 65 % of it one `IShareManager::getSharesInFolder` per folder; find the user's shares once per call (Nextcloud 35 refuses the non-shallow variant), or page the listing with progress if a culled library still passes 30 s (2026-12-08)
 - [ ] Series analysis in the cull (SERIES-004 out of scope): analyse one series on demand from the cull and let the run go on inside the cull page, instead of a second tab on the similarity page (2026-12-06)

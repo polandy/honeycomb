@@ -5,11 +5,12 @@
 
 declare(strict_types=1);
 
-// Usage (in the e2e container): php measure-delete.php <user> orphans|orphan-steps|rejects <fixture path> <count>
+// Usage (in the e2e container): php measure-delete.php <user> orphans|orphan-steps|orphan-job|rejects <fixture path> <count>
 
 use OCA\Honeycomb\Domain\OrphanedSidecarRule;
 use OCA\Honeycomb\Service\Decision\FlagService;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashService;
@@ -69,6 +70,17 @@ switch ($action) {
 			$results = Server::get(OrphanedSidecarTrash::class)->trash($user, $batch);
 			$items += count(array_filter($results, static fn (array $each): bool => $each['result']->value === 'trashed'));
 		}
+		break;
+	case 'orphan-job':
+		$sidecars = array_map(static fn (File $file): array => ['fileId' => $file->getId(), 'etag' => $file->getEtag(), 'path' => (string)$userFolder->getRelativePath($file->getPath()), 'size' => (int)$file->getSize()], filesBelow($base, '/^ORPHAN_.*\.xmp$/', $count));
+		$job = Server::get(OrphanedSidecarJob::class);
+		$start = hrtime(true);
+		$timed('start', static fn () => $job->start($user, $path, $sidecars));
+		do {
+			$status = $timed('run slices of 10 s', static fn () => $job->step($user, 10));
+		} while (!in_array($status['job']['state'] ?? 'done', ['done', 'stopped', 'failed'], true));
+		$items = (int)$status['job']['trashed'];
+		$job->dismiss($user);
 		break;
 	case 'orphan-steps':
 		$photos = Server::get(UserPhotos::class);
