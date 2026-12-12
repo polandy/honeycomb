@@ -48,6 +48,10 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   pairs, skips *Keep RAW*, rejected and RAW-less photos and counts them in the summary; hidden
   while originals are protected and on search results; DELETE-003.16–.18): not part of the
   journey, covered by `tests/e2e/remove-raws.spec.ts`
+- Rotate left and right (loupe *More* menu, `,` `.`; stored as `tiff:Orientation` in the sidecars,
+  shown turned on the tile, in the loupe and in the filmstrip; LOUPE-004): not part of the journey,
+  covered by `tests/e2e/rotation.spec.ts`; the stand-in photos stay upright, so the journey's tiles
+  and screenshots do not change
 - *Compare* in the selection bar (enabled for exactly two selected photos; opens the two-photo
   compare, SERIES-010.13): not part of the journey, covered by `tests/e2e/compare-two.spec.ts`
 
