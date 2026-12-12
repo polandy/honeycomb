@@ -184,6 +184,21 @@ tap away, in the loupe and in the grid, without going back to the tree.
   to the grid* and the grid's end row shows it even without *Mark done*; on a phone it is as
   high as the other buttons (BROWSE-003.15)
 
+### BROWSE-003.18 – In Cull the end card shows the three counts (gap)
+
+- **Given** the loupe in *Cull* past the last photo of a folder of 120 photos with 40 rejected and
+  2 picked
+- **When** the end card shows
+- **Then** it shows the bar of STATS-001.96 with "40 rejected", "78 unflagged", "2 picked" in place
+  of "42 of 120 decided", and its buttons stay inside the card over the photo, none of them in
+  the place of *Next* (LOUPE-002.30)
+
+### BROWSE-003.19 – The end card shows for a folder set (gap)
+
+- **Given** the loupe in *Cull* on the last photo of a folder set of several folders
+- **When** the user presses *Next*
+- **Then** the end card reads "End of ⟨n⟩ folders." with the three counts and *Back to the grid*
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
@@ -199,3 +214,4 @@ tap away, in the loupe and in the grid, without going back to the tree.
 | 2026-12-08 | *Mark done*, *Mark done and open next* and *Reopen* on the end card and the end row, Alt+Shift+Down (BROWSE-003.9 to .15, honeycomb-301). |
 | 2026-12-09 | *Previous folder* on the end card and the end row (BROWSE-003.17, honeycomb-319). |
 | 2026-12-10 | The end card stays until a button or Esc; arrow keys and key repeat do nothing on it (BROWSE-003.2). |
+| 2026-12-12 | Reject-first: the three counts on the end card in *Cull*, and the end card for a folder set (BROWSE-003.18, .19, gaps; `docs/dev/plans/reject-first-concept.md`). |

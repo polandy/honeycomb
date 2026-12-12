@@ -1,0 +1,454 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – reject-first culling</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--danger:#b3261e;--danger-soft:#fbe3e2;--pick:#1f7a45;--pick-soft:#dff3e6;--focus:#1a62d6;--outer:#d9d9d9;--nc:#0072b1;--photo-bg:#111;--hit:44px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#222;--card-2:#2e2e2e;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--danger:#ef8a87;--danger-soft:#4a1f1f;--pick:#6fbf73;--pick-soft:#1f3a24;--focus:#7fb0ff;--outer:#0e0e0e;--nc:#0a5f8f}}
+:root[data-theme="dark"]{--bg:#161616;--card:#222;--card-2:#2e2e2e;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--danger:#ef8a87;--danger-soft:#4a1f1f;--pick:#6fbf73;--pick-soft:#1f3a24;--focus:#7fb0ff;--outer:#0e0e0e;--nc:#0a5f8f}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default;opacity:.4}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+kbd{font:11px/1 ui-monospace,Menlo,Consolas,monospace;padding:2px 5px;border:1px solid var(--border);border-radius:4px;background:var(--card);color:var(--muted)}
+
+/* mockup chrome, not part of the design */
+#mock{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 16px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock button{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:none;min-height:36px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text);font-weight:600}
+#about{max-width:1100px;margin:10px auto 0;padding:0 16px;font-size:14px}
+#about p{margin:0 0 6px}
+#about .how{color:var(--muted);font-size:13px}
+#meter{max-width:1100px;margin:8px auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px}
+#meter div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--muted);min-width:120px}
+#meter b{display:block;font-size:18px;color:var(--text);font-variant-numeric:tabular-nums}
+#scroll{overflow-x:auto;padding:4px 16px 24px}
+
+/* the device frame */
+.frame{position:relative;margin:0 auto;background:var(--bg);border:1px solid #888;overflow:hidden;display:flex;flex-direction:column;border-radius:8px}
+[data-w=phone] .frame{width:min(390px,100%);height:740px;border-radius:26px;border:8px solid #1b1b1b}
+[data-w=tablet] .frame{width:960px;height:620px;border-radius:18px;border:8px solid #1b1b1b}
+[data-w=desk] .frame{width:1100px;height:680px}
+.head{flex:none;height:48px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--border)}
+.head .where{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .where b{font-variant-numeric:tabular-nums}
+.head .counts{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.head .counts .r{color:var(--danger)}.head .counts .p{color:var(--pick)}
+.pass{flex:none;display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.pass button{border:0;background:none;min-height:36px;padding:0 12px}
+.pass button[aria-pressed=true]{font-weight:700}
+.pass button[data-pass=rej][aria-pressed=true]{background:var(--danger-soft);color:var(--danger)}
+.pass button[data-pass=pick][aria-pressed=true]{background:var(--pick-soft);color:var(--pick)}
+.status{flex:none;height:28px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:var(--muted);background:var(--card-2);white-space:nowrap;overflow:hidden}
+.status.err{color:var(--danger);font-weight:600}
+.status button{border:0;background:none;text-decoration:underline;padding:0 4px;min-height:28px}
+.photo{position:relative;flex:1;min-height:0;background:var(--photo-bg);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.photo svg.pic{position:absolute;inset:0;width:100%;height:100%;display:block}
+.photo.is-rej svg.pic{opacity:.35}
+.badge{position:absolute;left:12px;top:12px;display:none;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-weight:700;font-size:13px;background:var(--card)}
+.is-rej .badge.b-rej{display:inline-flex;color:var(--danger)}
+.is-pick .badge.b-pick{display:inline-flex;color:var(--pick)}
+.hint{position:absolute;right:12px;top:12px;padding:3px 9px;border-radius:99px;font-size:12px;background:rgba(0,0,0,.55);color:#fff;border:1px dashed #d9a441}
+.swipehint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:10px;background:#222;color:#fff;font-size:14px;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.toast button{border:0;background:none;color:var(--honey);font-weight:700;min-height:32px}
+.row{flex:none;height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;background:var(--card);border-top:1px solid var(--border)}
+.row .stars{letter-spacing:3px;color:var(--muted);font-size:18px}
+.row .sp{flex:1}
+.mini{display:inline-flex;align-items:center;gap:6px;min-width:var(--hit);min-height:var(--hit);padding:0 10px;border-radius:10px;border:1px solid var(--border);background:none;justify-content:center}
+.mini.on{background:var(--pick-soft);border-color:var(--pick);color:var(--pick);font-weight:700}
+.strip{flex:none;height:40px;display:flex;gap:3px;align-items:center;padding:0 12px;background:var(--card);border-top:1px solid var(--border);overflow:hidden}
+.strip i{flex:1;max-width:44px;height:24px;border-radius:4px;background:var(--card-2);border:2px solid transparent;position:relative}
+.strip i.cur{border-color:var(--honey)}
+.strip i.rej{background:var(--danger-soft)}.strip i.rej::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;color:var(--danger);font:700 14px/1 system-ui}
+.strip i.pick{background:var(--pick)}
+.strip i.gone{visibility:hidden}
+
+/* control bar: fixed grid, nothing moves after an action */
+.bar{flex:none;height:76px;display:grid;gap:8px;padding:8px 12px;background:var(--card);border-top:1px solid var(--border)}
+.bar.a{grid-template-columns:56px 1fr 1fr}
+.bar.today{grid-template-columns:1fr 1fr 1fr}
+.bar.b{grid-template-columns:56px 1fr;height:60px}
+[data-w=desk] .bar.a{grid-template-columns:56px 200px 200px;justify-content:center}
+[data-w=desk] .bar.today{grid-template-columns:repeat(3,150px);justify-content:center}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;border:2px solid var(--border);background:var(--card);font-weight:700;font-size:16px;min-height:var(--hit)}
+.big.rej{border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
+.big.pick{border-color:var(--pick);background:var(--pick-soft);color:var(--pick)}
+.big.next{border-color:var(--text)}
+.big.on{background:var(--pick-soft);border-color:var(--pick);color:var(--pick)}
+.big.undo{border-style:dashed}
+.big kbd{display:none}
+[data-w=desk] .big kbd{display:inline}
+.big.flash{animation:fl .18s}
+@keyframes fl{from{transform:scale(.94)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.big.flash{animation:none}}
+.bnote{display:flex;align-items:center;font-size:13px;color:var(--muted)}
+
+/* landscape touch: controls at the edges, where the thumbs rest */
+.edge{position:absolute;display:flex;flex-direction:column;gap:10px;bottom:56px}
+.edge.l{left:10px}.edge.r{right:10px}
+.edge .big{width:92px;height:84px;flex-direction:column;gap:2px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.edge .big.sm{height:56px}
+.edge.mid{bottom:auto;top:50%;transform:translateY(-50%)}
+.edge.bc{left:50%;right:auto;bottom:8px;transform:translateX(-50%)}
+
+/* end and result cards cover the photo only; the bar stays where it is */
+.card{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.72);padding:16px}
+.card.on{display:grid}
+.card>div{width:min(420px,100%);background:var(--card);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.card .go{min-height:48px;border-radius:12px;border:0;background:var(--honey);color:var(--on-honey);font-weight:700}
+.card .alt{min-height:var(--hit);border-radius:12px;border:1px solid var(--border);background:none}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--card-2)}
+.split i{display:block}.split .r{background:var(--danger)}.split .u{background:var(--muted)}.split .p{background:var(--pick)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-variant-numeric:tabular-nums}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--muted)}
+.legend .r::before{background:var(--danger)}.legend .p::before{background:var(--pick)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<div id="mock" role="region" aria-label="Mockup controls">
+  <div class="grp" id="g-opt"><b>Option</b>
+    <button data-opt="today">Today</button>
+    <button data-opt="a">A · Reject + Next (approved)</button>
+    <button data-opt="b">B · Swipe only</button>
+    <button data-opt="c">C · Two passes</button>
+  </div>
+  <div class="grp" id="g-w"><b>Width</b>
+    <button data-wd="phone">Phone</button>
+    <button data-wd="tablet">Tablet landscape</button>
+    <button data-wd="desk">Desktop</button>
+  </div>
+  <div class="grp" id="g-sc"><b>Folder</b>
+    <button data-sc="12">12 photos</button>
+    <button data-sc="1">1 photo</button>
+    <button data-sc="0">Empty</button>
+  </div>
+  <div class="grp">
+    <button id="fail" aria-pressed="false">Fail the next save</button>
+    <button id="restart">Restart</button>
+    <button id="theme">Light / dark</button>
+  </div>
+</div>
+<div id="about">
+  <p id="what"></p>
+  <p class="how" id="how"></p>
+</div>
+<div id="meter" aria-label="What this session cost">
+  <div><b id="m-ph">0</b>photos gone through</div>
+  <div><b id="m-act">0</b>actions (taps, swipes, keys)</div>
+  <div><b id="m-trv">0 px</b>pointer travel between targets</div>
+  <div><b id="m-undo">0</b>undone</div>
+</div>
+<div id="scroll"><div id="stage" data-w="phone">
+  <div class="frame" id="frame">
+    <div class="head">
+      <div class="where" id="where"></div>
+      <div class="pass" id="pass" hidden role="group" aria-label="Pass">
+        <button data-pass="rej">Reject</button><button data-pass="pick">Pick</button>
+      </div>
+      <div class="counts" id="counts"></div>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="photo" id="photo">
+      <div id="pic"></div>
+      <span class="badge b-rej">✕ Rejected</span><span class="badge b-pick">⚑ Picked</span>
+      <span class="hint" id="hint"></span>
+      <div class="swipehint" id="swipehint"></div>
+      <div id="edges"></div>
+      <div class="toast" id="toast" hidden><span id="toast-t"></span><button data-act="undo">Undo</button></div>
+      <div class="card" id="card"><div id="card-in"></div></div>
+    </div>
+    <div class="row" id="row"></div>
+    <div id="barslot"></div>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+  </div>
+</div></div>
+
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const ICON = {
+  rej: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5"/><path d="M8.5 7l4 4m0-4l-4 4"/></svg>',
+  pick: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5" fill="currentColor"/></svg>',
+  flag: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 5 3 5H5"/></svg>',
+  undo: '<svg class="ic" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>',
+  next: '<svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+}
+const SESSION = [
+  ['IMG_0401', 205, 'ok', 'fine'], ['IMG_0402', 205, 'blur', 'blurred'],
+  ['IMG_0403', 30, 'ok', 'series 1/3, fine'], ['IMG_0404', 30, 'cut', 'series 2/3, cut off'],
+  ['IMG_0405', 30, 'blur', 'series 3/3, blurred'], ['IMG_0406', 260, 'dark', 'too dark'],
+  ['IMG_0407', 150, 'best', 'the best shot: pick it'], ['IMG_0408', 150, 'tilt', 'tilted'],
+  ['IMG_0409', 340, 'ok', 'fine'], ['IMG_0410', 340, 'cut', 'cut off'],
+  ['IMG_0411', 90, 'blur', 'blurred'], ['IMG_0412', 90, 'ok', 'fine'],
+]
+const TEXT = {
+  today: ['<b>Today.</b> Pick, Unflag and Reject weigh the same. Moving on has no control of its own, and a photo you only looked at stays undecided: the folder never reads as finished.',
+    'Touch: tap the right third or swipe left for the next photo, swipe down to reject, up to pick. Keys: <kbd>X</kbd> <kbd>P</kbd> <kbd>U</kbd> <kbd>→</kbd> <kbd>←</kbd> <kbd>Ctrl+Z</kbd>.'],
+  a: ['<b>A · Reject + Next.</b> Two fixed controls under the thumb: Reject and Next. Next is the whole decision for a photo that stays. Undo sits beside them and never moves; Pick is a small toggle in the rating row.',
+    'Touch: the bar, or the same swipes as today. Keys: <kbd>X</kbd> reject, <kbd>Space</kbd> or <kbd>→</kbd> next, <kbd>←</kbd> back, <kbd>P</kbd> pick, <kbd>Ctrl+Z</kbd> undo: one hand.'],
+  b: ['<b>B · Swipe only.</b> The photo is the control: swipe down rejects, swipe left moves on, swipe up picks. No flag buttons, the largest photo; only Undo keeps a fixed place.',
+    'Touch: swipes and the tap thirds. Keys as in A. Try it with a mouse to feel what a gesture-only design costs without touch.'],
+  c: ['<b>C · Two passes.</b> One big button whose meaning follows the pass: first a Reject pass over everything, then a Pick pass over what stayed.',
+    'Switch the pass in the header or with <kbd>V</kbd>. Keys: <kbd>X</kbd> or <kbd>P</kbd> for the pass action, <kbd>Space</kbd> or <kbd>→</kbd> next, <kbd>Ctrl+Z</kbd> undo.'],
+}
+const st = { opt: 'a', w: 'phone', sc: 12, photos: [], flags: [], i: 0, hist: [], pass: 'rej', ended: false, done: false,
+  failNext: false, status: '', err: null, toast: '', seen: new Set(), m: { act: 0, trv: 0, undo: 0, last: null } }
+
+function reset() {
+  st.photos = SESSION.slice(0, st.sc)
+  st.flags = st.photos.map(() => '')
+  Object.assign(st, { i: 0, hist: [], pass: 'rej', ended: false, done: false, status: '', err: null, toast: '',
+    seen: new Set(), m: { act: 0, trv: 0, undo: 0, last: null } })
+  render()
+}
+const count = (f) => st.flags.filter((x) => x === f).length
+const visible = (i) => !(st.opt === 'c' && st.pass === 'pick' && st.flags[i] === 'rej')
+function step(from, dir) { for (let i = from + dir; i >= 0 && i < st.photos.length; i += dir) if (visible(i)) return i; return -1 }
+const landscapeTouch = () => st.w === 'tablet'
+
+function measure(ev) {
+  st.m.act++
+  if (!ev || ev.clientX === undefined || (ev.clientX === 0 && ev.clientY === 0)) return
+  const p = { x: ev.clientX, y: ev.clientY }
+  if (st.m.last) st.m.trv += Math.hypot(p.x - st.m.last.x, p.y - st.m.last.y)
+  st.m.last = p
+}
+function go(dir) {
+  if (st.ended) { if (dir < 0) st.ended = false; return }
+  const n = step(st.i, dir)
+  if (n >= 0) st.i = n
+  else if (dir > 0) st.ended = true
+}
+function setFlag(flag) {
+  if (st.ended || !st.photos.length) return
+  const i = st.i, prev = st.flags[i], name = st.photos[i][0]
+  const to = prev === flag ? '' : flag
+  if (st.failNext) {
+    st.failNext = false
+    st.err = { i, flag }
+    st.status = `Not saved: ${name}`
+    return
+  }
+  st.flags[i] = to
+  st.hist.push({ i, prev })
+  st.err = null
+  const word = to === 'rej' ? 'Rejected' : to === 'pick' ? 'Picked' : 'Unflagged'
+  st.status = `${word} ${name}`
+  st.toast = st.status
+  if (to) go(1)
+}
+function undo() {
+  const h = st.hist.pop()
+  if (!h) return
+  st.flags[h.i] = h.prev
+  st.i = h.i
+  st.ended = false
+  st.done = false
+  st.m.undo++
+  st.status = `Undone: ${st.photos[h.i][0]}`
+  st.toast = ''
+}
+function setPass(pass) {
+  st.pass = pass
+  st.ended = false
+  st.i = Math.max(0, step(-1, 1))
+  st.status = pass === 'pick' ? 'Pick pass: rejected photos are hidden' : 'Reject pass'
+  render()
+}
+function act(name, ev) {
+  measure(ev)
+  if (name !== 'undo') st.toast = ''
+  if (st.done && name !== 'undo' && name !== 'again') return render()
+  if (name === 'next') { st.status = ''; go(1) }
+  else if (name === 'prev') { st.status = ''; go(-1) }
+  else if (name === 'rej' || name === 'pick') setFlag(name)
+  else if (name === 'unflag') setFlag(st.flags[st.i])
+  else if (name === 'undo') undo()
+  else if (name === 'retry') { const e = st.err; st.err = null; st.i = e.i; setFlag(e.flag) }
+  else if (name === 'done') { st.done = true; st.status = 'Folder marked done' }
+  else if (name === 'again') return reset()
+  render(name)
+}
+
+function picture(p) {
+  const [, hue, kind] = p
+  const fx = { blur: 'filter:blur(7px)', dark: 'filter:brightness(.22)', tilt: 'transform:rotate(9deg) scale(1.25);transform-origin:50% 50%', cut: '', ok: '', best: '' }[kind]
+  const dx = kind === 'cut' ? 62 : 0
+  const glow = kind === 'best' ? `<circle cx="50" cy="38" r="20" fill="hsl(${hue} 90% 85% / .5)"/>` : ''
+  return `<svg class="pic" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g style="${fx}">
+    <rect width="100" height="100" fill="hsl(${hue} 55% 62%)"/><circle cx="78" cy="20" r="9" fill="hsl(45 95% 75%)"/>
+    <path d="M0 70 Q25 48 50 66 T100 60 V100 H0Z" fill="hsl(${hue} 35% 38%)"/><path d="M0 84 Q30 66 60 82 T100 78 V100 H0Z" fill="hsl(${hue} 30% 26%)"/>
+    ${glow}<g transform="translate(${dx} 0)"><circle cx="50" cy="40" r="8" fill="hsl(25 60% 80%)"/><path d="M36 78 Q36 52 50 52 Q64 52 64 78Z" fill="hsl(${(hue + 150) % 360} 55% 45%)"/></g>
+  </g></svg>`
+}
+const big = (cls, actName, icon, label, key, off) =>
+  `<button class="big ${cls}" data-act="${actName}" ${off ? 'disabled' : ''}>${ICON[icon] || ''}<span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`
+
+function controls() {
+  const none = !st.photos.length, end = st.ended || none || st.done
+  const noUndo = !st.hist.length
+  const f = st.photos.length ? st.flags[st.i] : ''
+  const passPick = st.opt === 'c' && st.pass === 'pick'
+  const primary = passPick ? big('pick', 'pick', 'pick', 'Pick', 'P', end) : big('rej', 'rej', 'rej', 'Reject', 'X', end)
+  const next = big('next', 'next', 'next', 'Next', 'Space', end)
+  const undoB = `<button class="big undo" data-act="undo" aria-label="Undo" title="Undo" ${noUndo ? 'disabled' : ''}>${ICON.undo}</button>`
+  const pickMini = `<button class="mini ${f === 'pick' ? 'on' : ''}" data-act="pick" aria-pressed="${f === 'pick'}" ${end ? 'disabled' : ''}>${ICON[f === 'pick' ? 'pick' : 'flag']}<span>Pick</span></button>`
+  let bar = '', edges = '', row = '<span class="stars" aria-hidden="true">☆☆☆☆☆</span><span class="sp"></span>'
+  if (st.opt === 'today') {
+    const t = [big('pick', 'pick', 'pick', 'Pick', 'P', end), big('', 'unflag', 'flag', 'Unflag', 'U', end || !f), big('rej', 'rej', 'rej', 'Reject', 'X', end)]
+    if (landscapeTouch()) edges = `<div class="edge l mid">${t[0]}</div><div class="edge r mid">${t[2]}</div><div class="edge bc">${t[1].replace('big ', 'big sm ')}</div>`
+    else bar = `<div class="bar today">${t.join('')}</div>`
+  } else if (st.opt === 'b') {
+    bar = `<div class="bar b">${undoB}<span class="bnote">Swipe ↓ reject · ← next · ↑ pick</span></div>`
+  } else {
+    if (st.opt === 'a') row += pickMini
+    if (landscapeTouch()) {
+      const left = st.opt === 'a' ? pickMini.replace('class="mini', 'class="big sm') : ''
+      edges = `<div class="edge l">${left}${undoB.replace('big undo', 'big sm undo')}</div><div class="edge r">${primary}${next}</div>`
+      if (st.opt === 'a') row = '<span class="stars" aria-hidden="true">☆☆☆☆☆</span><span class="sp"></span>'
+    } else bar = `<div class="bar a">${undoB}${primary}${next}</div>`
+  }
+  return { bar, edges, row }
+}
+function summary() {
+  const n = st.photos.length, r = count('rej'), p = count('pick'), u = n - r - p
+  const pct = (x) => (n ? (100 * x) / n : 0)
+  return { n, r, p, u, html: `<div class="split" aria-hidden="true"><i class="r" style="width:${pct(r)}%"></i><i class="u" style="width:${pct(u)}%"></i><i class="p" style="width:${pct(p)}%"></i></div>
+    <div class="legend"><span class="r">${r} rejected</span><span>${u} unflagged</span><span class="p">${p} picked</span></div>` }
+}
+function card() {
+  const s = summary()
+  if (!st.photos.length) return '<h2>No photos in this folder</h2><p>Nothing to cull here. The controls stay in place and are off.</p><button class="alt" data-act="again">Back to the grid</button>'
+  if (st.done && st.opt === 'today')
+    return `<h2>Cull finished</h2><p>${s.r + s.p} of ${s.n} decided · keep rate ${s.r + s.p ? Math.round((100 * s.p) / (s.r + s.p)) : 0} %</p>
+      <p>Today's numbers count flags only. The ${s.u} photos you looked at and left alone show as undecided, and the keep rate compares picks with rejects.</p><button class="alt" data-act="again">Play again</button>`
+  if (st.done)
+    return `<h2>Cull finished</h2>${s.html}<p><b>${s.n - s.r} of ${s.n} photos stay</b> · reject rate ${Math.round((100 * s.r) / s.n)} %</p>
+      <p>The folder is done, so its ${s.u} unflagged photos count as decided. No file was changed for them: they stay unflagged in digiKam too.</p>
+      <button class="go" data-act="rejects">Review ${s.r} rejects</button><button class="alt" data-act="again">Play again</button>`
+  if (st.opt === 'today')
+    return `<h2>End of Wedding 2026</h2><p>${s.r + s.p} of ${s.n} decided.</p><button class="go" data-act="done">Mark done and open next ›</button><button class="alt" data-act="prev">Back to the last photo</button>`
+  return `<h2>End of Wedding 2026</h2>${s.html}<p>Went through all ${s.n} photos. Marking the folder done counts the unflagged ones as decided.</p>
+    <button class="go" data-act="done">Mark done and open next ›</button><button class="alt" data-act="prev">Back to the last photo</button>`
+}
+function render(flash) {
+  const n = st.photos.length
+  document.querySelectorAll('#g-opt button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.opt === st.opt))
+  document.querySelectorAll('#g-w button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.wd === st.w))
+  document.querySelectorAll('#g-sc button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.sc === st.sc))
+  $('fail').setAttribute('aria-pressed', st.failNext)
+  $('stage').dataset.w = st.w
+  $('what').innerHTML = TEXT[st.opt][0]
+  $('how').innerHTML = TEXT[st.opt][1]
+  if (n && !st.ended) st.seen.add(st.i)
+  const f = n ? st.flags[st.i] : ''
+  $('where').innerHTML = n ? `<b>${st.i + 1} of ${n}</b> · ${st.photos[st.i][0]} · Wedding 2026` : 'Wedding 2026'
+  $('counts').innerHTML = st.opt === 'today' ? `${count('rej') + count('pick')} of ${n} decided`
+    : `<span class="r">${count('rej')} rejected</span> · <span class="p">${count('pick')} picked</span>`
+  $('pass').hidden = st.opt !== 'c'
+  document.querySelectorAll('#pass button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pass === st.pass))
+  const s = $('status')
+  s.className = 'status' + (st.err ? ' err' : '')
+  s.innerHTML = st.err ? `${st.status} <button data-act="retry">Try again</button>` : st.opt === 'today' ? '' : st.status
+  const ph = $('photo')
+  ph.className = 'photo' + (f === 'rej' ? ' is-rej' : f === 'pick' ? ' is-pick' : '')
+  $('pic').innerHTML = n ? picture(st.photos[st.i]) : ''
+  $('hint').textContent = n ? st.photos[st.i][3] : ''
+  $('hint').hidden = !n
+  $('swipehint').textContent = st.opt === 'b' && n && !st.ended ? '↓ reject   ← next   ↑ pick' : ''
+  const showToast = st.opt === 'today' && st.toast && !st.done
+  $('toast').hidden = !showToast
+  $('toast-t').textContent = st.toast
+  const c = controls()
+  $('barslot').innerHTML = c.bar
+  $('edges').innerHTML = c.edges
+  $('row').innerHTML = c.row
+  $('strip').innerHTML = st.photos.map((p, i) => `<i class="${i === st.i && !st.ended ? 'cur ' : ''}${st.flags[i]}${visible(i) ? '' : ' gone'}"></i>`).join('')
+  const showCard = !n || st.ended || st.done
+  $('card').className = 'card' + (showCard ? ' on' : '')
+  $('card-in').innerHTML = showCard ? card() : ''
+  $('m-ph').textContent = st.seen.size
+  $('m-act').textContent = st.m.act
+  $('m-trv').textContent = Math.round(st.m.trv).toLocaleString('en') + ' px'
+  $('m-undo').textContent = st.m.undo
+  if (flash) { const b = document.querySelector(`.big[data-act="${flash}"]`); if (b) b.classList.add('flash') }
+}
+
+$('frame').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act],[data-pass]')
+  if (!b || b.disabled) return
+  if (b.dataset.pass) { measure(e); return setPass(b.dataset.pass) }
+  if (b.dataset.act === 'rejects') { st.status = 'Review rejects opens here (unchanged, DELETE-002)'; return render() }
+  act(b.dataset.act, e)
+})
+let down = null
+$('photo').addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) down = { x: e.clientX, y: e.clientY } })
+$('photo').addEventListener('pointerup', (e) => {
+  if (!down || st.ended || st.done || !st.photos.length) { down = null; return }
+  const dx = e.clientX - down.x, dy = e.clientY - down.y, r = $('photo').getBoundingClientRect()
+  const start = down
+  down = null
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+    const x = (e.clientX - r.left) / r.width
+    if (x > 0.7) act('next', e); else if (x < 0.3) act('prev', e)
+    return
+  }
+  st.m.trv += Math.hypot(dx, dy)
+  if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 40) {
+    if (dy < 0) act('pick', start)
+    else if (!(st.opt === 'c' && st.pass === 'pick')) act('rej', start)
+  } else if (Math.abs(dx) > 40) act(dx < 0 ? 'next' : 'prev', start)
+})
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('#mock') && (e.key === ' ' || e.key === 'Enter')) return
+  const k = e.key.toLowerCase()
+  let a = null
+  if ((e.ctrlKey || e.metaKey) && k === 'z') a = 'undo'
+  else if (e.ctrlKey || e.metaKey || e.altKey) return
+  else if (k === 'arrowright') a = 'next'
+  else if (k === 'arrowleft') a = 'prev'
+  else if (k === ' ') {
+    if (e.target.closest('button')) return
+    a = st.opt === 'today' ? null : e.shiftKey ? 'prev' : 'next'
+    if (!a) { st.status = ''; st.toast = 'Space switches fit and 100 % today'; e.preventDefault(); return render() }
+  } else if (e.repeat) return
+  else if (k === 'x') a = st.opt === 'c' && st.pass === 'pick' ? null : 'rej'
+  else if (k === 'p') a = 'pick'
+  else if (k === 'u') a = 'unflag'
+  else if (k === 'v' && st.opt === 'c') { st.m.act++; return setPass(st.pass === 'rej' ? 'pick' : 'rej') }
+  if (!a) return
+  e.preventDefault()
+  if (st.ended && a !== 'undo' && a !== 'prev') return
+  act(a, null)
+})
+$('mock').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  if (b.dataset.opt) { st.opt = b.dataset.opt; return reset() }
+  if (b.dataset.wd) { st.w = b.dataset.wd; st.m.last = null; return render() }
+  if (b.dataset.sc) { st.sc = +b.dataset.sc; return reset() }
+  if (b.id === 'fail') { st.failNext = !st.failNext; return render() }
+  if (b.id === 'restart') return reset()
+  if (b.id === 'theme') {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark'
+  }
+})
+if (matchMedia('(min-width:1150px)').matches) st.w = 'desk'
+reset()
+</script>
+</body>
+</html>

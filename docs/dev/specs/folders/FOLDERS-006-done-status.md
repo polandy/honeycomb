@@ -163,6 +163,14 @@ The status is one per folder, shared like the flags, and changes no file.
 - **When** the user sends `DELETE /library/done` with the three
 - **Then** the answer is `204` and none of them is done
 
+### FOLDERS-006.19 – The unflagged photos of a done folder are decided (gap)
+
+- **Given** a folder of 120 photos with 40 rejected, 2 picked and 78 unflagged
+- **When** the user marks it done
+- **Then** the grid, *Folders* and the library progress count all 120 as decided and the folder as
+  *complete*; no flag and no sidecar changes, and the 78 stay unflagged for every other program;
+  *Reopen* makes them undecided again, and a photo added later shows as *n new* and is undecided
+
 ## Out of scope
 
 - The *Folders* screen, its toast, *Undo* and the row menu (FOLDERS-008, FOLDERS-009).
@@ -176,3 +184,4 @@ The status is one per folder, shared like the flags, and changes no file.
 | 2026-11-22 | A deleted user's statuses are removed (FOLDERS-006.13). |
 | 2026-11-22 | Superseded: they stay without the name (FOLDERS-006.13, .14, ADR 0040). |
 | 2026-11-22 | Created with the done endpoints (M12 PR 3, ADR 0049). |
+| 2026-12-12 | Reject-first: the unflagged photos of a done folder count as decided (FOLDERS-006.19, gap; `docs/dev/plans/reject-first-concept.md`). |

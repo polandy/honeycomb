@@ -52,7 +52,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **Photos directly in ⟨folder⟩** | The row of a level that culls only the photos of that folder, not its subfolders (FOLDERS-009). |
 | **Mark all done** / **Reopen all** | *Mark done* and *Reopen* for every rateable folder with photos in a subtree, in one call; the parent's *done* is derived from them, never stored (ADR 0060). |
 | **resume position** | Where a user stands in a folder set (the current picture and how many are decided), stored on the server so a cull continues on another device. |
-| **undecided** | A picture whose flag is unflagged and that is not in a done series; picked and rejected pictures, and the unflagged pictures of a done series (SERIES-005.14), are *decided*. |
+| **undecided** | A picture whose flag is unflagged and that is in neither a done series nor a done folder; picked and rejected pictures, the unflagged pictures of a done series (SERIES-005.14) and those of a done folder (FOLDERS-006.19, owner 2026-12-12, not built yet) are *decided*. |
 | **reject review** | The grid of all rejected pictures, where single ones can be rescued before the delete summary. |
 | **rescue** | In a reject review: tap a rejected picture so it is unflagged again and stays out of the delete (DELETE-002, DELETE-005). |
 | **Delete rejected…** | The action of the *Library* screen that moves the rejected photos of a folder, the shown level or the whole library to the trash bin after a reject review; its result offers **Restore** (DELETE-005, ADR 0091). |
@@ -117,7 +117,8 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **year in review** | The section of the statistics page with the year's totals, the calendar of active days, the busiest day and the longest streak; shown in December and January, with a one-time hint in the navigation from 1 December. |
 | **period** | What the statistics page sums: a calendar week (from the locale's first day of the week), month or year, or all time since the first counted day; *Previous period*, *Next period* and *Today* step through them (STATS-001.52). |
 | **active day** | A day of a period with at least one counted action; the hero divides the photos decided by them. |
-| **keep rate** | The picked among the picked and rejected of a period, in whole percent; none without a decision (STATS-001.60). |
+| **keep rate** | The pictures that are not rejected among the decided of a period, in whole percent; none without a decided picture (STATS-001.97, owner 2026-12-12). Until that is built the page shows the picked among the picked and rejected (STATS-001.60). |
+| **reject rate** | The rejected among the decided pictures of a period, in whole percent; the complement of the *keep rate* (STATS-001.98). |
 | **space freed** | The bytes of a period moved to the trash bin, deleted for good and of the RAW files removed (STATS-001.61). |
 | **pace** | The photos decided per minute of active time, to one decimal; none below one active minute (STATS-001.62). |
 | **streak** | Consecutive days, up to today or yesterday, with at least one counted action. Not a *series*. |
@@ -148,6 +149,7 @@ loupe, series compare, series viewer). The controls come from the shared compone
 | **Pick** | *Picked* | `flagPick`, a filled flag | green | `P` |
 | **Reject** | *Rejected* | `flagX`, a flag with an x | red | `X` |
 | **Unflag** | *Unflagged* | `flag`, an empty flag outline | neutral | `U` |
+| **Next** | the next photo of the view; nothing is written | a chevron | neutral | `Space`, `→` (KEYS-001.20) |
 | **Pick this, reject the rest** | one *Picked*, the rest of the series *Rejected* | `flagPick` | primary | `Shift+P` in the series compare and viewer |
 | **Rating** 0–5 ★ (0 clears it) | *n stars* | ★ | primary | `0`–`5` |
 | **Label** (colour label) | the colour's name | a colour dot | the label's colour | `6`–`9` |
@@ -160,6 +162,11 @@ loupe, series compare, series viewer). The controls come from the shared compone
   of large buttons of their own, or in landscape *Pick* at the left edge, *Reject* at the right
   edge and *Unflag* at the bottom centre above the filmstrip. *Show flag buttons* (setting) and
   *Flag buttons* (toggle, `B`) hide them there.
+- **Reject first** (owner 2026-12-12, LOUPE-002.21–.33, not built yet). In the loupe of the *Cull*
+  view the controls are *Undo*, *Reject*, *Next* in this order, with *Pick* as a toggle in the
+  rating row and no *Unflag* button; the order above stays for the grid, the series views and the
+  setting *Pick, Unflag, Reject*. A photo the user goes past stays *unflagged*: the UI says "n of
+  m photos stay" for the not rejected ones and never calls them *kept*.
 - **Toggle.** Pressing the flag a picture already has, by button or key, unflags it.
 - **Photo.** The UI and the user docs say *photo* for a picture; code and specs say *picture*.
 - **Retry, Close, primary frame.** The UI says *Try again* for every retry, *Close* on a
@@ -173,7 +180,9 @@ loupe, series compare, series viewer). The controls come from the shared compone
   and *Unflag*. *Keep RAW* is the one exception: it names the RAW marker, never a flag.
 - **Toasts.** One undoable change, one toast: the change in the past tense, the photo's name or
   "n photos", then *Undo* — "Rejected IMG_0001 · Undo", "Picked IMG_0001 · rejected 2 · Undo",
-  "Rated 3 photos ★★★ · Undo". Undo and redo answer "Undid: …" and "Redid: …".
+  "Rated 3 photos ★★★ · Undo". Undo and redo answer "Undid: …" and "Redid: …". A flag set in the
+  reject-first loupe shows the same words without *Undo* in the status line, not in a toast
+  (LOUPE-002.26).
 - **Browse and search.** The UI says *Browse* and *Cull* for the two views, *Search* for the
   field, *Library* and *This folder* for its scope, *Results* for the found folders and photos,
   *Show in folder* and *Search the rest*; not *Viewer*, *Library view*, *Open folders…* or *Find*.

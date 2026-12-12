@@ -225,6 +225,7 @@ IMAGES-001.
 | 2026-12-08 | LOUPE-001.37 shipped; LOUPE-001.3 stops at the last picture only outside one folder of the tree (B3) |
 | 2026-12-09 | LOUPE-001.37: the end card stays while the pictures come again unchanged |
 | 2026-12-09 | The More menu offers *Download this photo* (DOWNLOAD-001.13) |
+| 2026-12-12 | Reject-first: the title row shows the position and "n rejected · n picked" (LOUPE-001.40, gap; `docs/dev/plans/reject-first-concept.md`) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -422,3 +423,10 @@ IMAGES-001.
 - **Then** the stage shows the full image in their place, which for a JPEG, PNG, WebP or GIF is
   the file itself; when that fails too, the stage shows a broken-image glyph, the picture's name,
   its file type and *No preview*, and the loupe's keys, paging and decisions work as for any photo
+
+### LOUPE-001.40 – The title row shows the position and the flags set (gap)
+
+- **Given** the loupe in *Cull* on photo 37 of 120, of which 22 are rejected and 1 is picked
+- **When** it shows
+- **Then** the title row reads "37 of 120" and "22 rejected · 1 picked" on its one row, and no
+  "x of y decided" shows in the loupe
