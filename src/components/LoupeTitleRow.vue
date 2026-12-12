@@ -168,7 +168,7 @@ const SERIES_MARK = '⧉'
 		<NcButton
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle fit and 100 percent')"
-			v-bind="tip(t('honeycomb', 'Fit / 100 %'), keyCap('zoom', 1))"
+			v-bind="tip(t('honeycomb', 'Fit / 100 %'), keyCap('zoom'))"
 			:pressed="props.zoom !== null"
 			@update:pressed="emit('toggleZoom')">
 			<template #icon>

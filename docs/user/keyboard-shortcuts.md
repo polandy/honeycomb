@@ -42,7 +42,7 @@ every screen; each button's tooltip names its key.
 | `G` | Back to the grid. |
 | `E` | Open the loupe. |
 | `N` | Open the series compare. In the loupe: compare the shown photo's series. |
-| `Space` | Loupe: switch between fit and 100 %. |
+| `Space` and `Shift+Space` | Loupe, series viewer: show the next photo, and the previous one; in the grid, move the focus on and back. |
 | `Z` | Loupe and series viewer: switch between fit and 100 %. |
 | `Ctrl+=` and `Ctrl+-` | Zoom in and out. |
 | `F` | Fullscreen. |
@@ -176,7 +176,8 @@ digits set the rating. Undo is `Ctrl+Z`.
 ## Where honeycomb differs from Lightroom
 
 - `` ` `` toggles **Picked**; Lightroom cycles through pick, reject and unflagged.
-- `Space` switches between fit and 100 % in the loupe; Lightroom uses it to leave the grid.
+- `Space` shows the next photo in the loupe and `Shift+Space` the previous one; fit and 100 %
+  stay on `Z`. Lightroom uses `Space` to leave the grid.
 - `Tab` shows or hides the header, not Lightroom's side panels.
 - `N` opens the series compare, from the loupe on the shown photo's series; in Lightroom it opens
   Survey.

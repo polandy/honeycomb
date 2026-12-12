@@ -61,7 +61,7 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		expect(button(wrapper, 'Unflag').exists()).toBe(false)
 		expect(wrapper.find('.flag-buttons').exists()).toBe(false)
 		expect(bar(wrapper).text()).toContain('X')
-		expect(bar(wrapper).text()).toContain('→')
+		expect(bar(wrapper).text()).toContain('Space')
 	})
 
 	// spec: SETTINGS-001.40
