@@ -14,6 +14,7 @@ import type { WriteState } from '../logic/immich-write-plan.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { SourceCapabilities } from '../logic/opened-source.ts'
+import type { TurnDirection } from '../logic/orientation.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
 import type { Settings } from '../logic/settings.ts'
@@ -103,6 +104,8 @@ export type PhotoLoupeEmits = {
 	allDecided: []
 	move: []
 	download: []
+	/** The shown photo is turned a quarter to the left or right (LOUPE-004.1). */
+	rotate: [picture: Picture<SourceEntry>, direction: TurnDirection]
 	updateSettings: [patch: Partial<Settings>]
 	tag: [picture: Picture<SourceEntry>]
 	/** Opens the compare on the series with the picture active (LOUPE-001.25). */

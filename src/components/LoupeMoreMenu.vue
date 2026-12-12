@@ -3,6 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { TurnDirection } from '../logic/orientation.ts'
+
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -17,6 +19,8 @@ const props = withDefaults(defineProps<{
 	movable: boolean
 	/** Whether the source offers *Download* (DOWNLOAD-001.13). */
 	downloadable: boolean
+	/** Whether the source offers *Rotate left* and *Rotate right* (LOUPE-004.1). */
+	rotatable?: boolean
 	/** Whether a download is being prepared, which disables its entries (DOWNLOAD-001.15). */
 	downloadBusy?: boolean
 	filmstripOpen: boolean
@@ -28,13 +32,14 @@ const props = withDefaults(defineProps<{
 	navigationShown?: boolean | null
 	/** The names of the series' other photos, each offered for the two-photo compare (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
+}>(), { rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
 
 const emit = defineEmits<{
 	/** *Compare with* the series' other photo at `index` of `compareWith`. */
 	compareWith: [index: number]
 	move: []
 	download: []
+	rotate: [direction: TurnDirection]
 	'update:filmstripOpen': [open: boolean]
 	'update:flagButtonsShown': [shown: boolean]
 	toggleFullscreen: []
@@ -70,6 +75,20 @@ const emit = defineEmits<{
 			</template>
 			{{ props.downloadBusy ? preparingDownloadText() : t('honeycomb', 'Download this photo') }}
 		</NcActionButton>
+		<template v-if="props.rotatable">
+			<NcActionButton closeAfterClick @click="emit('rotate', 'left')">
+				<template #icon>
+					<ActionIcon name="rotateLeft" />
+				</template>
+				{{ t('honeycomb', 'Rotate left') }}
+			</NcActionButton>
+			<NcActionButton closeAfterClick @click="emit('rotate', 'right')">
+				<template #icon>
+					<ActionIcon name="rotateRight" />
+				</template>
+				{{ t('honeycomb', 'Rotate right') }}
+			</NcActionButton>
+		</template>
 		<NcActionCheckbox :modelValue="props.filmstripOpen" @update:modelValue="emit('update:filmstripOpen', $event)">
 			{{ t('honeycomb', 'Filmstrip') }}
 		</NcActionCheckbox>

@@ -13,6 +13,7 @@ import { combinedChange } from './tag.ts'
 
 type Paths = ReadonlyMap<Picture<ListingEntry>, ReadonlySet<string>>
 type DecisionOf = (picture: Picture<ListingEntry>) => Decision
+type OrientationOf = (picture: Picture<ListingEntry>) => number
 /** What a write counts for each picture (STATS-001). */
 export type CountsOf = (picture: Picture<ListingEntry>) => StatsCounts
 
@@ -22,6 +23,8 @@ export interface SidecarStep {
 	readonly decisionOf: DecisionOf | null
 	readonly fields?: readonly DecisionField[]
 	readonly tags: TagChange | null
+	/** The orientation each picture is written with, read when the pass starts (LOUPE-004.4). */
+	readonly orientationOf?: OrientationOf | undefined
 	readonly paths?: Paths | undefined
 	readonly counts?: CountsOf | undefined
 }
@@ -30,6 +33,7 @@ interface PictureWrite {
 	readonly decisionOf: DecisionOf | null
 	readonly fields: readonly DecisionField[]
 	readonly tags: TagChange | null
+	readonly orientationOf: OrientationOf | null
 	readonly paths: ReadonlySet<string> | null
 }
 
@@ -44,12 +48,13 @@ export function passOf(steps: readonly SidecarStep[]) {
 	const paths = new Map([...writes].flatMap(([picture, write]) => (write.paths === null ? [] : [[picture, write.paths] as const])))
 	/** What the pass writes to the picture's sidecars, its decision read now. */
 	function editOf(picture: Picture<ListingEntry>): SidecarEdit {
-		const { decisionOf, fields, tags } = writes.get(picture) ?? { decisionOf: null, fields: [], tags: null }
+		const { decisionOf, fields, tags, orientationOf } = writes.get(picture) ?? { decisionOf: null, fields: [], tags: null, orientationOf: null }
+		const orientation = orientationOf === null ? {} : { orientation: orientationOf(picture) }
 		if (decisionOf === null) {
-			return { tags: tags ?? { added: [], removed: [] } }
+			return orientationOf !== null && tags === null ? { orientation: orientationOf(picture) } : { tags: tags ?? { added: [], removed: [] }, ...orientation }
 		}
 		const decision = deltaOf(decisionOf(picture), fields)
-		return tags === null ? { decision } : { decision, tags }
+		return tags === null ? { decision, ...orientation } : { decision, tags, ...orientation }
 	}
 	/** What the steps count for the picture, added up. */
 	function countsOf(picture: Picture<ListingEntry>): StatsCounts {
@@ -79,6 +84,7 @@ function joined(before: PictureWrite | undefined, step: SidecarStep, own: Readon
 		decisionOf: step.decisionOf ?? before?.decisionOf ?? null,
 		fields: DECISION_FIELDS.filter((field) => fields.includes(field) || before?.fields.includes(field) === true),
 		tags: step.tags === null ? tags : (tags === null ? step.tags : combinedChange(tags, step.tags)),
+		orientationOf: step.orientationOf ?? before?.orientationOf ?? null,
 		paths: own === undefined || before?.paths === null ? null : new Set([...(before?.paths ?? []), ...own]),
 	}
 }

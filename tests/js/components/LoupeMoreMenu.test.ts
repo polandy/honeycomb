@@ -8,7 +8,7 @@ import { ActionsStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
-function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null, compareWith: readonly string[] }> = {}) {
+function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, rotatable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null, compareWith: readonly string[] }> = {}) {
 	return mount(LoupeMoreMenu, {
 		props: { movable: true, downloadable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
 		global: { stubs: { NcActions: ActionsStub } },
@@ -95,5 +95,22 @@ describe('LoupeMoreMenu', () => {
 		await wrapper.findAll('li button')[1]!.trigger('click')
 
 		expect(wrapper.emitted('compareWith')).toEqual([[1]])
+	})
+})
+
+describe('LoupeMoreMenu rotation', () => {
+	// spec: LOUPE-004.1
+	it('offers Rotate left and Rotate right where the source rotates, and emits the direction', async () => {
+		const wrapper = mountMenu({ rotatable: true })
+
+		expect(entries(wrapper)).toEqual(['Move this photo', 'Download this photo', 'Rotate left', 'Rotate right', 'Filmstrip', 'Show flag buttons'])
+		await wrapper.findAll('li')[2]!.find('button').trigger('click')
+		await wrapper.findAll('li')[3]!.find('button').trigger('click')
+		expect(wrapper.emitted('rotate')).toEqual([['left'], ['right']])
+	})
+
+	// spec: LOUPE-004.1
+	it('offers no rotation by default', () => {
+		expect(entries(mountMenu())).not.toContain('Rotate left')
 	})
 })
