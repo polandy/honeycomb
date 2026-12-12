@@ -10,7 +10,7 @@ describe('folderSource', () => {
 	it('keys the folder set as the folder set key does and allows everything', () => {
 		const source = folderSource(SET)
 
-		expect(source).toEqual({ kind: 'folders', key: `folders:${folderSetKey(SET)}`, set: SET, capabilities: { series: true, similarity: true, tags: true, delete: true, move: true, removeRaws: true, keepRaw: true, xmp: true, download: true } })
+		expect(source).toEqual({ kind: 'folders', key: `folders:${folderSetKey(SET)}`, set: SET, capabilities: { series: true, similarity: true, tags: true, delete: true, move: true, removeRaws: true, keepRaw: true, xmp: true, download: true, rotate: true } })
 	})
 })
 
@@ -19,7 +19,7 @@ describe('immichSource', () => {
 	it('keys the connection and switches every capability off', () => {
 		const source = immichSource('family-phone')
 
-		expect(source).toEqual({ kind: 'immich', key: 'immich:family-phone', connection: 'family-phone', capabilities: { series: false, similarity: false, tags: false, delete: false, move: false, removeRaws: false, keepRaw: false, xmp: false, download: false } })
+		expect(source).toEqual({ kind: 'immich', key: 'immich:family-phone', connection: 'family-phone', capabilities: { series: false, similarity: false, tags: false, delete: false, move: false, removeRaws: false, keepRaw: false, xmp: false, download: false, rotate: false } })
 	})
 })
 

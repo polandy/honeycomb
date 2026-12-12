@@ -179,6 +179,7 @@ in the footer, bar 160 px or more.
 | Similarity hashing and sharpness | Counts, bar, ETA, Pause, Cancel, Resume, "Keep culling" | Best today; lives only on its page, stops on navigation; no job indicator | F3, Background jobs |
 | Decisions, flags, ratings (`SaveState`, undo toast) | "Saving…" / "All saved" / "Not saved", toast with Undo | Fine; "Not saved" has no retry on the indicator itself | 13 |
 | Sidecar and tag writes | `SaveState` plus error toasts | Fine | 13 |
+| Rotate left / right (loupe More menu, `,` `.`; LOUPE-004) | The photo turns at once (level F0, the result is the feedback), `SaveState` counts the open write, a failed write takes the turn back and the sidecar error toast says so | No toast and no Undo entry on purpose: the opposite turn undoes it, and a toast per quarter turn would pile up | 2, 13 |
 | Open folder set / listing | `GridSkeleton` with "Loading photos…" | No count on very large listings | 3 (optional) |
 | Statistics | `StatisticsSkeleton`, `aria-busy` | Fine | none |
 | Clear cache / Clean up orphaned data (Settings) | Plain buttons, result toast only | No busy state, repeat press possible, cleanup spans all users | 1, 2 |

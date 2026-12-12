@@ -20,6 +20,11 @@ describe('hotkey', () => {
 		expect(action(press(key))).toEqual({ kind: 'decide', intent: { kind: 'flag', flag }, advance: false })
 	})
 
+	// spec: LOUPE-004.1
+	it.each([[',', 'rotate-left'], ['.', 'rotate-right'], ['<', 'rotate-left'], ['>', 'rotate-right']])('rotates by %s as %s', (key, kind) => {
+		expect(action(press(key, { shiftKey: key === '<' || key === '>' }))).toEqual({ kind })
+	})
+
 	// spec: KEYS-001.4
 	it('flags and advances with Shift or Caps Lock', () => {
 		expect(action(press('X', { shiftKey: true }))).toEqual({ kind: 'decide', intent: { kind: 'flag', flag: 'rejected' }, advance: true })
