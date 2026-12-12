@@ -37,6 +37,8 @@ export interface LoupeDecisionsContext<P extends Picture<{ readonly fileId: Pict
 	readonly toast: (toast: Toast) => void
 	/** Called when a flag left no undecided picture in the loupe. */
 	readonly allDecided: () => void
+	/** Called when a flag that advances decided the last picture of the loupe (LOUPE-002.30). */
+	readonly atEnd?: (() => void) | undefined
 }
 
 /** The shown picture's decision controls: with auto-advance on, a pick or reject moves on to the next undecided picture. */
@@ -49,10 +51,14 @@ export function useLoupeDecisions<P extends Picture<{ readonly fileId: PictureId
 	function decide(intent: DecisionIntent): boolean {
 		const picture = shown()
 		context.decide(intent, picture)
-		const next = intent.kind === 'flag' && context.autoAdvance() && isDecided(context.decisionOf(picture)) ? nextUndecided(context.pictures(), context.index(), decidedOf) : null
+		const advances = intent.kind === 'flag' && context.autoAdvance() && isDecided(context.decisionOf(picture))
+		const next = advances ? nextUndecided(context.pictures(), context.index(), decidedOf) : null
 		if (next !== null) {
 			context.go(next)
-		} else if (intent.kind === 'flag' && context.pictures().every(decidedOf)) {
+		} else if (advances && context.index() === context.pictures().length - 1) {
+			context.atEnd?.()
+		}
+		if (next === null && intent.kind === 'flag' && context.pictures().every(decidedOf)) {
 			context.allDecided()
 		}
 		return next !== null

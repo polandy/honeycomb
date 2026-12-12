@@ -22,9 +22,9 @@ const SHOTS = [
 	listingEntry(5, '/Trip/IMG_5.JPG', { captureTime: 201 }),
 ]
 
-/** The app with its cull open, and the loupe open on the picture at `index` unless it is null. */
+/** The app with its cull open, and the loupe open on the picture at `index` unless it is null, with the flag buttons that toast each flag (SETTINGS-001.40). */
 async function openApp(index: number | null) {
-	const mounted = mountApp({}, [], { NcDialog: DialogStub, SeriesCompare: false, PhotoLoupe: false })
+	const mounted = mountApp({ loadSettings: async () => ({ flagButtons: 'pickUnflagReject' }) }, [], { NcDialog: DialogStub, SeriesCompare: false, PhotoLoupe: false })
 	await openCull(mounted.wrapper, SET, SHOTS)
 	if (index !== null) {
 		mounted.wrapper.findComponent(PhotoGrid).vm.$emit('open', index)

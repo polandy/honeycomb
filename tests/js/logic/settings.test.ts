@@ -12,7 +12,7 @@ describe('DEFAULT_SETTINGS', () => {
 	// spec: SETTINGS-001.6, GRID-004.1, STATS-001.2, IMMICH-001.22, SETTINGS-001.34, FOLDERS-009.5, FOLDERS-002.17, SERIES-010.7
 	it('pairs as the pairing defaults and turns on all but the vi keys', () => {
 		expect(pairingSettings(DEFAULT_SETTINGS)).toEqual(DEFAULT_PAIRING_SETTINGS)
-		expect(DEFAULT_SETTINGS).toMatchObject({ showSingles: true, swipes: DEFAULT_SWIPES, autoAdvance: true, flagButtonsShown: true, filmstripPinned: false, ratingRowPinned: false, viKeys: false, showFileNames: false, keepStatistics: true, immichOnly: false, writeFlagsToXmp: true, foldersIncludeSubfolders: true, foldersHideDone: false, compareWinnerMode: false })
+		expect(DEFAULT_SETTINGS).toMatchObject({ showSingles: true, swipes: DEFAULT_SWIPES, autoAdvance: true, flagButtonsShown: true, flagButtons: 'rejectNext', filmstripPinned: false, ratingRowPinned: false, viKeys: false, showFileNames: false, keepStatistics: true, immichOnly: false, writeFlagsToXmp: true, foldersIncludeSubfolders: true, foldersHideDone: false, compareWinnerMode: false })
 		expect(DEFAULT_SUBFOLDERS).toEqual({ rawSubfolder: 'RAW', renderedSubfolder: 'JPG' })
 	})
 })
@@ -28,6 +28,7 @@ describe('parseSettings', () => {
 			swipes: { up: null, down: 'picked' },
 			autoAdvance: false,
 			flagButtonsShown: false,
+			flagButtons: 'pickUnflagReject',
 			filmstripPinned: true,
 			ratingRowPinned: true,
 			viKeys: true,
@@ -97,6 +98,16 @@ describe('parseSettings', () => {
 	// spec: SETTINGS-001.6
 	it('takes the default swipes when they are no object', () => {
 		expect(parseSettings({ swipes: 'up' }).swipes).toEqual(DEFAULT_SWIPES)
+	})
+})
+
+describe('flagButtons', () => {
+	// spec: SETTINGS-001.40
+	it('defaults to Reject and Next, and reads an unknown value as it', () => {
+		expect(DEFAULT_SETTINGS.flagButtons).toBe('rejectNext')
+		expect(parseSettings({ flagButtons: 'pickUnflagReject' }).flagButtons).toBe('pickUnflagReject')
+		expect(parseSettings({ flagButtons: 'swipes' }).flagButtons).toBe('rejectNext')
+		expect(parseSettings({ flagButtons: 3 }).flagButtons).toBe('rejectNext')
 	})
 })
 

@@ -112,7 +112,7 @@ export function useCullSteps<Other extends DescribedStep = never>(context: CullS
 	/** Whether a user step wrote the picture's decision, not a read from a sidecar. */
 	const isStepped = (picture: Picture<SourceEntry>) => stepped.value.has(imageMember(picture).fileId)
 	const shown: Readonly<ShallowRef<ReadonlyMap<PictureId, Decision>>> = decided
-	return { decided: shown, isStepped, open, clear, put, decisionOf, common, decide, record: history.record, undo: history.undo, redo: history.redo }
+	return { decided: shown, isStepped, open, clear, put, decisionOf, common, decide, record: history.record, undo: history.undo, redo: history.redo, undoable: history.undoable }
 }
 
 /** The decisions shown, as the folder cull's writes read and take them back. */

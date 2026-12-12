@@ -34,6 +34,9 @@ export interface CullContext {
 	readonly cull: ReturnType<typeof useCull>
 	readonly selection: ReturnType<typeof useSelectionMode<Picture<ListingEntry>>>
 	readonly decide: ReturnType<typeof useToastedDecisions>['decide']
+	/** A flag and an undo the loupe's status line says instead of a toast (LOUPE-002.25, .26). */
+	readonly decideSaying: ReturnType<typeof useToastedDecisions>['decideSaying']
+	readonly undoSaying: ReturnType<typeof useToastedDecisions>['undoSaying']
 	readonly clearFlags: ReturnType<typeof useToastedDecisions>['clearFlags']
 	readonly reduceSeries: ReturnType<typeof useToastedDecisions>['reduceSeries']
 	/** Writing the picks and rejects to XMP files, with the count of files to write. */
@@ -64,7 +67,7 @@ export interface CullContext {
 	openLoupe(index: number): void
 	openSettings(): void
 	/** The open loupe: what it shows, paging, landing a compare in it and closing it. */
-	readonly loupe: Pick<ReturnType<typeof useLoupeOpening>, 'shown' | 'overResults' | 'openResults' | 'page' | 'land' | 'close'>
+	readonly loupe: Pick<ReturnType<typeof useLoupeOpening>, 'shown' | 'overResults' | 'openResults' | 'page' | 'land' | 'close' | 'status'>
 	/** Offers *Reject the other N* after a Pick in the loupe. */
 	readonly restOffer: ReturnType<typeof useRestOffer<Picture<ListingEntry>>>
 	readonly toast: ReturnType<typeof useToast>['show']

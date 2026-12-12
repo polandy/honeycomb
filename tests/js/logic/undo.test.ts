@@ -4,7 +4,7 @@ import type { Decision } from '../../../src/logic/decision.ts'
 
 import { describe, expect, it } from 'vitest'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
-import { applyStep, clearEntry, NO_HISTORY, pickRestEntry, pushUndo, recordStep, redoStep, reductionEntry, seriesStep, tagStep, UNDO_LIMIT, undoEntry, undoStep } from '../../../src/logic/undo.ts'
+import { applyStep, clearEntry, NO_HISTORY, pickRestEntry, pushUndo, recordStep, redoStep, reductionEntry, seriesStep, stepFileId, tagStep, UNDO_LIMIT, undoEntry, undoStep } from '../../../src/logic/undo.ts'
 import { listingEntry, pictureOf } from './listing-entries.ts'
 
 const PAIR = pictureOf(listingEntry(1, '/P/A.JPG'), listingEntry(2, '/P/A.NEF', { mime: 'image/x-dcraw' }))
@@ -237,5 +237,14 @@ describe('clearEntry', () => {
 	// spec: GRID-001.22
 	it('is null when nothing is flagged', () => {
 		expect(clearEntry([{ picture: JPEG, decision: decided({ rating: 3 }) }])).toBeNull()
+	})
+})
+
+describe('stepFileId', () => {
+	// spec: LOUPE-002.25
+	it('gives the first file a step of decisions changed, null for a tag or series step', () => {
+		expect(stepFileId(undoEntry([{ picture: JPEG, decision: UNDECIDED }, { picture: PAIR, decision: UNDECIDED }], { flag: 'rejected' })!)).toBe(3)
+		expect(stepFileId(pickRestEntry({ picture: PAIR, decision: UNDECIDED }, [{ picture: JPEG, decision: UNDECIDED }])!)).toBe(1)
+		expect(stepFileId(tagStep([JPEG], () => [], { added: ['Sunrise'], removed: [] })!)).toBeNull()
 	})
 })

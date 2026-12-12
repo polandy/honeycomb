@@ -15,11 +15,12 @@ import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
+import { stepFileId } from '../logic/undo.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, staleSidecarOf, decide, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, decideSaying, undoSaying, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
-const { shown, overResults } = loupe
+const { shown, overResults, status } = loupe
 const search = folderTree?.search
 /** The search the loupe pages the results of; null over the cull's own pictures (SEARCH-003.6). */
 const results = computed<LoupeResults | null>(() => (overResults.value && search !== undefined ? { query: search.query.value, running: search.status.value.state === 'running' } : null))
@@ -37,13 +38,27 @@ watch(() => shown.value?.pictures[shown.value.index], (picture) => {
 	}
 }, { immediate: true })
 
-/** Decides the shown picture, offering *Reject the other N* after a Pick in a folder, not in the results (SEARCH-005.5). */
+/** Decides the shown picture, offering *Reject the other N* after a Pick in a folder, not in the results (SEARCH-005.5); a flag under the bar is said in its status line (LOUPE-002.26). */
 function decideShown(intent: DecisionIntent, picture: Picture<SourceEntry>) {
 	if (overResults.value) {
 		decide(intent, [picture])
 		return
 	}
+	if (status.barShown.value && intent.kind === 'flag') {
+		decideSaying(intent, [picture], status.say)
+		return
+	}
 	decide(intent, [picture], () => restOffer(intent, listedPicture(picture)))
+}
+
+/** Takes back the latest step, says so in the status line and shows its photo again (LOUPE-002.25). */
+function undoShown() {
+	const step = undoSaying(status.say)
+	const fileId = step === null ? null : stepFileId(step)
+	const picture = fileId === null ? undefined : cull.pictureOf(fileId)
+	if (picture !== undefined) {
+		loupe.land({ kind: 'on', picture })
+	}
 }
 
 /** Opens the compare on the shown series, landing the loupe where it closes. */
@@ -97,6 +112,11 @@ defineExpose({ loupe: photoLoupe })
 		:downloadBusy="downloading.busy.value"
 		:folderEnd="results !== null ? null : folderEnd"
 		:results="results"
+		:undoable="results !== null ? null : cull.undoable.value"
+		:status="status.line.value"
+		@barShown="status.barShown.value = $event"
+		@undo="undoShown"
+		@retry="status.tryAgain"
 		@update:index="loupe.page"
 		@previousFolder="folderTree?.step(-1)"
 		@nextFolder="folderTree?.step(1)"
