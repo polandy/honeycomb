@@ -11,7 +11,11 @@ use OCA\Honeycomb\Domain\DifferenceHash;
 use PHPUnit\Framework\TestCase;
 
 final class DifferenceHashTest extends TestCase {
-	/** @return list<int> 9 × 8 RGB pixels, each channel from `$channel(index, offset)` */
+	/**
+	 * 9 × 8 RGB pixels, each channel from `$channel(index, offset)`.
+	 * @param \Closure(int, int): int $channel
+	 * @return list<int>
+	 */
 	private static function pixels(\Closure $channel): array {
 		$rgb = [];
 		for ($i = 0; $i < DifferenceHash::COLUMNS * DifferenceHash::ROWS; $i++) {

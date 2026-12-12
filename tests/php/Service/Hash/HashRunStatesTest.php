@@ -34,7 +34,7 @@ final class HashRunStatesTest extends TestCase {
 	public function testAMalformedStoredStateCountsAsNone(): void {
 		$states = new HashRunStates($this->userConfig());
 		$states->put('alice', new HashRunState('/Photos', HashRunStatus::Done));
-		$key = array_key_first($this->userValues['alice']);
+		$key = (string)array_key_first($this->userValues['alice']);
 		$this->userValues['alice'][$key] = '{"path":"/Photos","status":"sleeping"}';
 		$this->userValues['alice']['hash_run_broken'] = 'not json';
 

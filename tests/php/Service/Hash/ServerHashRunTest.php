@@ -24,6 +24,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\IUser;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -45,7 +46,7 @@ final class ServerHashRunTest extends TestCase {
 	private array $failing = [];
 	/** @var list<string> the folders listed, as `FakeFiles::treeOf` records them */
 	private array $listed = [];
-	/** @var list<array{string, array<string, mixed>}> the warnings logged */
+	/** @var list<array{string, array<array-key, mixed>}> the warnings logged */
 	private array $warnings = [];
 
 	#[\Override]
@@ -55,7 +56,10 @@ final class ServerHashRunTest extends TestCase {
 		$this->states = new HashRunStates($this->userConfig());
 	}
 
-	/** The pixels of file `$id`: a pattern whose hash differs per file. */
+	/**
+	 * The pixels of file `$id`: a pattern whose hash differs per file.
+	 * @return list<int>
+	 */
 	private static function pixelsOf(int $id): array {
 		$rgb = [];
 		for ($i = 0; $i < DifferenceHash::COLUMNS * DifferenceHash::ROWS * 3; $i++) {
@@ -66,15 +70,16 @@ final class ServerHashRunTest extends TestCase {
 
 	/** @param array<string, \OCP\Files\Node|\Throwable> $nodes */
 	private function hashRun(array $nodes, int $pageSize = ServerHashRun::PAGE_SIZE, int $budget = ServerHashRun::BUDGET_SECONDS): ?HashRunState {
-		$pixels = new class($this) implements PreviewPixels {
+		$pixels = new class($this->load(...)) implements PreviewPixels {
+			/** @param \Closure(int): list<int> $load */
 			public function __construct(
-				private ServerHashRunTest $test,
+				private \Closure $load,
 			) {
 			}
 
 			#[\Override]
 			public function of(IUser $user, int $fileId): array {
-				return $this->test->load($fileId);
+				return ($this->load)($fileId);
 			}
 		};
 		$time = $this->createStub(ITimeFactory::class);
@@ -87,8 +92,11 @@ final class ServerHashRunTest extends TestCase {
 		return $service->run($this->user(), '/Photos', $budget);
 	}
 
-	/** Loads the pixels of `$fileId` for the fake preview, advancing the clock. */
-	public function load(int $fileId): array {
+	/**
+	 * Loads the pixels of `$fileId` for the fake preview, advancing the clock.
+	 * @return list<int>
+	 */
+	private function load(int $fileId): array {
 		$this->loaded[] = $fileId;
 		$this->now += self::SECONDS_PER_PHOTO;
 		if (isset($this->failing[$fileId])) {
@@ -97,8 +105,10 @@ final class ServerHashRunTest extends TestCase {
 		return self::pixelsOf($fileId);
 	}
 
-	private function photos(int $count): Folder {
-		return $this->treeOf(array_map(fn (int $id): File => $this->file($id, sprintf('/Photos/IMG_%04d.JPG', $id)), range(1, $count)));
+	private function photos(int $count): Folder&Stub {
+		$tree = $this->treeOf(array_map(fn (int $id): File => $this->file($id, sprintf('/Photos/IMG_%04d.JPG', $id)), range(1, $count)));
+		$this->assertInstanceOf(Stub::class, $tree);
+		return $tree;
 	}
 
 	// spec: SERIES-011.2

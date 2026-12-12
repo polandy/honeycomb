@@ -92,20 +92,52 @@ final readonly class HashRunState {
 		if (!is_array($value)) {
 			return null;
 		}
-		$status = HashRunStatus::tryFrom(is_string($value['status'] ?? null) ? $value['status'] : '');
-		$paths = $value['failedPaths'] ?? null;
-		$ints = array_map(static fn (string $key): mixed => $value[$key] ?? null, ['found', 'hashed', 'failed', 'updatedAt']);
-		if ($status === null || !is_string($value['path'] ?? null) || !is_string($value['cursor'] ?? null) || !is_bool($value['listed'] ?? null)
-			|| !is_array($paths) || !array_is_list($paths) || array_filter($paths, is_string(...)) !== $paths
-			|| array_filter($ints, is_int(...)) !== $ints || !self::isNullableString($value['reason'] ?? null) || !self::isNullableString($value['startEtag'] ?? null)) {
+		/** @var mixed $path */
+		$path = $value['path'] ?? null;
+		/** @var mixed $name */
+		$name = $value['status'] ?? null;
+		$status = is_string($name) ? HashRunStatus::tryFrom($name) : null;
+		/** @var mixed $cursor */
+		$cursor = $value['cursor'] ?? null;
+		/** @var mixed $listed */
+		$listed = $value['listed'] ?? null;
+		/** @var mixed $reason */
+		$reason = $value['reason'] ?? null;
+		/** @var mixed $startEtag */
+		$startEtag = $value['startEtag'] ?? null;
+		$paths = self::strings($value['failedPaths'] ?? null);
+		$counts = [];
+		foreach (['found', 'hashed', 'failed', 'updatedAt'] as $key) {
+			/** @var mixed $count */
+			$count = $value[$key] ?? null;
+			if (!is_int($count)) {
+				return null;
+			}
+			$counts[] = $count;
+		}
+		if (!is_string($path) || $status === null || !is_string($cursor) || !is_bool($listed) || $paths === null
+			|| !($reason === null || is_string($reason)) || !($startEtag === null || is_string($startEtag))) {
 			return null;
 		}
-		/** @var list<string> $paths */
-		/** @var list<int> $ints */
-		return new self($value['path'], $status, $value['cursor'], $ints[0], $ints[1], $ints[2], $value['listed'], $value['reason'] ?? null, $paths, $value['startEtag'] ?? null, $ints[3]);
+		return new self($path, $status, $cursor, $counts[0], $counts[1], $counts[2], $listed, $reason, $paths, $startEtag, $counts[3]);
 	}
 
-	private static function isNullableString(mixed $value): bool {
-		return $value === null || is_string($value);
+	/**
+	 * A list of strings, or null for anything else.
+	 * @return ?list<string>
+	 */
+	private static function strings(mixed $value): ?array {
+		if (!is_array($value) || !array_is_list($value)) {
+			return null;
+		}
+		$strings = [];
+		/** @var mixed $item */
+		foreach ($value as $item) {
+			if (!is_string($item)) {
+				return null;
+			}
+			$strings[] = $item;
+		}
+		return $strings;
 	}
 }

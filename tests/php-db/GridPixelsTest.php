@@ -14,10 +14,16 @@ use PHPUnit\Framework\TestCase;
 
 /** Runs inside the Nextcloud image, where GD decodes the previews. */
 final class GridPixelsTest extends TestCase {
-	/** A lossless preview of `$width` × `$height` pixels, white left of `$edge` and black from it. */
+	/**
+	 * A lossless preview of `$width` × `$height` pixels, white left of `$edge` and black from it.
+	 * @psalm-suppress MissingExtensionRequirement Nextcloud itself requires gd.
+	 */
 	private static function preview(int $width, int $height, int $edge): string {
 		$image = imagecreatetruecolor($width, $height);
-		imagefilledrectangle($image, 0, 0, $edge - 1, $height - 1, imagecolorallocate($image, 255, 255, 255));
+		self::assertNotFalse($image);
+		$white = imagecolorallocate($image, 255, 255, 255);
+		self::assertNotFalse($white);
+		imagefilledrectangle($image, 0, 0, $edge - 1, $height - 1, $white);
 		ob_start();
 		imagepng($image);
 		return (string)ob_get_clean();

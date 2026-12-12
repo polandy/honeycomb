@@ -16,6 +16,7 @@ final class GdPreviewPixels implements PreviewPixels {
 	/** The tier the grid shows and the browser hashes (IMAGES-001). */
 	private const int TIER = ImageService::TIERS[0];
 
+	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through its alias. */
 	public function __construct(
 		private ImageService $images,
 		private JpegDecoder $decoder,

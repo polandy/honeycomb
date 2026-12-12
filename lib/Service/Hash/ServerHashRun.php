@@ -74,6 +74,7 @@ final class ServerHashRun {
 		$stored = $this->states->get($userId, $path);
 		$now = $this->time->getTime();
 		try {
+			/** @psalm-suppress RedundantCastGivenDocblockType A folder without an etag in the cache gives null. */
 			$etag = (string)$this->folders->folder($user, $path)->getEtag();
 		} catch (FolderNotFoundException) {
 			return $this->put($userId, ($stored ?? new HashRunState($path, HashRunStatus::Pending))->failedBecause(self::FOLDER_NOT_FOUND, $now));

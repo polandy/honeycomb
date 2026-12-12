@@ -28,7 +28,7 @@ final class DifferenceHash {
 		}
 		$luma = static function (int $column, int $row) use ($rgb): float {
 			$at = ($row * self::COLUMNS + $column) * self::CHANNELS;
-			return 0.299 * $rgb[$at] + 0.587 * $rgb[$at + 1] + 0.114 * $rgb[$at + 2];
+			return 0.299 * (float)$rgb[$at] + 0.587 * (float)$rgb[$at + 1] + 0.114 * (float)$rgb[$at + 2];
 		};
 		$hex = '';
 		for ($row = 0; $row < self::ROWS; $row++) {

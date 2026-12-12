@@ -12,6 +12,7 @@ use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
@@ -39,6 +40,7 @@ final class HashRunController extends Controller {
 	/** Queues a server hash run of each folder and answers the runs (SERIES-011.11). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/visual-hashes/runs')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function queue(mixed $paths = null): Response {
 		return $this->api->forUser(function (IUser $user) use ($paths): Response {
 			$folders = HashRuns::paths($paths);
