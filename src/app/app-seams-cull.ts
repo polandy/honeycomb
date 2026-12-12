@@ -14,7 +14,7 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, imageUrl, listMissingVisualHashes, listOrphanedSidecars, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, probeTargets, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, trashOrphanedSidecars } from '../api/index.ts'
+import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, dismissOrphanedTrashJob, imageUrl, listMissingVisualHashes, listOrphanedSidecars, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, runOrphanedTrashJob, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startOrphanedTrashJob, stopOrphanedTrashJob } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
@@ -60,7 +60,7 @@ export const CULL_SEAMS = {
 	measureImage: measureInWorkers(HASH_WORKERS, imageUrl),
 	saveQualityValues,
 	similarityHashes: (): HashRunSeams => ({ listMissing: listMissingVisualHashes, hash: hashInWorkers(HASH_WORKERS, imageUrl), save: saveVisualHashes, wait: waitSeconds(browserSchedule), workers: HASH_WORKERS.size }),
-	orphanedSidecars: (): OrphanedSidecarApi => ({ scan: listOrphanedSidecars, trash: trashOrphanedSidecars, wait: waitSeconds(browserSchedule), now: () => performance.now() }),
+	orphanedSidecars: (): OrphanedSidecarApi => ({ scan: listOrphanedSidecars, startJob: startOrphanedTrashJob, runJob: runOrphanedTrashJob, jobStatus: orphanedTrashJobStatus, stopJob: stopOrphanedTrashJob, dismissJob: dismissOrphanedTrashJob, wait: waitSeconds(browserSchedule) }),
 	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,
