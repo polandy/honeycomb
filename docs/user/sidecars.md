@@ -32,6 +32,12 @@ nothing can be rated ([shared folders and permissions](shared-folders.md)).
 - **When.** Changes to a photo are saved when you go on to another photo, or two seconds after the
   last change; until then its tile in the grid and the loupe's title row show *Not saved yet*.
   Leaving the page saves at once.
+- **Rotation.** *Rotate left* and *Rotate right* in the loupe's ⋯ menu, or `,` and `.`, turn a
+  photo at once and store the orientation as `tiff:Orientation` in its sidecars; the image file is
+  never written, also when your admin protects the originals. digiKam, which reads the same tag
+  (it writes the file's own EXIF tag by default), shows the photo turned when it reads sidecars.
+  A pair turns together; in a series only the shown photo turns. Undo is the opposite turn.
+  honeycomb does not detect on its own that a photo needs turning.
 - **Versions.** An existing sidecar is only replaced where its folder keeps file versions, so the
   version before honeycomb's write can be restored in Nextcloud's *Versions* tab.
 

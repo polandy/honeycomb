@@ -134,3 +134,4 @@
 2 60.0 tests/e2e/compare-two.spec.ts
 2 40.0 tests/e2e/compare-tools.spec.ts
 2 20.0 tests/e2e/decide-press.spec.ts
+3 15.0 tests/e2e/rotation.spec.ts

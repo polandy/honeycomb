@@ -100,6 +100,9 @@ Tap a tile to open the **loupe**: one photo full screen.
 - **Info** (`I`) shows the photo's files, its decision and tags.
 - The **filmstrip** shows the photos around the current one; a primary frame marks a series.
 
+- **Rotate** (`,` left, `.` right, or the ⋯ menu) turns the photo a quarter turn; see
+  [sidecars](sidecars.md#what-honeycomb-writes). It is not a decision and has no Undo toast.
+
 Every decision shows a message with **Undo**. `Esc` returns to the grid at the photo you saw last.
 When you open the folder set again, on any device, the toolbar offers a
 **Resume** button (*Continue where you left off*). It goes once you open a photo, decide or scroll;
