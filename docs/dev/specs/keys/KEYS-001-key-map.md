@@ -192,6 +192,14 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **When** the user presses it once: the key, a click or a tap of any length
 - **Then** the decision is made by that press; no press only moves the focus or shows a tooltip
 
+### KEYS-001.20 – Space goes on, Shift+Space goes back (gap)
+
+- **Given** the loupe, with the focus on no button
+- **When** the user presses `Space`, then `Shift+Space`
+- **Then** the loupe shows the next photo as Right Arrow does, then the previous one as Left Arrow
+  does; `Space` no longer switches between fit and 100 %, which stays on `Z`, and the shortcut
+  sheet and `docs/user/keyboard-shortcuts.md` say so
+
 ## Out of scope
 
 What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Selection keys
@@ -212,3 +220,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-09 | `/` searches from the grid and from *Folders*, with and without vi keys; `Esc` stops, then closes the search; the sheet lists `/` as *Search* (KEYS-001.14–.16) |
 | 2026-12-09 | `D` downloads the loupe's photo, the selection or the focused tile (DOWNLOAD-001.14, honeycomb-305) |
 | 2026-12-09 | One press is one decision, whatever its length (KEYS-001.19, APP-002.10, honeycomb-317) |
+| 2026-12-12 | Reject-first: `Space` is *Next* and `Shift+Space` goes back in the loupe; fit and 100 % stay on `Z` (KEYS-001.20, gap; owner 2026-12-12) |

@@ -359,6 +359,20 @@ Withdrawn by ADR 0040 (M8 PR 3); there is no sidecar switch (.28).
 - **When** the user picks a photo in the loupe in *Browse*, then in *Cull*
 - **Then** the loupe stays in *Browse* and moves to the next undecided photo in *Cull*
 
+### SETTINGS-001.40 – Flag buttons: Reject and Next, or Pick, Unflag, Reject (gap)
+
+- **Given** the settings page
+- **When** the user opens *Flag buttons*
+- **Then** it offers *Reject and Next* (the default) and *Pick, Unflag, Reject*; the first shows
+  the loupe of LOUPE-002.21, the second the row and edges of LOUPE-002.11 with the toast of
+  LOUPE-002.8; the choice is stored per user
+
+### SETTINGS-001.41 – Mirror the loupe controls (gap)
+
+- **Given** the settings page
+- **When** the user turns on *Mirror the loupe controls* (off by default, stored per user)
+- **Then** the loupe shows its controls as in LOUPE-002.32
+
 ## Out of scope
 
 What the swipes, auto-advance and flag buttons do in the loupe: LOUPE-002. The vi keys: KEYS-001.
@@ -395,3 +409,4 @@ Pairing itself: LISTING-002.
 | 2026-12-04 | The scan pages hide folders outside the roots and choose the single root (.37; review 2026-12-02 U9) |
 | 2026-12-07 | .38 *Clear cache* and *Clean up orphaned data* are busy until answered (APP-005, #230) |
 | 2026-12-08 | *Auto-advance* in the *Cull* view only; *Vi keys* leave `/` to the search (SETTINGS-001.39, ADR 0092) |
+| 2026-12-12 | Reject-first: *Flag buttons* chooses the loupe's controls, *Mirror the loupe controls* (.40, .41, gaps; `docs/dev/plans/reject-first-concept.md`) |

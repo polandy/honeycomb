@@ -5,8 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Reject-first culling (concept)
 
-Status: proposal for the owner's sign-off (2026-12-12), **pending owner approval**. Nothing here
-is built; no production code follows before the mockup is approved (ADR 0003). Interactive
+Status: **approved by the owner on 2026-12-12**: option A and the four open points as
+recommended (see *Owner decisions*). The behaviour is written into the specs as gaps and is
+built by the items *Reject-first R1* to *R7* in `TODO.md`; nothing is built yet. Interactive
 mockup: [`docs/dev/mockup/reject-first.html`](../mockup/reject-first.html), open it in a browser
 and play a 12-photo session with each option at phone, tablet and desktop width, by touch,
 mouse and keyboard. Its meter counts the actions and the pointer travel of the session you play.
@@ -16,7 +17,7 @@ mouse and keyboard. Its meter counts the actions and the pointer travel of the s
 After about 3000 culled photos the owner's flow is: **reject is the work, moving on is the
 decision for a photo that stays, pick is rare** and only builds a special selection. The loupe
 weighs *Pick*, *Unflag* and *Reject* equally and gives the most frequent step, moving on, no
-control and no meaning. The recommendation, option A:
+control and no meaning. The approved design, option A:
 
 1. **Two fixed primary controls, *Reject* and *Next*,** side by side where the thumb rests, with
    *Undo* in a third fixed slot. Reject goes on to the next photo, so the thumb never moves
@@ -72,7 +73,7 @@ All three keep the flags and their storage as they are: *Rejected* is `digiKam:P
 [`06-xmp-interop.md`](../06-xmp-interop.md). All three keep auto-advance after a flag, the tap
 thirds, the sideways swipe and every existing key.
 
-### A · Reject + Next (recommended)
+### A · Reject + Next (approved)
 
 - **Portrait and fine pointer:** one bar under the rating row, a fixed grid *Undo* (56 px) ·
   *Reject* · *Next*. On a desktop the bar is centred and its buttons show their keys.
@@ -173,30 +174,40 @@ one, the assumption is stated.
 | Loupe context header | **Change** | The header carries the position and "n rejected · n picked" on its one row; it is the loupe's only progress display. |
 | "Viewed + folder done counts as decided" | **Keep, first** | The base of this concept; nothing here works honestly without it. |
 
-## Glossary and spec changes on approval
+## Glossary and spec changes (made with the approval)
 
-- Glossary: *Next* as a UI word; *reject rate*; *keep rate* and *undecided* redefined as above;
-  the *Order* rule gets the loupe's *Undo*, *Reject*, *Next*; the toast rule excludes loupe flags.
-- Specs: LOUPE-002 (bar, edges, status line, end states), LOUPE-001 (header), KEYS-001 (`Space`,
-  `Shift+Space`), STATS-001 (bar, rates), BROWSE-003 (end card), settings (mirror, layout).
-- A setting *Flag buttons: Reject and Next | Pick, Unflag, Reject* keeps today's row for
-  whoever culls pick-first.
+- Glossary: *Next* as a UI word, *reject rate*, *keep rate* and *undecided* redefined, the rule
+  *Reject first* beside the *Order* rule, and the toast rule's exception for the loupe.
+- LOUPE-002.21 to .33: the bar, the edges, *Pick* in the rating row, *Next*, *Undo*, the status
+  line, no moving control, the loading, not-saved, last-photo and empty states, mirrored
+  controls, *Reject the rest*.
+- LOUPE-001.40 (title row), KEYS-001.20 (`Space`, `Shift+Space`), BROWSE-003.18 and .19 (end
+  card), STATS-001.96 to .99 (bar, keep rate, reject rate, done folders), FOLDERS-006.19
+  (unflagged photos of a done folder are decided), SETTINGS-001.40 and .41 (*Flag buttons*,
+  *Mirror the loupe controls*).
 
-## Implementation slices (written as tasks only after approval)
+Every one is a gap until its slice is merged.
+
+## Implementation slices
+
+Each is an item in `TODO.md`; the order is R1, then R2, the rest after their dependencies.
 
 | Slice | Model | Why |
 |---|---|---|
-| Done folders count unflagged photos as decided (queued) | opus | Touches counters, summaries and statistics on three database engines. |
-| Loupe bar *Undo* · *Reject* · *Next*, portrait and fine pointer, with the status line | opus | Core interaction, many states, e2e on three layouts. |
-| Edge stacks for landscape touch and the mirror setting | sonnet | Layout only, on top of the bar. |
-| `Space` and `Shift+Space`, key map and user docs | sonnet | A small, well specified key change. |
-| Header position and counts | sonnet | Presentation of values the loupe already has. |
-| End card and *Cull finished* bar, keep and reject rate | opus | Redefines a statistic; needs the first slice. |
-| "Reject the rest" without a pick, reserved series slot | sonnet | One action on the existing series step. |
+| R1 Done folders count unflagged photos as decided | opus | Touches counters, summaries and statistics on three database engines. |
+| R2 Loupe bar *Undo* · *Reject* · *Next*, *Pick* toggle, status line, states, *Flag buttons* | opus | Core interaction, many states, e2e on three layouts. |
+| R3 Edge controls for landscape touch and the mirror setting (after R2) | sonnet | Layout only, on top of the bar. |
+| R4 `Space` and `Shift+Space`, key map and user docs | sonnet | A small, well specified key change. |
+| R5 Title row position and counts | sonnet | Presentation of values the loupe already has. |
+| R6 End card and *Cull finished* bar, keep and reject rate (after R1 and Browse B3) | opus | Redefines a statistic and builds on the end card. |
+| R7 *Reject the rest* without a pick, reserved series slot (after R2) | sonnet | One action on the existing series step. |
 
-## Open points for the owner
+## Owner decisions
 
-1. Option A, B or C; the mockup plays all three.
-2. `Space` for *Next* in place of fit / 100 % (which keeps `Z`).
-3. The status line and the fixed *Undo* in place of the toast per flag in the loupe.
-4. *keep rate* redefined, *reject rate* shown.
+2026-12-12, all as recommended:
+
+1. **Option A**, *Reject + Next*. B and C are not built; B's gestures stay as they are.
+2. **`Space` is *Next***, `Shift+Space` goes back; fit and 100 % stay on `Z`.
+3. **The fixed *Undo* and the status line** replace the toast per flag in the loupe.
+4. **The *keep rate* is redefined** as what stays among the decided, and the *reject rate* is
+   shown.

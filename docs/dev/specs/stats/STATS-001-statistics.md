@@ -918,6 +918,36 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **When** the user decides it
 - **Then** no *Cull finished* card opens
 
+### STATS-001.96 – Cull finished shows rejected, unflagged and picked as one bar (gap)
+
+- **Given** a folder of 120 photos marked done with 40 rejected, 78 unflagged and 2 picked
+- **When** *Cull finished* shows
+- **Then** it shows one bar of three parts in the order *Rejected*, *Unflagged*, *Picked* with
+  "40 rejected", "78 unflagged", "2 picked", the line "80 of 120 photos stay" and
+  *Review 40 rejects*; each part carries its word, never colour alone
+
+### STATS-001.97 – The keep rate counts what stays (gap)
+
+- **Given** a period with 120 pictures decided, of them 40 rejected, 2 picked and 78 unflagged in
+  done folders or done series
+- **When** the page shows the tile *Keep rate*
+- **Then** it shows 67 % and *80 of 120 stay*; with none decided *—* and *Nothing decided*; this
+  replaces the rule of STATS-001.60, and the picked show as a count of their own
+
+### STATS-001.98 – The hero shows the reject rate (gap)
+
+- **Given** the same period
+- **When** the page shows the hero
+- **Then** it shows the reject rate 33 %, the rejected among the decided in whole percent, and
+  none without a decided picture
+
+### STATS-001.99 – Marking a folder done counts its unflagged photos as decided (gap)
+
+- **Given** a folder with 78 unflagged photos outside done series
+- **When** the user marks it done, and later reopens it
+- **Then** the day's `pictures_decided` grows by 78, and the day of the *Reopen* loses 78;
+  `pictures_picked` and `pictures_rejected` do not change
+
 ## History
 
 | Date | Change |
@@ -954,3 +984,4 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-12-05 | Retention of ten years (.92; review A9) |
 | 2026-12-05 | The year in review needs 50 decided pictures, on the page and in the hint (.25; review 2026-12-02 U3) |
 | 2026-12-08 | Decisions count in both views; active time from the first decision of a *Browse* visit (STATS-001.93–.95, ADR 0092) |
+| 2026-12-12 | Reject-first: the bar of rejected, unflagged and picked, the keep rate of what stays, the reject rate, done folders count their unflagged photos (STATS-001.96–.99, gaps; .97 replaces .60 once built; `docs/dev/plans/reject-first-concept.md`) |
