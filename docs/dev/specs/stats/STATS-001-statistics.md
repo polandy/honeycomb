@@ -20,7 +20,7 @@ paths. The day is the calendar day in the user's Nextcloud time zone, UTC withou
 
 | Metric | Key | Counted when |
 |---|---|---|
-| Pictures decided | `pictures_decided` | A picture's flag changes from unflagged to picked or rejected (+1), or back to unflagged (−1); undo subtracts what it takes back |
+| Pictures decided | `pictures_decided` | A picture's flag changes from unflagged to picked or rejected (+1), or back to unflagged (−1); undo subtracts what it takes back; *Mark done* adds the folder's undecided photos and *Reopen* subtracts those it makes undecided again (STATS-001.99) |
 | Pictures picked, pictures rejected | `pictures_picked`, `pictures_rejected` | A picture becomes picked, rejected (+1), or stops being so (−1); net of undo |
 | Ratings, colour labels, tags set | `ratings_set`, `colour_labels_set`, `tags_set` | A picture's rating, colour label or tags change; net of undo |
 | Pictures, files, bytes moved to the trash bin | `trash_pictures`, `trash_files`, `trash_bytes` | A delete moves them to the trash bin; a pair is one picture, every member and sidecar a file |
@@ -941,7 +941,7 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **Then** it shows the reject rate 33 %, the rejected among the decided in whole percent, and
   none without a decided picture
 
-### STATS-001.99 – Marking a folder done counts its unflagged photos as decided (gap)
+### STATS-001.99 – Marking a folder done counts its unflagged photos as decided
 
 - **Given** a folder with 78 unflagged photos outside done series
 - **When** the user marks it done, and later reopens it
@@ -985,3 +985,4 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-12-05 | The year in review needs 50 decided pictures, on the page and in the hint (.25; review 2026-12-02 U3) |
 | 2026-12-08 | Decisions count in both views; active time from the first decision of a *Browse* visit (STATS-001.93–.95, ADR 0092) |
 | 2026-12-12 | Reject-first: the bar of rejected, unflagged and picked, the keep rate of what stays, the reject rate, done folders count their unflagged photos (STATS-001.96–.99, gaps; .97 replaces .60 once built; `docs/dev/plans/reject-first-concept.md`) |
+| 2026-12-12 | Built: *Mark done* and *Reopen* change `pictures_decided` by the folder's unflagged photos (STATS-001.99, reject-first R1) |

@@ -53,6 +53,8 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	moveAll(): void
 	/** Opens the loupe of the open cull at its first undecided photo (FOLDERS-007.26). */
 	openFirstUndecided(): void
+	/** Hands the list's rows to the open cull, which takes the done folders from them (FOLDERS-006.19). */
+	shareRows(rows: () => readonly FolderRow[]): void
 }
 
 /** What the list does once the cull it opened shows: nothing, the new photos' filter, the move dialog, the loupe or the Browse view. */
@@ -61,6 +63,7 @@ type Then = 'none' | 'new' | 'move' | 'undecided' | 'browse'
 /** The list as the start screen: culls opened from it offer *Back to folders* (FOLDERS-007.13 to .16). */
 export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: FoldersHomeOptions) {
 	const folders = useFolders(api, options)
+	options.shareRows(() => folders.rows.value)
 	const done = useFolderDone(api, { setDone: folders.setDone, toast: options.toast, toastError: options.toastError })
 	/** The key of the folder set the list opened, null for one opened elsewhere. */
 	let culled: string | null = null

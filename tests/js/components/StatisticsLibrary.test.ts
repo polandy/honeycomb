@@ -33,11 +33,11 @@ describe('StatisticsLibrary', () => {
 		expect(card.find('.statistics-library__ring').text()).toMatch(/^50\s?%\s*done$/)
 		expect(card.find('.statistics-library__arc').attributes('stroke-dasharray')).toBe('50 100')
 		expect(facts(card).slice(0, 3)).toEqual([
-			[expect.stringMatching(/^90\s?%$/), 'of the photos decided'],
+			[expect.stringMatching(/^80\s?%$/), 'of the photos decided'],
 			['1 / 2', 'folders done · +1 this month'],
 			['40', 'photos still undecided'],
 		])
-		expect(card.find('.statistics-library__fact [role="progressbar"]').attributes('aria-valuenow')).toBe('90')
+		expect(card.find('.statistics-library__fact [role="progressbar"]').attributes('aria-valuenow')).toBe('80')
 		expect(card.find('h3').text()).toBe('Library progress')
 		expect(card.find('a').text()).toBe('Open Folders')
 		expect(card.find('a').attributes('href')).toMatch(/\/index\.php\/apps\/honeycomb\/$/)

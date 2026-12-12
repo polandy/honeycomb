@@ -6,9 +6,10 @@ import { PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
 
 const MB = 1024 * 1024
 
-/** A folder row with 100 photos, 40 undecided, and the given overrides. */
+/** A folder row with 100 photos, 40 undecided, as many unflagged as undecided unless given, and the given overrides. */
 export function row(overrides: Partial<FolderRow> = {}): FolderRow {
 	return {
+		unflagged: overrides.undecided ?? 40,
 		fileId: 1,
 		root: '/Photos',
 		path: '/Photos/a',

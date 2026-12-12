@@ -107,5 +107,8 @@ export function albumRow(summary: AlbumSummary | 'failed' | undefined): AlbumRow
 		return { kind: 'empty' }
 	}
 	const done = summary.done ?? null
-	return { kind: 'counted', count: summary.assetCount, undecided: summary.undecided, newestAt: summary.newestAt, complete: summary.undecided === 0, done, added: done === null ? 0 : Math.max(0, summary.assetCount - done.assets) }
+	const added = done === null ? 0 : Math.max(0, summary.assetCount - done.assets)
+	// a done album's undecided assets count as decided but its new ones (IMMICH-005.49)
+	const undecided = done === null ? summary.undecided : Math.min(summary.undecided, added)
+	return { kind: 'counted', count: summary.assetCount, undecided, newestAt: summary.newestAt, complete: undecided === 0, done, added }
 }

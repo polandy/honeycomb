@@ -37,6 +37,14 @@ final readonly class StatsService {
 	}
 
 	/**
+	 * Adds the counts `$counts` returns, computed only while *Keep statistics* is on; a failure is logged, never thrown.
+	 * @param \Closure(): array<StatsCount> $counts
+	 */
+	public function countLazily(IUser $user, \Closure $counts): void {
+		$this->add($user, $counts);
+	}
+
+	/**
 	 * Counts the sidecars a save created, those it replaced that were last changed before the user's day, the foreign ones among those, and the counts the saved items carried (ADR 0039).
 	 * @param list<array{mtime: ?int, foreign: bool}> $saved each saved sidecar's modification time before the save, null for a created one, and whether it held data of another program
 	 */

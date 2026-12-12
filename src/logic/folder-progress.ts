@@ -50,7 +50,7 @@ function progressOf(rows: readonly FolderRow[], now: Date, withoutPhotos: number
 		donePhotos,
 		donePercent: percent(donePhotos, photos),
 		doneThisMonth: done.filter((row) => row.done!.at >= monthStart && row.done!.at < nextMonthStart).length,
-		decidedPercent: percent(sum(rows, (row) => row.picked + row.rejected), photos),
+		decidedPercent: percent(sum(rows, (row) => row.photos - row.undecided), photos),
 	}
 }
 

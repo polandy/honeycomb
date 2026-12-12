@@ -41,6 +41,13 @@ describe('folderProgress', () => {
 		expect(folderProgress(rows, ['/Photos'], NOV_END).total.decidedPercent).toBe(30)
 	})
 
+	// spec: FOLDERS-003.4, FOLDERS-006.19
+	it('counts the unflagged photos of a done folder as decided in the share', () => {
+		const done = { by: 'Andy', at: 1, photos: 100 }
+		const rows = [row({ path: '/Photos/a', photos: 100, picked: 10, rejected: 20, undecided: 0, unflagged: 70, done }), row({ path: '/Photos/b', photos: 100, picked: 10, rejected: 0, undecided: 90 })]
+		expect(folderProgress(rows, ['/Photos'], NOV_END).total.decidedPercent).toBe(55)
+	})
+
 	// spec: FOLDERS-003.7
 	it('takes the folders without photos from the server per root and adds them to the folder count', () => {
 		const rows = [row({ path: '/Photos/a' }), row({ root: '/Archive', path: '/Archive/c' })]

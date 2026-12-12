@@ -96,9 +96,25 @@ describe('useFolders', () => {
 		const done = { by: 'andy', at: 9, photos: 100 }
 
 		folders.setDone(B.fileId, done)
-		expect(folders.rows.value).toEqual([A, { ...B, done }])
+		expect(folders.rows.value).toEqual([A, { ...B, done, undecided: 0 }])
 		folders.setDone(B.fileId, null)
 		expect(folders.rows.value).toEqual([A, { ...B, done: null }])
+	})
+
+	// spec: FOLDERS-006.19
+	it('counts the unflagged photos of a folder it marks done as decided and those of one it reopens as undecided again', async () => {
+		const unflagged = { ...B, photos: 120, unflagged: 78, undecided: 78 }
+		const { api } = fakeLibrary({ '/Photos': { 0: page([unflagged]) } })
+		const { folders } = mountFolders(api)
+		await flushPromises()
+
+		folders.setDone(B.fileId, { by: 'andy', at: 9, photos: 118 })
+		expect(folders.rows.value[0]!.undecided).toBe(2)
+		folders.setDone(B.fileId, { by: 'andy', at: 9, photos: 120 })
+		expect(folders.rows.value[0]!.undecided).toBe(0)
+		folders.setDone(B.fileId, null)
+		folders.setDone(B.fileId, null)
+		expect(folders.rows.value[0]!.undecided).toBe(78)
 	})
 
 	// spec: FOLDERS-007.5

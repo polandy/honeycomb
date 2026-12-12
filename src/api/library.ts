@@ -31,7 +31,7 @@ export interface FolderDoneBatch {
 /** The most folders the server takes in one batch call, `Limits::REQUEST_FOLDERS` (ADR 0060). */
 const REQUEST_FOLDERS = 500
 
-const ROW_NUMBERS = ['fileId', 'photos', 'bytes', 'rawBytes', 'picked', 'rejected', 'undecided', 'bursts', 'permissions'] as const
+const ROW_NUMBERS = ['fileId', 'photos', 'bytes', 'rawBytes', 'picked', 'rejected', 'undecided', 'unflagged', 'bursts', 'permissions'] as const
 const ROW_TIMES = ['oldest', 'newest', 'lastActivity'] as const
 
 /** The page of the folders below `root` after the folder `cursor` names, `limit` folders at most when given. */

@@ -26,6 +26,15 @@ The status is one per folder, shared like the flags, and changes no file.
 - Both take the write rate limit (ADR 0031).
 - The daily counter `folders_done` counts each successful `PUT` as 1 while *Keep statistics* is
   on; `DELETE` subtracts nothing (STATS-001).
+- **A done folder's unflagged photos are decided.** Its undecided photos are its unflagged ones
+  outside a done series, at most its *n new* (`photos` now less `photos` at *Mark done*, at
+  least 0); *Reopen* makes them undecided again. Nothing is written for them: no flag and no
+  sidecar changes. The folder row's `undecided` follows this rule and its `unflagged` keeps the
+  count *Reopen* restores (FOLDERS-005). The grid of a done folder takes the *n new* as its open
+  pictures modified last, the earlier listed on a tie.
+- `pictures_decided` (STATS-001.99) grows on a `PUT` by the photos it turns decided, the
+  folder's undecided photos before it, and shrinks on a `DELETE` by those it turns undecided
+  again, on the day of the request; read-only folders and folders not done change nothing.
 - `404` when the file id is no folder in the user's own files; `403` when the folder is not
   readable or not rateable; `400` for a `photos` that is missing or no whole number from 0;
   `401` without a user. Nothing is stored, removed or counted for an error.
@@ -163,7 +172,7 @@ The status is one per folder, shared like the flags, and changes no file.
 - **When** the user sends `DELETE /library/done` with the three
 - **Then** the answer is `204` and none of them is done
 
-### FOLDERS-006.19 – The unflagged photos of a done folder are decided (gap)
+### FOLDERS-006.19 – The unflagged photos of a done folder are decided
 
 - **Given** a folder of 120 photos with 40 rejected, 2 picked and 78 unflagged
 - **When** the user marks it done
@@ -180,6 +189,7 @@ The status is one per folder, shared like the flags, and changes no file.
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | Built: a done folder's unflagged photos are decided in the row, the grid and `pictures_decided` (FOLDERS-006.19, reject-first R1). |
 | 2026-11-25 | The batch endpoints (FOLDERS-006.15 to .18, ADR 0060, PR 4). |
 | 2026-11-22 | A deleted user's statuses are removed (FOLDERS-006.13). |
 | 2026-11-22 | Superseded: they stay without the name (FOLDERS-006.13, .14, ADR 0040). |

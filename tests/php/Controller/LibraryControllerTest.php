@@ -63,7 +63,7 @@ final class LibraryControllerTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1_772_407_800);
 		$service = new LibraryFolderService(new LibraryRoot(new UserFolderResolver($root)), $files, $this->summaries, $this->done, new CaptureTimes($this->createStub(IFilesMetadataManager::class)), $this->noBackfill(), $time, new StatsDay($this->createStub(IUserConfig::class), $time));
-		$done = new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->done, $time, $this->stats());
+		$done = new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->done, $files, $this->summaries, $time, $this->stats());
 		return new LibraryController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service, $this->rootsGuard($roots), $done);
 	}
 
