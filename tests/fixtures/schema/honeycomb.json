@@ -212,6 +212,7 @@
             "id": "bigint notnull autoincrement",
             "keep_raw": "boolean null",
             "kind": "string(16) notnull",
+            "orientation": "smallint null",
             "rating": "smallint null",
             "reader": "integer notnull",
             "reason": "string(32) null",
