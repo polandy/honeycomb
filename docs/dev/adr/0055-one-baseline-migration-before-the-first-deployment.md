@@ -174,7 +174,7 @@ table and the frozen fixtures stay.
 
 ## Amendment 2026-12-12: the content hashes
 
-`Version000206Date20261212120000` creates `honeycomb_content_hashes` (`file_id` unique, `etag`,
+`Version000207Date20261212140000` creates `honeycomb_content_hashes` (`file_id` unique, `etag`,
 `size`, `sha256`, an index on `sha256`): the SHA-256 of each photo file whose size another photo
 shares, for finding exact copies (DUPLICATES-001, ADR 0097). The fixture `honeycomb.json` gains the
 table and the frozen fixtures stay.

@@ -16,7 +16,7 @@ use OCP\Migration\SimpleMigrationStep;
  * The SHA-256 of each file version whose size another photo shares, for finding exact copies (DUPLICATES-001, ADR 0097).
  * @psalm-suppress UnusedClass Nextcloud runs it by its name.
  */
-final class Version000206Date20261212120000 extends SimpleMigrationStep {
+final class Version000207Date20261212140000 extends SimpleMigrationStep {
 	private const string TABLE = 'honeycomb_content_hashes';
 	/** Nextcloud's etags are 13 or 32 characters; the visual hash table keeps 40 as well. */
 	private const int ETAG_LENGTH = 40;

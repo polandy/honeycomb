@@ -26,7 +26,7 @@ The options for the visual hash of the whole library:
 - **Table `honeycomb_content_hashes`:** `id` (primary key), `file_id` (unique), `etag` (string 40,
   the file's etag when hashed), `size` (bigint, bytes) and `sha256` (64 lower-case hex digits),
   all not null, an index on `sha256`. One row per file for every user, like `honeycomb_hashes`
-  (ADR 0046): a shared file has one id. Created by `Version000206Date20261212120000`.
+  (ADR 0046): a shared file has one id. Created by `Version000207Date20261212140000`.
 - **Only size collisions are content-hashed:** a photo file gets a content hash only when another
   photo file of the same library root has the same size; equal bytes mean equal size, so tier 1
   loses nothing, and no other file is read. The hash streams the file through `OCP\Files`.
