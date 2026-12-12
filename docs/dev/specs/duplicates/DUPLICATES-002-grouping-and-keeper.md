@@ -1,0 +1,150 @@
+# DUPLICATES-002 – Duplicate groups and the keeper suggestion
+
+- Status: implemented
+- Area: duplicates
+- Origin: owner approval of the duplicates concept 2026-12-12 (`docs/dev/plans/duplicates-concept.md`,
+  *What counts as a duplicate*, *Groups and the keeper suggestion*), build slice X2; ADR 0097
+- Depends on: DUPLICATES-001, LISTING-002, APP-004
+
+## Purpose
+
+The *Duplicates* page needs the user's copies of one photo as **duplicate groups**, each with a
+suggested **keeper** and the rule that chose it. The server computes them on request from the
+stored content and visual hashes (DUPLICATES-001) and Nextcloud's file metadata; nothing is
+stored and nothing is changed.
+
+## Behaviour
+
+- `GET /apps/honeycomb/api/v1/duplicates?path=<folder>` answers the groups of the user's library
+  roots, or, with `path`, only of the copies at or below that folder. A `path` outside the library
+  roots answers `400` with the reason `bad-path` (APP-004). Without library roots it answers no
+  group. Errors follow APP-004.
+- A **copy** is one picture of LISTING-002 in a folder of a library root: its photo files (RAW and
+  rendered, paired by base name in the same folder) and the sidecars they own. Its *lead* is the
+  rendered file, else the RAW. A copy takes part only while its lead has a stored hash of the
+  lead's current etag (a visual hash also of method 1).
+- **Exact copy** link: two leads with the same content hash.
+- **Same image** link: two leads whose visual hashes differ in at most 6 of 64 bits, whose capture
+  times are equal to the second, whose camera (make and model) is the same, and whose aspect
+  ratios (long side over short side) differ by at most 1 %. When either side has no capture time,
+  the link needs a distance of at most 2 bits instead, still with the aspect gate. An unknown
+  width or height leaves the aspect gate open. Any other pair, a near-duplicate of a burst
+  included, is no link.
+- Linked copies form one **duplicate group**, transitively; each copy is in at most one group. Its
+  tier is `exact` when every lead has the same content hash, else `same`.
+- **Status:** `decide` (*Needs a decision*) when one copy is picked and another rejected (reason
+  `flags-disagree`), or in a `same` group when no rule but the oldest separates the copies (reason
+  `no-rule`); else `check` (*Check this one*) when a `same` group has a copy without capture time
+  (reason `no-capture-time`); else `clear`. A `decide` group has no keeper.
+- **Keeper rules**, in order; the first rule that leaves one copy names it (`rule`), a rule that
+  leaves several hands those on:
+  1. `folder`: the copy in the earliest folder of the user's folder priority list (empty until
+     slice X6), at or below it.
+  2. `pair`: the copy that holds a RAW, then the one with the most files.
+  3. `original`: not an export. An export is a copy whose EXIF `Software` names an editor, whose
+     file or folder name has the word `export`, `exports` or `web`, or that has fewer pixels than
+     another copy of the group.
+  4. `pixels`: the most pixels.
+  5. `metadata`: the most of rating, flag, colour label, tags and *Keep RAW*, from the decision
+     store (ADR 0040) and the XMP cache of the current etag.
+  6. `oldest`: the lowest file id of the lead, the copy Nextcloud saw first.
+- **Saved bytes:** the sizes of every file of every copy but the keeper, sidecars included; null
+  without a keeper.
+- **The answer:** `{"groups": [...]}`, sorted by saved bytes, the largest first, groups without a
+  keeper last, then by the lead file id of their first copy. A group:
+
+  ```json
+  {"id": "<SHA-256 of the sorted fileId:etag list, comma-separated>", "tier": "exact",
+   "status": "clear", "reason": null, "keeper": 0, "rule": "pair", "savedBytes": 1234,
+   "copies": [{"lead": 12, "folder": "Photos/2024", "files": [{"fileId": 12, "name": "a.jpg",
+     "size": 1000, "etag": "e1", "role": "rendered"}], "width": 6000, "height": 4000,
+     "captureTime": 1700000000, "camera": "Canon EOS R5", "export": false, "flag": "picked",
+     "keepRaw": false, "rating": 3, "colourLabel": null, "tags": []}]}
+  ```
+
+  `keeper` is the index of the suggested copy in `copies`, which are in lead file id order; `role`
+  is `raw`, `rendered` or `sidecar`.
+
+## Acceptance criteria
+
+### DUPLICATES-002.1 – Exact copies form a group
+
+- **Given** two copies in different folders whose leads have the same current content hash
+- **When** the groups are listed
+- **Then** they form one group of tier `exact` with both copies, their files and the fingerprint
+  `id`; a copy whose stored hash is of another etag takes no part
+
+### DUPLICATES-002.2 – The same image passes the gates
+
+- **Given** two copies whose visual hashes differ in at most 6 bits, with equal capture time,
+  camera and aspect ratio
+- **When** the groups are listed
+- **Then** they form one group of tier `same`; a difference of 7 bits, another capture time
+  (a burst frame a second later), another camera or an aspect ratio more than 1 % off forms none
+
+### DUPLICATES-002.3 – A copy without capture time
+
+- **Given** two copies with similar visual hashes, one without capture time
+- **When** the groups are listed
+- **Then** at a distance of at most 2 bits they form a group with status `check` and reason
+  `no-capture-time`; at 3 bits they form none
+
+### DUPLICATES-002.4 – Linked copies form one group
+
+- **Given** copies A and B that are exact copies and a copy C that is the same image as B
+- **When** the groups are listed
+- **Then** A, B and C form one group of tier `same`, and no copy is in two groups
+
+### DUPLICATES-002.5 – The keeper rules in order
+
+- **Given** a group whose copies differ in folder priority, RAW, export, pixels, metadata or file id
+- **When** the keeper is suggested
+- **Then** the first rule that leaves one copy names it as `keeper` with its `rule`: the priority
+  folder before a pair, a pair before a non-export, a non-export before more pixels, more pixels
+  before richer metadata, richer metadata before the lowest file id
+
+### DUPLICATES-002.6 – Only the oldest separates
+
+- **Given** copies that no rule but the oldest separates
+- **When** the keeper is suggested
+- **Then** an `exact` group keeps the lowest lead file id with rule `oldest` and status `clear`; a
+  `same` group has status `decide`, reason `no-rule`, no keeper and no saved bytes
+
+### DUPLICATES-002.7 – A pick and a reject need a decision
+
+- **Given** a group where one copy is picked and another rejected
+- **When** the groups are listed
+- **Then** its status is `decide` with reason `flags-disagree`, no keeper and no saved bytes
+
+### DUPLICATES-002.8 – Saved bytes and the order
+
+- **Given** groups with a keeper and without one
+- **When** the groups are listed
+- **Then** each group's `savedBytes` is the sum of every file of its other copies, sidecars
+  included, and the groups come largest first, those without a keeper last
+
+### DUPLICATES-002.9 – The scope
+
+- **Given** copies inside and outside a folder of the library roots
+- **When** the groups are listed with that folder as `path`
+- **Then** only copies at or below it are grouped; a `path` outside the library roots answers
+  `400` with the reason `bad-path`, and without library roots the answer has no group
+
+### DUPLICATES-002.10 – Sidecars belong to their copy
+
+- **Given** a library folder with `a.jpg`, `a.cr3`, `a.cr3.xmp` and `a.xmp`
+- **When** the copy is listed in a group
+- **Then** it is one copy with the lead `a.jpg`, the RAW and both sidecars as its files
+
+## Out of scope
+
+- digiKam versions (*Version, kept*), copies the user cannot delete and copies the trash bin
+  would not keep: checked by the removal (build slice X5), which rechecks every copy at the server.
+- Dismissed groups (*Not duplicates*), the page and the run status (slices X3, X4); the folder
+  priority setting (X6).
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-12 | Written with the grouping, the gates, the keeper rules and the listing endpoint (slice X2) |
