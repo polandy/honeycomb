@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Service\Folder;
 use OCA\Honeycomb\Domain\DoneSkip;
 use OCA\Honeycomb\Domain\FolderDone;
 use OCA\Honeycomb\Domain\FolderDoneBatch;
+use OCA\Honeycomb\Domain\FolderSummary;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
@@ -19,6 +20,8 @@ use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Folder\FolderDoneService;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
+use OCA\Honeycomb\Tests\Service\FakeFolderSummaryStore;
+use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Constants;
@@ -33,10 +36,14 @@ final class FolderDoneBatchTest extends TestCase {
 	private const int NOW = 1_772_407_800;
 
 	private FakeFolderDoneStore $store;
+	private FakeLibraryFiles $files;
+	private FakeFolderSummaryStore $summaries;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->store = new FakeFolderDoneStore();
+		$this->files = new FakeLibraryFiles();
+		$this->summaries = new FakeFolderSummaryStore();
 	}
 
 	private function service(): FolderDoneService {
@@ -50,7 +57,7 @@ final class FolderDoneBatchTest extends TestCase {
 		]);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->store, $time, $this->stats());
+		return new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->store, $this->files, $this->summaries, $time, $this->stats());
 	}
 
 	// spec: FOLDERS-006.15, FOLDERS-009.17
@@ -65,7 +72,7 @@ final class FolderDoneBatchTest extends TestCase {
 		$marked = [new FolderDone(10, 'alice', self::NOW, 412), new FolderDone(11, 'alice', self::NOW, 0)];
 		$this->assertEquals(new FolderDoneBatch($marked, [12 => DoneSkip::ReadOnly, 13 => DoneSkip::Done]), $batch);
 		$this->assertEquals([13 => $bob, 10 => $marked[0], 11 => $marked[1]], $this->store->rows);
-		$this->assertSame(['folders_done' => 2], $this->counted());
+		$this->assertSame(['folders_done' => 2, 'pictures_decided' => 412], $this->counted());
 	}
 
 	// spec: FOLDERS-006.15
@@ -155,7 +162,7 @@ final class FolderDoneBatchTest extends TestCase {
 		$this->service()->reopenAll($this->user(), [10, 11, 13]);
 
 		$this->assertSame([], $this->store->rows);
-		$this->assertSame([], $this->counted());
+		$this->assertSame(['pictures_decided' => 0], $this->counted());
 	}
 
 	private function assertRefused(callable $write, Reason $reason): void {
@@ -166,5 +173,25 @@ final class FolderDoneBatchTest extends TestCase {
 			$this->assertSame($reason, $e->reason);
 		}
 		$this->assertSame([], $this->counted());
+	}
+
+	// spec: STATS-001.99, FOLDERS-009.17
+	public function testMarkAllAndReopenAllCountTheUnflaggedPhotosOfEachFolderTheyChange(): void {
+		$this->files->decisions['alice'] = [
+			['parent' => 10, 'name' => 'a.jpg', 'flag' => 'rejected', 'updatedAt' => 1, 'doneSeries' => false],
+			['parent' => 11, 'name' => 'b.jpg', 'flag' => null, 'updatedAt' => null, 'doneSeries' => true],
+		];
+		$this->store->rows[13] = new FolderDone(13, 'bob', 5, 7);
+		$this->statsStore()->rows['alice']['2026-03-01'] = ['pictures_decided' => 100];
+		foreach ([10 => 4, 11 => 6, 13 => 9] as $fileId => $photos) {
+			$this->summaries->rows[$fileId] = new FolderSummary($fileId, "e-$fileId", $photos, 0, 0, 0, null, null, null, 1);
+		}
+
+		$this->service()->markAll($this->user(), [['fileId' => 10, 'photos' => 4], ['fileId' => 11, 'photos' => 6], ['fileId' => 13, 'photos' => 9]]);
+		$marked = $this->counted()['pictures_decided'] ?? null;
+		$this->service()->reopenAll($this->user(), [10, 11, 13]);
+
+		$this->assertSame(108, $marked);
+		$this->assertSame(['pictures_decided' => 93, 'folders_done' => 2], $this->counted());
 	}
 }

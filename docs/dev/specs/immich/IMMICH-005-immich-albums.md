@@ -35,6 +35,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
   (`PUT|DELETE …/albums/{albumId}/done`). *Complete* is derived, *done* is marked; marking asks
   nothing of Immich and writes nothing to it. *n new* is `max(0, assets now − assets at Mark
   done)`. A separate headline line *Immich albums done* counts them, outside the folder share.
+  As in a done folder (FOLDERS-006.19), a done album's row counts its undecided assets as decided
+  but its *n new*; nothing is written to Immich and the daily counters do not change.
   The summary carries the album's `done` (`at`, `assets`, or `null`), and
   `GET …/albums/done` answers `{done, albums}`: the albums Immich lists and how many of them are
   marked, for that headline line. A `PUT` may carry the `assets` the user saw, which is then stored
@@ -387,6 +389,13 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **When** it is read
 - **Then** it holds no key, no key file path and no Immich text
 
+### IMMICH-005.49 – A done album's undecided assets count as decided
+
+- **Given** an album marked done at 40 assets with 25 of them undecided
+- **When** its row is shown, and again once it holds 43 assets
+- **Then** it shows no undecided asset and *Complete*, then 3 undecided and *3 new*; nothing is
+  sent to Immich
+
 ## Out of scope
 
 - The kinds *Screenshots* and *Messenger images*: IMMICH-006 (ADR 0077, item 4).
@@ -407,3 +416,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-08 | .24 names the album filters' own view-state key (#700) |
 | 2026-12-09 | Growth 3: the per-user done status in `honeycomb_album_done` (.12-.19, .41, .45), `done` in the summary and `GET …/albums/done` for the headline line, album rows in *Folders* (.6, .7, .11, .15, .35, .37-.39, .43) |
 | 2026-12-10 | .1 and .6: the album's cover asset, one heading per connection, the *Library* row's progress and undecided count, the folder rows' indent |
+| 2026-12-12 | A done album's row counts its undecided assets as decided but its *n new* (.49, reject-first R1) |

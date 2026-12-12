@@ -9,7 +9,6 @@ Add items with `/todo`.
 
 ## Milestones
 
-- [ ] Reject-first R1 (concept `docs/dev/plans/reject-first-concept.md`, owner approved 2026-12-12): the unflagged photos of a done folder count as decided, in the grid, *Folders*, the library progress and `pictures_decided`; gaps FOLDERS-006.19, STATS-001.99
 - [ ] Reject-first R2: the loupe bar *Undo*, *Reject*, *Next*, *Pick* in the rating row, the status line in place of the flag toast, the last-photo, empty, loading and not-saved states, and the setting *Flag buttons*; gaps LOUPE-002.21, LOUPE-002.23, LOUPE-002.24, LOUPE-002.25, LOUPE-002.26, LOUPE-002.27, LOUPE-002.28, LOUPE-002.29, LOUPE-002.30, LOUPE-002.31, SETTINGS-001.40; mockup `docs/dev/mockup/reject-first.html` option A
 - [ ] Reject-first R3: the edge controls in landscape on touch and *Mirror the loupe controls*; gaps LOUPE-002.22, LOUPE-002.32, SETTINGS-001.41; after R2
 - [ ] Reject-first R4: `Space` is *Next*, `Shift+Space` goes back, fit and 100 % stay on `Z`, with the shortcut sheet and the user docs; gap KEYS-001.20
