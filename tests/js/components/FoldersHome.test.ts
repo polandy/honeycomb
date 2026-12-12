@@ -27,6 +27,7 @@ function fakeHome(roots: readonly string[]) {
 		fromList: ref(false),
 		roots: computed(() => roots),
 		refresh: vi.fn(async () => undefined),
+		refreshQuietly: vi.fn(async () => undefined),
 		show: vi.fn(async () => undefined),
 		leave: vi.fn(),
 		check: vi.fn(async () => true),
