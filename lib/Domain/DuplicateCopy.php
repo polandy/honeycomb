@@ -7,7 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain;
 
-/** One copy of a duplicate group: a picture's photo files and sidecars in one folder, with its lead's hashes (DUPLICATES-002). */
+/**
+ * One copy of a duplicate group: a picture's photo files and sidecars in one folder, with its lead's hashes (DUPLICATES-002).
+ * @psalm-type CopyFile = array{fileId: int, name: string, size: int, etag: string, role: string}
+ * @psalm-type ListedCopy = array{lead: int, folder: string, files: non-empty-list<CopyFile>, width: ?int, height: ?int, captureTime: ?int, camera: ?string, export: bool, flag: ?string, keepRaw: bool, rating: ?int, colourLabel: ?string, tags: list<string>}
+ */
 final readonly class DuplicateCopy {
 	public const string RAW = 'raw';
 	public const string RENDERED = 'rendered';
@@ -16,7 +20,7 @@ final readonly class DuplicateCopy {
 	/**
 	 * @param int $lead the file id of the rendered file, else of the RAW
 	 * @param string $folder the folder below the user's files, without a leading slash
-	 * @param non-empty-list<array{fileId: int, name: string, size: int, etag: string, role: string}> $files the lead first
+	 * @param non-empty-list<CopyFile> $files the lead first
 	 * @param ?string $sha256 the lead's current content hash
 	 * @param ?string $visualHash the lead's current visual hash of method 1
 	 */
@@ -55,7 +59,7 @@ final readonly class DuplicateCopy {
 
 	/**
 	 * The copy as the listing answers it.
-	 * @return array<string, mixed>
+	 * @return ListedCopy
 	 */
 	public function listed(bool $export): array {
 		return [

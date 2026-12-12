@@ -7,7 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain;
 
-/** Copies of one photo with the suggested keeper, computed on request and never stored (DUPLICATES-002). */
+/**
+ * Copies of one photo with the suggested keeper, computed on request and never stored (DUPLICATES-002).
+ * @psalm-import-type ListedCopy from DuplicateCopy
+ */
 final readonly class DuplicateGroup implements \JsonSerializable {
 	/**
 	 * @param string $id the SHA-256 of the sorted `fileId:etag` list of all its files, comma-separated (ADR 0097)
@@ -28,7 +31,7 @@ final readonly class DuplicateGroup implements \JsonSerializable {
 	) {
 	}
 
-	/** @return array<string, mixed> */
+	/** @return array{id: string, tier: string, status: string, reason: ?string, keeper: ?int, rule: ?string, savedBytes: ?int, copies: list<ListedCopy>} */
 	#[\Override]
 	public function jsonSerialize(): array {
 		return [

@@ -43,7 +43,7 @@ final class PhotoFacts {
 		$width = EntryFactory::intOrNull($size['width'] ?? null);
 		$height = EntryFactory::intOrNull($size['height'] ?? null);
 		$ifd0 = EntryFactory::arrayOf($metadata, EntryFactory::IFD0);
-		$software = is_string($ifd0['Software'] ?? null) ? trim($ifd0['Software']) : '';
+		$software = isset($ifd0['Software']) && is_string($ifd0['Software']) ? trim($ifd0['Software']) : '';
 		return [
 			'captureTime' => CaptureTimes::from($metadata),
 			'camera' => EntryFactory::camera($ifd0) ?? EntryFactory::camera(RawExif::in($metadata)),

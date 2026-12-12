@@ -74,7 +74,7 @@ final class DuplicateFinderTest extends TestCase {
 			fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' && $this->roots !== [] ? json_encode($this->roots, JSON_THROW_ON_ERROR) : $default,
 		);
 		$manager = $this->createStub(IFilesMetadataManager::class);
-		$manager->method('getMetadataForFiles')->willReturnCallback(function (array $fileIds): array {
+		$manager->method('getMetadataForFiles')->willReturnCallback(/** @param list<int> $fileIds */ function (array $fileIds): array {
 			$this->metadataCalls[] = $fileIds;
 			return array_intersect_key($this->metadata, array_flip($fileIds));
 		});
@@ -96,7 +96,10 @@ final class DuplicateFinderTest extends TestCase {
 		$this->files->sidecars[] = ['fileId' => $fileId, 'parent' => $parent, 'name' => $name, 'size' => 7, 'etag' => "e$fileId"];
 	}
 
-	/** @return list<list<int>> the lead file ids of each group */
+	/**
+	 * @param list<DuplicateGroup> $groups
+	 * @return list<list<int>> the lead file ids of each group
+	 */
 	private static function leads(array $groups): array {
 		return array_map(static fn (DuplicateGroup $group): array => array_map(static fn (DuplicateCopy $copy): int => $copy->lead, $group->copies), $groups);
 	}

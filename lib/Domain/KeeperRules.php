@@ -26,6 +26,7 @@ final class KeeperRules {
 	public static function suggest(array $copies, array $priority): array {
 		$left = array_keys($copies);
 		foreach (KeeperRule::cases() as $rule) {
+			/** @var non-empty-array<int, list<int>> $scores */
 			$scores = [];
 			foreach ($left as $index) {
 				$scores[$index] = self::score($rule, $copies[$index], $copies, $priority);

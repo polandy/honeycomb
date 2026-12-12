@@ -31,7 +31,11 @@ use OCA\Honeycomb\Service\Listing\PhotoFacts;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCP\IUser;
 
-/** Finds the duplicate groups of the user's library roots from the stored hashes, reading no file (DUPLICATES-002, ADR 0097). */
+/**
+ * Finds the duplicate groups of the user's library roots from the stored hashes, reading no file (DUPLICATES-002, ADR 0097).
+ * @psalm-import-type CopyFile from DuplicateCopy
+ * @psalm-type LibraryFile = array{fileId: int, parent: int, name: string, size: int, etag: string, folder: string}
+ */
 final class DuplicateFinder {
 	/** The folder priority setting comes with build slice X6. */
 	private const array NO_PRIORITY = [];
@@ -77,7 +81,13 @@ final class DuplicateFinder {
 		}
 		$extensions = $this->settings->pairing($user->getUID());
 		$pictures = PictureGroups::of(array_map(static fn (array $file): string => '/' . $file['folder'] . '/' . $file['name'], $files), $extensions, null);
-		$drafts = array_map(static fn (array $picture): array => self::draft($picture, $files, $extensions), $pictures);
+		$drafts = [];
+		foreach ($pictures as $picture) {
+			$draft = self::draft($picture, $files, $extensions);
+			if ($draft !== []) {
+				$drafts[] = $draft;
+			}
+		}
 		$leads = array_map(static fn (array $draft): int => $draft[0]['fileId'], $drafts);
 		$etags = array_map(static fn (int $lead): string => $files[$lead]['etag'], array_combine($leads, $leads));
 		$contents = array_filter($this->contentHashes->find($leads), static fn (ContentHash $hash): bool => $hash->etag === $etags[$hash->fileId]);
@@ -125,8 +135,8 @@ final class DuplicateFinder {
 	/**
 	 * A copy's files, the lead first: the rendered file, else the RAW; then the other photo files and the sidecars.
 	 * @param array{members: list<int>, sidecars: list<int>} $picture
-	 * @param array<int, array{fileId: int, name: string, size: int, etag: string}> $files
-	 * @return non-empty-list<array{fileId: int, name: string, size: int, etag: string, role: string}>
+	 * @param array<int, LibraryFile> $files
+	 * @return list<CopyFile>
 	 */
 	private static function draft(array $picture, array $files, PairingExtensions $extensions): array {
 		$photos = [];
@@ -141,8 +151,8 @@ final class DuplicateFinder {
 	}
 
 	/**
-	 * @param array{fileId: int, name: string, size: int, etag: string} $file
-	 * @return array{fileId: int, name: string, size: int, etag: string, role: string}
+	 * @param LibraryFile $file
+	 * @return CopyFile
 	 */
 	private static function file(array $file, string $role): array {
 		return ['fileId' => $file['fileId'], 'name' => $file['name'], 'size' => $file['size'], 'etag' => $file['etag'], 'role' => $role];
