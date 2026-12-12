@@ -359,7 +359,7 @@ Withdrawn by ADR 0040 (M8 PR 3); there is no sidecar switch (.28).
 - **When** the user picks a photo in the loupe in *Browse*, then in *Cull*
 - **Then** the loupe stays in *Browse* and moves to the next undecided photo in *Cull*
 
-### SETTINGS-001.40 – Flag buttons: Reject and Next, or Pick, Unflag, Reject (gap)
+### SETTINGS-001.40 – Flag buttons: Reject and Next, or Pick, Unflag, Reject
 
 - **Given** the settings page
 - **When** the user opens *Flag buttons*
@@ -410,3 +410,4 @@ Pairing itself: LISTING-002.
 | 2026-12-07 | .38 *Clear cache* and *Clean up orphaned data* are busy until answered (APP-005, #230) |
 | 2026-12-08 | *Auto-advance* in the *Cull* view only; *Vi keys* leave `/` to the search (SETTINGS-001.39, ADR 0092) |
 | 2026-12-12 | Reject-first: *Flag buttons* chooses the loupe's controls, *Mirror the loupe controls* (.40, .41, gaps; `docs/dev/plans/reject-first-concept.md`) |
+| 2026-12-12 | R2: *Flag buttons* chooses the loupe's controls (.40 implemented) |

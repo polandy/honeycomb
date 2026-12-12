@@ -22,6 +22,9 @@ distance and filled once the release decides. The flag buttons can be hidden by 
 is in a series, the rating row ends with *Pick this, reject the rest* (`Shift+P`), which picks it,
 rejects the rest of its series as one undo step and moves on to the first photo after the series.
 
+- **Reject first (LOUPE-002.21–.30).** In the *Cull* view, with *Flag buttons* at *Reject and
+  Next*, the loupe shows the bar *Undo*, *Reject*, *Next* under the rating row, *Pick* as a toggle
+  at the rating row's end and a status line under the title row in place of the toast per flag.
 - **Views (ADR 0092).** Auto-advance and the vertical swipe act in the *Cull* view only. In
   *Browse* and over search results the loupe stays on the photo after a decision, and a vertical
   swipe decides nothing and shows the toast "Swipe up/down decides only in the Cull view. Use
@@ -189,7 +192,7 @@ Delete from the loupe: DELETE-002.
 - **Then** the photo keeps its flag and the toast reads "Swipe up/down decides only in the Cull view.
   Use the buttons below."
 
-### LOUPE-002.21 – The bar holds Undo, Reject and Next (gap)
+### LOUPE-002.21 – The bar holds Undo, Reject and Next
 
 - **Given** the loupe in *Cull* in portrait, or with a fine pointer, and *Flag buttons* set to
   *Reject and Next* (the default, SETTINGS-001.40)
@@ -197,7 +200,9 @@ Delete from the loupe: DELETE-002.
 - **Then** one bar under the rating row holds *Undo*, *Reject* and *Next* in this order, each at
   least 44 px high, *Reject* and *Next* of equal width; it replaces the row *Pick*, *Unflag*,
   *Reject* of LOUPE-002.11, and with a fine pointer it is centred and its buttons show `X` and
-  `Space`
+  the key of *Next* (`→`; `Space` once KEYS-001.20 is built); *Browse*, the search results, the
+  Immich loupe and the setting *Pick, Unflag, Reject* keep the row, and in landscape with a coarse
+  pointer the edge buttons of LOUPE-002.11 stay until LOUPE-002.22 is built
 
 ### LOUPE-002.22 – In landscape on touch the controls sit at the edges (gap)
 
@@ -206,7 +211,7 @@ Delete from the loupe: DELETE-002.
 - **Then** *Reject* sits above *Next* at the right edge and *Pick* above *Undo* at the left edge,
   in the lower half of the photo, and no bar shows
 
-### LOUPE-002.23 – Pick is a toggle in the rating row (gap)
+### LOUPE-002.23 – Pick is a toggle in the rating row
 
 - **Given** the bar of LOUPE-002.21
 - **When** the loupe shows a photo
@@ -214,61 +219,66 @@ Delete from the loupe: DELETE-002.
   (`aria-pressed`) while the photo is picked; pressing it picks or unflags as `P` does, and there
   is no *Unflag* button: *Reject* on a rejected photo and *Pick* on a picked one unflag it
 
-### LOUPE-002.24 – Next shows the next photo and writes nothing (gap)
+### LOUPE-002.24 – Next shows the next photo and writes nothing
 
 - **Given** the loupe on a photo that another photo follows in the view
 - **When** the user presses *Next*
 - **Then** the loupe shows the next photo of the view, whatever its flag, and no flag, sidecar or
   counter changes
 
-### LOUPE-002.25 – Undo takes back the latest step and shows its photo (gap)
+### LOUPE-002.25 – Undo takes back the latest step and shows its photo
 
 - **Given** IMG_0001 was rejected and the loupe went on to IMG_0002
 - **When** the user presses *Undo*
 - **Then** IMG_0001 is unflagged and shown again, as `Ctrl+Z` does (KEYS-001.10); a further press
   takes back the step before; with no step to take back *Undo* is disabled and keeps its place
 
-### LOUPE-002.26 – The status line replaces the toast for a flag (gap)
+### LOUPE-002.26 – The status line replaces the toast for a flag
 
-- **Given** the bar of LOUPE-002.21 or the edges of LOUPE-002.22
+- **Given** the bar of LOUPE-002.21
 - **When** the user picks, rejects or unflags IMG_0001 in the loupe
 - **Then** a status line of fixed height between the title row and the photo reads "Rejected
   IMG_0001", "Picked IMG_0001" or "Unflagged IMG_0001" in a polite live region, and no toast
-  shows; *Undo* afterwards reads "Undid: Rejected IMG_0001"
+  shows; *Undo* afterwards reads "Undid: Rejected IMG_0001"; the first reject's hint
+  (LOUPE-003.9) shows as a toast of its own without *Undo*, and a rating, a label or a tag keeps
+  its undo toast
 
-### LOUPE-002.27 – No control moves after an action (gap)
+### LOUPE-002.27 – No control moves after an action
 
-- **Given** the loupe with the bar or the edges, on a photo in a series and then on one outside
+- **Given** the loupe with the bar, on a photo in a series and then on one outside
 - **When** the user rejects, picks, goes on, undoes, or the photo changes
 - **Then** *Undo*, *Reject*, *Next* and *Pick* keep their position and size: the rating row
   reserves the slot of the series action on every photo, and a disabled control keeps its place
 
-### LOUPE-002.28 – Reject waits for the photo (gap)
+### LOUPE-002.28 – Reject waits for the photo
 
 - **Given** the loupe has gone on to a photo none of whose preview tiers has painted yet
 - **When** the user presses *Reject* or `X`
 - **Then** nothing is rejected; once a tier has painted the press works; *Next* works either way
 
-### LOUPE-002.29 – A flag that is not saved stays on the photo (gap)
+### LOUPE-002.29 – A flag that is not saved stays on the photo
 
 - **Given** the save of a reject of IMG_0001 fails
 - **When** the answer arrives
 - **Then** IMG_0001 keeps its former flag, the loupe shows IMG_0001, and the status line reads
   "Not saved: IMG_0001" with *Try again*, which repeats the reject
 
-### LOUPE-002.30 – Reject or Next on the last photo opens the end card (gap)
+### LOUPE-002.30 – Reject or Next on the last photo opens the end card
 
 - **Given** the loupe in *Cull* on the last photo of the view
 - **When** the user presses *Next*, or rejects or picks the photo
-- **Then** the end card (BROWSE-003.18) shows over the photo with its buttons inside the card;
-  *Reject*, *Next* and *Pick* are disabled in place, and *Undo* stays enabled and returns to the
-  photo of the step it takes back
+- **Then** the end card (BROWSE-003.1; its three counts are BROWSE-003.18) shows over the photo
+  with its buttons inside the card; *Reject*, *Next* and *Pick* are disabled in place, and *Undo*
+  stays enabled and returns to the photo of the step it takes back; where the loupe offers no end
+  card (a folder set, BROWSE-003.19) it stays on the last photo
 
 ### LOUPE-002.31 – An empty view keeps the bar (gap)
 
 - **Given** the loupe in *Cull* on a view without photos
 - **When** it shows
-- **Then** it reads "No photos in this folder" and the bar, or the edges, show disabled
+- **Then** it reads "No photos in this folder" and the bar, or the edges, show disabled; the
+  controls' rule disables every control but *Undo* on an empty view, but no loupe opens on one
+  yet, as the loupe keeps its shown photo and folder steps skip empty folders
 
 ### LOUPE-002.32 – Mirrored controls (gap)
 
@@ -305,3 +315,4 @@ Delete from the loupe: DELETE-002.
 | 2026-11-26 | *Pick this, reject the rest* is `Shift+P` instead of `Shift+K`, its toast "Picked 1, rejected N" (owner, KEYS-001.13) |
 | 2026-12-08 | Auto-advance and the swipe act in the *Cull* view only (LOUPE-002.19–.20, ADR 0092) |
 | 2026-12-12 | Reject-first, owner approved option A: the bar *Undo*, *Reject*, *Next*, the edges, *Pick* in the rating row, the status line in place of the toast, the end and error states (LOUPE-002.21–.33, gaps; `docs/dev/plans/reject-first-concept.md`) |
+| 2026-12-12 | R2: the bar *Undo*, *Reject*, *Next*, the *Pick* toggle, the status line, the reserved series slot and the loading, not-saved and last-photo states (LOUPE-002.21, .23–.30 implemented; .31 stays a gap) |
