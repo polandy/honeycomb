@@ -35,7 +35,7 @@ test('runs the similarity of a folder on the server and shows it done on the Sim
 	const row = card.locator('[data-server-run]', { hasText: `/${folder}` })
 	await expect(row).toContainText('Waiting')
 	runJobOf(`/${folder}`)
-	await page.reload()
+	await page.goto('/index.php/apps/honeycomb/similarity')
 	await expect(row).toContainText('Hashed 2 photos')
 	await row.scrollIntoViewIfNeeded()
 	await page.screenshot({ path: testInfo.outputPath('similarity-server-runs.png'), animations: 'disabled' })
