@@ -38,7 +38,7 @@ function mountCard(api: { list: () => Promise<ServerHashRun[]>, queue: (paths: r
 	return { wrapper, timer }
 }
 
-const rows = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[data-server-run]').map((row) => row.text().replace(/\s+/g, ' ').trim())
+const rows = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[data-server-run]').map((row) => row.findAll('span').slice(0, 2).map((span) => span.text()).join(' '))
 
 describe('SimilarityServerRuns', () => {
 	// spec: SERIES-011.13

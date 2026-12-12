@@ -19,6 +19,7 @@ import { fakeStorage } from '../app-cull.ts'
 import { deferred } from '../hash-run-fakes.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
 
+vi.mock('../../../src/api/hash-runs.ts', () => ({ listHashRuns: vi.fn(async () => []), queueHashRuns: vi.fn(async () => []) }))
 vi.mock('../../../src/shared/logger.ts', () => ({ logger: { warn: vi.fn() } }))
 
 const picture = (fileId: number): MissingPicture => ({ fileId, etag: `etag-${fileId}`, mtime: 1, path: `/Photos/IMG_${fileId}.jpg` })

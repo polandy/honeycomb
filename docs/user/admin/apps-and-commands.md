@@ -35,7 +35,8 @@ honeycomb has these commands:
 |---|---|
 | `occ honeycomb:cache:clear [<user>]` | Clears what honeycomb read from sidecars and photos, for one user or every user ([cache](../cache.md)) |
 | `occ honeycomb:stats:reset <user>\|--all [--dry-run] [--force]` | Deletes the statistics of one user or of every user after a question, or without one with `--force`; prints the rows each user lost; with `--dry-run` only prints the counts. Photos, sidecars and decisions stay ([statistics](../statistics.md#switch-it-off-or-reset-it)) |
-| `occ honeycomb:jobs` | Shows, for each background job (sweep, warm-up), its status, the time of its last run and its last error; changes nothing |
+| `occ honeycomb:jobs` | Shows, for each background job (sweep, warm-up, hashes), its status, the time of its last run and its last error; changes nothing |
+| `occ honeycomb:hashes <user> <path>` | Computes the similarity (visual hashes) of the user's photos below the folder that have none for their current version, in the foreground until the folder is done, and prints the counts as it goes. It does not wait: it exits with `1` while another run of that user goes, or when the folder cannot be read. It only reads previews and never changes a photo file ([similarity](../similarity.md#on-the-server)) |
 | `occ honeycomb:move:recover <user>\|--all [--dry-run]` | Renames the files a move that replaced a file left under a hidden `.honeycomb-` name, when its process ended half-way, back to their name in their folder, or to `<name> (recovered <file id>)` when that is taken; prints file id, folder file id and path of each and exits non-zero when one could not be renamed. `--all` covers every user who opened honeycomb, `--dry-run` only lists. It never deletes, so it runs also while the originals are protected. Run it when the log shows the daily sweep's warning ([troubleshooting](troubleshooting.md#a-move-that-stopped-half-way)) |
 | `occ honeycomb:delete:state <user> [<path>]` | Lists the sidecars a delete that stopped half-way left without their photo, with file id and path; changes nothing ([troubleshooting](troubleshooting.md#a-delete-that-stopped-half-way)) |
 | `occ honeycomb:immich:adopt <user> <old> <new> [--dry-run]` | Moves a user's Immich decisions and position from a connection no longer in the connections file to one in it, skipping assets the new one has a decision of; prints the counts; with `--dry-run` only prints them ([Immich](immich.md#changing-a-connection)) |
@@ -106,8 +107,17 @@ the Nextcloud log has the details.
 
 An hourly background job queues a scan of each user's library roots, so the folder summaries of
 *Folders* stay current without an open tab; each scan job summarises up to 500 folders and queues
-itself again while more are stale. The visual hashes and sharpness values are still computed in the
-browser, only while a tab is open.
+itself again while more are stale.
+
+The same hourly job queues a similarity run of each library root: it computes the visual hashes of
+the photos that have none for their current version from their 256 px preview, 100 photos per page,
+and stops starting pages after 60 s, then queues itself again, so a large library finishes over
+several cron runs. It goes on after a restart where it stopped and never runs twice at once for one
+user. A root where nothing changed since its last finished run is not walked again. It renders the
+small preview of every photo once, which the grid needs anyway, and writes only honeycomb's own
+tables; photo files and sidecars are never touched. A photo whose preview fails is logged and
+tried again in the next run. `occ honeycomb:hashes` runs one folder at once. The sharpness values
+are still measured in the browser, only while a tab is open.
 
 A daily background job removes honeycomb's rows of files that were deleted for good. Deleting a
 user removes all of their honeycomb data at once. Nextcloud's background jobs must run (cron is

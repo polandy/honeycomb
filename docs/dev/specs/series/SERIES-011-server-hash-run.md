@@ -50,13 +50,17 @@ a hash of their current version, and without touching a photo file.
   and answers the runs; `400` for no path, more than 20, a path that is not a string or one
   outside the library roots, `404` for a path that is not the user's folder, `403` for one the
   user cannot read; nothing is queued then.
-- **The Similarity view** has a card *On the server* under the actions: a row per run with its
-  path and its state, *Waiting*, *Running* with the photos hashed of found (`+` while not every
-  page is listed), *Done* with the photos hashed and failed, or *Failed* with its reason. The
-  button *Run on the server* queues the chosen folders. While a run is waiting or running the
-  card asks for the runs every 10 s while the view shows. The card keeps its rows while it asks
-  again, so nothing moves, and a failed request keeps the last rows and says *Could not load the
-  server runs.*
+- **The Similarity view** has a card *On the server* at its foot: a row per run with its path, its
+  state in words and, while it runs, a bar of the photos done of found. *Waiting*; *Hashing… 120
+  done, 300 found so far* while not every page is listed, then *Hashing 130 of 300 photos…*;
+  *Hashed 300 photos*, with *· 2 failed* when photos failed, or *Up to date* when none was missing;
+  *Failed: the folder no longer exists.*, *Failed: the folder cannot be read.* or *Failed: the run
+  broke off. The next run goes on from there.* Each row keeps the bar's place while not running,
+  so a row never changes its height. The button *Run on the server* (busy *Queuing…*, disabled
+  with no chosen folder) queues the chosen folders. While a run waits or runs the card asks for
+  the runs every 10 s while the view shows. A failed request keeps the last rows and says *Could
+  not load the server runs.*; a failed queue says *Could not start the run on the server. Try
+  again.* There is no Stop: the run only fills a cache and the hourly queue starts it anyway.
 - **occ:** `occ honeycomb:hashes <user> <path>` runs a pass in the foreground until it is done,
   under the same lock, and prints the counts; it exits with `1` when another run holds the lock
   or the folder cannot be walked.
@@ -149,8 +153,9 @@ a hash of their current version, and without touching a photo file.
 
 - **Given** runs that are pending, running, done and failed
 - **When** the Similarity view shows
-- **Then** the card *On the server* shows a row each with *Waiting*, *Running* with hashed of
-  found, *Done* with hashed and failed, and *Failed* with the reason in words
+- **Then** the card *On the server* shows a row each with *Waiting*, *Hashing 5 of 10 photos…*,
+  *Hashed 8 photos · 2 failed* and *Failed: the folder no longer exists.*, and the running row a
+  bar
 
 ### SERIES-011.14 – Run on the server
 

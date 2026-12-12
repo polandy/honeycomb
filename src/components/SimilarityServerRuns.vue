@@ -1,0 +1,139 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { Schedule, ServerRunsApi } from '../hashes/server-hash-runs.ts'
+
+import { onMounted, onUnmounted } from 'vue'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import BusyButton from './BusyButton.vue'
+import ProgressBar from './ProgressBar.vue'
+import { serverRunText } from '../hashes/server-hash-runs-text.ts'
+import { browserSchedule, useServerHashRuns } from '../hashes/server-hash-runs.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
+
+const props = withDefaults(defineProps<{
+	/** The folders *Run on the server* queues. */
+	chosen: readonly string[]
+	api: ServerRunsApi
+	schedule?: Schedule
+}>(), {
+	schedule: () => browserSchedule,
+})
+
+const server = useServerHashRuns(props.api, props.schedule)
+const runs = server.runs
+
+onMounted(() => fireAndLog(server.start(), 'Loading the server hash runs failed'))
+onUnmounted(() => server.stop())
+
+/** Queues the chosen folders; the button stays busy until the server answered (SERIES-011.14). */
+function runOnServer(): Promise<void> {
+	return props.chosen.length === 0 ? Promise.resolve() : server.queue(props.chosen)
+}
+</script>
+
+<template>
+	<section class="server-runs" data-server-runs>
+		<h3 class="server-runs__title">
+			{{ t('honeycomb', 'On the server') }}
+		</h3>
+		<p class="server-runs__intro">
+			{{ t('honeycomb', 'The server computes the similarity of your library folders every hour, with no tab open. It never changes a photo file.') }}
+		</p>
+		<BusyButton
+			data-run-on-server
+			:busyLabel="t('honeycomb', 'Queuing…')"
+			:disabled="props.chosen.length === 0"
+			:action="runOnServer">
+			{{ t('honeycomb', 'Run on the server') }}
+		</BusyButton>
+		<ul v-if="runs.length > 0" class="server-runs__rows">
+			<li v-for="run in runs"
+				:key="run.path"
+				class="server-runs__row"
+				data-server-run>
+				<span class="server-runs__path" translate="no">{{ run.path }}</span>
+				<span class="server-runs__state">{{ serverRunText(run) }}</span>
+				<ProgressBar
+					class="server-runs__bar"
+					:class="{ 'server-runs__bar--idle': run.status !== 'running' }"
+					:label="run.path"
+					:value="run.hashed + run.failed"
+					:max="run.found"
+					:indeterminate="run.status === 'running' && !run.listed" />
+			</li>
+		</ul>
+		<NcNoteCard v-if="server.problem.value === 'load'" type="error">
+			{{ t('honeycomb', 'Could not load the server runs.') }}
+		</NcNoteCard>
+		<NcNoteCard v-if="server.problem.value === 'queue'" type="error">
+			{{ t('honeycomb', 'Could not start the run on the server. Try again.') }}
+		</NcNoteCard>
+	</section>
+</template>
+
+<style scoped>
+.server-runs {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: calc(2 * var(--default-grid-baseline));
+}
+
+.server-runs__title,
+.server-runs__intro {
+	margin: 0;
+}
+
+.server-runs__title {
+	font-size: 1.1em;
+}
+
+.server-runs__intro,
+.server-runs__state {
+	color: var(--color-text-maxcontrast);
+}
+
+.server-runs__rows {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Each row keeps the bar's column, hidden while not running, so a row never changes its height. */
+.server-runs__row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto 160px;
+	align-items: center;
+	gap: calc(2 * var(--default-grid-baseline));
+	padding: var(--default-grid-baseline) 0;
+	border-bottom: 1px solid var(--color-border);
+	font-variant-numeric: tabular-nums;
+}
+
+.server-runs__path {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.server-runs__bar--idle {
+	visibility: hidden;
+}
+
+@media (max-width: 520px) {
+	.server-runs__row {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.server-runs__bar {
+		grid-column: 1 / -1;
+	}
+}
+</style>

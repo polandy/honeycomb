@@ -14,6 +14,8 @@ import { mountApp, openCull, SET } from './app-cull.ts'
 import { pictures } from './hash-run-fakes.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 
+vi.mock('../../src/api/hash-runs.ts', () => ({ listHashRuns: vi.fn(async () => []), queueHashRuns: vi.fn(async () => []) }))
+
 /** Two shots a second apart, which the grid hashes while no Similarity run goes. */
 const SHOTS = [listingEntry(1, '/Trip/IMG_1.JPG', { captureTime: 0 }), listingEntry(2, '/Trip/IMG_2.JPG', { captureTime: 1 })]
 
