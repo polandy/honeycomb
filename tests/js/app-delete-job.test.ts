@@ -61,6 +61,14 @@ describe('useAppDeleteJob', () => {
 		expect(refresh).toHaveBeenCalled()
 	})
 
+	it('reads the folders once, when the run ended, not after every answer', async () => { // spec: DELETE-005.43
+		const { trash, refresh, deleteJob } = setup()
+		void deleteJob.start(PICTURES, NAMES)
+		await flushPromises()
+		expect(trash).toHaveBeenCalledTimes(2)
+		expect(refresh).toHaveBeenCalledTimes(1)
+	})
+
 	it('turns a 429 into a wait', async () => { // spec: DELETE-005.31
 		const { trash, deleteJob } = setup()
 		trash.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('Too many requests'), { response: { status: 429, headers: { 'retry-after': '2' } } })))

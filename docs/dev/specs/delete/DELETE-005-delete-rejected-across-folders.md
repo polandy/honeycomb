@@ -396,6 +396,15 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **Then** nothing slides or spins: the panel appears in place, the checking ring is static, and
   photos leave the grid without an animation
 
+### DELETE-005.43 – The library figures stay put while a run goes on
+
+- **Given** a background run of 4,412 photos while the *Library* screen shows `40,754 of 45,166
+  photos open, 228 of 2,258 folders done`
+- **When** the run's requests are answered, one after the other, and when the run ends
+- **Then** the progress card never shows *Counting…* and never changes its height because of the
+  run: the folders are not read during the run, and once it ends they are read once more without
+  showing the scan, so the figures change in place when the new rows land
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
