@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { OrphanedSidecarAnswer } from '../../src/logic/orphaned-sidecars.ts'
-
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
@@ -11,16 +9,18 @@ import OrphanedSidecarsView from '../../src/components/OrphanedSidecarsView.vue'
 import SimilarityView from '../../src/components/SimilarityView.vue'
 import { targetHash } from '../../src/logic/cull-location.ts'
 import { mountApp } from './app-cull.ts'
+import { fakeOrphanedJob } from './orphaned-job-fake.ts'
 
 const sidecar = (fileId: number) => ({ fileId, etag: `etag-${fileId}`, path: `/Trip/s${fileId}.xmp`, size: 10 })
 
-/** Seams whose scan lists two orphans and whose trash never answers. */
+/** Seams whose scan lists two orphans and whose server job never answers a run request. */
 function orphanedSeams() {
+	const job = fakeOrphanedJob(() => 'trashed')
+	job.runJob.mockImplementation(() => new Promise(() => {}))
 	return {
+		...job,
 		scan: vi.fn(async () => ({ sidecars: [sidecar(1), sidecar(2)], nextCursor: null })),
-		trash: vi.fn(() => new Promise<OrphanedSidecarAnswer[]>(() => {})),
 		wait: async () => {},
-		now: () => 0,
 	}
 }
 
@@ -74,12 +74,23 @@ describe('App: the Orphaned sidecars view', () => {
 		await flushPromises()
 
 		expect(wrapper.findComponent(OrphanedSidecarsView).exists()).toBe(false)
-		expect(seams.trash).toHaveBeenCalledTimes(1)
+		expect(seams.runJob).toHaveBeenCalledTimes(1)
 		const rows = wrapper.findComponent(AppNavigation).props('jobs')!.rows.value
 		expect(rows).toMatchObject([{ kind: 'orphaned-sidecars', title: 'Moving to trash', status: 'running', done: 0, total: 2 }])
 		wrapper.findComponent(AppNavigation).vm.$emit('openPage', 'orphaned-sidecars')
 		await flushPromises()
 		expect(wrapper.findComponent(OrphanedSidecarsView).text()).toContain('0 of 2 sidecars moved')
+	})
+
+	// spec: XMP-009.26
+	it('takes up the server job running for the user when honeycomb opens, as a job in the strip', async () => {
+		const seams = orphanedSeams()
+		await seams.startJob('/Trip', [sidecar(1), sidecar(2)])
+
+		const { wrapper } = await openApp('', seams)
+
+		expect(seams.jobStatus).toHaveBeenCalledTimes(1)
+		expect(wrapper.findComponent(AppNavigation).props('jobs')!.rows.value).toMatchObject([{ kind: 'orphaned-sidecars', title: 'Moving to trash', status: 'running', done: 0, total: 2 }])
 	})
 
 	// spec: XMP-009.21
