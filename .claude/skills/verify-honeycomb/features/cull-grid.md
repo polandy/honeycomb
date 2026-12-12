@@ -54,6 +54,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   and screenshots do not change
 - *Compare* in the selection bar (enabled for exactly two selected photos; opens the two-photo
   compare, SERIES-010.13): not part of the journey, covered by `tests/e2e/compare-two.spec.ts`
+- *Reject the rest* in the loupe's series slot beside *Pick this, reject the rest* (LOUPE-002.33): not
+  part of the journey, covered by `tests/e2e/series-loupe.spec.ts`
 
 ## How to get to it (user POV)
 
