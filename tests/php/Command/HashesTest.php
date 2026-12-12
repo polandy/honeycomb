@@ -15,7 +15,7 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeUserConfigValues;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
-use OCA\Honeycomb\Tests\Service\Hash\FakePreviewPixels;
+use OCA\Honeycomb\Tests\Service\Hash\TickingHashSource;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\IUserManager;
@@ -43,7 +43,7 @@ final class HashesTest extends TestCase {
 	private function tester(int $photos): CommandTester {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
-		$pixels = new FakePreviewPixels(function (): void {
+		$pixels = new TickingHashSource(function (): void {
 			$this->now += 20;
 		});
 		$tree = $this->treeOf(array_map(fn (int $id): File => $this->file($id, sprintf('/Photos/IMG_%04d.JPG', $id)), range(1, $photos)));

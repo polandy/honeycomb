@@ -11,7 +11,6 @@ use OCA\Honeycomb\Domain\DifferenceHash;
 use OCA\Honeycomb\Domain\HashRunState;
 use OCA\Honeycomb\Domain\HashRunStatus;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
-use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -31,7 +30,7 @@ final class ServerHashRun {
 	/** The failed paths a state keeps. */
 	public const int FAILED_PATHS = 20;
 	/** The method of `DifferenceHash`, the browser's `VISUAL_HASH_METHOD`. */
-	public const int METHOD = 1;
+	public const int METHOD = DifferenceHash::METHOD;
 	private const string LOCK_PREFIX = 'honeycomb/hash-run/';
 	private const string FOLDER_NOT_FOUND = 'folder-not-found';
 	private const string FOLDER_NOT_READABLE = 'folder-not-readable';
@@ -41,7 +40,7 @@ final class ServerHashRun {
 	public function __construct(
 		private UserFolderResolver $folders,
 		private VisualHashStore $store,
-		private PreviewPixels $pixels,
+		private HashSource $source,
 		private HashRunStates $states,
 		private ILockingProvider $locks,
 		private ITimeFactory $time,
@@ -105,8 +104,7 @@ final class ServerHashRun {
 		$failed = [];
 		foreach ($page['pictures'] as $picture) {
 			try {
-				$hash = DifferenceHash::of($this->pixels->of($user, $picture['fileId']));
-				$hashes[] = new VisualHash($picture['fileId'], $picture['etag'], self::METHOD, $hash, $user->getUID());
+				$hashes[] = $this->source->visual($user, $picture['fileId'])->by($user->getUID());
 			} catch (\Exception $e) {
 				$this->logger->warning('A photo could not be hashed on the server', ['fileId' => $picture['fileId'], 'exception' => $e]);
 				$failed[] = $picture['path'];

@@ -8,9 +8,8 @@ declare(strict_types=1);
 // Usage (in the e2e container): php measure-hash-run.php <user> photos <path> <pairs> <width> <height> | <user> walk|split <path>
 
 use OCA\Honeycomb\Domain\DifferenceHash;
-use OCA\Honeycomb\Preview\JpegDecoder;
+use OCA\Honeycomb\Preview\PreviewPixels;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
-use OCA\Honeycomb\Service\Hash\GridPixels;
 use OCA\Honeycomb\Service\Hash\MissingVisualHashes;
 use OCA\Honeycomb\Service\Image\ImageService;
 use OCP\IUserManager;
@@ -70,7 +69,7 @@ $result = match ($action) {
 	// Render the 256 px tier, decode it and hash it, timed apart, for the first 40 photos without a hash.
 	'split' => (static function () use ($user, $path): string {
 		$images = Server::get(ImageService::class);
-		$decoder = Server::get(JpegDecoder::class);
+		$pixels = Server::get(PreviewPixels::class);
 		$pictures = array_slice(Server::get(MissingVisualHashes::class)->page($user, $path, '', 1)['pictures'], 0, 40);
 		$times = ['render jpg' => [], 'render raw' => [], 'decode + grid + hash' => []];
 		foreach ($pictures as $picture) {
@@ -78,7 +77,8 @@ $result = match ($action) {
 			$preview = $images->preview($images->find($user, $picture['fileId']), ImageService::TIERS[0]);
 			$times[str_ends_with($picture['path'], '.jpg') ? 'render jpg' : 'render raw'][] = (hrtime(true) - $at) / 1e6;
 			$at = hrtime(true);
-			DifferenceHash::of(GridPixels::of($decoder->decode($preview->getContent()) ?? throw new RuntimeException('no decode')));
+			$grid = $pixels->read($preview->getContent()) ?? throw new RuntimeException('no decode');
+			DifferenceHash::of($grid->width, $grid->height, $grid->rgb);
 			$times['decode + grid + hash'][] = (hrtime(true) - $at) / 1e6;
 		}
 		return implode(', ', array_map(static fn (string $name, array $ms): string => sprintf('%s %.0f ms median of %d', $name, $ms === [] ? 0 : (sort($ms) ? $ms[intdiv(count($ms), 2)] : 0), count($ms)), array_keys($times), $times));

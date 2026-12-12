@@ -66,6 +66,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **kept out** | A picture the user removed from a series: no automatic series takes it again; by hand it can still join one. |
 | **series done** | The status of a stored series the user has finished: its unflagged pictures count as decided but stay unflagged. Its opposite is *open*. |
 | **visual hash** | A 64-bit fingerprint of a picture's small preview; two pictures look alike when their visual hashes differ in few bits (ADR 0024). |
+| **content hash** | The SHA-256 of a file's bytes, stored per file version for the photos whose size another photo shares; two files with the same content hash are exact copies (ADR 0097). |
 | **quality value** | A measurement of a photo's preview, stored per file version: today its sharpness and focus tile (ADR 0046). Never a decision, never written to a sidecar. |
 | **sharpest** | The mark on the photo of a series whose sharpness lies at least 5 % above every other member's; a mark only, never a pick or the active card. |
 | **two-photo compare** | The series compare's mode for exactly two pictures, A and B, at one linked zoom; *Compare*, *Compare 2 photos* or *Compare with …* opens it (SERIES-010). |

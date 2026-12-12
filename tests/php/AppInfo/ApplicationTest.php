@@ -12,6 +12,7 @@ use OCA\Honeycomb\Db\AlbumDoneMapper;
 use OCA\Honeycomb\Db\AppDataMapper;
 use OCA\Honeycomb\Db\AppRemovalMapper;
 use OCA\Honeycomb\Db\AtomicFileRowCarryOver;
+use OCA\Honeycomb\Db\ContentHashMapper;
 use OCA\Honeycomb\Db\FileCacheLibrary;
 use OCA\Honeycomb\Db\FileCacheListing;
 use OCA\Honeycomb\Db\FileCacheLookup;
@@ -33,6 +34,7 @@ use OCA\Honeycomb\Db\VisualHashMapper;
 use OCA\Honeycomb\Db\XmpCacheMapper;
 use OCA\Honeycomb\Domain\Store\AppData;
 use OCA\Honeycomb\Domain\Store\AppRemoval;
+use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\ExistingFiles;
 use OCA\Honeycomb\Domain\Store\FileRowCarryOver;
 use OCA\Honeycomb\Domain\Store\FlagStore;
@@ -61,11 +63,13 @@ use OCA\Honeycomb\Immich\WriteCounter;
 use OCA\Honeycomb\Listener\ForgetDeletedUser;
 use OCA\Honeycomb\Listener\RenderWrittenPhotos;
 use OCA\Honeycomb\Listener\WriteRawExif;
+use OCA\Honeycomb\Preview\GdPreviewPixels;
 use OCA\Honeycomb\Preview\JpegDecoder;
 use OCA\Honeycomb\Preview\OcpJpegDecoder;
+use OCA\Honeycomb\Preview\PreviewPixels;
 use OCA\Honeycomb\Preview\RawPreviewProvider;
-use OCA\Honeycomb\Service\Hash\GdPreviewPixels;
-use OCA\Honeycomb\Service\Hash\PreviewPixels;
+use OCA\Honeycomb\Service\Hash\HashSource;
+use OCA\Honeycomb\Service\Hash\PreviewHashSource;
 use OCA\Honeycomb\Service\Image\CorePreviewLock;
 use OCA\Honeycomb\Service\Image\PreviewLock;
 use OCA\Honeycomb\Service\Stats\ImmichWriteStats;
@@ -91,7 +95,7 @@ final class ApplicationTest extends TestCase {
 
 		(new \ReflectionClass(Application::class))->newInstanceWithoutConstructor()->register($context);
 
-		$this->assertSame([JpegDecoder::class => OcpJpegDecoder::class, PreviewPixels::class => GdPreviewPixels::class, FileRowCarryOver::class => AtomicFileRowCarryOver::class, FlagStore::class => FlagMapper::class, PositionStore::class => PositionMapper::class, SeriesStore::class => SeriesMapper::class, StatsStore::class => StatsMapper::class, TagStore::class => TagMapper::class, QualityStore::class => QualityMapper::class, FolderSummaryStore::class => FolderSummaryMapper::class, FolderDoneStore::class => FolderDoneMapper::class, TrashBinItems::class => FilesTrashbinItems::class, LibraryFiles::class => FileCacheLibrary::class, AppData::class => AppDataMapper::class, AppRemoval::class => AppRemovalMapper::class, VisualHashStore::class => VisualHashMapper::class, XmpCacheStore::class => XmpCacheMapper::class, ExistingFiles::class => FileCacheLookup::class, PicturesBelow::class => FileCachePictures::class, ListedFiles::class => FileCacheListing::class, SearchRows::class => FileCacheSearch::class, Pause::class => SystemPause::class, PreviewLock::class => CorePreviewLock::class, LocalFiles::class => PhpLocalFiles::class, WriteCounter::class => ImmichWriteStats::class, ImmichDecisionStore::class => ImmichDecisionMapper::class, ImmichPositionStore::class => ImmichPositionMapper::class, ImmichRetiredStore::class => ImmichRetiredMapper::class, AlbumDoneStore::class => AlbumDoneMapper::class, ImmichConnectionRows::class => ImmichConnectionRowsMapper::class], $aliases);
+		$this->assertSame([JpegDecoder::class => OcpJpegDecoder::class, FileRowCarryOver::class => AtomicFileRowCarryOver::class, FlagStore::class => FlagMapper::class, PositionStore::class => PositionMapper::class, SeriesStore::class => SeriesMapper::class, StatsStore::class => StatsMapper::class, TagStore::class => TagMapper::class, QualityStore::class => QualityMapper::class, FolderSummaryStore::class => FolderSummaryMapper::class, FolderDoneStore::class => FolderDoneMapper::class, TrashBinItems::class => FilesTrashbinItems::class, LibraryFiles::class => FileCacheLibrary::class, AppData::class => AppDataMapper::class, AppRemoval::class => AppRemovalMapper::class, VisualHashStore::class => VisualHashMapper::class, XmpCacheStore::class => XmpCacheMapper::class, ExistingFiles::class => FileCacheLookup::class, PicturesBelow::class => FileCachePictures::class, ListedFiles::class => FileCacheListing::class, SearchRows::class => FileCacheSearch::class, Pause::class => SystemPause::class, PreviewLock::class => CorePreviewLock::class, LocalFiles::class => PhpLocalFiles::class, WriteCounter::class => ImmichWriteStats::class, ImmichDecisionStore::class => ImmichDecisionMapper::class, ImmichPositionStore::class => ImmichPositionMapper::class, ImmichRetiredStore::class => ImmichRetiredMapper::class, AlbumDoneStore::class => AlbumDoneMapper::class, ImmichConnectionRows::class => ImmichConnectionRowsMapper::class, ContentHashStore::class => ContentHashMapper::class, PreviewPixels::class => GdPreviewPixels::class, HashSource::class => PreviewHashSource::class], $aliases);
 	}
 
 	// spec: DECISIONS-002.13

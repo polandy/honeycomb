@@ -19,7 +19,7 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeUserConfigValues;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
-use OCA\Honeycomb\Tests\Service\Hash\FakePreviewPixels;
+use OCA\Honeycomb\Tests\Service\Hash\TickingHashSource;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\Files\File;
@@ -51,10 +51,10 @@ final class ComputeVisualHashesTest extends TestCase {
 		$this->states = new HashRunStates($this->userConfig());
 	}
 
-	private function runJob(int $photos, mixed $argument = self::ARGUMENT, ?\Closure $tick = null): FakePreviewPixels {
+	private function runJob(int $photos, mixed $argument = self::ARGUMENT, ?\Closure $tick = null): TickingHashSource {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
-		$pixels = new FakePreviewPixels($tick ?? function (): void {
+		$pixels = new TickingHashSource($tick ?? function (): void {
 			$this->now += 20;
 		});
 		$tree = $this->treeOf(array_map(fn (int $id): File => $this->file($id, sprintf('/Photos/IMG_%04d.JPG', $id)), range(1, $photos)));

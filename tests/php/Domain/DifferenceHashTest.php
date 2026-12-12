@@ -8,42 +8,98 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Domain;
 
 use OCA\Honeycomb\Domain\DifferenceHash;
+use OCA\Honeycomb\Tests\Fixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DifferenceHashTest extends TestCase {
+	private const string VECTORS = __DIR__ . '/../../fixtures/visual-hash/dhash-vectors.json';
+
+	/** @return array<string, array{list<int>, string}> */
+	public static function vectors(): array {
+		/** @var array{cases: list<array{name: string, hash: string, rgb: list<int>}>} $vectors */
+		$vectors = json_decode(Fixture::read(self::VECTORS), true, 512, JSON_THROW_ON_ERROR);
+		$cases = [];
+		foreach ($vectors['cases'] as $case) {
+			$cases[$case['name']] = [$case['rgb'], $case['hash']];
+		}
+		return $cases;
+	}
+
 	/**
-	 * 9 × 8 RGB pixels, each channel from `$channel(index, offset)`.
-	 * @param \Closure(int, int): int $channel
+	 * Each pixel of a 9 × 8 image as a block of `$wide` × `$high` pixels.
+	 * @param list<int> $rgb
 	 * @return list<int>
 	 */
-	private static function pixels(\Closure $channel): array {
-		$rgb = [];
-		for ($i = 0; $i < DifferenceHash::COLUMNS * DifferenceHash::ROWS; $i++) {
-			array_push($rgb, $channel($i, 0), $channel($i, 1), $channel($i, 2));
+	private static function scaled(array $rgb, int $wide, int $high): array {
+		$scaled = [];
+		for ($row = 0; $row < DifferenceHash::ROWS * $high; $row++) {
+			for ($column = 0; $column < DifferenceHash::COLUMNS * $wide; $column++) {
+				$scaled[] = $rgb[intdiv($row, $high) * DifferenceHash::COLUMNS + intdiv($column, $wide)];
+			}
 		}
-		return $rgb;
+		return $scaled;
 	}
 
-	// spec: SERIES-011.1
-	public function testGivesTheBrowsersHashOfTheSamePixels(): void {
-		$factors = [37, 91, 13];
-		$rgb = self::pixels(static fn (int $i, int $c): int => ($i * $factors[$c]) % 256);
-
-		// `differenceHash` of src/logic/visual-hash.ts over the same pixels, with alpha 255.
-		$this->assertSame('262d69d396b4654b', DifferenceHash::of($rgb));
+	private static function grey(int $level): int {
+		return ($level << 16) | ($level << 8) | $level;
 	}
 
-	// spec: SERIES-011.1
-	public function testSetsTheBitWhereAPixelIsBrighterThanItsRightNeighbour(): void {
-		$rgb = self::pixels(static fn (int $i): int => $i % DifferenceHash::COLUMNS < 4 ? 200 : 10);
-
-		$this->assertSame('1010101010101010', DifferenceHash::of($rgb));
+	/** @param list<int> $rgb */
+	// spec: DUPLICATES-001.4, SERIES-011.1
+	#[DataProvider('vectors')]
+	public function testAHashSizedImageHashesAsTheBrowserDoes(array $rgb, string $hash): void {
+		$this->assertSame($hash, DifferenceHash::of(DifferenceHash::COLUMNS, DifferenceHash::ROWS, $rgb));
 	}
 
-	public function testRejectsAnotherNumberOfValues(): void {
+	/** @param list<int> $rgb */
+	// spec: DUPLICATES-001.4
+	#[DataProvider('vectors')]
+	public function testALargerPreviewOfTheSamePixelsHashesTheSame(array $rgb, string $hash): void {
+		$this->assertSame($hash, DifferenceHash::of(DifferenceHash::COLUMNS * 3, DifferenceHash::ROWS * 2, self::scaled($rgb, 3, 2)));
+	}
+
+	// spec: DUPLICATES-001.4
+	public function testACellAveragesThePixelsItCoversByArea(): void {
+		$row = [0, 96, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+		$rgb = [];
+		for ($line = 0; $line < DifferenceHash::ROWS; $line++) {
+			foreach ($row as $level) {
+				$rgb[] = self::grey($level);
+			}
+		}
+
+		$cells = DifferenceHash::cells(count($row), DifferenceHash::ROWS, $rgb);
+
+		$this->assertCount(DifferenceHash::COLUMNS * DifferenceHash::ROWS, $cells);
+		$this->assertEqualsWithDelta(24.0, $cells[0], 1e-9);
+		$this->assertEqualsWithDelta(63.0, $cells[1], 1e-9);
+		$this->assertEqualsWithDelta(24.0, $cells[DifferenceHash::COLUMNS], 1e-9);
+	}
+
+	public function testAFallingRampSetsEveryBitAndAFlatImageNone(): void {
+		$ramp = [];
+		$flat = [];
+		for ($index = 0; $index < DifferenceHash::COLUMNS * DifferenceHash::ROWS; $index++) {
+			$ramp[] = self::grey(255 - ($index % DifferenceHash::COLUMNS) * 28);
+			$flat[] = self::grey(128);
+		}
+
+		$this->assertSame('ffffffffffffffff', DifferenceHash::of(DifferenceHash::COLUMNS, DifferenceHash::ROWS, $ramp));
+		$this->assertSame('0000000000000000', DifferenceHash::of(DifferenceHash::COLUMNS, DifferenceHash::ROWS, $flat));
+	}
+
+	public function testPixelsThatDoNotFillTheSizeAreRejected(): void {
 		$this->expectException(\InvalidArgumentException::class);
-		$this->expectExceptionMessage('Expected 216 RGB values, got 3');
+		$this->expectExceptionMessage('Expected 4 × 2 pixels, got 7');
 
-		DifferenceHash::of([1, 2, 3]);
+		DifferenceHash::of(4, 2, array_fill(0, 7, 0));
+	}
+
+	public function testAnEmptyImageIsRejected(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Expected 0 × 8 pixels, got 0');
+
+		DifferenceHash::of(0, 8, []);
 	}
 }

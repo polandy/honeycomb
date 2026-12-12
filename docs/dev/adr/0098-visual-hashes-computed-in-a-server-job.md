@@ -32,10 +32,11 @@ Options for keeping two runs apart:
 
 ## Decision
 
-- **The hash:** the 256 px preview is decoded with `OCP\Image` (GD), reduced to 9 × 8 pixels by an
-  area average, and hashed by `DifferenceHash`, a port of `src/logic/visual-hash.ts` with the same
-  luma weights and bit order. It differs from the browser's smoothed canvas draw by rounding only,
-  so it is stored as method 1 and the browser treats it as its own.
+- **The hash:** the server visual hash of [ADR 0097](0097-duplicates-content-hashes-and-server-visual-hash.md),
+  taken through its `HashSource`: the 256 px preview decoded with GD, reduced to 9 × 8 pixels by
+  an area average and hashed by `DifferenceHash`. It is stored as method 1 and the browser treats
+  it as its own. The library hashing of ADR 0097 and this folder run fill the same table and skip
+  what the other stored.
 - **`ServerHashRun`:** walks one folder with `MissingVisualHashes` in pages of 100, loads and
   hashes the page's photos, saves the page's hashes and then the cursor. It starts no page after
   60 s. A failed photo (`\Exception`) is logged and counted and the run goes on; any other

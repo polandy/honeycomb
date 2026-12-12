@@ -7,13 +7,14 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Hash;
 
+use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\DifferenceHash;
 use OCA\Honeycomb\Domain\HashRunState;
 use OCA\Honeycomb\Domain\HashRunStatus;
 use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Hash\HashRunStates;
-use OCA\Honeycomb\Service\Hash\PreviewPixels;
+use OCA\Honeycomb\Service\Hash\HashSource;
 use OCA\Honeycomb\Service\Hash\ServerHashRun;
 use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
@@ -40,9 +41,9 @@ final class ServerHashRunTest extends TestCase {
 	private FakeLockingProvider $locks;
 	private HashRunStates $states;
 	private int $now = 1_000;
-	/** @var list<int> the file ids whose pixels were loaded, in order */
+	/** @var list<int> the file ids hashed, in order */
 	private array $loaded = [];
-	/** @var array<int, \Throwable> what loading a file's pixels throws, by file id */
+	/** @var array<int, \Throwable> what hashing a file throws, by file id */
 	private array $failing = [];
 	/** @var list<string> the folders listed, as `FakeFiles::treeOf` records them */
 	private array $listed = [];
@@ -56,30 +57,28 @@ final class ServerHashRunTest extends TestCase {
 		$this->states = new HashRunStates($this->userConfig());
 	}
 
-	/**
-	 * The pixels of file `$id`: a pattern whose hash differs per file.
-	 * @return list<int>
-	 */
-	private static function pixelsOf(int $id): array {
-		$rgb = [];
-		for ($i = 0; $i < DifferenceHash::COLUMNS * DifferenceHash::ROWS * 3; $i++) {
-			$rgb[] = ($i * (17 + $id)) % 256;
-		}
-		return $rgb;
+	/** The visual hash of file `$id`, different per file. */
+	private static function hashOf(int $id): string {
+		return sprintf('%016x', $id * 0x0101);
 	}
 
 	/** @param array<string, \OCP\Files\Node|\Throwable> $nodes */
 	private function hashRun(array $nodes, int $pageSize = ServerHashRun::PAGE_SIZE, int $budget = ServerHashRun::BUDGET_SECONDS): ?HashRunState {
-		$pixels = new class($this->load(...)) implements PreviewPixels {
-			/** @param \Closure(int): list<int> $load */
+		$source = new class($this->load(...)) implements HashSource {
+			/** @param \Closure(int): string $load */
 			public function __construct(
 				private \Closure $load,
 			) {
 			}
 
 			#[\Override]
-			public function of(IUser $user, int $fileId): array {
-				return ($this->load)($fileId);
+			public function content(IUser $user, int $fileId): ContentHash {
+				throw new \LogicException('The server hash run takes no content hash');
+			}
+
+			#[\Override]
+			public function visual(IUser $user, int $fileId): VisualHash {
+				return new VisualHash($fileId, "etag-$fileId", DifferenceHash::METHOD, ($this->load)($fileId));
 			}
 		};
 		$time = $this->createStub(ITimeFactory::class);
@@ -88,21 +87,18 @@ final class ServerHashRunTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context = []): void {
 			$this->warnings[] = [$message, $context];
 		});
-		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes)), $this->store, $pixels, $this->states, $this->locks, $time, $logger, $pageSize);
+		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes)), $this->store, $source, $this->states, $this->locks, $time, $logger, $pageSize);
 		return $service->run($this->user(), '/Photos', $budget);
 	}
 
-	/**
-	 * Loads the pixels of `$fileId` for the fake preview, advancing the clock.
-	 * @return list<int>
-	 */
-	private function load(int $fileId): array {
+	/** Hashes `$fileId` for the fake source, advancing the clock. */
+	private function load(int $fileId): string {
 		$this->loaded[] = $fileId;
 		$this->now += self::SECONDS_PER_PHOTO;
 		if (isset($this->failing[$fileId])) {
 			throw $this->failing[$fileId];
 		}
-		return self::pixelsOf($fileId);
+		return self::hashOf($fileId);
 	}
 
 	private function photos(int $count): Folder&Stub {
@@ -119,8 +115,8 @@ final class ServerHashRunTest extends TestCase {
 		$state = $this->hashRun(['/Photos' => $this->photos(4)]);
 
 		$this->assertSame([1, 3, 4], $this->loaded);
-		$this->assertEquals(new VisualHash(1, 'etag-1', 1, DifferenceHash::of(self::pixelsOf(1)), 'alice'), $this->store->rows[1]);
-		$this->assertEquals(new VisualHash(3, 'etag-3', 1, DifferenceHash::of(self::pixelsOf(3)), 'alice'), $this->store->rows[3]);
+		$this->assertEquals(new VisualHash(1, 'etag-1', 1, self::hashOf(1), 'alice'), $this->store->rows[1]);
+		$this->assertEquals(new VisualHash(3, 'etag-3', 1, self::hashOf(3), 'alice'), $this->store->rows[3]);
 		$this->assertSame('00ff00ff00ff00ff', $this->store->rows[2]->hash);
 		$this->assertNotNull($state);
 		$this->assertSame(HashRunStatus::Done, $state->status);

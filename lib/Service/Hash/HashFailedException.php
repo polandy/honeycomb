@@ -7,6 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Hash;
 
-/** A preview whose bytes no decoder reads. */
-final class PreviewNotDecodableException extends \RuntimeException {
+/** A file of the library could not be read, rendered or decoded for a hash; the run skips it. */
+final class HashFailedException extends \RuntimeException {
 }
