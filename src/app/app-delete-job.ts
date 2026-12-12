@@ -44,7 +44,7 @@ export interface AppDeleteJobParts {
 	readonly relist: (failed: readonly QueuedPicture[]) => Promise<QueuedPicture[]>
 	/** Takes moved files out of the open cull. */
 	readonly removeFiles: (fileIds: ReadonlySet<number>) => void
-	/** Lists the folders again, so their counts drop. */
+	/** Lists the folders again without a visible scan, so their counts drop in place. */
 	readonly refresh: () => Promise<void>
 	/** Shows the grid's own trash run. */
 	readonly showRun: () => void
@@ -90,10 +90,7 @@ export function useAppDeleteJob(context: AppDeleteJobContext, jobs: Pick<Jobs, '
 		permanentDelete: context.permanentDelete,
 		protectedError: isOriginalsProtected,
 		announce: context.announce,
-		answered: (fileIds) => {
-			connected().removeFiles(fileIds)
-			refresh()
-		},
+		answered: (fileIds) => connected().removeFiles(fileIds),
 		ended: refresh,
 		store: deleteQueueStore(context.storage, context.user),
 		lock: tabLock(storedQueueKey(context.user ?? '')),
