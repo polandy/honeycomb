@@ -66,7 +66,7 @@ const label = computed(() => t('honeycomb', 'Filters: {filters}', { filters: [pr
 	transform: translateY(-100%);
 }
 
-.immich-summary__open {
+.immich-summary > .immich-summary__open {
 	flex: 1;
 	min-width: 0;
 	display: flex;
@@ -76,6 +76,7 @@ const label = computed(() => t('honeycomb', 'Filters: {filters}', { filters: [pr
 	margin: 0;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	background: none;
 	color: var(--color-main-text);
 	text-align: start;

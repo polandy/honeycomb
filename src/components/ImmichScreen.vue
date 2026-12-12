@@ -341,6 +341,8 @@ defineExpose({
 .immich-screen {
 	container: immich-screen / inline-size;
 	position: relative;
+	/* The closed sheet waits below the screen and must not make the page scroll. */
+	overflow: clip;
 	display: flex;
 	flex-direction: column;
 	height: 100%;

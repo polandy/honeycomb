@@ -161,6 +161,8 @@ test.describe('Immich filters', () => {
 				const filters = filtersButton(page)
 				await expect(sheet).toBeHidden()
 				await expect(filters).toHaveAttribute('aria-expanded', 'false')
+				await expect(filters).toBeInViewport()
+				await expect(summary).toBeInViewport()
 				await expect(page.locator('.immich-summary__count')).toHaveText('3,660 photos')
 				await expect(page.locator('.immich-summary')).toHaveCSS('height', '44px')
 				await page.screenshot({ path: test.info().outputPath(`immich-filters-${name}-closed.png`) })
