@@ -5,7 +5,7 @@ import type { XmpNode, XmpPacket, XmpTime } from './model.ts'
 
 import { sameDecision } from '../decision.ts'
 import { sameTags } from '../tag.ts'
-import { sidecarDecision } from './decision.ts'
+import { MAX_ORIENTATION, MIN_ORIENTATION, sidecarDecision, sidecarValues } from './decision.ts'
 import { colourLabelIndex, DARKTABLE_LABELS, LABEL_TEXTS, PICK_LABEL, PROPERTY, realOf, simpleText, XMP_FALSE, XMP_TRUE } from './fields.ts'
 import { EMPTY_PACKET, textNode, XmpError, XmpSelfCheckError } from './model.ts'
 import { readXmp } from './parse.ts'
@@ -102,6 +102,25 @@ export function mergeDelta(packet: XmpPacket, delta: DecisionDelta, isPair: bool
 export function writeSidecar(existing: Uint8Array | null, delta: DecisionDelta, isPair: boolean, time: XmpTime): Uint8Array {
 	const read = existing === null ? null : { bytes: existing, packet: readXmp(existing) }
 	return checkedSidecar(mergeDelta(read?.packet ?? EMPTY_PACKET, delta, isPair), isPair, time, read)
+}
+
+/** The packet with `tiff:Orientation` set and everything else kept; a value other than 1 to 8 throws a `RangeError`. */
+export function mergeOrientation(packet: XmpPacket, orientation: number): XmpPacket {
+	if (!Number.isInteger(orientation) || orientation < MIN_ORIENTATION || orientation > MAX_ORIENTATION) {
+		throw new RangeError(`orientation must be ${MIN_ORIENTATION} to ${MAX_ORIENTATION}, got ${orientation}`)
+	}
+	const properties = new Map(packet.properties).set(PROPERTY.orientation, textNode(String(orientation), packet.properties.get(PROPERTY.orientation)?.qualifiers))
+	return { ...packet, properties }
+}
+
+/** The sidecar's bytes with `tiff:Orientation` set and everything else kept, or a new sidecar with it alone; refused for a value other than 1 to 8 (LOUPE-004.3). */
+export function writeOrientation(existing: Uint8Array | null, orientation: number, time: XmpTime): Uint8Array {
+	const read = existing === null ? null : { bytes: existing, packet: readXmp(existing) }
+	const bytes = checkedSidecar(mergeOrientation(read?.packet ?? EMPTY_PACKET, orientation), false, time, read)
+	if (sidecarValues(readXmp(bytes)).orientation !== orientation) {
+		throw new XmpSelfCheckError()
+	}
+	return bytes
 }
 
 /** The merged packet written, an existing sidecar patched in place, once its bytes read back with its decision and tags; otherwise `XmpSelfCheckError` (XMP-001.32). */

@@ -23,7 +23,7 @@ function bytesOf(properties: Parameters<typeof packetOf>[0]): Uint8Array {
 
 /** A read sidecar row of the file with the values, the rest stating nothing. */
 function row(fileId: number, values: Partial<XmpCacheRow> = {}): XmpCacheRow {
-	return { fileId, kind: 'sidecar', etag: `etag-${fileId}`, reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, tags: null, ...values }
+	return { fileId, kind: 'sidecar', etag: `etag-${fileId}`, reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, tags: null, ...values }
 }
 
 /** The rows by file id. */
@@ -120,7 +120,7 @@ describe('pictureState', () => {
 	it('is undecided without a row read, and warns about the refused and disagreeing sidecars', () => {
 		const both = pictureOf(NEF, JPG, listingEntry(11, '/P/IMG_0001.NEF.xmp', { mtime: 200 }), JPEG_SIDECAR)
 
-		expect(pictureState(PAIR, new Map())).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false })
+		expect(pictureState(PAIR, new Map())).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null })
 		expect(pictureState(both, byId(row(11, { rating: 3 }), row(12, { state: 'refused', reason: 'malformed' }))).warnings).toEqual([{ fileId: 12, reason: 'malformed' }])
 		expect(pictureState(both, byId(row(11, { rating: 3 }), row(12, { rating: 1 }))).warnings).toEqual([{ fileId: 12, reason: 'disagrees' }])
 	})
@@ -154,12 +154,20 @@ describe('pictureState', () => {
 	it('unites the tags of the sidecars and the embedded XMP, the embedded XMP deciding at the JPEG\'s time', () => {
 		const rows = byId(row(11, { rating: 1, tags: ['Places/Lisbon'] }), row(2, { kind: 'embedded', rating: 4, tags: ['People/Anna'] }), row(3, { kind: 'embedded', state: 'none' }))
 
-		expect(pictureState(PAIR, rows)).toEqual({ decision: { ...UNDECIDED, rating: 1 }, tags: ['People/Anna', 'Places/Lisbon'], warnings: [{ fileId: 2, reason: 'disagrees' }], ratingOnlyReject: false, staleSidecar: false })
-		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false })
+		expect(pictureState(PAIR, rows)).toEqual({ decision: { ...UNDECIDED, rating: 1 }, tags: ['People/Anna', 'Places/Lisbon'], warnings: [{ fileId: 2, reason: 'disagrees' }], ratingOnlyReject: false, staleSidecar: false, orientation: null })
+		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null })
 	})
 
 	// spec: TAGS-002.17
 	it('shows no tags while the embedded XMP has no row', () => {
 		expect(pictureState(PAIR, byId(row(11, { rating: 3, tags: ['Places/Lisbon'] }))).tags).toEqual([])
+	})
+})
+
+describe('the orientation of a picture', () => {
+	// spec: LOUPE-004.3
+	it('is the one the newest read source states, none where no source states one', () => {
+		expect(sidecarRow(14, 'etag-14', bytesOf({ 'tiff:Orientation': '6' }))).toMatchObject({ orientation: 6 })
+		expect(sidecarRow(14, 'etag-14', bytesOf({ 'xmp:Rating': '3' }))).toMatchObject({ orientation: null })
 	})
 })

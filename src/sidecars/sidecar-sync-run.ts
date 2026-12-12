@@ -154,6 +154,11 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return queued({ pictures, decisionOf: null, tags: change, paths, counts })
 	}
 
+	/** Writes each picture's orientation, read when the write starts, to its sidecars; the decision stays as it is (LOUPE-004.4). */
+	function writeOrientation(pictures: Pictures, orientationOf: (picture: Picture<ListingEntry>) => number) {
+		return queued({ pictures, decisionOf: null, tags: null, orientationOf })
+	}
+
 	/** Answers the step's write once a pass has written it with the steps waiting beside it. */
 	function queued(step: SidecarStep): Promise<Written> {
 		return new Promise((resolve, reject) => {
@@ -268,7 +273,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return withOwnSaves(picture, own)
 	}
 
-	return { read, write, writeTags, seed, current, writesWithoutRead, known, rows: knownRows }
+	return { read, write, writeTags, writeOrientation, seed, current, writesWithoutRead, known, rows: knownRows }
 }
 
 /** The lookup's answers by file id, without a request for no ids. */

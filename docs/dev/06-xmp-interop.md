@@ -48,6 +48,7 @@ Properties are matched by namespace URI, never by prefix (CORE-009.6).
 | (digiKam's *pending*) | `digiKam:PickLabel` 2 | – | – |
 | colour label | `digiKam:ColorLabel` 0–9 and `xmp:Label` text | `darktable:colorlabels`, a `rdf:Seq` of 0–4, several allowed | `xmp:Label` text |
 | *Keep RAW* | – | – | – |
+| rotation (EXIF orientation 1–8) | `tiff:Orientation` (**Exif.Image.Orientation** in the file; `Xmp.tiff.Orientation` in a sidecar, unverified) | – (reads the file's tag) | `tiff:Orientation` |
 | (tags) | `digiKam:TagsList` `a/b/c`, `lr:hierarchicalSubject`, `dc:subject` | `lr:hierarchicalSubject` `a\|b\|c`, `dc:subject` | `lr:hierarchicalSubject` `a\|b\|c`, `dc:subject` |
 
 Evidence, one line per claim:

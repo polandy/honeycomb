@@ -49,6 +49,8 @@ const LABELS: Readonly<Record<string, string>> = {
 	tag: t('honeycomb', 'Tag entry: add or remove tags'),
 	arrows: t('honeycomb', 'Grid and series compare: move focus. Loupe: switch photo'),
 	'first-last': t('honeycomb', 'First photo, last photo'),
+	'rotate-left': t('honeycomb', 'Loupe: rotate left'),
+	'rotate-right': t('honeycomb', 'Loupe: rotate right'),
 	'series-jump': t('honeycomb', 'Grid: previous series, next series'),
 	'previous-folder': t('honeycomb', 'Previous folder'),
 	'next-folder': t('honeycomb', 'Next folder'),

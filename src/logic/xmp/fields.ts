@@ -18,6 +18,7 @@ export const PROPERTY = {
 	colorlabels: xmpKey(NAMESPACE.darktable, 'colorlabels'),
 	darktableVersion: xmpKey(NAMESPACE.darktable, 'xmp_version'),
 	keepRaw: xmpKey(NAMESPACE.honeycomb, 'KeepRaw'),
+	orientation: xmpKey(NAMESPACE.tiff, 'Orientation'),
 	metadataDate: xmpKey(NAMESPACE.xmp, 'MetadataDate'),
 } as const
 

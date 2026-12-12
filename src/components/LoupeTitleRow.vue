@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { LoupeCounter } from '../logic/immich-paging.ts'
+import type { TurnDirection } from '../logic/orientation.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
 
 import { computed, useTemplateRef } from 'vue'
@@ -29,6 +30,8 @@ const props = withDefaults(defineProps<{
 	movable?: boolean
 	/** Whether the source offers *Download* (DOWNLOAD-001.13). */
 	downloadable?: boolean
+	/** Whether the source offers *Rotate left* and *Rotate right* (LOUPE-004.1). */
+	rotatable?: boolean
 	/** Whether a download is being prepared. */
 	downloadBusy?: boolean
 	/** The zoom in percent of the full image, null when fitted. */
@@ -52,7 +55,7 @@ const props = withDefaults(defineProps<{
 	results?: { folder: string, running: boolean } | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { compareWith: () => [], counter: null, movable: true, downloadable: true, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null })
+}>(), { compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null })
 
 const emit = defineEmits<{
 	close: []
@@ -62,6 +65,7 @@ const emit = defineEmits<{
 	dismissSeriesHint: []
 	move: []
 	download: []
+	rotate: [direction: TurnDirection]
 	toggleZoom: []
 	toggleFullscreen: []
 	'update:infoOpen': [open: boolean]
@@ -198,6 +202,7 @@ const SERIES_MARK = '⧉'
 		<LoupeMoreMenu
 			:movable="props.movable"
 			:downloadable="props.downloadable"
+			:rotatable="props.rotatable"
 			:downloadBusy="props.downloadBusy"
 			:filmstripOpen="props.filmstripOpen"
 			:flagButtonsShown="props.flagButtonsShown"
@@ -209,6 +214,7 @@ const SERIES_MARK = '⧉'
 			@update:navigationShown="emit('update:navigationShown', $event)"
 			@move="emit('move')"
 			@download="emit('download')"
+			@rotate="emit('rotate', $event)"
 			@update:filmstripOpen="emit('update:filmstripOpen', $event)"
 			@update:flagButtonsShown="emit('update:flagButtonsShown', $event)" />
 	</header>

@@ -22,6 +22,8 @@ export interface SidecarValues {
 	readonly flag: Flag | null
 	readonly colourLabel: ColourLabel | null
 	readonly keepRaw: boolean | null
+	/** The EXIF orientation 1 to 8 the sidecar states in `tiff:Orientation`, which digiKam writes when it rotates (LOUPE-004.3). */
+	readonly orientation: number | null
 }
 
 /** The decision of a picture's sidecars: the winner, the sidecars that disagree with it and the refused ones. */
@@ -32,6 +34,8 @@ export interface PictureSidecarDecision {
 }
 
 const MAX_RATING = 5
+export const MIN_ORIENTATION = 1
+export const MAX_ORIENTATION = 8
 const REJECTED_RATING = -1
 const MAX_URGENCY = 8
 const MAX_PICK_LABEL = PICK_LABEL.accepted
@@ -51,7 +55,14 @@ export function sidecarValues(packet: XmpPacket): SidecarValues {
 		flag: flag.flag,
 		colourLabel: readColourLabel(packet),
 		keepRaw: keepRaw === undefined ? null : keepRaw.trim().toLowerCase() === XMP_TRUE.toLowerCase(),
+		orientation: readOrientation(packet),
 	}
+}
+
+/** The orientation `tiff:Orientation` states when it is a whole number from 1 to 8, else null. */
+function readOrientation(packet: XmpPacket): number | null {
+	const orientation = integerOf(simpleText(packet, PROPERTY.orientation))
+	return orientation !== null && orientation >= MIN_ORIENTATION && orientation <= MAX_ORIENTATION ? orientation : null
 }
 
 /** Whether the values reject only through `xmp:Rating` −1, which digiKam shows as no label (ADR 0032). */

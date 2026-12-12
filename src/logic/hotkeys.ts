@@ -29,7 +29,7 @@ export type HotkeyCommand
 		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
 		| 'filter-bar' | 'filters-off' | 'search' | 'select-all' | 'select-none'
 		| 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'download' | 'review-rejects' | 'compare' | 'pick-rest' | 'tag' | 'file-names'
-		| 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder'
+		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
 export type HotkeyAction
@@ -66,6 +66,8 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'tag', group: 'rating', caps: ['T'] },
 	{ id: 'arrows', group: 'views', caps: ['←', '→', '↑', '↓'] },
 	{ id: 'first-last', group: 'views', caps: ['Home', 'End'] },
+	{ id: 'rotate-left', group: 'views', caps: [','] },
+	{ id: 'rotate-right', group: 'views', caps: ['.'] },
 	{ id: 'series-jump', group: 'views', caps: ['Alt+←', 'Alt+→'] },
 	{ id: 'previous-folder', group: 'views', caps: ['Alt+↑'] },
 	{ id: 'next-folder', group: 'views', caps: ['Alt+↓'] },
@@ -147,6 +149,8 @@ const COMMANDS: Readonly<Record<string, HotkeyCommand>> = {
 	m: 'move',
 	d: 'download',
 	t: 'tag',
+	',': 'rotate-left',
+	'.': 'rotate-right',
 }
 const CTRL_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { a: 'select-all', d: 'select-none', l: 'filters-off', z: 'undo', '=': 'zoom-in', '+': 'zoom-in', '-': 'zoom-out', '/': 'shortcuts', Backspace: 'review-rejects' }
 const ALT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { ArrowLeft: 'previous-series', ArrowRight: 'next-series', ArrowUp: 'previous-folder', ArrowDown: 'next-folder' }
@@ -164,7 +168,7 @@ function ctrlKey(event: HotkeyEvent, key: string): HotkeyAction | null {
 	return event.shiftKey && !['+', '/'].includes(key) ? null : command(CTRL_COMMANDS[key])
 }
 
-const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names' }
+const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names', '<': 'rotate-left', '>': 'rotate-right' }
 
 /** The action of a key with Shift: decide and go to the next photo, pick-rest, the file names or the help sheet. */
 function shiftKey(event: HotkeyEvent, key: string): HotkeyAction | null {

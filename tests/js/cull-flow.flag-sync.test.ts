@@ -20,7 +20,7 @@ const withSidecar = (etag: string) => [...ENTRIES, listingEntry(5, '/Trip/B/IMG_
 
 /** The cache row of IMG_2's sidecar stating the flag. */
 function sidecarRow(etag: string, flag: Decision['flag'], state: XmpCacheRow['state'] = 'read'): XmpCacheRow {
-	return { fileId: 5, kind: 'sidecar', etag, reader: XMP_READER, state, reason: null, rating: null, flag, colourLabel: null, keepRaw: null, tags: null }
+	return { fileId: 5, kind: 'sidecar', etag, reader: XMP_READER, state, reason: null, rating: null, flag, colourLabel: null, keepRaw: null, orientation: null, tags: null }
 }
 
 describe('useCull: writing flags through to the sidecars', () => {

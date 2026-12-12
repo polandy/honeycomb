@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import PhotoTile from '../../../src/components/PhotoTile.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
+import { TURN_OF as TURN_KEY } from '../../../src/shared/turn-context.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue, untranslatedText } from '../l10n/marked-catalogue.ts'
 import { listingEntry, pictureOf, picturesOf } from '../logic/listing-entries.ts'
-import { fakeLoads, mountTile } from './tile-loads.ts'
+import { fakeLoads, mountTile, urlFor } from './tile-loads.ts'
 
 const MARK = TRANSLATED_MARK
 const PAIR = pictureOf(listingEntry(1, '/A/IMG_0001.JPG', { mtime: 7 }), listingEntry(2, '/A/IMG_0001.CR3'))
@@ -284,5 +286,25 @@ describe('PhotoTile shake risk', () => {
 		expect(wrapper.find('.shake-hint').attributes('data-tip')).toBe(`${TRANSLATED_MARK}Shake risk`)
 		expect(wrapper.attributes('aria-label')!.replaceAll(TRANSLATED_MARK, '')).toBe('IMG_0005, JPG only, Shake risk')
 		expect(mountTile(PAIR).find('.shake-hint').exists()).toBe(false)
+	})
+})
+
+describe('PhotoTile rotation', () => {
+	// spec: LOUPE-004.2
+	it('turns its image by the turn the app provides, and leaves it alone without one', async () => {
+		const { loads, settled } = fakeLoads()
+		const turned = mount(PhotoTile, { props: { picture: PAIR, size: 160, imageUrl: urlFor, loads, devicePixelRatio: 2 }, global: { provide: { [TURN_KEY]: () => ({ css: 'matrix(0, 1, -1, 0, 0, 0)', swapsAxes: true }) } } })
+		await settled('/img/1/256/7')
+
+		expect(turned.find('img').attributes('style')).toContain('matrix(0, 1, -1, 0, 0, 0)')
+	})
+
+	// spec: LOUPE-004.2
+	it('has no transform for a photo that is not turned', async () => {
+		const { loads, settled } = fakeLoads()
+		const wrapper = mountTile(PAIR, { loads })
+		await settled('/img/1/256/7')
+
+		expect(wrapper.find('img').attributes('style')).toBeUndefined()
 	})
 })
