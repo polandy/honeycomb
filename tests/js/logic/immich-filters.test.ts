@@ -3,7 +3,7 @@
 import type { ImmichFilters, TimeOption } from '../../../src/logic/immich-filters.ts'
 
 import { describe, expect, it } from 'vitest'
-import { browserCalendar, chosenYear, countsRequest, COUNTED_YEARS, defaultAlbumFilters, defaultImmichFilters, requestFilters, sameTimeOption, timeOptions, timeRange } from '../../../src/logic/immich-filters.ts'
+import { browserCalendar, chosenYear, COUNTED_YEARS, countsRequest, defaultAlbumFilters, defaultImmichFilters, requestFilters, sameTimeOption, timeOptions, timeRange } from '../../../src/logic/immich-filters.ts'
 import { NOW, UTC_CALENDAR } from './immich-fixtures.ts'
 
 const DAY = 86400

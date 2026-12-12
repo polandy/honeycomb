@@ -134,3 +134,4 @@
 2 60.0 tests/e2e/compare-two.spec.ts
 2 40.0 tests/e2e/compare-tools.spec.ts
 2 20.0 tests/e2e/decide-press.spec.ts
+5 60.0 tests/e2e/immich-filters.spec.ts

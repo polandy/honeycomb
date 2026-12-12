@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { Ref } from 'vue'
 import type { useImmichCull } from '../immich/immich-cull.ts'
 import type { useImmichResume } from '../immich/immich-resume.ts'
 import type { ImmichWrite } from '../immich/immich-write.ts'
@@ -22,21 +23,28 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import ActionBar from './ActionBar.vue'
 import AppIcon from './AppIcon.vue'
+import DisclosurePanel from './DisclosurePanel.vue'
+import FilterSheet from './FilterSheet.vue'
 import ImmichFilterBar from './ImmichFilterBar.vue'
+import ImmichSummaryRow from './ImmichSummaryRow.vue'
 import ImmichToolbar from './ImmichToolbar.vue'
 import ImmichWriteDialog from './ImmichWriteDialog.vue'
 import PhotoGrid from './PhotoGrid.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
+import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { gridCoreHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
+import { filterSummary } from '../immich/immich-filter-text.ts'
 import { immichBadges } from '../immich/immich-pills-flow.ts'
 import { pageFailedText } from '../immich/immich-text.ts'
+import { closesOnScroll } from '../logic/filter-sheet.ts'
 import { LOUPE_AHEAD, loupeCounter } from '../logic/immich-paging.ts'
 import { keptIndex } from '../logic/loupe-pictures.ts'
 import { DECISIONS_ONLY } from '../logic/opened-source.ts'
 import { DEFAULT_TILE_SIZE } from '../logic/tile-size.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
-import { t } from '../shared/l10n.ts'
+import { formatNumber, n, t } from '../shared/l10n.ts'
+import { useMediaQuery } from '../shared/media-query.ts'
 
 const props = withDefaults(defineProps<{
 	/** The opened connection's cull. */
@@ -51,8 +59,9 @@ const props = withDefaults(defineProps<{
 	tileSize?: number
 	observeSize?: ObserveSize | undefined
 	toggleFullscreen?: (element: HTMLElement) => void
-}>(), { resume: undefined, write: undefined, tileSize: DEFAULT_TILE_SIZE, observeSize: undefined, toggleFullscreen: toggleBrowserFullscreen })
-
+	/** Whether the screen is below 900 px, where the filter is a bottom sheet (IMMICH-007.5); the window's width unless given. */
+	narrow?: Readonly<Ref<boolean>> | undefined
+}>(), { narrow: undefined, resume: undefined, write: undefined, tileSize: DEFAULT_TILE_SIZE, observeSize: undefined, toggleFullscreen: toggleBrowserFullscreen })
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
 	updateSettings: [patch: Partial<Settings>]
@@ -60,20 +69,44 @@ const emit = defineEmits<{
 	/** Goes back to the connection's library when the open album is gone (IMMICH-005.42). */
 	leaveAlbum: []
 }>()
+/** Below this width the filter is a bottom sheet (IMMICH-007.5). */
+const SHEET_QUERY = '(max-width: 899px)'
+/** The summary row's height over the grid, in CSS pixels. */
+const SUMMARY_HEIGHT = 44
+/** The id *Filters* names in `aria-controls`; one Immich screen shows at a time. */
+const FILTERS_ID = 'immich-filters'
 
 const { list, counts, pictures, filters, choices, filtersChanged, activeFilters, connectionId, album, albumGone } = props.cull
 const loupeIndex = ref<number | null>(null)
-const filtersOpen = ref(true)
+const narrow = props.narrow ?? useMediaQuery(SHEET_QUERY)
+// The panel starts open from 900 px, the sheet closed below (IMMICH-007.4, IMMICH-007.5).
+const filtersOpen = ref(!narrow.value)
+const toolbar = useTemplateRef<InstanceType<typeof ImmichToolbar>>('toolbar')
+const summary = computed(() => filterSummary(filters.value))
+const summaryRow = useBarOnScroll({ barHeight: () => SUMMARY_HEIGHT, enabled: () => narrow.value, pinned: () => false })
+// The grid's last scroll position, and where it was when the sheet opened.
+let gridTop = 0
+let sheetOpenedAt: number | null = null
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 const photoGrid = useTemplateRef<InstanceType<typeof PhotoGrid>>('photoGrid')
 // A new listing ends selection mode, so a step never reaches assets no longer shown (IMMICH-003.28).
 const selection = useSelectionMode(() => pictures.value, () => [filters.value, connectionId.value])
 const { selecting, selected } = selection
 
+watch(narrow, (now) => {
+	filtersOpen.value = !now
+})
+watch(filters, () => {
+	gridTop = 0
+	sheetOpenedAt = sheetOpen() ? 0 : null
+})
+
 // The counts say 0, or the listing ended without an entry before they arrived (IMMICH-002.18).
 const empty = computed(() => counts.value?.matching === 0 || (list.value.started && list.value.entries.length === 0 && list.value.nextCursor === null && list.value.next === 'idle'))
 // An album that holds nothing says so, whatever the filters (IMMICH-005.33).
 const emptyAlbum = computed(() => album.value !== null && counts.value?.total === 0)
+// The filter bar's props, the same in the panel and in the sheet.
+const filterBar = computed(() => ({ filters: filters.value, choices: choices.value, changed: filtersChanged.value, counts: counts.value }))
 const counter = computed(() => loupeIndex.value === null ? null : loupeCounter(list.value, loupeIndex.value, counts.value?.matching ?? list.value.entries.length))
 
 // A newer page goes before the shown pictures, so the loupe follows its picture (IMMICH-002.34).
@@ -89,6 +122,32 @@ watch(() => props.resume?.loupeAt.value, () => {
 		openLoupe(index)
 	}
 })
+
+/** Whether the bottom sheet shows. */
+function sheetOpen(): boolean {
+	return narrow.value && filtersOpen.value
+}
+
+/** Opens or closes the panel or the sheet; a sheet remembers where the grid was when it opened. */
+function setFiltersOpen(open: boolean) {
+	filtersOpen.value = open
+	sheetOpenedAt = sheetOpen() ? gridTop : null
+}
+
+/** Closes the sheet and puts the focus back on *Filters* (IMMICH-007.5). */
+function closeSheet() {
+	setFiltersOpen(false)
+	toolbar.value?.focusFilters()
+}
+
+/** Follows the grid's scrolling: the summary row slides, and the sheet closes after 24 px (IMMICH-007.5, IMMICH-007.6). */
+function onGridScroll(top: number, max: number) {
+	gridTop = top
+	summaryRow.scrolled(top, max)
+	if (sheetOpenedAt !== null && closesOnScroll(sheetOpenedAt, top)) {
+		closeSheet()
+	}
+}
 
 /** Asks the newer photos, or the failed newer page again (IMMICH-002.34). */
 function showNewer() {
@@ -134,9 +193,12 @@ function decideShown(intent: DecisionIntent, picture: Picture<SourceEntry>) {
 }
 
 // The folder grid's keys, without the toolbar and filter bar this screen does not have (IMMICH-003.25).
+const coreKeys = gridCoreHotkeys({ grid: () => photoGrid.value, view: () => pictures.value, selection, common: props.cull.common, decide: props.cull.decide, openLoupe, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
 const gridKeys: HotkeyHandlers = {
-	...gridCoreHotkeys({ grid: () => photoGrid.value, view: () => pictures.value, selection, common: props.cull.common, decide: props.cull.decide, openLoupe, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) }),
+	...coreKeys,
 	'file-names': () => emit('updateSettings', { showFileNames: !props.settings.showFileNames }),
+	// Esc closes the open sheet first, wherever the focus is (IMMICH-007.5).
+	close: () => sheetOpen() ? (closeSheet(), true) : coreKeys.close?.(),
 }
 
 defineExpose({
@@ -149,7 +211,9 @@ defineExpose({
 <template>
 	<div class="immich-screen">
 		<ImmichToolbar
-			v-model:filtersOpen="filtersOpen"
+			ref="toolbar"
+			:filtersOpen="filtersOpen"
+			:filtersId="FILTERS_ID"
 			:flags="filters.flags"
 			:counts="counts"
 			:activeFilters="activeFilters"
@@ -159,69 +223,80 @@ defineExpose({
 			@update:flags="setFlags"
 			@update:selecting="selection.setSelecting"
 			@selectAll="selection.selectAll"
-			@selectNone="selection.selectNone" />
-		<ImmichFilterBar
-			v-if="filtersOpen"
-			:filters="filters"
-			:choices="choices"
-			:changed="filtersChanged"
-			:counts="counts"
-			@update:filters="props.cull.setFilters"
-			@clear="props.cull.clearFilters" />
-		<NcEmptyContent
-			v-if="empty"
-			class="immich-screen__empty"
-			:name="emptyAlbum ? t('honeycomb', 'This album has no photos yet.') : t('honeycomb', 'No photos match. Change the time, device or flag filter.')">
-			<template #icon>
-				<AppIcon name="server" />
-			</template>
-			<template v-if="filtersChanged && !emptyAlbum" #action>
-				<NcButton @click="props.cull.clearFilters">
-					{{ t('honeycomb', 'Clear filters') }}
-				</NcButton>
-			</template>
-		</NcEmptyContent>
-		<template v-else>
-			<div v-if="list.previousCursor !== null" class="immich-screen__footer">
-				<NcButton :disabled="list.previous === 'loading'" @click="showNewer">
-					{{ t('honeycomb', 'Show newer photos') }}
-				</NcButton>
-			</div>
-			<PhotoGrid
-				v-if="pictures.length > 0"
-				ref="photoGrid"
-				class="immich-screen__grid"
-				:pictures="pictures"
-				:groupByFolder="true"
-				:fileNames="props.settings.showFileNames"
-				:tileSize="props.tileSize"
-				:decisionOf="props.cull.decisionOf"
-				:badgesOf="(picture) => immichBadges(picture, props.cull.pendingOf(picture))"
-				:imageUrl="props.cull.imageUrl"
-				:selecting="selecting"
-				:selection="selection.selection.value"
-				v-bind="props.observeSize === undefined ? {} : { observeSize: props.observeSize }"
-				@update:tileSize="emit('update:tileSize', $event)"
-				@update:selecting="selection.setSelecting"
-				@update:selection="selection.select"
-				@open="openLoupe"
-				@shown="props.cull.loadNext($event, 1)" />
-			<div v-if="list.next !== 'idle'" class="immich-screen__footer">
-				<template v-if="list.next === 'failed' && albumGone">
-					<span>{{ t('honeycomb', 'This album no longer exists in Immich.') }}</span>
-					<NcButton @click="emit('leaveAlbum')">
-						{{ t('honeycomb', 'Back to the source list') }}
+			@selectNone="selection.selectNone"
+			@update:filtersOpen="setFiltersOpen" />
+		<DisclosurePanel v-if="!narrow" :id="FILTERS_ID" :open="filtersOpen">
+			<ImmichFilterBar v-bind="filterBar" @update:filters="props.cull.setFilters" @clear="props.cull.clearFilters" />
+		</DisclosurePanel>
+		<div class="immich-screen__body" :class="{ 'immich-screen__body--summary': narrow }">
+			<ImmichSummaryRow
+				v-if="narrow"
+				:summary="summary"
+				:count="counts?.matching ?? null"
+				:away="summaryRow.hidden.value"
+				:controls="FILTERS_ID"
+				:expanded="filtersOpen"
+				@open="setFiltersOpen(true)" />
+			<NcEmptyContent
+				v-if="empty"
+				class="immich-screen__empty"
+				:name="emptyAlbum ? t('honeycomb', 'This album has no photos yet.') : t('honeycomb', 'No photos match. Change the time, device or flag filter.')">
+				<template #icon>
+					<AppIcon name="server" />
+				</template>
+				<template v-if="filtersChanged && !emptyAlbum" #action>
+					<NcButton @click="props.cull.clearFilters">
+						{{ t('honeycomb', 'Clear filters') }}
 					</NcButton>
 				</template>
-				<template v-else-if="list.next === 'failed'">
-					<span>{{ pageFailedText(list.failure) }}</span>
-					<NcButton @click="props.cull.retry">
-						{{ t('honeycomb', 'Try again') }}
+			</NcEmptyContent>
+			<template v-else>
+				<div v-if="list.previousCursor !== null" class="immich-screen__footer immich-screen__newer">
+					<NcButton :disabled="list.previous === 'loading'" @click="showNewer">
+						{{ t('honeycomb', 'Show newer photos') }}
 					</NcButton>
-				</template>
-				<span v-else>{{ t('honeycomb', 'Loading photos…') }}</span>
-			</div>
-		</template>
+				</div>
+				<PhotoGrid
+					v-if="pictures.length > 0"
+					ref="photoGrid"
+					class="immich-screen__grid"
+					:pictures="pictures"
+					:groupByFolder="true"
+					:fileNames="props.settings.showFileNames"
+					:tileSize="props.tileSize"
+					:decisionOf="props.cull.decisionOf"
+					:badgesOf="(picture) => immichBadges(picture, props.cull.pendingOf(picture))"
+					:imageUrl="props.cull.imageUrl"
+					:selecting="selecting"
+					:selection="selection.selection.value"
+					v-bind="props.observeSize === undefined ? {} : { observeSize: props.observeSize }"
+					@update:tileSize="emit('update:tileSize', $event)"
+					@update:selecting="selection.setSelecting"
+					@update:selection="selection.select"
+					@open="openLoupe"
+					@shown="props.cull.loadNext($event, 1)"
+					@scroll="onGridScroll">
+					<template v-if="narrow" #start>
+						<div class="immich-screen__summary-room" />
+					</template>
+				</PhotoGrid>
+				<div v-if="list.next !== 'idle'" class="immich-screen__footer">
+					<template v-if="list.next === 'failed' && albumGone">
+						<span>{{ t('honeycomb', 'This album no longer exists in Immich.') }}</span>
+						<NcButton @click="emit('leaveAlbum')">
+							{{ t('honeycomb', 'Back to the source list') }}
+						</NcButton>
+					</template>
+					<template v-else-if="list.next === 'failed'">
+						<span>{{ pageFailedText(list.failure) }}</span>
+						<NcButton @click="props.cull.retry">
+							{{ t('honeycomb', 'Try again') }}
+						</NcButton>
+					</template>
+					<span v-else>{{ t('honeycomb', 'Loading photos…') }}</span>
+				</div>
+			</template>
+		</div>
 		<ActionBar
 			v-if="selecting"
 			:common="props.cull.common(selected)"
@@ -229,6 +304,14 @@ defineExpose({
 			:keepRaw="false"
 			:tags="false"
 			@decide="props.cull.decide($event, selected)" />
+		<FilterSheet
+			v-if="narrow"
+			:id="FILTERS_ID"
+			:open="filtersOpen"
+			:count="counts === null ? '' : n('honeycomb', '{count} photo', '{count} photos', counts.matching, { count: formatNumber(counts.matching) })"
+			@close="closeSheet">
+			<ImmichFilterBar v-bind="filterBar" @update:filters="props.cull.setFilters" @clear="props.cull.clearFilters" />
+		</FilterSheet>
 		<ImmichWriteDialog v-if="props.write !== undefined" :write="props.write" />
 		<Teleport to="body">
 			<PhotoLoupe
@@ -257,9 +340,28 @@ defineExpose({
 <style scoped>
 .immich-screen {
 	container: immich-screen / inline-size;
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
+}
+
+.immich-screen__body {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+/* The summary row lies over the grid; what heads the body keeps clear of it. */
+.immich-screen__body--summary > .immich-screen__newer,
+.immich-screen__body--summary > .immich-screen__empty {
+	margin-top: 44px;
+}
+
+.immich-screen__summary-room {
+	height: 44px;
 }
 
 .immich-screen__grid {
