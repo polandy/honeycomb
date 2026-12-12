@@ -51,7 +51,8 @@ const props = defineProps<{
 
 @media (prefers-reduced-motion: reduce) {
 	.disclosure,
-	.disclosure__inner > :deep(*) {
+	.disclosure__inner > :deep(*),
+	.disclosure--open .disclosure__inner > :deep(*) {
 		transition: none;
 	}
 }

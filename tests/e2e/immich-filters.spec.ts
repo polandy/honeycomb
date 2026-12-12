@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
-import { ALICE, openFamily, tile } from './immich-grid.ts'
+import { ALICE, openFamily, STUB_TODAY, tile } from './immich-grid.ts'
 import { leavePage, logIn, occ } from './server.ts'
 
 const PHONE = { width: 390, height: 844 }
@@ -37,10 +37,25 @@ async function firstPhoto(page: Page): Promise<{ name: string, top: number }> {
 	})
 }
 
-/** Scrolls the grid as the user would, with the wheel over it. */
-async function wheel(page: Page, deltaY: number) {
+/** Opens the Immich source below 1024 px, where the navigation is a drawer, and closes the drawer again. */
+async function openFamilyNarrow(page: Page) {
+	await page.clock.setFixedTime(STUB_TODAY)
+	await page.goto('/index.php/apps/honeycomb/')
+	const toggle = page.locator('.app-navigation-toggle')
+	await toggle.click()
+	const immich = page.getByRole('button', { name: 'Immich', exact: true })
+	await immich.click()
+	await expect(immich).toHaveAttribute('aria-pressed', 'true')
+	await toggle.click()
+	await expect(immich).toBeHidden()
+	await expect(page.getByRole('main')).toContainText('3,660 of 3,660')
+	await expect(tile(page, 1)).toBeVisible()
+}
+
+/** Scrolls the grid as the user would, with the wheel over its middle, or its upper part clear of an open sheet. */
+async function wheel(page: Page, deltaY: number, over: 'middle' | 'top' = 'middle') {
 	const box = (await page.locator('.photo-grid__scroller').boundingBox())!
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+	await page.mouse.move(box.x + box.width / 2, over === 'top' ? box.y + 100 : box.y + box.height / 2)
 	await page.mouse.wheel(0, deltaY)
 }
 
@@ -100,6 +115,7 @@ test.describe('Immich filters', () => {
 
 		// spec: IMMICH-007.4
 		test('opens and closes the panel in place: the height animates, the toolbar stays and the grid keeps its first photo', async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'no-preference' })
 			await openFamily(page)
 			const filters = filtersButton(page)
 			const disclosure = page.locator('.disclosure')
@@ -126,8 +142,7 @@ test.describe('Immich filters', () => {
 		})
 
 		// spec: IMMICH-007.4
-		test('shows and hides the panel at once under reduced motion', async ({ page }) => {
-			await page.emulateMedia({ reducedMotion: 'reduce' })
+		test('shows and hides the panel at once under reduced motion, the configured default', async ({ page }) => {
 			await openFamily(page)
 			await expect(page.locator('.disclosure')).toHaveCSS('transition-duration', '0s')
 			await expect(page.locator('.disclosure .filter-bar')).toHaveCSS('transition-duration', '0s')
@@ -140,7 +155,7 @@ test.describe('Immich filters', () => {
 
 			// spec: IMMICH-007.5
 			test('starts with the sheet closed and the summary row, and closes the sheet with Done, Esc, a swipe and a scroll', async ({ page }) => {
-				await openFamily(page)
+				await openFamilyNarrow(page)
 				const sheet = page.getByRole('dialog', { name: 'Filters' })
 				const summary = page.getByRole('button', { name: 'Filters: Nov 2026' })
 				const filters = filtersButton(page)
@@ -179,13 +194,13 @@ test.describe('Immich filters', () => {
 
 				await filters.click()
 				await expect(sheet).toBeVisible()
-				await wheel(page, 120)
+				await wheel(page, 120, 'top')
 				await expect(sheet).toBeHidden()
 			})
 
 			// spec: IMMICH-007.6
 			test('slides the summary row away on scrolling down and back on scrolling up, moving no photo', async ({ page }) => {
-				await openFamily(page)
+				await openFamilyNarrow(page)
 				const row = page.locator('.immich-summary')
 				const scroller = page.locator('.photo-grid__scroller')
 				const gridBox = await scroller.boundingBox()
@@ -204,7 +219,7 @@ test.describe('Immich filters', () => {
 
 			// spec: IMMICH-007.1, IMMICH-007.2
 			test('jumps to a year and a month in the sheet without moving a chip, the summary row naming the time', async ({ page }) => {
-				await openFamily(page)
+				await openFamilyNarrow(page)
 				await filtersButton(page).click()
 				const sheet = page.getByRole('dialog', { name: 'Filters' })
 				const years = sheet.getByRole('group', { name: 'Year' }).getByRole('button')

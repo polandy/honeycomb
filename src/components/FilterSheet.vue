@@ -22,6 +22,14 @@ const emit = defineEmits<{
 
 let grabbedAt: number | null = null
 
+/** Takes the handle, keeping the pointer's release on it however far the swipe goes. */
+function grab(event: PointerEvent) {
+	grabbedAt = event.clientY
+	if (event.currentTarget instanceof Element && event.currentTarget.isConnected) {
+		event.currentTarget.setPointerCapture?.(event.pointerId)
+	}
+}
+
 /** Closes on a swipe down of the handle, ignoring a release without a press. */
 function release(event: PointerEvent) {
 	if (grabbedAt !== null && closesOnSwipe(grabbedAt, event.clientY)) {
@@ -44,7 +52,7 @@ function release(event: PointerEvent) {
 		<div
 			class="filter-sheet__handle"
 			aria-hidden="true"
-			@pointerdown="grabbedAt = $event.clientY"
+			@pointerdown="grab"
 			@pointerup="release"
 			@pointercancel="grabbedAt = null">
 			<i />
