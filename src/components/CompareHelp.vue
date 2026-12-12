@@ -17,7 +17,7 @@ const emit = defineEmits<{ close: [] }>()
 
 /** The keys of the two-photo compare and what they do here (SERIES-010.15). */
 const KEYS: readonly { keys: string, does: string }[] = [
-	{ keys: 'Space', does: t('honeycomb', 'Blink: show the other photo (not Fit as in the loupe)') },
+	{ keys: 'Space', does: t('honeycomb', 'Blink: show the other photo (not Next as in the loupe)') },
 	{ keys: 'V', does: t('honeycomb', 'Next view: side by side, blink, wipe') },
 	{ keys: 'Esc', does: t('honeycomb', 'Back to side by side, then close') },
 	{ keys: 'Z', does: t('honeycomb', 'Zoom: Fit, 100 %, 200 %') },

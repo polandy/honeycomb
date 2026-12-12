@@ -22,8 +22,7 @@ const emit = defineEmits<{ undo: [], reject: [], next: [] }>()
 /** The buttons from the left; the mirrored bar reads Next, Reject, Undo (LOUPE-002.32). */
 const order = computed(() => (props.controls.mirrored ? ['next', 'reject', 'undo'] as const : ['undo', 'reject', 'next'] as const))
 
-// Next shows the key that goes on today; KEYS-001.20 makes it Space.
-const NEXT_KEY = keyCap('arrows', 1)
+const NEXT_KEY = keyCap('space-next')
 </script>
 
 <template>

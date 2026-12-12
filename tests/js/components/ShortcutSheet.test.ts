@@ -30,6 +30,11 @@ describe('ShortcutSheet', () => {
 		expect(rows(wrapper).every(([, label]) => label !== '')).toBe(true)
 	})
 
+	// spec: KEYS-001.20
+	it('lists Space and Shift+Space as the next and previous photo and Z as fit and 100 %', () => {
+		expect(rows(mountSheet())).toEqual(expect.arrayContaining([[['Space', 'Shift+Space'], 'Loupe: next photo, previous photo'], [['Z'], 'Loupe: fit / 100 %']]))
+	})
+
 	// spec: IMMICH-002.17
 	it('leaves out the keys it is told the source does not offer', () => {
 		const wrapper = mountSheet({ hidden: new Set(['tag', 'move']) })

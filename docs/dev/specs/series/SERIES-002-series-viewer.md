@@ -51,7 +51,8 @@ the flag only. *Back to the series* or `Esc` returns to the compare's grid with 
 | `P` `X` `U` `` ` `` `0`–`5` `6`–`9` `[` `]` `R` | Decide the shown photo |
 | `Shift+X` `Shift+U` `Shift+0`–`5` | Decide it and show the next photo |
 | `Shift+P` | *Pick this, reject the rest* for the shown photo |
-| `Z`, `Space` | Fit or 100 % |
+| `Z` | Fit or 100 % |
+| `Space`, `Shift+Space` | Show the next photo, the previous one |
 | `B` | Show or hide the flag buttons |
 | `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, redo |
 | `Esc` | Back to the series |

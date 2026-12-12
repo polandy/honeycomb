@@ -30,7 +30,7 @@ spot, which is mostly the subject, instead of its middle.
   for the sharpest photo, else *Rank 2 of 4* (1 for the sharpest value, a tie sharing the better
   rank), with the note *Compared within its series only*; never the raw value. The section is left
   out for a picture outside a series and while a member of its series has no quality value.
-- **Zoom onto the focus tile:** `Z`, `Space` in the series viewer, the *Fit* / 100 % button,
+- **Zoom onto the focus tile:** `Z` in the series viewer, the *Fit* / 100 % button,
   `Ctrl+=` and in the series viewer a double-tap in the middle zoom a fitted photo with a quality
   value to 100 % centred on the middle of its focus tile, as far as the photo's edges let the
   stage show it (LOUPE-001.7); a photo without a quality value zooms on its middle, a pinch on the
