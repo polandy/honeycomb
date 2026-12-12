@@ -10,7 +10,6 @@ Add items with `/todo`.
 ## Milestones
 
 - [ ] Reject-first R3 rest: the empty view keeps the bar and the edges (LOUPE-002.31) once a loupe can open on one
-- [ ] Reject-first R5: the loupe's title row shows the position and "n rejected · n picked"; gap LOUPE-001.40
 - [ ] Loupe context line (LOUPE-001.41, concept `docs/dev/plans/loupe-context-concept.md`): build it with a phone + desktop e2e per entry path; only after the owner approves the mockup
 - [ ] Reject-first R6: the bar of rejected, unflagged and picked on the end card and *Cull finished*, the end card for a folder set, the keep rate of what stays and the reject rate; gaps BROWSE-003.18, BROWSE-003.19, STATS-001.96, STATS-001.97, STATS-001.98; after R1 and Browse B3
 - [ ] Reject-first R7: *Reject the rest* without a pick in the rating row's reserved series slot; gap LOUPE-002.33; after R2
