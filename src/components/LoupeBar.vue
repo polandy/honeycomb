@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { LoupeBarControls } from '../logic/loupe-bar.ts'
 
+import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
@@ -18,45 +19,55 @@ const props = defineProps<{
 
 const emit = defineEmits<{ undo: [], reject: [], next: [] }>()
 
+/** The buttons from the left; the mirrored bar reads Next, Reject, Undo (LOUPE-002.32). */
+const order = computed(() => (props.controls.mirrored ? ['next', 'reject', 'undo'] as const : ['undo', 'reject', 'next'] as const))
+
 // Next shows the key that goes on today; KEYS-001.20 makes it Space.
 const NEXT_KEY = keyCap('arrows', 1)
 </script>
 
 <template>
-	<div class="loupe-bar"
+	<div
+		class="loupe-bar"
 		role="group"
+		:class="{ 'loupe-bar--mirrored': props.controls.mirrored }"
 		:aria-label="t('honeycomb', 'Flag')"
 		:data-painted="props.painted || undefined">
-		<button
-			type="button"
-			class="loupe-bar__button loupe-bar__undo"
-			:disabled="!props.controls.undo"
-			:aria-label="t('honeycomb', 'Undo')"
-			v-bind="tip(t('honeycomb', 'Undo'), keyCap('undo'), true)"
-			@click="emit('undo')">
-			<AppIcon name="undo" />
-		</button>
-		<button
-			type="button"
-			class="loupe-bar__button loupe-bar__reject"
-			:disabled="!props.controls.reject"
-			:aria-pressed="props.controls.rejectPressed"
-			:aria-label="t('honeycomb', 'Reject')"
-			@click="emit('reject')">
-			<AppIcon name="flagX" />
-			<span>{{ t('honeycomb', 'Reject') }}</span>
-			<kbd class="loupe-bar__key">{{ keyCap('reject') }}</kbd>
-		</button>
-		<button
-			type="button"
-			class="loupe-bar__button loupe-bar__next"
-			:disabled="!props.controls.next"
-			:aria-label="t('honeycomb', 'Next')"
-			@click="emit('next')">
-			<span>{{ t('honeycomb', 'Next') }}</span>
-			<AppIcon name="chevronRight" />
-			<kbd class="loupe-bar__key">{{ NEXT_KEY }}</kbd>
-		</button>
+		<template v-for="id in order" :key="id">
+			<button
+				v-if="id === 'undo'"
+				type="button"
+				class="loupe-bar__button loupe-bar__undo"
+				:disabled="!props.controls.undo"
+				:aria-label="t('honeycomb', 'Undo')"
+				v-bind="tip(t('honeycomb', 'Undo'), keyCap('undo'), true)"
+				@click="emit('undo')">
+				<AppIcon name="undo" />
+			</button>
+			<button
+				v-else-if="id === 'reject'"
+				type="button"
+				class="loupe-bar__button loupe-bar__reject"
+				:disabled="!props.controls.reject"
+				:aria-pressed="props.controls.rejectPressed"
+				:aria-label="t('honeycomb', 'Reject')"
+				@click="emit('reject')">
+				<AppIcon name="flagX" />
+				<span>{{ t('honeycomb', 'Reject') }}</span>
+				<kbd class="loupe-bar__key">{{ keyCap('reject') }}</kbd>
+			</button>
+			<button
+				v-else
+				type="button"
+				class="loupe-bar__button loupe-bar__next"
+				:disabled="!props.controls.next"
+				:aria-label="t('honeycomb', 'Next')"
+				@click="emit('next')">
+				<span>{{ t('honeycomb', 'Next') }}</span>
+				<AppIcon name="chevronRight" />
+				<kbd class="loupe-bar__key">{{ NEXT_KEY }}</kbd>
+			</button>
+		</template>
 	</div>
 </template>
 
@@ -71,6 +82,10 @@ const NEXT_KEY = keyCap('arrows', 1)
 	height: var(--loupe-bar-height, 72px);
 	padding: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
 	background: var(--color-main-background);
+}
+
+.loupe-bar--mirrored {
+	grid-template-columns: 1fr 1fr 56px;
 }
 
 .loupe-bar__button {
@@ -129,6 +144,10 @@ const NEXT_KEY = keyCap('arrows', 1)
 	.loupe-bar {
 		grid-template-columns: 56px 200px 200px;
 		justify-content: center;
+	}
+
+	.loupe-bar--mirrored {
+		grid-template-columns: 200px 200px 56px;
 	}
 
 	.loupe-bar__key {

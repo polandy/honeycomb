@@ -12,7 +12,7 @@ describe('DEFAULT_SETTINGS', () => {
 	// spec: SETTINGS-001.6, GRID-004.1, STATS-001.2, IMMICH-001.22, SETTINGS-001.34, FOLDERS-009.5, FOLDERS-002.17, SERIES-010.7
 	it('pairs as the pairing defaults and turns on all but the vi keys', () => {
 		expect(pairingSettings(DEFAULT_SETTINGS)).toEqual(DEFAULT_PAIRING_SETTINGS)
-		expect(DEFAULT_SETTINGS).toMatchObject({ showSingles: true, swipes: DEFAULT_SWIPES, autoAdvance: true, flagButtonsShown: true, flagButtons: 'rejectNext', filmstripPinned: false, ratingRowPinned: false, viKeys: false, showFileNames: false, keepStatistics: true, immichOnly: false, writeFlagsToXmp: true, foldersIncludeSubfolders: true, foldersHideDone: false, compareWinnerMode: false })
+		expect(DEFAULT_SETTINGS).toMatchObject({ showSingles: true, swipes: DEFAULT_SWIPES, autoAdvance: true, flagButtonsShown: true, flagButtons: 'rejectNext', mirrorControls: false, filmstripPinned: false, ratingRowPinned: false, viKeys: false, showFileNames: false, keepStatistics: true, immichOnly: false, writeFlagsToXmp: true, foldersIncludeSubfolders: true, foldersHideDone: false, compareWinnerMode: false })
 		expect(DEFAULT_SUBFOLDERS).toEqual({ rawSubfolder: 'RAW', renderedSubfolder: 'JPG' })
 	})
 })
@@ -29,6 +29,7 @@ describe('parseSettings', () => {
 			autoAdvance: false,
 			flagButtonsShown: false,
 			flagButtons: 'pickUnflagReject',
+			mirrorControls: true,
 			filmstripPinned: true,
 			ratingRowPinned: true,
 			viKeys: true,
@@ -108,6 +109,15 @@ describe('flagButtons', () => {
 		expect(parseSettings({ flagButtons: 'pickUnflagReject' }).flagButtons).toBe('pickUnflagReject')
 		expect(parseSettings({ flagButtons: 'swipes' }).flagButtons).toBe('rejectNext')
 		expect(parseSettings({ flagButtons: 3 }).flagButtons).toBe('rejectNext')
+	})
+})
+
+describe('mirrorControls', () => {
+	// spec: SETTINGS-001.41
+	it('is off by default and reads anything but a boolean as off', () => {
+		expect(DEFAULT_SETTINGS.mirrorControls).toBe(false)
+		expect(parseSettings({ mirrorControls: true }).mirrorControls).toBe(true)
+		expect(parseSettings({ mirrorControls: 'yes' }).mirrorControls).toBe(false)
 	})
 })
 
