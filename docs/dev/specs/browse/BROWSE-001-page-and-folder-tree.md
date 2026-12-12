@@ -154,6 +154,13 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 - **When** its tile shows
 - **Then** it is dimmed and shows the rejected mark, a cross
 
+### BROWSE-001.15 – The switch waits for the open folder
+
+- **Given** the Browse page while the stored Browse position has not opened a folder yet
+- **When** the tree shows
+- **Then** *Include subfolders* is disabled, so it never shows a state the open folder set does
+  not have, and it enables once the folder opens with that set's state
+
 ## Out of scope
 
 - Which preset each view uses: BROWSE-002. Large subtrees: BROWSE-005.
@@ -166,3 +173,4 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The tree's top rows, the switch and the view a selection keeps (Browse B2, #271). |
 | 2026-12-08 | The drawer and bottom sheet below 1,000 px and the two-row phone toolbar: focus, scroll lock, touch rows, *Home* or *Back* before the folder button, *Select* and *Reopen*; the rows' pixel heights dropped (B2 rest, #273). |
+| 2026-12-12 | The switch is disabled until a folder is open, so it never shows a stale state (BROWSE-001.15). |
