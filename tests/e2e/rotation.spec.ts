@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 
+const UPRIGHT = 'matrix(1, 0, 0, 1, 0, 0)'
+
 /** The loupe's image as the page renders it: its transform and the box it takes on the page after the turn. */
 async function renderedShape(page: Page) {
 	const image = page.getByRole('dialog', { name: 'Loupe' }).getByRole('img', { name: 'IMG_0001' })
@@ -33,13 +35,13 @@ test('rotates the shown photo by a key and the menu, stores it in the sidecar an
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
 	const loupe = await openFirst(page, folder)
 	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
-	expect(await renderedShape(page)).toEqual({ transform: 'none', tall: false })
+	expect(await renderedShape(page)).toEqual({ transform: UPRIGHT, tall: false })
 
 	await page.keyboard.press('.')
 
 	await expect.poll(() => renderedShape(page)).toMatchObject({ tall: true })
 	expect((await renderedShape(page)).transform).toBe('matrix(0, 1, -1, 0, 0, 0)')
-	await expect(page.locator('.save-state')).toHaveAttribute('data-settled', 'true')
+	await expect(loupe.locator('.save-state')).toHaveAttribute('data-settled', 'true')
 
 	await page.reload()
 	const reloaded = await openFirst(page, folder)
@@ -48,5 +50,5 @@ test('rotates the shown photo by a key and the menu, stores it in the sidecar an
 
 	await reloaded.getByRole('button', { name: 'More' }).click()
 	await page.getByRole('menuitem', { name: 'Rotate left' }).click()
-	await expect.poll(() => renderedShape(page)).toEqual({ transform: 'none', tall: false })
+	await expect.poll(() => renderedShape(page)).toEqual({ transform: UPRIGHT, tall: false })
 })
