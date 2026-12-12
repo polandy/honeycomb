@@ -62,7 +62,7 @@ final class AppDataMapperTest extends DbTestCase {
 		$this->preference(self::OTHER_APP);
 
 		$counts = $this->data->count();
-		$this->assertCount(15, $counts);
+		$this->assertCount(16, $counts);
 		$this->assertSame([], array_filter(array_diff_key($counts, ['honeycomb_decisions' => 1, 'preferences' => 1])));
 		$this->assertSame(1, $counts['honeycomb_decisions']);
 		$this->assertSame(1, $counts['preferences']);
