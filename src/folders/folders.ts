@@ -29,8 +29,6 @@ export interface FolderList {
 	/** False while a cull opened from anywhere hides the list. */
 	readonly shown: Readonly<Ref<boolean>>
 	refresh(): Promise<void>
-	/** Reads the rows again and summarises the stale folders without showing the scan, so the totals stay on screen until the new rows land (DELETE-005.43). */
-	refreshQuietly(): Promise<void>
 }
 
 /** What the list needs of the app. */
@@ -151,6 +149,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 	}
 
 	const refresh = () => read(false)
+	/** Reads the rows again and summarises the stale folders without showing the scan, so the totals stay until the new rows land (DELETE-005.43). */
 	const refreshQuietly = () => read(true)
 
 	/** Shows the list again once the cull's decisions are written, with its rows read again. */
