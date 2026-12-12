@@ -15,6 +15,7 @@
 	"suggest": {
 		"ext-dom": "Provided by Nextcloud",
 		"ext-filter": "Provided by Nextcloud",
+		"ext-gd": "Provided by Nextcloud; the server visual hash decodes previews with it",
 		"ext-pdo": "Provided by Nextcloud",
 		"ext-simplexml": "Provided by Nextcloud",
 		"ext-zip": "Provided by Nextcloud; the download tests read the ZIP back"

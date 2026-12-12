@@ -17,6 +17,8 @@ final class FakeLibraryFiles implements LibraryFiles {
 	public array $folders = [];
 	/** @var list<array{fileId: int, parent: int, name: string, size: int, mtime: int}> */
 	public array $photos = [];
+	/** @var list<array{fileId: int, parent: int, name: string, size: int, etag: string}> */
+	public array $hashable = [];
 	/** @var array<string, list<array{parent: int, name: string, flag: ?string, updatedAt: ?int, doneSeries: bool}>> */
 	public array $decisions = [];
 	/** @var list<int> The folders that hold a rejected file. */
@@ -35,6 +37,11 @@ final class FakeLibraryFiles implements LibraryFiles {
 	public function photoFiles(array $folderIds): array {
 		$this->photoCalls[] = $folderIds;
 		return array_values(array_filter($this->photos, static fn (array $photo): bool => in_array($photo['parent'], $folderIds, true)));
+	}
+
+	#[\Override]
+	public function hashFiles(array $folderIds): array {
+		return array_values(array_filter($this->hashable, static fn (array $file): bool => in_array($file['parent'], $folderIds, true)));
 	}
 
 	#[\Override]

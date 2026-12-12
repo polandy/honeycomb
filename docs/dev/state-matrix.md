@@ -13,6 +13,7 @@ exist, and what repairs them when they drift. The specs hold the details; this p
 | Resume positions | `honeycomb_positions` per user, 20 newest (DECISIONS-002) | None | Pruned on write |
 | XMP cache | The sidecar files themselves | `honeycomb_xmp_cache` per user-independent file id and ETag | Re-read by ETag; the daily sweep drops rows of vanished files |
 | A delete run's queue (pictures not yet answered) | The tab that runs it (ADR 0093) | `localStorage` per user (`honeycomb.deleteQueue.<user>`, version 1, `src/logic/delete-queue-storage.ts`): run id, folders, per picture its file ids, ETags and `expect: rejected`; no names (DELETE-005.34) | The server's check on resume: `decisionChanged`, `changed` or `notFound` keep a changed picture in place (DELETE-005.35); an unreadable entry is dropped (.38) |
+| Content hashes, server visual hashes | The file bytes and their 256 px preview (DUPLICATES-001, ADR 0097) | `honeycomb_content_hashes` per file id with etag and size; `honeycomb_hashes`; the job's place per root in user config | `HashLibraryFiles` rehashes a file whose etag changed; the daily sweep and `clear-cache` drop rows, a move carries them over |
 | Quality values, folder summaries, done marks, statistics | Derived from the files or the user's own acts (ADR 0046, 0049) | The tables of those names | Recomputed by their jobs; the sweep and `occ honeycomb:cleanup` drop orphans |
 
 Three rules follow:
