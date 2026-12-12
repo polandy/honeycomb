@@ -5,10 +5,12 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { BAR_SETTINGS, cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
-import { createFolder, JPEG, upload } from './files.ts'
+import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 
 const PHONE = { width: 412, height: 915 }
 const DESKTOP = { width: 1440, height: 900 }
+const TABLET_LANDSCAPE = { width: 1024, height: 768 }
+const PHONE_LANDSCAPE = { width: 915, height: 412 }
 const NAMES = ['IMG_0001', 'IMG_0002', 'IMG_0003', 'IMG_0004', 'IMG_0005']
 
 test.beforeEach(async ({ page }) => {
@@ -21,13 +23,13 @@ test.afterEach(async ({ page }) => {
 })
 
 /** Culls a new folder of five photos and opens the loupe on the first, its guide dismissed. */
-async function openFive(page: Page): Promise<Locator> {
+async function openFive(page: Page, times: readonly string[] = []): Promise<Locator> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 	const folder = `Bar ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
-	for (const name of NAMES) {
-		await upload(page, `${folder}/${name}.jpg`, JPEG)
+	for (const [at, name] of NAMES.entries()) {
+		await upload(page, `${folder}/${name}.jpg`, times[at] === undefined ? JPEG : withCaptureTime(JPEG, `2026:11:10 ${times[at]}`))
 	}
 	await cullFolder(page, folder)
 	await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
@@ -42,7 +44,7 @@ async function openFive(page: Page): Promise<Locator> {
 /** Waits until the loupe shows the photo, painted, so Reject acts on it (LOUPE-002.28). */
 async function shows(loupe: Locator, name: string) {
 	await expect(loupe.getByRole('heading', { name })).toBeAttached()
-	await expect(loupe.locator('.loupe-bar[data-painted]')).toBeAttached()
+	await expect(loupe.locator('[data-painted]')).toBeAttached()
 }
 
 /** The boxes of Undo, Reject, Next and Pick, which no action may move or resize. */
@@ -122,5 +124,76 @@ test.describe('the loupe bar by keyboard', () => {
 		await expect(loupe.locator('.loupe-status-line')).toHaveText('Picked IMG_0005')
 		expect(await boxes(loupe)).toEqual(before)
 		await writesSettled(page)
+	})
+})
+
+for (const [size, viewport] of [['tablet', TABLET_LANDSCAPE], ['phone', PHONE_LANDSCAPE]] as const) {
+	test.describe(`the loupe controls at the edges on a ${size} in landscape`, () => {
+		test.use({ viewport, hasTouch: true })
+
+		/** The boxes of the four edge controls, which no action may move or resize. */
+		const edgeBoxes = (loupe: Locator) => Promise.all(['Undo', 'Reject', 'Next', 'Pick'].map((name) => loupe.locator('.loupe-edges').getByRole('button', { name, exact: true }).boundingBox()))
+
+		// spec: LOUPE-002.22, LOUPE-002.27
+		test('keeps Undo, Reject, Next and Pick in place and clear of the title row and the filmstrip, across a series', async ({ page }) => {
+			const loupe = await openFive(page, ['10:00:00', '10:05:00', '10:05:01', '10:10:00', '10:15:00'])
+			await expect(loupe.locator('.loupe-bar')).toHaveCount(0)
+			const edges = loupe.locator('.loupe-edges')
+			const before = await edgeBoxes(loupe)
+			const title = await loupe.locator('.photo-loupe__top').boundingBox()
+			const strip = await loupe.locator('.photo-loupe__filmstrip').boundingBox()
+			const half = viewport.height / 2
+			for (const box of before) {
+				expect(box!.height).toBeGreaterThanOrEqual(44)
+				expect(box!.y).toBeGreaterThanOrEqual(title!.y + title!.height)
+				if (strip !== null) {
+					expect(box!.y + box!.height).toBeLessThanOrEqual(strip.y)
+				}
+			}
+			expect(before[0]!.x).toBeLessThan(before[1]!.x)
+			expect(before[1]!.y).toBeLessThan(before[2]!.y)
+			expect(before[3]!.y).toBeLessThan(before[0]!.y)
+			expect(before[1]!.y + before[1]!.height).toBeGreaterThan(half)
+
+			await edges.getByRole('button', { name: 'Reject', exact: true }).tap()
+			await shows(loupe, 'IMG_0002')
+			await expect(loupe.locator('.loupe-status-line')).toHaveText('Rejected IMG_0001')
+			expect(await edgeBoxes(loupe)).toEqual(before)
+
+			await edges.getByRole('button', { name: 'Next', exact: true }).tap()
+			await shows(loupe, 'IMG_0003')
+			expect(await edgeBoxes(loupe)).toEqual(before)
+
+			await edges.getByRole('button', { name: 'Undo', exact: true }).tap()
+			await shows(loupe, 'IMG_0001')
+			await expect(loupe.locator('.loupe-status-line')).toHaveText('Undid: Rejected IMG_0001')
+			expect(await edgeBoxes(loupe)).toEqual(before)
+			await writesSettled(page)
+		})
+
+		// spec: LOUPE-002.32, SETTINGS-001.41
+		test('mirrors the edges with Mirror the loupe controls', async ({ page }) => {
+			await putSettings(page, { ...BAR_SETTINGS, mirrorControls: true })
+			const loupe = await openFive(page)
+			const [undo, reject] = await edgeBoxes(loupe)
+			expect(reject!.x).toBeLessThan(undo!.x)
+			await writesSettled(page)
+		})
+	})
+}
+
+test.describe('the loupe turned on a tablet', () => {
+	test.use({ viewport: TABLET_LANDSCAPE, hasTouch: true })
+
+	// spec: LOUPE-002.22
+	test('switches between the edges and the bar, on the same photo', async ({ page }) => {
+		const loupe = await openFive(page)
+		await expect(loupe.locator('.loupe-edges')).toBeVisible()
+		await page.setViewportSize({ width: TABLET_LANDSCAPE.height, height: TABLET_LANDSCAPE.width })
+		await expect(loupe.locator('.loupe-bar')).toBeVisible()
+		await expect(loupe.locator('.loupe-edges')).toHaveCount(0)
+		await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
+		await page.setViewportSize(TABLET_LANDSCAPE)
+		await expect(loupe.locator('.loupe-edges')).toBeVisible()
 	})
 })
