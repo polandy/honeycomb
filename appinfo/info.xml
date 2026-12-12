@@ -31,6 +31,7 @@
 	<background-jobs>
 		<job>OCA\Honeycomb\BackgroundJob\SweepVanishedRows</job>
 		<job>OCA\Honeycomb\BackgroundJob\QueueLibraryScans</job>
+		<job>OCA\Honeycomb\BackgroundJob\QueueHashRuns</job>
 		<job>OCA\Honeycomb\BackgroundJob\PruneStatistics</job>
 	</background-jobs>
 	<repair-steps>
@@ -42,6 +43,7 @@
 		<command>OCA\Honeycomb\Command\ClearCache</command>
 		<command>OCA\Honeycomb\Command\Cleanup</command>
 		<command>OCA\Honeycomb\Command\DeleteState</command>
+		<command>OCA\Honeycomb\Command\Hashes</command>
 		<command>OCA\Honeycomb\Command\ImmichAdopt</command>
 		<command>OCA\Honeycomb\Command\ImmichRetired</command>
 		<command>OCA\Honeycomb\Command\JobsStatus</command>

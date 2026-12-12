@@ -22,10 +22,9 @@ with **Pause**, **Resume**, **Stop** and **Open**, and on a phone a dot on the m
 job is running. While the run computes the similarity, the grid computes none itself and says so;
 it picks up again once the run moves on to the sharpness.
 
-The similarity is computed in your browser, so it only advances while a honeycomb tab is open.
-Opening *Statistics*, or closing the tab, stops it. On your next visit the
-view offers **Resume run** with the same folders. (The folder summaries of *Folders* are
-different: the server refreshes them every hour, with or without a tab.)
+This run computes the similarity in your browser, so it only advances while a honeycomb tab is
+open. Opening *Statistics*, or closing the tab, stops it. On your next visit the view offers
+**Resume run** with the same folders. The server also computes it on its own, see below.
 
 Only your own photos count: shared folders, group folders and external storage are skipped. Photos
 whose similarity is already known are skipped too, so a second run is quick.
@@ -38,6 +37,24 @@ Once the similarity is done, the view measures how sharp each photo of a series 
 chosen folder, so the series compare marks the sharpest at once. *Sharpness* shows how many photos
 it has to measure, how many are done, how many failed and how many are left. Photos outside a
 series and photos already measured are skipped.
+
+## On the server
+
+The server computes the similarity of your library folders every hour in the background, with no
+tab open, so even a large library gets there; it only reads small previews and never changes a
+photo file. The card *On the server* at the foot of the Similarity view shows a row per folder:
+
+- *Waiting*: queued, the server starts it with its next background run.
+- *Hashing… 1,200 done, 1,500 found so far*, then *Hashing 1,300 of 1,500 photos…* once it found
+  every photo that needs it. The server works in steps of about a minute, so the row moves in steps.
+- *Hashed 1,500 photos*, with how many failed, or *Up to date* when nothing was missing.
+- *Failed* with the reason: the folder no longer exists, cannot be read, or the run broke off (the
+  next run goes on from there).
+
+**Run on the server** queues the chosen folders at once instead of waiting for the hour. The card
+asks for news every 10 seconds while a run waits or goes. Photos the server has done are skipped
+by the browser run, and the other way round. The sharpness of the series is still measured in the
+browser.
 
 ## Pause, resume and failures
 

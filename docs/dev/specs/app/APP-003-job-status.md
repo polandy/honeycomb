@@ -12,9 +12,10 @@ Nextcloud log or `oc_appconfig`.
 
 ## Behaviour
 
-- honeycomb has two background jobs: *sweep* (the daily removal of rows of files deleted for good,
-  of series without members and of Immich decisions of connections that left) and *warm-up* (the
-  rendering of a written photo's previews, one run per photo).
+- honeycomb has three background jobs: *sweep* (the daily removal of rows of files deleted for
+  good, of series without members and of Immich decisions of connections that left), *warm-up* (the
+  rendering of a written photo's previews, one run per photo) and *hashes* (the server hash run of
+  a folder, SERIES-011.9).
 - Each run stores when it ended and whether it went through. A failed run also stores the class of
   the error, never its text, a path or a file name, and when it happened. A later good run keeps
   that error, so the admin sees the last error even after the job recovered.
@@ -74,3 +75,4 @@ Nextcloud log or `oc_appconfig`.
 | Date | Change |
 |---|---|
 | 2026-11-20 | Accepted (E22/B30) |
+| 2026-12-12 | The *hashes* job joins the list (SERIES-011) |

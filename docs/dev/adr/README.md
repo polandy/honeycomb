@@ -63,6 +63,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Download the selected photos, one file or a streamed ZIP | [0094](0094-download-as-a-streamed-zip.md) |
 | Compare phase 2: focus peaking and the sharper hint, face regions for the jump | [0095](0095-focus-peaking-and-sharper-hint-in-a-worker.md), [0096](0096-face-regions-from-xmp-for-the-compare-jump.md) |
 | Duplicates: content hashes, the server visual hash, grouping thresholds and bands | [0097](0097-duplicates-content-hashes-and-server-visual-hash.md) |
+| Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),

@@ -3,6 +3,8 @@
 - Status: accepted
 - Date: 2026-12-04
 - Extends: [0049](0049-folders-to-cull-done-status-and-library-progress.md)
+- Amended by: [0098](0098-visual-hashes-computed-in-a-server-job.md), hashes no longer need an
+  open tab
 
 ## Context
 

@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ServerHashRun } from '../../src/logic/server-hash-runs.ts'
+
+import { describe, expect, it } from 'vitest'
+import { serverRunText } from '../../src/hashes/server-hash-runs-text.ts'
+
+const run = (fields: Partial<ServerHashRun>): ServerHashRun => ({ path: '/Photos', status: 'running', found: 0, hashed: 0, failed: 0, listed: false, reason: null, failedPaths: [], updatedAt: 0, ...fields })
+
+describe('serverRunText', () => {
+	// spec: SERIES-011.13
+	it.each([
+		['a waiting run', run({ status: 'pending' }), 'Waiting'],
+		['a run still listing', run({ hashed: 1_200, found: 1_500 }), 'Hashing… 1,200 done, 1,500 found so far'],
+		['a run that listed every page', run({ hashed: 4, failed: 1, found: 10, listed: true }), 'Hashing 5 of 10 photos…'],
+		['a done run', run({ status: 'done', hashed: 2_000, found: 2_000, listed: true }), 'Hashed 2,000 photos'],
+		['a done run with failures', run({ status: 'done', hashed: 8, failed: 2, found: 10, listed: true }), 'Hashed 8 photos · 2 failed'],
+		['a done run with nothing missing', run({ status: 'done', listed: true }), 'Up to date'],
+		['a missing folder', run({ status: 'failed', reason: 'folder-not-found' }), 'Failed: the folder no longer exists.'],
+		['an unreadable folder', run({ status: 'failed', reason: 'folder-not-readable' }), 'Failed: the folder cannot be read.'],
+		['a run that broke off', run({ status: 'failed', reason: 'error' }), 'Failed: the run broke off. The next run goes on from there.'],
+	])('says %s', (_name, value, text) => {
+		expect(serverRunText(value)).toBe(text)
+	})
+})
