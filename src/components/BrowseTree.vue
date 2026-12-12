@@ -123,6 +123,7 @@ function split(row: LibraryTreeRow) {
 		<NcCheckboxRadioSwitch
 			class="browse-tree__switch"
 			type="switch"
+			:disabled="props.selected === null"
 			:modelValue="props.includeSubfolders"
 			@update:modelValue="(on: boolean) => emit('update:includeSubfolders', on)">
 			{{ t('honeycomb', 'Include subfolders') }}
