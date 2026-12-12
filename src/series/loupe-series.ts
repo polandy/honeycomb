@@ -22,6 +22,7 @@ export interface LoupeSeriesTargets {
 	dismissHint: () => void
 	compare: (series: Series<Shown>, picture: Shown) => void
 	pickRest: (series: Series<Shown>, picture: Shown) => void
+	rejectRest: (series: Series<Shown>, picture: Shown) => void
 	/** Tells that the shown picture is in no series, as Shift+P there does (KEYS-001.13). */
 	notInSeries: () => void
 }
@@ -56,6 +57,13 @@ export function useLoupeSeries(targets: LoupeSeriesTargets) {
 			}
 			targets.dismissHint()
 			targets.pickRest(series.value, targets.picture())
+		},
+		/** Asks to reject the rest of the shown picture's series, which stays as it is (LOUPE-002.33). */
+		rejectRest() {
+			if (series.value !== null) {
+				targets.dismissHint()
+				targets.rejectRest(series.value, targets.picture())
+			}
 		},
 	}
 }
