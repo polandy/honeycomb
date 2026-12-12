@@ -426,7 +426,8 @@ IMAGES-001.
 
 ### LOUPE-001.40 – The title row shows the position and the flags set
 
-- **Given** the loupe in *Cull* (whatever the flag buttons' layout) on photo 37 of 120, of which 22 are rejected and 1 is picked
+- **Given** the loupe in *Cull*
+  (whatever the flag buttons' layout) on photo 37 of 120, of which 22 are rejected and 1 is picked
 - **When** it shows
 - **Then** the title row reads "37 of 120" and "22 rejected · 1 picked" on its one row, and no
   "x of y decided" shows in the loupe

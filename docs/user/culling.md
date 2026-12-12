@@ -86,7 +86,8 @@ admin protects the originals; it is not offered on an Immich connection.
 Tap a tile to open the **loupe**: one photo full screen.
 
 - **Page** with a sideways swipe, a tap on the left or right edge, or `←` `→`.
-- **Position and flags:** in the *Cull* view, with any flag buttons layout, the title row reads your place, such as "37 of 120",
+- **Position and flags:** in the *Cull* view, with any flag buttons layout, the title row reads
+  your place, such as "37 of 120",
   and how many photos of the folder you rejected and picked, such as "22 rejected · 1 picked".
   The place counts the photos your filters show; the flags count the whole folder. On a phone the
   flags sit under the place.
