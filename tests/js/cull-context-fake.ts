@@ -60,6 +60,11 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 		originalsProtected: false,
 		selection: useSelectionMode(() => cull.view.value, cull.pictures),
 		decide: record('decide'),
+		decideSaying: record('decideSaying'),
+		undoSaying: (say) => {
+			calls.push(['undoSaying', say])
+			return null
+		},
 		editSeries: record('editSeries'),
 		reduceSeries: record('reduceSeries'),
 		clearFlags: () => {

@@ -67,6 +67,11 @@ export function applyStep<P, K extends StepKind>(effects: StepEffects<P>, step: 
 	effects[step.kind](step, back)
 }
 
+/** The first file a step of decisions changed, to show its photo again; null for a tag or series step (LOUPE-002.25). */
+export function stepFileId<P>(step: UndoStep<P>): StoredDecision['fileId'] | null {
+	return step.kind === 'tags' || step.kind === 'series' ? null : (step.after[0]?.fileId ?? null)
+}
+
 /** The undo step of a change to the pictures, or null when it alters none. */
 export function undoEntry(pictures: readonly Decided[], change: DecisionChange): DecisionStep | null {
 	const rows = rowsOf(pictures.map((decided) => ({ decided, change })))

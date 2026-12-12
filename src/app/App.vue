@@ -134,7 +134,7 @@ function closePages() {
 }
 const pageShown = computed(() => similarity.shown.value || orphaned.shown.value)
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
-const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, (photos, tryAgain) => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
+const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, flagsNotSaved)
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
 onScopeDispose(props.onPageHide(cull.hideFlags))
 const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')
@@ -153,16 +153,19 @@ const openLoupe = (index: number) => (loupe.value = { pictures: view.value, inde
 const selection = useSelectionMode(() => view.value, pictures)
 const { selected } = selection
 watch(cull.pairing, selection.selectNone)
-
 const cullFinished = useCullFinished({ folderSet: () => folderSet.value, pictures: () => pictures.value, decisionOf: cull.decisionOf, decidedOf: cull.decidedOf, now: props.clock, finishes: () => cull.preset.value.finishes })
 sidecarFlow.onSaved((saved) => {
 	[cullFinished.saved, cull.sidecarsSaved].forEach((listen) => listen(saved))
 	sidecarFlow.noteSaved(saved, { seen: () => viewState.xmpSetupSeen.value, dismiss: viewState.dismissXmpSetup })
 })
-const { decide, pickRest, clearFlags, reduceSeries, tag, removeFromSeries, dissolveSeries, mergeSeries, markSeries, editSelection, undo, redo } = cullFinished.watching(useToastedDecisions(cull, toast.show, toast.showError, { seen: () => viewState.rejectHintSeen.value, dismiss: viewState.dismissRejectHint }))
+const { decide, decideSaying, undoSaying, pickRest, clearFlags, reduceSeries, tag, removeFromSeries, dissolveSeries, mergeSeries, markSeries, editSelection, undo, redo } = cullFinished.watching(useToastedDecisions(cull, toast.show, toast.showError, { seen: () => viewState.rejectHintSeen.value, dismiss: viewState.dismissRejectHint }))
 const tagEntry = useTagEntryTargets()
 const seriesCompare = useCullCompare({ series: () => cull.series.value, decisionOf: cull.decisionOf, decide: decideInCompare, pickRest, removeFromSeries, dissolve: dissolveSeries, everySeries: () => cull.everySeries.value, merge: mergeSeries, markSeries, settings: () => settings.value, updateSettings, toast: (shown) => toast.show(shown.message, shown.action), holdHashes: cull.holdHashes, undo })
 const restOffer = useRestOffer({ seriesOf: () => cull.seriesOf.value, decisionOf: cull.decisionOf, compare: seriesCompare, shown: shownInLoupe, land: landInLoupe })
+/** Says flags the server did not take: in the loupe's status line while its bar shows, else in an error toast (LOUPE-002.29, XMP-008.17). */
+function flagsNotSaved(photos: number, tryAgain: () => void, taken: readonly Picture<ListingEntry>[]) {
+	loupeOpening.notSaved(taken, tryAgain, () => toast.showError(flagsNotSavedText(photos), flagsTryAgain(tryAgain)))
+}
 /** Decides in the series compare, offering *Reject the other N* after a Pick in its viewer. */
 function decideInCompare(intent: DecisionIntent, picture: Picture<ListingEntry>, inViewer: boolean) {
 	decide(intent, [picture], () => (inViewer ? restOffer(intent, picture) : null))
@@ -203,7 +206,6 @@ const finishedCard = computed(() => ({ markable: home.finishing.value !== null &
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepFolder(1) })
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
-
 const { roots: immichRoots, immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
 const HIDDEN_KEYS = { immich: immichHiddenKeys(), folder: originalsProtected ? protectedHiddenKeys() : undefined }
@@ -211,8 +213,7 @@ const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, s
 const resultKeys = () => searchHotkeys({ shown: () => browseTree.search.showing.value, overResults: () => loupe.value !== null && loupeOpening.overResults.value, loupe: () => loupeScreen.value?.loupe?.hotkeys, grid: () => grid.value, view: () => browseTree.search.pictures.value, selection: browseTree.search.selection, common: cull.common, decide, openLoupe: (index) => loupeOpening.openResults(index, () => browseTree.search.pictures.value), openTags: tagEntry.open, toggleFullscreen: () => props.toggleFullscreen(document.documentElement), undo, redo, shortcuts: toggleShortcuts })
 watch([browseTree.search.pictures, browseTree.search.access], ([found, access]) => cull.adopt(found, access))
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, focus: browsePosition.focus }, sections, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
-
+provideCullContext({ cull, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, decideSaying, undoSaying, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: pendingWrites, notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, focus: browsePosition.focus }, sections, openLoupe, openSettings: () => (settingsOpen.value = true), loupe: loupeOpening, restOffer, toast: toast.show, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected })
 /** Whether the Browse tree holds the folder, so the address may name it (BROWSE-006.12). */
 const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots(home.roots.value, path)
 const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
@@ -239,7 +240,6 @@ function leaveToFolders() {
 	recent.cancel()
 	home.back()
 }
-
 /** Opens a folder set under *Recent* at its resume position. */
 function openRecent(position: ResumePosition) {
 	source.openRecent(position)

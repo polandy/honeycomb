@@ -94,3 +94,42 @@ describe('the first-reject hint', () => {
 		expect(second.show.mock.calls[0]![0]).toContain(HINT)
 	})
 })
+
+describe('a flag said in the loupe\'s status line', () => {
+	// spec: LOUPE-002.26
+	it('says the change without a toast, and the first-reject hint in a toast of its own without Undo', () => {
+		const { decisions, show, state } = setup(rejected)
+		const said: string[] = []
+
+		decisions.decideSaying({ kind: 'flag', flag: 'rejected' }, [], (text) => said.push(text))
+
+		expect(said).toEqual(['Rejected IMG_0001'])
+		expect(show).toHaveBeenCalledExactlyOnceWith(HINT, null, undefined, [], REJECT_HINT_MS)
+		expect(state.seen).toBe(true)
+	})
+
+	// spec: LOUPE-002.26
+	it('shows no toast at all once the hint was seen', () => {
+		const { decisions, show } = setup(picked, true)
+		const said: string[] = []
+		decisions.decideSaying({ kind: 'flag', flag: 'picked' }, [], (text) => said.push(text))
+		expect(said).toEqual(['Picked IMG_0001'])
+		expect(show).not.toHaveBeenCalled()
+	})
+
+	// spec: LOUPE-002.25, LOUPE-002.26
+	it('says what Undo took back and returns its step, nothing with no step', () => {
+		const show = vi.fn()
+		let steps: CullStep[] = [rejected]
+		const cull = { undo: () => steps.pop() ?? null, takeSkipped: () => [] }
+		const decisions = useToastedDecisions(cull as never, show, vi.fn())
+		const said: string[] = []
+
+		expect(decisions.undoSaying((text) => said.push(text))).toBe(rejected)
+		steps = []
+		expect(decisions.undoSaying((text) => said.push(text))).toBeNull()
+
+		expect(said).toEqual(['Undid: Rejected IMG_0001'])
+		expect(show).not.toHaveBeenCalled()
+	})
+})

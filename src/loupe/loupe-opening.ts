@@ -6,12 +6,15 @@ import type { CompareLanding } from '../series/series-compare.ts'
 
 import { computed, nextTick, ref, shallowRef } from 'vue'
 import { landingTarget, narrowSnapshot, snapshotIndex } from '../logic/loupe-pictures.ts'
+import { notSavedLine, useLoupeStatus } from './loupe-status.ts'
 
 /** The open loupe's snapshot of the cull's own pictures, not reactive proxies, and shown index, null while the grid shows, what it shows of them and its picture, and closing it back to the grid; or the loupe over the search results, which grow while it shows them (SEARCH-003.6). */
 export function useLoupeOpening(reveal: (index: number) => Promise<void> | undefined, passes: (picture: Picture<ListingEntry>) => boolean) {
 	const loupe = shallowRef<{ pictures: readonly Picture<ListingEntry>[], index: number } | null>(null)
 	/** Whether the loupe shows the search results, not the cull's pictures. */
 	const overResults = ref(false)
+	/** The status line of the loupe's bar (LOUPE-002.26). */
+	const status = useLoupeStatus()
 	/** The search results while the loupe shows them. */
 	let results: () => readonly Picture<ListingEntry>[] = () => []
 	const shown = computed(() => {
@@ -52,14 +55,26 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 		}
 	}
 
+	/** Says flags the server did not take in the status line while the bar shows, and shows the first photo again; else `elsewhere` says it (LOUPE-002.29). */
+	function notSaved(pictures: readonly Picture<ListingEntry>[], again: () => void, elsewhere: () => void) {
+		if (!status.barShown.value || shown.value === null || pictures.length === 0) {
+			elsewhere()
+			return
+		}
+		status.fail(notSavedLine(pictures.map(({ baseName }) => baseName)), again)
+		land({ kind: 'on', picture: pictures[0]! })
+	}
+
 	/** Closes the loupe and focuses its last picture in the grid. */
 	async function close() {
 		const { index } = loupe.value!
 		loupe.value = null
+		status.clear()
+		status.barShown.value = false
 		overResults.value = false
 		await nextTick()
 		await reveal(index)
 	}
 
-	return { loupe, shown, overResults, picture, openResults, page, land, close }
+	return { loupe, shown, overResults, picture, openResults, page, land, close, status, notSaved }
 }

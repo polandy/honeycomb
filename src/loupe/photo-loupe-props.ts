@@ -23,6 +23,7 @@ import type { ViewStateStore } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
+import type { LoupeStatus } from './loupe-status.ts'
 
 /** The open folder's end for the loupe's end card, with its decided count (LOUPE-001.37). */
 export interface LoupeFolderEnd extends FolderEnd {
@@ -88,6 +89,10 @@ export interface PhotoLoupeProps {
 	folderEnd?: LoupeFolderEnd | null
 	/** The search whose results the loupe pages through; null outside a search. */
 	results?: LoupeResults | null
+	/** Whether a step is left to take back; null where the loupe has no bar *Undo*, *Reject*, *Next* (LOUPE-002.21, .25). */
+	undoable?: boolean | null
+	/** What the bar's status line says (LOUPE-002.26). */
+	status?: LoupeStatus | null
 }
 
 /** What the loupe emits. */
@@ -114,6 +119,12 @@ export type PhotoLoupeEmits = {
 	markDone: []
 	markDoneNext: []
 	reopen: []
+	/** Whether the bar shows, which routes the flag feedback to its status line (LOUPE-002.26). */
+	barShown: [shown: boolean]
+	/** The bar's *Undo* (LOUPE-002.25). */
+	undo: []
+	/** The status line's *Try again* (LOUPE-002.29). */
+	retry: []
 	/** *Show in folder* over the search results (SEARCH-003.8). */
 	showInFolder: []
 	close: []
