@@ -63,6 +63,8 @@ use OCA\Honeycomb\Listener\WriteRawExif;
 use OCA\Honeycomb\Preview\JpegDecoder;
 use OCA\Honeycomb\Preview\OcpJpegDecoder;
 use OCA\Honeycomb\Preview\RawPreviewProvider;
+use OCA\Honeycomb\Service\Hash\GdPreviewPixels;
+use OCA\Honeycomb\Service\Hash\PreviewPixels;
 use OCA\Honeycomb\Service\Image\CorePreviewLock;
 use OCA\Honeycomb\Service\Image\PreviewLock;
 use OCA\Honeycomb\Service\Stats\ImmichWriteStats;
@@ -90,6 +92,7 @@ final class Application extends App implements IBootstrap {
 	#[\Override]
 	public function register(IRegistrationContext $context): void {
 		$context->registerServiceAlias(JpegDecoder::class, OcpJpegDecoder::class);
+		$context->registerServiceAlias(PreviewPixels::class, GdPreviewPixels::class);
 		$context->registerServiceAlias(FileRowCarryOver::class, AtomicFileRowCarryOver::class);
 		$context->registerServiceAlias(FlagStore::class, FlagMapper::class);
 		$context->registerServiceAlias(PositionStore::class, PositionMapper::class);
