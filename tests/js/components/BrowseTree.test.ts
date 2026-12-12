@@ -105,6 +105,19 @@ describe('BrowseTree', () => {
 		expect(wrapper.find('.browse-tree__hide').attributes('aria-label')).toBe('Hide folder tree')
 	})
 
+	// spec: BROWSE-001.15
+	it('holds the Include subfolders switch disabled until a folder is open, then enables it', async () => {
+		const wrapper = mountTree(null)
+		const input = () => wrapper.find('.browse-tree__switch input')
+
+		expect(input().attributes('disabled')).toBeDefined()
+
+		await wrapper.setProps({ selected: '/Photos/2025', includeSubfolders: true })
+
+		expect(input().attributes('disabled')).toBeUndefined()
+		expect((input().element as HTMLInputElement).checked).toBe(true)
+	})
+
 	// spec: BROWSE-001.8
 	it('walks the rows with the arrow keys: Right, Right, Down, Left, Left', async () => {
 		const wrapper = mountTree()
