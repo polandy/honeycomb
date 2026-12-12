@@ -100,16 +100,23 @@ behind. Open **Orphaned sidecars** in the navigation to find and remove such sid
    size, each file name and size, and the total above.
 3. Check the list, then press **Move N sidecars to trash**. Choosing another folder or finding
    again drops the list without moving anything.
-4. The button turns busy at once and the count reads "0 of N sidecars moved", then grows request by
-   request; the requests grow while the server answers fast. **Stop** ends it after the request
-   that is on its way. Scan and move never run together: the view says "Locked while a job is
-   running". The end says how many moved to the trash bin, how many the server skipped (each with
-   its reason) and how many are left. **Retry** sends the ones left again, and **Open trash bin**
-   opens Nextcloud's trash bin, where you can restore a sidecar.
+4. The button turns busy at once and the count reads "0 of N sidecars moved", then grows. The move
+   runs **on the server**: you can close the tab, reload or switch device, and it goes on. When you
+   open honeycomb again, the job shows in the job strip and the view shows its count or, once it
+   ended, its report. With the page open the move starts at once; with every page closed it goes
+   on at the next run of Nextcloud's background jobs (cron, usually every five minutes; with the
+   *AJAX* setting only while someone uses Nextcloud). **Stop** ends it after the 20 sidecars on
+   their way. Only one move runs per account; scan and move never run together: the view says
+   "Locked while a job is running". The end says how many moved to the trash bin, how many the
+   server skipped (each with its reason) and how many are left. **Retry** moves the ones left or
+   locked as a new move, and **Open trash bin** opens Nextcloud's trash bin, where you can restore
+   a sidecar.
 
-If the server does not answer a request, even when it is sent once more, the move stops and the
-view says how many sidecars got no answer ("it may have run on the server"); they are not counted
-as skipped. Press **Retry** to send them again.
+If the page loses contact with the server twice in a row, it stops following the move and says
+"it may have run on the server": the move goes on there. Press **Retry** to follow it again.
+
+Moving a sidecar costs about 50–60 ms, almost all of it Nextcloud's own move into the trash bin, so
+2,000 sidecars take about two minutes.
 
 A sidecar is orphaned when no photo or video it belongs to is **in its own folder**:
 `IMG_0001.CR2.xmp` (digiKam, darktable) belongs to `IMG_0001.CR2`, `IMG_0001.xmp` (Lightroom)

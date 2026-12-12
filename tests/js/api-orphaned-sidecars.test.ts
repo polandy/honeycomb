@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, listOrphanedSidecars, trashOrphanedSidecars } from '../../src/api/index.ts'
-import { RateLimitedError } from '../../src/logic/retry-after.ts'
+import { ApiResponseError, dismissOrphanedTrashJob, listOrphanedSidecars, orphanedTrashJobStatus, runOrphanedTrashJob, startOrphanedTrashJob, stopOrphanedTrashJob } from '../../src/api/index.ts'
 
-vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url: string) => `/index.php${url}` }))
 
 const SIDECAR = { fileId: 9, etag: 'etag-9', path: '/Photos/IMG_1.CR2.xmp', size: 4096 }
@@ -32,33 +31,46 @@ describe('listOrphanedSidecars', () => {
 	})
 })
 
-describe('trashOrphanedSidecars', () => {
-	// spec: XMP-009.6
-	it('sends the file ids and etags and answers each sidecar\'s result', async () => {
-		vi.mocked(axios.post).mockResolvedValue({ data: { sidecars: [{ fileId: 9, result: 'notOrphaned' }] } })
+const RUNNING = { path: '/Photos', state: 'running', total: 1, answered: 0, trashed: 0, freed: 0 }
+const JOB_URL = '/index.php/apps/honeycomb/api/v1/sidecars/orphaned/job'
 
-		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).resolves.toEqual([{ fileId: 9, result: 'notOrphaned' }])
+describe('the orphaned-sidecar trash job', () => {
+	// spec: XMP-009.25
+	it('starts the job with the folder and each sidecar\'s id, etag, path and size, and answers its state', async () => {
+		vi.mocked(axios.post).mockResolvedValue({ data: { job: RUNNING } })
 
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/sidecars/orphaned/trash', { sidecars: [{ fileId: 9, etag: 'etag-9' }] })
+		await expect(startOrphanedTrashJob('/Photos', [{ ...SIDECAR, extra: true } as typeof SIDECAR])).resolves.toEqual(RUNNING)
+
+		expect(axios.post).toHaveBeenCalledWith(JOB_URL, { path: '/Photos', sidecars: [SIDECAR] })
 	})
 
-	// spec: XMP-009.6
-	it('rejects an answer without a result for each sidecar', async () => {
-		vi.mocked(axios.post).mockResolvedValue({ data: { sidecars: [] } })
+	// spec: XMP-009.26, XMP-009.28, XMP-009.29
+	it('runs, reads, stops and dismisses the job at its routes', async () => {
+		const ended = { ...RUNNING, state: 'stopped', skipped: [{ ...SIDECAR, result: 'locked' }], left: [] }
+		vi.mocked(axios.post).mockResolvedValue({ data: { job: ended } })
+		vi.mocked(axios.get).mockResolvedValue({ data: { job: null } })
 
-		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).rejects.toThrow(ApiResponseError)
+		await expect(runOrphanedTrashJob()).resolves.toEqual(ended)
+		await expect(stopOrphanedTrashJob()).resolves.toEqual(ended)
+		await expect(orphanedTrashJobStatus()).resolves.toBeNull()
+		await dismissOrphanedTrashJob()
+
+		expect(vi.mocked(axios.post).mock.calls.map(([url]) => url)).toEqual([`${JOB_URL}/run`, `${JOB_URL}/stop`])
+		expect(axios.get).toHaveBeenCalledWith(JOB_URL)
+		expect(axios.delete).toHaveBeenCalledWith(JOB_URL)
 	})
 
-	it('rejects an answer that is not an object', async () => {
-		vi.mocked(axios.post).mockResolvedValue({ data: null })
+	// spec: XMP-009.29
+	it.each([
+		['no object', null],
+		['no job field', {}],
+		['an unknown state', { job: { ...RUNNING, state: 'paused' } }],
+		['a count missing', { job: { ...RUNNING, trashed: undefined } }],
+		['a skipped sidecar without its result', { job: { ...RUNNING, state: 'done', skipped: [SIDECAR], left: [] } }],
+		['a left entry that is no sidecar', { job: { ...RUNNING, state: 'done', skipped: [], left: [{ fileId: 1 }] } }],
+	])('rejects an answer with %s', async (_case, data) => {
+		vi.mocked(axios.get).mockResolvedValue({ data })
 
-		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).rejects.toThrow(ApiResponseError)
-	})
-
-	// spec: XMP-009.16
-	it('rejects a 429 with the seconds of its Retry-After', async () => {
-		vi.mocked(axios.post).mockRejectedValue({ response: { status: 429, headers: { 'retry-after': '7' } } })
-
-		await expect(trashOrphanedSidecars([{ fileId: 9, etag: 'etag-9' }])).rejects.toEqual(new RateLimitedError(7))
+		await expect(orphanedTrashJobStatus()).rejects.toThrow(ApiResponseError)
 	})
 })

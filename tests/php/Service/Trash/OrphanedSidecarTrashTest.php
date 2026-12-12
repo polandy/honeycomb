@@ -247,6 +247,19 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$this->assertSame([1], $this->trashed);
 	}
 
+	// spec: XMP-009.7, XMP-009.24
+	public function testAMediaFileAnotherClientAddsDuringTheRequestKeepsItsSidecar(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/IMG.CR2.xmp', 3 => '/P/z.xmp']);
+		$this->afterDelete[1] = function (): void {
+			$this->addFilesLater([5 => '/P/IMG.CR2']);
+		};
+
+		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 2, 3));
+
+		$this->assertSame([1 => 'trashed', 2 => 'notOrphaned', 3 => 'trashed'], self::byFile($results));
+		$this->assertSame([1, 3], $this->trashed);
+	}
+
 	// spec: XMP-009.17
 	public function testProtectedOriginalsRefuseTheTrashBeforeAnyCheckAndTouchNoFile(): void {
 		$this->addFiles([1 => '/P/a.xmp']);

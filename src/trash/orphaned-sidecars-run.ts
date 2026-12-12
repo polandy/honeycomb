@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { InterruptedScan, OrphanedSidecar, OrphanedSidecarAnswer, OrphanedSidecarPage, OrphanedSidecarReport } from '../logic/orphaned-sidecars.ts'
+import type { InterruptedScan, OrphanedSidecar, OrphanedSidecarPage, OrphanedSidecarReport, OrphanedTrashJob } from '../logic/orphaned-sidecars.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { groupByFolder, moveReport, parseInterruptedScan } from '../logic/orphaned-sidecars.ts'
-import { ADAPTIVE_BATCHES, nextBatchSize } from '../logic/request-chunks.ts'
-import { MAX_RETRY_AFTER_SECONDS, RateLimitedError } from '../logic/retry-after.ts'
+import { groupByFolder, jobEnded, jobOutcome, parseInterruptedScan } from '../logic/orphaned-sidecars.ts'
 import { readStored, removeStored, writeStored } from '../shared/browser-storage.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -16,14 +14,18 @@ import { logger } from '../shared/logger.ts'
 /** The storage key of the record of a going scan (XMP-009.22). */
 export const ORPHANED_SCAN_KEY = 'honeycomb.orphaned-sidecars.scan'
 
-type TrashedSidecar = Pick<OrphanedSidecar, 'fileId' | 'etag'>
+/** Seconds the page waits before asking again when a run request moved nothing, as while the cron job holds the job, or after a failed request. */
+export const JOB_POLL_SECONDS = 5
 
-/** What the run needs from the server, a wait and a clock in milliseconds. */
+/** What the run needs from the server and a wait: the scan, and the server job of the move (XMP-009.25). */
 export interface OrphanedSidecarApi {
 	readonly scan: (path: string, cursor: string) => Promise<OrphanedSidecarPage>
-	readonly trash: (sidecars: readonly TrashedSidecar[]) => Promise<OrphanedSidecarAnswer[]>
+	readonly startJob: (path: string, sidecars: readonly OrphanedSidecar[]) => Promise<OrphanedTrashJob | null>
+	readonly runJob: () => Promise<OrphanedTrashJob | null>
+	readonly jobStatus: () => Promise<OrphanedTrashJob | null>
+	readonly stopJob: () => Promise<OrphanedTrashJob | null>
+	readonly dismissJob: () => Promise<void>
 	readonly wait: (seconds: number) => Promise<void>
-	readonly now: () => number
 }
 
 /** The api and the browser's storage, which keeps the position of a going scan. */
@@ -50,9 +52,6 @@ export interface TrashProgress {
 	readonly skipped: number
 }
 
-/** The answers after which a sidecar may move now, so a retry sends it again. */
-const RETRIABLE: readonly OrphanedSidecarAnswer['result'][] = ['locked', 'failed']
-
 const NO_SCAN: ScanProgress = { found: 0, size: 0, folders: 0, current: '' }
 const NO_TRASH: TrashProgress = { total: 0, answered: 0, trashed: 0, skipped: 0 }
 
@@ -68,8 +67,9 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 	const noAnswer = ref(false)
 	const retriable = shallowRef<readonly OrphanedSidecar[]>([])
 	const interrupted = shallowRef<InterruptedScan | null>(parseInterruptedScan(readStored(seams.storage, ORPHANED_SCAN_KEY)))
-	let sentAll: readonly OrphanedSidecar[] = []
-	let answers = new Map<number, OrphanedSidecarAnswer>()
+	let scannedPath = ''
+	let jobPath = ''
+	const detached = ref(false)
 	let stopRequested = false
 	let pauseRequested = false
 	let releasePause: (() => void) | null = null
@@ -89,8 +89,7 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		freed.value = 0
 		noAnswer.value = false
 		retriable.value = []
-		sentAll = []
-		answers = new Map()
+		detached.value = false
 	}
 
 	/** Lists every orphaned sidecar below `path`, page after page, from `cursor` on with `before` already found (XMP-009.11). */
@@ -101,6 +100,7 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		phase.value = 'scan'
 		status.value = 'running'
 		interrupted.value = null
+		scannedPath = path
 		let sidecars = [...before]
 		let at = cursor ?? ''
 		const progress = (current: string) => {
@@ -145,76 +145,111 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		status.value = stopRequested ? 'stopped' : 'done'
 	}
 
-	/** Moves the found list to the trash bin in requests sized by their answer time; a request that fails twice ends the run (XMP-009.12, .15, .16). */
-	async function trashSidecars(sent: readonly OrphanedSidecar[]) {
+	/** Shows the job's counts while it runs. */
+	function show(job: OrphanedTrashJob) {
+		jobPath = job.path
+		trashProgress.value = { total: job.total, answered: job.answered, trashed: job.trashed, skipped: job.answered - job.trashed }
+	}
+
+	/** Runs the server job while the page is open, a slice per request, until it ends; two failed requests in a row leave it to the server (XMP-009.26). */
+	async function drive(first: OrphanedTrashJob | null) {
+		let job = first
+		let failures = 0
+		while (job !== null && !jobEnded(job)) {
+			const current = job
+			show(current)
+			try {
+				job = await seams.runJob()
+				failures = 0
+			} catch (error) {
+				failures++
+				logger.warn('A run request of the orphaned-sidecar trash job failed.', { error })
+				if (failures === 2) {
+					lostContact(current)
+					return
+				}
+				await seams.wait(JOB_POLL_SECONDS)
+				continue
+			}
+			if (job !== null && !jobEnded(job) && job.answered === current.answered) {
+				await seams.wait(JOB_POLL_SECONDS)
+			}
+		}
+		finishTrash(job)
+	}
+
+	/** Leaves a job the page lost contact with to the server: what moved so far, the rest as without an answer, and a Retry that takes it up again. */
+	function lostContact(job: OrphanedTrashJob) {
+		found.value = []
+		noAnswer.value = true
+		detached.value = true
+		report.value = { trashed: job.trashed, skipped: [], notSent: job.total - job.trashed }
+		freed.value = job.freed
+		retriable.value = []
+		status.value = 'failed'
+	}
+
+	/** Shows the report of the ended job and picks the end state; a job that is gone ends the run. */
+	function finishTrash(job: OrphanedTrashJob | null) {
+		found.value = []
+		if (job === null) {
+			status.value = 'idle'
+			return
+		}
+		show(job)
+		const outcome = jobOutcome(job)
+		report.value = outcome.report
+		freed.value = job.freed
+		retriable.value = outcome.retriable
+		status.value = outcome.end
+	}
+
+	/** Starts the server job of `sidecars` and runs it (XMP-009.25); a refused start ends the run failed with nothing moved. */
+	async function startTrash(path: string, sidecars: readonly OrphanedSidecar[]) {
 		stopRequested = false
+		jobPath = path
 		phase.value = 'trash'
 		status.value = 'running'
-		trashProgress.value = { total: sent.length, answered: 0, trashed: 0, skipped: 0 }
+		trashProgress.value = { total: sidecars.length, answered: 0, trashed: 0, skipped: 0 }
+		report.value = null
 		noAnswer.value = false
-		let size = ADAPTIVE_BATCHES.first
-		for (let start = 0; start < sent.length && !stopRequested;) {
-			const batch = sent.slice(start, start + size)
-			const began = seams.now()
-			try {
-				const { answer, retried } = await trashOnceMore(batch.map(({ fileId, etag }) => ({ fileId, etag })))
-				answer.forEach((each) => answers.set(each.fileId, each))
-				const progress = trashProgress.value
-				const trashed = answer.filter(({ result }) => result === 'trashed').length
-				trashProgress.value = { ...progress, answered: progress.answered + batch.length, trashed: progress.trashed + trashed, skipped: progress.skipped + answer.length - trashed }
-				size = retried ? ADAPTIVE_BATCHES.first : nextBatchSize(size, seams.now() - began)
-			} catch (error) {
-				logger.error('Could not move orphaned sidecars to the trash bin.', { error })
-				noAnswer.value = true
-				break
-			}
-			start += batch.length
-		}
-		finishTrash()
-	}
-
-	/** Builds the report from every answer so far and picks the end state. */
-	function finishTrash() {
-		const result = moveReport(sentAll, [...answers.values()])
-		report.value = result
-		const trashedIds = new Set([...answers.values()].filter(({ result: each }) => each === 'trashed').map(({ fileId }) => fileId))
-		freed.value = sentAll.filter(({ fileId }) => trashedIds.has(fileId)).reduce((sum, { size }) => sum + size, 0)
-		retriable.value = sentAll.filter(({ fileId }) => {
-			const answer = answers.get(fileId)
-			return answer === undefined || RETRIABLE.includes(answer.result)
-		})
-		found.value = []
-		if (stopRequested) {
-			status.value = 'stopped'
-		} else if (result.skipped.length === 0 && result.notSent === 0) {
-			status.value = 'done'
-		} else {
-			status.value = result.trashed === 0 && result.skipped.length === 0 ? 'failed' : 'partial'
-		}
-	}
-
-	/** Sends one request, once more after a failure; a second failure rejects. */
-	async function trashOnceMore(batch: readonly TrashedSidecar[]): Promise<{ answer: OrphanedSidecarAnswer[], retried: boolean }> {
+		detached.value = false
+		let job: OrphanedTrashJob | null
 		try {
-			return { answer: await trashLimited(batch), retried: false }
+			job = await seams.startJob(path, sidecars)
 		} catch (error) {
-			logger.warn('A trash request for orphaned sidecars failed; sending it once more.', { error })
-			return { answer: await trashLimited(batch), retried: true }
+			logger.error('Could not start moving orphaned sidecars to the trash bin.', { error })
+			found.value = []
+			noAnswer.value = true
+			report.value = { trashed: 0, skipped: [], notSent: sidecars.length }
+			freed.value = 0
+			retriable.value = sidecars
+			status.value = 'failed'
+			return
 		}
+		await drive(job)
 	}
 
-	/** Sends one request until the server no longer limits it, waiting as each `429` asks. */
-	async function trashLimited(batch: readonly TrashedSidecar[]): Promise<OrphanedSidecarAnswer[]> {
-		for (;;) {
-			try {
-				return await seams.trash(batch)
-			} catch (error) {
-				if (!(error instanceof RateLimitedError)) {
-					throw error
-				}
-				await seams.wait(Math.min(error.seconds, MAX_RETRY_AFTER_SECONDS))
-			}
+	/** Takes up the user's server job after a reload or on another device: runs it while it goes, else shows its report (XMP-009.26). */
+	async function attach() {
+		if (locked.value) {
+			return
 		}
+		let job: OrphanedTrashJob | null
+		try {
+			job = await seams.jobStatus()
+		} catch (error) {
+			logger.error('Could not read the orphaned-sidecar trash job.', { error })
+			return
+		}
+		if (job === null || locked.value) {
+			return
+		}
+		phase.value = 'trash'
+		status.value = job.state === 'stopping' ? 'stopping' : 'running'
+		noAnswer.value = false
+		detached.value = false
+		await drive(job)
 	}
 
 	/** Lists the orphans below `path`; a going run stays. */
@@ -232,25 +267,28 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		}
 	}
 
-	/** Moves the scanned list once the user confirmed it (XMP-009.10). */
+	/** Moves the scanned list as a server job once the user confirmed it (XMP-009.10, .25). */
 	async function move() {
 		const sidecars = found.value
 		if (locked.value || phase.value !== 'scan' || (status.value !== 'done' && status.value !== 'stopped') || sidecars.length === 0) {
 			return
 		}
-		sentAll = sidecars
-		answers = new Map()
-		await trashSidecars(sidecars)
+		await startTrash(scannedPath, sidecars)
 	}
 
-	/** Sends again the sidecars that did not move and may move now (XMP-009.23). */
+	/** Sends again the sidecars that did not move and may move now as a new job, or takes up a job the page lost contact with (XMP-009.23). */
 	async function retry() {
-		const again = retriable.value
-		if (locked.value || phase.value !== 'trash' || again.length === 0) {
+		if (locked.value || phase.value !== 'trash') {
 			return
 		}
-		again.forEach(({ fileId }) => answers.delete(fileId))
-		await trashSidecars(again)
+		if (detached.value) {
+			await attach()
+			return
+		}
+		const again = retriable.value
+		if (again.length > 0) {
+			await startTrash(jobPath, again)
+		}
 	}
 
 	/** Pauses the scan after the page in flight. */
@@ -269,12 +307,16 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		}
 	}
 
-	/** Stops after the request in flight; what is done stays done. */
+	/** Stops after the page or chunk in flight; what is done stays done (XMP-009.28). */
 	function stop() {
-		if (['running', 'pausing', 'paused'].includes(status.value)) {
-			stopRequested = true
-			status.value = 'stopping'
-			releasePause?.()
+		if (!['running', 'pausing', 'paused'].includes(status.value)) {
+			return
+		}
+		stopRequested = true
+		status.value = 'stopping'
+		releasePause?.()
+		if (phase.value === 'trash') {
+			seams.stopJob().catch((error: unknown) => logger.error('Could not stop the orphaned-sidecar trash job.', { error }))
 		}
 	}
 
@@ -285,6 +327,9 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		}
 		removeStored(seams.storage, ORPHANED_SCAN_KEY)
 		interrupted.value = null
+		if (phase.value === 'trash' && status.value !== 'idle') {
+			seams.dismissJob().catch((error: unknown) => logger.error('Could not forget the orphaned-sidecar trash job.', { error }))
+		}
 		drop()
 	}
 
@@ -312,6 +357,7 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		freed,
 		noAnswer,
 		retriable,
+		canRetry: computed(() => retriable.value.length > 0 || detached.value),
 		locked,
 		interrupted,
 		job,
@@ -324,6 +370,7 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		dismiss,
 		drop,
 		resumeInterrupted,
+		attach,
 	}
 }
 

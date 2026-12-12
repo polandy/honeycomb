@@ -1,0 +1,263 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Service\Trash;
+
+use OCA\Honeycomb\Domain\FileIds;
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\Store\OrphanedTrashJobs;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCP\App\IAppManager;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IUser;
+use OCP\Lock\ILockingProvider;
+use OCP\Security\ISecureRandom;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Runs the move of confirmed orphaned sidecars to the trash bin as a server job of the user: started by the page, run a slice at a time by the page or the cron job, one worker at a time (XMP-009.25–.30, ADR 0099).
+ * @psalm-import-type View from OrphanedTrashJob
+ */
+final class OrphanedSidecarJob {
+	/** Sidecars one trash call carries; the job is saved after each. */
+	public const int CHUNK = 20;
+	/** The most sidecars one job holds. */
+	public const int MOST = 50_000;
+	/** How long a worker holds the job after its last saved chunk; a worker that died lets it go after this (XMP-009.27). */
+	public const int LEASE_SECONDS = 300;
+	/** How long a short read and write of the job waits for another one. */
+	private const int LOCK_WAIT_SECONDS = 10;
+
+	public function __construct(
+		private OrphanedTrashJobs $store,
+		private OrphanedSidecarTrash $trash,
+		private ILockingProvider $locks,
+		private LockWait $lockWait,
+		private ITimeFactory $time,
+		private ISecureRandom $random,
+		private IAppManager $appManager,
+		private OriginalsGuard $originals,
+		private LoggerInterface $logger,
+	) {
+	}
+
+	/**
+	 * Stores the confirmed sidecars below `$path` as the user's job and answers its status; an ended job is replaced.
+	 * @param array<array-key, mixed> $sidecars
+	 * @return array{job: ?View}
+	 * @throws InvalidRequestException for a malformed list; nothing is stored
+	 * @throws OriginalsProtectedException while the admin protects the originals
+	 * @throws TrashBinDisabledException when deleting would not be restorable
+	 * @throws OrphanedTrashJobRunningException while the user's job runs
+	 */
+	public function start(IUser $user, string $path, array $sidecars): array {
+		$parsed = self::parse($sidecars);
+		$this->originals->refuse();
+		if (!$this->appManager->isEnabledForUser('files_trashbin', $user)) {
+			throw new TrashBinDisabledException('The trash bin is disabled for the user');
+		}
+		return $this->locked($user->getUID(), function (string $userId) use ($path, $parsed): array {
+			if ($this->load($userId)?->ended() === false) {
+				throw new OrphanedTrashJobRunningException('An orphaned-sidecar trash job runs for the user');
+			}
+			$job = new OrphanedTrashJob($path, $parsed);
+			$this->store->save($userId, $job->toArray());
+			return ['job' => $job->view()];
+		});
+	}
+
+	/**
+	 * The user's job as the page shows it, null when there is none; read under the lock, so a worker's half-written save is never seen.
+	 * @return array{job: ?View}
+	 */
+	public function status(IUser $user): array {
+		return $this->locked($user->getUID(), fn (string $userId): array => ['job' => $this->load($userId)?->view()]);
+	}
+
+	/**
+	 * Moves the job's next sidecars for at most `$seconds`, a chunk at a time, saving after each; another worker's job is left alone (XMP-009.26).
+	 * @return array{job: ?View}
+	 */
+	public function step(IUser $user, int $seconds): array {
+		$userId = $user->getUID();
+		$token = $this->random->generate(16, ISecureRandom::CHAR_ALPHANUMERIC);
+		$deadline = $this->time->getTime() + $seconds;
+		$job = $this->claim($userId, $token);
+		try {
+			while ($job !== null && !$job->ended() && $job->heldBy($token)) {
+				$job = $this->record($userId, $token, ...$this->trashChunk($user, $job));
+				if ($this->time->getTime() >= $deadline) {
+					break;
+				}
+			}
+		} finally {
+			if ($job?->heldBy($token) === true) {
+				$this->release($userId, $token);
+			}
+		}
+		return $this->status($user);
+	}
+
+	/**
+	 * Asks the job to stop after the chunk in flight; a job no worker runs ends at once.
+	 * @return array{job: ?View}
+	 */
+	public function stop(IUser $user): array {
+		return $this->locked($user->getUID(), function (string $userId): array {
+			$job = $this->load($userId)?->stopping($this->time->getTime());
+			if ($job !== null) {
+				$this->store->save($userId, $job->toArray());
+			}
+			return ['job' => $job?->view()];
+		});
+	}
+
+	/** Forgets the user's ended job, so its report goes; a running job stays. */
+	public function dismiss(IUser $user): void {
+		$this->locked($user->getUID(), function (string $userId): void {
+			if ($this->load($userId)?->ended() !== false) {
+				$this->store->delete($userId);
+			}
+		});
+	}
+
+	/** Forgets the job of a user that no longer exists. */
+	public function forget(string $userId): void {
+		$this->store->delete($userId);
+	}
+
+	/**
+	 * The users whose job may still move sidecars, for the cron job.
+	 * @return list<string>
+	 */
+	public function users(): array {
+		return $this->store->users();
+	}
+
+	/** The job, now held by `$token`, or null when there is none, it ended or another worker holds it. */
+	private function claim(string $userId, string $token): ?OrphanedTrashJob {
+		return $this->locked($userId, function (string $userId) use ($token): ?OrphanedTrashJob {
+			$job = $this->load($userId);
+			$now = $this->time->getTime();
+			if ($job === null || $job->ended() || $job->heldByOther($token, $now)) {
+				return null;
+			}
+			$job = $job->stop ? $job->ending(OrphanedTrashJob::STOPPED) : $job->leased(['token' => $token, 'until' => $now + self::LEASE_SECONDS]);
+			$this->store->save($userId, $job->toArray());
+			return $job;
+		});
+	}
+
+	/**
+	 * The answers of the job's next chunk, and the end when the server cannot go on; an unexpected failure answers the chunk `failed`.
+	 * @return array{list<array{fileId: int, result: TrashResult}>, ?string}
+	 */
+	private function trashChunk(IUser $user, OrphanedTrashJob $job): array {
+		$chunk = $job->pending(self::CHUNK);
+		try {
+			return [$this->trash->trash($user, $chunk), null];
+		} catch (OriginalsProtectedException) {
+			return [[], 'protected'];
+		} catch (TrashBinDisabledException) {
+			return [[], 'trashBinDisabled'];
+		} catch (\Throwable $e) {
+			$this->logger->error('A chunk of the orphaned-sidecar trash job failed', ['user' => $user->getUID(), 'exception' => $e]);
+			return [array_map(static fn (array $sidecar): array => ['fileId' => $sidecar['fileId'], 'result' => TrashResult::Failed], $chunk), null];
+		}
+	}
+
+	/**
+	 * Saves the chunk's answers and renews the lease, or ends the job with `$reason`; a job another worker took meanwhile stays as it is.
+	 * @param list<array{fileId: int, result: TrashResult}> $answers
+	 */
+	private function record(string $userId, string $token, array $answers, ?string $reason): ?OrphanedTrashJob {
+		return $this->locked($userId, function (string $userId) use ($token, $answers, $reason): ?OrphanedTrashJob {
+			$job = $this->load($userId);
+			if ($job === null || !$job->heldBy($token)) {
+				return $job;
+			}
+			$job = $reason !== null ? $job->ending(OrphanedTrashJob::FAILED, $reason) : $job->answered($answers);
+			if (!$job->ended()) {
+				$job = $job->leased(['token' => $token, 'until' => $this->time->getTime() + self::LEASE_SECONDS]);
+			}
+			$this->store->save($userId, $job->toArray());
+			return $job;
+		});
+	}
+
+	/** Lets go of the job `$token` holds, so the next worker need not wait for the lease. */
+	private function release(string $userId, string $token): void {
+		$this->locked($userId, function (string $userId) use ($token): void {
+			$job = $this->load($userId);
+			if ($job !== null && $job->heldBy($token)) {
+				$this->store->save($userId, $job->leased(null)->toArray());
+			}
+		});
+	}
+
+	/** The user's stored job; one that cannot be read is logged and forgotten. Called only under the lock, so an unreadable file is not a save in flight. */
+	private function load(string $userId): ?OrphanedTrashJob {
+		$stored = $this->store->load($userId);
+		if ($stored === null) {
+			return null;
+		}
+		try {
+			return OrphanedTrashJob::fromArray($stored);
+		} catch (\UnexpectedValueException $e) {
+			$this->logger->error('Forgot an orphaned-sidecar trash job that could not be read', ['user' => $userId, 'exception' => $e]);
+			$this->store->delete($userId);
+			return null;
+		}
+	}
+
+	/**
+	 * Runs `$action` for the user while no other read and write of their job runs.
+	 * @template T
+	 * @param callable(string): T $action
+	 * @return T
+	 */
+	private function locked(string $userId, callable $action): mixed {
+		$key = 'honeycomb/orphaned-trash-job/' . $userId;
+		$this->lockWait->run(self::LOCK_WAIT_SECONDS, fn () => $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE));
+		try {
+			return $action($userId);
+		} finally {
+			$this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE);
+		}
+	}
+
+	/**
+	 * @param array<array-key, mixed> $sidecars
+	 * @return non-empty-list<array{fileId: int, etag: string, path: string, size: int}>
+	 * @throws InvalidRequestException
+	 */
+	private static function parse(array $sidecars): array {
+		if (!array_is_list($sidecars) || $sidecars === []) {
+			throw InvalidRequestException::because(Reason::NotAList, 'sidecars must be a non-empty list');
+		}
+		if (count($sidecars) > self::MOST) {
+			throw InvalidRequestException::because(Reason::TooMany, 'At most ' . self::MOST . ' sidecars');
+		}
+		$parsed = [];
+		/** @var mixed $sidecar */
+		foreach ($sidecars as $sidecar) {
+			$fileId = is_array($sidecar) ? $sidecar['fileId'] ?? null : null;
+			$etag = is_array($sidecar) ? $sidecar['etag'] ?? null : null;
+			$path = is_array($sidecar) ? $sidecar['path'] ?? null : null;
+			$size = is_array($sidecar) ? $sidecar['size'] ?? null : null;
+			if (!is_int($fileId) || $fileId < 1 || !is_string($etag) || $etag === '' || !is_string($path) || !is_int($size) || $size < 0) {
+				throw InvalidRequestException::because(Reason::BadValue, 'Each sidecar must have a positive fileId, an etag, a path and a size');
+			}
+			$parsed[] = ['fileId' => $fileId, 'etag' => $etag, 'path' => $path, 'size' => $size];
+		}
+		FileIds::eachOnce(array_column($parsed, 'fileId'));
+		return $parsed;
+	}
+}

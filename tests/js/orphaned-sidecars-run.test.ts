@@ -1,46 +1,38 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { OrphanedSidecar, OrphanedSidecarAnswer } from '../../src/logic/orphaned-sidecars.ts'
+import type { OrphanedSidecar, OrphanedTrashJob } from '../../src/logic/orphaned-sidecars.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { RateLimitedError } from '../../src/logic/retry-after.ts'
-import { ORPHANED_SCAN_KEY, useOrphanedSidecars } from '../../src/trash/orphaned-sidecars-run.ts'
+import { JOB_POLL_SECONDS, ORPHANED_SCAN_KEY, useOrphanedSidecars } from '../../src/trash/orphaned-sidecars-run.ts'
 import { fakeStorage } from './app-cull.ts'
+import { fakeOrphanedJob } from './orphaned-job-fake.ts'
 
 vi.mock('../../src/shared/logger.ts', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 
 const sidecar = (fileId: number, folder = '/P'): OrphanedSidecar => ({ fileId, etag: `etag-${fileId}`, path: `${folder}/s${fileId}.xmp`, size: 10 })
 
-/** What Nextcloud's move into the trash bin took per sidecar on the dev instance (2026-12-07), and a common proxy limit. */
-const MS_PER_SIDECAR = 75
-const SERVER_LIMIT_MS = 30_000
-
 /** A promise settled by hand, so a test holds a request in flight. */
 function gate<T>() {
 	let settle!: (value: T) => void
-	let fail!: (error: Error) => void
-	const promise = new Promise<T>((resolve, reject) => {
+	const promise = new Promise<T>((resolve) => {
 		settle = resolve
-		fail = reject
 	})
-	return { promise, settle, fail }
+	return { promise, settle }
 }
 
-/** Seams with two pages of orphans under `/P`, the second in `/P/2024`, a trash that trashes all but `notOrphaned`, a clock the trash moves on and an instant wait. */
+/** Seams with two pages of orphans under `/P`, the second in `/P/2024`, a server job that trashes all but `notOrphaned`, and an instant wait. */
 function seams(notOrphaned: readonly number[] = [], stored: Record<string, string> = {}) {
-	const clock = { ms: 0 }
+	const job = fakeOrphanedJob((fileId) => (notOrphaned.includes(fileId) ? 'notOrphaned' : 'trashed'))
 	return {
-		clock,
 		stored,
 		storage: fakeStorage(stored),
-		now: () => clock.ms,
 		wait: vi.fn(async (_seconds: number) => {}),
 		scan: vi.fn(async (_path: string, cursor: string) => (cursor === ''
 			? { sidecars: [sidecar(1), sidecar(2)], nextCursor: '/' }
 			: { sidecars: [sidecar(3, '/P/2024')], nextCursor: null })),
-		trash: vi.fn(async (sidecars: readonly { fileId: number, etag: string }[]): Promise<OrphanedSidecarAnswer[]> => sidecars.map(({ fileId }) => ({ fileId, result: notOrphaned.includes(fileId) ? 'notOrphaned' : 'trashed' }))),
+		...job,
 	}
 }
 
@@ -113,7 +105,7 @@ describe('useOrphanedSidecars: the scan', () => {
 		run.drop()
 		await run.move()
 
-		expect(fake.trash).not.toHaveBeenCalled()
+		expect(fake.startJob).not.toHaveBeenCalled()
 		expect(run.status.value).toBe('idle')
 		expect(run.list.value.count).toBe(0)
 	})
@@ -202,7 +194,7 @@ describe('useOrphanedSidecars: the scan', () => {
 		expect(run.status.value).toBe('failed')
 		expect(run.phase.value).toBe('scan')
 		expect(run.list.value.count).toBe(0)
-		expect(fake.trash).not.toHaveBeenCalled()
+		expect(fake.startJob).not.toHaveBeenCalled()
 	})
 
 	// spec: XMP-009.22
@@ -260,11 +252,11 @@ describe('useOrphanedSidecars: the scan', () => {
 	})
 })
 
-describe('useOrphanedSidecars: the trash', () => {
+describe('useOrphanedSidecars: the trash as a server job', () => {
 	// spec: XMP-009.20
 	it('is running with 0 of N from the call, before the first await', async () => {
 		const fake = seams()
-		fake.trash.mockImplementation(() => new Promise(() => {}))
+		fake.startJob.mockImplementation(() => new Promise(() => {}))
 		const run = await found(fake, 370)
 
 		void run.move()
@@ -276,34 +268,48 @@ describe('useOrphanedSidecars: the trash', () => {
 		expect(run.job.row()).toMatchObject({ title: 'Moving to trash', status: 'running', done: 0, total: 370 })
 	})
 
-	// spec: XMP-009.20
-	it('counts each answered request, moved and skipped apart', async () => {
+	// spec: XMP-009.25
+	it('starts the job with the scanned folder and the whole confirmed list', async () => {
+		const fake = seams()
+		const run = await found(fake, 3)
+
+		await run.move()
+
+		expect(fake.startJob.mock.calls).toEqual([['/P', [sidecar(1), sidecar(2), sidecar(3)]]])
+	})
+
+	// spec: XMP-009.20, XMP-009.26
+	it('counts what each run request answered, moved and skipped apart', async () => {
 		const fake = seams([2])
-		const held = gate<OrphanedSidecarAnswer[]>()
+		const held = gate<OrphanedTrashJob | null>()
 		const run = await found(fake, 100)
-		fake.trash.mockImplementationOnce(async (batch) => batch.map(({ fileId }) => ({ fileId, result: fileId === 2 ? 'notOrphaned' : 'trashed' })))
-		fake.trash.mockImplementationOnce(() => held.promise)
+		fake.runJob.mockImplementationOnce(async () => {
+			fake.server.list.slice(0, 25).forEach(({ fileId }) => fake.server.answers.set(fileId, fileId === 2 ? 'notOrphaned' : 'trashed'))
+			return { path: '/P', state: 'running', total: 100, answered: 25, trashed: 24, freed: 240 }
+		})
+		fake.runJob.mockImplementationOnce(() => held.promise)
 
 		void run.move()
 		await flushPromises()
 
 		expect(run.trashProgress.value).toEqual({ total: 100, answered: 25, trashed: 24, skipped: 1 })
 		expect(run.job.row()).toMatchObject({ done: 25, total: 100 })
-		held.settle([])
+		held.settle(null)
 	})
 
-	// spec: XMP-009.12
-	it('moves the confirmed list and ends partial with the skipped and their reasons', async () => {
+	// spec: XMP-009.12, XMP-009.26
+	it('runs the job slice by slice to its end and shows the report with the skipped and their reasons', async () => {
 		const fake = seams([2])
-		const run = await found(fake, 3)
+		const run = await found(fake, 60)
 
 		await run.move()
 
-		expect(fake.trash.mock.calls[0]![0]).toEqual([{ fileId: 1, etag: 'etag-1' }, { fileId: 2, etag: 'etag-2' }, { fileId: 3, etag: 'etag-3' }])
+		expect(fake.runJob).toHaveBeenCalledTimes(3)
 		expect(run.status.value).toBe('partial')
-		expect(run.report.value).toEqual({ trashed: 2, skipped: [{ path: '/P/s2.xmp', reason: 'notOrphaned' }], notSent: 0 })
-		expect(run.freed.value).toBe(20)
+		expect(run.report.value).toEqual({ trashed: 59, skipped: [{ path: '/P/s2.xmp', reason: 'notOrphaned' }], notSent: 0 })
+		expect(run.freed.value).toBe(590)
 		expect(run.list.value.count).toBe(0)
+		expect(fake.wait).not.toHaveBeenCalled()
 	})
 
 	// spec: XMP-009.12
@@ -314,162 +320,171 @@ describe('useOrphanedSidecars: the trash', () => {
 
 		expect(run.status.value).toBe('done')
 		expect(run.report.value).toEqual({ trashed: 3, skipped: [], notSent: 0 })
-		expect(run.freed.value).toBe(30)
 		expect(run.retriable.value).toEqual([])
 	})
 
-	// spec: XMP-009.21
-	it('stops after the request in flight and ends stopped with what moved and what is left', async () => {
+	// spec: XMP-009.27
+	it('waits before asking again while another worker moves and the count stands still', async () => {
 		const fake = seams()
-		const run = await found(fake, 100)
-		const held = gate<OrphanedSidecarAnswer[]>()
-		fake.trash.mockImplementationOnce(() => held.promise)
+		const run = await found(fake, 3)
+		fake.runJob.mockImplementationOnce(async () => ({ path: '/P', state: 'running', total: 3, answered: 0, trashed: 0, freed: 0 }))
+
+		await run.move()
+
+		expect(fake.wait.mock.calls).toEqual([[JOB_POLL_SECONDS]])
+		expect(run.status.value).toBe('done')
+	})
+
+	// spec: XMP-009.21, XMP-009.28
+	it('stops the server job and ends stopped with what moved and what is left', async () => {
+		const fake = seams()
+		const held = gate<OrphanedTrashJob | null>()
+		const run = await found(fake, 60)
+		fake.runJob.mockImplementationOnce(() => held.promise)
 
 		const moving = run.move()
+		await flushPromises()
 		run.stop()
 		expect(run.status.value).toBe('stopping')
-		held.settle(Array.from({ length: 25 }, (_, index) => ({ fileId: index + 1, result: 'trashed' as const })))
+		held.settle({ path: '/P', state: 'stopping', total: 60, answered: 0, trashed: 0, freed: 0 })
 		await moving
 
-		expect(fake.trash).toHaveBeenCalledTimes(1)
+		expect(fake.stopJob).toHaveBeenCalledTimes(1)
 		expect(run.status.value).toBe('stopped')
-		expect(run.report.value).toEqual({ trashed: 25, skipped: [], notSent: 75 })
-		expect(run.retriable.value).toHaveLength(75)
+		expect(run.report.value).toEqual({ trashed: 0, skipped: [], notSent: 60 })
 	})
 
-	// spec: XMP-009.15
-	it('moves 2,000 sidecars in requests that answer inside the server limit', async () => {
+	// spec: XMP-009.26
+	it('asks once more after a failed run request and goes on', async () => {
 		const fake = seams()
-		fake.trash.mockImplementation(async (batch) => {
-			fake.clock.ms += batch.length * MS_PER_SIDECAR
-			if (batch.length * MS_PER_SIDECAR >= SERVER_LIMIT_MS) {
-				throw new Error('no answer')
-			}
-			return batch.map(({ fileId }) => ({ fileId, result: 'trashed' }))
-		})
-		const run = await found(fake, 2000)
+		const run = await found(fake, 3)
+		fake.runJob.mockRejectedValueOnce(new Error('offline'))
 
 		await run.move()
 
-		const sizes = fake.trash.mock.calls.map(([batch]) => batch.length)
-		expect(sizes.slice(0, 4)).toEqual([25, 50, 100, 100])
-		expect(Math.max(...sizes) * MS_PER_SIDECAR).toBeLessThan(SERVER_LIMIT_MS)
+		expect(fake.wait.mock.calls).toEqual([[JOB_POLL_SECONDS]])
 		expect(run.status.value).toBe('done')
-		expect(run.report.value).toEqual({ trashed: 2000, skipped: [], notSent: 0 })
+		expect(run.noAnswer.value).toBe(false)
 	})
 
-	// spec: XMP-009.15
-	it('halves the requests after a slow answer', async () => {
+	// spec: XMP-009.26
+	it('leaves the job to the server after two failed run requests in a row, and says it lost the answer', async () => {
 		const fake = seams()
-		const slowMs = [1000, 1000, 16_000]
-		fake.trash.mockImplementation(async (batch) => {
-			fake.clock.ms += slowMs.shift() ?? 1000
-			return batch.map(({ fileId }) => ({ fileId, result: 'trashed' }))
-		})
-		const run = await found(fake, 300)
+		const run = await found(fake, 3)
+		fake.runJob.mockRejectedValue(new Error('offline'))
 
 		await run.move()
 
-		expect(fake.trash.mock.calls.map(([batch]) => batch.length)).toEqual([25, 50, 100, 50, 75])
-	})
-
-	// spec: XMP-009.16
-	it('sends a failed first request once more and goes on from the first size', async () => {
-		const fake = seams()
-		fake.trash.mockRejectedValueOnce(new Error('offline'))
-		const run = await found(fake, 60)
-
-		await run.move()
-
-		expect(fake.trash.mock.calls.map(([batch]) => batch.length)).toEqual([25, 25, 25, 10])
-		expect(run.status.value).toBe('done')
-		expect(run.report.value).toEqual({ trashed: 60, skipped: [], notSent: 0 })
-	})
-
-	// spec: XMP-009.12, XMP-009.16
-	it('ends failed when the first request gets no answer twice: every sidecar not sent, none skipped', async () => {
-		const fake = seams()
-		fake.trash.mockRejectedValue(new Error('offline'))
-		const run = await found(fake, 1834)
-
-		await run.move()
-
-		expect(fake.trash).toHaveBeenCalledTimes(2)
+		expect(fake.runJob).toHaveBeenCalledTimes(2)
 		expect(run.status.value).toBe('failed')
 		expect(run.noAnswer.value).toBe(true)
-		expect(run.report.value).toEqual({ trashed: 0, skipped: [], notSent: 1834 })
-		expect(run.retriable.value).toHaveLength(1834)
+		expect(run.locked.value).toBe(false)
 	})
 
-	// spec: XMP-009.12, XMP-009.16
-	it('ends partial when a middle request gets no answer twice, with its sidecars and the later ones not sent', async () => {
-		const fake = seams([3])
-		const run = await found(fake, 100)
-		fake.trash.mockImplementationOnce(async (batch) => batch.map(({ fileId }) => ({ fileId, result: fileId === 3 ? 'notOrphaned' : 'trashed' })))
-		fake.trash.mockRejectedValueOnce(new Error('offline'))
-		fake.trash.mockRejectedValueOnce(new Error('offline'))
-
-		await run.move()
-
-		expect(fake.trash).toHaveBeenCalledTimes(3)
-		expect(run.status.value).toBe('partial')
-		expect(run.noAnswer.value).toBe(true)
-		expect(run.report.value).toEqual({ trashed: 24, skipped: [{ path: '/P/s3.xmp', reason: 'notOrphaned' }], notSent: 75 })
-	})
-
-	// spec: XMP-009.16
-	it('waits out a 429 as often as it comes, at most 60 s, without using up the retry', async () => {
+	// spec: XMP-009.25
+	it('ends failed with nothing moved when the server refuses the start', async () => {
 		const fake = seams()
-		const run = await found(fake, 10)
-		fake.trash.mockRejectedValueOnce(new RateLimitedError(7))
-		fake.trash.mockRejectedValueOnce(new RateLimitedError(600))
-		fake.trash.mockRejectedValueOnce(new Error('offline'))
+		const run = await found(fake, 3)
+		fake.startJob.mockRejectedValueOnce(new Error('409'))
 
 		await run.move()
 
-		expect(fake.wait.mock.calls).toEqual([[7], [60]])
-		expect(fake.trash).toHaveBeenCalledTimes(4)
-		expect(run.status.value).toBe('done')
+		expect(fake.runJob).not.toHaveBeenCalled()
+		expect(run.status.value).toBe('failed')
+		expect(run.noAnswer.value).toBe(true)
 	})
 
 	// spec: XMP-009.23
-	it('retries exactly the sidecars that did not move and may move now, and adds them to the report', async () => {
+	it('retries exactly the sidecars that did not move and may move now, as a new job of the same folder', async () => {
 		const fake = seams()
 		const run = await found(fake, 4)
-		fake.trash.mockImplementationOnce(async (batch) => batch.map(({ fileId }) => ({ fileId, result: ['trashed', 'locked', 'notOrphaned', 'failed'][fileId - 1] as OrphanedSidecarAnswer['result'] })))
-
+		fake.runJob.mockImplementationOnce(async () => {
+			fake.server.list.forEach(({ fileId }) => fake.server.answers.set(fileId, (['trashed', 'locked', 'notOrphaned', 'failed'] as const)[fileId - 1]!))
+			return fake.jobStatus()
+		})
 		await run.move()
+		expect(run.status.value).toBe('partial')
 		expect(run.retriable.value.map(({ fileId }) => fileId)).toEqual([2, 4])
+
 		await run.retry()
 
-		expect(fake.trash.mock.calls[1]![0]).toEqual([{ fileId: 2, etag: 'etag-2' }, { fileId: 4, etag: 'etag-4' }])
+		expect(fake.startJob.mock.calls.at(-1)).toEqual(['/P', [sidecar(2), sidecar(4)]])
+		expect(run.status.value).toBe('done')
+	})
+
+	// spec: XMP-009.26
+	it('takes up a running job after a reload and runs it to its report', async () => {
+		const fake = seams([2])
+		await fake.startJob('/P', [sidecar(1), sidecar(2), sidecar(3)])
+		const run = useOrphanedSidecars(fake)
+
+		await run.attach()
+
+		expect(run.phase.value).toBe('trash')
 		expect(run.status.value).toBe('partial')
-		expect(run.report.value).toEqual({ trashed: 3, skipped: [{ path: '/P/s3.xmp', reason: 'notOrphaned' }], notSent: 0 })
-		expect(run.freed.value).toBe(30)
+		expect(run.report.value).toEqual({ trashed: 2, skipped: [{ path: '/P/s2.xmp', reason: 'notOrphaned' }], notSent: 0 })
+	})
+
+	// spec: XMP-009.26, XMP-009.29
+	it('shows the report of a job that ended while no page was open, and dismiss forgets it on the server', async () => {
+		const fake = seams()
+		await fake.startJob('/P', [sidecar(1)])
+		await fake.runJob()
+		const run = useOrphanedSidecars(fake)
+
+		await run.attach()
+		expect([run.status.value, run.job.row()?.status]).toEqual(['done', 'done'])
+		run.dismiss()
+		await flushPromises()
+
+		expect(fake.dismissJob).toHaveBeenCalledTimes(1)
+		expect(run.status.value).toBe('idle')
+		expect(run.job.row()).toBeNull()
+	})
+
+	// spec: XMP-009.26
+	it('takes up nothing without a job, after a failed status request, or while a scan runs', async () => {
+		const none = seams()
+		none.server.gone = true
+		const failing = seams()
+		failing.jobStatus.mockRejectedValueOnce(new Error('offline'))
+		const scanning = seams()
+		scanning.scan.mockImplementation(() => new Promise(() => {}))
+		await scanning.startJob('/P', [sidecar(1)])
+		const runs = [useOrphanedSidecars(none), useOrphanedSidecars(failing), useOrphanedSidecars(scanning)]
+		void runs[2]!.scan('/P')
+
+		await Promise.all(runs.map((run) => run.attach()))
+
+		expect(runs.map((run) => run.status.value)).toEqual(['idle', 'idle', 'running'])
+		expect(scanning.runJob).not.toHaveBeenCalled()
 	})
 
 	// spec: XMP-009.21
 	it('does not retry or move while a run goes', async () => {
 		const fake = seams()
-		fake.trash.mockImplementation(() => new Promise(() => {}))
+		fake.runJob.mockImplementation(() => new Promise(() => {}))
 		const run = await found(fake, 3)
 
 		void run.move()
-		void run.move()
-		void run.retry()
+		await flushPromises()
+		await run.move()
+		await run.retry()
 
-		expect(fake.trash).toHaveBeenCalledTimes(1)
+		expect(fake.startJob).toHaveBeenCalledTimes(1)
 	})
 
-	// spec: XMP-009.23
+	// spec: XMP-009.22
 	it('dismisses an ended run back to idle, and keeps a running one', async () => {
-		const run = await found(seams(), 3)
-		await run.move()
+		const fake = seams()
+		fake.runJob.mockImplementation(() => new Promise(() => {}))
+		const run = await found(fake, 3)
+		void run.move()
+		await flushPromises()
 
 		run.dismiss()
 
-		expect(run.status.value).toBe('idle')
-		expect(run.report.value).toBeNull()
-		expect(run.job.row()).toBeNull()
+		expect(run.status.value).toBe('running')
+		expect(fake.dismissJob).not.toHaveBeenCalled()
 	})
 })

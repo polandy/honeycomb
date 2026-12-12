@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { OrphanedSidecar, OrphanedSidecarAnswer, OrphanedSidecarPage } from '../logic/orphaned-sidecars.ts'
+import type { OrphanedSidecar, OrphanedSidecarPage, OrphanedTrashJob } from '../logic/orphaned-sidecars.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { asRateLimited } from '../logic/retry-after.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
 /** One page of the orphaned sidecars below `path`, after the folder `cursor` names (XMP-009). */
@@ -16,16 +15,56 @@ export async function listOrphanedSidecars(path: string, cursor: string): Promis
 	return { sidecars: data.sidecars, nextCursor: data.nextCursor }
 }
 
-/** Moves the confirmed sidecars to the trash bin and answers each one's result in the order sent; a `429` rejects with `RateLimitedError` (XMP-009). */
-export async function trashOrphanedSidecars(sidecars: readonly Pick<OrphanedSidecar, 'fileId' | 'etag'>[]): Promise<OrphanedSidecarAnswer[]> {
-	const data = await axios.post<unknown>(generateUrl(`${API}/sidecars/orphaned/trash`), { sidecars }).then((response) => response.data, (error: unknown) => {
-		throw asRateLimited(error)
-	})
-	const answers = isRecord(data) ? data.sidecars : undefined
-	if (!Array.isArray(answers) || answers.length !== sidecars.length) {
-		throw new ApiResponseError('The trash of orphaned sidecars came without an answer for each sidecar; check the server\'s version.')
+const JOB = `${API}/sidecars/orphaned/job`
+const JOB_STATES: readonly string[] = ['running', 'stopping', 'done', 'stopped', 'failed']
+
+/** Starts moving the confirmed sidecars below `path` to the trash bin as the user's server job; `409` while one runs (XMP-009.25). */
+export async function startOrphanedTrashJob(path: string, sidecars: readonly OrphanedSidecar[]): Promise<OrphanedTrashJob | null> {
+	const { data } = await axios.post<unknown>(generateUrl(JOB), { path, sidecars: sidecars.map(({ fileId, etag, path: file, size }) => ({ fileId, etag, path: file, size })) })
+	return jobOf(data)
+}
+
+/** Lets the server move the job's next sidecars for a few seconds and answers where it stands (XMP-009.26). */
+export async function runOrphanedTrashJob(): Promise<OrphanedTrashJob | null> {
+	const { data } = await axios.post<unknown>(generateUrl(`${JOB}/run`))
+	return jobOf(data)
+}
+
+/** The user's job, null when there is none (XMP-009.29). */
+export async function orphanedTrashJobStatus(): Promise<OrphanedTrashJob | null> {
+	const { data } = await axios.get<unknown>(generateUrl(JOB))
+	return jobOf(data)
+}
+
+/** Asks the job to stop after the chunk in flight (XMP-009.28). */
+export async function stopOrphanedTrashJob(): Promise<OrphanedTrashJob | null> {
+	const { data } = await axios.post<unknown>(generateUrl(`${JOB}/stop`))
+	return jobOf(data)
+}
+
+/** Forgets the user's ended job and its report (XMP-009.29). */
+export async function dismissOrphanedTrashJob(): Promise<void> {
+	await axios.delete(generateUrl(JOB))
+}
+
+/** The job of an answer `{"job": …}`; anything else is no answer of this server. */
+function jobOf(data: unknown): OrphanedTrashJob | null {
+	const job = isRecord(data) ? data.job : undefined
+	if (job === null) {
+		return null
 	}
-	return answers as OrphanedSidecarAnswer[]
+	if (!isTrashJob(job)) {
+		throw new ApiResponseError('The orphaned-sidecar trash job came without its state and counts; check the server\'s version.')
+	}
+	return job
+}
+
+/** Whether a value is a job with its state, counts and, once ended, its skipped and left sidecars. */
+function isTrashJob(job: unknown): job is OrphanedTrashJob {
+	return isRecord(job) && typeof job.path === 'string' && typeof job.state === 'string' && JOB_STATES.includes(job.state)
+		&& ['total', 'answered', 'trashed', 'freed'].every((key) => typeof job[key] === 'number')
+		&& (job.skipped === undefined || (Array.isArray(job.skipped) && job.skipped.every((each) => isOrphanedSidecar(each) && isRecord(each) && typeof each.result === 'string')))
+		&& (job.left === undefined || (Array.isArray(job.left) && job.left.every(isOrphanedSidecar)))
 }
 
 /** Whether a value is one sidecar of a page of the scan. */

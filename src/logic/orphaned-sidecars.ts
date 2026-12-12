@@ -15,14 +15,8 @@ export interface OrphanedSidecarPage {
 	readonly nextCursor: string | null
 }
 
-/** What the trash endpoint answered for one sidecar (DELETE-001's results plus `notOrphaned`). */
+/** What the server job answered for one sidecar (DELETE-001's results plus `notOrphaned`). */
 export type OrphanedSidecarResult = 'trashed' | 'notFound' | 'changed' | 'notPermitted' | 'noTrashBin' | 'tooLarge' | 'locked' | 'failed' | 'notOrphaned'
-
-/** The trash endpoint's answer for one sidecar. */
-export interface OrphanedSidecarAnswer {
-	readonly fileId: number
-	readonly result: OrphanedSidecarResult
-}
 
 /** Why the server left a sidecar where it is. */
 export type OrphanedSidecarSkip = Exclude<OrphanedSidecarResult, 'trashed'>
@@ -61,15 +55,46 @@ export function groupByFolder(sidecars: readonly OrphanedSidecar[]): OrphanedSid
 	return { folders: [...folders.values()], count: sidecars.length, size: sidecars.reduce((sum, { size }) => sum + size, 0) }
 }
 
-/** The report of a move from the sidecars sent and the answers received; one without an answer is not sent, never skipped (XMP-009.12). */
-export function moveReport(sent: readonly OrphanedSidecar[], answers: readonly OrphanedSidecarAnswer[]): OrphanedSidecarReport {
-	const results = new Map(answers.map(({ fileId, result }) => [fileId, result]))
-	const skipped = sent.flatMap(({ fileId, path }): { path: string, reason: OrphanedSidecarSkip }[] => {
-		const result = results.get(fileId)
-		return result === undefined || result === 'trashed' ? [] : [{ path, reason: result }]
-	})
-	const trashed = sent.filter(({ fileId }) => results.get(fileId) === 'trashed').length
-	return { trashed, skipped, notSent: sent.length - trashed - skipped.length }
+/** Where the server job stands: moving, stopping after its chunk, or ended (XMP-009.25). */
+export type OrphanedTrashJobState = 'running' | 'stopping' | 'done' | 'stopped' | 'failed'
+
+/** The server job of the move as the server shows it; the ended job adds each skipped sidecar and those left without an answer (XMP-009.29). */
+export interface OrphanedTrashJob {
+	readonly path: string
+	readonly state: OrphanedTrashJobState
+	readonly total: number
+	readonly answered: number
+	readonly trashed: number
+	readonly freed: number
+	readonly skipped?: readonly (OrphanedSidecar & { readonly result: OrphanedSidecarSkip })[]
+	readonly left?: readonly OrphanedSidecar[]
+}
+
+/** How an ended job reads on the page: its end, the report, and the sidecars a retry sends again. */
+export interface OrphanedTrashOutcome {
+	readonly end: 'done' | 'partial' | 'stopped' | 'failed'
+	readonly report: OrphanedSidecarReport
+	readonly retriable: readonly OrphanedSidecar[]
+}
+
+/** The answers after which a sidecar may move now, so a retry sends it again. */
+const RETRIABLE: readonly OrphanedSidecarResult[] = ['locked', 'failed']
+
+/** Whether the job will move nothing more. */
+export function jobEnded(job: OrphanedTrashJob): boolean {
+	return job.state !== 'running' && job.state !== 'stopping'
+}
+
+/** The end, report and retry list of an ended job: done when every sidecar moved, failed when nothing did, partial otherwise (XMP-009.12, .23). */
+export function jobOutcome(job: OrphanedTrashJob): OrphanedTrashOutcome {
+	const skipped = job.skipped ?? []
+	const left = job.left ?? []
+	const report = { trashed: job.trashed, skipped: skipped.map(({ path, result }) => ({ path, reason: result })), notSent: left.length }
+	const retriable = [...skipped.filter(({ result }) => RETRIABLE.includes(result)).map(({ fileId, etag, path, size }) => ({ fileId, etag, path, size })), ...left]
+	const end = job.state === 'stopped'
+		? 'stopped'
+		: skipped.length === 0 && left.length === 0 && job.state === 'done' ? 'done' : job.trashed === 0 && skipped.length === 0 ? 'failed' : 'partial'
+	return { end, report, retriable }
 }
 
 /** A scan a reload cut off: where it began, the cursor to go on from and what it found so far (XMP-009.22). */
