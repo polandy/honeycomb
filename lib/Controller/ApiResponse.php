@@ -19,6 +19,7 @@ use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Listing\ListingTooLargeException;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Sidecar\SidecarRequestTooLargeException;
+use OCA\Honeycomb\Service\Trash\OrphanedTrashJobRunningException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
@@ -47,6 +48,7 @@ final class ApiResponse {
 		SidecarRequestTooLargeException::class => ApiError::TooLarge,
 		TrashBinDisabledException::class => ApiError::TrashBinDisabled,
 		OriginalsProtectedException::class => ApiError::Protected,
+		OrphanedTrashJobRunningException::class => ApiError::JobRunning,
 		FolderNotWritableException::class => ApiError::FolderNotWritable,
 		FolderExistsException::class => ApiError::FolderExists,
 		GenericFileException::class => ApiError::Storage,
