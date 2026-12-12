@@ -43,8 +43,12 @@ Changing a list pairs the open folders again at once; your decisions stay.
   stays; `Shift` with a decision key still goes on.
 - **Flag buttons:** what the loupe of the *Cull* view shows. *Reject and Next*, the default, is
   one bar of *Undo*, *Reject* and *Next* with *Pick* in the rating row and a line that says what
-  each flag did; *Pick, Unflag, Reject* keeps the three flag buttons and a message with *Undo* for
-  every flag. On a tablet held sideways the three flag buttons stay for now.
+  each flag did; on a tablet or phone held sideways the same controls sit at the screen edges,
+  *Reject* above *Next* at the right and *Pick* above *Undo* at the left, with no bar. *Pick,
+  Unflag, Reject* keeps the three flag buttons and a message with *Undo* for every flag.
+- **Mirror the loupe controls:** for the left hand. The bar reads *Next*, *Reject*, *Undo* from the
+  left, and held sideways *Next* and *Reject* sit at the left edge, *Pick* and *Undo* at the
+  right. Off by default.
 - **Show flag buttons:** the flag buttons, or the bar, in the loupe and the series viewer: a row
   below the photo when the screen is taller than wide, otherwise *Pick* at the left edge, *Reject*
   at the right edge and *Unflag* at the bottom centre. Hidden, the photo gets their room; the keys

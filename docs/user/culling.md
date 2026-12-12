@@ -98,11 +98,15 @@ Tap a tile to open the **loupe**: one photo full screen.
   shows that photo again; press it again for the step before. **Pick** sits at the end of the
   rating row and is pressed while the photo is picked. Pressing *Reject* on a rejected photo, or
   *Pick* on a picked one, unflags it. The keys are `X`, `→` and `P`, and with a mouse the bar
-  shows them. A line under the title says what the last step did, such as "Rejected IMG_0001";
+  shows them. Held sideways on a tablet or phone there is no bar: *Reject* sits above *Next* at
+  the right edge and *Pick* above *Undo* at the left, in the lower half of the photo, and turning
+  the device keeps the photo and the line. The setting *Mirror the loupe controls* swaps the
+  sides for the left hand. A line under the title says what the last step did, such as
+  "Rejected IMG_0001";
   if it could not be saved it says "Not saved: IMG_0001" with **Try again**, and the photo keeps
   its flag. *Reject* waits until the photo shows, so you never reject a photo you have not seen.
-  On the last photo, *Next* or a flag opens the end card. In *Browse*, over search results, on a
-  tablet held sideways and with the setting *Flag buttons* at *Pick, Unflag, Reject*, the loupe
+  On the last photo, *Next* or a flag opens the end card. In *Browse*, over search results and
+  with the setting *Flag buttons* at *Pick, Unflag, Reject*, the loupe
   shows the **Pick**, **Unflag** and **Reject** buttons instead. You can also swipe up (pick) or
   down (reject), or use the keys. Below the photo you set stars, a colour label and *Keep RAW*.
   After a pick or reject the loupe goes on to the next undecided photo; the settings change the
