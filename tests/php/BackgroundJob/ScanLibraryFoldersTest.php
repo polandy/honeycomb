@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\BackgroundJob;
 
+use OCA\Honeycomb\BackgroundJob\HashLibraryFiles;
 use OCA\Honeycomb\BackgroundJob\ScanLibraryFolders;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
@@ -35,8 +36,10 @@ final class ScanLibraryFoldersTest extends TestCase {
 
 	private FakeLibraryFiles $files;
 	private FakeFolderSummaryStore $summaries;
-	/** @var list<mixed> the arguments of the jobs queued */
+	/** @var list<array{string, mixed}> the class and argument of each job queued */
 	private array $queued = [];
+	/** @var list<array{string, mixed}> the jobs the job list holds already */
+	private array $held = [];
 	/** @var list<string> the warnings logged */
 	private array $warnings = [];
 
@@ -53,8 +56,9 @@ final class ScanLibraryFoldersTest extends TestCase {
 		$metadata->method('getMetadata')->willReturn($this->createStub(IFilesMetadata::class));
 		$jobs = $this->createStub(IJobList::class);
 		$jobs->method('add')->willReturnCallback(function (string $class, mixed $argument): void {
-			$this->queued[] = $argument;
+			$this->queued[] = [$class, $argument];
 		});
+		$jobs->method('has')->willReturnCallback(fn (string $class, mixed $argument): bool => in_array([$class, $argument], $this->held, true));
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1_800_000_000);
 		$config = $this->createStub(IUserConfig::class);
@@ -75,23 +79,42 @@ final class ScanLibraryFoldersTest extends TestCase {
 	}
 
 	// spec: FOLDERS-005.27
-	public function testScansUpToTenBatchesInOneRunAndQueuesNothingWhenDone(): void {
+	public function testScansUpToTenBatchesInOneRunAndQueuesNoScanWhenDone(): void {
 		$this->stale(120);
 
 		$this->runJob(['/Photos' => $this->folder('/Photos', fileId: 500)]);
 
 		$this->assertCount(120, $this->summaries->rows);
+		$this->assertNotContains(ScanLibraryFolders::class, array_column($this->queued, 0));
+	}
+
+	// spec: DUPLICATES-001.1
+	public function testACompleteScanQueuesTheHashingOfItsRoot(): void {
+		$this->stale(3);
+
+		$this->runJob(['/Photos' => $this->folder('/Photos', fileId: 500)]);
+
+		$this->assertSame([[HashLibraryFiles::class, ['userId' => 'alice', 'root' => '/Photos']]], $this->queued);
+	}
+
+	// spec: DUPLICATES-001.1
+	public function testAHashingQueuedForTheRootAlreadyIsNotQueuedTwice(): void {
+		$this->stale(3);
+		$this->held = [[HashLibraryFiles::class, ['userId' => 'alice', 'root' => '/Photos']]];
+
+		$this->runJob(['/Photos' => $this->folder('/Photos', fileId: 500)]);
+
 		$this->assertSame([], $this->queued);
 	}
 
-	// spec: FOLDERS-005.27
+	// spec: FOLDERS-005.27, DUPLICATES-001.1
 	public function testQueuesItselfAgainWhileFoldersStayStale(): void {
 		$this->stale(600);
 
 		$this->runJob(['/Photos' => $this->folder('/Photos', fileId: 500)]);
 
 		$this->assertCount(500, $this->summaries->rows);
-		$this->assertSame([['userId' => 'alice', 'root' => '/Photos']], $this->queued);
+		$this->assertSame([[ScanLibraryFolders::class, ['userId' => 'alice', 'root' => '/Photos']]], $this->queued);
 	}
 
 	// spec: FOLDERS-005.27

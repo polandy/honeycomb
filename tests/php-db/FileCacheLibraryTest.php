@@ -110,6 +110,20 @@ final class FileCacheLibraryTest extends DbTestCase {
 		$this->assertSame(['fileId' => $ids['Photos/a.jpg'], 'parent' => $photos->getId(), 'name' => 'a.jpg', 'size' => strlen('Photos/a.jpg')], array_diff_key($files[0], ['mtime' => true]));
 	}
 
+	// spec: DUPLICATES-001.2
+	public function testAnswersThePhotoFilesToHashWithTheirSizeAndEtag(): void {
+		$ids = $this->files(['Photos/a.jpg', 'Photos/a.CR3', 'Photos/notes.txt', 'Photos/.b.jpg', 'Photos/c.xmp', 'Other/e.jpg']);
+		$photos = $this->folderAt('Photos');
+
+		$files = $this->library()->hashFiles([$photos->getId()]);
+		usort($files, static fn (array $a, array $b): int => $a['fileId'] <=> $b['fileId']);
+
+		$this->assertSame([
+			['fileId' => $ids['Photos/a.jpg'], 'parent' => $photos->getId(), 'name' => 'a.jpg', 'size' => strlen('Photos/a.jpg'), 'etag' => $photos->get('a.jpg')->getEtag()],
+			['fileId' => $ids['Photos/a.CR3'], 'parent' => $photos->getId(), 'name' => 'a.CR3', 'size' => strlen('Photos/a.CR3'), 'etag' => $photos->get('a.CR3')->getEtag()],
+		], $files);
+	}
+
 	// spec: FOLDERS-005.9
 	public function testAnswersTheFlagAndDoneSeriesRowsOfTheUser(): void {
 		$ids = $this->files(['Photos/a.jpg', 'Photos/a.nef', 'Photos/b.jpg', 'Photos/c.jpg', 'Photos/d.jpg', 'Photos/e.jpg', 'Photos/2024/f.jpg']);

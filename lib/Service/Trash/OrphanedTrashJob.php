@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Trash;
 
 /**
- * The state of one user's move of confirmed orphaned sidecars to the trash bin: the list, each answer so far, a Stop and the end (XMP-009.25, ADR 0097).
+ * The state of one user's move of confirmed orphaned sidecars to the trash bin: the list, each answer so far, a Stop and the end (XMP-009.25, ADR 0098).
  * @psalm-type Sidecar = array{fileId: int, etag: string, path: string, size: int}
  * @psalm-type Lease = array{token: string, until: int}
  * @psalm-type View = array{path: string, state: string, total: int, answered: int, trashed: int, freed: int, reason?: ?string, skipped?: list<array{fileId: int, etag: string, path: string, size: int, result: string}>, left?: list<Sidecar>}

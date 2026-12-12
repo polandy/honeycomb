@@ -13,7 +13,7 @@ use OCP\Files\NotFoundException;
 use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Files\SimpleFS\ISimpleFolder;
 
-/** Keeps each user's orphaned-sidecar trash job as one JSON file in the app's data, named by a hash of the user id (ADR 0097). */
+/** Keeps each user's orphaned-sidecar trash job as one JSON file in the app's data, named by a hash of the user id (ADR 0098). */
 final class AppDataOrphanedTrashJobs implements OrphanedTrashJobs {
 	private const string FOLDER = 'orphaned-trash-jobs';
 	private const string USER_KEY = 'userId';

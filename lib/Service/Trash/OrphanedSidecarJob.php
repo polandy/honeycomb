@@ -22,7 +22,7 @@ use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
 /**
- * Runs the move of confirmed orphaned sidecars to the trash bin as a server job of the user: started by the page, run a slice at a time by the page or the cron job, one worker at a time (XMP-009.25–.30, ADR 0097).
+ * Runs the move of confirmed orphaned sidecars to the trash bin as a server job of the user: started by the page, run a slice at a time by the page or the cron job, one worker at a time (XMP-009.25–.30, ADR 0098).
  * @psalm-import-type View from OrphanedTrashJob
  */
 final class OrphanedSidecarJob {

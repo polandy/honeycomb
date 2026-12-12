@@ -39,7 +39,7 @@ without changing anything, and moves them to the trash bin only after the user c
   sidecars found.*
 - Nothing is moved before the user presses *Move N sidecars to trash*. A new scan or a new folder
   drops the list.
-- The move is a **server job** of the user (ADR 0097). `POST /apps/honeycomb/api/v1/sidecars/orphaned/job`
+- The move is a **server job** of the user (ADR 0098). `POST /apps/honeycomb/api/v1/sidecars/orphaned/job`
   with `{"path": "/Photos", "sidecars": [{"fileId": 9, "etag": "…", "path": "/Photos/IMG_0001.CR2.xmp",
   "size": 4096}]}`, at most 50,000, each once, stores the confirmed list and answers the job's state
   `{"job": {"path": "/Photos", "state": "running", "total": 1, "answered": 0, "trashed": 0, "freed":
@@ -313,4 +313,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-07 | Requests sized by their answer time, a `429` waited out, a failed request sent once more, the sidecars without an answer counted apart from the skipped (XMP-009.12, .15, .16; owner task 229) |
 | 2026-12-07 | The trash endpoint and page obey protect-originals (XMP-009.17, XMP-009.18, issue 215) |
 | 2026-12-07 | Orphaned sidecars becomes an in-app view; scan and move are background jobs with feedback by the concept, the old address redirects (XMP-009.13, .19–.23; owner task 232). The mockup has no frame of this view, so it stays unchanged. |
-| 2026-12-12 | The move runs as a server job that survives a closed tab and a restart; the trash endpoint and the request sizing go; XMP-009.15 and .16 removed (XMP-009.24–.30; owner task 360, ADR 0097) |
+| 2026-12-12 | The move runs as a server job that survives a closed tab and a restart; the trash endpoint and the request sizing go; XMP-009.15 and .16 removed (XMP-009.24–.30; owner task 360, ADR 0098) |

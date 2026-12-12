@@ -16,7 +16,7 @@ use OCP\BackgroundJob\QueuedJob;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
-/** Summarises the stale folders below one library root of a user, a bounded run at a time (FOLDERS-005.27, ADR 0049). */
+/** Summarises the stale folders below one library root of a user, a bounded run at a time (FOLDERS-005.27, ADR 0049); a complete root queues its hashing (ADR 0097). */
 final class ScanLibraryFolders extends QueuedJob {
 	/** Batches of `LibraryFolderService::SCAN_BATCH` one run takes, so a run stays short. */
 	private const int BATCHES = 10;
@@ -50,6 +50,7 @@ final class ScanLibraryFolders extends QueuedJob {
 			for ($batch = 0; $batch < self::BATCHES; $batch++) {
 				$scanning = $this->library->scan($user, $root)['scanning'];
 				if ($scanning['done'] >= $scanning['total']) {
+					$this->queueHashing($userId, $root);
 					return;
 				}
 			}
@@ -58,5 +59,13 @@ final class ScanLibraryFolders extends QueuedJob {
 			return;
 		}
 		$this->jobs->add(self::class, $argument);
+	}
+
+	/** Queues the hashing of the scanned root once (DUPLICATES-001.1). */
+	private function queueHashing(string $userId, string $root): void {
+		$job = ['userId' => $userId, 'root' => $root];
+		if (!$this->jobs->has(HashLibraryFiles::class, $job)) {
+			$this->jobs->add(HashLibraryFiles::class, $job);
+		}
 	}
 }

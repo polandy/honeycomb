@@ -28,6 +28,12 @@ its RAW's picture as its cover once the next folder scan writes them again.
 The update after 0.2.0 adds the table `honeycomb_album_done`, which keeps for each user the Immich
 albums they marked done. Nothing else changes and no data moves.
 
+The update after 0.10.0 adds the table `honeycomb_content_hashes`, which keeps the SHA-256 of the
+photos whose size another photo shares, for finding duplicates. After each library scan of a root,
+a background job hashes that root's new and changed photos and takes the visual hash of photos
+without one; the first run on a large library reads many previews and can take hours. Nothing else
+changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

@@ -13,6 +13,20 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_content_hashes": {
+        "columns": {
+            "etag": "string(40) notnull",
+            "file_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "sha256": "string(64) notnull",
+            "size": "bigint notnull"
+        },
+        "indexes": {
+            "honeycomb_content_hashes_file_id": "unique(file_id)",
+            "honeycomb_content_hashes_sha256": "index(sha256)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_decisions": {
         "columns": {
             "asset_id": "string(255) null",

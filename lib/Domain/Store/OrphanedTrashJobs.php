@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain\Store;
 
-/** Keeps one orphaned-sidecar trash job per user as its whole state, read and written whole (XMP-009.25, ADR 0097). */
+/** Keeps one orphaned-sidecar trash job per user as its whole state, read and written whole (XMP-009.25, ADR 0098). */
 interface OrphanedTrashJobs {
 	/**
 	 * The user's stored job, null when there is none.

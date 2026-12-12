@@ -18,6 +18,7 @@ final readonly class FileRowStores {
 		private QualityStore $quality,
 		private FolderSummaryStore $folderSummaries,
 		private FolderDoneStore $foldersDone,
+		private ContentHashStore $contentHashes,
 	) {
 	}
 
@@ -31,6 +32,7 @@ final readonly class FileRowStores {
 			new FileRowStoreEntry('quality value', 'vanished_after_quality', $this->quality),
 			new FileRowStoreEntry('folder summary', 'vanished_after_folder_summaries', $this->folderSummaries),
 			new FileRowStoreEntry('folder done', 'vanished_after_folders_done', $this->foldersDone),
+			new FileRowStoreEntry('content hash', 'vanished_after_content_hashes', $this->contentHashes),
 		];
 	}
 

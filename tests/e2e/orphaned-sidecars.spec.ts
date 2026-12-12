@@ -96,7 +96,7 @@ test('the move goes on with every page closed: the cron job ends it and the view
 	await reopened.goto('/index.php/apps/honeycomb/')
 	await reopened.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Orphaned sidecars' }).click()
 	await expect(reopened.locator('#app-content-vue').getByText(/^Moved 2 sidecars to trash · .* freed$/)).toBeVisible()
-	// A move outside a web request records the folder with a leading slash; restore still finds it (ADR 0097).
+	// A move outside a web request records the folder with a leading slash; restore still finds it (ADR 0098).
 	await trashEntry(reopened, `/${folder}/IMG_0002.CR2.xmp`)
 	await trashEntry(reopened, `/${folder}/IMG_0003.xmp`)
 	await etagOf(reopened, `${folder}/IMG_0001.xmp`)
