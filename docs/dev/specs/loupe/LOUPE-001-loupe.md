@@ -434,7 +434,8 @@ IMAGES-001.
 
 ### LOUPE-001.41 – A context line shows where the photo comes from (gap)
 
-- **Pending owner approval** (honeycomb-355). **Given** the loupe shows a photo opened from a folder, a filtered folder, a series, an Immich
+- **Pending owner approval** (honeycomb-355).
+- **Given** the loupe shows a photo opened from a folder, a filtered folder, a series, an Immich
   year or album, the search results or *Recent*
 - **When** the title row shows
 - **Then** a reserved one-line row under it shows the path as tappable segments (for example
