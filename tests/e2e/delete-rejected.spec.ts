@@ -153,7 +153,7 @@ test('deletes the rejects in the background past a visit to a folder, retries th
 })
 
 // spec: DELETE-005.43
-test('the progress card never shows Counting… nor changes its height while the run goes on', async ({ page }) => {
+test('the progress card never shows Counting… nor changes its height while the run goes on', async ({ page }, testInfo) => {
 	const list = await openLibrary(page)
 	const card = list.getByLabel('Library progress')
 	await expect(card).toContainText(' of ')
@@ -173,6 +173,7 @@ test('the progress card never shows Counting… nor changes its height while the
 	await startDelete(page, list)
 	await expect(page.getByRole('button', { name: /^Moved 8 photos to trash|^Moved to trash/ })).toBeVisible()
 	await expect(list.getByText('No rejected photos here.')).toBeVisible()
+	await card.screenshot({ path: testInfo.outputPath('card-after-delete.png'), animations: 'disabled' })
 	const seen = await recorded.evaluate(({ texts, heights }) => ({ texts: [...texts], heights: [...heights] }))
 	expect(seen.texts.filter((text) => text.includes('Counting…'))).toEqual([])
 	expect(seen.heights).toEqual([Math.round(before!.height)])
