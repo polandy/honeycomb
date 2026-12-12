@@ -71,6 +71,18 @@ describe('albumRow of a done album', () => {
 	})
 })
 
+describe('albumRow of a done album with undecided assets', () => {
+	const done = { at: 1_795_000_000, assets: 40 }
+
+	// spec: IMMICH-005.49
+	it('counts the undecided assets as decided but the new ones, and the album as complete without new ones', () => {
+		expect(albumRow({ ...summary(40, 25), done })).toMatchObject({ undecided: 0, complete: true })
+		expect(albumRow({ ...summary(43, 25), done })).toMatchObject({ undecided: 3, complete: false, added: 3 })
+		expect(albumRow({ ...summary(43, 2), done })).toMatchObject({ undecided: 2, added: 3 })
+		expect(albumRow(summary(40, 25))).toMatchObject({ undecided: 25, complete: false })
+	})
+})
+
 describe('albumRow', () => {
 	// spec: IMMICH-005.8
 	it('is counting until its summary came, and failed when it could not be counted', () => {

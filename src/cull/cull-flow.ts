@@ -3,6 +3,7 @@
 
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, StoredDecision } from '../logic/decision.ts'
+import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { OpenedSource } from '../logic/opened-source.ts'
@@ -25,12 +26,14 @@ import { sharpnessBy } from '../hashes/quality-of.ts'
 import { warmMembers } from '../logic/cull.ts'
 import { resolveChange } from '../logic/decision-change.ts'
 import { countsAsDecided, UNDECIDED } from '../logic/decision.ts'
+import { doneFolderDecided } from '../logic/done-folder.ts'
 import { listedPictures } from '../logic/listing.ts'
 import { folderSetOf, folderSource } from '../logic/opened-source.ts'
 import { memberIds, pairPictures } from '../logic/pairing.ts'
 import { emptyReason, matchesFilters, pictureFolders, progress } from '../logic/picture-filter.ts'
 import { listedRows, pictureFlag, readDecision } from '../logic/picture-flag.ts'
 import { pictureIndex } from '../logic/picture-index.ts'
+import { positionFileId } from '../logic/resume-position.ts'
 import { reductionPlan as planReduction } from '../logic/series-reduction.ts'
 import { pairingSettings } from '../logic/settings.ts'
 import { readEtags, savedEtags } from '../logic/sidecar-etags.ts'
@@ -113,8 +116,20 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const decisionOf = steps.decisionOf
 	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value)
 	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped })
-	/** Whether the picture counts as decided, an unflagged one in a done series too (SERIES-005.14). */
-	const decidedOf = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
+	/** The rows of *Folders*, from which the cull takes the done folders (FOLDERS-006.19). */
+	const folderRows = shallowRef<() => readonly FolderRow[]>(() => [])
+	const decidedByFlagOrSeries = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
+	/** The open pictures of a folder set's done folders that count as decided (FOLDERS-006.19). */
+	const doneFolders = computed(() => (folderSet.value === null
+		? new Set<PictureId>()
+		: doneFolderDecided(pictures.value, folderRows.value(), {
+				key: positionFileId,
+				folder: (picture) => picture.folder,
+				open: (picture) => !decidedByFlagOrSeries(picture),
+				mtime: (picture) => (picture.rendered ?? picture.raw)?.mtime ?? 0,
+			})))
+	/** Whether the picture counts as decided, an unflagged one in a done series or a done folder too (SERIES-005.14, FOLDERS-006.19). */
+	const decidedOf = (picture: Picture<SourceEntry>) => decidedByFlagOrSeries(picture) || doneFolders.value.has(positionFileId(picture))
 	const cullProgress = computed(() => progress(pictures.value, decidedOf))
 	const empty = computed(() => emptyReason(filters.value, pictures.value.length, options.defaults.value.flags))
 	const seriesState = useSeries(api, storage, () => pictures.value, decisionOf, () => storedSeries.rows.value)
@@ -344,8 +359,14 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		restoreFiles(listed)
 	}
 
+	/** Takes the rows of *Folders* to read the done folders from (FOLDERS-006.19). */
+	function takeFolderRows(rows: () => readonly FolderRow[]) {
+		folderRows.value = rows
+	}
+
 	return {
 		writabilityOf: access.writabilityOf,
+		takeFolderRows,
 		flushFlags: flags.flush,
 		flushSteps,
 		pendingFlags: flags.pending,

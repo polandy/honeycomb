@@ -129,7 +129,6 @@ final class LibraryFolderService {
 	 * @return array<string, mixed>
 	 */
 	private static function row(string $rootPath, LibraryFolder $folder, FolderSummary $summary, ?array $decisions, ?FolderDone $done): array {
-		$decisions ??= ['picked' => 0, 'rejected' => 0, 'doneUnflagged' => 0];
 		return [
 			'fileId' => $folder->fileId,
 			'root' => $rootPath,
@@ -143,9 +142,10 @@ final class LibraryFolderService {
 			'lastActivity' => $summary->lastActivity,
 			'previews' => $summary->previews,
 			'shotDays' => array_map(static fn (string $day, int $photos): array => ['day' => $day, 'photos' => $photos], array_keys($summary->shotDays), array_values($summary->shotDays)),
-			'picked' => $decisions['picked'],
-			'rejected' => $decisions['rejected'],
-			'undecided' => max(0, $summary->photos - $decisions['picked'] - $decisions['rejected'] - $decisions['doneUnflagged']),
+			'picked' => $decisions['picked'] ?? 0,
+			'rejected' => $decisions['rejected'] ?? 0,
+			'undecided' => FolderUndecided::of($summary->photos, $decisions, $done),
+			'unflagged' => FolderUndecided::unflagged($summary->photos, $decisions),
 			'permissions' => $folder->permissions,
 			'done' => $done === null ? null : ['by' => $done->userId, 'at' => $done->doneAt, 'photos' => $done->photos],
 		];

@@ -6,6 +6,7 @@ import type { FolderDone, FolderRow } from '../logic/folder-row.ts'
 
 import { ref, shallowRef, watch } from 'vue'
 import { isRecord } from '../api/core.ts'
+import { undecidedOf } from '../logic/folder-row.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 
@@ -161,9 +162,9 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 		fromList.value = opened
 	}
 
-	/** Shows the folder's new done status in its row (FOLDERS-008). */
+	/** Shows the folder's new done status in its row and its undecided photos under it (FOLDERS-008, FOLDERS-006.19). */
 	function setDone(fileId: number, done: FolderDone | null) {
-		rows.value = rows.value.map((each) => (each.fileId === fileId ? { ...each, done } : each))
+		rows.value = rows.value.map((each) => (each.fileId === fileId ? { ...each, done, undecided: undecidedOf({ ...each, done }) } : each))
 	}
 
 	/** Whether the server takes `root` as a library root: a folder of the user's own storage. */

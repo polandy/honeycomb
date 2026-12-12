@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Folder;
 
 use OCA\Honeycomb\Domain\FolderDone;
+use OCA\Honeycomb\Domain\FolderSummary;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
@@ -16,6 +17,8 @@ use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Folder\FolderDoneService;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
+use OCA\Honeycomb\Tests\Service\FakeFolderSummaryStore;
+use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Constants;
@@ -30,10 +33,19 @@ final class FolderDoneServiceTest extends TestCase {
 	private const int NOW = 1_772_407_800;
 
 	private FakeFolderDoneStore $store;
+	private FakeLibraryFiles $files;
+	private FakeFolderSummaryStore $summaries;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->store = new FakeFolderDoneStore();
+		$this->files = new FakeLibraryFiles();
+		$this->summaries = new FakeFolderSummaryStore();
+	}
+
+	#[\Override]
+	protected function tearDown(): void {
+		self::$statsNow = self::NOW;
 	}
 
 	private function service(string $settings = ''): FolderDoneService {
@@ -47,7 +59,7 @@ final class FolderDoneServiceTest extends TestCase {
 		]);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->store, $time, $this->stats($settings));
+		return new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->store, $this->files, $this->summaries, $time, $this->stats($settings));
 	}
 
 	// spec: FOLDERS-006.1
@@ -142,7 +154,7 @@ final class FolderDoneServiceTest extends TestCase {
 		$this->service()->mark($this->user(), 10, 2);
 		$this->service()->reopen($this->user(), 10);
 
-		$this->assertSame(['folders_done' => 2], $this->counted());
+		$this->assertSame(['folders_done' => 2, 'pictures_decided' => 0], $this->counted());
 	}
 
 	// spec: FOLDERS-006.10
@@ -161,5 +173,93 @@ final class FolderDoneServiceTest extends TestCase {
 
 		$this->assertCount(1, $this->store->rows);
 		$this->assertNotSame([], $this->statsWarnings);
+	}
+
+	/** Alice's decision rows of folder `$parent`: rejected, picked and unflagged pictures in a done series, a RAW member for each rejected one. */
+	private function decide(int $parent, int $rejected, int $picked = 0, int $inDoneSeries = 0): void {
+		foreach (['rejected' => $rejected, 'picked' => $picked] as $flag => $count) {
+			for ($i = 0; $i < $count; $i++) {
+				$this->files->decisions['alice'][] = ['parent' => $parent, 'name' => "$flag-$i.jpg", 'flag' => $flag, 'updatedAt' => 1, 'doneSeries' => false];
+			}
+		}
+		for ($i = 0; $i < $rejected; $i++) {
+			$this->files->decisions['alice'][] = ['parent' => $parent, 'name' => "rejected-$i.cr3", 'flag' => 'rejected', 'updatedAt' => 1, 'doneSeries' => false];
+		}
+		for ($i = 0; $i < $inDoneSeries; $i++) {
+			$this->files->decisions['alice'][] = ['parent' => $parent, 'name' => "series-$i.jpg", 'flag' => null, 'updatedAt' => null, 'doneSeries' => true];
+		}
+	}
+
+	private function summarise(int $fileId, int $photos): void {
+		$this->summaries->rows[$fileId] = new FolderSummary($fileId, "e-$fileId", $photos, 0, 0, 0, null, null, null, 1);
+	}
+
+	/** @return array<string, int> Alice's counters of `$day`. */
+	private function countedOn(string $day): array {
+		return $this->statsStore()->rows['alice'][$day] ?? [];
+	}
+
+	// spec: STATS-001.99
+	public function testMarkingDoneCountsTheUnflaggedPhotosOutsideDoneSeriesAsDecided(): void {
+		$this->decide(10, rejected: 40, picked: 2, inDoneSeries: 3);
+
+		$this->service()->mark($this->user(), 10, 120);
+
+		$this->assertSame(['folders_done' => 1, 'pictures_decided' => 75], $this->counted());
+	}
+
+	// spec: STATS-001.99
+	public function testReopeningSubtractsThemOnTheDayOfTheReopen(): void {
+		$this->decide(10, rejected: 40, picked: 2);
+		$this->summarise(10, 120);
+		$this->service()->mark($this->user(), 10, 120);
+		self::$statsNow = self::NOW + 86_400;
+		$this->statsStore()->rows['alice']['2026-03-02'] = ['pictures_decided' => 100];
+
+		$this->service()->reopen($this->user(), 10);
+		$this->service()->reopen($this->user(), 10);
+
+		$this->assertSame(['folders_done' => 1, 'pictures_decided' => 78], $this->countedOn('2026-03-01'));
+		$this->assertSame(['pictures_decided' => 22], $this->countedOn('2026-03-02'));
+	}
+
+	// spec: STATS-001.99
+	public function testReopeningLeavesTheNewPhotosOut(): void {
+		$this->decide(10, rejected: 40, picked: 2);
+		$this->summarise(10, 125);
+		$this->store->rows[10] = new FolderDone(10, 'bob', 5, 120);
+		$this->statsStore()->rows['alice']['2026-03-01'] = ['pictures_decided' => 100];
+
+		$this->service()->reopen($this->user(), 10);
+
+		$this->assertSame(['pictures_decided' => 22], $this->counted());
+	}
+
+	// spec: STATS-001.99
+	public function testMarkingADoneFolderAgainCountsOnlyItsNewPhotos(): void {
+		$this->decide(10, rejected: 40, picked: 2);
+		$this->store->rows[10] = new FolderDone(10, 'bob', 5, 120);
+
+		$this->service()->mark($this->user(), 10, 123);
+		$this->service()->mark($this->user(), 10, 123);
+
+		$this->assertSame(['folders_done' => 2, 'pictures_decided' => 3], $this->counted());
+	}
+
+	// spec: STATS-001.99
+	#[DataProvider('foldersWithoutUnflagged')]
+	public function testAFolderWithoutUnflaggedPhotosCountsNoDecision(int $photos, int $rejected): void {
+		$this->decide(10, rejected: $rejected);
+		$this->summarise(10, $photos);
+
+		$this->service()->mark($this->user(), 10, $photos);
+		$this->service()->reopen($this->user(), 10);
+
+		$this->assertSame(['folders_done' => 1], $this->counted());
+	}
+
+	/** @return array<string, array{int, int}> */
+	public static function foldersWithoutUnflagged(): array {
+		return ['empty' => [0, 0], 'only rejected' => [5, 5]];
 	}
 }

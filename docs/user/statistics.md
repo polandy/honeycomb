@@ -15,7 +15,9 @@ Open **Statistics** in the navigation, or press **Statistics** on the *Cull fini
   of the week of your Nextcloud locale. *Previous period*, *Next period* and *Today* step through
   the periods, never past today nor before the first counted day. Today is the day in the time
   zone of your Nextcloud account.
-- **Photos decided:** the big number of the period, with the change against the period before
+- **Photos decided:** the big number of the period: your picks and rejects, plus the unflagged
+  photos of a folder the day you mark it done, less those of a folder the day you reopen it. It
+  comes with the change against the period before
   in words, e.g. *▲ 12 % more than October* (in the current period, up to the same day), a bar of
   the picked (✓, filled) against the rejected (✕, hatched), and below it the photos picked,
   rejected and decided per active day and the active days. On a wide screen it stands beside the
