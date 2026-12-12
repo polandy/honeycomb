@@ -738,6 +738,7 @@ against it. `Ctrl` on Windows and Linux is `⌘` on a Mac.
 | `Tab` | show or hide the header (loupe: the controls) | differs: Lightroom hides the side panels, `Shift+Tab` all panels |
 | `I` | loupe: show or hide the info panel | same key |
 | `\` | show or hide the filter bar | not confirmed in the Adobe text read |
+| `,` `.` (`<` `>`) | rotate the photo left, right by a quarter turn (LOUPE-004; honeycomb only) | differs: `[` `]` rotate in Lightroom, which honeycomb uses for the rating |
 | `Ctrl+L` | filters off / on | same keys |
 | `Ctrl+A` `Ctrl+D` | select all, select none | same keys |
 | `Ctrl+Z` `Ctrl+Shift+Z` | undo, redo | same keys |
