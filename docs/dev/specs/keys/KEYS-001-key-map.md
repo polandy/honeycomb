@@ -194,11 +194,12 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 
 ### KEYS-001.20 – Space goes on, Shift+Space goes back
 
-- **Given** the loupe, with the focus on no button
+- **Given** the loupe or the series viewer, with the focus on no button
 - **When** the user presses `Space`, then `Shift+Space`
-- **Then** the loupe shows the next photo as Right Arrow does, then the previous one as Left Arrow
-  does; `Space` no longer switches between fit and 100 %, which stays on `Z`, and the shortcut
-  sheet and `docs/user/keyboard-shortcuts.md` say so
+- **Then** it shows the next photo as Right Arrow does, then the previous one as Left Arrow does;
+  in the grid, with the focus on no tile, they move the focus the same way; `Space` no longer
+  switches between fit and 100 %, which stays on `Z`, and the shortcut sheet and
+  `docs/user/keyboard-shortcuts.md` say so
 
 ## Out of scope
 
