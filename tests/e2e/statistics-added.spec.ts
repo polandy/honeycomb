@@ -27,7 +27,7 @@ const ANSWER = {
 
 /** A library folder with 9 photos, shot on the given days. */
 function libraryFolder(fileId: number, shotDays: readonly { day: string, photos: number }[]) {
-	return { fileId, root: '/Photos', path: `/Photos/${fileId}`, photos: 9, bytes: 9_000_000, rawBytes: 0, picked: 0, rejected: 0, undecided: 9, bursts: 0, oldest: null, newest: null, lastActivity: null, previews: [], shotDays, permissions: 31, done: null }
+	return { fileId, root: '/Photos', path: `/Photos/${fileId}`, photos: 9, bytes: 9_000_000, rawBytes: 0, picked: 0, rejected: 0, undecided: 9, unflagged: 9, bursts: 0, oldest: null, newest: null, lastActivity: null, previews: [], shotDays, permissions: 31, done: null }
 }
 
 /** 6 photos added on 20 November, before counting began, and 12 on 25 November, which counted nothing. */

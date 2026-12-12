@@ -34,6 +34,7 @@ function libraryFolder(fileId: number, done: boolean, shotDays: readonly { day: 
 		picked: done ? 60 : 20,
 		rejected: done ? 40 : 10,
 		undecided: done ? 0 : 70,
+		unflagged: done ? 0 : 70,
 		bursts: 0,
 		oldest: null,
 		newest: null,

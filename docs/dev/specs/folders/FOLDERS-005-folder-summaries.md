@@ -49,14 +49,15 @@ done status writes, the ranking and the screen follow in their own specs.
     same on every page (FOLDERS-005.25, ADR 0068); a folder not yet summarised is not counted.
   - Each row: `fileId`, `root` and `path` (paths in the user's files, `/` first), `photos`,
     `bytes`, `rawBytes`, `bursts`, `oldest`, `newest`, `lastActivity`, `picked`, `rejected`,
-    `undecided`, `previews` and `shotDays` (the summary's), `permissions` (the folder's Nextcloud permission
-    bits) and `done`:
+    `undecided`, `unflagged`, `previews` and `shotDays` (the summary's), `permissions` (the
+    folder's Nextcloud permission bits) and `done`:
     `{"by": <user id>, "at": <Unix seconds>, "photos": n}` when the folder is marked done, else
     `null`.
   - `picked` and `rejected`: the folder's pictures with that flag now (DECISIONS-001; a picture
-    whose members' rows differ counts by the latest one). `undecided`: `photos` less the picked,
+    whose members' rows differ counts by the latest one). `unflagged`: `photos` less the picked,
     the rejected and the unflagged pictures in a done series of the requesting user (SERIES-005),
-    at least 0.
+    at least 0. `undecided`: `unflagged`, and for a done folder at most its *n new*
+    (FOLDERS-006.19).
   - `scanning`: `null` when every library folder below `root` has a fresh summary, else `total`
     the library folders and `done` those with a fresh summary.
 - `POST /apps/honeycomb/api/v1/library/scan` with `{"root": <path>}` takes up to 50 library

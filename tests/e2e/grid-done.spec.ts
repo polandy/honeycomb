@@ -6,13 +6,14 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
-import { createFolder, JPEG, upload } from './files.ts'
+import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const PHONE = { width: 390, height: 844 }
 const PAUSE_AHEAD_MS = 1000
+const API = '/index.php/apps/honeycomb/api/v1'
 
-/** Culls `Trip` of a new root that also holds `Next`, from *Folders*; returns the grid. */
+/** Culls `Trip` of a new root that also holds `Next`, from *Folders*; returns the root. */
 async function cullTrip(page: Page) {
 	await page.clock.install()
 	await page.goto('/index.php/apps/honeycomb/')
@@ -29,7 +30,7 @@ async function cullTrip(page: Page) {
 	await page.locator('.folders-screen').getByRole('button', { name: 'Cull Trip' }).click()
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
-	return grid
+	return root
 }
 
 /** Picks both photos of the grid, closes *Cull finished* and leaves selection mode. */
@@ -91,6 +92,32 @@ test('marks the open folder done from the grid once its last photo is decided, w
 	await cullTrip(page)
 
 	await markTripDone(page, 'desktop', testInfo)
+})
+
+/** Trip's undecided and unflagged photos as the folder list answers them. */
+async function tripCounts(page: Page, root: string): Promise<unknown> {
+	const response = await page.request.get(`${API}/library/folders`, { params: { root: `/${root}` }, headers: await apiHeaders(page) })
+	expect(response.status()).toBe(200)
+	const { folders } = await response.json() as { folders: { path: string, undecided: number, unflagged: number }[] }
+	const trip = folders.find((folder) => folder.path === `/${root}/Trip`)
+	return trip && { undecided: trip.undecided, unflagged: trip.unflagged }
+}
+
+// spec: FOLDERS-006.19
+test('counts the unflagged photos of a folder marked done as decided, and as undecided again once reopened', async ({ page }) => {
+	const root = await cullTrip(page)
+	const progress = page.locator('.cull-progress__count')
+	await expect(progress).toHaveText('0 of 2 photos decided')
+
+	await page.locator('[data-mark-done]').click()
+	await expect(page.getByRole('status').filter({ hasText: 'Marked Trip done' })).toBeVisible()
+	await expect(progress).toHaveText('2 of 2 photos decided')
+	expect(await tripCounts(page, root)).toEqual({ undecided: 0, unflagged: 2 })
+
+	await page.locator('[data-reopen]').click()
+	await expect(page.getByRole('status').filter({ hasText: 'Reopened Trip' })).toBeVisible()
+	await expect(progress).toHaveText('0 of 2 photos decided')
+	expect(await tripCounts(page, root)).toEqual({ undecided: 2, unflagged: 2 })
 })
 
 // spec: FOLDERS-008.21

@@ -13,14 +13,14 @@ const VIEWPORTS = [{ name: 'a desktop', width: 1440, height: 600, phone: false }
 
 /** A rateable row of the stubbed list. */
 function folder(fileId: number, name: string, fields: object = {}) {
-	return { fileId, root: ROOT, path: `${ROOT}/${name}`, photos: 3, bytes: 3_000_000, rawBytes: 0, picked: 1, rejected: 0, undecided: 2, bursts: 0, oldest: 1_600_000_000, newest: 1_600_000_100, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null, ...fields }
+	return { fileId, root: ROOT, path: `${ROOT}/${name}`, photos: 3, bytes: 3_000_000, rawBytes: 0, picked: 1, rejected: 0, undecided: 2, unflagged: 2, bursts: 0, oldest: 1_600_000_000, newest: 1_600_000_100, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null, ...fields }
 }
 
 const OPEN = Array.from({ length: 8 }, (_, index) => folder(9100 + index, `Open ${index + 1}`))
 const FOLDERS = [
 	...OPEN,
-	folder(9001, 'Done 1', { undecided: 0, picked: 3, done: DONE }),
-	folder(9002, 'Done 2', { undecided: 0, picked: 3, done: DONE }),
+	folder(9001, 'Done 1', { undecided: 0, unflagged: 0, picked: 3, done: DONE }),
+	folder(9002, 'Done 2', { undecided: 0, unflagged: 0, picked: 3, done: DONE }),
 	folder(9003, 'Year'),
 	folder(9004, 'Year/Summer'),
 	folder(9005, 'Year/Summer/Brittany/Coast'),

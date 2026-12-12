@@ -52,7 +52,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **Photos directly in ⟨folder⟩** | The row of a level that culls only the photos of that folder, not its subfolders (FOLDERS-009). |
 | **Mark all done** / **Reopen all** | *Mark done* and *Reopen* for every rateable folder with photos in a subtree, in one call; the parent's *done* is derived from them, never stored (ADR 0060). |
 | **resume position** | Where a user stands in a folder set (the current picture and how many are decided), stored on the server so a cull continues on another device. |
-| **undecided** | A picture whose flag is unflagged and that is in neither a done series nor a done folder; picked and rejected pictures, the unflagged pictures of a done series (SERIES-005.14) and those of a done folder (FOLDERS-006.19, owner 2026-12-12, not built yet) are *decided*. |
+| **undecided** | A picture whose flag is unflagged and that is in neither a done series nor a done folder; picked and rejected pictures, the unflagged pictures of a done series (SERIES-005.14) and those of a done folder but its *n new* (FOLDERS-006.19, owner 2026-12-12) are *decided*. |
 | **reject review** | The grid of all rejected pictures, where single ones can be rescued before the delete summary. |
 | **rescue** | In a reject review: tap a rejected picture so it is unflagged again and stays out of the delete (DELETE-002, DELETE-005). |
 | **Delete rejected…** | The action of the *Library* screen that moves the rejected photos of a folder, the shown level or the whole library to the trash bin after a reject review; its result offers **Restore** (DELETE-005, ADR 0091). |

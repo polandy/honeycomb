@@ -102,7 +102,8 @@ your folders, at the same width as the folder rows: a *Library* row with its pho
 undecided count and split bar, then one row per album with its Immich cover thumbnail, its split
 bar of picked, rejected and undecided photos and *n new* for photos added since you marked it
 done. **Mark done** hides nothing and writes nothing to Immich; it records for you alone that you
-are through with the album, and an *Undo* in the toast takes it back. A done album shows *Done*
+are through with the album, and an *Undo* in the toast takes it back. Its undecided photos then
+count as decided in its row, except those added later, until you reopen it. A done album shows *Done*
 with the date and **Reopen**. The progress line reads *Immich albums done: x of y*. A connection
 that cannot be reached shows its
 state with **Retry**, and an album whose photos could not be counted shows **Retry** on its row.
