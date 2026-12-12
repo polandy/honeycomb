@@ -43,6 +43,8 @@ async function press(key: string, fields: KeyboardEventInit = {}) {
 const compare = (wrapper: AppWrapper) => wrapper.findComponent(SeriesCompare)
 const toastText = (wrapper: AppWrapper) => wrapper.findComponent(UndoToast).text()
 const shown = (wrapper: AppWrapper) => compare(wrapper).props('series')?.members.map((picture: { baseName: string }) => picture.baseName) ?? null
+/** The loupe's status line. */
+const statusText = (wrapper: AppWrapper) => wrapper.findComponent(PhotoLoupe).props('status')?.text
 /** The name of the picture the loupe shows. */
 function inLoupe(wrapper: AppWrapper) {
 	const loupe = wrapper.findComponent(PhotoLoupe)
@@ -139,7 +141,7 @@ describe('App: Reject the rest in the loupe', () => {
 		await rejectRest(wrapper)
 
 		expect(decidedFlags(wrapper, FIVE)).toEqual(['1 rejected', '2 rejected', '4 rejected', '5 rejected'])
-		expect(toastText(wrapper)).toContain('Rejected 4 photos')
+		expect(statusText(wrapper)).toBe('Rejected 4 photos')
 		await press('z', { ctrlKey: true })
 		expect(decidedFlags(wrapper, FIVE)).toEqual([])
 	})
@@ -164,17 +166,17 @@ describe('App: Reject the rest in the loupe', () => {
 		await rejectRest(wrapper)
 
 		expect(decidedFlags(wrapper, SHOTS)).toEqual(['1 picked', '3 rejected'])
-		expect(toastText(wrapper)).toContain('Rejected IMG_3')
+		expect(statusText(wrapper)).toBe('Rejected IMG_3')
 	})
 
 	// spec: LOUPE-002.33
 	it('rejects the writable others and reports the read-only one', async () => {
 		const mixed = [listingEntry(1, '/Trip/A/IMG_1.JPG', { captureTime: 100 }), listingEntry(2, '/Trip/B/IMG_2.JPG', { captureTime: 101 }), listingEntry(3, '/Trip/B/IMG_3.JPG', { captureTime: 102 })]
-		const { wrapper } = await openOn(mixed, 1, { folders: [{ path: '/Trip/A', permissions: 1 }, { path: '/Trip/B', permissions: 3 }] })
+		const { wrapper } = await openOn(mixed, 1, { folders: [{ path: '/Trip/A', permissions: 1 }] })
 		await rejectRest(wrapper)
 
 		expect(decidedFlags(wrapper, mixed)).toEqual(['3 rejected'])
-		expect(toastText(wrapper)).toContain('1 photo not changed: read only')
+		expect(statusText(wrapper)).toBe('Rejected IMG_3; 1 photo not changed: read only')
 	})
 })
 
