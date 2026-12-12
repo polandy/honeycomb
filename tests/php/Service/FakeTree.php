@@ -60,6 +60,10 @@ trait FakeTree {
 	private array $mimes = [];
 	/** @var list<string> in the order they happened: `move <id> <path>`, `mkdir <path>` and `rmdir <path>` */
 	private array $log = [];
+	/** @var array<string, int> folder path → changes since the start, which its ETag carries */
+	private array $folderChanges = [];
+	/** @var array<int, \Closure(): void> file id → what happens in the folder right after its delete */
+	private array $afterDelete = [];
 
 	private function treeUser(): IUser {
 		$user = $this->createStub(IUser::class);
@@ -93,6 +97,22 @@ trait FakeTree {
 		}
 	}
 
+	/**
+	 * Adds files as another client would while honeycomb runs, so their folders' ETags change.
+	 * @param array<int, string> $files
+	 */
+	private function addFilesLater(array $files): void {
+		$this->addFiles($files);
+		foreach ($files as $path) {
+			$this->changeFolder(dirname($path));
+		}
+	}
+
+	/** Changes the folder's ETag, as core's propagation does for a change inside it. */
+	private function changeFolder(string $path): void {
+		$this->folderChanges[$path] = ($this->folderChanges[$path] ?? 0) + 1;
+	}
+
 	private function addFolder(string $path): void {
 		for ($folder = $path; !isset($this->folders[$folder]); $folder = dirname($folder)) {
 			$this->folders[$folder] = 2000 + count($this->folders);
@@ -114,7 +134,7 @@ trait FakeTree {
 		$folder->method('getName')->willReturn(basename($path));
 		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
 		$folder->method('getPath')->willReturn(rtrim(self::TREE_ROOT . $path, '/'));
-		$folder->method('getEtag')->willReturn('etag-folder' . $path);
+		$folder->method('getEtag')->willReturnCallback(fn (): string => 'etag-folder' . $path . (isset($this->folderChanges[$path]) ? '-' . $this->folderChanges[$path] : ''));
 		$folder->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
 		$folder->method('getRelativePath')->willReturnCallback(static fn (string $full): ?string => match (true) {
 			$full === rtrim(self::TREE_ROOT . $path, '/') => '/',
@@ -175,13 +195,16 @@ trait FakeTree {
 		$storage = $this->createStub(IStorage::class);
 		$storage->method('instanceOfStorage')->willReturnCallback(fn (string $class): bool => !isset($this->noTrashBin[$id]) && $class === 'OCA\\Files_Trashbin\\Storage');
 		$file->method('getStorage')->willReturn($storage);
-		$file->method('delete')->willReturnCallback(function () use ($id): void {
+		$file->method('delete')->willReturnCallback(function () use ($id, $path): void {
 			$this->treeLock($id);
 			if (isset($this->deleteFailures[$id])) {
 				throw $this->deleteFailures[$id];
 			}
 			unset($this->files[$id]);
 			$this->trashed[] = $id;
+			$this->changeFolder(dirname($path));
+			($this->afterDelete[$id] ?? static function (): void {
+			})();
 		});
 		$file->method('move')->willReturnCallback(function (string $target) use ($id): Node {
 			$this->treeLock($id);
