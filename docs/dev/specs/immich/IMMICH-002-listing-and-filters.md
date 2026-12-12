@@ -268,9 +268,11 @@ what is on screen is loaded, and every number comes from the server.
 
 - **Given** 20 November 2026 and uploads in November, September and in 2024
 - **When** the time options are counted
-- **Then** the request counts *Last 7 days*, the twelve months from November 2026 back to
-  December 2025 and *All phone uploads*; *Last 7 days*, *November 2026*, *September 2026* and
-  *All phone uploads* show, a month counted 0 only while it is chosen or the current month
+- **Then** the request counts *Last 7 days*, the thirty years from 2026 back to 1997, the twelve
+  months of the chosen year (2026 for the default *November 2026*) and *All phone uploads*; the
+  year row shows *Last 7 days*, *2026*, *2024* and *All phone uploads*, a year counted 0 only while
+  it is chosen or the current year, and the month row *All of 2026* and *Jan* to *Dec* of 2026
+  with *Sep* and *Nov* enabled (IMMICH-007)
 
 ### IMMICH-002.27 – Counter at the resume position
 
@@ -298,16 +300,18 @@ what is on screen is loaded, and every number comes from the server.
 
 - **Given** counts with two camera models, uploads without camera data and every kind
 - **When** the filter bar renders
-- **Then** it shows the shown time options, *Pixel 9 Pro*, *SM-S918B* and *No camera data*, and
-  *Photos*, *Motion photos* and *Videos*, each with its count; choosing *October 2026* or ticking
-  a chip starts the listing over with that filter in the request
+- **Then** it shows the groups *Time*, *Rating*, *Kind* and *Device* in that order: the year and
+  month rows (IMMICH-007), *Photos*, *Motion photos* and *Videos*, and *Pixel 9 Pro*, *SM-S918B*
+  and *No camera data*, each with its count; choosing *Oct* or ticking a chip starts the listing
+  over with that filter in the request
 
 ### IMMICH-002.31 – Clear filters
 
 - **Given** the default filters
 - **When** the filter bar renders
-- **Then** *Clear filters* does not show; once a device, kind, time or flag differs from its
-  default it shows, and pressing it brings back every default and starts the listing over
+- **Then** *Clear filters* shows, disabled, so nothing shifts once it applies; once a device, kind,
+  time, rating or flag differs from its default it is enabled, and pressing it brings back every
+  default and starts the listing over
 
 ### IMMICH-002.32 – Filters kept per connection
 
@@ -315,8 +319,8 @@ what is on screen is loaded, and every number comes from the server.
 - **When** the connection opens again, in another browser
 - **Then** both apply from the first request; another connection opens on its own stored filters
   or the defaults; a stored current month is the new current month once the month changed; a
-  month older than the time options, an unknown kind or a malformed value falls back to its
-  default; a failed read opens on the defaults
+  year or month older than the thirty counted years, an unknown kind or a malformed value falls
+  back to its default; a failed read opens on the defaults
 
 ### IMMICH-002.33 – Filter options at the edges
 
@@ -363,7 +367,8 @@ what is on screen is loaded, and every number comes from the server.
 - **Given** the Immich source with its filter bar shown
 - **When** the user presses *Filters* in the toolbar, and again
 - **Then** the bar hides and shows again, the button's `aria-expanded` following it; the filters
-  keep applying while the bar is folded
+  keep applying while the bar is folded. From 900 px of screen width the bar opens and closes with
+  the disclosure motion, below it is a bottom sheet (IMMICH-007)
 
 ### IMMICH-002.39 – One toolbar row
 
@@ -382,7 +387,8 @@ what is on screen is loaded, and every number comes from the server.
 - **When** the toolbar's own width is below 600 px
 - **Then** the row stays one: the navigation toggle, the flag chips (icon and count, the folder
   grid's compact look), *Filters*, *Select* and *Write to Immich*; the count leaves the row and is
-  the first line of the filter bar, *N of M photos · K decided* with the matching count in bold;
+  the first line of the filter sheet, *N of M photos · K decided* with the matching count in bold,
+  and the summary row over the grid names the matching count (IMMICH-007);
   the badges sit on their icons' corners and the chips pad 6 px, so every target stays 44 px on
   touch
 - **When** the chips with their counts do not fit that row (measured, so a larger font or a
@@ -419,6 +425,7 @@ what is on screen is loaded, and every number comes from the server.
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | Years and months in the time group, the order *Time*, *Rating*, *Kind*, *Device*, *Clear filters* always shown and disabled on the defaults, the bottom sheet below 900 px (.26, .30, .31, .32, .38, .39, IMMICH-007) |
 | 2026-12-10 | One toolbar row below 600 px: the count moves into the filter bar, the chips drop to icons only when they do not fit (.39, mockup variant A) |
 | 2026-12-07 | The image URL carries the asset's version and only a versioned answer is immutable (.42) |
 | 2026-12-04 | The preview proxy passes five raster types up to 10 MB with `nosniff` (.41, review 2026-12-02 I6) |

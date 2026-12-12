@@ -1,6 +1,6 @@
 # Disclosure, filter sheet and time jump (proposal)
 
-Status: proposal, awaiting the owner's approval; binding for new UI once approved. Origin: the
+Status: binding, approved by the owner on 2026-12-12 (IMMICH-007). Origin: the
 Immich filters concept ([`../plans/immich-filters-concept.md`](../plans/immich-filters-concept.md)),
 mockup [`../mockup/immich-filters.html`](../mockup/immich-filters.html).
 
@@ -30,8 +30,8 @@ grid and the Immich source).
   width, at most 55 % of the screen, rounded top, a grab handle, the title with the matching count
   and *Done*. It slides up with the motion of §1 (none under reduced motion). It is not modal: the
   grid above stays visible and shows each choice at once.
-- **Closing.** *Done*, `Esc`, swiping the handle down, a tap on the grid, or scrolling the grid by
-  24 px closes it; the focus returns to *Filters*.
+- **Closing.** *Done*, `Esc`, swiping the handle down, or scrolling the grid by 24 px closes it;
+  the focus returns to *Filters*. A tap on the grid reaches the photo: the sheet is not modal.
 - **Summary row.** A 44 px row over the top of the grid names the time and the other active
   filters (*Jul 2014 · Pixel 2 · ≥ 3★*, cut with an ellipsis) and the matching count; a tap opens
   the sheet. It slides away on scrolling down 24 px and comes back on scrolling up 24 px (the rule
