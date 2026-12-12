@@ -20,7 +20,7 @@ describe('folder texts', () => {
 			headline: '41 % of the photos are in done folders',
 			folders: '1 of 18 folders done',
 			month: '1 this month',
-			decided: '12 % of all photos decided',
+			decided: '41 % of all photos decided',
 		})
 	})
 

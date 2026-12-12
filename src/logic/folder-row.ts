@@ -33,7 +33,10 @@ export interface FolderRow {
 	readonly rawBytes: number
 	readonly picked: number
 	readonly rejected: number
+	/** The undecided photos: `unflagged`, of a done folder at most its *n new* (FOLDERS-006.19). */
 	readonly undecided: number
+	/** The unflagged photos outside a done series, the undecided ones once the folder is not done. */
+	readonly unflagged: number
 	readonly bursts: number
 	readonly oldest: number | null
 	readonly newest: number | null
@@ -54,8 +57,13 @@ export function isComplete(row: FolderRow): boolean {
 	return row.photos > 0 && row.undecided === 0
 }
 
+/** The undecided photos: the unflagged ones, of a done folder at most its *n new* (FOLDERS-006.19). */
+export function undecidedOf(row: Pick<FolderRow, 'photos' | 'unflagged' | 'done'>): number {
+	return Math.min(row.unflagged, row.done === null ? row.unflagged : newCount(row))
+}
+
 /** Photos that arrived in a done folder since *Mark done*; 0 for a folder that is not done. */
-export function newCount(row: FolderRow): number {
+export function newCount(row: Pick<FolderRow, 'photos' | 'done'>): number {
 	return row.done === null ? 0 : Math.max(0, row.photos - row.done.photos)
 }
 

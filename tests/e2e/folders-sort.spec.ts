@@ -16,12 +16,12 @@ let nextId = 9300
 
 /** An open row of the stubbed list. */
 function folder(name: string, fields: object) {
-	return { fileId: ++nextId, root: ROOT, path: `${ROOT}/${name}`, photos: 10, bytes: GB, rawBytes: 0, picked: 2, rejected: 0, undecided: 8, bursts: 0, oldest: 1_600_000_000, newest: 1_600_000_100, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null, ...fields }
+	return { fileId: ++nextId, root: ROOT, path: `${ROOT}/${name}`, photos: 10, bytes: GB, rawBytes: 0, picked: 2, rejected: 0, undecided: 8, unflagged: 8, bursts: 0, oldest: 1_600_000_000, newest: 1_600_000_100, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null, ...fields }
 }
 
 const FOLDERS = [
 	folder('Alps', { bytes: 2 * GB }),
-	folder('Beach', { bytes: 8 * GB, picked: 6, undecided: 4 }),
+	folder('Beach', { bytes: 8 * GB, picked: 6, undecided: 4, unflagged: 4 }),
 	folder('Coast', { bytes: 4 * GB }),
 ]
 
