@@ -56,6 +56,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   compare, SERIES-010.13): not part of the journey, covered by `tests/e2e/compare-two.spec.ts`
 - *Reject the rest* in the loupe's series slot beside *Pick this, reject the rest* (LOUPE-002.33): not
   part of the journey, covered by `tests/e2e/series-loupe.spec.ts`
+- The Cull loupe bar (Undo, Reject, Next and Pick stay in place through a reject-heavy run, by
+  tap, mouse and keyboard, on desktop and tablet, mirrored with *Mirror the loupe controls*):
+  not part of the journey, covered by `tests/e2e/loupe-bar.spec.ts`
 
 ## How to get to it (user POV)
 

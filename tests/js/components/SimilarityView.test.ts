@@ -68,7 +68,7 @@ function sharpnessSeams() {
 /** The view of a run over the seams, its folder choice and run record in `stored`. */
 function mountPage(fake = seams().fake, roots: string[] = [], sharpness = sharpnessSeams().fake, stored: Record<string, string> = {}, now = () => 0, listFolders = async () => [] as Folder[]) {
 	const run = useSimilarityRun({ hashes: fake, sharpness, storage: fakeStorage(stored), now })
-	return mount(SimilarityView, { props: { run, listFolders, roots } })
+	return mount(SimilarityView, { props: { run, listFolders, roots, serverRuns: { list: async () => [], queue: async () => [] } } })
 }
 
 /** A page whose hashes are done at once, with the sharpness seams the test settles. */
