@@ -5,7 +5,7 @@ import type { XmpNode, XmpPacket, XmpTime } from './model.ts'
 
 import { sameDecision } from '../decision.ts'
 import { sameTags } from '../tag.ts'
-import { sidecarDecision, sidecarValues } from './decision.ts'
+import { MAX_ORIENTATION, MIN_ORIENTATION, sidecarDecision, sidecarValues } from './decision.ts'
 import { colourLabelIndex, DARKTABLE_LABELS, LABEL_TEXTS, PICK_LABEL, PROPERTY, realOf, simpleText, XMP_FALSE, XMP_TRUE } from './fields.ts'
 import { EMPTY_PACKET, textNode, XmpError, XmpSelfCheckError } from './model.ts'
 import { readXmp } from './parse.ts'
@@ -106,8 +106,8 @@ export function writeSidecar(existing: Uint8Array | null, delta: DecisionDelta, 
 
 /** The packet with `tiff:Orientation` set and everything else kept; a value other than 1 to 8 throws a `RangeError`. */
 export function mergeOrientation(packet: XmpPacket, orientation: number): XmpPacket {
-	if (!Number.isInteger(orientation) || orientation < 1 || orientation > 8) {
-		throw new RangeError(`orientation must be 1 to 8, got ${orientation}`)
+	if (!Number.isInteger(orientation) || orientation < MIN_ORIENTATION || orientation > MAX_ORIENTATION) {
+		throw new RangeError(`orientation must be ${MIN_ORIENTATION} to ${MAX_ORIENTATION}, got ${orientation}`)
 	}
 	const properties = new Map(packet.properties).set(PROPERTY.orientation, textNode(String(orientation), packet.properties.get(PROPERTY.orientation)?.qualifiers))
 	return { ...packet, properties }

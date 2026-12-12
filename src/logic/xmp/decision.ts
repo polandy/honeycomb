@@ -34,8 +34,8 @@ export interface PictureSidecarDecision {
 }
 
 const MAX_RATING = 5
-const MIN_ORIENTATION = 1
-const MAX_ORIENTATION = 8
+export const MIN_ORIENTATION = 1
+export const MAX_ORIENTATION = 8
 const REJECTED_RATING = -1
 const MAX_URGENCY = 8
 const MAX_PICK_LABEL = PICK_LABEL.accepted
