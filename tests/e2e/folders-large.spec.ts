@@ -17,7 +17,7 @@ const MAX_LONG_TASK_MS = 500
 /** A rateable folder of the stubbed library; every third one complete, every seventh one done with new photos. */
 function folder(index: number) {
 	const undecided = index % 3 === 0 ? 0 : 20
-	return { fileId: 100_000 + index, root: ROOT, path: `${ROOT}/Day ${String(index).padStart(5, '0')}`, photos: PHOTOS_PER_FOLDER, bytes: 50_000_000, rawBytes: 0, picked: PHOTOS_PER_FOLDER - undecided, rejected: 0, undecided, bursts: index % 4, oldest: 1_600_000_000 + index * 86_400, newest: 1_600_000_000 + index * 86_400 + 3600, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: index % 7 === 0 ? { by: 'e2e', at: 1_700_000_000, photos: PHOTOS_PER_FOLDER - 5 } : null }
+	return { fileId: 100_000 + index, root: ROOT, path: `${ROOT}/Day ${String(index).padStart(5, '0')}`, photos: PHOTOS_PER_FOLDER, bytes: 50_000_000, rawBytes: 0, picked: PHOTOS_PER_FOLDER - undecided, rejected: 0, undecided, unflagged: undecided, bursts: index % 4, oldest: 1_600_000_000 + index * 86_400, newest: 1_600_000_000 + index * 86_400 + 3600, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: index % 7 === 0 ? { by: 'e2e', at: 1_700_000_000, photos: PHOTOS_PER_FOLDER - 5 } : null }
 }
 
 /** Opens *Folders* on a stubbed library of `count` folders in one root. */

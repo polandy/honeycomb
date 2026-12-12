@@ -14,9 +14,10 @@ Counts how far the library has come, in total and per root, and words what the *
 Only rows below a library root count. The *progress* of a set of rows has: the photos in done
 folders as a share of all photos (the headline, rounded to whole percent), the folders done of all
 folders, the folders marked done in the current calendar month (UTC, from an injected clock), and
-the share of decided photos (picked and rejected) of all photos, and the folders without photos,
-which the list shows no card for. With no photos every share is 0. *Decided* is one definition
-everywhere: picked or rejected, over all photos of the folder.
+the share of decided photos (all but the undecided, FOLDERS-006.19) of all photos, and the folders
+without photos, which the list shows no card for. With no photos every share is 0. *Decided* is
+one definition everywhere: picked, rejected, or unflagged in a done series or a done folder but
+its *n new*, over all photos of the folder.
 
 ## Acceptance criteria
 
@@ -42,9 +43,10 @@ everywhere: picked or rejected, over all photos of the folder.
 
 ### FOLDERS-003.4 – Decided share
 
-- **Given** rows with picked and rejected photos
+- **Given** rows with picked and rejected photos, and a done folder with unflagged photos
 - **When** the progress is built
-- **Then** the decided share is their sum of all photos
+- **Then** the decided share is the photos less the undecided ones of all photos, the done
+  folder's unflagged photos decided
 
 ### FOLDERS-003.5 – An empty library
 
@@ -81,3 +83,4 @@ Rendering and the statistics page: the *Folders* screen and STATS-001.
 | 2026-12-03 | Folders without photos are counted (review 2026-12-02 U2) |
 | 2026-12-05 | The headline is one sentence of open photos and done folders (.6; review 2026-12-02 D2) |
 | 2026-12-07 | The listed folders' totals and the direction labels (.6, #222) |
+| 2026-12-12 | The decided share counts all but the undecided photos, a done folder's unflagged ones decided (.4, FOLDERS-006.19) |

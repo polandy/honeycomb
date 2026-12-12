@@ -16,13 +16,13 @@ const DONE = { by: 'e2e', at: 1_800_000_000, photos: 3 }
 
 /** A rateable row of the stubbed list. */
 function folder(fileId: number, name: string, fields: object) {
-	return { fileId, root: ROOT, path: `${ROOT}/${name}`, photos: 3, bytes: 3_000_000, rawBytes: 0, picked: 3, rejected: 0, undecided: 0, bursts: 0, oldest: 1_600_000_000, newest: 1_600_000_100, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null, ...fields }
+	return { fileId, root: ROOT, path: `${ROOT}/${name}`, photos: 3, bytes: 3_000_000, rawBytes: 0, picked: 3, rejected: 0, undecided: 0, unflagged: 0, bursts: 0, oldest: 1_600_000_000, newest: 1_600_000_100, lastActivity: null, previews: [], shotDays: [], permissions: 31, done: null, ...fields }
 }
 
 const FOLDERS = [
 	folder(9001, 'Complete', {}),
-	folder(9002, 'Grown', { photos: 12, picked: 10, undecided: 2, done: { ...DONE, photos: 10 } }),
-	folder(9003, 'Open', { picked: 1, undecided: 2 }),
+	folder(9002, 'Grown', { photos: 12, picked: 10, undecided: 2, unflagged: 2, done: { ...DONE, photos: 10 } }),
+	folder(9003, 'Open', { picked: 1, undecided: 2, unflagged: 2 }),
 ]
 
 /** Stubs the list and the done endpoints; records the done writes as `METHOD fileId`, a `PUT` answered once `answer` resolves, with 500 when `fail`. */

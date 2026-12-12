@@ -37,6 +37,8 @@ the folder done and opens the next one; if the write fails the folder stays open
 folder only **Mark done** is offered. A done folder shows its done line and **Reopen** there
 instead; undo is in the toast. With **Include subfolders** on, *Mark done* there marks the open
 folder and every subfolder below it done at once, and the done line reads "All 3 folders done".
+Marking a folder done counts its unflagged photos as decided, in the progress too; they stay
+unflagged, and *Reopen* makes them undecided again.
 **Previous folder: … ‹** (`Alt+↑`) stands just before
 *Next folder*, except at the first folder.
 

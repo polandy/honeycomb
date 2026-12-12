@@ -96,12 +96,16 @@ subtree back.
 
 The status belongs to the folder, not to you: everyone who may change the folder sees it done.
 
+Marking a folder done decides its unflagged photos: the folder counts as complete, and the library
+progress and your statistics count them as decided. Nothing is written for them; they stay
+unflagged for every other program. *Reopen* makes them undecided again.
+
 ## New photos
 
 A done folder remembers how many photos it held when you marked it done. When photos arrive later
 it shows the badge *n new* and **Cull new** in its row. *Cull new* opens the folder with the filter
-*Unflagged*, so you see just the photos you have not decided. Mark the folder done again when you
-are through.
+*Unflagged*, so you see just the photos you have not decided. The new photos count as undecided
+until you mark the folder done again.
 
 ## Library progress
 

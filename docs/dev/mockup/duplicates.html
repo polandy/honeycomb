@@ -1,0 +1,491 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – duplicates</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--on-honey:#1b1b1b;--bg:#f7f7f7;--card:#fff;--card-2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--danger:#b3261e;--danger-soft:#fbe3e2;--ok:#1f7a45;--ok-soft:#dff3e6;--focus:#1a62d6;--nc:#0072b1;--hit:44px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--card:#222;--card-2:#2e2e2e;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--danger:#ef8a87;--danger-soft:#4a1f1f;--ok:#6fbf73;--ok-soft:#1f3a24;--focus:#7fb0ff;--nc:#0a5f8f}}
+:root[data-theme="dark"]{--bg:#161616;--card:#222;--card-2:#2e2e2e;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--danger:#ef8a87;--danger-soft:#4a1f1f;--ok:#6fbf73;--ok-soft:#1f3a24;--focus:#7fb0ff;--nc:#0a5f8f}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn{min-height:var(--hit);padding:0 16px;border-radius:10px;border:1px solid var(--border);background:var(--card);font-weight:600}
+.btn.primary{background:var(--honey);border-color:var(--honey);color:var(--on-honey)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-weight:500}
+.btn.link{border:0;background:none;text-decoration:underline;padding:0 8px;font-weight:500}
+
+/* mockup chrome, not part of the design */
+#mock{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 12px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:12px}
+#mock b{color:var(--honey-text)}
+#mock button{padding:2px 10px;border-radius:8px;border:1px solid var(--border);background:none;min-height:32px}
+
+/* app shell */
+#app{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 46px)}
+nav.side{background:var(--card);border-right:1px solid var(--border);padding:12px 8px}
+nav.side a{display:flex;align-items:center;gap:10px;min-height:var(--hit);padding:0 12px;border-radius:10px;color:var(--text);text-decoration:none}
+nav.side a[aria-current=page]{background:var(--honey-soft);color:var(--honey-text);font-weight:700}
+nav.side .jobs{margin:12px 12px 0;font-size:12px;color:var(--muted)}
+main{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--border);min-height:56px}
+.top h1{font-size:18px;margin:0;flex:1}
+#menu{display:none}
+.tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--border);background:var(--card);overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;background:none;min-height:var(--hit);padding:0 14px;white-space:nowrap}
+.tabs button[aria-selected=true]{border-color:var(--honey);font-weight:700}
+.tabs button[aria-disabled=true]{color:var(--muted)}
+.panel{padding:16px;max-width:900px;width:100%}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.bar{height:12px;border-radius:99px;background:var(--card-2);overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--honey);width:0}
+.muted{color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.stats div{background:var(--card-2);border-radius:10px;padding:6px 12px;min-width:110px;font-size:12px;color:var(--muted)}
+.stats b{display:block;font-size:18px;color:var(--text);font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* list + detail */
+#split{display:grid;grid-template-columns:minmax(300px,380px) 1fr;flex:1;min-height:0}
+#listcol{border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.toolbar label{display:flex;align-items:center;gap:6px;min-height:var(--hit)}
+select{min-height:36px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);padding:0 8px;font:inherit}
+ul.groups{list-style:none;margin:0;padding:0 8px 90px;overflow:auto}
+ul.groups li{display:grid;grid-template-columns:var(--hit) 56px 1fr;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;border:2px solid transparent;cursor:pointer}
+ul.groups li[aria-selected=true]{border-color:var(--honey);background:var(--card)}
+ul.groups li.gone{opacity:.5}
+ul.groups input{width:22px;height:22px;margin:auto}
+.thumb{width:56px;height:56px;border-radius:8px;overflow:hidden;background:var(--card-2)}
+.thumb svg,.pic svg{display:block;width:100%;height:100%}
+.gtitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmeta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--card-2);border:1px solid var(--border)}
+.chip.exact{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.chip.same{background:var(--honey-soft);color:var(--honey-text);border-color:var(--honey)}
+.chip.warn{background:var(--danger-soft);color:var(--danger);border-color:var(--danger)}
+#detail{padding:16px;overflow:auto;min-width:0;padding-bottom:100px}
+#detail h2{margin:0 0 4px;font-size:18px}
+.back{display:none}
+.copies{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;margin:12px 0;overflow-x:auto}
+.copy{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.copy.keep{border-color:var(--ok)}
+.copy.remove{border-color:var(--danger);}
+.pic{aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:var(--card-2)}
+.copy.remove .pic{opacity:.55}
+.copy h3{margin:0;font-size:14px;word-break:break-all}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px;margin:0}
+.facts dt{color:var(--muted)}.facts dd{margin:0;font-variant-numeric:tabular-nums}
+.verdict{font-weight:700;display:flex;align-items:center;gap:6px}
+.keep .verdict{color:var(--ok)}.remove .verdict{color:var(--danger)}
+.copy .actions{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pager{display:none;align-items:center;justify-content:center;gap:12px}
+.reason{background:var(--honey-soft);color:var(--honey-text);border-radius:10px;padding:8px 12px;font-size:14px}
+.merge{font-size:13px;background:var(--card-2);border-radius:10px;padding:8px 12px;margin-top:8px}
+.empty{padding:40px 16px;color:var(--muted);text-align:center}
+
+/* batch bar */
+#batch{position:fixed;left:220px;right:0;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px;background:var(--card);border-top:1px solid var(--border);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
+#batch .sum{flex:1;min-width:200px}
+/* job strip */
+#strip{position:fixed;right:16px;bottom:84px;z-index:6;width:340px;background:#222;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#strip .bar{background:#444;margin:6px 0}
+#strip button{color:#fff;border-color:#666;background:none}
+#strip .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* dialog */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:center;justify-content:center;padding:12px}
+#dlg{background:var(--card);border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:20px}
+#dlg h2{margin:0 0 8px;font-size:18px}
+#dlg table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+#dlg td{padding:5px 0;border-bottom:1px solid var(--border)}
+#dlg td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#dlg .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+
+/* phone */
+@media (max-width:820px){
+  #app{grid-template-columns:1fr}
+  nav.side{position:fixed;left:0;top:46px;bottom:0;width:240px;z-index:9;transform:translateX(-100%);transition:transform .15s}
+  body.nav nav.side{transform:none;box-shadow:4px 0 16px rgba(0,0,0,.3)}
+  #menu{display:inline-flex}
+  #split{grid-template-columns:1fr}
+  #listcol{border-right:0}
+  #detail{display:none}
+  body.open #listcol{display:none}
+  body.open #detail{display:block}
+  .back{display:inline-flex}
+  #batch{left:0}
+  body.open #batch{display:none}
+  #strip{left:8px;right:8px;width:auto;bottom:84px}
+  .copies{display:block;overflow:visible}
+  .copy{display:none}
+  .copy.cur{display:flex}
+  .pager{display:flex}
+  .tabs{padding:4px 8px 0}
+  .panel{padding:12px}
+}
+</style>
+</head>
+<body>
+<div id="mock">
+  <b>Mockup, fake data</b>
+  <span>Duplicates: scan, groups, detail, batch, confirm, background cleanup. Nothing is written.</span>
+  <button id="theme" type="button">Theme</button>
+  <button id="reset" type="button">Start over</button>
+</div>
+
+<div id="app">
+  <nav class="side" aria-label="honeycomb">
+    <a href="#" data-noop>Folders</a>
+    <a href="#" data-noop>Cull</a>
+    <a href="#" data-noop>Similarity</a>
+    <a href="#" aria-current="page" id="navdup">Duplicates</a>
+    <a href="#" data-noop>Orphaned sidecars</a>
+    <div class="jobs" id="navjobs" hidden>Background jobs: <b id="navjobsn">1</b> running</div>
+  </nav>
+  <main>
+    <header class="top">
+      <button id="menu" class="btn sm" type="button" aria-label="Menu">☰</button>
+      <h1 id="title">Duplicates</h1>
+      <button id="rescan" class="btn sm" type="button" hidden>Scan again</button>
+    </header>
+
+    <!-- scan -->
+    <section id="scan" class="panel">
+      <div class="card">
+        <h2 style="margin:0 0 4px;font-size:17px">Find copies of the same photo</h2>
+        <p class="muted" style="margin:0">Looks at your own library (48,200 photos in 3,412 folders). Only photos that changed since the last run are read again. Nothing is removed without your confirmation.</p>
+        <div id="scanrun" hidden>
+          <p id="scanphase" style="margin:12px 0 0;font-weight:600"></p>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="scanbar"><i id="scanfill"></i></div>
+          <div class="stats" aria-live="polite">
+            <div>Photos checked<b id="sdone">0</b></div>
+            <div>Left<b id="sleft">48,200</b></div>
+            <div>Groups so far<b id="sgroups">0</b></div>
+          </div>
+          <p class="note">First run: RAW previews are the slow part. You can leave this page; the job goes on and shows under Background jobs.</p>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button id="start" class="btn primary" type="button">Scan library</button>
+          <button id="pause" class="btn" type="button" hidden>Pause</button>
+          <button id="stop" class="btn" type="button" hidden>Stop</button>
+          <button id="ff" class="btn link" type="button" hidden>Skip ahead (mockup)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- results -->
+    <section id="results" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="tabs" role="tablist" aria-label="Kind of duplicate">
+        <button role="tab" id="tabAll" aria-selected="true" data-tab="all">All <span id="cAll"></span></button>
+        <button role="tab" aria-selected="false" data-tab="exact">Exact copies <span id="cExact"></span></button>
+        <button role="tab" aria-selected="false" data-tab="same">Same image <span id="cSame"></span></button>
+        <button role="tab" aria-selected="false" aria-disabled="true" data-tab="near" title="Shots of one scene are not copies">Near-duplicates and bursts</button>
+      </div>
+      <div id="neartext" class="panel" hidden>
+        <div class="card"><b>These are shots of one scene, not copies.</b>
+          <p class="muted" style="margin:6px 0 0">Bursts and brackets are grouped by <u>Series</u>, where you pick and reject. Duplicates never cleans them up.</p></div>
+      </div>
+      <div id="split">
+        <div id="listcol">
+          <div class="toolbar">
+            <label><input type="checkbox" id="selall"> Select all suggested</label>
+            <label>Sort <select id="sort"><option value="saved">Most saved</option><option value="tier">Tier</option></select></label>
+          </div>
+          <ul class="groups" id="groups" aria-label="Groups"></ul>
+        </div>
+        <div id="detail" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="batch" hidden>
+  <div class="sum" id="bsum"></div>
+  <button id="bgo" class="btn primary" type="button">Review and move to trash…</button>
+</div>
+
+<div id="strip" hidden role="status"></div>
+<div id="scrim" hidden><div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = n => n.toLocaleString("en-US");
+const MB = n => n >= 1000 ? (n / 1000).toFixed(1) + " GB" : n.toFixed(1) + " MB";
+
+// placeholder pictures: gradients from a seed, no files
+let picN = 0;
+function pic(seed, label) {
+  const id = "g" + (picN++);
+  const h = (seed * 47) % 360;
+  return `<svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},55%,62%)"/><stop offset="1" stop-color="hsl(${(h + 60) % 360},50%,35%)"/></linearGradient></defs><rect width="30" height="20" fill="url(#${id})"/><circle cx="${8 + seed % 14}" cy="7" r="3.2" fill="rgba(255,255,255,.75)"/><path d="M0 20 L9 11 L15 16 L21 9 L30 18 V20Z" fill="rgba(0,0,0,.35)"/></svg>`;
+}
+
+// fake data: copies = units (JPEG, RAW, sidecar); c.suggested decided by the rules
+const GROUPS = [
+  {id: 1, seed: 3, tier: "exact", name: "IMG_2041", clear: true, reason: "Keeps Originals/2024/IMG_2041.jpg: the folder you ranked first (Photos/Originals).",
+   copies: [
+    {n: "IMG_2041.jpg", f: "Photos/Originals/2024", px: "6000 × 4000", mb: 11.2, m: ["JPG", "RAW", "XMP"], rating: 4, flag: "Pick", tags: ["Alps", "2024"], keep: true},
+    {n: "IMG_2041.jpg", f: "Backup/phone-import", px: "6000 × 4000", mb: 11.2, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: false},
+    {n: "IMG_2041 (1).jpg", f: "Downloads", px: "6000 × 4000", mb: 11.2, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: false}]},
+  {id: 2, seed: 8, tier: "same", name: "DSC_0187", clear: true, reason: "Keeps the pair in Photos/2023/Summer: it holds the RAW and has the most pixels; the web export is the smaller one.",
+   copies: [
+    {n: "DSC_0187.jpg", f: "Photos/2023/Summer", px: "6048 × 4024", mb: 9.8, m: ["JPG", "RAW", "XMP"], rating: 3, flag: "none", tags: ["Beach"], keep: true},
+    {n: "DSC_0187-web.jpg", f: "Exports/web", px: "2048 × 1363", mb: 0.9, m: ["JPG"], rating: 0, flag: "none", tags: ["Beach", "Blog"], keep: false}]},
+  {id: 3, seed: 12, tier: "exact", name: "P1090233", clear: true, reason: "Keeps Camera uploads/P1090233.jpg: same bytes everywhere, the oldest path.",
+   copies: [
+    {n: "P1090233.jpg", f: "Camera uploads", px: "4608 × 3456", mb: 6.1, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: true},
+    {n: "P1090233.jpg", f: "Old laptop/Pictures", px: "4608 × 3456", mb: 6.1, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: false}]},
+  {id: 4, seed: 21, tier: "same", name: "IMG_5520", clear: true, reason: "Keeps IMG_5520.jpg: more pixels; the re-encode is a smaller copy of the same picture.",
+   copies: [
+    {n: "IMG_5520.jpg", f: "Photos/2022/Trip", px: "5472 × 3648", mb: 7.4, m: ["JPG", "XMP"], rating: 2, flag: "none", tags: ["Trip"], keep: true},
+    {n: "IMG_5520_edit.jpg", f: "Photos/2022/Trip", px: "5472 × 3648", mb: 4.0, m: ["JPG"], rating: 5, flag: "none", tags: ["Best of"], keep: false}]},
+  {id: 5, seed: 30, tier: "same", name: "IMG_7001", clear: false, check: "Check this one", reason: "One copy has no capture time, so the match rests on the picture alone. Look before you remove.",
+   copies: [
+    {n: "IMG_7001.jpg", f: "Photos/2021", px: "4032 × 3024", mb: 3.2, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: true},
+    {n: "IMG-20210611-WA0004.jpg", f: "Messenger", px: "1600 × 1200", mb: 0.3, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: false}]},
+  {id: 6, seed: 44, tier: "same", name: "IMG_3310", clear: false, check: "Needs a decision", reason: "One copy is rejected, the other picked. honeycomb does not guess; choose what stays.",
+   copies: [
+    {n: "IMG_3310.jpg", f: "Photos/2020/A", px: "5184 × 3456", mb: 8.0, m: ["JPG", "XMP"], rating: 0, flag: "Reject", tags: [], keep: null},
+    {n: "IMG_3310.jpg", f: "Photos/2020/B", px: "5184 × 3456", mb: 8.0, m: ["JPG", "XMP"], rating: 4, flag: "Pick", tags: ["Family"], keep: null}]},
+  {id: 7, seed: 55, tier: "exact", name: "IMG_0915", clear: true, reason: "Keeps IMG_0915.jpg: same bytes, the oldest path.",
+   copies: [
+    {n: "IMG_0915.jpg", f: "Photos/2019", px: "4000 × 3000", mb: 5.5, m: ["JPG", "RAW", "XMP"], rating: 1, flag: "none", tags: [], keep: true},
+    {n: "IMG_0915.jpg", f: "Photos/2019 copy", px: "4000 × 3000", mb: 5.5, m: ["JPG", "RAW", "XMP"], rating: 0, flag: "none", tags: ["Kids"], keep: false}]}
+];
+// the whole library has more groups than the mockup lists; totals are for the story
+const LIB = {groups: 214, copies: 391, mb: 6240};
+
+const S = {phase: "idle", done: 0, tab: "all", sort: "saved", sel: new Set(), open: null, cur: 0, job: null, jobTimer: null, removed: new Set(), paused: false};
+const TOTAL = 48200;
+
+function saved(g) { return g.copies.filter(c => c.keep === false).reduce((s, c) => s + c.mb, 0); }
+function removable(g) { return g.copies.filter(c => c.keep === false).length; }
+function fileCount(g) { return g.copies.filter(c => c.keep === false).reduce((s, c) => s + c.m.length, 0); }
+function tierLabel(g) { return g.tier === "exact" ? "Exact copy" : "Same image"; }
+function chip(g) { return `<span class="chip ${g.tier}">${g.tier === "exact" ? "＝" : "≈"} ${tierLabel(g)}</span>`; }
+function batchable(g) { return g.clear && !S.removed.has(g.id) && removable(g) > 0 && g.copies.some(c => c.keep); }
+
+/* scan */
+function setScan() {
+  $("#scanrun").hidden = S.phase === "idle";
+  $("#start").hidden = S.phase !== "idle";
+  $("#pause").hidden = $("#stop").hidden = $("#ff").hidden = S.phase !== "scanning";
+  const p = Math.min(100, Math.round(S.done / TOTAL * 100));
+  $("#scanfill").style.width = p + "%";
+  $("#scanbar").setAttribute("aria-valuenow", p);
+  $("#sdone").textContent = fmt(S.done);
+  $("#sleft").textContent = fmt(TOTAL - S.done);
+  $("#sgroups").textContent = Math.round(LIB.groups * S.done / TOTAL);
+  const phase = S.done < 9000 ? "Reading file sizes and hashing equal-size files" : "Hashing previews";
+  $("#scanphase").textContent = (S.paused ? "Paused. " : "") + phase + ": " + fmt(S.done) + " of " + fmt(TOTAL) + " photos";
+  $("#navjobs").hidden = S.phase !== "scanning" && !(S.job && S.job.running);
+  $("#navjobsn").textContent = (S.phase === "scanning" ? 1 : 0) + (S.job && S.job.running ? 1 : 0);
+}
+let scanTimer = null;
+function tickScan(step) {
+  if (S.paused) return;
+  S.done = Math.min(TOTAL, S.done + step);
+  setScan();
+  if (S.done >= TOTAL) finishScan();
+}
+function startScan() {
+  S.phase = "scanning"; S.done = 0; S.paused = false; setScan();
+  clearInterval(scanTimer);
+  scanTimer = setInterval(() => tickScan(1800), 150);
+}
+function finishScan() { clearInterval(scanTimer); S.phase = "done"; showResults(); }
+
+/* results */
+function visible() {
+  let l = GROUPS.filter(g => S.tab === "all" || g.tier === S.tab);
+  l = l.slice().sort((a, b) => S.sort === "saved" ? saved(b) - saved(a) : a.tier.localeCompare(b.tier) || saved(b) - saved(a));
+  return l;
+}
+function showResults() {
+  $("#scan").hidden = true; $("#results").hidden = false; $("#rescan").hidden = false;
+  $("#cAll").textContent = "(" + LIB.groups + ")";
+  $("#cExact").textContent = "(" + GROUPS.filter(g => g.tier === "exact").length * 28 + ")";
+  $("#cSame").textContent = "(" + (LIB.groups - GROUPS.filter(g => g.tier === "exact").length * 28) + ")";
+  S.open = null; renderList(); renderDetail(); renderBatch(); setScan();
+}
+function renderList() {
+  const ul = $("#groups");
+  ul.innerHTML = "";
+  for (const g of visible()) {
+    const li = document.createElement("li");
+    li.dataset.id = g.id; li.tabIndex = 0; li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", S.open === g.id ? "true" : "false");
+    if (S.removed.has(g.id)) li.classList.add("gone");
+    const ok = batchable(g);
+    li.innerHTML = `<input type="checkbox" aria-label="Select group ${g.name}" ${S.sel.has(g.id) ? "checked" : ""} ${ok ? "" : "disabled"}>
+      <div class="thumb">${pic(g.seed, "Preview of " + g.name)}</div>
+      <div><div class="gtitle">${g.name}</div>
+      <div class="gmeta">${chip(g)}<span>${g.copies.length} copies</span><span><b>${S.removed.has(g.id) ? "Moved to trash" : "saves " + MB(saved(g))}</b></span>
+      ${g.check ? `<span class="chip warn">${g.check}</span>` : ""}</div></div>`;
+    ul.append(li);
+  }
+  $("#selall").checked = GROUPS.filter(batchable).length > 0 && GROUPS.filter(batchable).every(g => S.sel.has(g.id));
+}
+function openGroup(id) { S.open = id; S.cur = 0; document.body.classList.add("open"); renderList(); renderDetail(); renderBatch(); }
+function closeGroup() { S.open = null; document.body.classList.remove("open"); renderList(); renderDetail(); renderBatch(); }
+function mergeText(g) {
+  const k = g.copies.find(c => c.keep); if (!k) return "";
+  const rm = g.copies.filter(c => c.keep === false);
+  const tags = new Set(g.copies.filter(c => c.keep !== false).concat(rm).flatMap(c => c.tags));
+  const rating = Math.max(...g.copies.map(c => c.rating));
+  const add = [...tags].filter(t => !k.tags.includes(t));
+  const parts = [];
+  if (rating > k.rating) parts.push("rating " + rating + " ★ (highest)");
+  if (add.length) parts.push("tags " + add.join(", "));
+  return parts.length ? "Written to the keeper's sidecar before anything is trashed: " + parts.join("; ") + "." : "Nothing to merge: the keeper already has every rating, flag and tag.";
+}
+function renderDetail() {
+  const d = $("#detail");
+  const g = GROUPS.find(x => x.id === S.open);
+  if (!g) { d.innerHTML = `<div class="empty">Choose a group to compare its copies.</div>`; return; }
+  const gone = S.removed.has(g.id);
+  d.innerHTML = `<button class="btn link back" id="back" type="button">‹ Duplicates</button>
+    <h2>${g.name} ${chip(g)} ${g.check ? `<span class="chip warn">${g.check}</span>` : ""}</h2>
+    <p class="muted" style="margin:0">${g.copies.length} copies · ${gone ? "moved to the Nextcloud trash bin" : "saves " + MB(saved(g)) + " when the others go to the trash bin"}</p>
+    <p class="reason" role="note"><b>Suggestion.</b> ${g.reason}</p>
+    <div class="pager"><button class="btn sm" id="prev" type="button" aria-label="Previous copy">‹</button><span id="pos">Copy ${S.cur + 1} of ${g.copies.length}</span><button class="btn sm" id="next" type="button" aria-label="Next copy">›</button></div>
+    <div class="copies">${g.copies.map((c, i) => copyHtml(g, c, i)).join("")}</div>
+    <p class="merge" ${g.copies.some(c => c.keep) && removable(g) ? "" : "hidden"}>${mergeText(g)}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn" id="notdup" type="button">Not duplicates</button>
+      <button class="btn" id="keepall" type="button">Keep all</button>
+      ${gone ? "" : `<button class="btn primary" id="removeone" type="button" ${removable(g) && g.copies.some(c => c.keep) ? "" : "disabled"}>Move ${removable(g)} to trash…</button>`}
+    </div>`;
+}
+function copyHtml(g, c, i) {
+  const state = c.keep === true ? "keep" : c.keep === false ? "remove" : "";
+  const verdict = c.keep === true ? "✓ Keep" : c.keep === false ? "✕ To Nextcloud trash" : "Undecided";
+  const flag = c.flag === "Pick" ? "⚑ Picked" : c.flag === "Reject" ? "✕ Rejected" : "no flag";
+  return `<article class="copy ${state} ${i === S.cur ? "cur" : ""}" data-i="${i}">
+    <div class="pic">${pic(g.seed, "Copy " + (i + 1) + " of " + g.name)}</div>
+    <h3>${c.n}</h3>
+    <div class="verdict">${verdict}${i === 0 && c.keep && g.clear ? ' <span class="chip same">Suggested</span>' : ""}</div>
+    <dl class="facts"><dt>Folder</dt><dd>${c.f}</dd><dt>Pixels</dt><dd>${c.px}</dd><dt>Size</dt><dd>${c.mb} MB</dd><dt>Files</dt><dd>${c.m.join(" + ")}</dd><dt>Rating</dt><dd>${c.rating ? "★".repeat(c.rating) : "none"}</dd><dt>Flag</dt><dd>${flag}</dd><dt>Tags</dt><dd>${c.tags.join(", ") || "none"}</dd></dl>
+    <div class="actions">${c.keep === true ? `<button class="btn sm" data-act="remove" type="button">Remove this copy</button>` : `<button class="btn sm primary" data-act="keep" type="button">Keep this one instead</button>`}</div>
+  </article>`;
+}
+function keepOnly(g, i) { g.copies.forEach((c, j) => { c.keep = j === i; }); g.clear = g.clear || g.check === "Needs a decision"; if (g.check === "Needs a decision") { g.check = null; g.reason = "You chose the copy to keep."; } }
+
+/* batch */
+function selected() { return GROUPS.filter(g => S.sel.has(g.id) && batchable(g)); }
+function totals(list) { return {g: list.length, c: list.reduce((s, g) => s + removable(g), 0), f: list.reduce((s, g) => s + fileCount(g), 0), mb: list.reduce((s, g) => s + saved(g), 0)}; }
+function renderBatch() {
+  const t = totals(selected());
+  const b = $("#batch");
+  b.hidden = !(t.g > 0) || (S.job && S.job.running);
+  $("#bsum").innerHTML = `<b>Keep suggested in ${t.g} group${t.g === 1 ? "" : "s"}</b><br><span class="muted">${t.c} copies (${t.f} files) to the Nextcloud trash bin · saves ${MB(t.mb)}</span>`;
+}
+
+/* confirm */
+let lastFocus = null;
+function openDialog(html, focusSel) {
+  lastFocus = document.activeElement;
+  $("#dlg").innerHTML = html; $("#scrim").hidden = false; $(focusSel).focus();
+}
+function closeDialog() { $("#scrim").hidden = true; if (lastFocus) lastFocus.focus(); }
+function confirmDialog(list) {
+  const t = totals(list);
+  const check = list.filter(g => g.check).length;
+  openDialog(`<h2 id="dtitle">Move ${t.c} copies to the trash bin?</h2>
+    <p class="muted" style="margin:0">Only the copies shown as <b>To Nextcloud trash</b> go. In each group the kept photo stays where it is.</p>
+    <table><tbody><tr><td>Groups</td><td>${t.g}</td></tr><tr><td>Copies removed</td><td>${t.c}</td></tr><tr><td>Files moved to the trash bin (photos, RAWs, sidecars)</td><td>${t.f}</td></tr><tr><td>Space freed</td><td>${MB(t.mb)}</td></tr><tr><td>Ratings and tags merged into the kept photos</td><td>${list.filter(g => !mergeText(g).startsWith("Nothing")).length} groups</td></tr></tbody></table>
+    <p class="note">Everything goes to the <b>Nextcloud trash bin</b>, nothing is deleted for good. You can restore all of it afterwards, and from Nextcloud's own trash bin. Sidecars (.xmp) leave with their photo, so digiKam finds nothing half-removed.</p>
+    <div class="btns"><button class="btn" id="dcancel" type="button">Cancel</button><button class="btn danger" id="dgo" type="button">Move ${t.c} copies to trash</button></div>`, "#dcancel");
+  $("#dcancel").onclick = closeDialog;
+  $("#dgo").onclick = () => { closeDialog(); startJob(list); };
+}
+
+/* background cleanup */
+function startJob(list) {
+  const t = totals(list);
+  S.job = {list, total: t.c, done: 0, running: true, ended: false, stopped: false, t};
+  list.forEach(g => S.sel.delete(g.id));
+  renderBatch(); renderStrip(); setScan();
+  clearInterval(S.jobTimer);
+  S.jobTimer = setInterval(() => stepJob(1), 700);
+}
+function stepJob(n) {
+  const j = S.job; if (!j || !j.running) return;
+  j.done = Math.min(j.total, j.done + n);
+  // groups complete in order; a group is never half removed
+  let acc = 0;
+  for (const g of j.list) { acc += removable(g); if (acc <= j.done) S.removed.add(g.id); }
+  if (j.done >= j.total) { j.running = false; j.ended = true; clearInterval(S.jobTimer); }
+  renderStrip(); renderList(); renderDetail(); renderBatch(); setScan();
+}
+function renderStrip() {
+  const j = S.job, s = $("#strip");
+  if (!j || j.hidden) { s.hidden = true; return; }
+  s.hidden = false;
+  const p = Math.round(j.done / j.total * 100);
+  if (j.running) {
+    s.innerHTML = `<div class="row"><b style="flex:1">Moving to trash: ${j.done} of ${j.total} copies</b><button class="btn sm" id="jstop" type="button">Stop</button><button class="btn sm" id="jhide" type="button">Hide</button></div>
+      <div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%;background:var(--honey)"></i></div>
+      <div style="font-size:12px;color:#ccc">${j.list.filter(g => S.removed.has(g.id)).length} of ${j.list.length} groups done · you can keep working</div>`;
+  } else {
+    const doneG = j.list.filter(g => S.removed.has(g.id)).length;
+    s.innerHTML = `<div class="row"><b style="flex:1">${j.restored ? "Restored from the trash bin." : j.stopped ? "Stopped." : "Done."}</b><button class="btn sm" id="jclose" type="button">Close</button></div>
+      <div>${j.restored ? j.done + " copies are back where they were." : `Moved ${j.done} copies (${j.t.f} files, ${MB(j.t.mb)}) to the Nextcloud trash bin. ${doneG} of ${j.list.length} groups cleaned.`}</div>
+      <div class="row" style="margin-top:8px">${j.restored ? "" : `<button class="btn sm" id="jrestore" type="button">Restore all</button>`}</div>`;
+  }
+}
+
+/* events */
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("#start")) return startScan();
+  if (t.closest("#ff")) return tickScan(TOTAL);
+  if (t.closest("#pause")) { S.paused = !S.paused; $("#pause").textContent = S.paused ? "Resume" : "Pause"; return setScan(); }
+  if (t.closest("#stop")) { clearInterval(scanTimer); S.phase = "idle"; S.done = 0; return setScan(); }
+  if (t.closest("#rescan")) { $("#results").hidden = true; $("#scan").hidden = false; $("#rescan").hidden = true; S.phase = "idle"; return setScan(); }
+  if (t.closest("#menu")) return document.body.classList.toggle("nav");
+  const tab = t.closest("[data-tab]");
+  if (tab) {
+    if (tab.dataset.tab === "near") { $("#neartext").hidden = !$("#neartext").hidden; return; }
+    $("#neartext").hidden = true;
+    S.tab = tab.dataset.tab; $$("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b === tab))); return renderList();
+  }
+  if (t.closest("#back")) return closeGroup();
+  const li = t.closest("#groups li");
+  if (li && t.type === "checkbox") { const id = +li.dataset.id; t.checked ? S.sel.add(id) : S.sel.delete(id); renderList(); return renderBatch(); }
+  if (li) return openGroup(+li.dataset.id);
+  const g = GROUPS.find(x => x.id === S.open);
+  const copy = t.closest(".copy");
+  if (g && copy && t.dataset.act) { const i = +copy.dataset.i; if (t.dataset.act === "keep") keepOnly(g, i); else { copy.querySelector("[data-act]"); g.copies[i].keep = false; if (!g.copies.some(c => c.keep)) g.copies.find((c, j) => j !== i).keep = true; } renderDetail(); renderList(); return renderBatch(); }
+  if (g && t.closest("#keepall")) { g.copies.forEach(c => { c.keep = true; }); S.sel.delete(g.id); renderDetail(); renderList(); return renderBatch(); }
+  if (g && t.closest("#notdup")) { S.removed.add(g.id); S.sel.delete(g.id); closeGroup(); return; }
+  if (g && t.closest("#removeone")) return confirmDialog([g]);
+  if (t.closest("#prev")) { S.cur = (S.cur + g.copies.length - 1) % g.copies.length; return renderDetail(); }
+  if (t.closest("#next")) { S.cur = (S.cur + 1) % g.copies.length; return renderDetail(); }
+  if (t.closest("#bgo")) return confirmDialog(selected());
+  if (t.closest("#jstop")) { S.job.running = false; S.job.stopped = true; clearInterval(S.jobTimer); renderStrip(); renderBatch(); return setScan(); }
+  if (t.closest("#jhide")) { S.job.hidden = true; return renderStrip(); }
+  if (t.closest("#jclose")) { S.job = null; renderStrip(); return renderBatch(); }
+  if (t.closest("#jrestore")) { S.job.list.forEach(g => S.removed.delete(g.id)); S.job.restored = true; renderStrip(); renderList(); renderDetail(); return; }
+});
+$("#selall").addEventListener("change", e => { GROUPS.filter(batchable).forEach(g => e.target.checked ? S.sel.add(g.id) : S.sel.delete(g.id)); renderList(); renderBatch(); });
+$("#sort").addEventListener("change", e => { S.sort = e.target.value; renderList(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#scrim").hidden) closeDialog();
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("#groups li")) { e.preventDefault(); openGroup(+e.target.dataset.id); }
+});
+$("#theme").onclick = () => { const r = document.documentElement; const dark = r.dataset.theme === "dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme:dark)").matches); r.dataset.theme = dark ? "light" : "dark"; };
+$("#reset").onclick = () => location.reload();
+setScan();
+</script>
+</body>
+</html>

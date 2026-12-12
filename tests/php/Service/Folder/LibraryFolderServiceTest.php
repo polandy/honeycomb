@@ -209,7 +209,7 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->assertSame([2, 2], [$first['withoutPhotos'], $later['withoutPhotos']], 'folder 13 has no summary yet and is not counted');
 	}
 
-	// spec: FOLDERS-005.8, FOLDERS-005.10, FOLDERS-005.11
+	// spec: FOLDERS-005.8, FOLDERS-005.10, FOLDERS-005.11, FOLDERS-006.19
 	public function testARowCarriesItsSummaryPermissionsAndDoneStatus(): void {
 		$this->files->folders = [$this->libraryFolder(10, ''), $this->libraryFolder(11, '/2024', permissions: Constants::PERMISSION_READ)];
 		$this->summaries->rows = [10 => $this->summary(10), 11 => $this->summary(11)];
@@ -219,8 +219,8 @@ final class LibraryFolderServiceTest extends TestCase {
 
 		$this->assertNull($list['scanning']);
 		$this->assertSame([
-			['fileId' => 10, 'root' => '/Photos', 'path' => '/Photos', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 4, 'permissions' => Constants::PERMISSION_ALL, 'done' => null],
-			['fileId' => 11, 'root' => '/Photos', 'path' => '/Photos/2024', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 4, 'permissions' => Constants::PERMISSION_READ, 'done' => ['by' => 'bob', 'at' => 1_750_000_000, 'photos' => 3]],
+			['fileId' => 10, 'root' => '/Photos', 'path' => '/Photos', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 4, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_ALL, 'done' => null],
+			['fileId' => 11, 'root' => '/Photos', 'path' => '/Photos/2024', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 1, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_READ, 'done' => ['by' => 'bob', 'at' => 1_750_000_000, 'photos' => 3]],
 		], $list['folders']);
 	}
 
@@ -242,6 +242,33 @@ final class LibraryFolderServiceTest extends TestCase {
 		$rows = $this->service()->list($this->user(), '/Photos', '', '')['folders'];
 
 		$this->assertSame([[1, 1, 3], [2, 0, 0]], array_map(static fn (array $row): array => [$row['picked'], $row['rejected'], $row['undecided']], $rows));
+	}
+
+	// spec: FOLDERS-006.19
+	#[DataProvider('doneFolders')]
+	public function testTheUnflaggedPhotosOfADoneFolderAreDecidedButItsNewOnes(?int $photosAtDone, int $photos, int $undecided): void {
+		$this->files->folders = [$this->libraryFolder(10, '')];
+		$this->summaries->rows = [10 => $this->summary(10, photos: $photos)];
+		$this->done->rows = $photosAtDone === null ? [] : [10 => new FolderDone(10, 'bob', 1_750_000_000, $photosAtDone)];
+		for ($i = 0; $i < 42; $i++) {
+			$this->files->decisions['alice'][] = ['parent' => 10, 'name' => "$i.jpg", 'flag' => $i < 40 ? 'rejected' : 'picked', 'updatedAt' => 2, 'doneSeries' => false];
+		}
+		$this->files->decisions['alice'][] = ['parent' => 10, 'name' => 's.jpg', 'flag' => null, 'updatedAt' => null, 'doneSeries' => true];
+
+		$row = $this->service()->list($this->user(), '/Photos', '', '')['folders'][0];
+
+		$this->assertSame([2, 40, $undecided, $photos - 43], [$row['picked'], $row['rejected'], $row['undecided'], $row['unflagged']]);
+	}
+
+	/** @return array<string, array{?int, int, int}> */
+	public static function doneFolders(): array {
+		return [
+			'not done' => [null, 120, 77],
+			'done' => [120, 120, 0],
+			'done with 2 new' => [120, 122, 2],
+			'done, then photos deleted' => [120, 100, 0],
+			'done with more new than unflagged' => [10, 120, 77],
+		];
 	}
 
 	/** @return array<string, array{string}> */
