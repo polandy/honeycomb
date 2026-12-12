@@ -381,7 +381,7 @@ const SERIES_MARK = '⧉'
 		flex-shrink: 4;
 		flex-wrap: nowrap;
 		align-items: flex-end;
-		min-width: 5em;
+		min-width: 3.5em;
 		line-height: 1.2;
 	}
 
