@@ -26,6 +26,13 @@ interface LibraryFiles {
 	public function photoFiles(array $folderIds): array;
 
 	/**
+	 * The same photo files as `photoFiles()`, with the size and etag the hashing compares (ADR 0097).
+	 * @param list<int> $folderIds
+	 * @return list<array{fileId: int, parent: int, name: string, size: int, etag: string}>
+	 */
+	public function hashFiles(array $folderIds): array;
+
+	/**
 	 * The files directly in `$folderIds` that carry a flag or belong to a done series of `$userId`.
 	 * @param list<int> $folderIds
 	 * @return list<array{parent: int, name: string, flag: ?string, updatedAt: ?int, doneSeries: bool}>

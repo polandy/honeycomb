@@ -14,6 +14,7 @@ use OCA\Honeycomb\Service\Move\MoveService;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFileRowCarryOver;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
@@ -44,7 +45,7 @@ final class MoveServicePermanentTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string|\Stringable $message, array $context = []): void {
 			$this->warnings[] = [(string)$message, $context];
 		});
-		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore())), $logger, $this->stats(), $this->treeTrashBin('800'), new LockWait(new FakeClock()), $this->originalsGuard(), $this->fileAudit());
+		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore(), new FakeContentHashStore())), $logger, $this->stats(), $this->treeTrashBin('800'), new LockWait(new FakeClock()), $this->originalsGuard(), $this->fileAudit());
 	}
 
 	/** @return array{fileId: int, etag: string, path: string, replace: array{fileId: int, etag: string, permanent: bool}} */

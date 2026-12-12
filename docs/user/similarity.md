@@ -30,6 +30,10 @@ different: the server refreshes them every hour, with or without a tab.)
 Only your own photos count: shared folders, group folders and external storage are skipped. Photos
 whose similarity is already known are skipped too, so a second run is quick.
 
+Once the folder summaries have scanned a library root, the server also computes the similarity of
+its photos in the background, a few hundred at a time, with or without a tab. Photos it has done
+already count as known here, so a run over a library root is quick.
+
 Once the similarity is done, the view measures how sharp each photo of a series is, over every
 chosen folder, so the series compare marks the sharpest at once. *Sharpness* shows how many photos
 it has to measure, how many are done, how many failed and how many are left. Photos outside a
