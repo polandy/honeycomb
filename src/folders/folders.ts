@@ -29,6 +29,8 @@ export interface FolderList {
 	/** False while a cull opened from anywhere hides the list. */
 	readonly shown: Readonly<Ref<boolean>>
 	refresh(): Promise<void>
+	/** Reads the rows again and summarises the stale folders without showing the scan, so the totals stay on screen until the new rows land (DELETE-005.43). */
+	refreshQuietly(): Promise<void>
 }
 
 /** What the list needs of the app. */
@@ -66,7 +68,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 	}
 
 	/** Reads the rows of every root, then summarises the stale roots one after another. */
-	async function refresh(): Promise<void> {
+	async function read(quiet: boolean): Promise<void> {
 		const roots = options.roots() ?? []
 		const generation = ++reads
 		updating.value = null
@@ -102,7 +104,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 		show()
 		state.value = 'ready'
 		const scanning = new Map(roots.flatMap((root, index) => (read[index]!.scanning === null ? [] : [[root, read[index]!.scanning!] as const])))
-		await scan(scanning, generation, async (root) => {
+		await scan(scanning, generation, quiet, async (root) => {
 			const again = await readRoot(root)
 			byRoot.set(root, again.rows)
 			empty.set(root, again.withoutPhotos)
@@ -111,8 +113,12 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 	}
 
 	/** Summarises each root of `scanning` until it is done or a call brings no progress, then reads it again. */
-	async function scan(scanning: Map<string, LibraryScanning>, generation: number, reread: (root: string) => Promise<void>): Promise<void> {
-		const strip = () => (updating.value = scanning.size === 0 ? null : [...scanning.values()].reduce((sum, each) => ({ done: sum.done + each.done, total: sum.total + each.total })))
+	async function scan(scanning: Map<string, LibraryScanning>, generation: number, quiet: boolean, reread: (root: string) => Promise<void>): Promise<void> {
+		const strip = () => {
+			if (!quiet) {
+				updating.value = scanning.size === 0 ? null : [...scanning.values()].reduce((sum, each) => ({ done: sum.done + each.done, total: sum.total + each.total }))
+			}
+		}
 		strip()
 		try {
 			for (const [root, start] of [...scanning]) {
@@ -143,6 +149,9 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 			}
 		}
 	}
+
+	const refresh = () => read(false)
+	const refreshQuietly = () => read(true)
 
 	/** Shows the list again once the cull's decisions are written, with its rows read again. */
 	async function show(): Promise<void> {
@@ -181,5 +190,5 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 
 	watch(() => JSON.stringify(options.roots()), () => fireAndLog(refresh(), 'Could not refresh the folders'), { immediate: true })
 
-	return { rows, state, updating, updateFailed, withoutPhotos, shown, fromList, refresh, show, leave, check, setDone }
+	return { rows, state, updating, updateFailed, withoutPhotos, shown, fromList, refresh, refreshQuietly, show, leave, check, setDone }
 }
