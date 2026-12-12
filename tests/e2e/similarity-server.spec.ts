@@ -39,6 +39,9 @@ test('runs the similarity of a folder on the server and shows it done on the Sim
 	await expect(row).toContainText('Hashed 2 photos')
 	await row.scrollIntoViewIfNeeded()
 	await page.screenshot({ path: testInfo.outputPath('similarity-server-runs.png'), animations: 'disabled' })
+	await page.setViewportSize({ width: 834, height: 1194 })
+	await expect(row).toContainText('Hashed 2 photos')
+	await page.screenshot({ path: testInfo.outputPath('similarity-server-runs-portrait.png'), animations: 'disabled' })
 
 	const missing = await page.request.get(`${API}/visual-hashes/missing`, { params: { path: `/${folder}`, cursor: '', method: 1 }, headers: await apiHeaders(page) })
 	expect(await missing.json()).toEqual({ pictures: [], nextCursor: null })
