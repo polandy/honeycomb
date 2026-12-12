@@ -24,7 +24,8 @@ rejects the rest of its series as one undo step and moves on to the first photo 
 
 - **Reject first (LOUPE-002.21–.30).** In the *Cull* view, with *Flag buttons* at *Reject and
   Next*, the loupe shows the bar *Undo*, *Reject*, *Next* under the rating row, *Pick* as a toggle
-  at the rating row's end and a status line under the title row in place of the toast per flag.
+  at the rating row's end and a status line under the title row in place of the toast per flag; in
+  landscape on touch the same controls sit at the edges (.22), mirrored for the left hand (.32).
 - **Views (ADR 0092).** Auto-advance and the vertical swipe act in the *Cull* view only. In
   *Browse* and over search results the loupe stays on the photo after a decision, and a vertical
   swipe decides nothing and shows the toast "Swipe up/down decides only in the Cull view. Use
@@ -204,14 +205,17 @@ Delete from the loupe: DELETE-002.
   *Reject* of LOUPE-002.11, and with a fine pointer it is centred and its buttons show `X` and
   the key of *Next* (`→`; `Space` once KEYS-001.20 is built); *Browse*, the search results, the
   Immich loupe and the setting *Pick, Unflag, Reject* keep the row, and in landscape with a coarse
-  pointer the edge buttons of LOUPE-002.11 stay until LOUPE-002.22 is built
+  pointer the controls sit at the edges (LOUPE-002.22)
 
-### LOUPE-002.22 – In landscape on touch the controls sit at the edges (gap)
+### LOUPE-002.22 – In landscape on touch the controls sit at the edges
 
 - **Given** the same loupe in landscape with a coarse pointer
 - **When** it shows a photo
 - **Then** *Reject* sits above *Next* at the right edge and *Pick* above *Undo* at the left edge,
-  in the lower half of the photo, and no bar shows
+  in the lower half of the photo, and no bar shows; the stacks sit above the rating row and the
+  filmstrip and below the title row, also on a phone, the status line stays under the title row,
+  and turning the device switches between the bar and the edges on the same photo, undo state and
+  status line
 
 ### LOUPE-002.23 – Pick is a toggle in the rating row
 
@@ -282,7 +286,7 @@ Delete from the loupe: DELETE-002.
   controls' rule disables every control but *Undo* on an empty view, but no loupe opens on one
   yet, as the loupe keeps its shown photo and folder steps skip empty folders
 
-### LOUPE-002.32 – Mirrored controls (gap)
+### LOUPE-002.32 – Mirrored controls
 
 - **Given** *Mirror the loupe controls* is on (SETTINGS-001.41)
 - **When** the loupe shows the bar or the edges
@@ -318,3 +322,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-08 | Auto-advance and the swipe act in the *Cull* view only (LOUPE-002.19–.20, ADR 0092) |
 | 2026-12-12 | Reject-first, owner approved option A: the bar *Undo*, *Reject*, *Next*, the edges, *Pick* in the rating row, the status line in place of the toast, the end and error states (LOUPE-002.21–.33, gaps; `docs/dev/plans/reject-first-concept.md`) |
 | 2026-12-12 | R2: the bar *Undo*, *Reject*, *Next*, the *Pick* toggle, the status line, the reserved series slot and the loading, not-saved and last-photo states (LOUPE-002.21, .23–.30 implemented; .31 stays a gap) |
+| 2026-12-12 | R3: the controls at the edges in landscape on touch and *Mirror the loupe controls* (.22, .32 implemented) |

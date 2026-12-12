@@ -22,6 +22,8 @@ export interface Settings extends PairingSettings {
 	readonly flagButtonsShown: boolean
 	/** The loupe's controls in the Cull view (SETTINGS-001.40). */
 	readonly flagButtons: FlagButtonsLayout
+	/** Whether the loupe's bar and edge controls are mirrored for the left hand (SETTINGS-001.41). */
+	readonly mirrorControls: boolean
 	readonly filmstripPinned: boolean
 	readonly ratingRowPinned: boolean
 	readonly viKeys: boolean
@@ -76,6 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	autoAdvance: true,
 	flagButtonsShown: true,
 	flagButtons: 'rejectNext',
+	mirrorControls: false,
 	filmstripPinned: false,
 	ratingRowPinned: false,
 	viKeys: false,
@@ -99,7 +102,7 @@ const SWIPE_FLAGS: readonly (Flag | null)[] = ['picked', 'rejected', null]
 /** The settings as stored, each missing or invalid field at its default; pairing never fails on them. */
 export function parseSettings(value: unknown): Settings {
 	const stored: Record<string, unknown> = isObject(value) ? value : {}
-	const boolean = (key: 'showSingles' | 'autoAdvance' | 'flagButtonsShown' | 'filmstripPinned' | 'ratingRowPinned' | 'viKeys' | 'showFileNames' | 'keepStatistics' | 'immichOnly' | 'writeFlagsToXmp' | 'foldersIncludeSubfolders' | 'foldersHideDone' | 'compareWinnerMode') => (typeof stored[key] === 'boolean' ? stored[key] : DEFAULT_SETTINGS[key])
+	const boolean = (key: 'showSingles' | 'autoAdvance' | 'flagButtonsShown' | 'mirrorControls' | 'filmstripPinned' | 'ratingRowPinned' | 'viKeys' | 'showFileNames' | 'keepStatistics' | 'immichOnly' | 'writeFlagsToXmp' | 'foldersIncludeSubfolders' | 'foldersHideDone' | 'compareWinnerMode') => (typeof stored[key] === 'boolean' ? stored[key] : DEFAULT_SETTINGS[key])
 	return {
 		...extensionLists(stored.rawExtensions, stored.renderedExtensions),
 		folderMode: parseFolderMode(stored.folderMode),
@@ -107,6 +110,7 @@ export function parseSettings(value: unknown): Settings {
 		swipes: parseSwipes(stored.swipes),
 		autoAdvance: boolean('autoAdvance'),
 		flagButtonsShown: boolean('flagButtonsShown'),
+		mirrorControls: boolean('mirrorControls'),
 		flagButtons: FLAG_BUTTONS_LAYOUTS.find((layout) => layout === stored.flagButtons) ?? DEFAULT_SETTINGS.flagButtons,
 		filmstripPinned: boolean('filmstripPinned'),
 		ratingRowPinned: boolean('ratingRowPinned'),

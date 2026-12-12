@@ -38,6 +38,7 @@ const FLAG_BUTTONS: readonly { layout: FlagButtonsLayout, label: string }[] = [
 const SWITCHES = [
 	{ key: 'autoAdvance', label: t('honeycomb', 'Auto-advance to the next undecided photo'), description: t('honeycomb', 'After pick or reject, not after rating or colour label') },
 	{ key: 'flagButtonsShown', label: t('honeycomb', 'Show flag buttons'), description: t('honeycomb', 'The flag buttons in the loupe and the series viewer. Hidden, the photo gets their room; keys, swipes and tooltips keep working, and the flag in the title row shows them again.') },
+	{ key: 'mirrorControls', label: t('honeycomb', 'Mirror the loupe controls'), description: t('honeycomb', 'For the left hand: Next, Reject, Undo in the bar, and in landscape on touch Next and Reject at the left edge, Pick and Undo at the right') },
 	{ key: 'filmstripPinned', label: t('honeycomb', 'Pin the filmstrip'), description: t('honeycomb', 'Always shown below the photo instead of over it, also when the other controls fade') },
 	{ key: 'ratingRowPinned', label: t('honeycomb', 'Pin the rating row'), description: t('honeycomb', 'Stars, colour labels and Keep RAW always shown below the photo instead of over it') },
 ] as const
