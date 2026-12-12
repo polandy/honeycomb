@@ -1,0 +1,178 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – loupe context</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--bg:#f7f7f7;--card:#fff;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--pick:#1f7a45;--danger:#b3261e;--focus:#1a62d6;--outer:#d9d9d9;--bar:#1c1c1c;--bar-text:#f2f2f2;--bar-muted:#b4b4b4;--photo:#2b3a2f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161616;--card:#222;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--outer:#0e0e0e;--focus:#7fb0ff}}
+:root[data-theme=dark]{--bg:#161616;--card:#222;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--outer:#0e0e0e;--focus:#7fb0ff}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+/* mockup chrome, not part of the design */
+#mock{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 16px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock .grp b{margin-right:4px}
+#mock button{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:none;min-height:36px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text);font-weight:600}
+#about{max-width:1100px;margin:10px auto 0;padding:0 16px;font-size:14px}
+#about p{margin:0 0 6px}#about .how{color:var(--muted);font-size:13px}
+#meter{max-width:1100px;margin:6px auto;padding:0 16px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 16px}
+#meter span{padding:2px 8px;border-radius:8px;background:var(--card);border:1px solid var(--border)}
+#meter .ok{border-color:var(--pick);color:var(--pick)}#meter .bad{border-color:var(--danger);color:var(--danger);font-weight:700}
+#stage{display:flex;justify-content:center;padding:12px 16px 40px}
+/* the loupe */
+#dev{background:var(--bar);color:var(--bar-text);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 24px #0006;height:700px;max-width:100%;position:relative}
+#dev[data-w=phone]{width:390px}#dev[data-w=tablet]{width:820px}#dev[data-w=desktop]{width:1180px}
+.row{display:flex;align-items:center;gap:8px;padding:0 8px;height:48px;flex:none}
+.row .btn{width:44px;height:44px;flex:none;border:0;border-radius:8px;background:none;color:inherit;font-size:20px}
+.row .name{flex:0 1 auto;margin:0;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chip{flex:none;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid #666;color:var(--bar-muted)}
+.spacer{flex:1}
+.count{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--bar-muted);font-size:14px}
+.series{flex:none;background:#3a3a3a;border:0;border-radius:12px;color:inherit;padding:4px 10px;min-height:32px;font-size:13px}
+/* context line (A) */
+.ctx{display:flex;align-items:center;gap:6px;height:32px;flex:none;padding:0 12px;font-size:13px;color:var(--bar-muted);white-space:nowrap;overflow:hidden;background:#242424}
+.ctx .seg{display:flex;min-width:0;flex:0 1 auto;border:0;background:none;color:inherit;padding:0 2px;min-height:32px;align-items:center}
+.ctx .seg:hover{color:#fff;text-decoration:underline}
+.ctx .seg .h{overflow:hidden;text-overflow:ellipsis;min-width:0}.ctx .seg .t{flex:none}
+.ctx .seg.mid{flex:0 100 auto}.ctx .seg.last{flex:0 1 auto;color:var(--bar-text);font-weight:600}
+.ctx .sep{flex:none;opacity:.5}
+.ctx .more{flex:none;display:none;border:0;background:none;color:inherit;min-height:32px;padding:0 4px}
+.ctx .state{flex:none;margin-left:auto;display:flex;gap:6px;align-items:center;padding-left:8px}
+.pill{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid #666}
+.pill.open{border-color:var(--honey);color:var(--honey)}.pill.done{border-color:#6fbf73;color:#6fbf73}
+#dev[data-w=phone] .ctx .seg.mid,#dev[data-w=phone] .ctx .sep.mid{display:none}
+#dev[data-w=phone] .ctx .more{display:block}
+#dev[data-w=phone] .ctx .pill{display:none}
+/* chip (B) */
+.ctxchip{flex:0 1 auto;min-width:0;max-width:34%;overflow:hidden;display:flex;align-items:center;gap:4px;border:1px solid #666;background:none;color:inherit;border-radius:16px;padding:0 10px;min-height:32px;font-size:13px}
+.ctxchip .h{overflow:hidden;text-overflow:ellipsis;min-width:0;white-space:nowrap}.ctxchip .t{flex:none;white-space:nowrap}
+#pop{position:absolute;z-index:5;left:8px;right:8px;top:100px;background:var(--card);color:var(--text);border-radius:12px;padding:12px;box-shadow:0 6px 24px #000a;font-size:14px}
+#dev[data-w=desktop] #pop,#dev[data-w=tablet] #pop{right:auto;width:420px;left:60px}
+#pop h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+#pop ol{list-style:none;margin:0 0 8px;padding:0}
+#pop li button{display:block;width:100%;text-align:left;border:0;background:none;min-height:44px;padding:0 8px;border-radius:8px;overflow-wrap:anywhere}
+#pop li button:hover{background:var(--honey-soft)}
+#pop .kv{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;color:var(--muted)}
+/* strip (C): the position bar above the filmstrip */
+.strip{height:32px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:#242424;font-size:13px;color:var(--bar-muted);white-space:nowrap;overflow:hidden}
+.strip .ttl{display:flex;min-width:0;color:var(--bar-text);font-weight:600}.strip .ttl .h{overflow:hidden;text-overflow:ellipsis}.strip .ttl .t{flex:none}
+.strip .prog{flex:1;min-width:40px;max-width:260px;height:4px;border-radius:2px;background:#444;overflow:hidden}.strip .prog i{display:block;height:100%;background:var(--honey)}
+/* photo + rest of the loupe */
+#photo{flex:1;min-height:0;background:var(--photo);display:flex;align-items:center;justify-content:center;color:#ffffff55;font-size:14px;position:relative}
+#photo .edge{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:88px;border-radius:8px;background:#ffffff14;display:flex;align-items:center;justify-content:center;color:#fff9}
+#photo .edge.l{left:8px}#photo .edge.r{right:8px}
+#rate{height:56px;flex:none;display:flex;gap:8px;align-items:center;justify-content:center;background:#1c1c1c}
+#rate button{min-width:96px;min-height:44px;border-radius:10px;border:1px solid #666;background:none;color:inherit}
+#film{height:56px;flex:none;display:flex;gap:4px;padding:4px 8px;background:#161616;overflow:hidden}
+#film i{width:72px;flex:none;border-radius:4px;background:#3b4d40}#film i.on{outline:2px solid var(--honey)}
+#status{height:28px;flex:none;background:#242424;color:var(--bar-muted);font-size:13px;display:flex;align-items:center;padding:0 12px}
+#note{max-width:1100px;margin:0 auto;padding:0 16px 40px;font-size:14px}
+#note h3{margin:14px 0 4px;font-size:15px}#note table{border-collapse:collapse;width:100%;font-size:13px}
+#note td,#note th{border:1px solid var(--border);padding:4px 8px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<div id="mock">
+  <div class="grp"><b>Option</b><span id="opts"></span></div>
+  <div class="grp"><b>Entry path</b><span id="paths"></span></div>
+  <div class="grp"><b>Width</b><span id="ws"></span></div>
+  <div class="grp"><b>Names</b><button id="nm-s" aria-pressed="false">short</button><button id="nm-l" aria-pressed="true">long</button></div>
+  <div class="grp"><b>Photo</b><button id="prev">◀</button><button id="next">▶</button></div>
+  <div class="grp"><button id="theme" aria-pressed="false">Dark/Light</button></div>
+</div>
+<div id="about">
+  <p><b>Loupe context (honeycomb-355).</b> Today the loupe's title row shows the file name, its kind and “n of m”, and nothing about <i>where</i> the photo comes from. Pick an option, an entry path and a width; step through photos with ◀ ▶ (or ← →). The Today option is the shipped header.</p>
+  <p class="how">The meter checks the rules: the context line has the same height on every path, the controls under it (photo, rating row) do not move when the path, the photo or the names change, and nothing wraps.</p>
+</div>
+<div id="meter"></div>
+<div id="stage"><div id="dev" data-w="desktop">
+  <header class="row" id="title"></header>
+  <div id="ctxslot"></div>
+  <div id="photo"><span id="phtxt"></span><div class="edge l">‹</div><div class="edge r">›</div></div>
+  <div id="rate"><button>Reject</button><button>Unflagged</button><button>Pick</button></div>
+  <div id="film"><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="status"></div>
+  <div id="pop" hidden></div>
+</div></div>
+<div id="note"></div>
+<script>
+const PATHS={
+ browse:{label:'Browse folder',crumbs:['Photos','2026','2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'],state:'open',count:87,desc:'Browse → a folder of the tree → photo. Context: folder path, position in the folder, folder state.'},
+ folders:{label:'Folders (cull)',crumbs:['Library','Familie','2025','2025-12-24_Weihnachten-bei-Oma-und-Opa-in-Garmisch-Partenkirchen'],state:'done',count:212,desc:'Folders → Cull this folder → loupe. Same as Browse; the folder state is the one *Mark done* sets.'},
+ filter:{label:'Folder + flag filter',crumbs:['Photos','2026','2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'],state:'open',filter:'Rejected',count:23,desc:'Folder grid with a flag/rating filter. Position counts the filtered set; the filter is named so “23” is not mistaken for the folder.'},
+ series:{label:'Series',crumbs:['Photos','2026','2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'],state:'open',series:{p:2,c:5},count:87,desc:'A photo inside a series (LOUPE-001.25). The series chip stays; the context line is the folder, the series is not repeated in it.'},
+ immich:{label:'Immich year/month',crumbs:['Immich','2014','Jul 2014'],state:null,count:412,total:'1,286',desc:'Immich source with the time jump (IMMICH-007). Context: source > year > month; the counter is the source’s own total.'},
+ album:{label:'Immich album',crumbs:['Immich','Albums','Hochzeit-Anna-und-Markus-Sommerfest-am-Tegernsee-2025'],state:null,count:640,total:'640',desc:'Immich album. Context: source > Albums > album.'},
+ search:{label:'Search results',crumbs:['Results “dolo”','2026','2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'],state:'open',count:31,running:true,desc:'Search results (SEARCH-003.6). Today the subtitle names the folder; the context line replaces it and the first segment is the way back.'},
+ recent:{label:'Recent',crumbs:['Recent','2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'],state:'open',count:14,desc:'Recent → a photo. Context: Recent > folder; position within Recent.'}
+};
+const FILES=['IMG_4021','IMG_4022','IMG_4023','IMG_4024_Lavaredo_Panorama_Abendlicht_final_v2','IMG_4025'];
+const OPTS={today:'Today',a:'A · Breadcrumb line',b:'B · Context chip',c:'C · Position strip'};
+const WIDTHS={phone:'Phone 390',tablet:'Tablet 820',desktop:'Desktop 1180'};
+const S={opt:'a',path:'browse',w:'desktop',long:true,i:11,dark:false};
+const q=new URLSearchParams(location.search);
+['opt','path','w'].forEach(k=>{if(q.get(k))S[k]=q.get(k)});if(q.get('names')==='short')S.long=false;
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function name(s){return S.long?s:(s.length>16?s.slice(0,12)+'…':s)}
+function split(s){s=name(s);const k=Math.min(14,Math.ceil(s.length/2));return [s.slice(0,s.length-k),s.slice(s.length-k)]}
+function crumbsOf(P){const c=P.crumbs.slice();if(P.filter)c.push('Filter: '+P.filter);return c}
+function titleRow(P){const f=FILES[S.i%FILES.length];const pos=P.total?`${S.i+1} / ${P.total}`:`${S.i+1} of ${P.count}`;
+ const ser=P.series?'<button class="series">⧉ '+(S.w==='phone'?'':'Series ')+P.series.p+'/'+P.series.c+'</button>':'';
+ const chip=S.opt==='b'?ctxChip(P):'';
+ $('title').innerHTML=`<button class="btn" aria-label="Close">✕</button><h2 class="name">${esc(f)}.jpg</h2><span class="chip">JPEG</span><span class="spacer"></span>${S.opt==='b'?chip:''}<span class="count">${pos}</span>${ser}<button class="btn" aria-label="More">⋯</button>`}
+function stateHtml(P,crumbs){let h='';if(P.state)h+=`<span class="pill ${P.state}">${P.state==='done'?'✓ Done':'Open'}</span>`;return h}
+function ctxLine(P){const c=crumbsOf(P);const n=c.length;let h='<button class="more" aria-label="Show the whole path">…</button>';
+ c.forEach((s,i)=>{const last=i===n-1;const [a,b]=last?split(s):[name(s),''];
+  if(i>0)h+=`<span class="sep${last?'':' mid'}">›</span>`;
+  h+=`<button class="seg ${last?'last':'mid'}" title="${esc(s)}"><span class="h">${esc(a)}</span><span class="t">${esc(b)}</span></button>`});
+ h+=`<span class="state">${stateHtml(P)}</span>`;return `<div class="ctx" id="ctx">${h}</div>`}
+function ctxChip(P){const c=crumbsOf(P);const last=c[c.length-1];const [a,b]=split(last);return `<button class="ctxchip" id="chipbtn" aria-expanded="false" title="${esc(c.join(' › '))}"><span>📁</span><span class="h">${esc(a)}</span><span class="t">${esc(b)}</span><span>▾</span></button>`}
+function strip(P){const c=crumbsOf(P);const last=c[c.length-1];const [a,b]=split(last);const pct=Math.round((S.i+1)/P.count*100);
+ return `<div class="strip" id="ctx"><span class="ttl"><span class="h">${esc(a)}</span><span class="t">${esc(b)}</span></span><span class="prog"><i style="width:${pct}%"></i></span>${stateHtml(P)}</div>`}
+function render(){const P=PATHS[S.path];$('dev').dataset.w=S.w;
+ titleRow(P);
+ let slot='';if(S.opt==='a')slot=ctxLine(P);else if(S.opt==='c')slot='';else if(S.opt==='b')slot='<div class="ctx" id="ctx" style="visibility:hidden"></div>';
+ $('ctxslot').innerHTML=slot==='' ? '' : (S.opt==='b'?'':slot);
+ // Option B: no extra line, so the line slot is absent; C: the strip sits above the filmstrip.
+ const film=$('film');const old=document.getElementById('strip-slot');if(old)old.remove();
+ if(S.opt==='c'){film.insertAdjacentHTML('beforebegin',`<div id="strip-slot">${strip(P)}</div>`)}
+ $('phtxt').textContent='photo — '+P.label;
+ $('status').textContent=P.running?'Search is still running…':'';
+ $('pop').hidden=true;
+ const cb=document.getElementById('chipbtn');if(cb)cb.onclick=()=>openPop(P);
+ const mo=document.querySelector('.ctx .more');if(mo)mo.onclick=()=>openPop(P);
+ $('note').innerHTML=`<h3>${esc(P.label)}</h3><p>${esc(P.desc)}</p>`;
+ meter()}
+function openPop(P){const p=$('pop');if(!p.hidden){p.hidden=true;return}const c=crumbsOf(P);
+ p.innerHTML=`<h4>Where this photo is</h4><ol>${c.map((s,i)=>`<li><button>${'&nbsp;'.repeat(i*2)}${i===c.length-1?'📁 ':'↰ '}${esc(s)}</button></li>`).join('')}</ol><div class="kv"><span>Position</span><b>${S.i+1} of ${P.total||P.count}</b></div>${P.state?`<div class="kv"><span>Folder</span><b>${P.state==='done'?'Done':'Open'}</b></div>`:''}`;
+ p.hidden=false}
+let base=null;
+function meter(){requestAnimationFrame(()=>{const d=$('dev'),r=$('rate').getBoundingClientRect(),ph=$('photo').getBoundingClientRect(),ctx=document.getElementById('ctx'),t=$('title');
+ const key=S.opt+'|'+S.w+'|'+S.long;const cur={rateTop:Math.round(r.top-d.getBoundingClientRect().top),photoTop:Math.round(ph.top-d.getBoundingClientRect().top),ctxH:ctx&&ctx.style.visibility!=='hidden'?Math.round(ctx.getBoundingClientRect().height):0,titleH:Math.round(t.getBoundingClientRect().height)};
+ if(!base||base.key!==key){base={key,...cur}}
+ const wrapped=[...document.querySelectorAll('.ctx .seg, .strip .ttl, .ctxchip, .name')].some(e=>e.getBoundingClientRect().height>34);
+ const m=$('meter');const chk=(ok,txt)=>`<span class="${ok?'ok':'bad'}">${ok?'✓':'✗'} ${txt}</span>`;
+ m.innerHTML=[chk(cur.titleH===48,'title row '+cur.titleH+' px, one line'),chk(cur.ctxH===0||cur.ctxH===32,'context line '+cur.ctxH+' px'),chk(cur.rateTop===base.rateTop,'rating row top '+cur.rateTop+' px (same as first view of this option/width)'),chk(!wrapped,'nothing wraps')].join('')})}
+function build(){$('opts').innerHTML=Object.entries(OPTS).map(([k,v])=>`<button data-k="opt:${k}" aria-pressed="${S.opt===k}">${v}</button>`).join('');
+ $('paths').innerHTML=Object.entries(PATHS).map(([k,v])=>`<button data-k="path:${k}" aria-pressed="${S.path===k}">${v.label}</button>`).join('');
+ $('ws').innerHTML=Object.entries(WIDTHS).map(([k,v])=>`<button data-k="w:${k}" aria-pressed="${S.w===k}">${v}</button>`).join('');
+ $('nm-s').setAttribute('aria-pressed',!S.long);$('nm-l').setAttribute('aria-pressed',S.long)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const [k,v]=b.dataset.k.split(':');S[k]=v;if(k==='opt'||k==='w')base=null;build();render()});
+$('nm-s').onclick=()=>{S.long=false;build();render()};$('nm-l').onclick=()=>{S.long=true;build();render()};
+$('next').onclick=()=>{S.i++;render()};$('prev').onclick=()=>{S.i=Math.max(0,S.i-1);render()};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){S.i++;render()}if(e.key==='ArrowLeft'){S.i=Math.max(0,S.i-1);render()}if(e.key==='Escape')$('pop').hidden=true});
+$('theme').onclick=()=>{S.dark=!S.dark;document.documentElement.dataset.theme=S.dark?'dark':'light'};
+build();render();
+</script>
+</body>
+</html>
