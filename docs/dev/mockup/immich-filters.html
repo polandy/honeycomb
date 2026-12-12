@@ -1,0 +1,624 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – Immich filters: jump in time, smooth disclosure, phone sheet</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--bg:#fff;--card:#fff;--card-2:#f2f2f2;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--border-strong:#949494;--primary:#00679e;--primary-light:#e0eef6;--honey-soft:#fdecc8;--honey-text:#7a4f00;--pick:#1f7a45;--danger:#b3261e;--focus:#1a62d6;--outer:#d9d9d9;--nc:#0082c9;--hover:#f0f0f0;--shadow:0 6px 24px rgba(0,0,0,.18);
+--ease-out:cubic-bezier(.2,0,0,1);--ease-in:cubic-bezier(.3,0,1,1);--open-ms:220ms;--close-ms:180ms;--chip:34px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171717;--card:#222;--card-2:#2c2c2c;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--border-strong:#8a8a8a;--primary:#5cb3e6;--primary-light:#163447;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--pick:#6fbf73;--danger:#ef8a87;--focus:#7fb0ff;--outer:#0e0e0e;--nc:#0a5f8f;--hover:#2e2e2e;--shadow:0 6px 24px rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{--bg:#171717;--card:#222;--card-2:#2c2c2c;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--border-strong:#8a8a8a;--primary:#5cb3e6;--primary-light:#163447;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--pick:#6fbf73;--danger:#ef8a87;--focus:#7fb0ff;--outer:#0e0e0e;--nc:#0a5f8f;--hover:#2e2e2e;--shadow:0 6px 24px rgba(0,0,0,.6)}
+:root[data-motion="reduce"]{--open-ms:0ms;--close-ms:0ms}
+@media (prefers-reduced-motion:reduce){:root{--open-ms:0ms;--close-ms:0ms}}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* mockup chrome, not part of the design */
+#mock{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 16px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock .grp>span{color:var(--muted);margin-right:2px}
+#mock button{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:none;min-height:34px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text);font-weight:600}
+#about{max-width:1280px;margin:10px auto 0;padding:0 16px;font-size:14px}
+#about p{margin:0 0 6px}
+#about .how{color:var(--muted);font-size:13px}
+#meter{max-width:1280px;margin:8px auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px}
+#meter div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--muted);min-width:150px}
+#meter b{display:block;font-size:18px;color:var(--text);font-variant-numeric:tabular-nums}
+#meter .bad b{color:var(--danger)}#meter .good b{color:var(--pick)}
+#stagewrap{overflow-x:auto;padding:4px 16px 32px}
+
+/* the device frame */
+.frame{position:relative;margin:0 auto;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;border:1px solid #888}
+[data-w=phone] .frame{width:406px;height:860px;border-radius:30px;border:8px solid #1b1b1b}
+[data-w=tablet] .frame{width:784px;height:1040px;border-radius:20px;border:8px solid #1b1b1b}
+[data-w=desktop] .frame{width:1280px;height:800px;border-radius:6px}
+[data-w=phone],[data-w=tablet]{--chip:44px}
+.ncbar{flex:none;height:50px;background:var(--nc);display:flex;align-items:center;gap:12px;padding:0 14px;color:#fff;font-weight:600}
+.ncbar i{display:inline-block;width:22px;height:22px;border-radius:6px;background:var(--honey)}
+.body{flex:1;min-height:0;display:flex}
+.nav{flex:none;width:250px;border-right:1px solid var(--border);background:var(--card-2);padding:10px;font-size:14px}
+.nav div{padding:9px 12px;border-radius:8px}
+.nav .on{background:var(--primary-light);font-weight:600}
+[data-w=phone] .nav,[data-w=tablet] .nav{display:none}
+.screen{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+
+/* toolbar: never moves when the filter opens or closes */
+.toolbar{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border);background:var(--bg);position:relative;z-index:4}
+.toolbar .count{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.toolbar .count b{color:var(--text)}
+[data-w=phone] .toolbar .count{visibility:hidden}
+.flag{display:inline-flex;align-items:center;gap:4px;min-height:var(--chip);padding:0 10px;border:1px solid var(--border-strong);border-radius:22px;background:var(--hover);font-size:13px;white-space:nowrap}
+.flag[aria-pressed=true]{border:2px solid var(--primary);background:var(--primary-light);font-weight:600}
+[data-w=phone] .flag .lbl{display:none}
+[data-w=phone] .flag{padding:0 6px}
+.tbtn{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:var(--chip);min-width:var(--chip);justify-content:center;padding:0 12px;border:0;border-radius:var(--chip);background:none;font-weight:600;white-space:nowrap}
+.tbtn:hover{background:var(--hover)}
+.tbtn[aria-expanded=true]{background:var(--primary-light);color:var(--primary)}
+.tbtn .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--primary);color:#fff;font-size:11px;line-height:18px;text-align:center}
+[data-w=phone] .tbtn .lbl{display:none}
+[data-w=phone] .tbtn .badge{position:absolute;top:2px;right:2px}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* the filter panel (today's filter bar, IMMICH-002.30) */
+.panel{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 28px;margin:8px 12px 6px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.panel .summaryline{flex-basis:100%;margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+.panel .summaryline b{color:var(--text)}
+.grp{display:flex;flex-direction:column;gap:3px;min-width:0}
+.grp.wide{flex-basis:100%}
+.grp>.label{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:var(--chip);min-height:var(--chip);padding:0 12px;border:1px solid var(--border-strong);border-radius:22px;background:var(--hover);white-space:nowrap}
+.chip .n{font-weight:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{border:2px solid var(--primary);background:var(--primary-light);padding:0 11px;font-weight:600}
+.chip:disabled{opacity:.45}
+.panel .end{margin-left:auto;align-self:flex-end}
+.btn{min-height:var(--chip);padding:0 14px;border:1px solid var(--border);border-radius:var(--chip);background:var(--card-2);font-weight:600}
+/* time A: year row and fixed month row */
+.timewrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.yearrow{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px;scrollbar-width:thin;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.yearrow .chip{scroll-snap-align:start;flex:none}
+.monthrow{display:flex;flex-wrap:wrap;gap:4px}
+[data-w=phone] .monthrow,.sheet .monthrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+[data-w=phone] .monthrow .whole,.sheet .monthrow .whole{grid-column:1/-1}
+.monthrow .chip{padding:0 8px}
+.hint{color:var(--muted);font-size:13px}
+
+/* disclosure B1: accordion (grid rows 0fr -> 1fr), the grid's scroll position kept */
+.disc{flex:none;display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--close-ms) var(--ease-in)}
+.disc>.inner{overflow:hidden;min-height:0}
+.disc>.inner>.panel{opacity:0;transition:opacity var(--close-ms) linear}
+.disc.open{grid-template-rows:1fr;transition-duration:var(--open-ms);transition-timing-function:var(--ease-out)}
+.disc.open>.inner>.panel{opacity:1;transition-duration:var(--open-ms)}
+.disc.instant,.disc.instant>.inner>.panel{transition:none}
+/* disclosure B2: overlay over the grid, nothing reflows */
+.overlay{position:absolute;left:0;right:0;top:0;z-index:3;transform:translateY(-12px);opacity:0;visibility:hidden;transition:transform var(--close-ms) var(--ease-in),opacity var(--close-ms) linear,visibility 0s linear var(--close-ms)}
+.overlay.open{transform:none;opacity:1;visibility:visible;transition:transform var(--open-ms) var(--ease-out),opacity var(--open-ms) linear}
+.overlay .panel{box-shadow:var(--shadow)}
+
+/* grid */
+.gridwrap{position:relative;flex:1;min-height:0}
+.scroller{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.slot{position:relative}
+.spacer{position:relative}
+.dayh{position:absolute;left:12px;right:12px;font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:flex-end;padding-bottom:4px}
+.tile{position:absolute;border-radius:3px;overflow:hidden}
+.tile span{position:absolute;left:4px;bottom:3px;font-size:10px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tile .pill{left:4px;top:3px;bottom:auto;background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+
+/* time C: the rail on the grid's right edge */
+.rail{position:absolute;right:0;top:0;bottom:0;width:44px;z-index:2;touch-action:none;user-select:none}
+.rail:focus-visible{outline-offset:-3px}
+.rail .track{position:absolute;right:10px;top:12px;bottom:12px;width:4px;border-radius:2px;background:var(--border)}
+.rail .yl{position:absolute;right:20px;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--muted);background:var(--bg);padding:0 3px;border-radius:4px;pointer-events:none;font-variant-numeric:tabular-nums}
+.rail .thumb{position:absolute;right:4px;width:16px;height:28px;margin-top:-14px;border-radius:8px;background:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.rail .bubble{position:absolute;right:30px;margin-top:-16px;height:32px;line-height:32px;padding:0 12px;border-radius:16px;background:var(--primary);color:#fff;font-weight:600;white-space:nowrap;box-shadow:var(--shadow)}
+
+/* phone: the sticky summary row and the bottom sheet */
+.summary{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;gap:6px;height:44px;padding:0 8px 0 12px;background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--border);transition:transform var(--close-ms) var(--ease-in)}
+.summary.away{transform:translateY(-100%)}
+.summary .open{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:44px;border:0;background:none;padding:0;text-align:left}
+.summary .pillf{flex:none;padding:3px 10px;border-radius:14px;background:var(--primary-light);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap}
+.summary .more{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--muted)}
+.summary .cnt{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.summary .cnt b{color:var(--text)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:55%;display:flex;flex-direction:column;background:var(--card);border-radius:16px 16px 0 0;box-shadow:var(--shadow);transform:translateY(105%);visibility:hidden;transition:transform var(--close-ms) var(--ease-in),visibility 0s linear var(--close-ms)}
+.sheet.open{transform:none;visibility:visible;transition:transform var(--open-ms) var(--ease-out)}
+.sheet .grab{flex:none;height:22px;display:flex;justify-content:center;align-items:center;touch-action:none;cursor:grab}
+.sheet .grab i{width:40px;height:5px;border-radius:3px;background:var(--border-strong)}
+.sheet .shead{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 6px}
+.sheet .shead h2{flex:1;margin:0;font-size:16px}
+.sheet .shead .cnt{color:var(--muted);font-size:13px;font-weight:normal;font-variant-numeric:tabular-nums}
+.sheet .sbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+.sheet .panel{border:0;margin:0;padding:4px 12px}
+.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+</style>
+</head>
+<body>
+<div id="mock" role="toolbar" aria-label="Mockup controls">
+	<div class="grp"><span>Width</span><button data-set="w" data-v="phone">Phone 390</button><button data-set="w" data-v="tablet">Tablet 768</button><button data-set="w" data-v="desktop">Desktop 1280</button></div>
+	<div class="grp"><span>a) Time</span><button data-set="time" data-v="years">A Years + months</button><button data-set="time" data-v="rail">C Time rail</button><button data-set="time" data-v="both">A + C</button><button data-set="time" data-v="today">Today</button></div>
+	<div class="grp"><span>b) Open/close from 900 px</span><button data-set="disc" data-v="accordion">B1 Accordion</button><button data-set="disc" data-v="overlay">B2 Overlay</button><button data-set="disc" data-v="today">Today</button></div>
+	<div class="grp"><span>c) Below 900 px</span><button data-set="phone" data-v="sheet">P1 Bottom sheet</button><button data-set="phone" data-v="inscroll">P2 Scrolls away</button><button data-set="phone" data-v="today">Today</button></div>
+	<div class="grp"><button data-set="motion" data-v="reduce">Reduced motion</button><button id="theme">Theme</button><button id="preset-rec">Recommended</button><button id="preset-today">All today</button><button id="reload">Reload (state kept)</button></div>
+</div>
+<div id="about">
+	<p><b>Immich source: jump to old photos, smooth filter open/close, and a phone filter that leaves the photos the screen.</b>
+	A library of 2011 to 2026 (today is 12 December 2026). The recommended combination is <b>A + B1 + P1</b>; the buttons above switch each part to its other options or to today's behaviour.</p>
+	<p class="how">Try: on the phone, open <i>Filters</i> and pick <i>2014</i>, then <i>Jul</i>; scroll the photos with the sheet open. On the desktop, scroll down, then close and open <i>Filters</i>: the meter says whether the top photo stayed. In <i>C Time rail</i> pick <i>All</i>, then drag the rail or focus it and press <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>PgUp</kbd>, <kbd>PgDn</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd>. The filters and options survive <i>Reload</i>.</p>
+</div>
+<div id="meter" aria-live="polite">
+	<div id="m-panel"><b>–</b>Open filter's share of the screen</div>
+	<div id="m-photos"><b>–</b>Share left for photos</div>
+	<div id="m-keep"><b>–</b>Top photo after the last open/close</div>
+	<div id="m-shift"><b>–</b>Toolbar moved on open/close</div>
+	<div id="m-steps"><b>–</b>Taps from Dec 2026 to Jul 2014</div>
+</div>
+<div id="stagewrap"><div id="stage">
+	<div class="frame">
+		<div class="ncbar"><i></i>honeycomb</div>
+		<div class="body">
+			<nav class="nav" aria-label="Sources"><div>Folders</div><div class="on">Immich · Library</div><div>Album: Engadin</div><div>Album: Best of 2024</div></nav>
+			<section class="screen" aria-label="Immich source">
+				<div class="toolbar" id="toolbar">
+					<button class="flag" aria-pressed="false" title="Undecided"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><span class="lbl">Undecided</span> <span id="f-und"></span></button>
+					<button class="flag" aria-pressed="false" title="Picked"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span class="lbl">Picked</span> <span id="f-pick"></span></button>
+					<button class="flag" aria-pressed="false" title="Rejected"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="lbl">Rejected</span> <span id="f-rej"></span></button>
+					<span class="count" id="count"></span>
+					<button class="tbtn" id="filters" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lbl">Filters</span><span class="badge" id="badge" hidden></span></button>
+					<button class="tbtn"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span class="lbl">Select</span></button>
+				</div>
+				<div class="disc" id="disc"><div class="inner" id="disc-host"></div></div>
+				<div class="gridwrap" id="gridwrap">
+					<div class="overlay" id="overlay"></div>
+					<div class="summary" id="summary" hidden>
+						<button class="open" id="summary-open" aria-label="Open filters"><span class="pillf" id="sum-time"></span><span class="more" id="sum-more"></span></button>
+						<span class="cnt" id="sum-count"></span>
+					</div>
+					<div class="scroller" id="scroller" tabindex="-1"><div class="slot" id="slot"></div><div class="spacer" id="spacer" role="grid" aria-label="Photos"></div></div>
+					<div class="rail" id="rail" role="slider" tabindex="0" aria-label="Jump in time" aria-orientation="vertical" hidden><div class="track"></div><div id="rail-labels"></div><div class="thumb" id="thumb"></div><div class="bubble" id="bubble" hidden></div></div>
+				</div>
+				<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-label="Filters">
+					<div class="grab" id="grab" aria-hidden="true"><i></i></div>
+					<div class="shead"><h2>Filters <span class="cnt" id="sheet-count"></span></h2><button class="btn primary" id="sheet-done">Done</button></div>
+					<div class="sbody" id="sheet-host"></div>
+				</div>
+			</section>
+		</div>
+	</div>
+</div></div>
+<div class="panel" id="panel" role="region" aria-label="Filters"></div>
+<script>
+'use strict'
+const $ = (s) => document.querySelector(s)
+const fmt = (n) => n.toLocaleString('en-US')
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const TODAY = new Date(2026, 11, 12, 15, 0).getTime()
+const DAY_MS = 86400000
+const STORE = 'honeycomb-mockup-immich-filters'
+
+// ---- a deterministic library, 2011 to today ----
+let seed = 361
+const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296
+const ERAS = [['iPhone 4S', 2011, 2013], ['Galaxy S5', 2014, 2016], ['Pixel 2', 2017, 2019], ['Pixel 5', 2020, 2022], ['Pixel 9 Pro', 2023, 2026], ['SM-S918B', 2024, 2026]]
+const PHOTOS = []
+for (let y = 2026; y >= 2011; y--) {
+	for (let m = 12; m >= 1; m--) {
+		const holiday = m === 7 || m === 8 ? 2.2 : m === 12 ? 1.5 : 1
+		let n = rnd() < 0.07 ? 0 : Math.round((12 + (y - 2011) * 9) * holiday * (0.4 + rnd()))
+		const days = new Date(y, m, 0).getDate()
+		for (let i = 0; i < n; i++) {
+			const d = 1 + Math.floor(rnd() * days)
+			const t = new Date(y, m - 1, d, Math.floor(rnd() * 24), Math.floor(rnd() * 60)).getTime()
+			if (t > TODAY) continue
+			const eras = ERAS.filter(([, a, b]) => y >= a && y <= b)
+			const dev = rnd() < 0.06 ? null : eras[Math.floor(rnd() * eras.length)][0]
+			const k = rnd()
+			const r = rnd()
+			PHOTOS.push({ t, y, m, d, dev, kind: k < 0.82 ? 'photo' : k < 0.93 ? 'motion' : 'video', stars: r < 0.12 ? 1 + Math.floor(rnd() * 5) : 0, flag: r < 0.06 ? 'picked' : r < 0.1 ? 'rejected' : null })
+		}
+	}
+}
+PHOTOS.sort((a, b) => b.t - a.t)
+PHOTOS.forEach((p, i) => { p.id = i })
+const DECIDED = PHOTOS.filter((p) => p.flag !== null || p.stars > 0).length
+const DEVICES = [...new Set(PHOTOS.map((p) => p.dev))]
+const KINDS = [['photo', 'Photos'], ['motion', 'Motion photos'], ['video', 'Videos']]
+
+// ---- state, kept across a reload like the view state (IMMICH-002.32) ----
+const DEFAULT_FILTERS = { time: { kind: 'month', year: 2026, month: 12 }, devices: [], kinds: [], stars: null, cmp: 'at-least' }
+const state = Object.assign({ w: 'phone', time: 'years', disc: 'accordion', phone: 'sheet', motion: 'auto', theme: 'auto', filters: DEFAULT_FILTERS }, JSON.parse(localStorage.getItem(STORE) || '{}'))
+const save = () => localStorage.setItem(STORE, JSON.stringify(state))
+// Today the bar starts open everywhere (IMMICH-002.38); the proposal starts it folded below 900 px.
+const startOpen = () => state.w === 'desktop' || state.phone === 'today'
+let open = startOpen()
+let lastOpenMeasure = null
+let summaryAway = false
+let lastScroll = 0
+let scrollRun = 0
+
+// ---- filtering and the facet counts (a facet counts under the other groups) ----
+const passTime = (p, t) => t.kind === 'all' ? true : t.kind === 'last7' ? p.t >= TODAY - 7 * DAY_MS : t.kind === 'year' ? p.y === t.year : p.y === t.year && p.m === t.month
+const passDev = (p, f) => f.devices.length === 0 || f.devices.includes(p.dev)
+const passKind = (p, f) => f.kinds.length === 0 || f.kinds.includes(p.kind)
+const passStars = (p, f) => f.stars === null || (f.cmp === 'at-least' ? p.stars >= f.stars : f.cmp === 'at-most' ? p.stars > 0 && p.stars <= f.stars : p.stars === f.stars)
+let LIST = []
+let FACETS = null
+function compute() {
+	const f = state.filters
+	const years = new Map(); const months = new Map(); const devs = new Map(); const kinds = new Map()
+	let last7 = 0; let all = 0
+	LIST = []
+	for (const p of PHOTOS) {
+		const t = passTime(p, f.time); const d = passDev(p, f); const k = passKind(p, f); const s = passStars(p, f)
+		if (d && k && s) {
+			all++
+			years.set(p.y, (years.get(p.y) || 0) + 1)
+			months.set(p.y * 100 + p.m, (months.get(p.y * 100 + p.m) || 0) + 1)
+			if (p.t >= TODAY - 7 * DAY_MS) last7++
+		}
+		if (t && k && s) devs.set(p.dev, (devs.get(p.dev) || 0) + 1)
+		if (t && d && s) kinds.set(p.kind, (kinds.get(p.kind) || 0) + 1)
+		if (t && d && k && s) LIST.push(p)
+	}
+	FACETS = { years, months, devs, kinds, last7, all }
+}
+
+// ---- texts ----
+function timeText(t) {
+	return t.kind === 'all' ? 'All phone uploads' : t.kind === 'last7' ? 'Last 7 days' : t.kind === 'year' ? String(t.year) : `${MON[t.month - 1]} ${t.year}`
+}
+function changedCount() {
+	const f = state.filters; const d = DEFAULT_FILTERS
+	return (f.time.kind !== d.time.kind || f.time.year !== d.time.year || f.time.month !== d.time.month ? 1 : 0) + f.devices.length + f.kinds.length + (f.stars === null ? 0 : 1)
+}
+function otherFilters() {
+	const f = state.filters; const parts = []
+	f.devices.forEach((d) => parts.push(d ?? 'No camera data'))
+	f.kinds.forEach((k) => parts.push(KINDS.find(([v]) => v === k)[1]))
+	if (f.stars !== null) parts.push(`${f.cmp === 'at-least' ? '≥' : f.cmp === 'at-most' ? '≤' : '='} ${f.stars}★`)
+	return parts
+}
+
+// ---- the filter panel ----
+function setFilters(changes) {
+	Object.assign(state.filters, changes)
+	save()
+	compute()
+	programmaticScroll(0) // a change of filter starts the listing over
+	renderAll()
+}
+function chip(label, count, pressed, choose, extra = {}) {
+	const b = document.createElement('button')
+	b.type = 'button'
+	b.className = `chip ${extra.cls ?? ''}`
+	b.setAttribute('aria-pressed', String(pressed))
+	b.disabled = extra.disabled === true
+	b.append(label)
+	if (count !== null) {
+		const n = document.createElement('span'); n.className = 'n'; n.textContent = count === 0 ? '–' : fmt(count); b.append(n)
+	}
+	b.addEventListener('click', choose)
+	return b
+}
+function group(label, nodes, wide = false, cls = 'chips') {
+	const g = document.createElement('div'); g.className = `grp${wide ? ' wide' : ''}`; g.setAttribute('role', 'group'); g.setAttribute('aria-label', label)
+	const l = document.createElement('span'); l.className = 'label'; l.textContent = label; l.setAttribute('aria-hidden', 'true')
+	const c = document.createElement('div'); c.className = cls; c.append(...nodes)
+	g.append(l, c)
+	return g
+}
+function timeToday() {
+	const t = state.filters.time; const nodes = [chip('Last 7 days', FACETS.last7, t.kind === 'last7', () => setFilters({ time: { kind: 'last7' } }))]
+	for (let back = 0; back < 12; back++) {
+		const idx = 2026 * 12 + 11 - back; const y = Math.floor(idx / 12); const m = idx % 12 + 1
+		const n = FACETS.months.get(y * 100 + m) || 0; const on = t.kind === 'month' && t.year === y && t.month === m
+		if (n === 0 && !on && back !== 0) continue
+		nodes.push(chip(`${MON[m - 1]} ${y}`, n, on, () => setFilters({ time: { kind: 'month', year: y, month: m } })))
+	}
+	nodes.push(chip('All phone uploads', FACETS.all, t.kind === 'all', () => setFilters({ time: { kind: 'all' } })))
+	return [group('Time', nodes, true)]
+}
+function timeYears() {
+	const t = state.filters.time; const nodes = [chip('Last 7 days', FACETS.last7, t.kind === 'last7', () => setFilters({ time: { kind: 'last7' } }))]
+	const chosenYear = t.kind === 'year' || t.kind === 'month' ? t.year : null
+	for (let y = 2026; y >= 2011; y--) {
+		const n = FACETS.years.get(y) || 0
+		if (n === 0 && y !== chosenYear && y !== 2026) continue
+		// A year keeps the chosen month's number when the year is tapped again, so a jump is one tap per level.
+		nodes.push(chip(String(y), n, chosenYear === y, () => setFilters({ time: { kind: 'year', year: y } }), { cls: 'year' }))
+	}
+	nodes.push(chip('All', FACETS.all, t.kind === 'all', () => setFilters({ time: { kind: 'all' } })))
+	const years = document.createElement('div'); years.className = 'yearrow'; years.append(...nodes)
+	years.addEventListener('keydown', roving)
+	const months = []
+	const whole = chip(chosenYear === null ? 'Pick a year' : `All of ${chosenYear}`, chosenYear === null ? null : FACETS.years.get(chosenYear) || 0, t.kind === 'year', () => setFilters({ time: { kind: 'year', year: chosenYear } }), { cls: 'whole', disabled: chosenYear === null })
+	months.push(whole)
+	for (let m = 1; m <= 12; m++) {
+		const n = chosenYear === null ? 0 : FACETS.months.get(chosenYear * 100 + m) || 0
+		const future = chosenYear === 2026 && m > 12
+		months.push(chip(MON[m - 1], chosenYear === null ? null : n, t.kind === 'month' && t.month === m, () => setFilters({ time: { kind: 'month', year: chosenYear, month: m } }), { disabled: chosenYear === null || n === 0 || future }))
+	}
+	years.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { years.scrollLeft += e.deltaY; e.preventDefault() } }, { passive: false })
+	const monthRow = document.createElement('div'); monthRow.className = 'monthrow'; monthRow.setAttribute('role', 'group'); monthRow.setAttribute('aria-label', chosenYear === null ? 'Month' : `Month of ${chosenYear}`); monthRow.append(...months)
+	requestAnimationFrame(() => years.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }))
+	return [group('Time', [years, monthRow], true, 'timewrap')]
+}
+function roving(e) {
+	const keys = { ArrowRight: 1, ArrowLeft: -1, Home: -999, End: 999 }
+	if (!(e.key in keys)) return
+	const all = [...e.currentTarget.querySelectorAll('.chip')]
+	const i = all.indexOf(document.activeElement)
+	const next = all[Math.max(0, Math.min(all.length - 1, i + keys[e.key]))]
+	next.focus(); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); e.preventDefault()
+}
+function renderPanel() {
+	const f = state.filters; const p = $('#panel'); p.replaceChildren()
+	const line = document.createElement('p'); line.className = 'summaryline'
+	const b = document.createElement('b'); b.textContent = fmt(LIST.length)
+	line.append(b, ` of ${fmt(PHOTOS.length)} photos · ${fmt(DECIDED)} decided`)
+	if (state.w === 'phone' && state.phone === 'today') p.append(line)
+	const stars = [chip('Any', null, f.stars === null, () => setFilters({ stars: null }))]
+	for (let s = 1; s <= 5; s++) stars.push(chip(`${s}★`, null, f.stars === s, () => setFilters({ stars: f.stars === s ? null : s })))
+	stars.push(chip(f.cmp === 'at-least' ? '≥' : f.cmp === 'at-most' ? '≤' : '=', null, false, () => setFilters({ cmp: f.cmp === 'at-least' ? 'at-most' : f.cmp === 'at-most' ? 'exactly' : 'at-least' })))
+	// The proposal puts Time first, the group the user came for; today's bar starts with Rating (IMMICH-002.30).
+	const time = state.time === 'years' || state.time === 'both' ? timeYears() : timeToday()
+	const kinds = group('Kind', KINDS.map(([v, l]) => chip(l, FACETS.kinds.get(v) || 0, f.kinds.includes(v), () => setFilters({ kinds: f.kinds.includes(v) ? f.kinds.filter((x) => x !== v) : [...f.kinds, v] }))))
+	const devices = group('Device', DEVICES.map((d) => chip(d ?? 'No camera data', FACETS.devs.get(d) || 0, f.devices.includes(d), () => setFilters({ devices: f.devices.includes(d) ? f.devices.filter((x) => x !== d) : [...f.devices, d] }))))
+	if (state.time === 'today') p.append(group('Rating', stars), ...time, devices, kinds)
+	else p.append(...time, group('Rating', stars), kinds, devices)
+	// Clear filters keeps its place: it is always there and disabled on the defaults, so nothing shifts when it is needed.
+	const end = document.createElement('div'); end.className = 'end'
+	const clear = document.createElement('button'); clear.className = 'btn'; clear.textContent = 'Clear filters'; clear.disabled = changedCount() === 0
+	clear.addEventListener('click', () => setFilters(structuredClone(DEFAULT_FILTERS)))
+	end.append(clear); p.append(end)
+}
+
+// ---- where the panel lives for the chosen options ----
+// Below 900 px of screen width (phone, tablet in portrait) the filter is a bottom sheet.
+const isPhone = () => state.w !== 'desktop'
+function mode() {
+	if (isPhone()) return state.phone === 'sheet' ? 'sheet' : state.phone === 'inscroll' ? 'inscroll' : 'push-instant'
+	return state.disc === 'accordion' ? 'push' : state.disc === 'overlay' ? 'overlay' : 'push-instant'
+}
+function place() {
+	const m = mode(); const p = $('#panel')
+	const host = m === 'sheet' ? $('#sheet-host') : m === 'inscroll' ? $('#slot') : m === 'overlay' ? $('#overlay') : $('#disc-host')
+	if (p.parentElement !== host) host.append(p)
+	$('#disc').classList.toggle('instant', m === 'push-instant')
+	$('#disc').classList.toggle('open', open && (m === 'push' || m === 'push-instant'))
+	$('#overlay').classList.toggle('open', open && m === 'overlay')
+	$('#sheet').classList.toggle('open', open && m === 'sheet')
+	p.hidden = m === 'inscroll' && !open
+	const showSummary = isPhone() && state.phone !== 'today'
+	$('#summary').hidden = !showSummary
+	$('#slot').style.paddingTop = showSummary ? '44px' : '0'
+	$('#filters').setAttribute('aria-expanded', String(open))
+}
+function setOpen(next) {
+	if (next === open) return
+	const before = topPhoto(); const toolbarTop = $('#filters').getBoundingClientRect().top
+	open = next
+	place()
+	const done = () => {
+		const after = topPhoto()
+		lastOpenMeasure = { same: before !== null && after !== null && before.id === after.id, moved: before && after ? Math.round(after.screen - before.screen) : 0, toolbar: Math.round($('#filters').getBoundingClientRect().top - toolbarTop) }
+		paint(); meter()
+	}
+	const ms = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(open ? '--open-ms' : '--close-ms')) || 0
+	// The mockup reads the end of the motion by its duration; the product listens to transitionend.
+	setTimeout(done, ms + 30)
+	const step = () => { paint(); if (performance.now() < startAt + ms + 30) requestAnimationFrame(step) }
+	const startAt = performance.now(); requestAnimationFrame(step)
+}
+
+// ---- the virtual grid ----
+let ROWS = []; let MARKS = []; let TOTAL = 0; let painted = ''
+const GAP = 4; const HEAD = 34
+function layout() {
+	const scroller = $('#scroller'); const railW = $('#rail').hidden ? 44 : 52
+	const w = scroller.clientWidth - 24 - (railW - 44)
+	const target = state.w === 'phone' ? 84 : state.w === 'tablet' ? 120 : 132
+	const cols = Math.max(3, Math.floor((w + GAP) / (target + GAP))); const cell = (w - GAP * (cols - 1)) / cols
+	ROWS = []; MARKS = []; let y = 8; let i = 0; let lastMonth = -1
+	while (i < LIST.length) {
+		const p = LIST[i]; const key = p.y * 10000 + p.m * 100 + p.d
+		if (p.y * 100 + p.m !== lastMonth) { lastMonth = p.y * 100 + p.m; MARKS.push({ y: p.y, m: p.m, at: y }) }
+		const dt = new Date(p.t)
+		ROWS.push({ type: 'h', y, h: HEAD, label: `${WEEKDAY[dt.getDay()]} ${p.d} ${MON[p.m - 1]} ${p.y}` }); y += HEAD
+		let j = i; while (j < LIST.length && LIST[j].y * 10000 + LIST[j].m * 100 + LIST[j].d === key) j++
+		for (let k = i; k < j; k += cols) { ROWS.push({ type: 'r', y, h: cell, items: LIST.slice(k, Math.min(j, k + cols)), cell }); y += cell + GAP }
+		i = j
+	}
+	TOTAL = y + 16
+	$('#spacer').style.height = `${TOTAL}px`
+	painted = ''
+}
+function firstRow(top) {
+	let lo = 0; let hi = ROWS.length - 1
+	while (lo < hi) { const mid = (lo + hi) >> 1; if (ROWS[mid].y + ROWS[mid].h < top) lo = mid + 1; else hi = mid }
+	return lo
+}
+function gridTop() { return $('#scroller').scrollTop - $('#slot').offsetHeight }
+function paint() {
+	const scroller = $('#scroller'); const top = gridTop(); const vh = scroller.clientHeight
+	if (ROWS.length === 0) {
+		if (painted !== 'empty') { $('#spacer').replaceChildren(Object.assign(document.createElement('p'), { className: 'empty', textContent: 'No photos match. Change the time, device or flag filter.' })); painted = 'empty' }
+		railPaint(); return
+	}
+	const a = firstRow(top - 300); let b = a
+	while (b < ROWS.length && ROWS[b].y < top + vh + 300) b++
+	const key = `${a}-${b}`
+	if (key !== painted) {
+		painted = key
+		const out = []
+		for (let r = a; r < b; r++) {
+			const row = ROWS[r]
+			if (row.type === 'h') { const h = document.createElement('div'); h.className = 'dayh'; h.style.cssText = `top:${row.y}px;height:${HEAD}px`; h.textContent = row.label; out.push(h); continue }
+			row.items.forEach((p, c) => {
+				const t = document.createElement('div'); t.className = 'tile'; t.setAttribute('role', 'gridcell')
+				const hue = (p.m * 29 + p.y * 47 + p.d * 3) % 360
+				t.style.cssText = `top:${row.y}px;left:${12 + c * (row.cell + GAP)}px;width:${row.cell}px;height:${row.cell}px;background:linear-gradient(135deg,hsl(${hue} 45% 52%),hsl(${(hue + 40) % 360} 40% 32%))`
+				t.setAttribute('aria-label', `${p.d} ${MON[p.m - 1]} ${p.y}`)
+				const s = document.createElement('span'); s.textContent = `${p.d} ${MON[p.m - 1]} ${String(p.y).slice(2)}`; t.append(s)
+				if (p.kind !== 'photo') { const k = document.createElement('span'); k.className = 'pill'; k.textContent = p.kind === 'video' ? '▶ 0:12' : 'LIVE'; t.append(k) }
+				out.push(t)
+			})
+		}
+		$('#spacer').replaceChildren(...out)
+	}
+	railPaint()
+}
+function topPhoto() {
+	if (ROWS.length === 0) return null
+	const top = Math.max(0, gridTop()); let r = firstRow(top)
+	while (r < ROWS.length && ROWS[r].type !== 'r') r++
+	if (r >= ROWS.length) return null
+	const screen = $('#scroller').getBoundingClientRect().top + $('#slot').offsetHeight + ROWS[r].y - $('#scroller').scrollTop
+	return { id: ROWS[r].items[0].id, screen }
+}
+
+// ---- time C: the rail ----
+const railOn = () => (state.time === 'rail' || state.time === 'both') && MARKS.length > 1
+function railGeom() { const r = $('#rail').getBoundingClientRect(); return { top: r.top + 12, h: r.height - 24 } }
+function maxScroll() { return Math.max(1, TOTAL - $('#scroller').clientHeight) }
+function markAt(y) { let found = MARKS[0]; for (const m of MARKS) { if (m.at <= y + 1) found = m; else break } return found }
+function railPaint() {
+	const rail = $('#rail'); rail.hidden = !railOn()
+	if (rail.hidden) return
+	const g = railGeom(); const labels = []; let lastY = -99
+	const spanYears = MARKS[0].y !== MARKS.at(-1).y
+	for (const m of MARKS) {
+		const isLabel = spanYears ? MARKS.find((x) => x.y === m.y) === m : true
+		if (!isLabel) continue
+		const y = 12 + Math.min(1, m.at / maxScroll()) * g.h
+		if (y - lastY < 18) continue
+		lastY = y
+		const l = document.createElement('span'); l.className = 'yl'; l.style.top = `${y}px`; l.textContent = spanYears ? String(m.y) : MON[m.m - 1]; labels.push(l)
+	}
+	$('#rail-labels').replaceChildren(...labels)
+	const frac = Math.min(1, Math.max(0, gridTop() / maxScroll()))
+	$('#thumb').style.top = `${12 + frac * g.h}px`
+	const here = markAt(Math.max(0, gridTop()))
+	rail.setAttribute('aria-valuetext', `${MONTH[here.m - 1]} ${here.y}`)
+	rail.setAttribute('aria-valuenow', String(Math.round(frac * 100))); rail.setAttribute('aria-valuemin', '0'); rail.setAttribute('aria-valuemax', '100')
+	$('#bubble').style.top = `${12 + frac * g.h}px`; $('#bubble').textContent = `${MONTH[here.m - 1]} ${here.y}`
+}
+function scrollToGridY(y) { programmaticScroll(Math.max(0, Math.min(y, maxScroll())) + $('#slot').offsetHeight) }
+// Only the user's own scrolling folds the panel or hides the summary row.
+let ignoreScroll = false
+function programmaticScroll(top) { ignoreScroll = true; $('#scroller').scrollTop = top; lastScroll = $('#scroller').scrollTop; scrollRun = 0; paint(); requestAnimationFrame(() => requestAnimationFrame(() => { ignoreScroll = false })) }
+let dragging = false
+$('#rail').addEventListener('pointerdown', (e) => { dragging = true; $('#rail').setPointerCapture(e.pointerId); $('#bubble').hidden = false; railDrag(e) })
+$('#rail').addEventListener('pointermove', (e) => { if (dragging) railDrag(e) })
+$('#rail').addEventListener('pointerup', () => { dragging = false; $('#bubble').hidden = true })
+function railDrag(e) { const g = railGeom(); scrollToGridY(Math.min(1, Math.max(0, (e.clientY - g.top) / g.h)) * maxScroll()) }
+$('#rail').addEventListener('keydown', (e) => {
+	const here = MARKS.indexOf(markAt(Math.max(0, gridTop()) + 2))
+	const yearStep = (dir) => { const y = MARKS[here].y - dir; const t = MARKS.find((m) => m.y === y) ?? (dir > 0 ? MARKS.at(-1) : MARKS[0]); return MARKS.indexOf(t) }
+	const map = { ArrowDown: here + 1, ArrowUp: here - 1, PageDown: yearStep(1), PageUp: yearStep(-1), Home: 0, End: MARKS.length - 1 }
+	if (!(e.key in map)) return
+	e.preventDefault()
+	const i = Math.max(0, Math.min(MARKS.length - 1, map[e.key])); scrollToGridY(MARKS[i].at)
+	$('#bubble').hidden = false
+})
+$('#rail').addEventListener('blur', () => { $('#bubble').hidden = true })
+
+// ---- scrolling: summary row hides on the way down (APP-006), the phone panel collapses ----
+$('#scroller').addEventListener('scroll', () => {
+	if (ignoreScroll) { paint(); return }
+	const s = $('#scroller').scrollTop; const delta = s - lastScroll; lastScroll = s
+	scrollRun = Math.sign(delta) === Math.sign(scrollRun) ? scrollRun + delta : delta
+	if (isPhone() && state.phone !== 'today') {
+		if (scrollRun > 24 && s > 44 && !summaryAway) { summaryAway = true; $('#summary').classList.add('away') }
+		if (scrollRun < -24 && summaryAway) { summaryAway = false; $('#summary').classList.remove('away') }
+		if (open && state.phone === 'sheet' && Math.abs(scrollRun) > 24) setOpen(false)
+		if (open && state.phone === 'inscroll' && s > $('#slot').offsetHeight) {
+			// Scrolled past the open panel: it folds away and the scroll position follows, so the photos stay still.
+			const h = $('#panel').offsetHeight; open = false; place(); programmaticScroll(s - h)
+		}
+	}
+	paint()
+})
+// Swipe the sheet down to close it.
+let grabY = null
+$('#grab').addEventListener('pointerdown', (e) => { grabY = e.clientY; $('#grab').setPointerCapture(e.pointerId) })
+$('#grab').addEventListener('pointerup', (e) => { if (grabY !== null && e.clientY - grabY > 40) setOpen(false); grabY = null })
+$('#sheet-done').addEventListener('click', () => setOpen(false))
+$('#summary-open').addEventListener('click', () => setOpen(true))
+$('#filters').addEventListener('click', () => setOpen(!open))
+$('#scroller').addEventListener('click', () => { if (open && (mode() === 'overlay' || mode() === 'sheet')) setOpen(false) })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && (mode() === 'overlay' || mode() === 'sheet')) { setOpen(false); $('#filters').focus() } })
+
+// ---- texts on the toolbar, the summary row and the meter ----
+function renderTexts() {
+	$('#count').replaceChildren(Object.assign(document.createElement('b'), { textContent: fmt(LIST.length) }), state.w === 'desktop' ? ` of ${fmt(PHOTOS.length)} photos · ${fmt(DECIDED)} decided` : ` of ${fmt(PHOTOS.length)} · ${fmt(DECIDED)} decided`)
+	$('#f-und').textContent = fmt(PHOTOS.length - DECIDED); $('#f-pick').textContent = fmt(PHOTOS.filter((p) => p.flag === 'picked').length); $('#f-rej').textContent = fmt(PHOTOS.filter((p) => p.flag === 'rejected').length)
+	const n = changedCount(); $('#badge').hidden = n === 0; $('#badge').textContent = String(n)
+	$('#sum-time').textContent = timeText(state.filters.time)
+	const others = otherFilters(); $('#sum-more').textContent = others.length === 0 ? 'Filters' : others.join(' · ')
+	$('#sum-count').replaceChildren(Object.assign(document.createElement('b'), { textContent: fmt(LIST.length) }), ' photos')
+	$('#sheet-count').textContent = `· ${fmt(LIST.length)} photos`
+}
+function meter() {
+	const frame = $('.frame').getBoundingClientRect(); const fh = frame.height - 16 * (state.w === 'desktop' ? 0 : 1)
+	const set = (id, text, cls = '') => { const el = $(id); el.className = cls; el.firstElementChild.textContent = text }
+	const m = mode()
+	let panelH = 0
+	if (open) {
+		const host = m === 'sheet' ? $('#sheet') : m === 'inscroll' ? $('#panel') : m === 'overlay' ? $('#overlay') : $('#disc')
+		const r = host.getBoundingClientRect(); const g = $('#gridwrap').getBoundingClientRect()
+		panelH = m === 'inscroll' ? Math.max(0, Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top)) : r.height
+	}
+	const grid = $('#gridwrap').getBoundingClientRect()
+	let photos = grid.height - (m === 'sheet' || m === 'overlay' || m === 'inscroll' ? panelH : 0) - (isPhone() && state.phone !== 'today' && !summaryAway ? 44 : 0)
+	photos = Math.max(0, photos)
+	set('#m-panel', open ? `${Math.round(100 * panelH / fh)} % (${Math.round(panelH)} px)` : 'closed', open && panelH / fh > 0.45 ? 'bad' : '')
+	set('#m-photos', `${Math.round(100 * photos / fh)} % (${Math.round(photos)} px)`, photos / fh < 0.35 ? 'bad' : 'good')
+	if (lastOpenMeasure !== null) {
+		set('#m-keep', lastOpenMeasure.same ? `same photo, moved ${lastOpenMeasure.moved} px` : 'another photo (jump)', lastOpenMeasure.same ? 'good' : 'bad')
+		set('#m-shift', `${lastOpenMeasure.toolbar} px`, lastOpenMeasure.toolbar === 0 ? 'good' : 'bad')
+	}
+	const newer = PHOTOS.filter((p) => p.t >= new Date(2014, 7, 1).getTime()).length
+	const steps = state.time === 'years' || state.time === 'both' ? '3: Filters, 2014, Jul' : state.time === 'rail' ? '3: Filters, All, drag the rail' : `2 + scrolling past ${fmt(newer)} photos`
+	set('#m-steps', steps, state.time === 'today' ? 'bad' : 'good')
+}
+function renderAll() {
+	renderPanel(); place(); renderTexts(); layout(); paint(); meter()
+}
+
+// ---- mockup chrome ----
+function chrome() {
+	document.querySelectorAll('#mock [data-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === 'motion' ? state.motion === 'reduce' : state[b.dataset.set] === b.dataset.v)))
+	$('#stage').dataset.w = state.w
+	document.documentElement.dataset.motion = state.motion
+	if (state.theme !== 'auto') document.documentElement.dataset.theme = state.theme; else delete document.documentElement.dataset.theme
+}
+document.querySelectorAll('#mock [data-set]').forEach((b) => b.addEventListener('click', () => {
+	const k = b.dataset.set
+	state[k] = k === 'motion' ? (state.motion === 'reduce' ? 'auto' : 'reduce') : b.dataset.v
+	if (k === 'w' || k === 'phone') open = startOpen()
+	if (k === 'time' && state.time === 'today' && state.filters.time.kind === 'year') state.filters.time = { kind: 'all' }
+	save(); chrome(); compute(); summaryAway = false; $('#summary').classList.remove('away'); lastOpenMeasure = null; renderAll()
+}))
+$('#theme').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; save(); chrome() })
+$('#preset-rec').addEventListener('click', () => { Object.assign(state, { time: 'years', disc: 'accordion', phone: 'sheet' }); save(); location.reload() })
+$('#preset-today').addEventListener('click', () => { Object.assign(state, { time: 'today', disc: 'today', phone: 'today' }); if (state.filters.time.kind === 'year') state.filters.time = { kind: 'all' }; save(); location.reload() })
+$('#reload').addEventListener('click', () => location.reload())
+new ResizeObserver(() => { layout(); paint(); meter() }).observe($('#scroller'))
+
+chrome(); compute(); renderAll()
+</script>
+</body>
+</html>
