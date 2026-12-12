@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
 import LoupeStage from '../../../src/components/LoupeStage.vue'
+import { TURN_OF } from '../../../src/cull/turn-context.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
 import { pointer, tap } from './loupe-pointer.ts'
 
@@ -13,7 +14,7 @@ const imageUrl = (fileId: number, size: number) => `/img/${fileId}/${size}`
 const PICTURES = picturesOf([1, 2, 3].map((id) => listingEntry(id, `/P/IMG_${id}.JPG`, { width: 3000, height: 2000 })))
 
 /** The stage on a 1000 × 600 area, with the sources in `ready` loaded. */
-async function mountStage(props: Record<string, unknown> = {}) {
+async function mountStage(props: Record<string, unknown> = {}, turn: { css: string, swapsAxes: boolean } | null = null) {
 	const loads: string[] = []
 	let stopped = false
 	const ready = reactive(new Set<string>())
@@ -35,6 +36,7 @@ async function mountStage(props: Record<string, unknown> = {}) {
 			},
 			...props,
 		},
+		global: turn === null ? {} : { provide: { [TURN_OF]: () => turn } },
 	})
 	const stage = wrapper.find('.loupe-stage')
 	await wrapper.vm.$nextTick()
@@ -337,5 +339,27 @@ describe('LoupeStage without a preview', () => {
 		await wrapper.vm.$nextTick()
 
 		expect(current(wrapper).attributes('src')).toBe('/img/2/4096')
+	})
+})
+
+describe('LoupeStage rotation', () => {
+	// spec: LOUPE-004.2
+	it('lays a quarter-turned photo out as its turned 400 × 600 shape: the element keeps its upright box and turns', async () => {
+		const upright = await mountStage()
+		const turned = await mountStage({}, { css: 'matrix(0, 1, -1, 0, 0, 0)', swapsAxes: true })
+
+		const box = (wrapper: Awaited<ReturnType<typeof mountStage>>['wrapper']) => current(wrapper).attributes('style')
+		expect(box(upright.wrapper)).toContain('width: 900px')
+		expect(box(upright.wrapper)).toContain('height: 600px')
+		expect(box(turned.wrapper)).toContain('width: 600px')
+		expect(box(turned.wrapper)).toContain('height: 400px')
+		expect(box(turned.wrapper)).toContain('matrix(0, 1, -1, 0, 0, 0)')
+	})
+
+	// spec: LOUPE-004.2
+	it('keeps the zoom and the turn together on the current photo', async () => {
+		const { wrapper } = await mountStage({}, { css: 'matrix(-1, 0, 0, -1, 0, 0)', swapsAxes: false })
+
+		expect(current(wrapper).attributes('style')).toMatch(/translate\(0px, 0px\) scale\(1\) matrix\(-1, 0, 0, -1, 0, 0\)/)
 	})
 })

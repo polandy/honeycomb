@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Picture } from '../../src/logic/pairing.ts'
+// @vitest-environment happy-dom
 import type { ListingEntry } from '../../src/logic/listing.ts'
+import type { Picture } from '../../src/logic/pairing.ts'
 import type { XmpCacheRow } from '../../src/logic/xmp-cache.ts'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -103,6 +104,6 @@ describe('useRotation', () => {
 		await flow.rotate(PICTURE, 'right')
 		known.value = new Map([[11, row(8)]])
 
-		expect(flow.turnOf(PICTURE).css).toBe('matrix(0, -1, 1, 0, 0, 0)')
+		expect(flow.turnOf(PICTURE).css).toBe('matrix(-1, 0, 0, -1, 0, 0)')
 	})
 })

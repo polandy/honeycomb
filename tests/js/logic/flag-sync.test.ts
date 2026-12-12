@@ -15,7 +15,7 @@ const PICKED: Decision = { ...UNDECIDED, flag: 'picked' }
 
 /** A read sidecar row of the file stating the flag, with the listed ETag. */
 function row(fileId: number, etag: string, values: Partial<XmpCacheRow> = {}): XmpCacheRow {
-	return { fileId, kind: 'sidecar', etag, reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, tags: null, ...values }
+	return { fileId, kind: 'sidecar', etag, reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, tags: null, ...values }
 }
 
 const byId = (...rows: XmpCacheRow[]) => new Map(rows.map((each) => [each.fileId, each]))
