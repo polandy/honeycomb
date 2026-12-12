@@ -11,4 +11,5 @@ namespace OCA\Honeycomb\Service\Lifecycle;
 enum BackgroundJobName: string {
 	case Sweep = 'sweep';
 	case WarmUp = 'warm-up';
+	case Hashes = 'hashes';
 }
