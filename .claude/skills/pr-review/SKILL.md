@@ -98,6 +98,34 @@ trailer was given; you judge whether the content is right.
   really asserts that criterion. A new `(gap)` has its `TODO.md` item; a closed gap loses the
   suffix.
 
+## UI design concept (every tier)
+
+Trigger: the diff touches `src/**/*.vue`, `src/**/*.css`, `src/components/`, `src/shared/coarse-controls.css`,
+icons, an on-screen string (`t()`/`n()`) or `docs/dev/mockup/`. Otherwise the verdict says
+`UI: not touched`.
+
+honeycomb has no single design-system file; the binding sources are `docs/dev/mockup/index.html`
+(ADR 0003), `docs/dev/plan.md` (sections *Shared UI components*, *Visual design and first run*,
+*Control sizes*, *Loupe layout*, *Tap zones*, *Reference devices*, *Keyboard shortcuts*),
+`docs/dev/ux/feedback-concept.md`, `docs/dev/03-coding-standards.md` §3.3 and
+`docs/dev/04-glossary.md`. `grep -n` the heading of each section the diff touches and read that
+range only. Check the change against them:
+
+- **Tokens:** Nextcloud CSS variables for colour, spacing and type, not one-off hex, `px` or
+  font values; light and dark both work.
+- **Reuse:** the shared components and patterns, no new look-alike of one that exists.
+- **Interaction:** touch targets per *Control sizes*, no hover-only action, no layout shift after
+  an action, shortcuts per *Keyboard shortcuts*, loading, empty and error states present.
+- **Wording:** glossary words, the feedback *Words* table, `t()` for every string.
+- **Responsive:** phone and desktop, judged from the PR's `## Screenshots`; a missing size is a
+  finding.
+
+A deviation that no ADR or signed-off mockup covers is a finding and blocks `ready`. A deliberate
+new pattern updates its plan section or the mockup in the same pull request. The verdict names the
+sections checked. When a source above is missing, say so, check consistency against the existing
+UI and the sources that remain, and do not block on the gap. No script flags raw colours or `px`
+values yet, so this stays a manual read.
+
 ## Light checks
 
 - The text is correct, English, uses the glossary's words, and is consistent with the files it
@@ -122,7 +150,8 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
   comment; DRY across grid, loupe and series viewer; small public surfaces (encapsulation).
 - **Tests** (§4): names say which rule breaks, the lowest layer that expresses it, failure paths,
   a positive control for every "did not happen", no timing waits, the coverage gate not lowered.
-- **UI** (§5): matches the signed-off mockup, shared components and glossary words, `t()` for every
+- **UI** (§5; also the *UI design concept* section): matches the signed-off mockup, shared
+  components and glossary words, `t()` for every
   string, Nextcloud CSS variables, touch alone, light and dark, the e2e case once e2e exists.
 - **Feedback** (ADR 0086): an action the change runs or touches follows
   `docs/dev/ux/feedback-concept.md`: its level, busy in the first frame (`BusyButton`), counts
@@ -156,7 +185,8 @@ version**, a **duplicate e2e case or fixture name**, and a `TODO.md` item finish
 1. **Summary:** what the pull request does, in one paragraph, and the tier.
 2. **Gates:** one line each — spec in sync (✅ / ❌), CI (✅ green on `<sha>` / ❌), e2e (✅ / ❌ /
    `n/a`, no `tests/e2e/` yet), test first (✅ commit order, and in Full the mutation proof / ❌ /
-   `n/a` Light), failure paths (✅ / ❌ / `n/a` Light).
+   `n/a` Light), failure paths (✅ / ❌ / `n/a` Light), UI design concept (✅ and the sections
+   checked / ❌ / `UI: not touched`).
 3. **Test table** (Standard, Full).
 4. **Findings:** per check ✅ ok, ⚠️ issue (`file:line`) or 🔧 fixed by me (commit).
 5. **Blockers:** what must change before the merge that you could not fix.
