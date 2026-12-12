@@ -202,6 +202,14 @@ Each is an item in `TODO.md`; the order is R1, then R2, the rest after their dep
 | R6 End card and *Cull finished* bar, keep and reject rate (after R1 and Browse B3) | opus | Redefines a statistic and builds on the end card. |
 | R7 *Reject the rest* without a pick, reserved series slot (after R2) | sonnet | One action on the existing series step. |
 
+## Proposal: where the folder stands (pending owner approval)
+
+[`end-card-summary-concept.md`](end-card-summary-concept.md) (honeycomb-357, with the mockup
+[`end-card-summary.html`](../mockup/end-card-summary.html)) proposes what the end card shows
+beyond the bar: "n of m stay" with the reject rate, one attention line (changes not saved,
+photos not shown yet, series not done) and *Details*, in a fixed-height region above equal-width
+buttons. Not part of R6 until the owner approves it.
+
 ## Owner decisions
 
 2026-12-12, all as recommended:
