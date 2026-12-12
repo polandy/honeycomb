@@ -36,6 +36,21 @@ describe('storedImmichFilters and readImmichFilters', () => {
 		}
 	})
 
+	// spec: IMMICH-002.32, IMMICH-007.1
+	it('keeps a chosen year and a month far back within the counted thirty years', () => {
+		for (const time of [{ kind: 'year', year: 2014 }, { kind: 'month', year: 2014, month: 7 }, { kind: 'year', year: 1997 }] as const) {
+			const stored = JSON.parse(JSON.stringify(storedImmichFilters({ ...DEFAULTS, time }, NOW, UTC_CALENDAR)))
+			expect(readImmichFilters(stored, NOW, UTC_CALENDAR).time).toEqual(time)
+		}
+	})
+
+	// spec: IMMICH-002.32, IMMICH-007.3
+	it('falls back to the current month for a year or month older than the counted thirty years, or a year ahead', () => {
+		for (const time of [{ year: 1996 }, { year: 1996, month: 12 }, { year: 2027 }, { year: 2014, month: 0 }, { year: 'x' }]) {
+			expect(readImmichFilters({ time }, NOW, UTC_CALENDAR).time).toEqual(DEFAULTS.time)
+		}
+	})
+
 	// spec: IMMICH-002.32
 	it('takes the defaults for nothing stored or anything but an object', () => {
 		for (const stored of [null, undefined, 'all', 3, ['all']]) {
@@ -45,7 +60,7 @@ describe('storedImmichFilters and readImmichFilters', () => {
 
 	// spec: IMMICH-002.32
 	it('takes the default of each value it cannot read', () => {
-		const stored = { time: { year: 2024, month: 5 }, devices: 'Pixel', kinds: ['video', 'screenshot'], flags: 'picked', rating: 9, comparison: 'more', colourLabels: ['red', 'teal', 7] }
+		const stored = { time: { year: 1996, month: 5 }, devices: 'Pixel', kinds: ['video', 'screenshot'], flags: 'picked', rating: 9, comparison: 'more', colourLabels: ['red', 'teal', 7] }
 
 		expect(readImmichFilters(stored, NOW, UTC_CALENDAR)).toEqual({ ...DEFAULTS, kinds: new Set(['video']), colourLabels: new Set(['red']) })
 	})

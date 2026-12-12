@@ -118,7 +118,7 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		const all = main.getByRole('group', { name: 'Time' }).getByRole('button', { name: 'All phone uploads' })
 		const clear = main.getByRole('button', { name: 'Clear filters' })
 		await expect(all).toHaveAttribute('aria-pressed', 'false')
-		await expect(clear).toBeHidden()
+		await expect(clear).toBeDisabled()
 
 		const asked = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/v1/immich/family/assets') && request.postDataJSON().filters.takenAfter === null)
 		const saved = page.waitForResponse((response) => response.url().includes('/api/v1/view-state') && response.request().method() === 'PUT')
@@ -132,7 +132,7 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		await expect(all).toHaveAttribute('aria-pressed', 'true')
 		await clear.click()
 		await expect(all).toHaveAttribute('aria-pressed', 'false')
-		await expect(clear).toBeHidden()
+		await expect(clear).toBeDisabled()
 	})
 
 	// spec: IMMICH-003.19
@@ -243,7 +243,7 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		const rating = main.getByRole('group', { name: 'Rating' })
 		const clear = main.getByRole('button', { name: 'Clear filters' })
 		await expect(rating.getByRole('button', { name: 'Any' })).toHaveAttribute('aria-pressed', 'true')
-		await expect(clear).toBeHidden()
+		await expect(clear).toBeDisabled()
 
 		const atLeast = rated('atLeast')
 		await rating.getByRole('button', { name: 'At least 2 stars' }).click()
@@ -252,7 +252,7 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		await expect(tile(page, 1)).toBeVisible()
 		await expect(tile(page, 1).locator('img')).toHaveJSProperty('complete', true)
 		expect(await tile(page, 1).locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
-		await expect(clear).toBeVisible()
+		await expect(clear).toBeEnabled()
 
 		const atMost = rated('atMost')
 		await rating.getByRole('button', { name: /^Rating comparison: At least/ }).click()
@@ -264,7 +264,7 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		await rating.getByRole('button', { name: 'At most 2 stars' }).click()
 		await off
 		await expect(rating.getByRole('button', { name: 'Any' })).toHaveAttribute('aria-pressed', 'true')
-		await expect(clear).toBeHidden()
+		await expect(clear).toBeDisabled()
 
 		await tile(page, 1).click()
 		await expect(page.getByRole('dialog', { name: 'Loupe' }).getByRole('heading', { name: uploadName(1) })).toBeVisible()

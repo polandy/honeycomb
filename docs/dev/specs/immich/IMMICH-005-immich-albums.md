@@ -282,7 +282,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 - **Given** an album without assets
 - **When** the user opens it
-- **Then** the grid shows "This album has no photos yet.", no *Clear filters* and no *Mark done*,
+- **Then** the grid shows "This album has no photos yet.", no *Clear filters* in it (the filter
+  panel's stays disabled) and no *Mark done*,
   and the counts read *0 of 0 pictures · 0 decided*
 
 ### IMMICH-005.34 – An empty view in a non-empty album
@@ -416,4 +417,5 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-08 | .24 names the album filters' own view-state key (#700) |
 | 2026-12-09 | Growth 3: the per-user done status in `honeycomb_album_done` (.12-.19, .41, .45), `done` in the summary and `GET …/albums/done` for the headline line, album rows in *Folders* (.6, .7, .11, .15, .35, .37-.39, .43) |
 | 2026-12-10 | .1 and .6: the album's cover asset, one heading per connection, the *Library* row's progress and undecided count, the folder rows' indent |
+| 2026-12-12 | The empty album shows no *Clear filters* in its empty view; the filter panel keeps its disabled one (.33, IMMICH-007) |
 | 2026-12-12 | A done album's row counts its undecided assets as decided but its *n new* (.49, reject-first R1) |
