@@ -20,6 +20,7 @@ export function serverRunText(run: ServerHashRun): string {
 	}
 }
 
+/** A finished pass: the photos hashed and failed, or up to date. */
 function doneText(run: ServerHashRun): string {
 	if (run.found === 0) {
 		return t('honeycomb', 'Up to date')
@@ -28,6 +29,7 @@ function doneText(run: ServerHashRun): string {
 	return run.failed === 0 ? hashed : `${hashed} · ${t('honeycomb', '{count} failed', { count: formatNumber(run.failed) })}`
 }
 
+/** A failed run with its reason in words. */
 function failedText(reason: string | null): string {
 	switch (reason) {
 		case 'folder-not-found':

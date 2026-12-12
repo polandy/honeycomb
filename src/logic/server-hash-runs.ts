@@ -28,7 +28,7 @@ export function isServerHashRun(value: unknown): value is ServerHashRun {
 	if (typeof value !== 'object' || value === null) {
 		return false
 	}
-	const run = value as Record<string, unknown>
+	const run = value as Record<string, unknown> // cast: a non-null object, each field checked below
 	return typeof run.path === 'string'
 		&& typeof run.status === 'string' && STATUSES.includes(run.status)
 		&& ['found', 'hashed', 'failed', 'updatedAt'].every((key) => typeof run[key] === 'number')

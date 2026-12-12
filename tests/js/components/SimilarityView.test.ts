@@ -19,7 +19,6 @@ import { fakeStorage } from '../app-cull.ts'
 import { deferred } from '../hash-run-fakes.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
 
-vi.mock('../../../src/api/hash-runs.ts', () => ({ listHashRuns: vi.fn(async () => []), queueHashRuns: vi.fn(async () => []) }))
 vi.mock('../../../src/shared/logger.ts', () => ({ logger: { warn: vi.fn() } }))
 
 const picture = (fileId: number): MissingPicture => ({ fileId, etag: `etag-${fileId}`, mtime: 1, path: `/Photos/IMG_${fileId}.jpg` })
@@ -69,7 +68,7 @@ function sharpnessSeams() {
 /** The view of a run over the seams, its folder choice and run record in `stored`. */
 function mountPage(fake = seams().fake, roots: string[] = [], sharpness = sharpnessSeams().fake, stored: Record<string, string> = {}, now = () => 0, listFolders = async () => [] as Folder[]) {
 	const run = useSimilarityRun({ hashes: fake, sharpness, storage: fakeStorage(stored), now })
-	return mount(SimilarityView, { props: { run, listFolders, roots } })
+	return mount(SimilarityView, { props: { run, listFolders, roots, serverRuns: { list: async () => [], queue: async () => [] } } })
 }
 
 /** A page whose hashes are done at once, with the sharpness seams the test settles. */

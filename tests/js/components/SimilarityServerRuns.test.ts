@@ -8,8 +8,6 @@ import { describe, expect, it, vi } from 'vitest'
 import SimilarityServerRuns from '../../../src/components/SimilarityServerRuns.vue'
 import { SERVER_RUNS_POLL_MS } from '../../../src/logic/server-hash-runs.ts'
 
-vi.mock('../../../src/shared/logger.ts', () => ({ logger: { warn: vi.fn() } }))
-
 const run = (path: string, fields: Partial<ServerHashRun> = {}): ServerHashRun => ({ path, status: 'pending', found: 0, hashed: 0, failed: 0, listed: false, reason: null, failedPaths: [], updatedAt: 0, ...fields })
 
 /** A scheduler the test fires by hand, so no timer decides when the card asks again. */

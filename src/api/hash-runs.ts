@@ -21,6 +21,7 @@ export async function queueHashRuns(paths: readonly string[]): Promise<ServerHas
 	return runsOf(data)
 }
 
+/** The runs of an answer, or an error for an answer without them. */
 function runsOf(data: unknown): ServerHashRun[] {
 	if (!isRecord(data) || !Array.isArray(data.runs) || !data.runs.every(isServerHashRun)) {
 		throw new ApiResponseError('The server hash runs came without a runs array; check the server\'s version.')

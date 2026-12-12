@@ -3,8 +3,9 @@
 // @vitest-environment happy-dom
 import type { MissingPage } from '../../src/hashes/hash-run.ts'
 
+import axios from '@nextcloud/axios'
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FolderTree from '../../src/components/FolderTree.vue'
 import GridNotices from '../../src/components/GridNotices.vue'
@@ -13,8 +14,6 @@ import { targetHash } from '../../src/logic/cull-location.ts'
 import { mountApp, openCull, SET } from './app-cull.ts'
 import { pictures } from './hash-run-fakes.ts'
 import { listingEntry } from './logic/listing-entries.ts'
-
-vi.mock('../../src/api/hash-runs.ts', () => ({ listHashRuns: vi.fn(async () => []), queueHashRuns: vi.fn(async () => []) }))
 
 /** Two shots a second apart, which the grid hashes while no Similarity run goes. */
 const SHOTS = [listingEntry(1, '/Trip/IMG_1.JPG', { captureTime: 0 }), listingEntry(2, '/Trip/IMG_2.JPG', { captureTime: 1 })]
@@ -48,7 +47,17 @@ async function startRun(wrapper: Awaited<ReturnType<typeof openApp>>['wrapper'])
 	await flushPromises()
 }
 
+const realAdapter = axios.defaults.adapter
+
 describe('App: the Similarity view', () => {
+	// The view's server runs card asks the server; a fake transport answers no runs.
+	beforeEach(() => {
+		axios.defaults.adapter = async (config) => ({ data: { runs: [] }, status: 200, statusText: 'OK', headers: {}, config })
+	})
+	afterEach(() => {
+		Object.assign(axios.defaults, { adapter: realAdapter })
+	})
+
 	// spec: SERIES-004.36
 	it('opens the Similarity view an old address asked for and then forgets the address', async () => {
 		const { wrapper, written } = await openApp(targetHash('similarity'))

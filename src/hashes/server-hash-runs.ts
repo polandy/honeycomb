@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Schedule } from '../logic/long-press.ts'
 import type { ServerHashRun } from '../logic/server-hash-runs.ts'
 
 import { ref, shallowRef } from 'vue'
@@ -11,15 +12,6 @@ import { logger } from '../shared/logger.ts'
 export interface ServerRunsApi {
 	readonly list: () => Promise<ServerHashRun[]>
 	readonly queue: (paths: readonly string[]) => Promise<ServerHashRun[]>
-}
-
-/** Calls `fire` after `ms` milliseconds; the answer cancels it. */
-export type Schedule = (fire: () => void, ms: number) => () => void
-
-/** A schedule on the browser's timers. */
-export const browserSchedule: Schedule = (fire, ms) => {
-	const id = window.setTimeout(fire, ms)
-	return () => window.clearTimeout(id)
 }
 
 /** The user's server hash runs, asked for again every SERVER_RUNS_POLL_MS while one waits or runs (SERIES-011.14). */

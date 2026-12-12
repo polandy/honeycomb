@@ -3,14 +3,16 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { Schedule, ServerRunsApi } from '../hashes/server-hash-runs.ts'
+import type { ServerRunsApi } from '../hashes/server-hash-runs.ts'
+import type { Schedule } from '../logic/long-press.ts'
 
 import { onMounted, onUnmounted } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import BusyButton from './BusyButton.vue'
 import ProgressBar from './ProgressBar.vue'
 import { serverRunText } from '../hashes/server-hash-runs-text.ts'
-import { browserSchedule, useServerHashRuns } from '../hashes/server-hash-runs.ts'
+import { useServerHashRuns } from '../hashes/server-hash-runs.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -51,7 +53,8 @@ function runOnServer(): Promise<void> {
 			{{ t('honeycomb', 'Run on the server') }}
 		</BusyButton>
 		<ul v-if="runs.length > 0" class="server-runs__rows">
-			<li v-for="run in runs"
+			<li
+				v-for="run in runs"
 				:key="run.path"
 				class="server-runs__row"
 				data-server-run>
