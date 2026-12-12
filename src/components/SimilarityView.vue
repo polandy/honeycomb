@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
+import type { ServerRunsApi } from '../hashes/server-runs-poll.ts'
 import type { SimilarityFolderRow, SimilarityRun } from '../hashes/similarity-run.ts'
 
 import { computed } from 'vue'
@@ -14,6 +15,8 @@ import FolderTree from './FolderTree.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import ProgressBar from './ProgressBar.vue'
 import SimilarityChosenFolders from './SimilarityChosenFolders.vue'
+import SimilarityServerRuns from './SimilarityServerRuns.vue'
+import { listHashRuns, queueHashRuns } from '../api/hash-runs.ts'
 import { outsideRootsNote } from '../folders/folders-text.ts'
 import { etaText } from '../hashes/pass-eta.ts'
 import { libraryFolders } from '../logic/library-roots.ts'
@@ -26,8 +29,11 @@ const props = withDefaults(defineProps<{
 	listFolders: (path: string) => Promise<Folder[]>
 	/** The library roots; the folders to scan lie inside them while any is set (SETTINGS-001.36). */
 	roots?: readonly string[]
+	/** The requests of the server runs card (SERIES-011). */
+	serverRuns?: ServerRunsApi
 }>(), {
 	roots: () => [],
+	serverRuns: () => ({ list: listHashRuns, queue: queueHashRuns }),
 })
 
 const emit = defineEmits<{
@@ -205,6 +211,7 @@ function stateText(row: SimilarityFolderRow): string {
 					</ul>
 				</details>
 			</template>
+			<SimilarityServerRuns :chosen="run.chosen.value" :api="props.serverRuns" />
 		</div>
 	</div>
 </template>
