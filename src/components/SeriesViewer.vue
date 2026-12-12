@@ -155,7 +155,7 @@ onMounted(() => root.value!.focus())
 			<BackButton :label="t('honeycomb', 'Back to the series')" @back="emit('close')" />
 			<SeriesViewerTitle :name="picture.baseName" :place="place" :sharpest="picture === sharpest" />
 			<FlagButtonsToggle :shown="settings.flagButtonsShown" @update:shown="decisions.setFlagButtonsShown" />
-			<NcButton :aria-label="t('honeycomb', 'Toggle fit and 100 percent')" v-bind="tip(t('honeycomb', 'Fit / 100 %'), keyCap('zoom', 1))" @click="stage!.toggleZoom()">
+			<NcButton :aria-label="t('honeycomb', 'Toggle fit and 100 percent')" v-bind="tip(t('honeycomb', 'Fit / 100 %'), keyCap('zoom'))" @click="stage!.toggleZoom()">
 				{{ zoom === null ? t('honeycomb', 'Fit') : t('honeycomb', '{percent} %', { percent: formatNumber(zoom) }, undefined, PLAIN_TEXT) }}
 			</NcButton>
 		</header>

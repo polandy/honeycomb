@@ -107,11 +107,11 @@ test.describe('the loupe bar by keyboard', () => {
 	test.use({ viewport: DESKTOP })
 
 	// spec: LOUPE-002.21, LOUPE-002.27, LOUPE-002.28
-	test('keeps the controls in place through X, Right Arrow and P, and shows the keys X and →', async ({ page }) => {
+	test('keeps the controls in place through X, Right Arrow and P, and shows the keys X and Space', async ({ page }) => {
 		const loupe = await openFive(page)
 		const bar = loupe.locator('.loupe-bar')
 		await expect(bar.getByRole('button', { name: 'Reject' })).toContainText('X')
-		await expect(bar.getByRole('button', { name: 'Next' })).toContainText('→')
+		await expect(bar.getByRole('button', { name: 'Next' })).toContainText('Space')
 		const before = await boxes(loupe)
 
 		for (const [key, next] of [['x', 'IMG_0002'], ['x', 'IMG_0003'], ['ArrowRight', 'IMG_0004'], ['x', 'IMG_0005']] as const) {

@@ -80,7 +80,7 @@ describe('hotkeyListener', () => {
 	// spec: KEYS-001.8
 	it('leaves Tab and Space to a focused control, but acts on them on the body or the screen', () => {
 		const header = vi.fn()
-		const listener = hotkeyListener(() => ({ header, zoom: header }), () => false)
+		const listener = hotkeyListener(() => ({ header, next: header }), () => false)
 		const button = document.body.appendChild(document.createElement('button'))
 		const screen = document.body.appendChild(document.createElement('div'))
 		screen.dataset.hotkeysScreen = ''

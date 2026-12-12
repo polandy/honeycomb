@@ -90,7 +90,7 @@ viewer.
 
 | Question | Answer |
 |---|---|
-| `Space` is Fit in the loupe | Blink in this view only; Fit moves to `Z` and the Fit button |
+| `Space` is Next in the loupe | Blink in this view only; Fit is on `Z` and the Fit button |
 | Does Pick in winner mode reject the other? | Only if undecided, with a message and Undo; winner mode off by default, remembered per user |
 | Linked at the start? | Linked; Fit drops the offset |
 | Which photo is A? | The earlier capture time; swap lasts for the open view |
