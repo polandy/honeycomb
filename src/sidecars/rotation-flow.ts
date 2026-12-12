@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Ref } from 'vue'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
-import type { Picture } from '../logic/pairing.ts'
 import type { DisplayTurn, TurnDirection } from '../logic/orientation.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { SidecarFailure } from '../logic/sidecar-sync.ts'
 import type { XmpCacheRow } from '../logic/xmp-cache.ts'
 
@@ -13,6 +13,7 @@ import { isListingPicture } from '../logic/listing.ts'
 import { displayTurn, orientationOf, rotateOrientation } from '../logic/orientation.ts'
 import { pictureState } from '../logic/xmp-cache.ts'
 import { logger } from '../shared/logger.ts'
+import { provideTurnOf } from '../shared/turn-context.ts'
 
 type Rows = Readonly<Ref<ReadonlyMap<number, XmpCacheRow>>>
 type Write = (pictures: readonly Picture<ListingEntry>[], orientationOf: (picture: Picture<ListingEntry>) => number) => Promise<{ written: number, failed: SidecarFailure[] }>
@@ -82,3 +83,10 @@ export function useRotation(rows: Rows, write: Write) {
 
 /** The rotation of the app. */
 export type Rotation = ReturnType<typeof useRotation>
+
+/** The rotation over the sidecar sync, its turns provided to every image below. */
+export function useAppRotation(sync: { readonly rows: Rows, readonly writeOrientation: Write }): Rotation {
+	const rotation = useRotation(sync.rows, sync.writeOrientation)
+	provideTurnOf(rotation.turnOf)
+	return rotation
+}

@@ -58,12 +58,15 @@ function matrixOf(orientation: number): Matrix {
 }
 
 /** The product of two matrices; `+ 0` keeps a negative zero out of the result. */
-function multiply([a, b, c, d]: Matrix, [e, f, g, h]: Matrix): Matrix {
+function multiply(left: Matrix, right: Matrix): Matrix {
+	const [a, b, c, d] = left
+	const [e, f, g, h] = right
 	return [a * e + b * g + 0, a * f + b * h + 0, c * e + d * g + 0, c * f + d * h + 0]
 }
 
 /** The inverse of an orthogonal matrix, its transpose. */
-function transpose([a, b, c, d]: Matrix): Matrix {
+function transpose(matrix: Matrix): Matrix {
+	const [a, b, c, d] = matrix
 	return [a, c, b, d]
 }
 

@@ -15,7 +15,6 @@ import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
 import SharpestMark from './SharpestMark.vue'
-import { useTurnOf } from '../cull/turn-context.ts'
 import { isDecided, isRejected } from '../logic/decision.ts'
 import { FILMSTRIP_TAB, FILMSTRIP_THUMB, filmstripFrames, filmstripLayout, filmstripLeft } from '../logic/filmstrip.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
@@ -24,8 +23,7 @@ import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { tip } from '../shared/tooltip-flow.ts'
-
-const turnOf = useTurnOf()
+import { useTurnOf } from '../shared/turn-context.ts'
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<SourceEntry>[]
@@ -47,6 +45,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ select: [index: number], 'update:pinned': [pinned: boolean] }>()
 
+const turnOf = useTurnOf()
 const strip = useTemplateRef<HTMLElement>('strip')
 const viewport = ref(0)
 const offset = ref(0)

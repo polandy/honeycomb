@@ -44,7 +44,6 @@ import { useFolderStep } from '../browse/folder-step.ts'
 import { useSubtreeSections } from '../browse/subtree-sections-flow.ts'
 import { useCullBack } from '../cull/cull-back.ts'
 import { provideCullContext } from '../cull/cull-context.ts'
-import { provideTurnOf } from '../cull/turn-context.ts'
 import { useCullFinished } from '../cull/cull-finished.ts'
 import { useCull } from '../cull/cull-flow.ts'
 import { flagsNotSavedText, flagsTryAgain } from '../cull/decision-text.ts'
@@ -89,7 +88,7 @@ import { useLeaveGuard } from '../shared/leave-guard.ts'
 import { loggedStorage } from '../shared/logged-storage.ts'
 import { statusRegion } from '../shared/status-region.ts'
 import { useToast } from '../shared/toast.ts'
-import { useRotation } from '../sidecars/rotation-flow.ts'
+import { useAppRotation } from '../sidecars/rotation-flow.ts'
 import { useBundledSidecars } from '../sidecars/sidecar-bundle.ts'
 import { useSidecarFlow } from '../sidecars/sidecar-flow.ts'
 import { useXmpExport } from '../sidecars/xmp-export-flow.ts'
@@ -125,8 +124,7 @@ const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntrie
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
 /** Shows the in-app page, one at a time. */
 function openPage(page: Page) {
-	similarity.close()
-	orphaned.close()
+	closePages()
 	;(page === 'similarity' ? similarity : orphaned).open()
 }
 /** Closes the in-app pages, so a folder choice shows the grid again. */
@@ -189,9 +187,7 @@ const downloading = useDownloadFlow({ ...props.download, view: () => view.value,
 const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value }, toast.showError)
 const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
-// Flag rows, ETag records and held sidecar writes that closing the tab could lose (XMP-008.19).
-const rotation = useRotation(sidecarFlow.sync.rows, sidecarFlow.sync.writeOrientation)
-provideTurnOf(rotation.turnOf)
+const rotation = useAppRotation(sidecarFlow.sync)
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value + rotation.pending.value)
 jobs.register(moving.job)
 useLeaveGuard(() => deleting.busy.value || deleteJob.inFlight.value || moving.busy.value || pendingWrites.value > 0)

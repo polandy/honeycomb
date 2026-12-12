@@ -4,12 +4,12 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { TURN_OF as TURN_KEY } from '../../../src/cull/turn-context.ts'
+import PhotoTile from '../../../src/components/PhotoTile.vue'
+import { TURN_OF as TURN_KEY } from '../../../src/shared/turn-context.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue, untranslatedText } from '../l10n/marked-catalogue.ts'
 import { listingEntry, pictureOf, picturesOf } from '../logic/listing-entries.ts'
-import PhotoTile from '../../../src/components/PhotoTile.vue'
 import { fakeLoads, mountTile, urlFor } from './tile-loads.ts'
 
 const MARK = TRANSLATED_MARK

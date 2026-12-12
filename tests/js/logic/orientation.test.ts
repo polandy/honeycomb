@@ -13,9 +13,18 @@ describe('orientationOf', () => {
 describe('rotateOrientation', () => {
 	// spec: LOUPE-004.1
 	it.each([
-		[1, 'right', 6], [6, 'right', 3], [3, 'right', 8], [8, 'right', 1],
-		[1, 'left', 8], [8, 'left', 3], [3, 'left', 6], [6, 'left', 1],
-		[2, 'right', 7], [2, 'left', 5], [4, 'right', 5], [5, 'right', 2],
+		[1, 'right', 6],
+		[6, 'right', 3],
+		[3, 'right', 8],
+		[8, 'right', 1],
+		[1, 'left', 8],
+		[8, 'left', 3],
+		[3, 'left', 6],
+		[6, 'left', 1],
+		[2, 'right', 7],
+		[2, 'left', 5],
+		[4, 'right', 5],
+		[5, 'right', 2],
 	] as const)('turns %s %s to %s', (from, direction, to) => {
 		expect(rotateOrientation(from, direction)).toBe(to)
 	})

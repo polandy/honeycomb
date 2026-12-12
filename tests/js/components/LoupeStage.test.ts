@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
 import LoupeStage from '../../../src/components/LoupeStage.vue'
-import { TURN_OF } from '../../../src/cull/turn-context.ts'
+import { TURN_OF } from '../../../src/shared/turn-context.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
 import { pointer, tap } from './loupe-pointer.ts'
 
