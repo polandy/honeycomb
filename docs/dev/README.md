@@ -9,6 +9,7 @@ For everyone who builds honeycomb. The rules for agents and humans are in
 | [`02-workflow.md`](02-workflow.md) | Branch, test, pull request, review |
 | [`lint-rules.md`](lint-rules.md) | Why each custom lint message exists, with a bad and a good example |
 | [`conventions.md`](conventions.md) and [`03-coding-standards.md`](03-coding-standards.md) | How code is written here |
+| [`design-concept.md`](design-concept.md) | The binding design concept for all UI work, with its [mockup](design-concept/index.html) |
 | [`specs/`](specs/) | What the merged code does, one spec per feature |
 | [`adr/`](adr/) | Why decisions were made |
 | [`plan.md`](plan.md) | Milestones, project structure, target versions |
