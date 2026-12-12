@@ -24,6 +24,7 @@ import LoupeTitleRow from './LoupeTitleRow.vue'
 import PanelDivider from './PanelDivider.vue'
 import PickRestButton from './PickRestButton.vue'
 import PickToggle from './PickToggle.vue'
+import RejectRestButton from './RejectRestButton.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { VIEW_PRESETS } from '../logic/browse-preset.ts'
 import { FILMSTRIP_THUMB } from '../logic/filmstrip.ts'
@@ -118,6 +119,7 @@ const loupeSeries = useLoupeSeries({
 	dismissHint: () => seriesHint.dismiss(),
 	compare: (series, shown) => emit('compareSeries', series, shown),
 	pickRest: (series, shown) => emit('pickRest', series, shown),
+	rejectRest: (series, shown) => emit('rejectRest', series, shown),
 	notInSeries: () => emit('toast', { message: notInSeriesHint(), action: null }),
 })
 /** The series' other pictures, each offered for the two-photo compare (SERIES-010.13). */
@@ -380,6 +382,10 @@ onMounted(() => {
 						class="photo-loupe__pick-rest"
 						secondary
 						@pick="loupeSeries.pickRest" />
+					<RejectRestButton
+						v-if="loupeSeries.series.value !== null"
+						class="photo-loupe__pick-rest"
+						@reject="loupeSeries.rejectRest" />
 				</span>
 				<PickToggle
 					v-if="controls.bar"

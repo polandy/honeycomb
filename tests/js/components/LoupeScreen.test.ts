@@ -140,6 +140,7 @@ describe('LoupeScreen', () => {
 		loupe().vm.$emit('updateSettings', { autoAdvance: false })
 		loupe().vm.$emit('compareSeries', series, pictures[1])
 		loupe().vm.$emit('pickRest', series, pictures[1])
+		loupe().vm.$emit('rejectRest', series, pictures[1])
 
 		expect(calls).toEqual([
 			['toast', 'Saved', null],
@@ -149,6 +150,7 @@ describe('LoupeScreen', () => {
 			['updateSettings', { autoAdvance: false }],
 			['compareSeriesOn', series, pictures[1], opening.land, 'loupe'],
 			['pickRestAndLand', series, pictures[1], opening.land],
+			['decide', { kind: 'flag', flag: 'rejected' }, [pictures[0]]],
 		])
 	})
 })

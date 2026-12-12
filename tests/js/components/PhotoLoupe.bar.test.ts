@@ -219,6 +219,18 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		expect(slot().find('button').text()).toBe('Pick this, reject the rest')
 	})
 
+	// spec: LOUPE-002.33
+	it('offers Reject the rest in the series slot beside Pick this, reject the rest and asks for it without moving the slot', async () => {
+		const { wrapper } = await mountBar(0, { seriesOf: SERIES_OF })
+		await wrapper.setProps({ index: 4 })
+		const slot = wrapper.find('.photo-loupe__series-slot')
+
+		expect(slot.findAll('button').map((each) => each.text())).toEqual(['Pick this, reject the rest', 'Reject the rest'])
+		await slot.findAll('button')[1]!.trigger('click')
+		expect(wrapper.emitted('rejectRest')).toHaveLength(1)
+		expect(wrapper.emitted('pickRest')).toBeUndefined()
+	})
+
 	// spec: LOUPE-002.30
 	it('opens the end card by Next on the last photo and disables Reject, Next and Pick in place, Undo returning to the photo', async () => {
 		const { wrapper } = await mountBar(9, { folderEnd: DOLOMITES, undoable: true })

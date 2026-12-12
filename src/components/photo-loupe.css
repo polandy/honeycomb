@@ -71,7 +71,7 @@
 	.photo-loupe .photo-loupe__series-slot {
 		flex-basis: auto;
 		order: 0;
-		width: 18em;
+		width: 28em;
 	}
 
 	.photo-loupe__top--pinned {
@@ -107,9 +107,23 @@
 	min-height: 44px;
 }
 
+.photo-loupe__series-slot {
+	gap: 8px;
+	height: 48px;
+}
+
 .photo-loupe__series-slot > * {
-	flex: 1;
+	flex: 1 1 0;
+	height: 100%;
 	min-width: 0;
+}
+
+/* Both labels wrap onto two short lines in the fixed height rather than cut off (LOUPE-002.33). */
+.photo-loupe__series-slot :deep(.button-vue__text) {
+	font-size: 0.875rem;
+	line-height: 1.15;
+	text-overflow: clip;
+	white-space: normal;
 }
 
 .photo-loupe--chrome-free .photo-loupe__bar {

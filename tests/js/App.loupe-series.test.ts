@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { ListedAccess } from '../../src/logic/writability.ts'
 import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
@@ -8,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import PickRestButton from '../../src/components/PickRestButton.vue'
+import RejectRestButton from '../../src/components/RejectRestButton.vue'
 import SeriesCompare from '../../src/components/SeriesCompare.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { decidedFlags, mountApp, openCull, SET } from './app-cull.ts'
@@ -41,6 +43,8 @@ async function press(key: string, fields: KeyboardEventInit = {}) {
 const compare = (wrapper: AppWrapper) => wrapper.findComponent(SeriesCompare)
 const toastText = (wrapper: AppWrapper) => wrapper.findComponent(UndoToast).text()
 const shown = (wrapper: AppWrapper) => compare(wrapper).props('series')?.members.map((picture: { baseName: string }) => picture.baseName) ?? null
+/** The loupe's status line. */
+const statusText = (wrapper: AppWrapper) => wrapper.findComponent(PhotoLoupe).props('status')?.text
 /** The name of the picture the loupe shows. */
 function inLoupe(wrapper: AppWrapper) {
 	const loupe = wrapper.findComponent(PhotoLoupe)
@@ -114,6 +118,65 @@ describe('App: Pick this, reject the rest in the loupe', () => {
 
 		expect(decidedFlags(wrapper, SHOTS)).toEqual(['4 rejected', '5 picked'])
 		expect(inLoupe(wrapper)).toBe('IMG_5')
+	})
+})
+
+describe('App: Reject the rest in the loupe', () => {
+	const FIVE = [1, 2, 3, 4, 5].map((id) => listingEntry(id, `/Trip/IMG_${id}.JPG`, { captureTime: 100 + id }))
+
+	/** The app with the loupe open on the picture at `index` of `entries`. */
+	async function openOn(entries: typeof FIVE, index: number, access?: ListedAccess) {
+		const mounted = mountApp({}, [], { NcDialog: DialogStub, SeriesCompare: false, PhotoLoupe: false })
+		await openCull(mounted.wrapper, SET, entries, access)
+		mounted.wrapper.findComponent(PhotoGrid).vm.$emit('open', index)
+		await flushPromises()
+		return mounted
+	}
+
+	const rejectRest = (wrapper: AppWrapper) => wrapper.findComponent(RejectRestButton).trigger('click').then(() => flushPromises())
+
+	// spec: LOUPE-002.33
+	it('rejects the 4 others of a series of 5, leaves the shown photo unflagged, says so and takes all back by one undo', async () => {
+		const { wrapper } = await openOn(FIVE, 2)
+		await rejectRest(wrapper)
+
+		expect(decidedFlags(wrapper, FIVE)).toEqual(['1 rejected', '2 rejected', '4 rejected', '5 rejected'])
+		expect(statusText(wrapper)).toBe('Rejected 4 photos')
+		await press('z', { ctrlKey: true })
+		expect(decidedFlags(wrapper, FIVE)).toEqual([])
+	})
+
+	// spec: LOUPE-002.33
+	it('lands on the first photo after the series and stays when none follows', async () => {
+		const first = await openOn(SHOTS, 1)
+		await rejectRest(first.wrapper)
+		expect(inLoupe(first.wrapper)).toBe('IMG_4')
+
+		const last = await openOn(SHOTS, 3)
+		await rejectRest(last.wrapper)
+		expect(decidedFlags(last.wrapper, SHOTS)).toEqual(['5 rejected'])
+		expect(inLoupe(last.wrapper)).toBe('IMG_4')
+	})
+
+	// spec: LOUPE-002.33
+	it('leaves a picked member picked and an already rejected one rejected, and says the one it rejected', async () => {
+		const { wrapper } = await openOn(SHOTS, 1)
+		wrapper.findComponent(PhotoLoupe).vm.$emit('decide', { kind: 'flag', flag: 'picked' }, wrapper.findComponent(PhotoLoupe).props('pictures')[0])
+		await flushPromises()
+		await rejectRest(wrapper)
+
+		expect(decidedFlags(wrapper, SHOTS)).toEqual(['1 picked', '3 rejected'])
+		expect(statusText(wrapper)).toBe('Rejected IMG_3')
+	})
+
+	// spec: LOUPE-002.33
+	it('rejects the writable others and reports the read-only one', async () => {
+		const mixed = [listingEntry(1, '/Trip/A/IMG_1.JPG', { captureTime: 100 }), listingEntry(2, '/Trip/B/IMG_2.JPG', { captureTime: 101 }), listingEntry(3, '/Trip/B/IMG_3.JPG', { captureTime: 102 })]
+		const { wrapper } = await openOn(mixed, 1, { folders: [{ path: '/Trip/A', permissions: 1 }] })
+		await rejectRest(wrapper)
+
+		expect(decidedFlags(wrapper, mixed)).toEqual(['3 rejected'])
+		expect(statusText(wrapper)).toBe('Rejected IMG_3; 1 photo not changed: read only')
 	})
 })
 

@@ -140,6 +140,9 @@ opens the series of the shown photo.
 - Tap a photo to make it the active one, ⤢ or a double-tap shows it full screen.
 - **Pick this, reject the rest** (`Shift+P`) keeps the active photo and rejects the others in one
   step. **Skip** goes to the next series.
+- In the loupe, **Reject the rest** beside it rejects the other photos of the shown photo's
+  series and leaves the shown one unflagged; photos already picked stay picked. One *Undo* takes
+  all of them back.
 - honeycomb measures the sharpness of each photo of a series and marks the clearly sharpest one
   *Sharpest*; the mark is a hint only, it picks nothing.
 - **⋯ → Reduce series to the sharpest…** in the grid takes that step for every series with a
