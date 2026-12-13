@@ -106,7 +106,6 @@ import { useAppSimilarity } from './app-similarity.ts'
 import { useFolderSetOpening } from './app-source.ts'
 
 const props = withDefaults(defineProps<AppSeams>(), APP_SEAMS)
-
 const toast = useToast(props.schedule)
 const isAdmin = props.admin()
 const originalsProtected = props.originalsProtected()
@@ -199,7 +198,7 @@ const finishedCard = computed(() => ({ markable: home.finishing.value !== null &
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepFolder(1) })
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
-const { roots: immichRoots, immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
+const { roots: immichRoots, immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, albumName: immichAlbumName, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
 const HIDDEN_KEYS = { immich: immichHiddenKeys(), folder: originalsProtected ? protectedHiddenKeys() : undefined }
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, search: browseTree.search, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
@@ -335,6 +334,7 @@ useHotkeys(() => {
 			v-else-if="immichShown && openedStatus?.state === 'ok'"
 			ref="immichScreen"
 			:cull="immichCull"
+			:albumName="immichAlbumName"
 			:resume="immichResume"
 			:write="immichWrite"
 			:settings="settings"

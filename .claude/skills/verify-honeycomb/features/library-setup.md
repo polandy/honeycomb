@@ -50,3 +50,6 @@ OCS provisioning API as the admin and puts a folder with photos into that user's
 - The folder row is a `treeitem`, not a `radio`, although it looks like one.
 - The rotation change (LOUPE-004) adds a nullable `orientation` column to the XMP cache and a turn on
   tiles; the first-use screen and the Folders screen read neither, so this journey stays true.
+- The loupe's context line (LOUPE-001.41) touches `src/app/App.vue` only to hand the open Immich
+  album's name to the Immich screen; the first-use screen and the Folders screen show no loupe, so
+  this journey stays true.

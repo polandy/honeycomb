@@ -226,6 +226,7 @@ IMAGES-001.
 | 2026-12-09 | LOUPE-001.37: the end card stays while the pictures come again unchanged |
 | 2026-12-09 | The More menu offers *Download this photo* (DOWNLOAD-001.13) |
 | 2026-12-12 | LOUPE-001.41 proposed (pending owner approval): a context line under the title row (`docs/dev/plans/loupe-context-concept.md`) |
+| 2026-12-13 | LOUPE-001.41 shipped: the owner approved option A; the context line under the title row, the state pill, the phone fold |
 | 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
 
 ### LOUPE-001.18 – One photo in view
@@ -439,15 +440,24 @@ IMAGES-001.
   picture's name truncates first, the position never; *Browse*, the search results (LOUPE-001.38)
   and a source that pages (IMMICH-002.9) show no flags
 
-### LOUPE-001.41 – A context line shows where the photo comes from (gap)
+### LOUPE-001.41 – A context line shows where the photo comes from
 
-- **Pending owner approval** (honeycomb-355).
-- **Given** the loupe shows a photo opened from a folder, a filtered folder, a series, an Immich
-  year or album, the search results or *Recent*
+- **Given** the loupe shows a photo opened from a folder of *Browse* or *Folders*, a filtered
+  folder grid, a series, an Immich year, month or album, or the search results
 - **When** the title row shows
-- **Then** a reserved one-line row under it shows the path as tappable segments (for example
-  `Photos › 2026 › 2026-07-18_Dolomiten-…ugio-Lavaredo`), the filter as its last segment where one
-  is active, and the folder state (*Open* or *Done*) where the folder has one; the last segment is
-  cut in the middle so its end stays, a phone folds the earlier segments into "…" that opens the
-  full path, the line never wraps, has the same height on every entry path, and moves no control
-- **And** a tap on a segment leads to that level
+- **Then** a reserved 32 px line under it reads the path as segments from the library root (for
+  example `Photos › 2026 › 2026-07-18_Dolomiten-…ugio-Lavaredo`), an active filter as the last
+  segment (*Filter: Rejected*, *Filter: ≥ 3★*, or *Filters (2)* for several), *Library* where the
+  open set has no one folder, `Immich › 2014 › July 2014` or `Immich › Albums › <album>` over
+  Immich, and `Results “dolo” › …` with the result's folder over the search results, which
+  replaces the folder subtitle there; a series stays on its chip and is not repeated
+- **And** the open folder's state shows at the line's right as *Open* or *✓ Done* where the folder
+  has one (*Browse*, *Folders*, *Recent*); Immich and the search results show none
+- **And** the last segment is cut in the middle so its last 14 characters stay, earlier segments
+  shrink first; at 520 px or less the earlier segments and the state fold into a "…" that opens
+  the whole path and the state; the line never wraps, has the same height on every entry path,
+  hides and shows with the title row, and the rating row's top is the same on every entry path
+- **And** a tap on a segment leads to its level: a folder opens in *Browse*, the open folder, the
+  filter, the results, the album or the month go back to the grid the loupe opened from,
+  *Library* to *Folders*, *Immich* to the library (from an album) or its whole time, a year to
+  that year
