@@ -85,4 +85,11 @@ test('scans, keeps the copies of the preferred folder and moves the others to th
 	await page.getByRole('button', { name: 'Restore all' }).click()
 	await expect(page.locator('[data-cleanup-report]')).toContainText('Restored 2 copies from the trash bin.')
 	expect(await exists(page, 'Photos/Backup/IMG_0001.jpg', user.username)).toBe(true)
+
+	await page.getByRole('link', { name: 'Settings', exact: true }).click()
+	const settings = page.getByRole('dialog', { name: 'Settings' })
+	await settings.getByRole('link', { name: 'Duplicates' }).click()
+	await expect(settings.getByRole('list', { name: 'Preferred folders' })).toContainText('/Photos/Originals')
+	await settings.getByRole('list', { name: 'Preferred folders' }).scrollIntoViewIfNeeded()
+	await page.screenshot({ path: testInfo.outputPath('duplicates-settings.png'), animations: 'disabled' })
 })
