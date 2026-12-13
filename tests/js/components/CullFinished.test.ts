@@ -5,6 +5,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import CullFinished from '../../../src/components/CullFinished.vue'
 import { pageUrl } from '../../../src/folders/navigation-items.ts'
+import { formatPercent } from '../../../src/shared/l10n.ts'
 
 const NUMBERS = {
 	decided: 3,
@@ -75,5 +76,39 @@ describe('CullFinished', () => {
 		expect(buttons.map((each) => each.textContent?.trim())).not.toContain('Mark folder done')
 		expect(buttons.find((each) => each.textContent?.trim() === 'Close')?.className).toContain('button-vue--primary')
 		wrapper.unmount()
+	})
+
+	// spec: STATS-001.96
+	it('shows rejected, unflagged and picked as one bar with what stays and the reject rate, and offers Review n rejects', async () => {
+		const done = { ...NUMBERS, decided: 120, rejected: 40, unflagged: 78, picked: 2 }
+		const wrapper = mount(CullFinished, { props: { numbers: done, rejects: 40 }, attachTo: document.body })
+
+		const words = [...document.body.querySelectorAll('.flag-split__word')].map((each) => each.textContent?.trim())
+		expect(words).toEqual(['40 rejected', '78 unflagged', '2 picked'])
+		expect(document.body.querySelector('.flag-split__stay')?.textContent?.trim()).toBe(`80 of 120 photos stay · reject rate ${formatPercent(33)}`)
+		expect(document.body.textContent).not.toContain('2 picked · 78 unflagged')
+		const buttons = [...document.body.querySelectorAll('button')]
+		const review = buttons.find((each) => each.textContent?.trim() === 'Review 40 rejects')
+		expect(review?.className).toContain('button-vue--primary')
+		expect(buttons.find((each) => each.textContent?.trim() === 'Close')?.className).not.toContain('button-vue--primary')
+		review!.click()
+		await wrapper.vm.$nextTick()
+
+		expect(wrapper.emitted('reviewRejects')).toHaveLength(1)
+		expect(wrapper.emitted('close')).toHaveLength(1)
+		wrapper.unmount()
+	})
+
+	// spec: STATS-001.96, STATS-001.91
+	it('offers no review without a rejected photo, and leaves Mark folder done the primary button', () => {
+		const none = mount(CullFinished, { props: { numbers: NUMBERS, rejects: 0 }, attachTo: document.body })
+		expect([...document.body.querySelectorAll('button')].map((each) => each.textContent?.trim()).filter((text) => text?.startsWith('Review'))).toEqual([])
+		none.unmount()
+
+		const markable = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, rejects: 1 }, attachTo: document.body })
+		const buttons = [...document.body.querySelectorAll('button')]
+		expect(buttons.find((each) => each.textContent?.trim() === 'Review 1 reject')?.className).not.toContain('button-vue--primary')
+		expect(buttons.find((each) => each.textContent?.trim() === 'Mark folder done')?.className).toContain('button-vue--primary')
+		markable.unmount()
 	})
 })

@@ -58,14 +58,14 @@ async function expectApart(first: Locator, second: Locator): Promise<void> {
 	expect(apart, `${JSON.stringify(a)} overlaps ${JSON.stringify(b)}`).toBe(true)
 }
 
-// spec: STATS-001.41, STATS-001.59, STATS-001.60, STATS-001.61, STATS-001.62
+// spec: STATS-001.41, STATS-001.59, STATS-001.61, STATS-001.62, STATS-001.97, STATS-001.98
 test(`shows the hero beside the bars and the four tiles of the month ${WEBKIT}`, async ({ page }, testInfo) => {
 	await openStatistics(page, ANSWER)
 
 	await expect(hero(page).locator('.statistics-hero__value')).toHaveText('146')
 	await expect(hero(page).locator('.statistics-hero__change')).toHaveText(/^▲ 46\s?% more than Oct 1\s–\s26$/)
 	await expect(hero(page).getByRole('img', { name: '54 picked, 92 rejected' })).toBeVisible()
-	await expect(hero(page).locator('.statistics-hero__row dd')).toHaveText(['54', '92', '49', '3'])
+	await expect(hero(page).locator('.statistics-hero__row dd')).toHaveText(['54', '92', /^63\s?%$/, '49', '3'])
 	const split = await box(hero(page).locator('.statistics-hero__split'))
 	const picked = await box(hero(page).locator('.statistics-hero__picked'))
 	const rejected = await box(hero(page).locator('.statistics-hero__rejected'))
@@ -76,7 +76,7 @@ test(`shows the hero beside the bars and the four tiles of the month ${WEBKIT}`,
 	await expect(tile(page, 'Space freed')).toContainText('114.4 MB')
 	await expect(tile(page, 'Space freed')).toContainText('11 photos · 3 RAW files')
 	await expect(tile(page, 'Keep rate')).toContainText('37%')
-	await expect(tile(page, 'Keep rate')).toContainText('54 kept of 146')
+	await expect(tile(page, 'Keep rate')).toContainText('54 of 146 stay')
 	await expect(tile(page, 'Active time')).toContainText('26 min 0 s')
 	await expect(tile(page, 'Active time')).toContainText('5.6 photos a minute')
 	await expect(tile(page, 'Days in a row')).toContainText('Longest 1')
@@ -98,7 +98,7 @@ test(`shows the hero beside the bars and the four tiles of the month ${WEBKIT}`,
 	await page.screenshot({ path: testInfo.outputPath('statistics-overview-desktop.png'), fullPage: true, animations: 'disabled' })
 })
 
-// spec: STATS-001.55, STATS-001.60
+// spec: STATS-001.55, STATS-001.97
 test('shows 0 without a change and no keep rate in a month without a count', async ({ page }) => {
 	await openStatistics(page, ANSWER, '#month=2025-07')
 

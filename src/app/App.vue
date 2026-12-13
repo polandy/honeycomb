@@ -195,7 +195,7 @@ const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => ho
 const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => view.value })
 const rejects = useLibraryRejects(props.rejects, { toastError: toast.showError, startDelete: (pictures, names) => fireAndLog(deleteJob.start(pictures, names), 'Could not delete the rejected photos') })
 deleteJob.connect({ relist: rejects.relist, removeFiles: cull.removeFiles, refresh: home.refreshQuietly, showRun: deleting.showRun })
-const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
+const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, rejects: originalsProtected ? 0 : deleting.rejected.value.length, onClose: cullFinished.close, onMarkDone: home.markFinished, onReviewRejects: deleting.review }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepFolder(1) })
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())

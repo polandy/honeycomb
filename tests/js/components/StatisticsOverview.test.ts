@@ -41,29 +41,45 @@ describe('StatisticsPage overview', () => {
 		expect(split.attributes('aria-label')).toBe('31 picked, 55 rejected')
 		expect(split.find('.statistics-hero__picked').attributes('style')).toContain('width: 36%')
 		expect(split.find('.statistics-hero__rejected').attributes('style')).toContain('width: 64%')
-		expect(heroRows(wrapper)).toEqual([['✓ Picked', '31'], ['✕ Rejected', '55'], ['Per active day', '43'], ['Active days', '2']])
+		expect(heroRows(wrapper)).toEqual([['✓ Picked', '31'], ['✕ Rejected', '55'], ['Reject rate', formatPercent(64)], ['Per active day', '43'], ['Active days', '2']])
 	})
 
-	// spec: STATS-001.60
-	it('shows the keep rate with the kept of the decided', async () => {
+	// spec: STATS-001.97
+	it('shows the keep rate of a period before the unflagged were counted as picked among picked and rejected', async () => {
 		const wrapper = mountPage({ counters: DECIDED })
 		await flushPromises()
 
 		expect(tile(wrapper, 'Keep rate')).toContain(formatPercent(36))
-		expect(tile(wrapper, 'Keep rate')).toContain('31 kept of 86')
+		expect(tile(wrapper, 'Keep rate')).toContain('31 of 86 stay')
 	})
 
-	// spec: STATS-001.60
-	it('shows no keep rate without a decision and 0 % with only rejected pictures', async () => {
+	// spec: STATS-001.97, STATS-001.98
+	it('shows the keep rate of what stays and the reject rate, the unflagged photos of done folders decided', async () => {
+		const wrapper = mountPage({ counters: [
+			{ day: TODAY, metric: METRIC.decided, value: 120 },
+			{ day: TODAY, metric: METRIC.rejected, value: 40 },
+			{ day: TODAY, metric: METRIC.picked, value: 2 },
+		] })
+		await flushPromises()
+
+		expect(tile(wrapper, 'Keep rate')).toMatch(new RegExp(`^${formatPercent(67)}\\s*Keep rate\\s*80 of 120 stay$`))
+		expect(heroRows(wrapper)).toEqual([['✓ Picked', '2'], ['✕ Rejected', '40'], ['Reject rate', formatPercent(33)], ['Per active day', '120'], ['Active days', '1']])
+		expect(wrapper.find('.statistics-hero__picked').attributes('style')).toContain('width: 5%')
+	})
+
+	// spec: STATS-001.97, STATS-001.98
+	it('shows no keep rate and no reject rate without a decision, and 0 % with only rejected pictures', async () => {
 		const none = mountPage({ counters: [{ day: TODAY, metric: METRIC.trashPictures, value: 2 }] })
-		const rejected = mountPage({ counters: [{ day: TODAY, metric: METRIC.rejected, value: 12 }] })
+		const rejected = mountPage({ counters: [{ day: TODAY, metric: METRIC.decided, value: 12 }, { day: TODAY, metric: METRIC.rejected, value: 12 }] })
 		await flushPromises()
 
 		expect(none.find('.statistics-hero__value').text()).toBe('0')
 		expect(none.findAll('.statistics-hero__split i')).toHaveLength(0)
+		expect(heroRows(none).map(([name]) => name)).not.toContain('Reject rate')
 		expect(tile(none, 'Keep rate')).toMatch(/^—\s*Keep rate\s*Nothing decided$/)
 		expect(tile(rejected, 'Keep rate')).toContain(formatPercent(0))
-		expect(tile(rejected, 'Keep rate')).toContain('0 kept of 12')
+		expect(tile(rejected, 'Keep rate')).toContain('0 of 12 stay')
+		expect(heroRows(rejected)).toContainEqual(['Reject rate', formatPercent(100)])
 	})
 
 	// spec: STATS-001.61

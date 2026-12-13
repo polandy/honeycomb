@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import LoupeScreen from '../../../src/components/LoupeScreen.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import { buildHierarchy } from '../../../src/logic/folder-hierarchy.ts'
@@ -51,6 +51,41 @@ describe('LoupeScreen', () => {
 		loupe().vm.$emit('decide', PICK, pictures[1])
 
 		expect(calls).toEqual([['decide', PICK, [pictures[1]]]])
+	})
+
+	// spec: BROWSE-003.18
+	it('gives the end card the three counts of the open folder set in Cull, and none in Browse', async () => {
+		const fake = await fakeCullContext()
+		const all = fake.context.cull.pictures.value
+		const decisionOf = (picture: Parameters<typeof fake.context.cull.decisionOf>[0]) => ({ ...fake.context.cull.decisionOf(picture), flag: picture === all[0] ? 'rejected' as const : picture === all[1] ? 'picked' as const : 'unflagged' as const })
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, focus: () => undefined }
+		fake.opening.loupe.value = { pictures: all, index: 0 }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf }, folderTree }, { PhotoLoupe: true })
+
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'Trip', next: 'Zoo', flags: { rejected: 1, picked: 1, unflagged: all.length - 2 } })
+		fake.context.cull.pageView.value = 'browse'
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'Trip', flags: null })
+	})
+
+	// spec: BROWSE-003.19
+	it('ends a folder set of several folders in Cull with their number, and has no end for one folder outside the tree', async () => {
+		const fake = await fakeCullContext()
+		const all = fake.context.cull.pictures.value
+		const paths = ref(['/Trip', '/Zoo', '/Lake'])
+		const folderSet = computed(() => ({ paths: paths.value, subfolders: false }))
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined }
+		fake.opening.loupe.value = { pictures: all, index: 0 }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, folderSet }, folderTree }, { PhotoLoupe: true })
+
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: '', previous: null, next: null, folders: 3, offer: null, flags: { unflagged: all.length } })
+		paths.value = ['/Trip']
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toBeNull()
+		paths.value = ['/Trip', '/Zoo']
+		fake.context.cull.pageView.value = 'browse'
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toBeNull()
 	})
 
 	// spec: LOUPE-001.40
