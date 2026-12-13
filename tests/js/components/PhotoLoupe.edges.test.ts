@@ -170,4 +170,13 @@ describe('PhotoLoupe: the controls at the edges', () => {
 		expect(wrapper.props('index')).toBe(index)
 		expect(idle()).toBe(false)
 	})
+
+	// spec: APP-002.10
+	it('keeps the tooltip of Pick at the edge and of the Pick toggle to hover and focus, so a slow tap decides', async () => {
+		const edges = await mountEdges(true)
+		expect(edgeButton(edges.wrapper, 'Pick').attributes()).toHaveProperty('data-tip-hover-only', '')
+		expect(edgeButton(edges.wrapper, 'Undo').attributes()).toHaveProperty('data-tip-hover-only', '')
+		const bar = await mountEdges(false)
+		expect(bar.wrapper.find('button.pick-toggle').attributes()).toHaveProperty('data-tip-hover-only', '')
+	})
 })
