@@ -9,8 +9,8 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Service\Duplicates\DuplicateDismissals;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
-use OCA\Honeycomb\Service\Duplicates\DuplicateTrash;
 use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
+use OCA\Honeycomb\Service\Trash\DuplicateTrash;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;

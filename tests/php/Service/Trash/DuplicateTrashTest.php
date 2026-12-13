@@ -5,15 +5,15 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Tests\Service\Duplicates;
+namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
-use OCA\Honeycomb\Service\Duplicates\DuplicateTrash;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
+use OCA\Honeycomb\Service\Trash\DuplicateTrash;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\Files\Folder;
@@ -73,7 +73,7 @@ final class DuplicateTrashTest extends TestCase {
 		$this->assertSame([
 			[[['fileId' => 3, 'result' => 'trashed'], ['fileId' => 4, 'result' => 'trashed']]],
 			[[['fileId' => 6, 'result' => 'trashed']]],
-		], self::results($answer));
+		], self::groupResults($answer));
 	}
 
 	// spec: DUPLICATES-006.7
@@ -84,7 +84,7 @@ final class DuplicateTrashTest extends TestCase {
 		$this->assertSame([
 			[[['fileId' => 3, 'result' => 'keeperChanged'], ['fileId' => 4, 'result' => 'keeperChanged']]],
 			[[['fileId' => 6, 'result' => 'trashed']]],
-		], self::results($answer));
+		], self::groupResults($answer));
 	}
 
 	// spec: DUPLICATES-006.7
@@ -94,7 +94,7 @@ final class DuplicateTrashTest extends TestCase {
 		$answer = $this->trash()->trash($this->user(), [self::groupA()]);
 
 		$this->assertSame([], $this->trashed);
-		$this->assertSame([[[['fileId' => 3, 'result' => 'keeperChanged'], ['fileId' => 4, 'result' => 'keeperChanged']]]], self::results($answer));
+		$this->assertSame([[[['fileId' => 3, 'result' => 'keeperChanged'], ['fileId' => 4, 'result' => 'keeperChanged']]]], self::groupResults($answer));
 	}
 
 	/** @return array<string, array{\Closure(FakeContentHashStore): void}> */
@@ -121,7 +121,7 @@ final class DuplicateTrashTest extends TestCase {
 		$answer = $this->trash()->trash($this->user(), [self::groupA()]);
 
 		$this->assertSame([], $this->trashed);
-		$this->assertSame('keeperChanged', self::results($answer)[0][0][0]['result']);
+		$this->assertSame('keeperChanged', self::groupResults($answer)[0][0][0]['result']);
 	}
 
 	// spec: DUPLICATES-006.7
@@ -139,14 +139,20 @@ final class DuplicateTrashTest extends TestCase {
 		return [
 			'groups no list' => [['a' => $group], Reason::NotAList],
 			'a group no object' => [[7], Reason::BadValue],
-			'an unknown tier' => [[[...$group, 'tier' => 'near']], Reason::BadValue],
-			'no keeper' => [[[...$group, 'keeper' => []]], Reason::BadValue],
-			'no copy' => [[[...$group, 'copies' => []]], Reason::BadValue],
-			'an empty copy' => [[[...$group, 'copies' => [[]]]], Reason::BadValue],
-			'a bad file' => [[[...$group, 'copies' => [[['fileId' => 0, 'etag' => 'e']]]]], Reason::BadValue],
-			'the keeper among the copies' => [[[...$group, 'copies' => [self::picture(3, 4), self::picture(1)]]], Reason::Duplicate],
-			'a file in two groups' => [[$group, [...self::groupB(), 'copies' => [self::picture(3)]]], Reason::Duplicate],
+			'an unknown tier' => [[array_replace($group, ['tier' => 'near'])], Reason::BadValue],
+			'no keeper' => [[array_replace($group, ['keeper' => []])], Reason::BadValue],
+			'no copy' => [[array_replace($group, ['copies' => []])], Reason::BadValue],
+			'an empty copy' => [[array_replace($group, ['copies' => [[]]])], Reason::BadValue],
+			'a bad file' => [[array_replace($group, ['copies' => [[['fileId' => 0, 'etag' => 'e']]]])], Reason::BadValue],
+			'the keeper among the copies' => [[array_replace($group, ['copies' => [self::picture(3, 4), self::picture(1)]])], Reason::Duplicate],
+			'a file in two groups' => [[$group, array_replace(self::groupB(), ['copies' => [self::picture(3)]])], Reason::Duplicate],
 		];
+	}
+
+	/** @return list<list<list<array{fileId: int, result: string}>>> */
+	private static function groupResults(array $groups): array {
+		/** @var list<list<list<array{fileId: int, result: string}>>> */
+		return json_decode(json_encode($groups, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
 	}
 
 	// spec: DUPLICATES-006.8

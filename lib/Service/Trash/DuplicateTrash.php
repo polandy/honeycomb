@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Service\Duplicates;
+namespace OCA\Honeycomb\Service\Trash;
 
 use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\DuplicateTier;
@@ -16,8 +16,7 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
-use OCA\Honeycomb\Service\Trash\TrashResult;
-use OCA\Honeycomb\Service\Trash\TrashService;
+use OCP\Files\Folder;
 use OCP\IUser;
 
 /**
@@ -40,24 +39,18 @@ final class DuplicateTrash {
 	 * @return list<list<list<array{fileId: int, result: TrashResult}>>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
 	 * @throws \OCA\Honeycomb\Service\Safety\OriginalsProtectedException while the admin protects the originals; nothing is touched
-	 * @throws \OCA\Honeycomb\Service\Trash\TrashBinDisabledException when deleting would not be restorable; nothing is touched
+	 * @throws TrashBinDisabledException when deleting would not be restorable; nothing is touched
 	 * @throws \OCP\DB\Exception when the hashes cannot be read; nothing is touched
 	 */
 	public function trash(IUser $user, array $groups): array {
 		$groups = self::parse($groups);
 		$this->originals->refuse();
-		$keeperEtags = [];
-		foreach ($groups as $group) {
-			foreach ($group['keeper'] as $file) {
-				$keeperEtags[$file['fileId']] = $file['etag'];
-			}
-		}
-		$current = array_flip($this->photos->current($user, $keeperEtags));
+		$userFolder = $this->photos->userFolder($user);
 		$hashes = $this->hashes->find(array_merge(...array_map(self::leads(...), $groups)));
 		$pictures = [];
 		$kept = [];
 		foreach ($groups as $index => $group) {
-			$kept[$index] = self::keeperHolds($group, $current, $hashes);
+			$kept[$index] = $this->keeperHolds($userFolder, $group, $hashes);
 			if ($kept[$index]) {
 				array_push($pictures, ...$group['copies']);
 			}
@@ -75,12 +68,11 @@ final class DuplicateTrash {
 	/**
 	 * Whether every keeper file is at its listed etag and, in an exact group, the leads still share one stored hash of those etags.
 	 * @param DuplicateRemoval $group
-	 * @param array<int, int> $current
 	 * @param array<int, ContentHash> $hashes
 	 */
-	private static function keeperHolds(array $group, array $current, array $hashes): bool {
+	private function keeperHolds(Folder $userFolder, array $group, array $hashes): bool {
 		foreach ($group['keeper'] as $file) {
-			if (!isset($current[$file['fileId']])) {
+			if ($this->photos->photo($userFolder, $file['fileId'])?->getEtag() !== $file['etag']) {
 				return false;
 			}
 		}
@@ -129,12 +121,15 @@ final class DuplicateTrash {
 		$fileIds = [];
 		/** @var mixed $group */
 		foreach ($groups as $group) {
-			$tier = is_array($group) && is_string($group['tier'] ?? null) ? DuplicateTier::tryFrom($group['tier']) : null;
-			if (!is_array($group) || $tier === null || !is_array($group['copies'] ?? null) || $group['copies'] === [] || !array_is_list($group['copies'])) {
+			$group = is_array($group) ? $group : [];
+			$tier = isset($group['tier']) && is_string($group['tier']) ? DuplicateTier::tryFrom($group['tier']) : null;
+			/** @var mixed $copyValues */
+			$copyValues = $group['copies'] ?? null;
+			if ($tier === null || !is_array($copyValues) || $copyValues === [] || !array_is_list($copyValues)) {
 				throw InvalidRequestException::because(Reason::BadValue, 'Each group needs a tier, a keeper and copies');
 			}
 			$keeper = self::files($group['keeper'] ?? null);
-			$copies = array_map(self::files(...), $group['copies']);
+			$copies = array_map(self::files(...), $copyValues);
 			array_push($fileIds, ...array_column($keeper, 'fileId'), ...array_column(array_merge(...$copies), 'fileId'));
 			$parsed[] = ['tier' => $tier, 'keeper' => $keeper, 'copies' => $copies];
 		}
@@ -142,6 +137,7 @@ final class DuplicateTrash {
 		if (count($fileIds) > Limits::REQUEST_FILES) {
 			throw InvalidRequestException::because(Reason::TooMany, 'At most ' . Limits::REQUEST_FILES . ' files');
 		}
+		/** @var list<DuplicateRemoval> $parsed */
 		return $parsed;
 	}
 
