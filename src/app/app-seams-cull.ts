@@ -15,7 +15,7 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, dismissDuplicateGroup, dismissOrphanedTrashJob, imageUrl, listDuplicateGroups, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, runOrphanedTrashJob, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob } from '../api/index.ts'
+import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, dismissDuplicateGroup, dismissOrphanedTrashJob, imageUrl, listDuplicateGroups, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restorePictures, runOrphanedTrashJob, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashDuplicates } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
@@ -64,7 +64,18 @@ export const CULL_SEAMS = {
 	saveQualityValues,
 	similarityHashes: (): HashRunSeams => ({ listMissing: listMissingVisualHashes, hash: hashInWorkers(HASH_WORKERS, imageUrl), save: saveVisualHashes, wait: waitSeconds(browserSchedule), workers: HASH_WORKERS.size }),
 	orphanedSidecars: (): OrphanedSidecarApi => ({ scan: listOrphanedSidecars, startJob: startOrphanedTrashJob, runJob: runOrphanedTrashJob, jobStatus: orphanedTrashJobStatus, stopJob: stopOrphanedTrashJob, dismissJob: dismissOrphanedTrashJob, wait: waitSeconds(browserSchedule) }),
-	duplicates: (): DuplicatesApi => ({ groups: listDuplicateGroups, run: loadDuplicateRun, start: startDuplicateRun, stop: stopDuplicateRun, dismiss: dismissDuplicateGroup }),
+	duplicates: (): DuplicatesApi => ({
+		groups: listDuplicateGroups,
+		run: loadDuplicateRun,
+		start: startDuplicateRun,
+		stop: stopDuplicateRun,
+		dismiss: dismissDuplicateGroup,
+		cleanup: {
+			merge: { lookupSidecars: (ids) => lookupSidecars(ids), lookupEmbeddedXmp: (ids) => lookupEmbeddedXmp(ids), saveSidecars: (items) => saveSidecars(items), saveFlags: (items) => saveFlags(items, browserSchedule), now: browserNow },
+			trash: trashDuplicates,
+			restore: (pictures) => restorePictures(pictures),
+		},
+	}),
 	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,

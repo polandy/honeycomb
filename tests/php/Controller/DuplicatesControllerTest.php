@@ -20,6 +20,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
 use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCA\Honeycomb\Service\Trash\DuplicateTrash;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
@@ -71,7 +72,7 @@ final class DuplicatesControllerTest extends TestCase {
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
 		$finder = new DuplicateFinder($settings, new LibraryRoot(new UserFolderResolver($root)), $library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)), $this->dismissals);
 		$request = $this->createStub(IRequest::class);
-		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings), new DuplicateDismissals($this->dismissals, $this->createStub(ITimeFactory::class)));
+		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings), new DuplicateDismissals($this->dismissals, $this->createStub(ITimeFactory::class)), (new \ReflectionClass(DuplicateTrash::class))->newInstanceWithoutConstructor());
 	}
 
 	// spec: DUPLICATES-002.1
@@ -136,6 +137,24 @@ final class DuplicatesControllerTest extends TestCase {
 		$limit = $method->getAttributes(UserRateLimit::class)[0]->getArguments();
 
 		$this->assertSame(['verb' => 'POST', 'url' => '/api/v1/duplicates/dismissals'], $route);
+		$this->assertSame(['limit' => WriteRateLimit::LIMIT, 'period' => WriteRateLimit::PERIOD_SECONDS], $limit);
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+	}
+
+	// spec: DUPLICATES-006.8
+	public function testTrashRefusesAMalformedGroup(): void {
+		$response = $this->controller()->trash([['tier' => 'exact', 'keeper' => [], 'copies' => []]]);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'request', 'reason' => 'bad-value'], json_decode($response->render(), true));
+	}
+
+	public function testTheTrashRouteIsAWriteForEveryUser(): void {
+		$method = new ReflectionMethod(DuplicatesController::class, 'trash');
+		$route = $method->getAttributes(FrontpageRoute::class)[0]->getArguments();
+		$limit = $method->getAttributes(UserRateLimit::class)[0]->getArguments();
+
+		$this->assertSame(['verb' => 'POST', 'url' => '/api/v1/duplicates/trash'], $route);
 		$this->assertSame(['limit' => WriteRateLimit::LIMIT, 'period' => WriteRateLimit::PERIOD_SECONDS], $limit);
 		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
 	}

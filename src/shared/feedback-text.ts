@@ -5,7 +5,7 @@ import type { JobStatus } from './feedback.ts'
 import { formatNumber, n, t } from './l10n.ts'
 
 /** What a run counts. */
-export type RunUnit = 'photos' | 'sidecars' | 'files' | 'folders'
+export type RunUnit = 'photos' | 'sidecars' | 'files' | 'folders' | 'groups'
 
 /** Joins the facts of one line. */
 const FACT_SEPARATOR = ' · '
@@ -22,6 +22,8 @@ export function countOfText(done: number, total: number, unit: RunUnit): string 
 			return n('honeycomb', '{done} of {total} file', '{done} of {total} files', total, counts)
 		case 'folders':
 			return n('honeycomb', '{done} of {total} folder', '{done} of {total} folders', total, counts)
+		case 'groups':
+			return n('honeycomb', '{done} of {total} group', '{done} of {total} groups', total, counts)
 	}
 }
 
