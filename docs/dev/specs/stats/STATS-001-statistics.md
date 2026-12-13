@@ -84,8 +84,8 @@ decided* shows the period's pictures decided in large, the change against the pe
 arrow and words (*▲ 12 % more than October*), a bar of picked (filled, ✓) against rejected
 (hatched, ✕) and, as rows below it, the pictures picked, rejected, the reject rate (the rejected
 among the decided in whole percent, absent without a decided picture), decided per active day and
-the active days (a day is active when any of its counters is above zero). From a content width of 960 px
-the hero takes the first of four columns and the bars the other three, both as tall as the taller;
+the active days (a day is active when any of its counters is above zero). From a content width of
+960 px the hero takes the first of four columns and the bars the other three, both as tall as the taller;
 below that the hero is a band above the bars. Four tiles follow: *Space freed* (with the pictures
 moved to the trash bin or deleted for good and the RAW files removed), *Keep rate* (the share of the
 decided pictures that are not rejected, with *n of m stay*; decided includes the unflagged photos of
