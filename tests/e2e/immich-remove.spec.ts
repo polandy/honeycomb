@@ -81,6 +81,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 			await panel.getByRole('button', { name: 'Keep in Immich' }).click()
 			await expect(panel).toContainText('Copied 3 photos to Nextcloud · kept in Immich')
 			expect(await trashCalls()).toEqual([])
+			await panel.getByRole('button', { name: 'Dismiss' }).click()
 
 			await (viewport === undefined ? openFamily(page) : openFamilyNarrow(page))
 			await expect(tile(page, 1)).toContainText('In Nextcloud')
@@ -100,6 +101,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 				const panel = await copyThree(page, await openCopy(page, viewport !== undefined))
 				await expect(panel).toContainText('Copied 3 photos to Nextcloud · ready to remove from Immich')
 				await expect(panel.getByRole('button', { name: /from Immich…$/ })).toHaveCount(0)
+				await panel.getByRole('button', { name: 'Dismiss' }).click()
 				await selectTiles(page, [1])
 				await expect(page.getByRole('button', { name: /from Immich…$/ })).toHaveCount(0)
 

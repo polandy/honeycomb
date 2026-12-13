@@ -7,11 +7,13 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\ImmichCopy;
 
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\RelativePath;
+use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\Connection;

@@ -7,8 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service;
 
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecord;
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecordStore;
+use OCA\Honeycomb\Domain\CopyRecord;
+use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 
 /** The copy records in memory, keyed `user/connection/asset`. */
 final class FakeCopyRecordStore implements CopyRecordStore {

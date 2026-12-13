@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\ImmichCopy;
 
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichError;

@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Service\ImmichCopy;
+namespace OCA\Honeycomb\Domain;
 
 /** One verified copy of an Immich asset in the user's files: its picture, file, size, SHA-1 and etag, and when it left Immich (ADR 0103). */
 final readonly class CopyRecord {

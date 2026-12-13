@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Listener;
 
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\FolderDone;
@@ -19,7 +20,6 @@ use OCA\Honeycomb\Domain\XmpCacheRow;
 use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Listener\ForgetDeletedUser;
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecord;
 use OCA\Honeycomb\Service\Lifecycle\UserRowStores;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;

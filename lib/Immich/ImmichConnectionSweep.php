@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Immich;
 
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecordStore;
+use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Removes the rows and positions of connections the file has not named for their user for 30 days or that point elsewhere now, and the rows of deleted assets (IMMICH-003.10, .12, .18, .29, .32). */

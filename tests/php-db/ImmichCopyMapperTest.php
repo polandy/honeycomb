@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\DbTests;
 
 use OCA\Honeycomb\Db\ImmichCopyMapper;
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecord;
+use OCA\Honeycomb\Domain\CopyRecord;
 
 /** The copy records of the move to Nextcloud against a real database (IMMICH-009.1, ADR 0103). */
 final class ImmichCopyMapperTest extends DbTestCase {

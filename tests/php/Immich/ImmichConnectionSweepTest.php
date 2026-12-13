@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Immich;
 
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Immich\AlbumDone;
 use OCA\Honeycomb\Immich\AssetDecision;
@@ -19,7 +20,6 @@ use OCA\Honeycomb\Immich\ImmichConnectionSweep;
 use OCA\Honeycomb\Immich\ImmichPosition;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ImmichVanishedAssets;
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecord;
 use OCA\Honeycomb\Tests\Service\AppConfigStub;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;

@@ -5,9 +5,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Service\ImmichCopy;
+namespace OCA\Honeycomb\Domain\Store;
 
-use OCA\Honeycomb\Domain\Store\UserRowStore;
+use OCA\Honeycomb\Domain\CopyRecord;
 
 /** The verified copies of Immich assets, one row per user, connection and asset (IMMICH-009.1, ADR 0103). */
 interface CopyRecordStore extends UserRowStore {

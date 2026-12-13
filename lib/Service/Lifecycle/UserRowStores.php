@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Lifecycle;
 
+use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCA\Honeycomb\Domain\Store\DuplicateDismissalStore;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
@@ -21,7 +22,6 @@ use OCA\Honeycomb\Domain\Store\XmpCacheStore;
 use OCA\Honeycomb\Immich\AlbumDoneStore;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ImmichRetiredStore;
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecordStore;
 
 /** Every table of rows that go with a user, or name one; the shared rows stay (ADR 0040, *Who shares what*). */
 final readonly class UserRowStores {

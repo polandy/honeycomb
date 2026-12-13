@@ -7,8 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Db;
 
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecord;
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecordStore;
+use OCA\Honeycomb\Domain\CopyRecord;
+use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 

@@ -117,6 +117,11 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 
 <style scoped>
 .immich-copy-panel {
+	/* On a short window the panel scrolls itself so its buttons stay reachable. */
+	flex: 0 1 auto;
+	min-height: 0;
+	max-height: 50%;
+	overflow-y: auto;
 	margin: calc(var(--default-grid-baseline) * 2);
 	padding: calc(var(--default-grid-baseline) * 2);
 	border: 1px solid var(--color-border);

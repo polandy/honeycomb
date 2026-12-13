@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Immich;
 
 use OCA\Honeycomb\Domain\Flag;
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecordStore;
+use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 
 /**
  * Maps Immich's assets to listing entries; an asset of another shape is the version state (IMMICH-002.4, IMMICH-001.16).

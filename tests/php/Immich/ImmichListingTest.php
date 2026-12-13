@@ -8,12 +8,12 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Immich;
 
 use OCA\Honeycomb\Domain\ColourLabel;
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\WrittenState;
-use OCA\Honeycomb\Service\ImmichCopy\CopyRecord;
 use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use PHPUnit\Framework\TestCase;
 
