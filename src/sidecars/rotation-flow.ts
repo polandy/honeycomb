@@ -24,6 +24,9 @@ const NO_TURN: DisplayTurn = { css: '', swapsAxes: false }
 export function useRotation(rows: Rows, write: Write) {
 	/** The orientation a turn set, by the file id of the shown member, until its write is answered. */
 	const turned = shallowRef<ReadonlyMap<number, number>>(new Map())
+	/** The orientation last written, by file id, while a turn of the file is in flight. */
+	const written = new Map<number, number>()
+	const inFlight = new Map<number, number>()
 	const pending = ref(0)
 	const anyStated = computed(() => [...rows.value.values()].some((row) => row.orientation !== null))
 
@@ -49,20 +52,30 @@ export function useRotation(rows: Rows, write: Write) {
 	/** Turns the picture a quarter to the left or right and writes it; the turn is taken back when the write fails. */
 	async function rotate(picture: Picture<ListingEntry>, direction: TurnDirection): Promise<void> {
 		const fileId = imageMember(picture).fileId
-		const before = turned.value.get(fileId)
 		const orientation = rotateOrientation(orientationOfPicture(picture), direction)
 		set(fileId, orientation)
 		pending.value += 1
+		inFlight.set(fileId, (inFlight.get(fileId) ?? 0) + 1)
 		let kept = false
 		try {
-			const { written } = await write([picture], () => orientation)
-			kept = written > 0
+			const { written: count } = await write([picture], () => orientation)
+			kept = count > 0
+			if (kept) {
+				written.set(fileId, orientation)
+			}
 		} catch (error) {
 			logger.error('Could not write the orientation', { fileId, error })
 		} finally {
 			pending.value -= 1
 			if (turned.value.get(fileId) === orientation) {
-				set(fileId, kept ? undefined : before)
+				set(fileId, kept ? undefined : written.get(fileId))
+			}
+			const left = (inFlight.get(fileId) ?? 1) - 1
+			if (left === 0) {
+				inFlight.delete(fileId)
+				written.delete(fileId)
+			} else {
+				inFlight.set(fileId, left)
 			}
 		}
 	}

@@ -7,6 +7,7 @@ import type { XmpCacheRow } from '../../src/logic/xmp-cache.ts'
 
 import { describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
+import { displayTurn } from '../../src/logic/orientation.ts'
 import { XMP_READER } from '../../src/logic/xmp-cache.ts'
 import { useRotation } from '../../src/sidecars/rotation-flow.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
@@ -86,6 +87,26 @@ describe('useRotation', () => {
 
 		expect(flow.turnOf(PICTURE)).toEqual({ css: '', swapsAxes: false })
 		expect(flow.pending.value).toBe(0)
+	})
+
+	// spec: LOUPE-004.4
+	it('falls back to the orientation last written when a later turn fails', async () => {
+		const answers = [{ written: 1, failed: [] }, { written: 0, failed: [{ path: '/P/IMG_0001.JPG.xmp' } as never] }]
+		const { flow } = rotation([], async () => answers.shift() as never)
+
+		await Promise.all([flow.rotate(PICTURE, 'right'), flow.rotate(PICTURE, 'right')])
+
+		expect(flow.turnOf(PICTURE)).toEqual(displayTurn(3, 6))
+	})
+
+	// spec: LOUPE-004.4
+	it('shows the file\'s own orientation when the first turn fails and a second is in flight', async () => {
+		const answers = [{ written: 0, failed: [{ path: '/P/IMG_0001.JPG.xmp' } as never] }, { written: 0, failed: [{ path: '/P/IMG_0001.JPG.xmp' } as never] }]
+		const { flow } = rotation([], async () => answers.shift() as never)
+
+		await Promise.all([flow.rotate(PICTURE, 'right'), flow.rotate(PICTURE, 'right')])
+
+		expect(flow.turnOf(PICTURE).css).toBe('')
 	})
 
 	// spec: LOUPE-004.4
