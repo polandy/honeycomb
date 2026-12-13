@@ -2443,8 +2443,3 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   write-back to sidecars stays tied to the setting. No delete or rename listeners: the file id
   survives a rename and the daily sweep handles deletions (`docs/dev/state-matrix.md`, review
   2026-12-02 A5, owner decision 4).
-- 2026-12-13: A push to `main` whose tree passed as the merged pull request's head reuses that run
-  (`scripts/ci-tree-reuse.sh`, `docs/dev/02-workflow.md` §2.6): it runs only the oldest-Nextcloud
-  e2e, which the pull request never ran, instead of all 26 jobs (about 186 runner minutes a merge).
-  Reuse also needs the parent's green `CI gate` on `main`, so a red `main` is never hidden by a
-  merge that did not touch the broken paths; any doubt runs everything (owner's go 2026-12-13).
