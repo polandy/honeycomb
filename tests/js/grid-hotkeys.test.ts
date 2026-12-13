@@ -13,12 +13,12 @@ function unused(): never {
 }
 
 /** The grid keys over an open filter bar and a search that `escape` steps through. */
-function keysWith(searchSteps: string[]) {
+function keysWith(searchSteps: string[], moves: string[] = []) {
 	const filtersOpen = ref(true)
 	const selection = useSelectionMode(() => [], () => 0)
 	const escaped: string[] = []
 	const targets: GridHotkeyTargets = {
-		grid: () => null,
+		grid: () => ({ focusedIndex: () => 0, step: (move) => moves.push(move), reveal: unused, jumpSeries: unused }),
 		view: () => [],
 		selection,
 		common: unused,
@@ -74,5 +74,18 @@ describe('gridHotkeys: Esc', () => {
 		expect(escaped).toEqual([])
 		expect(keys.close!()).toBe(true)
 		expect(escaped).toEqual(['stop'])
+	})
+})
+
+describe('gridHotkeys: Space', () => {
+	// spec: KEYS-001.20
+	it('moves the focus on with Space and back with Shift+Space', () => {
+		const moves: string[] = []
+		const { keys } = keysWith([], moves)
+
+		keys.next!()
+		keys.previous!()
+
+		expect(moves).toEqual(['next', 'previous'])
 	})
 })
