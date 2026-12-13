@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.11.0](https://github.com/polandy/honeycomb/compare/v0.10.0...v0.11.0) (2026-12-13)
+
+
+### Features
+
+* **browse:** end card summary with RAW that stay, folder size, attention line and a fixed button grid ([#815](https://github.com/polandy/honeycomb/issues/815)) ([35ba443](https://github.com/polandy/honeycomb/commit/35ba443619eefce3e40ae1c5d74b2bd034d331f6))
+* **duplicates:** batch Keep suggested, Select all suggested and the folder priority setting ([#816](https://github.com/polandy/honeycomb/issues/816)) ([579efb5](https://github.com/polandy/honeycomb/commit/579efb59efda3e7f3ad906e20348ce344ee29747))
+* **duplicates:** group detail, keeper override and Not duplicates, desktop and phone ([#812](https://github.com/polandy/honeycomb/issues/812)) ([31918bb](https://github.com/polandy/honeycomb/commit/31918bb1eae812536abf6e790197981dfc6b3217))
+* **duplicates:** group the copies of the library and suggest the keeper ([#800](https://github.com/polandy/honeycomb/issues/800)) ([7424455](https://github.com/polandy/honeycomb/commit/7424455f163b65aa0660dda701ef29fca1da2639))
+* **duplicates:** hash the whole library on the server for finding duplicates ([#788](https://github.com/polandy/honeycomb/issues/788)) ([7fe8f56](https://github.com/polandy/honeycomb/commit/7fe8f5655afff6ba82efe47b8634be47799aca87))
+* **duplicates:** merge into the keeper, confirm, trash job with report and Restore, server keeper re-check ([#814](https://github.com/polandy/honeycomb/issues/814)) ([20cb2e9](https://github.com/polandy/honeycomb/commit/20cb2e903c265cde4a06e0b0b3c9051c831fdbd4))
+* **duplicates:** the Duplicates page with run status, group list and tier tabs ([#811](https://github.com/polandy/honeycomb/issues/811)) ([c5e8af7](https://github.com/polandy/honeycomb/commit/c5e8af79b0971478d989a1eb19cca088e398476e))
+* **folders:** align the Immich section with the folder cards ([#773](https://github.com/polandy/honeycomb/issues/773)) ([cccf11b](https://github.com/polandy/honeycomb/commit/cccf11b93df28458bca44a4fb4903e819fd7152b))
+* **folders:** count the unflagged photos of a done folder as decided ([#787](https://github.com/polandy/honeycomb/issues/787)) ([0a20532](https://github.com/polandy/honeycomb/commit/0a205325d34ba8b2b269035470750499f367c194))
+* **immich:** jump to a year and month in the filter, open it in place and as a sheet below 900 px ([#790](https://github.com/polandy/honeycomb/issues/790)) ([50b52fb](https://github.com/polandy/honeycomb/commit/50b52fbcc6de0251e30ac9b3dc077313e377182a))
+* **immich:** move to Nextcloud, phase 1: copy and verify Immich photos into a target folder ([#817](https://github.com/polandy/honeycomb/issues/817)) ([7e2145e](https://github.com/polandy/honeycomb/commit/7e2145e0598013b5a92991f4f87321904f990dc8))
+* **immich:** move to Nextcloud, phase 2: remove verified photos from Immich ([#818](https://github.com/polandy/honeycomb/issues/818)) ([c84f85a](https://github.com/polandy/honeycomb/commit/c84f85ad6d4d125f4de698ebc2828e2f7cc9c304))
+* **immich:** one toolbar row on phones, flag chips in the top row ([#775](https://github.com/polandy/honeycomb/issues/775)) ([eb405b5](https://github.com/polandy/honeycomb/commit/eb405b5aa43b074833edc8c72a7580cbba38fac8))
+* **loupe:** context line under the title row shows where the photo comes from ([#813](https://github.com/polandy/honeycomb/issues/813)) ([e53b16c](https://github.com/polandy/honeycomb/commit/e53b16cc83419c6a0dace989b13c5031ba0a9e4a))
+* **loupe:** propose a context line for the loupe, concept and mockup ([#798](https://github.com/polandy/honeycomb/issues/798)) ([2cc1323](https://github.com/polandy/honeycomb/commit/2cc1323c391bceaed977e72eee0f5d521c1ea5b5))
+* **loupe:** Reject the rest without a pick in the rating row's series slot ([#799](https://github.com/polandy/honeycomb/issues/799)) ([007eb07](https://github.com/polandy/honeycomb/commit/007eb07c4e917f5b9720a7b116da38ee650ea6c0))
+* **loupe:** reject-first bar Undo, Reject, Next with a Pick toggle and a status line ([#789](https://github.com/polandy/honeycomb/issues/789)) ([481653b](https://github.com/polandy/honeycomb/commit/481653be42ef84d6fc68a8d38aac0852c0d76ab4))
+* **loupe:** reject-first controls at the edges in landscape on touch, with a mirrored setting ([#793](https://github.com/polandy/honeycomb/issues/793)) ([8cba40e](https://github.com/polandy/honeycomb/commit/8cba40e4cb349bc8ce31af43ad6a425e72e67797))
+* **loupe:** rotate photos left and right, stored as XMP orientation ([#785](https://github.com/polandy/honeycomb/issues/785)) ([cf96a8e](https://github.com/polandy/honeycomb/commit/cf96a8ee31cb3b0cd83ebeab261d3fb8be9947d6))
+* **loupe:** Space shows the next photo and Shift+Space the previous one, Z keeps fit and 100 % ([#796](https://github.com/polandy/honeycomb/issues/796)) ([b82e9ea](https://github.com/polandy/honeycomb/commit/b82e9ea9cadda0a89e90b476c0f78034f1990051))
+* **loupe:** title row shows the position and the flags set in Cull ([#797](https://github.com/polandy/honeycomb/issues/797)) ([29ea67a](https://github.com/polandy/honeycomb/commit/29ea67ac4f35c8c2e59c342cc12832ef9ebdbfff))
+* **orphans:** move orphaned sidecars to the trash bin in a server background job ([#795](https://github.com/polandy/honeycomb/issues/795)) ([81eef75](https://github.com/polandy/honeycomb/commit/81eef759d8074018623d3ebdefba8c646aa14b36))
+* **similarity:** compute the visual hashes on the server in a background job ([#792](https://github.com/polandy/honeycomb/issues/792)) ([ec915e1](https://github.com/polandy/honeycomb/commit/ec915e1026b5832623a77d22a092d520be55feb1))
+* **stats:** three-count bar on the end card and Cull finished, keep rate of what stays, reject rate ([#810](https://github.com/polandy/honeycomb/issues/810)) ([fbd6b9a](https://github.com/polandy/honeycomb/commit/fbd6b9a0b57ca1df46e10d1f316980c6d09f7940))
+
+
+### Bug Fixes
+
+* **browse:** the Include subfolders switch waits for the open folder, and its e2e waits for it ([#801](https://github.com/polandy/honeycomb/issues/801)) ([f240366](https://github.com/polandy/honeycomb/commit/f2403661d40fd107b50dda070b9f58463ee19272))
+* **cull:** keep the end card open until the user presses one of its buttons ([#774](https://github.com/polandy/honeycomb/issues/774)) ([c215b92](https://github.com/polandy/honeycomb/commit/c215b92fdab76f1cf02d60f5017b38b8239e1196))
+* **delete:** keep the library figures stable while a background delete runs ([#783](https://github.com/polandy/honeycomb/issues/783)) ([c473708](https://github.com/polandy/honeycomb/commit/c4737085b9b3f62ac6750a937df94ff54992a37a))
+* **immich:** refresh the Recent entry's total from the live library count ([#772](https://github.com/polandy/honeycomb/issues/772)) ([bd8ee27](https://github.com/polandy/honeycomb/commit/bd8ee27a61b3e151f873678bdc68cfba25399a53))
+* **release:** add the rows fixture of release 0.11.0 so the release PR stays green ([#794](https://github.com/polandy/honeycomb/issues/794)) ([364d4f1](https://github.com/polandy/honeycomb/commit/364d4f10d3068c175688f2791f9476feee056e74))
+* **rotation:** a failed write while a second turn is in flight shows the orientation last written ([#803](https://github.com/polandy/honeycomb/issues/803)) ([44253c5](https://github.com/polandy/honeycomb/commit/44253c5b5412fb8e29842e1aead98d364159ffd6))
+* **scripts:** containers that mount the checkout must not write root-owned files ([#769](https://github.com/polandy/honeycomb/issues/769)) ([0ab67b9](https://github.com/polandy/honeycomb/commit/0ab67b96f64998384f72aaf17e10c61e529396ab))
+* **verify-skill:** verify-honeycomb runs within fanin's verify permissions ([#776](https://github.com/polandy/honeycomb/issues/776)) ([c8145c8](https://github.com/polandy/honeycomb/commit/c8145c830fadc8980325c7ec05b7a8fac4806fad))
+* **verify:** assert the Folders album row counts without the CSS separators in the immich-albums journey ([#780](https://github.com/polandy/honeycomb/issues/780)) ([4245ded](https://github.com/polandy/honeycomb/commit/4245ded2e8a9314bdeac4aa3319e770f35242162))
+* **verify:** drive the Folders album rows and Mark done in the immich-albums journey ([#777](https://github.com/polandy/honeycomb/issues/777)) ([4384fbb](https://github.com/polandy/honeycomb/commit/4384fbba9376f19019d5e72eaf9771cf9679e20f))
+* **verify:** press Nextcloud before reloading in the immich-albums journey ([#778](https://github.com/polandy/honeycomb/issues/778)) ([3e1eb96](https://github.com/polandy/honeycomb/commit/3e1eb96ebe5c519a99e36f10affb16dd1ae39ac8))
+* **verify:** store the library root through the list endpoint in the immich-albums journey ([#779](https://github.com/polandy/honeycomb/issues/779)) ([524ee80](https://github.com/polandy/honeycomb/commit/524ee80ac49b14be690d9e99fee1fdb5f4618148))
+
 ## [0.10.0](https://github.com/polandy/honeycomb/compare/v0.9.0...v0.10.0) (2026-12-10)
 
 
