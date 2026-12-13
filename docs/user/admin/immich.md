@@ -98,6 +98,7 @@ Create one API key per account in Immich (*Account settings*, *API keys*). It ne
 | `user.read` | Optional. Shows the account's name; without it honeycomb shows the label. |
 | `asset.update` | *Write to Immich*: ratings, favourites and the archive. |
 | `asset.delete` | *Write to Immich*: rejects to the Immich trash and back out of it. Without it, rejects go to the archive and the trash choice is disabled. |
+| `asset.download` | *Move to Nextcloud*: reading the originals to copy them. Without it, the copy fails and names the scope. |
 | `album.read` | *Write to Immich*: the check that finds a reject in a shared album. Without it, *Write to Immich* writes nothing. |
 
 A key without one of the first three works, but the grid reports the scope it lacks when it first

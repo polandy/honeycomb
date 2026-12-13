@@ -1,0 +1,232 @@
+# IMMICH-008 – Move to Nextcloud, phase 1: copy and verify
+
+- Status: implemented
+- Area: immich
+- Origin: concept [`immich-to-nextcloud-concept.md`](../../plans/immich-to-nextcloud-concept.md),
+  approved by the owner 2026-12-13; [mockup](../../mockup/immich-to-nextcloud/index.html); ADR 0102
+- Depends on: IMMICH-002, IMMICH-003, IMMICH-004, MOVE-001, APP-005
+
+## Purpose
+
+*Move to Nextcloud* copies selected Immich photos into a Nextcloud target folder, renamed by the
+name template, and verifies every copy against Immich before it gets its name. Phase 1 ends with
+the verified copy; nothing in Immich changes. The removal from Immich is phase 2 and shows as
+*next phase*.
+
+## Behaviour
+
+- **Flow:** select → *Move to Nextcloud…* → 1 · Destination → 2 · New names → 3 · Copy (confirm)
+  → the run in the job strip and its panel. The dialog fills the screen on a phone. A fourth step,
+  *Remove from Immich*, is listed disabled with *next phase*.
+- **Pictures:** a RAW and a rendered asset of the selection with one base name (any case), capture
+  second and camera model are one pair, the RAW first; videos never pair. A live photo takes its
+  motion part along while *Include the motion part of live photos* is on (default). Rejected
+  photos are left out while *Include rejected photos* is off (default) and counted in a note.
+- **Names:** the template language of MOVE-001 with the event as `{job}` and the month names in
+  the user's language. Presets: *By month and event* (default,
+  `{date:%Y}/{date:%m}_{date:%B}/{job}/{date:%Y%m%d}-{date:%H%M%S}_{job}_{number:4}.{ext}`),
+  *By day*, *Keep the names* and *Custom*. *Keep the event in one folder* (default on) renders the
+  folder from the event's earliest capture time and each name from the photo's own. The target
+  defaults to `/Photos`; the target and pattern last used are remembered per user.
+- **Collisions:** the server answers per picture *new*, *identical* (every member already there
+  with Immich's size and SHA-1) or *conflict* with the next free suffix. A conflict takes
+  *Add suffix* (default) or *Skip*; there is no replace. Two pictures of this copy with one name
+  take `-2`, `-3` in order (*same name in this copy*).
+- **Copy:** one picture per request. Each member streams into a hidden `.<name>.honeycomb-part`
+  (Nextcloud refuses `.part` names) with size and SHA-1 counted, then all parts of the picture are
+  renamed together. A new digiKam-first sidecar `<ext>.xmp` from honeycomb's decision goes along
+  for a picture with a flag, rating or colour label; the flag and *Keep RAW* also go into the flag
+  rows of the new files.
+- **The run:** a job of kind `immich-copy` in the job strip with a panel that lists each photo's
+  state. *Stop* ends after the picture in flight. Three failures in a row stop sending. The run is
+  stored in the browser; after a reload it shows *Paused* with *Resume*. It ends *done*,
+  *partial*, *stopped* or *failed* (APP-005.4), with *Try again* for the failed photos and *Copy
+  the rest* for those a Stop left.
+
+## Acceptance criteria
+
+### IMMICH-008.1 – Entry and the selection
+
+- **Given** a selection in the Immich grid with a rejected photo, in an open album
+- **When** the user chooses *Move to Nextcloud…* in the action bar
+- **Then** the dialog opens on step 1 for the photos without the reject, the note counts the
+  reject as left out, the event holds the album's name, and the switch takes the reject in
+
+### IMMICH-008.2 – Facts from Immich
+
+- **Given** up to 100 asset ids per request
+- **When** the client asks `POST …/copy/facts`
+- **Then** the server answers each asset's name, size, checksum, capture time (`localDateTime`),
+  camera, kind and motion part from Immich, the motion parts read along; a missing checksum is
+  Immich's version error
+
+### IMMICH-008.3 – Target and landing folders
+
+- **Given** step 1
+- **When** the user changes the target, the event or the pattern
+- **Then** the list of target folders shows each folder with its photo count, and the target and
+  pattern are remembered for the next copy
+
+### IMMICH-008.4 – The default pattern
+
+- **Given** no remembered pattern
+- **When** the dialog opens
+- **Then** *By month and event* is checked and names a photo
+  `2026/07_July/Zoo/20260731-101500_Zoo_0123.jpg` (English)
+
+### IMMICH-008.5 – Why Next waits
+
+- **Given** a pattern with `{job}` and no event, or a custom pattern that does not parse
+- **When** step 1 shows
+- **Then** *Next* is disabled and the line beside it says *Name the event* or *Fix the pattern
+  first*; the problem of a custom pattern is named under it
+
+### IMMICH-008.6 – Keep the event in one folder
+
+- **Given** an event from 31 July to 2 August
+- **When** the switch is on, or off
+- **Then** every photo lands in the July folder, each named by its own time; with it off, the
+  August photos land in the August folder
+
+### IMMICH-008.7 – Values
+
+- **Given** a phone photo `PXL_20260731_101500123.jpg`
+- **When** it is named by the default pattern
+- **Then** `{number:4}` takes its last four digits (`0123`) and the event is sanitised for a file name
+
+### IMMICH-008.8 – Pairs move whole
+
+- **Given** `DSCF1234.RAF` and `DSCF1234.JPG` of one second and camera in the selection
+- **When** they are planned
+- **Then** they are one picture with one name, the RAW first, and the RAW's decision; two phones
+  of one second or a RAW of another second stay singles
+
+### IMMICH-008.9 – Live photos
+
+- **Given** a live photo
+- **When** it is planned with the switch on, or off
+- **Then** its motion video goes along under the same name, or stays out
+
+### IMMICH-008.10 – Collision states
+
+- **Given** the server's answers
+- **When** step 2 shows
+- **Then** each row says *New*, *Same name in this copy*, *Already in Nextcloud · identical*, or
+  *Conflict* with *Add suffix* (default) and *Skip*; a skipped or identical picture is not copied
+  and there is no replace
+
+### IMMICH-008.11 – The check
+
+- **Given** up to 500 planned pictures with each member's size and checksum
+- **When** the client asks `POST …/copy/check`
+- **Then** the server answers per picture new, identical or conflict with the next free suffix and
+  whether that suffix is new or identical, and whether the target takes new files; a sidecar alone
+  at the name is a conflict
+
+### IMMICH-008.12 – Copy and verify
+
+- **Given** a picture to copy
+- **When** the client sends `POST …/copy`
+- **Then** each member streams from `GET /assets/{id}/original` into its hidden part, its size and
+  SHA-1 match Immich's, all parts are renamed together and the answer is `verified` with the final
+  names
+
+### IMMICH-008.13 – A mismatch
+
+- **Given** an original whose size or SHA-1 differs from Immich's
+- **When** it is copied
+- **Then** the answer is `failed` with `size` or `checksum`, the part goes to the trash bin, the
+  folders the copy created are removed and nothing gets the name
+
+### IMMICH-008.14 – A pair all or nothing
+
+- **Given** a pair whose second member fails, or whose second rename fails
+- **When** it is copied
+- **Then** every part and every file already renamed goes to the trash bin
+
+### IMMICH-008.15 – A part left over
+
+- **Given** a hidden part of an earlier, broken copy at the name
+- **When** the picture is copied again
+- **Then** the old part goes to the trash bin first and the copy is verified
+
+### IMMICH-008.16 – A name taken meanwhile
+
+- **Given** another file placed at the name while the bytes streamed
+- **When** the parts would be renamed
+- **Then** the picture takes the next free suffix; when the file placed there is the same
+  original, the answer is `identical` and the parts go to the trash bin
+
+### IMMICH-008.17 – Sidecar and flag rows
+
+- **Given** a picked asset with *Keep RAW*
+- **When** it is copied
+- **Then** a digiKam-first sidecar with its flag and rating is placed with it, and the flag rows of
+  the new files say picked and Keep RAW; an undecided asset gets neither
+
+### IMMICH-008.18 – Identical and idempotent
+
+- **Given** a copy that ran before
+- **When** it runs again
+- **Then** each picture answers `identical` and nothing is copied twice
+
+### IMMICH-008.19 – Why a copy failed
+
+- **Given** an asset Immich no longer holds, Immich not answering, no space or no permission
+- **When** it is copied
+- **Then** the row says why (`gone`, `noAnswer`, `noSpace`, `noPermission`, …) and *Stays in Immich*
+
+### IMMICH-008.20 – Confirm
+
+- **Given** step 2
+- **When** the user goes on to step 3
+- **Then** it lists photos, files and size to copy, those already there or skipped, and that the
+  removal from Immich comes after the verify; *Copy N photos to Nextcloud* starts the run
+
+### IMMICH-008.21 – The run and Stop
+
+- **Given** a started copy
+- **When** it runs and the user presses *Stop*
+- **Then** the job strip and the panel count the photos, the picture in flight finishes and no
+  other starts
+
+### IMMICH-008.22 – The ends
+
+- **Given** a run that settles
+- **When** every photo is verified, identical or skipped; some failed; Stop left some; or nothing
+  was copied and something failed
+- **Then** it ends *done*, *partial* (*Try again*), *stopped* (*Copy the rest*) or *failed*, and
+  *Open folder* opens the target in Files
+
+### IMMICH-008.23 – Resume after a reload
+
+- **Given** a run a reload broke off
+- **When** the page opens again
+- **Then** the panel shows *Paused* with the photos copied so far, and *Resume* copies the rest,
+  each photo once
+
+### IMMICH-008.24 – Nothing leaves Immich
+
+- **Given** a verified copy
+- **When** it ends
+- **Then** *Remove N from Immich…* shows disabled with *next phase*, and no Immich write endpoint
+  is called
+
+### IMMICH-008.25 – Request validation
+
+- **Given** a malformed request (bad target, folder or name segment, too many members, a
+  duplicate extension, a sidecar that is no XMP packet, an unknown conflict choice, bad ids)
+- **When** it reaches a copy route
+- **Then** the server answers `400` and touches no file
+
+### IMMICH-008.26 – Without `asset.download`
+
+- **Given** a key without the scope
+- **When** a picture is copied
+- **Then** the answer is the scope error naming `asset.download` and nothing is placed
+
+## Out of scope
+
+The removal from Immich with its recheck, the copy record table, the *In Nextcloud* tile marker
+and parallel downloads (phase 2, TODO.md); pairing with unselected partners or by stack; editing a
+single name in step 2.

@@ -5,8 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Move Immich photos into Nextcloud, renamed (concept)
 
-Status: **proposal, awaiting owner approval** (honeycomb-378, 2026-12-13, reworked after the
-owner's review: the photos are removed from Immich at the end). Nothing is built.
+Status: **approved by the owner 2026-12-13** (honeycomb-378, reworked after the owner's review:
+the photos are removed from Immich at the end), including the *Decisions* below. The owner
+confirmed each explicitly: the four-step flow with a separately confirmed removal into Immich's
+trash; *By month and event* as the default with *Keep the event in one folder* on; collisions
+skip-identical, *Add suffix* or *Skip*, no *Replace*; rejects left out by default; live photos
+move with their video; RAW+JPEG pairs move whole. Phase 1 (copy and verify) is built as
+[IMMICH-008](../specs/immich/IMMICH-008-move-to-nextcloud.md) and
+[ADR 0102](../adr/0102-immich-copy-endpoint-and-part-verify.md); the removal is phase 2.
 Interactive mockup: [`docs/dev/mockup/immich-to-nextcloud/index.html`](../mockup/immich-to-nextcloud/index.html),
 open it in a browser: it plays the whole flow (select, destination, new names, copy, run, remove
 from Immich, end) at phone width in dark and desktop width in light, with the copy ending *done*,

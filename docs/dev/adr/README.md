@@ -67,6 +67,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |
 | The UI: one binding design concept | [0100](0100-one-binding-design-concept.md) |
 | The duplicates cleanup: keeper re-check endpoint and client job | [0101](0101-duplicates-cleanup-keeper-recheck-and-client-job.md) |
+| Move to Nextcloud, phase 1: copy endpoint, verified hidden parts, no copy record yet | [0102](0102-immich-copy-endpoint-and-part-verify.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),
