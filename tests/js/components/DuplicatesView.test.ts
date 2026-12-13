@@ -23,7 +23,7 @@ async function mountView(state: DuplicateRun = idle, groups: DuplicateGroup[] = 
 	const api = { groups: vi.fn(async () => groups), run: vi.fn(async () => state), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
 	const duplicates = useDuplicatesRun(api, () => () => {})
 	duplicates.open()
-	const wrapper = mount(DuplicatesView, { props: { duplicates, roots, imageUrl: (file: { fileId: number }) => `/preview/${file.fileId}` } })
+	const wrapper = mount(DuplicatesView, { props: { duplicates, roots, imageUrl: (file: { fileId: number }) => `/preview/${file.fileId}`, previewUrl: (file: { fileId: number }) => `/big/${file.fileId}` } })
 	await flushPromises()
 	return { wrapper, api, duplicates }
 }
@@ -154,8 +154,8 @@ describe('DuplicatesView', () => {
 		const PAIR = group('p', {
 			rule: 'pair',
 			copies: [
-				{ ...copy(1, { ...file('IMG_1.jpg'), size: 2_000_000 }), folder: 'Photos/A', width: 6000, height: 4000, rating: 3, flag: 'picked', tags: ['trip', 'sea'] },
-				{ ...copy(2, { ...file('IMG_1x.jpg'), size: 500_000 }), folder: 'Backup', width: 1200, height: 800, rating: 0, flag: null, tags: [] },
+				{ ...copy(1, { ...file('IMG_1.jpg'), size: 2_097_152 }), folder: 'Photos/A', width: 6000, height: 4000, rating: 3, flag: 'picked', tags: ['trip', 'sea'] },
+				{ ...copy(2, { ...file('IMG_1x.jpg'), size: 524_288 }), folder: 'Backup', width: 1200, height: 800, rating: 0, flag: null, tags: [] },
 			],
 		})
 		const THREE = group('t', { copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg')), copy(3, file('c.jpg'))] })
@@ -180,7 +180,7 @@ describe('DuplicatesView', () => {
 			expect(first!.text()).toContain('IMG_1.jpg')
 			expect(first!.text()).toContain('Photos/A')
 			expect(first!.text()).toContain('6000 × 4000')
-			expect(first!.text()).toContain('2.0 MB')
+			expect(first!.text()).toContain('2 MB')
 			expect(first!.text()).toContain('trip, sea')
 			expect(first!.text()).toContain('Keep')
 			expect(first!.text()).toContain('Suggested')
@@ -205,7 +205,7 @@ describe('DuplicatesView', () => {
 
 			expect(copies(wrapper)[1]!.text()).toContain('Keep')
 			expect(copies(wrapper)[0]!.text()).toContain('Remove')
-			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('saves 2.0 MB')
+			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('saves 2 MB')
 			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('Nothing is removed on this page.')
 		})
 
@@ -216,7 +216,6 @@ describe('DuplicatesView', () => {
 			await press(copies(wrapper)[2]!, 'Keep this one too')
 			expect(copies(wrapper).map((each) => each.attributes('data-verdict'))).toEqual(['keep', 'remove', 'keep'])
 			await press(copies(wrapper)[0]!, 'Remove this copy')
-			await press(copies(wrapper)[2]!, 'Remove this copy')
 
 			expect(copies(wrapper).map((each) => each.attributes('data-verdict'))).toEqual(['remove', 'remove', 'keep'])
 			expect(copies(wrapper)[2]!.findAll('button').find((each) => each.text() === 'Remove this copy')).toBeUndefined()

@@ -9,8 +9,8 @@
 ## Purpose
 
 *Duplicates* is a page of its own beside *Similarity*. It runs and shows the library hashing and
-lists the duplicate groups with their suggested keeper. Opening a group (X4), the batch and the
-cleanup (X5, X6) are not part of it: the page removes nothing.
+lists the duplicate groups with their suggested keeper. Opening a group is DUPLICATES-005; the batch
+and the cleanup (X5, X6) are not part of it: the page removes nothing.
 
 ## Behaviour
 

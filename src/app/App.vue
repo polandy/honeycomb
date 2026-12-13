@@ -329,6 +329,7 @@ useHotkeys(() => {
 			:duplicates="duplicates.run"
 			:roots="settings.libraryRoots"
 			:imageUrl="duplicates.thumbnail"
+			:previewUrl="duplicates.preview"
 			@back="duplicates.close()" />
 		<ImmichScreen
 			v-else-if="immichShown && openedStatus?.state === 'ok'"

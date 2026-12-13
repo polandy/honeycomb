@@ -63,7 +63,7 @@ describe('the duplicates api', () => {
 
 	// spec: DUPLICATES-005.7
 	it('dismisses a group with a post of its id', async () => {
-		const sent: { method?: string, url?: string, data?: unknown }[] = []
+		const sent: { method: string | undefined, url: string | undefined, data: unknown }[] = []
 		axios.defaults.adapter = async (config) => {
 			sent.push({ method: config.method, url: config.url, data: config.data })
 			return { data: { dismissed: 'g' }, status: 200, statusText: 'OK', headers: {}, config }

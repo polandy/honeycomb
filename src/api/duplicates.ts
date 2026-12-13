@@ -19,6 +19,11 @@ export async function listDuplicateGroups(): Promise<DuplicateGroup[]> {
 	return data.groups
 }
 
+/** Marks a group *Not duplicates*: the server leaves it out of the list until one of its files changes (DUPLICATES-005.7). */
+export async function dismissDuplicateGroup(id: string): Promise<void> {
+	await axios.post<unknown>(generateUrl(`${GROUPS}/dismissals`), { id })
+}
+
 /** Where the library hashing stands (DUPLICATES-003). */
 export async function loadDuplicateRun(): Promise<DuplicateRun> {
 	return runOf((await axios.get<unknown>(generateUrl(RUN))).data)

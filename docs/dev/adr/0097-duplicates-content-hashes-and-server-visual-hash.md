@@ -58,7 +58,8 @@ The options for the visual hash of the whole library:
   camera model. Distance 7 to 10, or another capture time within **30 s**, is a near-duplicate,
   not a group. Tier 1 groups by `size` and `sha256`. The numbers are tuned on the owner's library
   (`docs/dev/calibration.md`) before the release.
-- **Table `honeycomb_duplicate_dismissals`** (build slice X4; a dismissal is written by `POST /api/v1/duplicates/dismissals`, and the listing leaves the group out): `id`, `user_id`,
+- **Table `honeycomb_duplicate_dismissals`** (build slice X4; `POST /api/v1/duplicates/dismissals`
+  writes a row and the listing leaves that group out): `id`, `user_id`,
   `fingerprint` (the SHA-256 of the group's sorted `fileId:etag` list), `dismissed_at`, unique per
   user and fingerprint. A changed file changes the fingerprint, so a dismissed group returns.
   Groups themselves are computed on request and never stored.
