@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import { gridHotkeys } from '../../src/grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../../src/grid/selection-mode.ts'
+import { hotkeyListener } from '../../src/shared/hotkeys-flow.ts'
 
 function unused(): never {
 	throw new Error('not reached')
@@ -83,9 +84,16 @@ describe('gridHotkeys: Space', () => {
 		const moves: string[] = []
 		const { keys } = keysWith([], moves)
 
-		keys.next!()
-		keys.previous!()
+		const listener = hotkeyListener(() => keys, () => false)
+		const press = (fields: KeyboardEventInit) => {
+			const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, ...fields })
+			document.body.addEventListener('keydown', listener, { once: true })
+			document.body.dispatchEvent(event)
+		}
 
+		press({})
+		expect(moves).toEqual(['next'])
+		press({ shiftKey: true })
 		expect(moves).toEqual(['next', 'previous'])
 	})
 })
