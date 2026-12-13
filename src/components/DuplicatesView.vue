@@ -18,9 +18,10 @@ import DuplicateGroupRow from './DuplicateGroupRow.vue'
 import DuplicatesCleanupCard from './DuplicatesCleanupCard.vue'
 import DuplicatesRunCard from './DuplicatesRunCard.vue'
 import PageTitleRow from './PageTitleRow.vue'
-import { confirmFacts, confirmLabel, confirmTitle, mergeText, notInSidecarsText } from '../duplicates/cleanup-text.ts'
+import { batchHeadText, batchMergeText, batchTotalsText, confirmFacts, confirmLabel, confirmTitle, mergeText, notInSidecarsText, removingOffText } from '../duplicates/cleanup-text.ts'
+import { batchRemovals, batchTotals, isBatchable, suggestedIds } from '../logic/duplicates-batch.ts'
 import { removalOf } from '../logic/duplicates-cleanup.ts'
-import { keeperMerge } from '../logic/duplicates-merge.ts'
+import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
 import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -64,36 +65,76 @@ const TABS = computed(() => [
 ])
 /** The group shown in the detail; one that left the list (dismissed, or gone after a new scan) closes it. */
 const openGroup = computed(() => props.duplicates.groups.value.find((group) => group.id === openId.value) ?? null)
-/** The removal the confirmation asks about; nothing goes without it (DUPLICATES-006.4). */
-const confirming = shallowRef<DuplicateRemoval | null>(null)
+/** The removals the confirmation asks about, one group or a batch; nothing goes without it (DUPLICATES-006.4, DUPLICATES-007.4). */
+const confirming = shallowRef<readonly DuplicateRemoval[]>([])
 const confirmation = computed(() => {
-	const removal = confirming.value
-	if (removal === null) {
+	const removals = confirming.value
+	if (removals.length === 0) {
 		return null
 	}
-	const removed = removal.removed.map((index) => removal.group.copies[index]!)
-	const files = removed.flatMap((copy) => copy.files)
-	const merge = keeperMerge(removal.group, removal.keeper)
+	const totals = batchTotals(removals)
+	const merges = removals.map((removal) => keeperMerge(removal.group, removal.keeper))
 	return {
-		copies: removed.length,
-		facts: confirmFacts(removed.length, files.length, files.reduce((sum, file) => sum + file.size, 0)),
-		merge: mergeText(merge),
-		flagsOnlyHere: !props.writeFlagsToXmp && (merge.decision.flag !== undefined || merge.decision.keepRaw !== undefined),
+		copies: totals.copies,
+		facts: confirmFacts(totals.copies, totals.files, totals.bytes, totals.groups),
+		merge: removals.length === 1 ? mergeText(merges[0]!) : batchMergeText(merges.filter((merge) => !mergeIsEmpty(merge)).length, removals.length),
+		flagsOnlyHere: !props.writeFlagsToXmp && merges.some((merge) => merge.decision.flag !== undefined || merge.decision.keepRaw !== undefined),
 	}
 })
 
+/** Whether the list can tick groups: something can remove, and the admin allows it. */
+const batching = computed(() => props.cleanup !== null && !props.originalsProtected)
+const ticked = ref<ReadonlySet<string>>(new Set())
+const keptOf = (group: DuplicateGroup) => props.duplicates.kept(group)
+/** The ids a batch may take among the groups shown. */
+const batchableIds = computed(() => suggestedIds(shown.value, keptOf))
+const removals = computed(() => batchRemovals(shown.value, ticked.value, keptOf))
+const totals = computed(() => batchTotals(removals.value))
+const allTicked = computed(() => batchableIds.value.length > 0 && batchableIds.value.every((id) => ticked.value.has(id)))
+
+/** Ticks or unticks one group. */
+function tick(id: string, on: boolean): void {
+	const next = new Set(ticked.value)
+	if (on) {
+		next.add(id)
+	} else {
+		next.delete(id)
+	}
+	ticked.value = next
+}
+
+/** Ticks every batchable group shown, or unticks them (DUPLICATES-007.2). */
+function tickAll(on: boolean): void {
+	const next = new Set(ticked.value)
+	for (const id of batchableIds.value) {
+		if (on) {
+			next.add(id)
+		} else {
+			next.delete(id)
+		}
+	}
+	ticked.value = next
+}
+
 /** Opens the confirmation for the kept choice of the group. */
 function askRemove(group: DuplicateGroup): void {
-	confirming.value = removalOf(group, props.duplicates.kept(group))
+	const removal = removalOf(group, props.duplicates.kept(group))
+	confirming.value = removal === null ? [] : [removal]
+}
+
+/** Opens the confirmation for the ticked groups. */
+function askBatch(): void {
+	confirming.value = removals.value
 }
 
 /** Starts the cleanup the user confirmed and closes the group. */
 function confirmRemove(): void {
-	const removal = confirming.value
-	confirming.value = null
-	if (removal !== null && props.cleanup !== null) {
+	const confirmed = confirming.value
+	confirming.value = []
+	if (confirmed.length > 0 && props.cleanup !== null) {
 		openId.value = null
-		props.cleanup.start([removal])
+		ticked.value = new Set()
+		props.cleanup.start(confirmed)
 	}
 }
 
@@ -153,6 +194,18 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 							<input v-model="needsDecision" type="checkbox">
 							{{ t('honeycomb', 'Needs a decision') }}
 						</label>
+						<label v-if="batching" class="duplicates__control">
+							<input
+								type="checkbox"
+								data-duplicate-select-all
+								:checked="allTicked"
+								:disabled="batchableIds.length === 0"
+								@change="tickAll(($event.target as HTMLInputElement).checked)">
+							{{ t('honeycomb', 'Select all suggested') }}
+						</label>
+						<p v-else-if="props.originalsProtected" class="duplicates__control" data-duplicate-batch-off>
+							{{ removingOffText() }}
+						</p>
 						<label class="duplicates__control">
 							{{ t('honeycomb', 'Sort') }}
 							<select v-model="sort">
@@ -172,7 +225,11 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 									:key="group.id"
 									:group="group"
 									:open="group.id === openId"
+									:selectable="batching"
+									:selected="ticked.has(group.id)"
+									:batchable="isBatchable(group, keptOf(group))"
 									:imageUrl="props.imageUrl"
+									@select="tick(group.id, $event)"
 									@open="openId = group.id" />
 							</ul>
 							<p v-else class="duplicates__empty">
@@ -199,6 +256,15 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 			<NcNoteCard v-else-if="loadFailed" type="error">
 				{{ t('honeycomb', 'Could not load the groups. Try again.') }}
 			</NcNoteCard>
+			<div v-if="batching && removals.length > 0 && !props.cleanup?.going.value" class="duplicates__batch" data-duplicate-batch>
+				<div class="duplicates__batch-sum">
+					<strong>{{ batchHeadText(totals.groups) }}</strong>
+					<span>{{ batchTotalsText(totals) }}</span>
+				</div>
+				<NcButton variant="primary" data-duplicate-batch-go @click="askBatch()">
+					{{ t('honeycomb', 'Review and move to trash…') }}
+				</NcButton>
+			</div>
 			<ConfirmDialog
 				v-if="confirmation !== null"
 				:title="confirmTitle(confirmation.copies)"
@@ -206,7 +272,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 				cancel
 				danger
 				focusCancel
-				@cancel="confirming = null"
+				@cancel="confirming = []"
 				@confirm="confirmRemove()">
 				<div class="duplicates__confirm" data-duplicate-confirm>
 					<p>{{ t('honeycomb', 'Only the copies marked Remove go; the kept copy stays where it is.') }}</p>
@@ -232,6 +298,27 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 </template>
 
 <style scoped>
+.duplicates__batch {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline) calc(3 * var(--default-grid-baseline));
+	padding: calc(2 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
+	border-top: 1px solid var(--color-border);
+	background: var(--color-main-background);
+	box-shadow: 0 -2px 8px var(--color-box-shadow);
+}
+
+.duplicates__batch-sum {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 200px;
+}
+
 .duplicates__confirm p {
 	margin: 0 0 var(--default-grid-baseline);
 }

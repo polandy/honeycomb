@@ -147,7 +147,7 @@ just before, the last copy is never removed and everything can be restored.
 
 ## Out of scope
 
-- The batch *Keep suggested*, *Select all suggested* and the folder priority setting (X6).
+- The batch *Keep suggested* and *Select all suggested* (DUPLICATES-007).
 - Resuming a cleanup after a reload: a reload ends it between groups (ADR 0101).
 - A copy the trash bin would not keep is reported as *a file could not be moved*; it is never deleted
   for good.

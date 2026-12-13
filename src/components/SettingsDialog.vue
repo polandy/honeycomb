@@ -14,6 +14,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import AppIcon from './AppIcon.vue'
 import CacheSettings from './CacheSettings.vue'
+import DuplicateFolders from './DuplicateFolders.vue'
 import LibraryRoots from './LibraryRoots.vue'
 import LoupeGestureSettings from './LoupeGestureSettings.vue'
 import MoveSettings from './MoveSettings.vue'
@@ -212,6 +213,15 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 				:listFolders="listFolders"
 				:check="check"
 				@update="emit('update', { libraryRoots: $event })" />
+		</NcAppSettingsSection>
+		<NcAppSettingsSection id="duplicates" :name="t('honeycomb', 'Duplicates')">
+			<p class="settings-dialog__hint settings-text">
+				{{ t('honeycomb', 'Copies in these folders are kept first, the first folder before the rest. Add none and the other rules decide.') }}
+			</p>
+			<DuplicateFolders
+				:folders="settings.duplicateFolders"
+				:listFolders="listFolders"
+				@update="emit('update', { duplicateFolders: $event })" />
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="loupe-gestures" :name="t('honeycomb', 'Loupe gestures')">
 			<LoupeGestureSettings

@@ -25,8 +25,10 @@ final class SettingsService {
 
 	private const string ROOTS = 'libraryRoots';
 
+	private const string DUPLICATE_FOLDERS = 'duplicateFolders';
+
 	/** Each list's field in the settings object and its own key. */
-	private const array LISTS = ['moveRecent' => 'move_recent', 'moveFavourites' => 'move_favourites', 'moveJobCodes' => 'move_job_codes', self::ROOTS => 'library_roots'];
+	private const array LISTS = ['moveRecent' => 'move_recent', 'moveFavourites' => 'move_favourites', 'moveJobCodes' => 'move_job_codes', self::ROOTS => 'library_roots', self::DUPLICATE_FOLDERS => 'duplicate_folders'];
 
 	public function __construct(
 		private IUserConfig $config,
@@ -53,6 +55,16 @@ final class SettingsService {
 		} catch (InvalidRequestException) {
 			return PairingExtensions::defaults();
 		}
+	}
+
+	/**
+	 * The user's folder priority for the duplicates' keeper suggestion, the first kept first (SETTINGS-001.42).
+	 * @return list<string>
+	 */
+	public function duplicateFolders(string $userId): array {
+		/** @var mixed $stored */
+		$stored = json_decode($this->config->getValueString($userId, Application::APP_ID, self::LISTS[self::DUPLICATE_FOLDERS], ''));
+		return is_array($stored) ? array_values(array_filter($stored, is_string(...))) : [];
 	}
 
 	/**

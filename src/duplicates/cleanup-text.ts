@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { BatchTotals } from '../logic/duplicates-batch.ts'
 import type { CleanupReport, GroupOutcome } from '../logic/duplicates-cleanup.ts'
 import type { KeeperMerge } from '../logic/duplicates-merge.ts'
 import type { CleanupProblem } from './cleanup-job.ts'
@@ -21,13 +22,37 @@ export function confirmLabel(copies: number): string {
 	return n('honeycomb', 'Move {count} copy to trash', 'Move {count} copies to trash', copies, { count: formatNumber(copies) })
 }
 
-/** The counts the confirmation lists, as label and value (DUPLICATES-006.4). */
-export function confirmFacts(copies: number, files: number, bytes: number): { label: string, value: string }[] {
+/** The counts the confirmation lists, as label and value; a batch names its groups first (DUPLICATES-006.4, DUPLICATES-007.4). */
+export function confirmFacts(copies: number, files: number, bytes: number, groups = 1): { label: string, value: string }[] {
 	return [
+		...(groups > 1 ? [{ label: t('honeycomb', 'Groups'), value: formatNumber(groups) }] : []),
 		{ label: t('honeycomb', 'Copies removed'), value: formatNumber(copies) },
 		{ label: t('honeycomb', 'Files moved to the trash bin (photos, RAWs, sidecars)'), value: formatNumber(files) },
 		{ label: t('honeycomb', 'Space freed'), value: formatFileSize(bytes) },
 	]
+}
+
+/** The head of the batch bar: "Keep suggested in 24 groups". */
+export function batchHeadText(groups: number): string {
+	return n('honeycomb', 'Keep suggested in {count} group', 'Keep suggested in {count} groups', groups, { count: formatNumber(groups) })
+}
+
+/** The rest of the batch bar: "31 copies (45 files) to the Nextcloud trash bin · saves 612 MB". */
+export function batchTotalsText(totals: BatchTotals): string {
+	const copies = n('honeycomb', '{count} copy', '{count} copies', totals.copies, { count: formatNumber(totals.copies) })
+	const files = n('honeycomb', '{count} file', '{count} files', totals.files, { count: formatNumber(totals.files) })
+	return t('honeycomb', '{copies} ({files}) to the Nextcloud trash bin · saves {size}', { copies, files, size: formatFileSize(totals.bytes) })
+}
+
+/** What the merge writes across a batch: in how many of its groups. */
+export function batchMergeText(withMerge: number, groups: number): string {
+	if (withMerge === 0) {
+		return t('honeycomb', 'Nothing to merge: the kept copies already have every rating, flag and tag.')
+	}
+	const count = n('honeycomb', '{done} of {count} group', '{done} of {count} groups', groups, { done: formatNumber(withMerge), count: formatNumber(groups) })
+	return groups === 1
+		? t('honeycomb', 'Written to the kept copy before anything is trashed: ratings, flags, colour labels and tags, in {groups}.', { groups: count })
+		: t('honeycomb', 'Written to the kept copies before anything is trashed: ratings, flags, colour labels and tags, in {groups}.', { groups: count })
 }
 
 /** What the merge writes into the keeper, or that there is nothing to merge. */

@@ -38,9 +38,6 @@ use OCP\IUser;
  * @psalm-type LibraryFile = array{fileId: int, parent: int, name: string, size: int, etag: string, folder: string}
  */
 final class DuplicateFinder {
-	/** The folder priority setting comes with build slice X6. */
-	private const array NO_PRIORITY = [];
-
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private SettingsService $settings,
@@ -66,7 +63,7 @@ final class DuplicateFinder {
 		$copies = array_values(array_filter($copies, static fn (DuplicateCopy $copy): bool => isset($shortlist[$copy->lead])));
 		$dismissed = array_flip($this->dismissals->fingerprints($user->getUID()));
 		return array_values(array_filter(
-			DuplicateGroups::of($this->withFacts($user->getUID(), $copies), self::NO_PRIORITY),
+			DuplicateGroups::of($this->withFacts($user->getUID(), $copies), $this->settings->duplicateFolders($user->getUID())),
 			static fn (DuplicateGroup $group): bool => !isset($dismissed[$group->id]),
 		));
 	}

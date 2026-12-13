@@ -136,7 +136,7 @@ export const E2E_SETTINGS = { flagButtons: 'pickUnflagReject' }
 export const BAR_SETTINGS = { ...E2E_SETTINGS, flagButtons: 'rejectNext' }
 
 /** The settings stored under their own keys (ADR 0051). */
-const SETTINGS_LISTS = ['moveRecent', 'moveFavourites', 'moveJobCodes', 'libraryRoots']
+const SETTINGS_LISTS = ['moveRecent', 'moveFavourites', 'moveJobCodes', 'libraryRoots', 'duplicateFolders']
 
 /** Stores the settings for the user whole, lists included, over `E2E_SETTINGS`, which alone puts back the ones every test starts from. */
 export async function putSettings(page: Page, settings: Record<string, unknown>): Promise<void> {
