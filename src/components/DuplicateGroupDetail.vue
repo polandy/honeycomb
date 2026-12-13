@@ -9,6 +9,7 @@ import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import BusyButton from './BusyButton.vue'
+import { removeLabel, removingOffText } from '../duplicates/cleanup-text.ts'
 import { copiesText, copyPositionText, detailSavesText, groupLine, pixelsText, tierText, verdictText } from '../duplicates/duplicates-text.ts'
 import { copyBytes, removedBytes, verdictOf } from '../logic/duplicates-choice.ts'
 import { leadFile } from '../logic/duplicates.ts'
@@ -21,6 +22,10 @@ const props = defineProps<{
 	previewUrl: (file: DuplicateFile) => string
 	/** The server call of *Not duplicates*; its button is busy until it answered. */
 	dismiss: () => Promise<unknown>
+	/** Whether the kept choice may be cleaned up now: a cleanup exists and none runs (DUPLICATES-006). */
+	removable?: boolean
+	/** While the admin protects the originals no copy is removed (ADR 0079). */
+	originalsProtected?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -30,12 +35,15 @@ const emit = defineEmits<{
 	/** Keeps a removed copy too, or removes a kept one. */
 	toggle: [index: number]
 	keepAll: []
+	/** Asks to move the copies not kept to the trash bin; the page confirms first. */
+	remove: []
 }>()
 
 /** The copy the phone's pager shows. */
 const current = ref(0)
 const total = computed(() => props.group.copies.length)
 const saved = computed(() => removedBytes(props.group, props.kept))
+const removedCount = computed(() => (props.kept.length === 0 ? 0 : total.value - props.kept.length))
 const copies = computed(() => props.group.copies.map((copy, index) => ({
 	copy,
 	index,
@@ -84,7 +92,7 @@ function facts(index: number): { label: string, value: string }[] {
 			{{ groupLine(props.group) }}
 		</p>
 		<p class="duplicate-detail__line">
-			{{ t('honeycomb', 'Nothing is removed on this page.') }}
+			{{ t('honeycomb', 'Nothing is removed without your confirmation.') }}
 		</p>
 		<div class="duplicate-detail__pager">
 			<NcButton
@@ -157,6 +165,17 @@ function facts(index: number): { label: string, value: string }[] {
 			</article>
 		</div>
 		<div class="duplicate-detail__actions">
+			<p v-if="props.originalsProtected" class="duplicate-detail__line" data-duplicate-removing-off>
+				{{ removingOffText() }}
+			</p>
+			<NcButton
+				v-else-if="removedCount > 0"
+				variant="primary"
+				data-duplicate-remove
+				:disabled="!props.removable"
+				@click="emit('remove')">
+				{{ removeLabel(removedCount) }}
+			</NcButton>
 			<BusyButton :busyLabel="t('honeycomb', 'Marking…')" :action="props.dismiss">
 				{{ t('honeycomb', 'Not duplicates') }}
 			</BusyButton>

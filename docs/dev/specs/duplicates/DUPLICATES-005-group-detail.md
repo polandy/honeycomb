@@ -35,7 +35,7 @@ removes nothing: moving copies to the trash bin, the merge and the batch are X5 
   A failure says "Could not mark the group as not duplicates. Try again." and keeps the group.
 - **Phone.** One copy at a time with a pager (*Previous copy*, "Copy 2 of 3", *Next copy*); the
   other copies are hidden by the layout. Targets are 44 px.
-- Nothing is removed, moved or written to a file by the page.
+- Nothing is removed, moved or written to a file without the confirmation of DUPLICATES-006.
 
 ## Acceptance criteria
 
