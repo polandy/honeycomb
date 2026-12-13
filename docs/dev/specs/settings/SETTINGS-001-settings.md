@@ -81,8 +81,8 @@ Below it, the favourite targets the move dialog starred, each with a ✕ to remo
 - **Given** a settings object
 - **When** the client writes it
 - **Then** it is stored whole as JSON without the list fields `moveRecent`, `moveFavourites`,
-  `moveJobCodes`, `libraryRoots` and `duplicateFolders`, the answer returns it, and a later read returns it; an
-  empty object stays an object
+  `moveJobCodes`, `libraryRoots` and `duplicateFolders`, the answer returns it, and a later read
+  returns it; an empty object stays an object
 
 ### SETTINGS-001.3 – A broken stored value reads as empty
 

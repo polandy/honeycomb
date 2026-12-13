@@ -5,6 +5,7 @@ import type { FlagButtonsLayout } from './loupe-bar.ts'
 import type { SwipeSetting } from './loupe-gesture.ts'
 import type { FolderMode, PairingSettings } from './pairing.ts'
 
+import { addPriorityFolder } from './duplicate-folders.ts'
 import { parseJobCodes } from './job-codes.ts'
 import { addLibraryRoot } from './library-roots.ts'
 import { FLAG_BUTTONS_LAYOUTS } from './loupe-bar.ts'
@@ -37,6 +38,8 @@ export interface Settings extends PairingSettings {
 	readonly keepStatistics: boolean
 	/** The folders *Folders* lists and counts below, paths from the home folder (FOLDERS-004). */
 	readonly libraryRoots: readonly string[]
+	/** The folders whose copies the duplicates keep first, the first before the rest (SETTINGS-001.42). */
+	readonly duplicateFolders: readonly string[]
 	/** Whether a start without a folder set opens Immich instead of the folder picker (IMMICH-001.23). */
 	readonly immichOnly: boolean
 	/** Whether a flag or Keep RAW step is written through to the XMP sidecars and synced on a visit (ADR 0056). */
@@ -50,7 +53,7 @@ export interface Settings extends PairingSettings {
 }
 
 /** The settings lists stored and saved each on its own, so another tab's save of the rest keeps them (ADR 0051). */
-const SETTINGS_LISTS = ['moveRecent', 'moveFavourites', 'moveJobCodes', 'libraryRoots'] as const
+const SETTINGS_LISTS = ['moveRecent', 'moveFavourites', 'moveJobCodes', 'libraryRoots', 'duplicateFolders'] as const
 
 /** One of the settings lists stored on their own. */
 export type SettingsList = typeof SETTINGS_LISTS[number]
@@ -89,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	moveJobCodes: [],
 	keepStatistics: true,
 	libraryRoots: [],
+	duplicateFolders: [],
 	immichOnly: false,
 	writeFlagsToXmp: true,
 	foldersIncludeSubfolders: true,
@@ -122,6 +126,7 @@ export function parseSettings(value: unknown): Settings {
 		moveJobCodes: parseJobCodes(stored.moveJobCodes),
 		keepStatistics: boolean('keepStatistics'),
 		libraryRoots: parseLibraryRoots(stored.libraryRoots),
+		duplicateFolders: parseDuplicateFolders(stored.duplicateFolders),
 		immichOnly: boolean('immichOnly'),
 		writeFlagsToXmp: boolean('writeFlagsToXmp'),
 		foldersIncludeSubfolders: boolean('foldersIncludeSubfolders'),
@@ -132,7 +137,7 @@ export function parseSettings(value: unknown): Settings {
 
 /** The settings object to save: the version and every setting but the lists. */
 export function storedSettings(settings: Settings): StoredSettings {
-	const { moveRecent: _recent, moveFavourites: _favourites, moveJobCodes: _jobCodes, libraryRoots: _roots, ...rest } = settings
+	const { moveRecent: _recent, moveFavourites: _favourites, moveJobCodes: _jobCodes, libraryRoots: _roots, duplicateFolders: _duplicateFolders, ...rest } = settings
 	return { version: SETTINGS_VERSION, ...rest }
 }
 
@@ -210,6 +215,11 @@ function parseSwipes(value: unknown): SwipeSetting {
 /** The stored folder paths in order without repeats; anything else is dropped. */
 function parsePaths(value: unknown): string[] {
 	return Array.isArray(value) ? [...new Set(value.filter((item): item is string => typeof item === 'string' && item.startsWith('/')))] : []
+}
+
+/** The stored priority folders in order, each normalised; anything that is no folder or repeats is dropped. */
+function parseDuplicateFolders(value: unknown): string[] {
+	return (Array.isArray(value) ? value : []).reduce<string[]>((folders, item) => (typeof item === 'string' ? addPriorityFolder(folders, item) : folders), [])
 }
 
 /** The stored roots in order; any that is not a string, is empty, repeats or lies inside another is dropped. */

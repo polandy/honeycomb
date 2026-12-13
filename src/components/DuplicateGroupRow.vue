@@ -8,26 +8,42 @@ import type { DuplicateFile, DuplicateGroup } from '../logic/duplicates.ts'
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { copiesText, groupLine, savesText, tierText } from '../duplicates/duplicates-text.ts'
-import { leadFile, needsDecision, shownCopy } from '../logic/duplicates.ts'
-import { t } from '../shared/l10n.ts'
+import { keeperName, leadFile, needsDecision, shownCopy } from '../logic/duplicates.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	group: DuplicateGroup
 	imageUrl: (file: DuplicateFile) => string
 	/** Whether this is the group shown in the detail. */
 	open?: boolean
+	/** Whether the group has a tick for the batch; none while removing is off. */
+	selectable?: boolean
+	/** Whether the group is ticked and whether a batch may take it. */
+	selected?: boolean
+	batchable?: boolean
 }>()
 
 const emit = defineEmits<{
 	/** The row is chosen: show the group's copies. */
 	open: []
+	/** The tick changed. */
+	select: [ticked: boolean]
 }>()
 
 const lead = computed(() => leadFile(shownCopy(props.group)))
 </script>
 
 <template>
-	<li class="duplicate-row" :class="{ 'duplicate-row--open': props.open }" :data-duplicate-group="props.group.id">
+	<li class="duplicate-row" :class="{ 'duplicate-row--open': props.open, 'duplicate-row--selectable': props.selectable }" :data-duplicate-group="props.group.id">
+		<input
+			v-if="props.selectable"
+			type="checkbox"
+			class="duplicate-row__select"
+			data-duplicate-select
+			:checked="props.selected"
+			:disabled="!props.batchable"
+			:aria-label="t('honeycomb', 'Select group {name}', { name: keeperName(props.group) ?? '' }, undefined, PLAIN_TEXT)"
+			@change="emit('select', ($event.target as HTMLInputElement).checked)">
 		<img
 			v-if="lead !== null"
 			class="duplicate-row__thumb"
@@ -69,6 +85,18 @@ const lead = computed(() => leadFile(shownCopy(props.group)))
 	padding: var(--default-grid-baseline);
 	border-radius: var(--border-radius-large);
 	list-style: none;
+}
+
+.duplicate-row--selectable {
+	grid-template-columns: var(--default-clickable-area) 56px 1fr;
+}
+
+.duplicate-row__select {
+	width: var(--default-clickable-area);
+	height: var(--default-clickable-area);
+	margin: 0;
+	position: relative;
+	z-index: 1;
 }
 
 .duplicate-row__thumb {

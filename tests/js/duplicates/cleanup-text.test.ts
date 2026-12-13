@@ -69,4 +69,3 @@ describe('the batch words', () => {
 		expect(confirmFacts(2, 5, 2048, 1)).toHaveLength(3)
 	})
 })
-
