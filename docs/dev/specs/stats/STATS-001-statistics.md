@@ -57,7 +57,9 @@ when a delete from the reject review ends with none undecided (after the delete 
 opens); it waits while the loupe, the series compare or a delete dialog is open. It shows this
 session only, computed in
 the browser and never sent: the pictures the user decided (a picture changed by a decision, undo
-or redo and decided now, or deleted since) split into picked, unflagged and rejected; the pictures
+or redo and decided now, or deleted since) as one bar of *Rejected*, *Unflagged* and *Picked*,
+each part with its count and word, the line "n of m photos stay" with the reject rate, and *Review n
+rejects* for the folder set's rejected photos, which opens the reject review; the pictures
 moved to the trash bin and deleted for good by the session's deletes, *Remove RAWs* left out, with
 the space freed; the sidecars created and updated, each once; before and after (pictures and bytes
 of the folder set when the session started and now); active time and, from one active minute on,
@@ -80,12 +82,15 @@ becomes 2025 and back March 2025. The user's day is the `today` the server answe
 goes past the period of today nor before the period of the first counted day. The hero *Photos
 decided* shows the period's pictures decided in large, the change against the period before as an
 arrow and words (*▲ 12 % more than October*), a bar of picked (filled, ✓) against rejected
-(hatched, ✕) and, as rows below it, the pictures picked, rejected, decided per active day and the
-active days (a day is active when any of its counters is above zero). From a content width of 960 px
+(hatched, ✕) and, as rows below it, the pictures picked, rejected, the reject rate (the rejected
+among the decided in whole percent, absent without a decided picture), decided per active day and
+the active days (a day is active when any of its counters is above zero). From a content width of 960 px
 the hero takes the first of four columns and the bars the other three, both as tall as the taller;
 below that the hero is a band above the bars. Four tiles follow: *Space freed* (with the pictures
-moved to the trash bin or deleted for good and the RAW files removed), *Keep rate* (the share picked
-of the pictures picked or rejected, with *n kept of m*), *Active time* (with pictures a minute from
+moved to the trash bin or deleted for good and the RAW files removed), *Keep rate* (the share of the
+decided pictures that are not rejected, with *n of m stay*; decided includes the unflagged photos of
+done folders and done series, so a period before they counted reads as picked among picked and
+rejected), *Active time* (with pictures a minute from
 one active minute on) and *Days in a row* (with the longest streak; in a past week, month or year
 the longest run of active days inside it). The chart shows one bar per day (week, month), per month
 (year) or per year (all time; per month
@@ -588,12 +593,9 @@ Strings are English, translated per ADR 0007; the mockup lists them.
   figure at the end: *✓ Picked*, *✕ Rejected*, *Per active day* (rounded, *—* without an active
   day) and *Active days*
 
-### STATS-001.60 – Keep rate
+### STATS-001.60 – Keep rate (removed)
 
-- **Given** a period with 31 pictures picked and 55 rejected
-- **When** the page shows the tile *Keep rate*
-- **Then** it shows 36 % and *31 kept of 86*; with only rejected pictures 0 %, and with none picked
-  or rejected *—* and *Nothing decided*
+Replaced by STATS-001.97: the keep rate counts what stays among the decided (reject-first R6).
 
 ### STATS-001.61 – Space freed counts the RAW files removed
 
@@ -918,7 +920,7 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 - **When** the user decides it
 - **Then** no *Cull finished* card opens
 
-### STATS-001.96 – Cull finished shows rejected, unflagged and picked as one bar (gap)
+### STATS-001.96 – Cull finished shows rejected, unflagged and picked as one bar
 
 - **Given** a folder of 120 photos marked done with 40 rejected, 78 unflagged and 2 picked
 - **When** *Cull finished* shows
@@ -926,15 +928,16 @@ Strings are English, translated per ADR 0007; the mockup lists them.
   "40 rejected", "78 unflagged", "2 picked", the line "80 of 120 photos stay" and
   *Review 40 rejects*; each part carries its word, never colour alone
 
-### STATS-001.97 – The keep rate counts what stays (gap)
+### STATS-001.97 – The keep rate counts what stays
 
 - **Given** a period with 120 pictures decided, of them 40 rejected, 2 picked and 78 unflagged in
   done folders or done series
 - **When** the page shows the tile *Keep rate*
 - **Then** it shows 67 % and *80 of 120 stay*; with none decided *—* and *Nothing decided*; this
-  replaces the rule of STATS-001.60, and the picked show as a count of their own
+  replaces the rule of STATS-001.60, and the picked show as a count of their own; a period before
+  the unflagged were counted, 31 picked and 55 rejected of 86 decided, shows 36 % and *31 of 86 stay*
 
-### STATS-001.98 – The hero shows the reject rate (gap)
+### STATS-001.98 – The hero shows the reject rate
 
 - **Given** the same period
 - **When** the page shows the hero
@@ -986,3 +989,4 @@ Strings are English, translated per ADR 0007; the mockup lists them.
 | 2026-12-08 | Decisions count in both views; active time from the first decision of a *Browse* visit (STATS-001.93–.95, ADR 0092) |
 | 2026-12-12 | Reject-first: the bar of rejected, unflagged and picked, the keep rate of what stays, the reject rate, done folders count their unflagged photos (STATS-001.96–.99, gaps; .97 replaces .60 once built; `docs/dev/plans/reject-first-concept.md`) |
 | 2026-12-12 | Built: *Mark done* and *Reopen* change `pictures_decided` by the folder's unflagged photos (STATS-001.99, reject-first R1) |
+| 2026-12-13 | Built: the bar of rejected, unflagged and picked with *Review n rejects* on *Cull finished*, the keep rate of what stays, the reject rate in the hero; .60 removed, replaced by .97 (STATS-001.96–.98, reject-first R6) |
