@@ -1,0 +1,279 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>honeycomb mockup – a stable layout under the finger</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --honey:#F4A51C; --bg:#f2f2f2; --card:#fff; --text:#1b1b1b; --muted:#5e5e5e; --border:#d4d4d4; --focus:#1a62d6;
+  --stage:#111; --stage-2:#1d1d1d; --stage-text:#f2f2f2; --stage-muted:#b0b0b0; --pick:#1f7a46; --reject:#b3302c; --bad:#c62828; --good:#1f7a46;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#161616;--card:#222;--text:#f2f2f2;--muted:#a6a6a6;--border:#3a3a3a;--focus:#8ab4ff;--bad:#ff8a80;--good:#7ad39a}}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+#mock{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:8px 12px;border-bottom:2px dashed #b8860b;background:var(--card);font-size:13px}
+#mock b{margin-right:4px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 12px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--honey);color:#1b1b1b;font-weight:600}
+.seg button+button{border-left:1px solid var(--border)}
+#reset{border:1px solid var(--border);background:var(--card);border-radius:8px;padding:8px 14px;min-height:44px}
+main{display:flex;flex-wrap:wrap;gap:16px;padding:12px;align-items:flex-start;justify-content:center}
+#desc{flex:1 1 100%;max-width:1100px;margin:0 auto;padding:8px 12px;background:var(--card);border:1px solid var(--border);border-radius:8px;font-size:14px}
+#desc strong{color:var(--text)}
+
+/* the fake loupe */
+#frame{position:relative;flex:none;width:390px;height:780px;background:var(--stage);color:var(--stage-text);display:flex;flex-direction:column;border:1px solid #000;border-radius:10px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+#frame.tablet{width:820px;height:760px}
+#frame.desktop{width:1100px;height:700px}
+.top{display:flex;align-items:center;gap:6px;padding:4px;min-height:44px}
+.top h2{flex:1;margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{min-width:34px;height:34px;border:0;border-radius:8px;background:#2a2a2a;color:var(--stage-text);display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
+.top.short{margin-top:-3px}
+.chip-slot{display:inline-flex;min-width:66px;justify-content:flex-end}
+.chip-slot.held{visibility:hidden}
+.stage{position:relative;flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.photo{width:86%;height:86%;border-radius:6px;display:flex;align-items:flex-end;padding:10px;font-weight:600;text-shadow:0 1px 3px #000}
+.stage .nav{position:absolute;top:50%;margin-top:-17px}
+.nav.l{left:4px}.nav.r{right:4px}
+.toast{position:absolute;top:46px;left:12px;right:12px;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#333;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.toast button{border:0;background:transparent;color:var(--honey);font-weight:700;min-height:34px}
+.strip{display:flex;align-items:flex-end;height:60px;overflow:hidden;background:var(--stage-2);padding:2px 0}
+.strip .track{display:flex;align-items:flex-end}
+.th{flex:none;position:relative;width:56px;height:56px;border:2px solid transparent;border-radius:4px;padding:0;overflow:hidden;background:#444;transition:width .2s,opacity .2s}
+.th i{display:block;width:100%;height:100%}
+.th[aria-current=true]{border-color:var(--honey)}
+.th.out{opacity:.35}
+.th.out::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;background:rgba(179,48,44,.45)}
+.th.collapse{width:0;border-width:0;opacity:0}
+.grp{flex:none;width:6px;align-self:stretch;border-radius:3px;margin:0 2px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px 10px;align-items:center;background:var(--stage-2)}
+.bar .stars{display:flex;gap:4px}
+.bar button{min-height:44px;border:1px solid #444;border-radius:8px;background:#2a2a2a;color:var(--stage-text);padding:0 12px}
+.bar .slot{display:flex;gap:6px;flex:1 1 100%}
+.bar .slot button{flex:1;min-height:48px}
+.bar button.pickbtn{background:var(--pick);border-color:var(--pick);font-weight:600}
+.bar .slot.held button[disabled]{opacity:.4;cursor:default}
+.bar button.go{background:var(--honey);color:#1b1b1b;border-color:var(--honey);font-weight:700}
+@media (min-width:700px){.bar .slot{flex:1 1 auto;order:5}}
+#frame:not(.phone) .bar{padding:8px 12px}
+
+/* readout */
+#out{flex:1 1 320px;max-width:520px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px}
+#out h3{margin:0 0 6px;font-size:14px}
+#sum{font-weight:700;margin:4px 0 8px}
+#sum.ok{color:var(--good)}#sum.bad{color:var(--bad)}
+table{border-collapse:collapse;width:100%}
+td,th{padding:3px 6px;border-bottom:1px solid var(--border);text-align:left;font-variant-numeric:tabular-nums}
+td.v{text-align:right}
+tr.moved td{color:var(--bad);font-weight:600}
+tr.gone td{color:var(--muted)}
+.hint{color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<div id="mock">
+  <span><b>Width</b>
+    <span class="seg" id="widths">
+      <button data-w="phone" aria-pressed="true">Phone 390</button>
+      <button data-w="tablet" aria-pressed="false">Tablet 820</button>
+      <button data-w="desktop" aria-pressed="false">Desktop 1100</button>
+    </span></span>
+  <span><b>Solution</b>
+    <span class="seg" id="sols">
+      <button data-s="today" aria-pressed="false">Today</button>
+      <button data-s="a" aria-pressed="true">A Hold in place ★</button>
+      <button data-s="b" aria-pressed="false">B Stay on the photo</button>
+      <button data-s="c" aria-pressed="false">C Anchor the strip</button>
+    </span></span>
+  <button id="reset">Reset</button>
+</div>
+
+<main>
+  <p id="desc"></p>
+  <div id="frame" class="phone" aria-label="Fake loupe">
+    <div class="top" data-t="Header">
+      <button class="ib" data-t="Close" aria-label="Close loupe">✕</button>
+      <h2 data-t="Title" id="title">IMG_0003</h2>
+      <span class="chip-slot" id="chipslot"><button class="ib" data-t="Series chip" id="chip" aria-label="Series 2/3: compare">2/3</button></span>
+      <button class="ib" data-t="More" aria-label="More">⋯</button>
+    </div>
+    <div class="stage" data-t="Stage" id="stagebox">
+      <button class="ib nav l" data-t="Previous" aria-label="Previous photo">‹</button>
+      <div class="photo" id="photo" data-t="Photo"></div>
+      <button class="ib nav r" data-t="Next" id="next" aria-label="Next photo">›</button>
+    </div>
+    <div class="strip" data-t="Strip"><div class="track" id="track"></div></div>
+    <div class="bar" data-t="Rating row">
+      <div class="stars">
+        <button data-t="Rate 1" aria-label="Rate 1 star">★</button>
+        <button data-t="Rate 3" aria-label="Rate 3 stars">★★★</button>
+        <button data-t="Rate 5" aria-label="Rate 5 stars">★★★★★</button>
+      </div>
+      <div class="slot" id="slot">
+        <button id="pickrest" data-t="Pick this, reject the rest">Pick this, reject the rest</button>
+        <button id="rejectrest" data-t="Reject the rest">Reject the rest</button>
+      </div>
+      <button class="pickbtn" data-t="Pick">Pick</button>
+    </div>
+  </div>
+
+  <section id="out" aria-live="polite">
+    <h3>Position of every control, before and after the tap</h3>
+    <p id="sum">Tap <b>Reject the rest</b> in the fake loupe.</p>
+    <table><thead><tr><th>Control</th><th class="v">Δx px</th><th class="v">Δy px</th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="hint">Fake data, no network. Series of three: IMG_0002, IMG_0003 (shown), IMG_0004. <b>Reject the rest</b> rejects the two others and lands on IMG_0005. A control counts as shifted above 1 px.</p>
+  </section>
+</main>
+
+<script>
+'use strict'
+const PHOTOS = [
+  { id: 'IMG_0001', hue: 210 }, { id: 'IMG_0002', hue: 30 }, { id: 'IMG_0003', hue: 100 },
+  { id: 'IMG_0004', hue: 330 }, { id: 'IMG_0005', hue: 260 }, { id: 'IMG_0006', hue: 170 },
+]
+const SERIES = ['IMG_0002', 'IMG_0003', 'IMG_0004']
+const DESC = {
+  today: '<strong>Today.</strong> The rejected members leave the strip, the loupe lands on IMG_0005, the series chip and both series buttons disappear, and the header gets shorter. Everything under and above the finger moves.',
+  a: '<strong>A, Hold in place (recommended).</strong> The loupe still lands on the next photo, but the layout is held: the rejected thumbnails stay in the strip, dimmed and crossed out, the chip and buttons keep their slot (the buttons go grey), the header keeps its height. The strip closes up only when you leave the series (next photo).',
+  b: '<strong>B, Stay on the photo.</strong> The loupe does not land. <em>Reject the rest</em> turns into <em>Next: IMG_0005</em> in the same box, so a second tap at the same spot moves on. The strip holds as in A. Nothing moves at all, at the price of one more tap per series.',
+  c: '<strong>C, Anchor the strip.</strong> Everything collapses as today, but the strip is shifted back so the thumbnail you acted on stays under the finger. The photos beside it still slide, and the chip and header still change.',
+}
+const $ = (id) => document.getElementById(id)
+let sol = 'a', state
+
+function fresh() {
+  state = { current: 'IMG_0003', rejected: new Set(), done: false, held: false, collapsed: false }
+}
+function origin() { return $('frame').getBoundingClientRect() }
+function snapshot() {
+  const o = origin(), map = new Map()
+  document.querySelectorAll('#frame [data-t]').forEach((el) => {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0) map.set(el.dataset.t, { x: r.left - o.left, y: r.top - o.top })
+  })
+  return map
+}
+function render() {
+  const cur = PHOTOS.find((p) => p.id === state.current)
+  $('title').textContent = cur.id
+  $('photo').style.background = `linear-gradient(135deg,hsl(${cur.hue} 45% 38%),hsl(${(cur.hue + 50) % 360} 50% 22%))`
+  $('photo').textContent = cur.id
+  const inSeries = SERIES.includes(state.current)
+  const showChip = inSeries || (state.held && sol !== 'today')
+  $('chip').hidden = !inSeries && !(state.held && sol !== 'today')
+  $('chipslot').classList.toggle('held', state.held && !inSeries && sol !== 'today')
+  $('chipslot').hidden = !showChip && sol === 'today'
+  document.querySelector('.top').classList.toggle('short', !showChip && sol === 'today')
+  const track = $('track'); track.textContent = ''
+  const keepRejected = state.held && !state.collapsed && sol !== 'today' && sol !== 'c'
+  PHOTOS.forEach((p) => {
+    const out = state.rejected.has(p.id)
+    if (out && !keepRejected) return
+    const b = document.createElement('button')
+    b.className = 'th' + (out ? ' out' : '')
+    b.dataset.t = 'Thumb ' + p.id.slice(-1)
+    b.setAttribute('aria-label', p.id + (out ? ', rejected' : ''))
+    if (p.id === state.current) b.setAttribute('aria-current', 'true')
+    b.innerHTML = `<i style="background:linear-gradient(135deg,hsl(${p.hue} 45% 45%),hsl(${(p.hue + 50) % 360} 50% 25%))"></i>`
+    b.addEventListener('click', () => go(p.id))
+    track.append(b)
+  })
+  const slot = $('slot'), pr = $('pickrest'), rr = $('rejectrest')
+  slot.classList.toggle('held', state.held)
+  if (!state.held) {
+    pr.hidden = rr.hidden = !inSeries && sol === 'today'
+    pr.disabled = rr.disabled = !inSeries
+    slot.hidden = false
+    rr.textContent = 'Reject the rest'; rr.classList.remove('go')
+    if (!inSeries) slot.hidden = sol === 'today'
+  } else if (sol === 'today') {
+    slot.hidden = true
+  } else if (sol === 'b') {
+    pr.disabled = true; rr.disabled = false
+    rr.textContent = 'Next: IMG_0005'; rr.classList.add('go')
+  } else {
+    pr.disabled = rr.disabled = true
+  }
+}
+function toast() {
+  const old = document.querySelector('.toast'); if (old) old.remove()
+  const t = document.createElement('div'); t.className = 'toast'
+  t.innerHTML = '<span>Rejected 2 photos</span><button type="button" data-t-skip>Undo</button>'
+  t.querySelector('button').addEventListener('click', reset)
+  $('frame').append(t)
+}
+function leave(toId) {
+  state.current = toId
+  state.held = false; state.collapsed = true
+  const t = document.querySelector('.toast'); if (t) t.remove()
+}
+function go(id) {
+  if (id === state.current) return
+  if (state.held) { const before = snapshot(); leave(id); render(); report(before, 'You left the series, so the strip closes up now.'); return }
+  state.current = id; render()
+}
+function rejectRest() {
+  if (state.held && sol === 'b') { const before = snapshot(); leave('IMG_0005'); render(); report(before, 'Second tap: moved on; the strip closes up only now.'); return }
+  const before = snapshot(), anchor = before.get('Thumb 3')
+  SERIES.filter((id) => id !== state.current).forEach((id) => state.rejected.add(id))
+  state.held = true; state.collapsed = false
+  if (sol !== 'b') state.current = 'IMG_0005'
+  render()
+  if (sol === 'c') {
+    const now = $('track').querySelector('[data-t="Thumb 3"]'), o = origin()
+    if (now) $('track').style.transform = `translateX(${anchor.x - (now.getBoundingClientRect().left - o.left)}px)`
+  }
+  toast()
+  report(before, 'Reject the rest tapped at the spot of the pointer; compare each control.')
+}
+function report(before, note) {
+  const after = snapshot(), rows = $('rows'); rows.textContent = ''
+  let moved = 0, total = 0, tapped = null
+  before.forEach((b, name) => {
+    if (name === 'Header' || name === 'Rating row' || name === 'Strip' || name === 'Stage') return
+    const a = after.get(name), tr = document.createElement('tr')
+    const dx = a ? Math.round(a.x - b.x) : null, dy = a ? Math.round(a.y - b.y) : null
+    total++
+    if (!a) { tr.className = 'gone'; tr.innerHTML = `<td>${name}</td><td class="v" colspan="2">gone</td>`; moved++ }
+    else if (Math.abs(dx) > 1 || Math.abs(dy) > 1) { tr.className = 'moved'; tr.innerHTML = `<td>${name}</td><td class="v">${dx}</td><td class="v">${dy}</td>`; moved++ }
+    else { tr.innerHTML = `<td>${name}</td><td class="v">0</td><td class="v">0</td>`; }
+    if (name === 'Reject the rest') tapped = a ? Math.max(Math.abs(dx), Math.abs(dy)) : null
+    rows.append(tr)
+  })
+  const s = $('sum')
+  s.className = moved === 0 ? 'ok' : 'bad'
+  s.textContent = moved === 0 ? `Nothing moved: 0 of ${total} controls shifted. ${note}` : `${moved} of ${total} controls moved or vanished. ${note}`
+}
+function reset() {
+  fresh(); $('track').style.transform = ''; $('rows').textContent = ''
+  const t = document.querySelector('.toast'); if (t) t.remove()
+  $('sum').className = ''; $('sum').textContent = 'Tap Reject the rest in the fake loupe.'
+  render()
+}
+$('rejectrest').addEventListener('click', rejectRest)
+$('pickrest').addEventListener('click', () => {})
+$('next').addEventListener('click', () => go('IMG_0005'))
+document.querySelectorAll('#widths button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#widths button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  $('frame').className = b.dataset.w; reset()
+}))
+document.querySelectorAll('#sols button').forEach((b) => b.addEventListener('click', () => {
+  sol = b.dataset.s
+  document.querySelectorAll('#sols button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  $('desc').innerHTML = DESC[sol]; reset()
+}))
+$('reset').addEventListener('click', reset)
+$('desc').innerHTML = DESC[sol]
+fresh(); render()
+</script>
+</body>
+</html>
