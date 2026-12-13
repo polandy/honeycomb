@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\SeriesStatus;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
 use OCA\Honeycomb\Domain\UntypedRaw;
+use OCP\DB\QueryBuilder\ICompositeExpression;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
@@ -22,6 +23,7 @@ final class FileCacheLibrary implements LibraryFiles {
 	/** Folder ids per `IN` list. */
 	private const int IN_CHUNK = 1_000;
 	private const string FOLDER_MIMETYPE = 'httpd/unix-directory';
+	private const string SIDECAR_SUFFIX = '.xmp';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through the service alias. */
 	public function __construct(
@@ -86,24 +88,47 @@ final class FileCacheLibrary implements LibraryFiles {
 		return $files;
 	}
 
+	#[\Override]
+	public function sidecarFiles(array $folderIds): array {
+		$files = [];
+		$sidecars = static fn (IQueryBuilder $query): string => $query->expr()->iLike('name', $query->createNamedParameter('%' . self::SIDECAR_SUFFIX));
+		foreach ($this->fileRows($folderIds, 'etag', $sidecars) as $row) {
+			$files[] = ['fileId' => (int)$row['fileid'], 'parent' => (int)$row['parent'], 'name' => (string)$row['name'], 'size' => (int)$row['size'], 'etag' => (string)$row['etag']];
+		}
+		return $files;
+	}
+
 	/**
-	 * The file cache rows of the photos directly in `$folderIds`, hidden ones left out, one query per chunk.
+	 * The file cache rows of the photos directly in `$folderIds`, hidden ones left out.
 	 * @param list<int> $folderIds
 	 * @return \Generator<array<string, mixed>>
 	 */
 	private function photoRows(array $folderIds, string $column): \Generator {
+		return $this->fileRows($folderIds, $column, function (IQueryBuilder $query): ICompositeExpression {
+			$expr = $query->expr();
+			$untypedRaws = array_map(static fn (string $extension): string => $expr->iLike('name', $query->createNamedParameter('%.' . $extension)), UntypedRaw::EXTENSIONS);
+			return $expr->orX(
+				$expr->eq('mimepart', $query->createNamedParameter($this->mimeTypes->getId('image'), IQueryBuilder::PARAM_INT)),
+				...$untypedRaws,
+			);
+		});
+	}
+
+	/**
+	 * The file cache rows directly in `$folderIds` that `$kind` admits, hidden ones left out, one query per chunk.
+	 * @param list<int> $folderIds
+	 * @param \Closure(IQueryBuilder): (string|ICompositeExpression) $kind
+	 * @return \Generator<array<string, mixed>>
+	 */
+	private function fileRows(array $folderIds, string $column, \Closure $kind): \Generator {
 		foreach (array_chunk($folderIds, self::IN_CHUNK) as $chunk) {
 			$query = $this->db->getQueryBuilder();
 			$expr = $query->expr();
-			$untypedRaws = array_map(static fn (string $extension): string => $expr->iLike('name', $query->createNamedParameter('%.' . $extension)), UntypedRaw::EXTENSIONS);
 			$query->select('fileid', 'parent', 'name', 'size', $column)
 				->from('filecache')
 				->where($expr->in('parent', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
 				->andWhere($expr->notLike('name', $query->createNamedParameter('.%')))
-				->andWhere($expr->orX(
-					$expr->eq('mimepart', $query->createNamedParameter($this->mimeTypes->getId('image'), IQueryBuilder::PARAM_INT)),
-					...$untypedRaws,
-				));
+				->andWhere($kind($query));
 			$result = $query->executeQuery();
 			while (($row = $result->fetch()) !== false) {
 				yield $row;

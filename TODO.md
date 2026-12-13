@@ -9,6 +9,7 @@ Add items with `/todo`.
 
 ## Milestones
 
+- [ ] Duplicates X5 checks (DUPLICATES-002 Out of scope): digiKam versions shown *Version, kept* and never offered for removal (verify `digiKam:ImageHistory` and the unique id against digiKam's source first), and copies the user cannot delete or the trash bin would not keep leave every batch; with the removal
 - [ ] Reject-first R3 rest: the empty view keeps the bar and the edges (LOUPE-002.31) once a loupe can open on one
 - [ ] Loupe context line (LOUPE-001.41, concept `docs/dev/plans/loupe-context-concept.md`): build it with a phone + desktop e2e per entry path; only after the owner approves the mockup
 - [ ] End card summary (concept `docs/dev/plans/end-card-summary-concept.md`, awaiting owner approval): once approved, the attention line, *Details*, the equal-width buttons and the long-name rule on the end card, with real-render e2e on phone and desktop; after R6; mockup `docs/dev/mockup/end-card-summary.html`

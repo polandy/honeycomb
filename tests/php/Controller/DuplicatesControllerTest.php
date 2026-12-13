@@ -1,0 +1,99 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\Controller;
+
+use OCA\Honeycomb\AppInfo\Application;
+use OCA\Honeycomb\Controller\DuplicatesController;
+use OCA\Honeycomb\Controller\ReadRateLimit;
+use OCA\Honeycomb\Domain\ContentHash;
+use OCA\Honeycomb\Domain\LibraryFolder;
+use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
+use OCA\Honeycomb\Service\Files\LibraryRoot;
+use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Listing\PhotoFacts;
+use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
+use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
+use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
+use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\FrontpageRoute;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
+use OCP\Config\IUserConfig;
+use OCP\Constants;
+use OCP\FilesMetadata\IFilesMetadataManager;
+use OCP\IRequest;
+use OCP\IUserSession;
+use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+
+final class DuplicatesControllerTest extends TestCase {
+	use FakeFiles;
+
+	private const string SHA = '1111111111111111111111111111111111111111111111111111111111111111';
+
+	private function controller(bool $loggedIn = true): DuplicatesController {
+		$session = $this->createStub(IUserSession::class);
+		$session->method('getUser')->willReturn($loggedIn ? $this->user() : null);
+		$config = $this->createStub(IUserConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' ? '["/Photos"]' : $default,
+		);
+		$settings = new SettingsService($config);
+		$library = new FakeLibraryFiles();
+		$library->folders = [new LibraryFolder(501, '/A', 'a', Constants::PERMISSION_ALL), new LibraryFolder(502, '/B', 'b', Constants::PERMISSION_ALL)];
+		$library->hashable = [
+			['fileId' => 1, 'parent' => 501, 'name' => 'x.jpg', 'size' => 100, 'etag' => 'e1'],
+			['fileId' => 2, 'parent' => 502, 'name' => 'x.jpg', 'size' => 100, 'etag' => 'e2'],
+		];
+		$hashes = new FakeContentHashStore();
+		$hashes->rows = [1 => new ContentHash(1, 'e1', 100, self::SHA), 2 => new ContentHash(2, 'e2', 100, self::SHA)];
+		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
+		$finder = new DuplicateFinder($settings, new LibraryRoot(new UserFolderResolver($root)), $library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)));
+		$request = $this->createStub(IRequest::class);
+		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings));
+	}
+
+	// spec: DUPLICATES-002.1
+	public function testAnswersTheGroupsOfTheLibrary(): void {
+		$response = $this->controller()->groups();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		/** @var array{groups: list<array{tier: string, keeper: ?int, rule: ?string, copies: list<array{lead: int, folder: string}>}>} $body */
+		$body = json_decode($response->render(), true);
+		$this->assertCount(1, $body['groups']);
+		$this->assertSame(['exact', 0, 'oldest'], [$body['groups'][0]['tier'], $body['groups'][0]['keeper'], $body['groups'][0]['rule']]);
+		$this->assertSame(['Photos/A', 'Photos/B'], array_column($body['groups'][0]['copies'], 'folder'));
+	}
+
+	// spec: DUPLICATES-002.9
+	public function testAPathOutsideTheLibraryRootsIsABadRequest(): void {
+		$response = $this->controller()->groups('/Archive');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'request', 'reason' => 'bad-path'], json_decode($response->render(), true));
+	}
+
+	public function testWithoutALoginItAnswersUnauthorized(): void {
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $this->controller(false)->groups()->getStatus());
+	}
+
+	public function testTheRouteIsAReadForEveryUser(): void {
+		$method = new ReflectionMethod(DuplicatesController::class, 'groups');
+		$route = $method->getAttributes(FrontpageRoute::class)[0]->getArguments();
+		$limit = $method->getAttributes(UserRateLimit::class)[0]->getArguments();
+
+		$this->assertSame(['verb' => 'GET', 'url' => '/api/v1/duplicates'], $route);
+		$this->assertSame(['limit' => ReadRateLimit::LIMIT, 'period' => ReadRateLimit::PERIOD_SECONDS], $limit);
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+	}
+}

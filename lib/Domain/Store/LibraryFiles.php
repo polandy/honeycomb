@@ -33,6 +33,13 @@ interface LibraryFiles {
 	public function hashFiles(array $folderIds): array;
 
 	/**
+	 * The XMP sidecars, hidden ones left out, directly in the folders `$folderIds`, with their size and etag (DUPLICATES-002).
+	 * @param list<int> $folderIds
+	 * @return list<array{fileId: int, parent: int, name: string, size: int, etag: string}>
+	 */
+	public function sidecarFiles(array $folderIds): array;
+
+	/**
 	 * The files directly in `$folderIds` that carry a flag or belong to a done series of `$userId`.
 	 * @param list<int> $folderIds
 	 * @return list<array{parent: int, name: string, flag: ?string, updatedAt: ?int, doneSeries: bool}>
