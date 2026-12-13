@@ -6,6 +6,7 @@ import type { QualityOf } from '../hashes/quality-of.ts'
 import type { ViewPreset } from '../logic/browse-preset.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, Flag } from '../logic/decision.ts'
+import type { Attention, EndFacts } from '../logic/end-summary.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { EndDoneOffer } from '../logic/grid-done.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
@@ -38,6 +39,14 @@ export interface LoupeFolderEnd extends FolderEnd {
 	readonly flags?: Readonly<Record<Flag, number>> | null
 	/** The folders of a folder set the tree does not hold as one folder, for "End of n folders." (BROWSE-003.19). */
 	readonly folders?: number | null
+	/** The figures and open points of the card's summary region (BROWSE-003.21, .22). */
+	readonly summary?: LoupeEndSummary | null
+}
+
+/** The end card's summary of the open folder set. */
+export interface LoupeEndSummary {
+	readonly facts: EndFacts
+	readonly attention: readonly Attention[]
 }
 
 /** The search the loupe shows the results of, for its count, folder line and end card (SEARCH-003.6, .16). */

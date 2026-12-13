@@ -197,15 +197,24 @@ function forward() {
 	}
 }
 
+/** Closes the end card on the last photo and gives the keys back to the loupe (BROWSE-003.24). */
+function backFromEnd() {
+	endShown.value = false
+	root.value!.focus()
+}
+
+/** Shows the picture at `index` unless the end card shows, which only its buttons and Esc leave (BROWSE-003.24). */
+const page = (index: () => number) => () => void (endShown.value || go(index()))
+
 /** The loupe's keys (`docs/dev/plan.md` Keyboard shortcuts); the app's dispatcher runs them. */
 const hotkeys: HotkeyHandlers = {
-	previous: () => go(props.index - 1),
+	previous: page(() => props.index - 1),
 	next: forward,
-	up: () => go(props.index - 1),
+	up: page(() => props.index - 1),
 	down: forward,
-	first: () => go(0),
-	last: () => go(props.pictures.length - 1),
-	close: () => (seriesHint.shown.value ? seriesHint.dismiss() : emit('close')),
+	first: page(() => 0),
+	last: page(() => props.pictures.length - 1),
+	close: () => (endShown.value ? backFromEnd() : seriesHint.shown.value ? seriesHint.dismiss() : emit('close')),
 	grid: () => emit('close'),
 	header: () => void (chromeFree.value = !chromeFree.value),
 	fullscreen: () => props.toggleFullscreen(root.value!),
@@ -423,6 +432,8 @@ onMounted(() => {
 			@previous="emit('previousFolder')"
 			@next="emit('nextFolder')"
 			@grid="emit('close')"
+			@back="backFromEnd"
+			@show="go"
 			@markDone="emit('markDone')"
 			@markDoneNext="emit('markDoneNext')"
 			@reopen="emit('reopen')" />
