@@ -1,0 +1,159 @@
+# DUPLICATES-006 – The cleanup: merge, confirmation, trash job, report and *Restore*
+
+- Status: implemented
+- Area: duplicates
+- Origin: owner approval of the duplicates concept 2026-12-12 (`docs/dev/plans/duplicates-concept.md`,
+  *Cleanup flow and safety*, *Merging picks, rejects, ratings, tags and XMP*; mockup
+  `docs/dev/mockup/duplicates.html`), build slice X5; ADR 0101
+- Depends on: DUPLICATES-002, DUPLICATES-005, DELETE-001, XMP-002, DECISIONS-001, ADR 0079, ADR 0091
+
+## Purpose
+
+The group detail can now move the copies the user does not keep to the Nextcloud trash bin. Before a
+copy goes, the decisions made on it are merged into the kept copy, so removing a copy never loses a
+pick, a rating or a tag. Nothing goes without a confirmation, the server checks the keeper again
+just before, the last copy is never removed and everything can be restored.
+
+## Behaviour
+
+- **Removal.** In an open group whose kept copies leave at least one copy out, *Move 2 copies to
+  trash…* opens the confirmation. The copy that takes the merge is the suggested keeper while it is
+  kept, else the first kept copy; the other kept copies are left as they are.
+- **Confirmation.** A dialog *Move 2 copies to the trash bin?* lists the copies removed, the files
+  moved (photos, RAWs, sidecars) and the space freed, says what the merge writes ("Written to the
+  keeper before anything is trashed: rating 4 ★ (highest); tags trip." or "Nothing to merge: …") and
+  that everything goes to the trash bin. *Cancel* has focus; the destructive button *Move 2 copies to
+  trash* is not preselected. While picks and rejects are not written to sidecars (*write XMP* off) and
+  the merge changes the flag, it says "Picks and rejects are merged in honeycomb only, not written to
+  sidecars."
+- **Merge,** computed from every copy of the group into the keeper, only the fields that change:
+
+  | Field | Rule |
+  |---|---|
+  | Flag | Picked if a copy is picked and none rejected; rejected if a copy is rejected and none picked; both: no merge |
+  | *Keep RAW* | On if any copy has it; never turned off |
+  | Rating | The highest; never lowered |
+  | Colour label | The keeper's; else the first of the others in copy order |
+  | Tags | Added: the tags of the other copies the keeper lacks |
+  | Everything else | Left alone |
+
+  Rating, colour label and tags go into the keeper's sidecars through the sidecar writer (XMP-002),
+  each existing sidecar changed in place at the etag it was read with, a missing one created beside
+  the photo; flag and *Keep RAW* go into the decision store (ADR 0040) for every photo file of the
+  keeper, and into the sidecars too while *write XMP* is on. No other file is written.
+- **The job.** A confirmed cleanup runs as the background job *Cleaning up duplicates* in the
+  navigation's job list and as a card on the page: "Moving to trash: 3 of 24 groups", a bar and
+  *Stop*. Per group, the merge is written first; if it fails the group is skipped whole
+  (*its metadata could not be merged*) and nothing of it is trashed. Then its removed copies go in one
+  request. *Stop* ends the run between groups, never inside one.
+- **The server re-check.** `POST /apps/honeycomb/api/v1/duplicates/trash` takes
+  `{"groups": [{"tier": "exact", "keeper": [{"fileId": 1, "etag": "…"}, …], "copies": [[{"fileId": 4,
+  "etag": "…"}, …], …]}]}`: per group the keeper's photo files and each removed copy with its
+  sidecars, each lead first. A group's copies are trashed (DELETE-001, without `permanent`) only while
+  every keeper file is still at its etag and, in an `exact` group, the keeper's lead and every removed
+  copy's lead have one stored content hash of the etags sent; otherwise every file of the group answers
+  `keeperChanged` and none is touched. A malformed body (no list, a group without tier `exact` or
+  `same`, an empty keeper or copy, a bad file, a file sent twice, the keeper among the copies,
+  more than 500 files) answers `400` and touches nothing. The answer is
+  `{"groups": [[[{"fileId": 4, "result": "trashed"}, …], …], …]}`, by group, copy and file in the
+  order sent, with DELETE-001's results.
+- **`protect_originals`** (ADR 0079): the page shows "Removing is switched off by your admin" in place
+  of the button; the endpoint answers `403 protected` and touches nothing, and a run that meets it ends
+  at once. The scan and the list stay.
+- **Report.** At the end the card reads "Moved 41 copies to the trash bin. Cleaned 38 groups, 41
+  copies, 612 MB; 2 groups skipped: changed since the scan", lists each skipped group by its keeper's
+  name with why (*changed since the scan*, *its metadata could not be merged*, *a file could not be
+  moved*), and offers *Restore all*, *Try again* (for the groups whose merge or move failed; a changed
+  group needs a new scan) and *Close*. The list is loaded again, so the skipped groups stay in it. A
+  request that fails ends the run, says so and leaves the remaining groups untouched.
+- **Restore.** *Restore all* puts back every file the run moved through the restore of ADR 0091 (which
+  marks the restored photos rejected) and reads "Restored 41 copies from the trash bin."; the keeper's
+  merged metadata stays. A failed restore says "Could not restore the copies. Try again."
+
+## Acceptance criteria
+
+### DUPLICATES-006.1 – The merge rules
+
+- **Given** a group with a keeper and copies that differ in flag, *Keep RAW*, rating, colour label and
+  tags
+- **Then** the merge is the pick or the reject the copies agree on (none when both are present),
+  *Keep RAW* on when any copy has it, the highest rating, the keeper's colour label else the first of
+  the others, and the tags the keeper lacks; a keeper that already holds everything gets no merge
+
+### DUPLICATES-006.2 – The merge is written to the keeper
+
+- **Given** a merge of rating, tags, flag and *Keep RAW*
+- **Then** rating and tags are written into the keeper's sidecar at the etag read, or a new sidecar
+  beside the photo; flag and *Keep RAW* are saved for every photo file of the keeper, and go into the
+  sidecar only while *write XMP* is on; an empty merge writes nothing
+
+### DUPLICATES-006.3 – A failed merge keeps the group
+
+- **Given** a keeper whose sidecar cannot be read or saved, or whose flag is not saved
+- **When** the cleanup reaches its group
+- **Then** no copy of the group is trashed, the group is reported as skipped and the run goes on with
+  the next group
+
+### DUPLICATES-006.4 – The confirmation
+
+- **Given** an open group with a copy marked *Remove*
+- **When** the user presses *Move 1 copy to trash…*
+- **Then** a dialog lists the copies removed, the files moved, the space freed and the merge, with
+  *Cancel* in focus; *Cancel* removes nothing; a group whose copies are all kept offers no removal
+
+### DUPLICATES-006.5 – The background job
+
+- **Given** a confirmed cleanup of two groups
+- **Then** it runs as a job, merges each keeper before its copies go, one group after the other, and
+  *Stop* ends it after the group in hand
+
+### DUPLICATES-006.6 – An unchanged keeper lets its copies go
+
+- **Given** `POST /api/v1/duplicates/trash` with groups whose keepers are as listed
+- **Then** every removed copy, its sidecars included, is moved to the trash bin and the keeper is not
+  touched; the answer lists each file by group and copy
+
+### DUPLICATES-006.7 – A changed keeper skips its group
+
+- **Given** a group whose keeper file has another etag or is gone, or an `exact` group whose keeper
+  or copy has no stored hash of the etag sent or another hash
+- **Then** every file of that group answers `keeperChanged` and is not touched, the other groups go,
+  and the report lists the group as *changed since the scan*; a `same` group checks the etags only
+
+### DUPLICATES-006.8 – The last copy is never removed
+
+- **Given** a request whose group has no keeper, no copy, the keeper among its copies, a file twice,
+  a bad file or tier, or more than 500 files
+- **Then** the answer is `400` and nothing is touched
+
+### DUPLICATES-006.9 – Protected originals
+
+- **Given** `protect_originals` on
+- **Then** the group detail says "Removing is switched off by your admin" in place of the button, the
+  endpoint answers `403 protected` touching nothing, and a running cleanup ends at once
+
+### DUPLICATES-006.10 – The report and *Try again*
+
+- **Given** a run that cleaned some groups and skipped others
+- **Then** the card reads the groups cleaned, copies and space moved, the skipped count with why, lists
+  each skipped group, and *Try again* runs the groups whose merge or move failed
+
+### DUPLICATES-006.11 – *Restore all*
+
+- **Given** an ended run that moved copies
+- **When** the user presses *Restore all*
+- **Then** every file the run moved is restored and the card says how many copies came back; a
+  failed restore says so
+
+## Out of scope
+
+- The batch *Keep suggested*, *Select all suggested* and the folder priority setting (X6).
+- Resuming a cleanup after a reload: a reload ends it between groups (ADR 0101).
+- A copy the trash bin would not keep is reported as *a file could not be moved*; it is never deleted
+  for good.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-13 | Written with the merge, the confirmation, the job, the server re-check, the report and *Restore* (slice X5) |

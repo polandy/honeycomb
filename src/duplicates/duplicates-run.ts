@@ -3,6 +3,7 @@
 import type { DuplicateGroup, DuplicateRun } from '../logic/duplicates.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Job } from '../shared/jobs.ts'
+import type { CleanupApi } from './duplicates-cleanup.ts'
 
 import { ref, shallowRef } from 'vue'
 import { keepAll, keepInstead, keptCopies, toggleCopy } from '../logic/duplicates-choice.ts'
@@ -21,6 +22,8 @@ export interface DuplicatesApi {
 	readonly start: () => Promise<DuplicateRun>
 	readonly stop: () => Promise<DuplicateRun>
 	readonly dismiss: (id: string) => Promise<void>
+	/** The calls of the cleanup; without them nothing can be removed (DUPLICATES-006). */
+	readonly cleanup?: CleanupApi
 }
 
 /** What failed last: loading the run or the groups, starting, stopping. */
@@ -157,6 +160,8 @@ export function useDuplicatesRun(api: DuplicatesApi, schedule: Schedule) {
 		problem,
 		job,
 		refresh,
+		/** Lists the groups again, e.g. after a cleanup. */
+		reload: loadGroups,
 		start,
 		stop,
 		/** Loads the run and the groups as the page opens. */

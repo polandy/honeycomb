@@ -34,7 +34,7 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - **Sort** *Most saved* (the server's order, the default) or *Tier*; the filter *Needs a decision*
   keeps the groups that have no keeper or are marked *Check this one*.
 - Desktop: the list below the run card; phone: the same in one column with 44 px targets.
-- Nothing is removed, moved or written by the page.
+- Nothing is removed, moved or written without the confirmation of DUPLICATES-006.
 
 ## Acceptance criteria
 
