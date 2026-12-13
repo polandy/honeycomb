@@ -60,8 +60,9 @@ occ config:app:set honeycomb protect_originals --value=yes
 ```
 
 While it is on, honeycomb refuses, for every user, deleting photos (to the trash bin or for good),
-moving photos and a write to Immich that moves an asset to Immich's trash; such a request answers
-`403` and touches nothing. Everything else still works: picks, rejects, ratings, tags, sidecar
+moving photos, a write to Immich that moves an asset to Immich's trash, and *Move to Nextcloud*'s
+removal of copied photos from Immich (which is then not offered); such a request answers `403` and
+touches nothing. Everything else still works: picks, rejects, ratings, tags, sidecar
 writes, new folders, a write to Immich without a trash, and trashing orphaned sidecars (they hold
 no photo). Only the value `yes` turns it on; `occ config:app:set honeycomb protect_originals
 --value=no` or `occ config:app:delete honeycomb protect_originals` turns it off. If Nextcloud cannot

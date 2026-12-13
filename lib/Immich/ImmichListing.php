@@ -100,7 +100,7 @@ final class ImmichListing {
 	private function decide(Connection $connection, ListingFilters $filters, array $items): array {
 		$assetIds = array_values(array_filter(array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['id'] ?? null) : null, $items), is_string(...)));
 		$decisions = $assetIds === [] ? [] : $this->decisions->find($connection->user, $connection->id, $assetIds);
-		$entries = $this->entries->of($items, $decisions);
+		$entries = $this->entries->of($items, $decisions, $connection);
 		return array_values(array_filter($entries, static function (array $entry) use ($decisions, $filters): bool {
 			$decision = $decisions[$entry['assetId']] ?? null;
 			return $decision === null || $filters->admits($decision->flag, $decision->rating, $decision->colourLabel);

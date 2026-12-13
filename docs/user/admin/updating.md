@@ -37,6 +37,11 @@ changes and no data moves.
 The same update adds the table `honeycomb_duplicate_dismissals`, which keeps for each user the
 duplicate groups they marked *Not duplicates*. Nothing else changes and no data moves.
 
+The same update adds the table `honeycomb_immich_copies`, which keeps for each user the Immich
+photos *Move to Nextcloud* copied and verified, with the size and checksum of each copy, so they
+can be removed from Immich later. Copies made before the update are not in it; copy them again to
+remove them. Nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

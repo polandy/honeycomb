@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
-import { immichCopy, immichCopyCheck, immichCopyFacts } from '../../src/api/immich-copy.ts'
+import { immichCopy, immichCopyCheck, immichCopyFacts, immichRemove } from '../../src/api/immich-copy.ts'
 import { ApiResponseError } from '../../src/api/index.ts'
 
 const realAdapter = axios.defaults.adapter
@@ -69,7 +69,18 @@ describe('the copy api', () => {
 		expect(sent[0]).toEqual({ url: expect.stringMatching(/\/api\/v1\/immich\/family\/copy$/), body: request })
 	})
 
+	// spec: IMMICH-009.7
+	it('sends one block of asset ids to the removal and reads each asset\'s result', async () => {
+		const results = [{ assetId: 'a', state: 'removed' }, { assetId: 'b', state: 'kept', reason: 'changed' }]
+		const sent = answer({ results })
+
+		await expect(immichRemove('family', ['a', 'b'])).resolves.toEqual(results)
+		expect(sent).toEqual([{ url: expect.stringMatching(/\/api\/v1\/immich\/family\/remove$/), body: { assetIds: ['a', 'b'] } }])
+	})
+
 	it.each([
+		['a removal without results', () => immichRemove('family', ['a']), {}],
+		['a removal of an unknown state', () => immichRemove('family', ['a']), { results: [{ assetId: 'a', state: 'deleted' }] }],
 		['facts without assets', () => immichCopyFacts('family', ['a']), {}],
 		['a check without pictures', () => immichCopyCheck('family', '/', [PICTURE]), { writable: true }],
 		['a copy of an unknown status', () => immichCopy('family', { target: '/', picture: { folder: '', name: 'n', files: [], sidecar: null }, sidecar: null, conflict: 'skip' }), { status: 'moved', folder: '', files: [] }],

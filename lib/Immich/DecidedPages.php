@@ -55,7 +55,7 @@ final class DecidedPages {
 		if ($filters->albumId !== null && $found !== []) {
 			$items = $this->inAlbum($connection, $filters->albumId, $found, $items);
 		}
-		$entries = $this->entries->of($items, $decisions);
+		$entries = $this->entries->of($items, $decisions, $connection);
 		$order = array_flip($assetIds);
 		usort($entries, static fn (array $a, array $b): int => $order[$a['assetId']] <=> $order[$b['assetId']]);
 		$last = $rows[count($rows) - 1];

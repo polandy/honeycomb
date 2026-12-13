@@ -16,15 +16,19 @@ use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichRemoval;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichServer;
 use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\MemoryStream;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IAppConfig;
 use OCP\IUser;
 
 /** A copy from Alice's phone connection out of a fake Immich into her in-memory files. */
@@ -43,10 +47,14 @@ trait CopiesFromImmich {
 	private array $assets = [];
 	private FakeImmichDecisionStore $decisions;
 	private FakeFlagStore $flagRows;
+	private FakeCopyRecordStore $copyRecords;
+	/** Whether the admin's `protect_originals` is on. */
+	private bool $protect = false;
 
 	private function setUpCopy(): void {
 		$this->decisions = new FakeImmichDecisionStore();
 		$this->flagRows = new FakeFlagStore();
+		$this->copyRecords = new FakeCopyRecordStore();
 		$this->immichRoute('POST /search/metadata', function (array $options): array {
 			/** @var array{filter: array{or: list<array{id: array{eq: string}}>}} $body */
 			$body = json_decode((string)$options['body'], true, 512, JSON_THROW_ON_ERROR);
@@ -98,7 +106,15 @@ trait CopiesFromImmich {
 		$client = $this->client();
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyFolders(), $time, $this->fileAudit(), new FakeLogger());
+		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyRecords, $this->copyFolders(), $time, $this->fileAudit(), new FakeLogger());
+	}
+
+	private function remover(): ImmichRemoval {
+		$config = $this->createStub(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $key === OriginalsGuard::KEY ? ($this->protect ? OriginalsGuard::ON : OriginalsGuard::OFF) : $default);
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturn(self::NOW);
+		return new ImmichRemoval($this->client(), $this->copyRecords, $this->copyFolders(), new OriginalsGuard($config, new FakeLogger()), $time, new FakeLogger());
 	}
 
 	private function checker(): ImmichCopyCheck {

@@ -34,14 +34,15 @@ function kindText(pills: readonly AssetPill[]): string {
 	return t('honeycomb', 'Photo')
 }
 
-/** An Immich tile's pills, mark and label: its kind, its stack and whether it is pending (IMMICH-002.37, IMMICH-004.32). */
-export function immichBadges(picture: Picture<SourceEntry>, pending: boolean): TileBadges {
+/** An Immich tile's pills, mark and label: its kind, its stack, whether it is pending and whether its copy is in Nextcloud (IMMICH-002.37, IMMICH-004.32, IMMICH-009.17). */
+export function immichBadges(picture: Picture<SourceEntry>, pending: boolean, inNextcloud = false): TileBadges {
 	const pills = assetPills((imageMember(picture) as ImmichSourceEntry).asset)
 	const stack = pills.find((pill) => pill.kind === 'stack')
 	const mark = pending ? t('honeycomb', 'Not written to Immich yet') : null
+	const copied = inNextcloud ? [t('honeycomb', 'In Nextcloud')] : []
 	return {
-		label: [kindText(pills), ...(stack === undefined ? [] : [n('honeycomb', 'Stack of {count} photo', 'Stack of {count} photos', stack.size, { count: formatNumber(stack.size) }, PLAIN_TEXT)]), ...(mark === null ? [] : [mark])].join(', '),
-		pills: pills.map(tilePill),
+		label: [kindText(pills), ...(stack === undefined ? [] : [n('honeycomb', 'Stack of {count} photo', 'Stack of {count} photos', stack.size, { count: formatNumber(stack.size) }, PLAIN_TEXT)]), ...copied, ...(mark === null ? [] : [mark])].join(', '),
+		pills: [...pills.map(tilePill), ...copied.map((text) => ({ icon: 'folder' as const, text }))],
 		mark,
 	}
 }

@@ -8,6 +8,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ImmichCopyDialog from '../../../src/components/ImmichCopyDialog.vue'
 import ImmichCopyPanel from '../../../src/components/ImmichCopyPanel.vue'
+import ImmichRemoveConfirm from '../../../src/components/ImmichRemoveConfirm.vue'
 import { fakeCopy, flushed, SELECTION } from '../immich-copy-fixtures.ts'
 import { DialogStub } from './stubs.ts'
 
@@ -23,11 +24,12 @@ async function mounted(options: Parameters<typeof fakeCopy>[0] = {}, album: stri
 	const faked = fakeCopy(options)
 	const openFolder = vi.fn()
 	const dialog = mount(ImmichCopyDialog, { props: { flow: faked.copy.flow }, global: { stubs: { NcDialog: DialogStub } } })
-	const panel = mount(ImmichCopyPanel, { props: { job: faked.copy.job, openFolder } })
-	wrappers.push(dialog, panel)
+	const panel = mount(ImmichCopyPanel, { props: { job: faked.copy.job, openFolder, removeAllowed: faked.copy.confirm.allowed, remove: faked.copy.removeVerified } })
+	const confirm = mount(ImmichRemoveConfirm, { props: { confirm: faked.copy.confirm }, global: { stubs: { NcDialog: DialogStub } }, attachTo: document.body })
+	wrappers.push(dialog, panel, confirm)
 	await faked.copy.flow.start('family', SELECTION, album)
 	await flushPromises()
-	return { ...faked, dialog, panel, openFolder }
+	return { ...faked, dialog, panel, confirm, openFolder }
 }
 
 /** The button whose text is `text`. */
@@ -41,12 +43,12 @@ function button(wrapper: VueWrapper, text: string) {
 
 describe('the move to Nextcloud dialog', () => {
 	// spec: IMMICH-008.3, IMMICH-008.4, IMMICH-008.24
-	it('shows the destination with the default pattern, the landing folder, the notes and the removal as the next phase', async () => {
+	it('shows the destination with the default pattern, the landing folder, the notes and the removal as the step after the verify', async () => {
 		const { dialog } = await mounted()
 
 		expect(dialog.find('[role="dialog"]').attributes('name')).toBe('Move 3 photos to Nextcloud')
 		expect(dialog.find('[aria-current="step"]').text()).toBe('1 · Destination')
-		expect(dialog.find('.immich-copy__later').text()).toBe('4 · Remove from Immich next phase')
+		expect(dialog.find('.immich-copy__later').text()).toBe('4 · Remove from Immich after the verify, confirmed separately')
 		expect(dialog.find('[role="radio"][aria-checked="true"]').text()).toBe('By month and event')
 		expect(dialog.find('.immich-copy-destination__landing').text()).toBe('/Photos/2026/07_July/Summer-trip/3 photos')
 		expect(dialog.text()).toContain('1 RAW+JPEG pair moves whole.')
@@ -114,8 +116,8 @@ describe('the move to Nextcloud dialog', () => {
 })
 
 describe('the copy panel', () => {
-	// spec: IMMICH-008.22, IMMICH-008.24
-	it('ends partial with each failed photo\'s reason, the removal offered as the next phase, Try again and Open folder', async () => {
+	// spec: IMMICH-008.22, IMMICH-009.2
+	it('ends partial with each failed photo\'s reason, the removal of the verified ones offered, Try again and Open folder', async () => {
 		const { dialog, panel, copies, openFolder } = await mounted({ copy: (request) => (request.picture.name.endsWith('4402') ? { status: 'failed', folder: '', files: [], reason: 'checksum' } : { status: 'verified', folder: `Photos/${request.picture.folder}`, files: [`${request.picture.name}.jpg`] }) })
 		await button(dialog, 'Next: new names').trigger('click')
 		await flushPromises()
@@ -129,7 +131,8 @@ describe('the copy panel', () => {
 		expect(panel.find('li[data-state="failed"]').text()).toContain('Checksum differs from Immich’s. Nothing was kept. Stays in Immich.')
 		expect(panel.find('li[data-state="verified"] code').text()).toBe('/Photos/2026/07_July/Summer-trip/20260731-101500_Summer-trip_0123.jpg')
 		expect(panel.find('.immich-copy-panel__remove').text()).toContain('2 photos have a verified copy in Nextcloud. Nothing has left Immich.')
-		expect(button(panel, 'Remove 2 from Immich…').attributes('disabled')).toBeDefined()
+		expect(button(panel, 'Remove 2 from Immich…').attributes('disabled')).toBeUndefined()
+		expect(button(panel, 'Keep in Immich').exists()).toBe(true)
 
 		await button(panel, 'Open folder').trigger('click')
 		expect(openFolder).toHaveBeenCalledWith('/Photos')
@@ -158,5 +161,83 @@ describe('the copy panel', () => {
 		expect(reloaded.copies.map(({ picture }) => picture.name)).toEqual(['b'])
 		expect(panel.find('.immich-copy-panel__headline').text()).toBe('Copied 2 photos to Nextcloud · ready to remove from Immich')
 		expect(panel.classes()).toContain('immich-copy-panel--ok')
+	})
+
+	// spec: IMMICH-009.3, IMMICH-009.4, IMMICH-009.10, IMMICH-009.15
+	it('confirms in red with the focus on Cancel, sends nothing on Cancel, then removes only the verified pictures whole', async () => {
+		const { dialog, panel, confirm, removals } = await mounted({
+			copy: (request) => (request.picture.name.endsWith('4402') ? { status: 'failed', folder: '', files: [], reason: 'checksum' } : { status: 'verified', folder: `Photos/${request.picture.folder}`, files: [`${request.picture.name}.jpg`] }),
+			writeCheck: (assetIds) => ({ assets: assetIds.map((assetId) => ({ assetId, updatedAt: 'u', rating: null, favorite: false, trashed: false, archived: false, sharedAlbum: assetId === 'r' ? { name: 'Family', others: 3 } : null, stackSize: null })), canDelete: true }),
+		})
+		await button(dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		await button(dialog, 'Next: confirm').trigger('click')
+		await button(dialog, 'Copy 3 photos to Nextcloud').trigger('click')
+		await flushed()
+
+		await button(panel, 'Remove 2 from Immich…').trigger('click')
+		await flushed()
+		expect(confirm.find('[role="dialog"]').attributes('name')).toBe('Remove 2 photos from Immich?')
+		expect(confirm.text()).toContain('They go to Immich’s trash and can be restored there for 30 days.')
+		expect(confirm.text()).toContain('Pairs and live photos leave whole.')
+		expect(confirm.text()).toContain('In the shared album “Family”: they disappear there for 3 other people too.')
+		expect(document.activeElement?.textContent?.trim()).toBe('Cancel')
+		expect(button(confirm, 'Remove 2 from Immich').classes()).toContain('confirm-dialog__confirm--danger')
+		await button(confirm, 'Cancel').trigger('click')
+		await flushed()
+		expect(confirm.find('[role="dialog"]').exists()).toBe(false)
+		expect(removals).toEqual([])
+
+		await button(panel, 'Remove 2 from Immich…').trigger('click')
+		await flushed()
+		await button(confirm, 'Remove 2 from Immich').trigger('click')
+		await flushed()
+
+		expect(removals).toEqual([['p1', 'r', 'j']])
+		expect(panel.find('.immich-copy-panel__headline').text()).toBe('Moved 2 photos to Nextcloud · removed from Immich')
+		expect(panel.findAll('li[data-removal]').map((row) => row.attributes('data-removal'))).toEqual(['removed', 'removed'])
+	})
+
+	// spec: IMMICH-009.5
+	it('disables the removal for a key without asset.delete', async () => {
+		const { dialog, panel, confirm, removals } = await mounted({ writeCheck: () => ({ assets: [], canDelete: false }) })
+		await button(dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		await button(dialog, 'Next: confirm').trigger('click')
+		await button(dialog, 'Copy 3 photos to Nextcloud').trigger('click')
+		await flushed()
+
+		await button(panel, 'Remove 3 from Immich…').trigger('click')
+		await flushed()
+
+		expect(confirm.find('[role="alert"]').text()).toBe('Your API key lacks asset.delete; the photos stay in Immich.')
+		expect(button(confirm, 'Remove 3 from Immich').attributes('disabled')).toBeDefined()
+		await button(confirm, 'Remove 3 from Immich').trigger('click')
+		expect(removals).toEqual([])
+	})
+
+	// spec: IMMICH-009.6, IMMICH-009.16
+	it('ends as a copy on Keep in Immich, and hides the removal while the originals are protected', async () => {
+		const { dialog, panel } = await mounted()
+		await button(dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		await button(dialog, 'Next: confirm').trigger('click')
+		await button(dialog, 'Copy 3 photos to Nextcloud').trigger('click')
+		await flushed()
+
+		await button(panel, 'Keep in Immich').trigger('click')
+
+		expect(panel.find('.immich-copy-panel__headline').text()).toBe('Copied 3 photos to Nextcloud · kept in Immich')
+		expect(button(panel, 'Remove 3 from Immich…').exists()).toBe(true)
+		expect(panel.findAll('button').some((each) => each.text() === 'Keep in Immich')).toBe(false)
+
+		const shielded = await mounted({ protect: true })
+		await button(shielded.dialog, 'Next: new names').trigger('click')
+		await flushPromises()
+		await button(shielded.dialog, 'Next: confirm').trigger('click')
+		await button(shielded.dialog, 'Copy 3 photos to Nextcloud').trigger('click')
+		await flushed()
+		expect(shielded.panel.find('.immich-copy-panel__remove').exists()).toBe(false)
+		expect(shielded.panel.text()).not.toContain('from Immich…')
 	})
 })

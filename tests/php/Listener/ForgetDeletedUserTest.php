@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Listener;
 
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\FolderDone;
@@ -24,6 +25,7 @@ use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichRetiredStore;
+use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
@@ -53,6 +55,7 @@ final class ForgetDeletedUserTest extends TestCase {
 	private FakeImmichRetiredStore $retired;
 	private FakeAlbumDoneStore $albumDone;
 	private FakeDuplicateDismissalStore $dismissals;
+	private FakeCopyRecordStore $copies;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -73,6 +76,9 @@ final class ForgetDeletedUserTest extends TestCase {
 		$this->retired = new FakeImmichRetiredStore();
 		$this->albumDone = new FakeAlbumDoneStore();
 		$this->dismissals = new FakeDuplicateDismissalStore();
+		$this->copies = new FakeCopyRecordStore();
+		$this->copies->put('alice', 'alice-phone', [new CopyRecord('a1', 'a1', 1, 7, 3, 'c', 'e', false)], 100);
+		$this->copies->put('bob', 'bob-camera', [new CopyRecord('b1', 'b1', 1, 8, 3, 'c', 'e', false)], 100);
 		$this->done->put(new FolderDone(11, 'alice', 100, 5));
 		$this->done->put(new FolderDone(12, 'bob', 100, 5));
 		foreach (['alice', 'bob'] as $userId) {
@@ -87,7 +93,7 @@ final class ForgetDeletedUserTest extends TestCase {
 	}
 
 	private function registry(): UserRowStores {
-		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals);
+		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies);
 	}
 
 	private function deleted(string $userId): UserDeletedEvent {
@@ -96,7 +102,7 @@ final class ForgetDeletedUserTest extends TestCase {
 		return new UserDeletedEvent($user);
 	}
 
-	// spec: DECISIONS-001.33, DECISIONS-001.37, DECISIONS-002.13, TAGS-001.12, SERIES-003.29, SERIES-005.25, SERIES-006.14, XMP-006.8, STATS-001.28, IMMICH-003.9, IMMICH-003.32, FOLDERS-006.13
+	// spec: DECISIONS-001.33, DECISIONS-001.37, DECISIONS-002.13, TAGS-001.12, SERIES-003.29, SERIES-005.25, SERIES-006.14, XMP-006.8, STATS-001.28, IMMICH-003.9, IMMICH-003.32, FOLDERS-006.13, IMMICH-009.20
 	public function testForgetsTheRowsOfTheDeletedUserOnlyAndLeavesTheFlags(): void {
 		(new ForgetDeletedUser($this->registry()))->handle($this->deleted('alice'));
 
@@ -115,6 +121,7 @@ final class ForgetDeletedUserTest extends TestCase {
 		$this->assertSame(['bob'], array_column($this->immich->rows, 'user'));
 		$this->assertSame(['bob' => ['bob-camera' => 100]], $this->retired->rows);
 		$this->assertEquals([11 => new FolderDone(11, null, 100, 5), 12 => new FolderDone(12, 'bob', 100, 5)], $this->done->rows);
+		$this->assertSame(['bob/bob-camera/b1'], array_keys($this->copies->rows));
 	}
 
 	public function testIgnoresAnotherEvent(): void {

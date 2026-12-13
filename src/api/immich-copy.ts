@@ -3,6 +3,7 @@
 import type { CopyAssetFacts } from '../logic/immich-copy-pictures.ts'
 import type { CheckAnswer } from '../logic/immich-copy-plan.ts'
 import type { CopyAnswer } from '../logic/immich-copy-queue.ts'
+import type { RemovalResult } from '../logic/immich-remove-queue.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -67,4 +68,13 @@ export async function immichCopy(connectionId: string, request: CopyRequest): Pr
 		throw new ApiResponseError('The copy came without a status; check the server\'s version.')
 	}
 	return { status, folder: data.folder, files: data.files, ...(typeof data.reason === 'string' ? { reason: data.reason } : {}) }
+}
+
+/** Moves one block of at most 100 assets whose copy is verified to Immich's trash and answers each asset (IMMICH-009). */
+export async function immichRemove(connectionId: string, assetIds: readonly string[]): Promise<RemovalResult[]> {
+	const { data } = await axios.post<unknown>(generateUrl(`${API}/immich/{connectionId}/remove`, { connectionId }), { assetIds })
+	if (!isRecord(data) || !Array.isArray(data.results) || !data.results.every((result) => isRecord(result) && typeof result.assetId === 'string' && (result.state === 'removed' || result.state === 'kept'))) {
+		throw new ApiResponseError('The removal from Immich came without its results; check the server\'s version.')
+	}
+	return data.results as RemovalResult[] // cast: every() checked each result's shape
 }

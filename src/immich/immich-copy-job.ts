@@ -2,18 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyRequest } from '../api/immich-copy.ts'
 import type { CopyAnswer, CopyItem, CopyQueue } from '../logic/immich-copy-queue.ts'
+import type { RemovalItem, RemovalResult, RemovalRun } from '../logic/immich-remove-queue.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { JobStatus } from '../shared/feedback.ts'
 import type { Job } from '../shared/jobs.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { answerItem, copyEnd, copyProgress, failItem, markCopying, nextItem, reloadedQueue, requeue, settleQueue, stopQueue } from '../logic/immich-copy-queue.ts'
+import { answerItem, copyEnd, copyProgress, createCopyQueue, failItem, markCopying, nextItem, reloadedQueue, requeue, settleQueue, stopQueue } from '../logic/immich-copy-queue.ts'
 import { restoreCopy, serialiseCopy, StoredCopyError, storedCopyKey } from '../logic/immich-copy-storage.ts'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
 import { readStored, removeStored, writeStored } from '../shared/browser-storage.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { copyDetail, copyHeadline } from './immich-copy-text.ts'
+import { useRemovalRun } from './immich-remove-run.ts'
+import { removalDetail, removalHeadline } from './immich-remove-text.ts'
 
 /** After this many requests in a row without an answer no further picture is sent. */
 const FAILURES_IN_ROW = 3
@@ -21,9 +24,13 @@ const FAILURES_IN_ROW = 3
 /** What the copy job asks of the server: one picture copied and verified (IMMICH-008.12). */
 export type CopyPicture = (connectionId: string, request: CopyRequest) => Promise<CopyAnswer>
 
-/** The job's seams: the copy request, the browser's storage and the user whose run it keeps. */
+/** What the removal asks of the server: one block moved to Immich's trash (IMMICH-009). */
+export type RemovePictures = (connectionId: string, assetIds: readonly string[]) => Promise<RemovalResult[]>
+
+/** The job's seams: the copy and removal requests, the browser's storage and the user whose run it keeps. */
 export interface CopyJobContext {
 	readonly copy: CopyPicture
+	readonly remove: RemovePictures
 	readonly storage: BrowserStorage
 	readonly user: string | null
 }
@@ -33,6 +40,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 	const queue = shallowRef<CopyQueue | null>(null)
 	const status = ref<JobStatus | null>(null)
 	const panelOpen = ref(false)
+	const busy = computed(() => status.value === 'running' || status.value === 'stopping')
 	const key = context.user === null ? null : storedCopyKey(context.user)
 
 	/** Keeps the queue, in the browser's storage too. */
@@ -53,8 +61,15 @@ export function useImmichCopyJob(context: CopyJobContext) {
 		}
 	}
 
-	/** Copies picture after picture until none waits, Stop, or too many failures in a row. */
+	const removal = useRemovalRun({ remove: context.remove, queue, set, status })
+
+	/** Runs what waits: the removal once it started, else the copy. */
 	async function drive() {
+		await (queue.value!.removal === null ? driveCopy() : removal.drive())
+	}
+
+	/** Copies picture after picture until none waits, Stop, or too many failures in a row. */
+	async function driveCopy() {
 		status.value = 'running'
 		let failures = 0
 		for (let item = nextItem(queue.value!); item !== null; item = nextItem(queue.value!)) {
@@ -92,6 +107,10 @@ export function useImmichCopyJob(context: CopyJobContext) {
 
 	/** Lets the picture in flight finish and starts no other (IMMICH-008.21). */
 	function stop() {
+		if (queue.value !== null && queue.value.removal !== null) {
+			removal.stop()
+			return
+		}
 		if (queue.value !== null && status.value === 'running') {
 			status.value = 'stopping'
 			set(stopQueue(queue.value))
@@ -102,9 +121,36 @@ export function useImmichCopyJob(context: CopyJobContext) {
 		}
 	}
 
+	/** Starts the confirmed removal of the run's verified pictures from Immich (IMMICH-009.2). */
+	function startRemoval() {
+		if (queue.value !== null && queue.value.removal === null && ended()) {
+			removal.start(queue.value)
+		}
+	}
+
+	/** Starts the confirmed removal of *In Nextcloud* pictures chosen later in the grid, as a run of its own (IMMICH-009.18). */
+	function startLater(runId: string, connectionId: string, pictures: readonly Omit<RemovalItem, 'state' | 'reason'>[]) {
+		if (!busy.value && pictures.length > 0) {
+			removal.start(createCopyQueue(runId, connectionId, '', []), pictures)
+			panelOpen.value = true
+		}
+	}
+
+	/** Ends the run as a copy; the removal stays offered on the job row (IMMICH-009.6). */
+	function keep() {
+		if (queue.value !== null && queue.value.removal === null && ended()) {
+			set({ ...queue.value, kept: true })
+		}
+	}
+
+	/** Whether the run has settled. */
+	function ended() {
+		return status.value !== null && status.value !== 'running' && status.value !== 'stopping' && status.value !== 'paused'
+	}
+
 	/** Copies the failed pictures again, or those Stop left (IMMICH-008.22). */
 	function again(which: 'failed' | 'notCopied') {
-		if (queue.value !== null && status.value !== 'running' && status.value !== 'stopping') {
+		if (queue.value !== null && queue.value.removal === null && status.value !== 'running' && status.value !== 'stopping') {
 			set(requeue(queue.value, [which]))
 			fireAndLog(drive(), 'Could not copy the photos to Nextcloud')
 		}
@@ -134,7 +180,7 @@ export function useImmichCopyJob(context: CopyJobContext) {
 		try {
 			const stored = reloadedQueue(restoreCopy(text))
 			queue.value = stored
-			status.value = nextItem(stored) === null ? copyEnd(settleQueue(stored)) : 'paused'
+			status.value = stored.removal === null ? (nextItem(stored) === null ? copyEnd(settleQueue(stored)) : 'paused') : removal.reloaded(stored.removal)
 			panelOpen.value = true
 		} catch (error) {
 			if (!(error instanceof StoredCopyError)) {
@@ -146,12 +192,13 @@ export function useImmichCopyJob(context: CopyJobContext) {
 	}
 
 	const progress = computed(() => (queue.value === null ? null : copyProgress(queue.value)))
-	const headline = computed(() => (queue.value === null || status.value === null ? '' : copyHeadline(queue.value, status.value)))
-	const detail = computed(() => (queue.value === null || status.value === null ? '' : copyDetail(queue.value, status.value)))
+	const run = computed<RemovalRun | null>(() => queue.value?.removal ?? null)
+	const headline = computed(() => (queue.value === null || status.value === null ? '' : run.value === null ? copyHeadline(queue.value, status.value) : removalHeadline(run.value, status.value)))
+	const detail = computed(() => (queue.value === null || status.value === null ? '' : run.value === null ? copyDetail(queue.value, status.value) : removalDetail(run.value, status.value)))
 
 	const job: Job = {
 		kind: 'immich-copy',
-		row: () => (queue.value === null || status.value === null ? null : { title: headline.value, status: status.value, done: progress.value!.settled, total: progress.value!.total, detail: detail.value }),
+		row: () => (queue.value === null || status.value === null ? null : { title: headline.value, status: status.value, ...counts(), detail: detail.value }),
 		resume,
 		stop,
 		open: () => {
@@ -160,7 +207,13 @@ export function useImmichCopyJob(context: CopyJobContext) {
 		dismiss,
 	}
 
-	return { queue, status, panelOpen, progress, headline, detail, job, start, resume, stop, again, dismiss, offerStored, busy: computed(() => status.value === 'running' || status.value === 'stopping') }
+	/** The done and total photos of the stage that runs. */
+	function counts() {
+		const shown = run.value === null ? progress.value! : removal.progress.value!
+		return { done: shown.settled, total: shown.total }
+	}
+
+	return { queue, status, panelOpen, progress, removal: removal.progress, run, headline, detail, job, start, resume, stop, again, againRemoval: removal.again, startRemoval, startLater, keep, dismiss, offerStored, busy }
 }
 
 /** The copy job of the app. */

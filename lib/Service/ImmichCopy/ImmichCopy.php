@@ -7,11 +7,13 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\ImmichCopy;
 
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\RelativePath;
+use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\Connection;
@@ -32,7 +34,7 @@ use OCP\Files\NotPermittedException;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
-/** Copies one Immich picture into the user's files, verified before it gets its name, all members or none; nothing in Immich changes (IMMICH-008.12). */
+/** Copies one Immich picture into the user's files, verified before it gets its name, all members or none, and records the verified copy; nothing in Immich changes (IMMICH-008.12, IMMICH-009.1). */
 final class ImmichCopy {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
@@ -40,6 +42,7 @@ final class ImmichCopy {
 		private ImmichCopyFacts $facts,
 		private ImmichDecisionStore $decisions,
 		private FlagStore $flags,
+		private CopyRecordStore $records,
 		private UserFolderResolver $folders,
 		private ITimeFactory $time,
 		private FileAudit $audit,
@@ -70,7 +73,8 @@ final class ImmichCopy {
 		try {
 			$facts = $this->facts->of($connection, $ids);
 			$known = self::withFacts($picture, $ids, $facts);
-			return $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids);
+			$motionIds = array_values(array_filter(array_map(static fn (CopyAssetFacts $each): ?string => $each->motionId, $facts), is_string(...)));
+			return $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids, $motionIds);
 		} catch (CopyFailedException $failed) {
 			$this->logger->warning('An Immich copy failed: {reason}', ['reason' => $failed->failure->value, 'assets' => implode(',', $ids)]);
 			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failed->failure->value];
@@ -87,9 +91,10 @@ final class ImmichCopy {
 	/**
 	 * Places the picture: identical names are not copied, a conflict is skipped or suffixed, else every member streams into its part and all are renamed together.
 	 * @param non-empty-list<string> $ids
+	 * @param list<string> $motionIds the motion parts of the live photos among the members
 	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int}
 	 */
-	private function place(IUser $user, Connection $connection, CopyPicture $picture, string $folder, ?string $sidecar, bool $skip, array $ids): array {
+	private function place(IUser $user, Connection $connection, CopyPicture $picture, string $folder, ?string $sidecar, bool $skip, array $ids, array $motionIds): array {
 		$userFolder = $this->folders->userFolder($user);
 		$existing = $folder === '' ? $userFolder : ($userFolder->nodeExists($folder) ? $userFolder->get($folder) : null);
 		$at = $existing instanceof Folder ? $existing : null;
@@ -98,7 +103,8 @@ final class ImmichCopy {
 			return ['status' => 'skipped', 'folder' => $folder, 'files' => [], 'suffix' => null];
 		}
 		[$suffix, $state] = CopyNames::free($at, $picture) ?? throw new CopyFailedException(CopyFailure::Name, 'no free suffix');
-		if ($state === CopyState::Identical) {
+		if ($state === CopyState::Identical && $at !== null) {
+			$this->record($connection, $picture, self::memberFiles($at, $picture, $suffix), $motionIds);
 			return ['status' => 'identical', 'folder' => $folder, 'files' => $picture->fileNames($suffix), 'suffix' => $suffix];
 		}
 		$created = new CreatedFolders($this->logger);
@@ -119,6 +125,7 @@ final class ImmichCopy {
 			if ($state === CopyState::Identical) {
 				$parts->discard();
 				$done = true;
+				$this->record($connection, $picture, self::memberFiles($into, $picture, $suffix), $motionIds);
 				return ['status' => 'identical', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix];
 			}
 			$plain = $picture->fileNames(null);
@@ -134,7 +141,9 @@ final class ImmichCopy {
 				$created->removeEmpty();
 			}
 		}
-		$this->carryFlag($connection, $ids, array_slice($files, 0, count($picture->members)));
+		$members = array_slice($files, 0, count($picture->members));
+		$this->carryFlag($connection, $ids, $members);
+		$this->record($connection, $picture, $members, $motionIds);
 		return ['status' => 'verified', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix];
 	}
 
@@ -176,5 +185,31 @@ final class ImmichCopy {
 		}
 		$now = $this->time->getTime();
 		$this->flags->save(array_map(static fn (File $file): FileFlag => new FileFlag($file->getId(), $decided[0]->flag, $decided[0]->keepRaw, $now, $connection->user), $files));
+	}
+
+	/**
+	 * Records each member's verified copy for the removal from Immich (IMMICH-009.1).
+	 * @param list<File> $files the members' files in member order
+	 * @param list<string> $motionIds
+	 */
+	private function record(Connection $connection, CopyPicture $picture, array $files, array $motionIds): void {
+		$pictureId = (string)$picture->members[0]->assetId;
+		$records = [];
+		foreach ($picture->members as $index => $member) {
+			$file = $files[$index] ?? throw new \LogicException('a verified member has no file');
+			$records[] = new CopyRecord((string)$member->assetId, $pictureId, count($picture->members), $file->getId(), $member->size, $member->checksum, $file->getEtag(), in_array($member->assetId, $motionIds, true));
+		}
+		$this->records->put($connection->user, $connection->id, $records, $this->time->getTime());
+	}
+
+	/**
+	 * The members' files already at the picture's names, which hold the same originals.
+	 * @return list<File>
+	 */
+	private static function memberFiles(Folder $folder, CopyPicture $picture, ?int $suffix): array {
+		return array_map(static function (CopyMember $member) use ($folder, $picture, $suffix): File {
+			$node = $folder->get($picture->fileName($member->extension, $suffix));
+			return $node instanceof File ? $node : throw new \LogicException('an identical member is no file');
+		}, $picture->members);
 	}
 }

@@ -23,6 +23,7 @@ use OCA\Honeycomb\Immich\ImmichWriteCheck;
 use OCA\Honeycomb\Immich\ListingCursors;
 use OCA\Honeycomb\Tests\Fixture;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ICrypto;
@@ -176,7 +177,7 @@ final class ImmichContractTest extends TestCase {
 		$crypto = $this->createStub(ICrypto::class);
 		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret'));
 		$cursors = new ListingCursors($crypto);
-		return new ImmichListing($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(), $this->time(), $decisions, new DecidedPages($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(), $decisions));
+		return new ImmichListing($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(new FakeCopyRecordStore()), $this->time(), $decisions, new DecidedPages($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(new FakeCopyRecordStore()), $decisions));
 	}
 
 	private function counts(): ImmichCounts {

@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0102). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0104). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -67,7 +67,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |
 | The UI: one binding design concept | [0100](0100-one-binding-design-concept.md) |
 | The duplicates cleanup: keeper re-check endpoint and client job | [0101](0101-duplicates-cleanup-keeper-recheck-and-client-job.md) |
-| Move to Nextcloud, phase 1: copy endpoint, verified hidden parts, no copy record yet | [0102](0102-immich-copy-endpoint-and-part-verify.md) |
+| Move to Nextcloud: copy endpoint and verified hidden parts; copy record and the rechecked removal from Immich | [0102](0102-immich-copy-endpoint-and-part-verify.md), [0103](0103-immich-copy-record-and-removal.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),

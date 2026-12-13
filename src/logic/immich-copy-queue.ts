@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ConflictChoice } from './immich-copy-plan.ts'
+import type { RemovalRun } from './immich-remove-queue.ts'
 
 /** How a copy run ended, the four ends of the feedback concept (APP-005.4). */
 export type CopyEnd = 'done' | 'partial' | 'stopped' | 'failed'
@@ -28,13 +29,17 @@ export interface CopyItem {
 	readonly path: string | null
 }
 
-/** A copy run: its id, connection and target, its pictures, and whether Stop was asked. */
+/** A copy run: its id, connection and target, its pictures, whether Stop was asked, and its removal from Immich (IMMICH-009). */
 export interface CopyQueue {
 	readonly runId: string
 	readonly connectionId: string
 	readonly target: string
 	readonly items: readonly CopyItem[]
 	readonly stopping: boolean
+	/** The removal from Immich once confirmed, else null. */
+	readonly removal: RemovalRun | null
+	/** Whether the user chose *Keep in Immich* (IMMICH-009.6). */
+	readonly kept: boolean
 }
 
 /** What the copy endpoint answered for one picture (IMMICH-008.12). */
@@ -50,7 +55,7 @@ const DONE: readonly CopyItemState[] = ['verified', 'identical', 'skipped']
 
 /** A new run with every picture waiting. */
 export function createCopyQueue(runId: string, connectionId: string, target: string, items: readonly Omit<CopyItem, 'state' | 'reason' | 'path'>[]): CopyQueue {
-	return { runId, connectionId, target, items: items.map((item) => ({ ...item, state: 'waiting', reason: null, path: null })), stopping: false }
+	return { runId, connectionId, target, items: items.map((item) => ({ ...item, state: 'waiting', reason: null, path: null })), stopping: false, removal: null, kept: false }
 }
 
 /** The next waiting picture, none once Stop was asked. */

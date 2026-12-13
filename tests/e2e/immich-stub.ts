@@ -13,6 +13,8 @@ export interface StubState {
 	albums?: number[]
 	corrupt?: number[]
 	error?: StubError
+	/** The body of every `DELETE /assets`, in order. */
+	trashCalls?: { ids?: unknown, force?: unknown }[]
 }
 
 /** Sends the change to the stub's control route and returns its state. */

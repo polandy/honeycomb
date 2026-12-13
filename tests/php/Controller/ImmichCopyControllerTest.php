@@ -60,6 +60,24 @@ final class ImmichCopyControllerTest extends TestCase {
 		$this->assertSame([], $this->filePaths());
 	}
 
+	// spec: IMMICH-009.16, IMMICH-009.19
+	public function testTheRemovalAnswersPerAssetAndIsRefusedMalformedOrWhileTheOriginalsAreProtected(): void {
+		$this->asset(self::JPEG, 'DSCF1234.JPG', 'jpeg bytes of the shot');
+		$this->immichRoute('DELETE /assets', static fn (): array => [204, '', 'application/json']);
+		$this->controller()->copyPicture('alice-phone', '/Photos', ['folder' => '2026/Trip', 'name' => 'trip_1234', 'files' => [['assetId' => self::JPEG, 'extension' => 'JPG']], 'sidecar' => null], null, 'suffix');
+
+		$malformed = $this->controller()->remove('alice-phone', [self::JPEG, self::JPEG]);
+		$this->protect = true;
+		$protected = $this->controller()->remove('alice-phone', [self::JPEG]);
+		$this->protect = false;
+		$removed = $this->controller()->remove('alice-phone', [self::JPEG]);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $malformed->getStatus());
+		$this->assertSame([Http::STATUS_FORBIDDEN, 'protected'], [$protected->getStatus(), json_decode($protected->render(), true)['error'] ?? null]);
+		$this->assertSame(['results' => [['assetId' => self::JPEG, 'state' => 'removed']]], json_decode($removed->render(), true));
+		$this->assertCount(1, array_filter($this->immichRequests, static fn (array $request): bool => $request['method'] === 'DELETE'));
+	}
+
 	private function controller(): ImmichCopyController {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($this->alice());
@@ -71,6 +89,6 @@ final class ImmichCopyControllerTest extends TestCase {
 		$config = $this->createStub(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(static fn (string $app, string $key): string => $key === 'connections_file' ? self::PATH : '');
 		$connections = new Connections($config, $files, new ConnectionsFileShape(), new FakeLogger());
-		return new ImmichCopyController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $connections, $this->facts(), $this->checker(), $this->copier());
+		return new ImmichCopyController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $connections, $this->facts(), $this->checker(), $this->copier(), $this->remover());
 	}
 }

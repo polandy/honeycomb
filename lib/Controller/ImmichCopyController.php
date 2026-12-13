@@ -12,6 +12,7 @@ use OCA\Honeycomb\Service\ImmichCopy\CopyAssetFacts;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichRemoval;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -21,7 +22,7 @@ use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
 use OCP\IUser;
 
-/** The move to Nextcloud's copy phase: the assets' facts, the target's names, and the verified copy of one picture (IMMICH-008). */
+/** The move to Nextcloud: the assets' facts, the target's names, the verified copy of one picture (IMMICH-008) and the removal of verified pictures from Immich (IMMICH-009). */
 final class ImmichCopyController extends Controller {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
@@ -32,6 +33,7 @@ final class ImmichCopyController extends Controller {
 		private ImmichCopyFacts $facts,
 		private ImmichCopyCheck $check,
 		private ImmichCopy $copy,
+		private ImmichRemoval $removal,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -67,6 +69,18 @@ final class ImmichCopyController extends Controller {
 			$user,
 			$this->connections->find($user->getUID(), $connectionId),
 			['target' => $target, 'picture' => $picture, 'sidecar' => $sidecar, 'conflict' => $conflict],
+		)));
+	}
+
+	/** Moves up to 100 assets whose copy is verified to Immich's trash, each picture rechecked and whole (IMMICH-009). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/remove')]
+	public function remove(string $connectionId, mixed $assetIds = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->removal->remove(
+			$user,
+			$this->connections->find($user->getUID(), $connectionId),
+			$assetIds,
 		)));
 	}
 }

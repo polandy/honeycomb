@@ -10,14 +10,14 @@
 
 *Move to Nextcloud* copies selected Immich photos into a Nextcloud target folder, renamed by the
 name template, and verifies every copy against Immich before it gets its name. Phase 1 ends with
-the verified copy; nothing in Immich changes. The removal from Immich is phase 2 and shows as
-*next phase*.
+the verified copy; nothing in Immich changes. The removal from Immich is phase 2,
+[IMMICH-009](IMMICH-009-remove-from-immich.md).
 
 ## Behaviour
 
 - **Flow:** select → *Move to Nextcloud…* → 1 · Destination → 2 · New names → 3 · Copy (confirm)
   → the run in the job strip and its panel. The dialog fills the screen on a phone. A fourth step,
-  *Remove from Immich*, is listed disabled with *next phase*.
+  *Remove from Immich*, is listed as what follows the verify (IMMICH-009).
 - **Pictures:** a RAW and a rendered asset of the selection with one base name (any case), capture
   second and camera model are one pair, the RAW first; videos never pair. A live photo takes its
   motion part along while *Include the motion part of live photos* is on (default). Rejected
@@ -209,8 +209,8 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 - **Given** a verified copy
 - **When** it ends
-- **Then** *Remove N from Immich…* shows disabled with *next phase*, and no Immich write endpoint
-  is called
+- **Then** no Immich write endpoint is called; the removal is offered as *Remove N from Immich…*
+  and runs only after its own confirmation (IMMICH-009)
 
 ### IMMICH-008.25 – Request validation
 
@@ -227,6 +227,6 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 ## Out of scope
 
-The removal from Immich with its recheck, the copy record table, the *In Nextcloud* tile marker
-and parallel downloads (phase 2, TODO.md); pairing with unselected partners or by stack; editing a
+The removal from Immich with its recheck, the copy record table and the *In Nextcloud* tile marker
+(IMMICH-009); parallel downloads (TODO.md); pairing with unselected partners or by stack; editing a
 single name in step 2.

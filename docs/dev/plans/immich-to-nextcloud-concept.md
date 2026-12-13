@@ -12,7 +12,9 @@ trash; *By month and event* as the default with *Keep the event in one folder* o
 skip-identical, *Add suffix* or *Skip*, no *Replace*; rejects left out by default; live photos
 move with their video; RAW+JPEG pairs move whole. Phase 1 (copy and verify) is built as
 [IMMICH-008](../specs/immich/IMMICH-008-move-to-nextcloud.md) and
-[ADR 0102](../adr/0102-immich-copy-endpoint-and-part-verify.md); the removal is phase 2.
+[ADR 0102](../adr/0102-immich-copy-endpoint-and-part-verify.md); the removal, phase 2, as
+[IMMICH-009](../specs/immich/IMMICH-009-remove-from-immich.md) and
+[ADR 0103](../adr/0103-immich-copy-record-and-removal.md).
 Interactive mockup: [`docs/dev/mockup/immich-to-nextcloud/index.html`](../mockup/immich-to-nextcloud/index.html),
 open it in a browser: it plays the whole flow (select, destination, new names, copy, run, remove
 from Immich, end) at phone width in dark and desktop width in light, with the copy ending *done*,

@@ -97,7 +97,7 @@ Create one API key per account in Immich (*Account settings*, *API keys*). It ne
 | `asset.statistics` | The number of uploads and the filter counts. Without it these show as unknown. |
 | `user.read` | Optional. Shows the account's name; without it honeycomb shows the label. |
 | `asset.update` | *Write to Immich*: ratings, favourites and the archive. |
-| `asset.delete` | *Write to Immich*: rejects to the Immich trash and back out of it. Without it, rejects go to the archive and the trash choice is disabled. |
+| `asset.delete` | *Write to Immich*: rejects to the Immich trash and back out of it. Without it, rejects go to the archive and the trash choice is disabled. *Move to Nextcloud*: removing the verified copies from Immich into its trash; without it the removal is disabled and the photos stay in Immich. |
 | `asset.download` | *Move to Nextcloud*: reading the originals to copy them. Without it, the copy fails and names the scope. |
 | `album.read` | *Write to Immich*: the check that finds a reject in a shared album. Without it, *Write to Immich* writes nothing. |
 

@@ -53,7 +53,7 @@ const why = computed(() => {
 				{{ step.label }}
 			</li>
 			<li class="immich-copy__later" aria-disabled="true">
-				{{ t('honeycomb', '4 · Remove from Immich') }} <small>{{ t('honeycomb', 'next phase') }}</small>
+				{{ t('honeycomb', '4 · Remove from Immich') }} <small>{{ t('honeycomb', 'after the verify, confirmed separately') }}</small>
 			</li>
 		</ol>
 		<p v-if="flow.failed.value" class="immich-copy__failed" role="alert">

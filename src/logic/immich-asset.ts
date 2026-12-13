@@ -31,6 +31,8 @@ export interface ImmichEntry extends Decision {
 	readonly updatedAt: string
 	/** What was last written to Immich for it, `null` before the first write (IMMICH-004.32). */
 	readonly written: WrittenState | null
+	/** Whether a verified copy in Nextcloud is recorded and the asset is still in Immich (IMMICH-009.17); older servers leave it out. */
+	readonly inNextcloud?: boolean
 }
 
 /** One row of the decision save (ADR 0043): the whole decision and the asset fields the table keeps. */
