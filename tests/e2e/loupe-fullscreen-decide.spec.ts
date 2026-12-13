@@ -68,7 +68,7 @@ for (const [device, viewport, controls] of [['landscape', IPAD_LANDSCAPE, '.loup
 
 		for (const [speed, ms] of [['quick', QUICK_TAP_MS], ['slow', SLOW_TAP_MS]] as const) {
 			// spec: LOUPE-002.34, LOUPE-001.10
-			test(`rejects the photo by one ${speed} tap on Reject with the overlays idle`, async ({ page }) => {
+			test(`rejects the photo by one ${speed} tap on Reject with the overlays idle`, async ({ page }, testInfo) => {
 				const { folder, loupe } = await idleInFullscreen(page)
 
 				await tapIdle(page, loupe, loupe.locator(controls).getByRole('button', { name: 'Reject', exact: true }), ms)
@@ -78,6 +78,7 @@ for (const [device, viewport, controls] of [['landscape', IPAD_LANDSCAPE, '.loup
 				await expect(loupe.locator('.loupe-title-row__flags')).toContainText('1 rejected')
 				await expect(loupe).not.toHaveClass(/photo-loupe--idle/)
 				await expect(loupe.getByRole('button', { name: 'Leave fullscreen' })).toBeAttached()
+				await page.screenshot({ path: testInfo.outputPath(`loupe-fullscreen-reject-${device}.png`), animations: 'disabled' })
 				await page.clock.resume()
 				await writesSettled(page)
 				expect(await flagsOf(page, folder)).toEqual({ IMG_0001: 'rejected', IMG_0002: 'unflagged', IMG_0003: 'unflagged' })
