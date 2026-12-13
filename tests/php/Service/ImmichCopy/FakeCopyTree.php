@@ -106,6 +106,10 @@ trait FakeCopyTree {
 		$file->method('hash')->willReturnCallback(fn (string $type, bool $raw = false): string => hash($type, $this->bytes[$path] ?? '', $raw));
 		$file->method('putContent')->willReturnCallback(function (mixed $data) use ($path): void {
 			$bytes = is_resource($data) ? (string)stream_get_contents($data) : (string)$data;
+			if (is_resource($data)) {
+				// Nextcloud's View closes a stream it was given once it copied it.
+				fclose($data);
+			}
 			if ($this->freeBytes !== null && strlen($bytes) > $this->freeBytes) {
 				throw new NotEnoughSpaceException('the fake tree is full');
 			}
