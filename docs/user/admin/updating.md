@@ -34,6 +34,9 @@ a background job hashes that root's new and changed photos and takes the visual 
 without one; the first run on a large library reads many previews and can take hours. Nothing else
 changes and no data moves.
 
+The same update adds the table `honeycomb_duplicate_dismissals`, which keeps for each user the
+duplicate groups they marked *Not duplicates*. Nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one
