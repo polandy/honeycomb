@@ -103,7 +103,7 @@ function facts(index: number): { label: string, value: string }[] {
 				:aria-label="t('honeycomb', 'Next copy')"
 				@click="move(1)">
 				<template #icon>
-					<AppIcon name="open" />
+					<AppIcon class="duplicate-detail__next" name="back" />
 				</template>
 			</NcButton>
 		</div>
@@ -195,6 +195,10 @@ function facts(index: number): { label: string, value: string }[] {
 	align-items: center;
 	justify-content: center;
 	gap: calc(2 * var(--default-grid-baseline));
+}
+
+.duplicate-detail__next {
+	transform: scaleX(-1);
 }
 
 .duplicate-detail__copies {
