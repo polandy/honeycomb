@@ -86,4 +86,12 @@ FAKE_GH_FAILS=1 expect api-error '' fail "could not read"
 
 grep -q "commits/abc123/check-runs" "$work/log" || { echo "FAIL asks-for-the-released-commit"; failed=1; }
 
+# The default wait outlasts a slow CI run (60 minutes): 180 polls, 179 pauses of 20 s.
+printf '%s' "$none" >"$FAKE_GH_ANSWER"
+rm -f "$FAKE_GH_COUNT" "$FAKE_SLEEP_LOG" "$FAKE_GH_ANSWER".[0-9]*
+GH_REPO=polandy/honeycomb RELEASE_SHA=abc123 RELEASE_GATE_POLLS='' RELEASE_GATE_INTERVAL='' ./release-gate.sh >/dev/null 2>&1
+if [ "$(sleeps | tr -d ' ')" != 179 ] || ! sort -u "$FAKE_SLEEP_LOG" | grep -qx 20; then
+  echo "FAIL default-budget: want 179 pauses of 20 s, got $(sleeps)"
+  failed=1
+fi
 exit $failed
