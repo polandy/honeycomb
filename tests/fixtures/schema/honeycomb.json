@@ -151,8 +151,8 @@
             "user_id": "string(64) notnull"
         },
         "indexes": {
-            "hc_immich_copies_asset": "unique(user_id, connection_id, asset_id)",
-            "hc_immich_copies_picture": "index(user_id, connection_id, picture_id)",
+            "honeycomb_immich_copies_user_id_connection_id_asset_id": "unique(user_id, connection_id, asset_id)",
+            "honeycomb_immich_copies_user_id_connection_id_picture_id": "index(user_id, connection_id, picture_id)",
             "primary": "primary(id)"
         }
     },

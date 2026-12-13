@@ -23,6 +23,8 @@ final class Version000209Date20261213150000 extends SimpleMigrationStep {
 	/** A SHA-1 in base64 has 28 characters. */
 	private const int CHECKSUM_LENGTH = 28;
 	private const int ETAG_LENGTH = 40;
+	private const array ASSET_KEY = ['user_id', 'connection_id', 'asset_id'];
+	private const array PICTURE_KEY = ['user_id', 'connection_id', 'picture_id'];
 
 	#[\Override]
 	public function changeSchema(IOutput $output, \Closure $schemaClosure, array $options): ?ISchemaWrapper {
@@ -45,8 +47,8 @@ final class Version000209Date20261213150000 extends SimpleMigrationStep {
 		$table->addColumn('recorded_at', Types::BIGINT, ['notnull' => true]);
 		$table->addColumn('removed_at', Types::BIGINT, ['notnull' => false]);
 		$table->setPrimaryKey(['id']);
-		$table->addUniqueIndex(['user_id', 'connection_id', 'asset_id'], 'hc_immich_copies_asset');
-		$table->addIndex(['user_id', 'connection_id', 'picture_id'], 'hc_immich_copies_picture');
+		$table->addUniqueIndex(self::ASSET_KEY, self::TABLE . '_' . implode('_', self::ASSET_KEY));
+		$table->addIndex(self::PICTURE_KEY, self::TABLE . '_' . implode('_', self::PICTURE_KEY));
 		return $schema;
 	}
 }
