@@ -200,10 +200,7 @@ function forward() {
 }
 
 /** Closes the end card on the last photo and gives the keys back to the loupe (BROWSE-003.24). */
-function backFromEnd() {
-	endShown.value = false
-	root.value!.focus()
-}
+const backFromEnd = () => dismissAndFocus(() => (endShown.value = false))
 
 /** Shows the picture at `index` unless the end card shows, which only its buttons and Esc leave (BROWSE-003.24). */
 const page = (index: () => number) => () => void (endShown.value || go(index()))
