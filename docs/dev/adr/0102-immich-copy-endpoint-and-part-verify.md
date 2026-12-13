@@ -32,6 +32,10 @@ leave a bad file under a real name, never overwrite, keep a pair whole and be sa
   together; any failure moves every part, and any file already renamed, to the trash bin and removes
   the folders the copy created. The suffix is not `.part`: Nextcloud refuses names ending in
   `.part` (`forbidden_filename_extensions`), so such a file could be created but not moved.
+  The bytes go in through `File::putContent` with a read filter that counts them, so no file is
+  opened for writing in `lib/`; the part files are a reviewed file site of
+  `FileMutationSitesTest`, in their own package `Service\ImmichCopy`, and each file that gets its
+  name or goes to the trash bin records an audit line (`immich-copy`, `trash`).
 - **Never overwrite.** A name whose files are all identical (size and SHA-1) is not copied and
   answers `identical`; this also covers an earlier request that finished meanwhile. Another file at
   the name gets the next free suffix `-2` … `-999`, or the picture is skipped. A name taken while

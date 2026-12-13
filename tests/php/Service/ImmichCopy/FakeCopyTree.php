@@ -5,13 +5,14 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Tests\Immich\Copy;
+namespace OCA\Honeycomb\Tests\Service\ImmichCopy;
 
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
+use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 
@@ -103,15 +104,12 @@ trait FakeCopyTree {
 		$file->method('getPath')->willReturn(self::COPY_ROOT . '/' . $path);
 		$file->method('getSize')->willReturnCallback(fn (): int => strlen($this->bytes[$path] ?? ''));
 		$file->method('hash')->willReturnCallback(fn (string $type, bool $raw = false): string => hash($type, $this->bytes[$path] ?? '', $raw));
-		$file->method('fopen')->willReturnCallback(function () use ($path) {
-			CaptureStream::$sinks[$path] = function (string $chunk) use ($path): int {
-				if ($this->freeBytes !== null && strlen($this->bytes[$path]) + strlen($chunk) > $this->freeBytes) {
-					return 0;
-				}
-				$this->bytes[$path] .= $chunk;
-				return strlen($chunk);
-			};
-			return fopen(CaptureStream::open($path), 'wb');
+		$file->method('putContent')->willReturnCallback(function (mixed $data) use ($path): void {
+			$bytes = is_resource($data) ? (string)stream_get_contents($data) : (string)$data;
+			if ($this->freeBytes !== null && strlen($bytes) > $this->freeBytes) {
+				throw new NotEnoughSpaceException('the fake tree is full');
+			}
+			$this->bytes[$path] = $bytes;
 		});
 		$file->method('move')->willReturnCallback(function (string $to) use ($path): Node {
 			$target = substr($to, strlen(self::COPY_ROOT . '/'));

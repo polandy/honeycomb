@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Immich\Copy;
+namespace OCA\Honeycomb\Service\ImmichCopy;
 
 /** Why a picture was not copied; the client words each one (IMMICH-008.19). */
 enum CopyFailure: string {

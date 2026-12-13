@@ -8,10 +8,10 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Immich\Connections;
-use OCA\Honeycomb\Immich\Copy\CopyAssetFacts;
-use OCA\Honeycomb\Immich\Copy\ImmichCopy;
-use OCA\Honeycomb\Immich\Copy\ImmichCopyCheck;
-use OCA\Honeycomb\Immich\Copy\ImmichCopyFacts;
+use OCA\Honeycomb\Service\ImmichCopy\CopyAssetFacts;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -62,8 +62,8 @@ final class ImmichCopyController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy')]
-	public function copy(string $connectionId, mixed $target = null, mixed $picture = null, mixed $sidecar = null, mixed $conflict = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->copy->copy(
+	public function copyPicture(string $connectionId, mixed $target = null, mixed $picture = null, mixed $sidecar = null, mixed $conflict = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->copy->copyPicture(
 			$user,
 			$this->connections->find($user->getUID(), $connectionId),
 			['target' => $target, 'picture' => $picture, 'sidecar' => $sidecar, 'conflict' => $conflict],

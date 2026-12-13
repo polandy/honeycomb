@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Immich\Copy;
+namespace OCA\Honeycomb\Service\ImmichCopy;
 
 /** One member file of a copied picture: its extension, the original's size and SHA-1 (base64), and its Immich asset when it is copied. */
 final readonly class CopyMember {

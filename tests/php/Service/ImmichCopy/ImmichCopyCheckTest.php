@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Tests\Immich\Copy;
+namespace OCA\Honeycomb\Tests\Service\ImmichCopy;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
@@ -23,7 +23,7 @@ final class ImmichCopyCheckTest extends TestCase {
 
 	/** @return array{folder: string, name: string, files: list<array{extension: string, size: int, checksum: string}>, sidecar: ?string} */
 	private static function picture(string $name, string $bytes, ?string $sidecar = null): array {
-		return ['folder' => '2026/Trip', 'name' => $name, 'files' => [['extension' => 'JPG', 'size' => strlen($bytes), 'checksum' => base64_encode(sha1($bytes, true))]], 'sidecar' => $sidecar];
+		return ['folder' => '2026/Trip', 'name' => $name, 'files' => [['extension' => 'JPG', 'size' => strlen($bytes), 'checksum' => self::checksumOf($bytes)]], 'sidecar' => $sidecar];
 	}
 
 	// spec: IMMICH-008.11
@@ -82,8 +82,8 @@ final class ImmichCopyCheckTest extends TestCase {
 		$facts = array_map(static fn ($each): array => $each->toArray(), $this->facts()->of($this->connection(), [self::STILL]));
 
 		$this->assertSame([
-			self::STILL => ['assetId' => self::STILL, 'name' => 'IMG_4402.HEIC', 'size' => 5, 'checksum' => base64_encode(sha1('still', true)), 'takenAt' => 1_785_492_900, 'make' => 'FUJIFILM', 'model' => 'X-T5', 'kind' => 'live', 'motionId' => self::MOTION],
-			self::MOTION => ['assetId' => self::MOTION, 'name' => 'IMG_4402.MOV', 'size' => 12, 'checksum' => base64_encode(sha1('motion video', true)), 'takenAt' => 1_785_492_900, 'make' => 'FUJIFILM', 'model' => 'X-T5', 'kind' => 'video', 'motionId' => null],
+			self::STILL => ['assetId' => self::STILL, 'name' => 'IMG_4402.HEIC', 'size' => 5, 'checksum' => self::checksumOf('still'), 'takenAt' => 1_785_492_900, 'make' => 'FUJIFILM', 'model' => 'X-T5', 'kind' => 'live', 'motionId' => self::MOTION],
+			self::MOTION => ['assetId' => self::MOTION, 'name' => 'IMG_4402.MOV', 'size' => 12, 'checksum' => self::checksumOf('motion video'), 'takenAt' => 1_785_492_900, 'make' => 'FUJIFILM', 'model' => 'X-T5', 'kind' => 'video', 'motionId' => null],
 		], $facts);
 	}
 

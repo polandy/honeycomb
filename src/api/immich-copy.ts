@@ -9,9 +9,9 @@ import { generateUrl } from '@nextcloud/router'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
 /** The most assets one facts request names, Immich's search block (IMMICH-008.2). */
-export const FACTS_BLOCK = 100
+const FACTS_BLOCK = 100
 /** The most pictures one check names (IMMICH-008.11). */
-export const CHECK_BLOCK = 500
+const CHECK_BLOCK = 500
 
 const COPY_STATUSES: readonly CopyAnswer['status'][] = ['verified', 'identical', 'skipped', 'failed']
 

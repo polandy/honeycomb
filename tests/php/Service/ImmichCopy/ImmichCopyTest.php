@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Tests\Immich\Copy;
+namespace OCA\Honeycomb\Tests\Service\ImmichCopy;
 
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
@@ -42,6 +42,9 @@ final class ImmichCopyTest extends TestCase {
 			'rename ' . self::FOLDER . '/.20260731-101500_Trip_1234.JPG.honeycomb-part ' . self::NAME . '.JPG',
 		], $this->renames);
 		$this->assertSame([], $this->trashBin);
+		$this->assertSame(['immich-copy', 'immich-copy'], array_column($this->recorder()->lines(), 'action'));
+		$this->assertSame(['copied', 'copied'], array_column($this->recorder()->lines(), 'result'));
+		$this->assertNotContains(0, array_column($this->recorder()->lines(), 'fileId'));
 	}
 
 	// spec: IMMICH-008.13
@@ -54,11 +57,12 @@ final class ImmichCopyTest extends TestCase {
 		$this->assertSame([], $this->filePaths());
 		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.honeycomb-part'], $this->trashBin);
 		$this->assertArrayNotHasKey(self::FOLDER, $this->dirs, 'the folders the copy created are removed again');
+		$this->assertSame([['trash', 'trashed']], array_map(static fn (array $line): array => [$line['action'], $line['result']], $this->recorder()->lines()));
 	}
 
 	// spec: IMMICH-008.13
 	public function testAChecksumOtherThanImmichsFailsThePictureAsChecksum(): void {
-		$this->asset(self::JPEG, 'DSCF1234.JPG', 'jpeg bytes of the shot', checksum: base64_encode(sha1('other bytes', true)));
+		$this->asset(self::JPEG, 'DSCF1234.JPG', 'jpeg bytes of the shot', checksum: self::checksumOf('other bytes'));
 
 		$answer = $this->copyPicture([[self::JPEG, 'JPG']]);
 
@@ -69,7 +73,7 @@ final class ImmichCopyTest extends TestCase {
 
 	// spec: IMMICH-008.14
 	public function testASecondMemberThatFailsItsChecksumLeavesNoMemberOfThePairBehind(): void {
-		$this->asset(self::JPEG, 'DSCF1234.JPG', 'jpeg bytes of the shot', checksum: base64_encode(sha1('other bytes', true)));
+		$this->asset(self::JPEG, 'DSCF1234.JPG', 'jpeg bytes of the shot', checksum: self::checksumOf('other bytes'));
 
 		$answer = $this->copyPicture([[self::RAW, 'RAF'], [self::JPEG, 'JPG']]);
 
@@ -265,14 +269,14 @@ final class ImmichCopyTest extends TestCase {
 	public static function malformed(): array {
 		$picture = ['folder' => 'a', 'name' => 'n', 'files' => [['assetId' => self::JPEG, 'extension' => 'JPG']]];
 		return [
-			'no files' => [['picture' => [...$picture, 'files' => []]], Reason::NotAList],
-			'a hidden name' => [['picture' => [...$picture, 'name' => '.n']], Reason::BadPath],
-			'a slash in the name' => [['picture' => [...$picture, 'name' => 'a/b']], Reason::BadPath],
-			'a folder that climbs out' => [['picture' => [...$picture, 'folder' => '../x']], Reason::BadPath],
-			'an extension with a dot' => [['picture' => [...$picture, 'files' => [['assetId' => self::JPEG, 'extension' => 'J.PG']]]], Reason::BadValue],
-			'two members of one extension' => [['picture' => [...$picture, 'files' => [['assetId' => self::JPEG, 'extension' => 'JPG'], ['assetId' => self::RAW, 'extension' => 'jpg']]]], Reason::Duplicate],
-			'no asset id' => [['picture' => [...$picture, 'files' => [['extension' => 'JPG']]]], Reason::BadValue],
-			'a sidecar that is no XMP' => [['picture' => [...$picture, 'sidecar' => 'JPG.xmp'], 'sidecar' => base64_encode('not xmp')], Reason::NotXmp],
+			'no files' => [['picture' => array_replace($picture, ['files' => []])], Reason::NotAList],
+			'a hidden name' => [['picture' => array_replace($picture, ['name' => '.n'])], Reason::BadPath],
+			'a slash in the name' => [['picture' => array_replace($picture, ['name' => 'a/b'])], Reason::BadPath],
+			'a folder that climbs out' => [['picture' => array_replace($picture, ['folder' => '../x'])], Reason::BadPath],
+			'an extension with a dot' => [['picture' => array_replace($picture, ['files' => [['assetId' => self::JPEG, 'extension' => 'J.PG']]])], Reason::BadValue],
+			'two members of one extension' => [['picture' => array_replace($picture, ['files' => [['assetId' => self::JPEG, 'extension' => 'JPG'], ['assetId' => self::RAW, 'extension' => 'jpg']]])], Reason::Duplicate],
+			'no asset id' => [['picture' => array_replace($picture, ['files' => [['extension' => 'JPG']]])], Reason::BadValue],
+			'a sidecar that is no XMP' => [['picture' => array_replace($picture, ['sidecar' => 'JPG.xmp']), 'sidecar' => base64_encode('not xmp')], Reason::NotXmp],
 			'sidecar bytes without its name' => [['sidecar' => base64_encode(self::SIDECAR)], Reason::NotXmp],
 			'an unknown conflict choice' => [['conflict' => 'replace'], Reason::BadValue],
 		];
@@ -285,7 +289,7 @@ final class ImmichCopyTest extends TestCase {
 		$request = [...['target' => '/Photos', 'picture' => ['folder' => 'a', 'name' => 'n', 'files' => [['assetId' => self::JPEG, 'extension' => 'JPG']]], 'sidecar' => null, 'conflict' => 'suffix'], ...$change];
 
 		try {
-			$this->copier()->copy($this->alice(), $this->connection(), $request);
+			$this->copier()->copyPicture($this->alice(), $this->connection(), $request);
 			$this->fail('The malformed request was taken');
 		} catch (InvalidRequestException $refused) {
 			$this->assertSame($reason, $refused->reason);

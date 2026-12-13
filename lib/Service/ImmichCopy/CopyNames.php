@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Immich\Copy;
+namespace OCA\Honeycomb\Service\ImmichCopy;
 
 use OCP\Files\File;
 use OCP\Files\Folder;

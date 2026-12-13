@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Immich\Copy;
+namespace OCA\Honeycomb\Service\ImmichCopy;
 
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
@@ -21,6 +21,7 @@ use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Move\CreatedFolders;
+use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Sidecar\SidecarContent;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -41,6 +42,7 @@ final class ImmichCopy {
 		private FlagStore $flags,
 		private UserFolderResolver $folders,
 		private ITimeFactory $time,
+		private FileAudit $audit,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -50,7 +52,7 @@ final class ImmichCopy {
 	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, reason?: string}
 	 * @throws InvalidRequestException for a malformed request
 	 */
-	public function copy(IUser $user, Connection $connection, array $request): array {
+	public function copyPicture(IUser $user, Connection $connection, array $request): array {
 		$target = RelativePath::fromFolderRequest($request['target'] ?? null)->value;
 		$assetIds = [];
 		$picture = CopyPicture::fromRequest($request['picture'] ?? null, static function (array $file, string $extension) use (&$assetIds): CopyMember {
@@ -70,7 +72,7 @@ final class ImmichCopy {
 			$known = self::withFacts($picture, $ids, $facts);
 			return $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids);
 		} catch (CopyFailedException $failed) {
-			$this->logger->warning('An Immich copy into {folder} failed: {reason}', ['folder' => $folder, 'reason' => $failed->getMessage()]);
+			$this->logger->warning('An Immich copy failed: {reason}', ['reason' => $failed->failure->value, 'assets' => implode(',', $ids)]);
 			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failed->failure->value];
 		} catch (ImmichException $immich) {
 			$failure = match ($immich->error) {
@@ -104,7 +106,7 @@ final class ImmichCopy {
 		$done = false;
 		try {
 			$into = $created->ensure($userFolder, $folder);
-			$parts = new PartFiles($into, $this->logger);
+			$parts = new PartFiles($into, $user->getUID(), $this->audit, $this->logger);
 			foreach ($picture->members as $member) {
 				$parts->stream($this->client->original($connection, (string)$member->assetId), $picture->fileName($member->extension, null), $member);
 			}
@@ -120,7 +122,7 @@ final class ImmichCopy {
 				return ['status' => 'identical', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix];
 			}
 			$plain = $picture->fileNames(null);
-			$files = $parts->rename(static fn (string $name): string => $final[(int)array_search($name, $plain, true)]);
+			$files = $parts->name(static fn (string $name): string => $final[(int)array_search($name, $plain, true)]);
 			$done = true;
 		} catch (NotPermittedException $denied) {
 			throw new CopyFailedException(CopyFailure::NoPermission, 'the target folder takes no new file', $denied);

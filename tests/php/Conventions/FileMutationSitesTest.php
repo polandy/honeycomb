@@ -15,6 +15,7 @@ final class FileMutationSitesTest extends TestCase {
 	/** Reviewed files that mutate files through OCP\Files, with the methods they call. */
 	private const ALLOWED = [
 		'lib/Service/Folder/FolderCreator.php' => ['newFolder'],
+		'lib/Service/ImmichCopy/PartFiles.php' => ['delete', 'move', 'newFile', 'putContent'],
 		'lib/Service/Move/CreatedFolders.php' => ['delete', 'newFolder'],
 		'lib/Service/Move/MoveService.php' => ['delete', 'move'],
 		'lib/Service/Move/StrandedMoves.php' => ['move'],

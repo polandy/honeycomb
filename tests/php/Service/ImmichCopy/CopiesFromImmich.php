@@ -5,28 +5,31 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Tests\Immich\Copy;
+namespace OCA\Honeycomb\Tests\Service\ImmichCopy;
 
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\Connection;
-use OCA\Honeycomb\Immich\Copy\ImmichCopy;
-use OCA\Honeycomb\Immich\Copy\ImmichCopyCheck;
-use OCA\Honeycomb\Immich\Copy\ImmichCopyFacts;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
+use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichServer;
 use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use OCA\Honeycomb\Tests\Service\MemoryStream;
+use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 
 /** A copy from Alice's phone connection out of a fake Immich into her in-memory files. */
 trait CopiesFromImmich {
+	use RecordsAudit;
 	use FakeImmichServer;
 	use FakeCopyTree;
 
@@ -45,6 +48,7 @@ trait CopiesFromImmich {
 		$this->decisions = new FakeImmichDecisionStore();
 		$this->flagRows = new FakeFlagStore();
 		$this->immichRoute('POST /search/metadata', function (array $options): array {
+			/** @var array{filter: array{or: list<array{id: array{eq: string}}>}} $body */
 			$body = json_decode((string)$options['body'], true, 512, JSON_THROW_ON_ERROR);
 			$asked = array_map(static fn (array $branch): string => $branch['id']['eq'], $body['filter']['or']);
 			$items = array_values(array_filter($this->assets, static fn (array $asset): bool => in_array($asset['id'], $asked, true)));
@@ -58,7 +62,7 @@ trait CopiesFromImmich {
 			'id' => $id,
 			'type' => $type,
 			'originalFileName' => $name,
-			'checksum' => $checksum ?? base64_encode(sha1($bytes, true)),
+			'checksum' => $checksum ?? self::checksumOf($bytes),
 			'localDateTime' => '2026-07-31T10:15:00.000Z',
 			'fileCreatedAt' => '2026-07-31T08:15:00.000Z',
 			'livePhotoVideoId' => $motion,
@@ -69,10 +73,15 @@ trait CopiesFromImmich {
 
 	/** @return resource */
 	private static function stream(string $bytes) {
-		$stream = fopen('php://memory', 'w+b');
-		fwrite($stream, $bytes);
-		rewind($stream);
-		return $stream;
+		return MemoryStream::of($bytes);
+	}
+
+	/**
+	 * Immich's checksum of the bytes: their SHA-1, base64.
+	 * @psalm-suppress WeakHash Immich's checksum is the SHA-1 of the original.
+	 */
+	private static function checksumOf(string $bytes): string {
+		return base64_encode(hash('sha1', $bytes, true));
 	}
 
 	private function decide(string $assetId, Flag $flag, bool $keepRaw): void {
@@ -89,7 +98,7 @@ trait CopiesFromImmich {
 		$client = $this->client();
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyFolders(), $time, new FakeLogger());
+		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyFolders(), $time, $this->fileAudit(), new FakeLogger());
 	}
 
 	private function checker(): ImmichCopyCheck {
@@ -116,7 +125,7 @@ trait CopiesFromImmich {
 	 * @return array<string, mixed>
 	 */
 	private function copyPicture(array $members, string $conflict = 'suffix', ?string $sidecar = null): array {
-		return $this->copier()->copy($this->alice(), $this->connection(), [
+		return $this->copier()->copyPicture($this->alice(), $this->connection(), [
 			'target' => '/Photos',
 			'picture' => [
 				'folder' => '2026/07_Juli/Trip',

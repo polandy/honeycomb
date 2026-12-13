@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Immich\Copy;
+namespace OCA\Honeycomb\Service\ImmichCopy;
 
 /** A picture's copy failed for a reason the answer names; nothing of it is left under a real name. */
 final class CopyFailedException extends \RuntimeException {

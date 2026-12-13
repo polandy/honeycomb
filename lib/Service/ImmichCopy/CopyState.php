@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Immich\Copy;
+namespace OCA\Honeycomb\Service\ImmichCopy;
 
 /** What a picture's names find in its target folder (IMMICH-008.10). */
 enum CopyState: string {
