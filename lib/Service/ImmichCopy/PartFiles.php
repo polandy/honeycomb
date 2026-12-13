@@ -52,7 +52,10 @@ final class PartFiles {
 		} catch (NotEnoughSpaceException $full) {
 			throw new CopyFailedException(CopyFailure::NoSpace, "no space for $name", $full);
 		} finally {
-			fclose($original);
+			/** @psalm-suppress RedundantConditionGivenDocblockType Nextcloud closes a stream it copied; one a failure left open closes here. */
+			if (is_resource($original)) {
+				fclose($original);
+			}
 		}
 		if ($count->size !== $member->size) {
 			throw new CopyFailedException(CopyFailure::Size, "$name has {$count->size} bytes, Immich says {$member->size}");
