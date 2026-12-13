@@ -3,5 +3,5 @@
   "name": "honeycomb",
   "createdAt": "2026-11-01T10:00:00.000Z",
   "updatedAt": "2026-11-01T10:00:00.000Z",
-  "permissions": ["asset.read", "asset.view", "asset.statistics", "asset.update", "asset.delete", "album.read", "user.read"]
+  "permissions": ["asset.read", "asset.view", "asset.statistics", "asset.update", "asset.delete", "asset.download", "album.read", "user.read"]
 }

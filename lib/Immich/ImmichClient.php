@@ -17,6 +17,8 @@ final class ImmichClient {
 	private const string API = '/api';
 	private const int CONNECT_TIMEOUT = 5;
 	private const int TIMEOUT = 30;
+	/** An original of a few hundred MB streams for minutes. */
+	private const int DOWNLOAD_TIMEOUT = 900;
 	private const string JSON = 'application/json';
 	/** The bytes read from an answer's stream at a time. */
 	public const int CHUNK = 64 * 1024;
@@ -227,6 +229,21 @@ final class ImmichClient {
 	}
 
 	/**
+	 * The asset's original bytes as a stream the caller reads and closes; one Immich does not know is an unknown asset (IMMICH-008).
+	 * @return resource
+	 */
+	public function original(Connection $connection, string $assetId) {
+		$response = $this->send($connection, 'GET', '/assets/' . rawurlencode($assetId) . '/original', 'asset.download', ['stream' => true, 'timeout' => self::DOWNLOAD_TIMEOUT, 'headers' => ['Accept' => 'application/octet-stream']]);
+		$status = $response->getStatusCode();
+		if ($status !== 200) {
+			$this->discard($response);
+			throw $this->failure($connection, $status === 400 || $status === 404 ? ImmichError::UnknownAsset : ImmichError::Version, "the original of asset $assetId answered $status");
+		}
+		$body = $response->getBody();
+		return is_resource($body) ? $body : throw $this->failure($connection, ImmichError::Version, "the original of asset $assetId answered no body");
+	}
+
+	/**
 	 * Sends a change; an asset Immich does not hold or lets the key change is an unknown asset, a body it rejects on an update is a rejected change.
 	 * @param non-empty-array<string, mixed> $body
 	 */
@@ -331,7 +348,7 @@ final class ImmichClient {
 		if ($scope !== null) {
 			$headers['x-api-key'] = $this->key($connection);
 		}
-		$options = [...$options, 'headers' => $headers, 'connect_timeout' => self::CONNECT_TIMEOUT, 'timeout' => self::TIMEOUT, 'http_errors' => false, 'allow_redirects' => false, 'nextcloud' => ['allow_local_address' => true]];
+		$options = [...$options, 'headers' => $headers, 'connect_timeout' => self::CONNECT_TIMEOUT, 'timeout' => is_int($options['timeout'] ?? null) ? $options['timeout'] : self::TIMEOUT, 'http_errors' => false, 'allow_redirects' => false, 'nextcloud' => ['allow_local_address' => true]];
 		$url = rtrim($connection->url, '/') . self::API . $path;
 		foreach (self::RETRY_PAUSES as $pause) {
 			$response = $this->dispatch($connection, $method, $path, $url, $options);

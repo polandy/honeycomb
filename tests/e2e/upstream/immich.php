@@ -150,8 +150,25 @@ function takenWithin(array $bounds, int $taken): bool {
 	return !(($bounds['gte'] ?? $taken) > $taken || ($bounds['lt'] ?? $taken + 1) <= $taken || ($bounds['lte'] ?? $taken) < $taken);
 }
 
+/** The original of the upload at the index: the thumbnail fixture with the index appended, so each upload's checksum differs. */
+function originalBytes(int $index): string {
+	static $thumbnail = null;
+	$thumbnail ??= (string)file_get_contents(THUMBNAIL);
+	return $thumbnail . sprintf('E2E%04d', $index);
+}
+
+/** The original of an upload, one byte off for an index the control route lists as corrupt, else Immich's 400. */
+function original(string $path): StubAnswer {
+	$index = sscanf(basename(dirname($path)), ASSET_ID);
+	if (!isset($index[0]) || $index[0] >= LIBRARY_SIZE) {
+		return StubAnswer::json(['message' => 'Not found or no asset.download access', 'statusCode' => 400, 'error' => 'Bad Request'], 400);
+	}
+	$bytes = originalBytes($index[0]);
+	return new StubAnswer(200, 'application/octet-stream', stateHas(stateRead(), 'corrupt', $index[0]) ? substr($bytes, 0, -1) . 'X' : $bytes);
+}
+
 /**
- * The library's upload at the index, newest first, named `PXL_E2E_<index + 1>`.
+ * The library's upload at the index, newest first, named `PXL_E2E_<index + 1>`, with its original's size and checksum.
  * @param array<string, mixed> $photo
  * @return array<string, mixed>
  */
@@ -168,7 +185,8 @@ function upload(array $photo, int $index): array {
 		'deviceAssetId' => $name,
 		'fileCreatedAt' => $taken,
 		'localDateTime' => substr($taken, 0, -1),
-		'exifInfo' => array_merge($exif, ['dateTimeOriginal' => $taken]),
+		'checksum' => base64_encode(sha1(originalBytes($index), true)),
+		'exifInfo' => array_merge($exif, ['dateTimeOriginal' => $taken, 'fileSizeInByte' => strlen(originalBytes($index))]),
 	]);
 }
 
@@ -251,6 +269,7 @@ stateControl() || stubServe(FIXTURES . '/openapi.json', '/api', [
 	['get', '/users/me', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/me.json'))],
 	['post', '/search/metadata', keyed(static fn (): StubAnswer => searchPage())],
 	['get', '/assets/{id}/thumbnail', keyed(thumbnail(...))],
+	['get', '/assets/{id}/original', keyed(original(...))],
 	['post', '/search/statistics', keyed(static fn (): StubAnswer => StubAnswer::json(['total' => count(matching(stubBody()['filter'] ?? [], stateRead()))]))],
 	['get', '/search/suggestions', keyed(static fn (): StubAnswer => StubAnswer::jsonFile(FIXTURES . '/suggestions.json'))],
 	// The write: an upload is in the shared album only when the control route says so; the other changes are kept.

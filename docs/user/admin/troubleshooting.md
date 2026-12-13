@@ -58,10 +58,10 @@ ids, never a path or a file name:
 
 | Field | Value |
 |---|---|
-| `action` | `trash`, `delete` (for good, after the user's warning), `move`, `replace` (the file a move replaced, trashed or deleted for good), `sidecar-create`, `sidecar-replace` or `sidecar-trash` |
+| `action` | `trash`, `delete` (for good, after the user's warning), `move`, `replace` (the file a move replaced, trashed or deleted for good), `sidecar-create`, `sidecar-replace`, `sidecar-trash` or `immich-copy` (a file *Move to Nextcloud* copied from Immich and verified) |
 | `user` | The user who asked; for `occ honeycomb:move:recover` the owner of the file |
 | `fileId` | The file; `0` for a sidecar that failed to be created, as no file exists. A move that fails halfway logs a `move` line with `result` `movedBack` for each file it brought back |
-| `result` | The wire result of the file, for example `trashed`, `deleted`, `moved`, `saved`, `notPermitted`, `locked`, `failed` |
+| `result` | The wire result of the file, for example `trashed`, `deleted`, `moved`, `saved`, `copied`, `notPermitted`, `locked`, `failed` |
 | `targetFolderId` | Only a `move` that moved a file: the folder it went to |
 
 Turn up the log to see it. Nextcloud's default level is `warning`, which hides these lines:

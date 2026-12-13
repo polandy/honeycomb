@@ -140,6 +140,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **decision table** | The table that holds an Immich asset's whole decision, rating, colour label, flag and *Keep RAW*, per (connection, asset id); a `UserRowStore`, never a `FileRowStore` (ADR 0041, columns and endpoints in ADR 0043). |
 | **stub Immich** | The e2e stand-in for Immich, built from the pinned OpenAPI schema and run inside the e2e Nextcloud container; a real Immich is the owner's hand test only (ADR 0041). |
 | **Write to Immich** | The explicit step (Phase 2) that sends picks, rejects and ratings of Immich assets to Immich after the `updatedAt` conflict check; a reject becomes the Immich trash bin by default (ADR 0041). |
+| **move to Nextcloud** | Copying whole Immich pictures (all members of a pair, the motion part of a live photo, a new sidecar) into a Nextcloud target folder, renamed by the name template, each copy verified by size and SHA-1; then, after a separate confirmation, removing the verified ones into Immich's trash (phase 2). The UI never says "delete" for the removal (IMMICH-008, ADR 0102). |
 
 ## Words and conventions in the UI
 

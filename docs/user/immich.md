@@ -91,6 +91,30 @@ decides every selected upload in one step that one `Ctrl+Z` undoes. It has no *K
 tags, since Immich keeps neither. *Select all (loaded)* and `Ctrl+A` take the uploads the grid has
 loaded so far, not the whole library. A filter change, `Esc` or **Done** ends selection mode.
 
+## Moving photos to Nextcloud
+
+**Move to Nextcloud…** in the action bar copies the selected photos into a folder of your
+Nextcloud, renamed, and checks each copy. Nothing in Immich changes: removing the copied photos
+from Immich comes in a later version, and the dialog and the end panel show that step as
+*next phase*.
+
+1. **Destination:** the target folder (`/Photos` unless you chose another before), the event
+   (an open album fills it in) and the pattern. *By month and event* gives
+   `2026/07_July/Zoo/20260731-101500_Zoo_0123.jpg`; *Keep the event in one folder* keeps a trip
+   across a month boundary in the folder of its first photo. Rejected photos are left out unless
+   you switch them in; a live photo takes its video along; a RAW and a JPEG of the same shot move
+   as one pair.
+2. **New names:** every new name by folder. A photo whose identical file is already there is not
+   copied again. Another file with the same name gets a suffix (`-2`), or you choose **Skip**;
+   nothing is ever replaced.
+3. **Copy:** the copy runs in the job strip while you go on culling. Each file is written hidden,
+   checked against Immich's size and checksum and only then gets its name; a pair is copied whole
+   or not at all. A new sidecar carries your flag, rating and colour label. **Stop** ends after
+   the photo in progress; after a reload the copy waits with **Resume**. It ends with every photo
+   verified, with some failed (each says why, **Try again**) or stopped (**Copy the rest**).
+
+The Immich API key needs the `asset.download` scope ([API key scopes](admin/immich.md#api-key-scopes)).
+
 ## Albums
 
 Below a connection, the source list shows **Library**, all your phone uploads, and then your Immich

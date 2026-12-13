@@ -24,6 +24,21 @@ export async function openFamily(page: Page): Promise<Locator> {
 	return main
 }
 
+/** Opens the Immich source below 1024 px, where the navigation is a drawer, and closes the drawer again. */
+export async function openFamilyNarrow(page: Page) {
+	await page.clock.setFixedTime(STUB_TODAY)
+	await page.goto('/index.php/apps/honeycomb/')
+	const toggle = page.locator('.app-navigation-toggle')
+	await toggle.click()
+	const immich = page.getByRole('button', { name: 'Immich', exact: true })
+	await immich.click()
+	await expect(immich).toHaveAttribute('aria-pressed', 'true')
+	await toggle.click()
+	await expect(immich).toBeHidden()
+	await expect(page.getByRole('main')).toContainText('3,660 of 3,660')
+	await expect(tile(page, 1)).toBeVisible()
+}
+
 /** The grid's tile of the n-th newest upload. */
 export function tile(page: Page, n: number): Locator {
 	return page.getByRole('gridcell', { name: new RegExp(`^${uploadName(n)},`) })

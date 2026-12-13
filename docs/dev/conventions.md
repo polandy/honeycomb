@@ -111,7 +111,8 @@ is logged in the frozen [`decisions.md`](decisions.md).
 ### File-mutating call sites
 
 A photo, RAW or sidecar file changes only in the reviewed files of `lib/`: the trash services, the
-move service and its created folders, the sidecar writer and the folder creator. A new `->delete(`,
+move service and its created folders, the sidecar writer, the folder creator and the part files of
+*Move to Nextcloud* (ADR 0102). A new `->delete(`,
 `->move(`, `->putContent(`, `->newFile(`, `->newFolder(`, `->copy(`, `->touch(`, a storage
 `->unlink(`, `->rename(`, `->mkdir(`, `->rmdir(` or `->file_put_contents(`, or a writing `->fopen(`
 elsewhere, or a PHP function that writes (`fopen` for writing, `fputs`, `ftruncate`, `symlink`,

@@ -6,7 +6,7 @@ import { computed, shallowRef } from 'vue'
 import { isRunEnd } from './feedback.ts'
 
 /** The kinds of background job; at most one job of each kind runs (APP-001.34). */
-export type JobKind = 'similarity' | 'orphaned-sidecars' | 'duplicates' | 'duplicates-cleanup' | 'move' | 'trash'
+export type JobKind = 'similarity' | 'orphaned-sidecars' | 'duplicates' | 'duplicates-cleanup' | 'move' | 'trash' | 'immich-copy'
 
 /** What the navigation shows of a job: its title, where it is, items done of total and a detail. */
 export interface JobRow {

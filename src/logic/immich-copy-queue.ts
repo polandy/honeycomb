@@ -1,0 +1,134 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ConflictChoice } from './immich-copy-plan.ts'
+
+/** How a copy run ended, the four ends of the feedback concept (APP-005.4). */
+export type CopyEnd = 'done' | 'partial' | 'stopped' | 'failed'
+
+/** Where one picture of a copy run is (IMMICH-008.21); `identical` is in Nextcloud already and counts as verified. */
+export type CopyItemState = 'waiting' | 'copying' | 'verified' | 'identical' | 'skipped' | 'failed' | 'notCopied'
+
+/** Why a picture was not copied: the server's reasons, a request without answer, or another failure. */
+export type CopyReason = 'gone' | 'noAnswer' | 'checksum' | 'size' | 'noSpace' | 'noPermission' | 'name' | 'failed'
+
+/** One picture of the run: what the copy request sends, how it shows, and where it is. */
+export interface CopyItem {
+	readonly key: string
+	/** The original names, `DSCF1234.RAF + DSCF1234.JPG`. */
+	readonly label: string
+	readonly folder: string
+	readonly name: string
+	readonly members: readonly { readonly assetId: string, readonly extension: string }[]
+	readonly sidecar: { readonly extension: string, readonly bytes: string } | null
+	readonly conflict: ConflictChoice
+	readonly bytes: number
+	readonly state: CopyItemState
+	readonly reason: CopyReason | null
+	/** Where it landed, below the target, once verified or found identical. */
+	readonly path: string | null
+}
+
+/** A copy run: its id, connection and target, its pictures, and whether Stop was asked. */
+export interface CopyQueue {
+	readonly runId: string
+	readonly connectionId: string
+	readonly target: string
+	readonly items: readonly CopyItem[]
+	readonly stopping: boolean
+}
+
+/** What the copy endpoint answered for one picture (IMMICH-008.12). */
+export interface CopyAnswer {
+	readonly status: 'verified' | 'identical' | 'skipped' | 'failed'
+	readonly folder: string
+	readonly files: readonly string[]
+	readonly reason?: string
+}
+
+const REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', 'failed']
+const DONE: readonly CopyItemState[] = ['verified', 'identical', 'skipped']
+
+/** A new run with every picture waiting. */
+export function createCopyQueue(runId: string, connectionId: string, target: string, items: readonly Omit<CopyItem, 'state' | 'reason' | 'path'>[]): CopyQueue {
+	return { runId, connectionId, target, items: items.map((item) => ({ ...item, state: 'waiting', reason: null, path: null })), stopping: false }
+}
+
+/** The next waiting picture, none once Stop was asked. */
+export function nextItem(queue: CopyQueue): CopyItem | null {
+	return queue.stopping ? null : queue.items.find(({ state }) => state === 'waiting') ?? null
+}
+
+/** The queue with the picture in flight. */
+export function markCopying(queue: CopyQueue, key: string): CopyQueue {
+	return withItem(queue, key, (item) => ({ ...item, state: 'copying' }))
+}
+
+/** The queue with the picture's answer; a failed answer keeps its reason, an unknown reason is `failed`. */
+export function answerItem(queue: CopyQueue, key: string, answer: CopyAnswer): CopyQueue {
+	return withItem(queue, key, (item) => ({
+		...item,
+		state: answer.status,
+		reason: answer.status === 'failed' ? REASONS.find((reason) => reason === answer.reason) ?? 'failed' : null,
+		path: answer.status === 'verified' || answer.status === 'identical' ? `${answer.folder}/${answer.files[0] ?? ''}` : null,
+	}))
+}
+
+/** The queue with the picture failed for the reason, as for a request without answer. */
+export function failItem(queue: CopyQueue, key: string, reason: CopyReason): CopyQueue {
+	return withItem(queue, key, (item) => ({ ...item, state: 'failed', reason }))
+}
+
+/** The queue asked to stop: the picture in flight finishes, no other starts (IMMICH-008.21). */
+export function stopQueue(queue: CopyQueue): CopyQueue {
+	return { ...queue, stopping: true }
+}
+
+/** The queue at its end: what Stop left waiting is not copied. */
+export function settleQueue(queue: CopyQueue): CopyQueue {
+	return { ...queue, items: queue.items.map((item) => (item.state === 'waiting' || item.state === 'copying' ? { ...item, state: 'notCopied' } : item)) }
+}
+
+/** The queue with the pictures in the states waiting again, for *Try again* or *Copy the rest* (IMMICH-008.22). */
+export function requeue(queue: CopyQueue, states: readonly CopyItemState[]): CopyQueue {
+	return { ...queue, stopping: false, items: queue.items.map((item) => (states.includes(item.state) ? { ...item, state: 'waiting', reason: null } : item)) }
+}
+
+/** The queue as a reload finds it: a picture in flight is waiting again, as the server's identical check makes its copy safe to repeat (IMMICH-008.23). */
+export function reloadedQueue(queue: CopyQueue): CopyQueue {
+	return { ...queue, stopping: false, items: queue.items.map((item) => (item.state === 'copying' ? { ...item, state: 'waiting' } : item)) }
+}
+
+/** The counts the strip and the panel show. */
+export function copyProgress(queue: CopyQueue) {
+	const count = (states: readonly CopyItemState[]) => queue.items.filter(({ state }) => states.includes(state)).length
+	const settled = queue.items.filter(({ state }) => DONE.includes(state) || state === 'failed')
+	return {
+		total: queue.items.length,
+		settled: settled.length,
+		verified: count(['verified', 'identical']),
+		copied: count(['verified']),
+		identical: count(['identical']),
+		skipped: count(['skipped']),
+		failed: count(['failed']),
+		notCopied: count(['notCopied', 'waiting']),
+		bytesDone: settled.filter(({ state }) => state === 'verified').reduce((sum, { bytes }) => sum + bytes, 0),
+		bytesTotal: queue.items.reduce((sum, { bytes }) => sum + bytes, 0),
+	}
+}
+
+/** How a settled run ended: failed when nothing was verified and something failed, stopped when pictures were left, partial when some failed, else done (APP-005). */
+export function copyEnd(queue: CopyQueue): CopyEnd {
+	const progress = copyProgress(queue)
+	if (progress.failed > 0 && progress.verified === 0 && progress.skipped === 0) {
+		return 'failed'
+	}
+	if (progress.notCopied > 0) {
+		return 'stopped'
+	}
+	return progress.failed > 0 ? 'partial' : 'done'
+}
+
+/** The queue with one picture changed. */
+function withItem(queue: CopyQueue, key: string, change: (item: CopyItem) => CopyItem): CopyQueue {
+	return { ...queue, items: queue.items.map((item) => (item.key === key ? change(item) : item)) }
+}

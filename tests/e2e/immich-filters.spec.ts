@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
-import { ALICE, openFamily, STUB_TODAY, tile } from './immich-grid.ts'
+import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
 import { leavePage, logIn, occ } from './server.ts'
 
 const PHONE = { width: 390, height: 844 }
@@ -35,21 +35,6 @@ async function firstPhoto(page: Page): Promise<{ name: string, top: number }> {
 			.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left)
 		return { name: tiles[0]!.name.split(',')[0]!, top: Math.round(tiles[0]!.box.top) }
 	})
-}
-
-/** Opens the Immich source below 1024 px, where the navigation is a drawer, and closes the drawer again. */
-async function openFamilyNarrow(page: Page) {
-	await page.clock.setFixedTime(STUB_TODAY)
-	await page.goto('/index.php/apps/honeycomb/')
-	const toggle = page.locator('.app-navigation-toggle')
-	await toggle.click()
-	const immich = page.getByRole('button', { name: 'Immich', exact: true })
-	await immich.click()
-	await expect(immich).toHaveAttribute('aria-pressed', 'true')
-	await toggle.click()
-	await expect(immich).toBeHidden()
-	await expect(page.getByRole('main')).toContainText('3,660 of 3,660')
-	await expect(tile(page, 1)).toBeVisible()
 }
 
 /** Scrolls the grid as the user would, with the wheel over its middle, or its upper part clear of an open sheet. */
