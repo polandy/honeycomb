@@ -62,6 +62,7 @@ describe('feedback-text', () => {
 		expect(countOfText(12, 340, 'photos')).toBe('12 of 340 photos')
 		expect(countOfText(0, 1, 'photos')).toBe('0 of 1 photo')
 		expect(countOfText(1200, 4500, 'sidecars')).toBe('1,200 of 4,500 sidecars')
+		expect(countOfText(2, 3, 'groups')).toBe('2 of 3 groups')
 		expect(countOfText(1, 1, 'sidecars')).toBe('1 of 1 sidecar')
 		expect(countOfText(2, 3, 'files')).toBe('2 of 3 files')
 		expect(countOfText(0, 1, 'files')).toBe('0 of 1 file')

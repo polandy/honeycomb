@@ -1,0 +1,184 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\Service\Duplicates;
+
+use OCA\Honeycomb\Domain\ContentHash;
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Service\Duplicates\DuplicateTrash;
+use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
+use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
+use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
+use OCP\Files\Folder;
+use OCP\Files\IRootFolder;
+use OCP\Files\Node;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class DuplicateTrashTest extends TestCase {
+	use TrashServiceFixtures;
+
+	private const string SHA = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+	private FakeContentHashStore $hashes;
+
+	/** @var array<int, Node> */
+	private array $nodes = [];
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->hashes = new FakeContentHashStore();
+		// Group A: keeper 1 (a RAW 2 with it), copy 3 with its sidecar 4. Group B: keeper 5, copy 6.
+		$this->nodes = [
+			1 => $this->file(1, 'IMG_1.jpg'), 2 => $this->file(2, 'IMG_1.cr3', 'image/x-canon-cr3'),
+			3 => $this->file(3, 'IMG_1 copy.jpg'), 4 => $this->file(4, 'IMG_1 copy.jpg.xmp', 'application/octet-stream'),
+			5 => $this->file(5, 'IMG_5.jpg'), 6 => $this->file(6, 'IMG_5 copy.jpg'),
+		];
+		foreach ([1, 3, 5, 6] as $lead) {
+			$this->hashes->rows[$lead] = new ContentHash($lead, "etag-$lead", 1, self::SHA);
+		}
+	}
+
+	private function trash(): DuplicateTrash {
+		$nodes = $this->nodes;
+		$userFolder = $this->createStub(Folder::class);
+		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $nodes[$id] ?? null);
+		$root = $this->createStub(IRootFolder::class);
+		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
+		return new DuplicateTrash($this->service($nodes), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard());
+	}
+
+	/** @return array{tier: string, keeper: list<array{fileId: int, etag: string}>, copies: list<list<array{fileId: int, etag: string}>>} */
+	private static function groupA(string $tier = 'exact', string $keeperEtag = 'etag-1'): array {
+		return ['tier' => $tier, 'keeper' => [['fileId' => 1, 'etag' => $keeperEtag], ...self::picture(2)], 'copies' => [self::picture(3, 4)]];
+	}
+
+	/** @return array{tier: string, keeper: list<array{fileId: int, etag: string}>, copies: list<list<array{fileId: int, etag: string}>>} */
+	private static function groupB(): array {
+		return ['tier' => 'exact', 'keeper' => self::picture(5), 'copies' => [self::picture(6)]];
+	}
+
+	// spec: DUPLICATES-006.6
+	public function testAnUnchangedKeeperLetsItsCopiesGoAndIsNeverTouched(): void {
+		$answer = $this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+
+		$this->assertSame([3, 4, 6], $this->trashed);
+		$this->assertSame([
+			[[['fileId' => 3, 'result' => 'trashed'], ['fileId' => 4, 'result' => 'trashed']]],
+			[[['fileId' => 6, 'result' => 'trashed']]],
+		], self::results($answer));
+	}
+
+	// spec: DUPLICATES-006.7
+	public function testAChangedKeeperSkipsItsGroupWholeAndTheOtherGroupGoes(): void {
+		$answer = $this->trash()->trash($this->user(), [self::groupA(keeperEtag: 'etag-old'), self::groupB()]);
+
+		$this->assertSame([6], $this->trashed);
+		$this->assertSame([
+			[[['fileId' => 3, 'result' => 'keeperChanged'], ['fileId' => 4, 'result' => 'keeperChanged']]],
+			[[['fileId' => 6, 'result' => 'trashed']]],
+		], self::results($answer));
+	}
+
+	// spec: DUPLICATES-006.7
+	public function testAVanishedKeeperFileSkipsItsGroup(): void {
+		unset($this->nodes[2]);
+
+		$answer = $this->trash()->trash($this->user(), [self::groupA()]);
+
+		$this->assertSame([], $this->trashed);
+		$this->assertSame([[[['fileId' => 3, 'result' => 'keeperChanged'], ['fileId' => 4, 'result' => 'keeperChanged']]]], self::results($answer));
+	}
+
+	/** @return array<string, array{\Closure(FakeContentHashStore): void}> */
+	public static function changedHashes(): array {
+		$other = str_repeat('b', 64);
+		return [
+			'the keeper hash differs' => [static fn (FakeContentHashStore $store) => $store->rows[1] = new ContentHash(1, 'etag-1', 1, $other)],
+			'the keeper hash is of another etag' => [static fn (FakeContentHashStore $store) => $store->rows[1] = new ContentHash(1, 'etag-old', 1, self::SHA)],
+			'the keeper has no hash' => [static function (FakeContentHashStore $store): void {
+				unset($store->rows[1]);
+			}],
+			'the copy has no hash' => [static function (FakeContentHashStore $store): void {
+				unset($store->rows[3]);
+			}],
+		];
+	}
+
+	// spec: DUPLICATES-006.7
+	/** @param \Closure(FakeContentHashStore): void $change */
+	#[DataProvider('changedHashes')]
+	public function testAnExactGroupNeedsTheSameStoredHashOfKeeperAndCopy(\Closure $change): void {
+		$change($this->hashes);
+
+		$answer = $this->trash()->trash($this->user(), [self::groupA()]);
+
+		$this->assertSame([], $this->trashed);
+		$this->assertSame('keeperChanged', self::results($answer)[0][0][0]['result']);
+	}
+
+	// spec: DUPLICATES-006.7
+	public function testASameImageGroupChecksTheKeeperEtagOnly(): void {
+		$this->hashes->rows = [];
+
+		$this->trash()->trash($this->user(), [self::groupA('same')]);
+
+		$this->assertSame([3, 4], $this->trashed);
+	}
+
+	/** @return array<string, array{mixed, Reason}> */
+	public static function malformed(): array {
+		$group = self::groupA();
+		return [
+			'groups no list' => [['a' => $group], Reason::NotAList],
+			'a group no object' => [[7], Reason::BadValue],
+			'an unknown tier' => [[[...$group, 'tier' => 'near']], Reason::BadValue],
+			'no keeper' => [[[...$group, 'keeper' => []]], Reason::BadValue],
+			'no copy' => [[[...$group, 'copies' => []]], Reason::BadValue],
+			'an empty copy' => [[[...$group, 'copies' => [[]]]], Reason::BadValue],
+			'a bad file' => [[[...$group, 'copies' => [[['fileId' => 0, 'etag' => 'e']]]]], Reason::BadValue],
+			'the keeper among the copies' => [[[...$group, 'copies' => [self::picture(3, 4), self::picture(1)]]], Reason::Duplicate],
+			'a file in two groups' => [[$group, [...self::groupB(), 'copies' => [self::picture(3)]]], Reason::Duplicate],
+		];
+	}
+
+	// spec: DUPLICATES-006.8
+	#[DataProvider('malformed')]
+	public function testAMalformedRequestTouchesNothing(mixed $groups, Reason $reason): void {
+		try {
+			$this->trash()->trash($this->user(), is_array($groups) ? $groups : []);
+			$this->fail('The request was accepted');
+		} catch (InvalidRequestException $refused) {
+			$this->assertSame($reason, $refused->reason);
+			$this->assertSame([], $this->trashed);
+		}
+	}
+
+	// spec: DUPLICATES-006.8
+	public function testMoreFilesThanTheLimitTouchNothing(): void {
+		$copies = array_map(static fn (int $id): array => self::picture($id), range(10, 509));
+
+		$this->expectExceptionObject(InvalidRequestException::because(Reason::TooMany, 'At most 500 files'));
+
+		$this->trash()->trash($this->user(), [['tier' => 'exact', 'keeper' => self::picture(1), 'copies' => $copies]]);
+	}
+
+	// spec: DUPLICATES-006.9
+	public function testProtectedOriginalsRefuseTheRequestAndTouchNothing(): void {
+		$this->protectOriginals = 'yes';
+
+		try {
+			$this->trash()->trash($this->user(), [self::groupA()]);
+			$this->fail('The trash went through');
+		} catch (OriginalsProtectedException) {
+			$this->assertSame([], $this->trashed);
+		}
+	}
+}

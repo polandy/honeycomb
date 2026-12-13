@@ -206,7 +206,7 @@ describe('DuplicatesView', () => {
 			expect(copies(wrapper)[1]!.text()).toContain('Keep')
 			expect(copies(wrapper)[0]!.text()).toContain('Remove')
 			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('saves 2 MB')
-			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('Nothing is removed on this page.')
+			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('Nothing is removed without your confirmation.')
 		})
 
 		// spec: DUPLICATES-005.3
