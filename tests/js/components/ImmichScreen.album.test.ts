@@ -9,6 +9,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import ImmichScreen from '../../../src/components/ImmichScreen.vue'
 import PhotoGrid from '../../../src/components/PhotoGrid.vue'
+import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import { useImmichCull } from '../../../src/immich/immich-cull.ts'
 import { DEFAULT_SETTINGS } from '../../../src/logic/settings.ts'
 import { fakeStorage, fakeViewState } from '../app-cull.ts'
@@ -20,7 +21,7 @@ const page = (count: number, nextCursor: string | null): Page => ({ entries: Arr
 const gone = () => Object.assign(new Error('status 404'), { response: { status: 404, data: { error: 'unknown-album' } } })
 
 /** The Immich screen on an album, over a fake server whose requests wait until the test answers them. */
-async function mountAlbum(albumId: string | null = ICELAND) {
+async function mountAlbum(albumId: string | null = ICELAND, albumName: string | null = null) {
 	const assets: { answer: (page: Page) => void, fail: (error: Error) => void }[] = []
 	const counts: ((counts: ImmichCounts) => void)[] = []
 	const api: ImmichCullApi = {
@@ -32,12 +33,59 @@ async function mountAlbum(albumId: string | null = ICELAND) {
 	const cull = useImmichCull({ api, now: () => NOW, calendar: UTC_CALENDAR, dayLabel: () => 'Friday, 20 November', toast: { show: vi.fn(), showError: vi.fn() }, saveFilters: vi.fn() })
 	cull.open('andy-phone', null, albumId)
 	const wrapper = mount(ImmichScreen, {
-		props: { cull, settings: DEFAULT_SETTINGS, storage: fakeStorage({}), viewState: fakeViewState({ gesture_guide_seen: true, series_hint_seen: true }, []) },
+		props: { cull, albumName, settings: DEFAULT_SETTINGS, storage: fakeStorage({}), viewState: fakeViewState({ gesture_guide_seen: true, series_hint_seen: true }, []) },
 		global: { stubs: { teleport: true } },
 	})
 	await flushPromises()
 	return { wrapper, assets, counts, cull }
 }
+
+/** Opens the loupe on the first of three photos. */
+async function openLoupe(mounted: Awaited<ReturnType<typeof mountAlbum>>) {
+	mounted.assets.at(-1)!.answer(page(3, null))
+	await flushPromises()
+	mounted.wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+	await flushPromises()
+	return mounted.wrapper.findComponent(PhotoLoupe)
+}
+
+describe('ImmichScreen: the loupe\'s context line', () => {
+	// spec: LOUPE-001.41
+	it('names the album, and Immich leads back to the library', async () => {
+		const mounted = await mountAlbum(ICELAND, 'Iceland 2024')
+		const loupe = await openLoupe(mounted)
+
+		expect(loupe.props('context')!.segments.map((segment: { label: string }) => segment.label)).toEqual(['Immich', 'Albums', 'Iceland 2024'])
+		loupe.vm.$emit('openContext', { kind: 'library' })
+		await flushPromises()
+		expect(mounted.wrapper.emitted('leaveAlbum')).toHaveLength(1)
+		expect(mounted.wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
+	})
+
+	// spec: LOUPE-001.41
+	it('leads the year to the year, Immich to the whole library and the last segment to the grid', async () => {
+		const mounted = await mountAlbum(null)
+		mounted.cull.setFilters({ ...mounted.cull.filters.value, time: { kind: 'month', year: 2014, month: 7 } })
+		await flushPromises()
+		const loupe = await openLoupe(mounted)
+		expect(loupe.props('context')!.segments[1]).toEqual({ label: '2014', to: { kind: 'year', year: 2014 } })
+
+		loupe.vm.$emit('openContext', { kind: 'year', year: 2014 })
+		await flushPromises()
+		expect(mounted.cull.filters.value.time).toEqual({ kind: 'year', year: 2014 })
+		expect(mounted.wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
+		const again = await openLoupe(mounted)
+		again.vm.$emit('openContext', { kind: 'library' })
+		await flushPromises()
+		expect(mounted.cull.filters.value.time).toEqual({ kind: 'all' })
+		const third = await openLoupe(mounted)
+		third.vm.$emit('openContext', { kind: 'grid' })
+		await flushPromises()
+		expect(mounted.cull.filters.value.time).toEqual({ kind: 'all' })
+		expect(mounted.wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
+		expect(mounted.wrapper.emitted('leaveAlbum')).toBeUndefined()
+	})
+})
 
 describe('ImmichScreen in an album', () => {
 	// spec: IMMICH-005.33
