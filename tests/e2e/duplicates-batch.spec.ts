@@ -43,7 +43,7 @@ function runHashing(): void {
 
 // spec: DUPLICATES-007.1, DUPLICATES-007.2, DUPLICATES-007.3, DUPLICATES-007.4, DUPLICATES-007.5, DUPLICATES-007.7
 test('scans, keeps the copies of the preferred folder and moves the others to the trash bin in one batch', async ({ page }, testInfo) => {
-	for (const folder of ['Photos', 'Photos/Backup', 'Photos/Originals']) {
+	for (const folder of ['Photos/Backup', 'Photos/Originals']) {
 		await createFolder(page, folder, user.username)
 	}
 	for (const [name, time] of [['IMG_0001.jpg', '2026:11:10 10:00:00'], ['IMG_0002.jpg', '2026:11:11 10:00:00']] as const) {
