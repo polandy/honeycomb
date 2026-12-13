@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Waits for the newest `CI gate` check run of RELEASE_SHA to appear and finish, then fails unless it succeeded; any API doubt fails closed.
+# Passes at once on the green `CI gate` of the merged release pull request whose head has RELEASE_SHA's tree; otherwise waits for
+# the newest `CI gate` check run of RELEASE_SHA to appear and finish, then fails unless it succeeded; any API doubt fails closed.
 set -uo pipefail
 
 GATE_NAME="CI gate"
+RELEASE_BRANCH_PREFIX="release-please--"
 repo=${GH_REPO:?}
 sha=${RELEASE_SHA:?}
 
@@ -12,11 +14,11 @@ polls=${RELEASE_GATE_POLLS:-90}
 interval=${RELEASE_GATE_INTERVAL:-20}
 sleep_cmd=${RELEASE_GATE_SLEEP:-sleep}
 
-# Prints "none", "pending" or "done <conclusion>" for the newest gate run; exits 1 on any API doubt.
+# Prints "none", "pending" or "done <conclusion>" for the newest gate run of commit $1 (default RELEASE_SHA); exits 1 on any API doubt.
 read_verdict() {
-  local answer
-  answer=$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" 2>&1) || {
-    echo "could not read the check runs of $sha: $answer" >&2
+  local answer commit=${1:-$sha}
+  answer=$(gh api "repos/$repo/commits/$commit/check-runs?per_page=100" 2>&1) || {
+    echo "could not read the check runs of $commit: $answer" >&2
     exit 1
   }
   # The newest run (highest id) of the gate decides.
@@ -25,10 +27,33 @@ read_verdict() {
     | if . == null then "none"
       elif .status != "completed" then "pending"
       else "done \(.conclusion)" end' <<<"$answer" 2>/dev/null || {
-    echo "could not read the check runs of $sha: unexpected answer" >&2
+    echo "could not read the check runs of $commit: unexpected answer" >&2
     exit 1
   }
 }
+
+# Prints the tree hash of commit $1; fails on any API doubt.
+tree_of() {
+  gh api "repos/$repo/git/commits/$1" 2>/dev/null | jq -er '.tree.sha | strings' 2>/dev/null
+}
+
+# Passes when a merged release pull request's head has the released tree and a green gate; any doubt falls back to the wait.
+release_pr_gate() {
+  local pulls tree number head
+  pulls=$(gh api "repos/$repo/commits/$sha/pulls?per_page=100" 2>/dev/null) || return 1
+  tree=$(tree_of "$sha") || return 1
+  while read -r number head; do
+    [ "$(tree_of "$head")" = "$tree" ] || continue
+    [ "$(read_verdict "$head" 2>/dev/null)" = "done success" ] || continue
+    echo "$GATE_NAME passed on the release pull request #$number ($head), whose head has the tree of $sha"
+    return 0
+  done < <(jq -r --arg prefix "$RELEASE_BRANCH_PREFIX" '.[]
+    | select(.merged_at != null and (.head.ref | startswith($prefix)))
+    | "\(.number) \(.head.sha)"' <<<"$pulls" 2>/dev/null)
+  return 1
+}
+
+release_pr_gate && exit 0
 
 for ((attempt = 1; ; attempt++)); do
   verdict=$(read_verdict) || exit 1

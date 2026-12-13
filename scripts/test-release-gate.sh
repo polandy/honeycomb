@@ -8,10 +8,16 @@ cd "$(dirname "$0")" || exit 1
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
+# The fake answers the release pull request lookups from FAKE_PULLS, FAKE_TREE_<sha> and FAKE_PR_RUNS; the released commit's check runs from the answer files.
 cat >"$work/bin/gh" <<'FAKE'
 #!/usr/bin/env bash
 echo "$*" >>"$FAKE_GH_LOG"
 [ -z "${FAKE_GH_FAILS:-}" ] || { echo "HTTP 502" >&2; exit 1; }
+case "$*" in
+  *commits/abc123/pulls*) echo "${FAKE_PULLS:-[]}"; exit 0 ;;
+  *git/commits/*) sha=${2##*git/commits/}; var=FAKE_TREE_$sha; echo "{\"sha\":\"$sha\",\"tree\":{\"sha\":\"${!var:-tree-of-$sha}\"}}"; exit 0 ;;
+  *commits/def456/check-runs*) echo "$FAKE_PR_RUNS"; exit 0 ;;
+esac
 n=$(($(cat "$FAKE_GH_COUNT" 2>/dev/null || echo 0) + 1))
 echo "$n" >"$FAKE_GH_COUNT"
 if [ -f "$FAKE_GH_ANSWER.$n" ]; then cat "$FAKE_GH_ANSWER.$n"; else cat "$FAKE_GH_ANSWER"; fi
@@ -85,5 +91,38 @@ expect malformed-answer 'not json' fail "could not read"
 FAKE_GH_FAILS=1 expect api-error '' fail "could not read"
 
 grep -q "commits/abc123/check-runs" "$work/log" || { echo "FAIL asks-for-the-released-commit"; failed=1; }
+
+# The release pull request: its head def456 has the released tree and a gate; answer.json is the released commit's own gate.
+pull() { echo "{\"number\":$1,\"merged_at\":$2,\"head\":{\"sha\":\"def456\",\"ref\":\"$3\"}}"; }
+release_ref=release-please--branches--main
+merged=$(pull 770 '"2026-12-12T10:00:00Z"' "$release_ref")
+expect_release() { # name pulls released-tree pr-runs want fragment pauses
+  local name=$1 want=$5 fragment=$6 pauses=$7 got=pass out
+  printf '%s' "$queued" >"$FAKE_GH_ANSWER"
+  rm -f "$FAKE_GH_COUNT" "$FAKE_SLEEP_LOG" "$FAKE_GH_ANSWER".[0-9]* "$FAKE_GH_LOG"
+  out=$(FAKE_PULLS=$2 FAKE_TREE_abc123=$3 FAKE_TREE_def456=same-tree FAKE_PR_RUNS=$4 \
+    GH_REPO=polandy/honeycomb RELEASE_SHA=abc123 ./release-gate.sh 2>&1) || got=fail
+  if [ "$got" != "$want" ] || ! grep -qF -- "$fragment" <<<"$out" || [ "$(sleeps | tr -d ' ')" != "$pauses" ]; then
+    echo "FAIL $name: want $want '$fragment' with $pauses pauses, got $got '$out' with $(sleeps) pauses"
+    failed=1
+  fi
+}
+expect_release tree-match-green-pr "[$merged]" same-tree "$green" pass "CI gate passed on the release pull request #770 (def456)" 0
+grep -q "commits/abc123/check-runs" "$work/log" && { echo "FAIL tree-match-green-pr: still read the released commit's gate"; failed=1; }
+expect_release tree-mismatch "[$merged]" other-tree "$green" fail "CI gate did not finish on abc123" 2
+expect_release pr-gate-red "[$merged]" same-tree "$red" fail "CI gate did not finish on abc123" 2
+expect_release pr-gate-pending "[$merged]" same-tree "$queued" fail "CI gate did not finish on abc123" 2
+expect_release pr-gate-missing "[$merged]" same-tree "$none" fail "CI gate did not finish on abc123" 2
+expect_release pr-newest-gate-red "[$merged]" same-tree "$(answer "$(run 1 'CI gate' completed '"success"')" "$(run 2 'CI gate' completed '"failure"')")" fail "CI gate did not finish on abc123" 2
+expect_release no-pr "[]" same-tree "$green" fail "CI gate did not finish on abc123" 2
+expect_release pr-not-merged "[$(pull 770 null "$release_ref")]" same-tree "$green" fail "CI gate did not finish on abc123" 2
+expect_release not-a-release-pr "[$(pull 771 '"2026-12-12T10:00:00Z"' feat/x)]" same-tree "$green" fail "CI gate did not finish on abc123" 2
+expect_release pulls-malformed "not json" same-tree "$green" fail "CI gate did not finish on abc123" 2
+# With no shortcut the released commit's own gate still decides.
+printf '%s' "$green" >"$FAKE_GH_ANSWER"
+rm -f "$FAKE_GH_COUNT" "$FAKE_SLEEP_LOG" "$FAKE_GH_ANSWER".[0-9]*
+out=$(FAKE_PULLS="[$merged]" FAKE_TREE_abc123=other-tree FAKE_TREE_def456=same-tree FAKE_PR_RUNS="$green" \
+  GH_REPO=polandy/honeycomb RELEASE_SHA=abc123 ./release-gate.sh 2>&1) || out="FAILED $out"
+[ "$out" = "CI gate passed on abc123" ] || { echo "FAIL tree-mismatch-commit-gate-green: got '$out'"; failed=1; }
 
 exit $failed
