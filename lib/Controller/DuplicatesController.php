@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Controller;
 
+use OCA\Honeycomb\Service\Duplicates\DuplicateDismissals;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
 use OCP\AppFramework\Controller;
@@ -26,6 +27,7 @@ final class DuplicatesController extends Controller {
 		private ApiResponse $api,
 		private DuplicateFinder $finder,
 		private LibraryRootsGuard $roots,
+		private DuplicateDismissals $dismissals,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -40,6 +42,17 @@ final class DuplicatesController extends Controller {
 				$this->roots->ensureInside($user, $path);
 			}
 			return new JSONResponse(['groups' => $this->finder->groups($user, $path)]);
+		});
+	}
+
+	/** Marks the group `$id` *Not duplicates*: it stays out of the listing until one of its files changes (DUPLICATES-005.7). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/duplicates/dismissals')]
+	public function dismiss(string $id): Response {
+		return $this->api->forUser(function (IUser $user) use ($id): Response {
+			$this->dismissals->dismiss($user->getUID(), $id);
+			return new JSONResponse(['dismissed' => $id]);
 		});
 	}
 }
