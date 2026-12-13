@@ -58,6 +58,7 @@ final class WriteRateLimitTest extends TestCase {
 		$this->assertSame([
 			'CleanupController::cleanup' => [['limit' => 600, 'period' => 60]],
 			'ClientErrorController::report' => [['limit' => 10, 'period' => 60]],
+			'DuplicatesController::dismiss' => [['limit' => 600, 'period' => 60]],
 			'DuplicateRunController::start' => [['limit' => 600, 'period' => 60]],
 			'DuplicateRunController::stop' => [['limit' => 600, 'period' => 60]],
 			'FlagController::save' => [['limit' => 600, 'period' => 60]],

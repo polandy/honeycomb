@@ -116,9 +116,11 @@ final class DuplicateFinderTest extends TestCase {
 
 		$this->assertSame([], $this->finder()->groups($this->user(), ''));
 
-		$this->files->hashable[1]['etag'] = 'e5b';
-		$this->contentHashes->rows[5] = new ContentHash(5, 'e5b', 100, self::SHA);
-		$this->assertSame([[1, 5]], self::leads($this->finder()->groups($this->user(), '')));
+		$this->files->hashable = [];
+		$this->contentHashes->rows = [];
+		$this->photo(1, 501, 'a.jpg', sha: self::SHA);
+		$this->photo(6, 502, 'a.jpg', sha: self::SHA);
+		$this->assertSame([[1, 6]], self::leads($this->finder()->groups($this->user(), '')));
 	}
 
 	// spec: DUPLICATES-005.6

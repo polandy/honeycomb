@@ -15,7 +15,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
 
 final class DuplicateDismissalsTest extends TestCase {
-	private const string ID = '1111111111111111111111111111111111111111111111111111111111111111';
+	private const string ID = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 	private FakeDuplicateDismissalStore $store;
 	private DuplicateDismissals $dismissals;

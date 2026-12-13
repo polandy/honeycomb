@@ -47,8 +47,12 @@ final class DuplicatesControllerTest extends TestCase {
 
 	private FakeDuplicateDismissalStore $dismissals;
 
-	private function controller(bool $loggedIn = true): DuplicatesController {
+	#[\Override]
+	protected function setUp(): void {
 		$this->dismissals = new FakeDuplicateDismissalStore();
+	}
+
+	private function controller(bool $loggedIn = true): DuplicatesController {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $this->user() : null);
 		$config = $this->createStub(IUserConfig::class);
