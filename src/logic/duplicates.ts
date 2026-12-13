@@ -70,16 +70,12 @@ const PHASES: readonly string[] = ['content', 'rendered', 'raw']
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isNumberOrNull = (value: unknown) => value === null || typeof value === 'number'
 
-/**
- *
- */
+/** Whether a value is one file of a copy: id, name, etag and a known role. */
 function isFile(value: unknown): value is DuplicateFile {
 	return isRecord(value) && typeof value.fileId === 'number' && typeof value.name === 'string' && typeof value.etag === 'string' && typeof value.role === 'string' && ROLES.includes(value.role)
 }
 
-/**
- *
- */
+/** Whether a value is one copy: its lead id, folder and files. */
 function isCopy(value: unknown): value is DuplicateCopy {
 	return isRecord(value) && typeof value.lead === 'number' && typeof value.folder === 'string' && Array.isArray(value.files) && value.files.every(isFile)
 }

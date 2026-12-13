@@ -123,6 +123,19 @@ describe('useDuplicatesRun', () => {
 		expect(duplicates.problem.value).toBe('start')
 	})
 
+	// spec: DUPLICATES-004.2
+	it('says so when stopping fails, and the job does not end', async () => {
+		const { duplicates, api } = setup([run('running', 10)])
+		duplicates.open()
+		await flushPromises()
+		api.stop.mockRejectedValueOnce(new Error('down'))
+
+		await duplicates.stop()
+
+		expect(duplicates.problem.value).toBe('stop')
+		expect(duplicates.job.row()).toMatchObject({ status: 'running' })
+	})
+
 	// spec: DUPLICATES-004.7
 	it('is a job while the run runs, ended when it is idle again, gone once dismissed', async () => {
 		const { duplicates, timer } = setup([run('running', 10), run('idle', 100)])
