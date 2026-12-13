@@ -79,6 +79,16 @@ final class PageControllerTest extends TestCase {
 		$this->assertCount(1, $method->getAttributes(NoCSRFRequired::class));
 	}
 
+	// spec: DUPLICATES-004.1
+	public function testDuplicatesLeadsToItsPageInTheApp(): void {
+		$method = new ReflectionMethod(PageController::class, 'duplicates');
+
+		$this->assertSame('/index.php/apps/honeycomb/#open=duplicates', $this->controller()->duplicates()->getRedirectURL());
+		$this->assertSame(['verb' => 'GET', 'url' => '/duplicates'], $method->getAttributes(FrontpageRoute::class)[0]->getArguments());
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+		$this->assertCount(1, $method->getAttributes(NoCSRFRequired::class));
+	}
+
 	// spec: STATS-001.40
 	public function testStatisticsIsAPageOfItsOwnForEveryUser(): void {
 		$method = new ReflectionMethod(PageController::class, 'statistics');
