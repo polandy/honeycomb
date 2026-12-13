@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { DuplicateGroup, DuplicateRun } from '../logic/duplicates.ts'
+
+import axios from '@nextcloud/axios'
+import { generateUrl } from '@nextcloud/router'
+import { isDuplicateGroup, isDuplicateRun } from '../logic/duplicates.ts'
+import { API, ApiResponseError, isRecord } from './core.ts'
+
+const GROUPS = `${API}/duplicates`
+const RUN = `${GROUPS}/run`
+
+/** Every duplicate group of the user's library (DUPLICATES-002). */
+export async function listDuplicateGroups(): Promise<DuplicateGroup[]> {
+	const { data } = await axios.get<unknown>(generateUrl(GROUPS))
+	if (!isRecord(data) || !Array.isArray(data.groups) || !data.groups.every(isDuplicateGroup)) {
+		throw new ApiResponseError('The duplicate groups came without a groups array; check the server\'s version.')
+	}
+	return data.groups
+}
+
+/** Where the library hashing stands (DUPLICATES-003). */
+export async function loadDuplicateRun(): Promise<DuplicateRun> {
+	return runOf((await axios.get<unknown>(generateUrl(RUN))).data)
+}
+
+/** Queues the library hashing and answers where it stands (DUPLICATES-003.2). */
+export async function startDuplicateRun(): Promise<DuplicateRun> {
+	return runOf((await axios.post<unknown>(generateUrl(RUN))).data)
+}
+
+/** Takes the queued library hashing away and answers where it stands (DUPLICATES-003.3). */
+export async function stopDuplicateRun(): Promise<DuplicateRun> {
+	return runOf((await axios.delete<unknown>(generateUrl(RUN))).data)
+}
+
+/** The run of an answer, or an error for an answer without one. */
+function runOf(data: unknown): DuplicateRun {
+	if (!isRecord(data) || !isDuplicateRun(data.run)) {
+		throw new ApiResponseError('The duplicates run came without a run; check the server\'s version.')
+	}
+	return data.run
+}

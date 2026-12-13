@@ -87,6 +87,14 @@ final class PageController extends Controller {
 		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=orphaned-sidecars');
 	}
 
+	/** The address of the Duplicates page leads to its view inside the app (DUPLICATES-004.1). */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/duplicates')]
+	public function duplicates(): RedirectResponse {
+		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=duplicates');
+	}
+
 	/** @return array{clientErrorLog: bool, version: string} what the browser needs to report its errors (ADR 0087) */
 	private function clientErrorData(): array {
 		return ['clientErrorLog' => $this->clientErrors->isOn(), 'version' => $this->apps->getAppVersion(Application::APP_ID)];

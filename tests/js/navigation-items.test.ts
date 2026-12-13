@@ -11,10 +11,11 @@ describe('useNavigationItems', () => {
 
 		expect(items.map(({ page, name, icon }) => ({ page, name, icon }))).toEqual([
 			{ page: 'similarity', name: 'Similarity', icon: 'compare' },
+			{ page: 'duplicates', name: 'Duplicates', icon: 'duplicates' },
 			{ page: 'statistics', name: 'Statistics', icon: 'chart' },
 			{ page: 'orphaned-sidecars', name: 'Orphaned sidecars', icon: 'trash' },
 		])
-		expect(items[1]!.href).toBe(pageUrl('statistics'))
+		expect(items[2]!.href).toBe(pageUrl('statistics'))
 		expect(pageUrl('statistics')).toMatch(/\/apps\/honeycomb\/statistics$/)
 	})
 
@@ -24,5 +25,11 @@ describe('useNavigationItems', () => {
 
 		expect(items.at(-1)).toEqual({ page: 'orphaned-sidecars', name: 'Orphaned sidecars', icon: 'trash', href: pageUrl('orphaned-sidecars') })
 		expect(pageUrl('orphaned-sidecars')).toMatch(/\/apps\/honeycomb\/orphaned-sidecars$/)
+	})
+
+	// spec: DUPLICATES-004.1
+	it('lists Duplicates after Similarity, at its page', () => {
+		expect(useNavigationItems()[1]).toEqual({ page: 'duplicates', name: 'Duplicates', icon: 'duplicates', href: pageUrl('duplicates') })
+		expect(pageUrl('duplicates')).toMatch(/\/apps\/honeycomb\/duplicates$/)
 	})
 })

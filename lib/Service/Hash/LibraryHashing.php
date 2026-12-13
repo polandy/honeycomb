@@ -78,6 +78,26 @@ final class LibraryHashing {
 	}
 
 	/**
+	 * How many files each phase plans for `$root` and how many of them have a current hash, in phase order (DUPLICATES-003).
+	 * @return array<string, array{done: int, total: int}>
+	 * @throws InvalidRequestException for a root outside the user's own storage
+	 * @throws FolderNotReadableException when the user may not read the root
+	 * @throws \OCP\DB\Exception
+	 */
+	public function progress(IUser $user, string $root): array {
+		$folderIds = array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $this->files->folders($this->roots->own($user, $root)));
+		$files = $this->files->hashFiles($folderIds);
+		$etags = array_column($files, 'etag', 'fileId');
+		$extensions = $this->settings->pairing($user->getUID());
+		$progress = [];
+		for ($phase = HashPhase::Content; $phase !== null; $phase = $phase->next()) {
+			$planned = HashPlan::of($phase, $files, $extensions);
+			$progress[$phase->value] = ['done' => count($planned) - count($this->due($phase, $planned, $etags, 0)), 'total' => count($planned)];
+		}
+		return $progress;
+	}
+
+	/**
 	 * The planned file ids after `$after` whose stored hash of the phase is missing or not current.
 	 * @param list<int> $planned
 	 * @param array<int, string> $etags

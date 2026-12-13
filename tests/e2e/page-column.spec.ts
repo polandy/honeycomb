@@ -10,6 +10,7 @@ const HEIGHT = 900
 
 const PAGES = [
 	{ path: 'similarity', title: 'Similarity', column: '.similarity-view', back: 'button' },
+	{ path: 'duplicates', title: 'Duplicates', column: '.duplicates', back: 'button' },
 	{ path: 'orphaned-sidecars', title: 'Orphaned sidecars', column: '.orphaned-sidecars', back: 'button' },
 ] as const
 
