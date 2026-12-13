@@ -35,13 +35,18 @@ const changeWords = computed(() => {
 		same: () => t('honeycomb', 'Same as {period}', { period }, undefined, PLAIN_TEXT),
 	}[direction.value ?? 'same']()
 })
-const pickedShare = computed(() => props.overview.keepRate ?? 0)
+/** Picked against rejected in the bar, in whole percent (STATS-001.59). */
+const pickedShare = computed(() => {
+	const { picked, rejected } = props.overview
+	return picked + rejected === 0 ? 0 : Math.round(picked * PERCENT / (picked + rejected))
+})
 const splitLabel = computed(() => t('honeycomb', '{picked} picked, {rejected} rejected', { picked: formatNumber(props.overview.picked), rejected: formatNumber(props.overview.rejected) }, undefined, PLAIN_TEXT))
 const rows = computed(() => {
-	const { picked, rejected, perActiveDay, activeDays } = props.overview
+	const { picked, rejected, rejectRate, perActiveDay, activeDays } = props.overview
 	return [
 		{ name: `${MARK.picked} ${t('honeycomb', 'Picked')}`, figure: formatNumber(picked) },
 		{ name: `${MARK.rejected} ${t('honeycomb', 'Rejected')}`, figure: formatNumber(rejected) },
+		...(rejectRate === null ? [] : [{ name: t('honeycomb', 'Reject rate'), figure: formatPercent(rejectRate) }]),
 		{ name: t('honeycomb', 'Per active day'), figure: perActiveDay === null ? NO_FIGURE : formatNumber(perActiveDay) },
 		{ name: t('honeycomb', 'Active days'), figure: formatNumber(activeDays) },
 	]

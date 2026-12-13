@@ -21,7 +21,10 @@ tap away, in the loupe and in the grid, without going back to the tree.
   arrow presses or a held key's repeat do nothing on it. In the grid a row below the last
   row reads "End of ⟨folder⟩" with the button *Next folder: ⟨next folder⟩ ›* and its key Alt+Down.
   After the last folder of the library the card reads "End of the library." with *Back to the
-  grid* only.
+  grid* only. In *Cull* the card shows the bar of rejected, unflagged and picked with "n of m photos
+  stay" (STATS-001.96) in place of "⟨n⟩ of ⟨m⟩ decided.", and a folder set of several folders,
+  which the tree does not hold as one folder, ends with "End of ⟨n⟩ folders.", the bar and *Back to
+  the grid*.
 - **Mark done at the end.** Where the grid offers *Mark done* for the open folder (FOLDERS-008,
   the same write, toast, *Undo* and *Reopen*), the end card and the end row offer it too, so
   finishing a folder and moving on is one place:
@@ -184,7 +187,7 @@ tap away, in the loupe and in the grid, without going back to the tree.
   to the grid* and the grid's end row shows it even without *Mark done*; on a phone it is as
   high as the other buttons (BROWSE-003.15)
 
-### BROWSE-003.18 – In Cull the end card shows the three counts (gap)
+### BROWSE-003.18 – In Cull the end card shows the three counts
 
 - **Given** the loupe in *Cull* past the last photo of a folder of 120 photos with 40 rejected and
   2 picked
@@ -193,7 +196,7 @@ tap away, in the loupe and in the grid, without going back to the tree.
   of "42 of 120 decided", and its buttons stay inside the card over the photo, none of them in
   the place of *Next* (LOUPE-002.30)
 
-### BROWSE-003.19 – The end card shows for a folder set (gap)
+### BROWSE-003.19 – The end card shows for a folder set
 
 - **Given** the loupe in *Cull* on the last photo of a folder set of several folders
 - **When** the user presses *Next*
@@ -215,3 +218,4 @@ tap away, in the loupe and in the grid, without going back to the tree.
 | 2026-12-09 | *Previous folder* on the end card and the end row (BROWSE-003.17, honeycomb-319). |
 | 2026-12-10 | The end card stays until a button or Esc; arrow keys and key repeat do nothing on it (BROWSE-003.2). |
 | 2026-12-12 | Reject-first: the three counts on the end card in *Cull*, and the end card for a folder set (BROWSE-003.18, .19, gaps; `docs/dev/plans/reject-first-concept.md`). |
+| 2026-12-13 | Built: the bar of the three counts on the end card in *Cull*, the end card for a folder set of several folders (BROWSE-003.18, .19, reject-first R6). |

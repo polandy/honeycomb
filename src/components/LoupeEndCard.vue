@@ -6,6 +6,7 @@
 import type { LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
+import FlagSplitBar from './FlagSplitBar.vue'
 import FolderEndDone from './FolderEndDone.vue'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 
@@ -40,15 +41,22 @@ const emit = defineEmits<{
 			</template>
 		</p>
 		<p v-else-if="props.end !== null" class="loupe-end-card__text">
-			<template v-if="props.end.next !== null">
+			<b v-if="props.end.folders">{{ n('honeycomb', 'End of %n folder.', 'End of %n folders.', props.end.folders) }}</b>
+			<template v-else-if="props.end.next !== null">
 				<b>{{ t('honeycomb', 'End of {folder}.', { folder: props.end.folder }) }}</b>
-				{{ t('honeycomb', '{decided} of {total} decided.', { decided: formatNumber(props.end.decided), total: formatNumber(props.end.total) }) }}
+				{{ props.end.flags ? '' : t('honeycomb', '{decided} of {total} decided.', { decided: formatNumber(props.end.decided), total: formatNumber(props.end.total) }) }}
 			</template>
 			<b v-else>{{ t('honeycomb', 'End of the library.') }}</b>
 		</p>
+		<FlagSplitBar v-if="props.results === null && props.end?.flags" :counts="props.end.flags" />
 		<div v-if="props.results !== null" class="loupe-end-card__actions">
 			<NcButton variant="primary" @click="emit('grid')">
 				{{ t('honeycomb', 'Back to the results') }}
+			</NcButton>
+		</div>
+		<div v-else-if="props.end?.folders" class="loupe-end-card__actions">
+			<NcButton variant="primary" @click="emit('grid')">
+				{{ t('honeycomb', 'Back to the grid') }}
 			</NcButton>
 		</div>
 		<div v-else-if="props.end !== null" class="loupe-end-card__actions">
