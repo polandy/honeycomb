@@ -262,3 +262,39 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		expect(card(wrapper).exists()).toBe(false)
 	})
 })
+
+describe('the title row over the bar loupe', () => {
+	const TALLY = { rejected: 22, picked: 1 }
+
+	// spec: LOUPE-001.40
+	it('reads the position and the flags of the open folder set in Cull', async () => {
+		const { wrapper } = await mountBar(2, { flagCounts: TALLY })
+
+		expect(wrapper.find('.loupe-title-row__count').text()).toBe('3 of 10')
+		expect(wrapper.find('.loupe-title-row__flags').text()).toBe('22 rejected · 1 picked')
+		expect(wrapper.text()).not.toMatch(/of \d+ decided/)
+	})
+
+	// spec: LOUPE-001.40
+	it('reads the flags in Cull with any flag buttons layout', async () => {
+		const { wrapper } = await mountBar(2, { flagCounts: TALLY }, { flagButtons: 'pickUnflagReject' })
+
+		expect(wrapper.find('.loupe-bar').exists()).toBe(false)
+		expect(wrapper.find('.loupe-title-row__flags').text()).toBe('22 rejected · 1 picked')
+	})
+
+	// spec: LOUPE-001.40
+	it('leaves Browse as it was, with no flags in the title row', async () => {
+		const { wrapper } = await mountBar(2, { flagCounts: TALLY, preset: VIEW_PRESETS.browse })
+
+		expect(wrapper.find('.loupe-title-row__flags').exists()).toBe(false)
+	})
+
+	// spec: LOUPE-001.38
+	it('keeps counting results over a search, without flags', async () => {
+		const { wrapper } = await mountBar(6, { flagCounts: TALLY, results: { query: 'a', running: false } })
+
+		expect(wrapper.find('.loupe-title-row__count').text()).toBe('7 / 10 results')
+		expect(wrapper.find('.loupe-title-row__flags').exists()).toBe(false)
+	})
+})

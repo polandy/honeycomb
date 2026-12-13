@@ -14,12 +14,12 @@ function unused(): never {
 }
 
 /** The grid keys over an open filter bar and a search that `escape` steps through. */
-function keysWith(searchSteps: string[], grid: GridHotkeyTargets['grid'] = () => null) {
+function keysWith(searchSteps: string[], moves: string[] = []) {
 	const filtersOpen = ref(true)
 	const selection = useSelectionMode(() => [], () => 0)
 	const escaped: string[] = []
 	const targets: GridHotkeyTargets = {
-		grid,
+		grid: () => ({ focusedIndex: () => 0, step: (move) => moves.push(move), reveal: unused, jumpSeries: unused }),
 		view: () => [],
 		selection,
 		common: unused,
@@ -81,13 +81,9 @@ describe('gridHotkeys: Esc', () => {
 describe('gridHotkeys: Space', () => {
 	// spec: KEYS-001.20
 	it('moves the focus on with Space and back with Shift+Space', () => {
-		const steps: string[] = []
-		const { keys } = keysWith([], () => ({
-			focusedIndex: () => 0,
-			step: (move) => steps.push(move),
-			reveal: unused,
-			jumpSeries: unused,
-		}))
+		const moves: string[] = []
+		const { keys } = keysWith([], moves)
+
 		const listener = hotkeyListener(() => keys, () => false)
 		const press = (fields: KeyboardEventInit) => {
 			const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, ...fields })
@@ -96,8 +92,8 @@ describe('gridHotkeys: Space', () => {
 		}
 
 		press({})
-		expect(steps).toEqual(['next'])
+		expect(moves).toEqual(['next'])
 		press({ shiftKey: true })
-		expect(steps).toEqual(['next', 'previous'])
+		expect(moves).toEqual(['next', 'previous'])
 	})
 })

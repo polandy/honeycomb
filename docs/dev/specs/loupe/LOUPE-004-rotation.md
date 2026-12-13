@@ -76,8 +76,8 @@ standard XMP form of the same tag, which Exiv2 and ExifTool read.
 - **When** it is written
 - **Then** every sidecar of the picture is written in one pass with the latest orientation, none
   of its decision fields; two quick turns write the second from the first; while it runs the leave
-  guard counts it as an open write; a failed write takes the turn back and the sidecar failure
-  toast shows
+  guard counts it as an open write; a failed write takes the turn back to the orientation last
+  written, not to an unwritten earlier turn, and the sidecar failure toast shows
 
 ### LOUPE-004.5 – The turn survives a reload
 
