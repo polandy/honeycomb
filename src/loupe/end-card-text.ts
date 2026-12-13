@@ -7,7 +7,7 @@ import { formatCaptureDate, formatFileSize, formatNumber, n, PLAIN_TEXT, t } fro
 /** Between the parts of a line. */
 const SEPARATOR = ' · '
 /** The marks before a line: done or clear, a failure, a warning. */
-export const MARK = { clear: '✓', error: '!', warning: '▲' } as const
+export const MARK = { clear: '✓', error: '!', warning: '▲', previous: '‹', next: '›' } as const
 
 /** The mark of the attention line's first point, the check without one. */
 export function attentionMark(point: Attention | null): string {

@@ -122,6 +122,7 @@ onMounted(() => card.value!.focus())
 	display: flex;
 	flex-direction: column;
 	gap: calc(3 * var(--default-grid-baseline));
+	box-sizing: border-box;
 	width: min(440px, 100%);
 	padding: calc(4 * var(--default-grid-baseline));
 	border: 1px solid var(--color-border-dark);

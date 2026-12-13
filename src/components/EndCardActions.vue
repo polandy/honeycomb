@@ -9,6 +9,7 @@ import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import BusyButton from './BusyButton.vue'
 import { neighbourName } from '../logic/end-summary.ts'
+import { MARK } from '../loupe/end-card-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -43,7 +44,8 @@ function press(action: 'markDone' | 'markDoneNext') {
 const offer = computed(() => props.end.offer?.state ?? null)
 /** The primary across the card, the same place for every folder (BROWSE-003.24). */
 const primary = computed<'markDoneNext' | 'markDone' | 'next' | 'grid'>(() => {
-	if (offer.value === 'open') {
+	// A folder whose photos are all decided is still to be marked done.
+	if (offer.value !== null && offer.value !== 'done') {
 		return props.end.next === null ? 'markDone' : 'markDoneNext'
 	}
 	return props.end.next === null ? 'grid' : 'next'
@@ -82,7 +84,7 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			:busy="busy(primary)"
 			@click="press(primary)">
 			{{ primary === 'markDone' ? t('honeycomb', 'Mark done') : t('honeycomb', 'Mark done and open next ›') }}
-			<kbd>{{ keyCap('done-next-folder') }}</kbd>
+			<kbd aria-hidden="true">{{ keyCap('done-next-folder') }}</kbd>
 		</BusyButton>
 		<NcButton
 			v-else-if="primary === 'next'"
@@ -90,7 +92,7 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			variant="primary"
 			@click="emit('next')">
 			{{ t('honeycomb', 'Open next folder ›') }}
-			<kbd>{{ keyCap('next-folder') }}</kbd>
+			<kbd aria-hidden="true">{{ keyCap('next-folder') }}</kbd>
 		</NcButton>
 		<NcButton
 			v-else
@@ -120,27 +122,27 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 		<NcButton
 			v-if="props.end.previous !== null"
 			class="end-card-actions__folder"
-			:aria-label="t('honeycomb', 'Previous folder: {folder}', { folder: props.end.previous })"
 			:title="props.end.previous"
 			@click="emit('previous')">
 			<span class="end-card-actions__label">
-				<span>{{ t('honeycomb', '‹ Previous folder') }}</span>
-				<kbd>{{ keyCap('previous-folder') }}</kbd>
+				<span><span aria-hidden="true">{{ `${MARK.previous} ` }}</span>{{ t('honeycomb', 'Previous folder') }}</span>
+				<kbd aria-hidden="true">{{ keyCap('previous-folder') }}</kbd>
 			</span>
-			<span class="end-card-actions__name">{{ previousName }}</span>
+			<span class="end-card-actions__name" aria-hidden="true">{{ previousName }}</span>
+			<span class="hidden-visually">{{ props.end.previous }}</span>
 		</NcButton>
 		<span v-else class="end-card-actions__slot" aria-hidden="true" />
 		<NcButton
 			v-if="props.end.next !== null"
 			class="end-card-actions__folder end-card-actions__folder--next"
-			:aria-label="t('honeycomb', 'Next folder: {folder}', { folder: props.end.next })"
 			:title="props.end.next"
 			@click="emit('next')">
 			<span class="end-card-actions__label">
-				<span>{{ t('honeycomb', 'Next folder ›') }}</span>
-				<kbd>{{ keyCap('next-folder') }}</kbd>
+				<span>{{ t('honeycomb', 'Next folder') }}<span aria-hidden="true">{{ ` ${MARK.next}` }}</span></span>
+				<kbd aria-hidden="true">{{ keyCap('next-folder') }}</kbd>
 			</span>
-			<span class="end-card-actions__name">{{ nextName }}</span>
+			<span class="end-card-actions__name" aria-hidden="true">{{ nextName }}</span>
+			<span class="hidden-visually">{{ props.end.next }}</span>
 		</NcButton>
 		<span v-else class="end-card-actions__slot" aria-hidden="true" />
 	</div>
@@ -153,6 +155,9 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	gap: calc(2 * var(--default-grid-baseline));
 	--default-clickable-area: 44px;
+	/* The primary stands out by height; a folder button holds its label and the folder's name. */
+	--end-card-primary-height: calc(var(--default-clickable-area) + 2 * var(--default-grid-baseline));
+	--end-card-folder-height: calc(var(--default-clickable-area) + 3 * var(--default-grid-baseline));
 }
 
 .end-card-actions > * {
@@ -162,15 +167,15 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 
 .end-card-actions .end-card-actions__primary {
 	grid-column: 1 / -1;
-	min-height: 52px;
+	min-height: var(--end-card-primary-height);
 }
 
 .end-card-actions__slot {
-	min-height: 56px;
+	min-height: var(--end-card-folder-height);
 }
 
 .end-card-actions .end-card-actions__folder {
-	min-height: 56px;
+	min-height: var(--end-card-folder-height);
 	height: auto;
 }
 
@@ -187,7 +192,6 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 	gap: calc(1.5 * var(--default-grid-baseline));
 	font-size: 0.85em;
 	font-weight: normal;
-	color: var(--color-text-maxcontrast);
 }
 
 .end-card-actions__folder--next .end-card-actions__label {
@@ -208,8 +212,10 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 
 kbd {
 	margin-inline-start: var(--default-grid-baseline);
-	font-size: 0.75em;
-	opacity: 0.8;
+	border-color: currentColor;
+	background: transparent;
+	color: inherit;
+	font-size: 12px;
 }
 
 .end-card-actions__short {

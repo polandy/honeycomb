@@ -3,12 +3,13 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { Attention } from '../logic/end-summary.ts'
 import type { LoupeFolderEnd } from '../loupe/photo-loupe-props.ts'
 
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import FlagSplitBar from './FlagSplitBar.vue'
-import { allClearText, attentionMark, attentionText, kindsText, MARK, rawStayText, sizeText, takenText } from '../loupe/end-card-text.ts'
+import { allClearText, attentionMark, attentionText, kindsText, rawStayText, sizeText, takenText } from '../loupe/end-card-text.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -28,28 +29,41 @@ const summary = computed(() => props.end.summary ?? null)
 const raw = computed(() => (summary.value === null ? null : rawStayText(summary.value.facts.raw)))
 const attention = computed(() => summary.value?.attention ?? [])
 const first = computed(() => attention.value[0] ?? null)
+/** The attention line's words, which a live region outside the tabs keeps announcing (BROWSE-003.22). */
+const firstText = computed(() => (first.value === null ? allClearText(props.count) : attentionText(first.value)))
+/** The tone of an open point: red for a failed save, amber for the rest. */
+const toneOf = (point: Attention) => (point.kind === 'notSaved' ? 'error' : 'warning')
+
+const TABS = ['summary', 'details'] as const
+const tabButtons = useTemplateRef<InstanceType<typeof NcButton>[]>('tabButtons')
+/** Moves to the other tab by an arrow key, as the tab pattern asks. */
+function step(direction: 1 | -1) {
+	const next = (TABS.indexOf(tab.value) + direction + TABS.length) % TABS.length
+	tab.value = TABS[next]!
+	const button: unknown = tabButtons.value?.[next]?.$el
+	if (button instanceof HTMLElement) {
+		button.focus()
+	}
+}
 </script>
 
 <template>
 	<div class="end-card-summary">
 		<div class="end-card-summary__tabs" role="tablist">
 			<NcButton
-				:id="`${id}-summary`"
+				v-for="each in TABS"
+				:id="`${id}-${each}`"
+				:key="each"
+				ref="tabButtons"
 				role="tab"
-				:variant="tab === 'summary' ? 'secondary' : 'tertiary'"
-				:aria-selected="tab === 'summary' ? 'true' : 'false'"
+				:variant="tab === each ? 'secondary' : 'tertiary'"
+				:aria-selected="tab === each ? 'true' : 'false'"
 				:aria-controls="`${id}-pane`"
-				@click="tab = 'summary'">
-				{{ t('honeycomb', 'Summary') }}
-			</NcButton>
-			<NcButton
-				:id="`${id}-details`"
-				role="tab"
-				:variant="tab === 'details' ? 'secondary' : 'tertiary'"
-				:aria-selected="tab === 'details' ? 'true' : 'false'"
-				:aria-controls="`${id}-pane`"
-				@click="tab = 'details'">
-				{{ t('honeycomb', 'Details') }}
+				:tabindex="tab === each ? 0 : -1"
+				@keydown.right.stop.prevent="step(1)"
+				@keydown.left.stop.prevent="step(-1)"
+				@click="tab = each">
+				{{ each === 'summary' ? t('honeycomb', 'Summary') : t('honeycomb', 'Details') }}
 			</NcButton>
 		</div>
 		<div
@@ -72,11 +86,9 @@ const first = computed(() => attention.value[0] ?? null)
 				</p>
 				<div
 					class="end-card-summary__attention"
-					:class="first === null ? '' : first.kind === 'notSaved' ? 'end-card-summary__attention--error' : 'end-card-summary__attention--warning'"
-					role="status"
-					aria-live="polite">
+					:class="first === null ? '' : `end-card-summary__attention--${toneOf(first)}`">
 					<span aria-hidden="true">{{ attentionMark(first) }}</span>
-					<span class="end-card-summary__point">{{ first === null ? allClearText(props.count) : attentionText(first) }}</span>
+					<span class="end-card-summary__point">{{ firstText }}</span>
 					<NcButton
 						v-if="attention.length > 1"
 						variant="tertiary"
@@ -91,10 +103,10 @@ const first = computed(() => attention.value[0] ?? null)
 			</template>
 			<dl v-else class="end-card-summary__details">
 				<template v-for="point in attention" :key="point.kind">
-					<dt class="end-card-summary__warning" aria-hidden="true">
-						{{ MARK.warning }}
+					<dt :class="`end-card-summary__${toneOf(point)}`" aria-hidden="true">
+						{{ attentionMark(point) }}
 					</dt>
-					<dd class="end-card-summary__warning">
+					<dd :class="`end-card-summary__${toneOf(point)}`">
 						{{ attentionText(point) }}
 					</dd>
 				</template>
@@ -106,6 +118,9 @@ const first = computed(() => attention.value[0] ?? null)
 				</template>
 			</dl>
 		</div>
+		<p class="hidden-visually" role="status" aria-live="polite">
+			{{ firstText }}
+		</p>
 	</div>
 </template>
 
@@ -198,7 +213,7 @@ const first = computed(() => attention.value[0] ?? null)
 	flex: none;
 	align-items: center;
 	gap: calc(2 * var(--default-grid-baseline));
-	min-height: 44px;
+	min-height: var(--default-clickable-area);
 	margin-top: auto;
 	padding-inline: calc(2 * var(--default-grid-baseline));
 	border-radius: var(--border-radius-large);
@@ -242,6 +257,11 @@ const first = computed(() => attention.value[0] ?? null)
 
 .end-card-summary__details .end-card-summary__warning {
 	color: var(--color-warning-text);
+	font-weight: bold;
+}
+
+.end-card-summary__details .end-card-summary__error {
+	color: var(--color-error-text);
 	font-weight: bold;
 }
 </style>
