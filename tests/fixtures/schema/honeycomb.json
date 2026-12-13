@@ -134,6 +134,28 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_immich_copies": {
+        "columns": {
+            "asset_id": "string(64) notnull",
+            "checksum": "string(28) notnull",
+            "connection_id": "string(64) notnull",
+            "etag": "string(40) notnull",
+            "file_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "members": "integer notnull",
+            "motion": "boolean null default false",
+            "picture_id": "string(64) notnull",
+            "recorded_at": "bigint notnull",
+            "removed_at": "bigint null",
+            "size": "bigint notnull",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "hc_immich_copies_asset": "unique(user_id, connection_id, asset_id)",
+            "hc_immich_copies_picture": "index(user_id, connection_id, picture_id)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_immich_retired": {
         "columns": {
             "connection_id": "string(64) notnull",

@@ -15,6 +15,7 @@ use OCA\Honeycomb\Immich\ImmichListing;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ListingCursors;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ICrypto;
 
@@ -24,6 +25,7 @@ trait ListsImmichPages {
 
 	private FakeImmichDecisionStore $decisions;
 	private int $now = self::NOW;
+	private ?FakeCopyRecordStore $copies = null;
 
 	private function listing(): ImmichListing {
 		$files = new FakeLocalFiles();
@@ -35,7 +37,7 @@ trait ListsImmichPages {
 		$client = new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock());
 		$filter = new ImmichSearchFilter();
 		$cursors = new ListingCursors($crypto);
-		$entries = new AssetEntries();
+		$entries = new AssetEntries($this->copies ??= new FakeCopyRecordStore());
 		return new ImmichListing($client, $filter, $cursors, $entries, $time, $this->decisions, new DecidedPages($client, $filter, $cursors, $entries, $this->decisions));
 	}
 

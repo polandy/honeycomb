@@ -32,4 +32,13 @@ describe('immichBadges', () => {
 			mark: `${MARK}Not written to Immich yet`,
 		})
 	})
+
+	// spec: IMMICH-009.17
+	it('carries the In Nextcloud pill for an asset whose copy is in Nextcloud', () => {
+		expect(immichBadges(picture({ kind: 'live' }), false, true)).toEqual({
+			label: `${MARK}Motion photo, ${MARK}In Nextcloud`,
+			pills: [{ icon: 'live', text: `${MARK}LIVE` }, { icon: 'folder', text: `${MARK}In Nextcloud` }],
+			mark: null,
+		})
+	})
 })

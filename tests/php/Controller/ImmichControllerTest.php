@@ -35,6 +35,7 @@ use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
 use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCA\Honeycomb\Tests\Immich\FakesWriteStats;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -421,7 +422,7 @@ final class ImmichControllerTest extends TestCase {
 		$client = new ImmichClient($this->immichClients(), $this->files, $logger, new FakeClock());
 		$filter = new ImmichSearchFilter();
 		$cursors = new ListingCursors($crypto);
-		$entries = new AssetEntries();
+		$entries = new AssetEntries(new FakeCopyRecordStore());
 		return new ImmichController(
 			'honeycomb',
 			$this->createStub(IRequest::class),

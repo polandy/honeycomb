@@ -19,8 +19,10 @@ use OCA\Honeycomb\Immich\ImmichConnectionSweep;
 use OCA\Honeycomb\Immich\ImmichPosition;
 use OCA\Honeycomb\Immich\ImmichSearchFilter;
 use OCA\Honeycomb\Immich\ImmichVanishedAssets;
+use OCA\Honeycomb\Service\ImmichCopy\CopyRecord;
 use OCA\Honeycomb\Tests\Service\AppConfigStub;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -40,6 +42,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 	private FakeImmichLibrary $library;
 	private FakeImmichRetiredStore $retired;
 	private FakeAlbumDoneStore $albumDone;
+	private FakeCopyRecordStore $copies;
 	private string $configured = self::PATH;
 	private string $account = 'account-1';
 	private int $now = 1_796_000_000;
@@ -67,6 +70,9 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->albumDone = new FakeAlbumDoneStore();
 		$this->albumDone->put('alice', 'alice-phone', 'iceland', new AlbumDone(1, 2));
 		$this->albumDone->put('alice', 'alice-removed', 'iceland', new AlbumDone(1, 2));
+		$this->copies = new FakeCopyRecordStore();
+		$this->copies->put('alice', 'alice-phone', [new CopyRecord('a1', 'a1', 1, 7, 3, 'c', 'e', false)], 1);
+		$this->copies->put('alice', 'alice-removed', [new CopyRecord('a1', 'a1', 1, 8, 3, 'c', 'e', false)], 1);
 		foreach (['alice-phone', 'alice-removed', 'handed-over'] as $connectionId) {
 			$this->positions->save('alice', new ImmichPosition($connectionId, self::ASSET, 1_795_000_000, 1, 2, 1_795_000_000));
 		}
@@ -91,6 +97,17 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->sweep()->sweep();
 
 		$this->assertSame(['alice/alice-phone/iceland'], array_keys($this->albumDone->rows));
+	}
+
+	// spec: IMMICH-009.20
+	public function testTheCopyRecordsOfAConnectionGoneFromTheFileGoAfterTheGracePeriod(): void {
+		$this->sweep()->sweep();
+		$this->assertCount(2, $this->copies->rows);
+		$this->now += ImmichConnectionSweep::RETIRED_GRACE_SECONDS;
+
+		$this->sweep()->sweep();
+
+		$this->assertSame(['alice/alice-phone/a1'], array_keys($this->copies->rows));
 	}
 
 	// spec: IMMICH-005.45
@@ -313,6 +330,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 			new ImmichVanishedAssets($client, new ImmichSearchFilter(), $this->store, $time, new FakeLogger()),
 			$this->retired,
 			$this->albumDone,
+			$this->copies,
 			new FakeImmichConnectionRows($this->store, $this->positions),
 			$time,
 		);

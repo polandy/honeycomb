@@ -36,6 +36,8 @@ trait FakeCopyTree {
 	private array $beforeRename = [];
 	/** @var array<string, \Throwable> final path → what renaming a part to it throws */
 	private array $renameFailures = [];
+	/** @var array<string, string> file path → an etag other than the one its bytes give */
+	private array $etags = [];
 	/** Bytes a part takes before the storage is full; null for no limit. */
 	private ?int $freeBytes = null;
 	private int $nextId = 500;
@@ -46,6 +48,11 @@ trait FakeCopyTree {
 		for ($dir = dirname($path); $dir !== '.' && $dir !== ''; $dir = dirname($dir)) {
 			$this->dirs[$dir] = true;
 		}
+	}
+
+	/** The etag Nextcloud would give the bytes. */
+	private static function etagOf(string $bytes): string {
+		return 'etag-' . hash('xxh3', $bytes);
 	}
 
 	private function copyFolders(): UserFolderResolver {
@@ -73,6 +80,10 @@ trait FakeCopyTree {
 		$folder->method('isCreatable')->willReturnCallback(fn (): bool => !isset($this->lockedDirs[$path]));
 		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => $this->copyNode($join($name)) !== null);
 		$folder->method('get')->willReturnCallback(fn (string $name): Node => $this->copyNode($join($name)) ?? throw new NotFoundException($name));
+		$folder->method('getFirstNodeById')->willReturnCallback(function (int $id): ?Node {
+			$path = array_search($id, $this->ids, true);
+			return is_string($path) ? $this->copyFile($path) : null;
+		});
 		$folder->method('getDirectoryListing')->willReturnCallback(fn (): array => array_values(array_filter(
 			array_map($this->copyNode(...), [...array_keys($this->dirs), ...array_keys($this->bytes)]),
 			static fn (?Node $node): bool => $node !== null && dirname($node->getPath()) === rtrim(self::COPY_ROOT . '/' . $path, '/'),
@@ -102,6 +113,7 @@ trait FakeCopyTree {
 		$file->method('getId')->willReturnCallback(fn (): int => $this->ids[$path] ?? 0);
 		$file->method('getName')->willReturn(basename($path));
 		$file->method('getPath')->willReturn(self::COPY_ROOT . '/' . $path);
+		$file->method('getEtag')->willReturnCallback(fn (): string => $this->etags[$path] ?? self::etagOf($this->bytes[$path] ?? ''));
 		$file->method('getSize')->willReturnCallback(fn (): int => strlen($this->bytes[$path] ?? ''));
 		$file->method('hash')->willReturnCallback(fn (string $type, bool $raw = false): string => hash($type, $this->bytes[$path] ?? '', $raw));
 		$file->method('putContent')->willReturnCallback(function (mixed $data) use ($path): void {

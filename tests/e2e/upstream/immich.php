@@ -230,9 +230,16 @@ function updated(string $path): StubAnswer {
 	return StubAnswer::json(['message' => 'Not found or no asset.update access', 'statusCode' => 400, 'error' => 'Bad Request'], 400);
 }
 
-/** The asked ids moved to Immich's trash, or restored from it, as Immich answers; an id the library lacks is Immich's 400. */
+/** The asked ids moved to Immich's trash, or restored from it, as Immich answers; an id the library lacks is Immich's 400. Each trash request's body is recorded. */
 function trash(bool $trashed): StubAnswer {
-	$indexes = array_map(static fn (mixed $id): ?int => is_string($id) ? (sscanf($id, ASSET_ID)[0] ?? null) : null, (array)(stubBody()['ids'] ?? []));
+	$body = stubBody();
+	if ($trashed) {
+		stateChange(static function (array $state) use ($body): array {
+			$state['trashCalls'] = [...(array)($state['trashCalls'] ?? []), $body];
+			return $state;
+		});
+	}
+	$indexes = array_map(static fn (mixed $id): ?int => is_string($id) ? (sscanf($id, ASSET_ID)[0] ?? null) : null, (array)($body['ids'] ?? []));
 	if (in_array(null, $indexes, true) || max([-1, ...$indexes]) >= LIBRARY_SIZE) {
 		return StubAnswer::json(['message' => 'Not found or no asset.delete access', 'statusCode' => 400, 'error' => 'Bad Request'], 400);
 	}

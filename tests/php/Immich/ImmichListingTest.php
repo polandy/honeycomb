@@ -13,6 +13,8 @@ use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\WrittenState;
+use OCA\Honeycomb\Service\ImmichCopy\CopyRecord;
+use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use PHPUnit\Framework\TestCase;
 
 final class ImmichListingTest extends TestCase {
@@ -79,11 +81,26 @@ final class ImmichListingTest extends TestCase {
 
 		$entries = $this->listing()->page($this->connection(), [], null, 100)['entries'];
 
-		$this->assertSame(['assetId' => 'photo', 'name' => 'PXL_photo.jpg', 'takenAt' => self::NOW - 10, 'cameraModel' => 'Pixel 9 Pro', 'kind' => 'photo', 'width' => 4080, 'height' => 3072, 'duration' => null, 'stackSize' => null, 'updatedAt' => '2026-11-19T08:00:00.000Z', 'rating' => 0, 'colourLabel' => null, 'flag' => 'unflagged', 'keepRaw' => false, 'written' => null], $entries[0]);
+		$this->assertSame(['assetId' => 'photo', 'name' => 'PXL_photo.jpg', 'takenAt' => self::NOW - 10, 'cameraModel' => 'Pixel 9 Pro', 'kind' => 'photo', 'width' => 4080, 'height' => 3072, 'duration' => null, 'stackSize' => null, 'updatedAt' => '2026-11-19T08:00:00.000Z', 'rating' => 0, 'colourLabel' => null, 'flag' => 'unflagged', 'keepRaw' => false, 'written' => null, 'inNextcloud' => false], $entries[0]);
 		$this->assertSame(['live', null, null], [$entries[1]['kind'], $entries[1]['cameraModel'], $entries[1]['duration']]);
 		$this->assertSame(['video', 12.5], [$entries[2]['kind'], $entries[2]['duration']]);
 		$this->assertSame(['stack-primary', 3], [$entries[3]['assetId'], $entries[3]['stackSize']]);
 		$this->assertCount(4, $entries);
+	}
+
+	// spec: IMMICH-009.17
+	public function testAnAssetWithAVerifiedCopyStillInImmichIsMarkedInNextcloud(): void {
+		$this->library->add('copied', self::NOW - 10);
+		$this->library->add('removed', self::NOW - 20);
+		$this->library->add('plain', self::NOW - 30);
+		$this->copies = new FakeCopyRecordStore();
+		$this->copies->put('alice', 'alice-phone', [new CopyRecord('copied', 'copied', 1, 7, 3, 'c', 'e', false), new CopyRecord('removed', 'removed', 1, 8, 3, 'c', 'e', false)], 100);
+		$this->copies->put('alice', 'other-connection', [new CopyRecord('plain', 'plain', 1, 9, 3, 'c', 'e', false)], 100);
+		$this->copies->markRemoved('alice', 'alice-phone', ['removed'], 200);
+
+		$entries = $this->listing()->page($this->connection(), [], null, 100)['entries'];
+
+		$this->assertSame([['copied', true], ['removed', false], ['plain', false]], array_map(static fn (array $entry): array => [$entry['assetId'], $entry['inNextcloud']], $entries));
 	}
 
 	public function testThePageAsksOneSearchNewestFirstWithExifAndStacks(): void {

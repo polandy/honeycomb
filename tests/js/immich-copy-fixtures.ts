@@ -4,6 +4,8 @@ import type { CopyPictureRequest, CopyRequest } from '../../src/api/immich-copy.
 import type { CopyAssetFacts } from '../../src/logic/immich-copy-pictures.ts'
 import type { CheckAnswer } from '../../src/logic/immich-copy-plan.ts'
 import type { CopyAnswer } from '../../src/logic/immich-copy-queue.ts'
+import type { RemovalResult } from '../../src/logic/immich-remove-queue.ts'
+import type { WriteCheck } from '../../src/logic/immich-write-run.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { useImmichCopy } from '../../src/immich/immich-copy.ts'
@@ -23,10 +25,11 @@ export const TRIP: readonly CopyAssetFacts[] = [
 	facts('x', 'IMG_4405.HEIC', '2026-08-01T18:31:40', { model: 'iPhone 15 Pro' }),
 ]
 
-/** The copy over fake endpoints that answer the trip's facts, `answers` for the check and `copy` per picture. */
-export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureRequest[]) => CheckAnswer[], writable?: boolean, copy?: (request: CopyRequest) => CopyAnswer, stored?: Record<string, string>, factsFail?: boolean } = {}) {
+/** The copy over fake endpoints that answer the trip's facts, `answers` for the check, `copy` per picture, Immich's check and `remove` per block. */
+export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureRequest[]) => CheckAnswer[], writable?: boolean, copy?: (request: CopyRequest) => CopyAnswer, stored?: Record<string, string>, factsFail?: boolean, writeCheck?: (assetIds: readonly string[]) => WriteCheck, remove?: (assetIds: readonly string[]) => RemovalResult[], protect?: boolean } = {}) {
 	const checks: { target: string, pictures: readonly CopyPictureRequest[] }[] = []
 	const copies: CopyRequest[] = []
+	const removals: string[][] = []
 	const registered: string[] = []
 	const copy = useImmichCopy({
 		api: {
@@ -44,14 +47,20 @@ export function fakeCopy(options: { answers?: (pictures: readonly CopyPictureReq
 				copies.push(request)
 				return options.copy?.(request) ?? { status: 'verified', folder: `Photos/${request.picture.folder}`, files: [`${request.picture.name}.${request.picture.files[0]!.extension}`] }
 			},
+			writeCheck: async (_connectionId, assetIds) => options.writeCheck?.(assetIds) ?? { assets: [], canDelete: true },
+			remove: async (_connectionId, assetIds) => {
+				removals.push([...assetIds])
+				return options.remove?.(assetIds) ?? assetIds.map((assetId) => ({ assetId, state: 'removed' as const }))
+			},
 		},
+		originalsProtected: options.protect ?? false,
 		storage: fakeStorage(options.stored ?? {}),
 		user: 'alice',
 		now: () => NOW,
 		listFolders: async () => [],
 		register: (job) => registered.push(job.kind),
 	})
-	return { copy, checks, copies, registered }
+	return { copy, checks, copies, removals, registered }
 }
 
 /** The trip's assets as selected in the grid, `x` rejected and the RAW picked with 4 stars. */
