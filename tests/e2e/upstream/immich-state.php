@@ -82,7 +82,7 @@ function stateError(array $state): ?StubAnswer {
 }
 
 /**
- * The control route `/__stub/state`: GET reads, POST sets `error` (one of ERROR_MODES, or null), `albums` (upload indexes in a shared album) or `reset`.
+ * The control route `/__stub/state`: GET reads, POST sets `error` (one of ERROR_MODES, or null), `albums` (upload indexes in a shared album), `corrupt` (upload indexes whose original is one byte off) or `reset`.
  * Returns whether the request was one.
  */
 function stateControl(): bool {
@@ -97,7 +97,7 @@ function stateControl(): bool {
 			stubSend(StubAnswer::json(['message' => 'Unknown error mode'], 400));
 			return true;
 		}
-		stateChange(static fn (array $state): array => ($body['reset'] ?? false) === true ? [] : array_merge($state, array_intersect_key($body, ['error' => 1, 'albums' => 1])));
+		stateChange(static fn (array $state): array => ($body['reset'] ?? false) === true ? [] : array_merge($state, array_intersect_key($body, ['error' => 1, 'albums' => 1, 'corrupt' => 1])));
 	}
 	stubSend(StubAnswer::json(stateRead() ?: new stdClass()));
 	return true;
