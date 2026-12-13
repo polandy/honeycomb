@@ -3,6 +3,7 @@
 import type { Ref } from 'vue'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
+import type { FolderRun } from '../logic/end-summary.ts'
 import type { DecisionFlow, SkippedPicture } from '../logic/fresh-check.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
@@ -99,6 +100,8 @@ export interface DeleteFlowContext {
 	readonly jobs?: Pick<Jobs, 'register'> | undefined
 	/** *queued* or *moving* for a picture the background delete holds (DELETE-005.26). */
 	readonly queueMarkOf?: (fileIds: readonly number[]) => TrashMark | null
+	/** How far the background delete got in each folder (BROWSE-003.21). */
+	readonly queueFolders?: () => readonly FolderRun[]
 	/** Opens Nextcloud's trash bin, which the end toast offers. */
 	readonly openTrashBin: () => void
 }
@@ -325,6 +328,8 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 		/** Whether the run view shows. */
 		visible: runs.visible,
 		markOf: (picture: Picture<SourceEntry>) => runs.markOf(picture) ?? context.queueMarkOf?.(memberIds(picture)) ?? null,
+		/** How far the background delete got in each folder, none without one. */
+		queueFolders: (): readonly FolderRun[] => context.queueFolders?.() ?? [],
 		stop: runs.requestStop,
 		keepWorking: runs.keepWorking,
 		showRun: runs.showRun,

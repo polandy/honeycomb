@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Where the folder stands, on the end card (concept)
 
-Status: **proposal, awaiting owner approval** (honeycomb-357, 2026-12-12). Nothing is built and
-no spec criterion changes yet. Interactive mockup:
+Status: **approved 2026-12-13** by the owner with the round-2 mockup (proposal honeycomb-357,
+2026-12-12; built in honeycomb-388 as BROWSE-003.20 to .26). Interactive mockup:
 [`docs/dev/mockup/end-card-summary.html`](../mockup/end-card-summary.html), open it in a
 browser; it plays eight folders at phone, tablet and desktop width, today's card and three
 layouts, light and dark. A meter under the controls shows where the primary button sits, whether
@@ -71,8 +71,8 @@ there, so the card uses them.
   number above 0 shows; many unflagged photos are no warning, because under reject-first they are
   the normal result.
 - **Behind *Details*:** every warning, the file kinds (pairs, RAW only, JPEG only), the series
-  (n, n done), the size now, what the rejects free (or "deleting n of m…" while a delete runs)
-  and the capture range.
+  (n, n done) and the capture range. The size now and after the rejects go moved to the summary
+  (owner amendment 2026-12-13).
 
 ## Layouts
 
@@ -92,7 +92,7 @@ details without a new layer, and the reject-first card it extends is already one
 
 ### Rules of the recommended layout
 
-- **Nothing moves.** The summary region has a fixed height (166 px in the mockup) on every folder:
+- **Nothing moves.** The summary region has a fixed height (191 px since the amendment) on every folder:
   the tabs swap content inside it and scroll there if they must; the attention line is always
   reserved, a check line when nothing is open. A figure still loading (the series count waits
   for the hashes) shows a grey placeholder of its width and "checking series…"; when it lands it
@@ -145,6 +145,28 @@ pure counts in a logic module with Vitest (`// spec:` markers on new BROWSE-003 
 real-render e2e on a phone and a desktop that measures the primary's position across two folders,
 the equal widths and a long name, without waits.
 
+## Owner decisions (2026-12-13)
+
+1. **Layout A**, the summary card: *Summary* / *Details* tabs, the three-count bar (R6) and under
+   it the attention line.
+2. **The attention order as proposed:** not saved, not shown yet, then the rest.
+3. **Five buttons as in the mockup:** primary *Mark done and open next*, then *Mark done*, *Back to
+   the last photo* (phone: *Last photo*), *Previous folder*, *Next folder*. Keys Alt+Shift+Down,
+   Alt+Down, Alt+Up and Esc as in honeycomb-347; the focus starts on the card, not on a button, so
+   Space and the arrows never mark the folder done.
+4. **Amendment:** the summary always shows how many RAW photos stay ("41 RAW stay of 50") and the
+   folder size before and after the rejects go, sidecars included ("1.6 GB → 1.3 GB"; while a
+   delete runs "deleting 64 of 180…"). A folder without RAW keeps the slot and reads "No RAW
+   files" in muted text. The summary region is 191 px for every folder (it was 166 px); *Details*
+   no longer repeats the size now or what the rejects free. The card is anchored at the bottom of
+   the scrim, so the primary does not move when the title wraps.
+
+Built with two narrowings, recorded for the owner's review: the "series not done" warning and the
+*Series* row of *Details* wait for a later slice (the stored series status is not yet at hand in
+the loupe; the attention line's slot already holds it), and "not saved" reads the save state the
+header shows ("Last change not saved" after a failed write, "Saving n changes…" while writes are
+open) without *Try again*, as a failed write is already taken back.
+
 ## Decisions (by recommendation)
 
 1. Layout A over B and C.
@@ -154,4 +176,5 @@ the equal widths and a long name, without waits.
 4. No warning for many unflagged photos (reject-first: unflagged is the normal result).
 5. *Back to the grid* leaves the single-folder card; it stays for a folder set and the library's
    end.
-6. Size, freed size, file kinds and date range only in *Details*.
+6. File kinds and date range only in *Details*; the size before and after moved to the summary
+   (owner amendment 2026-12-13).

@@ -52,15 +52,15 @@ kbd{font:11px/1 ui-monospace,Menlo,Consolas,monospace;padding:2px 5px;border:1px
 .big.undo{border-style:dashed}
 
 /* ===== the end card: the design under review ===== */
-.scrim{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:rgba(0,0,0,.72);padding:12px;overflow:auto}
+.scrim{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:end center;background:rgba(0,0,0,.72);padding:8px 12px;overflow:auto}
 .ec{width:min(440px,100%);background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .ec:focus{outline:none}
 .ec .eyebrow{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
 .ec h2{margin:0;font-size:18px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.ec .doneline{font-size:13px;color:var(--pick);font-weight:600;display:flex;gap:8px;align-items:center}
+.ec .doneline{margin:0;font-size:13px;color:var(--pick);font-weight:600;display:flex;gap:8px;align-items:center}
 .ec .doneline button{border:0;background:none;text-decoration:underline;color:var(--text);min-height:32px;font-weight:400}
 /* the summary region: fixed height, content swaps inside it, buttons below never move */
-.sum{height:var(--sum-h,166px);display:flex;flex-direction:column;gap:8px;min-height:0}
+.sum{height:var(--sum-h,191px);display:flex;flex-direction:column;gap:8px;min-height:0}
 .tabs{flex:none;display:flex;gap:4px;font-size:13px}
 .tabs button{border:1px solid var(--border);background:none;border-radius:8px;min-height:32px;padding:0 10px}
 .tabs button[aria-selected=true]{background:var(--card-2);font-weight:700}
@@ -71,6 +71,12 @@ kbd{font:11px/1 ui-monospace,Menlo,Consolas,monospace;padding:2px 5px;border:1px
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--muted)}
 .legend .r::before{background:var(--danger)}.legend .p::before{background:var(--pick)}
 .stay{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin:0;min-height:19px}
+/* amendment 2026-12-13: RAW that stay and the folder size, always on the summary, one line, two fixed slots */
+.facts{flex:none;display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:19px;height:19px;margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.facts>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.facts .none{color:var(--muted)}
+.facts .sz{text-align:right}
+.facts .del{color:var(--honey-text);font-weight:600}
 .attn{flex:none;min-height:var(--hit);display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:10px;font-size:13px;background:var(--card-2);color:var(--muted)}
 .attn .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .attn.warn{background:var(--honey-soft);color:var(--honey-text);font-weight:600}
@@ -94,6 +100,8 @@ kbd{font:11px/1 ui-monospace,Menlo,Consolas,monospace;padding:2px 5px;border:1px
 .acts kbd{display:none}
 [data-w=desk] .acts kbd,[data-w=tablet] .acts kbd{display:inline}
 .acts .busy{opacity:.7;cursor:progress}
+.acts .sh{display:none}
+[data-w=phone] .acts .lg{display:none}[data-w=phone] .acts .sh{display:inline}
 
 /* B · side by side from 700 px */
 [data-l=b]:not([data-w=phone]) .ec{width:min(760px,100%);display:grid;grid-template-columns:1fr 300px;grid-template-rows:auto auto 1fr;column-gap:20px}
@@ -138,37 +146,41 @@ kbd{font:11px/1 ui-monospace,Menlo,Consolas,monospace;padding:2px 5px;border:1px
   </div>
 </div>
 <div id="about">
-  <p><b>End card summary</b> (concept <code>docs/dev/plans/end-card-summary-concept.md</code>, proposal pending owner approval). The loupe has just passed the last photo of the folder; the card shows where the folder stands before <i>Mark done and open next</i>. Static mockup, no backend.</p>
+  <p><b>End card summary</b> (concept <code>docs/dev/plans/end-card-summary-concept.md</code>, approved by the owner 2026-12-13). The loupe has just passed the last photo of the folder; the card shows where the folder stands before <i>Mark done and open next</i>. Static mockup, no backend.</p>
   <p class="how">Keys on the card: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>↓</kbd> mark done and open next · <kbd>Alt</kbd>+<kbd>↓</kbd> next folder · <kbd>Alt</kbd>+<kbd>↑</kbd> previous folder · <kbd>Esc</kbd> back to the last photo · <kbd>Space</kbd> and arrows do nothing. Focus starts on the card, not on a button, so the <kbd>Space</kbd> rhythm of <i>Next</i> cannot mark the folder done. The meter below proves that the buttons do not move between folders, tabs and the loading state.</p>
+  <p class="how"><b>Amendment 2026-12-13 (owner):</b> the summary also shows the RAW photos that stay ("18 RAW stay of 24") and the folder size now → after the rejects go, sidecars included ("deleting n of m…" while a delete runs: folder <i>RAW-heavy</i>). A folder without RAW keeps the slot and reads "No RAW files" (folder <i>No RAW</i>). The summary region grew once, 166 → 191 px, for every folder.</p>
 </div>
 <div id="meter" aria-live="polite"></div>
 <div id="scroll"><div id="stage"></div></div>
 <script>
 const FOLDERS = {
-  done: { label: 'All decided', path: 'Photos/2026/Travel', name: '2026-10-12 Dolomites', n: 120, r: 40, p: 2, shown: 120,
+  done: { label: 'All decided', path: 'Photos/2026/Travel', name: '2026-10-12 Dolomites', n: 120, r: 40, p: 2, shown: 120, rRaw: 39, 
     series: 4, seriesOpen: 4, pairs: 118, raw: 0, jpeg: 2, size: 3.1, free: 1.0, from: '12 Oct 2026 07:14', to: '18:52', unsaved: 0,
     prev: '2026-10-11 Bolzano', next: '2026-10-13 Seiser Alm' },
-  open: { label: 'Many not shown', path: 'Photos/2026/Family', name: 'Wedding 2026 – Ceremony', n: 640, r: 85, p: 1, shown: 212,
+  open: { label: 'Many not shown', path: 'Photos/2026/Family', name: 'Wedding 2026 – Ceremony', n: 640, r: 85, p: 1, shown: 212, rRaw: 85, 
     series: 9, seriesOpen: 3, pairs: 640, raw: 0, jpeg: 0, size: 18.4, free: 2.4, from: '6 Jun 2026 13:02', to: '16:40', unsaved: 0,
     prev: 'Wedding 2026 – Getting ready', next: 'Wedding 2026 – Reception' },
-  raw: { label: 'RAW-heavy', path: 'Photos/2026/Wildlife', name: '2026-11-02 Owls', n: 300, r: 180, p: 0, shown: 300,
+  raw: { label: 'RAW-heavy', path: 'Photos/2026/Wildlife', name: '2026-11-02 Owls', n: 300, r: 180, p: 0, shown: 300, rRaw: 180, 
     series: 12, seriesOpen: 12, pairs: 90, raw: 210, jpeg: 0, size: 9.8, free: 5.9, from: '2 Nov 2026 05:48', to: '07:31', unsaved: 0,
     prev: '2026-10-30 Deer', next: '2026-11-04 Kingfisher', deleting: 64 },
   long: { label: 'Long names', path: 'Photos/2026/Family/Holidays/Summer at grandma’s in the Bernese Oberland',
-    name: '2026-08-15 Summer holiday at grandma’s house in Lauterbrunnen – day 3, rainy afternoon at the Staubbach falls', n: 58, r: 12, p: 3, shown: 58,
+    name: '2026-08-15 Summer holiday at grandma’s house in Lauterbrunnen – day 3, rainy afternoon at the Staubbach falls', n: 58, r: 12, p: 3, shown: 58, rRaw: 9, 
     series: 2, seriesOpen: 2, pairs: 50, raw: 0, jpeg: 8, size: 1.6, free: 0.3, from: '15 Aug 2026 09:10', to: '17:22', unsaved: 0,
     prev: '2026-08-14 Summer holiday at grandma’s house in Lauterbrunnen – day 2, Schynige Platte',
     next: '2026-08-16 Summer holiday at grandma’s house in Lauterbrunnen – day 4, Trümmelbach' },
-  unsaved: { label: 'Not saved', path: 'Photos/2026/Sports', name: '2026-09-20 Marathon', n: 410, r: 230, p: 4, shown: 410,
+  unsaved: { label: 'Not saved', path: 'Photos/2026/Sports', name: '2026-09-20 Marathon', n: 410, r: 230, p: 4, shown: 410, rRaw: 230, 
     series: 30, seriesOpen: 30, pairs: 410, raw: 0, jpeg: 0, size: 12.2, free: 6.8, from: '20 Sep 2026 08:00', to: '12:55', unsaved: 3,
     prev: '2026-09-13 Club race', next: '2026-09-27 Relay' },
-  isdone: { label: 'Already done', path: 'Photos/2026/Travel', name: '2026-10-13 Seiser Alm', n: 96, r: 30, p: 1, shown: 96, done: '12 Dec 2026',
+  isdone: { label: 'Already done', path: 'Photos/2026/Travel', name: '2026-10-13 Seiser Alm', n: 96, r: 30, p: 1, shown: 96, rRaw: 30,  done: '12 Dec 2026',
     series: 3, seriesOpen: 3, pairs: 96, raw: 0, jpeg: 0, size: 2.5, free: 0.8, from: '13 Oct 2026 08:20', to: '17:05', unsaved: 0,
     prev: '2026-10-12 Dolomites', next: '2026-10-14 Lago di Braies' },
-  last: { label: 'End of library', path: 'Photos/2026/Travel', name: '2026-12-10 Advent market', n: 44, r: 9, p: 0, shown: 44, last: true,
+  last: { label: 'End of library', path: 'Photos/2026/Travel', name: '2026-12-10 Advent market', n: 44, r: 9, p: 0, shown: 44, rRaw: 9,  last: true,
     series: 1, seriesOpen: 1, pairs: 44, raw: 0, jpeg: 0, size: 1.1, free: 0.2, from: '10 Dec 2026 17:30', to: '19:02', unsaved: 0,
     prev: '2026-12-01 First snow', next: null },
-  set: { label: 'Folder set', set: 3, path: '', name: '3 folders', n: 450, r: 140, p: 2, shown: 450,
+  noraw: { label: 'No RAW', path: 'Photos/2026/Phone', name: '2026-12-06 Christmas market (phone)', n: 86, r: 14, p: 0, shown: 86, rRaw: 0,
+    series: 5, seriesOpen: 5, pairs: 0, raw: 0, jpeg: 86, size: 0.41, free: 0.07, from: '6 Dec 2026 16:05', to: '18:40', unsaved: 0,
+    prev: '2026-12-01 First snow', next: '2026-12-10 Advent market' },
+  set: { label: 'Folder set', set: 3, path: '', name: '3 folders', n: 450, r: 140, p: 2, shown: 450, rRaw: 125, 
     series: 6, seriesOpen: 6, pairs: 400, raw: 20, jpeg: 30, size: 11.0, free: 3.3, from: '12 Oct 2026', to: '14 Oct 2026', unsaved: 0 },
 }
 const KEY = 'hc-mock-endcard'
@@ -176,7 +188,7 @@ const st = { l: 'a', f: 'open', w: 'desk', load: false, tab: 'sum', sheet: false
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}'), { busy: false, toast: '', sheet: false }) } catch (e) { /* private window: defaults */ }
 new URLSearchParams(location.search).forEach((v, k) => { if (k in st) st[k] = v === 'true' ? true : v })
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-const gb = (x) => (x >= 10 ? Math.round(x) : x.toFixed(1)) + ' GB'
+const gb = (x) => (x < 1 ? Math.round(x * 1000) + ' MB' : (x >= 100 ? Math.round(x) : x.toFixed(1)) + ' GB')
 
 function warnings(f) {
   const w = []
@@ -195,7 +207,18 @@ function bar(f) {
   const u = f.n - f.r - f.p, pct = (x) => (100 * x) / f.n
   return `<div class="split" aria-hidden="true"><i class="r" style="width:${pct(f.r)}%"></i><i class="u" style="width:${pct(u)}%"></i><i class="p" style="width:${pct(f.p)}%"></i></div>
     <div class="legend"><span class="r">${f.r} rejected</span><span>${u} unflagged</span><span class="p">${f.p} picked</span></div>
-    <p class="stay"><b>${f.n - f.r} of ${f.n} stay</b> · reject rate ${Math.round((100 * f.r) / f.n)} %</p>`
+    <p class="stay"><b>${f.n - f.r} of ${f.n} stay</b> · reject rate ${Math.round((100 * f.r) / f.n)} %</p>
+    ${facts(f)}`
+}
+// RAW that stay and the size before and after the rejects go; a folder without RAW keeps the slot with muted text
+function facts(f) {
+  const rawN = f.pairs + f.raw
+  const raw = rawN ? `<span><b>${rawN - f.rRaw} RAW</b> stay of ${rawN}</span>` : '<span class="none">No RAW files</span>'
+  const after = gb(f.size - f.free)
+  const sz = f.deleting
+    ? `<span class="sz del" title="${gb(f.size)} → ${after} once the delete is done">deleting ${f.deleting} of ${f.r}…</span>`
+    : `<span class="sz" title="Folder size now → after Delete rejected, sidecars included">${gb(f.size)} → <b>${after}</b></span>`
+  return `<p class="facts">${raw}${sz}</p>`
 }
 function details(f) {
   const v = (x) => (st.load ? '<span class="sk" aria-hidden="true"></span><span class="sr">Loading</span>' : x)
@@ -207,8 +230,6 @@ function details(f) {
     ${w.map((x) => `<dt class="w">▲</dt><dd class="w">${esc(x.t)}</dd>`).join('')}
     <dt>Photos</dt><dd>${f.n} · ${f.pairs} RAW+JPEG${lone.length ? ' · ' + lone.join(' · ') : ''}</dd>
     <dt>Series</dt><dd>${v(`${f.series} · ${f.seriesOpen} done`)}</dd>
-    <dt>Size now</dt><dd>${gb(f.size)}</dd>
-    <dt>Rejects free</dt><dd>${f.deleting ? `${gb(f.free)} · deleting ${f.deleting} of ${f.r}…` : `${gb(f.free)} after <i>Delete rejected</i>`}</dd>
     <dt>Taken</dt><dd>${esc(f.from)} – ${esc(f.to)}</dd></dl>`
 }
 // words the neighbour shares with the open folder are elided, so the part that differs is seen
@@ -226,13 +247,13 @@ function navBtn(dir, name) {
 }
 function actions(f) {
   const busy = st.busy ? ' busy" aria-busy="true' : ''
-  if (f.set) return `<div class="acts"><button data-act="back">Back to the last photo</button><button data-act="grid">Back to the grid</button></div>`
+  if (f.set) return `<div class="acts"><button data-act="back" aria-label="Back to the last photo"><span class="lg">Back to the last photo</span><span class="sh" aria-hidden="true">Last photo</span></button><button data-act="grid">Back to the grid</button></div>`
   let go
   if (f.done) go = f.next ? `<button class="go" data-act="next">Open next folder › <kbd>Alt+↓</kbd></button>` : ''
   else if (f.last) go = `<button class="go${busy}" data-act="mark">${st.busy ? 'Marking…' : 'Mark done'} <kbd>Alt+Shift+↓</kbd></button>`
   else go = `<button class="go${busy}" data-act="marknext">${st.busy ? 'Marking…' : 'Mark done and open next ›'} <kbd>Alt+Shift+↓</kbd></button>`
   const second = f.done ? '<button data-act="reopen">Reopen</button>' : f.last ? '<button data-act="grid">Back to the grid</button>' : '<button data-act="mark">Mark done</button>'
-  return `<div class="acts">${go}${second}<button data-act="back">Back to the last photo</button>${navBtn('prev', f.prev)}${navBtn('next', f.next)}</div>`
+  return `<div class="acts">${go}${second}<button data-act="back" aria-label="Back to the last photo"><span class="lg">Back to the last photo</span><span class="sh" aria-hidden="true">Last photo</span></button>${navBtn('prev', f.prev)}${navBtn('next', f.next)}</div>`
 }
 function head(f) {
   const title = f.set ? `End of ${f.set} folders.` : f.last ? 'End of the library.' : `End of ${f.name}`
@@ -292,11 +313,16 @@ function measure() {
   const pos = r ? `${Math.round(r.left - frame.left)}, ${Math.round(r.top - frame.top)}` : '—'
   const same = r && st.lastPos && st.lastKey === st.l + st.w && st.lastPos !== pos ? 'moved' : 'stays'
   if (r) { st.lastPos = pos; st.lastKey = st.l + st.w }
+  const sum = document.querySelector('.ec .sum')
+  const sumH = sum ? Math.round(sum.getBoundingClientRect().height) : 0
+  const clipped = [...document.querySelectorAll('.ec .facts>span, .ec .stay, .ec .legend')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().height > 20).length
   const lead = (st.f === 'set' || st.f === 'isdone' || st.f === 'last') ? ' (other buttons)' : ''
   document.getElementById('meter').innerHTML = `<div>Primary button at<b>${pos}</b></div>
     <div class="${same === 'moved' && !lead ? 'bad' : ''}">Since last view${lead}<b>${same}</b></div>
     <div class="${even ? '' : 'bad'}">Secondary widths<b>${even ? 'equal' : widths.join(' / ')}</b></div>
-    <div class="${fits ? '' : 'bad'}">Card in viewport<b>${fits ? 'yes' : 'no'}</b></div>`
+    <div class="${fits ? '' : 'bad'}">Card in viewport<b>${fits ? 'yes' : 'no'}</b></div>
+    <div>Summary region<b>${sumH ? sumH + ' px' : '—'}</b></div>
+    <div class="${clipped ? 'bad' : ''}">Summary lines<b>${clipped ? clipped + ' cut or wrapped' : 'one line each'}</b></div>`
 }
 function act(a) {
   const f = FOLDERS[st.f]

@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Attention, EndFacts } from '../logic/end-summary.ts'
+
+import { formatCaptureDate, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+
+/** Between the parts of a line. */
+const SEPARATOR = ' · '
+/** The marks before a line: done or clear, a failure, a warning. */
+export const MARK = { clear: '✓', error: '!', warning: '▲', previous: '‹', next: '›' } as const
+
+/** The mark of the attention line's first point, the check without one. */
+export function attentionMark(point: Attention | null): string {
+	return point === null ? MARK.clear : point.kind === 'notSaved' ? MARK.error : MARK.warning
+}
+
+/** "41 RAW stay of 50", or null for a folder without RAW (BROWSE-003.21). */
+export function rawStayText(raw: EndFacts['raw']): string | null {
+	return raw.total === 0 ? null : t('honeycomb', '{stay} RAW stay of {total}', { stay: formatNumber(raw.stay), total: formatNumber(raw.total) }, undefined, PLAIN_TEXT)
+}
+
+/** "1.6 GB → 1.3 GB", or "deleting 64 of 180…" while the background delete runs on the folder (BROWSE-003.21). */
+export function sizeText(facts: EndFacts): string {
+	const { deleting, bytes } = facts
+	return deleting === null
+		? `${formatFileSize(bytes.now)} → ${formatFileSize(bytes.after)}`
+		: t('honeycomb', 'deleting {done} of {total}…', { done: formatNumber(deleting.done), total: formatNumber(deleting.total) }, undefined, PLAIN_TEXT)
+}
+
+/** The attention line's words for one open point (BROWSE-003.22). */
+export function attentionText(point: Attention): string {
+	switch (point.kind) {
+		case 'notSaved':
+			return t('honeycomb', 'Last change not saved')
+		case 'saving':
+			return n('honeycomb', 'Saving {count} change…', 'Saving {count} changes…', point.count, { count: formatNumber(point.count) }, PLAIN_TEXT)
+		case 'notShown':
+			return n('honeycomb', '{count} photo not shown yet', '{count} photos not shown yet', point.count, { count: formatNumber(point.count) }, PLAIN_TEXT)
+	}
+}
+
+/** The check line with nothing open: "All 120 photos shown · all saved". */
+export function allClearText(count: number): string {
+	return n('honeycomb', 'All {count} photo shown · all saved', 'All {count} photos shown · all saved', count, { count: formatNumber(count) }, PLAIN_TEXT)
+}
+
+/** *Details*' photo line: "5 · 3 RAW+JPEG · 1 RAW only · 1 JPEG only", the kinds without a photo left out (BROWSE-003.26). */
+export function kindsText(count: number, kinds: EndFacts['kinds']): string {
+	const parts = [
+		formatNumber(count),
+		kinds.pairs > 0 ? t('honeycomb', '{count} RAW+JPEG', { count: formatNumber(kinds.pairs) }, undefined, PLAIN_TEXT) : '',
+		kinds.rawOnly > 0 ? t('honeycomb', '{count} RAW only', { count: formatNumber(kinds.rawOnly) }, undefined, PLAIN_TEXT) : '',
+		kinds.renderedOnly > 0 ? t('honeycomb', '{count} JPEG only', { count: formatNumber(kinds.renderedOnly) }, undefined, PLAIN_TEXT) : '',
+	]
+	return parts.filter((part) => part !== '').join(SEPARATOR)
+}
+
+/** *Details*' capture range, one date where the photos share a day, a dash without a capture time. */
+export function takenText(taken: EndFacts['taken']): string {
+	if (taken === null) {
+		return '–'
+	}
+	const [from, to] = [formatCaptureDate(taken.from), formatCaptureDate(taken.to)]
+	return from === to ? from : `${from} – ${to}`
+}
+
+/** The parent of a folder's path, as the line above the card's title shows it. */
+export function parentPath(path: string): string {
+	const trimmed = path.replace(/^\/+|\/+$/g, '')
+	return trimmed.includes('/') ? trimmed.slice(0, trimmed.lastIndexOf('/')) : ''
+}
