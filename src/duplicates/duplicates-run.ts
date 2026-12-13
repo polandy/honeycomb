@@ -11,7 +11,7 @@ import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
 /** How often the run is asked for while it runs (DUPLICATES-004). */
-export const DUPLICATES_POLL_MS = 10_000
+const DUPLICATES_POLL_MS = 10_000
 
 /** The server calls of the Duplicates page. */
 export interface DuplicatesApi {
