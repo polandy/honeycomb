@@ -68,6 +68,12 @@ one constant each in `src/shared/feedback.ts`; code never compares a literal.
 13. **Persisted writes** (flags, decisions, sidecars) stay with `SaveState` ("Saving…", "All saved",
     "Not saved") and need no further indicator; "Not saved" has a retry.
 
+14. **Stable layout** (proposed, owner 2026-12-13 pending; [concept](../plans/stable-layout-concept.md)).
+    An action never moves a control the user can hit next. What it removes is marked (dimmed,
+    crossed out), not taken out, and the space closes up only when the user navigates on. A
+    tapped control keeps its box, disabled, rather than vanishing. A test taps the action and
+    asserts the bounding boxes of the tapped and the neighbouring controls (within 1 px).
+
 ## Words
 
 English, sentence case, Nextcloud `t`/`n` with plurals, `formatNumber`; the ellipsis is the single
