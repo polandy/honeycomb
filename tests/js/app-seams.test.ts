@@ -25,6 +25,15 @@ describe('APP_SEAMS', () => {
 		expect(Object.keys(APP_SEAMS.immichWrite())).toEqual(['candidates', 'check', 'write', 'imageUrl'])
 	})
 
+	// spec: DUPLICATES-006.5
+	it('hands the Duplicates page the run calls and the cleanup calls', () => {
+		const duplicates = APP_SEAMS.duplicates()
+
+		expect(Object.keys(duplicates)).toEqual(['groups', 'run', 'start', 'stop', 'dismiss', 'cleanup'])
+		expect(Object.keys(duplicates.cleanup!)).toEqual(['merge', 'trash', 'restore'])
+		expect(Object.keys(duplicates.cleanup!.merge)).toEqual(['lookupSidecars', 'lookupEmbeddedXmp', 'saveSidecars', 'saveFlags', 'now'])
+	})
+
 	it('reads the browser: its address, storage and clocks', () => {
 		expect(Object.keys(APP_SEAMS.location())).toEqual(['read', 'write', 'push'])
 		expect(APP_SEAMS.storage()).toBe(window.localStorage)
