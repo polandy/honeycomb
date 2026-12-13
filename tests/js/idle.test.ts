@@ -41,6 +41,20 @@ describe('useIdle', () => {
 		expect(timers.filter((timer) => !timer.cancelled)).toHaveLength(1)
 	})
 
+	// spec: LOUPE-002.34
+	it('restarts the timer on an extend while shown, but never shows hidden overlays', () => {
+		const { idle, timers, fire } = mountIdle()
+
+		idle.extend()
+		expect(idle.idle.value).toBe(false)
+		expect(timers.map((timer) => timer.cancelled)).toEqual([true, false])
+		fire()
+		idle.extend()
+
+		expect(idle.idle.value).toBe(true)
+		expect(timers.filter((timer) => !timer.cancelled)).toHaveLength(0)
+	})
+
 	it('keeps the overlays while a control holds the focus', () => {
 		const { idle, fire } = mountIdle(() => true)
 

@@ -78,6 +78,13 @@ export async function apiHeaders(page: Page, extra: Record<string, string> = {})
 	return { requesttoken: (await page.locator('head').getAttribute('data-requesttoken')) ?? '', ...NO_KEEP_ALIVE, ...extra }
 }
 
+/** The flag of each JPEG of the folder by its path, as the listing carries it. */
+export async function flagsOf(page: Page, folder: string) {
+	const listing = await page.request.get('/index.php/apps/honeycomb/api/v1/entries', { params: { path: `/${folder}` }, headers: await apiHeaders(page) })
+	const { entries } = await listing.json() as { entries: { path: string, flag: string | null }[] }
+	return Object.fromEntries(entries.filter(({ path }) => path.endsWith('.jpg')).map(({ path, flag }) => [path.split('/').pop()!.replace('.jpg', ''), flag]))
+}
+
 /** Creates a folder in the files of `owner`, the admin by default; its parent must exist. */
 export async function createFolder(page: Page, path: string, owner?: string): Promise<void> {
 	const response = await page.request.fetch(davUrl(path, owner), { method: 'MKCOL', headers: await apiHeaders(page) })
