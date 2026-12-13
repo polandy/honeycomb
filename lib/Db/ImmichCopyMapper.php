@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Db;
 
 use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\Store\CopyRecordStore;
+use OCP\DB\Exception as DbException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -34,24 +35,40 @@ final class ImmichCopyMapper implements CopyRecordStore {
 			if ($this->update($userId, $connectionId, $record, $at) > 0) {
 				continue;
 			}
-			$inserted = $this->db->insertIgnoreConflict(self::TABLE, [
-				'user_id' => $userId,
-				'connection_id' => $connectionId,
-				'asset_id' => $record->assetId,
-				'picture_id' => $record->pictureId,
-				'members' => $record->members,
-				'file_id' => $record->fileId,
-				'size' => $record->size,
-				'checksum' => $record->checksum,
-				'etag' => $record->etag,
-				'motion' => $record->motion,
-				'recorded_at' => $at,
-				'removed_at' => null,
-			]);
-			if ($inserted === 0) {
+			if (!$this->insert($userId, $connectionId, $record, $at)) {
 				$this->update($userId, $connectionId, $record, $at);
 			}
 		}
+	}
+
+	/**
+	 * Inserts the row; false when a concurrent request inserted it first.
+	 * @throws \OCP\DB\Exception
+	 */
+	private function insert(string $userId, string $connectionId, CopyRecord $record, int $at): bool {
+		$query = $this->db->getQueryBuilder();
+		$query->insert(self::TABLE)->values([
+			'user_id' => $query->createNamedParameter($userId),
+			'connection_id' => $query->createNamedParameter($connectionId),
+			'asset_id' => $query->createNamedParameter($record->assetId),
+			'picture_id' => $query->createNamedParameter($record->pictureId),
+			'members' => $query->createNamedParameter($record->members, IQueryBuilder::PARAM_INT),
+			'file_id' => $query->createNamedParameter($record->fileId, IQueryBuilder::PARAM_INT),
+			'size' => $query->createNamedParameter($record->size, IQueryBuilder::PARAM_INT),
+			'checksum' => $query->createNamedParameter($record->checksum),
+			'etag' => $query->createNamedParameter($record->etag),
+			'motion' => $query->createNamedParameter($record->motion, IQueryBuilder::PARAM_BOOL),
+			'recorded_at' => $query->createNamedParameter($at, IQueryBuilder::PARAM_INT),
+		]);
+		try {
+			$query->executeStatement();
+		} catch (DbException $e) {
+			if ($e->getReason() !== DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				throw $e;
+			}
+			return false;
+		}
+		return true;
 	}
 
 	#[\Override]
