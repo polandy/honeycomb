@@ -90,4 +90,34 @@ describe('LoupeEndCard', () => {
 		expect(wrapper.text()).toContain('End of the library.')
 		expect(buttons(wrapper)).toEqual(['Mark done', 'Back to the grid'])
 	})
+
+	// spec: BROWSE-003.18
+	it('shows the bar of rejected, unflagged and picked in Cull in place of the decided count, its buttons in the card', () => {
+		const wrapper = mountCard({ offer: OPEN_OFFER, flags: { rejected: 40, unflagged: 78, picked: 2 } })
+
+		expect(wrapper.find('.loupe-end-card__text').text()).toBe('End of 2026-10-12 Dolomites.')
+		expect(wrapper.text()).not.toContain('decided')
+		expect(wrapper.findAll('.flag-split__word').map((word) => word.text())).toEqual(['40 rejected', '78 unflagged', '2 picked'])
+		expect(wrapper.find('.flag-split__stay').text()).toBe('80 of 120 photos stay')
+		expect(wrapper.find('.loupe-end-card__actions').findAll('button').map((each) => each.text())).toEqual(['Mark done and open next ›', 'Mark done', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
+	})
+
+	// spec: BROWSE-003.18
+	it('shows the bar at the end of the library too', () => {
+		const wrapper = mountCard({ next: null, flags: { rejected: 0, unflagged: 120, picked: 0 } })
+
+		expect(wrapper.find('.loupe-end-card__text').text()).toBe('End of the library.')
+		expect(wrapper.find('.flag-split__stay').text()).toBe('120 of 120 photos stay')
+	})
+
+	// spec: BROWSE-003.19
+	it('ends a folder set of several folders with their number, the three counts and Back to the grid', async () => {
+		const wrapper = mountCard({ folder: '', next: null, folders: 3, flags: { rejected: 4, unflagged: 5, picked: 1 } })
+
+		expect(wrapper.find('.loupe-end-card__text').text()).toBe('End of 3 folders.')
+		expect(wrapper.findAll('.flag-split__word').map((word) => word.text())).toEqual(['4 rejected', '5 unflagged', '1 picked'])
+		expect(buttons(wrapper)).toEqual(['Back to the grid'])
+		await button(wrapper, 'Back to the grid').trigger('click')
+		expect(wrapper.emitted('grid')).toHaveLength(1)
+	})
 })

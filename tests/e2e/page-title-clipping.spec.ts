@@ -7,6 +7,7 @@ const TABLET_LANDSCAPE = { width: 1180, height: 820 }
 
 const PAGES = [
 	{ path: 'similarity', title: 'Similarity' },
+	{ path: 'duplicates', title: 'Duplicates' },
 	{ path: 'orphaned-sidecars', title: 'Orphaned sidecars' },
 	{ path: 'statistics', title: 'Statistics' },
 ] as const

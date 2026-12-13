@@ -11,7 +11,7 @@ const TOLERANCE_PX = 1
 const HEIGHT = 900
 const COLUMNS = 4
 const GAP_PX = 16
-const ROWS = ['✓ Picked', '✕ Rejected', 'Per active day', 'Active days']
+const ROWS = ['✓ Picked', '✕ Rejected', 'Reject rate', 'Per active day', 'Active days']
 
 /** Counted on two days of November 2026, today Thursday 26 November 2026. */
 const ANSWER = {
@@ -48,7 +48,7 @@ const rows = (page: Page) => hero(page).locator('.statistics-hero__row')
 /** The rows' boxes after checking that each names its figure, the name at the row's start and the figure at its end. */
 async function rowBoxes(page: Page) {
 	await expect(rows(page).locator('dt')).toHaveText(ROWS)
-	await expect(rows(page).locator('dd')).toHaveText(['15', '25', '30', '2'])
+	await expect(rows(page).locator('dd')).toHaveText(['15', '25', /^42\s?%$/, '30', '2'])
 	const boxes = await Promise.all((await rows(page).all()).map(async (row) => {
 		const rowBox = await box(row)
 		const name = await row.locator('dt').evaluate(textBox)
@@ -57,7 +57,7 @@ async function rowBoxes(page: Page) {
 		expect(near(figure.right, rowBox.x + rowBox.width), 'the figure at the row\'s end').toBe(true)
 		return rowBox
 	}))
-	return { picked: boxes[0]!, rejected: boxes[1]!, perDay: boxes[2]!, days: boxes[3]! }
+	return { picked: boxes[0]!, rejected: boxes[1]!, rate: boxes[2]!, perDay: boxes[3]!, days: boxes[4]! }
 }
 
 /** The box of an element's text, which shows where it is aligned. */
@@ -69,7 +69,7 @@ function textBox(element: Element) {
 }
 
 for (const { width, layout } of LAYOUTS) {
-	// spec: STATS-001.59, STATS-001.75
+	// spec: STATS-001.59, STATS-001.75, STATS-001.98
 	test(`lays the hero and the bars out as ${layout} at ${width} px ${WEBKIT}`, async ({ page }, testInfo) => {
 		await page.setViewportSize({ width, height: HEIGHT })
 		await openStatistics(page, ANSWER)
@@ -78,7 +78,7 @@ for (const { width, layout } of LAYOUTS) {
 		const chart = await box(page.locator('.statistics-bars'))
 		const value = await box(hero(page).locator('.statistics-hero__value'))
 		const split = await box(hero(page).locator('.statistics-hero__split'))
-		const { picked, rejected, perDay, days } = await rowBoxes(page)
+		const { picked, rejected, rate, perDay, days } = await rowBoxes(page)
 		expect(near(heroBox.x, grid.x), 'the hero starts at the content edge').toBe(true)
 
 		if (layout === 'columns') {
@@ -86,7 +86,7 @@ for (const { width, layout } of LAYOUTS) {
 			expect(near(chart.x, heroBox.x + heroBox.width + GAP_PX), '16 px between hero and bars').toBe(true)
 			expect(near(chart.x + chart.width, grid.x + grid.width), 'the bars take the other three columns').toBe(true)
 			expect(near(chart.y, heroBox.y) && near(chart.height, heroBox.height), 'hero and bars equally tall on one line').toBe(true)
-			for (const [above, below] of [[picked, rejected], [rejected, perDay], [perDay, days]] as const) {
+			for (const [above, below] of [[picked, rejected], [rejected, rate], [rate, perDay], [perDay, days]] as const) {
 				expect(below.y, 'one row below the other').toBeGreaterThanOrEqual(above.y + above.height - TOLERANCE_PX)
 			}
 			expect(heroBox.y + heroBox.height - days.y - days.height, 'the rows fill the hero').toBeLessThanOrEqual(GAP_PX + 2 * TOLERANCE_PX)
@@ -96,12 +96,13 @@ for (const { width, layout } of LAYOUTS) {
 		}
 		if (layout === 'band') {
 			expect(split.x, 'the bar beside the number').toBeGreaterThanOrEqual(value.x + value.width)
-			expect(near(picked.y, rejected.y) && near(perDay.y, days.y), 'the rows in two columns').toBe(true)
-			expect(perDay.y).toBeGreaterThanOrEqual(picked.y + picked.height - TOLERANCE_PX)
+			expect(near(picked.y, rejected.y) && near(rate.y, perDay.y), 'the rows in two columns').toBe(true)
+			expect(rate.y).toBeGreaterThanOrEqual(picked.y + picked.height - TOLERANCE_PX)
+			expect(days.y).toBeGreaterThanOrEqual(rate.y + rate.height - TOLERANCE_PX)
 		}
 		if (layout === 'stacked') {
 			expect(split.y, 'the bar below the number').toBeGreaterThanOrEqual(value.y + value.height)
-			for (const row of [picked, rejected, perDay, days] as const) {
+			for (const row of [picked, rejected, rate, perDay, days] as const) {
 				expect(near(row.x, split.x) && near(row.width, split.width), 'each row as wide as the bar').toBe(true)
 			}
 		}

@@ -226,7 +226,7 @@ IMAGES-001.
 | 2026-12-09 | LOUPE-001.37: the end card stays while the pictures come again unchanged |
 | 2026-12-09 | The More menu offers *Download this photo* (DOWNLOAD-001.13) |
 | 2026-12-12 | LOUPE-001.41 proposed (pending owner approval): a context line under the title row (`docs/dev/plans/loupe-context-concept.md`) |
-| 2026-12-12 | Reject-first: the title row shows the position and "n rejected · n picked" (LOUPE-001.40, gap; `docs/dev/plans/reject-first-concept.md`) |
+| 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -425,12 +425,19 @@ IMAGES-001.
   the file itself; when that fails too, the stage shows a broken-image glyph, the picture's name,
   its file type and *No preview*, and the loupe's keys, paging and decisions work as for any photo
 
-### LOUPE-001.40 – The title row shows the position and the flags set (gap)
+### LOUPE-001.40 – The title row shows the position and the flags set
 
-- **Given** the loupe in *Cull* on photo 37 of 120, of which 22 are rejected and 1 is picked
+- **Given** the loupe in *Cull*
+  (whatever the flag buttons' layout) on photo 37 of 120, of which 22 are rejected and 1 is picked
 - **When** it shows
 - **Then** the title row reads "37 of 120" and "22 rejected · 1 picked" on its one row, and no
   "x of y decided" shows in the loupe
+- **And** the position counts the view the loupe pages (a filtered view of 5 reads "3 of 5"), the flag
+  counts the open folder set whatever the filters hide; with none rejected or picked it reads
+  "0 rejected · 0 picked", and numbers are tabular and grouped ("1,234 rejected")
+- **And** at 520 px or less the flags stack under the position and the row stays one line: the
+  picture's name truncates first, the position never; *Browse*, the search results (LOUPE-001.38)
+  and a source that pages (IMMICH-002.9) show no flags
 
 ### LOUPE-001.41 – A context line shows where the photo comes from (gap)
 

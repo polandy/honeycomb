@@ -15,6 +15,7 @@ import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
+import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
@@ -24,10 +25,21 @@ const { shown, overResults, status } = loupe
 const search = folderTree?.search
 /** The search the loupe pages the results of; null over the cull's own pictures (SEARCH-003.6). */
 const results = computed<LoupeResults | null>(() => (overResults.value && search !== undefined ? { query: search.query.value, running: search.status.value.state === 'running' } : null))
-/** The open folder's end with its decided count and *Mark done* offer, for the end card (LOUPE-001.37, BROWSE-003.9). */
+/** The open folder's end with its decided count and *Mark done* offer, for the end card; in *Cull* the three counts, and a folder set's own end (LOUPE-001.37, BROWSE-003.9, .18, .19). */
 const folderEnd = computed<LoupeFolderEnd | null>(() => {
 	const end = folderTree?.end.value ?? null
-	return end && { ...end, ...cull.progress.value, offer: home.done.endOffer.value, busy: home.done.busy.value }
+	const culling = cull.preset.value.finishes
+	const flags = culling ? flagTally(cull.pictures.value, cull.decisionOf) : null
+	if (end !== null) {
+		return { ...end, ...cull.progress.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags }
+	}
+	const folders = folderSet.value?.paths.length ?? 0
+	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...cull.progress.value, offer: null, flags, folders } : null
+})
+/** The open folder set's rejected and picked photos, whatever the view hides (LOUPE-001.40). */
+const flagCounts = computed(() => {
+	const { rejected, picked } = flagTally(cull.pictures.value, cull.decisionOf)
+	return { rejected, picked }
 })
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 
@@ -125,6 +137,7 @@ defineExpose({ loupe: photoLoupe })
 		:downloadBusy="downloading.busy.value"
 		:folderEnd="results !== null ? null : folderEnd"
 		:results="results"
+		:flagCounts="results !== null ? null : flagCounts"
 		:undoable="results !== null ? null : cull.undoable.value"
 		:status="status.line.value"
 		@barShown="status.barShown.value = $event"

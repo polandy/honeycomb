@@ -86,6 +86,11 @@ admin protects the originals; it is not offered on an Immich connection.
 Tap a tile to open the **loupe**: one photo full screen.
 
 - **Page** with a sideways swipe, a tap on the left or right edge, or `←` `→`.
+- **Position and flags:** in the *Cull* view, with any flag buttons layout, the title row reads
+  your place, such as "37 of 120",
+  and how many photos of the folder you rejected and picked, such as "22 rejected · 1 picked".
+  The place counts the photos your filters show; the flags count the whole folder. On a phone the
+  flags sit under the place.
 - **Zoom** with a pinch, a double-tap or `Z`; drag to pan.
   For a picture that is only a RAW file, 100 % shows the *embedded preview* the camera stored in
   the RAW, not a full development of it, and the title row says so. That is enough to judge sharpness
@@ -105,7 +110,10 @@ Tap a tile to open the **loupe**: one photo full screen.
   "Rejected IMG_0001";
   if it could not be saved it says "Not saved: IMG_0001" with **Try again**, and the photo keeps
   its flag. *Reject* waits until the photo shows, so you never reject a photo you have not seen.
-  On the last photo, *Next* or a flag opens the end card. In *Browse*, over search results and
+  On the last photo, *Next* or a flag opens the end card over the photo, its buttons inside it.
+  In *Cull* it shows one bar of the folder's rejected, unflagged and picked photos with "n of m
+  photos stay"; at the end of several folders opened together it reads "End of n folders." with
+  the bar and *Back to the grid*. In *Browse*, over search results and
   with the setting *Flag buttons* at *Pick, Unflag, Reject*, the loupe
   shows the **Pick**, **Unflag** and **Reject** buttons instead. You can also swipe up (pick) or
   down (reject), or use the keys. Below the photo you set stars, a colour label and *Keep RAW*.

@@ -92,6 +92,19 @@ describe('App: Cull finished', () => {
 		expect(card(wrapper).text()).toContain('Active time 30 s')
 	})
 
+	// spec: STATS-001.96
+	it('leads from Review n rejects into the reject review of the folder set', async () => {
+		const { wrapper, grid } = await openApp([stored(1, 'picked'), stored(2, 'rejected'), stored(3, 'rejected')])
+		focus(wrapper, grid, 'IMG_9')
+
+		await press('p')
+		await card(wrapper).findAll('button').find((button) => button.text() === 'Review 1 reject')!.trigger('click')
+		await flushPromises()
+
+		expect(card(wrapper).exists()).toBe(false)
+		expect(wrapper.findComponent(RejectReview).exists()).toBe(true)
+	})
+
 	// spec: STATS-001.32
 	it('counts the photos the session changed, net of an undo, and waits while the loupe is open', async () => {
 		const { wrapper } = await openApp([stored(1, 'picked')])

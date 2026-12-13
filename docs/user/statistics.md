@@ -9,6 +9,14 @@ your Nextcloud.
 Open **Statistics** in the navigation, or press **Statistics** on the *Cull finished* card.
 **Back to the cull** returns to the grid.
 
+## Cull finished
+
+When you decide the last undecided photo of the open folders in *Cull*, the *Cull finished* card
+shows what this session did: one bar of the photos you *Rejected*, left *Unflagged* and *Picked*,
+each with its count, the line "80 of 120 photos stay" with the reject rate, what went to the trash
+bin, the sidecars written and your active time. **Review n rejects** opens the reject review of the
+open folders, from which you move the rejected photos to the trash bin.
+
 ## What the page shows
 
 - **Period:** *Week*, *Month* (shown first), *Year* or *All time*. A week starts on the first day
@@ -20,10 +28,13 @@ Open **Statistics** in the navigation, or press **Statistics** on the *Cull fini
   comes with the change against the period before
   in words, e.g. *▲ 12 % more than October* (in the current period, up to the same day), a bar of
   the picked (✓, filled) against the rejected (✕, hatched), and below it the photos picked,
-  rejected and decided per active day and the active days. On a wide screen it stands beside the
+  rejected, the reject rate (the rejected among the decided) and decided per active day and the
+  active days. On a wide screen it stands beside the
   chart, as tall as it; on a narrower one it is a band above the chart.
 - **Tiles:** *Space freed*, the size moved to the trash bin, deleted for good and of the RAW files
-  removed; *Keep rate*, the picked among the picked and rejected (*—* when nothing was decided);
+  removed; *Keep rate*, what stays among the decided: every decided photo that is not rejected, the
+  unflagged photos of done folders included, as in *80 of 120 stay* (*—* when nothing was decided;
+  for days before unflagged photos counted, it is the picked among the picked and rejected);
   *Active time*, with the photos a minute from one active minute on; and *Days in a row*, the days
   you culled without a gap up to today or yesterday, with your longest run (in a past period, the
   longest run inside it).

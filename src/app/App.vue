@@ -3,7 +3,6 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { Page } from '../folders/navigation-items.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
@@ -17,6 +16,7 @@ import AppTooltip from '../components/AppTooltip.vue'
 import BrowsePane from '../components/BrowsePane.vue'
 import CullDialogs from '../components/CullDialogs.vue'
 import CullFinished from '../components/CullFinished.vue'
+import DuplicatesView from '../components/DuplicatesView.vue'
 import FolderPicker from '../components/FolderPicker.vue'
 import FoldersHome from '../components/FoldersHome.vue'
 import GridScreen from '../components/GridScreen.vue'
@@ -98,9 +98,11 @@ import { useDeleteFlow } from '../trash/delete-flow.ts'
 import { useLibraryRejects } from '../trash/library-rejects-flow.ts'
 import { useAppDeleteJob } from './app-delete-job.ts'
 import { useAppDialogs } from './app-dialogs.ts'
+import { useAppDuplicates } from './app-duplicates.ts'
 import { useAppOrphanedSidecars } from './app-orphaned-sidecars.ts'
+import { IN_APP_PAGES, useAppPages } from './app-pages.ts'
 import { APP_SEAMS } from './app-seams.ts'
-import { IN_APP_PAGES, useAppSimilarity } from './app-similarity.ts'
+import { useAppSimilarity } from './app-similarity.ts'
 import { useFolderSetOpening } from './app-source.ts'
 
 const props = withDefaults(defineProps<AppSeams>(), APP_SEAMS)
@@ -122,17 +124,8 @@ const sidecars = deleteJob.sparing(useBundledSidecars(sidecarFlow.sync, props.sc
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: deleteJob.keeping((items, options) => props.flags.save(items, options)) })
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
-/** Shows the in-app page, one at a time. */
-function openPage(page: Page) {
-	closePages()
-	;(page === 'similarity' ? similarity : orphaned).open()
-}
-/** Closes the in-app pages, so a folder choice shows the grid again. */
-function closePages() {
-	similarity.close()
-	orphaned.close()
-}
-const pageShown = computed(() => similarity.shown.value || orphaned.shown.value)
+const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl)
+const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates })
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
 const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, flagsNotSaved)
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
@@ -202,7 +195,7 @@ const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => ho
 const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => view.value })
 const rejects = useLibraryRejects(props.rejects, { toastError: toast.showError, startDelete: (pictures, names) => fireAndLog(deleteJob.start(pictures, names), 'Could not delete the rejected photos') })
 deleteJob.connect({ relist: rejects.relist, removeFiles: cull.removeFiles, refresh: home.refreshQuietly, showRun: deleting.showRun })
-const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, onClose: cullFinished.close, onMarkDone: home.markFinished }))
+const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, rejects: originalsProtected ? 0 : deleting.rejected.value.length, onClose: cullFinished.close, onMarkDone: home.markFinished, onReviewRejects: deleting.review }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepFolder(1) })
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
@@ -219,7 +212,7 @@ const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots
 const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
 	pickerOpen.value = false
 	home.hide()
-}, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
+}, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
 watch(folderSet, closePages)
 /** Puts the open cull's address back after the user stayed. */
 const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
@@ -331,6 +324,12 @@ useHotkeys(() => {
 			:roots="settings.libraryRoots"
 			:protectedOriginals="originalsProtected"
 			@back="orphaned.close()" />
+		<DuplicatesView
+			v-else-if="duplicates.shown.value"
+			:duplicates="duplicates.run"
+			:roots="settings.libraryRoots"
+			:imageUrl="duplicates.thumbnail"
+			@back="duplicates.close()" />
 		<ImmichScreen
 			v-else-if="immichShown && openedStatus?.state === 'ok'"
 			ref="immichScreen"

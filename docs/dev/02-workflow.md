@@ -287,7 +287,9 @@ is opened: 2–3 PNGs cropped to the change, at most 1200 px wide, on the
 [reference devices](plan.md#reference-devices) in landscape and portrait, light and dark when
 colours change. The images live in a separate public repository `polandy/honeycomb-assets` under
 `pr-<n>/`, never in this one. The merger hand-writes the squash commit, so the section stays out
-of it. A new revision replaces the files; a later `## Screenshots` comment still counts. The
+of it. A new revision replaces the files; a later `## Screenshots` comment still counts. When the
+images come only as a comment, the description's `## Screenshots` section points to it ("see the
+Screenshots comment") or is removed, never left saying "Not attached". The
 `Pull request message` workflow fails a pull request that changes `*.vue`, `*.css`, `*.scss`,
 `templates/` or `css/` outside `tests/` while neither the description nor a comment has a
 `## Screenshots` section with an image, or whose linked image does not answer 200 with an image

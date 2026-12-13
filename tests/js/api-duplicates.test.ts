@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import axios from '@nextcloud/axios'
+import { afterEach, describe, expect, it } from 'vitest'
+import { listDuplicateGroups, loadDuplicateRun, startDuplicateRun, stopDuplicateRun } from '../../src/api/duplicates.ts'
+import { ApiResponseError } from '../../src/api/index.ts'
+import { group } from './duplicates-fixtures.ts'
+
+const realAdapter = axios.defaults.adapter
+const RUN = { state: 'running', done: 1, total: 5, phases: [{ phase: 'content', done: 1, total: 2 }] }
+
+/** Answers every request with `data` and keeps the method and URL. */
+function answer(data: unknown): { method: string | undefined, url: string | undefined }[] {
+	const sent: { method: string | undefined, url: string | undefined }[] = []
+	axios.defaults.adapter = async (config) => {
+		sent.push({ method: config.method, url: config.url })
+		return { data, status: 200, statusText: 'OK', headers: {}, config }
+	}
+	return sent
+}
+
+afterEach(() => {
+	Object.assign(axios.defaults, { adapter: realAdapter })
+})
+
+describe('the duplicates api', () => {
+	// spec: DUPLICATES-004.1
+	it('lists the groups', async () => {
+		const sent = answer({ groups: [group('g')] })
+
+		await expect(listDuplicateGroups()).resolves.toEqual([group('g')])
+
+		expect(sent).toEqual([{ method: 'get', url: expect.stringMatching(/\/apps\/honeycomb\/api\/v1\/duplicates$/) }])
+	})
+
+	it.each([
+		['no groups array', {}],
+		['a group that is malformed', { groups: [{ id: 'x' }] }],
+	])('refuses an answer with %s', async (_name, data) => {
+		answer(data)
+
+		await expect(listDuplicateGroups()).rejects.toBeInstanceOf(ApiResponseError)
+	})
+
+	// spec: DUPLICATES-004.2
+	it('loads, starts and stops the run', async () => {
+		const sent = answer({ run: RUN })
+
+		await expect(loadDuplicateRun()).resolves.toEqual(RUN)
+		await expect(startDuplicateRun()).resolves.toEqual(RUN)
+		await expect(stopDuplicateRun()).resolves.toEqual(RUN)
+
+		expect(sent.map(({ method }) => method)).toEqual(['get', 'post', 'delete'])
+		expect(sent.every(({ url }) => /\/apps\/honeycomb\/api\/v1\/duplicates\/run$/.test(url!))).toBe(true)
+	})
+
+	it('refuses a run that is malformed', async () => {
+		answer({ run: { ...RUN, state: 'paused' } })
+
+		await expect(loadDuplicateRun()).rejects.toBeInstanceOf(ApiResponseError)
+	})
+})

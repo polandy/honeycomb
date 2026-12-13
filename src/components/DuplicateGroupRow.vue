@@ -1,0 +1,104 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { DuplicateFile, DuplicateGroup } from '../logic/duplicates.ts'
+
+import { computed } from 'vue'
+import AppIcon from './AppIcon.vue'
+import { copiesText, groupLine, savesText, tierText } from '../duplicates/duplicates-text.ts'
+import { leadFile, needsDecision, shownCopy } from '../logic/duplicates.ts'
+
+const props = defineProps<{
+	group: DuplicateGroup
+	imageUrl: (file: DuplicateFile) => string
+}>()
+
+const lead = computed(() => leadFile(shownCopy(props.group)))
+</script>
+
+<template>
+	<li class="duplicate-row" :data-duplicate-group="props.group.id">
+		<img
+			v-if="lead !== null"
+			class="duplicate-row__thumb"
+			:src="props.imageUrl(lead)"
+			alt=""
+			loading="lazy">
+		<div class="duplicate-row__text">
+			<div class="duplicate-row__facts">
+				<span class="duplicate-row__chip" :class="`duplicate-row__chip--${props.group.tier}`">
+					<AppIcon :name="props.group.tier === 'exact' ? 'check' : 'compare'" />
+					{{ tierText(props.group.tier) }}
+				</span>
+				<span>{{ copiesText(props.group.copies.length) }}</span>
+				<span v-if="props.group.savedBytes !== null">{{ savesText(props.group.savedBytes) }}</span>
+			</div>
+			<div class="duplicate-row__line" :class="{ 'duplicate-row__line--open': needsDecision(props.group) }">
+				<AppIcon v-if="needsDecision(props.group)" name="warn" />
+				{{ groupLine(props.group) }}
+			</div>
+		</div>
+	</li>
+</template>
+
+<style scoped>
+.duplicate-row {
+	display: grid;
+	grid-template-columns: 56px 1fr;
+	align-items: center;
+	gap: calc(2 * var(--default-grid-baseline));
+	min-height: var(--default-clickable-area);
+	padding: var(--default-grid-baseline);
+	border-radius: var(--border-radius-large);
+	list-style: none;
+}
+
+.duplicate-row__thumb {
+	width: 56px;
+	height: 56px;
+	object-fit: cover;
+	border-radius: var(--border-radius-element);
+	background: var(--color-background-dark);
+}
+
+.duplicate-row__text {
+	min-width: 0;
+}
+
+.duplicate-row__facts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
+	color: var(--color-text-maxcontrast);
+}
+
+.duplicate-row__chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	padding: 0 calc(2 * var(--default-grid-baseline));
+	border: 1px solid var(--color-border-dark);
+	border-radius: var(--border-radius-pill);
+	font-weight: bold;
+}
+
+.duplicate-row__chip--exact {
+	color: var(--color-success-text);
+	border-color: var(--color-success);
+}
+
+.duplicate-row__line {
+	display: flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	overflow-wrap: anywhere;
+}
+
+.duplicate-row__line--open {
+	color: var(--color-warning-text);
+	font-weight: bold;
+}
+</style>
