@@ -129,7 +129,8 @@ describe('LoupeEndCard', () => {
 
 	// spec: BROWSE-003.19
 	it('ends a folder set of several folders with their number, the three counts, Back to the last photo and Back to the grid', async () => {
-		const wrapper = mountCard({ folder: '', path: undefined, next: null, folders: 3, flags: { rejected: 4, unflagged: 5, picked: 1 } })
+		const set: LoupeFolderEnd = { folder: '', previous: null, next: null, decided: 0, total: 10, folders: 3, flags: { rejected: 4, unflagged: 5, picked: 1 }, summary: ALL_CLEAR }
+		const wrapper = mount(LoupeEndCard, { props: { end: set, count: 10 }, attachTo: document.body })
 
 		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of 3 folders.')
 		expect(wrapper.find('.loupe-end-card__path').text()).toBe('Folder set')

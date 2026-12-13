@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import LoupeScreen from '../../../src/components/LoupeScreen.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import { buildHierarchy } from '../../../src/logic/folder-hierarchy.ts'
@@ -79,7 +79,8 @@ describe('LoupeScreen', () => {
 		const paths = ref(['/Trip'])
 		const folderSet = computed(() => ({ paths: paths.value, subfolders: false }))
 		fake.opening.loupe.value = { pictures: all, index: 1 }
-		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf, folderSet }, deleting, folderTree }, { PhotoLoupe: true })
+		const saves = { pending: shallowRef(0), notSaved: shallowRef(false) }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf, folderSet }, deleting, folderTree, saves }, { PhotoLoupe: true })
 		const summary = () => wrapper.findComponent(PhotoLoupe).props('folderEnd')!.summary!
 
 		expect(all.length).toBeGreaterThan(2)
@@ -91,7 +92,7 @@ describe('LoupeScreen', () => {
 		await flushPromises()
 		expect(summary().attention).toEqual(all.length > 2 ? [{ kind: 'notShown', count: all.length - 2, first: 2 }] : [])
 
-		fake.context.saves.notSaved.value = true
+		saves.notSaved.value = true
 		paths.value = ['/Zoo']
 		await flushPromises()
 		expect(summary().attention).toEqual([{ kind: 'notSaved' }, { kind: 'notShown', count: all.length - 1, first: 1 }])
