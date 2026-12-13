@@ -1,0 +1,154 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/** How alike the copies of a group are (DUPLICATES-002). */
+export type DuplicateTier = 'exact' | 'same'
+
+/** Whether a group is clear, needs a look (`check`) or has no keeper (`decide`). */
+export type DuplicateStatus = 'clear' | 'check' | 'decide'
+
+/** The rule that chose a group's keeper. */
+export type KeeperRule = 'folder' | 'pair' | 'original' | 'pixels' | 'metadata' | 'oldest'
+
+/** One file of a copy. */
+export interface DuplicateFile {
+	readonly fileId: number
+	readonly name: string
+	readonly etag: string
+	readonly role: 'raw' | 'rendered' | 'sidecar'
+}
+
+/** One copy of a photo: its folder and files, the lead file first by role. */
+export interface DuplicateCopy {
+	readonly lead: number
+	readonly folder: string
+	readonly files: readonly DuplicateFile[]
+}
+
+/** One duplicate group as `GET /api/v1/duplicates` gives it (DUPLICATES-002). */
+export interface DuplicateGroup {
+	readonly id: string
+	readonly tier: DuplicateTier
+	readonly status: DuplicateStatus
+	readonly reason: string | null
+	readonly keeper: number | null
+	readonly rule: KeeperRule | null
+	readonly savedBytes: number | null
+	readonly copies: readonly DuplicateCopy[]
+}
+
+/** The phases of the library hashing. */
+export type RunPhase = 'content' | 'rendered' | 'raw'
+
+/** The library hashing as `GET /api/v1/duplicates/run` gives it (DUPLICATES-003). */
+export interface DuplicateRun {
+	readonly state: 'idle' | 'running'
+	readonly done: number
+	readonly total: number
+	readonly phases: readonly { readonly phase: RunPhase, readonly done: number, readonly total: number }[]
+}
+
+/** The tabs of the page; `near` lists nothing. */
+export type DuplicateTab = 'all' | DuplicateTier | 'near'
+
+/** How the list is ordered: the server's most saved first, or by tier. */
+export type DuplicateSort = 'saved' | 'tier'
+
+/** What the list shows. */
+export interface DuplicateView {
+	readonly tab: DuplicateTab
+	readonly sort: DuplicateSort
+	readonly needsDecision: boolean
+}
+
+const TIERS: readonly string[] = ['exact', 'same']
+const STATUSES: readonly string[] = ['clear', 'check', 'decide']
+const RULES: readonly string[] = ['folder', 'pair', 'original', 'pixels', 'metadata', 'oldest']
+const ROLES: readonly string[] = ['raw', 'rendered', 'sidecar']
+const PHASES: readonly string[] = ['content', 'rendered', 'raw']
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isNumberOrNull = (value: unknown) => value === null || typeof value === 'number'
+
+/**
+ *
+ */
+function isFile(value: unknown): value is DuplicateFile {
+	return isRecord(value) && typeof value.fileId === 'number' && typeof value.name === 'string' && typeof value.etag === 'string' && typeof value.role === 'string' && ROLES.includes(value.role)
+}
+
+/**
+ *
+ */
+function isCopy(value: unknown): value is DuplicateCopy {
+	return isRecord(value) && typeof value.lead === 'number' && typeof value.folder === 'string' && Array.isArray(value.files) && value.files.every(isFile)
+}
+
+/** Whether a value is one group as the server sends it. */
+export function isDuplicateGroup(value: unknown): value is DuplicateGroup {
+	return isRecord(value)
+		&& typeof value.id === 'string'
+		&& typeof value.tier === 'string' && TIERS.includes(value.tier)
+		&& typeof value.status === 'string' && STATUSES.includes(value.status)
+		&& (value.reason === null || typeof value.reason === 'string')
+		&& isNumberOrNull(value.keeper) && isNumberOrNull(value.savedBytes)
+		&& (value.rule === null || (typeof value.rule === 'string' && RULES.includes(value.rule)))
+		&& Array.isArray(value.copies) && value.copies.length > 0 && value.copies.every(isCopy)
+}
+
+/** Whether a value is the run as the server sends it. */
+export function isDuplicateRun(value: unknown): value is DuplicateRun {
+	return isRecord(value)
+		&& (value.state === 'idle' || value.state === 'running')
+		&& typeof value.done === 'number' && typeof value.total === 'number'
+		&& Array.isArray(value.phases)
+		&& value.phases.every((phase) => isRecord(phase) && typeof phase.phase === 'string' && PHASES.includes(phase.phase) && typeof phase.done === 'number' && typeof phase.total === 'number')
+}
+
+/** How many groups the tabs name. */
+export function tierCounts(groups: readonly DuplicateGroup[]): { all: number, exact: number, same: number } {
+	return { all: groups.length, exact: groups.filter((group) => group.tier === 'exact').length, same: groups.filter((group) => group.tier === 'same').length }
+}
+
+/** Whether a group has no clear suggestion: no keeper, or a copy to look at. */
+export function needsDecision(group: DuplicateGroup): boolean {
+	return group.status !== 'clear'
+}
+
+/** The groups the view lists, in the server's order or exact before same image (stable inside a tier). */
+export function visibleGroups(groups: readonly DuplicateGroup[], view: DuplicateView): DuplicateGroup[] {
+	if (view.tab === 'near') {
+		return []
+	}
+	const shown = groups.filter((group) => (view.tab === 'all' || group.tier === view.tab) && (!view.needsDecision || needsDecision(group)))
+	return view.sort === 'tier' ? [...shown].sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)) : shown
+}
+
+/** The lead file of a copy: its rendered file, else its RAW. */
+export function leadFile(copy: DuplicateCopy): DuplicateFile | null {
+	return copy.files.find((file) => file.role === 'rendered') ?? copy.files.find((file) => file.role === 'raw') ?? null
+}
+
+/** The copy a group shows and the keeper's name come from: the keeper, else the first copy. */
+export function shownCopy(group: DuplicateGroup): DuplicateCopy {
+	return group.copies[group.keeper ?? 0] ?? group.copies[0]!
+}
+
+/** The file name of the suggested keeper, null for a group without one. */
+export function keeperName(group: DuplicateGroup): string | null {
+	return group.keeper === null ? null : (leadFile(group.copies[group.keeper]!)?.name ?? null)
+}
+
+/** Whether the run goes on, so its status is asked for again. */
+export function runGoesOn(run: DuplicateRun | null): boolean {
+	return run?.state === 'running'
+}
+
+/** A number that changes with the etag, for the `v` of an immutable preview URL (ADR 0084). */
+export function etagVersion(etag: string): number {
+	let hash = 0
+	for (const char of etag) {
+		hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0
+	}
+	return hash
+}

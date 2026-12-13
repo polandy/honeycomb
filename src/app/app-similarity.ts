@@ -1,7 +1,6 @@
 import type { ListEntries } from '../folders/folder-count.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page } from '../folders/navigation-items.ts'
 import type { HashRunSeams } from '../hashes/hash-run.ts'
 import type { MeasureImage, SaveQualityValues } from '../hashes/quality-values.ts'
 import type { Schedule } from '../logic/long-press.ts'
@@ -12,9 +11,6 @@ import type { Jobs } from '../shared/jobs.ts'
 import { ref } from 'vue'
 import { useSimilarityRun } from '../hashes/similarity-run.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
-
-/** The pages the navigation opens inside the app rather than on a page of their own (APP-001.34). */
-export const IN_APP_PAGES: readonly Page[] = ['similarity', 'orphaned-sidecars']
 
 /** What the app shell's Similarity run needs from the app's seams. */
 export interface AppSimilaritySeams {

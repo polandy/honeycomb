@@ -71,4 +71,14 @@ final class DuplicateRunTest extends DuplicateRunTestCase {
 		$this->assertSame([], $status['phases']);
 		$this->assertSame([], $this->jobs);
 	}
+
+	// spec: DUPLICATES-003.6
+	public function testARootThatCannotBeReadCountsNothing(): void {
+		$this->config['library_roots'] = '["/Missing","/Photos"]';
+		$this->hashable(1, 'a.jpg', 100);
+
+		$status = $this->duplicateRun()->status($this->alice());
+
+		$this->assertSame(['idle', 0, 1], [$status['state'], $status['done'], $status['total']]);
+	}
 }

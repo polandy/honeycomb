@@ -3,8 +3,8 @@
 // @vitest-environment happy-dom
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ApiResponseError } from '../../src/api/index.ts'
 import { listDuplicateGroups, loadDuplicateRun, startDuplicateRun, stopDuplicateRun } from '../../src/api/duplicates.ts'
+import { ApiResponseError } from '../../src/api/index.ts'
 import { group } from './duplicates-fixtures.ts'
 
 const realAdapter = axios.defaults.adapter

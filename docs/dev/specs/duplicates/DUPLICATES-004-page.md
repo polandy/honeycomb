@@ -19,8 +19,9 @@ cleanup (X5, X6) are not part of it: the page removes nothing.
 - **Run card.** It shows the run of DUPLICATES-003: idle with *Scan library* (*Scan again* once
   groups exist); running as a progress line "Hashing 12,480 of 48,200 photos", a bar, the count of
   each phase and *Stop*. A running run is a background job *Duplicates* in the navigation's job
-  list. The run is polled every 10 s while the page is open or it runs; the groups are listed again
-  whenever the run's `done` changed and when it ends. Without library roots the card says so and
+  list. The run is asked for when the page opens and every 10 s while it runs, also while the page is
+  closed; the groups are listed again whenever the run's `done` or state changed.
+  Without library roots the card says so and
   offers no scan.
 - **Group list.** One row per group: the lead's thumbnail of the keeper (else the first copy), the
   tier chip (icon and word), the copy count, "saves 18.4 MB" and one line: the keeper's file name

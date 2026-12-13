@@ -3,6 +3,7 @@
 import type { CullTagsApi } from '../cull/cull-tags.ts'
 import type { FlagApi } from '../cull/flags-api.ts'
 import type { DownloadApi } from '../download/download-flow.ts'
+import type { DuplicatesApi } from '../duplicates/duplicates-run.ts'
 import type { HashRunSeams } from '../hashes/hash-run.ts'
 import type { MeasureImage, SaveQualityValues } from '../hashes/quality-values.ts'
 import type { HashImage, SaveVisualHashes } from '../hashes/visual-hashes.ts'
@@ -14,7 +15,7 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, dismissOrphanedTrashJob, imageUrl, listMissingVisualHashes, listOrphanedSidecars, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, runOrphanedTrashJob, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startOrphanedTrashJob, stopOrphanedTrashJob } from '../api/index.ts'
+import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, dismissOrphanedTrashJob, imageUrl, listDuplicateGroups, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, runOrphanedTrashJob, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
@@ -39,6 +40,8 @@ export interface CullSeams {
 	saveQualityValues?: SaveQualityValues
 	/** The hashes of the Similarity run over the chosen folders (SERIES-004). */
 	similarityHashes?: HashRunSeams
+	/** The server calls of the Duplicates page (DUPLICATES-003, DUPLICATES-004). */
+	duplicates?: DuplicatesApi
 	/** The server calls of the orphaned sidecars scan and trash (XMP-009). */
 	orphanedSidecars?: OrphanedSidecarApi
 	flags?: FlagApi
@@ -61,6 +64,7 @@ export const CULL_SEAMS = {
 	saveQualityValues,
 	similarityHashes: (): HashRunSeams => ({ listMissing: listMissingVisualHashes, hash: hashInWorkers(HASH_WORKERS, imageUrl), save: saveVisualHashes, wait: waitSeconds(browserSchedule), workers: HASH_WORKERS.size }),
 	orphanedSidecars: (): OrphanedSidecarApi => ({ scan: listOrphanedSidecars, startJob: startOrphanedTrashJob, runJob: runOrphanedTrashJob, jobStatus: orphanedTrashJobStatus, stopJob: stopOrphanedTrashJob, dismissJob: dismissOrphanedTrashJob, wait: waitSeconds(browserSchedule) }),
+	duplicates: (): DuplicatesApi => ({ groups: listDuplicateGroups, run: loadDuplicateRun, start: startDuplicateRun, stop: stopDuplicateRun }),
 	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,

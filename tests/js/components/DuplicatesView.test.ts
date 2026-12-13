@@ -23,7 +23,7 @@ async function mountView(state: DuplicateRun = idle, groups: DuplicateGroup[] = 
 	const api = { groups: vi.fn(async () => groups), run: vi.fn(async () => state), start: vi.fn(async () => running), stop: vi.fn(async () => idle) }
 	const duplicates = useDuplicatesRun(api, () => () => {})
 	duplicates.open()
-	const wrapper = mount(DuplicatesView, { props: { duplicates, roots, imageUrl: (fileId: number) => `/preview/${fileId}` } })
+	const wrapper = mount(DuplicatesView, { props: { duplicates, roots, imageUrl: (file: { fileId: number }) => `/preview/${file.fileId}` } })
 	await flushPromises()
 	return { wrapper, api, duplicates }
 }
@@ -78,7 +78,7 @@ describe('DuplicatesView', () => {
 		expect(first.find('img').attributes('src')).toBe('/preview/1')
 		expect(first.text()).toContain('Same image')
 		expect(first.text()).toContain('2 copies')
-		expect(first.text()).toContain('saves 19.3 MB')
+		expect(first.text()).toContain('saves 18.4 MB')
 		expect(first.text()).toContain('Keeps IMG_2041.jpg: has a RAW')
 	})
 

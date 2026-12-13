@@ -67,12 +67,11 @@ describe('useDuplicatesRun', () => {
 		expect(timer.pending).toHaveLength(0)
 	})
 
-	it('keeps polling for a running run after the page closed, and stops polling an idle one', async () => {
+	it('keeps asking for a running run, and stops asking once it is idle', async () => {
 		const { duplicates, timer } = setup([run('running', 10), run('idle', 100)])
 
 		duplicates.open()
 		await flushPromises()
-		duplicates.close()
 		expect(timer.pending).toHaveLength(1)
 		await timer.fire()
 

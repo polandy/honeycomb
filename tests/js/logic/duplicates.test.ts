@@ -3,9 +3,8 @@
 import type { DuplicateGroup } from '../../../src/logic/duplicates.ts'
 
 import { describe, expect, it } from 'vitest'
+import { etagVersion, isDuplicateGroup, isDuplicateRun, keeperName, needsDecision, tierCounts, visibleGroups } from '../../../src/logic/duplicates.ts'
 import { copy, file, group } from '../duplicates-fixtures.ts'
-import { isDuplicateGroup, isDuplicateRun, keeperName, needsDecision, tierCounts, visibleGroups } from '../../../src/logic/duplicates.ts'
-
 
 describe('isDuplicateGroup', () => {
 	const RAW = JSON.parse(JSON.stringify(group('g'))) as unknown
@@ -22,6 +21,7 @@ describe('isDuplicateGroup', () => {
 		['a keeper that is no number', { ...(RAW as object), keeper: '0' }],
 		['a rule that is unknown', { ...(RAW as object), rule: 'luck' }],
 		['no copies', { ...(RAW as object), copies: [] }],
+		['a file without an etag', { ...(RAW as object), copies: [{ lead: 1, folder: 'P', files: [{ fileId: 1, name: 'a.jpg', role: 'rendered' }] }] }],
 		['a copy without files', { ...(RAW as object), copies: [{ lead: 1, folder: 'P' }] }],
 	])('refuses %s', (_name, value) => {
 		expect(isDuplicateGroup(value)).toBe(false)
@@ -81,5 +81,14 @@ describe('keeperName', () => {
 		expect(keeperName(group('g', { copies: [copy(1, file('a.nef', 'raw'), file('a.jpg'), file('a.jpg.xmp', 'sidecar'))] }))).toBe('a.jpg')
 		expect(keeperName(group('g', { copies: [copy(1, file('a.nef', 'raw'))] }))).toBe('a.nef')
 		expect(keeperName(group('g', { keeper: null }))).toBeNull()
+	})
+})
+
+describe('etagVersion', () => {
+	it('is the same for an etag and differs for another', () => {
+		expect(etagVersion('abc')).toBe(etagVersion('abc'))
+		expect(etagVersion('abc')).not.toBe(etagVersion('abd'))
+		expect(etagVersion('')).toBe(0)
+		expect(Number.isInteger(etagVersion('a-long-etag-6f1c9b'))).toBe(true)
 	})
 })

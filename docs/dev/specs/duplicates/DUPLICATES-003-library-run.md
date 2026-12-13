@@ -15,7 +15,8 @@ same whichever browser asks and after a restart.
 ## Behaviour
 
 - `GET /apps/honeycomb/api/v1/duplicates/run` answers `{"run": {...}}`:
-  `{"state": "idle"|"running", "done": n, "total": m, "phases": [{"phase": "content"|"rendered"|"raw", "done": n, "total": m}]}`.
+  `{"state": "idle"|"running", "done": n, "total": m, "phases": [...]}` with a phase
+  `{"phase": "content"|"rendered"|"raw", "done": n, "total": m}` in this order.
   `total` is what the phase plans for all library roots of the user (HashPlan), `done` how many of
   those already have a hash of the file's current etag; `done` and `total` of the run are the sums.
   `running` while `HashLibraryFiles` is queued for any root. Without library roots every count is 0.
@@ -58,5 +59,11 @@ same whichever browser asks and after a restart.
 ### DUPLICATES-003.5 – The routes
 
 - **Given** the three routes
-- **Then** they are `GET`, `POST` and `DELETE` of `/api/v1/duplicates/run`, open to every user, and the
-  two writes carry the write rate limit
+- **Then** they are `GET`, `POST` and `DELETE` of `/api/v1/duplicates/run`, open to every user,
+  and the two writes carry the write rate limit
+
+### DUPLICATES-003.6 – A root that cannot be read
+
+- **Given** a library root that is gone or not the user's own
+- **When** the run is asked
+- **Then** that root counts nothing and the others are counted; the answer is not an error
