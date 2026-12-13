@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DuplicateFile, DuplicateGroup } from '../../src/logic/duplicates.ts'
 
-export const file = (name: string, role: DuplicateFile['role'] = 'rendered') => ({ fileId: 1, name, size: 10, etag: 'e', role })
+export const file = (name: string, role: DuplicateFile['role'] = 'rendered'): DuplicateFile => ({ fileId: 1, name, size: 10, etag: 'e', role })
 export const copy = (lead: number, ...files: ReturnType<typeof file>[]) => ({ lead, folder: 'Photos', files, width: 1, height: 1, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: 0, colourLabel: null, tags: [] })
 
 /** A group with a keeper by default. */

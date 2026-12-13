@@ -12,7 +12,7 @@ import { group } from './duplicates-fixtures.ts'
 const RUN = { state: 'running' as const, done: 10, total: 100, phases: [{ phase: 'content' as const, done: 10, total: 100 }] }
 
 function seams() {
-	return { groups: vi.fn(async () => [group('g')]), run: vi.fn(async () => RUN), start: vi.fn(async () => RUN), stop: vi.fn(async () => ({ ...RUN, state: 'idle' as const })) }
+	return { groups: vi.fn(async () => [group('g')]), run: vi.fn(async () => RUN), start: vi.fn(async () => RUN), stop: vi.fn(async () => ({ ...RUN, state: 'idle' as const })), dismiss: vi.fn(async (_id: string) => {}) }
 }
 
 async function openApp(hash = '') {

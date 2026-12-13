@@ -22,6 +22,9 @@ describe('isDuplicateGroup', () => {
 		['a rule that is unknown', { ...(RAW as object), rule: 'luck' }],
 		['no copies', { ...(RAW as object), copies: [] }],
 		['a file without an etag', { ...(RAW as object), copies: [{ lead: 1, folder: 'P', files: [{ fileId: 1, name: 'a.jpg', role: 'rendered' }] }] }],
+		['a copy whose tags are no list', { ...(RAW as object), copies: [{ ...group('g').copies[0], tags: 'x' }] }],
+		['a copy without its size facts', { ...(RAW as object), copies: [{ lead: 1, folder: 'P', files: [file('a.jpg')] }] }],
+		['a file without a size', { ...(RAW as object), copies: [{ ...group('g').copies[0], files: [{ fileId: 1, name: 'a.jpg', etag: 'e', role: 'rendered' }] }] }],
 		['a copy without files', { ...(RAW as object), copies: [{ lead: 1, folder: 'P' }] }],
 	])('refuses %s', (_name, value) => {
 		expect(isDuplicateGroup(value)).toBe(false)

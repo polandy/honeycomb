@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
-import { listDuplicateGroups, loadDuplicateRun, startDuplicateRun, stopDuplicateRun } from '../../src/api/duplicates.ts'
+import { dismissDuplicateGroup, listDuplicateGroups, loadDuplicateRun, startDuplicateRun, stopDuplicateRun } from '../../src/api/duplicates.ts'
 import { ApiResponseError } from '../../src/api/index.ts'
 import { group } from './duplicates-fixtures.ts'
 
@@ -59,5 +59,20 @@ describe('the duplicates api', () => {
 		answer({ run: { ...RUN, state: 'paused' } })
 
 		await expect(loadDuplicateRun()).rejects.toBeInstanceOf(ApiResponseError)
+	})
+
+	// spec: DUPLICATES-005.7
+	it('dismisses a group with a post of its id', async () => {
+		const sent: { method?: string, url?: string, data?: unknown }[] = []
+		axios.defaults.adapter = async (config) => {
+			sent.push({ method: config.method, url: config.url, data: config.data })
+			return { data: { dismissed: 'g' }, status: 200, statusText: 'OK', headers: {}, config }
+		}
+
+		await dismissDuplicateGroup('g')
+
+		expect(sent).toHaveLength(1)
+		expect(sent[0]).toMatchObject({ method: 'post', url: expect.stringMatching(/\/apps\/honeycomb\/api\/v1\/duplicates\/dismissals$/) })
+		expect(JSON.parse(String(sent[0]!.data))).toEqual({ id: 'g' })
 	})
 })
