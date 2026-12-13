@@ -20,10 +20,10 @@ const GROUPS = [
 ]
 
 async function mountView(state: DuplicateRun = idle, groups: DuplicateGroup[] = GROUPS, roots: string[] = ['/Photos']) {
-	const api = { groups: vi.fn(async () => groups), run: vi.fn(async () => state), start: vi.fn(async () => running), stop: vi.fn(async () => idle) }
+	const api = { groups: vi.fn(async () => groups), run: vi.fn(async () => state), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
 	const duplicates = useDuplicatesRun(api, () => () => {})
 	duplicates.open()
-	const wrapper = mount(DuplicatesView, { props: { duplicates, roots, imageUrl: (file: { fileId: number }) => `/preview/${file.fileId}` } })
+	const wrapper = mount(DuplicatesView, { props: { duplicates, roots, imageUrl: (file: { fileId: number }) => `/preview/${file.fileId}`, previewUrl: (file: { fileId: number }) => `/big/${file.fileId}` } })
 	await flushPromises()
 	return { wrapper, api, duplicates }
 }
@@ -148,5 +148,170 @@ describe('DuplicatesView', () => {
 		await wrapper.findAll('button').find((each) => each.text() === 'Back to the cull')!.trigger('click')
 
 		expect(wrapper.emitted('back')).toHaveLength(1)
+	})
+
+	describe('the group detail', () => {
+		const PAIR = group('p', {
+			rule: 'pair',
+			copies: [
+				{ ...copy(1, { ...file('IMG_1.jpg'), size: 2_097_152 }), folder: 'Photos/A', width: 6000, height: 4000, rating: 3, flag: 'picked', tags: ['trip', 'sea'] },
+				{ ...copy(2, { ...file('IMG_1x.jpg'), size: 524_288 }), folder: 'Backup', width: 1200, height: 800, rating: 0, flag: null, tags: [] },
+			],
+		})
+		const THREE = group('t', { copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg')), copy(3, file('c.jpg'))] })
+
+		async function open(groups: DuplicateGroup[] = [PAIR]) {
+			const mounted = await mountView(idle, groups)
+			await mounted.wrapper.find('[data-duplicate-open]').trigger('click')
+			return mounted
+		}
+		const copies = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper']) => wrapper.findAll('[data-duplicate-copy]')
+		const press = async (root: ReturnType<typeof copies>[number] | Awaited<ReturnType<typeof mountView>>['wrapper'], label: string) => {
+			await root.findAll('button').find((each) => each.text() === label)!.trigger('click')
+		}
+
+		// spec: DUPLICATES-005.1, DUPLICATES-005.2
+		it('opens a group from its row and shows each copy with its facts and its verdict', async () => {
+			const { wrapper } = await open()
+			const [first, second] = copies(wrapper)
+
+			expect(wrapper.find('[data-duplicate-detail]').exists()).toBe(true)
+			expect(copies(wrapper)).toHaveLength(2)
+			expect(first!.text()).toContain('IMG_1.jpg')
+			expect(first!.text()).toContain('Photos/A')
+			expect(first!.text()).toContain('6000 × 4000')
+			expect(first!.text()).toContain('2 MB')
+			expect(first!.text()).toContain('trip, sea')
+			expect(first!.text()).toContain('Keep')
+			expect(first!.text()).toContain('Suggested')
+			expect(second!.text()).toContain('Remove')
+			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('Keeps IMG_1.jpg: has a RAW')
+		})
+
+		// spec: DUPLICATES-005.1
+		it('closes the group with its back button', async () => {
+			const { wrapper } = await open()
+
+			await press(wrapper.find('[data-duplicate-detail]') as never, 'Duplicates')
+
+			expect(wrapper.find('[data-duplicate-detail]').exists()).toBe(false)
+		})
+
+		// spec: DUPLICATES-005.4
+		it('swaps the keeper with Keep this one instead and shows what is saved', async () => {
+			const { wrapper } = await open()
+
+			await press(copies(wrapper)[1]!, 'Keep this one instead')
+
+			expect(copies(wrapper)[1]!.text()).toContain('Keep')
+			expect(copies(wrapper)[0]!.text()).toContain('Remove')
+			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('saves 2 MB')
+			expect(wrapper.find('[data-duplicate-detail]').text()).toContain('Nothing is removed on this page.')
+		})
+
+		// spec: DUPLICATES-005.3
+		it('keeps a second copy and removes it again, but never the last kept copy', async () => {
+			const { wrapper } = await open([THREE])
+
+			await press(copies(wrapper)[2]!, 'Keep this one too')
+			expect(copies(wrapper).map((each) => each.attributes('data-verdict'))).toEqual(['keep', 'remove', 'keep'])
+			await press(copies(wrapper)[0]!, 'Remove this copy')
+
+			expect(copies(wrapper).map((each) => each.attributes('data-verdict'))).toEqual(['remove', 'remove', 'keep'])
+			expect(copies(wrapper)[2]!.findAll('button').find((each) => each.text() === 'Remove this copy')).toBeUndefined()
+		})
+
+		// spec: DUPLICATES-005.3
+		it('lets the user choose the keeper of a group that needs a decision', async () => {
+			const { wrapper } = await open([GROUPS[2]!])
+
+			expect(copies(wrapper).map((each) => each.attributes('data-verdict'))).toEqual(['undecided', 'undecided'])
+			await press(copies(wrapper)[1]!, 'Keep this one')
+
+			expect(copies(wrapper).map((each) => each.attributes('data-verdict'))).toEqual(['remove', 'keep'])
+		})
+
+		// spec: DUPLICATES-005.5
+		it('keeps every copy with Keep all', async () => {
+			const { wrapper } = await open([THREE])
+
+			await press(wrapper.find('[data-duplicate-detail]') as never, 'Keep all')
+
+			expect(copies(wrapper).map((each) => each.attributes('data-verdict'))).toEqual(['keep', 'keep', 'keep'])
+			expect(wrapper.find('[data-duplicate-detail]').text()).not.toContain('saves')
+		})
+
+		// spec: DUPLICATES-005.6
+		it('dismisses the group with Not duplicates and closes it', async () => {
+			const { wrapper, api } = await open([PAIR, THREE])
+
+			await press(wrapper.find('[data-duplicate-detail]') as never, 'Not duplicates')
+			await flushPromises()
+
+			expect(api.dismiss).toHaveBeenCalledWith('p')
+			expect(wrapper.find('[data-duplicate-detail]').exists()).toBe(false)
+			expect(rows(wrapper).map((each) => each.attributes('data-duplicate-group'))).toEqual(['t'])
+		})
+
+		// spec: DUPLICATES-005.6
+		it('says so and keeps the group when the dismissal fails', async () => {
+			const { wrapper, api } = await open()
+			api.dismiss.mockRejectedValue(new Error('down'))
+
+			await press(wrapper.find('[data-duplicate-detail]') as never, 'Not duplicates')
+			await flushPromises()
+
+			expect(wrapper.text()).toContain('Could not mark the group as not duplicates. Try again.')
+			expect(wrapper.find('[data-duplicate-detail]').exists()).toBe(true)
+		})
+
+		// spec: DUPLICATES-005.6
+		it('turns Not duplicates busy at once and sends one request for two presses', async () => {
+			const { wrapper, api } = await open()
+			let answer = () => {}
+			api.dismiss.mockImplementation(() => new Promise<void>((resolve) => {
+				answer = resolve
+			}))
+			const button = () => wrapper.find('[data-duplicate-detail]').findAll('button').find((each) => each.text() === 'Not duplicates' || each.text() === 'Marking…')!
+
+			await button().trigger('click')
+			await button().trigger('click')
+
+			expect(api.dismiss).toHaveBeenCalledTimes(1)
+			expect(button().text()).toBe('Marking…')
+			expect(button().attributes('aria-busy')).toBe('true')
+			answer()
+			await flushPromises()
+			expect(wrapper.find('[data-duplicate-detail]').exists()).toBe(false)
+		})
+
+		// spec: DUPLICATES-005.6
+		it('makes Not duplicates pressable again after a failure', async () => {
+			const { wrapper, api } = await open()
+			api.dismiss.mockRejectedValue(new Error('down'))
+
+			await press(wrapper.find('[data-duplicate-detail]') as never, 'Not duplicates')
+			await flushPromises()
+
+			const button = wrapper.find('[data-duplicate-detail]').findAll('button').find((each) => each.text() === 'Not duplicates')!
+			expect(button.attributes('aria-busy')).toBeUndefined()
+			expect(wrapper.text()).toContain('Could not mark the group as not duplicates. Try again.')
+		})
+
+		// spec: DUPLICATES-005.8
+		it('shows one copy at a time on a phone with a pager, and moves it', async () => {
+			const { wrapper } = await open([THREE])
+			const pos = () => wrapper.find('[data-duplicate-pos]').text()
+
+			expect(pos()).toBe('Copy 1 of 3')
+			await wrapper.find('[data-duplicate-next]').trigger('click')
+			expect(pos()).toBe('Copy 2 of 3')
+			expect(copies(wrapper).map((each) => each.attributes('data-current'))).toEqual(['false', 'true', 'false'])
+			await wrapper.find('[data-duplicate-next]').trigger('click')
+			await wrapper.find('[data-duplicate-next]').trigger('click')
+			expect(pos()).toBe('Copy 3 of 3')
+			await wrapper.find('[data-duplicate-prev]').trigger('click')
+			expect(pos()).toBe('Copy 2 of 3')
+		})
 	})
 })

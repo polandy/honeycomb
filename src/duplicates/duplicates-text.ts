@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Verdict } from '../logic/duplicates-choice.ts'
 import type { DuplicateGroup, DuplicateTier, KeeperRule, RunPhase } from '../logic/duplicates.ts'
 
 import { keeperName } from '../logic/duplicates.ts'
@@ -67,4 +68,34 @@ export function phaseText(phase: RunPhase, done: number, total: number): string 
 		case 'raw':
 			return t('honeycomb', 'RAW-only photos: {done} of {total}', counts)
 	}
+}
+
+/** The verdict line of a copy in the group detail. */
+export function verdictText(verdict: Verdict): string {
+	switch (verdict) {
+		case 'keep':
+			return t('honeycomb', 'Keep')
+		case 'remove':
+			return t('honeycomb', 'Remove')
+		case 'undecided':
+			return t('honeycomb', 'Not chosen yet')
+	}
+}
+
+/** "6000 × 4000", or a dash for a copy without a known size. */
+export function pixelsText(width: number | null, height: number | null): string {
+	return width === null || height === null ? '–' : t('honeycomb', '{width} × {height}', { width: String(width), height: String(height) })
+}
+
+/** "Copy 2 of 3". */
+export function copyPositionText(position: number, total: number): string {
+	return t('honeycomb', 'Copy {position} of {total}', { position: formatNumber(position), total: formatNumber(total) })
+}
+
+/** What the open group frees when the others go, or that nothing goes. */
+export function detailSavesText(bytes: number | null): string {
+	if (bytes === null) {
+		return t('honeycomb', 'Choose the copy to keep.')
+	}
+	return bytes === 0 ? t('honeycomb', 'Every copy is kept.') : savesText(bytes)
 }

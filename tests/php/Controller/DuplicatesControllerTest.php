@@ -10,8 +10,10 @@ namespace OCA\Honeycomb\Tests\Controller;
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\DuplicatesController;
 use OCA\Honeycomb\Controller\ReadRateLimit;
+use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\LibraryFolder;
+use OCA\Honeycomb\Service\Duplicates\DuplicateDismissals;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -19,6 +21,7 @@ use OCA\Honeycomb\Service\Listing\PhotoFacts;
 use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
+use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
@@ -28,6 +31,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
 use OCP\Constants;
 use OCP\FilesMetadata\IFilesMetadataManager;
@@ -40,6 +44,13 @@ final class DuplicatesControllerTest extends TestCase {
 	use FakeFiles;
 
 	private const string SHA = '1111111111111111111111111111111111111111111111111111111111111111';
+
+	private FakeDuplicateDismissalStore $dismissals;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->dismissals = new FakeDuplicateDismissalStore();
+	}
 
 	private function controller(bool $loggedIn = true): DuplicatesController {
 		$session = $this->createStub(IUserSession::class);
@@ -58,9 +69,9 @@ final class DuplicatesControllerTest extends TestCase {
 		$hashes = new FakeContentHashStore();
 		$hashes->rows = [1 => new ContentHash(1, 'e1', 100, self::SHA), 2 => new ContentHash(2, 'e2', 100, self::SHA)];
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
-		$finder = new DuplicateFinder($settings, new LibraryRoot(new UserFolderResolver($root)), $library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)));
+		$finder = new DuplicateFinder($settings, new LibraryRoot(new UserFolderResolver($root)), $library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)), $this->dismissals);
 		$request = $this->createStub(IRequest::class);
-		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings));
+		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings), new DuplicateDismissals($this->dismissals, $this->createStub(ITimeFactory::class)));
 	}
 
 	// spec: DUPLICATES-002.1
@@ -94,6 +105,38 @@ final class DuplicatesControllerTest extends TestCase {
 
 		$this->assertSame(['verb' => 'GET', 'url' => '/api/v1/duplicates'], $route);
 		$this->assertSame(['limit' => ReadRateLimit::LIMIT, 'period' => ReadRateLimit::PERIOD_SECONDS], $limit);
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+	}
+
+	// spec: DUPLICATES-005.7
+	public function testDismissStoresTheGroupForTheUser(): void {
+		$controller = $this->controller();
+		$id = self::SHA;
+
+		$response = $controller->dismiss($id);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame([$id], $this->dismissals->fingerprints('alice'));
+	}
+
+	// spec: DUPLICATES-005.7
+	public function testDismissRefusesAnIdThatIsNoFingerprint(): void {
+		$controller = $this->controller();
+
+		$response = $controller->dismiss('x');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'request', 'reason' => 'bad-value'], json_decode($response->render(), true));
+		$this->assertSame([], $this->dismissals->rows);
+	}
+
+	public function testTheDismissRouteIsAWriteForEveryUser(): void {
+		$method = new ReflectionMethod(DuplicatesController::class, 'dismiss');
+		$route = $method->getAttributes(FrontpageRoute::class)[0]->getArguments();
+		$limit = $method->getAttributes(UserRateLimit::class)[0]->getArguments();
+
+		$this->assertSame(['verb' => 'POST', 'url' => '/api/v1/duplicates/dismissals'], $route);
+		$this->assertSame(['limit' => WriteRateLimit::LIMIT, 'period' => WriteRateLimit::PERIOD_SECONDS], $limit);
 		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
 	}
 }

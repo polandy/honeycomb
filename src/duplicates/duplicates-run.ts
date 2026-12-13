@@ -5,6 +5,7 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { Job } from '../shared/jobs.ts'
 
 import { ref, shallowRef } from 'vue'
+import { keepAll, keepInstead, keptCopies, toggleCopy } from '../logic/duplicates-choice.ts'
 import { runGoesOn } from '../logic/duplicates.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
@@ -19,10 +20,11 @@ export interface DuplicatesApi {
 	readonly run: () => Promise<DuplicateRun>
 	readonly start: () => Promise<DuplicateRun>
 	readonly stop: () => Promise<DuplicateRun>
+	readonly dismiss: (id: string) => Promise<void>
 }
 
 /** What failed last: loading the run or the groups, starting, stopping. */
-export type DuplicatesProblem = 'load' | 'start' | 'stop'
+export type DuplicatesProblem = 'load' | 'start' | 'stop' | 'dismiss'
 
 /** The library hashing and the groups of the Duplicates page, kept by the app shell so the run shows as a job while the page is closed (DUPLICATES-004). */
 export function useDuplicatesRun(api: DuplicatesApi, schedule: Schedule) {
@@ -30,6 +32,8 @@ export function useDuplicatesRun(api: DuplicatesApi, schedule: Schedule) {
 	const groups = shallowRef<readonly DuplicateGroup[]>([])
 	const groupsLoaded = ref(false)
 	const problem = ref<DuplicatesProblem | null>(null)
+	/** The user's keep choice per group id for the open run; never stored (DUPLICATES-005.3). */
+	const choices = shallowRef<ReadonlyMap<string, readonly number[]>>(new Map())
 	const ended = ref<'done' | 'stopped' | null>(null)
 	let cancel: (() => void) | null = null
 
@@ -100,6 +104,30 @@ export function useDuplicatesRun(api: DuplicatesApi, schedule: Schedule) {
 		}
 	}
 
+	/** The copies of a group to keep: the choice, else the suggested keeper. */
+	const kept = (group: DuplicateGroup): readonly number[] => keptCopies(group, choices.value.get(group.id))
+
+	/** Remembers the kept copies of a group for the open run. */
+	function choose(group: DuplicateGroup, next: readonly number[]): void {
+		choices.value = new Map(choices.value).set(group.id, next)
+	}
+
+	/** Marks the group *Not duplicates* at the server, then drops it from the list. */
+	async function dismiss(group: DuplicateGroup): Promise<void> {
+		problem.value = null
+		try {
+			await api.dismiss(group.id)
+		} catch (error) {
+			logger.warn('Dismissing a duplicate group failed', { error })
+			problem.value = 'dismiss'
+			return
+		}
+		groups.value = groups.value.filter((each) => each.id !== group.id)
+		const rest = new Map(choices.value)
+		rest.delete(group.id)
+		choices.value = rest
+	}
+
 	const job: Job = {
 		kind: 'duplicates',
 		row: () => {
@@ -117,6 +145,15 @@ export function useDuplicatesRun(api: DuplicatesApi, schedule: Schedule) {
 		run,
 		groups,
 		groupsLoaded,
+		choices,
+		kept,
+		/** Keeps exactly this copy of the group. */
+		keepInstead: (group: DuplicateGroup, index: number) => choose(group, keepInstead(index)),
+		/** Keeps a removed copy too, or removes a kept one, never the last kept. */
+		toggle: (group: DuplicateGroup, index: number) => choose(group, toggleCopy(kept(group), index)),
+		/** Keeps every copy of the group. */
+		keepAll: (group: DuplicateGroup) => choose(group, keepAll(group)),
+		dismiss,
 		problem,
 		job,
 		refresh,

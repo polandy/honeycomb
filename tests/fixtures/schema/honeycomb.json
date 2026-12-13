@@ -52,6 +52,18 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_duplicate_dismissals": {
+        "columns": {
+            "dismissed_at": "bigint notnull",
+            "fingerprint": "string(64) notnull",
+            "id": "bigint notnull autoincrement",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_duplicate_dismissals_user_id_fingerprint": "unique(user_id, fingerprint)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_folder_done": {
         "columns": {
             "done_at": "bigint notnull",

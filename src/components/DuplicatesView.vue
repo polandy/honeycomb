@@ -10,6 +10,7 @@ import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AppIcon from './AppIcon.vue'
+import DuplicateGroupDetail from './DuplicateGroupDetail.vue'
 import DuplicateGroupRow from './DuplicateGroupRow.vue'
 import DuplicatesRunCard from './DuplicatesRunCard.vue'
 import PageTitleRow from './PageTitleRow.vue'
@@ -22,6 +23,8 @@ const props = withDefaults(defineProps<{
 	/** The library roots; a scan needs one (DUPLICATES-004.3). */
 	roots?: readonly string[]
 	imageUrl: (file: DuplicateFile) => string
+	/** The larger preview of a copy in the group detail. */
+	previewUrl: (file: DuplicateFile) => string
 }>(), {
 	roots: () => [],
 })
@@ -31,6 +34,7 @@ const emit = defineEmits<{
 	back: []
 }>()
 
+const openId = ref<string | null>(null)
 const tab = ref<DuplicateTab>('all')
 const sort = ref<DuplicateSort>('saved')
 const needsDecision = ref(false)
@@ -42,6 +46,8 @@ const TABS = computed(() => [
 	{ id: 'exact' as const, name: t('honeycomb', 'Exact copies'), count: counts.value.exact },
 	{ id: 'same' as const, name: t('honeycomb', 'Same image'), count: counts.value.same },
 ])
+/** The group shown in the detail; one that left the list (dismissed, or gone after a new scan) closes it. */
+const openGroup = computed(() => props.duplicates.groups.value.find((group) => group.id === openId.value) ?? null)
 const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !props.duplicates.groupsLoaded.value)
 </script>
 
@@ -105,16 +111,36 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 							</select>
 						</label>
 					</div>
-					<ul v-if="shown.length > 0" class="duplicates__groups" :aria-label="t('honeycomb', 'Groups')">
-						<DuplicateGroupRow
-							v-for="group in shown"
-							:key="group.id"
-							:group="group"
-							:imageUrl="props.imageUrl" />
-					</ul>
-					<p v-else class="duplicates__empty">
-						{{ t('honeycomb', 'No copies found.') }}
-					</p>
+					<NcNoteCard v-if="props.duplicates.problem.value === 'dismiss'" type="error">
+						{{ t('honeycomb', 'Could not mark the group as not duplicates. Try again.') }}
+					</NcNoteCard>
+					<div class="duplicates__body" :class="{ 'duplicates__body--open': openGroup !== null }">
+						<div class="duplicates__list">
+							<ul v-if="shown.length > 0" class="duplicates__groups" :aria-label="t('honeycomb', 'Groups')">
+								<DuplicateGroupRow
+									v-for="group in shown"
+									:key="group.id"
+									:group="group"
+									:open="group.id === openId"
+									:imageUrl="props.imageUrl"
+									@open="openId = group.id" />
+							</ul>
+							<p v-else class="duplicates__empty">
+								{{ t('honeycomb', 'No copies found.') }}
+							</p>
+						</div>
+						<DuplicateGroupDetail
+							v-if="openGroup !== null"
+							:key="openGroup.id"
+							:group="openGroup"
+							:kept="props.duplicates.kept(openGroup)"
+							:previewUrl="props.previewUrl"
+							:dismiss="() => props.duplicates.dismiss(openGroup!)"
+							@back="openId = null"
+							@keepInstead="props.duplicates.keepInstead(openGroup, $event)"
+							@toggle="props.duplicates.toggle(openGroup, $event)"
+							@keepAll="props.duplicates.keepAll(openGroup)" />
+					</div>
 				</template>
 			</template>
 			<NcNoteCard v-else-if="loadFailed" type="error">
@@ -175,6 +201,25 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 	align-items: center;
 	gap: var(--default-grid-baseline);
 	min-height: var(--default-clickable-area);
+}
+
+.duplicates__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: calc(4 * var(--default-grid-baseline));
+	align-items: start;
+}
+
+@media (min-width: 768px) {
+	.duplicates__body--open {
+		grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+	}
+}
+
+@media (max-width: 767px) {
+	.duplicates__body--open .duplicates__list {
+		display: none;
+	}
 }
 
 .duplicates__groups {
