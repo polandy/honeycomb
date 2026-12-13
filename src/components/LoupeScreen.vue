@@ -78,6 +78,19 @@ function pickRest(series: Series<Picture<SourceEntry>>, picture: Picture<SourceE
 	seriesCompare.pickRestAndLand(series, listedPicture(picture), loupe.land)
 }
 
+/** Rejects the rest of the shown picture's series, those not picked, leaves it unflagged and lands the loupe after the series (LOUPE-002.33). */
+function rejectRest(series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>) {
+	assertListedSeries(series)
+	const rest = series.members.filter((member) => member !== picture && cull.decisionOf(member).flag !== 'picked')
+	const intent = { kind: 'flag', flag: 'rejected' } as const
+	if (status.barShown.value) {
+		decideSaying(intent, rest, status.say)
+	} else {
+		decide(intent, rest)
+	}
+	loupe.land({ kind: 'after', series, picked: listedPicture(picture) })
+}
+
 /** *Show in folder*: closes the loupe and opens the result's folder with it focused (SEARCH-003.8). */
 async function showInFolder(picture: Picture<SourceEntry>) {
 	await loupe.close()
@@ -134,6 +147,7 @@ defineExpose({ loupe: photoLoupe })
 		@compareSeries="compareSeries"
 		@compareTwo="compareTwo"
 		@pickRest="pickRest"
+		@rejectRest="rejectRest"
 		@showInFolder="fireAndLog(showInFolder(shown.pictures[shown.index]!), 'show the result in its folder')"
 		@close="loupe.close">
 		<template #saveState>

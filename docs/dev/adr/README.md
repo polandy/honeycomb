@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0100). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0101). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -65,6 +65,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Compare phase 2: focus peaking and the sharper hint, face regions for the jump | [0095](0095-focus-peaking-and-sharper-hint-in-a-worker.md), [0096](0096-face-regions-from-xmp-for-the-compare-jump.md) |
 | Duplicates: content hashes, the server visual hash, grouping thresholds and bands | [0097](0097-duplicates-content-hashes-and-server-visual-hash.md) |
 | Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |
+| The UI: one binding design concept | [0100](0100-one-binding-design-concept.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),
 [0012](superseded/0012-decision-storage.md),

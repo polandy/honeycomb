@@ -104,27 +104,37 @@ Trigger: the diff touches `src/**/*.vue`, `src/**/*.css`, `src/components/`, `sr
 icons, an on-screen string (`t()`/`n()`) or `docs/dev/mockup/`. Otherwise the verdict says
 `UI: not touched`.
 
-honeycomb has no single design-system file; the binding sources are `docs/dev/mockup/index.html`
-(ADR 0003), `docs/dev/plan.md` (sections *Shared UI components*, *Visual design and first run*,
-*Control sizes*, *Loupe layout*, *Tap zones*, *Reference devices*, *Keyboard shortcuts*),
-`docs/dev/ux/feedback-concept.md`, `docs/dev/03-coding-standards.md` §3.3 and
-`docs/dev/04-glossary.md`. `grep -n` the heading of each section the diff touches and read that
-range only. Check the change against them:
+**First binding source:** `docs/dev/design-concept.md` (ADR 0100), with its mockup
+`docs/dev/design-concept/index.html`. `grep -n '^##'` it and read only the sections the diff
+touches, then apply its checklist (§9). Secondary sources, read only where the concept points to
+them or is silent: `docs/dev/ux/feedback-concept.md` (ADR 0086),
+`docs/dev/ux/disclosure-and-time-jump.md`, `docs/dev/04-glossary.md`, the feature's mockup under
+`docs/dev/mockup/` (ADR 0003), `docs/dev/plan.md` (sections *Shared UI components*, *Control
+sizes*, *Loupe layout*, *Tap zones*, *Reference devices*, *Keyboard shortcuts*) and
+`docs/dev/03-coding-standards.md` §3.3. Where a secondary source disagrees, the concept wins.
+Check the change against it:
 
-- **Tokens:** Nextcloud CSS variables for colour, spacing and type, not one-off hex, `px` or
-  font values; light and dark both work.
-- **Reuse:** the shared components and patterns, no new look-alike of one that exists.
-- **Interaction:** touch targets per *Control sizes*, no hover-only action, no layout shift after
-  an action, shortcuts per *Keyboard shortcuts*, loading, empty and error states present.
-- **Wording:** glossary words, the feedback *Words* table, `t()` for every string.
-- **Responsive:** phone and desktop, judged from the PR's `## Screenshots`; a missing size is a
-  finding.
+- **Tokens (§3):** Nextcloud CSS variables and the `--honeycomb-*` tokens for colour, spacing,
+  type, radius, shadow, layer and motion, not one-off hex, `px` or font values; light and dark
+  both work, the stage stays dark.
+- **Reuse (§4):** the shared components and patterns, no new look-alike of one that exists, no raw
+  `<button>`, `<input>` or `<select>` outside a shared component.
+- **Interaction (§5):** touch targets from `--default-clickable-area`, keyboard reach and the one
+  focus ring, no hover-only action, no layout shift after an action, the right undo-or-confirm
+  pattern, feedback per level.
+- **States (§4.1, §4.7):** hover, focus, pressed, disabled with a reason, loading, and for a view
+  empty and error.
+- **Copy (§7):** glossary words, sentence case, the feedback *Words* table, `t()` for every string.
+- **Accessibility (§8):** names, roles and states, not colour alone, reduced motion, the axe scan
+  covers the new screen or state.
+- **Responsive (§2.2):** only the four breakpoints or a container query; phone and desktop, judged
+  from the PR's `## Screenshots`; a missing size is a finding.
 
-A deviation that no ADR or signed-off mockup covers is a finding and blocks `ready`. A deliberate
-new pattern updates its plan section or the mockup in the same pull request. The verdict names the
-sections checked. When a source above is missing, say so, check consistency against the existing
-UI and the sources that remain, and do not block on the gap. No script flags raw colours or `px`
-values yet, so this stays a manual read.
+A deviation that no ADR or signed-off mockup covers is a finding and blocks `ready`. A gap the
+concept already lists under *Follow-ups* (§10) is a finding only when the diff adds to it or
+rewrites that code. A deliberate new pattern updates the concept and its mockup in the same pull
+request. The verdict names the sections checked. No script flags raw colours or `px` values yet,
+so this stays a manual read.
 
 ## Light checks
 
@@ -150,7 +160,8 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
   comment; DRY across grid, loupe and series viewer; small public surfaces (encapsulation).
 - **Tests** (§4): names say which rule breaks, the lowest layer that expresses it, failure paths,
   a positive control for every "did not happen", no timing waits, the coverage gate not lowered.
-- **UI** (§5; also the *UI design concept* section): matches the signed-off mockup, shared
+- **UI** (§5; also the *UI design concept* section): matches the design concept and the signed-off
+  mockup, shared
   components and glossary words, `t()` for every
   string, Nextcloud CSS variables, touch alone, light and dark, the e2e case once e2e exists.
 - **Feedback** (ADR 0086): an action the change runs or touches follows
