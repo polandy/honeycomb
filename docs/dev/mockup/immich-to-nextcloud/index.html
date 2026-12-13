@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>honeycomb mockup – copy Immich photos to Nextcloud</title>
+<title>honeycomb mockup – move Immich photos to Nextcloud</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -59,7 +59,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .selbar .n{flex:1;font-weight:600}
 .btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--border);background:var(--card)}
 .btn.primary{background:var(--honey);border-color:var(--honey);color:#1b1b1b;font-weight:600}
-.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:var(--card);font-weight:600}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .link{border:0;background:none;color:var(--focus);text-decoration:underline;min-height:44px;padding:0 4px}
 /* dialog */
@@ -136,6 +136,7 @@ input.bad{border-color:var(--danger)}
 .strip.ok .bar i{background:var(--pick)}
 .panel{position:absolute;z-index:7;right:16px;bottom:84px;width:460px;max-height:calc(100% - 120px);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
 #dev[data-w=phone] .panel{left:0;right:0;bottom:0;width:auto;max-height:78%;border-radius:16px 16px 0 0;padding-bottom:80px}
+.card2{border:1px solid var(--honey);background:var(--honey-soft);border-radius:12px;padding:10px 12px;margin-top:10px}
 .panel h2{font-size:17px;margin:0 0 6px}
 .panel .line{font-size:14px;margin:6px 0}
 .panel .pr{display:grid;grid-template-columns:36px 1fr auto;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
@@ -153,9 +154,9 @@ input.bad{border-color:var(--danger)}
 <div class="grp"><b>Theme</b><button data-k="theme" data-v="dark">Dark</button><button data-k="theme" data-v="light">Light</button></div>
 <div class="grp"><b>Entry</b><button data-k="entry" data-v="selection">Grid selection</button><button data-k="entry" data-v="album">Album</button></div>
 <div class="grp"><b>End</b><button data-k="end" data-v="done">Done</button><button data-k="end" data-v="partial">Partial</button><button data-k="end" data-v="stopped">Stopped</button></div>
-<div class="grp"><b>Jump</b><button data-k="step" data-v="select">Select</button><button data-k="step" data-v="dest">Destination</button><button data-k="step" data-v="names">New names</button><button data-k="step" data-v="confirm">Confirm</button><button data-k="step" data-v="run">Run</button><button data-k="step" data-v="end">End</button></div>
+<div class="grp"><b>Jump</b><button data-k="step" data-v="select">Select</button><button data-k="step" data-v="dest">Destination</button><button data-k="step" data-v="names">New names</button><button data-k="step" data-v="confirm">Copy</button><button data-k="step" data-v="run">Run</button><button data-k="step" data-v="end">Copied</button><button data-k="step" data-v="remove">Remove</button><button data-k="step" data-v="moved">Moved</button></div>
 </div>
-<p id="cap">Mockup with invented data and coloured placeholders, no photos. Concept: <code>docs/dev/plans/immich-to-nextcloud-concept.md</code>. Click through the flow; the controls above jump to a state. URL: <code>?w=phone&amp;step=names&amp;end=partial</code>.</p>
+<p id="cap">Mockup with invented data and coloured placeholders, no photos. Concept: <code>docs/dev/plans/immich-to-nextcloud-concept.md</code>. Nothing leaves Immich before its copy is verified and the removal is confirmed. Click through the flow; the controls above jump to a state. URL: <code>?w=phone&amp;step=names&amp;end=partial</code>.</p>
 <div id="stage"><div id="dev"></div></div>
 <script>
 'use strict';
@@ -192,8 +193,8 @@ input.bad{border-color:var(--danger)}
 		w: q.get('w') === 'phone' ? 'phone' : 'desktop', theme: q.get('theme') || (q.get('w') === 'phone' ? 'dark' : 'light'),
 		entry: q.get('entry') === 'selection' ? 'selection' : 'album', end: q.get('end') || 'done', step: 'select',
 		target: 'Photos', picker: false, preset: 'month', custom: PRESETS[0].tpl, keepOne: true, inclRej: false, motion: true,
-		job: '', filter: 'all', editing: null, edits: {}, choice: { p5: 'suffix' }, again: {}, immich: 'keep',
-		run: null, panel: false, trashAsk: false, immichDone: '', hidden: false,
+		job: '', filter: 'all', editing: null, edits: {}, choice: { p5: 'suffix' }, again: {},
+		run: null, panel: false, rmAsk: false, removed: new Set(), hidden: false,
 	};
 	const dev = document.getElementById('dev');
 	let timer = null;
@@ -281,7 +282,7 @@ input.bad{border-color:var(--danger)}
 		const sel = S.step === 'select' || S.step === 'dest' || S.step === 'names' || S.step === 'confirm';
 		const pl = S.run ? S.run.items : [];
 		const days = {};
-		PICS.forEach((p) => { (days[p.t.slice(0, 10)] ||= []).push(p) });
+		PICS.filter((p) => !S.removed.has(p.id)).forEach((p) => { (days[p.t.slice(0, 10)] ||= []).push(p) });
 		const kids = [];
 		for (const [day, ps] of Object.entries(days)) {
 			kids.push(h('div', { class: 'day' }, new Date(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })));
@@ -305,22 +306,22 @@ input.bad{border-color:var(--danger)}
 		const sub = S.entry === 'album' ? 'Album · 11 photos' : 'July – August 2026';
 		return h('div', { class: 'top' }, h('button', { class: 'ibtn menu', 'aria-label': 'Navigation' }, '☰'),
 			h('h1', {}, t), h('span', { class: 'sub' }, sub), h('span', { style: 'flex:1' }),
-			S.entry === 'album' && S.step === 'select' ? h('button', { class: 'btn', onclick: () => start() }, S.w === 'phone' ? 'Copy…' : 'Copy album to Nextcloud…') : null);
+			S.entry === 'album' && S.step === 'select' ? h('button', { class: 'btn', onclick: () => start() }, S.w === 'phone' ? 'Move…' : 'Move album to Nextcloud…') : null);
 	}
 	function selbar() {
 		const n = PICS.filter((p) => !p.rej).length;
 		const label = S.entry === 'album' ? `Album: ${PICS.length} photos` : `${n} selected`;
-		return h('div', { class: 'selbar' }, h('span', { class: 'n' }, label), h('button', { class: 'btn primary', onclick: () => start() }, 'Copy to Nextcloud…'));
+		return h('div', { class: 'selbar' }, h('span', { class: 'n' }, label), h('button', { class: 'btn primary', onclick: () => start() }, 'Move to Nextcloud…'));
 	}
 	function start() { set({ step: 'dest', job: S.entry === 'album' ? 'Summer trip' : S.job, editing: null }) }
 
 	function steps(cur) {
-		return h('div', { class: 'steps', 'aria-label': 'Steps' }, [['dest', '1 · Destination'], ['names', '2 · New names'], ['confirm', '3 · Confirm']].map(([k, t]) => h('span', { 'aria-current': k === cur ? 'step' : null }, t)));
+		return h('div', { class: 'steps', 'aria-label': 'Steps' }, [['dest', '1 · Destination'], ['names', '2 · New names'], ['confirm', '3 · Copy'], ['rm', '4 · Remove from Immich']].map(([k, t]) => h('span', { 'aria-current': k === cur ? 'step' : null }, t)));
 	}
 	function dialog(cur, body, foot) {
 		const n = selected().length;
 		return h('div', { class: 'scrim' }, h('div', { class: 'dlg', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dlgt' },
-			h('header', {}, h('h2', { id: 'dlgt' }, `Copy ${n} photos to Nextcloud`), steps(cur)),
+			h('header', {}, h('h2', { id: 'dlgt' }, `Move ${n} photos to Nextcloud`), steps(cur)),
 			h('div', { class: 'body' }, body), h('footer', {}, foot)));
 	}
 	function sw(on, label, small, onclick) {
@@ -397,27 +398,33 @@ input.bad{border-color:var(--danger)}
 		const body = [h('ul', { class: 'facts' },
 			h('li', {}, h('span', {}, 'Photos'), h('span', {}, `${pl.length} photos, ${files} files, ${mb(size)}`)),
 			h('li', {}, h('span', {}, 'Into'), h('span', {}, h('code', {}, '/' + S.target), ' ', h('button', { class: 'link', onclick: () => set({ step: 'dest' }) }, 'Change'))),
-			h('li', {}, h('span', {}, 'Skipped'), h('span', {}, `${skipped} photos already in Nextcloud or skipped `, h('button', { class: 'link', onclick: () => set({ step: 'names', filter: 'skip' }) }, 'Review'))),
+			h('li', {}, h('span', {}, 'Not copied'), h('span', {}, `${skipped} photos already in Nextcloud or skipped `, h('button', { class: 'link', onclick: () => set({ step: 'names', filter: 'skip' }) }, 'Review'))),
 			h('li', {}, h('span', {}, 'Free space'), h('span', {}, `${mb(size)} of ${FREE_GB} GB free`)),
 			h('li', {}, h('span', {}, 'Decisions'), h('span', {}, 'Flags, ratings and colour labels go along, in sidecars as digiKam writes them')),
 			h('li', {}, h('span', {}, 'Checked'), h('span', {}, 'Each file against Immich’s size and checksum before it gets its name'))),
-		h('h3', {}, 'Afterwards in Immich'),
-		h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Afterwards in Immich' },
-			h('button', { role: 'radio', 'aria-checked': S.immich === 'keep' ? 'true' : 'false', onclick: () => set({ immich: 'keep' }) }, 'Keep'),
-			h('button', { role: 'radio', 'aria-checked': S.immich === 'archive' ? 'true' : 'false', onclick: () => set({ immich: 'archive' }) }, 'Archive')),
-		h('div', { class: 'hint' }, S.immich === 'keep' ? 'The photos stay in Immich as they are. Nothing is deleted or replaced, here or there.' : 'Hidden from Immich’s timeline after a verified copy, still in Immich. Nothing is deleted.')];
-		return dialog('confirm', body, [h('button', { class: 'btn', onclick: () => set({ step: 'names' }) }, 'Back'), h('button', { class: 'btn', onclick: () => set({ step: 'select' }) }, 'Cancel'), h('button', { class: 'btn primary', onclick: () => go() }, `Copy ${pl.length} photos`)]);
+		h('h3', {}, 'Then'),
+		h('div', { class: 'note' }, 'When the copy is verified, you can remove these photos from Immich. You confirm that separately; nothing leaves Immich before.')];
+		return dialog('confirm', body, [h('button', { class: 'btn', onclick: () => set({ step: 'names' }) }, 'Back'), h('button', { class: 'btn', onclick: () => set({ step: 'select' }) }, 'Cancel'), h('button', { class: 'btn primary', onclick: () => go() }, `Copy ${pl.length} photos to Nextcloud`)]);
 	}
 
-	// ---------- run ----------
-	const FAIL = { p4: 'Checksum differs from Immich’s. Nothing was kept.', p7: 'Immich did not answer in time. The record decides on the next try.' };
+	// ---------- run: phase 1 copies and verifies, phase 2 removes from Immich after its own confirm ----------
+	const FAIL = { p4: 'Checksum differs from Immich’s. Nothing was kept. Stays in Immich.', p7: 'Immich did not answer in time. Stays in Immich; the record decides on the next try.' };
+	const SHARED = { p3: 'Family 2026' };
 	function newRun() {
 		const items = plan().filter((r) => r.copies).map((r) => ({ id: r.p.id, r, st: 'wait', got: 0 }));
-		return { items, status: 'running', idx: 0 };
+		const had = plan().filter((r) => r.state === 'identical' || r.state === 'before').map((r) => ({ id: r.p.id, r, st: 'had', got: 0 }));
+		return { items, had, status: 'running', idx: 0, rm: null, rmDone: 0 };
 	}
+	const removable = () => S.run.items.filter((i) => i.st === 'done').concat(S.run.had);
 	function tick() {
 		const R = S.run;
-		if (!R || R.status !== 'running') return;
+		if (!R) return;
+		if (R.rm === 'running') {
+			R.rmDone = Math.min(removable().length, R.rmDone + 2);
+			if (R.rmDone >= removable().length) { clearInterval(timer); timer = null; R.rm = 'done'; removable().forEach((i) => S.removed.add(i.id)) }
+			return draw();
+		}
+		if (R.status !== 'running') return;
 		const it = R.items[R.idx];
 		if (!it) return finish();
 		if (S.end === 'stopped' && R.items.filter((i) => i.st === 'done').length === 3) { R.status = 'stopped'; return finish(true) }
@@ -430,80 +437,111 @@ input.bad{border-color:var(--danger)}
 		clearInterval(timer); timer = null;
 		const R = S.run;
 		if (!stopped) R.status = R.items.some((i) => i.st === 'fail') ? 'partial' : 'done';
+		R.rm = 'pending';
 		set({ step: 'end', panel: true, hidden: false });
 	}
 	function go() {
 		clearInterval(timer);
-		S.run = newRun(); S.immichDone = '';
+		S.run = newRun(); S.removed = new Set();
 		set({ step: 'run', panel: false, hidden: false });
 		timer = setInterval(tick, 350);
 	}
-	function fastForward(toEnd) {
+	function removeNow() {
+		S.run.rm = 'running'; S.run.rmDone = 0;
+		set({ rmAsk: false, panel: true });
+		timer = setInterval(tick, 300);
+	}
+	function fastForward(to) {
 		clearInterval(timer); timer = null;
-		S.run = newRun();
-		if (!toEnd) { S.run.items.slice(0, 3).forEach((i) => { i.st = 'done' }); S.run.idx = 3; S.run.items[3].st = 'copy'; S.run.items[3].got = 30; S.panel = true; return }
+		S.run = newRun(); S.removed = new Set();
+		S.panel = true;
+		if (to === 'run') { S.run.items.slice(0, 3).forEach((i) => { i.st = 'done' }); S.run.idx = 3; S.run.items[3].st = 'copy'; S.run.items[3].got = 30; return }
 		const stopAt = S.end === 'stopped' ? 3 : S.run.items.length;
 		S.run.items.forEach((i, k) => { if (k < stopAt) i.st = S.end === 'partial' && FAIL[i.id] ? 'fail' : 'done' });
 		S.run.idx = stopAt;
 		S.run.status = S.end === 'stopped' ? 'stopped' : S.end === 'partial' ? 'partial' : 'done';
-		S.panel = true;
+		S.run.rm = 'pending';
+		if (to === 'remove') S.rmAsk = true;
+		if (to === 'moved') { S.run.rm = 'done'; S.run.rmDone = removable().length; removable().forEach((i) => S.removed.add(i.id)) }
 	}
 	function counts() {
 		const it = S.run.items;
 		const done = it.filter((i) => i.st === 'done');
-		return { total: it.length, done: done.length, fail: it.filter((i) => i.st === 'fail').length, notSent: it.filter((i) => i.st === 'wait').length, mbDone: done.reduce((a, i) => a + i.r.size, 0) + it.filter((i) => i.st === 'copy' || i.st === 'check').reduce((a, i) => a + i.got, 0), mbAll: it.reduce((a, i) => a + i.r.size, 0) };
+		return { total: it.length, done: done.length, fail: it.filter((i) => i.st === 'fail').length, notSent: it.filter((i) => i.st === 'wait').length, rmAll: removable().length, mbDone: done.reduce((a, i) => a + i.r.size, 0) + it.filter((i) => i.st === 'copy' || i.st === 'check').reduce((a, i) => a + i.got, 0), mbAll: it.reduce((a, i) => a + i.r.size, 0) };
 	}
 	function headline() {
 		const c = counts();
-		const st = S.run.status;
-		if (st === 'running') return [`Copying ${c.done} of ${c.total} photos to Nextcloud…`, `${mb(c.mbDone)} of ${mb(c.mbAll)} · about ${Math.max(1, Math.round((c.mbAll - c.mbDone) / 40))} s left`];
-		if (st === 'done') return [`Copied ${c.done} photos to Nextcloud · ${mb(c.mbDone)}`, `Into /${S.target}` + (S.immich === 'archive' ? ' · archived in Immich' : ' · kept in Immich')];
-		if (st === 'partial') return [`Copied ${c.done} photos to Nextcloud · ${c.fail} failed` + (c.notSent ? ` · ${c.notSent} not sent` : ''), 'Nothing half-written was kept. Try again copies only the failed ones.'];
-		return [`Stopped: copied ${c.done} of ${c.total} photos to Nextcloud`, 'The copies made stay. Copy the rest goes on where it stopped.'];
+		const { status: st, rm } = S.run;
+		const kept = c.fail ? ` · ${c.fail} failed, kept in Immich` : c.notSent ? ` · ${c.notSent} not copied` : '';
+		if (st === 'running') return [`Copying ${c.done} of ${c.total} photos to Nextcloud…`, `${mb(c.mbDone)} of ${mb(c.mbAll)} · about ${Math.max(1, Math.round((c.mbAll - c.mbDone) / 40))} s left · nothing leaves Immich yet`];
+		if (rm === 'running') return [`Removing ${S.run.rmDone} of ${c.rmAll} photos from Immich…`, 'Into Immich’s trash, restorable for 30 days'];
+		if (rm === 'done') return [`Moved ${c.rmAll} photos to Nextcloud · removed from Immich` + kept, `Into /${S.target} · in Immich’s trash for 30 days`];
+		if (rm === 'kept') return [`Copied ${c.done} photos to Nextcloud · kept in Immich`, 'Remove from Immich stays available here'];
+		if (rm === 'restored') return [`Copied ${c.done} photos to Nextcloud · restored in Immich`, 'The photos are back in Immich'];
+		if (st === 'done') return [`Copied ${c.done} photos to Nextcloud · ready to remove from Immich`, `${c.rmAll} verified · nothing has left Immich yet`];
+		if (st === 'partial') return [`Copied ${c.done} photos to Nextcloud · ${c.fail} failed`, `The failed ones stay in Immich · ${c.rmAll} verified can be removed`];
+		return [`Stopped: copied ${c.done} of ${c.total} photos to Nextcloud`, `${c.rmAll} verified can be removed · the rest stays in Immich`];
 	}
 	function strip() {
 		const [t1, t2] = headline();
 		const c = counts();
-		const st = S.run.status;
-		const cls = st === 'done' ? ' ok' : st === 'running' ? '' : ' warn';
+		const { status: st, rm } = S.run;
+		const busy = st === 'running' || rm === 'running';
+		const cls = busy || rm === 'pending' && st === 'done' ? '' : st === 'done' ? ' ok' : ' warn';
+		const [now, all] = rm === 'running' ? [S.run.rmDone, c.rmAll] : [c.done, c.total];
 		return h('button', { class: 'strip' + cls, 'aria-expanded': S.panel ? 'true' : 'false', onclick: () => set({ panel: !S.panel }) },
-			h('span', { class: 'txt' }, h('span', { class: 't1' }, t1), h('span', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(c.total), 'aria-valuenow': String(c.done) }, h('i', { style: `width:${c.total ? (c.done / c.total) * 100 : 0}%` })), h('span', { class: 't2' }, t2)),
+			h('span', { class: 'txt' }, h('span', { class: 't1' }, t1), h('span', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(all), 'aria-valuenow': String(now) }, h('i', { style: `width:${all ? (now / all) * 100 : 0}%` })), h('span', { class: 't2' }, t2)),
 			h('span', { 'aria-hidden': 'true', style: 'font-size:18px;padding:0 6px' }, S.panel ? '▾' : '▴'));
 	}
-	const ITEM_TXT = { wait: ['', 'Waiting'], copy: ['st-run', 'Copying'], check: ['st-run', 'Checking size and checksum'], done: ['st-ok', '✓ Copied'], fail: ['st-bad', 'Failed'] };
+	const ITEM_TXT = { wait: ['', 'Waiting'], copy: ['st-run', 'Copying'], check: ['st-run', 'Checking size and checksum'], done: ['st-ok', '✓ Verified'], had: ['st-ok', '✓ Already in Nextcloud'], fail: ['st-bad', 'Failed'] };
 	function panel() {
 		const [t1] = headline();
-		const st = S.run.status;
-		const rows = S.run.items.map((i) => {
-			const [cls, txt] = ITEM_TXT[i.st];
-			const why = i.st === 'fail' ? FAIL[i.id] : i.st === 'copy' ? `${mb(i.got)} of ${mb(i.r.size)}` : i.st === 'done' ? '/' + i.r.folder + '/' + i.r.files[0] : (st === 'stopped' ? 'Not sent' : '');
-			return h('div', { class: 'pr' }, thumb(i.r.p, 'th'), h('span', { class: 'nm' }, i.r.p.names.join(' + ')), h('span', { class: cls }, st === 'stopped' && i.st === 'wait' ? 'Not sent' : txt), h('span', { class: 'why' + (i.st === 'fail' ? ' bad' : '') }, why));
-		});
+		const { status: st, rm } = S.run;
 		const c = counts();
+		const rows = S.run.items.concat(S.run.had).map((i) => {
+			let [cls, txt] = ITEM_TXT[i.st];
+			if (rm === 'done' && (i.st === 'done' || i.st === 'had')) txt = '✓ Moved';
+			if (st === 'stopped' && i.st === 'wait') txt = 'Not copied';
+			const where = '/' + i.r.folder + '/' + i.r.files[0];
+			const why = i.st === 'fail' ? FAIL[i.id] : i.st === 'copy' ? `${mb(i.got)} of ${mb(i.r.size)}` : i.st === 'done' || i.st === 'had' ? (i.st === 'had' && i.r.p.before ? '/' + i.r.p.before : where) : (st === 'stopped' ? 'Stays in Immich' : '');
+			return h('div', { class: 'pr' }, thumb(i.r.p, 'th'), h('span', { class: 'nm' }, i.r.p.names.join(' + ')), h('span', { class: cls }, txt), h('span', { class: 'why' + (i.st === 'fail' ? ' bad' : '') }, why));
+		});
 		const acts = [];
-		if (st === 'running') acts.push(h('button', { class: 'btn', onclick: () => { S.run.status = 'stopped'; finish(true) } }, 'Stop'), h('button', { class: 'btn', onclick: () => set({ panel: false, hidden: true }) }, 'Hide'));
+		let step2 = null;
+		if (st === 'running' || rm === 'running') acts.push(h('button', { class: 'btn', onclick: () => { if (rm === 'running') { clearInterval(timer); S.run.rm = 'pending'; draw() } else { S.run.status = 'stopped'; finish(true) } } }, 'Stop'), h('button', { class: 'btn', onclick: () => set({ panel: false, hidden: true }) }, 'Hide'));
 		else {
-			acts.push(h('button', { class: 'btn primary' }, 'Open folder'));
+			if (rm === 'pending') {
+				step2 = h('div', { class: 'card2' }, h('h3', { style: 'margin-top:0' }, '4 · Remove from Immich'),
+					h('p', { class: 'line' }, `${c.rmAll} photos have a verified copy in Nextcloud` + (S.run.had.length ? ` (${S.run.had.length} were already there)` : '') + '. Nothing has left Immich yet.'),
+					c.fail || c.notSent ? h('p', { class: 'hint' }, `${c.fail + c.notSent} photos without a verified copy stay in Immich.`) : null,
+					h('div', { class: 'acts', style: 'margin-top:4px' }, h('button', { class: 'btn primary', onclick: () => set({ rmAsk: true }) }, `Remove ${c.rmAll} from Immich…`), h('button', { class: 'btn', onclick: () => { S.run.rm = 'kept'; draw() } }, 'Keep in Immich')));
+			}
+			if (rm === 'done') step2 = h('div', { class: 'note' }, `Removed ${c.rmAll} photos from Immich. They are in Immich’s trash for 30 days. `, h('button', { class: 'link', onclick: () => { S.run.rm = 'restored'; S.removed = new Set(); draw() } }, 'Restore in Immich'));
+			if (rm === 'kept' || rm === 'restored') step2 = h('div', { class: 'acts', style: 'margin-top:0' }, h('button', { class: 'btn', onclick: () => set({ rmAsk: true }) }, `Remove ${c.rmAll} from Immich…`));
+			acts.push(h('button', { class: 'btn' + (rm === 'pending' ? '' : ' primary') }, 'Open folder'));
 			if (st === 'partial') acts.push(h('button', { class: 'btn', onclick: () => go() }, `Try again (${c.fail})`));
 			if (st === 'stopped') acts.push(h('button', { class: 'btn', onclick: () => go() }, `Copy the rest (${c.notSent})`));
-			acts.push(h('button', { class: 'btn', onclick: () => set({ run: null, panel: false, step: 'select' }) }, 'Dismiss'));
+			if (rm !== 'pending') acts.push(h('button', { class: 'btn', onclick: () => set({ run: null, panel: false, step: 'select' }) }, 'Dismiss'));
 		}
-		const immich = st === 'running' ? null : h('div', {}, h('h3', {}, 'In Immich'),
-			S.immichDone ? h('div', { class: 'note' }, S.immichDone, S.immichDone.startsWith('Moved') ? h('button', { class: 'link', onclick: () => set({ immichDone: 'Restored the photos from Immich trash.' }) }, 'Restore') : null) : h('div', { class: 'acts', style: 'margin-top:0' },
-				S.immich === 'archive' ? h('span', { class: 'hint' }, `${c.done} verified copies archived in Immich.`) : h('button', { class: 'btn', onclick: () => set({ immichDone: `Archived ${c.done} photos in Immich. They stay there, hidden from the timeline.` }) }, `Archive ${c.done} in Immich`),
-				h('button', { class: 'btn', onclick: () => set({ trashAsk: true }) }, 'Move to Immich trash…')),
-			h('div', { class: 'hint' }, 'Only photos whose copy was verified. Immich keeps the others as they are.'));
-		return h('div', { class: 'panel', role: 'region', 'aria-label': 'Copy to Nextcloud' }, h('h2', {}, t1), h('div', { class: 'line' }, `${c.done} of ${c.total} photos · ${mb(c.mbDone)} of ${mb(c.mbAll)}`),
-			h('div', { class: 'bar' }, h('i', { style: `width:${(c.done / c.total) * 100}%` })),
+		const [now, all] = rm === 'running' ? [S.run.rmDone, c.rmAll] : [c.done, c.total];
+		return h('div', { class: 'panel', role: 'region', 'aria-label': 'Move to Nextcloud' }, h('h2', {}, t1),
+			h('div', { class: 'line' }, rm === 'running' ? `${now} of ${all} photos removed from Immich` : `${c.done} of ${c.total} photos copied · ${mb(c.mbDone)} of ${mb(c.mbAll)}`),
+			h('div', { class: 'bar' }, h('i', { style: `width:${all ? (now / all) * 100 : 0}%` })),
 			st === 'running' ? h('div', { class: 'hint' }, 'You can go on culling. A reload pauses the copy; the next open offers Resume.') : null,
-			h('div', { style: 'margin-top:8px' }, rows), immich, h('div', { class: 'acts' }, acts));
+			step2, h('div', { style: 'margin-top:8px' }, rows), h('div', { class: 'acts' }, acts));
 	}
-	function trashDialog() {
-		const n = counts().done;
-		return h('div', { class: 'scrim' }, h('div', { class: 'dlg', role: 'alertdialog', 'aria-modal': 'true', style: 'width:480px' },
-			h('header', {}, h('h2', {}, `Move ${n} copied photos to Immich trash?`)),
-			h('div', { class: 'body' }, h('p', {}, `Only the ${n} photos whose copy in Nextcloud was verified. Immich keeps them in its trash for 30 days, where they can be restored. Nothing is deleted permanently.`)),
-			h('footer', {}, h('button', { class: 'btn', autofocus: true, onclick: () => set({ trashAsk: false }) }, 'Cancel'), h('button', { class: 'btn danger', onclick: () => set({ trashAsk: false, immichDone: `Moved ${n} photos to Immich trash. Restorable there for 30 days.` }) }, `Move ${n} to Immich trash`))));
+	function removeDialog() {
+		const c = counts();
+		const shared = removable().filter((i) => SHARED[i.id]);
+		return h('div', { class: 'scrim' }, h('div', { class: 'dlg', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'rmt', style: 'width:520px;height:auto' },
+			h('header', {}, h('h2', { id: 'rmt' }, `Remove ${c.rmAll} photos from Immich?`)),
+			h('div', { class: 'body' }, h('ul', { class: 'facts' },
+				h('li', {}, h('span', {}, `Only the ${c.rmAll} photos whose copy in Nextcloud is verified. Each is checked once more right before.`)),
+				h('li', {}, h('span', {}, 'They go to Immich’s trash and can be restored there for 30 days. Nothing is deleted permanently.')),
+				h('li', {}, h('span', {}, 'Pairs and live photos go whole.')),
+				shared.length ? h('li', {}, h('span', {}, `${shared.length} photo is in the shared album “${SHARED[shared[0].id]}”; it disappears there for its other members too.`)) : null,
+				c.fail + c.notSent ? h('li', {}, h('span', {}, `${c.fail + c.notSent} photos without a verified copy stay in Immich.`)) : null)),
+			h('footer', {}, h('button', { class: 'btn', autofocus: true, onclick: () => set({ rmAsk: false }) }, 'Cancel'), h('button', { class: 'btn danger', onclick: () => removeNow() }, `Remove ${c.rmAll} from Immich`))));
 	}
 
 	// ---------- frame ----------
@@ -528,16 +566,16 @@ input.bad{border-color:var(--danger)}
 			if (!S.hidden) m.append(strip());
 			if (S.panel && !S.hidden) m.append(panel());
 		}
-		if (S.trashAsk) dev.append(trashDialog());
-		for (const b of document.querySelectorAll('#mock button')) b.setAttribute('aria-pressed', String(S[b.dataset.k] === b.dataset.v));
+		if (S.rmAsk && S.run) dev.append(removeDialog());
+		for (const b of document.querySelectorAll('#mock button')) b.setAttribute('aria-pressed', String((b.dataset.k === 'step' ? S.jumped : S[b.dataset.k]) === b.dataset.v));
 	}
 	function jump(step) {
 		clearInterval(timer); timer = null;
 		if (step !== 'select' && !S.job && S.entry === 'album') S.job = 'Summer trip';
 		if (step !== 'select' && step !== 'dest' && !S.job) S.job = 'Summer trip';
-		S.trashAsk = false; S.immichDone = ''; S.editing = null;
-		if (step === 'run' || step === 'end') fastForward(step === 'end'); else S.run = null;
-		set({ step });
+		S.rmAsk = false; S.editing = null;
+		if (['run', 'end', 'remove', 'moved'].includes(step)) fastForward(step); else { S.run = null; S.removed = new Set() }
+		set({ step: step === 'run' ? 'run' : ['end', 'remove', 'moved'].includes(step) ? 'end' : step, jumped: step });
 	}
 	document.getElementById('mock').addEventListener('click', (e) => {
 		const b = e.target.closest('button');
@@ -547,7 +585,7 @@ input.bad{border-color:var(--danger)}
 		if (k === 'w') { S.theme = v === 'phone' ? 'dark' : 'light' }
 		if (k === 'entry') { S.job = v === 'album' ? 'Summer trip' : '' }
 		S[k] = v;
-		if (k === 'end' && (S.step === 'end')) return jump('end');
+		if (k === 'end' && S.step === 'end') return jump(S.jumped || 'end');
 		draw();
 	});
 	jump(q.get('step') || 'select');
