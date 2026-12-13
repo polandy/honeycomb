@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import LoupeScreen from '../../../src/components/LoupeScreen.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import { buildHierarchy } from '../../../src/logic/folder-hierarchy.ts'
@@ -67,6 +67,36 @@ describe('LoupeScreen', () => {
 		fake.context.cull.pageView.value = 'browse'
 		await flushPromises()
 		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'Trip', flags: null })
+	})
+
+	// spec: BROWSE-003.21, BROWSE-003.22, BROWSE-003.23
+	it('gives the end card the facts of the open folder set and the photos not shown since it opened, in memory only', async () => {
+		const fake = await fakeCullContext()
+		const all = fake.context.cull.pictures.value
+		const decisionOf = (picture: Parameters<typeof fake.context.cull.decisionOf>[0]) => ({ ...fake.context.cull.decisionOf(picture), flag: picture === all[0] ? 'rejected' as const : 'unflagged' as const })
+		const folder = all[0]!.folder
+		const deleting = { ...fake.context.deleting, queueFolders: () => [{ folder, done: 1, total: 4 }] }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, focus: () => undefined }
+		const paths = ref(['/Trip'])
+		const folderSet = computed(() => ({ paths: paths.value, subfolders: false }))
+		fake.opening.loupe.value = { pictures: all, index: 1 }
+		const saves = { pending: shallowRef(0), notSaved: shallowRef(false) }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf, folderSet }, deleting, folderTree, saves }, { PhotoLoupe: true })
+		const summary = () => wrapper.findComponent(PhotoLoupe).props('folderEnd')!.summary!
+
+		expect(all.length).toBeGreaterThan(2)
+		expect(summary().facts.deleting).toEqual({ done: 1, total: 4 })
+		expect(summary().facts.bytes.after).toBeLessThan(summary().facts.bytes.now)
+		expect(summary().attention).toEqual([{ kind: 'notShown', count: all.length - 1, first: 0 }])
+
+		fake.opening.loupe.value = { pictures: all, index: 0 }
+		await flushPromises()
+		expect(summary().attention).toEqual(all.length > 2 ? [{ kind: 'notShown', count: all.length - 2, first: 2 }] : [])
+
+		saves.notSaved.value = true
+		paths.value = ['/Zoo']
+		await flushPromises()
+		expect(summary().attention).toEqual([{ kind: 'notSaved' }, { kind: 'notShown', count: all.length - 1, first: 1 }])
 	})
 
 	// spec: BROWSE-003.19

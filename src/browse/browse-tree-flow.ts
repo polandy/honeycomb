@@ -25,6 +25,8 @@ export const FOLDER_NOT_OPENED = 'Could not open the folder'
 /** The open folder and its neighbours for the end card; `next` null after the library's last folder, `previous` null before its first (BROWSE-003). */
 export interface FolderEnd {
 	readonly folder: string
+	/** The open folder's path, whose parent the end card shows above the title. */
+	readonly path?: string
 	readonly previous: string | null
 	readonly next: string | null
 }
@@ -111,7 +113,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 			return null
 		}
 		const nameOf = (path: string | null) => (path === null ? null : findLevel(tree.value, path)!.name)
-		return { folder: findLevel(tree.value, selected.value)!.name, previous: nameOf(neighbour(-1)), next: nameOf(neighbour(1)) }
+		return { folder: findLevel(tree.value, selected.value)!.name, path: selected.value, previous: nameOf(neighbour(-1)), next: nameOf(neighbour(1)) }
 	})
 
 	// The open resets the view; the one the page was in goes back on once the folder shows.

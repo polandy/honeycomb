@@ -127,6 +127,7 @@
 4 60.0 tests/e2e/browse-drawer.spec.ts
 1 60.0 tests/e2e/search-keys.spec.ts
 1 10.0 tests/e2e/similarity-server.spec.ts
+1 30.0 tests/e2e/end-card-summary.spec.ts
 5 50.0 tests/e2e/search-field.spec.ts
 4 60.0 tests/e2e/search-run.spec.ts
 5 40.0 tests/e2e/browse-large-subtree.spec.ts
