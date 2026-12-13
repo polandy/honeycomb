@@ -11,7 +11,8 @@ enableAutoUnmount(afterEach)
 
 const DOLOMITES = { folder: '2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
 const card = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => wrapper.find('.loupe-end-card')
-const cardButton = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper'], text: string) => card(wrapper).findAll('button').find((each) => each.text().startsWith(text))
+const cardButton = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper'], text: string) => card(wrapper).findAll('button').find((each) => (each.attributes('aria-label') ?? each.text()).startsWith(text))
+const names = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => card(wrapper).find('.end-card-actions').findAll('button').map((each) => each.attributes('aria-label') ?? each.text())
 
 describe('PhotoLoupe end card', () => {
 	// spec: BROWSE-003.1, LOUPE-001.37
@@ -21,26 +22,56 @@ describe('PhotoLoupe end card', () => {
 
 		await root.trigger('keydown', { key: 'ArrowRight' })
 
-		expect(card(wrapper).text()).toContain('End of 2026-10-12 Dolomites. 42 of 120 decided.')
-		expect(card(wrapper).findAll('button').map((each) => each.text())).toEqual(['Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
+		expect(card(wrapper).find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
+		expect(card(wrapper).text()).toContain('42 of 120 decided.')
+		expect(names(wrapper)).toEqual(['Open next folder › Alt+↓', 'Back to the grid', 'Back to the last photo', 'Next folder: 2026-10-13 Seiser Alm'])
 		expect(indices(wrapper)).toBeUndefined()
 		expect(wrapper.find('h2').text()).toBe('IMG_10')
 	})
 
-	// spec: BROWSE-003.2
-	it('asks for the next folder only by its button, never by further Right Arrow presses or key repeat', async () => {
+	// spec: BROWSE-003.2, BROWSE-003.24
+	it('asks for the next folder only by its button, never by further arrow presses, key repeat or Home and End', async () => {
 		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: DOLOMITES })
 		await root.trigger('keydown', { key: 'ArrowRight' })
 		await root.trigger('keydown', { key: 'ArrowRight', repeat: true })
 		await root.trigger('keydown', { key: 'ArrowRight' })
 		await root.trigger('keydown', { key: 'ArrowDown' })
+		for (const key of ['ArrowLeft', 'ArrowUp', 'Home', 'End']) {
+			await root.trigger('keydown', { key })
+		}
 
 		expect(wrapper.emitted('nextFolder')).toBeUndefined()
+		expect(indices(wrapper)).toBeUndefined()
 		expect(card(wrapper).exists()).toBe(true)
 
 		await cardButton(wrapper, 'Next folder')!.trigger('click')
 
 		expect(wrapper.emitted('nextFolder')).toHaveLength(1)
+	})
+
+	// spec: BROWSE-003.24
+	it('goes back to the last photo by Esc and by Back to the last photo, the loupe staying open', async () => {
+		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: DOLOMITES })
+		await root.trigger('keydown', { key: 'ArrowRight' })
+		await root.trigger('keydown', { key: 'Escape' })
+		expect(card(wrapper).exists()).toBe(false)
+
+		await root.trigger('keydown', { key: 'ArrowRight' })
+		await cardButton(wrapper, 'Back to the last photo')!.trigger('click')
+		expect(card(wrapper).exists()).toBe(false)
+		expect(wrapper.emitted('close')).toBeUndefined()
+		expect(indices(wrapper)).toBeUndefined()
+		expect(wrapper.find('h2').text()).toBe('IMG_10')
+	})
+
+	// spec: BROWSE-003.23
+	it('opens the first photo not shown yet by Show', async () => {
+		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: { ...DOLOMITES, summary: { facts: { raw: { stay: 0, total: 0 }, bytes: { now: 0, after: 0 }, deleting: null, kinds: { pairs: 0, rawOnly: 0, renderedOnly: 10 }, taken: null }, attention: [{ kind: 'notShown', count: 2, first: 3 }] } } })
+		await root.trigger('keydown', { key: 'ArrowRight' })
+		await cardButton(wrapper, 'Show')!.trigger('click')
+
+		expect(indices(wrapper)).toEqual([3])
+		expect(card(wrapper).exists()).toBe(false)
 	})
 
 	// spec: BROWSE-003.3
@@ -53,13 +84,14 @@ describe('PhotoLoupe end card', () => {
 	})
 
 	// spec: BROWSE-003.1
-	it('shows the card by a swipe past the last photo and hides it on paging back', async () => {
-		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: DOLOMITES })
+	it('shows the card by a swipe past the last photo and hides it on paging back by the stage', async () => {
+		const { wrapper } = await mountLoupe(9, {}, false, { folderEnd: DOLOMITES })
 		wrapper.findComponent(LoupeStage).vm.$emit('page', 1)
 		await wrapper.vm.$nextTick()
 		expect(card(wrapper).exists()).toBe(true)
 
-		await root.trigger('keydown', { key: 'ArrowLeft' })
+		wrapper.findComponent(LoupeStage).vm.$emit('page', -1)
+		await wrapper.vm.$nextTick()
 		expect(card(wrapper).exists()).toBe(false)
 		expect(indices(wrapper)).toEqual([8])
 	})
@@ -77,13 +109,13 @@ describe('PhotoLoupe end card', () => {
 	})
 
 	// spec: BROWSE-003.6
-	it('reads End of the library with Back to the grid only after the last folder, Right Arrow asking for nothing', async () => {
+	it('reads End of the library with Back to the grid as the primary after the last folder, Right Arrow asking for nothing', async () => {
 		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: { ...DOLOMITES, next: null } })
 		await root.trigger('keydown', { key: 'ArrowRight' })
 		await root.trigger('keydown', { key: 'ArrowRight' })
 
-		expect(card(wrapper).text()).toContain('End of the library.')
-		expect(card(wrapper).findAll('button').map((each) => each.text())).toEqual(['Back to the grid'])
+		expect(card(wrapper).find('.loupe-end-card__title').text()).toBe('End of the library.')
+		expect(names(wrapper)).toEqual(['Back to the grid', 'Back to the last photo'])
 		expect(wrapper.emitted('nextFolder')).toBeUndefined()
 	})
 
@@ -109,7 +141,7 @@ describe('PhotoLoupe end card', () => {
 		await root.trigger('keydown', { key: 'ArrowRight' })
 		await cardButton(wrapper, 'Mark done and open next')!.trigger('click')
 		await card(wrapper).findAll('button').find((each) => each.text() === 'Mark done')!.trigger('click')
-		card(wrapper).findComponent({ name: 'FolderEndDone' }).vm.$emit('reopen')
+		card(wrapper).findComponent({ name: 'EndCardActions' }).vm.$emit('reopen')
 
 		expect(['markDoneNext', 'markDone', 'reopen'].map((name) => wrapper.emitted(name)?.length)).toEqual([1, 1, 1])
 		expect(card(wrapper).exists()).toBe(true)

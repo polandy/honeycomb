@@ -3,7 +3,8 @@
 - Status: accepted
 - Area: browse
 - Origin: ADR 0092; mockup `docs/dev/mockup/browse/index.html` (end card, Alt+Up/Down);
-  owner approval 2026-12-08
+  owner approval 2026-12-08; the end card summary: `docs/dev/plans/end-card-summary-concept.md`
+  and `docs/dev/mockup/end-card-summary.html`, owner approval 2026-12-13
 - Depends on: BROWSE-001, LOUPE-001, GRID-001, KEYS-001, XMP-008, FOLDERS-008
 
 ## Purpose
@@ -16,39 +17,68 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **Order.** The previous and next folder are the neighbours of the open folder in the folder
   tree's order (BROWSE-001), depth first, skipping folders without photos of their own.
 - **End card.** In the loupe, Right Arrow or a swipe past the last photo shows the end card over
-  the photo: "End of ⟨folder⟩. ⟨n⟩ of ⟨m⟩ decided." with *Next folder: ⟨next folder⟩ ›* and *Back
-  to the grid*; the card stays until the user presses one of its buttons or Esc, and further
-  arrow presses or a held key's repeat do nothing on it. In the grid a row below the last
+  the dimmed photo, anchored at the bottom: the folder's parent path (one line), the title "End of
+  ⟨folder⟩." (two lines at most), the summary region and the buttons. The card takes the focus on
+  itself, not on a button; it stays until the user presses one of its buttons or Esc, and Space,
+  further arrow presses or a held key's repeat do nothing on it. In the grid a row below the last
   row reads "End of ⟨folder⟩" with the button *Next folder: ⟨next folder⟩ ›* and its key Alt+Down.
-  After the last folder of the library the card reads "End of the library." with *Back to the
-  grid* only. In *Cull* the card shows the bar of rejected, unflagged and picked with "n of m photos
-  stay" (STATS-001.96) in place of "⟨n⟩ of ⟨m⟩ decided.", and a folder set of several folders,
-  which the tree does not hold as one folder, ends with "End of ⟨n⟩ folders.", the bar and *Back to
-  the grid*.
+  After the last folder of the library the card reads "End of the library." with the folder's name
+  under it, and a folder set of several folders, which the tree does not hold as one folder, ends
+  with "End of ⟨n⟩ folders.".
+- **Summary region.** It has one fixed height (191 px) on every folder, with the tabs *Summary* and
+  *Details*; a tab swaps the content inside it and scrolls there if it must, so no button moves
+  between folders, tabs or a figure still landing (BROWSE-003.20). *Summary* shows, each on one
+  line:
+  - in *Cull* the bar of rejected, unflagged and picked with "n of m photos stay · reject rate r"
+    (STATS-001.96); in *Browse* "⟨n⟩ of ⟨m⟩ decided.";
+  - the facts line: the RAW photos that stay, "41 RAW stay of 50" (a photo with a RAW member that is
+    not rejected), or "No RAW files" in muted text; and the folder size now and after the rejects
+    go, their sidecars included, "1.6 GB → 1.3 GB"; while the background delete runs on the folder
+    "deleting 64 of 180…" in its place (BROWSE-003.21);
+  - the attention line, always reserved: the most urgent of "Last change not saved" (red), "Saving
+    ⟨n⟩ changes…" and "⟨n⟩ photos not shown yet" with *Show*, in this order, "+⟨n⟩" for the others,
+    which opens *Details*; with nothing open "✓ All ⟨n⟩ photos shown · all saved"
+    (BROWSE-003.22, .23).
+
+  *Details* lists every warning, the photos with their kinds ("⟨n⟩ · ⟨p⟩ RAW+JPEG · ⟨r⟩ RAW only ·
+  ⟨j⟩ JPEG only") and the capture range (BROWSE-003.26). The figures come from the photos the
+  loupe already holds; none needs a request.
 - **Mark done at the end.** Where the grid offers *Mark done* for the open folder (FOLDERS-008,
   the same write, toast, *Undo* and *Reopen*), the end card and the end row offer it too, so
   finishing a folder and moving on is one place:
 
   | Open folder | End card (loupe) | End row (grid) |
   |---|---|---|
-  | Not done, next folder | *Mark done and open next ›* (primary), *Mark done*, *Next folder: ⟨next⟩ ›*, *Back to the grid* | *Mark done and open next ›* with Alt+Shift+Down, *Mark done*, *Next folder: ⟨next⟩ ›* with Alt+Down |
-  | Not done, end of the library | *Mark done*, *Back to the grid* | "End of ⟨folder⟩" with *Mark done* |
-  | Done | its done line ("Done ⟨date⟩"), *Reopen*, then the buttons without *Mark done* | the same |
+  | Not done, next folder | *Mark done and open next ›* (primary), *Mark done*, *Back to the last photo*, *‹ Previous folder*, *Next folder ›* | *Mark done and open next ›* with Alt+Shift+Down, *Mark done*, *Next folder: ⟨next⟩ ›* with Alt+Down |
+  | Not done, end of the library | *Mark done* (primary), *Back to the grid*, *Back to the last photo*, *‹ Previous folder* | "End of ⟨folder⟩" with *Mark done* |
+  | Done | its done line ("Done ⟨date⟩"); *Open next folder ›* (primary), *Reopen* in place of *Mark done*, then the same buttons | the same, *Reopen* |
   | One folder with its subfolders (*Include subfolders*), rateable folders in it, not cut | the same buttons; *Mark done* marks every rateable open folder of the subtree as *Mark all done* does (FOLDERS-009.11), its done line reads "All ⟨n⟩ folders done" with *Reopen* (*Reopen all*) | the same |
-  | No *Mark done* offered (FOLDERS-008.19) | as before | as before; no row at the end of the library |
+  | No *Mark done* offered (FOLDERS-008.19) | *Open next folder ›* (primary) and *Back to the grid* in place of *Mark done*; at the end of the library *Back to the grid* is the primary | as before; no row at the end of the library |
+  | Folder set of several folders | *Back to the last photo*, *Back to the grid* | none |
+
+  The buttons stand in a grid: the primary spans the card (52 px), then two equal columns, *Mark
+  done* (or what takes its place) beside *Back to the last photo* (on a phone "Last photo"), then
+  *‹ Previous folder* beside *Next folder ›*, each with its key on a keyboard device and the
+  folder's name under it; an absent one keeps its slot, so the primary sits in one place for every
+  folder at a given width (BROWSE-003.24).
 
   *Mark done and open next* opens the next folder once the write succeeded; a failed write keeps
   the folder open with the error toast. *Mark done* keeps the card or row, which then shows the
   done line. While the write runs the pressed button reads *Marking…* with a spinner and
   `aria-busy`, and a second press sends nothing (feedback level F1). On a phone every button is at
   least 44 px high and the card stays within the viewport.
-- **Previous folder.** Both the end card and the end row offer *Previous folder: ⟨previous
-  folder⟩ ‹* just before *Next folder* (the row with Alt+Up), by the same order and skipping rules;
-  at the first folder it is absent (BROWSE-003.17).
+- **Previous folder.** Both the end card and the end row offer the previous folder just before
+  *Next folder* (the row as *Previous folder: ⟨previous folder⟩ ‹* with Alt+Up), by the same order
+  and skipping rules; at the first folder it is absent (BROWSE-003.17).
+- **Long names.** The path above the title is one line with an ellipsis, the title two lines at
+  most. A neighbour's name on its button drops the leading words it shares with the open folder
+  ("Wedding 2026 – Reception" next to "Wedding 2026 – Ceremony" reads "… Reception") and ends with
+  an ellipsis; its full name is the tooltip and the accessible name (BROWSE-003.25).
 - **Keys.** Alt+Down opens the next folder, Alt+Up the previous one, from the grid and the loupe,
   in both views. Alt+Shift+Down marks the open folder done and opens the next one, wherever *Mark
   done* is offered; for a done folder it only opens the next, after the last folder it only
-  marks. In the loupe the next folder opens at its first photo, the previous at its last.
+  marks. In the loupe the next folder opens at its first photo, the previous at its last. On the
+  end card Esc goes back to the last photo.
 - **Leaving.** A folder step leaves the folder like any folder switch: waiting sidecars are
   flushed first (XMP-008). The loupe moves only once the next folder has listed; when a write
   failed and the switch asks (XMP-008.26), the loupe stays on its photo.
@@ -67,8 +97,9 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **Given** the loupe on the last photo of `2026-10-12 Dolomites` (120 photos, 42 decided),
   whose next folder is `2026-10-13 Seiser Alm`
 - **When** the user presses Right Arrow
-- **Then** the end card reads "End of 2026-10-12 Dolomites. 42 of 120 decided." with *Next
-  folder: 2026-10-13 Seiser Alm ›* and *Back to the grid*, and the photo stays the last one
+- **Then** the end card reads "End of 2026-10-12 Dolomites." with "42 of 120 decided." in *Browse*,
+  *Open next folder ›* and *Next folder ›* with "2026-10-13 Seiser Alm", and the photo stays the
+  last one
 
 ### BROWSE-003.2 – Next folder opens the next folder at its first photo
 
@@ -78,7 +109,7 @@ tap away, in the loupe and in the grid, without going back to the tree.
 
 ### BROWSE-003.3 – Back to the grid closes the loupe
 
-- **Given** the end card in the loupe
+- **Given** the end card in the loupe at the end of the library or of a folder set
 - **When** the user presses *Back to the grid*
 - **Then** the grid of the same folder shows with its last photo focused
 
@@ -100,8 +131,8 @@ tap away, in the loupe and in the grid, without going back to the tree.
 
 - **Given** the last folder of the library in the tree's order
 - **When** the user steps past its last photo
-- **Then** the end card reads "End of the library." with *Back to the grid* only, and Alt+Down
-  does nothing
+- **Then** the end card reads "End of the library." with *Back to the grid* as the primary, no
+  *Next folder* (its slot stays), and Alt+Down does nothing
 
 ### BROWSE-003.7 – Folders without own photos are skipped
 
@@ -121,8 +152,8 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **Given** the end card of `2026-10-12 Dolomites`, a rateable folder that is not done, whose next
   folder is `2026-10-13 Seiser Alm`
 - **When** the user presses *Mark done and open next ›*
-- **Then** the buttons read *Mark done and open next ›*, *Mark done*, *Next folder: 2026-10-13
-  Seiser Alm ›* and *Back to the grid* before; `PUT …/done` marks `2026-10-12 Dolomites` with the
+- **Then** the buttons read *Mark done and open next ›*, *Mark done*, *Back to the last photo* and
+  *Next folder ›* with "2026-10-13 Seiser Alm" before; `PUT …/done` marks `2026-10-12 Dolomites` with the
   toast and *Undo* of FOLDERS-008.15, and the loupe shows the first photo of `2026-10-13 Seiser Alm`
 
 ### BROWSE-003.10 – Mark done keeps the folder open
@@ -130,20 +161,22 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **Given** the end card or the end row of a folder that is not done
 - **When** the user presses *Mark done*
 - **Then** the folder is marked as in FOLDERS-008.15, the card or row stays and shows the done
-  line with *Reopen* instead of both *Mark done* buttons, and *Next folder* is the primary button
+  line with *Reopen* in place of *Mark done*, and the primary reads *Open next folder ›* in the
+  same place
 
 ### BROWSE-003.11 – A done folder shows its done state at the end
 
 - **Given** the end card and the end row of a done folder
 - **When** they show
 - **Then** they show its done line and *Reopen*, which reopens it as FOLDERS-008.18 does, and no
-  *Mark done*
+  *Mark done*; the card's primary is *Open next folder ›*
 
 ### BROWSE-003.12 – Mark done at the end of the library
 
 - **Given** the last folder of the library, rateable and not done
 - **When** the end card and the grid's end show
-- **Then** the card reads "End of the library." with *Mark done* and *Back to the grid*, and the
+- **Then** the card reads "End of the library." with *Mark done* (primary) and *Back to the grid*,
+  and the
   grid ends with a row "End of ⟨folder⟩" with *Mark done*; without *Mark done* offered the grid
   shows no end row
 
@@ -163,7 +196,7 @@ tap away, in the loupe and in the grid, without going back to the tree.
 ### BROWSE-003.15 – The end card's buttons fit a phone
 
 - **Given** a phone of 412 px, light and dark
-- **When** the end card shows *Mark done and open next ›* and three more buttons
+- **When** the end card shows *Mark done and open next ›* and four more buttons
 - **Then** each button is at least 44 px high and the whole card stays within the viewport
 
 ### BROWSE-003.16 – Mark done at the end of a folder with its subfolders
@@ -181,8 +214,8 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **Given** the end row of the grid and the end card of the loupe of a folder with a previous folder
   in the tree's order, such as `2026-10-13 Seiser Alm` after `2026-10-12 Dolomites`
 - **When** they show
-- **Then** both offer *Previous folder: 2026-10-12 Dolomites ‹* before *Next folder*, the row with
-  its key Alt+Up; pressing it opens the previous folder, in the loupe at its last photo; for the
+- **Then** both offer the previous folder `2026-10-12 Dolomites` before *Next folder* (the card as
+  *‹ Previous folder*, the row as *Previous folder: 2026-10-12 Dolomites ‹* with its key Alt+Up); pressing it opens the previous folder, in the loupe at its last photo; for the
   first folder of the library neither offers it, and after the last folder it stands before *Back
   to the grid* and the grid's end row shows it even without *Mark done*; on a phone it is as
   high as the other buttons (BROWSE-003.15)
@@ -200,7 +233,68 @@ tap away, in the loupe and in the grid, without going back to the tree.
 
 - **Given** the loupe in *Cull* on the last photo of a folder set of several folders
 - **When** the user presses *Next*
-- **Then** the end card reads "End of ⟨n⟩ folders." with the three counts and *Back to the grid*
+- **Then** the end card reads "End of ⟨n⟩ folders." with the three counts, *Back to the last
+  photo* and *Back to the grid*
+
+### BROWSE-003.20 – Nothing on the card moves
+
+- **Given** the end card on a phone (390 px) and a desktop (1280 px)
+- **When** it shows for a folder with a short title, one with a title of three lines and a folder
+  without RAW, and the user switches to *Details* and back
+- **Then** the summary region is 191 px high, every summary line stays one line, and *Mark done
+  and open next ›* has the same position on the screen in every case
+
+### BROWSE-003.21 – The facts line shows the RAW that stay and the folder size
+
+- **Given** the end card of a folder of 5 photos, 3 RAW+JPEG pairs with a sidecar each, a RAW
+  alone and a JPEG alone, one pair and the RAW alone rejected
+- **When** the summary shows
+- **Then** the facts line reads "2 RAW stay of 4" and the size of every file of the folder, sidecars
+  included, "→" the size without the rejected photos' files; a folder without RAW reads "No RAW
+  files" in muted text in the same slot; while the background delete runs on the folder the size
+  reads "deleting ⟨done⟩ of ⟨total⟩…"
+
+### BROWSE-003.22 – The attention line shows the most urgent open point
+
+- **Given** the end card
+- **When** the last flag save failed, saves are still open, or photos were not shown yet
+- **Then** the attention line reads "Last change not saved" in red, else "Saving ⟨n⟩ changes…",
+  else "⟨n⟩ photos not shown yet" with *Show*, with "+⟨n⟩" for the others, which opens *Details*;
+  with nothing open it reads "✓ All ⟨n⟩ photos shown · all saved"; it is a polite live region and
+  the primary keeps its label and place in every case
+
+### BROWSE-003.23 – Photos not shown yet
+
+- **Given** a folder of 5 photos whose loupe was opened on the fourth and paged to the end
+- **When** the end card shows
+- **Then** the attention line reads "3 photos not shown yet"; *Show* opens the loupe at the first of
+  them; the photos shown are kept in memory only, since the folder opened, never stored
+
+### BROWSE-003.24 – The buttons and keys of the card
+
+- **Given** the end card of a folder that is not done, with a previous and a next folder
+- **When** it shows on a desktop and on a phone
+- **Then** it offers *Mark done and open next ›* across the card, then *Mark done* and *Back to the
+  last photo* (on a phone "Last photo"), then *‹ Previous folder* and *Next folder ›* with the
+  folders' names, the secondary buttons of equal width; the focus is on the card, so Space and the
+  arrows do nothing; Alt+Shift+Down, Alt+Down and Alt+Up act as their buttons, Esc and *Back to the
+  last photo* close the card on the last photo
+
+### BROWSE-003.25 – Long names stay readable
+
+- **Given** the open folder `Wedding 2026 – Ceremony` under a long path, between `Wedding 2026 –
+  Getting ready` and `Wedding 2026 – Reception`
+- **When** the end card shows
+- **Then** the path is one line with an ellipsis, the title two lines at most, and the folder
+  buttons read "… Getting ready" and "… Reception" with the full names as their tooltip and
+  accessible name
+
+### BROWSE-003.26 – Details lists what the summary leaves out
+
+- **Given** the end card of the folder of BROWSE-003.21, its photos taken over one day
+- **When** the user opens *Details*
+- **Then** it lists every warning of the attention line, "5 · 3 RAW+JPEG · 1 RAW only · 1 JPEG
+  only" and the capture range, in the same region, without the size
 
 ## Out of scope
 
@@ -219,3 +313,4 @@ tap away, in the loupe and in the grid, without going back to the tree.
 | 2026-12-10 | The end card stays until a button or Esc; arrow keys and key repeat do nothing on it (BROWSE-003.2). |
 | 2026-12-12 | Reject-first: the three counts on the end card in *Cull*, and the end card for a folder set (BROWSE-003.18, .19, gaps; `docs/dev/plans/reject-first-concept.md`). |
 | 2026-12-13 | Built: the bar of the three counts on the end card in *Cull*, the end card for a folder set of several folders (BROWSE-003.18, .19, reject-first R6). |
+| 2026-12-13 | The end card summary (owner-approved concept and mockup): summary region with *Summary* and *Details*, the facts line with RAW that stay and folder size, the attention line, the five buttons in a fixed grid, *Back to the last photo* and Esc, long names (BROWSE-003.20 to .26, honeycomb-388). |

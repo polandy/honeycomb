@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
+import { endCardButtons } from './end-card.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
@@ -80,7 +81,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 	test.describe(name, () => {
 		test.use(device)
 
-		// spec: BROWSE-003.1, BROWSE-003.2, BROWSE-003.4, BROWSE-003.5, BROWSE-003.6, GRID-001.36, LOUPE-001.37
+		// spec: BROWSE-003.1, BROWSE-003.2, BROWSE-003.4, BROWSE-003.5, BROWSE-003.6, GRID-001.36, LOUPE-001.37, BROWSE-003.24
 		test('steps from the grid\'s end row and the loupe\'s end card to the next folder and back by Alt+Up', async ({ page }, testInfo) => {
 			await openBrowse(page)
 			const grid = page.getByRole('grid', { name: 'Photos' })
@@ -96,8 +97,9 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
-			await expect(card).toContainText('End of Alps. 0 of 2 decided.')
-			await expect(card.getByRole('button')).toHaveText(['Mark done and open next ›', 'Mark done', 'Next folder: Trip ›', 'Back to the grid'])
+			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of Alps.')
+			await expect(card).toContainText('0 of 2 decided.')
+			expect(await endCardButtons(card)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Next folder: Trip'])
 
 			// A held key's repeat and further presses leave the card open and the folder unchanged.
 			await page.keyboard.down('ArrowRight')
@@ -105,14 +107,16 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.up('ArrowRight')
 			await page.keyboard.press('ArrowRight')
 			await page.keyboard.press('ArrowDown')
-			await expect(card).toContainText('End of Alps. 0 of 2 decided.')
+			await page.keyboard.press('ArrowLeft')
+			await page.keyboard.press('Space')
+			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of Alps.')
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
-			await card.getByRole('button', { name: /^Next folder: Trip ›/ }).click()
+			await card.getByRole('button', { name: 'Next folder: Trip' }).click()
 			await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
 			await expect(card).toBeHidden()
 			await page.keyboard.press('ArrowRight')
-			await expect(card).toContainText('End of the library.')
-			await expect(card.getByRole('button')).toHaveText(['Mark done', 'Previous folder: Alps ‹', 'Back to the grid'])
+			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of the library.')
+			expect(await endCardButtons(card)).toEqual(['Mark done', 'Back to the grid', 'Back to the last photo', 'Previous folder: Alps'])
 
 			await page.keyboard.press('Alt+ArrowUp')
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
@@ -156,7 +160,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
-			await card.getByRole('button', { name: 'Previous folder: Alps ‹' }).click()
+			await card.getByRole('button', { name: 'Previous folder: Alps' }).click()
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 			await expect(card).toBeHidden()
 		})
@@ -182,16 +186,16 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
-			await expect(card.locator('.loupe-end-card__text')).toHaveText('End of Alps.')
+			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of Alps.')
 			await expect(card.locator('.flag-split__word')).toHaveText(['1 rejected', '1 unflagged', '0 picked'])
-			await expect(card.locator('.flag-split__stay')).toHaveText('1 of 2 photos stay')
+			await expect(card.locator('.flag-split__stay')).toHaveText('1 of 2 photos stay · reject rate 50%')
 			await expect(card.getByRole('img', { name: '1 rejected, 1 unflagged, 0 picked' })).toBeVisible()
 			const viewport = page.viewportSize()!
 			const box = (await card.boundingBox())!
 			expect(box.y).toBeGreaterThanOrEqual(0)
 			expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
 			if (name !== 'desktop') {
-				await expectTouchTargets(card.locator('.loupe-end-card__actions'), `end card in Cull on ${name}`)
+				await expectTouchTargets(card, `end card in Cull on ${name}`)
 			}
 			await page.screenshot({ path: testInfo.outputPath(`end-card-counts-${name}.png`), animations: 'disabled' })
 		})
@@ -247,15 +251,15 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
 			await expect(page.getByText('Marked Alps done with 2 photos undecided')).toBeVisible()
 			await page.keyboard.press('ArrowRight')
-			await expect(card).toContainText('End of the library.')
-			await expect(card.getByRole('button')).toHaveText(['Mark done', 'Previous folder: Alps ‹', 'Back to the grid'])
+			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of the library.')
+			expect(await endCardButtons(card)).toEqual(['Mark done', 'Back to the grid', 'Back to the last photo', 'Previous folder: Alps'])
 
 			await page.keyboard.press('Alt+ArrowUp')
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 			await expect(endRow).toContainText(/End of Alps\s*Done/)
 			await page.keyboard.press('ArrowRight')
 			await expect(card).toContainText(/Done \d{4}-\d{2}-\d{2}/)
-			await expect(card.getByRole('button')).toHaveText(['Reopen', 'Next folder: Trip ›', 'Back to the grid'])
+			expect(await endCardButtons(card)).toEqual(['Open next folder ›', 'Reopen', 'Back to the last photo', 'Next folder: Trip'])
 			for (const scheme of SCHEMES) {
 				await page.emulateMedia({ colorScheme: scheme })
 				await page.screenshot({ path: testInfo.outputPath(`loupe-end-card-done-${name}-${scheme}.png`), animations: 'disabled' })

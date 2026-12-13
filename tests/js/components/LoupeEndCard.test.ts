@@ -1,65 +1,82 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { LoupeFolderEnd } from '../../../src/loupe/photo-loupe-props.ts'
+import type { EndFacts } from '../../../src/logic/end-summary.ts'
+import type { LoupeEndSummary, LoupeFolderEnd } from '../../../src/loupe/photo-loupe-props.ts'
 
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import LoupeEndCard from '../../../src/components/LoupeEndCard.vue'
 import { DONE_OFFER, OPEN_OFFER } from './end-done-offers.ts'
 
-const DOLOMITES: LoupeFolderEnd = { folder: '2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
+enableAutoUnmount(afterEach)
 
-/** The end card of the Dolomites folder. */
+const GB = 1024 ** 3
+const FACTS: EndFacts = { raw: { stay: 41, total: 50 }, bytes: { now: 1.5 * GB, after: GB }, deleting: null, kinds: { pairs: 50, rawOnly: 0, renderedOnly: 70 }, taken: null }
+const ALL_CLEAR: LoupeEndSummary = { facts: FACTS, attention: [] }
+const DOLOMITES: LoupeFolderEnd = { folder: '2026-10-12 Dolomites', path: '/Photos/2026/Travel/2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120, summary: ALL_CLEAR }
+
+/** The end card of the Dolomites folder, mounted in the document so it can take the focus. */
 function mountCard(end: Partial<LoupeFolderEnd>) {
-	return mount(LoupeEndCard, { props: { end: { ...DOLOMITES, ...end } } })
+	return mount(LoupeEndCard, { props: { end: { ...DOLOMITES, ...end }, count: 120 }, attachTo: document.body })
 }
 
 type Card = ReturnType<typeof mountCard>
 
-const buttons = (wrapper: Card) => wrapper.findAll('button').map((button) => button.text())
-/** The button reading `text`, or else the first starting with it. */
-function button(wrapper: Card, text: string) {
-	const all = wrapper.findAll('button')
-	return all.find((each) => each.text() === text) ?? all.find((each) => each.text().startsWith(text))!
-}
-const variant = (wrapper: Card, text: string) => wrapper.findAllComponents({ name: 'NcButton' }).find((each) => each.text().startsWith(text))!.props('variant')
+/** Each button's accessible name: its label, else its text. */
+const names = (wrapper: Card) => wrapper.find('.end-card-actions').findAll('button').map((button) => button.attributes('aria-label') ?? button.text())
+/** The button named `name`. */
+const button = (wrapper: Card, name: string) => wrapper.findAll('button').find((each) => (each.attributes('aria-label') ?? each.text()) === name)!
+const primary = (wrapper: Card) => wrapper.find('.end-card-actions__primary')
+const attention = (wrapper: Card) => wrapper.find('.end-card-summary__attention')
 
 describe('LoupeEndCard', () => {
-	// spec: BROWSE-003.1
-	it('offers Next folder as the primary button where Mark done is not offered', () => {
-		const wrapper = mountCard({})
+	// spec: BROWSE-003.24, BROWSE-003.9
+	it('offers Mark done and open next across the card, then Mark done, Back to the last photo, Previous and Next folder, each asking for its own', async () => {
+		const wrapper = mountCard({ offer: OPEN_OFFER, previous: '2026-10-11 Lake' })
 
-		expect(buttons(wrapper)).toEqual(['Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
-		expect(variant(wrapper, 'Next folder')).toBe('primary')
+		expect(names(wrapper)).toEqual(['Mark done and open next › Alt+Shift+↓', 'Mark done', 'Back to the last photo', 'Previous folder: 2026-10-11 Lake', 'Next folder: 2026-10-13 Seiser Alm'])
+		expect(primary(wrapper).text()).toContain('Mark done and open next ›')
+		for (const name of ['Mark done', 'Back to the last photo', 'Previous folder: 2026-10-11 Lake', 'Next folder: 2026-10-13 Seiser Alm']) {
+			await button(wrapper, name).trigger('click')
+		}
+		await primary(wrapper).trigger('click')
+		expect(['markDone', 'back', 'previous', 'next', 'markDoneNext'].map((name) => wrapper.emitted(name)?.length)).toEqual([1, 1, 1, 1, 1])
+		expect(wrapper.emitted('grid')).toBeUndefined()
 	})
 
-	// spec: BROWSE-003.9, BROWSE-003.10
-	it('offers Mark done and open next first, then Mark done, Next folder and Back to the grid, each asking for its own', async () => {
+	// spec: BROWSE-003.24
+	it('takes the focus on the card itself, not on a button, and keeps Space from the page', () => {
+		const wrapper = mountCard({ offer: OPEN_OFFER })
+		const card = wrapper.find('.loupe-end-card')
+
+		expect(document.activeElement).toBe(card.element)
+		expect(card.attributes('role')).toBe('dialog')
+		const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+		card.element.dispatchEvent(space)
+		expect(space.defaultPrevented).toBe(true)
+		expect(wrapper.emitted()).not.toHaveProperty('markDoneNext')
+	})
+
+	// spec: BROWSE-003.24
+	it('keeps the folder slots where a neighbour is missing, so the primary stays in its place', () => {
 		const wrapper = mountCard({ offer: OPEN_OFFER })
 
-		expect(wrapper.text()).toContain('End of 2026-10-12 Dolomites. 42 of 120 decided.')
-		expect(buttons(wrapper)).toEqual(['Mark done and open next ›', 'Mark done', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
-		expect(variant(wrapper, 'Mark done and open next')).toBe('primary')
-		expect(variant(wrapper, 'Next folder')).toBe('secondary')
-		for (const text of ['Mark done and open next', 'Mark done', 'Next folder', 'Back to the grid']) {
-			await button(wrapper, text).trigger('click')
-		}
-		expect(['markDoneNext', 'markDone', 'next', 'grid'].map((name) => wrapper.emitted(name)?.length)).toEqual([1, 1, 1, 1])
+		expect(wrapper.findAll('.end-card-actions > *')).toHaveLength(5)
+		expect(wrapper.findAll('.end-card-actions__slot')).toHaveLength(1)
 	})
 
-	// spec: BROWSE-003.17
-	it('offers Previous folder before Next folder and asks for the previous folder on a press', async () => {
-		const wrapper = mountCard({ previous: '2026-10-11 Lake' })
+	// spec: BROWSE-003.1
+	it('offers Open next folder as the primary and Back to the grid where Mark done is not offered, the decided count in Browse', async () => {
+		const wrapper = mountCard({})
 
-		expect(buttons(wrapper)).toEqual(['Previous folder: 2026-10-11 Lake ‹', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
-		await button(wrapper, 'Previous folder').trigger('click')
-		expect(wrapper.emitted('previous')).toHaveLength(1)
-	})
-
-	// spec: BROWSE-003.17
-	it('offers Previous folder at the end of the library, before Back to the grid', () => {
-		expect(buttons(mountCard({ previous: '2026-10-11 Lake', next: null }))).toEqual(['Previous folder: 2026-10-11 Lake ‹', 'Back to the grid'])
+		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
+		expect(wrapper.find('.loupe-end-card__path').text()).toBe('Photos/2026/Travel')
+		expect(wrapper.find('.end-card-summary__line').text()).toBe('42 of 120 decided.')
+		expect(names(wrapper)).toEqual(['Open next folder › Alt+↓', 'Back to the grid', 'Back to the last photo', 'Next folder: 2026-10-13 Seiser Alm'])
+		await primary(wrapper).trigger('click')
+		await button(wrapper, 'Back to the grid').trigger('click')
+		expect([wrapper.emitted('next')?.length, wrapper.emitted('grid')?.length]).toEqual([1, 1])
 	})
 
 	// spec: BROWSE-003.10
@@ -68,56 +85,144 @@ describe('LoupeEndCard', () => {
 		await button(wrapper, 'Mark done').trigger('click')
 		await wrapper.setProps({ end: { ...DOLOMITES, offer: OPEN_OFFER, busy: true } })
 
-		expect(buttons(wrapper)).toEqual(['Mark done and open next ›', 'Marking…', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
 		expect(wrapper.find('button[aria-busy="true"]').text()).toBe('Marking…')
+		expect(primary(wrapper).attributes('aria-busy')).toBeUndefined()
 	})
 
 	// spec: BROWSE-003.11
-	it('shows a done folder\'s done line with Reopen instead of Mark done, Next folder primary', async () => {
+	it('shows a done folder\'s done line, Open next folder as the primary and Reopen in place of Mark done', async () => {
 		const wrapper = mountCard({ offer: DONE_OFFER })
 
-		expect(wrapper.text()).toContain('Done 2026-11-02 · by Andy')
-		expect(buttons(wrapper)).toEqual(['Reopen', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
-		expect(variant(wrapper, 'Next folder')).toBe('primary')
+		expect(wrapper.find('.loupe-end-card__done').text()).toBe('✓ Done 2026-11-02 · by Andy')
+		expect(names(wrapper)).toEqual(['Open next folder › Alt+↓', 'Reopen', 'Back to the last photo', 'Next folder: 2026-10-13 Seiser Alm'])
 		await button(wrapper, 'Reopen').trigger('click')
 		expect(wrapper.emitted('reopen')).toHaveLength(1)
 	})
 
-	// spec: BROWSE-003.12
-	it('offers Mark done and Back to the grid at the end of the library', () => {
-		const wrapper = mountCard({ next: null, offer: OPEN_OFFER })
+	// spec: BROWSE-003.12, BROWSE-003.6
+	it('offers Mark done as the primary and Back to the grid at the end of the library, the folder named under the title', () => {
+		const wrapper = mountCard({ next: null, previous: '2026-10-11 Lake', offer: OPEN_OFFER })
 
-		expect(wrapper.text()).toContain('End of the library.')
-		expect(buttons(wrapper)).toEqual(['Mark done', 'Back to the grid'])
+		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of the library.')
+		expect(wrapper.findAll('.loupe-end-card__path').map((line) => line.text())).toEqual(['Photos/2026/Travel', '2026-10-12 Dolomites'])
+		expect(names(wrapper)).toEqual(['Mark done Alt+Shift+↓', 'Back to the grid', 'Back to the last photo', 'Previous folder: 2026-10-11 Lake'])
+	})
+
+	// spec: BROWSE-003.6
+	it('makes Back to the grid the primary at the end of the library without Mark done, its slot kept', async () => {
+		const wrapper = mountCard({ next: null })
+
+		expect(names(wrapper)).toEqual(['Back to the grid', 'Back to the last photo'])
+		expect(wrapper.findAll('.end-card-actions__slot')).toHaveLength(3)
+		await primary(wrapper).trigger('click')
+		expect(wrapper.emitted('grid')).toHaveLength(1)
 	})
 
 	// spec: BROWSE-003.18
-	it('shows the bar of rejected, unflagged and picked in Cull in place of the decided count, its buttons in the card', () => {
+	it('shows the bar of rejected, unflagged and picked with the reject rate in Cull in place of the decided count', () => {
 		const wrapper = mountCard({ offer: OPEN_OFFER, flags: { rejected: 40, unflagged: 78, picked: 2 } })
 
-		expect(wrapper.find('.loupe-end-card__text').text()).toBe('End of 2026-10-12 Dolomites.')
 		expect(wrapper.text()).not.toContain('decided')
 		expect(wrapper.findAll('.flag-split__word').map((word) => word.text())).toEqual(['40 rejected', '78 unflagged', '2 picked'])
-		expect(wrapper.find('.flag-split__stay').text()).toBe('80 of 120 photos stay')
-		expect(wrapper.find('.loupe-end-card__actions').findAll('button').map((each) => each.text())).toEqual(['Mark done and open next ›', 'Mark done', 'Next folder: 2026-10-13 Seiser Alm ›', 'Back to the grid'])
-	})
-
-	// spec: BROWSE-003.18
-	it('shows the bar at the end of the library too', () => {
-		const wrapper = mountCard({ next: null, flags: { rejected: 0, unflagged: 120, picked: 0 } })
-
-		expect(wrapper.find('.loupe-end-card__text').text()).toBe('End of the library.')
-		expect(wrapper.find('.flag-split__stay').text()).toBe('120 of 120 photos stay')
+		expect(wrapper.find('.flag-split__stay').text()).toBe('80 of 120 photos stay · reject rate 33%')
 	})
 
 	// spec: BROWSE-003.19
-	it('ends a folder set of several folders with their number, the three counts and Back to the grid', async () => {
-		const wrapper = mountCard({ folder: '', next: null, folders: 3, flags: { rejected: 4, unflagged: 5, picked: 1 } })
+	it('ends a folder set of several folders with their number, the three counts, Back to the last photo and Back to the grid', async () => {
+		const wrapper = mountCard({ folder: '', path: undefined, next: null, folders: 3, flags: { rejected: 4, unflagged: 5, picked: 1 } })
 
-		expect(wrapper.find('.loupe-end-card__text').text()).toBe('End of 3 folders.')
-		expect(wrapper.findAll('.flag-split__word').map((word) => word.text())).toEqual(['4 rejected', '5 unflagged', '1 picked'])
-		expect(buttons(wrapper)).toEqual(['Back to the grid'])
+		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of 3 folders.')
+		expect(wrapper.find('.loupe-end-card__path').text()).toBe('Folder set')
+		expect(names(wrapper)).toEqual(['Back to the last photo', 'Back to the grid'])
 		await button(wrapper, 'Back to the grid').trigger('click')
+		expect(wrapper.emitted('grid')).toHaveLength(1)
+	})
+
+	// spec: BROWSE-003.21
+	it('shows the RAW that stay and the size now and after on one facts line', () => {
+		const wrapper = mountCard({})
+
+		expect(wrapper.find('.end-card-summary__raw').text()).toBe('41 RAW stay of 50')
+		expect(wrapper.find('.end-card-summary__size').text()).toBe('1.5 GB → 1 GB')
+	})
+
+	// spec: BROWSE-003.21
+	it('reads No RAW files in the same slot for a folder without RAW, and the delete\'s progress while it runs', () => {
+		const wrapper = mountCard({ summary: { facts: { ...FACTS, raw: { stay: 0, total: 0 }, deleting: { done: 64, total: 180 } }, attention: [] } })
+
+		expect(wrapper.find('.end-card-summary__raw').text()).toBe('No RAW files')
+		expect(wrapper.find('.end-card-summary__raw').classes()).toContain('end-card-summary__raw--none')
+		expect(wrapper.find('.end-card-summary__size').text()).toBe('deleting 64 of 180…')
+	})
+
+	// spec: BROWSE-003.22
+	it('reads all shown and saved with nothing open, as a polite live region', () => {
+		const wrapper = mountCard({})
+
+		expect(attention(wrapper).text()).toBe('✓All 120 photos shown · all saved')
+		expect(attention(wrapper).attributes('aria-live')).toBe('polite')
+	})
+
+	// spec: BROWSE-003.22, BROWSE-003.23
+	it('shows the most urgent point in red, +1 opening Details with every warning', async () => {
+		const wrapper = mountCard({ summary: { facts: FACTS, attention: [{ kind: 'notSaved' }, { kind: 'notShown', count: 3, first: 7 }] } })
+
+		expect(attention(wrapper).classes()).toContain('end-card-summary__attention--error')
+		expect(wrapper.find('.end-card-summary__point').text()).toBe('Last change not saved')
+		expect(button(wrapper, 'Show')).toBeUndefined()
+		await button(wrapper, '1 more in Details').trigger('click')
+
+		expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('Details')
+		expect(wrapper.findAll('dd.end-card-summary__warning').map((line) => line.text())).toEqual(['Last change not saved', '3 photos not shown yet'])
+	})
+
+	// spec: BROWSE-003.23
+	it('offers Show for the photos not shown yet, asking for the first of them', async () => {
+		const wrapper = mountCard({ summary: { facts: FACTS, attention: [{ kind: 'notShown', count: 3, first: 7 }] } })
+
+		expect(attention(wrapper).classes()).toContain('end-card-summary__attention--warning')
+		expect(wrapper.find('.end-card-summary__point').text()).toBe('3 photos not shown yet')
+		await button(wrapper, 'Show').trigger('click')
+		expect(wrapper.emitted('show')).toEqual([[7]])
+	})
+
+	// spec: BROWSE-003.22
+	it('reads the open saves with their count', () => {
+		const wrapper = mountCard({ summary: { facts: FACTS, attention: [{ kind: 'saving', count: 1 }] } })
+
+		expect(wrapper.find('.end-card-summary__point').text()).toBe('Saving 1 change…')
+	})
+
+	// spec: BROWSE-003.26
+	it('lists the file kinds and the capture range in Details, without the size, and goes back to the summary', async () => {
+		const taken = { from: Date.UTC(2026, 9, 12, 7) / 1000, to: Date.UTC(2026, 9, 12, 18) / 1000 }
+		const wrapper = mountCard({ total: 120, summary: { facts: { ...FACTS, kinds: { pairs: 50, rawOnly: 1, renderedOnly: 69 }, taken }, attention: [] } })
+		await button(wrapper, 'Details').trigger('click')
+
+		const rows = wrapper.findAll('.end-card-summary__details dd').map((row) => row.text())
+		expect(rows[0]).toBe('120 · 50 RAW+JPEG · 1 RAW only · 69 JPEG only')
+		expect(rows[1]).toMatch(/2026/)
+		expect(rows[1]).not.toContain('–')
+		expect(wrapper.text()).not.toContain('GB')
+		await button(wrapper, 'Summary').trigger('click')
+		expect(wrapper.find('.end-card-summary__raw').exists()).toBe(true)
+	})
+
+	// spec: BROWSE-003.25
+	it('names a neighbour by the words it does not share with the open folder, the full name as tooltip and accessible name', () => {
+		const wrapper = mountCard({ folder: 'Wedding 2026 – Ceremony', previous: 'Wedding 2026 – Getting ready', next: 'Wedding 2026 – Reception' })
+
+		expect(wrapper.findAll('.end-card-actions__name').map((name) => name.text())).toEqual(['… Getting ready', '… Reception'])
+		const next = button(wrapper, 'Next folder: Wedding 2026 – Reception')
+		expect(next.attributes('title')).toBe('Wedding 2026 – Reception')
+	})
+
+	// spec: SEARCH-003.16
+	it('ends the results with Back to the results', async () => {
+		const wrapper = mount(LoupeEndCard, { props: { results: { query: 'dolo', running: false }, count: 52 }, attachTo: document.body })
+
+		expect(wrapper.find('.loupe-end-card__text').text()).toBe('End of the results. 52 photos for “dolo”.')
+		await wrapper.find('button').trigger('click')
 		expect(wrapper.emitted('grid')).toHaveLength(1)
 	})
 })
