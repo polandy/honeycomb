@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { DuplicatesCleanup } from '../duplicates/duplicates-cleanup.ts'
+import type { DuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'

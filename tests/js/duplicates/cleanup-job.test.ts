@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { CleanupApi } from '../../../src/duplicates/duplicates-cleanup.ts'
+import type { CleanupApi } from '../../../src/duplicates/cleanup-job.ts'
 import type { DuplicateTrashGroup } from '../../../src/logic/duplicates-cleanup.ts'
 import type { DuplicateGroup } from '../../../src/logic/duplicates.ts'
 
 import { describe, expect, it } from 'vitest'
-import { useDuplicatesCleanup } from '../../../src/duplicates/duplicates-cleanup.ts'
+import { useDuplicatesCleanup } from '../../../src/duplicates/cleanup-job.ts'
 import { removalOf } from '../../../src/logic/duplicates-cleanup.ts'
 import { copy, group } from '../duplicates-fixtures.ts'
 

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { VueWrapper } from '@vue/test-utils'
-import type { CleanupApi } from '../../../src/duplicates/duplicates-cleanup.ts'
+import type { CleanupApi } from '../../../src/duplicates/cleanup-job.ts'
 import type { DuplicateTrashGroup } from '../../../src/logic/duplicates-cleanup.ts'
 import type { DuplicateRun } from '../../../src/logic/duplicates.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import DuplicatesView from '../../../src/components/DuplicatesView.vue'
-import { useDuplicatesCleanup } from '../../../src/duplicates/duplicates-cleanup.ts'
+import { useDuplicatesCleanup } from '../../../src/duplicates/cleanup-job.ts'
 import { useDuplicatesRun } from '../../../src/duplicates/duplicates-run.ts'
 import { copy, group } from '../duplicates-fixtures.ts'
 import { DialogStub } from './stubs.ts'

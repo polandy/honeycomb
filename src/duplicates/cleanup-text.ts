@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CleanupReport, GroupOutcome } from '../logic/duplicates-cleanup.ts'
 import type { KeeperMerge } from '../logic/duplicates-merge.ts'
-import type { CleanupProblem } from './duplicates-cleanup.ts'
+import type { CleanupProblem } from './cleanup-job.ts'
 
 import { formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
 

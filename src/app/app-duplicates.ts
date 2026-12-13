@@ -7,7 +7,7 @@ import type { Settings } from '../logic/settings.ts'
 import type { Jobs } from '../shared/jobs.ts'
 
 import { computed, ref } from 'vue'
-import { useDuplicatesCleanup } from '../duplicates/duplicates-cleanup.ts'
+import { useDuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 import { useDuplicatesRun } from '../duplicates/duplicates-run.ts'
 import { etagVersion } from '../logic/duplicates.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'

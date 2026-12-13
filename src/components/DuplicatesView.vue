@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { DuplicatesCleanup } from '../duplicates/duplicates-cleanup.ts'
+import type { DuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 import type { DuplicatesRun } from '../duplicates/duplicates-run.ts'
 import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
 import type { DuplicateFile, DuplicateGroup, DuplicateSort, DuplicateTab } from '../logic/duplicates.ts'

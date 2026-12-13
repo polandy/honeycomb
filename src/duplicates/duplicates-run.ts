@@ -3,7 +3,7 @@
 import type { DuplicateGroup, DuplicateRun } from '../logic/duplicates.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Job } from '../shared/jobs.ts'
-import type { CleanupApi } from './duplicates-cleanup.ts'
+import type { CleanupApi } from './cleanup-job.ts'
 
 import { ref, shallowRef } from 'vue'
 import { keepAll, keepInstead, keptCopies, toggleCopy } from '../logic/duplicates-choice.ts'
