@@ -202,8 +202,9 @@ function forward() {
 /** Closes the end card on the last photo and gives the keys back to the loupe (BROWSE-003.24). */
 const backFromEnd = () => dismissAndFocus(() => (endShown.value = false))
 
-/** Shows the picture at `index` unless the end card shows, which only its buttons and Esc leave (BROWSE-003.24). */
-const page = (index: () => number) => () => void (endShown.value || go(index()))
+/** Whether the folder's end card shows, which only its buttons and Esc leave (BROWSE-003.24). */
+const folderCardShown = () => endShown.value && props.folderEnd !== null
+const page = (index: () => number) => () => void (folderCardShown() || go(index()))
 
 /** The loupe's keys (`docs/dev/plan.md` Keyboard shortcuts); the app's dispatcher runs them. */
 const hotkeys: HotkeyHandlers = {
@@ -213,7 +214,7 @@ const hotkeys: HotkeyHandlers = {
 	down: forward,
 	first: page(() => 0),
 	last: page(() => props.pictures.length - 1),
-	close: () => (endShown.value ? backFromEnd() : seriesHint.shown.value ? seriesHint.dismiss() : emit('close')),
+	close: () => (folderCardShown() ? backFromEnd() : seriesHint.shown.value ? seriesHint.dismiss() : emit('close')),
 	grid: () => emit('close'),
 	header: () => void (chromeFree.value = !chromeFree.value),
 	fullscreen: () => props.toggleFullscreen(root.value!),
