@@ -29,7 +29,7 @@ export const COPY_PATTERNS = [
 /** A pattern of the destination. */
 export type CopyPatternId = typeof COPY_PATTERNS[number]['id']
 
-/** The steps of the dialog; the removal from Immich is the next phase. */
+/** The steps of the dialog; the removal from Immich follows in the job panel (IMMICH-009). */
 export type CopyStep = 'destination' | 'names' | 'confirm'
 
 /** What the flow asks of the app: the endpoints, the folder tree, storage, clock, language and the job it starts. */

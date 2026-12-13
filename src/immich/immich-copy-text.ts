@@ -18,6 +18,9 @@ export function copyHeadline(queue: CopyQueue, status: JobStatus): string {
 		case 'paused':
 			return n('honeycomb', 'Paused: copied {done} of {total} photo to Nextcloud', 'Paused: copied {done} of {total} photos to Nextcloud', progress.total, { done: progress.settled, total: progress.total })
 		case 'done':
+			if (queue.kept) {
+				return n('honeycomb', 'Copied {count} photo to Nextcloud · kept in Immich', 'Copied {count} photos to Nextcloud · kept in Immich', progress.verified, { count: progress.verified })
+			}
 			return n('honeycomb', 'Copied {count} photo to Nextcloud · ready to remove from Immich', 'Copied {count} photos to Nextcloud · ready to remove from Immich', progress.verified, { count: progress.verified })
 		case 'partial':
 			return n('honeycomb', 'Copied {count} photo to Nextcloud · {failed} failed', 'Copied {count} photos to Nextcloud · {failed} failed', progress.verified, { count: progress.verified, failed: progress.failed })

@@ -29,9 +29,11 @@ import ActionBar from './ActionBar.vue'
 import AppIcon from './AppIcon.vue'
 import DisclosurePanel from './DisclosurePanel.vue'
 import FilterSheet from './FilterSheet.vue'
+import ImmichCopyActions from './ImmichCopyActions.vue'
 import ImmichCopyDialog from './ImmichCopyDialog.vue'
 import ImmichCopyPanel from './ImmichCopyPanel.vue'
 import ImmichFilterBar from './ImmichFilterBar.vue'
+import ImmichRemoveConfirm from './ImmichRemoveConfirm.vue'
 import ImmichSummaryRow from './ImmichSummaryRow.vue'
 import ImmichToolbar from './ImmichToolbar.vue'
 import ImmichWriteDialog from './ImmichWriteDialog.vue'
@@ -49,7 +51,6 @@ import { LOUPE_AHEAD, loupeCounter } from '../logic/immich-paging.ts'
 import { keptIndex } from '../logic/loupe-pictures.ts'
 import { DECISIONS_ONLY } from '../logic/opened-source.ts'
 import { DEFAULT_TILE_SIZE } from '../logic/tile-size.ts'
-import { fireAndLog } from '../shared/fire-and-log.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
@@ -141,20 +142,21 @@ watch(() => props.resume?.loupeAt.value, () => {
 	}
 })
 
-/** Opens the move to Nextcloud for the selected photos with their decisions; an open album's name fills the event (IMMICH-008.1). */
-function startCopy() {
-	const assets = selected.value.flatMap((picture) => {
-		const entry = picture.rendered
-		return entry !== null && isImmichEntry(entry) ? [{ assetId: entry.asset.assetId, decision: props.cull.decisionOf(picture) }] : []
-	})
-	if (props.copy !== undefined && connectionId.value !== null) {
-		fireAndLog(props.copy.flow.start(connectionId.value, assets, album.value === null ? null : props.albumName), 'Could not open the move to Nextcloud')
-	}
-}
+/** The selected assets with their decisions and whether their copy is in Nextcloud, for the move to Nextcloud (IMMICH-008.1, IMMICH-009.18). */
+const selectedAssets = computed(() => selected.value.flatMap((picture) => {
+	const entry = picture.rendered
+	return entry !== null && isImmichEntry(entry) ? [{ assetId: entry.asset.assetId, name: entry.asset.name, decision: props.cull.decisionOf(picture), inNextcloud: props.copy?.inNextcloud(entry.asset) ?? false }] : []
+}))
 
 /** Opens a folder of the user's files in Nextcloud Files. */
 function openInFiles(path: string) {
 	window.location.assign(generateUrl('/apps/files/?dir={dir}', { dir: path }))
+}
+
+/** Whether the picture's copy is in Nextcloud and it is still in Immich (IMMICH-009.17). */
+function inNextcloudOf(picture: Picture<SourceEntry>): boolean {
+	const entry = picture.rendered
+	return props.copy !== undefined && entry !== null && isImmichEntry(entry) && props.copy.inNextcloud(entry.asset)
 }
 
 /** Whether the grid's entry is an Immich asset. */
@@ -314,7 +316,7 @@ defineExpose({
 					:fileNames="props.settings.showFileNames"
 					:tileSize="props.tileSize"
 					:decisionOf="props.cull.decisionOf"
-					:badgesOf="(picture) => immichBadges(picture, props.cull.pendingOf(picture))"
+					:badgesOf="(picture) => immichBadges(picture, props.cull.pendingOf(picture), inNextcloudOf(picture))"
 					:imageUrl="props.cull.imageUrl"
 					:selecting="selecting"
 					:selection="selection.selection.value"
@@ -353,14 +355,12 @@ defineExpose({
 			:keepRaw="false"
 			:tags="false"
 			@decide="props.cull.decide($event, selected)">
-			<button
+			<ImmichCopyActions
 				v-if="props.copy !== undefined && connectionId !== null"
-				type="button"
-				class="immich-screen__copy"
-				:disabled="selected.length === 0 || props.copy.job.busy.value"
-				@click="startCopy">
-				{{ t('honeycomb', 'Move to Nextcloud…') }}
-			</button>
+				:copy="props.copy"
+				:connectionId="connectionId"
+				:assets="selectedAssets"
+				:albumName="album === null ? null : props.albumName" />
 		</ActionBar>
 		<FilterSheet
 			v-if="narrow"
@@ -372,10 +372,13 @@ defineExpose({
 		</FilterSheet>
 		<ImmichWriteDialog v-if="props.write !== undefined" :write="props.write" />
 		<ImmichCopyDialog v-if="props.copy !== undefined" :flow="props.copy.flow" />
+		<ImmichRemoveConfirm v-if="props.copy !== undefined" :confirm="props.copy.confirm" />
 		<ImmichCopyPanel
 			v-if="props.copy !== undefined"
 			class="immich-screen__copy-panel"
 			:job="props.copy.job"
+			:removeAllowed="props.copy.confirm.allowed"
+			:remove="props.copy.removeVerified"
 			:openFolder="props.openFolder ?? openInFiles" />
 		<Teleport to="body">
 			<PhotoLoupe

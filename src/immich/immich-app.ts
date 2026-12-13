@@ -160,7 +160,7 @@ export function useImmichApp(context: ImmichAppContext) {
 	/** The open album's name, for the loupe's context line; null for the library or while the list has not named it (LOUPE-001.41). */
 	const albumName = computed(() => (album.value === null ? null : albums.list.value.albums.find((each) => each.albumId === album.value)?.name ?? null))
 
-	const copy = context.copy === undefined ? undefined : useImmichCopy(context.copy)
+	const copy = context.copy === undefined ? undefined : useImmichCopy({ ...context.copy, originalsProtected: context.originalsProtected === true })
 
 	return { copy, roots, immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, albumName, openAlbum, openConnection, checkOpened }
 }

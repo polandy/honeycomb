@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Immich;
 
+use OCA\Honeycomb\Service\ImmichCopy\CopyRecordStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Removes the rows and positions of connections the file has not named for their user for 30 days or that point elsewhere now, and the rows of deleted assets (IMMICH-003.10, .12, .18, .29, .32). */
@@ -23,6 +24,7 @@ final class ImmichConnectionSweep {
 		private ImmichVanishedAssets $vanished,
 		private ImmichRetiredStore $retired,
 		private AlbumDoneStore $albumDone,
+		private CopyRecordStore $copies,
 		private ImmichConnectionRows $rows,
 		private ITimeFactory $time,
 	) {
@@ -47,6 +49,7 @@ final class ImmichConnectionSweep {
 		}
 		$this->positions->keepOnly($kept);
 		$this->albumDone->keepOnly($kept);
+		$this->copies->keepOnly($kept);
 		$removed = $this->store->keepOnly($kept);
 		foreach ($expired as $record) {
 			$this->retired->remove($record->userId, $record->connectionId);

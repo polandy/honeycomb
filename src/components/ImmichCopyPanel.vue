@@ -9,17 +9,25 @@ import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ProgressBar from './ProgressBar.vue'
 import { copyItemText, copyReasonText } from '../immich/immich-copy-text.ts'
+import { removalItemText, removalReasonText } from '../immich/immich-remove-text.ts'
 import { n, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	job: ImmichCopyJob
 	/** Opens the target folder in Nextcloud Files. */
 	openFolder: (path: string) => void
+	/** Whether the removal from Immich is offered; off while the admin protects the originals (IMMICH-009.16). */
+	removeAllowed?: boolean
+	/** Asks to remove the verified photos from Immich (IMMICH-009.2). */
+	remove?: () => void
 }>()
 
 const job = props.job
 const busy = computed(() => job.status.value === 'running' || job.status.value === 'stopping')
 const ended = computed(() => job.status.value !== null && !busy.value && job.status.value !== 'paused')
+const run = job.run
+const shown = computed(() => job.removal.value ?? job.progress.value!)
+const offer = computed(() => ended.value && run.value === null && job.progress.value!.verified > 0 && props.removeAllowed === true)
 const tone = computed(() => (job.status.value === 'partial' || job.status.value === 'stopped' || job.status.value === 'failed' ? 'warn' : job.status.value === 'done' ? 'ok' : ''))
 </script>
 
@@ -38,23 +46,32 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 			<span class="immich-copy-panel__detail">{{ job.detail.value }}</span>
 		</button>
 		<ProgressBar
-			:label="t('honeycomb', 'Copy to Nextcloud')"
-			:value="job.progress.value.settled"
-			:max="Math.max(job.progress.value.total, 1)"
-			:valueText="n('honeycomb', '{done} of {total} photo', '{done} of {total} photos', job.progress.value.total, { done: job.progress.value.settled, total: job.progress.value.total })" />
+			:label="run === null ? t('honeycomb', 'Copy to Nextcloud') : t('honeycomb', 'Remove from Immich')"
+			:value="shown.settled"
+			:max="Math.max(shown.total, 1)"
+			:valueText="n('honeycomb', '{done} of {total} photo', '{done} of {total} photos', shown.total, { done: shown.settled, total: shown.total })" />
 		<div v-if="job.panelOpen.value" class="immich-copy-panel__body">
 			<p v-if="busy" class="immich-copy-panel__hint">
 				{{ t('honeycomb', 'You can go on culling. A reload pauses the copy; the next open offers Resume.') }}
 			</p>
-			<div v-if="ended && job.progress.value.verified > 0" class="immich-copy-panel__remove">
+			<div v-if="offer" class="immich-copy-panel__remove">
 				<h3>{{ t('honeycomb', '4 · Remove from Immich') }}</h3>
 				<p>{{ n('honeycomb', '{count} photo has a verified copy in Nextcloud. Nothing has left Immich.', '{count} photos have a verified copy in Nextcloud. Nothing has left Immich.', job.progress.value.verified, { count: job.progress.value.verified }) }}</p>
-				<NcButton disabled>
+				<NcButton variant="primary" @click="props.remove?.()">
 					{{ n('honeycomb', 'Remove {count} from Immich…', 'Remove {count} from Immich…', job.progress.value.verified, { count: job.progress.value.verified }) }}
 				</NcButton>
-				<small>{{ t('honeycomb', 'Comes in the next phase; the photos stay in Immich.') }}</small>
+				<NcButton v-if="!job.queue.value.kept" @click="job.keep()">
+					{{ t('honeycomb', 'Keep in Immich') }}
+				</NcButton>
 			</div>
-			<ul class="immich-copy-panel__rows">
+			<ul v-if="run !== null" class="immich-copy-panel__rows">
+				<li v-for="item in run.items" :key="item.key" :data-removal="item.state">
+					<span class="immich-copy-panel__name">{{ item.label }}</span>
+					<span class="immich-copy-panel__state">{{ removalItemText(item) }}</span>
+					<span v-if="item.reason !== null" class="immich-copy-panel__why">{{ removalReasonText(item.reason) }}</span>
+				</li>
+			</ul>
+			<ul v-else class="immich-copy-panel__rows">
 				<li v-for="item in job.queue.value.items" :key="item.key" :data-state="item.state">
 					<span class="immich-copy-panel__name">{{ item.label }}</span>
 					<span class="immich-copy-panel__state">{{ copyItemText(item) }}</span>
@@ -75,11 +92,17 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 				<NcButton v-if="ended && job.progress.value.verified > 0" @click="props.openFolder(job.queue.value.target)">
 					{{ t('honeycomb', 'Open folder') }}
 				</NcButton>
-				<NcButton v-if="ended && job.progress.value.failed > 0" @click="job.again('failed')">
+				<NcButton v-if="ended && run === null && job.progress.value.failed > 0" @click="job.again('failed')">
 					{{ t('honeycomb', 'Try again ({count})', { count: job.progress.value.failed }) }}
 				</NcButton>
-				<NcButton v-if="ended && job.progress.value.notCopied > 0" @click="job.again('notCopied')">
+				<NcButton v-if="ended && run === null && job.progress.value.notCopied > 0" @click="job.again('notCopied')">
 					{{ t('honeycomb', 'Copy the rest ({count})', { count: job.progress.value.notCopied }) }}
+				</NcButton>
+				<NcButton v-if="ended && job.removal.value !== null && job.removal.value.kept > 0" @click="job.againRemoval('kept')">
+					{{ t('honeycomb', 'Try again ({count})', { count: job.removal.value.kept }) }}
+				</NcButton>
+				<NcButton v-if="ended && job.removal.value !== null && job.removal.value.notRemoved > 0" @click="job.againRemoval('notRemoved')">
+					{{ t('honeycomb', 'Remove the rest ({count})', { count: job.removal.value.notRemoved }) }}
 				</NcButton>
 				<NcButton v-if="ended" variant="tertiary" @click="job.dismiss()">
 					{{ t('honeycomb', 'Dismiss') }}

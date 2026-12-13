@@ -31,8 +31,11 @@ the navigation and culls one album (spec IMMICH-005).
   folder with the preset *By month and event* and the switch *Keep the event in one folder*, check
   the new names, copy; each original is verified by size and SHA-1, a pair lands all or nothing,
   an identical file is skipped, a different one gets a suffix. The job runs in the job strip and
-  ends done, partial or stopped; the end panel's removal is disabled ("next phase"). Not part of
-  the journey, covered by `tests/e2e/immich-copy.spec.ts` at desktop and phone width
+  ends done, partial or stopped. Its panel then offers *Remove N from Immich…* (spec IMMICH-009):
+  a red confirmation with *Cancel* focused, each picture rechecked in Nextcloud before Immich's
+  trash, never `force`; *Keep in Immich* leaves *In Nextcloud* tiles to remove later. Not part of
+  the journey, covered by `tests/e2e/immich-copy.spec.ts` and `tests/e2e/immich-remove.spec.ts` at
+  desktop and phone width
 - Writing decisions to Immich, the filter pills, keys and resume: not part of the journey, covered by
   `tests/e2e/immich-*.spec.ts`
 

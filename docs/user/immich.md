@@ -94,9 +94,8 @@ loaded so far, not the whole library. A filter change, `Esc` or **Done** ends se
 ## Moving photos to Nextcloud
 
 **Move to Nextcloud…** in the action bar copies the selected photos into a folder of your
-Nextcloud, renamed, and checks each copy. Nothing in Immich changes: removing the copied photos
-from Immich comes in a later version, and the dialog and the end panel show that step as
-*next phase*.
+Nextcloud, renamed, and checks each copy. Nothing in Immich changes until you confirm the
+removal separately (step 4).
 
 1. **Destination:** the target folder (`/Photos` unless you chose another before), the event
    (an open album fills it in) and the pattern. *By month and event* gives
@@ -112,8 +111,21 @@ from Immich comes in a later version, and the dialog and the end panel show that
    or not at all. A new sidecar carries your flag, rating and colour label. **Stop** ends after
    the photo in progress; after a reload the copy waits with **Resume**. It ends with every photo
    verified, with some failed (each says why, **Try again**) or stopped (**Copy the rest**).
+4. **Remove from Immich:** once the copy ends, the panel offers **Remove 8 from Immich…** for the
+   photos whose copy is verified (those already in Nextcloud count too), next to **Keep in
+   Immich**. A red confirmation, with *Cancel* focused, says that they go to Immich's trash,
+   restorable there for 30 days, that pairs and live photos leave whole, and names each shared
+   album they disappear from for its other members. Right before each photo leaves, honeycomb
+   checks its copy in Nextcloud again: a copy edited or deleted since stays in Immich with the
+   reason. A skipped or failed photo is never removed. The removal runs in the same strip; after
+   a reload it waits with **Resume**.
 
-The Immich API key needs the `asset.download` scope ([API key scopes](admin/immich.md#api-key-scopes)).
+**Keep in Immich** ends as a copy. The photos then carry an *In Nextcloud* pill in the Immich
+grid; select them any time and choose **Remove N from Immich…** in the action bar for the same
+confirmation and check. While your admin protects the originals, no removal is offered.
+
+The Immich API key needs the `asset.download` scope for the copy and `asset.delete` for the
+removal ([API key scopes](admin/immich.md#api-key-scopes)).
 
 ## Albums
 

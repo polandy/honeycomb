@@ -8,22 +8,47 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Immich;
 
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Service\ImmichCopy\CopyRecordStore;
 
 /**
  * Maps Immich's assets to listing entries; an asset of another shape is the version state (IMMICH-002.4, IMMICH-001.16).
- * @psalm-type Entry = array{assetId: string, name: string, takenAt: int, cameraModel: ?string, kind: string, width: ?int, height: ?int, duration: ?float, stackSize: ?int, updatedAt: string, rating: int, colourLabel: ?string, flag: string, keepRaw: bool, written: ?array{flag: string, rating: int, immichRating: ?int}}
+ * @psalm-type Entry = array{assetId: string, name: string, takenAt: int, cameraModel: ?string, kind: string, width: ?int, height: ?int, duration: ?float, stackSize: ?int, updatedAt: string, rating: int, colourLabel: ?string, flag: string, keepRaw: bool, written: ?array{flag: string, rating: int, immichRating: ?int}, inNextcloud: bool}
  */
 final class AssetEntries {
 	private const string DATE = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/';
 	private const float MILLISECONDS = 1000.0;
 
+	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
+	public function __construct(
+		private CopyRecordStore $copies,
+	) {
+	}
+
+	/**
+	 * The assets with a verified copy in Nextcloud that are still in Immich.
+	 * @param list<mixed> $assets
+	 * @return array<string, true>
+	 */
+	private function inNextcloud(Connection $connection, array $assets): array {
+		$ids = array_values(array_filter(array_map(static fn (mixed $asset): mixed => is_array($asset) ? ($asset['id'] ?? null) : null, $assets), is_string(...)));
+		$found = [];
+		foreach ($ids === [] ? [] : $this->copies->find($connection->user, $connection->id, $ids) as $id => $record) {
+			if ($record->removedAt === null) {
+				$found[$id] = true;
+			}
+		}
+		return $found;
+	}
+
 	/**
 	 * One entry per picture with its decision, undecided without one: a stack shows as its primary asset only.
 	 * @param list<mixed> $assets
 	 * @param array<string, AssetDecision> $decisions by asset id
+	 * @param ?Connection $connection whose copy records mark the assets in Nextcloud (IMMICH-009.17)
 	 * @return list<Entry>
 	 */
-	public function of(array $assets, array $decisions = []): array {
+	public function of(array $assets, array $decisions = [], ?Connection $connection = null): array {
+		$inNextcloud = $connection === null ? [] : $this->inNextcloud($connection, $assets);
 		$entries = [];
 		foreach ($assets as $asset) {
 			if (!is_array($asset)) {
@@ -43,6 +68,7 @@ final class AssetEntries {
 				$entry['keepRaw'] = $decision->keepRaw;
 				$entry['written'] = $decision->written?->toArray();
 			}
+			$entry['inNextcloud'] = isset($inNextcloud[$entry['assetId']]);
 			$entries[] = $entry;
 		}
 		return $entries;
@@ -78,6 +104,7 @@ final class AssetEntries {
 			'flag' => Flag::Unflagged->value,
 			'keepRaw' => false,
 			'written' => null,
+			'inNextcloud' => false,
 		];
 		if (!is_string($entry['assetId']) || !is_string($entry['name']) || !is_string($entry['updatedAt'])
 			|| ($model !== null && !is_string($model)) || ($duration !== null && !is_float($entry['duration']))

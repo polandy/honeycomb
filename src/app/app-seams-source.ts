@@ -15,7 +15,7 @@ import type { HistoryApi } from '../shared/browser-location.ts'
 import type { LibraryRejectsApi } from '../trash/library-rejects-flow.ts'
 import type { DeleteJobApi } from './app-delete-job.ts'
 
-import { immichCopy, immichCopyCheck, immichCopyFacts } from '../api/immich-copy.ts'
+import { immichCopy, immichCopyCheck, immichCopyFacts, immichRemove } from '../api/immich-copy.ts'
 import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichLibrarySummary, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, listImmichConnections, listLibraryFolders, listRejects, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, restorePictures, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary, trashPictures } from '../api/index.ts'
 import { saveFlags } from '../cull/flags-api.ts'
 import { browserLocation } from '../shared/browser-location.ts'
@@ -58,5 +58,5 @@ export const SOURCE_SEAMS = {
 	immichAlbums: () => ({ albums: immichAlbums, summary: immichAlbumSummary, done: immichAlbumDone, reopen: immichReopenAlbum, tally: immichAlbumsDoneTally, library: immichLibrarySummary }),
 	immichPositions: () => ({ loadPositions, savePosition: saveImmichPosition }),
 	immichWrite: () => ({ candidates: immichWriteCandidates, check: immichWriteCheck, write: immichWrite, imageUrl: immichImageUrl }),
-	immichCopy: (): ImmichCopyApi => ({ facts: immichCopyFacts, check: immichCopyCheck, copy: immichCopy }),
+	immichCopy: (): ImmichCopyApi => ({ facts: immichCopyFacts, check: immichCopyCheck, copy: immichCopy, writeCheck: immichWriteCheck, remove: immichRemove }),
 }
