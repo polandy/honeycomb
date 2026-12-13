@@ -153,8 +153,9 @@ tap away, in the loupe and in the grid, without going back to the tree.
   folder is `2026-10-13 Seiser Alm`
 - **When** the user presses *Mark done and open next ›*
 - **Then** the buttons read *Mark done and open next ›*, *Mark done*, *Back to the last photo* and
-  *Next folder ›* with "2026-10-13 Seiser Alm" before; `PUT …/done` marks `2026-10-12 Dolomites` with the
-  toast and *Undo* of FOLDERS-008.15, and the loupe shows the first photo of `2026-10-13 Seiser Alm`
+  *Next folder ›* with "2026-10-13 Seiser Alm" before; `PUT …/done` marks `2026-10-12 Dolomites`
+  with the toast and *Undo* of FOLDERS-008.15, and the loupe shows the first photo of
+  `2026-10-13 Seiser Alm`
 
 ### BROWSE-003.10 – Mark done keeps the folder open
 
@@ -215,8 +216,9 @@ tap away, in the loupe and in the grid, without going back to the tree.
   in the tree's order, such as `2026-10-13 Seiser Alm` after `2026-10-12 Dolomites`
 - **When** they show
 - **Then** both offer the previous folder `2026-10-12 Dolomites` before *Next folder* (the card as
-  *‹ Previous folder*, the row as *Previous folder: 2026-10-12 Dolomites ‹* with its key Alt+Up); pressing it opens the previous folder, in the loupe at its last photo; for the
-  first folder of the library neither offers it, and after the last folder it stands before *Back
+  *‹ Previous folder*, the row as *Previous folder: 2026-10-12 Dolomites ‹* with its key Alt+Up);
+  pressing it opens the previous folder, in the loupe at its last photo; for the first folder of
+  the library neither offers it, and after the last folder it stands before *Back
   to the grid* and the grid's end row shows it even without *Mark done*; on a phone it is as
   high as the other buttons (BROWSE-003.15)
 
