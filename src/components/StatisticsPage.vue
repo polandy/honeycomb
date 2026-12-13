@@ -105,7 +105,7 @@ const stats = computed(() => {
 			label: t('honeycomb', 'Keep rate'),
 			note: sums.keepRate === null
 				? t('honeycomb', 'Nothing decided')
-				: t('honeycomb', '{kept} kept of {decided}', { kept: formatNumber(sums.picked), decided: formatNumber(sums.picked + sums.rejected) }, undefined, PLAIN_TEXT),
+				: t('honeycomb', '{stays} of {decided} stay', { stays: formatNumber(sums.stays), decided: formatNumber(sums.decided) }, undefined, PLAIN_TEXT),
 		},
 		{
 			value: formatDuration(sums.activeMs),

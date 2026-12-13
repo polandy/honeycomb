@@ -124,6 +124,20 @@ final class FileCacheLibraryTest extends DbTestCase {
 		], $files);
 	}
 
+	// spec: DUPLICATES-002.10
+	public function testAnswersTheSidecarsOfTheFoldersWithTheirSizeAndEtag(): void {
+		$ids = $this->files(['Photos/a.jpg', 'Photos/a.jpg.xmp', 'Photos/b.XMP', 'Photos/.c.xmp', 'Photos/notes.txt', 'Other/d.xmp']);
+		$photos = $this->folderAt('Photos');
+
+		$files = $this->library()->sidecarFiles([$photos->getId()]);
+		usort($files, static fn (array $a, array $b): int => $a['fileId'] <=> $b['fileId']);
+
+		$this->assertSame([
+			['fileId' => $ids['Photos/a.jpg.xmp'], 'parent' => $photos->getId(), 'name' => 'a.jpg.xmp', 'size' => strlen('Photos/a.jpg.xmp'), 'etag' => $photos->get('a.jpg.xmp')->getEtag()],
+			['fileId' => $ids['Photos/b.XMP'], 'parent' => $photos->getId(), 'name' => 'b.XMP', 'size' => strlen('Photos/b.XMP'), 'etag' => $photos->get('b.XMP')->getEtag()],
+		], $files);
+	}
+
 	// spec: FOLDERS-005.9
 	public function testAnswersTheFlagAndDoneSeriesRowsOfTheUser(): void {
 		$ids = $this->files(['Photos/a.jpg', 'Photos/a.nef', 'Photos/b.jpg', 'Photos/c.jpg', 'Photos/d.jpg', 'Photos/e.jpg', 'Photos/2024/f.jpg']);

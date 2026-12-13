@@ -30,13 +30,15 @@ describe('periodOverview', () => {
 		{ day: '2026-11-25', metric: METRIC.activeSeconds, value: 30 },
 	]
 
-	// spec: STATS-001.59, STATS-001.60, STATS-001.61, STATS-001.62
+	// spec: STATS-001.59, STATS-001.61, STATS-001.62, STATS-001.97, STATS-001.98
 	it('sums the hero and the tiles of the period, the RAW bytes in the space freed', () => {
 		expect(periodOverview(counters, NOVEMBER)).toEqual({
 			decided: 86,
 			picked: 31,
 			rejected: 55,
 			keepRate: 36,
+			stays: 31,
+			rejectRate: 64,
 			activeDays: 3,
 			perActiveDay: 29,
 			spaceFreedBytes: 64_500,
@@ -51,11 +53,13 @@ describe('periodOverview', () => {
 		})
 	})
 
-	// spec: STATS-001.55, STATS-001.60
-	it('has no keep rate, no active day and no pace without a decision', () => {
+	// spec: STATS-001.55, STATS-001.97, STATS-001.98
+	it('has no keep rate, no reject rate, no active day and no pace without a decision', () => {
 		expect(periodOverview(counters, { from: '2026-09-01', to: '2026-09-30' })).toMatchObject({
 			decided: 0,
 			keepRate: null,
+			stays: 0,
+			rejectRate: null,
 			activeDays: 0,
 			perActiveDay: null,
 			spaceFreedBytes: 0,
@@ -63,13 +67,33 @@ describe('periodOverview', () => {
 		})
 	})
 
-	// spec: STATS-001.60
-	it('keeps 0 % with only rejected pictures and 100 % with only picked ones', () => {
-		const rejected = [{ day: '2026-11-02', metric: METRIC.rejected, value: 12 }]
-		const picked = [{ day: '2026-11-02', metric: METRIC.picked, value: 1 }]
+	// spec: STATS-001.97, STATS-001.98
+	it('keeps what stays among the decided, the unflagged photos of done folders included', () => {
+		const done = [
+			{ day: '2026-11-02', metric: METRIC.decided, value: 120 },
+			{ day: '2026-11-02', metric: METRIC.rejected, value: 40 },
+			{ day: '2026-11-02', metric: METRIC.picked, value: 2 },
+		]
 
-		expect(periodOverview(rejected, NOVEMBER).keepRate).toBe(0)
-		expect(periodOverview(picked, NOVEMBER).keepRate).toBe(100)
+		expect(periodOverview(done, NOVEMBER)).toMatchObject({ decided: 120, picked: 2, rejected: 40, stays: 80, keepRate: 67, rejectRate: 33 })
+	})
+
+	// spec: STATS-001.97, STATS-001.98
+	it('keeps 0 % with only rejected pictures and 100 % with only picked ones', () => {
+		const rejected = [{ day: '2026-11-02', metric: METRIC.decided, value: 12 }, { day: '2026-11-02', metric: METRIC.rejected, value: 12 }]
+		const picked = [{ day: '2026-11-02', metric: METRIC.decided, value: 1 }, { day: '2026-11-02', metric: METRIC.picked, value: 1 }]
+
+		expect(periodOverview(rejected, NOVEMBER)).toMatchObject({ keepRate: 0, stays: 0, rejectRate: 100 })
+		expect(periodOverview(picked, NOVEMBER)).toMatchObject({ keepRate: 100, stays: 1, rejectRate: 0 })
+	})
+
+	// spec: STATS-001.97, STATS-001.98
+	it('never lets the rejected outnumber the decided of a period', () => {
+		const rejectedOnly = [{ day: '2026-11-02', metric: METRIC.rejected, value: 12 }]
+		const fewer = [{ day: '2026-11-02', metric: METRIC.decided, value: 3 }, { day: '2026-11-02', metric: METRIC.rejected, value: 5 }]
+
+		expect(periodOverview(rejectedOnly, NOVEMBER)).toMatchObject({ keepRate: null, stays: 0, rejectRate: null })
+		expect(periodOverview(fewer, NOVEMBER)).toMatchObject({ keepRate: 0, stays: 0, rejectRate: 100 })
 	})
 
 	// spec: STATS-001.62

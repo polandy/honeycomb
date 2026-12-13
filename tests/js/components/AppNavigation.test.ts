@@ -105,7 +105,7 @@ describe('AppNavigation', () => {
 		const links = mountNavigation().findAll('a[href]:not([href="#"])').map((link) => ({ name: link.text(), href: link.attributes('href') }))
 
 		expect(links).toEqual(useNavigationItems().map(({ name, href }) => ({ name, href })))
-		expect(links.map((link) => link.name)).toEqual([`${MARK}Similarity`, `${MARK}Statistics`, `${MARK}Orphaned sidecars`])
+		expect(links.map((link) => link.name)).toEqual([`${MARK}Similarity`, `${MARK}Duplicates`, `${MARK}Statistics`, `${MARK}Orphaned sidecars`])
 	})
 
 	// spec: APP-001.25
@@ -271,7 +271,7 @@ describe('AppNavigation', () => {
 		await similarity.find('a').trigger('click')
 
 		expect(wrapper.emitted('openPage')).toEqual([['similarity']])
-		expect(wrapper.findAll('a[href]:not([href="#"])').map((link) => link.text())).toEqual([`${MARK}Statistics`, `${MARK}Orphaned sidecars`])
+		expect(wrapper.findAll('a[href]:not([href="#"])').map((link) => link.text())).toEqual([`${MARK}Duplicates`, `${MARK}Statistics`, `${MARK}Orphaned sidecars`])
 	})
 
 	// spec: XMP-009.19

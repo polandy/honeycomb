@@ -161,6 +161,41 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(card).toBeHidden()
 		})
 
+		// spec: BROWSE-003.18, STATS-001.96
+		test('shows the bar of rejected, unflagged and picked on the loupe\'s end card in Cull', async ({ page }, testInfo) => {
+			if (name === 'ipad-mini-portrait') {
+				await page.setViewportSize({ width: 1133, height: 744 })
+			}
+			await openBrowse(page)
+			if (name === 'pixel-portrait') {
+				// A phone keeps the view switch in the More menu.
+				await page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true }).click()
+				await page.getByRole('button', { name: 'Switch to Cull view' }).click()
+			} else {
+				await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Cull' }).click()
+			}
+			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0001/ }).click()
+			const loupe = page.getByRole('dialog', { name: 'Loupe' })
+			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+			await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
+			await page.keyboard.press('x')
+			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
+			await page.keyboard.press('ArrowRight')
+			const card = loupe.locator('.loupe-end-card')
+			await expect(card.locator('.loupe-end-card__text')).toHaveText('End of Alps.')
+			await expect(card.locator('.flag-split__word')).toHaveText(['1 rejected', '1 unflagged', '0 picked'])
+			await expect(card.locator('.flag-split__stay')).toHaveText('1 of 2 photos stay')
+			await expect(card.getByRole('img', { name: '1 rejected, 1 unflagged, 0 picked' })).toBeVisible()
+			const viewport = page.viewportSize()!
+			const box = (await card.boundingBox())!
+			expect(box.y).toBeGreaterThanOrEqual(0)
+			expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+			if (name !== 'desktop') {
+				await expectTouchTargets(card.locator('.loupe-end-card__actions'), `end card in Cull on ${name}`)
+			}
+			await page.screenshot({ path: testInfo.outputPath(`end-card-counts-${name}.png`), animations: 'disabled' })
+		})
+
 		// spec: BROWSE-004.9
 		test('reopens the folder of a Browse position put without a leading slash after a reload', async ({ page }) => {
 			const put = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', {

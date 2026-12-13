@@ -5,7 +5,7 @@ import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { QualityOf } from '../hashes/quality-of.ts'
 import type { ViewPreset } from '../logic/browse-preset.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
-import type { Decision } from '../logic/decision.ts'
+import type { Decision, Flag } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { EndDoneOffer } from '../logic/grid-done.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
@@ -34,6 +34,10 @@ export interface LoupeFolderEnd extends FolderEnd {
 	readonly offer?: EndDoneOffer | null
 	/** Whether the folder's *Mark done* write runs. */
 	readonly busy?: boolean
+	/** The open folder set's rejected, unflagged and picked photos, in *Cull* only (BROWSE-003.18). */
+	readonly flags?: Readonly<Record<Flag, number>> | null
+	/** The folders of a folder set the tree does not hold as one folder, for "End of n folders." (BROWSE-003.19). */
+	readonly folders?: number | null
 }
 
 /** The search the loupe shows the results of, for its count, folder line and end card (SEARCH-003.6, .16). */
@@ -92,6 +96,8 @@ export interface PhotoLoupeProps {
 	results?: LoupeResults | null
 	/** Whether a step is left to take back; null where the loupe has no bar *Undo*, *Reject*, *Next* (LOUPE-002.21, .25). */
 	undoable?: boolean | null
+	/** How many photos of the open folder set are rejected and picked, for the title row in Cull (LOUPE-001.40). */
+	flagCounts?: { readonly rejected: number, readonly picked: number } | null
 	/** What the bar's status line says (LOUPE-002.26). */
 	status?: LoupeStatus | null
 }

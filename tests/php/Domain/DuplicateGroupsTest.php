@@ -1,0 +1,257 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\Domain;
+
+use OCA\Honeycomb\Domain\ColourLabel;
+use OCA\Honeycomb\Domain\CopyFacts;
+use OCA\Honeycomb\Domain\DuplicateCopy;
+use OCA\Honeycomb\Domain\DuplicateGroup;
+use OCA\Honeycomb\Domain\DuplicateGroups;
+use OCA\Honeycomb\Domain\DuplicateStatus;
+use OCA\Honeycomb\Domain\DuplicateTier;
+use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Domain\KeeperRule;
+use PHPUnit\Framework\TestCase;
+
+final class DuplicateGroupsTest extends TestCase {
+	private const string HASH = 'a5a5a5a5a5a5a5a5';
+	private const string SHA = '1111111111111111111111111111111111111111111111111111111111111111';
+	private const int TIME = 1_700_000_000;
+
+	// spec: DUPLICATES-002.1
+	public function testCopiesWithTheSameContentHashFormAnExactGroup(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'Photos/a', sha: self::SHA),
+			self::copy(20, 'Backup', sha: self::SHA),
+			self::copy(30, 'Other', sha: str_repeat('2', 64)),
+		], []);
+
+		$this->assertCount(1, $groups);
+		$this->assertSame(DuplicateTier::Exact, $groups[0]->tier);
+		$this->assertSame([10, 20], self::leads($groups[0]));
+		$this->assertSame(hash('sha256', '10:e10,20:e20'), $groups[0]->id);
+	}
+
+	// spec: DUPLICATES-002.2
+	public function testTheSameImagePassesTheGatesAndANearDuplicateDoesNot(): void {
+		$same = DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::flip(6))], []);
+		$this->assertCount(1, $same);
+		$this->assertSame(DuplicateTier::Same, $same[0]->tier);
+
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::flip(7))], []));
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(time: self::TIME + 1))], []));
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(camera: 'Nikon Z6'))], []));
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(width: 6000, height: 3940))], []));
+	}
+
+	public function testTheAspectGateIgnoresTheOrientationAndAcceptsOnePercent(): void {
+		$this->assertCount(1, DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(width: 2000, height: 3000))], []));
+		$this->assertCount(1, DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(width: 6000, height: 3961))], []));
+		$this->assertCount(1, DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(width: null, height: null))], []));
+	}
+
+	// spec: DUPLICATES-002.3
+	public function testACopyWithoutCaptureTimeNeedsTwoBitsAndACheck(): void {
+		$groups = DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'Messenger', visual: self::flip(2), facts: self::facts(time: null, camera: null, width: 1600, height: 1067))], []);
+
+		$this->assertCount(1, $groups);
+		$this->assertSame(DuplicateStatus::Check, $groups[0]->status);
+		$this->assertSame('no-capture-time', $groups[0]->reason);
+		$this->assertSame(0, $groups[0]->keeper);
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'Messenger', visual: self::flip(3), facts: self::facts(time: null))], []));
+	}
+
+	// spec: DUPLICATES-002.4
+	public function testLinkedCopiesFormOneGroup(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', sha: self::SHA, visual: self::HASH),
+			self::copy(20, 'B', sha: self::SHA, visual: self::HASH),
+			self::copy(30, 'C', visual: self::flip(4), facts: self::facts(width: 3000, height: 2000)),
+			self::copy(40, 'D', visual: 'ffffffff00000000'),
+		], []);
+
+		$this->assertCount(1, $groups);
+		$this->assertSame(DuplicateTier::Same, $groups[0]->tier);
+		$this->assertSame([10, 20, 30], self::leads($groups[0]));
+	}
+
+	// spec: DUPLICATES-002.5
+	public function testTheKeeperRulesInOrder(): void {
+		$priority = DuplicateGroups::of([
+			self::copy(10, 'Backup', sha: self::SHA, raw: true),
+			self::copy(20, 'Photos/Originals/2024', sha: self::SHA),
+		], ['Photos/Originals']);
+		$this->assertSame([1, KeeperRule::Folder], [$priority[0]->keeper, $priority[0]->rule]);
+
+		$pair = DuplicateGroups::of([self::copy(10, 'A', sha: self::SHA), self::copy(20, 'B', sha: self::SHA, raw: true)], []);
+		$this->assertSame([1, KeeperRule::Pair], [$pair[0]->keeper, $pair[0]->rule]);
+
+		$software = DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, facts: self::facts(software: 'Adobe Photoshop Lightroom Classic 13.0')), self::copy(20, 'B', visual: self::HASH)], []);
+		$this->assertSame([1, KeeperRule::Original], [$software[0]->keeper, $software[0]->rule]);
+
+		$word = DuplicateGroups::of([self::copy(10, 'Exports/web', visual: self::HASH), self::copy(20, 'Photos', visual: self::HASH)], []);
+		$this->assertSame([1, KeeperRule::Original], [$word[0]->keeper, $word[0]->rule]);
+
+		$smaller = DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, facts: self::facts(width: 3000, height: 2000)), self::copy(20, 'B', visual: self::HASH)], []);
+		$this->assertSame([1, KeeperRule::Original], [$smaller[0]->keeper, $smaller[0]->rule]);
+		$this->assertTrue($smaller[0]->jsonSerialize()['copies'][0]['export']);
+		$this->assertFalse($smaller[0]->jsonSerialize()['copies'][1]['export']);
+
+		$metadata = DuplicateGroups::of([self::copy(10, 'A', sha: self::SHA), self::copy(20, 'B', sha: self::SHA, facts: self::facts(rating: 3, tags: ['Alps']))], []);
+		$this->assertSame([1, KeeperRule::Metadata], [$metadata[0]->keeper, $metadata[0]->rule]);
+	}
+
+	public function testUnknownPixelsMakeNoExportButLoseOnPixels(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', sha: self::SHA, facts: self::facts(width: null, height: null)),
+			self::copy(20, 'B', sha: self::SHA),
+		], []);
+
+		$this->assertSame([1, KeeperRule::Pixels], [$groups[0]->keeper, $groups[0]->rule]);
+	}
+
+	public function testARuleThatLeavesSeveralHandsThemOn(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', sha: self::SHA),
+			self::copy(20, 'B', sha: self::SHA, raw: true),
+			self::copy(30, 'C', sha: self::SHA, raw: true, facts: self::facts(flag: Flag::Picked, keepRaw: true, label: ColourLabel::Red)),
+		], []);
+
+		$this->assertSame([2, KeeperRule::Metadata], [$groups[0]->keeper, $groups[0]->rule]);
+	}
+
+	// spec: DUPLICATES-002.6
+	public function testOnlyTheOldestSeparates(): void {
+		$exact = DuplicateGroups::of([self::copy(20, 'B', sha: self::SHA), self::copy(10, 'A', sha: self::SHA)], []);
+		$this->assertSame([10, 20], self::leads($exact[0]));
+		$this->assertSame([0, KeeperRule::Oldest, DuplicateStatus::Clear, null], [$exact[0]->keeper, $exact[0]->rule, $exact[0]->status, $exact[0]->reason]);
+
+		$same = DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::flip(1))], []);
+		$this->assertSame([null, null, DuplicateStatus::Decide, 'no-rule', null], [$same[0]->keeper, $same[0]->rule, $same[0]->status, $same[0]->reason, $same[0]->savedBytes]);
+	}
+
+	// spec: DUPLICATES-002.7
+	public function testAPickAndARejectNeedADecision(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', sha: self::SHA, raw: true, facts: self::facts(flag: Flag::Picked)),
+			self::copy(20, 'B', sha: self::SHA, facts: self::facts(flag: Flag::Rejected)),
+		], []);
+
+		$this->assertSame([null, null, DuplicateStatus::Decide, 'flags-disagree', null], [$groups[0]->keeper, $groups[0]->rule, $groups[0]->status, $groups[0]->reason, $groups[0]->savedBytes]);
+	}
+
+	public function testAPickAndAnUnflaggedCopyAreClear(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', sha: self::SHA, facts: self::facts(flag: Flag::Picked)),
+			self::copy(20, 'B', sha: self::SHA, facts: self::facts(flag: Flag::Unflagged)),
+		], []);
+
+		$this->assertSame([DuplicateStatus::Clear, 0, KeeperRule::Metadata], [$groups[0]->status, $groups[0]->keeper, $groups[0]->rule]);
+	}
+
+	// spec: DUPLICATES-002.8
+	public function testSavedBytesAndTheOrder(): void {
+		$other = str_repeat('3', 64);
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', sha: self::SHA, size: 100),
+			self::copy(11, 'B', sha: self::SHA, size: 100, raw: true),
+			self::copy(20, 'A', sha: $other, size: 500),
+			self::copy(21, 'B', sha: $other, size: 500, sidecar: true),
+			self::copy(30, 'A', visual: self::HASH, size: 900),
+			self::copy(31, 'B', visual: self::flip(1), size: 900),
+		], []);
+
+		$this->assertSame([[20, 21], [10, 11], [30, 31]], array_map(self::leads(...), $groups));
+		$this->assertSame([500, 100, null], array_map(static fn (DuplicateGroup $group): ?int => $group->savedBytes, $groups));
+	}
+
+	public function testTheAnswerNamesEveryFieldOfACopy(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', sha: self::SHA, raw: true, facts: self::facts(flag: Flag::Picked, rating: 3, label: ColourLabel::Blue, tags: ['Alps'])),
+			self::copy(20, 'B', sha: self::SHA),
+		], []);
+
+		$this->assertSame([
+			'id' => hash('sha256', '10:e10,11:e11,20:e20'),
+			'tier' => 'exact',
+			'status' => 'clear',
+			'reason' => null,
+			'keeper' => 0,
+			'rule' => 'pair',
+			'savedBytes' => 100,
+			'copies' => [
+				[
+					'lead' => 10,
+					'folder' => 'A',
+					'files' => [
+						['fileId' => 10, 'name' => 'f10.jpg', 'size' => 100, 'etag' => 'e10', 'role' => 'rendered'],
+						['fileId' => 11, 'name' => 'f10.cr3', 'size' => 100, 'etag' => 'e11', 'role' => 'raw'],
+					],
+					'width' => 6000,
+					'height' => 4000,
+					'captureTime' => self::TIME,
+					'camera' => 'Canon EOS R5',
+					'export' => false,
+					'flag' => 'picked',
+					'keepRaw' => false,
+					'rating' => 3,
+					'colourLabel' => 'blue',
+					'tags' => ['Alps'],
+				],
+				[
+					'lead' => 20,
+					'folder' => 'B',
+					'files' => [['fileId' => 20, 'name' => 'f20.jpg', 'size' => 100, 'etag' => 'e20', 'role' => 'rendered']],
+					'width' => 6000,
+					'height' => 4000,
+					'captureTime' => self::TIME,
+					'camera' => 'Canon EOS R5',
+					'export' => false,
+					'flag' => null,
+					'keepRaw' => false,
+					'rating' => null,
+					'colourLabel' => null,
+					'tags' => [],
+				],
+			],
+		], $groups[0]->jsonSerialize());
+	}
+
+	public function testNoCopyOrASingleCopyFormsNoGroup(): void {
+		$this->assertSame([], DuplicateGroups::of([], []));
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', sha: self::SHA, visual: self::HASH)], []));
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A'), self::copy(20, 'B')], []));
+	}
+
+	/** A copy of a rendered file `f<lead>.jpg`, with its RAW and its sidecar as the next file ids. */
+	private static function copy(int $lead, string $folder, ?string $sha = null, ?string $visual = null, ?CopyFacts $facts = null, int $size = 100, bool $raw = false, bool $sidecar = false): DuplicateCopy {
+		$files = [['fileId' => $lead, 'name' => "f$lead.jpg", 'size' => $size, 'etag' => "e$lead", 'role' => 'rendered']];
+		if ($raw) {
+			$files[] = ['fileId' => $lead + 1, 'name' => "f$lead.cr3", 'size' => $size, 'etag' => 'e' . ($lead + 1), 'role' => 'raw'];
+		}
+		if ($sidecar) {
+			$files[] = ['fileId' => $lead + 2, 'name' => "f$lead.xmp", 'size' => 7, 'etag' => 'e' . ($lead + 2), 'role' => 'sidecar'];
+		}
+		return new DuplicateCopy($lead, $folder, $files, $sha, $visual, $facts ?? self::facts());
+	}
+
+	/** @param list<string> $tags */
+	private static function facts(?int $time = self::TIME, ?string $camera = 'Canon EOS R5', ?int $width = 6000, ?int $height = 4000, ?string $software = null, ?Flag $flag = null, bool $keepRaw = false, ?int $rating = null, ?ColourLabel $label = null, array $tags = []): CopyFacts {
+		return new CopyFacts($time, $camera, $width, $height, $software, $flag, $keepRaw, $rating, $label, $tags);
+	}
+
+	/** The base hash with its lowest `$bits` bits flipped. */
+	private static function flip(int $bits): string {
+		return sprintf('%016x', hexdec(substr(self::HASH, 8)) ^ ((1 << $bits) - 1) | (hexdec(substr(self::HASH, 0, 8)) << 32));
+	}
+
+	/** @return list<int> */
+	private static function leads(DuplicateGroup $group): array {
+		return array_map(static fn (DuplicateCopy $copy): int => $copy->lead, $group->copies);
+	}
+}

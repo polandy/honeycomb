@@ -7,18 +7,19 @@ import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import { gridHotkeys } from '../../src/grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../../src/grid/selection-mode.ts'
+import { hotkeyListener } from '../../src/shared/hotkeys-flow.ts'
 
 function unused(): never {
 	throw new Error('not reached')
 }
 
 /** The grid keys over an open filter bar and a search that `escape` steps through. */
-function keysWith(searchSteps: string[]) {
+function keysWith(searchSteps: string[], moves: string[] = []) {
 	const filtersOpen = ref(true)
 	const selection = useSelectionMode(() => [], () => 0)
 	const escaped: string[] = []
 	const targets: GridHotkeyTargets = {
-		grid: () => null,
+		grid: () => ({ focusedIndex: () => 0, step: (move) => moves.push(move), reveal: unused, jumpSeries: unused }),
 		view: () => [],
 		selection,
 		common: unused,
@@ -74,5 +75,25 @@ describe('gridHotkeys: Esc', () => {
 		expect(escaped).toEqual([])
 		expect(keys.close!()).toBe(true)
 		expect(escaped).toEqual(['stop'])
+	})
+})
+
+describe('gridHotkeys: Space', () => {
+	// spec: KEYS-001.20
+	it('moves the focus on with Space and back with Shift+Space', () => {
+		const moves: string[] = []
+		const { keys } = keysWith([], moves)
+
+		const listener = hotkeyListener(() => keys, () => false)
+		const press = (fields: KeyboardEventInit) => {
+			const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, ...fields })
+			document.body.addEventListener('keydown', listener, { once: true })
+			document.body.dispatchEvent(event)
+		}
+
+		press({})
+		expect(moves).toEqual(['next'])
+		press({ shiftKey: true })
+		expect(moves).toEqual(['next', 'previous'])
 	})
 })

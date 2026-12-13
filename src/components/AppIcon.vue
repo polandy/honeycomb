@@ -15,6 +15,7 @@ const PATHS = {
 	close: 'M6 6l12 12M18 6 6 18',
 	down: 'M12 5v14M5 12l7 7 7-7',
 	compare: 'M3 5h8v14H3zM13 5h8v14h-8z',
+	duplicates: 'M9 9h11v11H9zM4 15V4h11M12 13h5M12 16h5',
 	expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
 	film: 'M3 6h18v12H3zM8 6v12M16 6v12',
 	filter: 'M3 5h18l-7 8v6l-4-2v-4z',
