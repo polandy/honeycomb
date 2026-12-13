@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CopyItem, CopyItemState, CopyQueue, CopyReason } from './immich-copy-queue.ts'
+
+/** The version of the stored run; another version is dropped (IMMICH-008.23). */
+export const STORED_COPY_VERSION = 1
+
+const KEY_PREFIX = 'honeycomb.immichCopy.'
+const STATES: readonly CopyItemState[] = ['waiting', 'copying', 'verified', 'identical', 'skipped', 'failed', 'notCopied']
+const REASONS: readonly CopyReason[] = ['gone', 'noAnswer', 'checksum', 'size', 'noSpace', 'noPermission', 'name', 'failed']
+
+/** Thrown when a stored run cannot be read: not JSON, another version, or the wrong shape. */
+export class StoredCopyError extends Error {}
+
+/** The `localStorage` key of the user's stored copy run. */
+export function storedCopyKey(userId: string): string {
+	return KEY_PREFIX + userId
+}
+
+/** The run as stored, every picture with its state, so a reload resumes where it was. */
+export function serialiseCopy(queue: CopyQueue): string {
+	return JSON.stringify({ version: STORED_COPY_VERSION, runId: queue.runId, connectionId: queue.connectionId, target: queue.target, items: queue.items })
+}
+
+/** The stored run; throws `StoredCopyError` for one it cannot read. */
+export function restoreCopy(text: string): CopyQueue {
+	let stored: unknown
+	try {
+		stored = JSON.parse(text)
+	} catch (error) {
+		throw new StoredCopyError('The stored copy run is not JSON.', { cause: error })
+	}
+	if (!isRecord(stored) || stored.version !== STORED_COPY_VERSION || typeof stored.runId !== 'string' || typeof stored.connectionId !== 'string' || typeof stored.target !== 'string' || !Array.isArray(stored.items)) {
+		throw new StoredCopyError('The stored copy run has another version or no run id.')
+	}
+	return { runId: stored.runId, connectionId: stored.connectionId, target: stored.target, items: stored.items.map(storedItem), stopping: false }
+}
+
+/** One stored picture, checked field by field. */
+function storedItem(value: unknown): CopyItem {
+	if (!isRecord(value) || !texts(value, ['key', 'label', 'folder', 'name']) || !Number.isInteger(value.bytes) || (value.conflict !== 'suffix' && value.conflict !== 'skip')) {
+		throw new StoredCopyError('A stored picture has no key, name or size.')
+	}
+	const { members, sidecar, state, reason, path } = value
+	if (!Array.isArray(members) || members.length === 0 || !members.every((member) => isRecord(member) && texts(member, ['assetId', 'extension']))) {
+		throw new StoredCopyError('A stored picture has no members.')
+	}
+	if (sidecar !== null && !(isRecord(sidecar) && texts(sidecar, ['extension', 'bytes']))) {
+		throw new StoredCopyError('A stored picture has a broken sidecar.')
+	}
+	const known = STATES.find((each) => each === state)
+	if (known === undefined || (reason !== null && !REASONS.includes(reason as CopyReason)) || (path !== null && typeof path !== 'string')) { // cast: includes checks it
+		throw new StoredCopyError('A stored picture has an unknown state.')
+	}
+	return {
+		key: value.key as string, // cast: texts() checked the four fields
+		label: value.label as string, // cast: texts() checked it
+		folder: value.folder as string, // cast: texts() checked it
+		name: value.name as string, // cast: texts() checked it
+		members: members.map((member) => ({ assetId: String(member.assetId), extension: String(member.extension) })),
+		sidecar: sidecar === null ? null : { extension: String(sidecar.extension), bytes: String(sidecar.bytes) },
+		conflict: value.conflict,
+		bytes: value.bytes as number, // cast: Number.isInteger checked it
+		state: known,
+		reason: reason as CopyReason | null, // cast: checked against REASONS above
+		path: path as string | null, // cast: checked above
+	}
+}
+
+/** Whether every named field of the record is text. */
+function texts(record: Record<string, unknown>, fields: readonly string[]): boolean {
+	return fields.every((field) => typeof record[field] === 'string')
+}
+
+/** Whether the value is a plain object. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value)
+}

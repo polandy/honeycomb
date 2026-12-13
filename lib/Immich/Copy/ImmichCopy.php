@@ -1,0 +1,178 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Immich\Copy;
+
+use OCA\Honeycomb\Domain\FileFlag;
+use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\RelativePath;
+use OCA\Honeycomb\Domain\Store\FlagStore;
+use OCA\Honeycomb\Immich\AssetDecision;
+use OCA\Honeycomb\Immich\Connection;
+use OCA\Honeycomb\Immich\ImmichClient;
+use OCA\Honeycomb\Immich\ImmichDecisionStore;
+use OCA\Honeycomb\Immich\ImmichError;
+use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Move\CreatedFolders;
+use OCA\Honeycomb\Service\Sidecar\SidecarContent;
+use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Files\File;
+use OCP\Files\Folder;
+use OCP\Files\NotEnoughSpaceException;
+use OCP\Files\NotPermittedException;
+use OCP\IUser;
+use Psr\Log\LoggerInterface;
+
+/** Copies one Immich picture into the user's files, verified before it gets its name, all members or none; nothing in Immich changes (IMMICH-008.12). */
+final class ImmichCopy {
+	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
+	public function __construct(
+		private ImmichClient $client,
+		private ImmichCopyFacts $facts,
+		private ImmichDecisionStore $decisions,
+		private FlagStore $flags,
+		private UserFolderResolver $folders,
+		private ITimeFactory $time,
+		private LoggerInterface $logger,
+	) {
+	}
+
+	/**
+	 * Copies the request's picture: `target`, `picture` (folder, name, files with `assetId`, sidecar extension), `sidecar` bytes in base64 and `conflict` (`suffix` or `skip`).
+	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int, reason?: string}
+	 * @throws InvalidRequestException for a malformed request
+	 */
+	public function copy(IUser $user, Connection $connection, array $request): array {
+		$target = RelativePath::fromFolderRequest($request['target'] ?? null)->value;
+		$assetIds = [];
+		$picture = CopyPicture::fromRequest($request['picture'] ?? null, static function (array $file, string $extension) use (&$assetIds): CopyMember {
+			/** @var mixed */
+			$assetIds[] = $file['assetId'] ?? null;
+			return new CopyMember($extension, 0, '');
+		});
+		$ids = ImmichCopyFacts::idsFromRequest($assetIds);
+		$bytes = $this->sidecarBytes($picture, $request['sidecar'] ?? null);
+		$conflict = $request['conflict'] ?? null;
+		if ($conflict !== 'suffix' && $conflict !== 'skip') {
+			throw InvalidRequestException::because(Reason::BadValue, 'conflict must be suffix or skip');
+		}
+		$folder = trim($target . '/' . $picture->folder, '/');
+		try {
+			$facts = $this->facts->of($connection, $ids);
+			$known = self::withFacts($picture, $ids, $facts);
+			return $this->place($user, $connection, $known, $folder, $bytes, $conflict === 'skip', $ids);
+		} catch (CopyFailedException $failed) {
+			$this->logger->warning('An Immich copy into {folder} failed: {reason}', ['folder' => $folder, 'reason' => $failed->getMessage()]);
+			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failed->failure->value];
+		} catch (ImmichException $immich) {
+			$failure = match ($immich->error) {
+				ImmichError::UnknownAsset => CopyFailure::Gone,
+				ImmichError::Unreachable, ImmichError::Busy => CopyFailure::NoAnswer,
+				default => throw $immich,
+			};
+			return ['status' => 'failed', 'folder' => $folder, 'files' => [], 'suffix' => null, 'reason' => $failure->value];
+		}
+	}
+
+	/**
+	 * Places the picture: identical names are not copied, a conflict is skipped or suffixed, else every member streams into its part and all are renamed together.
+	 * @param non-empty-list<string> $ids
+	 * @return array{status: string, folder: string, files: list<string>, suffix: ?int}
+	 */
+	private function place(IUser $user, Connection $connection, CopyPicture $picture, string $folder, ?string $sidecar, bool $skip, array $ids): array {
+		$userFolder = $this->folders->userFolder($user);
+		$existing = $folder === '' ? $userFolder : ($userFolder->nodeExists($folder) ? $userFolder->get($folder) : null);
+		$at = $existing instanceof Folder ? $existing : null;
+		$found = CopyNames::state($at, $picture, null);
+		if ($found === CopyState::Conflict && $skip) {
+			return ['status' => 'skipped', 'folder' => $folder, 'files' => [], 'suffix' => null];
+		}
+		[$suffix, $state] = CopyNames::free($at, $picture) ?? throw new CopyFailedException(CopyFailure::Name, 'no free suffix');
+		if ($state === CopyState::Identical) {
+			return ['status' => 'identical', 'folder' => $folder, 'files' => $picture->fileNames($suffix), 'suffix' => $suffix];
+		}
+		$created = new CreatedFolders($this->logger);
+		$parts = null;
+		$done = false;
+		try {
+			$into = $created->ensure($userFolder, $folder);
+			$parts = new PartFiles($into, $this->logger);
+			foreach ($picture->members as $member) {
+				$parts->stream($this->client->original($connection, (string)$member->assetId), $picture->fileName($member->extension, null), $member);
+			}
+			if ($sidecar !== null && $picture->sidecar !== null) {
+				$parts->write($picture->fileName($picture->sidecar, null), $sidecar);
+			}
+			// A name taken while the bytes streamed gets the next free suffix, unless it holds the same original (IMMICH-008.16).
+			[$suffix, $state] = CopyNames::free($into, $picture, $suffix) ?? throw new CopyFailedException(CopyFailure::Name, 'no free suffix');
+			$final = $picture->fileNames($suffix);
+			if ($state === CopyState::Identical) {
+				$parts->discard();
+				$done = true;
+				return ['status' => 'identical', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix];
+			}
+			$plain = $picture->fileNames(null);
+			$files = $parts->rename(static fn (string $name): string => $final[(int)array_search($name, $plain, true)]);
+			$done = true;
+		} catch (NotPermittedException $denied) {
+			throw new CopyFailedException(CopyFailure::NoPermission, 'the target folder takes no new file', $denied);
+		} catch (NotEnoughSpaceException $full) {
+			throw new CopyFailedException(CopyFailure::NoSpace, 'no space in the target folder', $full);
+		} finally {
+			if (!$done) {
+				$parts?->discard();
+				$created->removeEmpty();
+			}
+		}
+		$this->carryFlag($connection, $ids, array_slice($files, 0, count($picture->members)));
+		return ['status' => 'verified', 'folder' => $folder, 'files' => $final, 'suffix' => $suffix];
+	}
+
+	/**
+	 * The picture with each member's size and checksum from Immich; an asset Immich no longer holds fails the picture.
+	 * @param non-empty-list<string> $ids
+	 * @param array<string, CopyAssetFacts> $facts
+	 */
+	private static function withFacts(CopyPicture $picture, array $ids, array $facts): CopyPicture {
+		$members = [];
+		foreach ($picture->members as $index => $member) {
+			$each = $facts[$ids[$index]] ?? throw new CopyFailedException(CopyFailure::Gone, "Immich no longer holds {$ids[$index]}");
+			$members[] = new CopyMember($member->extension, $each->size, $each->checksum, $each->assetId);
+		}
+		return new CopyPicture($picture->folder, $picture->name, $members, $picture->sidecar);
+	}
+
+	/** The sidecar's bytes from base64, which must be an XMP packet within the limit, for a picture that names a sidecar. */
+	private function sidecarBytes(CopyPicture $picture, mixed $encoded): ?string {
+		if ($picture->sidecar === null && $encoded === null) {
+			return null;
+		}
+		$bytes = is_string($encoded) && strlen($encoded) <= 2 * SidecarLimits::MAX_BYTES ? base64_decode($encoded, true) : false;
+		if ($picture->sidecar === null || $bytes === false || strlen($bytes) > SidecarLimits::MAX_BYTES || !SidecarContent::isPacket($bytes)) {
+			throw InvalidRequestException::because(Reason::NotXmp, 'a sidecar needs its extension and an XMP packet');
+		}
+		return $bytes;
+	}
+
+	/**
+	 * The flag and Keep RAW of the asset's decision into the flag rows of the new members (IMMICH-008.17).
+	 * @param non-empty-list<string> $ids
+	 * @param list<File> $files
+	 */
+	private function carryFlag(Connection $connection, array $ids, array $files): void {
+		$decided = array_values(array_filter($this->decisions->find($connection->user, $connection->id, $ids), static fn (AssetDecision $each): bool => $each->flag !== Flag::Unflagged || $each->keepRaw));
+		if ($decided === []) {
+			return;
+		}
+		$now = $this->time->getTime();
+		$this->flags->save(array_map(static fn (File $file): FileFlag => new FileFlag($file->getId(), $decided[0]->flag, $decided[0]->keepRaw, $now, $connection->user), $files));
+	}
+}

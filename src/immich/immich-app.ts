@@ -5,6 +5,7 @@ import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { WrittenState } from '../logic/immich-write-plan.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
+import type { ImmichCopyContext } from './immich-copy.ts'
 import type { ImmichCullContext } from './immich-cull.ts'
 import type { ImmichFoldersApi } from './immich-folders.ts'
 import type { ImmichCullApi } from './immich-picture-source.ts'
@@ -20,6 +21,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatCaptureDay } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { useImmichAlbums } from './immich-album-list.ts'
+import { useImmichCopy } from './immich-copy.ts'
 import { useImmichCull } from './immich-cull.ts'
 import { useImmichResume } from './immich-resume.ts'
 import { useImmichRoots } from './immich-roots.ts'
@@ -41,6 +43,8 @@ export interface ImmichAppContext {
 	readonly toast: ImmichCullContext['toast']
 	/** Whether an admin protects the originals, so a write sends no reject to Immich's trash (IMMICH-004.43). */
 	readonly originalsProtected?: boolean
+	/** The move to Nextcloud; without it the selection offers none (IMMICH-008). */
+	readonly copy?: ImmichCopyContext | undefined
 }
 
 /** The app's Immich side: the source switcher, the opened connection's status and its cull (IMMICH-001, IMMICH-002). */
@@ -156,5 +160,7 @@ export function useImmichApp(context: ImmichAppContext) {
 	/** The open album's name, for the loupe's context line; null for the library or while the list has not named it (LOUPE-001.41). */
 	const albumName = computed(() => (album.value === null ? null : albums.list.value.albums.find((each) => each.albumId === album.value)?.name ?? null))
 
-	return { roots, immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, albumName, openAlbum, openConnection, checkOpened }
+	const copy = context.copy === undefined ? undefined : useImmichCopy(context.copy)
+
+	return { copy, roots, immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, albumName, openAlbum, openConnection, checkOpened }
 }

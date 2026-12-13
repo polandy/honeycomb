@@ -4,12 +4,14 @@
 -->
 <script setup lang="ts">
 import type { Ref } from 'vue'
+import type { ImmichCopy } from '../immich/immich-copy.ts'
 import type { useImmichCull } from '../immich/immich-cull.ts'
 import type { useImmichResume } from '../immich/immich-resume.ts'
 import type { ImmichWrite } from '../immich/immich-write.ts'
 import type { ContextTarget } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Flag } from '../logic/decision.ts'
+import type { ImmichSourceEntry } from '../logic/immich-asset.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
@@ -19,6 +21,7 @@ import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { Toast } from '../shared/toast.ts'
 
+import { generateUrl } from '@nextcloud/router'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -26,6 +29,8 @@ import ActionBar from './ActionBar.vue'
 import AppIcon from './AppIcon.vue'
 import DisclosurePanel from './DisclosurePanel.vue'
 import FilterSheet from './FilterSheet.vue'
+import ImmichCopyDialog from './ImmichCopyDialog.vue'
+import ImmichCopyPanel from './ImmichCopyPanel.vue'
 import ImmichFilterBar from './ImmichFilterBar.vue'
 import ImmichSummaryRow from './ImmichSummaryRow.vue'
 import ImmichToolbar from './ImmichToolbar.vue'
@@ -44,6 +49,7 @@ import { LOUPE_AHEAD, loupeCounter } from '../logic/immich-paging.ts'
 import { keptIndex } from '../logic/loupe-pictures.ts'
 import { DECISIONS_ONLY } from '../logic/opened-source.ts'
 import { DEFAULT_TILE_SIZE } from '../logic/tile-size.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
@@ -55,6 +61,10 @@ const props = withDefaults(defineProps<{
 	resume?: ReturnType<typeof useImmichResume> | undefined
 	/** *Write to Immich* on the opened connection; without it the button is not shown (IMMICH-004.25). */
 	write?: ImmichWrite | undefined
+	/** The move to Nextcloud; without it the selection offers none (IMMICH-008.1). */
+	copy?: ImmichCopy | undefined
+	/** Opens a folder in Nextcloud Files; the Files app's page unless given. */
+	openFolder?: ((path: string) => void) | undefined
 	settings: Settings
 	storage: BrowserStorage
 	viewState: ViewStateStore
@@ -65,7 +75,8 @@ const props = withDefaults(defineProps<{
 	narrow?: Readonly<Ref<boolean>> | undefined
 	/** The open album's name for the loupe's context line; null for the library (LOUPE-001.41). */
 	albumName?: string | null
-}>(), { albumName: null, narrow: undefined, resume: undefined, write: undefined, tileSize: DEFAULT_TILE_SIZE, observeSize: undefined, toggleFullscreen: toggleBrowserFullscreen })
+}>(), { albumName: null, narrow: undefined, resume: undefined, write: undefined, copy: undefined, openFolder: undefined, tileSize: DEFAULT_TILE_SIZE, observeSize: undefined, toggleFullscreen: toggleBrowserFullscreen })
+
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
 	updateSettings: [patch: Partial<Settings>]
@@ -73,6 +84,7 @@ const emit = defineEmits<{
 	/** Goes back to the connection's library when the open album is gone (IMMICH-005.42). */
 	leaveAlbum: []
 }>()
+
 /** Below this width the filter is a bottom sheet (IMMICH-007.5). */
 const SHEET_QUERY = '(max-width: 899px)'
 /** The summary row's height over the grid, in CSS pixels. */
@@ -128,6 +140,27 @@ watch(() => props.resume?.loupeAt.value, () => {
 		openLoupe(index)
 	}
 })
+
+/** Opens the move to Nextcloud for the selected photos with their decisions; an open album's name fills the event (IMMICH-008.1). */
+function startCopy() {
+	const assets = selected.value.flatMap((picture) => {
+		const entry = picture.rendered
+		return entry !== null && isImmichEntry(entry) ? [{ assetId: entry.asset.assetId, decision: props.cull.decisionOf(picture) }] : []
+	})
+	if (props.copy !== undefined && connectionId.value !== null) {
+		fireAndLog(props.copy.flow.start(connectionId.value, assets, album.value === null ? null : props.albumName), 'Could not open the move to Nextcloud')
+	}
+}
+
+/** Opens a folder of the user's files in Nextcloud Files. */
+function openInFiles(path: string) {
+	window.location.assign(generateUrl('/apps/files/?dir={dir}', { dir: path }))
+}
+
+/** Whether the grid's entry is an Immich asset. */
+function isImmichEntry(entry: SourceEntry): entry is ImmichSourceEntry {
+	return 'asset' in entry
+}
 
 /** Whether the bottom sheet shows. */
 function sheetOpen(): boolean {
@@ -319,7 +352,16 @@ defineExpose({
 			:disabled="selected.length === 0"
 			:keepRaw="false"
 			:tags="false"
-			@decide="props.cull.decide($event, selected)" />
+			@decide="props.cull.decide($event, selected)">
+			<button
+				v-if="props.copy !== undefined && connectionId !== null"
+				type="button"
+				class="immich-screen__copy"
+				:disabled="selected.length === 0 || props.copy.job.busy.value"
+				@click="startCopy">
+				{{ t('honeycomb', 'Move to Nextcloud…') }}
+			</button>
+		</ActionBar>
 		<FilterSheet
 			v-if="narrow"
 			:id="FILTERS_ID"
@@ -329,6 +371,12 @@ defineExpose({
 			<ImmichFilterBar v-bind="filterBar" @update:filters="props.cull.setFilters" @clear="props.cull.clearFilters" />
 		</FilterSheet>
 		<ImmichWriteDialog v-if="props.write !== undefined" :write="props.write" />
+		<ImmichCopyDialog v-if="props.copy !== undefined" :flow="props.copy.flow" />
+		<ImmichCopyPanel
+			v-if="props.copy !== undefined"
+			class="immich-screen__copy-panel"
+			:job="props.copy.job"
+			:openFolder="props.openFolder ?? openInFiles" />
 		<Teleport to="body">
 			<PhotoLoupe
 				v-if="loupeIndex !== null && pictures.length > loupeIndex"

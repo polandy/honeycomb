@@ -34,6 +34,15 @@ final class ImmichSearchFilter {
 	}
 
 	/**
+	 * The upload library's assets among the ids that are not in the trash, hidden motion parts of live photos too (IMMICH-008).
+	 * @param non-empty-list<string> $assetIds
+	 * @return array<string, mixed>
+	 */
+	public function copyable(array $assetIds): array {
+		return ['libraryId' => ['eq' => null], 'trashedAt' => ['eq' => null], 'or' => array_map(static fn (string $assetId): array => ['id' => ['eq' => $assetId]], $assetIds)];
+	}
+
+	/**
 	 * Those of the assets that are in the album, as uploads.
 	 * @param non-empty-list<string> $assetIds
 	 * @return array<string, mixed>
