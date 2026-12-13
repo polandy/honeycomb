@@ -21,8 +21,8 @@ use OCP\FilesMetadata\Model\IFilesMetadata;
 /** Turns files into entries, reading their EXIF basics from Nextcloud's file metadata. */
 final class EntryFactory {
 	// Keys written by the Photos app's metadata providers.
-	private const SIZE = 'photos-size';
-	private const IFD0 = 'photos-ifd0';
+	public const SIZE = 'photos-size';
+	public const IFD0 = 'photos-ifd0';
 	private const EXIF = 'photos-exif';
 
 	public function __construct(
@@ -64,11 +64,11 @@ final class EntryFactory {
 
 	/** A stored hash or quality value counts only while the file is at the etag it was taken from (ADR 0024, ADR 0046). */
 	private function entry(ListedFile $file, ?IFilesMetadata $metadata, ?VisualHash $hash, ?FileFlag $flag, ?QualityValue $quality): Entry {
-		$size = $this->arrayOf($metadata, self::SIZE);
+		$size = self::arrayOf($metadata, self::SIZE);
 		$width = self::intOrNull($size['width'] ?? null);
 		$height = self::intOrNull($size['height'] ?? null);
 		$complete = $width !== null && $height !== null;
-		$ifd0 = $this->arrayOf($metadata, self::IFD0);
+		$ifd0 = self::arrayOf($metadata, self::IFD0);
 		return new Entry(
 			$file->fileId,
 			$file->path,
@@ -83,13 +83,16 @@ final class EntryFactory {
 			self::camera($ifd0) ?? self::camera(RawExif::in($metadata)),
 			$hash !== null && $hash->etag === $file->etag ? $hash : null,
 			$quality !== null && $quality->etag === $file->etag ? $quality : null,
-			Exposure::fromExif($this->arrayOf($metadata, self::EXIF)),
+			Exposure::fromExif(self::arrayOf($metadata, self::EXIF)),
 			$flag,
 		);
 	}
 
-	/** @return array<array-key, mixed> */
-	private function arrayOf(?IFilesMetadata $metadata, string $key): array {
+	/**
+	 * The array under `$key`, empty when the metadata has none.
+	 * @return array<array-key, mixed>
+	 */
+	public static function arrayOf(?IFilesMetadata $metadata, string $key): array {
 		try {
 			return $metadata?->getArray($key) ?? [];
 		} catch (FilesMetadataException) {
@@ -97,8 +100,11 @@ final class EntryFactory {
 		}
 	}
 
-	/** @param array<array-key, mixed> $ifd0 */
-	private static function camera(array $ifd0): ?string {
+	/**
+	 * The camera as `Make Model`, null when the IFD0 names neither.
+	 * @param array<array-key, mixed> $ifd0
+	 */
+	public static function camera(array $ifd0): ?string {
 		$parts = array_filter(
 			array_map(static fn (mixed $part): string => is_string($part) ? trim($part) : '', [$ifd0['Make'] ?? null, $ifd0['Model'] ?? null]),
 			static fn (string $part): bool => $part !== '',
@@ -106,7 +112,8 @@ final class EntryFactory {
 		return $parts === [] ? null : implode(' ', $parts);
 	}
 
-	private static function intOrNull(mixed $value): ?int {
+	/** An integer or a string of digits as an integer, else null. */
+	public static function intOrNull(mixed $value): ?int {
 		return is_int($value) || (is_string($value) && ctype_digit($value)) ? (int)$value : null;
 	}
 }

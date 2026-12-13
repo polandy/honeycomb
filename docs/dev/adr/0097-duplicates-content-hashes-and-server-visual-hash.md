@@ -66,6 +66,16 @@ The options for the visual hash of the whole library:
   gives a file a new id carries its row over, and `occ honeycomb:clear-cache` empties the table,
   like the visual hashes; the table holds no user.
 
+- **The listing (X2, DUPLICATES-002):** `GET /api/v1/duplicates?path=` answers every group of
+  the library roots, or of one subtree, in one response without a cursor: groups are computed
+  from the stored values on each request, and only copies that share a content hash or a band
+  within 6 bits are read further (their metadata, flags and XMP cache rows). A group joins every
+  linked copy, so a copy is in at most one group; it is *Exact* only when all its leads share one
+  content hash. A group that only the lowest file id separates keeps that copy when it is *Exact*
+  (the bytes are the same) and needs a decision when it is *Same image*. The grouping, the gates
+  and the keeper rules are pure `Domain` classes, so the removal (X5) can recheck a group on the
+  server with the same code.
+
 ## Consequences
 
 - The first run on a large library reads every size-colliding file once and renders the 256 px
