@@ -7,6 +7,7 @@ import type { LoupeEndSummary, LoupeFolderEnd } from '../../../src/loupe/photo-l
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import LoupeEndCard from '../../../src/components/LoupeEndCard.vue'
+import { nameOf } from './accessible-name.ts'
 import { DONE_OFFER, OPEN_OFFER } from './end-done-offers.ts'
 
 enableAutoUnmount(afterEach)
@@ -24,9 +25,9 @@ function mountCard(end: Partial<LoupeFolderEnd>) {
 type Card = ReturnType<typeof mountCard>
 
 /** Each button's accessible name: its label, else its text. */
-const names = (wrapper: Card) => wrapper.find('.end-card-actions').findAll('button').map((button) => button.attributes('aria-label') ?? button.text())
+const names = (wrapper: Card) => wrapper.find('.end-card-actions').findAll('button').map((button) => nameOf(button.element))
 /** The button named `name`. */
-const button = (wrapper: Card, name: string) => wrapper.findAll('button').find((each) => (each.attributes('aria-label') ?? each.text()) === name)!
+const button = (wrapper: Card, name: string) => wrapper.findAll('button').find((each) => nameOf(each.element) === name)!
 const primary = (wrapper: Card) => wrapper.find('.end-card-actions__primary')
 const attention = (wrapper: Card) => wrapper.find('.end-card-summary__attention')
 
@@ -35,9 +36,9 @@ describe('LoupeEndCard', () => {
 	it('offers Mark done and open next across the card, then Mark done, Back to the last photo, Previous and Next folder, each asking for its own', async () => {
 		const wrapper = mountCard({ offer: OPEN_OFFER, previous: '2026-10-11 Lake' })
 
-		expect(names(wrapper)).toEqual(['Mark done and open next › Alt+Shift+↓', 'Mark done', 'Back to the last photo', 'Previous folder: 2026-10-11 Lake', 'Next folder: 2026-10-13 Seiser Alm'])
+		expect(names(wrapper)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Previous folder 2026-10-11 Lake', 'Next folder 2026-10-13 Seiser Alm'])
 		expect(primary(wrapper).text()).toContain('Mark done and open next ›')
-		for (const name of ['Mark done', 'Back to the last photo', 'Previous folder: 2026-10-11 Lake', 'Next folder: 2026-10-13 Seiser Alm']) {
+		for (const name of ['Mark done', 'Back to the last photo', 'Previous folder 2026-10-11 Lake', 'Next folder 2026-10-13 Seiser Alm']) {
 			await button(wrapper, name).trigger('click')
 		}
 		await primary(wrapper).trigger('click')
@@ -73,10 +74,17 @@ describe('LoupeEndCard', () => {
 		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
 		expect(wrapper.find('.loupe-end-card__path').text()).toBe('Photos/2026/Travel')
 		expect(wrapper.find('.end-card-summary__line').text()).toBe('42 of 120 decided.')
-		expect(names(wrapper)).toEqual(['Open next folder › Alt+↓', 'Back to the grid', 'Back to the last photo', 'Next folder: 2026-10-13 Seiser Alm'])
+		expect(names(wrapper)).toEqual(['Open next folder ›', 'Back to the grid', 'Back to the last photo', 'Next folder 2026-10-13 Seiser Alm'])
 		await primary(wrapper).trigger('click')
 		await button(wrapper, 'Back to the grid').trigger('click')
 		expect([wrapper.emitted('next')?.length, wrapper.emitted('grid')?.length]).toEqual([1, 1])
+	})
+
+	// spec: BROWSE-003.9
+	it('offers Mark done and open next for a folder whose photos are all decided but not yet marked done', () => {
+		const wrapper = mountCard({ offer: { state: 'complete', doneLine: null } })
+
+		expect(names(wrapper)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Next folder 2026-10-13 Seiser Alm'])
 	})
 
 	// spec: BROWSE-003.10
@@ -94,7 +102,7 @@ describe('LoupeEndCard', () => {
 		const wrapper = mountCard({ offer: DONE_OFFER })
 
 		expect(wrapper.find('.loupe-end-card__done').text()).toBe('✓ Done 2026-11-02 · by Andy')
-		expect(names(wrapper)).toEqual(['Open next folder › Alt+↓', 'Reopen', 'Back to the last photo', 'Next folder: 2026-10-13 Seiser Alm'])
+		expect(names(wrapper)).toEqual(['Open next folder ›', 'Reopen', 'Back to the last photo', 'Next folder 2026-10-13 Seiser Alm'])
 		await button(wrapper, 'Reopen').trigger('click')
 		expect(wrapper.emitted('reopen')).toHaveLength(1)
 	})
@@ -105,7 +113,7 @@ describe('LoupeEndCard', () => {
 
 		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of the library.')
 		expect(wrapper.findAll('.loupe-end-card__path').map((line) => line.text())).toEqual(['Photos/2026/Travel', '2026-10-12 Dolomites'])
-		expect(names(wrapper)).toEqual(['Mark done Alt+Shift+↓', 'Back to the grid', 'Back to the last photo', 'Previous folder: 2026-10-11 Lake'])
+		expect(names(wrapper)).toEqual(['Mark done', 'Back to the grid', 'Back to the last photo', 'Previous folder 2026-10-11 Lake'])
 	})
 
 	// spec: BROWSE-003.6
@@ -161,7 +169,34 @@ describe('LoupeEndCard', () => {
 		const wrapper = mountCard({})
 
 		expect(attention(wrapper).text()).toBe('✓All 120 photos shown · all saved')
-		expect(attention(wrapper).attributes('aria-live')).toBe('polite')
+		expect(wrapper.find('[role="status"][aria-live="polite"]').text()).toBe('All 120 photos shown · all saved')
+	})
+
+	// spec: BROWSE-003.22
+	it('keeps announcing the attention line from outside the tabs, Details showing too', async () => {
+		const wrapper = mountCard({ summary: { facts: FACTS, attention: [{ kind: 'notShown', count: 3, first: 7 }] } })
+		const live = wrapper.find('[role="status"][aria-live="polite"]').element
+		await button(wrapper, 'Details').trigger('click')
+
+		expect(wrapper.find('[role="status"][aria-live="polite"]').element).toBe(live)
+		expect(live.textContent!.trim()).toBe('3 photos not shown yet')
+	})
+
+	// spec: BROWSE-003.20
+	it('moves between the tabs by the arrow keys, only the selected tab in the Tab order', async () => {
+		const wrapper = mountCard({})
+		const tabs = () => wrapper.findAll('[role="tab"]')
+		expect(tabs().map((tab) => tab.attributes('tabindex'))).toEqual(['0', '-1'])
+
+		await tabs()[0]!.trigger('keydown', { key: 'ArrowRight' })
+		expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('Details')
+		expect(document.activeElement).toBe(tabs()[1]!.element)
+		expect(tabs().map((tab) => tab.attributes('tabindex'))).toEqual(['-1', '0'])
+
+		await tabs()[1]!.trigger('keydown', { key: 'ArrowLeft' })
+		expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('Summary')
+		await tabs()[0]!.trigger('keydown', { key: 'ArrowLeft' })
+		expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('Details')
 	})
 
 	// spec: BROWSE-003.22, BROWSE-003.23
@@ -174,7 +209,8 @@ describe('LoupeEndCard', () => {
 		await button(wrapper, '1 more in Details').trigger('click')
 
 		expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('Details')
-		expect(wrapper.findAll('dd.end-card-summary__warning').map((line) => line.text())).toEqual(['Last change not saved', '3 photos not shown yet'])
+		expect(wrapper.findAll('dd.end-card-summary__error').map((line) => line.text())).toEqual(['Last change not saved'])
+		expect(wrapper.findAll('dd.end-card-summary__warning').map((line) => line.text())).toEqual(['3 photos not shown yet'])
 	})
 
 	// spec: BROWSE-003.23
@@ -214,7 +250,7 @@ describe('LoupeEndCard', () => {
 		const wrapper = mountCard({ folder: 'Wedding 2026 – Ceremony', previous: 'Wedding 2026 – Getting ready', next: 'Wedding 2026 – Reception' })
 
 		expect(wrapper.findAll('.end-card-actions__name').map((name) => name.text())).toEqual(['… Getting ready', '… Reception'])
-		const next = button(wrapper, 'Next folder: Wedding 2026 – Reception')
+		const next = button(wrapper, 'Next folder Wedding 2026 – Reception')
 		expect(next.attributes('title')).toBe('Wedding 2026 – Reception')
 	})
 

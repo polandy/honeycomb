@@ -117,9 +117,10 @@ for (const [name, device] of Object.entries(DEVICES)) {
 				await page.screenshot({ path: testInfo.outputPath(`end-card-summary-${name}-${folder.slice(11, 16)}.png`), animations: 'disabled' })
 			}
 
-			// A reject of the last photo shows the card at once, its pair's bytes going; Reject acts once the photo painted.
-			await expect(loupe.locator('[data-painted]')).toBeAttached()
+			// The pair is rejected, so its bytes go; the flag shows before the card opens.
 			await page.keyboard.press('x')
+			await expect(loupe.getByRole('group', { name: 'Flag' }).getByRole('button', { name: 'Reject' })).toHaveAttribute('aria-pressed', 'true')
+			await page.keyboard.press('ArrowRight')
 			await measure(SHORT, ['0 RAW stay of 1', `${kilobytes(JPG.length + NEF.length)} → ${kilobytes(0)}`])
 			const shortTitle = (await card.locator('.loupe-end-card__title').boundingBox())!.height
 			await card.getByRole('tab', { name: 'Details' }).click()
@@ -128,10 +129,12 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await card.getByRole('tab', { name: 'Summary' }).click()
 			if (name === 'phone') {
 				await expectTouchTargets(card, 'end card summary on a phone')
-				await expect(card.getByRole('button', { name: 'Back to the last photo' })).toHaveText('Last photo')
+				const back = card.getByRole('button', { name: 'Back to the last photo' })
+				await expect(back.locator('.end-card-actions__short')).toBeVisible()
+				await expect(back.locator('.end-card-actions__long')).toBeHidden()
 			}
 
-			await card.getByRole('button', { name: `Next folder: ${LONG}` }).click()
+			await card.getByRole('button', { name: `Next folder ${LONG}` }).click()
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
 			await page.keyboard.press('ArrowRight')
 			await measure(LONG, ['1 RAW stay of 1', `${kilobytes(JPG.length + NEF.length)} → ${kilobytes(JPG.length + NEF.length)}`])
@@ -139,7 +142,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			expect((await card.locator('.loupe-end-card__title').boundingBox())!.height).toBeGreaterThan(1.5 * shortTitle)
 			await expect(card.locator('.end-card-actions__name')).toHaveText(['2026-08-14 Alps', '2026-08-16 Phone'])
 
-			await card.getByRole('button', { name: `Next folder: ${NO_RAW}` }).click()
+			await card.getByRole('button', { name: `Next folder ${NO_RAW}` }).click()
 			await expect(loupe.getByRole('heading', { name: 'IMG_0003' })).toBeVisible()
 			await page.keyboard.press('ArrowRight')
 			await measure(NO_RAW, ['No RAW files', `${kilobytes(JPG.length)} → ${kilobytes(JPG.length)}`])

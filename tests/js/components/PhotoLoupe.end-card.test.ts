@@ -4,6 +4,7 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import LoupeStage from '../../../src/components/LoupeStage.vue'
+import { nameOf } from './accessible-name.ts'
 import { OPEN_OFFER } from './end-done-offers.ts'
 import { indices, mountLoupe, PICTURES } from './mount-loupe.ts'
 
@@ -11,8 +12,8 @@ enableAutoUnmount(afterEach)
 
 const DOLOMITES = { folder: '2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
 const card = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => wrapper.find('.loupe-end-card')
-const cardButton = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper'], text: string) => card(wrapper).findAll('button').find((each) => (each.attributes('aria-label') ?? each.text()).startsWith(text))
-const names = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => card(wrapper).find('.end-card-actions').findAll('button').map((each) => each.attributes('aria-label') ?? each.text())
+const cardButton = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper'], text: string) => card(wrapper).findAll('button').find((each) => nameOf(each.element).startsWith(text))
+const names = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => card(wrapper).find('.end-card-actions').findAll('button').map((each) => nameOf(each.element))
 
 describe('PhotoLoupe end card', () => {
 	// spec: BROWSE-003.1, LOUPE-001.37
@@ -24,7 +25,7 @@ describe('PhotoLoupe end card', () => {
 
 		expect(card(wrapper).find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
 		expect(card(wrapper).text()).toContain('42 of 120 decided.')
-		expect(names(wrapper)).toEqual(['Open next folder › Alt+↓', 'Back to the grid', 'Back to the last photo', 'Next folder: 2026-10-13 Seiser Alm'])
+		expect(names(wrapper)).toEqual(['Open next folder ›', 'Back to the grid', 'Back to the last photo', 'Next folder 2026-10-13 Seiser Alm'])
 		expect(indices(wrapper)).toBeUndefined()
 		expect(wrapper.find('h2').text()).toBe('IMG_10')
 	})
