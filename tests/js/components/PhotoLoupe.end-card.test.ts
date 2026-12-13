@@ -65,6 +65,18 @@ describe('PhotoLoupe end card', () => {
 		expect(wrapper.find('h2').text()).toBe('IMG_10')
 	})
 
+	// spec: SEARCH-003.16
+	it('pages back from the end of the results by Left Arrow, the keys of the folder card staying with the folder card', async () => {
+		const { wrapper, root } = await mountLoupe(9, {}, false, { results: { query: 'img', running: false } })
+		await root.trigger('keydown', { key: 'ArrowRight' })
+		expect(card(wrapper).text()).toContain('End of the results.')
+
+		await root.trigger('keydown', { key: 'ArrowLeft' })
+
+		expect(card(wrapper).exists()).toBe(false)
+		expect(indices(wrapper)).toEqual([8])
+	})
+
 	// spec: BROWSE-003.23
 	it('opens the first photo not shown yet by Show', async () => {
 		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: { ...DOLOMITES, summary: { facts: { raw: { stay: 0, total: 0 }, bytes: { now: 0, after: 0 }, deleting: null, kinds: { pairs: 0, rawOnly: 0, renderedOnly: 10 }, taken: null }, attention: [{ kind: 'notShown', count: 2, first: 3 }] } } })
