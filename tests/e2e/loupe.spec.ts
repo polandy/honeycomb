@@ -183,6 +183,7 @@ for (const width of [390, 427]) {
 		await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
 		await loupe.getByRole('button', { name: 'Toggle fit and 100 percent' }).click()
 		await expect(loupe.getByText('Embedded preview')).toBeVisible()
+		await expect(loupe.locator('.loupe-title-row__flags')).toBeVisible()
 		const name = loupe.getByRole('heading', { name: 'IMG_0001' })
 		await expect(name).toBeVisible()
 		const fontSize = await name.evaluate((heading) => parseFloat(getComputedStyle(heading).fontSize))

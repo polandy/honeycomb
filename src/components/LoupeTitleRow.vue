@@ -53,9 +53,11 @@ const props = withDefaults(defineProps<{
 	kind?: FileKind | null
 	/** Over the search results: the shown photo's folder, and whether the run still finds more (SEARCH-003.6); null elsewhere. */
 	results?: { folder: string, running: boolean } | null
+	/** How many photos of the open folder set are rejected and picked, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
+	flags?: { rejected: number, picked: number } | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null })
+}>(), { compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
 
 const emit = defineEmits<{
 	close: []
@@ -95,6 +97,9 @@ const countText = computed(() => {
 		? n('honeycomb', '{count} photo', '{count} photos', total, { count: formatNumber(total) }, PLAIN_TEXT)
 		: t('honeycomb', '{position} / {count}', { position: formatNumber(position), count: formatNumber(total) }, undefined, PLAIN_TEXT)
 })
+const flagsText = computed(() => props.flags === null || props.results !== null || props.counter !== null
+	? null
+	: t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(props.flags.rejected), picked: formatNumber(props.flags.picked) }, undefined, PLAIN_TEXT))
 const closeLabel = computed(() => (props.results === null ? t('honeycomb', 'Close loupe') : t('honeycomb', 'Back to the results')))
 const row = useTemplateRef<HTMLElement>('row')
 const chip = useTemplateRef<HTMLButtonElement>('chip')
@@ -134,7 +139,10 @@ const SERIES_MARK = '⧉'
 			role="img"
 			:aria-label="t('honeycomb', 'Not saved yet')" />
 		<span v-if="props.embeddedPreview && props.zoom !== null" class="loupe-title-row__embedded">{{ t('honeycomb', 'Embedded preview') }}</span>
-		<span class="loupe-title-row__count">{{ countText }}</span>
+		<span class="loupe-title-row__place">
+			<span class="loupe-title-row__count">{{ countText }}</span>
+			<span v-if="flagsText !== null" class="loupe-title-row__flags">{{ flagsText }}</span>
+		</span>
 		<slot name="saveState" />
 		<NcButton v-if="props.results !== null" variant="secondary" @click="emit('showInFolder')">
 			{{ t('honeycomb', 'Show in folder') }}
@@ -355,9 +363,33 @@ const SERIES_MARK = '⧉'
 	white-space: nowrap;
 }
 
-.loupe-title-row__count {
+.loupe-title-row__place {
+	display: flex;
 	flex-shrink: 0;
+	flex-wrap: wrap;
+	gap: 0 calc(var(--default-grid-baseline) * 3);
+	justify-content: flex-end;
 	color: var(--color-text-maxcontrast);
+	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
+}
+
+/* A phone stacks the flags under the position, so the name keeps its room (LOUPE-001.40). */
+@media (max-width: 520px) {
+	.loupe-title-row__place {
+		flex-direction: column;
+		flex-shrink: 4;
+		flex-wrap: nowrap;
+		align-items: flex-end;
+		min-width: 3.5em;
+		line-height: 1.2;
+	}
+
+	.loupe-title-row__flags {
+		max-width: 100%;
+		overflow: hidden;
+		font-size: var(--font-size-small, 0.875em);
+		text-overflow: ellipsis;
+	}
 }
 </style>
