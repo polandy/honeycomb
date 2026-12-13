@@ -8,7 +8,7 @@ GATE_NAME="CI gate"
 repo=${GH_REPO:?}
 sha=${RELEASE_SHA:?}
 
-polls=${RELEASE_GATE_POLLS:-90}
+polls=${RELEASE_GATE_POLLS:-180}
 interval=${RELEASE_GATE_INTERVAL:-20}
 sleep_cmd=${RELEASE_GATE_SLEEP:-sleep}
 
