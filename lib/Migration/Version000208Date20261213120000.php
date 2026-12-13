@@ -33,7 +33,7 @@ final class Version000208Date20261213120000 extends SimpleMigrationStep {
 		$table->addColumn('fingerprint', Types::STRING, ['notnull' => true, 'length' => self::SHA256_LENGTH]);
 		$table->addColumn('dismissed_at', Types::BIGINT, ['notnull' => true]);
 		$table->setPrimaryKey(['id']);
-		$table->addUniqueIndex(['user_id', 'fingerprint'], self::TABLE . 'x');
+		$table->addUniqueIndex(['user_id', 'fingerprint'], self::TABLE . '_user_id_fingerprint');
 		return $schema;
 	}
 }
