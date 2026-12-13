@@ -6,6 +6,9 @@ paths:
   - "src/components/Immich*.vue"
   - "lib/Immich/**"
   - "lib/Controller/ImmichController.php"
+  - "lib/Controller/ImmichCopyController.php"
+  - "lib/Service/ImmichCopy/**"
+  - "src/api/immich-copy.ts"
   - "tests/e2e/upstream/immich.php"
   - "tests/e2e/nextcloud/post-installation/upstream-stubs.sh"
   - "tests/fixtures/immich/e2e/**"
@@ -24,6 +27,12 @@ the navigation and culls one album (spec IMMICH-005).
 - An album opens as a cull over its whole time; an empty album has its own line
 - The same albums as rows in *Folders* under *Family phones*: *Mark done* with *Undo*, *Reopen*, the
   *Done* badge and the *Immich albums done* line of the progress card
+- *Move to Nextcloud…* in the selection's action bar (spec IMMICH-008, phase 1): choose a target
+  folder with the preset *By month and event* and the switch *Keep the event in one folder*, check
+  the new names, copy; each original is verified by size and SHA-1, a pair lands all or nothing,
+  an identical file is skipped, a different one gets a suffix. The job runs in the job strip and
+  ends done, partial or stopped; the end panel's removal is disabled ("next phase"). Not part of
+  the journey, covered by `tests/e2e/immich-copy.spec.ts` at desktop and phone width
 - Writing decisions to Immich, the filter pills, keys and resume: not part of the journey, covered by
   `tests/e2e/immich-*.spec.ts`
 
