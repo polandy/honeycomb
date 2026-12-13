@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { VueWrapper } from '@vue/test-utils'
+import type { CheckAnswer } from '../../../src/logic/immich-copy-plan.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -72,7 +73,8 @@ describe('the move to Nextcloud dialog', () => {
 
 	// spec: IMMICH-008.10, IMMICH-008.20
 	it('lists the new names by folder with their states, lets a conflict be skipped, and confirms what it copies', async () => {
-		const { dialog, copies } = await mounted({ answers: (pictures) => pictures.map((_, index) => [{ state: 'new', suffix: null }, { state: 'conflict', suffix: 2 }, { state: 'identical', suffix: null }][index]!) })
+		const answers: CheckAnswer[] = [{ state: 'new', suffix: null }, { state: 'conflict', suffix: 2 }, { state: 'identical', suffix: null }]
+		const { dialog, copies } = await mounted({ answers: (pictures) => pictures.map((_, index) => answers[index]!) })
 
 		await button(dialog, 'Next: new names').trigger('click')
 		await flushPromises()
