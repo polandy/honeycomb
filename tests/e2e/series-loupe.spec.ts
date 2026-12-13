@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, resetViewState, writesSettled } from './cull.ts'
+import { BAR_SETTINGS, cullFolder, E2E_SETTINGS, putSettings, resetViewState, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -47,6 +47,31 @@ test('picks the shown photo by the loupe\'s own Pick this, reject the rest and l
 
 	await expect(page.getByText('Picked 1, rejected 2')).toBeVisible()
 	await expect(loupe.getByRole('heading', { name: 'IMG_0004' })).toBeVisible()
+})
+
+// spec: LOUPE-002.33
+test('rejects the rest of the shown photo\'s series without a pick, lands after it and moves nothing in the rating row', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	await putSettings(page, BAR_SETTINGS)
+	await resetViewState(page)
+	const folder = `Series reject rest ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	for (const [name, time] of [['IMG_0001', '10:00:00'], ['IMG_0002', '10:00:01'], ['IMG_0003', '10:00:02'], ['IMG_0004', '10:05:00']]) {
+		await upload(page, `${folder}/${name}.jpg`, withCaptureTime(JPEG, `2026:11:10 ${time}`))
+	}
+	await cullFolder(page, folder)
+	await page.getByRole('gridcell', { name: 'IMG_0002, JPG only' }).click()
+	const loupe = page.getByRole('dialog', { name: 'Loupe' })
+	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+	const slot = loupe.locator('.photo-loupe__series-slot')
+	const before = await slot.boundingBox()
+
+	await loupe.getByRole('button', { name: 'Reject the rest', exact: true }).click()
+
+	await expect(page.getByText('Rejected 2 photos')).toBeVisible()
+	await expect(loupe.getByRole('heading', { name: 'IMG_0004' })).toBeVisible()
+	expect(await slot.boundingBox()).toEqual(before)
+	await putSettings(page, E2E_SETTINGS)
 })
 
 // spec: LOUPE-002.16
