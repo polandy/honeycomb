@@ -25,12 +25,38 @@ Use the tabs to show one kind, **Sort** by most saved or by tier, and **Needs a 
 only the groups that need you. **Near-duplicates and bursts** is a tab that explains why those are
 not copies: *Series* groups them.
 
+## Choose the folders you keep first
+
+By default honeycomb picks the copy to keep from its RAW, whether it looks like an export, its size
+and its age. If you keep your originals in one folder and your backups or exports in another, tell
+it: open **Settings**, section **Duplicates**, tick a folder in the tree and press **Add folder**.
+The first folder of the list wins over the later ones, and any folder wins over a copy that lies
+elsewhere; move a folder with its ↑ and ↓ buttons and remove it with its ✕. The group's line then
+reads "Keeps IMG_2041.jpg: is in your preferred folder". Two copies in the same preferred folder
+are still told apart by the other rules. The list is empty at first and the other rules decide.
+It also works for digiKam: name the album root of your digiKam library and its copy is kept.
+
 ## Clean up a group
 
 Open a group, choose which copies to keep (the suggested one is kept at first) and press **Move 2
 copies to trash…**. The dialog lists the copies, files and space, and what the kept copy takes over
 from the others: the pick or reject they agree on, *Keep RAW*, the highest rating, a colour label
 and every tag. **Cancel** has focus; only **Move 2 copies to trash** goes on.
+
+## Clean up many groups at once
+
+Each row has a tick. **Select all suggested** ticks every group of the tab you are looking at that
+honeycomb is sure about: a group that **Needs a decision** or says **Check this one** has a
+disabled tick and never joins a batch, and neither does a group where you chose to keep every copy.
+A group where you picked another copy to keep in its detail is cleaned as you set it.
+
+While groups are ticked a bar reads, for example, "Keep suggested in 24 groups" and "31 copies (45
+files) to the Nextcloud trash bin · saves 612 MB". **Review and move to trash…** opens the same
+confirmation as for one group, with the number of groups added; **Cancel** has focus and changes
+nothing. After you confirm, the groups are cleaned one after the other as the background job below,
+and the ticks are cleared.
+
+## The cleanup job
 
 The cleanup runs in the background (**Cleaning up duplicates** under **Background jobs**). For each
 group honeycomb first writes the merged rating, colour label and tags into the kept photo's XMP
@@ -50,4 +76,4 @@ the merged tags and rating from the kept photo's sidecar. A copy restored from t
 reappears on its next scan.
 
 If your admin switched on *protect originals*, the page still scans and lists, and says "Removing
-is switched off by your admin" in place of the button.
+is switched off by your admin" in place of the buttons and ticks.

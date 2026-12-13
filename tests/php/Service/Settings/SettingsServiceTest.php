@@ -137,6 +137,28 @@ final class SettingsServiceTest extends TestCase {
 		$this->assertEquals((object)['viKeys' => true, 'moveRecent' => ['/B', '/A'], 'moveFavourites' => [], 'moveJobCodes' => ['Hochzeit Müller'], 'libraryRoots' => ['/Photos']], $service->get($this->user()));
 	}
 
+	// spec: SETTINGS-001.42
+	public function testTheDuplicateFolderPriorityIsAListInItsOwnKey(): void {
+		$service = $this->service();
+		$this->assertSame([], $service->duplicateFolders('alice'));
+
+		$saved = $service->saveList($this->user(), 'duplicateFolders', ['/Photos/Originals', '/Backup']);
+
+		$this->assertSame(['/Photos/Originals', '/Backup'], $saved);
+		$this->assertSame(['/Photos/Originals', '/Backup'], $this->storedValue('duplicate_folders'));
+		$this->assertSame(['/Photos/Originals', '/Backup'], $service->duplicateFolders('alice'));
+		$this->assertEquals(['/Photos/Originals', '/Backup'], $service->get($this->user())->duplicateFolders);
+	}
+
+	// spec: SETTINGS-001.42
+	public function testABrokenDuplicateFolderPriorityReadsAsEmpty(): void {
+		$this->stored['alice/honeycomb/duplicate_folders'] = '"nope"';
+
+		$this->assertSame([], $this->service()->duplicateFolders('alice'));
+		$this->stored['alice/honeycomb/duplicate_folders'] = '["/A",1,"/B"]';
+		$this->assertSame(['/A', '/B'], $this->service()->duplicateFolders('alice'));
+	}
+
 	// spec: SETTINGS-001.31
 	public function testSavingTheObjectKeepsTheListsOfAnotherTab(): void {
 		$service = $this->service();

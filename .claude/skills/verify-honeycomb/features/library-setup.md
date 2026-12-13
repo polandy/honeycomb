@@ -53,3 +53,6 @@ OCS provisioning API as the admin and puts a folder with photos into that user's
 - The loupe's context line (LOUPE-001.41) touches `src/app/App.vue` only to hand the open Immich
   album's name to the Immich screen; the first-use screen and the Folders screen show no loupe, so
   this journey stays true.
+- The preferred folders list (SETTINGS-001.42) is a new *Duplicates* section of the Settings dialog,
+  beside the library roots; neither the first-use screen nor the Folders screen reads it, so this journey
+  stays true.
