@@ -3,7 +3,7 @@
 import type { GroupResult } from '../../../src/logic/duplicates-cleanup.ts'
 
 import { describe, expect, it } from 'vitest'
-import { confirmFacts, confirmLabel, confirmTitle, mergeText, outcomeText, problemText, progressText, removeLabel, reportText } from '../../../src/duplicates/cleanup-text.ts'
+import { batchHeadText, batchMergeText, batchTotalsText, confirmFacts, confirmLabel, confirmTitle, mergeText, outcomeText, problemText, progressText, removeLabel, reportText } from '../../../src/duplicates/cleanup-text.ts'
 
 const skipped = (outcome: GroupResult['outcome']) => ({ outcome }) as GroupResult
 
@@ -46,3 +46,27 @@ describe('the cleanup words', () => {
 		expect(outcomeText('cleaned')).toBe('')
 	})
 })
+
+describe('the batch words', () => {
+	// spec: DUPLICATES-007.3
+	it('names the groups of the bar and what it moves', () => {
+		expect(batchHeadText(24)).toBe('Keep suggested in 24 groups')
+		expect(batchHeadText(1)).toBe('Keep suggested in 1 group')
+		expect(batchTotalsText({ groups: 24, copies: 31, files: 45, bytes: 2048 })).toBe('31 copies (45 files) to the Nextcloud trash bin · saves 2 kB')
+		expect(batchTotalsText({ groups: 1, copies: 1, files: 1, bytes: 0 })).toBe('1 copy (1 file) to the Nextcloud trash bin · saves 0 kB')
+	})
+
+	// spec: DUPLICATES-007.4
+	it('says in how many groups the merge writes into the kept copy', () => {
+		expect(batchMergeText(2, 5)).toBe('Written to the kept copies before anything is trashed: ratings, flags, colour labels and tags, in 2 of 5 groups.')
+		expect(batchMergeText(1, 1)).toBe('Written to the kept copy before anything is trashed: ratings, flags, colour labels and tags, in 1 of 1 group.')
+		expect(batchMergeText(0, 3)).toBe('Nothing to merge: the kept copies already have every rating, flag and tag.')
+	})
+
+	// spec: DUPLICATES-007.4
+	it('adds the group count to the confirmation facts of a batch only', () => {
+		expect(confirmFacts(2, 5, 2048, 3).map((fact) => [fact.label, fact.value])).toEqual([['Groups', '3'], ['Copies removed', '2'], ['Files moved to the trash bin (photos, RAWs, sidecars)', '5'], ['Space freed', '2 kB']])
+		expect(confirmFacts(2, 5, 2048, 1)).toHaveLength(3)
+	})
+})
+

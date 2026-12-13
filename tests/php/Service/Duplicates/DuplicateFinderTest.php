@@ -53,6 +53,8 @@ final class DuplicateFinderTest extends TestCase {
 	private array $metadata = [];
 	/** @var list<string> */
 	private array $roots = ['/Photos'];
+	/** @var list<string> */
+	private array $priority = [];
 	/** @var list<list<int>> The file ids of each metadata request. */
 	private array $metadataCalls = [];
 
@@ -74,7 +76,11 @@ final class DuplicateFinderTest extends TestCase {
 	private function finder(): DuplicateFinder {
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' && $this->roots !== [] ? json_encode($this->roots, JSON_THROW_ON_ERROR) : $default,
+			fn (string $userId, string $app, string $key, string $default = ''): string => match (true) {
+				$key === 'library_roots' && $this->roots !== [] => json_encode($this->roots, JSON_THROW_ON_ERROR),
+				$key === 'duplicate_folders' && $this->priority !== [] => json_encode($this->priority, JSON_THROW_ON_ERROR),
+				default => $default,
+			},
 		);
 		$manager = $this->createStub(IFilesMetadataManager::class);
 		$manager->method('getMetadataForFiles')->willReturnCallback(/** @param list<int> $fileIds */ function (array $fileIds): array {
@@ -155,6 +161,23 @@ final class DuplicateFinderTest extends TestCase {
 		], $copy['files']);
 		$this->assertSame('Photos/Backup', $groups[0]->jsonSerialize()['copies'][1]['folder']);
 		$this->assertSame(0, $groups[0]->keeper);
+	}
+
+	// spec: DUPLICATES-002.5, DUPLICATES-007.7
+	public function testTheFolderPriorityOfTheUserPicksTheKeeper(): void {
+		$this->photo(1, 501, 'a.jpg', sha: self::SHA);
+		$this->photo(5, 502, 'a.jpg', sha: self::SHA);
+		$this->assertSame([0, 'oldest'], $this->keeperAndRule());
+
+		$this->priority = ['/Photos/Backup'];
+
+		$this->assertSame([1, 'folder'], $this->keeperAndRule());
+	}
+
+	/** @return array{int|null, string|null} */
+	private function keeperAndRule(): array {
+		$group = $this->finder()->groups($this->user(), '')[0]->jsonSerialize();
+		return [$group['keeper'], $group['rule']];
 	}
 
 	// spec: DUPLICATES-002.1

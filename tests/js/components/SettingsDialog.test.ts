@@ -52,7 +52,7 @@ describe('SettingsDialog', () => {
 		const wrapper = mountDialog()
 
 		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe(`${MARK}Settings`)
-		expect(wrapper.findAll('h3').map((heading) => plain(heading.text()))).toEqual(['File types', 'Folder layout', 'Library', 'Loupe gestures', 'Keyboard', 'Moving photos', 'XMP sidecars', 'Statistics', 'Cache'])
+		expect(wrapper.findAll('h3').map((heading) => plain(heading.text()))).toEqual(['File types', 'Folder layout', 'Library', 'Duplicates', 'Loupe gestures', 'Keyboard', 'Moving photos', 'XMP sidecars', 'Statistics', 'Cache'])
 		expect(wrapper.find('section#xmp-sidecars').findAll('.checkbox-radio-switch')).toHaveLength(1)
 		expect(untranslatedText(wrapper.element as Element)).toEqual([...DEFAULT_SETTINGS.rawExtensions, ...DEFAULT_SETTINGS.renderedExtensions].map((extension) => `.${extension.toUpperCase()}`))
 	})
@@ -114,6 +114,43 @@ describe('SettingsDialog', () => {
 		expect(note('/Photos')).toBe(`${MARK}Holds the root /Photos/2019`)
 		expect(note('/Photos/2020')).toBeNull()
 		expect(note('/Archive2')).toBeNull()
+	})
+
+	// spec: SETTINGS-001.42
+	it('lists the duplicate folder priority in order and moves and drops a folder through the settings update', async () => {
+		const wrapper = mountDialog({ duplicateFolders: ['/Photos/Originals', '/Backup'] })
+		const section = wrapper.find('section#duplicates')
+		const press = (label: string) => section.findAll('button').find((each) => each.attributes('aria-label') === `${MARK}${label}`)!.trigger('click')
+
+		expect(section.findAll('.duplicate-folders__name').map((each) => each.text())).toEqual(['/Photos/Originals', '/Backup'])
+
+		await press('Move /Backup up')
+		await press('Remove /Photos/Originals')
+
+		expect(wrapper.emitted('update')).toEqual([[{ duplicateFolders: ['/Backup', '/Photos/Originals'] }], [{ duplicateFolders: ['/Backup'] }]])
+	})
+
+	// spec: SETTINGS-001.42
+	it('adds the folder chosen in the tree at the end of the priority', async () => {
+		const wrapper = mountDialog({ duplicateFolders: ['/Photos/Originals'] })
+		const section = wrapper.find('section#duplicates')
+
+		wrapper.findAllComponents(FolderTree)[1]!.vm.$emit('toggle', '/Backup')
+		await flushPromises()
+		await section.findAll('button').find((each) => each.text() === `${MARK}Add folder`)!.trigger('click')
+
+		expect(wrapper.emitted('update')).toEqual([[{ duplicateFolders: ['/Photos/Originals', '/Backup'] }]])
+	})
+
+	// spec: SETTINGS-001.42
+	it('says when no folder is preferred and offers no move at the ends', () => {
+		expect(mountDialog().find('section#duplicates').text()).toContain(`${MARK}No preferred folder yet.`)
+		const wrapper = mountDialog({ duplicateFolders: ['/A', '/B'] })
+		const disabled = (label: string) => wrapper.find('section#duplicates').findAll('button').find((each) => each.attributes('aria-label') === `${MARK}${label}`)!.attributes('disabled')
+
+		expect(disabled('Move /A up')).toBeDefined()
+		expect(disabled('Move /B down')).toBeDefined()
+		expect(disabled('Move /A down')).toBeUndefined()
 	})
 
 	// spec: SETTINGS-001.7

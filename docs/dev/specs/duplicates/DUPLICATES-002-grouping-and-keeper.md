@@ -38,8 +38,8 @@ stored and nothing is changed.
   (reason `no-capture-time`); else `clear`. A `decide` group has no keeper.
 - **Keeper rules**, in order; the first rule that leaves one copy names it (`rule`), a rule that
   leaves several hands those on:
-  1. `folder`: the copy in the earliest folder of the user's folder priority list (empty until
-     slice X6), at or below it.
+  1. `folder`: the copy in the earliest folder of the user's folder priority list (SETTINGS-001.42,
+     empty by default), at or below it.
   2. `pair`: the copy that holds a RAW, then the one with the most files.
   3. `original`: not an export. An export is a copy whose EXIF `Software` names an editor, whose
      file or folder name has the word `export`, `exports` or `web`, or that has fewer pixels than
@@ -140,11 +140,11 @@ stored and nothing is changed.
 
 - digiKam versions (*Version, kept*), copies the user cannot delete and copies the trash bin
   would not keep: checked by the removal (build slice X5), which rechecks every copy at the server.
-- Dismissed groups (*Not duplicates*), the page and the run status (slices X3, X4); the folder
-  priority setting (X6).
+- Dismissed groups (*Not duplicates*), the page and the run status (slices X3, X4).
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-12 | Written with the grouping, the gates, the keeper rules and the listing endpoint (slice X2) |
+| 2026-12-13 | The folder priority is the user's setting `duplicateFolders` (slice X6) |
