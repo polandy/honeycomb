@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Lifecycle;
 
+use OCA\Honeycomb\Domain\Store\DuplicateDismissalStore;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
 use OCA\Honeycomb\Domain\Store\PositionStore;
@@ -37,11 +38,12 @@ final readonly class UserRowStores {
 		private QualityStore $quality,
 		private ImmichRetiredStore $retired,
 		private AlbumDoneStore $albumDone,
+		private DuplicateDismissalStore $dismissals,
 	) {
 	}
 
 	/** @return list<UserRowStore> */
 	public function all(): array {
-		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone];
+		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals];
 	}
 }

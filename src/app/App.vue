@@ -106,7 +106,6 @@ import { useAppSimilarity } from './app-similarity.ts'
 import { useFolderSetOpening } from './app-source.ts'
 
 const props = withDefaults(defineProps<AppSeams>(), APP_SEAMS)
-
 const toast = useToast(props.schedule)
 const isAdmin = props.admin()
 const originalsProtected = props.originalsProtected()
@@ -124,7 +123,7 @@ const sidecars = deleteJob.sparing(useBundledSidecars(sidecarFlow.sync, props.sc
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: deleteJob.keeping((items, options) => props.flags.save(items, options)) })
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
-const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl)
+const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl, { settings: () => settings.value, originalsProtected })
 const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates })
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
 const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, flagsNotSaved)
@@ -174,7 +173,7 @@ async function flushWrites() {
 	await cull.flushFlags()
 }
 const xmpExport = useXmpExport(sidecarFlow, { pictures: () => pictures.value.filter((picture) => cull.writabilityOf(picture) === 'writable'), decisionOf: cull.decisionOf, flush: flushWrites })
-const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: deleteJob.gridJobs, queueMarkOf: deleteJob.markOf, openTrashBin: props.openTrashBin })
+const deleting = useDeleteFlow({ pictures: () => pictures.value, view: () => view.value, decisionOf: cull.decisionOf, decide, flush: flushWrites, current: sidecarFlow.sync.current, check, trash: props.trashPictures, removeFiles: cull.removeFiles, loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, onDeleted: cullFinished.deleted, originalsProtected, now: props.clock, jobs: deleteJob.gridJobs, queueMarkOf: deleteJob.markOf, queueFolders: () => deleteJob.progress.value.folders, openTrashBin: props.openTrashBin })
 const { dialog: deleteDialog } = deleting
 cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value || seriesCompare.pair.open.value || deleteDialog.value !== null || deleting.busy.value)
 const moveRecord = useMoveRecord({ store: loggedStorage(props.sessionStorage), user: props.user(), now: props.now, listed: () => pictures.value.flatMap(filesOf) })
@@ -199,7 +198,7 @@ const finishedCard = computed(() => ({ markable: home.finishing.value !== null &
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepFolder(1) })
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())
-const { roots: immichRoots, immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
+const { roots: immichRoots, immich, shown: immichShown, opened, openedStatus, onlyOffer, cull: immichCull, resume: immichResume, write: immichWrite, albums: immichAlbums, album: immichAlbum, albumName: immichAlbumName, openAlbum, openConnection, checkOpened } = useImmichApp({ source: props.immich, cull: props.immichCull, albums: props.immichAlbums, positions: props.immichPositions, write: props.immichWrite, storage: props.storage, viewState: viewStateApi, now: props.now, toast, originalsProtected })
 const immichOnly = useImmichOnly({ stored: () => (settingsSettled.value ? settings.value.immichOnly : null), offer: () => onlyOffer.value, store: (chosen) => updateSettings({ immichOnly: chosen }), chooseSource: immich.choose, folderSet: () => folderSet.value, idle: () => folderSet.value === null && !recent.listing.value, pickerOpen })
 const HIDDEN_KEYS = { immich: immichHiddenKeys(), folder: originalsProtected ? protectedHiddenKeys() : undefined }
 const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, selection, common: cull.common, decide, seriesOf: () => cull.seriesOf.value, pickRest, notInSeries: () => toast.show(notInSeriesHint()), toggleFiltersOff: cull.toggleFiltersOff, openLoupe, openTags: tagEntry.open, headerShown, filtersOpen, search: browseTree.search, toggleFullscreen: () => props.toggleFullscreen(document.documentElement) })
@@ -326,14 +325,13 @@ useHotkeys(() => {
 			@back="orphaned.close()" />
 		<DuplicatesView
 			v-else-if="duplicates.shown.value"
-			:duplicates="duplicates.run"
-			:roots="settings.libraryRoots"
-			:imageUrl="duplicates.thumbnail"
+			v-bind="duplicates.view.value"
 			@back="duplicates.close()" />
 		<ImmichScreen
 			v-else-if="immichShown && openedStatus?.state === 'ok'"
 			ref="immichScreen"
 			:cull="immichCull"
+			:albumName="immichAlbumName"
 			:resume="immichResume"
 			:write="immichWrite"
 			:settings="settings"

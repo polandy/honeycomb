@@ -1,0 +1,111 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CleanupReport, GroupOutcome } from '../logic/duplicates-cleanup.ts'
+import type { KeeperMerge } from '../logic/duplicates-merge.ts'
+import type { CleanupProblem } from './cleanup-job.ts'
+
+import { formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
+
+/** The button of the group detail: "Move 2 copies to trash…" (the mockup's words). */
+export function removeLabel(copies: number): string {
+	return n('honeycomb', 'Move {count} copy to trash…', 'Move {count} copies to trash…', copies, { count: formatNumber(copies) })
+}
+
+/** The confirmation's title: "Move 2 copies to the trash bin?" */
+export function confirmTitle(copies: number): string {
+	return n('honeycomb', 'Move {count} copy to the trash bin?', 'Move {count} copies to the trash bin?', copies, { count: formatNumber(copies) })
+}
+
+/** The confirmation's button: "Move 2 copies to trash". */
+export function confirmLabel(copies: number): string {
+	return n('honeycomb', 'Move {count} copy to trash', 'Move {count} copies to trash', copies, { count: formatNumber(copies) })
+}
+
+/** The counts the confirmation lists, as label and value (DUPLICATES-006.4). */
+export function confirmFacts(copies: number, files: number, bytes: number): { label: string, value: string }[] {
+	return [
+		{ label: t('honeycomb', 'Copies removed'), value: formatNumber(copies) },
+		{ label: t('honeycomb', 'Files moved to the trash bin (photos, RAWs, sidecars)'), value: formatNumber(files) },
+		{ label: t('honeycomb', 'Space freed'), value: formatFileSize(bytes) },
+	]
+}
+
+/** What the merge writes into the keeper, or that there is nothing to merge. */
+export function mergeText(merge: KeeperMerge): string {
+	const parts = [
+		...(merge.decision.flag === undefined ? [] : [merge.decision.flag === 'picked' ? t('honeycomb', 'picked') : t('honeycomb', 'rejected')]),
+		...(merge.decision.keepRaw === true ? [t('honeycomb', 'Keep RAW')] : []),
+		...(merge.decision.rating === undefined ? [] : [t('honeycomb', 'rating {rating} ★ (highest)', { rating: merge.decision.rating })]),
+		...((merge.decision.colourLabel ?? null) === null ? [] : [t('honeycomb', 'colour label {label}', { label: merge.decision.colourLabel ?? '' })]),
+		...(merge.tags.length === 0 ? [] : [t('honeycomb', 'tags {tags}', { tags: merge.tags.join(', ') })]),
+	]
+	return parts.length === 0
+		? t('honeycomb', 'Nothing to merge: the keeper already has every rating, flag and tag.')
+		: t('honeycomb', 'Written to the keeper before anything is trashed: {parts}.', { parts: parts.join('; ') })
+}
+
+/** The note of the confirmation while picks and rejects are not written to XMP. */
+export function notInSidecarsText(): string {
+	return t('honeycomb', 'Picks and rejects are merged in honeycomb only, not written to sidecars.')
+}
+
+/** The note in place of the buttons while the admin protects the originals (ADR 0079). */
+export function removingOffText(): string {
+	return t('honeycomb', 'Removing is switched off by your admin')
+}
+
+/** The progress line: "Moving to trash: 3 of 24 groups". */
+export function progressText(done: number, total: number): string {
+	return n('honeycomb', 'Moving to trash: {done} of {count} group', 'Moving to trash: {done} of {count} groups', total, { done: formatNumber(done), count: formatNumber(total) })
+}
+
+/** Why a group was skipped. */
+export function outcomeText(outcome: GroupOutcome): string {
+	switch (outcome) {
+		case 'changed':
+			return t('honeycomb', 'changed since the scan')
+		case 'mergeFailed':
+			return t('honeycomb', 'its metadata could not be merged')
+		case 'failed':
+			return t('honeycomb', 'a file could not be moved')
+		case 'cleaned':
+			return ''
+	}
+}
+
+/** "Cleaned 38 groups, 41 copies, 612 MB; 2 groups skipped: changed since the scan" (DUPLICATES-006.10). */
+export function reportText(report: CleanupReport): string {
+	const cleaned = n('honeycomb', 'Cleaned {count} group', 'Cleaned {count} groups', report.groups, { count: formatNumber(report.groups) })
+	const copies = n('honeycomb', '{count} copy', '{count} copies', report.copies, { count: formatNumber(report.copies) })
+	const line = `${cleaned}, ${copies}, ${formatFileSize(report.bytes)}`
+	if (report.skipped.length === 0) {
+		return line
+	}
+	const reasons = [...new Set(report.skipped.map((result) => outcomeText(result.outcome)))].join(', ')
+	const skipped = n('honeycomb', '{count} group skipped', '{count} groups skipped', report.skipped.length, { count: formatNumber(report.skipped.length) })
+	return `${line}; ${skipped}: ${reasons}`
+}
+
+/** The end line above *Restore*: "Moved 41 copies to the trash bin." */
+export function movedText(copies: number): string {
+	return n('honeycomb', 'Moved {count} copy to the trash bin.', 'Moved {count} copies to the trash bin.', copies, { count: formatNumber(copies) })
+}
+
+/** The line after a restore. */
+export function restoredText(copies: number): string {
+	return n('honeycomb', 'Restored {count} copy from the trash bin.', 'Restored {count} copies from the trash bin.', copies, { count: formatNumber(copies) })
+}
+
+/** Why the run ended early or the restore failed. */
+export function problemText(problem: CleanupProblem): string {
+	switch (problem) {
+		case 'protected':
+			return removingOffText()
+		case 'trashBinOff':
+			return t('honeycomb', 'The trash bin is off, so nothing more was removed.')
+		case 'unreachable':
+			return t('honeycomb', 'The server could not be reached; the remaining groups were not touched. Try again.')
+		case 'restore':
+			return t('honeycomb', 'Could not restore the copies. Try again.')
+	}
+}

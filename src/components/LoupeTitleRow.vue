@@ -51,8 +51,8 @@ const props = withDefaults(defineProps<{
 	embeddedPreview?: boolean
 	/** The shown picture's file kind next to its name; null where the loupe shows none (LOUPE-001.36). */
 	kind?: FileKind | null
-	/** Over the search results: the shown photo's folder, and whether the run still finds more (SEARCH-003.6); null elsewhere. */
-	results?: { folder: string, running: boolean } | null
+	/** Over the search results: whether the run still finds more (SEARCH-003.6); null elsewhere. */
+	results?: { running: boolean } | null
 	/** How many photos of the open folder set are rejected and picked, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
 	flags?: { rejected: number, picked: number } | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
@@ -119,13 +119,7 @@ const SERIES_MARK = '⧉'
 				<AppIcon name="close" />
 			</template>
 		</NcButton>
-		<div v-if="props.results !== null" class="loupe-title-row__titles">
-			<h2 class="loupe-title-row__name">
-				{{ props.name }}
-			</h2>
-			<span class="loupe-title-row__folder">{{ props.results.folder }}</span>
-		</div>
-		<h2 v-else class="loupe-title-row__name">
+		<h2 class="loupe-title-row__name">
 			{{ props.name }}
 		</h2>
 		<FileKindChip
@@ -340,27 +334,6 @@ const SERIES_MARK = '⧉'
 .loupe-title-row__embedded {
 	flex-shrink: 0;
 	color: var(--color-text-maxcontrast);
-}
-
-/* Over the results the name and the folder line share the name's place. */
-.loupe-title-row__titles {
-	display: flex;
-	flex: 1 1 8em;
-	flex-direction: column;
-	min-width: 6em;
-}
-
-.loupe-title-row__titles .loupe-title-row__name {
-	flex: none;
-	min-width: 0;
-}
-
-.loupe-title-row__folder {
-	overflow: hidden;
-	color: var(--color-text-maxcontrast);
-	font-size: var(--font-size-small, 0.875em);
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .loupe-title-row__place {

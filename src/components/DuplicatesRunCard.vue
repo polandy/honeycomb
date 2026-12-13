@@ -29,6 +29,7 @@ const problemText = computed(() => {
 			return t('honeycomb', 'Could not stop the scan. Try again.')
 		case 'load':
 			return t('honeycomb', 'Could not load the duplicates. Try again.')
+		case 'dismiss':
 		case null:
 			return ''
 	}

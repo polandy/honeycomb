@@ -91,6 +91,11 @@ Tap a tile to open the **loupe**: one photo full screen.
   and how many photos of the folder you rejected and picked, such as "22 rejected · 1 picked".
   The place counts the photos your filters show; the flags count the whole folder. On a phone the
   flags sit under the place.
+- **Where the photo comes from:** the line under the title row shows the folder's path from the
+  library root, such as "Photos › 2026 › Dolomites", the active filter last ("Filter: Rejected"),
+  and the folder's state, *Open* or *✓ Done*, at its right; over search results it starts with
+  the search. Tap a folder to open it in *Browse*, the last part to go back to the grid. On a
+  phone only the last part shows; **…** opens the whole path and the state.
 - **Zoom** with a pinch, a double-tap or `Z`; drag to pan.
   For a picture that is only a RAW file, 100 % shows the *embedded preview* the camera stored in
   the RAW, not a full development of it, and the title row says so. That is enough to judge sharpness

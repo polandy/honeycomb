@@ -18,6 +18,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\PictureGroups;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
+use OCA\Honeycomb\Domain\Store\DuplicateDismissalStore;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
@@ -50,11 +51,12 @@ final class DuplicateFinder {
 		private FlagStore $flags,
 		private XmpCacheStore $xmp,
 		private PhotoFacts $facts,
+		private DuplicateDismissalStore $dismissals,
 	) {
 	}
 
 	/**
-	 * The groups of the copies at or below `$path`, of every library root when it is empty.
+	 * The groups of the copies at or below `$path`, of every library root when it is empty, without the groups the user dismissed.
 	 * @return list<DuplicateGroup>
 	 * @throws \OCP\DB\Exception
 	 */
@@ -62,7 +64,11 @@ final class DuplicateFinder {
 		$copies = $this->copies($user, $path === '' ? '/' : LibraryRoot::path($path));
 		$shortlist = array_flip(DuplicateLinks::shortlist($copies));
 		$copies = array_values(array_filter($copies, static fn (DuplicateCopy $copy): bool => isset($shortlist[$copy->lead])));
-		return DuplicateGroups::of($this->withFacts($user->getUID(), $copies), self::NO_PRIORITY);
+		$dismissed = array_flip($this->dismissals->fingerprints($user->getUID()));
+		return array_values(array_filter(
+			DuplicateGroups::of($this->withFacts($user->getUID(), $copies), self::NO_PRIORITY),
+			static fn (DuplicateGroup $group): bool => !isset($dismissed[$group->id]),
+		));
 	}
 
 	/**

@@ -3,11 +3,12 @@
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import LoupeScreen from '../../../src/components/LoupeScreen.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import { buildHierarchy } from '../../../src/logic/folder-hierarchy.ts'
 import { DECISIONS_ONLY } from '../../../src/logic/opened-source.ts'
+import { DEFAULT_FILTERS } from '../../../src/logic/picture-filter.ts'
 import { useSearch } from '../../../src/search/search-flow.ts'
 import { SET } from '../app-cull.ts'
 import { fakeCullContext, mountInCullContext } from '../cull-context-fake.ts'
@@ -30,7 +31,7 @@ async function mountOverResults(index: number) {
 	const fake = await fakeCullContext()
 	const pictures = fake.context.cull.view.value
 	const search = useSearch({ tree: () => buildHierarchy([], []), selected: () => null, openFolder: () => undefined, roots: () => [], scanning: () => false, announce: () => undefined, now: () => 0, schedule: () => () => undefined, fetchPage: () => new Promise(() => undefined) })
-	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined, search }
+	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined, search }
 	fake.opening.openResults(index, () => pictures)
 	const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, folderTree }, { PhotoLoupe: true })
 	return { ...fake, pictures, loupe: () => wrapper.findComponent(PhotoLoupe) }
@@ -58,7 +59,7 @@ describe('LoupeScreen', () => {
 		const fake = await fakeCullContext()
 		const all = fake.context.cull.pictures.value
 		const decisionOf = (picture: Parameters<typeof fake.context.cull.decisionOf>[0]) => ({ ...fake.context.cull.decisionOf(picture), flag: picture === all[0] ? 'rejected' as const : picture === all[1] ? 'picked' as const : 'unflagged' as const })
-		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, focus: () => undefined }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, focus: () => undefined }
 		fake.opening.loupe.value = { pictures: all, index: 0 }
 		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf }, folderTree }, { PhotoLoupe: true })
 
@@ -68,13 +69,43 @@ describe('LoupeScreen', () => {
 		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'Trip', flags: null })
 	})
 
+	// spec: BROWSE-003.21, BROWSE-003.22, BROWSE-003.23
+	it('gives the end card the facts of the open folder set and the photos not shown since it opened, in memory only', async () => {
+		const fake = await fakeCullContext()
+		const all = fake.context.cull.pictures.value
+		const decisionOf = (picture: Parameters<typeof fake.context.cull.decisionOf>[0]) => ({ ...fake.context.cull.decisionOf(picture), flag: picture === all[0] ? 'rejected' as const : 'unflagged' as const })
+		const folder = all[0]!.folder
+		const deleting = { ...fake.context.deleting, queueFolders: () => [{ folder, done: 1, total: 4 }] }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, focus: () => undefined }
+		const paths = ref(['/Trip'])
+		const folderSet = computed(() => ({ paths: paths.value, subfolders: false }))
+		fake.opening.loupe.value = { pictures: all, index: 1 }
+		const saves = { pending: shallowRef(0), notSaved: shallowRef(false) }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf, folderSet }, deleting, folderTree, saves }, { PhotoLoupe: true })
+		const summary = () => wrapper.findComponent(PhotoLoupe).props('folderEnd')!.summary!
+
+		expect(all.length).toBeGreaterThan(2)
+		expect(summary().facts.deleting).toEqual({ done: 1, total: 4 })
+		expect(summary().facts.bytes.after).toBeLessThan(summary().facts.bytes.now)
+		expect(summary().attention).toEqual([{ kind: 'notShown', count: all.length - 1, first: 0 }])
+
+		fake.opening.loupe.value = { pictures: all, index: 0 }
+		await flushPromises()
+		expect(summary().attention).toEqual(all.length > 2 ? [{ kind: 'notShown', count: all.length - 2, first: 2 }] : [])
+
+		saves.notSaved.value = true
+		paths.value = ['/Zoo']
+		await flushPromises()
+		expect(summary().attention).toEqual([{ kind: 'notSaved' }, { kind: 'notShown', count: all.length - 1, first: 1 }])
+	})
+
 	// spec: BROWSE-003.19
 	it('ends a folder set of several folders in Cull with their number, and has no end for one folder outside the tree', async () => {
 		const fake = await fakeCullContext()
 		const all = fake.context.cull.pictures.value
 		const paths = ref(['/Trip', '/Zoo', '/Lake'])
 		const folderSet = computed(() => ({ paths: paths.value, subfolders: false }))
-		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined }
 		fake.opening.loupe.value = { pictures: all, index: 0 }
 		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, folderSet }, folderTree }, { PhotoLoupe: true })
 
@@ -99,6 +130,50 @@ describe('LoupeScreen', () => {
 
 		expect(all.length).toBeGreaterThan(2)
 		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 1, picked: 1 })
+	})
+
+	// spec: LOUPE-001.41
+	it('gives the context line the open folder, then the active filter, and Library for a set of several folders', async () => {
+		const { loupe, context } = await mountScreen()
+		const labels = () => loupe().props('context')!.segments.map((segment: { label: string }) => segment.label)
+
+		expect(labels()).toEqual(['Trip'])
+		expect(loupe().props('context')!.state).toBeNull()
+		context.cull.filters.value = { ...DEFAULT_FILTERS, flags: new Set(['rejected']) }
+		await flushPromises()
+		expect(labels()).toEqual(['Trip', 'Filter: Rejected'])
+	})
+
+	// spec: LOUPE-001.41
+	it('starts the context line over the results with the query, then the shown result\'s folder', async () => {
+		const { loupe, pictures } = await mountOverResults(1)
+
+		expect(pictures[1]!.folder).toBe('/Trip/A')
+		expect(loupe().props('context')).toEqual({ segments: [{ label: 'Results “”', to: { kind: 'grid' } }, { label: 'Trip', to: { kind: 'folder', path: '/Trip' } }, { label: 'A', to: { kind: 'folder', path: '/Trip/A' } }], state: null })
+	})
+
+	// spec: LOUPE-001.41
+	it('leads a segment back to its level: Folders for the Library, Browse for another folder, the grid for the open one', async () => {
+		const fake = await fakeCullContext()
+		fake.opening.loupe.value = { pictures: fake.context.cull.view.value, index: 0 }
+		const selected: string[] = []
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: (path: string) => selected.push(path), end: ref(null), step: () => undefined, focus: () => undefined }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, folderTree }, { PhotoLoupe: true })
+		const open = async (to: object) => {
+			fake.opening.loupe.value = { pictures: fake.context.cull.view.value, index: 0 }
+			await flushPromises()
+			wrapper.findComponent(PhotoLoupe).vm.$emit('openContext', to)
+			await flushPromises()
+		}
+
+		await open({ kind: 'library' })
+		expect(fake.calls).toContainEqual(['backToFolders'])
+		await open({ kind: 'folder', path: '/Trip' })
+		await open({ kind: 'grid' })
+		expect(selected).toEqual([])
+		await open({ kind: 'folder', path: '/Elsewhere' })
+		expect(selected).toEqual(['/Elsewhere'])
+		expect(fake.opening.loupe.value).toBeNull()
 	})
 
 	it('shows no loupe while the grid shows', async () => {

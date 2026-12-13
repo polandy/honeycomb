@@ -14,6 +14,7 @@ export type KeeperRule = 'folder' | 'pair' | 'original' | 'pixels' | 'metadata' 
 export interface DuplicateFile {
 	readonly fileId: number
 	readonly name: string
+	readonly size: number
 	readonly etag: string
 	readonly role: 'raw' | 'rendered' | 'sidecar'
 }
@@ -23,6 +24,16 @@ export interface DuplicateCopy {
 	readonly lead: number
 	readonly folder: string
 	readonly files: readonly DuplicateFile[]
+	readonly width: number | null
+	readonly height: number | null
+	readonly captureTime: number | null
+	readonly camera: string | null
+	readonly export: boolean
+	readonly flag: string | null
+	readonly keepRaw: boolean
+	readonly rating: number | null
+	readonly colourLabel: string | null
+	readonly tags: readonly string[]
 }
 
 /** One duplicate group as `GET /api/v1/duplicates` gives it (DUPLICATES-002). */
@@ -69,15 +80,20 @@ const PHASES: readonly string[] = ['content', 'rendered', 'raw']
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isNumberOrNull = (value: unknown) => value === null || typeof value === 'number'
+const isStringOrNull = (value: unknown) => value === null || typeof value === 'string'
 
 /** Whether a value is one file of a copy: id, name, etag and a known role. */
 function isFile(value: unknown): value is DuplicateFile {
-	return isRecord(value) && typeof value.fileId === 'number' && typeof value.name === 'string' && typeof value.etag === 'string' && typeof value.role === 'string' && ROLES.includes(value.role)
+	return isRecord(value) && typeof value.fileId === 'number' && typeof value.name === 'string' && typeof value.size === 'number' && typeof value.etag === 'string' && typeof value.role === 'string' && ROLES.includes(value.role)
 }
 
 /** Whether a value is one copy: its lead id, folder and files. */
 function isCopy(value: unknown): value is DuplicateCopy {
 	return isRecord(value) && typeof value.lead === 'number' && typeof value.folder === 'string' && Array.isArray(value.files) && value.files.every(isFile)
+		&& isNumberOrNull(value.width) && isNumberOrNull(value.height) && isNumberOrNull(value.captureTime) && isNumberOrNull(value.rating)
+		&& isStringOrNull(value.camera) && isStringOrNull(value.flag) && isStringOrNull(value.colourLabel)
+		&& typeof value.export === 'boolean' && typeof value.keepRaw === 'boolean'
+		&& Array.isArray(value.tags) && value.tags.every((tag) => typeof tag === 'string')
 }
 
 /** Whether a value is one group as the server sends it. */

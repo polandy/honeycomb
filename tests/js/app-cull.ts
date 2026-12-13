@@ -240,7 +240,7 @@ export function mountApp(props: Record<string, unknown> = {}, decisions: StoredD
 			sidecars: sidecarApi(sidecarSaves),
 			immich: NO_IMMICH_API,
 			orphanedSidecars: NO_ORPHANED_JOB,
-			duplicates: { groups: async () => [], run: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), start: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), stop: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }) },
+			duplicates: { groups: async () => [], run: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), start: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), stop: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), dismiss: async () => {} },
 			immichCull: SILENT_IMMICH_CULL,
 			immichAlbums: NO_IMMICH_ALBUMS,
 			immichPositions: { loadPositions: async () => [], savePosition: async () => undefined },

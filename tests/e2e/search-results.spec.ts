@@ -34,7 +34,7 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 		const phone = PHONES.includes(device)
 		test.use({ viewport: { width: device.width, height: device.height }, hasTouch: touch, isMobile: touch })
 
-		// spec: SEARCH-003.1, SEARCH-003.6, SEARCH-003.7, SEARCH-003.8, SEARCH-003.13, SEARCH-003.16, LOUPE-001.38
+		// spec: SEARCH-003.1, SEARCH-003.6, LOUPE-001.41, SEARCH-003.7, SEARCH-003.8, SEARCH-003.13, SEARCH-003.16, LOUPE-001.38
 		test('opens a photo result in the loupe over the results, back to its tile and in its folder', async ({ page }, testInfo) => {
 			const shot = (name: string) => page.screenshot({ path: testInfo.outputPath(`search-results-${name}-${device.name}.png`) })
 			await openBrowse(page)
@@ -50,14 +50,14 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			await results(page).getByRole('gridcell').nth(1).click()
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('2 / 4 results')
-			await expect(loupe.locator('.loupe-title-row__folder')).toHaveText(`/${ROOT}/Iceland/Day 1`)
+			await expect(loupe.locator('.loupe-context__segment--last')).toHaveText('Day 1')
 			const guide = loupe.getByRole('dialog', { name: 'How to cull' })
 			await guide.getByRole('button', { name: 'Got it' }).click()
 			await expect(guide).toBeHidden()
 			await shot('loupe')
 			await page.keyboard.press('ArrowRight')
 			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('3 / 4 results')
-			await expect(loupe.locator('.loupe-title-row__folder')).toHaveText(`/${ROOT}/Iceland/Day 2`)
+			await expect(loupe.locator('.loupe-context__segment--last')).toHaveText('Day 2')
 			await page.keyboard.press('ArrowRight')
 			await page.keyboard.press('ArrowRight')
 			await expect(loupe.locator('.loupe-end-card')).toContainText('End of the results. 4 photos for “img”.')

@@ -21,4 +21,5 @@ enum TrashResult: string {
 	case Skipped = 'skipped';
 	case DecisionChanged = 'decisionChanged';
 	case NotOrphaned = 'notOrphaned';
+	case KeeperChanged = 'keeperChanged';
 }

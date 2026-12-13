@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, it } from 'vitest'
+import { copyBytes, keepAll, keepInstead, keptCopies, removedBytes, toggleCopy, verdictOf } from '../../../src/logic/duplicates-choice.ts'
+import { copy, file, group } from '../duplicates-fixtures.ts'
+
+const THREE = group('g', { keeper: 1, copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg')), copy(3, file('c.jpg'))] })
+const OPEN = group('o', { keeper: null, rule: null, status: 'decide', savedBytes: null, copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg'))] })
+
+describe('keptCopies', () => {
+	// spec: DUPLICATES-005.3
+	it('is the suggested keeper without an override, nothing for a group without one', () => {
+		expect(keptCopies(THREE, undefined)).toEqual([1])
+		expect(keptCopies(OPEN, undefined)).toEqual([])
+	})
+
+	// spec: DUPLICATES-005.3
+	it('is the override when there is one', () => {
+		expect(keptCopies(THREE, [0, 2])).toEqual([0, 2])
+	})
+})
+
+describe('verdictOf', () => {
+	// spec: DUPLICATES-005.2
+	it('names keep and remove, and undecided while nothing is kept', () => {
+		expect(verdictOf([1], 1)).toBe('keep')
+		expect(verdictOf([1], 0)).toBe('remove')
+		expect(verdictOf([], 0)).toBe('undecided')
+	})
+})
+
+describe('keepInstead and keepAll', () => {
+	// spec: DUPLICATES-005.4
+	it('keeps exactly the chosen copy', () => {
+		expect(keepInstead(2)).toEqual([2])
+	})
+
+	// spec: DUPLICATES-005.5
+	it('keeps every copy', () => {
+		expect(keepAll(THREE)).toEqual([0, 1, 2])
+	})
+})
+
+describe('toggleCopy', () => {
+	// spec: DUPLICATES-005.3
+	it('keeps a removed copy as well, in copy order', () => {
+		expect(toggleCopy([2], 0)).toEqual([0, 2])
+	})
+
+	// spec: DUPLICATES-005.3
+	it('removes one of several kept copies', () => {
+		expect(toggleCopy([0, 2], 2)).toEqual([0])
+	})
+
+	// spec: DUPLICATES-005.3
+	it('never removes the last kept copy', () => {
+		expect(toggleCopy([1], 1)).toEqual([1])
+	})
+
+	// spec: DUPLICATES-005.3
+	it('keeps the copy of a group that had no keeper', () => {
+		expect(toggleCopy([], 1)).toEqual([1])
+	})
+})
+
+describe('removedBytes', () => {
+	const sized = group('s', { copies: [copy(1, { ...file('a.jpg'), size: 100 }), copy(2, { ...file('b.jpg'), size: 30 }, { ...file('b.xmp', 'sidecar'), size: 5 }), copy(3, { ...file('c.jpg'), size: 7 })] })
+
+	it('sums the files of a copy, sidecars included', () => {
+		expect(copyBytes(sized.copies[1]!)).toBe(35)
+	})
+
+	// spec: DUPLICATES-005.3
+	it('sums every copy that is not kept, nothing while none is kept', () => {
+		expect(removedBytes(sized, [0])).toBe(42)
+		expect(removedBytes(sized, [0, 1, 2])).toBe(0)
+		expect(removedBytes(sized, [])).toBeNull()
+	})
+})

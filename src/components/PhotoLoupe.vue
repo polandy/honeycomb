@@ -13,6 +13,7 @@ import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ActionBar from './ActionBar.vue'
 import GestureGuide from './GestureGuide.vue'
 import LoupeBar from './LoupeBar.vue'
+import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeEdges from './LoupeEdges.vue'
 import LoupeEndCard from './LoupeEndCard.vue'
 import LoupeFilmstrip from './LoupeFilmstrip.vue'
@@ -71,6 +72,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	undoable: null,
 	flagCounts: null,
 	status: null,
+	context: null,
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
@@ -197,15 +199,22 @@ function forward() {
 	}
 }
 
+/** Closes the end card on the last photo and gives the keys back to the loupe (BROWSE-003.24). */
+const backFromEnd = () => dismissAndFocus(() => (endShown.value = false))
+
+/** Whether the folder's end card shows, which only its buttons and Esc leave (BROWSE-003.24). */
+const folderCardShown = () => endShown.value && props.folderEnd !== null
+const page = (index: () => number) => () => void (folderCardShown() || go(index()))
+
 /** The loupe's keys (`docs/dev/plan.md` Keyboard shortcuts); the app's dispatcher runs them. */
 const hotkeys: HotkeyHandlers = {
-	previous: () => go(props.index - 1),
+	previous: page(() => props.index - 1),
 	next: forward,
-	up: () => go(props.index - 1),
+	up: page(() => props.index - 1),
 	down: forward,
-	first: () => go(0),
-	last: () => go(props.pictures.length - 1),
-	close: () => (seriesHint.shown.value ? seriesHint.dismiss() : emit('close')),
+	first: page(() => 0),
+	last: page(() => props.pictures.length - 1),
+	close: () => (folderCardShown() ? backFromEnd() : seriesHint.shown.value ? seriesHint.dismiss() : emit('close')),
 	grid: () => emit('close'),
 	header: () => void (chromeFree.value = !chromeFree.value),
 	fullscreen: () => props.toggleFullscreen(root.value!),
@@ -277,7 +286,7 @@ onMounted(() => {
 				:embeddedPreview="isEmbeddedPreview(picture)"
 				:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
 				:flags="inCull ? props.flagCounts : null"
-				:results="props.results === null ? null : { folder: picture.folder, running: props.results.running }"
+				:results="props.results === null ? null : { running: props.results.running }"
 				:compareWith="others.map((other) => other.baseName)"
 				@pointerdown="overlays.wake"
 				@compareSeries="loupeSeries.compareAt(props.index)"
@@ -298,6 +307,12 @@ onMounted(() => {
 					<slot name="saveState" />
 				</template>
 			</LoupeTitleRow>
+			<LoupeContextLine
+				v-if="props.context !== null"
+				:segments="props.context.segments"
+				:state="props.context.state"
+				@pointerdown="overlays.wake"
+				@open="emit('openContext', $event)" />
 			<LoupeStatusLine v-if="controls.rejectFirst" :status="props.status" @retry="emit('retry')" />
 		</div>
 		<div class="photo-loupe__main">
@@ -423,6 +438,8 @@ onMounted(() => {
 			@previous="emit('previousFolder')"
 			@next="emit('nextFolder')"
 			@grid="emit('close')"
+			@back="backFromEnd"
+			@show="go"
 			@markDone="emit('markDone')"
 			@markDoneNext="emit('markDoneNext')"
 			@reopen="emit('reopen')" />

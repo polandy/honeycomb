@@ -9,17 +9,25 @@ import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { copiesText, groupLine, savesText, tierText } from '../duplicates/duplicates-text.ts'
 import { leadFile, needsDecision, shownCopy } from '../logic/duplicates.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	group: DuplicateGroup
 	imageUrl: (file: DuplicateFile) => string
+	/** Whether this is the group shown in the detail. */
+	open?: boolean
+}>()
+
+const emit = defineEmits<{
+	/** The row is chosen: show the group's copies. */
+	open: []
 }>()
 
 const lead = computed(() => leadFile(shownCopy(props.group)))
 </script>
 
 <template>
-	<li class="duplicate-row" :data-duplicate-group="props.group.id">
+	<li class="duplicate-row" :class="{ 'duplicate-row--open': props.open }" :data-duplicate-group="props.group.id">
 		<img
 			v-if="lead !== null"
 			class="duplicate-row__thumb"
@@ -39,6 +47,14 @@ const lead = computed(() => leadFile(shownCopy(props.group)))
 				<AppIcon v-if="needsDecision(props.group)" name="warn" />
 				{{ groupLine(props.group) }}
 			</div>
+			<button
+				type="button"
+				class="duplicate-row__open"
+				data-duplicate-open
+				:aria-expanded="props.open"
+				@click="emit('open')">
+				<span class="hidden-visually">{{ t('honeycomb', 'Open the group') }}</span>
+			</button>
 		</div>
 	</li>
 </template>
@@ -61,6 +77,23 @@ const lead = computed(() => leadFile(shownCopy(props.group)))
 	object-fit: cover;
 	border-radius: var(--border-radius-element);
 	background: var(--color-background-dark);
+}
+
+.duplicate-row {
+	position: relative;
+}
+
+.duplicate-row--open {
+	background: var(--color-background-hover);
+}
+
+.duplicate-row__open {
+	position: absolute;
+	inset: 0;
+	border: 0;
+	border-radius: inherit;
+	background: transparent;
+	cursor: pointer;
 }
 
 .duplicate-row__text {

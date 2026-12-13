@@ -325,22 +325,22 @@ describe('useBrowseTree', () => {
 })
 
 describe('useBrowseTree folder stepping', () => {
-	// spec: BROWSE-003.1, BROWSE-003.6
-	it('names the open folder and its next folder for the end card, and no next after the last', async () => {
+	// spec: BROWSE-003.1, BROWSE-003.6, BROWSE-003.25
+	it('names the open folder with its path and its next folder for the end card, and no next after the last', async () => {
 		const { tree } = flow()
 		expect(tree.end.value).toBeNull()
 
 		tree.select('/Photos/2026/A')
 		await nextTick()
-		expect(tree.end.value).toEqual({ folder: 'A', previous: 'A', next: 'B' })
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: 'A', next: 'B' })
 
 		tree.select('/Photos/2025/A')
 		await nextTick()
-		expect(tree.end.value).toEqual({ folder: 'A', previous: null, next: 'A' })
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2025/A', previous: null, next: 'A' })
 
 		tree.select('/Photos/2026/B')
 		await nextTick()
-		expect(tree.end.value).toEqual({ folder: 'B', previous: 'A', next: null })
+		expect(tree.end.value).toEqual({ folder: 'B', path: '/Photos/2026/B', previous: 'A', next: null })
 	})
 
 	// spec: BROWSE-003.5

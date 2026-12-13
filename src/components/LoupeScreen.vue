@@ -3,20 +3,26 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { ContextTarget } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
-import type { LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
+import type { LoupeEndSummary, LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import { computed, useTemplateRef, watch } from 'vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
+import { cullFilterName } from '../logic/context-line.ts'
+import { isRejected } from '../logic/decision.ts'
+import { attentionOf, endFacts, unshownIndexes } from '../logic/end-summary.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
+import { cullContext } from '../loupe/context-line-flow.ts'
+import { useShownPhotos } from '../loupe/shown-photos.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
 const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
@@ -25,21 +31,41 @@ const { shown, overResults, status } = loupe
 const search = folderTree?.search
 /** The search the loupe pages the results of; null over the cull's own pictures (SEARCH-003.6). */
 const results = computed<LoupeResults | null>(() => (overResults.value && search !== undefined ? { query: search.query.value, running: search.status.value.state === 'running' } : null))
+const seen = useShownPhotos(() => shown.value?.pictures[shown.value.index], () => (folderSet.value === null ? null : `${folderSet.value.subfolders}:${folderSet.value.paths.join('\n')}`))
+/** The RAW that stay, the sizes and the running delete of the open folder set (BROWSE-003.21). */
+const facts = computed(() => endFacts(cull.pictures.value, (picture) => isRejected(cull.decisionOf(picture)), deleting.queueFolders()))
+/** The end card's summary; its attention line reads the save state and the photos not shown yet (BROWSE-003.22, .23). */
+const summary = computed<LoupeEndSummary | null>(() => {
+	const unshown = shown.value === null ? [] : unshownIndexes(shown.value.pictures, seen.has)
+	return { facts: facts.value, attention: attentionOf({ failed: saves.notSaved.value, pending: saves.pending.value, unshown }) }
+})
 /** The open folder's end with its decided count and *Mark done* offer, for the end card; in *Cull* the three counts, and a folder set's own end (LOUPE-001.37, BROWSE-003.9, .18, .19). */
 const folderEnd = computed<LoupeFolderEnd | null>(() => {
 	const end = folderTree?.end.value ?? null
 	const culling = cull.preset.value.finishes
 	const flags = culling ? flagTally(cull.pictures.value, cull.decisionOf) : null
 	if (end !== null) {
-		return { ...end, ...cull.progress.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags }
+		return { ...end, ...cull.progress.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags, summary: summary.value }
 	}
 	const folders = folderSet.value?.paths.length ?? 0
-	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...cull.progress.value, offer: null, flags, folders } : null
+	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...cull.progress.value, offer: null, flags, folders, summary: summary.value } : null
 })
 /** The open folder set's rejected and picked photos, whatever the view hides (LOUPE-001.40). */
 const flagCounts = computed(() => {
 	const { rejected, picked } = flagTally(cull.pictures.value, cull.decisionOf)
 	return { rejected, picked }
+})
+/** Where the shown photo comes from, for the line under the title row (LOUPE-001.41). */
+const context = computed(() => {
+	const picture = shown.value?.pictures[shown.value.index]
+	const offer = home.done.offer.value
+	return cullContext({
+		paths: folderSet.value?.paths ?? [],
+		roots: settings.value.libraryRoots,
+		filter: cullFilterName(cull.filters.value, cull.defaultFilters.value.flags),
+		done: offer === null ? null : offer.state,
+		results: results.value === null || picture === undefined ? null : { query: results.value.query, folder: picture.folder },
+	})
 })
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 
@@ -109,6 +135,17 @@ async function showInFolder(picture: Picture<SourceEntry>) {
 	search?.showInFolder(listedPicture(picture))
 }
 
+/** A segment of the context line: the grid it opened from, the folder in Browse, or *Folders* for the *Library* (LOUPE-001.41). */
+async function openContext(to: ContextTarget) {
+	const paths = folderSet.value?.paths ?? []
+	await loupe.close()
+	if (to.kind === 'library') {
+		home.back()
+	} else if (to.kind === 'folder' && !(paths.length === 1 && paths[0] === to.path && !overResults.value)) {
+		folderTree?.select(to.path)
+	}
+}
+
 defineExpose({ loupe: photoLoupe })
 </script>
 
@@ -140,6 +177,8 @@ defineExpose({ loupe: photoLoupe })
 		:flagCounts="results !== null ? null : flagCounts"
 		:undoable="results !== null ? null : cull.undoable.value"
 		:status="status.line.value"
+		:context="context"
+		@openContext="fireAndLog(openContext($event), 'open the level of the context line')"
 		@barShown="status.barShown.value = $event"
 		@undo="undoShown"
 		@retry="status.tryAgain"

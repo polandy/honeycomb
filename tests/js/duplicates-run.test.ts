@@ -32,6 +32,7 @@ function setup(answers: ReturnType<typeof run>[]) {
 		run: vi.fn(next),
 		start: vi.fn(async () => run('running', 0)),
 		stop: vi.fn(async () => run('idle', 5)),
+		dismiss: vi.fn(async (_id: string) => {}),
 	}
 	const timer = manualSchedule()
 	return { api, timer, duplicates: useDuplicatesRun(api, timer.schedule) }
@@ -163,5 +164,53 @@ describe('useDuplicatesRun', () => {
 
 		expect(api.stop).toHaveBeenCalledTimes(1)
 		expect(duplicates.job.row()).toMatchObject({ status: 'stopped' })
+	})
+
+	// spec: DUPLICATES-005.6
+	it('dismisses a group at the server and drops it and its choice from the list', async () => {
+		const { duplicates, api } = setup([run('idle', 100)])
+		api.groups.mockResolvedValue([group('g'), group('h')])
+		duplicates.open()
+		await flushPromises()
+		duplicates.keepAll(group('g'))
+
+		await duplicates.dismiss(group('g'))
+
+		expect(api.dismiss).toHaveBeenCalledWith('g')
+		expect(duplicates.groups.value.map((each) => each.id)).toEqual(['h'])
+		expect(duplicates.choices.value.has('g')).toBe(false)
+	})
+
+	// spec: DUPLICATES-005.6
+	it('keeps the group and reports the problem when the dismissal fails', async () => {
+		const { duplicates, api } = setup([run('idle', 100)])
+		api.dismiss.mockRejectedValue(new Error('down'))
+		duplicates.open()
+		await flushPromises()
+
+		await duplicates.dismiss(group('g'))
+
+		expect(duplicates.groups.value.map((each) => each.id)).toEqual(['g'])
+		expect(duplicates.problem.value).toBe('dismiss')
+	})
+
+	// spec: DUPLICATES-005.3, DUPLICATES-005.4, DUPLICATES-005.5
+	it('remembers the override of a group for the open run, and never stores it', async () => {
+		const { duplicates, api } = setup([run('idle', 100)])
+		duplicates.open()
+		await flushPromises()
+		const g = group('g')
+
+		expect(duplicates.kept(g)).toEqual([0])
+		duplicates.toggle(g, 1)
+		expect(duplicates.kept(g)).toEqual([0, 1])
+		duplicates.toggle(g, 0)
+		duplicates.toggle(g, 1)
+		expect(duplicates.kept(g)).toEqual([1])
+		duplicates.keepInstead(g, 0)
+		expect(duplicates.kept(g)).toEqual([0])
+		duplicates.keepAll(g)
+		expect(duplicates.kept(g)).toEqual([0, 1])
+		expect(api.dismiss).not.toHaveBeenCalled()
 	})
 })

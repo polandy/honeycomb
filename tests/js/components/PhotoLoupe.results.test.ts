@@ -23,7 +23,7 @@ describe('PhotoLoupe over the search results', () => {
 		const { wrapper } = await overResults(6)
 
 		expect(wrapper.find('.loupe-title-row__count').text()).toBe('7 / 52 results')
-		expect(wrapper.find('.loupe-title-row__folder').text()).toBe('/Photos/Day 1')
+		expect(wrapper.find('.loupe-title-row__folder').exists()).toBe(false)
 		await wrapper.findAll('button').find((each) => each.text() === 'Show in folder')!.trigger('click')
 		expect(wrapper.emitted('showInFolder')).toHaveLength(1)
 		expect(button(wrapper, 'Back to the results').exists()).toBe(true)
@@ -36,7 +36,7 @@ describe('PhotoLoupe over the search results', () => {
 		await root.trigger('keydown', { key: 'ArrowRight' })
 
 		expect(indices(wrapper)).toEqual([7])
-		expect(wrapper.find('.loupe-title-row__folder').text()).toBe('/Photos/Day 2')
+		expect(wrapper.find('.loupe-title-row__name').text()).toBe(RESULTS[7]!.baseName)
 	})
 
 	// spec: SEARCH-003.16

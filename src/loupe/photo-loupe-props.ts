@@ -4,8 +4,10 @@
 import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { QualityOf } from '../hashes/quality-of.ts'
 import type { ViewPreset } from '../logic/browse-preset.ts'
+import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, Flag } from '../logic/decision.ts'
+import type { Attention, EndFacts } from '../logic/end-summary.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { EndDoneOffer } from '../logic/grid-done.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
@@ -38,6 +40,14 @@ export interface LoupeFolderEnd extends FolderEnd {
 	readonly flags?: Readonly<Record<Flag, number>> | null
 	/** The folders of a folder set the tree does not hold as one folder, for "End of n folders." (BROWSE-003.19). */
 	readonly folders?: number | null
+	/** The figures and open points of the card's summary region (BROWSE-003.21, .22). */
+	readonly summary?: LoupeEndSummary | null
+}
+
+/** The end card's summary of the open folder set. */
+export interface LoupeEndSummary {
+	readonly facts: EndFacts
+	readonly attention: readonly Attention[]
 }
 
 /** The search the loupe shows the results of, for its count, folder line and end card (SEARCH-003.6, .16). */
@@ -100,6 +110,8 @@ export interface PhotoLoupeProps {
 	flagCounts?: { readonly rejected: number, readonly picked: number } | null
 	/** What the bar's status line says (LOUPE-002.26). */
 	status?: LoupeStatus | null
+	/** Where the photo comes from, for the context line under the title row; null shows none (LOUPE-001.41). */
+	context?: LoupeContext | null
 }
 
 /** What the loupe emits. */
@@ -138,5 +150,7 @@ export type PhotoLoupeEmits = {
 	retry: []
 	/** *Show in folder* over the search results (SEARCH-003.8). */
 	showInFolder: []
+	/** A segment of the context line leads to its level (LOUPE-001.41). */
+	openContext: [to: ContextTarget]
 	close: []
 }

@@ -25,6 +25,7 @@ use OCA\Honeycomb\Service\Listing\CaptureTimes;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
+use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
@@ -47,6 +48,7 @@ final class DuplicateFinderTest extends TestCase {
 	private FakeVisualHashStore $visualHashes;
 	private FakeFlagStore $flags;
 	private FakeXmpCacheStore $xmp;
+	private FakeDuplicateDismissalStore $dismissals;
 	/** @var array<int, IFilesMetadata> */
 	private array $metadata = [];
 	/** @var list<string> */
@@ -66,6 +68,7 @@ final class DuplicateFinderTest extends TestCase {
 		$this->visualHashes = new FakeVisualHashStore();
 		$this->flags = new FakeFlagStore();
 		$this->xmp = new FakeXmpCacheStore();
+		$this->dismissals = new FakeDuplicateDismissalStore();
 	}
 
 	private function finder(): DuplicateFinder {
@@ -79,7 +82,7 @@ final class DuplicateFinderTest extends TestCase {
 			return array_intersect_key($this->metadata, array_flip($fileIds));
 		});
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
-		return new DuplicateFinder(new SettingsService($config), new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->contentHashes, $this->visualHashes, $this->flags, $this->xmp, new PhotoFacts($manager));
+		return new DuplicateFinder(new SettingsService($config), new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->contentHashes, $this->visualHashes, $this->flags, $this->xmp, new PhotoFacts($manager), $this->dismissals);
 	}
 
 	private function photo(int $fileId, int $parent, string $name, int $size = 100, ?string $sha = null, ?string $visual = null): void {
@@ -102,6 +105,32 @@ final class DuplicateFinderTest extends TestCase {
 	 */
 	private static function leads(array $groups): array {
 		return array_map(static fn (DuplicateGroup $group): array => array_map(static fn (DuplicateCopy $copy): int => $copy->lead, $group->copies), $groups);
+	}
+
+	// spec: DUPLICATES-005.6
+	public function testADismissedGroupIsLeftOutUntilAFileOfItChanges(): void {
+		$this->photo(1, 501, 'a.jpg', sha: self::SHA);
+		$this->photo(5, 502, 'a.jpg', sha: self::SHA);
+		$id = $this->finder()->groups($this->user(), '')[0]->id;
+		$this->dismissals->dismiss('alice', $id, 1);
+
+		$this->assertSame([], $this->finder()->groups($this->user(), ''));
+
+		$this->files->hashable = [];
+		$this->contentHashes->rows = [];
+		$this->photo(1, 501, 'a.jpg', sha: self::SHA);
+		$this->photo(6, 502, 'a.jpg', sha: self::SHA);
+		$this->assertSame([[1, 6]], self::leads($this->finder()->groups($this->user(), '')));
+	}
+
+	// spec: DUPLICATES-005.6
+	public function testAnotherUsersDismissalHidesNothing(): void {
+		$this->photo(1, 501, 'a.jpg', sha: self::SHA);
+		$this->photo(5, 502, 'a.jpg', sha: self::SHA);
+		$id = $this->finder()->groups($this->user(), '')[0]->id;
+		$this->dismissals->dismiss('bob', $id, 1);
+
+		$this->assertSame([[1, 5]], self::leads($this->finder()->groups($this->user(), '')));
 	}
 
 	// spec: DUPLICATES-002.1, DUPLICATES-002.10
