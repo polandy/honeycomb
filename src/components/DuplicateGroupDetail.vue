@@ -8,6 +8,7 @@ import type { DuplicateFile, DuplicateGroup } from '../logic/duplicates.ts'
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import BusyButton from './BusyButton.vue'
 import { copiesText, copyPositionText, detailSavesText, groupLine, pixelsText, tierText, verdictText } from '../duplicates/duplicates-text.ts'
 import { copyBytes, removedBytes, verdictOf } from '../logic/duplicates-choice.ts'
 import { leadFile } from '../logic/duplicates.ts'
@@ -18,6 +19,8 @@ const props = defineProps<{
 	/** The indices of the copies to keep. */
 	kept: readonly number[]
 	previewUrl: (file: DuplicateFile) => string
+	/** The server call of *Not duplicates*; its button is busy until it answered. */
+	dismiss: () => Promise<unknown>
 }>()
 
 const emit = defineEmits<{
@@ -27,7 +30,6 @@ const emit = defineEmits<{
 	/** Keeps a removed copy too, or removes a kept one. */
 	toggle: [index: number]
 	keepAll: []
-	notDuplicates: []
 }>()
 
 /** The copy the phone's pager shows. */
@@ -155,9 +157,9 @@ function facts(index: number): { label: string, value: string }[] {
 			</article>
 		</div>
 		<div class="duplicate-detail__actions">
-			<NcButton @click="emit('notDuplicates')">
+			<BusyButton :busyLabel="t('honeycomb', 'Marking…')" :action="props.dismiss">
 				{{ t('honeycomb', 'Not duplicates') }}
-			</NcButton>
+			</BusyButton>
 			<NcButton @click="emit('keepAll')">
 				{{ t('honeycomb', 'Keep all') }}
 			</NcButton>

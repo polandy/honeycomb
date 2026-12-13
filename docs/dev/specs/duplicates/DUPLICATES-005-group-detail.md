@@ -31,6 +31,7 @@ removes nothing: moving copies to the trash bin, the merge and the batch are X5 
   stored, and leaves with a reload.
 - **Not duplicates.** It marks the group at the server and closes it; the list no longer shows it.
   The mark is the group's fingerprint (ADR 0097), so the group returns when one of its files changes.
+  The button is busy ("Marking…") until the server answered and cannot be pressed twice.
   A failure says "Could not mark the group as not duplicates. Try again." and keeps the group.
 - **Phone.** One copy at a time with a pager (*Previous copy*, "Copy 2 of 3", *Next copy*); the
   other copies are hidden by the layout. Targets are 44 px.

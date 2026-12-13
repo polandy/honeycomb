@@ -265,6 +265,39 @@ describe('DuplicatesView', () => {
 			expect(wrapper.find('[data-duplicate-detail]').exists()).toBe(true)
 		})
 
+		// spec: DUPLICATES-005.6
+		it('turns Not duplicates busy at once and sends one request for two presses', async () => {
+			const { wrapper, api } = await open()
+			let answer = () => {}
+			api.dismiss.mockImplementation(() => new Promise<void>((resolve) => {
+				answer = resolve
+			}))
+			const button = () => wrapper.find('[data-duplicate-detail]').findAll('button').find((each) => each.text() === 'Not duplicates' || each.text() === 'Marking…')!
+
+			await button().trigger('click')
+			await button().trigger('click')
+
+			expect(api.dismiss).toHaveBeenCalledTimes(1)
+			expect(button().text()).toBe('Marking…')
+			expect(button().attributes('aria-busy')).toBe('true')
+			answer()
+			await flushPromises()
+			expect(wrapper.find('[data-duplicate-detail]').exists()).toBe(false)
+		})
+
+		// spec: DUPLICATES-005.6
+		it('makes Not duplicates pressable again after a failure', async () => {
+			const { wrapper, api } = await open()
+			api.dismiss.mockRejectedValue(new Error('down'))
+
+			await press(wrapper.find('[data-duplicate-detail]') as never, 'Not duplicates')
+			await flushPromises()
+
+			const button = wrapper.find('[data-duplicate-detail]').findAll('button').find((each) => each.text() === 'Not duplicates')!
+			expect(button.attributes('aria-busy')).toBeUndefined()
+			expect(wrapper.text()).toContain('Could not mark the group as not duplicates. Try again.')
+		})
+
 		// spec: DUPLICATES-005.8
 		it('shows one copy at a time on a phone with a pager, and moves it', async () => {
 			const { wrapper } = await open([THREE])

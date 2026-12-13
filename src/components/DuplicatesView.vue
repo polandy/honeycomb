@@ -15,7 +15,6 @@ import DuplicateGroupRow from './DuplicateGroupRow.vue'
 import DuplicatesRunCard from './DuplicatesRunCard.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
-import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -136,11 +135,11 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 							:group="openGroup"
 							:kept="props.duplicates.kept(openGroup)"
 							:previewUrl="props.previewUrl"
+							:dismiss="() => props.duplicates.dismiss(openGroup!)"
 							@back="openId = null"
 							@keepInstead="props.duplicates.keepInstead(openGroup, $event)"
 							@toggle="props.duplicates.toggle(openGroup, $event)"
-							@keepAll="props.duplicates.keepAll(openGroup)"
-							@notDuplicates="fireAndLog(props.duplicates.dismiss(openGroup), 'Dismissing a duplicate group failed')" />
+							@keepAll="props.duplicates.keepAll(openGroup)" />
 					</div>
 				</template>
 			</template>

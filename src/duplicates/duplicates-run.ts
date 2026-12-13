@@ -107,9 +107,7 @@ export function useDuplicatesRun(api: DuplicatesApi, schedule: Schedule) {
 	/** The copies of a group to keep: the choice, else the suggested keeper. */
 	const kept = (group: DuplicateGroup): readonly number[] => keptCopies(group, choices.value.get(group.id))
 
-	/**
-	 *
-	 */
+	/** Remembers the kept copies of a group for the open run. */
 	function choose(group: DuplicateGroup, next: readonly number[]): void {
 		choices.value = new Map(choices.value).set(group.id, next)
 	}
