@@ -6,8 +6,19 @@ For the maintainer. How a release becomes a tarball on GitHub and in the Nextclo
 
 Merging the release pull request makes release-please tag the release and publish it on GitHub.
 The `package and publish` job of `.github/workflows/release-please.yml` first runs
-`scripts/release-gate.sh`: the released commit must have a successful `CI gate` check run (the
-newest one decides), or the job fails and publishes nothing. CI on the merge commit is often still
+`scripts/release-gate.sh`: the released tree must have a successful `CI gate` check run (the
+newest one decides), or the job fails and publishes nothing.
+
+The release commit is the squashed release pull request, so its tree usually equals the tree of
+that pull request's head, whose CI already ran. The script therefore first asks GitHub for the
+merged pull requests of the released commit whose head branch starts with `release-please--`; when
+one's head has exactly the released tree (the same git tree hash) and its newest `CI gate` run is a
+success, the gate passes at once. A different tree, a red, pending or missing gate on that head, no
+such pull request or any API doubt skips this shortcut. CI on a release pull request runs every job
+group and both the oldest and the newest Nextcloud, as on `main`, so its gate covers what the main
+run would.
+
+Without the shortcut, the released commit itself needs the green gate. CI on it is often still
 queued when the job starts, so the script waits for the gate run to appear and finish (every 20 s,
 up to 90 polls, about 30 minutes; `RELEASE_GATE_POLLS` and `RELEASE_GATE_INTERVAL` change
 this). A red gate fails at once naming the result; a gate that does not finish in time fails with
