@@ -41,8 +41,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          # The release pull request runs everything, as main would: the release gate accepts its CI gate (docs/dev/releasing.md).
+          RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
         run: |
-          if [ -n "$PR" ]; then
+          if [ -n "$PR" ] && [ "$RELEASE_PR" != true ]; then
             gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename'
           fi | scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
 
@@ -281,8 +283,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, the nightly run and a manual run add the oldest.
-        nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && '["newest"]' || '["oldest", "newest"]') }}
+        # Pull requests run the newest Nextcloud only; main, the release pull request, the nightly run and a manual run add the oldest.
+        nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each shard runs on its own runner, so it starts its own Nextcloud; tests/e2e/shards.txt says which specs it runs.
         shard: [1/5, 2/5, 3/5, 4/5, 5/5]
     env:
