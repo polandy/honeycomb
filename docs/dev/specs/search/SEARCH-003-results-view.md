@@ -101,8 +101,9 @@ every result opens and comes back to the same place.
 
 - **Given** the results of a finished search with 52 photos
 - **When** the user opens the 7th photo
-- **Then** the loupe shows "7 / 52 results", the photo's folder path as subtitle and *Show in
-  folder*, and Right Arrow goes to the 8th result even when it lies in another folder
+- **Then** the loupe shows "7 / 52 results", the photo's folder path in its context line
+  (LOUPE-001.41) and *Show in folder*, and Right Arrow goes to the 8th result even when it lies
+  in another folder
 
 ### SEARCH-003.7 – Esc returns to the same tile
 
@@ -196,3 +197,4 @@ every result opens and comes back to the same place.
 | 2026-12-09 | The keys between field and folder rows, and Esc or an empty field closing the search with the folder, scroll position and focused photo restored, are implemented; closing the search from an opened folder result restores nothing. |
 | 2026-12-09 | Photo results, the tail rows, the loupe over the results with its end card, *Show in folder* and the *← Results* chip are implemented (.1, .2, .4, .6–.9, .13, .16); the group header shows the folder's path, a result is read-only in the loupe until SEARCH-005, the position reads "found so far" while the run is active, and the chip's browser Back waits for BROWSE-006. |
 | 2026-12-09 | On a phone a folder row keeps its count and *Open* at its end, with the parent path on a line below the name (.17), checked on the reference devices. |
+| 2026-12-13 | .6 the folder path moves from the subtitle into the loupe's context line (LOUPE-001.41). |

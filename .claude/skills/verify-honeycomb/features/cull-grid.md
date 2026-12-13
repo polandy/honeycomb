@@ -59,6 +59,11 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - The Cull loupe bar (Undo, Reject, Next and Pick stay in place through a reject-heavy run, by
   tap, mouse and keyboard, on desktop and tablet, mirrored with *Mirror the loupe controls*):
   not part of the journey, covered by `tests/e2e/loupe-bar.spec.ts`
+- The loupe's context line (LOUPE-001.41): a 32 px line under the title row with the folder path
+  from the library root, the active filter last, *Open* / *✓ Done* at its right, `Results “…” ›`
+  over search results, folded into "…" at 520 px or less; segments lead back to their level. Not
+  part of the journey (the journey's loupe screenshots now show the line under the title row),
+  covered by `tests/e2e/loupe-context.spec.ts` at desktop and phone width
 
 ## How to get to it (user POV)
 

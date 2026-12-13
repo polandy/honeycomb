@@ -358,7 +358,8 @@ Every list, grid and page has all three, and they take the place of the content 
 `AppNavigation` (Nextcloud's): the screens (*Folders*, *Browse*, *Folder*, *Similarity*,
 *Statistics*, *Orphaned sidecars*), then *Recent*, with *Settings* at the bottom.
 `FolderBreadcrumb` shows the
-place inside the library; `BackButton` returns to the screen one came from and says where
+place inside the library, `LoupeContextLine` the shown photo's place under the loupe's title row
+(LOUPE-001.41); `BackButton` returns to the screen one came from and says where
 ("Back to the grid"). The current entry is marked with the accent and `aria-current`.
 
 ## 5. Interaction

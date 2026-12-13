@@ -4,6 +4,7 @@
 import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { QualityOf } from '../hashes/quality-of.ts'
 import type { ViewPreset } from '../logic/browse-preset.ts'
+import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, Flag } from '../logic/decision.ts'
 import type { Attention, EndFacts } from '../logic/end-summary.ts'
@@ -109,6 +110,8 @@ export interface PhotoLoupeProps {
 	flagCounts?: { readonly rejected: number, readonly picked: number } | null
 	/** What the bar's status line says (LOUPE-002.26). */
 	status?: LoupeStatus | null
+	/** Where the photo comes from, for the context line under the title row; null shows none (LOUPE-001.41). */
+	context?: LoupeContext | null
 }
 
 /** What the loupe emits. */
@@ -147,5 +150,7 @@ export type PhotoLoupeEmits = {
 	retry: []
 	/** *Show in folder* over the search results (SEARCH-003.8). */
 	showInFolder: []
+	/** A segment of the context line leads to its level (LOUPE-001.41). */
+	openContext: [to: ContextTarget]
 	close: []
 }

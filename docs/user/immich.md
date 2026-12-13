@@ -81,6 +81,11 @@ bar always stay shown.
 The loupe's info panel says whether the photo is written to Immich: *Not written to Immich yet*,
 *Written to Immich* or *Nothing to write*. It follows the decisions you make in the loupe.
 
+The line under the loupe's title row says where the photo comes from: *Immich › Albums › album
+name* in an album, *Immich › 2014 › July 2014* for a month of the time filter. Tap *Immich* to go
+back to the library (from an album) or its whole time, a year to show that year, the last part to
+go back to the grid. On a phone only the last part shows; **…** opens the whole line.
+
 **Select**, a long-press or `Ctrl+A` starts selection mode; the action bar at the bottom then
 decides every selected upload in one step that one `Ctrl+Z` undoes. It has no *Keep RAW* and no
 tags, since Immich keeps neither. *Select all (loaded)* and `Ctrl+A` take the uploads the grid has

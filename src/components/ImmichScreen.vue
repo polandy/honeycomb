@@ -7,6 +7,7 @@ import type { Ref } from 'vue'
 import type { useImmichCull } from '../immich/immich-cull.ts'
 import type { useImmichResume } from '../immich/immich-resume.ts'
 import type { ImmichWrite } from '../immich/immich-write.ts'
+import type { ContextTarget } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { SourceEntry } from '../logic/listing.ts'
@@ -34,6 +35,7 @@ import PhotoLoupe from './PhotoLoupe.vue'
 import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { gridCoreHotkeys } from '../grid/grid-hotkeys.ts'
 import { useSelectionMode } from '../grid/selection-mode.ts'
+import { immichContext } from '../immich/immich-context-line.ts'
 import { filterSummary } from '../immich/immich-filter-text.ts'
 import { immichBadges } from '../immich/immich-pills-flow.ts'
 import { pageFailedText } from '../immich/immich-text.ts'
@@ -61,7 +63,9 @@ const props = withDefaults(defineProps<{
 	toggleFullscreen?: (element: HTMLElement) => void
 	/** Whether the screen is below 900 px, where the filter is a bottom sheet (IMMICH-007.5); the window's width unless given. */
 	narrow?: Readonly<Ref<boolean>> | undefined
-}>(), { narrow: undefined, resume: undefined, write: undefined, tileSize: DEFAULT_TILE_SIZE, observeSize: undefined, toggleFullscreen: toggleBrowserFullscreen })
+	/** The open album's name for the loupe's context line; null for the library (LOUPE-001.41). */
+	albumName?: string | null
+}>(), { albumName: null, narrow: undefined, resume: undefined, write: undefined, tileSize: DEFAULT_TILE_SIZE, observeSize: undefined, toggleFullscreen: toggleBrowserFullscreen })
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
 	updateSettings: [patch: Partial<Settings>]
@@ -107,6 +111,8 @@ const empty = computed(() => counts.value?.matching === 0 || (list.value.started
 const emptyAlbum = computed(() => album.value !== null && counts.value?.total === 0)
 // The filter bar's props, the same in the panel and in the sheet.
 const filterBar = computed(() => ({ filters: filters.value, choices: choices.value, changed: filtersChanged.value, counts: counts.value }))
+/** Where the loupe's photo comes from: the album, or the year and month of the time filter (LOUPE-001.41). */
+const context = computed(() => immichContext(filters.value.time, album.value === null ? null : props.albumName ?? t('honeycomb', 'Album')))
 const counter = computed(() => loupeIndex.value === null ? null : loupeCounter(list.value, loupeIndex.value, counts.value?.matching ?? list.value.entries.length))
 
 // A newer page goes before the shown pictures, so the loupe follows its picture (IMMICH-002.34).
@@ -161,6 +167,16 @@ function showNewer() {
 /** Shows the pictures with the chosen flags, from the listing's start (IMMICH-002.11). */
 function setFlags(flags: ReadonlySet<Flag>) {
 	props.cull.setFilters({ ...filters.value, flags })
+}
+
+/** A segment of the context line: the grid, the year, the whole library or, from an album, the library (LOUPE-001.41). */
+async function openContext(to: ContextTarget) {
+	await closeLoupe()
+	if (to.kind === 'library' && album.value !== null) {
+		emit('leaveAlbum')
+	} else if (to.kind === 'library' || to.kind === 'year') {
+		props.cull.setFilters({ ...filters.value, time: to.kind === 'year' ? { kind: 'year', year: to.year } : { kind: 'all' } })
+	}
 }
 
 /** Moves the loupe, loads a page as it nears either loaded end and keeps its asset as the position (IMMICH-002.9, IMMICH-003.14). */
@@ -328,7 +344,9 @@ defineExpose({
 				:viewState="props.viewState"
 				:settings="props.settings"
 				:imageUrl="props.cull.imageUrl"
+				:context="context"
 				@update:index="page"
+				@openContext="openContext"
 				@updateSettings="emit('updateSettings', $event)"
 				@decide="decideShown"
 				@toast="emit('toast', $event)"

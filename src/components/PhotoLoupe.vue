@@ -13,6 +13,7 @@ import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ActionBar from './ActionBar.vue'
 import GestureGuide from './GestureGuide.vue'
 import LoupeBar from './LoupeBar.vue'
+import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeEdges from './LoupeEdges.vue'
 import LoupeEndCard from './LoupeEndCard.vue'
 import LoupeFilmstrip from './LoupeFilmstrip.vue'
@@ -71,6 +72,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	undoable: null,
 	flagCounts: null,
 	status: null,
+	context: null,
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
@@ -286,7 +288,7 @@ onMounted(() => {
 				:embeddedPreview="isEmbeddedPreview(picture)"
 				:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
 				:flags="inCull ? props.flagCounts : null"
-				:results="props.results === null ? null : { folder: picture.folder, running: props.results.running }"
+				:results="props.results === null ? null : { running: props.results.running }"
 				:compareWith="others.map((other) => other.baseName)"
 				@pointerdown="overlays.wake"
 				@compareSeries="loupeSeries.compareAt(props.index)"
@@ -307,6 +309,12 @@ onMounted(() => {
 					<slot name="saveState" />
 				</template>
 			</LoupeTitleRow>
+			<LoupeContextLine
+				v-if="props.context !== null"
+				:segments="props.context.segments"
+				:state="props.context.state"
+				@pointerdown="overlays.wake"
+				@open="emit('openContext', $event)" />
 			<LoupeStatusLine v-if="controls.rejectFirst" :status="props.status" @retry="emit('retry')" />
 		</div>
 		<div class="photo-loupe__main">

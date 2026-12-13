@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { ContextTarget } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
@@ -13,12 +14,14 @@ import { computed, useTemplateRef, watch } from 'vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
+import { cullFilterName } from '../logic/context-line.ts'
 import { isRejected } from '../logic/decision.ts'
 import { attentionOf, endFacts, unshownIndexes } from '../logic/end-summary.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
+import { cullContext } from '../loupe/context-line-flow.ts'
 import { useShownPhotos } from '../loupe/shown-photos.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
@@ -51,6 +54,18 @@ const folderEnd = computed<LoupeFolderEnd | null>(() => {
 const flagCounts = computed(() => {
 	const { rejected, picked } = flagTally(cull.pictures.value, cull.decisionOf)
 	return { rejected, picked }
+})
+/** Where the shown photo comes from, for the line under the title row (LOUPE-001.41). */
+const context = computed(() => {
+	const picture = shown.value?.pictures[shown.value.index]
+	const offer = home.done.offer.value
+	return cullContext({
+		paths: folderSet.value?.paths ?? [],
+		roots: settings.value.libraryRoots,
+		filter: cullFilterName(cull.filters.value, cull.defaultFilters.value.flags),
+		done: offer === null ? null : offer.state,
+		results: results.value === null || picture === undefined ? null : { query: results.value.query, folder: picture.folder },
+	})
 })
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 
@@ -120,6 +135,17 @@ async function showInFolder(picture: Picture<SourceEntry>) {
 	search?.showInFolder(listedPicture(picture))
 }
 
+/** A segment of the context line: the grid it opened from, the folder in Browse, or *Folders* for the *Library* (LOUPE-001.41). */
+async function openContext(to: ContextTarget) {
+	const paths = folderSet.value?.paths ?? []
+	await loupe.close()
+	if (to.kind === 'library') {
+		home.back()
+	} else if (to.kind === 'folder' && !(paths.length === 1 && paths[0] === to.path && !overResults.value)) {
+		folderTree?.select(to.path)
+	}
+}
+
 defineExpose({ loupe: photoLoupe })
 </script>
 
@@ -151,6 +177,8 @@ defineExpose({ loupe: photoLoupe })
 		:flagCounts="results !== null ? null : flagCounts"
 		:undoable="results !== null ? null : cull.undoable.value"
 		:status="status.line.value"
+		:context="context"
+		@openContext="fireAndLog(openContext($event), 'open the level of the context line')"
 		@barShown="status.barShown.value = $event"
 		@undo="undoShown"
 		@retry="status.tryAgain"

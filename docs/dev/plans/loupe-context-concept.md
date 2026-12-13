@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # The loupe shows where the photo comes from (concept)
 
-Status: **proposal, awaiting owner approval** (honeycomb-355, 2026-12-12). Nothing is built; the
-spec criterion LOUPE-001.41 is a gap marked pending. Interactive mockup:
+Status: **approved by the owner on 2026-12-13** (option A, see *The owner's decisions*), built in
+honeycomb-387 (LOUPE-001.41). Proposed in honeycomb-355, 2026-12-12. Interactive mockup:
 [`docs/dev/mockup/loupe-context.html`](../mockup/loupe-context.html), open it in a browser: it
 plays today's header and three options, eight entry paths, phone, tablet and desktop width,
 short and long names, light and dark. A meter under the controls checks that the context line
@@ -72,15 +72,18 @@ control moves when the path, the photo or a name changes (the rule of honeycomb-
 - Folder state shows only where a folder has one (Browse, Folders, Recent, Search); Immich shows
   none.
 
-## Open for the owner
+## The owner's decisions (2026-12-13)
 
-1. Option A, B or C (recommended A).
-2. Whether the state pill belongs in the line (recommended yes; folder state is the quickest
-   answer to "am I done here?").
-3. Whether on a phone the line stays visible with the title row only (recommended) or always.
+1. **Option A**, the breadcrumb line: a reserved 32 px line under the title row, segments
+   tappable back to their level, the last segment cut in the middle, earlier segments fold into
+   "…" on a phone, a filter named as the last segment, an empty path reads *Library*.
+2. **The folder state pill** (*Open* / *✓ Done*) sits at the right of the line, only where a
+   folder has a state (Browse, Folders, Recent, Search; not Immich); on a phone it moves into the
+   "…" sheet.
+3. **On a phone the line hides and shows together with the title row** (idle-hidden), not always
+   visible.
 
 ## Step 2
 
-Implementation is a separate task after approval. It needs a real-render e2e test at phone and
-desktop width that checks the line's text per entry path and that the rating row's top does not
-change between paths, with no sleeps.
+Built in honeycomb-387: a real-render e2e test at phone and desktop width checks the line's text
+per entry path and that the rating row's top does not change between paths, with no sleeps.
