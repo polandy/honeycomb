@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { MoveResponseFile } from '../../../src/logic/move-report.ts'
-import type { MovePhoto } from '../../../src/selection-folders/move-plan.ts'
 import type { MoveRunDeps } from '../../../src/selection-folders/move-run.ts'
+import type { MovePhoto } from '../../../src/selection-folders/trip-move-plan.ts'
 
 import { describe, expect, it } from 'vitest'
 import { RequestTimeoutError } from '../../../src/logic/timed-request.ts'

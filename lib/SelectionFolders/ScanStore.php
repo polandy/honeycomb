@@ -105,4 +105,7 @@ interface ScanStore extends UserRowStore {
 	 * @param list<int> $copyIds
 	 */
 	public function forgetCopies(string $userId, array $copyIds): void;
+
+	/** Forgets a folder with its pairs and the copy files the scan lists in it; the log stays. */
+	public function forgetFolder(string $userId, int $folderId): void;
 }

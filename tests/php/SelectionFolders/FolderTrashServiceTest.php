@@ -64,15 +64,16 @@ final class FolderTrashServiceTest extends TestCase {
 
 	// spec: SELFOLDERS-006.7, SELFOLDERS-006.8
 	public function testAFolderHoldingAnythingIsNotEmptyAndNothingIsTouched(): void {
+		$refused = [];
 		foreach ([self::WITH_HIDDEN_FILE, self::WITH_COPY] as $folderId) {
 			try {
 				$this->service()->trash($this->anna(), $folderId);
-				$this->fail("Folder $folderId must be refused.");
 			} catch (FolderNotEmptyException) {
-				$this->addToAssertionCount(1);
+				$refused[] = $folderId;
 			}
 		}
 
+		$this->assertSame([self::WITH_HIDDEN_FILE, self::WITH_COPY], $refused);
 		$this->assertSame([], $this->folders->trashed);
 		$this->assertCount(3, $this->store->folders('anna'));
 	}
@@ -84,15 +85,16 @@ final class FolderTrashServiceTest extends TestCase {
 		$this->folders->empty[500] = true;
 		unset($this->folders->empty[self::EMPTY]);
 
+		$refused = [];
 		foreach ([500, 999, self::EMPTY] as $folderId) {
 			try {
 				$this->service()->trash($this->anna(), $folderId);
-				$this->fail("Folder $folderId must be refused.");
 			} catch (FolderNotFoundException) {
-				$this->addToAssertionCount(1);
+				$refused[] = $folderId;
 			}
 		}
 
+		$this->assertSame([500, 999, self::EMPTY], $refused);
 		$this->assertSame([], $this->folders->trashed);
 	}
 

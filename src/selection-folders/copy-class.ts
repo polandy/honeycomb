@@ -38,7 +38,7 @@ export interface CopyFacts {
 	readonly folderId: number
 	readonly members: readonly MemberFacts[]
 	/** The copy's sidecars, which step 2 trashes with it (SELFOLDERS-005). */
-	readonly sidecars?: readonly { readonly fileId: number, readonly etag: string }[]
+	readonly sidecars?: readonly { readonly fileId: number, readonly etag: string, readonly path?: string }[]
 	readonly unreadable: boolean
 	/** The first rule that found a picture; null when none did. */
 	readonly rule: MatchRule | null

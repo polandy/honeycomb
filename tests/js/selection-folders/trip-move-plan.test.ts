@@ -3,8 +3,8 @@
 import type { LatestScan, TagRun } from '../../../src/selection-folders/selection-folders-api.ts'
 
 import { describe, expect, it } from 'vitest'
-import { movePlan, tripFolderOf } from '../../../src/selection-folders/move-plan.ts'
 import { previewOf, withFolder, withPairFlags } from '../../../src/selection-folders/preview-model.ts'
+import { movePlan, tripFolderOf } from '../../../src/selection-folders/trip-move-plan.ts'
 import { copyFacts, latest, member, scannedFolder } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'

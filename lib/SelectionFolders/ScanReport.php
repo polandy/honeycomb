@@ -12,8 +12,8 @@ namespace OCA\Honeycomb\SelectionFolders;
  * @psalm-type Place = array{done: int, total: int}
  * @psalm-type Status = array{scanId: string, pass: string, startedAt: int, scannedAt: ?int, stopped: bool, done: bool, copies: int, passes: array{library: Place, copies: Place, match: Place}, counts: array{documentId: int, contentHash: int, exif: int, left: int}, finished: list<int>}
  * @psalm-type Member = array{fileId: int, path: string, contentHash: ?string, raw: bool, etag: string}
- * @psalm-type Copy = array{fileId: int, folderId: int, members: list<Member>, sidecars: list<array{fileId: int, etag: string}>, unreadable: bool, rule: ?string, originals: list<array{members: list<Member>}>, pixels: ?string, excluded: bool, notACopy: bool}
- * @psalm-type Folder = array{folderId: int, path: string, name: string, included: bool, trip: ?string, scanned: bool}
+ * @psalm-type Copy = array{fileId: int, folderId: int, members: list<Member>, sidecars: list<array{fileId: int, etag: string, path: string}>, unreadable: bool, rule: ?string, originals: list<array{members: list<Member>}>, pixels: ?string, excluded: bool, notACopy: bool}
+ * @psalm-type Folder = array{folderId: int, path: string, name: string, included: bool, trip: ?string, scanned: bool, originals: list<string>}
  * @psalm-type Latest = array{scan: ?Status, folders: list<Folder>, copies: list<Copy>}
  */
 final readonly class ScanReport {
@@ -43,6 +43,7 @@ final readonly class ScanReport {
 		$pairs = $this->scanPairs($userId, $scanId);
 		$status = $this->statusOf($folders, $files, $pairs, $scanId);
 		$pictures = ScanService::pictures($files);
+		$originals = $this->taggedOriginals($userId, $files);
 		return [
 			'scan' => $status,
 			'folders' => array_map(static fn (FolderRow $folder): array => [
@@ -52,12 +53,13 @@ final readonly class ScanReport {
 				'included' => $folder->included,
 				'trip' => $folder->trip,
 				'scanned' => in_array($folder->folderId, $status['finished'], true),
+				'originals' => $originals[$folder->folderId] ?? [],
 			], $folders),
 			'copies' => array_values(array_map(static fn (PairRow $pair): array => [
 				'fileId' => $pair->copyId,
 				'folderId' => $pair->folderId,
 				'members' => self::members($pictures[$pair->copyId] ?? []),
-				'sidecars' => array_values(array_map(static fn (FileRow $row): array => ['fileId' => $row->fileId, 'etag' => $row->etag], array_filter($pictures[$pair->copyId] ?? [], static fn (FileRow $row): bool => !$row->isPhoto()))),
+				'sidecars' => array_values(array_map(static fn (FileRow $row): array => ['fileId' => $row->fileId, 'etag' => $row->etag, 'path' => $row->path], array_filter($pictures[$pair->copyId] ?? [], static fn (FileRow $row): bool => !$row->isPhoto()))),
 				'unreadable' => array_filter($pictures[$pair->copyId] ?? [], static fn (FileRow $row): bool => $row->unreadable) !== [],
 				'rule' => $pair->rule?->value,
 				'originals' => array_map(static fn (int $picture): array => ['members' => self::members($pictures[$picture] ?? [])], $pair->originals),
@@ -66,6 +68,35 @@ final readonly class ScanReport {
 				'notACopy' => $pair->notACopy,
 			], $pairs)),
 		];
+	}
+
+	/**
+	 * The paths of the originals the latest tag run tagged and did not take off, by selection folder: where the trip's photos lie once the copies are gone (SELFOLDERS-006.3).
+	 * @param list<FileRow> $files
+	 * @return array<int, list<string>>
+	 */
+	private function taggedOriginals(string $userId, array $files): array {
+		$run = $this->store->latestRun($userId);
+		if ($run === null) {
+			return [];
+		}
+		$paths = [];
+		foreach ($files as $row) {
+			if ($row->kind === FileRow::LIBRARY && $row->isPhoto()) {
+				$paths[$row->fileId] = $row->path;
+			}
+		}
+		$byFolder = [];
+		foreach ($this->store->logEntries($userId, $run->runId) as $entry) {
+			if ($entry->action === LogEntry::TAGGED && $entry->removedAt === null && isset($paths[$entry->fileId])) {
+				$byFolder[$entry->folderId][$paths[$entry->fileId]] = true;
+			}
+		}
+		return array_map(static function (array $found): array {
+			$list = array_map('strval', array_keys($found));
+			sort($list);
+			return $list;
+		}, $byFolder);
 	}
 
 	/** @return array<int, PairRow> the pairs of the scan by copy id */

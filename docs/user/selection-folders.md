@@ -110,3 +110,40 @@ in the folder detail. It ends as:
 Afterwards the preview no longer counts the moved copies. When your admin has switched on *protect
 originals*, the button reads "Moving and removing is switched off by your admin" instead; the scan
 and step 1 still work.
+
+## Step 3: move the selection-only photos
+
+Once step 2 ended for a folder, the result card reads "Resolved 23 folders" with what was tagged,
+moved to trash and what stayed. Photos that exist only in a selection folder (*No original*, also
+the ones you marked *Not a copy*) are never trashed. If they carry their tag, the card offers
+**Move into trip folders…**. Nothing moves until you confirm, and the move is never on by default.
+
+The confirm, a sheet from the bottom on a phone, lists each selection folder with its photos and
+where they go: "96 into Trips/2009 Asia". The target is the deepest folder that holds all of the
+folder's matched originals. A folder without a matched original asks you to **Choose a folder**;
+its photos wait for that choice. **Choose another folder…** changes any line.
+
+The step runs as the job **Moving photos** with **Stop**, each photo with its sidecars. A name
+already taken in the target is never replaced: that photo stays and is reported "name taken". It
+ends as:
+
+- "Moved 585 photos into their trip folders" with **Undo**, which puts them back where they were;
+- "Moved 580 of 585 photos into their trip folders · 5 stayed", which stays until closed, with the
+  photos that stayed and why, and **Try again**;
+- "Stopped: moved 200 of 585 photos".
+
+Afterwards the page scans the folders again, so the moved photos no longer show in the selection folder.
+
+## Resolved and empty folders
+
+A folder row reads "Resolved 2026-12-14 · 3 left in folder" once step 2 moved copies out of it; **Scan
+again** covers it again. A resolved folder that holds nothing, hidden files included, offers **Remove
+empty folder…**. A folder with a hidden file such as `.nomedia` is not empty and does not offer it.
+
+The confirm "Move the empty folder selektion-trip-a-2010 to trash?" has **Cancel** in focus and the
+red **Move folder to trash**. The server checks again right before: if anything was added since the
+page loaded, the folder stays and the page says so. The folder goes to the trash bin, never for good;
+the toast offers **Open trash bin**. Nothing removes a folder on its own.
+
+With *protect originals* switched on by your admin, neither the move nor **Remove empty folder…**
+is offered.

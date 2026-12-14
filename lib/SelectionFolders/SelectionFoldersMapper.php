@@ -295,6 +295,20 @@ final class SelectionFoldersMapper implements ScanStore {
 		}
 	}
 
+	#[\Override]
+	public function forgetFolder(string $userId, int $folderId): void {
+		$this->db->beginTransaction();
+		try {
+			foreach ([self::PAIRS, self::FILES, self::FOLDERS] as $table) {
+				$this->deleteWhere($table, $userId, 'folder_id', [$folderId]);
+			}
+			$this->db->commit();
+		} catch (\Throwable $failure) {
+			$this->db->rollBack();
+			throw $failure;
+		}
+	}
+
 	/** @return list<array<string, mixed>> the run's rows, its header first */
 	private function runRows(string $userId, string $runId): array {
 		$query = $this->db->getQueryBuilder();

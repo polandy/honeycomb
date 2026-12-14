@@ -74,7 +74,9 @@ use OCA\Honeycomb\Preview\PreviewPixels;
 use OCA\Honeycomb\Preview\RawPreviewProvider;
 use OCA\Honeycomb\SelectionFolders\CandidateFolders;
 use OCA\Honeycomb\SelectionFolders\Candidates;
+use OCA\Honeycomb\SelectionFolders\FolderTrasher;
 use OCA\Honeycomb\SelectionFolders\LibraryListing;
+use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\SelectionFolders\NodeOriginalReader;
 use OCA\Honeycomb\SelectionFolders\NodePhotoReader;
 use OCA\Honeycomb\SelectionFolders\OriginalReader;
@@ -151,6 +153,7 @@ final class Application extends App implements IBootstrap {
 		$context->registerServiceAlias(PhotoReader::class, NodePhotoReader::class);
 		$context->registerServiceAlias(CandidateFolders::class, Candidates::class);
 		$context->registerServiceAlias(OriginalReader::class, NodeOriginalReader::class);
+		$context->registerServiceAlias(FolderTrasher::class, NodeFolderTrasher::class);
 		$context->registerEventListener(UserDeletedEvent::class, ForgetDeletedUser::class);
 		$context->registerEventListener(NodeWrittenEvent::class, RenderWrittenPhotos::class);
 		$context->registerEventListener(MetadataLiveEvent::class, WriteRawExif::class);

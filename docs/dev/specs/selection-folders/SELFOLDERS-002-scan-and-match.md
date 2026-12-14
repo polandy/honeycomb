@@ -80,8 +80,10 @@ run in chunks by the server:
   `POST …/scans/{id}/stop` stops it, and a scan id that is not the user's last answers `404`;
   `GET …/scans/latest` answers the folders and every copy with its facts: the original's file
   ids, the rule that matched, equal content hash, equal pixel hash, the reason when not
-  comparable, the etags read, and each copy's sidecars with their etags (`sidecars`, sent along by
-  step 2, SELFOLDERS-005). The client computes the classes from these facts (ADR 0105).
+  comparable, the etags read, and each copy's sidecars with their etags and paths (`sidecars`, sent
+  along by step 2, SELFOLDERS-005, and moved with their photo by step 3, SELFOLDERS-006), and per
+  folder the paths of the originals the latest tag run tagged (`originals`, the trip folder of
+  SELFOLDERS-006.3). The client computes the classes from these facts (ADR 0105).
 - **A file that cannot be read** is logged and skipped: a library file is then no original; a copy
   is *No original* with the reason "could not be read". The scan goes on.
 - **Writes nothing** to any photo or sidecar, and moves nothing.
@@ -218,3 +220,4 @@ run in chunks by the server:
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | P1 merged: a chunk goes on into the next pass; the reason "the RAW differs"; `stop` and the `404` of another scan id |
 | 2026-12-14 | P3: `GET …/scans/latest` lists each copy's sidecars for the trash step |
+| 2026-12-14 | P4: `GET …/scans/latest` lists each sidecar's `path` and, per folder, the `originals` the latest tag run tagged, which outlive the trashed copies |

@@ -4,7 +4,7 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, emptyFolders, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
+import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
 import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
 
 const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'

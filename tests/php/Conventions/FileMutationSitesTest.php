@@ -14,12 +14,12 @@ use PHPUnit\Framework\TestCase;
 final class FileMutationSitesTest extends TestCase {
 	/** Reviewed files that mutate files through OCP\Files, with the methods they call. */
 	private const ALLOWED = [
+		'lib/SelectionFolders/NodeFolderTrasher.php' => ['delete'],
 		'lib/Service/Folder/FolderCreator.php' => ['newFolder'],
 		'lib/Service/ImmichCopy/PartFiles.php' => ['delete', 'move', 'newFile', 'putContent'],
 		'lib/Service/Move/CreatedFolders.php' => ['delete', 'newFolder'],
 		'lib/Service/Move/MoveService.php' => ['delete', 'move'],
 		'lib/Service/Move/StrandedMoves.php' => ['move'],
-		'lib/SelectionFolders/NodeFolderTrasher.php' => ['delete'],
 		'lib/Service/Sidecar/SidecarWriter.php' => ['newFile', 'putContent'],
 		'lib/Service/Trash/OrphanedSidecarTrash.php' => ['delete'],
 		'lib/Service/Trash/TrashService.php' => ['delete'],

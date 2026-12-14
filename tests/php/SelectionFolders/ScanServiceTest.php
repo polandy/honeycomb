@@ -152,7 +152,7 @@ final class ScanServiceTest extends TestCase {
 
 		$folders = array_column($service->latest($this->user())['folders'], 'originals', 'folderId');
 
-		$this->assertSame([100 => ['/Photos/01-city-a/IMG_3107.jpg'], 200 => []], $folders);
+		$this->assertSame([200 => [], 100 => ['/Photos/01-city-a/IMG_3107.jpg']], $folders);
 	}
 
 	// spec: SELFOLDERS-002.5, SELFOLDERS-002.6

@@ -55,6 +55,8 @@ export interface ScannedFolder {
 	readonly included: boolean
 	readonly trip: string | null
 	readonly scanned: boolean
+	/** The paths of the originals the latest tag run tagged for this folder (SELFOLDERS-006.3). */
+	readonly originals?: readonly string[]
 }
 
 /** The last scan with its folders and the facts of every copy matched. */
@@ -133,7 +135,7 @@ function isCopy(value: unknown): value is CopyFacts {
  */
 function isFolder(value: unknown): value is ScannedFolder {
 	return isRecord(value) && isInt(value.folderId) && isText(value.path) && isText(value.name) && isBool(value.included)
-		&& isNullable(value.trip, isText) && isBool(value.scanned)
+		&& isNullable(value.trip, isText) && isBool(value.scanned) && (value.originals === undefined || (Array.isArray(value.originals) && value.originals.every(isText)))
 }
 
 /**
@@ -312,4 +314,18 @@ export async function trashCopies(pairs: readonly TrashRequestPair[], signal?: A
 		throw new ApiResponseError('The trash step came without a result per file; check the server\'s version.')
 	}
 	return { pairs: data.pairs, freed: data.freed }
+}
+
+/** The scanned folders that hold nothing right now, hidden files included (SELFOLDERS-006.7). */
+export async function emptyFolders(): Promise<number[]> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/folders/empty`))
+	if (!isRecord(data) || !Array.isArray(data.folderIds) || !data.folderIds.every(isInt)) {
+		throw new ApiResponseError('The empty folders came without a list of ids; check the server\'s version.')
+	}
+	return data.folderIds
+}
+
+/** Moves one empty folder to the trash bin; a folder that is not empty answers `409 notEmpty` (SELFOLDERS-006.8). */
+export async function trashFolder(folderId: number): Promise<void> {
+	await axios.post<unknown>(generateUrl(`${BASE}/folders/${folderId}/trash`))
 }

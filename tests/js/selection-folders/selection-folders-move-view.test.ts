@@ -11,7 +11,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { copyFacts, latest, member } from './selection-folders-fixtures.ts'
+import { copyFacts, latest, member, scanStatus } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
 const SEL = '/Photos/Auswahl 2011'
@@ -43,6 +43,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 	const trashed: number[] = []
 	const toasts: Toasted[] = []
 	const opened: string[] = []
+	const started: number[][] = []
 	let reads = 0
 	const api: SelectionFoldersApi = {
 		candidates: async () => [],
@@ -51,7 +52,10 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 			reads += 1
 			return options.scan ?? scanned()
 		},
-		start: async () => Promise.reject(new Error('unused')),
+		start: async (folderIds) => {
+			started.push([...folderIds])
+			return scanStatus({ finished: [100, 200] })
+		},
 		run: async () => Promise.reject(new Error('unused')),
 		stop: async () => Promise.reject(new Error('unused')),
 		savePair: async () => {},
@@ -88,7 +92,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 		openTrashBin: () => opened.push('trash bin'),
 		originalsProtected: () => options.protectedOriginals ?? false,
 	}
-	return { api, seams, moved, trashed, toasts, opened, reads: () => reads }
+	return { api, seams, moved, trashed, toasts, opened, started, reads: () => reads }
 }
 
 async function mountView(fixture: ReturnType<typeof setup>) {
@@ -167,7 +171,7 @@ describe('the move', () => {
 
 		expect(fixture.moved).toEqual([[[{ fileId: 5, etag: 'e5', path: '/Trips/2009 Asia/IMG_9.jpg' }]]])
 		expect(fixture.toasts.at(-1)).toMatchObject({ text: 'Moved 1 photo into their trip folders', error: false, action: { label: 'Undo' } })
-		expect(fixture.reads()).toBeGreaterThan(1)
+		expect(fixture.started).toEqual([[100, 200]])
 	})
 
 	// spec: SELFOLDERS-006.4
