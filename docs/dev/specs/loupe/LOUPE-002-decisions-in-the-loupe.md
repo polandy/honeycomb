@@ -304,6 +304,16 @@ Delete from the loupe: DELETE-002.
   rejected stays so, neither counted; a read-only member is reported and the others are rejected;
   when no photo follows the series the loupe stays on the shown one; it has no key
 
+### LOUPE-002.34 – A tap on an idle loupe decides
+
+- **Given** the loupe on touch, in or outside browser fullscreen, with its overlays idle
+  (LOUPE-001.11) and *Pick*, *Reject*, *Next* or *Undo* shown at the edges, in the bar or in the
+  pinned rating row
+- **When** the user taps the control, quickly or slowly
+- **Then** that one tap decides, goes on or undoes at once, exactly as with the overlays shown, and
+  only then the overlays show; a finger going down on a control never shows them, as iPad Safari
+  takes a tap that shows hidden content as a hover and drops its click
+
 ## History
 
 | Date | Change |
@@ -327,3 +337,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-12 | R2: the bar *Undo*, *Reject*, *Next*, the *Pick* toggle, the status line, the reserved series slot and the loading, not-saved and last-photo states (LOUPE-002.21, .23–.30 implemented; .31 stays a gap) |
 | 2026-12-12 | R3: the controls at the edges in landscape on touch and *Mirror the loupe controls* (.22, .32 implemented) |
 | 2026-12-12 | R7: *Reject the rest* without a pick in the series slot (.33 implemented) |
+| 2026-12-13 | .34 a tap on an idle loupe decides, the overlays show only after it (owner, iPad fullscreen) |

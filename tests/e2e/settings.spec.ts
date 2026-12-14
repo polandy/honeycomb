@@ -54,7 +54,8 @@ test('adds a library root in the settings, keeps it after a reload and removes i
 	const settings = page.getByRole('dialog', { name: 'Settings' })
 	await expect(settings.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
 
-	await settings.getByRole('treeitem').filter({ has: page.locator('.folder-tree__name').getByText(folder, { exact: true }) }).click()
+	// The Duplicates section lists the same folders in its own tree.
+	await settings.locator('.library-roots').getByRole('treeitem').filter({ has: page.locator('.folder-tree__name').getByText(folder, { exact: true }) }).click()
 	const saved = page.waitForResponse((response) => response.url().endsWith('/api/v1/settings/lists/libraryRoots') && response.request().method() === 'PUT')
 	await settings.getByRole('button', { name: 'Add as root' }).click()
 	expect((await saved).status()).toBe(200)

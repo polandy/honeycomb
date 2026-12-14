@@ -37,7 +37,7 @@ const secondary = computed(() => (props.controls.mirrored ? 'right' : 'left'))
 				:disabled="!props.controls.pick"
 				:aria-pressed="props.controls.pickPressed"
 				:aria-label="t('honeycomb', 'Pick')"
-				v-bind="tip(t('honeycomb', 'Pick'), keyCap('pick'))"
+				v-bind="tip(t('honeycomb', 'Pick'), keyCap('pick'), true)"
 				@click="emit('pick')">
 				<AppIcon :name="props.controls.pickPressed ? 'flagPick' : 'flagOutline'" />
 				<span>{{ t('honeycomb', 'Pick') }}</span>

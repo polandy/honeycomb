@@ -143,3 +143,4 @@
 1 30.0 tests/e2e/loupe-context.spec.ts
 4 30.0 tests/e2e/immich-copy.spec.ts
 1 30.0 tests/e2e/duplicates-batch.spec.ts
+5 60.0 tests/e2e/loupe-fullscreen-decide.spec.ts
