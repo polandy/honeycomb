@@ -10,7 +10,8 @@ export default defineConfig({
 	retries: 0,
 	workers: 1,
 	reporter: 'list',
-	use: { baseURL: acceptanceTarget().url, reducedMotion: 'reduce', trace: 'retain-on-failure' },
+	// Nextcloud's service workers would take the page's requests past the route of the write guard and the backend.
+	use: { baseURL: acceptanceTarget().url, reducedMotion: 'reduce', trace: 'retain-on-failure', serviceWorkers: 'block' },
 	projects: [
 		{ name: 'login', testMatch: /login\.setup\.ts$/ },
 		{ name: 'desktop', testMatch: /\.acceptance\.ts$/, dependencies: ['login'], use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: ACCEPTANCE_STATE } },

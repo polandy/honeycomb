@@ -7,6 +7,7 @@ import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../src/logic/pairing.
 import { apiClient, backendTarget, routeContext } from '../smoke/backend.ts'
 import { smokeTarget } from '../smoke/environment.ts'
 import { acceptanceFolder, largeFolder } from './environment.ts'
+import { SETTINGS_SECTIONS } from './settings-sections.ts'
 import { isUnlistedWrite } from './write-guard.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -31,8 +32,6 @@ const BAR_REVEAL_STEP_PX = 60
 const BROWSE_POSITION_KEY = 'browse_position'
 // The toolbar moves the view switch into the ⋯ menu below this width (grid-toolbar.css).
 const PHONE_MAX_WIDTH = 600
-// Every section but *General*, which shows only while an admin protects the originals.
-const SETTINGS_SECTIONS = ['File types', 'Folder layout', 'Library', 'Loupe gestures', 'Keyboard', 'Moving photos', 'XMP sidecars', 'Statistics', 'Cache']
 
 /** Every write off the allowed list is aborted and fails the test that sent it; the Browse position is put back after every test, failed or not. */
 const test = base.extend<{ writes: string[], browsePosition: void }>({
@@ -214,11 +213,19 @@ async function switchTo(page: Page, view: 'Browse' | 'Cull') {
 	await page.getByRole('button', { name: `Switch to ${view} view` }).click()
 }
 
-/** Opens Browse from the navigation and the first photo in the loupe, the how-to-cull guide dismissed. */
-async function openBrowseLoupe(page: Page) {
-	const guideSeen = (await viewState(page))[PROBE_KEY]
+/** Opens Browse from the navigation at the acceptance folder with its subfolders, whatever Browse position the account had stored; the `browsePosition` fixture puts that back. */
+async function openBrowse(page: Page): Promise<void> {
+	const position = { path: `/${acceptanceFolder()}`, subfolders: true, fileId: null }
+	const response = await api(page).put(`${API}/view-state`, { data: { viewState: { [BROWSE_POSITION_KEY]: position } } })
+	expect(response.status(), await response.text()).toBe(200)
 	const navigation = await openNavigation(page)
 	await navigation.getByRole('link', { name: 'Browse', exact: true }).click()
+}
+
+/** Opens Browse at the acceptance folder and the first photo in the loupe, the how-to-cull guide dismissed. */
+async function openBrowseLoupe(page: Page) {
+	const guideSeen = (await viewState(page))[PROBE_KEY]
+	await openBrowse(page)
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await grid.getByRole('gridcell').first().click({ timeout: LISTING_TIMEOUT_MS })
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
@@ -258,7 +265,7 @@ test('offers Mark done and open next on the end card of a folder with subfolders
 	// The card is settled once its always-present button shows; the offer is absent on the last folder and on a done one.
 	await expect(card.getByRole('button', { name: 'Back to the grid' })).toBeVisible()
 	const offer = card.getByRole('button', { name: /^Mark done and open next/ })
-	test.skip(await offer.count() === 0, 'the first Browse folder has no next folder or is already done, so no open-next offer')
+	test.skip(await offer.count() === 0, 'the acceptance folder has no next folder or is already done, so no open-next offer')
 	await expect(card.getByRole('button', { name: /^Mark done and open next/ })).toBeVisible()
 	await expect(card.getByRole('button', { name: 'Mark done', exact: true })).toBeVisible()
 	await expect(card.getByRole('button', { name: 'Back to the grid' })).toBeVisible()
@@ -283,8 +290,7 @@ test('switches the acceptance folder from Cull to Browse and back', async ({ pag
 })
 
 test('switches the Browse view to Cull', async ({ page }) => {
-	const navigation = await openNavigation(page)
-	await navigation.getByRole('link', { name: 'Browse', exact: true }).click()
+	await openBrowse(page)
 	await expect(page.getByText('Browse view: every photo, stays on the photo')).toBeVisible({ timeout: LISTING_TIMEOUT_MS })
 	await switchTo(page, 'Cull')
 	await expect(page.locator('#app-content-vue .cull-progress')).toBeVisible()
