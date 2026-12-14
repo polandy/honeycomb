@@ -21,6 +21,13 @@ export function useIdle(schedule: Schedule, ms: number, keepAwake: () => boolean
 		}, ms)
 	}
 
+	/** Restarts the idle timer while the overlays show, never showing hidden ones (LOUPE-002.34). */
+	function extend() {
+		if (!idle.value) {
+			wake()
+		}
+	}
+
 	/** Hides the overlays at once. */
 	function hide() {
 		cancel()
@@ -29,5 +36,6 @@ export function useIdle(schedule: Schedule, ms: number, keepAwake: () => boolean
 
 	wake()
 	onBeforeUnmount(() => cancel())
-	return { idle: readonly(idle), wake, hide, toggle: () => (idle.value ? wake() : hide()) }
+	// iPad Safari drops the click of a tap that shows hidden content, so only the click shows them.
+	return { idle: readonly(idle), wake, extend, hide, control: { pointerdown: extend, click: wake }, toggle: () => (idle.value ? wake() : hide()) }
 }

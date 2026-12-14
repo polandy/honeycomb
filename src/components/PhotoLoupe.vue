@@ -288,7 +288,7 @@ onMounted(() => {
 				:flags="inCull ? props.flagCounts : null"
 				:results="props.results === null ? null : { running: props.results.running }"
 				:compareWith="others.map((other) => other.baseName)"
-				@pointerdown="overlays.wake"
+				v-on="overlays.control"
 				@compareSeries="loupeSeries.compareAt(props.index)"
 				@compareWith="emit('compareTwo', loupeSeries.series.value!.members, picture, others[$event]!)"
 				@dismissSeriesHint="dismissAndFocus(seriesHint.dismiss)"
@@ -311,7 +311,7 @@ onMounted(() => {
 				v-if="props.context !== null"
 				:segments="props.context.segments"
 				:state="props.context.state"
-				@pointerdown="overlays.wake"
+				v-on="overlays.control"
 				@open="emit('openContext', $event)" />
 			<LoupeStatusLine v-if="controls.rejectFirst" :status="props.status" @retry="emit('retry')" />
 		</div>
@@ -374,7 +374,7 @@ onMounted(() => {
 			:pinned="settings.filmstripPinned"
 			:fileKinds="kindsShown"
 			:onCompareSeries="loupeSeries.compareAt"
-			@pointerdown="overlays.wake"
+			v-on="overlays.control"
 			@select="go"
 			@update:pinned="emit('updateSettings', { filmstripPinned: $event })" />
 		<ActionBar
@@ -387,7 +387,7 @@ onMounted(() => {
 			:pinned="settings.ratingRowPinned"
 			:keepRaw="props.capabilities.keepRaw"
 			:tags="props.capabilities.tags"
-			@pointerdown="overlays.wake"
+			v-on="overlays.control"
 			@decide="decisions.decide"
 			@tag="emit('tag', picture)">
 			<template v-if="controls.rejectFirst" #end>
@@ -417,7 +417,7 @@ onMounted(() => {
 			class="photo-loupe__bar"
 			:controls="controls"
 			:painted="painted"
-			@pointerdown="overlays.wake"
+			v-on="overlays.control"
 			@undo="undo"
 			@reject="reject"
 			@next="forward" />
@@ -425,7 +425,7 @@ onMounted(() => {
 			v-if="edgesShown"
 			:controls="controls"
 			:painted="painted"
-			@pointerdown="overlays.wake"
+			v-on="overlays.control"
 			@undo="undo"
 			@reject="reject"
 			@next="forward"

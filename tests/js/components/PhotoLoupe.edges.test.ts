@@ -144,4 +144,39 @@ describe('PhotoLoupe: the controls at the edges', () => {
 		const { wrapper } = await mountEdges(false, { mirrorControls: true })
 		expect(wrapper.findAll('.loupe-bar button').map((each) => each.attributes('aria-label'))).toEqual(['Next', 'Reject', 'Undo'])
 	})
+
+	// spec: LOUPE-002.34
+	it.each([
+		['Reject at the edge', true, '.loupe-edges', 'Reject', [{ kind: 'flag', flag: 'rejected' }], 4],
+		['Pick at the edge', true, '.loupe-edges', 'Pick', [{ kind: 'flag', flag: 'picked' }], 4],
+		['Next at the edge', true, '.loupe-edges', 'Next', [], 5],
+		['Reject in the bar', false, '.loupe-bar', 'Reject', [{ kind: 'flag', flag: 'rejected' }], 4],
+	])('acts on one tap on %s with the overlays idle, showing them only after it', async (_control, landscape, controls, label, intents, index) => {
+		const { wrapper, root, scheduler, decided } = await mountEdges(landscape, { autoAdvance: false })
+		const idle = () => root.classes('photo-loupe--idle')
+		scheduler.fire()
+		await wrapper.vm.$nextTick()
+		expect(idle()).toBe(true)
+		const control = wrapper.find(`${controls} button[aria-label="${label}"]`)
+
+		await control.trigger('pointerdown', { pointerType: 'touch' })
+		expect(idle()).toBe(true)
+		await control.trigger('pointerup', { pointerType: 'touch' })
+		expect(idle()).toBe(true)
+		expect(decided).toEqual([])
+		await control.trigger('click')
+
+		expect(decided).toEqual(intents)
+		expect(wrapper.props('index')).toBe(index)
+		expect(idle()).toBe(false)
+	})
+
+	// spec: APP-002.10
+	it('keeps the tooltip of Pick at the edge and of the Pick toggle to hover and focus, so a slow tap decides', async () => {
+		const edges = await mountEdges(true)
+		expect(edgeButton(edges.wrapper, 'Pick').attributes()).toHaveProperty('data-tip-hover-only', '')
+		expect(edgeButton(edges.wrapper, 'Undo').attributes()).toHaveProperty('data-tip-hover-only', '')
+		const bar = await mountEdges(false)
+		expect(bar.wrapper.find('button.pick-toggle').attributes()).toHaveProperty('data-tip-hover-only', '')
+	})
 })
