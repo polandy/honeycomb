@@ -19,6 +19,18 @@ and a gate decision after two to four weeks.
   `scripts/mutation.sh ts` as two jobs that may fail and never block. Each job summary ends with
   the tool's score table; the full report (HTML and JSON) is the artifact `mutation-php` or
   `mutation-ts`, kept 30 days.
+- **TypeScript runs as four shards.** Measured on run 49143052188 (2026-12-13): 18,025 mutants in
+  199 files, the Vitest runner with `coverageAnalysis: "perTest"` and 4 workers on the 4-core runner;
+  the initial test run took 4 min 23 s, and the 60-minute timeout cancelled the run. 21 % of the
+  mutants (3,777) were static, which `perTest` cannot narrow, so each ran the whole 6,380-test suite
+  and cost an estimated 85 % of the time. The fix is `"ignoreStatic": true` (Stryker lists them as
+  Ignored, so they are visible, not dropped) plus `MUTATION_SHARD=<i>/<n>` in `scripts/mutation.sh`:
+  the `mutation-ts` job is a matrix of four disjoint slices of `src/logic/` (largest files dealt
+  round-robin, about 4,800 mutants each) on four runners, and `mutation-ts-merge` joins the shards'
+  JSON reports with `scripts/merge-mutation-reports.mjs` into the artifact `mutation-ts` and a score
+  in the job summary. A shard took 29 min locally on 4 workers (3 min 14 s initial run). The merged
+  report has no HTML; each shard artifact `mutation-ts-<i>` has one. The file-safety floor
+  (`stryker-safety.config.json`, ADR 0088) is untouched.
 - **Pinned, outside the lock files.** The script installs the exact versions it names
   (`composer global require`, `npm install --no-save`), so `composer.lock` and `package-lock.json`
   and the dependency set of the build stay unchanged. Dependabot does not see them; the versions in
@@ -30,4 +42,5 @@ and a gate decision after two to four weeks.
 
 - A low score is information, not a failure; a surviving mutant in a logic module is a candidate
   for a test, per the rule that a test must fail for a wrong result.
-- The jobs are slow (up to an hour); the nightly schedule absorbs that.
+- The PHP job is slow (up to an hour) and the TypeScript shards about half an hour each; the nightly
+  schedule absorbs that.
