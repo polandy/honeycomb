@@ -262,6 +262,14 @@ commit body, word for word. So:
   change touches app paths, on every event, and still treats a skipped job for other paths as
   passed. A break only on the oldest Nextcloud therefore shows up on `main`, not on the pull
   request; it is fixed there with priority, before any other work.
+- **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that
+  the merged pull request's head has the commit's exact tree and a green `CI gate`, and the
+  parent commit's `CI gate` on `main` is green (it proves the paths the pull request skipped;
+  `main` runs one at a time, so the parent's run has finished). Then only the oldest-Nextcloud
+  e2e shards and the cheap lint jobs run, and `CI gate` still requires the e2e to pass. Any
+  other case runs everything as before: a tree mismatch (a merge commit that differs, a direct
+  push, a squash onto a moved base), a red, pending or missing gate on the head or the parent,
+  no merged pull request, or any doubt from the GitHub API.
 - Wait for CI with one `gh pr checks <n> --watch` in the background, never by polling.
 - When CI is red, read only the failed steps (`gh run view <run> --log-failed`), fix the cause on
   the branch and push again. Never re-run a red job unchanged.
