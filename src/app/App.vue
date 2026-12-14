@@ -125,8 +125,6 @@ const folderPictures = folderPictureSource({ listEntries: props.listEntries, ima
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
 const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl, { settings: () => settings.value, originalsProtected })
-const selectionFolders = useSelectionFolders(jobs)
-const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates, 'selection-folders': selectionFolders })
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
 const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, flagsNotSaved)
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
@@ -135,6 +133,8 @@ const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')
 const grid = computed(() => gridScreen.value?.grid ?? null)
 // The picker and the move dialog count pictures with the user's extension lists (LISTING-003.24).
 const listFolders = (path: string) => props.listFolders(path, { rawExtensions: cull.pairing.value.rawExtensions, renderedExtensions: cull.pairing.value.renderedExtensions })
+const selectionFolders = useSelectionFolders(jobs, listFolders)
+const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates, 'selection-folders': selectionFolders })
 const loupeOpening = useLoupeOpening((index) => grid.value?.reveal(index), cull.passes)
 const { loupe, picture: shownInLoupe, land: landInLoupe } = loupeOpening
 watch(shownInLoupe, sidecars.leave)
@@ -325,15 +325,8 @@ useHotkeys(() => {
 			:roots="settings.libraryRoots"
 			:protectedOriginals="originalsProtected"
 			@back="orphaned.close()" />
-		<DuplicatesView
-			v-else-if="duplicates.shown.value"
-			v-bind="duplicates.view.value"
-			@back="duplicates.close()" />
-		<SelectionFoldersView
-			v-else-if="selectionFolders.shown.value"
-			:module="selectionFolders"
-			:listFolders="listFolders"
-			@back="selectionFolders.close()" />
+		<DuplicatesView v-else-if="duplicates.shown.value" v-bind="duplicates.view.value" @back="duplicates.close()" />
+		<SelectionFoldersView v-else-if="selectionFolders.shown.value" v-bind="selectionFolders.view" />
 		<ImmichScreen
 			v-else-if="immichShown && openedStatus?.state === 'ok'"
 			ref="immichScreen"

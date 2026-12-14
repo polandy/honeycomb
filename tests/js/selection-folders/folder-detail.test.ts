@@ -11,6 +11,7 @@ import FolderDetail from '../../../src/selection-folders/components/FolderDetail
 import PairCard from '../../../src/selection-folders/components/PairCard.vue'
 import { classify } from '../../../src/selection-folders/copy-class.ts'
 import { previewOf, withPairFlags } from '../../../src/selection-folders/preview-model.ts'
+import { ActionsStub } from '../components/stubs.ts'
 import { copyFacts, latest } from './selection-folders-fixtures.ts'
 
 const firstFolder = (scan = latest()): FolderPreview => previewOf(scan).folders[0]!
@@ -110,9 +111,8 @@ describe('FolderDetail', () => {
 	// spec: SELFOLDERS-003.7, SELFOLDERS-003.8
 	it('offers Exclude and Not a copy under More, and Include and Undo once set', async () => {
 		const actions = async (facts: Parameters<typeof copyFacts>[0]) => {
-			const card = mount(PairCard, { props: { verdict: classify(copyFacts(facts)) }, attachTo: document.body })
-			await card.find('button').trigger('click')
-			await flushPromises()
+			const card = mount(PairCard, { props: { verdict: classify(copyFacts(facts)) }, global: { stubs: { NcActions: ActionsStub } } })
+			expect(card.find('[data-actions]').attributes('data-actions')).toBe('More')
 			return card
 		}
 		const labels = (card: Awaited<ReturnType<typeof actions>>) => card.findAllComponents(NcActionButton).map((item) => item.text())
@@ -122,7 +122,6 @@ describe('FolderDetail', () => {
 		await plain.findAllComponents(NcActionButton)[0]!.find('button').trigger('click')
 		await plain.findAllComponents(NcActionButton)[1]!.find('button').trigger('click')
 		expect(plain.emitted('flags')).toEqual([[{ excluded: true }], [{ notACopy: true }]])
-		plain.unmount()
 
 		const set = await actions({ excluded: true, notACopy: true })
 		expect(labels(set)).toEqual(['Include', 'Undo not a copy'])
@@ -132,7 +131,6 @@ describe('FolderDetail', () => {
 		await set.findAllComponents(NcActionButton)[0]!.find('button').trigger('click')
 		await set.findAllComponents(NcActionButton)[1]!.find('button').trigger('click')
 		expect(set.emitted('flags')).toEqual([[{ excluded: false }], [{ notACopy: false }]])
-		set.unmount()
 
 		expect(labels(await actions({ rule: null, originals: [] }))).toEqual(['Exclude'])
 	})

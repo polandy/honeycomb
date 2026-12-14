@@ -43,7 +43,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 }
 
 async function mountView(api: SelectionFoldersApi) {
-	const module = useSelectionFolders(useJobs(), api)
+	const module = useSelectionFolders(useJobs(), async () => [], api)
 	module.open()
 	const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] }, attachTo: document.body })
 	await flushPromises()
@@ -102,7 +102,7 @@ describe('the scope screen', () => {
 
 	// spec: SELFOLDERS-001.5
 	it('shows the skeleton, the empty state and a failed load with Try again', async () => {
-		const module = useSelectionFolders(useJobs(), fakeApi({ candidates: async () => [] }).api)
+		const module = useSelectionFolders(useJobs(), async () => [], fakeApi({ candidates: async () => [] }).api)
 		module.open()
 		const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] } })
 		expect(wrapper.find('[data-skeleton]').exists()).toBe(true)
@@ -261,7 +261,7 @@ describe('useSelectionFolders', () => {
 	it('registers the scan job, reads the last scan on open unless a scan runs, and closes', async () => {
 		let reads = 0
 		const jobs = useJobs()
-		const module = useSelectionFolders(jobs, fakeApi({ latest: async () => {
+		const module = useSelectionFolders(jobs, async () => [], fakeApi({ latest: async () => {
 			reads++
 			return NO_SCAN
 		}, run: () => new Promise(() => undefined) }).api)
@@ -277,7 +277,8 @@ describe('useSelectionFolders', () => {
 
 		expect(reads).toBe(2)
 		expect(jobs.rows.value.map((row) => [row.kind, row.status])).toEqual([['selection-folders-scan', 'running']])
-		module.close()
+		module.view.onBack()
 		expect(module.shown.value).toBe(false)
+		expect(module.view.module.scan).toBe(module.scan)
 	})
 })

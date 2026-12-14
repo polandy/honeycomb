@@ -57,7 +57,7 @@ final class Version000210Date20261214120000 extends SimpleMigrationStep {
 		$table->addColumn('stopped', Types::BOOLEAN, ['notnull' => false, 'default' => false]);
 		$table->addColumn('resolved_at', Types::BIGINT, ['notnull' => false]);
 		$table->setPrimaryKey(['id']);
-		$table->addUniqueIndex(['user_id', 'folder_id'], 'hc_selfold_user_folder');
+		$table->addUniqueIndex(['user_id', 'folder_id'], self::FOLDERS . '_user_id_folder_id');
 		return true;
 	}
 
@@ -86,7 +86,7 @@ final class Version000210Date20261214120000 extends SimpleMigrationStep {
 		$table->addColumn('pixel_hash', Types::STRING, ['notnull' => false, 'length' => self::SHA256_LENGTH]);
 		$table->addColumn('pixel_etag', Types::STRING, ['notnull' => false, 'length' => self::ETAG_LENGTH]);
 		$table->setPrimaryKey(['id']);
-		$table->addUniqueIndex(['user_id', 'file_id'], 'hc_selfile_user_file');
+		$table->addUniqueIndex(['user_id', 'file_id'], self::FILES . '_user_id_file_id');
 		return true;
 	}
 
@@ -106,7 +106,7 @@ final class Version000210Date20261214120000 extends SimpleMigrationStep {
 		$table->addColumn('excluded', Types::BOOLEAN, ['notnull' => false, 'default' => false]);
 		$table->addColumn('not_a_copy', Types::BOOLEAN, ['notnull' => false, 'default' => false]);
 		$table->setPrimaryKey(['id']);
-		$table->addUniqueIndex(['user_id', 'copy_id'], 'hc_selpair_user_copy');
+		$table->addUniqueIndex(['user_id', 'copy_id'], self::PAIRS . '_user_id_copy_id');
 		return true;
 	}
 
@@ -125,8 +125,8 @@ final class Version000210Date20261214120000 extends SimpleMigrationStep {
 		$table->addColumn('recorded_at', Types::BIGINT, ['notnull' => true]);
 		$table->addColumn('removed_at', Types::BIGINT, ['notnull' => false]);
 		$table->setPrimaryKey(['id']);
-		$table->addIndex(['user_id', 'run_id'], 'hc_sellog_user_run');
-		$table->addIndex(['user_id', 'file_id'], 'hc_sellog_user_file');
+		$table->addIndex(['user_id', 'run_id'], self::LOG . '_user_id_run_id');
+		$table->addIndex(['user_id', 'file_id'], self::LOG . '_user_id_file_id');
 		return true;
 	}
 }

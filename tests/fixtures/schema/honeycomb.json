@@ -225,7 +225,7 @@
             "user_id": "string(64) notnull"
         },
         "indexes": {
-            "hc_selfile_user_file": "unique(user_id, file_id)",
+            "honeycomb_selfolders_files_user_id_file_id": "unique(user_id, file_id)",
             "primary": "primary(id)"
         }
     },
@@ -245,7 +245,7 @@
             "user_id": "string(64) notnull"
         },
         "indexes": {
-            "hc_selfold_user_folder": "unique(user_id, folder_id)",
+            "honeycomb_selfolders_folders_user_id_folder_id": "unique(user_id, folder_id)",
             "primary": "primary(id)"
         }
     },
@@ -262,8 +262,8 @@
             "user_id": "string(64) notnull"
         },
         "indexes": {
-            "hc_sellog_user_file": "index(user_id, file_id)",
-            "hc_sellog_user_run": "index(user_id, run_id)",
+            "honeycomb_selfolders_log_user_id_file_id": "index(user_id, file_id)",
+            "honeycomb_selfolders_log_user_id_run_id": "index(user_id, run_id)",
             "primary": "primary(id)"
         }
     },
@@ -281,7 +281,7 @@
             "user_id": "string(64) notnull"
         },
         "indexes": {
-            "hc_selpair_user_copy": "unique(user_id, copy_id)",
+            "honeycomb_selfolders_pairs_user_id_copy_id": "unique(user_id, copy_id)",
             "primary": "primary(id)"
         }
     },
