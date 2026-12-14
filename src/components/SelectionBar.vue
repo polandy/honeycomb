@@ -13,6 +13,7 @@ import ActionBar from './ActionBar.vue'
 import AppIcon from './AppIcon.vue'
 import DownloadButton from './DownloadButton.vue'
 import SeriesMenu from './SeriesMenu.vue'
+import { COMPARED } from '../grid/grid-toolbar.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -38,8 +39,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [] }>()
 
-/** *Compare* opens the two-photo compare on exactly two pictures (SERIES-010.13). */
-const COMPARED = 2
 </script>
 
 <template>

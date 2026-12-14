@@ -172,7 +172,7 @@ for (const device of [{ name: 'phone-360', width: 360, height: 800 }, { name: 'p
 		const cells = page.getByRole('gridcell')
 		await cells.nth(0).click()
 		await expect(compare).toBeDisabled()
-		expect(await wordShown() || device.width > 480, 'one selected: word only on a wide screen').toBe(device.width > 480)
+		expect(await wordShown(), 'one selected: word only on a wide screen').toBe(device.width > 480)
 		await cells.nth(1).click()
 		await expect(compare).toBeEnabled()
 		expect(await wordShown(), 'two selected: the word shows').toBe(true)
@@ -189,7 +189,7 @@ for (const device of [{ name: 'phone-360', width: 360, height: 800 }, { name: 'p
 		await shoot(page, `compare-two-selected-${device.name}-dark`)
 		await cells.nth(2).click()
 		await expect(compare).toBeDisabled()
-		expect(await wordShown() || device.width > 480, 'three selected: word only on a wide screen').toBe(device.width > 480)
+		expect(await wordShown(), 'three selected: word only on a wide screen').toBe(device.width > 480)
 	})
 }
 

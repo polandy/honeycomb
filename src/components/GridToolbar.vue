@@ -20,6 +20,7 @@ import ViewSwitch from './ViewSwitch.vue'
 import { countLineText } from '../browse/view-text.ts'
 import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
+import { COMPARED } from '../grid/grid-toolbar.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -71,9 +72,6 @@ const emit = defineEmits<{
 	markDone: []
 	reopen: []
 }>()
-
-/** *Compare 2 photos* needs exactly this many selected (SERIES-010.13). */
-const COMPARED = 2
 
 const moreShown = ref(false)
 
