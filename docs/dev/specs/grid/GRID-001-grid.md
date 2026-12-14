@@ -134,7 +134,9 @@ a glance, at any size, without waiting for a sharp image of every tile.
   the background work holds at most four of them and starts only while no tile load waits, so a
   visible tile's load starts next, before any background work queued earlier; the warm-up, whose
   requests render for seconds, holds at most one of those four, so the tiles get five requests
-  once the short ones answer; a tile that leaves the rendered rows drops its waiting load
+  once the short ones answer; a tile that leaves the rendered rows drops its waiting load; the
+  same holds on a 1440 px desktop, an iPad in landscape and a 390 px phone, with the photos
+  compared and with every photo hashed
 
 ### GRID-001.5 – Ambiguous name
 
@@ -455,6 +457,7 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.4, .28, .33: the file kind chip replaces the pair badge on every tile (owner sign-off of `docs/dev/mockup/file-kind/`, variant B) |
 | 2026-12-08 | Owner-confirmed: no chip for a JPEG without a RAW counterpart in a folder set without any RAW; *Keep RAW* in the primary element colour |
 | 2026-12-08 | GRID-001.31: the warm-up holds one of the background requests, so the tiles load after a deep jump on desktop |
+| 2026-12-14 | GRID-001.31: the jump measure also runs on an iPad landscape and a 390 px phone, with and without the comparison (0.11.0 finding F5) |
 | 2026-12-08 | GRID-001.34: the breadcrumb shows the folder's path, the middle parents shortening first (#259) |
 | 2026-12-08 | GRID-001.30: two rows on a 390 px touch phone with *Mark done* shown; only the first row keeps the toggle's room (#259) |
 | 2026-12-10 | GRID-001.37 to .40: the file marker's bubble with a legend, on every surface (owner sign-off of `docs/dev/mockup/file-kind/marker-tooltips.html`, variant B, 2026-12-09) |
