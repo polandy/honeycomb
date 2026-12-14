@@ -11,7 +11,7 @@ repo=${GH_REPO:?}
 sha=${COMMIT_SHA:?}
 
 full() {
-  echo "full run: $1"
+  echo "full run: $1" >&2
   exit 1
 }
 
@@ -41,7 +41,7 @@ while read -r number head; do
   [ -n "$head" ] || continue
   [ "$(commit_of "$head" | jq -r '.tree.sha' 2>/dev/null)" = "$tree" ] || continue
   [ "$(gate_of "$head")" = "done success" ] || continue
-  echo "$GATE_NAME passed on pull request #$number ($head), whose head has the tree of $sha"
+  echo "$GATE_NAME passed on pull request #$number ($head), whose head has the tree of $sha" >&2
   exit 0
 done <<<"$pulls"
 
