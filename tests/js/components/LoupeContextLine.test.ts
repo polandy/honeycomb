@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import type { ContextSegment } from '../../../src/logic/context-line.ts'
 
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import LoupeContextLine from '../../../src/components/LoupeContextLine.vue'
 import { folderSegments } from '../../../src/logic/context-line.ts'
@@ -11,21 +11,22 @@ import { folderSegments } from '../../../src/logic/context-line.ts'
 enableAutoUnmount(afterEach)
 afterEach(() => {
 	vi.unstubAllGlobals()
+	vi.restoreAllMocks()
 })
 
 const LONG = '2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavaredo'
 const PATH = folderSegments(`/Photos/2026/${LONG}`)
 
-/** The line at a phone's width when `phone`, else wide. */
-function mountLine(segments: readonly ContextSegment[], state: 'open' | 'done' | null, phone = false) {
+/** The breadcrumb at a phone's width when `phone`, else wide, with its sheet open when `sheetOpen`. */
+function mountLine(segments: readonly ContextSegment[], state: 'open' | 'done' | null, phone = false, sheetOpen = false) {
 	vi.stubGlobal('matchMedia', () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-	return mount(LoupeContextLine, { props: { segments, state } })
+	return mount(LoupeContextLine, { props: { segments, state, sheetOpen } })
 }
 const shown = (wrapper: ReturnType<typeof mountLine>) => wrapper.findAll('.loupe-context__segment').map((segment) => segment.text())
 
 describe('LoupeContextLine', () => {
 	// spec: LOUPE-001.41
-	it('shows every segment and the folder state on a wide screen, the last cut in the middle', () => {
+	it('shows every segment and the folder state on a wide screen, the last cut in the middle, and no "…"', () => {
 		const wrapper = mountLine(PATH, 'open')
 
 		expect(shown(wrapper)).toEqual(['Photos', '2026', LONG])
@@ -33,6 +34,7 @@ describe('LoupeContextLine', () => {
 		expect(wrapper.findAll('.loupe-context__separator')).toHaveLength(2)
 		expect(wrapper.find('.loupe-context__state').text()).toBe('Open')
 		expect(wrapper.find('.loupe-context__more').exists()).toBe(false)
+		expect(wrapper.find('.loupe-context__sheet').exists()).toBe(false)
 	})
 
 	// spec: LOUPE-001.41
@@ -42,25 +44,24 @@ describe('LoupeContextLine', () => {
 	})
 
 	// spec: LOUPE-001.41
-	it('folds the earlier segments and the state into the "…" sheet on a phone', async () => {
-		const wrapper = mountLine(PATH, 'done', true)
+	it('renders nothing on a phone until the name opens the sheet, then lists every level and the state', async () => {
+		expect(mountLine(PATH, 'done', true).html()).not.toContain('loupe-context')
 
-		expect(shown(wrapper)).toEqual([LONG])
-		expect(wrapper.find('.loupe-context__state').exists()).toBe(false)
-		const more = wrapper.find('.loupe-context__more')
-		expect(more.attributes('aria-expanded')).toBe('false')
-		await more.trigger('click')
-		expect(more.attributes('aria-expanded')).toBe('true')
+		const wrapper = mountLine(PATH, 'done', true, true)
+		expect(shown(wrapper)).toEqual([])
 		expect(wrapper.findAll('.loupe-context__level').map((level) => level.text())).toEqual(['Photos', '2026', LONG])
 		expect(wrapper.find('.loupe-context__sheet-state').text()).toBe('Folder ✓ Done')
 		await wrapper.findAll('.loupe-context__level')[1]!.trigger('click')
 		expect(wrapper.emitted('open')).toEqual([[{ kind: 'folder', path: '/Photos/2026' }]])
-		expect(wrapper.find('.loupe-context__sheet').exists()).toBe(false)
+		expect(wrapper.emitted('update:sheetOpen')).toEqual([[false]])
 	})
 
 	// spec: LOUPE-001.41
-	it('offers no "…" on a phone for one segment without a state', () => {
-		expect(mountLine([{ label: 'Immich', to: { kind: 'grid' } }], null, true).find('.loupe-context__more').exists()).toBe(false)
+	it('lists a level without a place as text in the sheet, and its sheet names no state without one', () => {
+		const wrapper = mountLine([{ label: 'Immich', to: { kind: 'library' } }, { label: 'Albums', to: null }], null, true, true)
+
+		expect(wrapper.findAll('.loupe-context__level').map((level) => level.element.tagName)).toEqual(['BUTTON', 'SPAN'])
+		expect(wrapper.find('.loupe-context__sheet-state').exists()).toBe(false)
 	})
 
 	// spec: LOUPE-001.41
@@ -76,12 +77,89 @@ describe('LoupeContextLine', () => {
 	})
 
 	// spec: LOUPE-001.41
-	it('closes the sheet when the photo\'s path changes', async () => {
-		const wrapper = mountLine(PATH, null, true)
+	it('asks to close the sheet when the photo\'s path changes', async () => {
+		const wrapper = mountLine(PATH, null, true, true)
 
-		await wrapper.find('.loupe-context__more').trigger('click')
 		await wrapper.setProps({ segments: folderSegments('/Photos/2025/Lake') })
-		expect(wrapper.find('.loupe-context__sheet').exists()).toBe(false)
-		expect(shown(wrapper)).toEqual(['Lake'])
+		expect(wrapper.emitted('update:sheetOpen')).toEqual([[false]])
+	})
+
+	// spec: LOUPE-001.41
+	it('lets the earliest levels leave whole until the rest fits, a "…" opening the sheet in their place', async () => {
+		const box = stubWidths(250)
+		const wrapper = mountWide(box)
+		await flushPromises()
+
+		expect(shown(wrapper)).toEqual([LONG])
+		const more = wrapper.find('.loupe-context__more')
+		expect(more.attributes('aria-label')).toBe('Show the whole path')
+		expect(more.attributes('aria-expanded')).toBe('false')
+		expect(wrapper.find('.loupe-context__state').text()).toBe('Open')
+		await more.trigger('click')
+		expect(wrapper.emitted('update:sheetOpen')).toEqual([[true]])
+		await wrapper.setProps({ sheetOpen: true })
+		expect(wrapper.findAll('.loupe-context__level').map((level) => level.text())).toEqual(['Photos', '2026', LONG])
+	})
+
+	// spec: LOUPE-001.41
+	it('brings the levels back when the row grows, and keeps only the "…" when not even the last level fits', async () => {
+		const box = stubWidths(250)
+		const wrapper = mountWide(box)
+		await flushPromises()
+		expect(shown(wrapper)).toEqual([LONG])
+
+		box.width = 1000
+		box.report(1000)
+		await flushPromises()
+		expect(shown(wrapper)).toEqual(['Photos', '2026', LONG])
+		expect(wrapper.find('.loupe-context__more').exists()).toBe(false)
+
+		box.width = 150
+		box.report(150)
+		await flushPromises()
+		expect(shown(wrapper)).toEqual([])
+		expect(wrapper.find('.loupe-context__more').exists()).toBe(true)
+		expect(wrapper.find('.loupe-context__state').exists()).toBe(false)
+		expect(wrapper.emitted('crowded')!.at(-1)).toEqual([false])
+	})
+
+	// spec: LOUPE-001.41
+	it('says it is crowded and shows nothing when not even the "…" fits, and recovers when the row grows', async () => {
+		const box = stubWidths(50)
+		const wrapper = mountWide(box)
+		await flushPromises()
+
+		expect(wrapper.find('nav.loupe-context').element.children).toHaveLength(0)
+		expect(wrapper.find('nav.loupe-context').classes()).toContain('loupe-context--crowded')
+		expect(wrapper.emitted('crowded')!.at(-1)).toEqual([true])
+		box.width = 1000
+		box.report(1000)
+		await flushPromises()
+		expect(shown(wrapper)).toEqual(['Photos', '2026', LONG])
+		expect(wrapper.find('nav.loupe-context').classes()).not.toContain('loupe-context--crowded')
+		expect(wrapper.emitted('crowded')!.at(-1)).toEqual([false])
 	})
 })
+
+/** The row's width as the size observer reports it; each shown level and the "…" take 100 px. */
+function stubWidths(width: number) {
+	const box = { width, report: (_width: number) => {} }
+	vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function(this: HTMLElement) {
+		return this.classList.contains('loupe-context') ? box.width : 0
+	})
+	vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function(this: HTMLElement) {
+		return this.classList.contains('loupe-context') ? this.querySelectorAll('.loupe-context__segment, .loupe-context__more').length * 100 : 0
+	})
+	return box
+}
+
+/** The breadcrumb on a wide screen whose size observer reports through `box`. */
+function mountWide(box: ReturnType<typeof stubWidths>) {
+	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+	const observeSize = (_element: Element, onSize: (width: number, height: number) => void) => {
+		box.report = (width) => onSize(width, 44)
+		onSize(box.width, 44)
+		return () => {}
+	}
+	return mount(LoupeContextLine, { props: { segments: PATH, state: 'open', observeSize } })
+}

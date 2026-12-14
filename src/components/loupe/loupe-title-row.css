@@ -1,0 +1,213 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/* A honey outline, never filled: a fill marks a pressed state (LOUPE-001.25). The row's class outweighs Nextcloud's button margin. */
+.loupe-title-row .loupe-title-row__series {
+	flex-shrink: 0;
+	min-height: 44px;
+	margin: 0;
+	padding: 0 12px;
+	border: 2px solid var(--color-primary-element);
+	border-radius: 22px;
+	background: transparent;
+	color: var(--color-primary-element);
+	font-weight: bold;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+@media (pointer: fine) {
+	.loupe-title-row .loupe-title-row__series {
+		min-height: 34px;
+	}
+}
+
+.loupe-title-row__series-anchor {
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+}
+
+/* A honey pulse, run twice, calls the eye to the chip the first-series hint explains (LOUPE-001.26). */
+.loupe-title-row__series--pulse {
+	animation: loupe-title-row-pulse 1.2s ease-out 2;
+}
+
+@keyframes loupe-title-row-pulse {
+	from {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary-element) 80%, transparent);
+	}
+
+	to {
+		box-shadow: 0 0 0 14px transparent;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.loupe-title-row__series--pulse {
+		animation: none;
+	}
+}
+
+/* A phone shows the mark and the numbers only, either way round. */
+@media (max-width: 520px), (max-height: 520px) {
+	.loupe-title-row__series-word {
+		display: none;
+	}
+}
+
+.loupe-title-row {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	padding: var(--default-grid-baseline);
+}
+
+/* On touch the row is the toolbar's height, its 44 px buttons without padding above or below (LOUPE-001.42). */
+@media (pointer: coarse) {
+	.loupe-title-row {
+		padding-block: 0;
+	}
+}
+
+/* The name, then its source: the path gives way first, the name keeps 6em (LOUPE-001.41). */
+.loupe-title-row .loupe-title-row__source {
+	display: flex;
+	flex: 1 1 8em;
+	align-items: center;
+	align-self: stretch;
+	gap: calc(1.5 * var(--default-grid-baseline));
+	min-width: 6em;
+}
+
+/* The name never shrinks beside the path, which gives way whole first; alone it is cut at the source's width. */
+.loupe-title-row__name {
+	display: flex;
+	flex: 0 0 auto;
+	justify-content: flex-end;
+	min-width: 6em;
+	max-width: 100%;
+	margin: 0;
+	overflow: hidden;
+	font-size: inherit;
+	white-space: nowrap;
+}
+
+.loupe-title-row__name-head {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: pre;
+}
+
+.loupe-title-row__name-tail {
+	flex: none;
+	white-space: pre;
+}
+
+.loupe-title-row .loupe-title-row__name-button {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	justify-content: flex-end;
+	min-width: 0;
+	min-height: var(--default-clickable-area);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.loupe-title-row__dot {
+	flex: none;
+	color: var(--color-text-maxcontrast);
+}
+
+/* The chip keeps its fixed width; the name gives way first. A light ring sets its dark slot off the dark loupe. */
+.loupe-title-row__kind {
+	flex-shrink: 0;
+	box-shadow: 0 0 0 1px var(--file-kind-paper);
+}
+
+/* A phone: the name takes what the buttons leave, so the row stays one line (LOUPE-001.35). */
+@media (max-width: 520px) {
+	.loupe-title-row {
+		flex-wrap: nowrap;
+		gap: calc(var(--default-grid-baseline) / 2);
+	}
+
+	.loupe-title-row .loupe-title-row__source {
+		flex-basis: 0;
+		min-width: 3em;
+	}
+
+	.loupe-title-row__name {
+		flex: 0 1 auto;
+		min-width: 3em;
+	}
+
+	.loupe-title-row .loupe-title-row__embedded {
+		flex-shrink: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.loupe-title-row__unsaved {
+	flex-shrink: 0;
+	width: 10px;
+	height: 10px;
+	border: 2px solid var(--color-main-text);
+	border-radius: 50%;
+}
+
+.loupe-title-row__embedded {
+	flex-shrink: 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.loupe-title-row__place {
+	display: flex;
+	flex-shrink: 0;
+	flex-wrap: wrap;
+	gap: 0 calc(var(--default-grid-baseline) * 3);
+	justify-content: flex-end;
+	color: var(--color-text-maxcontrast);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* A phone stacks the flags under the position, so the name keeps its room (LOUPE-001.40). */
+@media (max-width: 520px) {
+	.loupe-title-row__place {
+		flex-direction: column;
+		flex-shrink: 4;
+		flex-wrap: nowrap;
+		align-items: flex-end;
+		min-width: 3.5em;
+		overflow: hidden;
+		line-height: 1.2;
+	}
+
+	.loupe-title-row__count {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.loupe-title-row__flags {
+		max-width: 100%;
+		overflow: hidden;
+		font-size: var(--font-size-small, 0.875em);
+		text-overflow: ellipsis;
+	}
+}

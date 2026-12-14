@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { contextSegments, cullFilterName, cutMiddle, folderSegments, foldSegments } from '../../../src/logic/context-line.ts'
+import { contextSegments, cullFilterName, cutMiddle, folderSegments } from '../../../src/logic/context-line.ts'
 import { DEFAULT_FILTERS } from '../../../src/logic/picture-filter.ts'
 
 const LIBRARY = { label: 'Library', to: { kind: 'library' } } as const
@@ -58,26 +58,6 @@ describe('contextSegments', () => {
 	it('keeps the levels as given without a filter', () => {
 		const levels = [{ label: 'Immich', to: null }, { label: 'Albums', to: null }, { label: 'Tegernsee', to: null }]
 		expect(contextSegments(levels, null, LIBRARY)).toEqual(levels)
-	})
-})
-
-describe('foldSegments', () => {
-	const three = folderSegments('/Photos/2026/Lavaredo')
-
-	// spec: LOUPE-001.41
-	it('shows every segment unfolded', () => {
-		expect(foldSegments(three, false)).toEqual({ hidden: [], shown: three })
-	})
-
-	// spec: LOUPE-001.41
-	it('folds the earlier segments into the "…" on a phone and keeps the last', () => {
-		expect(foldSegments(three, true)).toEqual({ hidden: three.slice(0, 2), shown: three.slice(2) })
-	})
-
-	// spec: LOUPE-001.41
-	it('folds nothing when one segment is all there is', () => {
-		expect(foldSegments([LIBRARY], true)).toEqual({ hidden: [], shown: [LIBRARY] })
-		expect(foldSegments([], true)).toEqual({ hidden: [], shown: [] })
 	})
 })
 

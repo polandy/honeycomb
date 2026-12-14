@@ -3,16 +3,19 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { LoupeCounter } from '../logic/immich-paging.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
 
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
+import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import SeriesHint from './SeriesHint.vue'
+import { cutMiddle } from '../logic/context-line.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -21,6 +24,8 @@ import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string
+	/** Where the shown photo comes from, after its name (LOUPE-001.41); null where the loupe names no source. */
+	context?: LoupeContext | null
 	/** The shown picture's index. */
 	index: number
 	count: number
@@ -57,10 +62,12 @@ const props = withDefaults(defineProps<{
 	flags?: { rejected: number, picked: number } | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
+}>(), { context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
 
 const emit = defineEmits<{
 	close: []
+	/** Leads to a level of the source's path. */
+	openContext: [to: ContextTarget]
 	showInFolder: []
 	compareSeries: []
 	compareWith: [index: number]
@@ -100,12 +107,20 @@ const countText = computed(() => {
 const flagsText = computed(() => props.flags === null || props.results !== null || props.counter !== null
 	? null
 	: t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(props.flags.rejected), picked: formatNumber(props.flags.picked) }, undefined, PLAIN_TEXT))
+const nameCut = computed(() => cutMiddle(props.name))
+/** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
+const sheetOpen = ref(false)
+/** Whether the row has no room even for the path's "…", so the name opens the sheet as on a phone. */
+const crowded = ref(false)
+const nameOpensSheet = computed(() => props.context !== null && (folded.value || crowded.value))
 const closeLabel = computed(() => (props.results === null ? t('honeycomb', 'Close loupe') : t('honeycomb', 'Back to the results')))
 const row = useTemplateRef<HTMLElement>('row')
 const chip = useTemplateRef<HTMLButtonElement>('chip')
 
 /** The mark that stands for a series, as on the filmstrip's frame tab. */
 const SERIES_MARK = '⧉'
+/** The muted mark between the name and its source. */
+const NAME_SEPARATOR = '·'
 </script>
 
 <template>
@@ -119,9 +134,31 @@ const SERIES_MARK = '⧉'
 				<AppIcon name="close" />
 			</template>
 		</NcButton>
-		<h2 class="loupe-title-row__name">
-			{{ props.name }}
-		</h2>
+		<div class="loupe-title-row__source">
+			<h2 class="loupe-title-row__name" :aria-label="props.name">
+				<button
+					v-if="nameOpensSheet"
+					type="button"
+					class="loupe-title-row__name-button"
+					:aria-label="props.name"
+					:aria-expanded="sheetOpen"
+					v-bind="tip(t('honeycomb', 'Show the whole path'))"
+					@click="sheetOpen = !sheetOpen">
+					<span class="loupe-title-row__name-head">{{ nameCut.head }}</span><span class="loupe-title-row__name-tail">{{ nameCut.tail }}</span>
+				</button>
+				<template v-else>
+					<span class="loupe-title-row__name-head">{{ nameCut.head }}</span><span class="loupe-title-row__name-tail">{{ nameCut.tail }}</span>
+				</template>
+			</h2>
+			<span v-if="props.context !== null && !nameOpensSheet" class="loupe-title-row__dot" aria-hidden="true">{{ NAME_SEPARATOR }}</span>
+			<LoupeContextLine
+				v-if="props.context !== null"
+				v-model:sheetOpen="sheetOpen"
+				:segments="props.context.segments"
+				:state="props.context.state"
+				@crowded="crowded = $event"
+				@open="emit('openContext', $event)" />
+		</div>
 		<FileKindChip
 			v-if="props.kind !== null"
 			class="loupe-title-row__kind"
@@ -222,147 +259,4 @@ const SERIES_MARK = '⧉'
 	</header>
 </template>
 
-<style scoped>
-/* A honey outline, never filled: a fill marks a pressed state (LOUPE-001.25). */
-.loupe-title-row__series {
-	flex-shrink: 0;
-	min-height: 44px;
-	margin: 0;
-	padding: 0 12px;
-	border: 2px solid var(--color-primary-element);
-	border-radius: 22px;
-	background: transparent;
-	color: var(--color-primary-element);
-	font-weight: bold;
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-@media (pointer: fine) {
-	.loupe-title-row__series {
-		min-height: 34px;
-	}
-}
-
-.loupe-title-row__series-anchor {
-	position: relative;
-	display: flex;
-	flex-shrink: 0;
-}
-
-/* A honey pulse, run twice, calls the eye to the chip the first-series hint explains (LOUPE-001.26). */
-.loupe-title-row__series--pulse {
-	animation: loupe-title-row-pulse 1.2s ease-out 2;
-}
-
-@keyframes loupe-title-row-pulse {
-	from {
-		box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary-element) 80%, transparent);
-	}
-
-	to {
-		box-shadow: 0 0 0 14px transparent;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.loupe-title-row__series--pulse {
-		animation: none;
-	}
-}
-
-/* A phone shows the mark and the numbers only, either way round. */
-@media (max-width: 520px), (max-height: 520px) {
-	.loupe-title-row__series-word {
-		display: none;
-	}
-}
-
-.loupe-title-row {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--default-grid-baseline);
-	padding: var(--default-grid-baseline);
-}
-
-.loupe-title-row__name {
-	flex: 1 1 8em;
-	min-width: 6em;
-	margin: 0;
-	overflow: hidden;
-	font-size: inherit;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-/* The chip keeps its fixed width; the name gives way first. A light ring sets its dark slot off the dark loupe. */
-.loupe-title-row__kind {
-	flex-shrink: 0;
-	box-shadow: 0 0 0 1px var(--file-kind-paper);
-}
-
-/* A phone: the name takes what the buttons leave, so the row stays one line (LOUPE-001.35). */
-@media (max-width: 520px) {
-	.loupe-title-row {
-		flex-wrap: nowrap;
-	}
-
-	.loupe-title-row__name {
-		flex-basis: 0;
-		min-width: 3em;
-	}
-
-	.loupe-title-row .loupe-title-row__embedded {
-		flex-shrink: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-}
-
-.loupe-title-row__unsaved {
-	flex-shrink: 0;
-	width: 10px;
-	height: 10px;
-	border: 2px solid var(--color-main-text);
-	border-radius: 50%;
-}
-
-.loupe-title-row__embedded {
-	flex-shrink: 0;
-	color: var(--color-text-maxcontrast);
-}
-
-.loupe-title-row__place {
-	display: flex;
-	flex-shrink: 0;
-	flex-wrap: wrap;
-	gap: 0 calc(var(--default-grid-baseline) * 3);
-	justify-content: flex-end;
-	color: var(--color-text-maxcontrast);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
-
-/* A phone stacks the flags under the position, so the name keeps its room (LOUPE-001.40). */
-@media (max-width: 520px) {
-	.loupe-title-row__place {
-		flex-direction: column;
-		flex-shrink: 4;
-		flex-wrap: nowrap;
-		align-items: flex-end;
-		min-width: 3.5em;
-		line-height: 1.2;
-	}
-
-	.loupe-title-row__flags {
-		max-width: 100%;
-		overflow: hidden;
-		font-size: var(--font-size-small, 0.875em);
-		text-overflow: ellipsis;
-	}
-}
-</style>
+<style scoped src="./loupe/loupe-title-row.css" />

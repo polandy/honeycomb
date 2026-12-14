@@ -77,14 +77,6 @@ export function contextSegments(levels: readonly ContextSegment[], filter: Conte
 	return filter === null ? path : [...path, filter]
 }
 
-/** Folded on a phone, every segment but the last goes into the "…". */
-export function foldSegments(segments: readonly ContextSegment[], folded: boolean): { hidden: readonly ContextSegment[], shown: readonly ContextSegment[] } {
-	if (!folded || segments.length <= 1) {
-		return { hidden: [], shown: segments }
-	}
-	return { hidden: segments.slice(0, -1), shown: segments.slice(-1) }
-}
-
 /** The name cut in the middle: the tail, its last 14 characters or the longer half, always shows. */
 export function cutMiddle(label: string): MiddleCut {
 	const characters = Array.from(label)

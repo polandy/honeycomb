@@ -163,17 +163,34 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		expect(line.find('button').exists()).toBe(false)
 	})
 
-	// spec: LOUPE-002.26
-	it('keeps an empty status line in place before the first flag', async () => {
-		const { wrapper } = await mountBar(4)
-		expect(wrapper.find('.loupe-status-line').exists()).toBe(true)
-		expect(wrapper.find('.loupe-status-line').text()).toBe('')
+	// spec: LOUPE-002.26, LOUPE-001.42
+	it('keeps the empty live region over the photo, outside the header, with no pill before the first flag', async () => {
+		const { wrapper } = await mountBar(4, { context: { segments: [{ label: 'Library', to: { kind: 'library' } }], state: null } })
+		const line = wrapper.find('.loupe-status-line')
+		expect(line.exists()).toBe(true)
+		expect(line.text()).toBe('')
+		expect(line.element.children).toHaveLength(0)
+		expect(line.element.closest('.photo-loupe__main')).not.toBeNull()
+		const top = wrapper.find('.photo-loupe__top')
+		expect(Array.from(top.element.children).map((child) => child.tagName)).toEqual(['HEADER'])
+		expect(top.find('header .loupe-context').exists()).toBe(true)
+		await top.find('.loupe-context__segment').trigger('click')
+		expect(wrapper.emitted('openContext')).toEqual([[{ kind: 'library' }]])
 	})
 
-	// spec: LOUPE-002.29
+	// spec: LOUPE-002.26
+	it('shows a message as the pill', async () => {
+		const { wrapper } = await mountBar(4, { status: { text: 'Rejected IMG_5', failed: false } })
+		const pill = wrapper.find('.loupe-status-line .loupe-status-line__pill')
+		expect(pill.text()).toBe('Rejected IMG_5')
+		expect(pill.classes()).not.toContain('loupe-status-line__pill--failed')
+	})
+
+	// spec: LOUPE-002.29, LOUPE-002.26
 	it('offers Try again on a status that was not saved', async () => {
 		const { wrapper } = await mountBar(4, { status: { text: 'Not saved: IMG_5', failed: true } })
-		const retry = wrapper.find('.loupe-status-line button')
+		expect(wrapper.find('.loupe-status-line__pill').classes()).toContain('loupe-status-line__pill--failed')
+		const retry = wrapper.find('.loupe-status-line__pill button')
 		expect(retry.text()).toBe('Try again')
 		await retry.trigger('click')
 		expect(wrapper.emitted('retry')).toHaveLength(1)

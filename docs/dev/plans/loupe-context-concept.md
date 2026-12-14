@@ -13,6 +13,11 @@ short and long names, light and dark. A meter under the controls checks that the
 keeps its height, that the rating row does not move and that nothing wraps.
 `?opt=a&path=search&w=phone` opens a given state.
 
+**Superseded in part on 2026-12-13:** the owner approved the compact loupe header, variant A
+*Source in the title row* ([mockup](https://claude.ai/artifact/Npm8FkoNmmxwLmdpHCAz3c)). Option
+A's separate 32 px line is replaced by the title-row form described under *The compact header*;
+the content rules below stay.
+
 ## Problem
 
 The loupe's title row shows the file name, the file kind and "n of m". It does not say which
@@ -82,6 +87,23 @@ control moves when the path, the photo or a name changes (the rule of honeycomb-
    "…" sheet.
 3. **On a phone the line hides and shows together with the title row** (idle-hidden), not always
    visible.
+
+## The compact header (owner, 2026-12-13)
+
+The owner approved variant A of the compact loupe header
+([mockup](https://claude.ai/artifact/Npm8FkoNmmxwLmdpHCAz3c)), which replaces decision 1's
+reserved line:
+
+- The path and the state pill move into the title row, after the name and a muted "·"; there is
+  no line under the row on any layout. The row is 44 px on touch and 42 px with a mouse, and the
+  status line becomes a pill over the photo's top edge, so the photo grows by 68 px on touch and
+  60 px with a mouse (LOUPE-001.41, .42, LOUPE-002.26).
+- When the row is short, the earlier levels shrink first, then the last level is cut in the
+  middle keeping its last 14 characters, then the name is cut in the middle keeping its end; the
+  name keeps 6em.
+- At 520 px or less the row has no room for the path: the name is the button that opens the
+  sheet with every level and the state (decision 2's "…" sheet, reached from the name).
+- Each level takes taps over the row's full height.
 
 ## Step 2
 

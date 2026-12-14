@@ -20,6 +20,7 @@
 	--color-error-text: #ff8c8c;
 	--color-warning-text: #f5c26b;
 	--loupe-bar-height: 72px;
+	--honeycomb-photo-shade: rgb(0 0 0 / 70%);
 	background-color: var(--color-main-background);
 	color: var(--color-main-text);
 }
@@ -42,6 +43,11 @@
 .photo-loupe__stage {
 	flex: 1;
 	min-width: 0;
+}
+
+/* The status floats over the stage, not over the info panel. */
+.photo-loupe .photo-loupe__status {
+	inset-inline-end: var(--photo-loupe-panel);
 }
 
 .photo-loupe--chrome-free .photo-loupe__overlay,

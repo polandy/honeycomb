@@ -94,7 +94,7 @@ describe('LoupeTitleRow: the Not saved yet ring', () => {
 		const wrapper = mountRow(true)
 		const ring = wrapper.find('.loupe-title-row__unsaved')
 
-		expect(wrapper.find('.loupe-title-row__name + .loupe-title-row__unsaved').exists()).toBe(true)
+		expect(wrapper.find('.loupe-title-row__source + .loupe-title-row__unsaved').exists()).toBe(true)
 		expect(ring.attributes('role')).toBe('img')
 		expect(ring.attributes('aria-label')).toBe('Not saved yet')
 		await wrapper.setProps({ unsaved: false })
@@ -112,7 +112,7 @@ describe('LoupeTitleRow: the embedded preview note', () => {
 	it('follows the name of a RAW-only picture while zoomed to 100 %', () => {
 		const wrapper = mountRow(true, 100)
 
-		expect(wrapper.find('.loupe-title-row__name + ' + NOTE).text()).toBe('Embedded preview')
+		expect(wrapper.find('.loupe-title-row__source + ' + NOTE).text()).toBe('Embedded preview')
 	})
 
 	// spec: LOUPE-001.28

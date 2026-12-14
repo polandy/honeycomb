@@ -227,6 +227,7 @@ IMAGES-001.
 | 2026-12-09 | The More menu offers *Download this photo* (DOWNLOAD-001.13) |
 | 2026-12-12 | LOUPE-001.41 proposed (pending owner approval): a context line under the title row (`docs/dev/plans/loupe-context-concept.md`) |
 | 2026-12-13 | LOUPE-001.41 shipped: the owner approved option A; the context line under the title row, the state pill, the phone fold |
+| 2026-12-14 | LOUPE-001.41: the source moves into the title row (owner approved variant A of the compact header, 2026-12-13); .42 the header is one row of 44 px on touch, 42 px with a mouse; .43 nothing covers *Close* or the name |
 | 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
 
 ### LOUPE-001.18 – One photo in view
@@ -440,24 +441,56 @@ IMAGES-001.
   picture's name truncates first, the position never; *Browse*, the search results (LOUPE-001.38)
   and a source that pages (IMMICH-002.9) show no flags
 
-### LOUPE-001.41 – A context line shows where the photo comes from
+### LOUPE-001.41 – The title row shows where the photo comes from
 
 - **Given** the loupe shows a photo opened from a folder of *Browse* or *Folders*, a filtered
   folder grid, a series, an Immich year, month or album, or the search results
 - **When** the title row shows
-- **Then** a reserved 32 px line under it reads the path as segments from the library root (for
-  example `Photos › 2026 › 2026-07-18_Dolomiten-…ugio-Lavaredo`), an active filter as the last
-  segment (*Filter: Rejected*, *Filter: ≥ 3★*, or *Filters (2)* for several), *Library* where the
-  open set has no one folder, `Immich › 2014 › July 2014` or `Immich › Albums › <album>` over
-  Immich, and `Results “dolo” › …` with the result's folder over the search results, which
+- **Then** the title row itself, with no row of its own under it, reads *Close*, the photo's
+  name, a muted "·", the path as segments from the library root (for example
+  `Photos › 2026 › 2026-07-18_Dolomiten-…ugio-Lavaredo`: earlier segments muted at 13 px, the last
+  one bold in the main text colour, "›" at half opacity) and the folder state, then the file kind
+  chip, the position and the buttons as before (LOUPE-001.36, .40); an active filter is the last
+  segment (*Filter: Rejected*, *Filter: ≥ 3★*, or *Filters (2)* for several), *Library* stands
+  where the open set has no one folder, `Immich › 2014 › July 2014` or `Immich › Albums › <album>`
+  over Immich, and `Results “dolo” › …` with the result's folder over the search results, which
   replaces the folder subtitle there; a series stays on its chip and is not repeated
-- **And** the open folder's state shows at the line's right as *Open* or *✓ Done* where the folder
-  has one (*Browse*, *Folders*, *Recent*); Immich and the search results show none
-- **And** the last segment is cut in the middle so its last 14 characters stay, earlier segments
-  shrink first; at 520 px or less the earlier segments and the state fold into a "…" that opens
-  the whole path and the state; the line never wraps, has the same height on every entry path,
-  hides and shows with the title row, and the rating row's top is the same on every entry path
-- **And** a tap on a segment leads to its level: a folder opens in *Browse*, the open folder, the
-  filter, the results, the album or the month go back to the grid the loupe opened from,
-  *Library* to *Folders*, *Immich* to the library (from an album) or its whole time, a year to
-  that year
+- **And** the open folder's state shows after the path as *Open* or *✓ Done* where the folder has
+  one (*Browse*, *Folders*, *Recent*); Immich and the search results show none
+- **And** the row stays one line: when it is short, the earlier segments shrink behind an
+  ellipsis first, then the last segment is cut in the middle so its last 14 characters stay,
+  then the name is cut in the middle so its end stays; the name keeps at least 6em and never
+  sits under *Close*; a segment that takes taps keeps a whole 44 px target, so where one no
+  longer fits the earliest levels leave the row, a "…" in their place opens the sheet with every
+  level and the state, where not even the last level fits only the "…" stays, and where not even
+  the "…" fits the row shows no path and the name opens the sheet as on a phone
+- **And** each segment takes taps over the row's full height (44 px on touch, 34 px with a mouse)
+  and leads to its level: a folder opens in *Browse*, the open folder, the filter, the results,
+  the album or the month go back to the grid the loupe opened from, *Library* to *Folders*,
+  *Immich* to the library (from an album) or its whole time, a year to that year
+- **And** at 520 px or less the row shows no path and no state: the name is a button that opens
+  a sheet with every level, each tappable as above, and the state; nothing of the path needs a
+  hover (design concept §5.4)
+
+### LOUPE-001.42 – The header is one row of the toolbar height
+
+- **Given** the loupe in the reject-first layout with the header pinned, on an iPad in landscape
+  (1180 × 820, 1133 × 744 or 1366 × 1024) or portrait (820 × 1180), a 390 × 844 phone, all with
+  touch, or a 1440 × 900 desktop with a mouse
+- **When** it shows a photo
+- **Then** the area above the photo is the title row alone, one line high: 44 px on touch
+  (`--honeycomb-toolbar-height`, no padding above or below its 44 px buttons) and 42 px with a
+  mouse (34 px buttons and 4 px padding); the photo area is 776, 700, 980, 888, 440 and 786 px
+  high, 68 px more than before on touch and 60 px with a mouse
+- **And** no status line, context line or other strip takes height between the title row and
+  the photo (LOUPE-002.26)
+
+### LOUPE-001.43 – Nothing covers Close or the name
+
+- **Given** the loupe with a long name and a path of four or more levels, also in fullscreen with
+  *Nextcloud navigation* on
+- **When** the title row shows
+- **Then** *Close*, the name, the path, the state, the position and each button lie inside the
+  row and none overlaps another, and a tap at the centre of *Close* or on the name's first 20 px
+  reaches *Close* or the name: nothing of Nextcloud's own navigation toggle is painted or
+  tappable over the row, whose *Nextcloud navigation* button stays the way to switch it

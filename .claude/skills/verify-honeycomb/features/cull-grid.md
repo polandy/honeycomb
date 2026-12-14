@@ -59,11 +59,16 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - The Cull loupe bar (Undo, Reject, Next and Pick stay in place through a reject-heavy run, by
   tap, mouse and keyboard, on desktop and tablet, mirrored with *Mirror the loupe controls*):
   not part of the journey, covered by `tests/e2e/loupe-bar.spec.ts`
-- The loupe's context line (LOUPE-001.41): a 32 px line under the title row with the folder path
-  from the library root, the active filter last, *Open* / *✓ Done* at its right, `Results “…” ›`
-  over search results, folded into "…" at 520 px or less; segments lead back to their level. Not
-  part of the journey (the journey's loupe screenshots now show the line under the title row),
-  covered by `tests/e2e/loupe-context.spec.ts` at desktop and phone width
+- The loupe's compact header (LOUPE-001.41, .42, .43, LOUPE-002.26): one pinned row above the
+  photo, 44 px on touch and 42 px with a mouse. The title row carries the source after the name:
+  the folder path from the library root (tappable levels that lead back), the active filter last,
+  *Open* / *✓ Done*, `Results “…” ›` over search results; earlier levels leave into a "…" when
+  short, and at 520 px or less the name opens the path sheet. No separate context line. The
+  status floats as a pill over the photo's top edge and takes no height, so a message moves
+  nothing. While the loupe is open, Nextcloud's own navigation toggle is hidden, so nothing
+  covers Close or the name. Not part of the journey (its loupe screenshots show the source in
+  the title row), covered by `tests/e2e/loupe-context.spec.ts` at 1180 × 820 and 820 × 1180
+  touch, 390 × 844 touch and 1440 × 900 mouse
 - A tap on an idle loupe decides (LOUPE-002.34): in fullscreen on a touch iPad, with the overlays
   idle, one quick or slow tap on *Reject* or *Pick* decides at once and the overlays show only
   after it: not part of the journey, covered by `tests/e2e/loupe-fullscreen-decide.spec.ts`

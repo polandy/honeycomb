@@ -24,8 +24,9 @@ rejects the rest of its series as one undo step and moves on to the first photo 
 
 - **Reject first (LOUPE-002.21–.30).** In the *Cull* view, with *Flag buttons* at *Reject and
   Next*, the loupe shows the bar *Undo*, *Reject*, *Next* under the rating row, *Pick* as a toggle
-  at the rating row's end and a status line under the title row in place of the toast per flag; in
-  landscape on touch the same controls sit at the edges (.22), mirrored for the left hand (.32).
+  at the rating row's end and a status line floating at the photo's top edge in place of the
+  toast per flag; in landscape on touch the same controls sit at the edges (.22), mirrored for
+  the left hand (.32).
 - **Views (ADR 0092).** Auto-advance and the vertical swipe act in the *Cull* view only. In
   *Browse* and over search results the loupe stays on the photo after a decision, and a vertical
   swipe decides nothing and shows the toast "Swipe up/down decides only in the Cull view. Use
@@ -213,9 +214,9 @@ Delete from the loupe: DELETE-002.
 - **When** it shows a photo
 - **Then** *Reject* sits above *Next* at the right edge and *Pick* above *Undo* at the left edge,
   in the lower half of the photo, and no bar shows; the stacks sit above the rating row and the
-  filmstrip and below the title row, also on a phone, the status line stays under the title row,
-  and turning the device switches between the bar and the edges on the same photo, undo state and
-  status line
+  filmstrip and below the title row, also on a phone, the status line stays at the photo's top
+  edge, and turning the device switches between the bar and the edges on the same photo, undo
+  state and status line
 
 ### LOUPE-002.23 – Pick is a toggle in the rating row
 
@@ -243,11 +244,15 @@ Delete from the loupe: DELETE-002.
 
 - **Given** the bar of LOUPE-002.21
 - **When** the user picks, rejects or unflags IMG_0001 in the loupe
-- **Then** a status line of fixed height between the title row and the photo reads "Rejected
-  IMG_0001", "Picked IMG_0001" or "Unflagged IMG_0001" in a polite live region, and no toast
-  shows; *Undo* afterwards reads "Undid: Rejected IMG_0001"; the first reject's hint
-  (LOUPE-003.9) shows as a toast of its own without *Undo*, and a rating, a label or a tag keeps
-  its undo toast
+- **Then** the status line reads "Rejected IMG_0001", "Picked IMG_0001" or "Unflagged IMG_0001"
+  in a polite live region, and no toast shows; *Undo* afterwards reads "Undid: Rejected
+  IMG_0001"; the first reject's hint (LOUPE-003.9) shows as a toast of its own without *Undo*,
+  and a rating, a label or a tag keeps its undo toast
+- **And** the status line is a pill floating over the photo's top edge, centred 8 px below the
+  title row: white 13 px text on `--honeycomb-photo-shade`, 28 px high; it reserves no height, so
+  a message never moves the photo or a control, and without a message nothing of it shows; a
+  failed message is set off as an error and its *Try again* takes taps over 44 px on touch
+  without growing the pill
 
 ### LOUPE-002.27 – No control moves after an action
 
@@ -337,4 +342,5 @@ Delete from the loupe: DELETE-002.
 | 2026-12-12 | R2: the bar *Undo*, *Reject*, *Next*, the *Pick* toggle, the status line, the reserved series slot and the loading, not-saved and last-photo states (LOUPE-002.21, .23–.30 implemented; .31 stays a gap) |
 | 2026-12-12 | R3: the controls at the edges in landscape on touch and *Mirror the loupe controls* (.22, .32 implemented) |
 | 2026-12-12 | R7: *Reject the rest* without a pick in the series slot (.33 implemented) |
+| 2026-12-14 | .26 the status line floats as a pill over the photo's top edge and reserves no height; the grey band under the title row goes (compact loupe header, LOUPE-001.42) |
 | 2026-12-13 | .34 a tap on an idle loupe decides, the overlays show only after it (owner, iPad fullscreen) |

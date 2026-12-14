@@ -336,7 +336,7 @@ token when modal, a 60 % maximum height and the same ways to close.
 |---|---|---|
 | `UndoToast` | The result of an action in words, with *Undo* where it can be undone | One at a time; 5.2 s, 8 s with *Undo*; held while focused or pressed; an error stays until closed |
 | `ProgressBar`, `RunProgress` | A run with counts, *Stop* and its four ends | F2; never in a toast |
-| `SaveState`, `LoupeStatusLine` | "Saving…", "All saved", "Not saved" with *Try again* | Fixed height, so nothing shifts |
+| `SaveState`, `LoupeStatusLine` | "Saving…", "All saved", "Not saved" with *Try again* | Nothing shifts: `SaveState` keeps a fixed height, `LoupeStatusLine` floats as a pill over the photo's top edge and reserves no height (LOUPE-002.26) |
 | `StatusRegion` | The one polite live region for runs | §8 |
 | `NcNoteCard` | A standing note inside a page: info, warning, error | Not for the result of an action (that is the toast) |
 | `AppTooltip` | Name and key of a control: "Pick `P`" | Never the native `title`; shows on hover after 400 ms, on keyboard focus, on a 500 ms long press |
@@ -358,7 +358,7 @@ Every list, grid and page has all three, and they take the place of the content 
 `AppNavigation` (Nextcloud's): the screens (*Folders*, *Browse*, *Folder*, *Similarity*,
 *Statistics*, *Orphaned sidecars*), then *Recent*, with *Settings* at the bottom.
 `FolderBreadcrumb` shows the
-place inside the library, `LoupeContextLine` the shown photo's place under the loupe's title row
+place inside the library, `LoupeContextLine` the shown photo's place inside the loupe's title row
 (LOUPE-001.41); `BackButton` returns to the screen one came from and says where
 ("Back to the grid"). The current entry is marked with the accent and `aria-current`.
 
@@ -562,7 +562,7 @@ and dark, and a read of `src/`). None is fixed here; each becomes a `TODO.md` it
 10. Control sizes: 32 px and 28 px hit areas with a fine pointer (`grid-toolbar.css`,
     `ViewSwitch.vue`, `FlagFilter.vue`, `SearchField.vue`); 48 px overrides (`GridDoneBand.vue`,
     `UndoToast.vue`); literal 44 px in 23 places.
-11. *Try again* in the loupe's status line is 28 px high on touch (`LoupeStatusLine.vue`).
+11. Fixed: *Try again* in the loupe's status line takes taps over 44 px on touch (`LoupeStatusLine.vue`).
 12. Motion: 150, 180, 200, 220 and 300 ms with six easings, `s` and `ms` mixed; transitions
     without a reduced-motion rule (`ActionBar.vue`, `SeriesViewer.vue`, `photo-loupe.css`) and a
     smooth scroll (`LibrarySetup.vue`).
