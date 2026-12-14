@@ -1,0 +1,147 @@
+# SELFOLDERS-003 – The preview: the folder list, the folder detail and the trip tag
+
+- Status: accepted
+- Area: selection-folders
+- Origin: owner approval of the selection-folders mockup 2026-12-14 (variant A on phone, desktop and
+  iPad; screens 3 and 4; the tag-name decision); ADR 0104
+- Depends on: SELFOLDERS-001, SELFOLDERS-002, SERIES-010, TAGS-001
+
+## Purpose
+
+After the scan the user checks, one trip at a time, what will happen before anything is written.
+The preview is the list of selection folders (variant A), because the owner thinks in trips: each
+row shows at a glance which classes a trip holds, a folder can be left out with one tick, and a
+folder opens its pairs.
+
+## Behaviour
+
+- **Totals.** Above the list: "23 folders · 2,010 photos", "Scanned <date>" with *Scan again*, one
+  stacked bar of the five classes over every ticked folder and its legend ("701 identical, 268
+  re-encoded, 216 edited, 240 DNG only, 585 no original"). The bar's segments take colours from
+  Nextcloud variables, each with 3:1 against its neighbours; the legend names every class with its
+  count, so colour is never the only carrier.
+- **Folder row.** Per scanned folder: a checkbox (ticked by default; unticked leaves the folder out
+  of every step), the folder name, its photo count, its own stacked bar and legend, and the folder
+  state of SELFOLDERS-006. A folder with *No original* photos says so in its legend; the bar shows it
+  in the same segment order as the totals. Pressing the row (not the checkbox) opens the folder
+  detail.
+- **Folder detail.** Title: the trip (`trip-asia-2009`); then the folder's bar, the trip tag and the
+  trip folder ("Trip folder: 01-city-a … 06-city-f": the folders holding its originals, by path,
+  the first and the last when there are more than two), class chips *All 367*, *Identical 148*, … to
+  filter the pairs (one chip at a time; *All* by default), then the pairs.
+- **A pair** shows the copy's thumbnail, an arrow, the original's thumbnail (or "none" for *No
+  original*), the class chip, both names (`016-IMG_3107 ↔ 01-city-a/IMG_3107`) and a note: the rule
+  that matched (*DocumentID*, *hash*, *EXIF*), *resaved* for *Re-encoded*, the reason for *Edited* or
+  *No original* (*pixels differ*, *could not compare the pixels*, *no match*, *ambiguous match*,
+  *could not be read*), "2 copies" or "2 originals" where SELFOLDERS-002 says so. Pressing a pair
+  opens the copy and its original in the two-photo compare (SERIES-010); a *No original* pair opens
+  the copy in the loupe.
+- **Per pair, under *More*:** *Exclude* leaves the pair out of steps 1 to 3; the pair stays dimmed
+  with "Excluded" and *Include* takes it back. *Not a copy* turns a matched pair into *No original*
+  ("marked not a copy"): it gets the tag itself and is never trashed; *Undo not a copy* takes it back.
+  Both are kept on the server with the scan (ADR 0104) and change the counts at once (F0).
+- **The trip tag.** Each folder's tag is `Selektion/<trip>`. `<trip>` is the folder name without a
+  leading `selektion`, `selection` or `auswahl` (any case) and the separators after it (`-`, `_`,
+  space), then without a leading running number and its separator (`01-`). The detail shows "Tag:
+  Selektion/trip-asia-2009" with *Edit tag*; the edit takes text that is a valid single tag name
+  (XMP-004: no `/`, no `|`, not empty after trimming) and says why otherwise. The edit is possible
+  until the folder's tags are written (SELFOLDERS-004).
+- **Layouts.** Phone (below 520 px): the list, and the detail as its own view with *Back to
+  Selection folders*; the step footer stays at the bottom of both (SELFOLDERS-004). Tablet landscape
+  and desktop (from 900 px): the list left (38 %), the open folder's detail right, the open row
+  outlined with the primary colour and `aria-current`; the pairs in a grid of four columns from
+  1280 px, three below. Targets are at least 44 px on touch; nothing scrolls sideways.
+- **States.** Before any scan: the scope screen (SELFOLDERS-001). A folder without copies: "No photos
+  in this folder". A chip filter with no pair: "No <class> photos in this folder" with *Show all*. A
+  failed load of the scan: `ListFailedState` with *Try again*.
+
+## Acceptance criteria
+
+### SELFOLDERS-003.1 – The totals bar and legend
+
+- **Given** a scan of 23 folders with 701 identical, 268 re-encoded, 216 edited, 240 DNG only and
+  585 no original copies
+- **Then** the top reads "23 folders · 2,010 photos", the bar has five segments in that order, and
+  the legend names each class with its count
+
+### SELFOLDERS-003.2 – One row per folder
+
+- **Given** that scan
+- **Then** every folder has a row with a checkbox, its name, its count, its bar and its legend; a
+  class with no copy in the folder has no segment and no legend entry
+
+### SELFOLDERS-003.3 – Unticking leaves a folder out
+
+- **Given** a ticked folder with 148 identical copies
+- **When** the user unticks it
+- **Then** the totals bar and the step counts drop by its copies at once, and none of its files is
+  written, trashed or moved by a later step
+
+### SELFOLDERS-003.4 – The folder detail and its chips
+
+- **Given** the folder `selektion-trip-asia-2009` with 367 copies
+- **When** the user opens its row and presses the chip *Edited 31*
+- **Then** the detail shows the trip, the tag, the trip folder and only the 31 edited pairs; *All*
+  shows the 367 again; a chip with no pair shows "No edited photos in this folder" with *Show all*
+
+### SELFOLDERS-003.5 – A pair names its class, names and reason
+
+- **Given** pairs of every class
+- **Then** each shows both thumbnails (or "none"), the class chip, both names and its note: the
+  matching rule, *resaved*, the reason, "2 copies" or "2 originals" as applies
+
+### SELFOLDERS-003.6 – A pair opens the compare
+
+- **Given** an *Edited* pair
+- **When** the user presses it
+- **Then** the copy and its original open in the two-photo compare; a *No original* pair opens the
+  copy in the loupe
+
+### SELFOLDERS-003.7 – Exclude and include a pair
+
+- **Given** an *Identical* pair
+- **When** the user chooses *Exclude* under its *More*
+- **Then** the pair is dimmed with "Excluded", the step counts drop by one, and after a reload it is
+  still excluded; *Include* takes it back
+
+### SELFOLDERS-003.8 – Not a copy
+
+- **Given** a *Re-encoded* pair
+- **When** the user chooses *Not a copy*
+- **Then** the pair becomes *No original* "marked not a copy", the trash count drops by one and the
+  tag count stays; *Undo not a copy* restores its class
+
+### SELFOLDERS-003.9 – The trip tag from the folder name
+
+- **Given** folders `selektion-trip-a-2010`, `Selektion_03_Rom 2015` and `Auswahl Norwegen`
+- **Then** their tags are `Selektion/trip-a-2010`, `Selektion/Rom 2015` and `Selektion/Norwegen`
+
+### SELFOLDERS-003.10 – Editing the trip tag
+
+- **Given** a folder not yet tagged
+- **When** the user edits its tag to `Asia 2009`
+- **Then** the tag reads `Selektion/Asia 2009`; text with `/`, `|` or only spaces is refused with
+  the reason; a folder whose tags are written offers no edit (SELFOLDERS-004.8)
+
+### SELFOLDERS-003.11 – Phone layout
+
+- **Given** a phone width of 427 px
+- **Then** the list fills the width, a row opens the detail as its own view with *Back to Selection
+  folders*, every target is at least 44 px and nothing scrolls sideways
+
+### SELFOLDERS-003.12 – Tablet and desktop layout
+
+- **Given** a width of 1180 px or 1440 px
+- **Then** the list and the open folder's detail stand side by side, the open row is outlined and
+  carries `aria-current`, and the pairs form three (1180 px) or four (1440 px) columns
+
+## Out of scope
+
+- A view grouped by class across all folders (variant B, not approved).
+- Changing a pair's original by hand.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |

@@ -1,0 +1,216 @@
+# SELFOLDERS-002 – The scan, the match and the copy classes
+
+- Status: accepted
+- Area: selection-folders
+- Origin: owner approval of the selection-folders mockup 2026-12-14 (screens 2 to 4, *What happens per
+  confidence class*, *Errors and edge cases*); ADR 0104, 0105, 0106
+- Depends on: SELFOLDERS-001, DUPLICATES-001, LISTING-002, XMP-004, XMP-005, APP-003, APP-005
+
+## Purpose
+
+The scan finds, for every photo in the ticked selection folders (a **copy**), the picture in the
+library it was copied from (its **original**), and puts the copy in one **copy class**. The class
+alone decides what the later steps do with the copy, so the rules lean to the safe side: whatever is
+not proven unedited stays.
+
+## Behaviour
+
+**The copy classes:**
+
+| Class | Recognised by | Step 1, tag | Step 2, trash |
+|---|---|---|---|
+| *Identical* | The copy's content hash equals its original's (the same bytes) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
+| *Re-encoded* | Matched by DocumentID or EXIF, other bytes, equal decoded pixels (ADR 0106) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
+| *Edited* | Matched by DocumentID or EXIF, pixels differ or not comparable | The tag on the original and on the copy, `Derivative` on the copy | Stays |
+| *DNG only* | Matched by DocumentID or EXIF; the original picture has no rendered member (a DNG or another RAW only) | The tag on the original's RAW (its sidecar) | Stays: it is the only rendered JPEG |
+| *No original* | No match, or an ambiguous one | The tag on the copy itself | Never trashed; optional move (SELFOLDERS-006) |
+
+A copy whose original is gone, unreadable or matched more than once is never *Identical* or
+*Re-encoded*.
+
+**The match** (ADR 0105), per copy, stops at the first rule that finds a picture:
+
+1. **DocumentID.** The copy's Lightroom document ids (`xmpMM:DocumentID`,
+   `xmpMM:OriginalDocumentID`, `xmpMM:DerivedFrom/stRef:documentID`, read from its embedded XMP and
+   its sidecars) meet a library picture's ids (`xmpMM:DocumentID`, `xmpMM:OriginalDocumentID` of any
+   member, embedded or sidecar).
+2. **Content hash.** The copy's SHA-256 equals a library photo file's stored content hash
+   (ADR 0097) of its current etag.
+3. **EXIF.** Capture time to the second (`DateTimeOriginal` with `SubSecTimeOriginal` when both
+   have it), camera serial (`BodySerialNumber`) and image number (`ImageNumber`) are all present in
+   both and equal. A key with a missing field matches nothing.
+
+A rule that finds two or more different pictures makes the match **ambiguous**: the copy is *No
+original* with the reason "ambiguous match", and the scan goes to no later rule. Several library
+files of the same content hash count as one match (they are the same bytes); the pair shows the
+first by path and "2 originals". The members of one picture (LISTING-002) are one original.
+
+**The class of a matched copy:** the original's rendered member is compared with the copy: equal
+content hashes make it *Identical*; equal pixel hashes (ADR 0106) *Re-encoded*; otherwise *Edited*,
+and also when either file has no pixel hash (above 60 megapixels, not decodable) with the reason
+"could not compare the pixels". An original picture with no rendered member makes it *DNG only*. A
+copy picture that has a RAW member too is *Identical* only when every member has a member of equal
+content hash in the original picture; otherwise it is *Edited*.
+
+**Where originals are looked for:** the photo files below the user's library roots (FOLDERS-004),
+leaving out every ticked selection folder and its subfolders, hidden folders, shared folders, group
+folders and external storage, as the library hashing does (DUPLICATES-001). Videos take no part.
+
+**The scan** is the F3 job *Selection folder scan* of `useJobs()` (APP-003), driven by the page and
+run in chunks by the server:
+
+- **Passes**, in order, each with its count from the first frame: *Reading the library* (document
+  ids and EXIF keys of the library's photo files, and the content hash of every library file whose
+  size equals a copy's), *Reading the copies* (the same of every copy, and its content hash),
+  *Matching* (the rules above; the pixel hashes where a matched pair needs them). A file whose stored
+  values are of its current etag is not read again, so *Scan again* is fast while little changed.
+- **Progress** on the page: "Matching 1,240 of 2,010 photos…", a bar, the running counts per rule
+  (*DocumentID*, *Content hash*, *EXIF*, *Left*), *Pause*, *Stop* and *Keep culling* (which leaves
+  the page while the job runs). A folder whose copies are all matched appears in the list below
+  while the rest runs. The job row reads "Selection folder scan · 1,240 of 2,010 · Running".
+- **Pause** sends nothing further and keeps the place; *Resume* goes on from it. **Stop** ends the
+  scan between chunks; the folders done so far stay in the preview, the others read "Not scanned".
+- **Leaving honeycomb** (another app, a reload, a closed tab) stops the job; the next open of the
+  page reads "The scan stopped at 1,240 of 2,010 photos." with *Resume*, which goes on from the
+  place the server kept.
+- **Chunks.** `POST /apps/honeycomb/api/v1/selection-folders/scans` with `{"folders": [<file id>,
+  …]}` (1 to 200 folders) starts a scan and answers its id and the copy count; `POST
+  …/scans/{id}/run` works for at most 10 s or 100 files of the current pass, keeps its place on the
+  server and answers the pass, the counts and `done`; `GET …/scans/latest` answers the folders and
+  every copy with its facts: the original's file ids, the rule that matched, equal content hash,
+  equal pixel hash, the reason when not comparable, and the etags read. The client computes the
+  classes from these facts (ADR 0105).
+- **A file that cannot be read** is logged and skipped: a library file is then no original; a copy
+  is *No original* with the reason "could not be read". The scan goes on.
+- **Writes nothing** to any photo or sidecar, and moves nothing.
+
+## Acceptance criteria
+
+### SELFOLDERS-002.1 – DocumentID matches first
+
+- **Given** a copy whose `xmpMM:DerivedFrom/stRef:documentID` equals the `xmpMM:DocumentID` in an
+  original's sidecar, and whose EXIF key equals another picture's
+- **When** the scan matches it
+- **Then** the original is the DocumentID picture and the rule is *DocumentID*
+
+### SELFOLDERS-002.2 – The content hash matches second
+
+- **Given** a copy without document ids whose bytes equal a library photo's
+- **Then** it is matched by *Content hash* and its class is *Identical*
+
+### SELFOLDERS-002.3 – EXIF matches third, only with all three fields
+
+- **Given** a copy without document ids and of other bytes, with capture time, camera serial and
+  image number equal to one library picture's
+- **Then** it is matched by *EXIF*; the same copy with the image number missing on either side
+  matches nothing and is *No original*
+
+### SELFOLDERS-002.4 – Identical
+
+- **Given** a copy matched by any rule whose content hash equals its original's rendered member
+- **Then** its class is *Identical*
+
+### SELFOLDERS-002.5 – Re-encoded means equal decoded pixels
+
+- **Given** a JPEG copy matched by DocumentID whose bytes differ from its original's only in the
+  metadata, and another whose pixels differ in one pixel
+- **Then** the first is *Re-encoded* and the second *Edited*
+
+### SELFOLDERS-002.6 – A pair without comparable pixels is edited
+
+- **Given** a matched pair of other bytes where one file is above 60 megapixels or cannot be decoded
+- **Then** the copy is *Edited* with the reason "could not compare the pixels"
+
+### SELFOLDERS-002.7 – An original only as RAW
+
+- **Given** a JPEG copy matched by EXIF to a picture that has only a DNG
+- **Then** its class is *DNG only*
+
+### SELFOLDERS-002.8 – No match
+
+- **Given** a copy that no rule matches
+- **Then** its class is *No original*
+
+### SELFOLDERS-002.9 – An ambiguous match is no original
+
+- **Given** a copy whose EXIF key equals two different library pictures (a burst with one image
+  number reused), or whose document id appears in two pictures
+- **Then** its class is *No original* with "ambiguous match", and no later rule is tried
+
+### SELFOLDERS-002.10 – Several files of one content hash are one original
+
+- **Given** a copy whose bytes equal two library files
+- **Then** it is *Identical* to the first of them by path and the pair shows "2 originals"
+
+### SELFOLDERS-002.11 – Two copies of one original
+
+- **Given** two copies in one folder that match the same original, one identical and one edited
+- **Then** each keeps its own class, and both pairs show "2 copies"
+
+### SELFOLDERS-002.12 – A copy with a RAW member
+
+- **Given** a copy picture of a JPEG and a RAW whose JPEG equals the original's JPEG but whose RAW
+  differs from the original's RAW
+- **Then** its class is *Edited*; with both members equal it is *Identical*
+
+### SELFOLDERS-002.13 – Where originals are looked for
+
+- **Given** a photo equal to a copy that lies in another ticked selection folder, in a hidden folder,
+  or in a shared folder
+- **Then** it is not taken as the original; the same photo in the library root's own folder is
+
+### SELFOLDERS-002.14 – The scan job, its counts and passes
+
+- **Given** 2,010 copies
+- **When** the user presses *Scan 23 folders*
+- **Then** in the same frame the page shows the first pass with "0 of" its total, the bar, *Pause*
+  and *Stop*; the counts per rule grow with every chunk; the job list shows the scan; a finished
+  folder appears in the list while the rest runs
+
+### SELFOLDERS-002.15 – Pause, Resume and Stop
+
+- **Given** a running scan
+- **When** the user presses *Pause*, then *Resume*
+- **Then** no chunk is sent while paused, and the scan goes on from the same place; *Stop* ends it
+  after the chunk in flight, and the folders not finished read "Not scanned"
+
+### SELFOLDERS-002.16 – Resume after leaving honeycomb
+
+- **Given** a scan stopped by a reload at 1,240 of 2,010 photos
+- **When** the user opens the page again
+- **Then** it reads "The scan stopped at 1,240 of 2,010 photos." with *Resume*, and *Resume* goes on
+  without reading the matched copies again
+
+### SELFOLDERS-002.17 – Scan again reads only what changed
+
+- **Given** a finished scan and one copy edited since
+- **When** the user presses *Scan again*
+- **Then** only that copy and no unchanged library file is read again
+
+### SELFOLDERS-002.18 – An unreadable file
+
+- **Given** a copy that cannot be read
+- **Then** it is *No original* with "could not be read", it is logged, and the scan goes on
+
+### SELFOLDERS-002.19 – The scan writes nothing
+
+- **Given** any scan
+- **Then** no photo, sidecar or folder of the user changes
+
+### SELFOLDERS-002.20 – A malformed scan request
+
+- **Given** `POST …/scans` with no folder, more than 200, a file id that is no folder of the user,
+  or `…/run` with a scan id of another user
+- **Then** the answer is `400` (or `404` for the other user's scan) and nothing is stored
+
+## Out of scope
+
+- Name-based matching (`016-IMG_3107` to `IMG_3107`): a renamed copy without document id, equal
+  bytes or full EXIF stays *No original*, which is safe.
+- A tolerance on the pixel comparison (ADR 0106).
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
