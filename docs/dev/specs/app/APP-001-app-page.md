@@ -376,7 +376,8 @@ stays the same.
 
 ### APP-001.40 – A toast keeps clear of a bottom sheet
 
-- **Given** a modal panel open on a phone, below 520 px, where it is a bottom sheet
+- **Given** the page scroll locked on a phone, below 520 px, by a modal panel, which is a bottom sheet
+  there, or by the folder drawer
 - **When** a toast shows, such as the result of a tag step
 - **Then** the toast sits at the top of the screen, so it covers none of the sheet's buttons
 
