@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { useReportedMenu } from '../../src/shared/reported-menu.ts'
 
 /** Mounts a component using the composable and returns its reporter and the open count the parent would hold. */
