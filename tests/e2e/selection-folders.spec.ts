@@ -1,0 +1,185 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Page, Route, TestInfo } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resetViewState } from './cull.ts'
+import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
+import { containerShell, logIn, occ, trackRequests } from './server.ts'
+
+const FIXTURES = 'tests/fixtures/selection-folders'
+const fixture = (name: string) => readFileSync(`${FIXTURES}/${name}`)
+const ORIGINAL = 'Library/01-city-a/IMG_3107.jpg'
+const SELECTION = 'Library/selektion-trip-a-2010'
+const PHONE = { width: 427, height: 952 }
+/** More library photos than one chunk reads (`ScanService::CHUNK`), so the scan needs a second run. */
+const FILLER_PHOTOS = 120
+
+/** The library of the test's user: two originals, a selection folder with a copy of every class, a second one, and a best-of folder. */
+const FILES: readonly (readonly [string, Buffer])[] = [
+	[ORIGINAL, fixture('lightroom-original.jpg')],
+	['Library/02-city-b/IMG_3200.jpg', fixture('digikam.jpg')],
+	[`${SELECTION}/016-IMG_3107.jpg`, fixture('resaved.jpg')],
+	[`${SELECTION}/017-IMG_3107.jpg`, fixture('lightroom-original.jpg')],
+	[`${SELECTION}/018-IMG_3200.jpg`, fixture('digikam.jpg')],
+	[`${SELECTION}/019-IMG_3107.jpg`, fixture('edited-one-pixel.jpg')],
+	[`${SELECTION}/020-landscape.jpg`, JPEG],
+	['Library/Auswahl 2011/IMG_3200.jpg', fixture('digikam.jpg')],
+	['Library/best-of-2014/IMG_1.jpg', fixture('not-a-photo.jpg')],
+]
+
+test.use({ storageState: { cookies: [], origins: [] } })
+
+let user = { username: '', password: '' }
+let drainRequests = async (): Promise<void> => {}
+
+test.beforeEach(async ({ page }) => {
+	drainRequests = trackRequests(page)
+	user = { username: `selfolders-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
+	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await logIn(page, user)
+	await page.goto('/index.php/apps/honeycomb/')
+	await resetViewState(page)
+	const folders = new Set(FILES.map(([path]) => path.slice(0, path.lastIndexOf('/'))))
+	for (const folder of ['Library', ...folders]) {
+		await createFolder(page, folder, user.username)
+	}
+	for (const [path, content] of FILES) {
+		await upload(page, path, content, user.username)
+	}
+})
+
+/** Empty photos in the library, written on the server's disk and scanned in: faster than an upload each. */
+function fillLibrary(): void {
+	containerShell(`mkdir -p "/var/www/html/data/${user.username}/files/Library/filler" && for n in $(seq 1 ${FILLER_PHOTOS}); do : > "/var/www/html/data/${user.username}/files/Library/filler/IMG_$n.jpg"; done`)
+	occ(['files:scan', '--path', `/${user.username}/files/Library/filler`])
+}
+
+test.afterEach(async () => {
+	await drainRequests()
+	occ(['user:delete', user.username])
+})
+
+/** A light and a dark screenshot of the page for the pull request. */
+async function screenshots(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+	await page.waitForFunction(() => [...document.images].every((image) => image.complete))
+	for (const scheme of ['light', 'dark'] as const) {
+		await page.emulateMedia({ colorScheme: scheme })
+		await page.screenshot({ path: testInfo.outputPath(`selection-folders-${name}-${scheme}.png`), fullPage: true, animations: 'disabled' })
+	}
+	await page.emulateMedia({ colorScheme: 'light' })
+}
+
+const scopeRows = (page: Page) => page.locator('.scope-screen__row')
+
+/** The ETag of the user's file at `path`. */
+async function etagOf(page: Page, path: string): Promise<string> {
+	const response = await page.request.fetch(`/remote.php/dav/files/${user.username}/${path}`, { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: '0' }), data: '<d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>' })
+	const etag = /<d:getetag>&quot;(.+?)&quot;<\/d:getetag>/.exec(await response.text())?.[1]
+	expect(etag).toBeDefined()
+	return etag!
+}
+
+// spec: SELFOLDERS-001.1, SELFOLDERS-001.2, SELFOLDERS-001.4, SELFOLDERS-002.14, SELFOLDERS-002.15, SELFOLDERS-002.19, SELFOLDERS-003.1, SELFOLDERS-003.2, SELFOLDERS-003.4, SELFOLDERS-003.5, SELFOLDERS-003.7, SELFOLDERS-003.12
+test('scans the ticked folders with Pause and Resume and shows the preview beside the open folder on a desktop', async ({ page }, testInfo) => {
+	fillLibrary()
+	const etag = await etagOf(page, ORIGINAL)
+	await page.goto('/index.php/apps/honeycomb/')
+	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Selection folders' }).click()
+	await expect(page.getByRole('heading', { name: 'Selection folders' })).toBeVisible()
+
+	await expect(scopeRows(page)).toHaveCount(3)
+	await expect(page.getByText('Found by name in your library · 3 folders')).toBeVisible()
+	await expect(scopeRows(page).filter({ hasText: 'best-of-2014' })).toContainText('not a selection?')
+	await expect(scopeRows(page).filter({ hasText: 'best-of-2014' }).getByRole('checkbox')).not.toBeChecked()
+	await screenshots(page, testInfo, 'scope-desktop')
+
+	let runs = 0
+	let hold!: (route: Route) => void
+	const held = new Promise<Route>((resolve) => (hold = resolve))
+	await page.route('**/selection-folders/scans/*/run', async (route) => {
+		runs++
+		if (runs === 1) {
+			hold(route)
+			return
+		}
+		await route.continue()
+	})
+	await page.getByRole('button', { name: 'Scan 2 folders' }).click()
+	const first = await held
+	await page.getByRole('button', { name: 'Pause' }).click()
+	await first.continue()
+	await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible()
+	expect(runs).toBe(1)
+	await page.getByRole('button', { name: 'Resume' }).click()
+
+	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+	const totals = page.locator('[data-totals]')
+	await expect(totals).toContainText('2 folders · 6 photos')
+	await expect(totals).toContainText('3 identical, 1 re-encoded, 1 edited, 1 no original')
+	await expect(page.locator('.folder-list__row')).toHaveCount(2)
+
+	await page.locator('.folder-list__open').filter({ hasText: 'selektion-trip-a-2010' }).click()
+	await expect(page.locator('.folder-list__open[aria-current="true"]')).toContainText('selektion-trip-a-2010')
+	const detail = page.locator('.folder-detail')
+	await expect(detail.getByRole('heading', { name: 'trip-a-2010' })).toBeVisible()
+	await expect(detail.getByText('Tag: Selektion/trip-a-2010')).toBeVisible()
+	await expect(detail.getByText('Trip folder: 01-city-a, 02-city-b')).toBeVisible()
+	await expect(detail.locator('[data-copy]')).toHaveCount(5)
+	expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth)).toBe(true)
+	await screenshots(page, testInfo, 'preview-desktop')
+
+	await detail.locator('[data-chip="edited"]').click()
+	await expect(detail.locator('[data-copy]')).toHaveCount(1)
+	await expect(detail.locator('.pair-card__note')).toHaveText('pixels differ · 3 copies')
+	await detail.locator('[data-chip="all"]').click()
+
+	const identical = detail.locator('.pair-card[data-class="identical"]').first()
+	await identical.getByRole('button', { name: 'More' }).click()
+	await page.getByRole('menuitem', { name: 'Exclude' }).click()
+	await expect(identical).toContainText('Excluded')
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+	await page.locator('.folder-list__open').filter({ hasText: 'selektion-trip-a-2010' }).click()
+	await expect(page.locator('.folder-detail .pair-card[data-class="identical"]').filter({ hasText: 'Excluded' })).toHaveCount(1)
+
+	expect(await etagOf(page, ORIGINAL)).toBe(etag)
+})
+
+test.describe('on a phone', () => {
+	test.use({ hasTouch: true, isMobile: true })
+
+	// spec: SELFOLDERS-001.3, SELFOLDERS-002.14, SELFOLDERS-003.11, SELFOLDERS-003.10
+	test('scans and opens a folder as its own view', async ({ page }, testInfo) => {
+		await page.setViewportSize(PHONE)
+		await page.goto('/index.php/apps/honeycomb/selection-folders')
+		await expect(scopeRows(page)).toHaveCount(3)
+		await screenshots(page, testInfo, 'scope-phone')
+
+		await page.getByRole('button', { name: 'Scan 2 folders' }).click()
+		await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+		await expect(page.locator('[data-totals]')).toContainText('2 folders · 6 photos')
+		await screenshots(page, testInfo, 'preview-phone')
+
+		await page.locator('.folder-list__open').filter({ hasText: 'Auswahl 2011' }).click()
+		await expect(page.locator('.folder-list')).toBeHidden()
+		const detail = page.locator('.folder-detail')
+		await expect(detail.getByText('Tag: Selektion/2011')).toBeVisible()
+		await detail.getByRole('button', { name: 'Edit tag' }).click()
+		await detail.getByRole('textbox').fill('Asia/2009')
+		await expect(detail.getByText('A tag name cannot contain "/".')).toBeVisible()
+		await detail.getByRole('textbox').fill('Asia 2009')
+		await detail.getByRole('button', { name: 'Save' }).click()
+		await expect(detail.getByText('Tag: Selektion/Asia 2009')).toBeVisible()
+		expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth)).toBe(true)
+		for (const box of await detail.getByRole('button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height))) {
+			expect(box).toBeGreaterThanOrEqual(44)
+		}
+		await screenshots(page, testInfo, 'detail-phone')
+
+		await detail.getByRole('button', { name: 'Back to Selection folders' }).click()
+		await expect(page.locator('.folder-list')).toBeVisible()
+	})
+})

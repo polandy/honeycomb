@@ -32,10 +32,10 @@ folder opens its pairs.
 - **A pair** shows the copy's thumbnail, an arrow, the original's thumbnail (or "none" for *No
   original*), the class chip, both names (`016-IMG_3107 ↔ 01-city-a/IMG_3107`) and a note: the rule
   that matched (*DocumentID*, *hash*, *EXIF*), *resaved* for *Re-encoded*, the reason for *Edited* or
-  *No original* (*pixels differ*, *could not compare the pixels*, *no match*, *ambiguous match*,
-  *could not be read*), "2 copies" or "2 originals" where SELFOLDERS-002 says so. Pressing a pair
-  opens the copy and its original in the two-photo compare (SERIES-010); a *No original* pair opens
-  the copy in the loupe.
+  *No original* (*pixels differ*, *could not compare the pixels*, *the RAW differs*, *no match*,
+  *ambiguous match*, *could not be read*), "2 copies" or "2 originals" where SELFOLDERS-002 says
+  so. Pressing a pair opens the copy and its original in the two-photo compare (SERIES-010); a *No
+  original* pair opens the copy in the loupe.
 - **Per pair, under *More*:** *Exclude* leaves the pair out of steps 1 to 3; the pair stays dimmed
   with "Excluded" and *Include* takes it back. *Not a copy* turns a matched pair into *No original*
   ("marked not a copy"): it gets the tag itself and is never trashed; *Undo not a copy* takes it back.
@@ -90,7 +90,7 @@ folder opens its pairs.
 - **Then** each shows both thumbnails (or "none"), the class chip, both names and its note: the
   matching rule, *resaved*, the reason, "2 copies" or "2 originals" as applies
 
-### SELFOLDERS-003.6 – A pair opens the compare
+### SELFOLDERS-003.6 – A pair opens the compare (gap)
 
 - **Given** an *Edited* pair
 - **When** the user presses it
@@ -145,3 +145,4 @@ folder opens its pairs.
 | Date | Change |
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
+| 2026-12-14 | P1 merged without SELFOLDERS-003.6: until the compare takes file ids, each thumbnail opens its file in Files in a new tab; `PUT …/pairs/{copy id}` keeps *Exclude* and *Not a copy*, `PUT …/folders/{folder id}` the tick and the trip |

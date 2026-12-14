@@ -51,6 +51,7 @@ The words the app uses (Pick, Reject, Unflag, series and more) are in the
 | [Settings](settings.md) | The per-user settings and what each one does |
 | [Similarity](similarity.md) | How similar pictures are grouped into series |
 | [Duplicates](duplicates.md) | Finding copies of the same photo: the scan, the groups and the suggested keeper |
+| [Selection folders](selection-folders.md) | Finding the copies in old selection folders, their originals and the trip tag |
 | [Statistics](statistics.md) | The statistics page: periods, tiles, bars, library progress, switching it off |
 | [Clearing the cache](cache.md) | For admins: `occ honeycomb:cache:clear` for one user or every user |
 | [Glossary](glossary.md) | The words honeycomb uses, in brief |

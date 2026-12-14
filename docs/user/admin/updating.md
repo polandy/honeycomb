@@ -42,6 +42,11 @@ photos *Move to Nextcloud* copied and verified, with the size and checksum of ea
 can be removed from Immich later. Copies made before the update are not in it; copy them again to
 remove them. Nothing else changes and no data moves.
 
+The update after 0.11.0 adds four tables named `honeycomb_selfolders_…`, which keep each user's last
+*Selection folders* scan: the folders, the facts read from each photo, the matched pairs with the
+user's choices, and a log for the later steps. Nothing else changes and no data moves; a later
+release removes them together with the tool.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

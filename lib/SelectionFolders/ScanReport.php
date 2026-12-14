@@ -1,0 +1,152 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\SelectionFolders;
+
+/**
+ * The answers of the scan endpoints: a scan's status, and the last scan with the facts of every copy (SELFOLDERS-002 *Chunks*).
+ * @psalm-type Place = array{done: int, total: int}
+ * @psalm-type Status = array{scanId: string, pass: string, startedAt: int, scannedAt: ?int, stopped: bool, done: bool, copies: int, passes: array{library: Place, copies: Place, match: Place}, counts: array{documentId: int, contentHash: int, exif: int, left: int}, finished: list<int>}
+ * @psalm-type Member = array{fileId: int, path: string, contentHash: ?string, raw: bool, etag: string}
+ * @psalm-type Copy = array{fileId: int, folderId: int, members: list<Member>, unreadable: bool, rule: ?string, originals: list<array{members: list<Member>}>, pixels: ?string, excluded: bool, notACopy: bool}
+ * @psalm-type Folder = array{folderId: int, path: string, name: string, included: bool, trip: ?string, scanned: bool}
+ * @psalm-type Latest = array{scan: ?Status, folders: list<Folder>, copies: list<Copy>}
+ */
+final readonly class ScanReport {
+	private const array COUNT_NAMES = ['document-id' => 'documentId', 'content-hash' => 'contentHash', 'exif' => 'exif'];
+
+	public function __construct(
+		private ScanStore $store,
+	) {
+	}
+
+	/**
+	 * The pass, the place of every pass, the counts per rule and the folders whose copies are all matched.
+	 * @return Status
+	 */
+	public function status(string $userId, string $scanId): array {
+		return $this->statusOf($this->store->folders($userId), $this->store->files($userId), $this->scanPairs($userId, $scanId), $scanId);
+	}
+
+	/** @return Latest */
+	public function latest(string $userId): array {
+		$folders = $this->store->folders($userId);
+		if ($folders === []) {
+			return ['scan' => null, 'folders' => [], 'copies' => []];
+		}
+		$scanId = $folders[0]->scanId;
+		$files = $this->store->files($userId);
+		$pairs = $this->scanPairs($userId, $scanId);
+		$status = $this->statusOf($folders, $files, $pairs, $scanId);
+		$pictures = ScanService::pictures($files);
+		return [
+			'scan' => $status,
+			'folders' => array_map(static fn (FolderRow $folder): array => [
+				'folderId' => $folder->folderId,
+				'path' => $folder->path,
+				'name' => basename($folder->path),
+				'included' => $folder->included,
+				'trip' => $folder->trip,
+				'scanned' => in_array($folder->folderId, $status['finished'], true),
+			], $folders),
+			'copies' => array_values(array_map(static fn (PairRow $pair): array => [
+				'fileId' => $pair->copyId,
+				'folderId' => $pair->folderId,
+				'members' => self::members($pictures[$pair->copyId] ?? []),
+				'unreadable' => array_filter($pictures[$pair->copyId] ?? [], static fn (FileRow $row): bool => $row->unreadable) !== [],
+				'rule' => $pair->rule?->value,
+				'originals' => array_map(static fn (int $picture): array => ['members' => self::members($pictures[$picture] ?? [])], $pair->originals),
+				'pixels' => $pair->pixels,
+				'excluded' => $pair->excluded,
+				'notACopy' => $pair->notACopy,
+			], $pairs)),
+		];
+	}
+
+	/** @return array<int, PairRow> the pairs of the scan by copy id */
+	private function scanPairs(string $userId, string $scanId): array {
+		$pairs = [];
+		foreach ($this->store->pairs($userId) as $pair) {
+			if ($pair->scanId === $scanId) {
+				$pairs[$pair->copyId] = $pair;
+			}
+		}
+		ksort($pairs);
+		return $pairs;
+	}
+
+	/**
+	 * @param list<FolderRow> $folders
+	 * @param list<FileRow> $files
+	 * @param array<int, PairRow> $pairs
+	 * @return Status
+	 */
+	private function statusOf(array $folders, array $files, array $pairs, string $scanId): array {
+		$scan = array_values(array_filter($folders, static fn (FolderRow $folder): bool => $folder->scanId === $scanId))[0] ?? null;
+		if ($scan === null) {
+			throw new ScanNotFoundException("no scan $scanId");
+		}
+		$copies = ScanService::pictures(array_values(array_filter($files, static fn (FileRow $row): bool => $row->kind === FileRow::COPY)));
+		$counts = ['documentId' => 0, 'contentHash' => 0, 'exif' => 0, 'left' => 0];
+		foreach ($pairs as $pair) {
+			$counts[$pair->rule === null ? 'left' : self::COUNT_NAMES[$pair->rule->value]]++;
+		}
+		return [
+			'scanId' => $scanId,
+			'pass' => $scan->pass,
+			'startedAt' => $scan->startedAt,
+			'scannedAt' => $scan->scannedAt,
+			'stopped' => $scan->stopped,
+			'done' => $scan->stopped || $scan->pass === FolderRow::DONE,
+			'copies' => count($copies),
+			'passes' => [
+				ScanService::LIBRARY => self::place($files, FileRow::LIBRARY),
+				ScanService::COPIES => self::place($files, FileRow::COPY),
+				ScanService::MATCH => ['done' => count($pairs), 'total' => count($copies)],
+			],
+			'counts' => $counts,
+			'finished' => self::finished($folders, $copies, $pairs),
+		];
+	}
+
+	/**
+	 * @param list<FileRow> $files
+	 * @return array{done: int, total: int}
+	 */
+	private static function place(array $files, string $kind): array {
+		$rows = array_filter($files, static fn (FileRow $row): bool => $row->kind === $kind);
+		return ['done' => count(array_filter($rows, static fn (FileRow $row): bool => $row->isRead())), 'total' => count($rows)];
+	}
+
+	/**
+	 * The folders whose every copy has a pair of the scan, in folder order.
+	 * @param list<FolderRow> $folders
+	 * @param array<int, list<FileRow>> $copies
+	 * @param array<int, PairRow> $pairs
+	 * @return list<int>
+	 */
+	private static function finished(array $folders, array $copies, array $pairs): array {
+		$open = [];
+		foreach ($copies as $copyId => $rows) {
+			if (!isset($pairs[$copyId])) {
+				$open[$rows[0]->folderId ?? 0] = true;
+			}
+		}
+		return array_values(array_map(static fn (FolderRow $folder): int => $folder->folderId, array_filter($folders, static fn (FolderRow $folder): bool => !isset($open[$folder->folderId]))));
+	}
+
+	/**
+	 * The photo members of a picture, rendered first.
+	 * @param list<FileRow> $rows
+	 * @return list<array{fileId: int, path: string, contentHash: ?string, raw: bool, etag: string}>
+	 */
+	private static function members(array $rows): array {
+		$photos = array_values(array_filter($rows, static fn (FileRow $row): bool => $row->isPhoto()));
+		usort($photos, static fn (FileRow $a, FileRow $b): int => [$a->role === FileRow::RAW, $a->fileId] <=> [$b->role === FileRow::RAW, $b->fileId]);
+		return array_map(static fn (FileRow $row): array => ['fileId' => $row->fileId, 'path' => $row->path, 'contentHash' => $row->contentHash, 'raw' => $row->role === FileRow::RAW, 'etag' => $row->etag], $photos);
+	}
+}

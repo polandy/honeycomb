@@ -61,7 +61,14 @@ offers that log's way back.
 - **Endpoints** (the module's own): `POST /apps/honeycomb/api/v1/selection-folders/tag-runs`
   starts a run (`{"folders": [<id>, …]}`) and answers its id; `POST …/tag-runs/{id}/log` records
   up to 500 entries before they are written; `POST …/tag-runs/{id}/removed` marks entries removed;
-  `GET …/tag-runs/{id}` answers the entries. Another user's run answers `404`; a malformed body `400`.
+  `GET …/tag-runs/{id}` answers the entries; `GET …/tag-runs/latest` answers the user's latest run
+  or `{"run": null}`, so the result line and *Remove these tags* survive a reload. The run's header
+  is a log row of the action `run` (folder ids as its tags), so no new table or column is needed.
+  A folder that is no folder of the user's last scan answers `400`. Another user's run answers
+  `404`; a malformed body `400`.
+- **Gaps closed in P2.** The log entries of a retry (*Try failed files again*) are recorded again in
+  the same run; *Remove these tags* skips a logged file the last scan no longer lists, which stays
+  logged. A photo the folder listing no longer holds fails with *not found in its folder*.
 
 ## Acceptance criteria
 
@@ -146,3 +153,4 @@ offers that log's way back.
 | Date | Change |
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
+| 2026-12-14 | Built in phase P2: the latest-run endpoint, the run header as a log row, the retry and unknown-file rules |

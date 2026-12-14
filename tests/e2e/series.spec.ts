@@ -247,6 +247,9 @@ test('draws the card menu\'s dots in white on its dark disc, each menu icon in t
 		await page.keyboard.press('Escape')
 		await expect(item).toBeHidden()
 		await expect(compare).toBeVisible()
+		// The menu hides before it hands focus back and unlocks the panel; an Escape before that misses the dialog.
+		await expect(menu).toBeFocused()
+		await expect(compare.getByRole('button', { name: 'Close', exact: true })).toBeVisible()
 	}
 	await page.keyboard.press('Escape')
 	await expect(compare).toBeHidden()

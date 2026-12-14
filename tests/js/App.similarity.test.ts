@@ -70,7 +70,7 @@ describe('App: the Similarity view', () => {
 	it('opens the view from the navigation and keeps its run going back in the cull', async () => {
 		const { wrapper, hashes } = await openApp()
 		expect(wrapper.findComponent(SimilarityView).exists()).toBe(false)
-		expect(wrapper.findComponent(AppNavigation).props('inAppPages')).toEqual(['similarity', 'orphaned-sidecars', 'duplicates'])
+		expect(wrapper.findComponent(AppNavigation).props('inAppPages')).toEqual(['similarity', 'orphaned-sidecars', 'duplicates', 'selection-folders'])
 
 		await startRun(wrapper)
 		wrapper.findComponent(SimilarityView).vm.$emit('back')

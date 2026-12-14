@@ -1,0 +1,92 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import NcButton from '@nextcloud/vue/components/NcButton'
+import { step2LockedText, stepNames, stepsLabelText, tagButtonText, trashButtonText } from '../selection-folders-text.ts'
+
+const props = defineProps<{
+	/** The photos step 1 tags over the ticked folders. */
+	tagCount: number
+	/** The copies step 2 would trash. */
+	trashCount: number
+	/** Step 1 cannot start: a scan or a run is busy, or nothing is ticked. */
+	tagDisabled: boolean
+	/** The step the tags are written for: 1 before, 2 once written. */
+	step: 1 | 2
+}>()
+
+const emit = defineEmits<{
+	/** Opens the confirm of step 1. */
+	tag: []
+}>()
+</script>
+
+<template>
+	<footer class="step-footer" data-step-footer>
+		<ol class="step-footer__stepper" :aria-label="stepsLabelText()">
+			<li
+				v-for="(name, index) in stepNames()"
+				:key="name"
+				class="step-footer__step"
+				:class="{ 'step-footer__step--current': index + 1 === props.step }"
+				:aria-current="index + 1 === props.step ? 'step' : undefined">
+				{{ name }}
+			</li>
+		</ol>
+		<div class="step-footer__buttons">
+			<NcButton
+				variant="primary"
+				:disabled="props.tagDisabled || props.tagCount === 0"
+				data-step-tag
+				@click="emit('tag')">
+				{{ tagButtonText(props.tagCount) }}
+			</NcButton>
+			<NcButton variant="secondary" disabled data-step-trash>
+				{{ trashButtonText(props.trashCount) }}
+			</NcButton>
+		</div>
+		<p class="step-footer__hint" data-step-hint>
+			{{ step2LockedText() }}
+		</p>
+	</footer>
+</template>
+
+<style scoped>
+.step-footer {
+	position: sticky;
+	bottom: 0;
+	display: grid;
+	gap: 8px;
+	padding: 8px 0;
+	background: var(--color-main-background);
+	border-top: 1px solid var(--color-border);
+}
+
+.step-footer__stepper {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	color: var(--color-text-maxcontrast);
+}
+
+.step-footer__step--current {
+	color: var(--color-main-text);
+	font-weight: 600;
+}
+
+.step-footer__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.step-footer__hint {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+}
+</style>

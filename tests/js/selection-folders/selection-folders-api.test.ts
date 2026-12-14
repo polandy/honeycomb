@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import axios from '@nextcloud/axios'
+import { afterEach, describe, expect, it } from 'vitest'
+import { ApiResponseError } from '../../../src/api/core.ts'
+import { folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan } from '../../../src/selection-folders/selection-folders-api.ts'
+import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
+
+const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'
+const CANDIDATE = { folderId: 100, path: '/Photos/selektion-a', name: 'selektion-a', photos: 3, kind: 'selection' }
+
+const realAdapter = axios.defaults.adapter
+
+interface Sent { method: string | undefined, url: string | undefined, params: unknown, body: unknown }
+
+/** Answers each request with the next of `answers` and keeps what was sent. */
+function answer(...answers: unknown[]): Sent[] {
+	const sent: Sent[] = []
+	axios.defaults.adapter = async (config) => {
+		sent.push({ method: config.method, url: config.url, params: config.params, body: typeof config.data === 'string' ? JSON.parse(config.data) : undefined })
+		return { data: answers.length > 1 ? answers.shift() : answers[0], status: 200, statusText: 'OK', headers: {}, config }
+	}
+	return sent
+}
+
+afterEach(() => {
+	Object.assign(axios.defaults, { adapter: realAdapter })
+})
+
+describe('the candidates', () => {
+	// spec: SELFOLDERS-001.2
+	it('lists the candidates and refuses a list of another shape', async () => {
+		const sent = answer({ folders: [CANDIDATE] }, { folders: [{ ...CANDIDATE, kind: 'other' }] })
+		await expect(listCandidates()).resolves.toEqual([CANDIDATE])
+		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/candidates` })
+
+		await expect(listCandidates()).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: SELFOLDERS-001.3
+	it('asks for an added folder by path', async () => {
+		const sent = answer({ ...CANDIDATE, kind: null }, { folderId: 'x' })
+		await expect(folderCandidate('/Trips/favourites')).resolves.toEqual({ ...CANDIDATE, kind: null })
+		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/folder`, params: { path: '/Trips/favourites' } })
+
+		await expect(folderCandidate('/x')).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('the scan', () => {
+	// spec: SELFOLDERS-002.14
+	it('starts, runs and stops a scan and checks each status', async () => {
+		const sent = answer(scanStatus())
+
+		await expect(startScan([100, 200])).resolves.toEqual(scanStatus())
+		await expect(runScan('scan 1')).resolves.toEqual(scanStatus())
+		await expect(stopScan('scan1')).resolves.toEqual(scanStatus())
+
+		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([['post', `${BASE}/scans`, { folders: [100, 200] }], ['post', `${BASE}/scans/scan%201/run`, undefined], ['post', `${BASE}/scans/scan1/stop`, undefined]])
+	})
+
+	// spec: SELFOLDERS-002.14
+	it('refuses a status without its places or with an unknown pass', async () => {
+		answer({ ...scanStatus(), pass: 'other' }, { ...scanStatus(), passes: { library: { done: 1 } } })
+		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
+		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: SELFOLDERS-001.6
+	it('reads the last scan with its folders and copies', async () => {
+		const folder = { folderId: 100, path: '/s', name: 's', included: true, trip: null, scanned: true }
+		const sent = answer({ scan: scanStatus(), folders: [folder], copies: [copyFacts()] }, { scan: null, folders: [], copies: [] }, { scan: null, folders: [], copies: [{ ...copyFacts(), rule: 'name' }] })
+		await expect(latestScan()).resolves.toEqual({ scan: scanStatus(), folders: [folder], copies: [copyFacts()] })
+		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/scans/latest` })
+
+		await expect(latestScan()).resolves.toEqual({ scan: null, folders: [], copies: [] })
+		await expect(latestScan()).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('the choices', () => {
+	// spec: SELFOLDERS-003.7, SELFOLDERS-003.10
+	it('saves the pair flags and the folder changes', async () => {
+		const sent = answer({})
+
+		await savePairFlags(7, { excluded: true })
+		await saveFolder(100, { trip: 'Asia 2009' })
+
+		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([['put', `${BASE}/pairs/7`, { excluded: true }], ['put', `${BASE}/folders/100`, { trip: 'Asia 2009' }]])
+	})
+})
+
+describe('the tag run', () => {
+	const run = { runId: 'run1', folders: [100], startedAt: 1, entries: [{ folderId: 100, fileId: 10, tags: ['Selektion/a'], action: 'tagged', recordedAt: 1, removedAt: null }] }
+
+	// spec: SELFOLDERS-004.6, SELFOLDERS-004.7
+	it('starts a run, logs, marks removed and reads the latest, refusing an answer of another shape', async () => {
+		const sent = answer(run, run, run, { run }, { run: null }, { run: { ...run, entries: [{ fileId: 'x' }] } }, { runId: 1 })
+
+		await expect(startTagRun([100])).resolves.toEqual(run)
+		await logTagRun('run 1', [{ folderId: 100, fileId: 10, tags: ['Selektion/a'] }])
+		await removedTagRun('run1', [10])
+		await expect(latestTagRun()).resolves.toEqual(run)
+		await expect(latestTagRun()).resolves.toBeNull()
+
+		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([
+			['post', `${BASE}/tag-runs`, { folders: [100] }],
+			['post', `${BASE}/tag-runs/run%201/log`, { entries: [{ folderId: 100, fileId: 10, tags: ['Selektion/a'] }] }],
+			['post', `${BASE}/tag-runs/run1/removed`, { fileIds: [10] }],
+			['get', `${BASE}/tag-runs/latest`, undefined],
+			['get', `${BASE}/tag-runs/latest`, undefined],
+		])
+		await expect(latestTagRun()).rejects.toThrow(ApiResponseError)
+		await expect(startTagRun([100])).rejects.toThrow(ApiResponseError)
+	})
+})

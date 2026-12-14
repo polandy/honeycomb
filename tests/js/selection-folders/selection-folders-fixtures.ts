@@ -1,0 +1,62 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CopyFacts, MemberFacts } from '../../../src/selection-folders/copy-class.ts'
+import type { LatestScan, ScannedFolder, ScanStatus } from '../../../src/selection-folders/selection-folders-api.ts'
+
+/** A finished scan of `copies` copies. */
+export function scanStatus(overrides: Partial<ScanStatus> = {}): ScanStatus {
+	return {
+		scanId: 'scan1',
+		pass: 'done',
+		startedAt: 1_765_700_000,
+		scannedAt: 1_765_700_100,
+		stopped: false,
+		done: true,
+		copies: 3,
+		passes: { library: { done: 5, total: 5 }, copies: { done: 3, total: 3 }, match: { done: 3, total: 3 } },
+		counts: { documentId: 1, contentHash: 1, exif: 0, left: 1 },
+		finished: [100],
+		...overrides,
+	}
+}
+
+/** A photo file. */
+export function member(fileId: number, path: string, contentHash: string | null = `h${fileId}`, raw = false): MemberFacts {
+	return { fileId, path, contentHash, raw }
+}
+
+/** An identical copy of `/Photos/01-city-a/IMG_<id>.jpg`. */
+export function copyFacts(overrides: Partial<CopyFacts> = {}): CopyFacts {
+	return {
+		fileId: 1,
+		folderId: 100,
+		members: [member(1, '/Photos/selektion-trip-a-2010/016-IMG_3107.jpg', 'same')],
+		unreadable: false,
+		rule: 'document-id',
+		originals: [{ members: [member(10, '/Photos/01-city-a/IMG_3107.jpg', 'same')] }],
+		pixels: null,
+		excluded: false,
+		notACopy: false,
+		...overrides,
+	}
+}
+
+/** A scanned folder. */
+export function scannedFolder(overrides: Partial<ScannedFolder> = {}): ScannedFolder {
+	return { folderId: 100, path: '/Photos/selektion-trip-a-2010', name: 'selektion-trip-a-2010', included: true, trip: null, scanned: true, ...overrides }
+}
+
+/** A last scan of one folder with a copy of every class. */
+export function latest(): LatestScan {
+	return {
+		scan: scanStatus({ copies: 5, finished: [100, 200] }),
+		folders: [scannedFolder(), scannedFolder({ folderId: 200, path: '/Photos/Auswahl 2011', name: 'Auswahl 2011' })],
+		copies: [
+			copyFacts(),
+			copyFacts({ fileId: 2, members: [member(2, '/Photos/selektion-trip-a-2010/017-IMG_3111.jpg', 'resaved')], originals: [{ members: [member(11, '/Photos/02-city-b/IMG_3111.jpg', 'orig')] }], pixels: 'equal', rule: 'exif' }),
+			copyFacts({ fileId: 3, members: [member(3, '/Photos/selektion-trip-a-2010/018-IMG_3355.jpg', 'cropped')], originals: [{ members: [member(12, '/Photos/02-city-b/IMG_3355.jpg', 'orig2')] }], pixels: 'differ' }),
+			copyFacts({ fileId: 4, members: [member(4, '/Photos/selektion-trip-a-2010/019-IMG_3410.jpg', 'dng')], originals: [{ members: [member(13, '/Photos/03-city-c/IMG_3410.dng', 'raw', true)] }], rule: 'exif' }),
+			copyFacts({ fileId: 5, folderId: 200, members: [member(5, '/Photos/Auswahl 2011/IMG_9.jpg', 'lonely')], rule: null, originals: [] }),
+		],
+	}
+}
