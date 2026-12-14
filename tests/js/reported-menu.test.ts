@@ -21,7 +21,6 @@ function host() {
 }
 
 describe('useReportedMenu', () => {
-	// spec: SERIES-005.13
 	it('counts a menu once however often it reports the same state', () => {
 		const { state } = host()
 		state.reportMenu(true)
