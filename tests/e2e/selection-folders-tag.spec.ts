@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
-import { apiHeaders, createFolder, etagOf, exists, JPEG, upload } from './files.ts'
+import { apiHeaders, createFolder, exists, JPEG, upload } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
@@ -58,6 +58,14 @@ async function screenshots(page: Page, testInfo: TestInfo, name: string): Promis
 		await page.screenshot({ path: testInfo.outputPath(`selection-folders-tag-${name}-${scheme}.png`), fullPage: true, animations: 'disabled' })
 	}
 	await page.emulateMedia({ colorScheme: 'light' })
+}
+
+/** The ETag of the user's file at `path`. */
+async function etagOf(page: Page, path: string): Promise<string> {
+	const response = await page.request.fetch(`/remote.php/dav/files/${user.username}/${path}`, { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: '0' }), data: '<d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>' })
+	const etag = /<d:getetag>&quot;(.+?)&quot;<\/d:getetag>/.exec(await response.text())?.[1]
+	expect(etag).toBeDefined()
+	return etag!
 }
 
 /** The text of the user's file at `path`, null when there is none. */
