@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { appApiPath, BOOKKEEPING_WRITES, isListed, isRead } from '../smoke/write-guard.ts'
+import { appApiPath, BOOKKEEPING_WRITES, IMMICH_READ_POSTS, isListed, isRead, isReadPost } from '../smoke/write-guard.ts'
 
 /** The only writes an acceptance run may send: reversible decisions and view state, and the app's own bookkeeping while browsing. */
 export const ALLOWED_WRITES: readonly string[] = [
@@ -11,7 +11,7 @@ export const ALLOWED_WRITES: readonly string[] = [
 ]
 
 /** The POSTs below `v1/` that only read: the Immich screen sends its filter as a body (ImmichController), the download sends its pictures (DownloadController). */
-export const READ_POSTS: readonly RegExp[] = [/^v1\/immich\/[^/]+\/(?:assets|counts)$/, /^v1\/download(?:\/check)?$/]
+export const READ_POSTS: readonly RegExp[] = [...IMMICH_READ_POSTS, /^v1\/download(?:\/check)?$/]
 
 /** Whether a request changes data in the app API of `baseUrl` and is not on the allowed list; the acceptance suite aborts it and fails. */
 export function isUnlistedWrite(method: string, url: string, baseUrl: string): boolean {
@@ -19,6 +19,5 @@ export function isUnlistedWrite(method: string, url: string, baseUrl: string): b
 	if (isRead(method) || path === null) {
 		return false
 	}
-	const readPost = method.toUpperCase() === 'POST' && READ_POSTS.some((pattern) => pattern.test(path))
-	return !readPost && !isListed(method, path, ALLOWED_WRITES)
+	return !isReadPost(method, path, READ_POSTS) && !isListed(method, path, ALLOWED_WRITES)
 }
