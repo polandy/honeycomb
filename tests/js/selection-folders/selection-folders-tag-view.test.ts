@@ -15,7 +15,16 @@ import { latest } from './selection-folders-fixtures.ts'
 const TAG = 'Selektion/trip-a-2010'
 
 /** A server that keeps the run log the way the real one does, and sidecars that hold what was written. */
-function setup(initial: TagRun | null = null) {
+interface Options {
+	/** Every tag write fails as changed since it was read. */
+	readonly failing?: boolean
+	/** Waits before each tag write. */
+	readonly gate?: () => Promise<void>
+	/** The log endpoint refuses. */
+	readonly logFails?: boolean
+}
+
+function setup(initial: TagRun | null = null, { failing = false, gate, logFails = false }: Options = {}) {
 	let run: TagRun | null = initial
 	const written: string[] = []
 	const toasts: string[] = []
@@ -30,6 +39,9 @@ function setup(initial: TagRun | null = null) {
 		saveFolder: async () => {},
 		startTagRun: async (folders) => (run = { runId: 'run1', folders, startedAt: 1, entries: [] }),
 		logTagRun: async (_id, items) => {
+			if (logFails) {
+				throw new Error('down')
+			}
 			const entries: TagLogEntry[] = [...(run?.entries ?? []), ...items.map((item) => ({ ...item, action: 'tagged', recordedAt: 1, removedAt: null }))]
 			return (run = { ...run!, entries })
 		},
@@ -40,8 +52,9 @@ function setup(initial: TagRun | null = null) {
 		sidecars: {
 			read: async () => ({ decided: [], tagged: [], rows: new Map() }),
 			writeTags: async (pictures, change) => {
+				await gate?.()
 				written.push(`${pictures.length} +${change.added.join('+')} -${change.removed.join('-')}`)
-				return { written: pictures.length, failed: [] }
+				return failing ? { written: 0, failed: pictures.map((picture) => ({ path: '/p', picture, reason: 'changed' as const })) } : { written: pictures.length, failed: [] }
 			},
 		},
 		list: async (path) => [...memberPaths(latest())].filter(([, member]) => member.slice(0, member.lastIndexOf('/')) === path).map(([fileId, member]) => ({ fileId, path: member, mtime: 1, mime: 'image/jpeg', size: 1, etag: 'e' })) as never,
@@ -151,5 +164,78 @@ describe('the tag run on the page', () => {
 
 		expect(wrapper.find('[data-tag-run]').text()).toContain('Could not tag the photos. Nothing was tagged. Try again.')
 		expect(fixture.toasts).toEqual(['error: Could not tag the photos. Nothing was tagged. Try again.'])
+	})
+})
+
+describe('the ends of a run on the page', () => {
+	async function tagged(fixture: ReturnType<typeof setup>) {
+		const mounted = await mountView(fixture)
+		await mounted.wrapper.find('[data-step-tag]').trigger('click')
+		await flushPromises()
+		buttonIn(document.body, 'Tag 6 photos')!.click()
+		await flushPromises()
+		return mounted
+	}
+
+	// spec: SELFOLDERS-004.5, SELFOLDERS-004.9
+	it('ends partial with an error toast, lists each failed file with its reason under Details and retries', async () => {
+		const fixture = setup(null, { failing: true })
+		const { wrapper } = await tagged(fixture)
+
+		expect(wrapper.find('[data-tag-run]').text()).toContain('Tagged 0 photos · 6 failed')
+		expect(fixture.toasts).toEqual(['error: Tagged 0 photos · 6 failed'])
+		expect(wrapper.find('[data-tag-failures]').exists()).toBe(false)
+
+		await wrapper.find('[data-tag-details]').trigger('click')
+		expect(wrapper.findAll('[data-tag-failures] li')).toHaveLength(6)
+		expect(wrapper.find('[data-tag-failures]').text()).toContain('changed since it was read')
+
+		await wrapper.findAll('button').find((found) => found.text() === 'Try failed files again')!.trigger('click')
+		await flushPromises()
+		expect(fixture.toasts).toHaveLength(2)
+	})
+
+	// spec: SELFOLDERS-004.5
+	it('shows the running line with Stop while a chunk is in flight', async () => {
+		let release = () => {}
+		const fixture = setup(null, { gate: () => new Promise<void>((resolve) => {
+			release = resolve
+		}) })
+		const { wrapper } = await mountView(fixture)
+		await wrapper.find('[data-step-tag]').trigger('click')
+		await flushPromises()
+		buttonIn(document.body, 'Tag 6 photos')!.click()
+		await flushPromises()
+
+		expect(wrapper.find('[data-tag-run]').text()).toContain('Tagging 0 of 6 photos…')
+		expect(wrapper.find('[data-step-tag]').attributes('disabled')).toBeDefined()
+		await wrapper.findAll('button').find((found) => found.text() === 'Stop')!.trigger('click')
+		for (let group = 0; group < 3; group++) {
+			release()
+			await flushPromises()
+		}
+
+		expect(wrapper.find('[data-tag-run]').text()).toContain('Tagged 6 photos')
+	})
+
+	// spec: SELFOLDERS-004.7
+	it('does nothing for Remove these tags without a run, and tells nothing without the seams', async () => {
+		const fixture = setup()
+		const module = useSelectionFolders(useJobs(), async () => [], fixture.api, null)
+
+		await module.untag()
+		await module.tag([{ folderId: 100, fileId: 10, path: '/Photos/a.jpg', tags: [TAG] }], [100])
+
+		expect(module.tagging.status.value).toBe('failed')
+		expect(fixture.toasts).toEqual([])
+	})
+
+	// spec: SELFOLDERS-004.5
+	it('ends failed with an error toast when the log cannot be written', async () => {
+		const fixture = setup(null, { logFails: true })
+		const { wrapper } = await tagged(fixture)
+
+		expect(wrapper.find('[data-tag-run]').text()).toContain('Could not tag the photos. Nothing was tagged. Try again.')
+		expect(fixture.toasts[0]).toMatch(/^error: /)
 	})
 })
