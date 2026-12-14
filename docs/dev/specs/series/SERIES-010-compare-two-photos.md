@@ -212,6 +212,9 @@ viewer.
 - **Then** the compare opens on those two, A by capture time (the loupe's picture from the loupe),
   the head row naming the way in, and closing returns where it came from; *Compare* is disabled
   unless exactly two are selected
+- **And** the grid's ⋯ menu offers *Compare 2 photos* next to *Compare series* while exactly two
+  are selected (disabled otherwise), and on a phone *Compare* in the selection bar keeps its
+  visible text then (GRID-003.20)
 
 ### SERIES-010.14 – Narrow and phone layout
 
@@ -270,12 +273,15 @@ viewer.
 - **Then** both photos go to the left face, the right one, the one below, and to the eyes of the
   first face; with no faces in either photo the buttons are disabled
 
-### SERIES-010.22 – *Compare* shows only its icon on a phone
+### SERIES-010.22 – *Compare* keeps its word on a phone while it can run
 
-- **Given** the selection bar at 480 px wide or less, with two pictures selected
-- **When** the bar renders
-- **Then** *Compare* shows its icon only, at least 44 px wide, and its hidden text still names it
-  "Compare" for assistive technology; wider, the word shows beside the icon
+- **Given** the selection bar at 480 px wide or less
+- **When** exactly two pictures are selected
+- **Then** *Compare* shows its word beside the icon, so it is findable, and the bar neither
+  overflows nor shrinks a control below 44 px
+- **When** one or three pictures are selected
+- **Then** *Compare* is disabled and shows its icon only, its hidden text still naming it
+  "Compare" for assistive technology; wider than 480 px the word always shows
 
 ### SERIES-010.23 – One toolbar row
 
@@ -325,4 +331,5 @@ series compare dialog itself: SERIES-001.
 | 2026-12-10 | Created with phase 1 of the owner-approved mockup; replaces the series compare's *100 % crop*. |
 | 2026-12-10 | Phase 2: focus peaking, the sharper hint and the face and eye jump (.16–.21). |
 | 2026-12-10 | .22: *Compare* is icon-only at 480 px and below. |
+| 2026-12-14 | .22 and .13: the word stays while two are selected, and ⋯ offers *Compare 2 photos* (#415, owner could not find it on a phone). |
 | 2026-12-14 | Compact header, variant B of `docs/dev/mockup/compare-header/` (owner approval): .23–.27, .14 and the head row changed. |

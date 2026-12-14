@@ -89,3 +89,6 @@ export interface ToolbarDone {
 	/** When the folder was marked done, Unix seconds; null while it is not. */
 	readonly at: number | null
 }
+
+/** How many pictures *Compare* needs selected (SERIES-010.13). */
+export const COMPARED = 2

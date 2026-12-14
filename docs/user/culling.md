@@ -167,7 +167,8 @@ opens the series of the shown photo.
 ### Compare two photos
 
 When two photos are close, compare them at pixel level. There are three ways in: **Compare** in
-the grid's selection bar with exactly two photos selected, **Compare 2 photos** in the series
+the grid's selection bar (or **Compare 2 photos** in its **⋯** menu) with exactly two photos
+selected, **Compare 2 photos** in the series
 compare (the first two of the series, the rest queue up), and **⋯ → Compare with …** in the loupe
 for another photo of the shown one's series. A is the earlier photo, from the loupe the shown one;
 **Swap** (`S`) exchanges them.
