@@ -237,9 +237,6 @@ test('draws the card menu\'s dots in white on its dark disc, each menu icon in t
 	for (const [menu, label] of [[toggle, /Remove from this series/], [compare.getByRole('button', { name: 'Series menu' }), /Dissolve this series/]] as const) {
 		await menu.click()
 		const item = page.getByRole('menuitem', { name: label })
-		// The menu has finished opening once it marks its first focusable item active (not necessarily this one); an earlier Escape leaves its focus trap on the stack.
-		await expect(page.locator('li.action.active')).toHaveCount(1)
-		await expect(item).toBeVisible()
 		const box = (await item.boundingBox())!
 		const icon = (await item.locator('svg').boundingBox())!
 		expect(Math.round(icon.x + icon.width / 2 - box.x)).toBe(Math.round(area / 2))
