@@ -70,8 +70,9 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate. The
   list reads "Found by name in your library · 24 folders", one row per folder with a checkbox, its
   name, its photo count, ticked by default. A candidate whose name contains only `best of` is shown
-  with "not a selection?" and unticked. *Add a folder…* opens the folder picker (LISTING-003) and
-  adds any folder of the user's files, ticked.
+  with "not a selection?" and unticked. *Add a folder…* opens the folder tree (LISTING-003) below
+  the list and adds any folder of the user's files, ticked; `GET …/selection-folders/candidates`
+  answers the candidates and `GET …/selection-folders/folder?path=` the added folder.
 - **Scan button.** *Scan 23 folders* (the ticked count, plural forms) starts the scan
   (SELFOLDERS-002); with nothing ticked it is disabled with the reason "Tick at least one folder".
 - **States of the page** (design concept §4.7): loading shows the skeleton of the list; no
@@ -174,9 +175,9 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 |---|---|
 | Frontend folder | `src/selection-folders/` whole: views, components, the pure match and class module, the jobs, `selection-folders-text.ts`, `register.ts` |
 | Frontend tests | `tests/js/selection-folders/`, `tests/e2e/selection-folders*.spec.ts`, their entries in `tests/e2e/shards.txt` |
-| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`); the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the icon name if one was added |
-| Backend | `lib/SelectionFolders/` whole (services, readers, mappers, value classes) and `lib/Controller/SelectionFoldersController.php`; the `selectionFolders()` redirect route in `lib/Controller/PageController.php` |
-| Backend tests | `tests/php/SelectionFolders/`, the controller test, fixtures under `tests/fixtures/selection-folders/` |
+| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the `'selection-folders'` member of `NavigationTarget` and `TARGETS` (`src/logic/cull-location.ts`); the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`); the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the two `src/selection-folders/` lines of `vitest.config.ts`; the *Selection folders* expectations in `tests/js/navigation-items.test.ts`, `tests/js/components/AppNavigation.test.ts` and `tests/js/App.similarity.test.ts`; no icon was added (*folders*) |
+| Backend | `lib/SelectionFolders/` whole (services, readers, mappers, value classes) and `lib/Controller/SelectionFoldersController.php`; the `selectionFolders()` redirect route in `lib/Controller/PageController.php`; the four service aliases in `lib/AppInfo/Application.php`; the `ScanStore` parameter of `lib/Service/Lifecycle/UserRowStores.php` |
+| Backend tests | `tests/php/SelectionFolders/`, `tests/php-db/SelectionFolders/`, the controller test, fixtures under `tests/fixtures/selection-folders/`; the module's lines in `ApplicationTest`, `PageControllerTest`, `UserRowStoresTest`, `ForgetDeletedUserTest`, `WriteRateLimitTest`, `PackageDependencyTest`, `FileMutationSitesTest`, `AppDataMapperTest` (table count) and the `TABLES` of `tests/php-db/DbTestCase.php` |
 | Routes | `GET /selection-folders` (page redirect) and every `/api/v1/selection-folders/…` route (SELFOLDERS-002 to 006) |
 | Database | A new migration that drops `honeycomb_selfolders_folders`, `honeycomb_selfolders_files`, `honeycomb_selfolders_pairs` and `honeycomb_selfolders_log` when they exist (the creating migration stays, migrations are append-only, ADR 0055); a frozen schema fixture; the four names leave `AppDataMapper::TABLES` and the user-deletion list |
 | Settings and app config | None: the module stores no setting and no app config value |
@@ -196,3 +197,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | Date | Change |
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
+| 2026-12-14 | P1 merged: the module, the scope screen, the scan and the preview; SELFOLDERS-001.7 comes with the step endpoints of P3 and P4, SELFOLDERS-003.6 with a later phase; the Removal table lists every touch point P1 added |

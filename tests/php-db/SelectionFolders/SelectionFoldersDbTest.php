@@ -1,0 +1,206 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\DbTests\SelectionFolders;
+
+use OCA\Honeycomb\DbTests\DbTestCase;
+use OCA\Honeycomb\DbTests\UserFiles;
+use OCA\Honeycomb\SelectionFolders\Candidates;
+use OCA\Honeycomb\SelectionFolders\DocumentIds;
+use OCA\Honeycomb\SelectionFolders\ExifKey;
+use OCA\Honeycomb\SelectionFolders\FileRow;
+use OCA\Honeycomb\SelectionFolders\FolderRow;
+use OCA\Honeycomb\SelectionFolders\LibraryListing;
+use OCA\Honeycomb\SelectionFolders\MatchRule;
+use OCA\Honeycomb\SelectionFolders\PairRow;
+use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
+use OCP\Constants;
+use OCP\IUser;
+use OCP\IUserManager;
+use OCP\Server;
+
+/** The module's tables and its listing against a real Nextcloud: the rows, the user's deletion and where originals are looked for (SELFOLDERS-001, 002). */
+final class SelectionFoldersDbTest extends DbTestCase {
+	use UserFiles;
+
+	private const string USER = 'honeycomb-selfolders';
+	private const string PASSWORD = 'honeycomb-selfolders-Passw0rd-long!';
+
+	private static int $tests = 0;
+	private IUserManager $users;
+	private string $uid;
+	private string $otherUid;
+
+	#[\Override]
+	protected function setUp(): void {
+		parent::setUp();
+		$this->users = Server::get(IUserManager::class);
+		$this->uid = self::USER . '-' . ++self::$tests;
+		$this->otherUid = $this->uid . '-other';
+		foreach ([$this->uid, $this->otherUid] as $uid) {
+			$this->users->get($uid)?->delete();
+			$this->users->createUser($uid, self::PASSWORD);
+		}
+	}
+
+	#[\Override]
+	protected function tearDown(): void {
+		foreach ([$this->uid, $this->otherUid] as $uid) {
+			$this->users->get($uid)?->delete();
+		}
+		parent::tearDown();
+	}
+
+	private function user(): IUser {
+		$user = $this->users->get($this->uid);
+		$this->assertNotNull($user);
+		return $user;
+	}
+
+	private function mapper(): SelectionFoldersMapper {
+		return new SelectionFoldersMapper($this->db);
+	}
+
+	// spec: SELFOLDERS-001.6
+	public function testTheRowsOfAScanSurviveARead(): void {
+		$mapper = $this->mapper();
+		$mapper->startScan('anna', 'scan1', [100 => '/selektion-a', 200 => '/Auswahl'], 50);
+		$read = FileRow::listed(1, FileRow::COPY, 1, 100, '/selektion-a/a.jpg', 10, 'e1', FileRow::RENDERED)
+			->withRead(new DocumentIds(['did:a', 'did:b'], ['did:c']), new ExifKey('2009:05:01 10:00:00', '12', 'S1', '7'), str_repeat('a', 64))
+			->withPixelHash(str_repeat('b', 64));
+		$mapper->replaceFiles('anna', [$read]);
+		$mapper->saveFiles('anna', [$read]);
+		$mapper->savePair('anna', new PairRow(1, 100, 'scan1', MatchRule::DocumentId, [10, 11], PairRow::PIXELS_EQUAL));
+		$mapper->setPass('anna', 'scan1', FolderRow::DONE, 60);
+
+		$this->assertEquals([new FolderRow(200, '/Auswahl', true, null, 'scan1', 'done', 50, 60, false), new FolderRow(100, '/selektion-a', true, null, 'scan1', 'done', 50, 60, false)], $mapper->folders('anna'));
+		$this->assertEquals([$read], $mapper->files('anna'));
+		$this->assertEquals([new PairRow(1, 100, 'scan1', MatchRule::DocumentId, [10, 11], 'equal')], $mapper->pairs('anna'));
+	}
+
+	// spec: SELFOLDERS-002.17
+	public function testAListingKeepsTheValuesOfAnUnchangedEtagOnly(): void {
+		$mapper = $this->mapper();
+		$listed = [FileRow::listed(1, FileRow::COPY, 1, 100, '/s/a.jpg', 10, 'e1', FileRow::RENDERED), FileRow::listed(2, FileRow::LIBRARY, 2, null, '/P/b.jpg', 10, 'e2', FileRow::RENDERED), FileRow::listed(3, FileRow::LIBRARY, 3, null, '/P/c.jpg', 10, 'e3', FileRow::RENDERED)];
+		$mapper->replaceFiles('anna', $listed);
+		$mapper->saveFiles('anna', array_map(static fn (FileRow $row): FileRow => $row->withRead(new DocumentIds(['id' . $row->fileId]), null, 'h' . $row->fileId), $listed));
+
+		$mapper->replaceFiles('anna', [$listed[0], FileRow::listed(2, FileRow::LIBRARY, 2, null, '/P/b.jpg', 12, 'changed', FileRow::RENDERED)]);
+		$files = $mapper->files('anna');
+
+		$this->assertSame([1, 2], array_map(static fn (FileRow $row): int => $row->fileId, $files));
+		$this->assertTrue($files[0]->isRead());
+		$this->assertSame('h1', $files[0]->contentHash);
+		$this->assertFalse($files[1]->isRead());
+		$this->assertNull($files[1]->contentHash);
+	}
+
+	// spec: SELFOLDERS-003.7, SELFOLDERS-003.8
+	public function testAPairKeepsItsFlagsAcrossANewMatch(): void {
+		$mapper = $this->mapper();
+		$mapper->savePair('anna', new PairRow(1, 100, 'scan1', null, [], null));
+		$this->assertTrue($mapper->setPairFlags('anna', 1, true, null));
+		$this->assertTrue($mapper->setPairFlags('anna', 1, null, true));
+		$this->assertFalse($mapper->setPairFlags('anna', 2, true, null));
+		$this->assertFalse($mapper->setPairFlags('bert', 1, true, null));
+
+		$mapper->savePair('anna', new PairRow(1, 100, 'scan2', MatchRule::Exif, [5], PairRow::PIXELS_DIFFER));
+		$mapper->savePair('anna', new PairRow(2, 100, 'scan2', null, [], null));
+		$mapper->keepPairs('anna', [1]);
+
+		$this->assertEquals([new PairRow(1, 100, 'scan2', MatchRule::Exif, [5], 'differ', true, true)], $mapper->pairs('anna'));
+	}
+
+	// spec: SELFOLDERS-003.3, SELFOLDERS-003.10
+	public function testAFolderKeepsItsTickAndTripAcrossAScanAgainAndAnUntickedFolderGoes(): void {
+		$mapper = $this->mapper();
+		$mapper->startScan('anna', 'scan1', [100 => '/a', 200 => '/b'], 50);
+		$this->assertTrue($mapper->updateFolder('anna', 100, false, 'Asia 2009'));
+		$this->assertFalse($mapper->updateFolder('anna', 300, true, null));
+
+		$mapper->startScan('anna', 'scan2', [100 => '/a'], 70);
+
+		$this->assertEquals([new FolderRow(100, '/a', false, 'Asia 2009', 'scan2', 'library', 70, null, false)], $mapper->folders('anna'));
+	}
+
+	// spec: SELFOLDERS-001.8
+	public function testForgettingAUserEmptiesEveryTableOfTheModuleForThatUserOnly(): void {
+		$mapper = $this->mapper();
+		foreach (['anna', 'bert'] as $userId) {
+			$mapper->startScan($userId, 'scan1', [100 => '/a'], 50);
+			$mapper->replaceFiles($userId, [FileRow::listed(1, FileRow::COPY, 1, 100, '/a/x.jpg', 1, 'e', FileRow::RENDERED)]);
+			$mapper->savePair($userId, new PairRow(1, 100, 'scan1', null, [], null));
+			$this->db->insertIgnoreConflict('honeycomb_selfolders_log', ['user_id' => $userId, 'run_id' => 'r', 'folder_id' => 100, 'file_id' => 1, 'tags' => 'Selektion/a', 'action' => 'tagged', 'recorded_at' => 1]);
+		}
+
+		$mapper->forgetUser('anna');
+
+		foreach (['honeycomb_selfolders_folders', 'honeycomb_selfolders_files', 'honeycomb_selfolders_pairs', 'honeycomb_selfolders_log'] as $table) {
+			$query = $this->db->getQueryBuilder();
+			$query->select('user_id')->from($table);
+			$result = $query->executeQuery();
+			$this->assertSame(['bert'], array_map(static fn (mixed $user): string => is_string($user) ? $user : '', $result->fetchAll(\PDO::FETCH_COLUMN)), $table);
+			$result->closeCursor();
+		}
+	}
+
+	// spec: SELFOLDERS-002.13
+	public function testOriginalsAreLookedForOutsideTheTickedHiddenAndSharedFolders(): void {
+		$home = $this->files($this->uid, ['/Photos/trip/IMG_1.jpg', '/Photos/trip/IMG_1.dng', '/Photos/trip/IMG_1.xmp', '/Photos/selektion-a/016-IMG_1.jpg', '/Photos/selektion-a/sub/017.jpg', '/Photos/.hidden/IMG_2.jpg']);
+		$other = $this->files($this->otherUid, ['/Shared/IMG_3.jpg']);
+		$this->share($other->get('Shared'), Constants::PERMISSION_READ, '/Photos/Shared');
+		$listing = Server::get(LibraryListing::class);
+		$selection = $home->get('Photos/selektion-a')->getId();
+
+		$copies = $listing->copies($this->user(), $listing->folders($this->user(), [$selection]));
+		$library = $listing->library($this->user(), $copies->folderIds);
+
+		$this->assertSame(['/Photos/selektion-a/016-IMG_1.jpg', '/Photos/selektion-a/sub/017.jpg'], self::paths($copies->rows));
+		$this->assertSame([$selection], array_values(array_unique(array_map(static fn (FileRow $row): ?int => $row->folderId, $copies->rows))));
+		$this->assertSame(['/Photos/trip/IMG_1.dng', '/Photos/trip/IMG_1.jpg', '/Photos/trip/IMG_1.xmp'], self::paths($library));
+		$roles = array_column(array_map(static fn (FileRow $row): array => [$row->path, $row->role . ':' . ($row->pictureId === $home->get('Photos/trip/IMG_1.jpg')->getId() ? 'jpg' : 'other')], $library), 1, 0);
+		$this->assertSame(['/Photos/trip/IMG_1.dng' => 'raw:jpg', '/Photos/trip/IMG_1.jpg' => 'rendered:jpg', '/Photos/trip/IMG_1.xmp' => 'sidecar:jpg'], $roles);
+	}
+
+	// spec: SELFOLDERS-002.20
+	public function testAFileIdThatIsNoFolderOfTheUserIsRefused(): void {
+		$home = $this->files($this->uid, ['/Photos/a.jpg']);
+		$foreign = $this->files($this->otherUid, ['/Theirs/b.jpg'])->get('Theirs')->getId();
+		$listing = Server::get(LibraryListing::class);
+
+		foreach ([$home->get('Photos/a.jpg')->getId(), $foreign] as $id) {
+			try {
+				$listing->folders($this->user(), [$id]);
+				$this->fail("accepted $id");
+			} catch (\OCA\Honeycomb\Domain\InvalidRequestException $refused) {
+				$this->assertSame('bad-file-id', $refused->reason->value);
+			}
+		}
+	}
+
+	// spec: SELFOLDERS-001.2, SELFOLDERS-001.3
+	public function testCandidatesAreFoundByNameWithTheirPhotoCount(): void {
+		$this->files($this->uid, ['/Photos/selektion-trip-a-2010/a.jpg', '/Photos/selektion-trip-a-2010/sub/b.jpg', '/Photos/Auswahl 2011/c.jpg', '/Photos/best-of-2014/d.jpg', '/Photos/trip-c/e.jpg', '/Trips/favourites/f.jpg']);
+		$candidates = Server::get(Candidates::class);
+
+		$found = array_map(static fn (array $c): array => [$c['path'], $c['photos'], $c['kind']], $candidates->candidates($this->user()));
+		$added = $candidates->folder($this->user(), 'Trips/favourites');
+
+		$this->assertSame([['/Photos/Auswahl 2011', 1, 'selection'], ['/Photos/best-of-2014', 1, 'doubtful'], ['/Photos/selektion-trip-a-2010', 2, 'selection']], $found);
+		$this->assertSame(['/Trips/favourites', 'favourites', 1, null], [$added['path'], $added['name'], $added['photos'], $added['kind']]);
+	}
+
+	/**
+	 * @param list<FileRow> $rows
+	 * @return list<string>
+	 */
+	private static function paths(array $rows): array {
+		$paths = array_map(static fn (FileRow $row): string => $row->path, $rows);
+		sort($paths);
+		return $paths;
+	}
+}

@@ -1,0 +1,301 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\SelectionFolders;
+
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\SelectionFolders\DocumentIds;
+use OCA\Honeycomb\SelectionFolders\ExifKey;
+use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
+use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IUser;
+use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\TestCase;
+
+/** The scan job: passes, chunks, place, the facts per copy, Stop and Scan again (SELFOLDERS-002). */
+final class ScanServiceTest extends TestCase {
+	private FakeScanListing $listing;
+	private FakePhotoReader $reader;
+	private FakeScanStore $store;
+	private int $now = 1_000;
+	private int $scans = 0;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->listing = new FakeScanListing();
+		$this->reader = new FakePhotoReader();
+		$this->store = new FakeScanStore();
+		$this->listing->folders = [100 => '/selektion-trip-a-2010', 200 => '/Auswahl 2011'];
+		$key = new ExifKey('2009:05:01 10:00:00', null, '2051234', '3107');
+		$this->listing->addCopy(100, 1, '/selektion-trip-a-2010/016-IMG_3107.jpg', 'same', exif: $key);
+		$this->listing->addCopy(100, 2, '/selektion-trip-a-2010/017-IMG_3111.jpg', 'resaved', ids: new DocumentIds([], ['did:3111']), pixel: 'p3111');
+		$this->listing->addCopy(200, 3, '/Auswahl 2011/IMG_9.jpg', 'lonely');
+		$this->listing->addLibrary(10, '/Photos/01-city-a/IMG_3107.jpg', 'same', exif: $key);
+		$this->listing->addLibrary(11, '/Photos/01-city-a/IMG_3111.jpg', 'orig3111', ids: new DocumentIds(['did:3111']), pixel: 'p3111');
+		$this->listing->addLibrary(12, '/Photos/01-city-a/IMG_4000.jpg', 'other');
+	}
+
+	private function service(): ScanService {
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
+		$random = $this->createStub(ISecureRandom::class);
+		$random->method('generate')->willReturnCallback(fn (): string => sprintf('scan%016d', ++$this->scans));
+		return new ScanService($this->store, $this->listing, $this->reader, $time, $random, 2);
+	}
+
+	private function user(): IUser {
+		$user = $this->createStub(IUser::class);
+		$user->method('getUID')->willReturn('anna');
+		return $user;
+	}
+
+	/** @return array<string, mixed> the last status */
+	private function runToEnd(ScanService $service, string $scanId): array {
+		do {
+			$status = $service->run($this->user(), $scanId);
+		} while ($status['done'] !== true);
+		return $status;
+	}
+
+	// spec: SELFOLDERS-002.14
+	public function testStartAnswersTheIdTheCopyCountAndEveryPassFromTheFirstFrame(): void {
+		$status = $this->service()->start($this->user(), [100, 200]);
+
+		$this->assertSame('scan0000000000000001', $status['scanId']);
+		$this->assertSame(3, $status['copies']);
+		$this->assertSame('library', $status['pass']);
+		$this->assertSame(['library' => ['done' => 0, 'total' => 3], 'copies' => ['done' => 0, 'total' => 3], 'match' => ['done' => 0, 'total' => 3]], $status['passes']);
+		$this->assertSame([], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.14
+	public function testEachRunTakesAChunkOfTheCurrentPassAndTheCountsGrow(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+
+		$first = $service->run($this->user(), 'scan0000000000000001');
+		$this->assertSame(['done' => 2, 'total' => 3], $first['passes']['library']);
+		$this->assertFalse($first['done']);
+		$status = $this->runToEnd($service, 'scan0000000000000001');
+
+		$this->assertSame('done', $status['pass']);
+		$this->assertSame(['documentId' => 1, 'contentHash' => 1, 'exif' => 0, 'left' => 1], $status['counts']);
+		$this->assertSame([200, 100], $status['finished']);
+	}
+
+	// spec: SELFOLDERS-002.14
+	public function testAFolderIsFinishedOnceAllItsCopiesAreMatched(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$finished = [];
+		do {
+			$status = $service->run($this->user(), 'scan0000000000000001');
+			$finished[] = $status['finished'];
+		} while ($status['done'] !== true);
+
+		$this->assertContains([200], $finished);
+	}
+
+	// spec: SELFOLDERS-002.1, SELFOLDERS-002.5
+	public function testLatestAnswersTheFactsOfEveryCopy(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		$latest = $service->latest($this->user());
+		$copies = array_column($latest['copies'], null, 'fileId');
+
+		$this->assertSame('content-hash', $copies[1]['rule']);
+		$this->assertSame([['members' => [['fileId' => 10, 'path' => '/Photos/01-city-a/IMG_3107.jpg', 'contentHash' => 'same', 'raw' => false, 'etag' => 'e10']]]], $copies[1]['originals']);
+		$this->assertNull($copies[1]['pixels']);
+		$this->assertSame('document-id', $copies[2]['rule']);
+		$this->assertSame('equal', $copies[2]['pixels']);
+		$this->assertNull($copies[3]['rule']);
+		$this->assertSame([], $copies[3]['originals']);
+		$this->assertSame(['folderId' => 100, 'path' => '/selektion-trip-a-2010', 'name' => 'selektion-trip-a-2010', 'included' => true, 'trip' => null, 'scanned' => true], $latest['folders'][1]);
+		$this->assertSame(1_000, $latest['scan']['scannedAt'] ?? null);
+	}
+
+	// spec: SELFOLDERS-002.5, SELFOLDERS-002.6
+	public function testPixelsDifferOrAreNotComparable(): void {
+		$this->listing->addCopy(100, 4, '/selektion-trip-a-2010/018.jpg', 'edited', ids: new DocumentIds(['did:5']), pixel: 'px-edited');
+		$this->listing->addLibrary(13, '/Photos/b/IMG_5.jpg', 'orig5', ids: new DocumentIds(['did:5']), pixel: 'px-orig');
+		$this->listing->addCopy(100, 5, '/selektion-trip-a-2010/019.jpg', 'huge', ids: new DocumentIds(['did:6']), pixel: null);
+		$this->listing->addLibrary(14, '/Photos/b/IMG_6.jpg', 'orig6', ids: new DocumentIds(['did:6']), pixel: 'px6');
+		$service = $this->service();
+		$service->start($this->user(), [100]);
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		$copies = array_column($this->service()->latest($this->user())['copies'], 'pixels', 'fileId');
+
+		$this->assertSame('differ', $copies[4]);
+		$this->assertSame('not-comparable', $copies[5]);
+	}
+
+	// spec: SELFOLDERS-002.9
+	public function testAnAmbiguousMatchTakesNoPixelHash(): void {
+		$this->listing->addLibrary(15, '/Photos/c/IMG_3111.jpg', 'dup3111', ids: new DocumentIds(['did:3111']), pixel: 'p3111');
+		$service = $this->service();
+		$service->start($this->user(), [100]);
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		$copy = array_column($this->service()->latest($this->user())['copies'], null, 'fileId')[2];
+
+		$this->assertSame('document-id', $copy['rule']);
+		$this->assertCount(2, $copy['originals']);
+		$this->assertNull($copy['pixels']);
+		$this->assertSame([], $this->reader->pixelReads);
+	}
+
+	// spec: SELFOLDERS-002.13
+	public function testTheLibraryLeavesOutEveryTickedFolder(): void {
+		$this->service()->start($this->user(), [100, 200]);
+
+		$this->assertSame([[100, 200]], $this->listing->excludedCalls);
+	}
+
+	// spec: SELFOLDERS-002.15, SELFOLDERS-002.16
+	public function testARunAfterAnInterruptionGoesOnFromThePlaceWithoutReadingAgain(): void {
+		$this->service()->start($this->user(), [100, 200]);
+		$this->service()->run($this->user(), 'scan0000000000000001');
+		$this->service()->run($this->user(), 'scan0000000000000001');
+		$readBefore = $this->reader->reads;
+
+		$status = $this->runToEnd($this->service(), 'scan0000000000000001');
+
+		$this->assertSame('done', $status['pass']);
+		$all = $this->reader->reads;
+		$this->assertSame(array_values(array_unique($all)), $all);
+		$this->assertSame($readBefore, array_slice($all, 0, count($readBefore)));
+	}
+
+	// spec: SELFOLDERS-002.15
+	public function testStopEndsTheScanAndUnfinishedFoldersAreNotScanned(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$service->run($this->user(), 'scan0000000000000001');
+
+		$status = $service->stop($this->user(), 'scan0000000000000001');
+		$after = $service->run($this->user(), 'scan0000000000000001');
+
+		$this->assertTrue($status['stopped']);
+		$this->assertTrue($after['done']);
+		$this->assertSame(['done' => 2, 'total' => 3], $after['passes']['library']);
+		$this->assertSame([false, false], array_column($service->latest($this->user())['folders'], 'scanned'));
+	}
+
+	// spec: SELFOLDERS-002.17
+	public function testScanAgainReadsOnlyTheChangedCopy(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000001');
+		$this->reader->reads = [];
+		$this->listing->addCopy(100, 2, '/selektion-trip-a-2010/017-IMG_3111.jpg', 'edited-now', etag: 'changed', pixel: 'other');
+
+		$status = $service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000002');
+
+		$this->assertSame(['library' => ['done' => 3, 'total' => 3], 'copies' => ['done' => 2, 'total' => 3], 'match' => ['done' => 0, 'total' => 3]], $status['passes']);
+		$this->assertSame([2], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.18
+	public function testAnUnreadableCopyIsLoggedAndTheScanGoesOn(): void {
+		$this->reader->unreadable = [3];
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$status = $this->runToEnd($service, 'scan0000000000000001');
+
+		$copy = array_column($service->latest($this->user())['copies'], null, 'fileId')[3];
+		$this->assertTrue($copy['unreadable']);
+		$this->assertSame('done', $status['pass']);
+	}
+
+	// spec: SELFOLDERS-002.20
+	public function testAMalformedStartStoresNothing(): void {
+		$tooMany = range(1, 201);
+		foreach ([[], 'x', [100, 'a'], [100, 100], $tooMany, [999]] as $folders) {
+			try {
+				$this->service()->start($this->user(), $folders);
+				$this->fail('accepted ' . var_export($folders, true));
+			} catch (InvalidRequestException $refused) {
+				$this->assertInstanceOf(InvalidRequestException::class, $refused);
+			}
+		}
+		$this->assertSame([], $this->store->folders('anna'));
+		$this->assertSame([], $this->store->files('anna'));
+	}
+
+	// spec: SELFOLDERS-002.20
+	public function testAScanOfAnotherUserIsNotFound(): void {
+		$this->service()->start($this->user(), [100]);
+		$other = $this->createStub(IUser::class);
+		$other->method('getUID')->willReturn('bert');
+
+		$this->expectException(ScanNotFoundException::class);
+		$this->service()->run($other, 'scan0000000000000001');
+	}
+
+	// spec: SELFOLDERS-001.6
+	public function testLatestWithoutAScanIsEmpty(): void {
+		$this->assertSame(['scan' => null, 'folders' => [], 'copies' => []], $this->service()->latest($this->user()));
+	}
+
+	// spec: SELFOLDERS-003.7, SELFOLDERS-003.8
+	public function testPairFlagsStayAcrossALatestAndScanAgain(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		$service->setPair($this->user(), 1, ['excluded' => true]);
+		$service->setPair($this->user(), 2, ['notACopy' => true]);
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000002');
+		$copies = array_column($service->latest($this->user())['copies'], null, 'fileId');
+
+		$this->assertSame([true, false], [$copies[1]['excluded'], $copies[1]['notACopy']]);
+		$this->assertSame([false, true], [$copies[2]['excluded'], $copies[2]['notACopy']]);
+	}
+
+	// spec: SELFOLDERS-003.7
+	public function testAFlagOfAnUnknownCopyOrAMalformedBodyIsRefused(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100]);
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		foreach ([[999, ['excluded' => true]], [1, []], [1, ['excluded' => 'yes']], [1, ['other' => true]]] as [$copy, $body]) {
+			try {
+				$service->setPair($this->user(), $copy, $body);
+				$this->fail('accepted ' . var_export($body, true));
+			} catch (InvalidRequestException $refused) {
+				$this->assertInstanceOf(InvalidRequestException::class, $refused);
+			}
+		}
+	}
+
+	// spec: SELFOLDERS-003.3, SELFOLDERS-003.10
+	public function testAFolderKeepsItsTickAndTripTag(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100]);
+
+		$service->setFolder($this->user(), 100, ['included' => false, 'trip' => 'Asia 2009']);
+		$folder = $service->latest($this->user())['folders'][0];
+
+		$this->assertSame([false, 'Asia 2009'], [$folder['included'], $folder['trip']]);
+		foreach ([['trip' => 'a/b'], ['trip' => 'a|b'], ['trip' => '  '], ['included' => 1], []] as $body) {
+			try {
+				$service->setFolder($this->user(), 100, $body);
+				$this->fail('accepted ' . var_export($body, true));
+			} catch (InvalidRequestException $refused) {
+				$this->assertInstanceOf(InvalidRequestException::class, $refused);
+			}
+		}
+		$this->expectException(InvalidRequestException::class);
+		$service->setFolder($this->user(), 999, ['included' => true]);
+	}
+}
