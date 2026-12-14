@@ -133,7 +133,7 @@ const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')
 const grid = computed(() => gridScreen.value?.grid ?? null)
 // The picker and the move dialog count pictures with the user's extension lists (LISTING-003.24).
 const listFolders = (path: string) => props.listFolders(path, { rawExtensions: cull.pairing.value.rawExtensions, renderedExtensions: cull.pairing.value.renderedExtensions })
-const selectionFolders = useSelectionFolders(jobs, listFolders)
+const selectionFolders = useSelectionFolders(jobs, listFolders, undefined, { sidecars: sidecarFlow.sync, list: async (path, pairing) => (await props.listEntries(path, false, [], { pairing })).entries, pairing: () => cull.pairing.value, writable: (picture) => cull.writabilityOf(picture) === 'writable', toast })
 const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates, 'selection-folders': selectionFolders })
 const loupeOpening = useLoupeOpening((index) => grid.value?.reveal(index), cull.passes)
 const { loupe, picture: shownInLoupe, land: landInLoupe } = loupeOpening

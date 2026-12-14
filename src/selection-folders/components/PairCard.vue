@@ -46,7 +46,8 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 				<img :src="thumbnail(copy)" alt="" loading="lazy">
 			</a>
 			<span class="pair-card__arrow" aria-hidden="true">{{ ARROW }}</span>
-			<a v-if="original !== null && !matched"
+			<a
+				v-if="original !== null && !matched"
 				:href="fileUrl(original)"
 				target="_blank"
 				rel="noopener">
@@ -75,7 +76,9 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 			{{ pairNamesText(copy.path, matched || original === null ? null : original.path) }}
 		</p>
 		<p class="pair-card__note">
-			{{ pairNote(props.verdict) }}<template v-if="props.verdict.facts.excluded"> · {{ excludedText() }}</template>
+			{{ pairNote(props.verdict) }}<template v-if="props.verdict.facts.excluded">
+				· {{ excludedText() }}
+			</template>
 		</p>
 	</article>
 </template>

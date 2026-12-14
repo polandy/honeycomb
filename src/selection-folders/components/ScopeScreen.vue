@@ -49,6 +49,9 @@ async function load() {
 	}
 }
 
+/**
+ *
+ */
 function toggle(folderId: number) {
 	const next = new Set(ticked.value)
 	if (!next.delete(folderId)) {
@@ -74,6 +77,9 @@ async function add(path: string) {
 	}
 }
 
+/**
+ *
+ */
 function scan() {
 	emit('scan', candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).map((candidate) => candidate.folderId))
 }
@@ -83,7 +89,8 @@ onMounted(load)
 
 <template>
 	<section class="scope-screen">
-		<ul v-if="state === 'loading'"
+		<ul
+			v-if="state === 'loading'"
 			class="scope-screen__skeleton"
 			aria-busy="true"
 			data-skeleton>
@@ -103,7 +110,8 @@ onMounted(load)
 					{{ foundText(candidates.length) }}
 				</p>
 				<ul class="scope-screen__list">
-					<li v-for="candidate in candidates"
+					<li
+						v-for="candidate in candidates"
 						:key="candidate.folderId"
 						class="scope-screen__row"
 						:data-folder="candidate.path">

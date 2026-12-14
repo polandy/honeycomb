@@ -10,6 +10,8 @@ namespace OCA\Honeycomb\Controller;
 use OCA\Honeycomb\SelectionFolders\CandidateFolders;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
+use OCA\Honeycomb\SelectionFolders\TagRunService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -21,11 +23,12 @@ use OCP\IRequest;
 use OCP\IUser;
 
 /**
- * The endpoints of the temporary selection-folders tool: candidates, the scan and the user's choices (SELFOLDERS-001 to 003, ADR 0104).
+ * The endpoints of the temporary selection-folders tool: candidates, the scan and the user's choices (SELFOLDERS-001 to 004, ADR 0104, 0107).
  * @psalm-suppress UnusedClass Routed by its attributes.
  */
 final class SelectionFoldersController extends Controller {
 	private const string SCAN_NOT_FOUND = 'scan-not-found';
+	private const string RUN_NOT_FOUND = 'tag-run-not-found';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -34,6 +37,7 @@ final class SelectionFoldersController extends Controller {
 		private ApiResponse $api,
 		private ScanService $scans,
 		private CandidateFolders $candidates,
+		private TagRunService $tagRuns,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -105,6 +109,53 @@ final class SelectionFoldersController extends Controller {
 			$this->scans->setFolder($user, $folderId, $changes);
 			return new JSONResponse([]);
 		});
+	}
+
+	/** Starts a tag run over folders of the last scan (SELFOLDERS-004). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function startTagRun(mixed $folders = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->tagRuns->start($user, $folders)));
+	}
+
+	/** The user's latest tag run, `{run: null}` without one. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/tag-runs/latest')]
+	public function latestTagRun(): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['run' => $this->tagRuns->latest($user)]));
+	}
+
+	/** A tag run with its log entries. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/tag-runs/{runId}')]
+	public function tagRun(string $runId): Response {
+		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->get($user, $runId)));
+	}
+
+	/** Records the tags a chunk adds, before they are written (ADR 0107). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/log')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function logTagRun(string $runId, mixed $entries = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->log($user, $runId, $entries)));
+	}
+
+	/** Marks the log entries of files removed, after their tags were taken off. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/removed')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function removedTagRun(string $runId, mixed $fileIds = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->removed($user, $runId, $fileIds)));
+	}
+
+	/** @param \Closure(): array<string, mixed> $answer */
+	private static function runAnswer(\Closure $answer): Response {
+		try {
+			return new JSONResponse($answer());
+		} catch (TagRunNotFoundException) {
+			return new JSONResponse(['error' => self::RUN_NOT_FOUND], Http::STATUS_NOT_FOUND);
+		}
 	}
 
 	/** @param \Closure(): array<string, mixed> $answer */

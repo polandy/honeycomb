@@ -58,4 +58,38 @@ interface ScanStore extends UserRowStore {
 
 	/** Sets a pair's flags; false when the user has no such pair. */
 	public function setPairFlags(string $userId, int $copyId, ?bool $excluded, ?bool $notACopy): bool;
+
+	/**
+	 * Starts a tag run over the folders (ADR 0107).
+	 * @param list<int> $folderIds
+	 */
+	public function startRun(string $userId, string $runId, array $folderIds, int $now): void;
+
+	/** The user's run of that id, null when there is none. */
+	public function run(string $userId, string $runId): ?TagRunRow;
+
+	/** The user's latest run, null without one. */
+	public function latestRun(string $userId): ?TagRunRow;
+
+	/**
+	 * Records log entries of a run.
+	 * @param list<LogEntry> $entries
+	 */
+	public function logTags(string $userId, string $runId, array $entries): void;
+
+	/**
+	 * Marks the run's entries of the files removed, those not removed yet.
+	 * @param list<int> $fileIds
+	 */
+	public function markRemoved(string $userId, string $runId, array $fileIds, int $now): void;
+
+	/** @return list<LogEntry> the entries of a run in the order recorded */
+	public function logEntries(string $userId, string $runId): array;
+
+	/**
+	 * The ids among the files that are photos of the user's scan.
+	 * @param list<int> $fileIds
+	 * @return list<int>
+	 */
+	public function photoFileIds(string $userId, array $fileIds): array;
 }
