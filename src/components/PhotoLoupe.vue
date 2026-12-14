@@ -13,7 +13,6 @@ import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ActionBar from './ActionBar.vue'
 import GestureGuide from './GestureGuide.vue'
 import LoupeBar from './LoupeBar.vue'
-import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeEdges from './LoupeEdges.vue'
 import LoupeEndCard from './LoupeEndCard.vue'
 import LoupeFilmstrip from './LoupeFilmstrip.vue'
@@ -268,6 +267,7 @@ onMounted(() => {
 		<div class="photo-loupe__top" :class="stripPinned || controls.rejectFirst ? 'photo-loupe__top--pinned' : 'photo-loupe__overlay'">
 			<LoupeTitleRow
 				:name="picture.baseName"
+				:context="props.context"
 				:index="props.index"
 				:count="props.pictures.length"
 				:counter="props.counter"
@@ -293,6 +293,7 @@ onMounted(() => {
 				@compareWith="emit('compareTwo', loupeSeries.series.value!.members, picture, others[$event]!)"
 				@dismissSeriesHint="dismissAndFocus(seriesHint.dismiss)"
 				@close="emit('close')"
+				@openContext="emit('openContext', $event)"
 				@showInFolder="emit('showInFolder')"
 				@move="emit('move')"
 				@download="emit('download')"
@@ -307,15 +308,13 @@ onMounted(() => {
 					<slot name="saveState" />
 				</template>
 			</LoupeTitleRow>
-			<LoupeContextLine
-				v-if="props.context !== null"
-				:segments="props.context.segments"
-				:state="props.context.state"
-				v-on="overlays.control"
-				@open="emit('openContext', $event)" />
-			<LoupeStatusLine v-if="controls.rejectFirst" :status="props.status" @retry="emit('retry')" />
 		</div>
 		<div class="photo-loupe__main">
+			<LoupeStatusLine
+				v-if="controls.rejectFirst"
+				class="photo-loupe__status"
+				:status="props.status"
+				@retry="emit('retry')" />
 			<LoupeStage
 				ref="stage"
 				class="photo-loupe__stage"

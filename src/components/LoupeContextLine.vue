@@ -4,43 +4,98 @@
 -->
 <script setup lang="ts">
 import type { ContextSegment, ContextTarget } from '../logic/context-line.ts'
+import type { ObserveSize } from '../shared/observe-size.ts'
 
-import { computed, ref, watch } from 'vue'
-import { cutMiddle, foldSegments } from '../logic/context-line.ts'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { cutMiddle } from '../logic/context-line.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
+import { observeElementSize } from '../shared/observe-size.ts'
 
-/** Where the shown photo comes from, under the loupe's title row (LOUPE-001.41). */
-const props = defineProps<{
+/** Where the shown photo comes from, inside the loupe's title row after the name (LOUPE-001.41). */
+const props = withDefaults(defineProps<{
 	segments: readonly ContextSegment[]
 	/** The open folder's state; null where the photo's source has none, such as Immich. */
 	state: 'open' | 'done' | null
-}>()
+	/** Whether the sheet with every level shows; the name or the "…" opens it. */
+	sheetOpen?: boolean
+	observeSize?: ObserveSize
+}>(), { sheetOpen: false, observeSize: observeElementSize })
 
 const emit = defineEmits<{
 	/** Leads to the segment's level. */
 	open: [to: ContextTarget]
+	'update:sheetOpen': [open: boolean]
+	/** Whether not even the "…" fits, so the name opens the sheet as on a phone. */
+	crowded: [crowded: boolean]
 }>()
 
-/** Where the title row folds its buttons, the line folds its earlier segments (LOUPE-001.35). */
+/** Where the title row folds its buttons, the path leaves the row for the sheet (LOUPE-001.35). */
 const folded = useMediaQuery('(max-width: 520px)')
-const fold = computed(() => foldSegments(props.segments, folded.value))
 const last = computed(() => cutMiddle(props.segments.at(-1)?.label ?? ''))
-const sheetOpen = ref(false)
-/** The marks of the folded levels and between two segments. */
+/** How many of the earliest levels leave the row, since each keeps a whole tap target; a "…" stands for them. */
+const dropped = ref(0)
+const crowded = ref(false)
+/** Whether the levels shown are the ones that fit, for the e2e to wait on. */
+const fitted = ref(false)
+const shown = computed(() => props.segments.slice(dropped.value).map((segment, index) => ({ segment, index: dropped.value + index })))
+const nav = useTemplateRef<HTMLElement>('nav')
+/** The marks of the levels that left the row and between two segments. */
 const MORE_MARK = '…'
 const SEPARATOR_MARK = '›'
 const stateText = computed(() => (props.state === 'done' ? t('honeycomb', '✓ Done') : t('honeycomb', 'Open')))
-/** The sheet lists the whole path and the state, which a phone leaves out of the line. */
-const sheetShown = computed(() => sheetOpen.value && (fold.value.hidden.length > 0 || (folded.value && props.state !== null)))
+
+/** Starts from the whole path and lets the earliest levels leave until the rest fits the row; a newer call ends an older one. */
+let fitting = 0
+/**
+ *
+ */
+async function fit() {
+	const run = ++fitting
+	const overflows = () => run === fitting && nav.value !== null && nav.value.scrollWidth > nav.value.clientWidth
+	dropped.value = 0
+	crowded.value = false
+	fitted.value = false
+	await nextTick()
+	while (overflows() && dropped.value < props.segments.length) {
+		dropped.value++
+		await nextTick()
+	}
+	if (run === fitting) {
+		crowded.value = overflows()
+		fitted.value = true
+		emit('crowded', crowded.value)
+	}
+}
+
+let stopObserving: (() => void) | null = null
+let observedWidth: number | null = null
+onMounted(() => {
+	const box = nav.value?.parentElement
+	if (box) {
+		stopObserving = props.observeSize(box, (width) => {
+			if (width !== observedWidth) {
+				observedWidth = width
+				fireAndLog(fit(), 'fit the path into the title row')
+			}
+		})
+	}
+})
+onBeforeUnmount(() => stopObserving?.())
 
 watch(() => props.segments, () => {
-	sheetOpen.value = false
+	if (props.sheetOpen) {
+		emit('update:sheetOpen', false)
+	}
+	fireAndLog(fit(), 'fit the path into the title row')
 })
 
 /** Leads to the segment's level and closes the sheet. */
 function open(segment: ContextSegment) {
-	sheetOpen.value = false
+	if (props.sheetOpen) {
+		emit('update:sheetOpen', false)
+	}
 	if (segment.to !== null) {
 		emit('open', segment.to)
 	}
@@ -48,34 +103,44 @@ function open(segment: ContextSegment) {
 </script>
 
 <template>
-	<nav class="loupe-context" :aria-label="t('honeycomb', 'Where this photo is')">
-		<button
-			v-if="fold.hidden.length > 0 || (folded && props.state !== null)"
-			type="button"
-			class="loupe-context__more"
-			:aria-label="t('honeycomb', 'Show the whole path')"
-			:aria-expanded="sheetShown"
-			@click="sheetOpen = !sheetOpen">
-			{{ MORE_MARK }}
-		</button>
-		<template v-for="(segment, index) in fold.shown" :key="index">
-			<span v-if="index > 0" class="loupe-context__separator" aria-hidden="true">{{ SEPARATOR_MARK }}</span>
-			<component
-				:is="segment.to === null ? 'span' : 'button'"
-				:type="segment.to === null ? undefined : 'button'"
-				class="loupe-context__segment"
-				:class="{ 'loupe-context__segment--last': index === fold.shown.length - 1 }"
-				:title="segment.label"
-				translate="no"
-				@click="open(segment)">
-				<template v-if="index === fold.shown.length - 1">
-					<span class="loupe-context__head">{{ last.head }}</span><span class="loupe-context__tail">{{ last.tail }}</span>
-				</template>
-				<span v-else class="loupe-context__head">{{ segment.label }}</span>
-			</component>
+	<nav
+		v-if="!folded"
+		ref="nav"
+		class="loupe-context"
+		:class="{ 'loupe-context--crowded': crowded }"
+		:data-fitted="fitted || undefined"
+		:aria-label="t('honeycomb', 'Where this photo is')">
+		<template v-if="!crowded">
+			<button
+				v-if="dropped > 0"
+				type="button"
+				class="loupe-context__more"
+				:aria-label="t('honeycomb', 'Show the whole path')"
+				:aria-expanded="props.sheetOpen"
+				@click="emit('update:sheetOpen', !props.sheetOpen)">
+				{{ MORE_MARK }}
+			</button>
+			<template v-for="{ segment, index } in shown" :key="index">
+				<span v-if="index > 0" class="loupe-context__separator" aria-hidden="true">{{ SEPARATOR_MARK }}</span>
+				<component
+					:is="segment.to === null ? 'span' : 'button'"
+					:type="segment.to === null ? undefined : 'button'"
+					class="loupe-context__segment"
+					:class="{ 'loupe-context__segment--last': index === props.segments.length - 1 }"
+					:title="segment.label"
+					translate="no"
+					@click="open(segment)">
+					<template v-if="index === props.segments.length - 1">
+						<span class="loupe-context__head">{{ last.head }}</span><span class="loupe-context__tail">{{ last.tail }}</span>
+					</template>
+					<span v-else class="loupe-context__head">{{ segment.label }}</span>
+				</component>
+			</template>
+			<span v-if="props.state !== null && dropped < props.segments.length" class="loupe-context__state" :class="`loupe-context__state--${props.state}`">{{ stateText }}</span>
 		</template>
-		<span v-if="props.state !== null && !folded" class="loupe-context__state" :class="`loupe-context__state--${props.state}`">{{ stateText }}</span>
-		<div v-if="sheetShown" class="loupe-context__sheet">
+	</nav>
+	<nav v-if="props.sheetOpen" class="loupe-context loupe-context--sheet" :aria-label="t('honeycomb', 'Where this photo is')">
+		<div class="loupe-context__sheet">
 			<ol class="loupe-context__levels">
 				<li v-for="(segment, index) in props.segments" :key="index">
 					<button
@@ -97,30 +162,25 @@ function open(segment: ContextSegment) {
 </template>
 
 <style scoped>
-/* One reserved line on every entry path, so nothing under it moves (LOUPE-001.41). */
+/* The path shares the title row's one line and gives way long before the name; its levels take taps over the row's full height (LOUPE-001.41). */
 .loupe-context {
-	--loupe-context-height: calc(8 * var(--default-grid-baseline));
-	position: relative;
-	/* Above the stage, so the hit area reaching below the line takes the tap. */
-	z-index: 1;
 	display: flex;
-	align-items: center;
+	flex: 0 1000 auto;
+	align-items: stretch;
+	align-self: stretch;
 	gap: calc(1.5 * var(--default-grid-baseline));
-	box-sizing: border-box;
-	height: var(--loupe-context-height);
-	padding: 0 calc(3 * var(--default-grid-baseline));
+	min-width: 0;
+	overflow: hidden;
 	color: var(--color-text-maxcontrast);
-	font-size: var(--font-size-small, 0.875em);
+	font-size: 13px;
 	white-space: nowrap;
 }
 
 .loupe-context .loupe-context__segment,
 .loupe-context .loupe-context__more,
 .loupe-context .loupe-context__level {
-	position: relative;
 	display: flex;
 	align-items: center;
-	min-height: var(--loupe-context-height);
 	margin: 0;
 	padding: 0 2px;
 	border: 0;
@@ -131,18 +191,17 @@ function open(segment: ContextSegment) {
 	font: inherit;
 }
 
+/* A level that leaves the row leaves whole, so every one shown keeps a full tap target. */
 button.loupe-context__segment,
-.loupe-context__more {
+.loupe-context .loupe-context__more {
+	justify-content: center;
 	min-width: var(--default-clickable-area);
 	cursor: pointer;
 }
 
-/* The hit area reaches 44 px below the line, never into the title row's buttons above. */
-button.loupe-context__segment::after,
-.loupe-context__more::after {
-	position: absolute;
-	inset: 0 0 calc(var(--loupe-context-height) - var(--default-clickable-area));
-	content: '';
+.loupe-context .loupe-context__more {
+	flex: none;
+	justify-content: center;
 }
 
 button.loupe-context__segment:hover,
@@ -151,14 +210,10 @@ button.loupe-context__level:hover {
 	text-decoration: underline;
 }
 
+/* The earlier segments shrink first. */
 .loupe-context__segment {
 	flex: 0 100 auto;
-	min-width: 0;
-}
-
-.loupe-context__more {
-	flex: none;
-	justify-content: center;
+	min-width: 1.5em;
 }
 
 /* The last segment, the meaningful one, shrinks last and keeps its end. */
@@ -168,9 +223,9 @@ button.loupe-context__level:hover {
 	font-weight: bold;
 }
 
-/* Pre keeps a space at the cut, as in "Filter: Rejected". */
+/* Pre keeps a space at the cut, as in "Filter: Rejected"; the cut keeps room for its "…". */
 .loupe-context__head {
-	min-width: 0;
+	min-width: 1em;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: pre;
@@ -183,16 +238,17 @@ button.loupe-context__level:hover {
 }
 
 .loupe-context__separator {
+	align-self: center;
 	opacity: 0.5;
 }
 
 .loupe-context__state {
 	flex: none;
-	margin-inline-start: auto;
+	align-self: center;
 	padding: 1px calc(2 * var(--default-grid-baseline));
 	border: 1px solid currentcolor;
 	border-radius: var(--border-radius-pill);
-	font-size: var(--font-size-small, 0.875em);
+	font-size: 13px;
 }
 
 .loupe-context__state--open {
@@ -201,6 +257,17 @@ button.loupe-context__level:hover {
 
 .loupe-context__state--done {
 	color: var(--color-success-text);
+}
+
+/* Without room even for the "…" the path takes no place; the name opens the sheet. */
+.loupe-context--crowded {
+	display: none;
+}
+
+/* On a phone the path is a sheet under the row, opened from the name. */
+.loupe-context--sheet {
+	display: block;
+	overflow: visible;
 }
 
 .loupe-context__sheet {
@@ -212,6 +279,7 @@ button.loupe-context__level:hover {
 	border-radius: var(--border-radius-large);
 	background: var(--color-background-dark);
 	box-shadow: 0 2px 12px var(--color-box-shadow);
+	font-size: var(--font-size-small, 0.875em);
 	white-space: normal;
 }
 
@@ -227,15 +295,15 @@ button.loupe-context__level:hover {
 	text-align: start;
 }
 
+button.loupe-context__level {
+	cursor: pointer;
+}
+
 .loupe-context__sheet-state {
 	display: flex;
 	gap: calc(2 * var(--default-grid-baseline));
 	align-items: center;
 	margin: 0;
 	padding-top: var(--default-grid-baseline);
-}
-
-.loupe-context__sheet-state .loupe-context__state {
-	margin-inline-start: 0;
 }
 </style>

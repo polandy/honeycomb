@@ -31,3 +31,8 @@ div.app-navigation--jobs-running button.app-navigation-toggle::after {
 	border-radius: 50%;
 	background: var(--color-primary-element);
 }
+
+/* The open loupe covers the page, so Nextcloud's toggle is neither painted nor tapped over its title row, whatever the stacking (LOUPE-001.43). */
+body:has(.photo-loupe) .app-navigation-toggle-wrapper {
+	visibility: hidden;
+}
