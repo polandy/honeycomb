@@ -7,6 +7,7 @@ import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../src/logic/pairing.
 import { apiClient, backendTarget, routeContext } from '../smoke/backend.ts'
 import { smokeTarget } from '../smoke/environment.ts'
 import { acceptanceFolder, largeFolder } from './environment.ts'
+import { SETTINGS_SECTIONS } from './settings-sections.ts'
 import { isUnlistedWrite } from './write-guard.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -31,8 +32,6 @@ const BAR_REVEAL_STEP_PX = 60
 const BROWSE_POSITION_KEY = 'browse_position'
 // The toolbar moves the view switch into the ⋯ menu below this width (grid-toolbar.css).
 const PHONE_MAX_WIDTH = 600
-// Every section but *General*, which shows only while an admin protects the originals.
-const SETTINGS_SECTIONS = ['File types', 'Folder layout', 'Library', 'Loupe gestures', 'Keyboard', 'Moving photos', 'XMP sidecars', 'Statistics', 'Cache']
 
 /** Every write off the allowed list is aborted and fails the test that sent it; the Browse position is put back after every test, failed or not. */
 const test = base.extend<{ writes: string[], browsePosition: void }>({
