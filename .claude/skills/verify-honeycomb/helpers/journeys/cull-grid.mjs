@@ -61,7 +61,7 @@ await run(async (page) => {
 	await shot(page, '04-browse.png')
 	step('switched to Browse: both tiles, the rejected one too, count line 2 photos · 1 decided')
 
-	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Folders' }).click()
+	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Folders', exact: true }).click()
 	const list = page.locator('.folders-screen')
 	await list.getByText(/^1 rejected photo · about .+ in 1 folder$/).waitFor()
 	await list.getByRole('button', { name: 'Delete rejected…' }).click()
