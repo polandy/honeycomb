@@ -77,7 +77,7 @@ async function mountView(fixture: ReturnType<typeof setup>) {
 const buttonIn = (root: ParentNode, label: string) => [...root.querySelectorAll('button')].find((found) => found.textContent.trim() === label)
 
 afterEach(() => {
-	document.body.innerHTML = ''
+	document.body.replaceChildren()
 })
 
 describe('step 2 in the footer', () => {

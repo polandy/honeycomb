@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { step2LockedText, stepNames, stepsLabelText, tagButtonText, trashButtonText } from '../selection-folders-text.ts'
+import { protectedStepText, step2LockedText, stepNames, stepsLabelText, tagButtonText, trashButtonText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
 	/** The photos step 1 tags over the ticked folders. */
@@ -13,6 +13,12 @@ const props = defineProps<{
 	trashCount: number
 	/** Step 1 cannot start: a scan or a run is busy, or nothing is ticked. */
 	tagDisabled: boolean
+	/** Step 2 waits for step 1 over the ticked folders (SELFOLDERS-005.1). */
+	trashLocked: boolean
+	/** Step 2 cannot start now: a run is busy or nothing would move. */
+	trashDisabled: boolean
+	/** The admin protects the originals: step 2 is off (SELFOLDERS-001.7). */
+	originalsProtected: boolean
 	/** The step the tags are written for: 1 before, 2 once written. */
 	step: 1 | 2
 }>()
@@ -20,6 +26,8 @@ const props = defineProps<{
 const emit = defineEmits<{
 	/** Opens the confirm of step 1. */
 	tag: []
+	/** Opens the confirm of step 2. */
+	trash: []
 }>()
 </script>
 
@@ -43,11 +51,17 @@ const emit = defineEmits<{
 				@click="emit('tag')">
 				{{ tagButtonText(props.tagCount) }}
 			</NcButton>
-			<NcButton variant="secondary" disabled data-step-trash>
+			<span v-if="props.originalsProtected" class="step-footer__hint" data-step-protected>{{ protectedStepText() }}</span>
+			<NcButton
+				v-else
+				variant="secondary"
+				:disabled="props.trashLocked || props.trashDisabled || props.trashCount === 0"
+				data-step-trash
+				@click="emit('trash')">
 				{{ trashButtonText(props.trashCount) }}
 			</NcButton>
 		</div>
-		<p class="step-footer__hint" data-step-hint>
+		<p v-if="props.trashLocked && !props.originalsProtected" class="step-footer__hint" data-step-hint>
 			{{ step2LockedText() }}
 		</p>
 	</footer>
@@ -86,6 +100,7 @@ const emit = defineEmits<{
 }
 
 .step-footer__hint {
+	align-self: center;
 	margin: 0;
 	color: var(--color-text-maxcontrast);
 }

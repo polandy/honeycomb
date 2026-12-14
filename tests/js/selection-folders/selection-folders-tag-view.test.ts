@@ -47,6 +47,7 @@ function setup(initial: TagRun | null = null, { failing = false, gate, logFails 
 		},
 		removedTagRun: async (_id, ids) => (run = { ...run!, entries: run!.entries.map((entry) => (ids.includes(entry.fileId) ? { ...entry, removedAt: 5 } : entry)) }),
 		latestTagRun: async () => run,
+		trash: async () => Promise.reject(new Error('unused')),
 	}
 	const seams: TaggingSeams = {
 		sidecars: {
