@@ -16,7 +16,7 @@ import FileKindChip from '../../../src/components/FileKindChip.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { HISTOGRAM_BINS } from '../../../src/logic/histogram.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
-import { DialogStub } from './stubs.ts'
+import { ActionsStub, DialogStub } from './stubs.ts'
 
 const EXPOSURE = { exposureTime: 1 / 250, focalLength: 50, focalLength35: null, aperture: 2.8, iso: 400 }
 const PAIR = picturesOf([
@@ -71,12 +71,15 @@ function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 80
 			loadFaces: async () => ({ faces: [], failed: false }),
 			...props,
 		},
-		global: { stubs: { NcDialog: DialogStub } },
+		global: { stubs: { NcDialog: DialogStub, NcActions: ActionsStub } },
 	})
 }
 
 const press = (wrapper: ReturnType<typeof mountTwo>, key: string, init: KeyboardEventInit = {}) => wrapper.find('.compare-two').trigger('keydown', { key, ...init })
-const pressed = (wrapper: ReturnType<typeof mountTwo>, label: string) => wrapper.findAll('button').find((button) => button.text() === label)!.attributes('aria-pressed')
+const pressed = (wrapper: ReturnType<typeof mountTwo>, label: string) => {
+	const found = wrapper.findAll('button').find((button) => button.text() === label)!
+	return found.attributes('aria-pressed') ?? found.attributes('aria-checked')
+}
 const status = (wrapper: ReturnType<typeof mountTwo>) => wrapper.find('.compare-two__status [aria-live]').text()
 const button = (wrapper: ReturnType<typeof mountTwo>, label: string) => wrapper.findAll('button').find((each) => each.text() === label)!
 const text = (wrapper: ReturnType<typeof mountTwo>, selector: string) => wrapper.find(selector).text()
@@ -91,6 +94,9 @@ describe('CompareTwo', () => {
 		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('Compare 2 photos')
 		expect(wrapper.find('[data-hotkeys-screen]').exists()).toBe(false)
 		expect(wrapper.find('.compare-two__origin').text()).toBe('From the series compare · series 2 of 5')
+		expect(wrapper.find('.compare-two__head').exists()).toBe(false)
+		expect(wrapper.find('[data-actions="More"]').text()).toContain('Compare 2 photos')
+		expect(wrapper.find('[data-actions="More"] .compare-two__origin').exists()).toBe(true)
 		expect(mountTwo({ origin: 'selection', place: null }).find('.compare-two__origin').text()).toBe('From a selection of 2')
 		expect(mountTwo({ origin: 'loupe', place: null }).find('.compare-two__origin').text()).toBe('From the loupe')
 	})
@@ -151,11 +157,76 @@ describe('CompareTwo', () => {
 		expect(wrapper.find('.compare-two__zoom').text()).toBe('Fit · 20 %')
 		await press(wrapper, 'z')
 		expect(wrapper.find('.compare-two__zoom').text()).toBe('100 %')
-		await wrapper.findAll('button').find((button) => button.text() === '200 %')!.trigger('click')
+		await wrapper.find('.compare-two__zoom-step').trigger('click')
 		expect(wrapper.find('.compare-two__zoom').text()).toBe('200 %')
 		expect(wrapper.find('.compare-two__navigator').exists()).toBe(true)
-		await wrapper.findAll('button').find((button) => button.text() === 'Fit')!.trigger('click')
+		await wrapper.find('.compare-two__zoom-step').trigger('click')
 		expect(wrapper.find('.compare-two__navigator').exists()).toBe(false)
+		expect(wrapper.find('.compare-two__zoom').text()).toMatch(/^Fit/)
+	})
+
+	// spec: SERIES-010.24
+	it('steps the zoom with one button that names the step and gives each photo its own chip', async () => {
+		const wrapper = mountTwo()
+		await nextTick()
+		const step = () => wrapper.find('.compare-two__zoom-step')
+
+		expect(wrapper.findAll('.compare-two__pane .compare-two__zoom').map((chip) => chip.text())).toEqual(['Fit · 20 %', 'Fit · 20 %'])
+		expect(step().text()).toBe('Fit')
+		await step().trigger('click')
+		expect(step().text()).toBe('100 %')
+		expect(wrapper.findAll('.compare-two__pane .compare-two__zoom').map((chip) => chip.text())).toEqual(['100 %', '100 %'])
+		await step().trigger('click')
+		expect(step().text()).toBe('200 %')
+		await step().trigger('click')
+		expect(step().text()).toBe('Fit')
+	})
+
+	// spec: SERIES-010.23
+	it('keeps Close, the view segment, the zoom step, Linked and More in one toolbar row', async () => {
+		const wrapper = mountTwo()
+		const row = wrapper.find('[role="toolbar"]')
+		const direct = row.findAll(':scope > button, :scope > [role="group"] > button, :scope > [data-actions]').map((each) => each.attributes('aria-label') ?? (each.attributes('data-actions') ?? each.text()))
+
+		expect(direct).toEqual(['Close', 'Side by side', 'Blink', 'Wipe', 'Fit', 'Linked', 'More'])
+		await row.find('[aria-label="Close"]').trigger('click')
+		expect(wrapper.emitted('close')).toEqual([[]])
+	})
+
+	// spec: SERIES-010.23
+	it('holds the keys list and every tool in More and runs them from there', async () => {
+		const wrapper = mountTwo({ startPeaking: () => fakeWorker() })
+		const more = wrapper.find('[data-actions="More"]')
+		const labels = more.findAll('button').map((each) => each.text())
+
+		expect(labels).toEqual(['Keyboard shortcuts', 'Histogram', 'Clipping', 'Peaking', 'Sharper hint', 'Winner mode', 'Info', 'Face ▸', 'Eyes ▸'])
+		await button(wrapper, 'Keyboard shortcuts').trigger('click')
+		expect(wrapper.find('.compare-two__help').exists()).toBe(true)
+		expect(pressed(wrapper, 'Info')).toBe('true')
+		await button(wrapper, 'Info').trigger('click')
+		expect(wrapper.find('.compare-two__info').exists()).toBe(false)
+		await button(wrapper, 'Winner mode').trigger('click')
+		expect(wrapper.emitted('winner')).toEqual([[]])
+	})
+
+	// spec: SERIES-010.25
+	it('puts the status in a polite pill over the stage and keeps it out of the decision rows', async () => {
+		const wrapper = mountTwo()
+		await wrapper.setProps({ message: 'Swapped: IMG_2 is A.' })
+
+		expect(wrapper.find('.compare-two__stage-wrap > .compare-two__status [aria-live="polite"]').text()).toBe('Swapped: IMG_2 is A.')
+		expect(wrapper.find('.compare-two__decide .compare-two__status').exists()).toBe(false)
+	})
+
+	// spec: SERIES-010.26
+	it('puts Swap, Undo and the next candidate in the decision rows', async () => {
+		const wrapper = mountTwo({ winnerOn: true, next: { name: 'IMG_4', left: 2 }, canUndo: true })
+		const decide = wrapper.find('.compare-two__decide')
+
+		expect(decide.findAll('.compare-two__actions button').map((each) => each.text())).toEqual(['Swap', 'Next candidate', 'Undo'])
+		await decide.findAll('.compare-two__actions button')[0]!.trigger('click')
+		expect(wrapper.emitted('swap')).toEqual([[]])
+		expect(wrapper.find('[role="toolbar"]').text()).not.toContain('Swap')
 	})
 
 	// spec: SERIES-010.2

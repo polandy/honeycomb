@@ -172,15 +172,20 @@ compare (the first two of the series, the rest queue up), and **⋯ → Compare 
 for another photo of the shown one's series. A is the earlier photo, from the loupe the shown one;
 **Swap** (`S`) exchanges them.
 
+One row above the photos holds **Close**, the view buttons, the zoom step, **Linked** and **⋯**
+(More). **⋯** names the view and where it came from and holds **Keyboard shortcuts** and the tools
+below (Histogram, Clipping, Peaking, Sharper hint, Winner mode, Info, Face, Eyes). **Swap** and
+**Undo** sit with the decision buttons under the photos; each photo shows its own zoom.
+
 - **Side by side**, **Blink** and **Wipe** (`V` cycles them): blink shows one photo at a time,
   `Space` switches; wipe shows A left and B right of a handle you drag or move with `←` `→`. On
   a phone or a tall window the photos stack, A on top.
-- **Fit**, **100 %** and **200 %** (`Z` cycles them); the wheel, a pinch, `+` and `-` zoom, a
+- The zoom button steps **Fit**, **100 %** and **200 %** (`Z` cycles them); the wheel, a pinch, `+` and `-` zoom, a
   click or double tap goes to 100 % at that point. A drag or the arrow keys pan; a zoomed photo
   shows a small navigator you can drag.
 - Zoom and pan are **Linked** at the start; **Unlinked** (`L`) moves only one photo, to line up
   shifted frames.
-- *Pick*, *Unflag* and *Reject* sit under each photo; `P` `U` `X` decide the framed, active one
+- *Pick*, *Unflag* and *Reject* sit under each photo, 44 px high; `P` `U` `X` decide the framed, active one
   and `Tab` switches it. `Ctrl+Z` takes a decision back.
 - **Winner mode** (`W`) walks a series: *Pick* keeps a photo and rejects the other if it is still
   undecided, then the next candidate slides in; `N` brings the next one without deciding.
