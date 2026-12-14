@@ -337,12 +337,21 @@ function paneLabel(pane: Side): string {
 
 <style>
 /* Unscoped: the dialog teleports out; its heading stays for assistive technology, More shows the title. */
-.compare-two-dialog .dialog__name {
+.compare-two-dialog .modal-container__content .dialog__name {
 	position: absolute;
 	width: 1px;
 	height: 1px;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
 	overflow: hidden;
 	clip-path: inset(50%);
+}
+
+/* The content fills the dialog instead of shrinking to its widest child. */
+.compare-two-dialog .dialog__content {
+	flex: 1;
+	min-width: 0;
 }
 </style>
 
@@ -379,7 +388,7 @@ function paneLabel(pane: Side): string {
 /* A pill over the stage's bottom edge: it takes no height (LOUPE-002.26). */
 .compare-two__status {
 	position: absolute;
-	inset: auto 96px 8px;
+	inset: auto 96px 44px;
 	display: flex;
 	justify-content: center;
 	pointer-events: none;
@@ -392,6 +401,16 @@ function paneLabel(pane: Side): string {
 	color: #fff;
 	font-size: 13px;
 	text-align: center;
+}
+
+/* On a narrow stage the toolbar's labels stay for assistive technology and its icons show. */
+.compare-two--compact :deep(.compare-two__label) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 /* Touch targets of at least 44 px (SERIES-010.14), the decision buttons by Nextcloud's size. */

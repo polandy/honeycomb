@@ -49,6 +49,12 @@ async function openMore(page: Page, dialog: Locator): Promise<void> {
 	await expect(page.getByRole('menu')).toBeVisible()
 }
 
+/** Closes the More menu with its button again. */
+async function closeMore(dialog: Locator): Promise<void> {
+	await dialog.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(dialog.page().getByRole('menu')).toBeHidden()
+}
+
 // spec: SERIES-010.16, SERIES-010.18, SERIES-010.23
 test('tints the edges with Shift F and puts the sharper hint on the sharp photo', async ({ page }) => {
 	const dialog = await compare(page, {
@@ -59,7 +65,7 @@ test('tints the edges with Shift F and puts the sharper hint on the sharp photo'
 	await page.keyboard.press('Shift+F')
 	await openMore(page, dialog)
 	await expect(page.getByRole('menuitemcheckbox', { name: 'Peaking' })).toHaveAttribute('aria-checked', 'true')
-	await page.keyboard.press('Escape')
+	await closeMore(dialog)
 	await expect(dialog.locator('.compare-two__peaking')).toHaveCount(2)
 	await expect(dialog.locator('.compare-two__peaking').nth(1)).toBeVisible()
 	await expect(dialog.locator('.compare-two__note')).toHaveCount(0)
@@ -81,7 +87,7 @@ test('skips peaking for a small RAW-only preview and disables the jump without f
 	await openMore(page, dialog)
 	await expect(page.getByRole('menuitem', { name: 'Face ▸' })).toHaveAttribute('title', 'No face regions in these photos\' XMP.')
 	await expect(page.getByRole('menuitem', { name: 'Eyes ▸' })).toBeDisabled()
-	await page.keyboard.press('Escape')
+	await closeMore(dialog)
 	await page.keyboard.press('Shift+F')
 
 	const captions = dialog.locator('.compare-two__caption')
@@ -102,7 +108,7 @@ test('jumps both photos to the faces of their XMP sidecars with J and to the eye
 
 	await openMore(page, dialog)
 	await expect(page.getByRole('menuitem', { name: 'Face ▸' })).toBeEnabled()
-	await page.keyboard.press('Escape')
+	await closeMore(dialog)
 	await page.keyboard.press('j')
 	await expect(status).toHaveText(/^Face 1 of 2, in both photos \(\d+ %\)\.$/)
 	await openMore(page, dialog)

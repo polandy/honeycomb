@@ -184,17 +184,9 @@ const JUMPS: readonly { kind: JumpKind, label: string, title: string }[] = [
 }
 
 .compare-two__zoom-step {
+	flex-shrink: 0;
+	min-width: 64px;
 	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
-
-/* On a narrow stage the labels stay for assistive technology, the icons show. */
-:global(.compare-two--compact) .compare-two__label {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
 	white-space: nowrap;
 }
 </style>

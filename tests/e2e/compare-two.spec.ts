@@ -39,9 +39,14 @@ test('compares a selection of two with the earlier photo as A, blinks, zooms, pi
 	await compareSelection(page)
 
 	const compare = page.getByRole('dialog', { name: 'Compare 2 photos' })
-	await expect(compare.getByText('From a selection of 2')).toBeVisible()
+	await compare.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(page.getByRole('menu').getByText('From a selection of 2')).toBeVisible()
+	await compare.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(page.getByRole('menu')).toBeHidden()
 	await expect(compare.locator('.compare-two__name')).toHaveText(['A · IMG_0001', 'B · IMG_0002'])
 	await expect(compare.locator('.compare-two__zoom').first()).toHaveText(/^Fit · \d+ %$/)
+
+	await compare.locator('.compare-two__pane').first().focus()
 
 	// The 600 px fixture fits above 100 %, so Z steps to 200 %.
 	await page.keyboard.press('z')
@@ -68,7 +73,10 @@ test('opens from the series compare, swaps, lists its keys and returns to the se
 	await series.getByRole('button', { name: 'Compare 2 photos' }).click()
 
 	const compare = page.getByRole('dialog', { name: 'Compare 2 photos' })
-	await expect(compare.getByText('From the series compare · series 1 of 1')).toBeVisible()
+	await compare.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(page.getByRole('menu').getByText('From the series compare · series 1 of 1')).toBeVisible()
+	await compare.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(page.getByRole('menu')).toBeHidden()
 	await page.keyboard.press('s')
 	await expect(compare.locator('.compare-two__name')).toHaveText(['A · IMG_0002', 'B · IMG_0001'])
 	await expect(compare.getByText('Swapped: IMG_0002 is A.')).toBeVisible()
@@ -98,7 +106,10 @@ test('opens from the loupe with its photo as A and lands the loupe on A', async 
 	await page.getByRole('menuitem', { name: 'Compare with IMG_0003' }).click()
 
 	const compare = page.getByRole('dialog', { name: 'Compare 2 photos' })
-	await expect(compare.getByText('From the loupe')).toBeVisible()
+	await compare.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(page.getByRole('menu').getByText('From the loupe')).toBeVisible()
+	await compare.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(page.getByRole('menu')).toBeHidden()
 	await expect(compare.locator('.compare-two__name')).toHaveText(['A · IMG_0002', 'B · IMG_0003'])
 	await page.keyboard.press('Escape')
 
@@ -127,6 +138,7 @@ for (const viewport of [PHONE, { width: 390, height: 844 }]) {
 
 			const stage = (await compare.locator('.compare-two__stage').boundingBox())!
 			expect(stage.height).toBeGreaterThanOrEqual(viewport.height * 0.7)
+			expect(stage.x + stage.width).toBeLessThanOrEqual(viewport.width)
 			const bar = compare.getByRole('toolbar')
 			const rows = new Set<number>()
 			for (const control of await bar.locator('button').all()) {
@@ -138,7 +150,7 @@ for (const viewport of [PHONE, { width: 390, height: 844 }]) {
 			for (const control of await compare.locator('.compare-two__decide button').all()) {
 				expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(TOUCH_TARGET)
 			}
-			await expect(compare.getByRole('heading', { name: 'Compare 2 photos' })).toBeHidden()
+			expect((await compare.getByRole('heading', { name: 'Compare 2 photos' }).boundingBox())!.height).toBeLessThanOrEqual(1)
 			await testInfo.attach('compare-phone', { body: await page.screenshot(), contentType: 'image/png' })
 		})
 	})
