@@ -55,6 +55,9 @@ Basic auth instead of the login form. The backend must list `HONEYCOMB_SMOKE_URL
 domain. The suite still refuses every write to the app API, with or without `/index.php` in its
 address. Node sends the requests to the backend, not Playwright, so the app password never shows in
 a Playwright call log or trace, and an error names the request with the credential blanked out.
+Both suites block service workers: Nextcloud registers its own (Files previews, notifications) for
+the whole site, and a request of a page they control would bypass the route, so it would reach the
+proxy without Basic auth and get a 401.
 
 ### In the Playwright container
 

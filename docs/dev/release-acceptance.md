@@ -21,7 +21,9 @@ viewport width, not by what happens to be visible.
 - The admin setting *protect originals* is on (it hides every delete and move surface; S13 checks
   that).
 - The account's language is English.
-- The account has opened honeycomb once and has a library root in its honeycomb settings.
+- The account has opened honeycomb once and has a library root in its honeycomb settings, and
+  `HONEYCOMB_ACCEPTANCE_FOLDER` lies inside it: the Browse tests store it as the Browse position
+  before they open Browse and put the account's own position back afterwards.
 - Behind an SSO forward-auth proxy, set `HONEYCOMB_SMOKE_BACKEND` to the Nextcloud upstream (for
   example `http://192.0.2.10:8080`). The run then routes the `HONEYCOMB_SMOKE_URL` host to it with
   the original `Host`, `x-forwarded-proto: https` and the app password as Basic auth, and skips the
