@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import UndoToast from '../../../src/components/UndoToast.vue'
@@ -181,5 +182,14 @@ describe('UndoToast', () => {
 		await wrapper.setProps({ toast: null })
 		expect([wrapper.find('[role="status"]').element, wrapper.find('[role="alert"]').element]).toEqual([status, alert])
 		expect([status.textContent?.trim(), alert.textContent?.trim()]).toEqual(['', ''])
+	})
+})
+
+describe('UndoToast above a bottom sheet', () => {
+	// spec: APP-001.40
+	it('moves to the top of a phone screen while a modal panel holds the page', () => {
+		const style = readFileSync(new URL('../../../src/components/UndoToast.vue', import.meta.url), 'utf8').split('<style')[1] ?? ''
+
+		expect(style).toMatch(/@media only screen and \(max-width: 520px\)\s*\{\s*:global\(html\[data-scroll-locks\]\) \.undo-toast \{[^}]*top: calc\(70px/)
 	})
 })

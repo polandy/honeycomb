@@ -374,6 +374,12 @@ stays the same.
 - **Then** *Delete*, *Move…* and *Remove RAWs* are disabled with the reason "Deleting and moving is
   turned off by the administrator.", and the photo is rejected
 
+### APP-001.40 – A toast keeps clear of a bottom sheet
+
+- **Given** a modal panel open on a phone, below 520 px, where it is a bottom sheet
+- **When** a toast shows, such as the result of a tag step
+- **Then** the toast sits at the top of the screen, so it covers none of the sheet's buttons
+
 ## Out of scope
 
 - The folder picker itself: LISTING-003.
@@ -414,3 +420,4 @@ stays the same.
 | 2026-12-07 | Unexpected errors are reported to the server log (APP-001.35–.37, ADR 0087, arch review H42) |
 | 2026-12-08 | Going to *Statistics* ends a running job; the folder choice lives in browser storage (#665) |
 | 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; protected originals in *Browse* (APP-001.38–.39, ADR 0092) |
+| 2026-12-14 | A toast keeps clear of a bottom sheet on a phone (APP-001.40) |
