@@ -18,12 +18,18 @@ viewer.
 - **Ways in.** *Compare* in the selection bar, enabled for exactly two selected pictures (any two,
   also of different series); *Compare 2 photos* in the series compare dialog, which opens the
   first two pictures of the shown series and queues the rest; *Compare with …* in the loupe's
-  more menu of a series photo, one entry per other picture of its series. The head row says
+  more menu of a series photo, one entry per other picture of its series. The *More* menu says
   *Compare 2 photos* and where it came from: "From a selection of 2", "From the series compare ·
   series 2 of 5" or "From the loupe".
 - **A and B.** A is the picture with the earlier capture time; from the loupe, the loupe's
   picture. *Swap* (`S`) exchanges them, their views and the active side for as long as the view
   is open; the status says "Swapped: IMG_2 is A."
+- **Header.** One toolbar row of 44 px (42 px with a mouse) above the photos: *Close*, the view
+  segment (*Side by side*, *Blink*, *Wipe*), the zoom step, *Linked* and *More*; desktop and phone
+  landscape use the same row, with words where there is room. *More* holds the title, the origin,
+  *Keyboard shortcuts* and the tools (*Histogram*, *Clipping*, *Peaking*, *Sharper hint*, *Winner
+  mode*, *Info*, *Face*, *Eyes*), each with its key. The status floats over the bottom edge of the
+  stage and takes no height (as LOUPE-002.26); *Swap* and *Undo* sit with the decision rows.
 - **Layout.** Side by side on a wide screen; stacked, A on top, when the dialog is narrower than
   560 px or taller than wide. Below 560 px the EXIF table starts hidden.
 - **Views.** *Side by side*, *Blink* and *Wipe*; `V` cycles them, `Esc` returns to side by side
@@ -36,7 +42,8 @@ viewer.
   click (mouse) or double tap (touch) zooms to 100 % at that point, and again returns to Fit. Two
   fingers pinch and pan; a drag pans; the arrow keys pan by 80 px, with `Shift` 320 px. A zoomed
   photo never leaves an edge uncovered and is centred where smaller than its pane; Fit centres it.
-  The chip says "Fit · 23 %" or "100 %", "Preview 100 %" for a picture shown from the RAW's embedded
+  The zoom step button steps Fit, 100 %, 200 % like `Z` and names the active photo's step. Each
+  photo's chip says "Fit · 23 %" or "100 %", "Preview 100 %" for a picture shown from the RAW's embedded
   preview. From 100 % pixels are shown unsmoothed. Fit shows the grid's large preview; the full
   image loads once a zoom passes 150 % of Fit.
 - **Linked.** At the start a zoom or pan of either photo moves both, at the same image point.
@@ -46,8 +53,9 @@ viewer.
 - **Position navigator.** A zoomed photo shows a small copy with the visible rectangle at its
   bottom right; a drag in it moves the view, both when linked.
 - **Deciding.** Each photo's caption names it ("A · IMG_1") and its pair kind, with *Pick*,
-  *Unflag* and *Reject* (labelled "Pick A" and so on). `P` `U` `X` decide the active photo,
-  marked with a frame; `Tab`, a press or focus on a photo makes it active, in blink the shown one.
+  *Unflag* and *Reject* (labelled "Pick A" and so on), at least 44 px
+  (`--default-clickable-area`). `P` `U` `X` decide the active photo, marked with a frame;
+  `Tab`, a press or focus on a photo makes it active, in blink the shown one.
   A decision is written at once and can be undone (`Ctrl+Z`, *Undo*).
 - **Winner mode** (`W`, off by default, remembered per user) needs a queue: without one it stays
   off and says "Winner mode needs a series with more candidates; this pair has none." *Pick*
@@ -209,8 +217,9 @@ viewer.
 
 - **Given** a 412 px wide phone
 - **When** the compare opens
-- **Then** the photos are stacked with A on top, the info table starts hidden, the toolbar wraps
-  without scrolling sideways and every button is at least 44 px high
+- **Then** the photos are stacked with A on top, the info table starts hidden, the toolbar is one row
+  without scrolling sideways, every control is at least 44 px high and the photos get at least 70 %
+  of the viewport's height
 
 ### SERIES-010.15 – Keyboard shortcuts list
 
@@ -268,9 +277,45 @@ viewer.
 - **Then** *Compare* shows its icon only, at least 44 px wide, and its hidden text still names it
   "Compare" for assistive technology; wider, the word shows beside the icon
 
+### SERIES-010.23 – One toolbar row
+
+- **Given** the compare at 412 × 915, 390 × 844 or desktop 1440 × 900
+- **When** it opens
+- **Then** *Close*, the view segment, the zoom step, *Linked* and *More* share one row; the title,
+  the origin, *Keyboard shortcuts*, *Winner mode*, *Info*, *Histogram*, *Clipping*, *Peaking*,
+  *Sharper hint*, *Face* and *Eyes* are in *More*, which runs each; every key is unchanged
+
+### SERIES-010.24 – The zoom value labels each photo
+
+- **Given** the compare at Fit
+- **When** the user steps the zoom step button
+- **Then** it goes Fit, 100 %, 200 %, Fit like `Z`, and each photo carries its own chip ("Fit · 23 %")
+
+### SERIES-010.25 – The status floats over the stage
+
+- **Given** a status such as "Swapped: IMG_2 is A."
+- **When** it shows
+- **Then** it is a pill over the stage's bottom edge, announced politely, and the photos keep their
+  height
+
+### SERIES-010.26 – Swap and Undo beside the decisions
+
+- **Given** the compare on a phone
+- **When** the user looks for *Swap*, *Undo* and *Next candidate*
+- **Then** they sit in the row of the decision buttons, each at least 44 px, and *Pick*, *Unflag*
+  and *Reject* are at least 44 px
+
+### SERIES-010.27 – The photos get at least 70 % of a phone's height
+
+- **Given** a phone of 412 × 915 or 390 × 844
+- **When** the compare opens with the info table hidden
+- **Then** the photo stage is at least 70 % of the viewport's height and every control is at
+  least 44 px high
+
 ## Out of scope
 
-The mockup's *Faces* overlay, face detection on the device and Immich's face boxes (ADR 0096). The
+Hiding the chrome on a tap and a bottom sheet for the controls (owner, 2026-12-14). The mockup's
+*Faces* overlay, face detection on the device and Immich's face boxes (ADR 0096). The
 series compare dialog itself: SERIES-001.
 
 ## History
@@ -280,3 +325,4 @@ series compare dialog itself: SERIES-001.
 | 2026-12-10 | Created with phase 1 of the owner-approved mockup; replaces the series compare's *100 % crop*. |
 | 2026-12-10 | Phase 2: focus peaking, the sharper hint and the face and eye jump (.16–.21). |
 | 2026-12-10 | .22: *Compare* is icon-only at 480 px and below. |
+| 2026-12-14 | Compact header, variant B of `docs/dev/mockup/compare-header/` (owner approval): .23–.27, .14 and the head row changed. |

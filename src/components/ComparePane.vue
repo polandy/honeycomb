@@ -37,6 +37,8 @@ const props = defineProps<{
 	active: boolean
 	/** The pane's accessible name: the photo, its side and its zoom. */
 	label: string
+	/** The zoom shown on the photo: "Fit · 23 %". */
+	zoomText: string
 	observeSize: ObserveSize
 }>()
 
@@ -207,6 +209,7 @@ function onWipeKey(event: KeyboardEvent) {
 				<CompareHistogram v-if="props.analyses[side] !== null" :histogram="props.analyses[side]!.histogram" />
 			</template>
 		</div>
+		<span class="compare-two__zoom">{{ props.zoomText }}</span>
 		<CompareNavigator
 			v-if="navigator !== null"
 			:src="props.sources[navigator.side].preview"
@@ -224,7 +227,7 @@ function onWipeKey(event: KeyboardEvent) {
 	min-height: 0;
 	border: 2px solid transparent;
 	border-radius: var(--border-radius-element);
-	background: var(--color-background-darker);
+	background: var(--honeycomb-stage);
 	touch-action: none;
 	cursor: zoom-in;
 }
@@ -307,5 +310,19 @@ function onWipeKey(event: KeyboardEvent) {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
+}
+
+.compare-two__zoom {
+	position: absolute;
+	bottom: 8px;
+	left: 8px;
+	padding: 2px 8px;
+	border-radius: var(--border-radius-element);
+	background: var(--honeycomb-photo-shade);
+	color: var(--honeycomb-stage-text);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+	white-space: nowrap;
 }
 </style>

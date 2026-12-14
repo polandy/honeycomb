@@ -1,0 +1,10 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/* The stage behind a photo is dark in every theme (docs/dev/design-concept.md §3). */
+:root {
+	--honeycomb-stage: #1a1a1a;
+	--honeycomb-stage-text: #f2f2f2;
+	--honeycomb-photo-shade: rgb(0 0 0 / 70%);
+}
