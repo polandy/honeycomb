@@ -80,11 +80,11 @@ async function textOf(page: Page, path: string): Promise<string | null> {
 	return response.ok() ? response.text() : null
 }
 
-async function scannedAndTagged(page: Page): Promise<void> {
+async function scannedAndTagged(page: Page, step2: 'locked' | 'protected' = 'locked'): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
-	await expect(page.locator('[data-step-trash]')).toBeDisabled()
+	if (step2 === 'locked') await expect(page.locator('[data-step-trash]')).toBeDisabled()
 	await page.locator('[data-step-tag]').click()
 	await page.getByRole('dialog').getByRole('button', { name: 'Tag 2 photos' }).click()
 	await expect(page.locator('[data-tag-run]')).toContainText('Tagged 2 photos')
@@ -149,7 +149,7 @@ test.describe('on a phone', () => {
 test('shows the admin\'s switch in place of step 2 while the originals are protected', async ({ page }, testInfo) => {
 	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	try {
-		await scannedAndTagged(page)
+		await scannedAndTagged(page, 'protected')
 		await expect(page.locator('[data-step-protected]')).toHaveText('Moving and removing is switched off by your admin')
 		await expect(page.locator('[data-step-trash]')).toHaveCount(0)
 		await screenshots(page, testInfo, 'protected')
