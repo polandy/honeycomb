@@ -40,6 +40,9 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		return { pass, ...current.passes[pass] }
 	})
 
+	/**
+	 *
+	 */
 	async function reload() {
 		load.value = 'loading'
 		try {
@@ -64,6 +67,9 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		}
 	}
 
+	/**
+	 *
+	 */
 	async function waitWhilePaused() {
 		if (!pauseRequested) {
 			return
@@ -76,6 +82,9 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		status.value = 'running'
 	}
 
+	/**
+	 *
+	 */
 	async function drive(first: ScanStatus) {
 		scan.value = first
 		let finished = first.finished.length
@@ -96,6 +105,9 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		await refresh()
 	}
 
+	/**
+	 *
+	 */
 	async function guarded(work: () => Promise<void>) {
 		pauseRequested = false
 		stopRequested = false
@@ -149,6 +161,9 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		}
 	}
 
+	/**
+	 *
+	 */
 	function row(): JobRow | null {
 		const at = place.value
 		if (status.value === 'idle' || at === null) {

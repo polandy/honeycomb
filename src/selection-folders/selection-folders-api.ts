@@ -69,15 +69,24 @@ const isText = (value: unknown): value is string => typeof value === 'string'
 const isBool = (value: unknown): value is boolean => typeof value === 'boolean'
 const isNullable = <T>(value: unknown, check: (v: unknown) => v is T): value is T | null => value === null || check(value)
 
+/**
+ *
+ */
 function isCandidate(value: unknown): value is Candidate {
 	return isRecord(value) && isInt(value.folderId) && isText(value.path) && isText(value.name) && isInt(value.photos)
 		&& (value.kind === null || value.kind === 'selection' || value.kind === 'doubtful')
 }
 
+/**
+ *
+ */
 function isPlace(value: unknown): value is ScanPlace {
 	return isRecord(value) && isInt(value.done) && isInt(value.total)
 }
 
+/**
+ *
+ */
 function isStatus(value: unknown): value is ScanStatus {
 	return isRecord(value) && isText(value.scanId) && PASS_VALUES.includes(value.pass) && isInt(value.startedAt)
 		&& isNullable(value.scannedAt, isInt) && isBool(value.stopped) && isBool(value.done) && isInt(value.copies)
@@ -86,15 +95,24 @@ function isStatus(value: unknown): value is ScanStatus {
 		&& Array.isArray(value.finished) && value.finished.every(isInt)
 }
 
+/**
+ *
+ */
 function isMember(value: unknown): value is MemberFacts {
 	return isRecord(value) && isInt(value.fileId) && isText(value.path) && isNullable(value.contentHash, isText) && isBool(value.raw)
 		&& (value.etag === undefined || isText(value.etag))
 }
 
+/**
+ *
+ */
 function isPicture(value: unknown): value is PictureFacts {
 	return isRecord(value) && Array.isArray(value.members) && value.members.every(isMember)
 }
 
+/**
+ *
+ */
 function isCopy(value: unknown): value is CopyFacts {
 	return isRecord(value) && isInt(value.fileId) && isInt(value.folderId) && Array.isArray(value.members) && value.members.every(isMember)
 		&& isBool(value.unreadable) && (value.rule === null || RULES.includes(value.rule))
@@ -102,11 +120,17 @@ function isCopy(value: unknown): value is CopyFacts {
 		&& (value.pixels === null || PIXELS.includes(value.pixels)) && isBool(value.excluded) && isBool(value.notACopy)
 }
 
+/**
+ *
+ */
 function isFolder(value: unknown): value is ScannedFolder {
 	return isRecord(value) && isInt(value.folderId) && isText(value.path) && isText(value.name) && isBool(value.included)
 		&& isNullable(value.trip, isText) && isBool(value.scanned)
 }
 
+/**
+ *
+ */
 function statusOf(data: unknown): ScanStatus {
 	if (!isStatus(data)) {
 		throw new ApiResponseError('The selection-folder scan came without its pass, places and counts; check the server\'s version.')
@@ -168,4 +192,82 @@ export async function savePairFlags(copyId: number, flags: { excluded?: boolean,
 /** Sets a folder's tick or its trip (SELFOLDERS-003.3, 003.10). */
 export async function saveFolder(folderId: number, changes: { included?: boolean, trip?: string }): Promise<void> {
 	await axios.put(generateUrl(`${BASE}/folders/${folderId}`), changes)
+}
+
+/** One line of the run log: the tags a run adds to one picture (ADR 0107). */
+export interface TagLogEntry {
+	readonly folderId: number
+	readonly fileId: number
+	readonly tags: readonly string[]
+	readonly action: string
+	readonly recordedAt: number
+	readonly removedAt: number | null
+}
+
+/** A tag run with its log. */
+export interface TagRun {
+	readonly runId: string
+	readonly folders: readonly number[]
+	readonly startedAt: number
+	readonly entries: readonly TagLogEntry[]
+}
+
+/** The tags to log for one picture before they are written. */
+export interface TagLogItem {
+	readonly folderId: number
+	readonly fileId: number
+	readonly tags: readonly string[]
+}
+
+/**
+ *
+ */
+function isEntry(value: unknown): value is TagLogEntry {
+	return isRecord(value) && isInt(value.folderId) && isInt(value.fileId) && Array.isArray(value.tags) && value.tags.every(isText)
+		&& isText(value.action) && isInt(value.recordedAt) && isNullable(value.removedAt, isInt)
+}
+
+/**
+ *
+ */
+function isRun(value: unknown): value is TagRun {
+	return isRecord(value) && isText(value.runId) && Array.isArray(value.folders) && value.folders.every(isInt) && isInt(value.startedAt)
+		&& Array.isArray(value.entries) && value.entries.every(isEntry)
+}
+
+/**
+ *
+ */
+function runOf(data: unknown): TagRun {
+	if (!isRun(data)) {
+		throw new ApiResponseError('The tag run came without its id, folders and log; check the server\'s version.')
+	}
+	return data
+}
+
+/** Starts a tag run over the folders (SELFOLDERS-004). */
+export async function startTagRun(folderIds: readonly number[]): Promise<TagRun> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs`), { folders: folderIds })
+	return runOf(data)
+}
+
+/** Records the tags a chunk adds, before they are written. */
+export async function logTagRun(runId: string, entries: readonly TagLogItem[]): Promise<TagRun> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/log`), { entries })
+	return runOf(data)
+}
+
+/** Marks the run's entries of the files removed, after their tags came off. */
+export async function removedTagRun(runId: string, fileIds: readonly number[]): Promise<TagRun> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/removed`), { fileIds })
+	return runOf(data)
+}
+
+/** The user's latest tag run, null without one. */
+export async function latestTagRun(): Promise<TagRun | null> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/tag-runs/latest`))
+	if (!isRecord(data) || !(data.run === null || isRun(data.run))) {
+		throw new ApiResponseError('The latest tag run came without its log; check the server\'s version.')
+	}
+	return data.run
 }

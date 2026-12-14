@@ -15,9 +15,11 @@ use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
 use OCA\Honeycomb\SelectionFolders\LibraryListing;
+use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\MatchRule;
 use OCA\Honeycomb\SelectionFolders\PairRow;
 use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
+use OCA\Honeycomb\SelectionFolders\TagRunRow;
 use OCP\Constants;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -125,6 +127,25 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$mapper->startScan('anna', 'scan2', [100 => '/a'], 70);
 
 		$this->assertEquals([new FolderRow(100, '/a', false, 'Asia 2009', 'scan2', 'library', 70, null, false)], $mapper->folders('anna'));
+	}
+
+	// spec: SELFOLDERS-004.6, SELFOLDERS-004.7
+	public function testARunKeepsItsLogEntriesAndMarksTheRemovedOnesPerUser(): void {
+		$mapper = $this->mapper();
+		$mapper->replaceFiles('anna', [FileRow::listed(1, FileRow::COPY, 1, 100, '/a/x.jpg', 1, 'e', FileRow::RENDERED)]);
+		$mapper->startRun('anna', 'run1', [100], 10);
+		$mapper->startRun('anna', 'run2', [100], 20);
+		$mapper->logTags('anna', 'run1', [new LogEntry(100, 1, ['Selektion/a', 'Derivative'], LogEntry::TAGGED, 11, null), new LogEntry(100, 2, ['Selektion/a'], LogEntry::TAGGED, 11, null)]);
+
+		$mapper->markRemoved('anna', 'run1', [1], 30);
+		$mapper->markRemoved('anna', 'run1', [1], 40);
+
+		$this->assertEquals(new TagRunRow('run1', [100], 10), $mapper->run('anna', 'run1'));
+		$this->assertNull($mapper->run('bert', 'run1'));
+		$this->assertSame('run2', $mapper->latestRun('anna')?->runId);
+		$this->assertEquals([new LogEntry(100, 1, ['Selektion/a', 'Derivative'], LogEntry::TAGGED, 11, 30), new LogEntry(100, 2, ['Selektion/a'], LogEntry::TAGGED, 11, null)], $mapper->logEntries('anna', 'run1'));
+		$this->assertSame([1], $mapper->photoFileIds('anna', [1, 2]));
+		$this->assertSame([], $mapper->photoFileIds('bert', [1]));
 	}
 
 	// spec: SELFOLDERS-001.8

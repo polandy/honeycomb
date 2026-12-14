@@ -11,7 +11,7 @@ use OCP\DB\QueryBuilder\IParameter;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
-/** The module's tables `honeycomb_selfolders_*` (ADR 0104); the run log of ADR 0107 comes with step 1. */
+/** The module's tables `honeycomb_selfolders_*` (ADR 0104); the run log is ADR 0107. */
 final class SelectionFoldersMapper implements ScanStore {
 	use FileRowColumns;
 
@@ -19,6 +19,7 @@ final class SelectionFoldersMapper implements ScanStore {
 	private const string FILES = 'honeycomb_selfolders_files';
 	private const string PAIRS = 'honeycomb_selfolders_pairs';
 	private const string LOG = 'honeycomb_selfolders_log';
+	private const string RUN = 'run';
 	private const string LIST_SEPARATOR = ',';
 	/** Ids per `IN` list, below every database's limit. */
 	private const int CHUNK = 500;
@@ -166,6 +167,113 @@ final class SelectionFoldersMapper implements ScanStore {
 		}
 		$this->update(self::PAIRS, $userId, 'copy_id', $copyId, $values);
 		return true;
+	}
+
+	#[\Override]
+	public function startRun(string $userId, string $runId, array $folderIds, int $now): void {
+		$this->insert(self::LOG, ['user_id' => $userId, 'run_id' => $runId, 'folder_id' => 0, 'file_id' => 0, 'tags' => json_encode($folderIds, JSON_THROW_ON_ERROR), 'action' => self::RUN, 'recorded_at' => $now, 'removed_at' => null]);
+	}
+
+	#[\Override]
+	public function run(string $userId, string $runId): ?TagRunRow {
+		foreach ($this->runRows($userId, $runId) as $row) {
+			return self::runRow($row);
+		}
+		return null;
+	}
+
+	#[\Override]
+	public function latestRun(string $userId): ?TagRunRow {
+		$query = $this->db->getQueryBuilder();
+		$query->select('*')->from(self::LOG)
+			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+			->andWhere($query->expr()->eq('action', $query->createNamedParameter(self::RUN)))
+			->orderBy('id', 'DESC')->setMaxResults(1);
+		$result = $query->executeQuery();
+		$row = $result->fetch();
+		$result->closeCursor();
+		return is_array($row) ? self::runRow($row) : null;
+	}
+
+	#[\Override]
+	public function logTags(string $userId, string $runId, array $entries): void {
+		$this->db->beginTransaction();
+		try {
+			foreach ($entries as $entry) {
+				$this->insert(self::LOG, ['user_id' => $userId, 'run_id' => $runId, 'folder_id' => $entry->folderId, 'file_id' => $entry->fileId, 'tags' => json_encode($entry->tags, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'action' => $entry->action, 'recorded_at' => $entry->recordedAt, 'removed_at' => null]);
+			}
+			$this->db->commit();
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			throw $e;
+		}
+	}
+
+	#[\Override]
+	public function markRemoved(string $userId, string $runId, array $fileIds, int $now): void {
+		foreach (array_chunk($fileIds, self::CHUNK) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$query->update(self::LOG)->set('removed_at', $query->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+				->andWhere($query->expr()->eq('run_id', $query->createNamedParameter($runId)))
+				->andWhere($query->expr()->eq('action', $query->createNamedParameter(LogEntry::TAGGED)))
+				->andWhere($query->expr()->isNull('removed_at'))
+				->andWhere($query->expr()->in('file_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			$query->executeStatement();
+		}
+	}
+
+	#[\Override]
+	public function logEntries(string $userId, string $runId): array {
+		$entries = [];
+		foreach ($this->runRows($userId, $runId) as $row) {
+			if ($row['action'] !== self::RUN) {
+				$entries[] = new LogEntry((int)$row['folder_id'], (int)$row['file_id'], self::tagList($row['tags']), (string)$row['action'], (int)$row['recorded_at'], self::integer($row['removed_at']));
+			}
+		}
+		return $entries;
+	}
+
+	#[\Override]
+	public function photoFileIds(string $userId, array $fileIds): array {
+		$found = [];
+		foreach (array_chunk(array_values(array_unique($fileIds)), self::CHUNK) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$query->select('file_id')->from(self::FILES)
+				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+				->andWhere($query->expr()->in('file_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			$result = $query->executeQuery();
+			foreach ($result->fetchAll() as $row) {
+				$found[] = (int)$row['file_id'];
+			}
+			$result->closeCursor();
+		}
+		return $found;
+	}
+
+	/** @return list<array<string, mixed>> the run's rows, its header first */
+	private function runRows(string $userId, string $runId): array {
+		$query = $this->db->getQueryBuilder();
+		$query->select('*')->from(self::LOG)
+			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+			->andWhere($query->expr()->eq('run_id', $query->createNamedParameter($runId)))
+			->orderBy('id', 'ASC');
+		$result = $query->executeQuery();
+		$rows = $result->fetchAll();
+		$result->closeCursor();
+		return $rows;
+	}
+
+	/** @param array<string, mixed> $row */
+	private static function runRow(array $row): TagRunRow {
+		return new TagRunRow((string)$row['run_id'], array_map(intval(...), self::tagList($row['tags'])), (int)$row['recorded_at']);
+	}
+
+	/** @return list<string> */
+	private static function tagList(mixed $json): array {
+		/** @var mixed $list */
+		$list = json_decode((string)$json, true, 8, JSON_THROW_ON_ERROR);
+		return is_array($list) ? array_values(array_map(strval(...), $list)) : [];
 	}
 
 	/** @return list<array<string, mixed>> */

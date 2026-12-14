@@ -35,6 +35,9 @@ export function tripNameProblem(text: string): TripNameProblem {
 	return text.includes('|') ? 'bar' : null
 }
 
+/**
+ *
+ */
 function parentName(path: string): string {
 	const parent = path.slice(0, path.lastIndexOf(SEPARATOR))
 	return parent === '' ? SEPARATOR : parent.slice(parent.lastIndexOf(SEPARATOR) + 1)

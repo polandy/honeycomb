@@ -18,6 +18,16 @@ export function scanJobTitle(): string {
 	return t('honeycomb', 'Selection folder scan')
 }
 
+/** The job title of step 1. */
+export function tagJobTitle(): string {
+	return t('honeycomb', 'Tagging photos')
+}
+
+/** The job title of *Remove these tags*. */
+export function untagJobTitle(): string {
+	return t('honeycomb', 'Removing tags')
+}
+
 /** The one-sentence intro of the page. */
 export function introText(): string {
 	return t('honeycomb', 'Finds copies of photos you once collected in selection folders, tags the originals and moves only verified copies to the trash bin. Nothing moves until you confirm.')
@@ -166,6 +176,9 @@ export function pairNote(verdict: CopyVerdict): string {
 	return factsText(...notes.filter((note) => note !== ''))
 }
 
+/**
+ *
+ */
 function ruleText(verdict: CopyVerdict): string {
 	switch (verdict.rule) {
 		case 'document-id':
@@ -179,6 +192,9 @@ function ruleText(verdict: CopyVerdict): string {
 	}
 }
 
+/**
+ *
+ */
 function reasonText(verdict: CopyVerdict): string | null {
 	switch (verdict.reason) {
 		case 'pixels-differ':
@@ -206,12 +222,18 @@ export function pairNamesText(copyPath: string, originalPath: string | null): st
 	return originalPath === null ? copy : `${copy} ↔ ${parentAndName(originalPath)}`
 }
 
+/**
+ *
+ */
 function baseName(path: string): string {
 	const name = path.slice(path.lastIndexOf('/') + 1)
 	const dot = name.lastIndexOf('.')
 	return dot > 0 ? name.slice(0, dot) : name
 }
 
+/**
+ *
+ */
 function parentAndName(path: string): string {
 	const parts = path.split('/').filter((part) => part !== '')
 	return parts.length < 2 ? baseName(path) : `${parts[parts.length - 2]}/${baseName(path)}`
@@ -253,4 +275,89 @@ export const undoNotACopyText = () => t('honeycomb', 'Undo not a copy')
 /** The label of a folder's checkbox. */
 export function includeFolderText(name: string): string {
 	return t('honeycomb', 'Include {folder}', { folder: name })
+}
+
+/** The stepper's three steps. */
+export const stepNames = () => [t('honeycomb', '1 Scan'), t('honeycomb', '2 Tag originals'), t('honeycomb', '3 Trash copies')] as const
+export const stepsLabelText = () => t('honeycomb', 'Steps')
+export const step2LockedText = () => t('honeycomb', 'Step 2 unlocks when the tags are written.')
+export const removeTagsText = () => t('honeycomb', 'Remove these tags')
+export const detailsText = () => t('honeycomb', 'Details')
+export const tryFailedAgainText = () => t('honeycomb', 'Try failed files again')
+export const editTagLockedText = () => t('honeycomb', 'Remove these tags first to change the tag')
+export const tagFailedText = () => t('honeycomb', 'Could not tag the photos. Nothing was tagged. Try again.')
+export const untagFailedText = () => t('honeycomb', 'Could not remove the tags. Nothing was removed. Try again.')
+export const noFileMovesText = () => t('honeycomb', 'No file moves in this step. Remove these tags on the result takes them off again.')
+export const tagIntoText = () => t('honeycomb', 'Adds Selektion/<trip> to the XMP of')
+
+/** "1 · Tag 2,010 photos", the button of step 1. */
+export function tagButtonText(count: number): string {
+	return t('honeycomb', '1 · Tag {photos}', { photos: photosText(count) })
+}
+
+/** "2 · Trash 969 copies", the button of step 2. */
+export function trashButtonText(count: number): string {
+	return t('honeycomb', '2 · Trash {copies}', { copies: n('honeycomb', '{count} copy', '{count} copies', count, { count: formatNumber(count) }) })
+}
+
+/** "Tag 2,010 photos?", the title of the confirm; the primary button reads the same without the question mark. */
+export function tagConfirmTitle(count: number): string {
+	return t('honeycomb', 'Tag {photos}?', { photos: photosText(count) })
+}
+
+/**
+ *
+ */
+export function tagConfirmButton(count: number): string {
+	return t('honeycomb', 'Tag {photos}', { photos: photosText(count) })
+}
+
+/** The four lines of the confirm. */
+export function tagLineTexts(lines: { readonly originals: number, readonly edited: number, readonly dngOnly: number, readonly noOriginal: number }): string[] {
+	const count = (value: number) => formatNumber(value)
+	return [
+		t('honeycomb', '{count} originals of identical and re-encoded copies', { count: count(lines.originals) }),
+		t('honeycomb', '{count} originals and edited copies (the copies also get Derivative)', { count: count(lines.edited) }),
+		t('honeycomb', '{count} originals of DNG-only copies, in their RAW\'s sidecar', { count: count(lines.dngOnly) }),
+		t('honeycomb', '{count} copies without an original', { count: count(lines.noOriginal) }),
+	]
+}
+
+/** "Tagging 0 of 2,010 photos…" or "Removing tags from 0 of 2,010 photos…". */
+export function tagProgressText(mode: 'tag' | 'remove', done: number, total: number): string {
+	return mode === 'tag'
+		? t('honeycomb', 'Tagging {done} of {total} photos…', { done: formatNumber(done), total: formatNumber(total) })
+		: t('honeycomb', 'Removing tags from {done} of {total} photos…', { done: formatNumber(done), total: formatNumber(total) })
+}
+
+/** The line a tag or removal run ends with (SELFOLDERS-004 *Ends*). */
+export function tagEndText(mode: 'tag' | 'remove', end: 'done' | 'partial' | 'stopped', done: number, total: number, failed: number): string {
+	const values = { photos: photosText(done), done: formatNumber(done), total: formatNumber(total), failed: formatNumber(failed) }
+	if (mode === 'tag') {
+		return end === 'done'
+			? t('honeycomb', 'Tagged {photos}', values)
+			: end === 'partial' ? t('honeycomb', 'Tagged {photos} · {failed} failed', values) : t('honeycomb', 'Stopped: tagged {done} of {total} photos', values)
+	}
+	return end === 'done'
+		? t('honeycomb', 'Removed the tags from {photos}', values)
+		: end === 'partial' ? t('honeycomb', 'Removed the tags from {photos} · {failed} failed', values) : t('honeycomb', 'Stopped: removed the tags from {done} of {total} photos', values)
+}
+
+/** The line above the list after a reload: the run's tags are written. */
+export function tagsWrittenText(count: number): string {
+	return t('honeycomb', 'Tagged {photos}', { photos: photosText(count) })
+}
+
+/** Why a file failed. */
+export function tagFailureText(reason: 'changed' | 'read-only' | 'unsaved' | 'missing'): string {
+	switch (reason) {
+		case 'changed':
+			return t('honeycomb', 'changed since it was read')
+		case 'read-only':
+			return t('honeycomb', 'read only')
+		case 'missing':
+			return t('honeycomb', 'not found in its folder')
+		default:
+			return t('honeycomb', 'could not be saved')
+	}
 }

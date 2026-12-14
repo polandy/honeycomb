@@ -14,11 +14,13 @@ import ClassBar from './ClassBar.vue'
 import PairCard from './PairCard.vue'
 import { COPY_CLASSES } from '../copy-class.ts'
 import { chipVerdicts } from '../preview-model.ts'
-import { backToListText, cancelText, chipText, editTagText, noClassText, noPhotosText, saveText, showAllText, tagText, tripFolderLine, tripLabelText, tripProblemText } from '../selection-folders-text.ts'
+import { backToListText, cancelText, chipText, editTagLockedText, editTagText, noClassText, noPhotosText, saveText, showAllText, tagText, tripFolderLine, tripLabelText, tripProblemText } from '../selection-folders-text.ts'
 import { tripNameProblem } from '../trip-tag.ts'
 
 const props = defineProps<{
 	preview: FolderPreview
+	/** The folder's tags are written: its tag is fixed (SELFOLDERS-004.8). */
+	tagFixed?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -46,11 +48,17 @@ watch(() => props.preview.folder.folderId, () => {
 	editing.value = false
 })
 
+/**
+ *
+ */
 function edit() {
 	draft.value = props.preview.trip
 	editing.value = true
 }
 
+/**
+ *
+ */
 function save() {
 	if (problem.value === null) {
 		emit('trip', draft.value.trim())
@@ -86,9 +94,14 @@ function save() {
 		</form>
 		<p v-else class="folder-detail__tag">
 			<span data-tag>{{ tagText(props.preview.tag) }}</span>
-			<NcButton variant="tertiary" @click="edit">
+			<NcButton
+				variant="tertiary"
+				:disabled="props.tagFixed"
+				:title="props.tagFixed ? editTagLockedText() : undefined"
+				@click="edit">
 				{{ editTagText() }}
 			</NcButton>
+			<span v-if="props.tagFixed" class="folder-detail__fixed" data-tag-fixed>{{ editTagLockedText() }}</span>
 		</p>
 		<p v-if="props.preview.tripFolder !== null" class="folder-detail__trip-folder">
 			{{ tripFolderLine(props.preview.tripFolder) }}
@@ -143,6 +156,10 @@ function save() {
 	align-items: center;
 	gap: 8px;
 	margin: 0;
+}
+
+.folder-detail__fixed {
+	color: var(--color-text-maxcontrast);
 }
 
 .folder-detail__trip-folder {

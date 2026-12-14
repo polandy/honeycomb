@@ -67,14 +67,23 @@ export type ClassCounts = Record<CopyClass, number>
 /** The classes whose copies step 2 moves to the trash bin. */
 const TRASHED: ReadonlySet<CopyClass> = new Set(['identical', 're-encoded'])
 
+/**
+ *
+ */
 function rendered(members: readonly MemberFacts[]): MemberFacts | undefined {
 	return members.find((member) => !member.raw)
 }
 
+/**
+ *
+ */
 function sameBytes(a: MemberFacts, b: MemberFacts): boolean {
 	return a.contentHash !== null && a.contentHash === b.contentHash
 }
 
+/**
+ *
+ */
 function firstByPath(first: PictureFacts, rest: readonly PictureFacts[]): PictureFacts {
 	const path = (picture: PictureFacts): string => picture.members[0]?.path ?? ''
 	return rest.reduce((best, picture) => (path(picture) < path(best) ? picture : best), first)
@@ -82,6 +91,9 @@ function firstByPath(first: PictureFacts, rest: readonly PictureFacts[]): Pictur
 
 type Classified = Pick<CopyVerdict, 'copyClass' | 'reason'>
 
+/**
+ *
+ */
 function compare(facts: CopyFacts, original: PictureFacts): Classified {
 	const copyRendered = rendered(facts.members)
 	const originalRendered = rendered(original.members)

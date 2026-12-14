@@ -37,6 +37,10 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 		saveFolder: async (id, changes) => {
 			calls.push(`folder ${id} ${JSON.stringify(changes)}`)
 		},
+		startTagRun: async (ids) => ({ runId: 'run1', folders: ids, startedAt: 1, entries: [] }),
+		logTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
+		removedTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
+		latestTagRun: async () => null,
 		...overrides,
 	}
 	return { api, calls }
