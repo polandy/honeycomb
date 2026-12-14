@@ -27,6 +27,19 @@ final class InfoXmlTest extends TestCase {
 		$this->info = new SimpleXMLElement($this->readRepositoryFile('appinfo/info.xml'));
 	}
 
+	/** @return list<SimpleXMLElement> */
+	private function nodes(string $path): array {
+		$found = $this->info->xpath($path);
+		$this->assertIsArray($found, $path);
+		return array_values($found);
+	}
+
+	private function node(string $path): SimpleXMLElement {
+		$found = $this->nodes($path);
+		$this->assertCount(1, $found, $path);
+		return $found[0];
+	}
+
 	public function testIdMatchesTheApplication(): void {
 		$this->assertSame(Application::APP_ID, (string)$this->info->id);
 		$this->assertSame('Honeycomb', (string)$this->info->namespace);
@@ -34,29 +47,29 @@ final class InfoXmlTest extends TestCase {
 
 	// spec: APP-001.2
 	public function testSupportsNextcloud35Only(): void {
-		$nextcloud = $this->info->dependencies->nextcloud;
+		$nextcloud = $this->node('/info/dependencies/nextcloud');
 		$this->assertSame('35', (string)$nextcloud['min-version']);
 		$this->assertSame('35', (string)$nextcloud['max-version']);
 	}
 
 	// spec: APP-001.2
 	public function testRequiresPhp83(): void {
-		$this->assertSame('8.3', (string)$this->info->dependencies->php['min-version']);
+		$this->assertSame('8.3', (string)$this->node('/info/dependencies/php')['min-version']);
 	}
 
 	// spec: APP-001.1
 	public function testNavigationOpensTheMainPage(): void {
-		$this->assertSame('honeycomb.page.index', (string)$this->info->navigations->navigation->route);
+		$this->assertSame('honeycomb.page.index', (string)$this->node('/info/navigations/navigation/route'));
 	}
 
 	// spec: DECISIONS-001.11
 	public function testRegistersTheCleanUpJob(): void {
-		$this->assertSame(SweepVanishedRows::class, (string)$this->info->{'background-jobs'}->job);
+		$this->assertSame(SweepVanishedRows::class, (string)$this->nodes('/info/background-jobs/job')[0]);
 	}
 
 	// spec: DECISIONS-001.39
 	public function testRunsTheReinstallStepBeforeTheMigrations(): void {
-		$this->assertSame(ReinstallBeforeBaseline::class, (string)$this->info->{'repair-steps'}->{'pre-migration'}->step);
+		$this->assertSame(ReinstallBeforeBaseline::class, (string)$this->node('/info/repair-steps/pre-migration/step'));
 	}
 
 	public function testVersionMatchesPackageJson(): void {
@@ -72,19 +85,19 @@ final class InfoXmlTest extends TestCase {
 	}
 
 	public function testIsListedUnderMultimedia(): void {
-		$this->assertSame(['multimedia'], array_map('strval', iterator_to_array($this->info->category, false)));
+		$this->assertSame(['multimedia'], array_map('strval', $this->nodes('/info/category')));
 	}
 
 	public function testDocumentationLinksPointToFilesOnMain(): void {
 		foreach (['user', 'admin', 'developer'] as $audience) {
-			$url = (string)$this->info->documentation->{$audience};
+			$url = (string)$this->node('/info/documentation/' . $audience);
 			$this->assertStringStartsWith(self::DOCS_URL, $url, $audience);
 			$this->assertFileExists(self::REPOSITORY . substr($url, strlen(self::DOCS_URL)), $audience);
 		}
 	}
 
 	public function testShowsScreenshotsFromTheAssetsRepository(): void {
-		$screenshots = iterator_to_array($this->info->screenshot, false);
+		$screenshots = $this->nodes('/info/screenshot');
 		$this->assertGreaterThanOrEqual(2, count($screenshots));
 		foreach ($screenshots as $screenshot) {
 			$this->assertMatchesRegularExpression('#^' . preg_quote(self::SCREENSHOT_URL, '#') . '[a-z0-9/-]+\.png$#', (string)$screenshot);
