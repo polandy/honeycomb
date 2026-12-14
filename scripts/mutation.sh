@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Mutation testing (ADR 0078): `php` runs Infection on lib/, `ts` runs StrykerJS on src/logic/, both report only.
-# `safety` runs both on the file-safety code alone and fails below their floors (ADR 0088).
+# `safety` runs both on the file-safety code alone and fails below their floors (ADR 0088);
+# `safety-php` and `safety-ts` run one each, as the two parallel CI jobs.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -44,6 +45,8 @@ mkdir -p "$OUT"
 case ${1-} in
   php) infection infection.json5 "Infection (PHP, lib/)" ;;
   ts) stryker "StrykerJS (TypeScript, src/logic/)" ;;
+  safety-php) infection infection-safety.json5 "Infection (PHP, file safety)" ;;
+  safety-ts) stryker "StrykerJS (TypeScript, file safety)" stryker-safety.config.json ;;
   safety)
     infection infection-safety.json5 "Infection (PHP, file safety)"
     php=$?
@@ -52,7 +55,7 @@ case ${1-} in
     [ "$php" = 0 ] && [ "$ts" = 0 ]
     ;;
   *)
-    echo "usage: $0 php|ts|safety" >&2
+    echo "usage: $0 php|ts|safety|safety-php|safety-ts" >&2
     exit 2
     ;;
 esac
