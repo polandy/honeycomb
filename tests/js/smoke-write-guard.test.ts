@@ -60,4 +60,22 @@ describe('isBlockedWrite', () => {
 	it('blocks the app API under a base URL with a trailing slash', () => {
 		expect(isBlockedWrite('DELETE', `${API}/library/folders/7/done`, `${BASE}/`)).toBe(true)
 	})
+
+	it.each(['assets', 'counts'])('lets the read-only Immich POST %s through in both URL forms', (endpoint) => {
+		expect(isBlockedWrite('POST', `${API}/immich/c1/${endpoint}`, BASE)).toBe(false)
+		expect(isBlockedWrite('POST', `${BASE}/apps/honeycomb/api/v1/immich/c1/${endpoint}?x=1`, BASE)).toBe(false)
+	})
+
+	it.each([
+		['PUT', 'immich/c1/counts'],
+		['DELETE', 'immich/c1/assets'],
+		['POST', 'immich/c1/move'],
+		['POST', 'immich/c1/write'],
+		['POST', 'immich/c1/assets/extra'],
+		['POST', 'immich/counts'],
+		['POST', 'immich/a/b/counts'],
+		['POST', 'download'],
+	])('still blocks %s %s', (method, endpoint) => {
+		expect(isBlockedWrite(method, `${API}/${endpoint}`, BASE)).toBe(true)
+	})
 })
