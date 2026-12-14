@@ -5,7 +5,7 @@ import type { Page } from '../folders/navigation-items.ts'
 import { computed } from 'vue'
 
 /** The pages the navigation opens inside the app rather than on a page of their own (APP-001.34). */
-export const IN_APP_PAGES: readonly Page[] = ['similarity', 'orphaned-sidecars', 'duplicates']
+export const IN_APP_PAGES: readonly Page[] = ['similarity', 'orphaned-sidecars', 'duplicates', 'selection-folders']
 
 /** What the shell needs of an in-app page. */
 export interface InAppPage {

@@ -186,6 +186,16 @@ It is idempotent (`hasColumn`), and the cache rows read by the earlier reader ar
 shares, for finding exact copies (DUPLICATES-001, ADR 0097). The fixture `honeycomb.json` gains the
 table and the frozen fixtures stay.
 
+## Amendment 2026-12-14: the selection-folders tables
+
+`Version000210Date20261214120000` creates the four tables of the removable selection-folders module
+(ADR 0104): `honeycomb_selfolders_folders`, `_files`, `_pairs` and `_log`, each with `user_id` and a
+unique or plain index per user. The table names keep the names the spec gave them and, like
+`honeycomb_duplicate_dismissals`, pass the 27 characters with the `oc_` prefix; the index names
+(`hc_sel…`) stay within 30. Each `createTable` is guarded by `hasTable`, the
+fixture `honeycomb.json` gains the tables, and the frozen fixtures stay. The module's removal adds
+a migration that drops them (SELFOLDERS-001 *Removal*).
+
 ## Amendment 2026-12-07: a fixture for every release
 
 `tests/fixtures/schema/honeycomb-<version>.json` is frozen for every release since 0.2.0, made by

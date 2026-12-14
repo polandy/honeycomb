@@ -75,6 +75,7 @@ import { useLoupeOpening } from '../loupe/loupe-opening.ts'
 import { useMoveFlow } from '../move/move-flow.ts'
 import { useMoveRecord } from '../move/move-record-flow.ts'
 import { searchHotkeys } from '../search/search-keys.ts'
+import { SelectionFoldersView, useSelectionFolders } from '../selection-folders/register.ts'
 import { useCullCompare } from '../series/cull-compare.ts'
 import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useRestOffer } from '../series/rest-offer.ts'
@@ -124,7 +125,8 @@ const folderPictures = folderPictureSource({ listEntries: props.listEntries, ima
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
 const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl, { settings: () => settings.value, originalsProtected })
-const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates })
+const selectionFolders = useSelectionFolders(jobs)
+const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates, 'selection-folders': selectionFolders })
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
 const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, flagsNotSaved)
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
@@ -211,7 +213,7 @@ const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots
 const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
 	pickerOpen.value = false
 	home.hide()
-}, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
+}, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' || target === 'selection-folders' ? openPage(target) : ((target === 'folder-picker' ? pickerOpen : settingsOpen).value = true)) })
 watch(folderSet, closePages)
 /** Puts the open cull's address back after the user stayed. */
 const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
@@ -327,6 +329,11 @@ useHotkeys(() => {
 			v-else-if="duplicates.shown.value"
 			v-bind="duplicates.view.value"
 			@back="duplicates.close()" />
+		<SelectionFoldersView
+			v-else-if="selectionFolders.shown.value"
+			:module="selectionFolders"
+			:listFolders="listFolders"
+			@back="selectionFolders.close()" />
 		<ImmichScreen
 			v-else-if="immichShown && openedStatus?.state === 'ok'"
 			ref="immichScreen"

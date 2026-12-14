@@ -1,0 +1,263 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { Folder } from '../../api/index.ts'
+import type { RunState } from '../../shared/feedback.ts'
+import type { SelectionFolders } from '../register.ts'
+
+import { computed, ref } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import AppIcon from '../../components/AppIcon.vue'
+import PageTitleRow from '../../components/PageTitleRow.vue'
+import RunProgress from '../../components/RunProgress.vue'
+import FolderDetail from './FolderDetail.vue'
+import FolderList from './FolderList.vue'
+import ScopeScreen from './ScopeScreen.vue'
+import { jobStatusText } from '../../shared/feedback-text.ts'
+import { logger } from '../../shared/logger.ts'
+import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
+import { backText, chooseFoldersText, interruptedText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, pauseText, pausingText, progressText, resumeText, ruleCountsText, scanAgainText, scanJobTitle, scannedText, tryAgainText } from '../selection-folders-text.ts'
+
+const props = defineProps<{
+	module: SelectionFolders
+	listFolders: (path: string) => Promise<Folder[]>
+}>()
+
+const emit = defineEmits<{
+	/** Closes the page; a running scan goes on. */
+	back: []
+}>()
+
+const scan = props.module.scan
+const api = props.module.api
+/** The user chose the scope screen over the last scan's preview. */
+const choosing = ref(false)
+const openFolderId = ref<number | null>(null)
+const notSaved = ref(false)
+
+const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
+const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
+const hasScan = computed(() => (scan.latest.value?.scan ?? null) !== null)
+const showScope = computed(() => !active.value && (choosing.value || !hasScan.value))
+const openFolder = computed(() => preview.value?.folders.find((folder) => folder.folder.folderId === openFolderId.value) ?? null)
+const runState = computed<RunState>(() => (scan.status.value === 'pausing' || scan.status.value === 'paused' ? 'running' : scan.status.value === 'idle' ? 'done' : scan.status.value))
+const progressLine = computed(() => {
+	const at = scan.place.value
+	if (scan.status.value === 'pausing' || scan.status.value === 'paused') {
+		return jobStatusText(scan.status.value)
+	}
+	return at === null ? '' : progressText(at.pass, at.done, at.total)
+})
+const scannedLine = computed(() => {
+	const latest = scan.latest.value
+	const at = latest?.scan?.scannedAt ?? null
+	return latest === null || at === null ? null : scannedText(at, latest.folders.length)
+})
+
+function start(folderIds: readonly number[]) {
+	choosing.value = false
+	openFolderId.value = null
+	scan.start(folderIds).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+}
+
+/** *Scan again*: the folders of the last scan (SELFOLDERS-002.17). */
+function scanAgain() {
+	start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? [])
+}
+
+function resume() {
+	scan.resume().catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+}
+
+const logSaveError = (error: unknown) => logger.error('Could not save the selection-folder choice.', { error })
+
+/** Shows a change at once and keeps it on the server; a failed save takes it back (F0). */
+async function saved(apply: () => void, undo: () => void, save: () => Promise<void>) {
+	notSaved.value = false
+	apply()
+	try {
+		await save()
+	} catch (error) {
+		logSaveError(error)
+		undo()
+		notSaved.value = true
+	}
+}
+
+function pairFlags(copyId: number, flags: { excluded?: boolean, notACopy?: boolean }) {
+	const before = scan.latest.value
+	if (before !== null) {
+		saved(() => (scan.latest.value = withPairFlags(before, copyId, flags)), () => (scan.latest.value = before), () => api.savePair(copyId, flags)).catch(logSaveError)
+	}
+}
+
+function folderChange(folderId: number, changes: { included?: boolean, trip?: string }) {
+	const before = scan.latest.value
+	if (before !== null) {
+		saved(() => (scan.latest.value = withFolder(before, folderId, changes)), () => (scan.latest.value = before), () => api.saveFolder(folderId, changes)).catch(logSaveError)
+	}
+}
+</script>
+
+<template>
+	<div>
+		<PageTitleRow class="page-title-row--page-width">
+			{{ pageTitle() }}
+			<template #actions>
+				<NcButton variant="tertiary" @click="emit('back')">
+					<template #icon>
+						<AppIcon name="back" />
+					</template>
+					{{ active ? keepCullingText() : backText() }}
+				</NcButton>
+			</template>
+		</PageTitleRow>
+		<div class="page-column selection-folders">
+			<p class="selection-folders__intro">
+				{{ introText() }}
+			</p>
+			<NcNoteCard v-if="notSaved" type="error">
+				{{ notSavedText() }}
+			</NcNoteCard>
+			<ul v-if="scan.load.value === 'loading' && !active"
+				class="selection-folders__skeleton"
+				aria-busy="true"
+				data-skeleton>
+				<li v-for="row in 4" :key="row" />
+			</ul>
+			<NcEmptyContent v-else-if="scan.load.value === 'failed' && !active" :name="latestFailedText()">
+				<template #action>
+					<NcButton variant="primary" @click="scan.reload()">
+						{{ tryAgainText() }}
+					</NcButton>
+				</template>
+			</NcEmptyContent>
+			<ScopeScreen
+				v-else-if="showScope"
+				:api="api"
+				:listFolders="props.listFolders"
+				:scanned="scan.latest.value?.folders.map((folder) => folder.folderId) ?? []"
+				@scan="start" />
+			<template v-else>
+				<template v-if="active && scan.scan.value !== null">
+					<RunProgress
+						:label="scanJobTitle()"
+						:state="runState"
+						:done="scan.place.value?.done ?? 0"
+						:total="scan.place.value?.total ?? null"
+						unit="photos"
+						:text="progressLine"
+						stoppable
+						@stop="scan.stop()" />
+					<p class="selection-folders__facts">
+						{{ ruleCountsText(scan.scan.value.counts) }}
+					</p>
+					<div class="selection-folders__actions">
+						<NcButton v-if="scan.status.value === 'running'" @click="scan.pause()">
+							{{ pauseText() }}
+						</NcButton>
+						<NcButton v-if="scan.status.value === 'pausing'" disabled>
+							{{ pausingText() }}
+						</NcButton>
+						<NcButton v-if="scan.status.value === 'paused'" variant="primary" @click="resume">
+							{{ resumeText() }}
+						</NcButton>
+					</div>
+				</template>
+				<NcNoteCard v-else-if="scan.interrupted.value && scan.scan.value !== null" type="info" data-interrupted-scan>
+					<p>{{ interruptedText(scan.scan.value.passes.match.done, scan.scan.value.copies) }}</p>
+					<NcButton variant="primary" @click="resume">
+						{{ resumeText() }}
+					</NcButton>
+				</NcNoteCard>
+				<div v-if="!active" class="selection-folders__scanned">
+					<span v-if="scannedLine !== null">{{ scannedLine }}</span>
+					<NcButton variant="primary" @click="scanAgain">
+						{{ scanAgainText() }}
+					</NcButton>
+					<NcButton variant="tertiary" @click="choosing = true">
+						{{ chooseFoldersText() }}
+					</NcButton>
+				</div>
+				<div v-if="preview !== null" class="selection-folders__split" :class="{ 'selection-folders__split--open': openFolder !== null }">
+					<FolderList
+						class="selection-folders__list"
+						:preview="preview"
+						:openFolderId="openFolderId"
+						:running="active"
+						@open="(folderId) => (openFolderId = folderId)"
+						@included="(folderId, included) => folderChange(folderId, { included })" />
+					<FolderDetail
+						v-if="openFolder !== null"
+						class="selection-folders__detail"
+						:preview="openFolder"
+						@back="openFolderId = null"
+						@pairFlags="pairFlags"
+						@trip="(trip) => folderChange(openFolder!.folder.folderId, { trip })" />
+				</div>
+			</template>
+		</div>
+	</div>
+</template>
+
+<style scoped>
+.selection-folders {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+}
+
+.selection-folders__intro,
+.selection-folders__facts {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.selection-folders__actions,
+.selection-folders__scanned {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.selection-folders__skeleton {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.selection-folders__skeleton li {
+	height: 44px;
+	margin-bottom: 4px;
+	border-radius: var(--border-radius-large, 8px);
+	background: var(--color-background-dark);
+}
+
+.selection-folders__split--open .selection-folders__list {
+	display: none;
+}
+
+@media (pointer: coarse) {
+	.selection-folders :deep(.button-vue) {
+		min-height: 44px;
+	}
+}
+
+@media (min-width: 900px) {
+	.selection-folders__split {
+		display: grid;
+		grid-template-columns: 38% minmax(0, 1fr);
+		gap: 16px;
+		align-items: start;
+	}
+
+	.selection-folders__split--open .selection-folders__list {
+		display: grid;
+	}
+}
+</style>

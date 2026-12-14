@@ -1,0 +1,24 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\SelectionFolders;
+
+/** Whether a folder name makes a selection-folder candidate (SELFOLDERS-001.2). */
+final class CandidateName {
+	public const string SELECTION = 'selection';
+	public const string DOUBTFUL = 'doubtful';
+	private const string SELECTION_WORD = '/selekt|auswahl|selection/i';
+	private const string BEST_OF = '/best[ _-]of/i';
+
+	/** `selection`, `doubtful` for a best-of name only, or null for no candidate. */
+	public static function kind(string $name): ?string {
+		if (preg_match(self::SELECTION_WORD, $name) === 1) {
+			return self::SELECTION;
+		}
+		return preg_match(self::BEST_OF, $name) === 1 ? self::DOUBTFUL : null;
+	}
+}
