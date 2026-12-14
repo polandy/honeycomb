@@ -31,6 +31,7 @@ import { pictureResolver } from './tag-pictures.ts'
 import { memberPaths, removalTargets } from './tag-plan.ts'
 import { useTagRun } from './tag-run.ts'
 import { useCopyTrash } from './trash-run.ts'
+import { withFreshEtags } from './trip-move-plan.ts'
 
 export { default as SelectionFoldersView } from './components/SelectionFoldersView.vue'
 
@@ -201,10 +202,11 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 				: null)
 		}
 	}
-	/** Step 3: moves the selection-only photos, then scans the folders again so the scan no longer lists them (SELFOLDERS-006). */
+	/** Step 3: scans again for the etags step 1 changed, moves the selection-only photos, then scans again so the scan no longer lists them (SELFOLDERS-006). */
 	async function moveSelectionOnly(photos: readonly MovePhoto[]) {
-		lastPhotos = photos
-		await moving.start(photos)
+		await scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+		lastPhotos = withFreshEtags(photos, scan.latest.value?.copies ?? [])
+		await moving.start(lastPhotos)
 		announceMove((again) => {
 			moveSelectionOnly(again).catch(logMoveError)
 		})

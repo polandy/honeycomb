@@ -4,7 +4,7 @@ import type { LatestScan, TagRun } from '../../../src/selection-folders/selectio
 
 import { describe, expect, it } from 'vitest'
 import { previewOf, withFolder, withPairFlags } from '../../../src/selection-folders/preview-model.ts'
-import { movePlan, tripFolderOf } from '../../../src/selection-folders/trip-move-plan.ts'
+import { movePlan, tripFolderOf, withFreshEtags } from '../../../src/selection-folders/trip-move-plan.ts'
 import { copyFacts, latest, member, scannedFolder } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
@@ -143,5 +143,19 @@ describe('movePlan', () => {
 
 		expect(plan.photos.map((photo) => photo.leadId)).toEqual([5])
 		expect(plan.lines[0]?.count).toBe(1)
+	})
+})
+
+describe('withFreshEtags', () => {
+	// spec: SELFOLDERS-006.2
+	it('sends the etags of the latest scan, the sidecar included, and keeps a file the scan no longer lists', () => {
+		const plan = movePlan(folders(), run(SELECTION_ONLY), new Set([200]), new Map([[200, '/Trips/2009 Asia']]))
+		const fresh = scan().copies.map((copy) => ({ ...copy, members: copy.members.map((one) => ({ ...one, etag: `n${one.fileId}` })), sidecars: (copy.sidecars ?? []).map((one) => ({ ...one, etag: `n${one.fileId}` })) }))
+		const photos = withFreshEtags(plan.photos, fresh.filter((copy) => copy.fileId !== 6))
+		const sent = photos.flatMap((photo) => photo.files.map((file) => [file.fileId, file.etag]))
+		expect(sent).toContainEqual([5, 'n5'])
+		expect(sent).toContainEqual([55, 'n55'])
+		expect(sent).toContainEqual([6, 'e6'])
+		expect(photos.map((photo) => photo.files.map((file) => file.path))).toEqual(plan.photos.map((photo) => photo.files.map((file) => file.path)))
 	})
 })

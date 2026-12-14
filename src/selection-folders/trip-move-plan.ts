@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { MoveRequestFile } from '../logic/move-plan.ts'
-import type { CopyVerdict } from './copy-class.ts'
+import type { CopyFacts, CopyVerdict } from './copy-class.ts'
 import type { FolderPreview } from './preview-model.ts'
 import type { TagRun } from './selection-folders-api.ts'
 
@@ -119,4 +119,17 @@ export function movePlan(folders: readonly FolderPreview[], run: TagRun | null, 
 		}
 	}
 	return { lines, photos, waiting: lines.filter((line) => line.target === null).reduce((sum, line) => sum + line.count, 0) }
+}
+
+/** The photos with the etags the latest scan lists now: the tag step wrote the sidecars after the scan read them (SELFOLDERS-006.2). */
+export function withFreshEtags(photos: readonly MovePhoto[], copies: readonly CopyFacts[]): MovePhoto[] {
+	const etags = new Map<number, string>()
+	for (const copy of copies) {
+		for (const file of [...copy.members, ...(copy.sidecars ?? [])]) {
+			if (file.etag !== undefined) {
+				etags.set(file.fileId, file.etag)
+			}
+		}
+	}
+	return photos.map((photo) => ({ ...photo, files: photo.files.map((file) => ({ ...file, etag: etags.get(file.fileId) ?? file.etag })) }))
 }

@@ -178,7 +178,7 @@ test('does not offer a folder with a hidden file and the endpoint refuses it', a
 	await expect(page.getByRole('button', { name: 'Remove empty folder…' })).toBeVisible()
 	await upload(page, `${SELECTION}/.nomedia`, Buffer.from(''), user.username)
 
-	await page.reload()
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await expect(page.locator('[data-folder-state]')).toContainText('Resolved')
 	await expect(page.getByRole('button', { name: 'Remove empty folder…' })).toHaveCount(0)
 	const latest = await (await page.request.get('/index.php/apps/honeycomb/api/v1/selection-folders/scans/latest', { headers: await apiHeaders(page) })).json() as { folders: { folderId: number }[] }
@@ -193,7 +193,7 @@ test('offers neither the move nor Remove empty folder while the originals are pr
 	await resolved(page)
 	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	try {
-		await page.reload()
+		await page.goto('/index.php/apps/honeycomb/selection-folders')
 		await expect(page.locator('[data-result-card]')).toBeVisible()
 		await expect(page.getByRole('button', { name: 'Move into trip folders…' })).toHaveCount(0)
 		await expect(page.getByRole('button', { name: 'Remove empty folder…' })).toHaveCount(0)

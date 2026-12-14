@@ -38,7 +38,7 @@ function runOf(resolved = true): TagRun {
 
 interface Toasted { readonly text: string, readonly error: boolean, readonly action: ToastAction | null, readonly details: readonly string[] }
 
-function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<number, string>, empty?: number[], protectedOriginals?: boolean, folderFails?: unknown } = {}) {
+function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<number, string>, empty?: number[], protectedOriginals?: boolean, folderFails?: unknown, rewritten?: boolean } = {}) {
 	const moved: MoveRequestFile[][][] = []
 	const trashed: number[] = []
 	const toasts: Toasted[] = []
@@ -50,7 +50,8 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 		folder: async () => Promise.reject(new Error('unused')),
 		latest: async () => {
 			reads += 1
-			return options.scan ?? scanned()
+			const now = options.scan ?? scanned()
+			return started.length === 0 || !options.rewritten ? now : { ...now, copies: now.copies.map((copy) => ({ ...copy, members: copy.members.map((one) => ({ ...one, etag: `n${one.fileId}` })) })) }
 		},
 		start: async (folderIds) => {
 			started.push([...folderIds])
@@ -151,6 +152,17 @@ describe('the result card', () => {
 })
 
 describe('the move', () => {
+	// spec: SELFOLDERS-006.2
+	it('scans again first and sends the etags the files have after step 1 wrote them', async () => {
+		const fixture = setup({ rewritten: true })
+		const { wrapper } = await mountView(fixture)
+		await buttonIn(wrapper.element, 'Move into trip folders…')!.click()
+		await buttonIn(document.body, 'Move 1 photo')!.click()
+		await flushPromises()
+
+		expect(fixture.moved).toEqual([[[{ fileId: 5, etag: 'n5', path: '/Trips/2009 Asia/IMG_9.jpg' }]]])
+	})
+
 	// spec: SELFOLDERS-006.3, SELFOLDERS-006.4
 	it('lists each folder with its count and trip folder, moves nothing on Cancel and the photos with Move', async () => {
 		const fixture = setup()
@@ -171,7 +183,7 @@ describe('the move', () => {
 
 		expect(fixture.moved).toEqual([[[{ fileId: 5, etag: 'e5', path: '/Trips/2009 Asia/IMG_9.jpg' }]]])
 		expect(fixture.toasts.at(-1)).toMatchObject({ text: 'Moved 1 photo into their trip folders', error: false, action: { label: 'Undo' } })
-		expect(fixture.started).toEqual([[100, 200]])
+		expect(fixture.started).toEqual([[100, 200], [100, 200]])
 	})
 
 	// spec: SELFOLDERS-006.4

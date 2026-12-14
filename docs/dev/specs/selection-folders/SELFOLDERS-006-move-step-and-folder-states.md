@@ -62,6 +62,9 @@ selection folder that ends up empty stays until the user removes it.
   keep it, and `409` with the failure (`notPermitted`, `locked`, `failed`) when the move failed;
   the folder stays. A moved folder leaves the scan's folder list; the log stays. The re-check
   reads the folder right before and never trusts the page.
+- **Before a move** the page scans the folders again, because step 1 wrote the sidecars after the
+  scan read them, and sends the etags of that scan; the move endpoint answers `changed` for a
+  stale one.
 - **After a move or Undo** the page scans the folders again, because the server does not know a
   photo moved, so the scan would list it in the selection folder and offer it again.
 - **A partial move** lists each photo that stayed in the run panel with its reason (*name taken*,
