@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\SelectionFolders;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
+use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -119,6 +120,20 @@ final class ScanServiceTest extends TestCase {
 		$this->assertSame([], $copies[3]['originals']);
 		$this->assertSame(['folderId' => 100, 'path' => '/selektion-trip-a-2010', 'name' => 'selektion-trip-a-2010', 'included' => true, 'trip' => null, 'scanned' => true], $latest['folders'][1]);
 		$this->assertSame(1_000, $latest['scan']['scannedAt'] ?? null);
+	}
+
+	// spec: SELFOLDERS-005.4
+	public function testLatestAnswersTheSidecarsOfEachCopyForTheTrashStep(): void {
+		$this->listing->copies[4] = FileRow::listed(4, FileRow::COPY, 1, 100, '/selektion-trip-a-2010/016-IMG_3107.jpg.xmp', 10, 'e4', FileRow::SIDECAR);
+		FakeScanListing::$facts[4] = ['ids' => new DocumentIds(), 'exif' => null, 'hash' => '', 'pixel' => null];
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		$copies = array_column($service->latest($this->user())['copies'], null, 'fileId');
+
+		$this->assertSame([['fileId' => 4, 'etag' => 'e4']], $copies[1]['sidecars']);
+		$this->assertSame([], $copies[2]['sidecars']);
 	}
 
 	// spec: SELFOLDERS-002.5, SELFOLDERS-002.6

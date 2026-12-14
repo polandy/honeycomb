@@ -7,9 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** One line of the run log: the tags a run adds to one picture (ADR 0107). */
+/** One line of the run log: the tags a run adds to one picture, or a copy step 2 moved to the trash bin (ADR 0107, SELFOLDERS-005). */
 final readonly class LogEntry {
 	public const string TAGGED = 'tagged';
+	public const string TRASHED = 'trashed';
 
 	/** @param list<string> $tags */
 	public function __construct(
@@ -19,6 +20,7 @@ final readonly class LogEntry {
 		public string $action,
 		public int $recordedAt,
 		public ?int $removedAt,
+		public ?string $runId = null,
 	) {
 	}
 }

@@ -156,6 +156,25 @@ final class FakeScanStore implements ScanStore {
 		return array_values(array_filter($fileIds, fn (int $id): bool => isset($this->files[$userId][$id])));
 	}
 
+	#[\Override]
+	public function taggedEntries(string $userId, array $fileIds): array {
+		$found = [];
+		foreach ($this->log[$userId] ?? [] as $runId => $entries) {
+			foreach ($entries as $e) {
+				if ($e->action === LogEntry::TAGGED && $e->removedAt === null && in_array($e->fileId, $fileIds, true)) {
+					$found[] = new LogEntry($e->folderId, $e->fileId, $e->tags, $e->action, $e->recordedAt, null, $runId);
+				}
+			}
+		}
+		return $found;
+	}
+
+	#[\Override]
+	public function forgetCopies(string $userId, array $copyIds): void {
+		$this->pairs[$userId] = array_diff_key($this->pairs[$userId] ?? [], array_flip($copyIds));
+		$this->files[$userId] = array_filter($this->files[$userId] ?? [], static fn (FileRow $row): bool => $row->kind !== FileRow::COPY || !in_array($row->pictureId, $copyIds, true));
+	}
+
 	/** @param \Closure(FolderRow): FolderRow $change */
 	private function eachFolder(string $userId, string $scanId, \Closure $change): void {
 		foreach ($this->folders[$userId] ?? [] as $folderId => $folder) {
