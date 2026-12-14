@@ -46,11 +46,8 @@ const MORE_MARK = '…'
 const SEPARATOR_MARK = '›'
 const stateText = computed(() => (props.state === 'done' ? t('honeycomb', '✓ Done') : t('honeycomb', 'Open')))
 
-/** Starts from the whole path and lets the earliest levels leave until the rest fits the row; a newer call ends an older one. */
 let fitting = 0
-/**
- *
- */
+/** Starts from the whole path and lets the earliest levels leave until the rest fits the row; a newer call ends an older one. */
 async function fit() {
 	const run = ++fitting
 	const overflows = () => run === fitting && nav.value !== null && nav.value.scrollWidth > nav.value.clientWidth
