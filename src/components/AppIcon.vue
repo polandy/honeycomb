@@ -6,6 +6,9 @@
 /** The mockup's stroke icons (docs/dev/mockup/index.html, IC), drawn in the current text colour. */
 const PATHS = {
 	back: 'M19 12H5M11 6l-6 6 6 6',
+	blink: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6zM12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
+	wipe: 'M3 5h18v14H3zM12 3v18',
+	link: 'M10 14l4-4M11 7l1.5-1.5a3.5 3.5 0 0 1 5 5L16 12M13 17l-1.5 1.5a3.5 3.5 0 0 1-5-5L8 12',
 	browse: 'M4 4h16v16H4zM4 9.5h16M4 14.5h16',
 	check: 'M5 12l5 5 9-10',
 	chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',

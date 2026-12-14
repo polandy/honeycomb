@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -43,7 +43,19 @@ async function compare(page: Page, files: Record<string, Buffer>): Promise<Retur
 	return dialog
 }
 
-// spec: SERIES-010.16, SERIES-010.18
+/** Opens the compare's More menu, which holds the tools. */
+async function openMore(page: Page, dialog: Locator): Promise<void> {
+	await dialog.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(page.getByRole('menu')).toBeVisible()
+}
+
+/** Closes the More menu with its button again. */
+async function closeMore(dialog: Locator): Promise<void> {
+	await dialog.getByRole('button', { name: 'More', exact: true }).click()
+	await expect(dialog.page().getByRole('menu')).toBeHidden()
+}
+
+// spec: SERIES-010.16, SERIES-010.18, SERIES-010.23
 test('tints the edges with Shift F and puts the sharper hint on the sharp photo', async ({ page }) => {
 	const dialog = await compare(page, {
 		'IMG_0001.jpg': withCaptureTime(SOFT, '2026:11:10 10:00:00'),
@@ -51,12 +63,15 @@ test('tints the edges with Shift F and puts the sharper hint on the sharp photo'
 	})
 
 	await page.keyboard.press('Shift+F')
-	await expect(dialog.getByRole('button', { name: 'Peaking' })).toHaveAttribute('aria-pressed', 'true')
+	await openMore(page, dialog)
+	await expect(page.getByRole('menuitemcheckbox', { name: 'Peaking' })).toHaveAttribute('aria-checked', 'true')
+	await closeMore(dialog)
 	await expect(dialog.locator('.compare-two__peaking')).toHaveCount(2)
 	await expect(dialog.locator('.compare-two__peaking').nth(1)).toBeVisible()
 	await expect(dialog.locator('.compare-two__note')).toHaveCount(0)
 
-	await dialog.getByRole('button', { name: 'Sharper hint' }).click()
+	await openMore(page, dialog)
+	await page.getByRole('menuitemcheckbox', { name: 'Sharper hint' }).click()
 	const captions = dialog.locator('.compare-two__caption')
 	await expect(captions.nth(1).locator('.compare-two__note')).toHaveText(/^Sharper( \+\d+ %)?$/)
 	await expect(captions.nth(0).locator('.compare-two__note')).toHaveCount(0)
@@ -69,8 +84,10 @@ test('skips peaking for a small RAW-only preview and disables the jump without f
 		'IMG_0002.jpg': withCaptureTime(JPEG, '2026:11:10 10:00:01'),
 	})
 
-	await expect(dialog.getByRole('button', { name: 'Face ▸' })).toHaveAttribute('title', 'No face regions in these photos\' XMP.')
-	await expect(dialog.getByRole('button', { name: 'Eyes ▸' })).toBeDisabled()
+	await openMore(page, dialog)
+	await expect(page.getByRole('menuitem', { name: 'Face ▸' })).toHaveAttribute('title', 'No face regions in these photos\' XMP.')
+	await expect(page.getByRole('menuitem', { name: 'Eyes ▸' })).toBeDisabled()
+	await closeMore(dialog)
 	await page.keyboard.press('Shift+F')
 
 	const captions = dialog.locator('.compare-two__caption')
@@ -89,10 +106,13 @@ test('jumps both photos to the faces of their XMP sidecars with J and to the eye
 	})
 	const status = dialog.locator('.compare-two__status [aria-live]')
 
-	await expect(dialog.getByRole('button', { name: 'Face ▸' })).toBeEnabled()
+	await openMore(page, dialog)
+	await expect(page.getByRole('menuitem', { name: 'Face ▸' })).toBeEnabled()
+	await closeMore(dialog)
 	await page.keyboard.press('j')
 	await expect(status).toHaveText(/^Face 1 of 2, in both photos \(\d+ %\)\.$/)
-	await dialog.getByRole('button', { name: 'Face ▸' }).click()
+	await openMore(page, dialog)
+	await page.getByRole('menuitem', { name: 'Face ▸' }).click()
 	await expect(status).toHaveText(/^Face 2 of 2, in both photos \(\d+ %\)\.$/)
 	await page.keyboard.press('Shift+J')
 	await expect(status).toHaveText(/^Eyes 1 of 2, in both photos \(\d+ %\)\.$/)
