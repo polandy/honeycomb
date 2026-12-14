@@ -459,7 +459,11 @@ requests less the one the warm-up may hold (GRID-001.31). A round costs about on
 a second, so 30 to 36 tiles show in 7 to 9 s where no preview exists and at once where one does.
 Before the warm-up's share was one request, four long warm-up requests left the tiles two, and
 the same jump took 19 rounds for 36 tiles (the 0.7.0 acceptance run: 16 and 9 of 30 tiles after
-6 s at 30 and 60 %).
+6 s at 30 and 60 %). The same spec runs on an iPad landscape of 1194 px and a phone of 390 px, each
+with the photos compared and with every photo hashed (0.11.0 finding F5, 2026-12-14). Rounds until
+the visible tiles show at 30, 60 and 95 %, budget in brackets: desktop 7, 6, 7 (7, 6, 7), iPad
+6, 6, 6 (6), phone 3, 3, 3 (3); hashed photos the same. No budget is breached, so no fix was
+made; the wait is the server's render, not the queue. The measure counts rounds, never time.
 
 **Measured on 2026-11-18** (local e2e container, Nextcloud 35, one host; 12 pairs of Fujifilm
 X-T2, 6000 × 4000 px, 9.4 MB JPEG and about 30 MB RAF each; the Series folder of the owner's real

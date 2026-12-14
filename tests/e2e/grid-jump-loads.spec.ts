@@ -17,18 +17,26 @@ const FIRST_ID = 9_000_000
 /** Rounds of background work served before the first jump, so the hashes and the warm-up hold their slots. */
 const BACKGROUND_ROUNDS = 15
 const JUMPS = [0.3, 0.6, 0.95]
+const QUIET_HASH = { method: 1, hash: '00ff00ff00ff00ff' }
+/** The screens of GRID-001.31: the desktop, an iPad in landscape and a phone, each with the photos compared or already hashed. */
+const SCREENS = [
+	{ name: 'desktop 1440 px', viewport: { width: 1440, height: 900 } },
+	{ name: 'iPad landscape 1194 px', viewport: { width: 1194, height: 834 } },
+	{ name: 'phone 390 px', viewport: { width: 390, height: 844 } },
+]
+const LOADS = [{ name: 'while the photos are compared', compared: true }, { name: 'with every photo hashed', compared: false }]
 /** The requests in flight when the jump comes, sent for the rows left behind. */
 const STALE_ROUNDS = 1
 
 /** Answers the entries request with `PHOTO_COUNT` photos a second apart, copies of the one real entry, none of them hashed. */
-async function listPhotos(page: Page) {
+async function listPhotos(page: Page, compared: boolean) {
 	const root = `Jump ${randomUUID().slice(0, 8)}`
 	await createFolder(page, root)
 	await upload(page, `${root}/IMG_0.jpg`, withCaptureTime(JPEG, '2026:11:14 10:00:00'))
 	await page.route(ENTRIES, async (route) => {
 		const body = await (await route.fetch()).json() as { entries: { captureTime: number }[] }
 		const [first] = body.entries
-		const entries = first === undefined ? [] : Array.from({ length: PHOTO_COUNT }, (_, index) => ({ ...first, fileId: FIRST_ID + index, path: `/Jump/IMG_${index}.jpg`, captureTime: first.captureTime + index, visualHash: null, quality: null }))
+		const entries = first === undefined ? [] : Array.from({ length: PHOTO_COUNT }, (_, index) => ({ ...first, fileId: FIRST_ID + index, path: `/Jump/IMG_${index}.jpg`, captureTime: first.captureTime + index, visualHash: compared ? null : QUIET_HASH, quality: null }))
 		await route.fulfill({ json: { ...body, entries } })
 	})
 }
@@ -98,11 +106,25 @@ function visibleSettled(grid: Locator): Promise<boolean> {
 	})
 }
 
-// spec: GRID-001.31
-test('loads the visible tiles in a few render rounds after jumps to 30, 60 and 95 % while the photos are compared', async ({ page }) => {
+for (const { name: screen, viewport } of SCREENS) {
+	for (const { name: load, compared } of LOADS) {
+		// spec: GRID-001.31
+		test(`loads the visible tiles in a few render rounds after jumps to 30, 60 and 95 % on a ${screen} ${load}`, async ({ page }) => {
+			await page.setViewportSize(viewport)
+			for (const { jump, rounds, bound, settled } of await jumpsOf(page, compared)) {
+				expect(settled, `the visible tiles show after the jump to ${jump * 100} %`).toBe(true)
+				expect(rounds, `render rounds after the jump to ${jump * 100} %`).toBeLessThanOrEqual(bound)
+			}
+		})
+	}
+}
+
+/** Jumps to each depth with the server holding every render; the rounds each took against their bound. */
+async function jumpsOf(page: Page, compared: boolean) {
+	const outcomes: { jump: number, rounds: number, bound: number, settled: boolean }[] = []
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
-	await listPhotos(page)
+	await listPhotos(page, compared)
 	const server = await holdRequests(page)
 	await page.goto(ADDRESS)
 	await page.reload()
@@ -113,11 +135,15 @@ test('loads the visible tiles in a few render rounds after jumps to 30, 60 and 9
 	while (!await settled()) {
 		await server.round(IMAGE_LOADS_IN_FLIGHT, settled)
 	}
-	for (let round = 0; round < BACKGROUND_ROUNDS; round++) {
-		await server.round(BACKGROUND_LOADS_IN_FLIGHT, async () => false)
+	if (compared) {
+		for (let round = 0; round < BACKGROUND_ROUNDS; round++) {
+			await server.round(BACKGROUND_LOADS_IN_FLIGHT, async () => false)
+		}
+		await expect(page.locator('.similarity-strip')).toContainText(/Comparing photos/)
+		expect(server.warmUps()).toBeGreaterThan(0)
+	} else {
+		await expect(page.locator('.similarity-strip')).toHaveCount(0)
 	}
-	await expect(page.locator('.similarity-strip')).toContainText(/Comparing photos/)
-	expect(server.warmUps()).toBeGreaterThan(0)
 
 	const tileSlots = IMAGE_LOADS_IN_FLIGHT - WARM_LOADS_IN_FLIGHT
 	for (const jump of JUMPS) {
@@ -138,7 +164,7 @@ test('loads the visible tiles in a few render rounds after jumps to 30, 60 and 9
 		const result = `${rounds} render rounds until the ${visible.length} visible tiles at ${jump * 100} % showed (budget ${bound})`
 		test.info().annotations.push({ type: 'Render rounds until the visible tiles show', description: result })
 		process.stdout.write(`${result}\n`)
-		expect(await settled()).toBe(true)
-		expect(rounds).toBeLessThanOrEqual(bound)
+		outcomes.push({ jump, rounds, bound, settled: await settled() })
 	}
-})
+	return outcomes
+}
