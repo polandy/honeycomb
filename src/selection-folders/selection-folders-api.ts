@@ -106,6 +106,13 @@ function isMember(value: unknown): value is MemberFacts {
 /**
  *
  */
+function isSentFile(value: unknown): value is TrashFile {
+	return isRecord(value) && isInt(value.fileId) && isText(value.etag)
+}
+
+/**
+ *
+ */
 function isPicture(value: unknown): value is PictureFacts {
 	return isRecord(value) && Array.isArray(value.members) && value.members.every(isMember)
 }
@@ -115,6 +122,7 @@ function isPicture(value: unknown): value is PictureFacts {
  */
 function isCopy(value: unknown): value is CopyFacts {
 	return isRecord(value) && isInt(value.fileId) && isInt(value.folderId) && Array.isArray(value.members) && value.members.every(isMember)
+		&& (value.sidecars === undefined || (Array.isArray(value.sidecars) && value.sidecars.every(isSentFile)))
 		&& isBool(value.unreadable) && (value.rule === null || RULES.includes(value.rule))
 		&& Array.isArray(value.originals) && value.originals.every(isPicture)
 		&& (value.pixels === null || PIXELS.includes(value.pixels)) && isBool(value.excluded) && isBool(value.notACopy)
@@ -270,4 +278,38 @@ export async function latestTagRun(): Promise<TagRun | null> {
 		throw new ApiResponseError('The latest tag run came without its log; check the server\'s version.')
 	}
 	return data.run
+}
+
+/** A file step 2 sends, at the etag the scan listed it. */
+export interface TrashFile {
+	readonly fileId: number
+	readonly etag: string
+}
+
+/** One pair of the trash request: the copy's files, lead first, and its original (SELFOLDERS-005). */
+export interface TrashRequestPair {
+	readonly copy: readonly TrashFile[]
+	readonly original: TrashFile
+}
+
+/** What happened to each copy file, by pair in the order sent, and the bytes freed. */
+export interface TrashAnswer {
+	readonly pairs: readonly (readonly { readonly fileId: number, readonly result: string }[])[]
+	readonly freed: number
+}
+
+/**
+ *
+ */
+function isFileResult(value: unknown): value is { fileId: number, result: string } {
+	return isRecord(value) && isInt(value.fileId) && isText(value.result)
+}
+
+/** Moves the copies of the pairs that pass the server's re-check to the trash bin (SELFOLDERS-005); `signal` aborts it. */
+export async function trashCopies(pairs: readonly TrashRequestPair[], signal?: AbortSignal): Promise<TrashAnswer> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/trash`), { pairs }, signal === undefined ? {} : { signal })
+	if (!isRecord(data) || !Array.isArray(data.pairs) || !data.pairs.every((pair) => Array.isArray(pair) && pair.every(isFileResult)) || !isInt(data.freed)) {
+		throw new ApiResponseError('The trash step came without a result per file; check the server\'s version.')
+	}
+	return { pairs: data.pairs, freed: data.freed }
 }

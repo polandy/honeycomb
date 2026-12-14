@@ -41,6 +41,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 		logTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
 		removedTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
 		latestTagRun: async () => null,
+		trash: async () => Promise.reject(new Error('unused')),
 		...overrides,
 	}
 	return { api, calls }
