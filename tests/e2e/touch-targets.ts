@@ -47,7 +47,8 @@ export function touchTargetFaults(scope: Locator): Promise<string[]> {
 			if (!control.matches(targets) || !visible(element) || element.closest('[aria-hidden=true], [inert], [disabled]')) {
 				continue
 			}
-			element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+			// Centred, so a scroller that settles a sub-pixel short of the edge never clips the control.
+			element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
 			const box = element.getBoundingClientRect()
 			if (box.width === 0 || box.height === 0) {
 				continue
