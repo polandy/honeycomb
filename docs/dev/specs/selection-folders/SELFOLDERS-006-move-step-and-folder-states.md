@@ -1,0 +1,118 @@
+# SELFOLDERS-006 – Step 3: move the selection-only photos, the result and the folder states
+
+- Status: accepted
+- Area: selection-folders
+- Origin: owner approval of the selection-folders mockup 2026-12-14 (screen 7, *Result and the way
+  back*, the decisions on selection-only photos and empty folders); ADR 0104
+- Depends on: SELFOLDERS-003, SELFOLDERS-004, SELFOLDERS-005, MOVE-002, LISTING-003, DELETE-001
+
+## Purpose
+
+Photos that exist only in a selection folder are never trashed. Once they carry their tag the user
+may move them next to the trip's other photos; this step is optional and never on by default. A
+selection folder that ends up empty stays until the user removes it.
+
+## Behaviour
+
+- **The result card** after step 2 (screen 7): "Resolved 23 folders", "Tagged 2,010 photos · moved
+  969 copies to trash · 1,041 stayed", a note "585 photos exist only in selection folders. They are
+  tagged and safe where they are. Move them next to the trip's other photos?" with *Move into trip
+  folders…*, and the links *Remove these tags*, *Show what stayed* (the list filtered to the classes
+  that stayed) and *Scan again*.
+- **Selection-only photos** are the *No original* copies (marked *Not a copy* included) of the ticked
+  folders, not excluded, whose tag step 1 wrote or found. *Move into trip folders…* is offered only
+  after step 2 ended for their folder, and is never preselected.
+- **The trip folder** of a selection folder is the deepest folder that holds all of its matched
+  originals; with no matched original there is none, and the sheet asks for one through the folder
+  picker (LISTING-003).
+- **Confirm.** A bottom sheet on a phone, a dialog elsewhere: "Move 585 photos into their trip
+  folders?", one line per selection folder with its count and target ("96 into Trips/2009 Asia"), and
+  *Choose another folder…* per line; *Cancel* and the primary *Move 585 photos*.
+- **The run** calls the move endpoint as it is (`POST /api/v1/move`, MOVE-002) in chunks, each photo
+  with its sidecars, as the client job *Moving photos* (F2, *Stop*). A name already taken in the
+  target is not replaced: that photo stays and is reported *name taken*. Ends: done: toast "Moved 585
+  photos into their trip folders" with *Undo*, which moves them back the same way (design concept
+  §5.6); partial: an error toast that stays with *Details* and *Try again*; stopped: "Stopped: moved
+  200 of 585 photos".
+- **Folder states,** on each folder row:
+  - "Not scanned" before a scan covered it;
+  - none, while it has copies waiting for a step;
+  - **Resolved:** after step 2 ended for it: "Resolved 2026-12-14 · 3 left in folder" (the photo files
+    still in it); it can be scanned again;
+  - **Empty:** a resolved folder with no file or folder left in it, hidden ones included, shows
+    *Remove empty folder…*. Never automatic.
+- **Remove empty folder…** opens a confirm "Move the empty folder selektion-trip-a-2010 to trash?"
+  with *Cancel* in focus and the red *Move folder to trash*. `POST
+  /apps/honeycomb/api/v1/selection-folders/folders/{id}/trash` checks right before that the folder is
+  the user's, was scanned, holds nothing (hidden files included), and that the trash bin keeps it
+  (ADR 0030); then moves it to the trash bin. A folder that is not empty answers `409 notEmpty`;
+  `protect_originals` answers `403 protected`; both touch nothing. Done: toast "Moved the folder to
+  trash" with *Open trash bin*.
+
+## Acceptance criteria
+
+### SELFOLDERS-006.1 – The result card
+
+- **Given** a finished step 2 over 23 folders
+- **Then** the card reads "Resolved 23 folders", the tagged, trashed and stayed counts, the note on
+  the selection-only photos with *Move into trip folders…*, and the links *Remove these tags*, *Show
+  what stayed* and *Scan again*
+
+### SELFOLDERS-006.2 – The move is offered only after step 2 and never by default
+
+- **Given** a folder with selection-only photos before step 2 ended for it
+- **Then** no move is offered for it; after step 2 it is offered, and nothing moves until the user
+  confirms
+
+### SELFOLDERS-006.3 – The trip folder
+
+- **Given** a selection folder whose originals lie in `Trips/2009 Asia/01-city-a` and `Trips/2009
+  Asia/06-city-f`, and another without any matched original
+- **Then** the first's target is `Trips/2009 Asia`; the second's line asks to choose a folder and its
+  move waits for that choice
+
+### SELFOLDERS-006.4 – The move and its Undo
+
+- **Given** a confirmed move of 96 photos with sidecars into `Trips/2009 Asia`
+- **Then** the photos and their sidecars are in the target, the toast reads "Moved 96 photos into
+  their trip folders" with *Undo*, and *Undo* puts them back into the selection folder
+
+### SELFOLDERS-006.5 – A taken name is not replaced
+
+- **Given** a selection-only photo whose name exists in the target
+- **Then** it stays in its selection folder, the run ends partial with *Details* naming it *name
+  taken*, and no file in the target changes
+
+### SELFOLDERS-006.6 – Resolved
+
+- **Given** a folder after step 2 with 3 photo files left
+- **Then** its row reads "Resolved <date> · 3 left in folder" and *Scan again* covers it again
+
+### SELFOLDERS-006.7 – Remove empty folder only when really empty
+
+- **Given** a resolved folder with no file left, and another whose only file is `.nomedia`
+- **Then** the first offers *Remove empty folder…*, the second does not
+
+### SELFOLDERS-006.8 – Removing an empty folder
+
+- **Given** an empty resolved folder
+- **When** the user confirms *Move folder to trash*
+- **Then** the folder is in the trash bin and the toast offers *Open trash bin*; a file added to it
+  after the page loaded makes the endpoint answer `409 notEmpty` and the folder stays
+
+### SELFOLDERS-006.9 – Protected originals
+
+- **Given** `protect_originals` on
+- **Then** neither the move nor *Remove empty folder…* is offered, and the folder endpoint answers
+  `403 protected`
+
+## Out of scope
+
+- Moving *Edited* or *DNG only* copies.
+- Removing an empty folder without a confirm, or removing a folder that is not empty.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |

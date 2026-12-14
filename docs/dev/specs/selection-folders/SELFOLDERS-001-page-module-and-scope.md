@@ -1,0 +1,198 @@
+# SELFOLDERS-001 – The *Selection folders* page, the module, the scope, the build plan and the removal
+
+- Status: accepted
+- Area: selection-folders
+- Origin: owner approval of the selection-folders mockup 2026-12-14 (variant A, the folder list,
+  and every recommendation of its *Owner decisions*; `docs/dev/mockup/selection-folders/index.html`);
+  temporary feature (owner 2026-12-14); ADR 0104, 0105, 0106, 0107
+- Depends on: APP-001, APP-003, APP-005, FOLDERS-004, LISTING-003
+
+## Purpose
+
+The owner once copied favourite photos into per-trip *selection folders* (`selektion-trip-a-2010`).
+The tool records each selection as the tag `Selektion/<trip>` on the original, then moves only the
+copies that are verified unedited to the Nextcloud trash bin, after a separate confirmation. Nothing
+is lost: a photo that exists only in a selection folder is never trashed, edited exports and copies
+of RAW-only originals stay, and every trashed copy can be restored from the trash bin.
+
+The tool is **temporary**: it is removed once the owner's selection folders are resolved. It is one
+isolated module that can be deleted cleanly (ADR 0104).
+
+This spec covers the page, the module boundary, the scope screen, the build plan and the removal.
+The scan and match are SELFOLDERS-002, the preview SELFOLDERS-003, the tag step SELFOLDERS-004, the
+trash step SELFOLDERS-005, the move step and the folder states SELFOLDERS-006.
+
+## The flow
+
+1. **Start:** the candidate selection folders, found by name; the user ticks which to scan
+   (this spec).
+2. **Scan** (F3 job): every copy is matched to its original and put in one class (SELFOLDERS-002).
+3. **Preview** (variant A): one row per selection folder with a stacked bar of its classes; a folder
+   opens its pairs (SELFOLDERS-003).
+4. **Step 1, tag:** after a confirm, `Selektion/<trip>` is written to the originals, the edited
+   exports, the RAW-only originals and the selection-only photos; *Remove these tags* takes exactly
+   these tags off again (SELFOLDERS-004).
+5. **Step 2, trash:** unlocks only when step 1 finished; after a separate confirm the identical and
+   re-encoded copies go to the trash bin, each original checked again right before (SELFOLDERS-005).
+6. **Step 3, move (optional):** the selection-only photos move into the trip folder; never on by
+   default. A folder left empty offers *Remove empty folder* (SELFOLDERS-006).
+
+## Owner decisions (2026-12-14, binding)
+
+| Question | Decision |
+|---|---|
+| Where the tool lives | Its own navigation page *Selection folders*, beside *Orphaned sidecars*; not in Settings |
+| Preview layout | Variant A, one row per selection folder |
+| Tag | `Selektion/<trip>`, `<trip>` taken from the folder name, editable per folder before step 1 |
+| Copies whose original exists only as a RAW (DNG) | The copy stays; the RAW gets the tag in its sidecar |
+| Edited exports | Stay in place; the original and the export get the tag, the export also `Derivative` |
+| Selection-only photos | Never trashed; tagged; an optional move into the trip folder as step 3, never on by default |
+| Empty selection folders afterwards | Stay; *Remove empty folder* only when the folder is really empty |
+| Re-encoded copies | Go to the trash bin with the identical ones (pixels equal after decode, ADR 0106) |
+| Order of the steps | Tag first, trash second, separate confirmations; trash locked until the tags are written |
+| Safety re-check | Each original is checked again right before its copy moves |
+| Deleting | The app never deletes; it moves to the trash bin, only after the user's confirm |
+
+Choices taken by recommendation in the mockup (*Decided by recommendation*) are binding too: scan
+as an F3 job with *Pause* and *Resume*, candidates by folder name with any folder addable, a run log
+for *Remove these tags*, bottom sheets and steps in the footer on a phone.
+
+## Behaviour
+
+- **Navigation.** The navigation lists *Selection folders* after *Orphaned sidecars*. It opens the
+  page in the app shell (`PageLayout`, `PageTitleRow` *Selection folders*); `GET
+  /apps/honeycomb/selection-folders` redirects to it. The entry and the page exist only while the
+  module is registered (ADR 0104).
+- **Intro.** The page starts with one sentence: "Finds copies of photos you once collected in
+  selection folders, tags the originals and moves only verified copies to the trash bin. Nothing
+  moves until you confirm."
+- **Candidates.** Below the library roots (FOLDERS-004), every folder whose name contains `selekt`,
+  `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate. The
+  list reads "Found by name in your library · 24 folders", one row per folder with a checkbox, its
+  name, its photo count, ticked by default. A candidate whose name contains only `best of` is shown
+  with "not a selection?" and unticked. *Add a folder…* opens the folder picker (LISTING-003) and
+  adds any folder of the user's files, ticked.
+- **Scan button.** *Scan 23 folders* (the ticked count, plural forms) starts the scan
+  (SELFOLDERS-002); with nothing ticked it is disabled with the reason "Tick at least one folder".
+- **States of the page** (design concept §4.7): loading shows the skeleton of the list; no
+  candidate shows `NcEmptyContent` "No selection folders found by name" with *Add a folder…*; a
+  failed load shows `ListFailedState` with *Try again*.
+- **Remembered.** The page remembers the ticked folders, the last scan and the folder states of
+  SELFOLDERS-006 on the server (ADR 0104); opening it again shows the preview of the last scan with
+  "Scanned 2026-12-14 · 23 folders" and *Scan again*.
+- **`protect_originals`** (ADR 0079): the scan, the preview and step 1 stay; steps 2 and 3 and
+  *Remove empty folder* show "Moving and removing is switched off by your admin" in place of their
+  buttons, and their endpoints answer `403 protected` touching nothing.
+- **Phone, tablet, desktop.** Phone (below 520 px): one column, the step footer in the lower half,
+  every confirm a bottom sheet. iPad landscape and desktop: the folder list left (38 %), the pairs
+  right, the footer across the right pane (SELFOLDERS-003).
+
+## Acceptance criteria
+
+### SELFOLDERS-001.1 – The navigation entry opens the page
+
+- **Given** the module is registered
+- **When** the user presses *Selection folders* in the navigation, or opens
+  `/apps/honeycomb/selection-folders`
+- **Then** the page opens with the title *Selection folders*, the entry carries `aria-current`, and
+  the entry is listed right after *Orphaned sidecars*
+
+### SELFOLDERS-001.2 – Candidates are found by name below the library roots
+
+- **Given** library roots holding `selektion-trip-a-2010`, `Auswahl 2011`, `best-of-2014` and `trip-c`
+- **When** the page loads
+- **Then** the first two are listed ticked, `best-of-2014` is listed unticked with "not a
+  selection?", `trip-c` is not listed, and each row shows its photo count
+
+### SELFOLDERS-001.3 – Any folder can be added
+
+- **Given** the candidate list
+- **When** the user chooses `Trips/favourites` through *Add a folder…*
+- **Then** it is listed ticked, and the scan button counts it
+
+### SELFOLDERS-001.4 – The scan button names the ticked count
+
+- **Given** 23 ticked folders
+- **Then** the button reads *Scan 23 folders*; with none ticked it is disabled with the reason
+  "Tick at least one folder"
+
+### SELFOLDERS-001.5 – Empty, loading and error
+
+- **Given** no candidate below the library roots
+- **Then** the page shows "No selection folders found by name" with *Add a folder…*; while the list
+  loads it shows the skeleton of the list; a failed load shows what could not be loaded and *Try
+  again*
+
+### SELFOLDERS-001.6 – The page remembers the last scan
+
+- **Given** a finished scan of 23 folders
+- **When** the user leaves honeycomb and opens the page again
+- **Then** it shows the preview of that scan with "Scanned <date> · 23 folders" and *Scan again*,
+  without scanning
+
+### SELFOLDERS-001.7 – Protected originals
+
+- **Given** `protect_originals` on
+- **Then** the scan, the preview and step 1 work, steps 2 and 3 and *Remove empty folder* show
+  "Moving and removing is switched off by your admin" in place of their buttons, and their endpoints
+  answer `403 protected` and touch nothing
+
+### SELFOLDERS-001.8 – The module is one deletable unit
+
+- **Given** the merged module
+- **Then** its frontend lives under `src/selection-folders/`, its backend under
+  `lib/SelectionFolders/` and `lib/Controller/SelectionFoldersController.php`, its tables are its
+  own (ADR 0104), it calls the tag, trash, move and folder-picker code only through their public
+  functions and endpoints without changing them, and every touch point outside these folders is one
+  of the lines listed under *Removal*
+
+## Build plan
+
+One pull request per phase, in this order; each phase merges green on its own and leaves the app
+usable. Every phase writes its tests first (CLAUDE.md rule 4), marks them `// spec: SELFOLDERS-…`,
+and proves its UI with real-render e2e at phone width (Pixel 9 Pro, 427 × 952) and desktop width
+(1440 × 900), light and dark screenshots in the PR. Every phase that writes files proves the
+written XMP or the trash bin state in an e2e against the Nextcloud container.
+
+| Phase | Scope | Tests | Model | Why that model |
+|---|---|---|---|---|
+| P1 Scan, match and read-only preview | Migration of the module's tables (ADR 0104); the registration point and navigation entry; the scope screen (SELFOLDERS-001); the scan endpoints, the reader of DocumentID and EXIF, the content and pixel hashes, the match and the classes (SELFOLDERS-002); the preview with folder list, totals bar, folder detail, class chips, *Exclude* and *Not a copy*, trip tag edit (SELFOLDERS-003). No file is written; the step footer comes with P2 | PHPUnit for the readers (fixtures with Lightroom, digiKam and camera JPEGs, a DNG), the hashes, the endpoints and `SchemaUpgradeTest`; Vitest for the pure match and class module (every class, ambiguity, two copies of one original, missing EXIF fields) at 95/90 % coverage; e2e: scope, scan with *Pause* and *Resume*, preview and detail at phone and desktop width | Opus | The match and class rules decide what may later leave; they need the most careful reasoning and fixtures |
+| P2 Tag step and tag removal | The step 1 confirm, the tag job through the existing tag writer, the run log, the result line and *Remove these tags* (SELFOLDERS-004); the footer and stepper with step 2 locked | Vitest for the tag plan (which files get which tag, tags already present not logged) and the job ends; PHPUnit for the log endpoints; e2e: tag a scanned folder, read the sidecars' `digiKam:TagsList`, `lr:hierarchicalSubject` and `dc:subject`, *Remove these tags* restores them, a failed write ends partial, at phone and desktop width | Sonnet | It composes existing pieces (tag writer, job, confirm sheet) along a precise spec |
+| P3 Trash step with re-check | The step 2 confirm, the trash endpoint with the server re-check, the trash job, the result toast with *Open trash bin*, the report of kept copies (SELFOLDERS-005) | PHPUnit for every re-check path (original changed, gone, untagged, copy changed, pixel hash recomputed, `protect_originals`, malformed body) and that a failed check touches nothing; Vitest for the job and its four ends; e2e: trash a scanned and tagged folder, the copies are in the trash bin and restorable, an original changed after the scan keeps its copy, at phone and desktop width | Opus | It moves files; the re-check is the last guard and must be exact |
+| P4 Move step and folder states | The optional move of the selection-only photos, *Remove empty folder*, *Resolved* and *Scan again* (SELFOLDERS-006) | PHPUnit for the empty-folder endpoint (really empty, trash bin keeps it, `protect_originals`); Vitest for the trip folder rule and the move plan; e2e: move into the trip folder with Undo, remove an empty folder, a folder with a hidden file is not empty, at phone and desktop width | Sonnet | Small, self-contained UI on existing endpoints |
+| P5 Removal | Everything under *Removal* below, after the owner says the selection folders are resolved | `scripts/verify.sh --full` green; `SchemaUpgradeTest` proves the drop migration; a check that no file under `src/` or `lib/` names `selection-folders`, `SelectionFolders` or `selfolders` | Sonnet | A mechanical sweep against a complete list |
+
+The user manual (`docs/user/`) gets a *Selection folders* section and design concept §4.8 the
+navigation entry in P1; each later phase extends the manual; P5 removes both.
+
+## Removal
+
+When the owner says the selection folders are resolved, phase P5 removes the tool in one pull
+request. The spec then moves to status `removed` with a *History* line; criteria keep their numbers.
+
+| Kind | What to delete or change |
+|---|---|
+| Frontend folder | `src/selection-folders/` whole: views, components, the pure match and class module, the jobs, `selection-folders-text.ts`, `register.ts` |
+| Frontend tests | `tests/js/selection-folders/`, `tests/e2e/selection-folders*.spec.ts`, their entries in `tests/e2e/shards.txt` |
+| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`); the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the icon name if one was added |
+| Backend | `lib/SelectionFolders/` whole (services, readers, mappers, value classes) and `lib/Controller/SelectionFoldersController.php`; the `selectionFolders()` redirect route in `lib/Controller/PageController.php` |
+| Backend tests | `tests/php/SelectionFolders/`, the controller test, fixtures under `tests/fixtures/selection-folders/` |
+| Routes | `GET /selection-folders` (page redirect) and every `/api/v1/selection-folders/…` route (SELFOLDERS-002 to 006) |
+| Database | A new migration that drops `honeycomb_selfolders_folders`, `honeycomb_selfolders_files`, `honeycomb_selfolders_pairs` and `honeycomb_selfolders_log` when they exist (the creating migration stays, migrations are append-only, ADR 0055); a frozen schema fixture; the four names leave `AppDataMapper::TABLES` and the user-deletion list |
+| Settings and app config | None: the module stores no setting and no app config value |
+| l10n | Every string in `src/selection-folders/selection-folders-text.ts` (the module's only text file) and the navigation name *Selection folders*; no string lives elsewhere |
+| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *copy class*, *selection-only photo* go; ADR 0104 to 0107 get a *Superseded* line naming the removal; the mockup stays as history |
+| Tags in users' files | Stay: `Selektion/<trip>` and `Derivative` are ordinary tags once written |
+
+## Out of scope
+
+- Detecting selection folders by content rather than by name.
+- Trashing the copies of RAW-only originals once a DNG preview exists (a later, separate decision).
+- Matching photos outside the library roots as originals.
+- Videos: only photo files take part.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |

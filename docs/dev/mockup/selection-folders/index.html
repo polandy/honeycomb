@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selection folders mockup</title>
+<meta name="claude:search" content="UX mockup of a photo-library tool that resolves old selection folders: scan, per-folder preview of matched copies and originals by confidence class, a two-step confirm (tag first, trash second) and the result with restore. Shown as phone, desktop and tablet screens in two variants with a recommendation and open decisions.">
+<style>
+:root{color-scheme:light dark;--pg:light-dark(#f4f2ee,#121212);--pink:light-dark(#1b1b1b,#f2f2f2);--pmut:light-dark(#5e5e5e,#a8a8a8);--pline:light-dark(#dcd8d0,#333);--hon:#F4A51C;--hont:light-dark(#7a4f00,#f7c86a);--honsoft:light-dark(#fdecc8,#3d2e0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pg);color:var(--pink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+header.top{background:var(--hon);color:#1b1b1b}
+header.top .w{padding-top:40px;padding-bottom:32px;display:grid;gap:12px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:750}
+header.top p{margin:0;max-width:70ch;font-size:17px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px}
+.nums div{background:#1b1b1b;color:#f2f2f2;border-radius:10px;padding:12px 14px}
+.nums b{display:block;font-size:30px;line-height:1.1}
+.nums span{font-size:14px;color:#cfcfcf}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--pg);border-bottom:1px solid var(--pline);display:flex;gap:4px;overflow-x:auto;padding:6px 16px}
+nav.scroll a{flex:none;color:var(--pink);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--honsoft)}
+section{padding:40px 0;border-bottom:1px solid var(--pline)}
+h2{font-size:28px;line-height:1.15;margin:0 0 8px}
+h3{font-size:19px;margin:24px 0 8px}
+.lead{max-width:75ch;color:var(--pmut);margin:0 0 20px}
+.rec{display:inline-block;background:var(--hon);color:#1b1b1b;font-weight:700;border-radius:999px;padding:2px 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.fig{display:grid;gap:8px}
+.fig>p{margin:0;font-size:14px;color:var(--pmut);max-width:390px}
+.fig>p b{color:var(--pink)}
+.strip{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+.strip>.fig{flex:none;scroll-snap-align:start;width:390px}
+.sc{width:100%}
+.sc>.dev{transform-origin:0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--pline);vertical-align:top}
+th{font-weight:650}
+.dec{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.dec article{border:1px solid var(--pline);border-radius:12px;padding:16px;background:light-dark(#fff,#1b1b1b)}
+.dec h4{margin:0 0 6px;font-size:17px}
+.dec p{margin:0 0 6px;font-size:15px}
+.dec .r{color:var(--hont);font-weight:650}
+ol.steps{padding-left:20px;max-width:80ch}
+ol.steps li{margin-bottom:8px}
+footer{padding:32px 0;color:var(--pmut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}.strip>.fig{width:min(390px,86vw)}}
+
+/* ---- honeycomb app tokens (ux-review design direction) ---- */
+.dev{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);border-radius:14px;overflow:hidden;position:relative;box-shadow:0 0 0 1px var(--outer),0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column}
+.lt{--bg:#f7f7f7;--card:#fff;--card2:#f0f0f0;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--nav:#f0f0f0;--honey:#F4A51C;--honeysoft:#fdecc8;--honeytext:#7a4f00;--ok:#1f8a4c;--oksoft:#dff3e6;--warn:#8a5a00;--warnsoft:#fbefd5;--danger:#c62f2b;--dangersoft:#fbe3e2;--info:#0a5f8f;--infosoft:#e1eef6;--outer:#cfcfcf;--bar:#e3e3e3}
+.dk{--bg:#161616;--card:#222;--card2:#2c2c2c;--text:#f2f2f2;--muted:#a6a6a6;--border:#3a3a3a;--nav:#1d1d1d;--honey:#F4A51C;--honeysoft:#3d2e0e;--honeytext:#f7c86a;--ok:#6fbf73;--oksoft:#1f3a24;--warn:#f0c060;--warnsoft:#3a2f12;--danger:#ef8a87;--dangersoft:#4a1f1f;--info:#7cc0e8;--infosoft:#12303f;--outer:#0e0e0e;--bar:#333}
+.phone{width:390px;height:844px}
+.desk{width:1440px;height:900px;flex-direction:row}
+.ipad{width:1180px;height:820px;flex-direction:row}
+.sb{height:28px;flex:none;display:flex;justify-content:space-between;padding:6px 22px 0;font-size:12px;font-weight:600}
+.tb{display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:52px;border-bottom:1px solid var(--border);flex:none}
+.tb h5{margin:0;font-size:17px;font-weight:650;flex:1}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text);flex:none;font-size:20px}
+.body{flex:1;overflow:hidden;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card2);color:var(--text);font-weight:600;font-size:15px;border:0;white-space:nowrap}
+.btn.p{background:var(--honey);color:#1b1b1b}
+.btn.d{background:var(--danger);color:#fff}
+.btn.t{background:transparent;color:var(--honeytext)}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn[aria-disabled]{opacity:.45}
+.muted{color:var(--muted)}.sm{font-size:13px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px}
+.note{border-left:4px solid var(--info);background:var(--infosoft);border-radius:8px;padding:10px 12px;font-size:14px}
+.note.w{border-color:var(--warn);background:var(--warnsoft)}
+.note.e{border-color:var(--danger);background:var(--dangersoft)}
+.note.o{border-color:var(--ok);background:var(--oksoft)}
+.bar{height:8px;border-radius:4px;background:var(--bar);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.c1{background:#1f8a4c}.c2{background:#4fa36b}.c3{background:#3b7dd8}.c4{background:#8e6ad8}.c5{background:#F4A51C}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--card2);white-space:nowrap}
+.chip.sel{background:var(--honey);color:#1b1b1b}
+.chip.k1{background:#1f8a4c;color:#fff}.chip.k2{background:#4fa36b;color:#fff}.chip.k3{background:#3b7dd8;color:#fff}.chip.k4{background:#8e6ad8;color:#fff}.chip.k5{background:#F4A51C;color:#1b1b1b}
+.fold{border:1px solid var(--border);border-radius:10px;background:var(--card);padding:10px 12px;display:grid;gap:6px}
+.fold.open{border-color:var(--honey);box-shadow:0 0 0 1px var(--honey)}
+.fold .h{display:flex;gap:8px;align-items:baseline}
+.fold .h b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted)}
+.ph{aspect-ratio:3/2;border-radius:6px;background:linear-gradient(135deg,var(--card2),var(--bar));position:relative;display:grid;place-items:center;color:var(--muted);font-size:11px}
+.ph.v{aspect-ratio:2/3}
+.pair{display:grid;grid-template-columns:1fr 22px 1fr;gap:4px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px}
+.pair .ar{text-align:center;color:var(--muted);font-size:14px}
+.pair .cap{grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:12px;flex-wrap:wrap}
+.pairs{display:grid;gap:8px}
+.foot{flex:none;border-top:1px solid var(--border);padding:10px 14px 18px;display:grid;gap:8px;background:var(--card)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;padding:8px 16px 22px;display:grid;gap:10px;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 4px}
+.sheet h6{margin:0;font-size:18px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.toast{position:absolute;left:12px;right:12px;bottom:18px;background:#2b2b2b;color:#f2f2f2;border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.toast.err{border-left:4px solid #ef8a87}
+.toast a{color:#f7c86a;font-weight:650;white-space:nowrap}
+.navp{width:280px;flex:none;background:var(--nav);border-right:1px solid var(--border);padding:12px 8px;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.navp .it{padding:10px 12px;border-radius:22px;display:flex;gap:10px;align-items:center}
+.navp .it.on{background:var(--honeysoft);color:var(--honeytext);font-weight:650}
+.navp .cap{font-size:13px;color:var(--muted);padding:12px 12px 4px}
+.navp .badge{margin-left:auto;background:var(--honey);color:#1b1b1b;border-radius:999px;font-size:12px;padding:0 8px;font-weight:700}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.cols{flex:1;display:grid;overflow:hidden}
+.pane{overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:10px}
+.pane+.pane{border-left:1px solid var(--border)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.chk{width:20px;height:20px;border-radius:5px;border:2px solid var(--muted);flex:none;display:grid;place-items:center;font-size:13px;font-weight:800}
+.chk.on{background:var(--honey);border-color:var(--honey);color:#1b1b1b}
+.li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+.li:last-child{border-bottom:0}
+.li .g{flex:1}
+.kv{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;font-size:14px;align-items:center}
+.stepper{display:flex;gap:6px;font-size:12px}
+.stepper span{flex:1;border-top:3px solid var(--bar);padding-top:4px;color:var(--muted)}
+.stepper span.on{border-color:var(--honey);color:var(--text);font-weight:650}
+.stepper span.ok{border-color:var(--ok)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+<h1>Selection folders: tag the originals, then trash only the verified copies</h1>
+<p>Mockup for honeycomb, 2026-12-14. A new tool page finds the old per-trip <i>selektion</i> folders, matches every copy to its original, shows per folder what will happen, and acts in two separately confirmed steps. Nothing is lost: selection-only photos are never trashed, and every trashed copy can be restored from the Nextcloud trash bin. <b>Recommended: variant A, folder list</b>.</p>
+<div class="nums">
+<div><b>969</b><span>verified unedited copies: trash after yes</span></div>
+<div><b>585</b><span>selection-only, no original: never lost</span></div>
+<div><b>240</b><span>original only as DNG: copy stays</span></div>
+<div><b>216</b><span>edited exports: stay, tagged</span></div>
+</div>
+</div></header>
+<nav class="scroll" aria-label="Sections">
+<a href="#flow">Flow</a><a href="#classes">Per class</a><a href="#variant-a">Variant A</a><a href="#variant-b">Variant B</a><a href="#ipad">iPad</a><a href="#undo">Result and undo</a><a href="#errors">Errors</a><a href="#owner">Owner decisions</a><a href="#self">Decided by recommendation</a>
+</nav>
+
+<main>
+<section id="flow"><div class="w">
+<h2>The flow in seven screens</h2>
+<p class="lead">Phone, dark theme. The page sits beside <i>Orphaned sidecars</i> and <i>Similarity</i> in the navigation and behaves like them: scope first, a background scan (F3 job, Pause and Resume), a preview, then confirm steps that follow the feedback concept (F2 progress in the job strip, Stop, Open trash bin). Swipe or scroll sideways.</p>
+<div class="strip" id="flowStrip"></div>
+</div></section>
+
+<section id="classes"><div class="w">
+<h2>What happens per confidence class</h2>
+<p class="lead">The match runs Lightroom DocumentID first, then content hash, then EXIF (capture time, camera serial, image number). A copy counts as unedited only when its pixels match the original's; anything else drops to <i>edited</i>. The identical / re-encoded split below is illustrative; the analysis gives 969 for both together.</p>
+<table class="stack">
+<thead><tr><th>Class</th><th>How it is recognised</th><th>Step 1: tag</th><th>Step 2: trash</th><th>Files</th></tr></thead>
+<tbody id="classRows"></tbody>
+</table>
+</div></section>
+
+<section id="variant-a"><div class="w">
+<h2>Variant A: one row per selection folder <span class="rec">Recommended</span></h2>
+<p class="lead">The owner thinks in trips, so the preview is the list of selection folders, each with one stacked bar of its classes. Opening a folder shows its pairs (copy → original) filtered by class chip. One footer carries the two steps for every folder that is ticked. Why recommended: it checks one trip at a time the way the folders were made, a folder can be left out with one tick, and the bar shows at a glance which trips hold selection-only photos.</p>
+<div class="row" id="varA"></div>
+</div></section>
+
+<section id="variant-b"><div class="w">
+<h2>Variant B: one tab per class across all folders</h2>
+<p class="lead">The preview groups by what will happen: a tab per class, pairs grouped by folder inside. Strong for auditing one risk (say all 240 DNG-only) in one go, weak for "is this trip done?". Leaving one folder out needs a filter, and the selection-only photos of a trip are a tab away from its copies.</p>
+<div class="row" id="varB"></div>
+</div></section>
+
+<section id="ipad"><div class="w">
+<h2>Variant A on iPad landscape</h2>
+<p class="lead">1180 × 820. Folder list left (38 %), pairs right; the step footer spans the right pane. Same tokens, the navigation is collapsed to give the pairs room.</p>
+<div id="ipadA"></div>
+</div></section>
+
+<section id="undo"><div class="w">
+<h2>Result and the way back</h2>
+<ol class="steps">
+<li><b>Tags (step 1).</b> Written through the existing tag path (TAGS-001, XMP-004): <code>digiKam:TagsList</code>, <code>lr:hierarchicalSubject</code>, <code>dc:subject</code>, as <code>Selektion/&lt;trip&gt;</code>. The run keeps a log of every file it tagged, so <b>Remove these tags</b> on the result card takes exactly those tags off again (F2 with Stop). Tags that were there before stay.</li>
+<li><b>Trash (step 2).</b> Only enabled once step 1 finished; a copy is sent only when its original's tag was written and the original's hash still matches the scan. The end toast says "Moved 969 photos to trash · 4.1 GB freed" (size placeholder) with <b>Open trash bin</b>; Nextcloud's trash restores each copy to its selection folder. No Undo button, per feedback rule 8.</li>
+<li><b>Selection-only photos (optional step 3).</b> Never trashed. <b>Move into trip folder</b> opens the existing move dialog prefilled with the matched trip folder; the move has its own report.</li>
+<li><b>The page remembers.</b> A folder that was resolved shows "Resolved 2026-12-14 · 3 left in folder" and can be scanned again; the job list keeps the finished run until dismissed.</li>
+</ol>
+</div></section>
+
+<section id="errors"><div class="w">
+<h2>Errors and edge cases</h2>
+<table class="stack">
+<thead><tr><th>Case</th><th>What the user sees</th><th>Data</th></tr></thead>
+<tbody id="errRows"></tbody>
+</table>
+</div></section>
+
+<section id="owner"><div class="w">
+<h2>Owner decisions (approved 2026-12-14: variant A and every recommendation)</h2>
+<p class="lead">The owner approved variant A and every recommendation below on 2026-12-14.</p>
+<div class="dec" id="ownerDec"></div>
+</div></section>
+
+<section id="self"><div class="w">
+<h2>Decided by recommendation</h2>
+<p class="lead">Design choices taken without asking, for /decide to revisit.</p>
+<table class="stack">
+<thead><tr><th>Question</th><th>Choice</th><th>Why</th><th>Alternatives</th></tr></thead>
+<tbody id="selfRows"></tbody>
+</table>
+</div></section>
+</main>
+<footer><div class="w">Placeholders only: no real photos, folder names other than the one from the analysis and all per-folder numbers are samples; totals come from the analysis of 2026-12-14. Tokens from honeycomb's design direction (ux-review.md) and feedback concept (ADR 0086).</div></footer>
+
+<script>
+{
+const T={id:701,re:268,ed:216,dng:240,no:585};
+const CL=[
+ {k:'id',n:'Identical',c:'c1',kc:'k1',how:'Same content hash, or same DocumentID and same bytes',tag:'Selektion/<trip> on the original',tr:'Copy to trash (after yes)',f:T.id},
+ {k:'re',n:'Re-encoded',c:'c2',kc:'k2',how:'Same DocumentID or EXIF, pixels equal after decode, different file bytes (resaved JPG)',tag:'Selektion/<trip> on the original',tr:'Copy to trash (after yes)',f:T.re},
+ {k:'ed',n:'Edited',c:'c3',kc:'k3',how:'Matched by DocumentID or EXIF, pixels differ (crop, colour, retouch)',tag:'Selektion/<trip> on the original and on the export',tr:'Stays in place',f:T.ed},
+ {k:'dng',n:'DNG only',c:'c4',kc:'k4',how:'Matched original exists only as DNG; the copy is the only JPG',tag:'Selektion/<trip> on the DNG (sidecar)',tr:'Stays: it is the only rendered JPG',f:T.dng},
+ {k:'no',n:'No original',c:'c5',kc:'k5',how:'No match by DocumentID, hash or EXIF',tag:'Selektion/<trip> on the file itself',tr:'Never trashed; optional move into the trip folder',f:T.no}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('en-US');
+document.getElementById('classRows').innerHTML=CL.map(c=>`<tr><td><span class="dot ${c.c}"></span><b>${c.n}</b></td><td>${esc(c.how)}</td><td>${esc(c.tag)}</td><td>${esc(c.tr)}</td><td>${fmt(c.f)}</td></tr>`).join('');
+
+const FO=[
+ {n:'selektion-trip-asia-2009',t:'01-city-a … 06-city-f',v:[148,52,31,40,96]},
+ {n:'selektion-trip-a-2010',t:'trip-a-2010',v:[121,40,18,62,44]},
+ {n:'selektion-trip-b-2011',t:'trip-b-2011',v:[96,38,40,0,120]},
+ {n:'selektion-trip-c-2012',t:'trip-c-2012',v:[88,30,12,55,9]},
+ {n:'selektion-trip-d-2013',t:'trip-d-2013',v:[60,22,25,18,71]}];
+const sum=v=>v.reduce((a,b)=>a+b,0);
+const barH=v=>{const s=sum(v);return `<div class="bar" role="img" aria-label="${CL.map((c,i)=>v[i]+' '+c.n).join(', ')}">${v.map((x,i)=>x?`<i class="${CL[i].c}" style="width:${x/s*100}%"></i>`:'').join('')}</div>`};
+const legend=v=>`<div class="legend">${CL.map((c,i)=>v[i]?`<span><span class="dot ${c.c}"></span>${v[i]} ${c.n.toLowerCase()}</span>`:'').join('')}</div>`;
+const foldRow=(f,open,on=true)=>`<div class="fold${open?' open':''}"><div class="h"><span class="chk${on?' on':''}">${on?'✓':''}</span><b>${esc(f.n)}</b><span class="sm muted">${sum(f.v)}</span></div>${barH(f.v)}${legend(f.v)}${open?`<div class="sm muted">Trip folder: ${esc(f.t)}</div>`:''}</div>`;
+const pair=(k,a,b,note,v)=>{const c=CL.find(x=>x.k===k);return `<div class="pair"><div class="ph${v?' v':''}">copy</div><div class="ar">→</div><div class="ph${v?' v':''}">${k==='no'?'none':'original'}</div><div class="cap"><span class="chip ${c.kc}">${c.n}</span><span class="muted">${esc(a)}${b?' ↔ '+esc(b):''}</span>${note?`<span class="muted">· ${esc(note)}</span>`:''}</div></div>`};
+const sb=()=>`<div class="sb"><span>9:41</span><span>▮▮▮ ◔</span></div>`;
+const tb=(t,l='☰',r='⋯')=>`<div class="tb"><span class="ib">${l}</span><h5>${t}</h5><span class="ib">${r}</span></div>`;
+const totalsV=[T.id,T.re,T.ed,T.dng,T.no];
+const stepper=(a)=>`<div class="stepper"><span class="${a>0?'ok':'on'}">1 Scan</span><span class="${a>1?'ok':a==1?'on':''}">2 Tag originals</span><span class="${a>2?'ok':a==2?'on':''}">3 Trash copies</span></div>`;
+const footer=(s1,s2)=>`<div class="foot">${stepper(0)}<div style="display:flex;gap:8px"><button class="btn p" style="flex:1">${s1}</button><button class="btn" aria-disabled="true" style="flex:1">${s2}</button></div><div class="sm muted">Step 2 unlocks when the tags are written.</div></div>`;
+
+const screens=[];
+// 1 scope
+screens.push({cap:'<b>1 · Start.</b> Navigation item <i>Selection folders</i>. Candidates are found by name (<code>selekt</code>, <code>auswahl</code>, <code>best of</code>) under the library roots; the owner ticks which to scan and can add any folder.',h:`<div class="dev phone dk">${sb()}${tb('Selection folders','←')}<div class="body"><p style="margin:0" class="sm muted">Finds copies of photos you once collected in selection folders, tags the originals and moves only verified copies to the trash bin. Nothing moves until you confirm.</p><div class="card"><div class="sm muted" style="margin-bottom:4px">Found by name in your library · 24 folders</div>${FO.slice(0,4).map(f=>`<div class="li"><span class="chk on">✓</span><span class="g">${esc(f.n)}</span><span class="sm muted">${sum(f.v)}</span></div>`).join('')}<div class="li"><span class="chk"></span><span class="g">best-of-2014 <span class="sm muted">· not a selection?</span></span><span class="sm muted">88</span></div><div class="li"><span class="g sm muted">and 19 more</span></div></div><button class="btn t">+ Add a folder</button><div style="flex:1"></div><button class="btn p">Scan 23 folders</button></div></div>`});
+// 2 scan
+screens.push({cap:'<b>2 · Scan (F3 job).</b> Counts from the first frame, passes like the similarity page, Pause and Stop, survives navigation; leaving honeycomb offers Resume.',h:`<div class="dev phone dk">${sb()}${tb('Selection folders','←','<span style="font-size:14px">◌</span>')}<div class="body"><div class="card" style="display:grid;gap:8px"><b>Matching 1,240 of 2,010 photos…</b><div class="bar"><i style="width:62%;background:var(--honey)"></i></div><div class="kv"><span class="muted">DocumentID</span><span></span><span>1,102</span><span class="muted">Content hash</span><span></span><span>96</span><span class="muted">EXIF</span><span></span><span>42</span><span class="muted">Left</span><span></span><span>770</span></div><div style="display:flex;gap:8px"><button class="btn s">Pause</button><button class="btn s">Stop</button><span style="flex:1"></span><button class="btn s t">Keep culling</button></div></div><div class="sm muted">Folders that are done appear below while the rest runs.</div>${foldRow(FO[0],false)}${foldRow(FO[1],false)}</div></div>`});
+// 3 preview A
+screens.push({cap:'<b>3 · Preview (variant A).</b> Totals bar on top, one row per folder, tick to include. Tap a row to see its pairs.',h:phoneA(false)});
+// 4 folder detail
+screens.push({cap:'<b>4 · One folder.</b> Pairs filtered by class chip; tap a pair to compare in the loupe. Per pair: exclude, or mark as not a copy.',h:phoneDetail()});
+// 5 confirm tags
+screens.push({cap:'<b>5 · Step 1, confirm tags.</b> Bottom sheet, the only blocking step. States what is written where and that it can be taken back.',h:`<div class="dev phone dk">${sb()}${tb('Selection folders','←')}<div class="body">${foldRow(FO[0],false)}${foldRow(FO[1],false)}</div><div class="scrim"></div><div class="sheet"><div class="grab"></div><h6>Tag 2,010 photos?</h6><div class="sm">Adds <b>Selektion/&lt;trip&gt;</b> to the XMP of</div><div class="kv sm"><span class="dot c1"></span><span>originals of identical and re-encoded copies</span><span>969</span><span class="dot c3"></span><span>originals and their edited exports</span><span>216 + 216</span><span class="dot c4"></span><span>DNG originals (sidecar)</span><span>240</span><span class="dot c5"></span><span>selection-only photos themselves</span><span>585</span></div><div class="note sm">No file moves in this step. <b>Remove these tags</b> on the result takes them off again.</div><div style="display:flex;gap:8px"><button class="btn" style="flex:1">Cancel</button><button class="btn p" style="flex:1">Tag 2,010 photos</button></div></div></div>`});
+// 6 confirm trash
+screens.push({cap:'<b>6 · Step 2, confirm trash.</b> Only after the tags are written. Lists what stays, re-checks each original before its copy goes.',h:`<div class="dev phone dk">${sb()}${tb('Selection folders','←')}<div class="body"><div class="note o sm">Tagged 2,010 photos · <a style="color:inherit">Remove these tags</a></div>${foldRow(FO[0],false)}</div><div class="scrim"></div><div class="sheet"><div class="grab"></div><h6>Move 969 copies to trash?</h6><div class="kv sm"><span class="dot c1"></span><span>identical copies</span><span>701</span><span class="dot c2"></span><span>re-encoded copies</span><span>268</span></div><div class="sm muted">Stay in place: 216 edited exports, 240 copies of DNG-only originals, 585 selection-only photos.</div><div class="note sm">Each original is checked again just before its copy moves; a changed or missing original keeps its copy. The trash bin can restore every copy to its folder.</div><div style="display:flex;gap:8px"><button class="btn" style="flex:1">Cancel</button><button class="btn d" style="flex:1">Move 969 to trash</button></div></div></div>`});
+// 7 result
+screens.push({cap:'<b>7 · Result.</b> Job strip ran the trash (F2/F3); toast with Open trash bin. The page shows what is left and offers the optional move of the selection-only photos.',h:`<div class="dev phone dk">${sb()}${tb('Selection folders','←')}<div class="body"><div class="note o"><b>Resolved 23 folders</b><div class="sm">Tagged 2,010 photos · moved 969 copies to trash · 1,041 stayed</div></div><div class="card" style="display:grid;gap:8px"><b class="sm">585 photos exist only in selection folders</b><div class="sm muted">They are tagged and safe where they are. Move them next to the trip's other photos?</div><button class="btn">Move into trip folders…</button></div><div class="card" style="display:grid;gap:6px"><div class="li"><span class="g">Remove these tags</span><span class="muted">›</span></div><div class="li"><span class="g">Show what stayed</span><span class="muted">›</span></div><div class="li"><span class="g">Scan again</span><span class="muted">›</span></div></div></div><div class="toast"><span style="flex:1">Moved 969 photos to trash · 4.1 GB freed</span><a>Open trash bin</a></div></div>`});
+
+function phoneA(){return `<div class="dev phone dk">${sb()}${tb('Selection folders','←')}<div class="body"><div class="card" style="display:grid;gap:6px"><div style="display:flex;justify-content:space-between"><b>23 folders · 2,010 photos</b><span class="sm muted">Scanned now</span></div>${barH(totalsV)}${legend(totalsV)}</div>${FO.slice(0,4).map((f,i)=>foldRow(f,false,i!==3)).join('')}<div class="sm muted" style="text-align:center">and 19 more</div></div>${footer('1 · Tag 2,010 photos','2 · Trash 969 copies')}</div>`}
+function phoneDetail(){const f=FO[0];return `<div class="dev phone dk">${sb()}${tb('trip-asia-2009','←','⋯')}<div class="body">${barH(f.v)}<div class="tabs"><span class="chip sel">All 367</span>${CL.map((c,i)=>`<span class="chip">${c.n} ${f.v[i]}</span>`).join('')}</div><div class="pairs">${pair('id','016-IMG_3107','01-city-a/IMG_3107','DocumentID')}${pair('re','022-IMG_3190','01-city-a/IMG_3190','EXIF · resaved')}${pair('ed','031-IMG_3355','02-city-b/IMG_3355','cropped')}${pair('no','044-IMG_3502','','no match')}</div></div>${footer('1 · Tag 2,010 photos','2 · Trash 969 copies')}</div>`}
+
+document.getElementById('flowStrip').innerHTML=screens.map(s=>`<div class="fig"><div class="sc">${s.h}</div><p>${s.cap}</p></div>`).join('');
+
+// variant A desktop light
+const navD=on=>`<div class="navp"><div class="it">▦ Folders</div><div class="it">⌕ Browse</div><div class="it">⧉ Similarity</div><div class="it">▤ Statistics</div><div class="it">⌫ Orphaned sidecars</div><div class="it${on?' on':''}">★ Selection folders</div><div class="cap">Recent</div><div class="it muted">2009 Asia</div><div class="it muted">2012 trip-c</div><div style="flex:1"></div><div class="it">◌ Background jobs <span class="badge">1</span></div><div class="it">⚙ Settings</div></div>`;
+const deskTop=t=>`<div class="tb"><h5>${t}</h5><span class="sm muted">Scanned 2026-12-14 · 23 folders</span><button class="btn s">Scan again</button></div>`;
+const deskFoot=`<div class="foot" style="grid-template-columns:1fr auto auto;align-items:center;padding:12px 16px">${stepper(0)}<button class="btn">1 · Tag 2,010 photos</button><button class="btn" aria-disabled="true">2 · Trash 969 copies</button></div>`;
+const pairsBig=(n,v,cnt=8)=>{const ks=['id','id','re','re','ed','dng','no','no'];const nm=['016-IMG_3107','017-IMG_3111','022-IMG_3190','023-IMG_3201','031-IMG_3355','038-IMG_3410','044-IMG_3502','045-IMG_3520'];const nt=['DocumentID','hash','EXIF · resaved','DocumentID · resaved','cropped','DNG original','no match','no match'];return `<div class="${n}">${ks.slice(0,cnt).map((k,i)=>pair(k,nm[i],k==='no'?'':'IMG_'+nm[i].slice(-4),nt[i],v)).join('')}</div>`};
+const deskA=`<div class="dev desk lt">${navD(true)}<div class="main">${deskTop('Selection folders')}<div class="cols" style="grid-template-columns:420px 1fr"><div class="pane"><div class="card" style="display:grid;gap:6px"><b>2,010 photos in 23 folders</b>${barH(totalsV)}${legend(totalsV)}</div>${FO.map((f,i)=>foldRow(f,i===0,i!==3)).join('')}<div class="sm muted">and 18 more</div></div><div class="pane"><div style="display:flex;align-items:baseline;gap:10px"><h5 style="margin:0;font-size:18px;flex:1">selektion-trip-asia-2009</h5><span class="sm muted">Trip folder: 01-city-a … 06-city-f</span></div><div class="tabs"><span class="chip sel">All 367</span>${CL.map((c,i)=>`<span class="chip">${c.n} ${FO[0].v[i]}</span>`).join('')}</div>${pairsBig('grid4')}<div class="note w sm">96 photos in this folder have no original. They are tagged and never trashed; you can move them into the trip folder after step 2.</div></div></div>${deskFoot}</div></div>`;
+const phA=phoneA();
+document.getElementById('varA').innerHTML=`<div class="fig" style="width:390px"><div class="sc">${phA}</div><p><b>Phone 390, dark.</b> Folder list with totals; footer carries both steps.</p></div><div class="fig" style="flex:1 1 600px"><div class="sc">${deskA}</div><p><b>Desktop 1440, light.</b> List and pairs side by side; the selected folder is outlined in honey.</p></div>`;
+
+// variant B
+const phB=`<div class="dev phone dk">${sb()}${tb('Selection folders','←')}<div class="body"><div class="tabs">${CL.map((c,i)=>`<span class="chip${i===0?' sel':''}">${c.n} ${fmt(totalsV[i])}</span>`).join('')}</div><div class="note sm">Identical: the copy has the same bytes as its original. <b>Trashed in step 2.</b></div><div class="sm muted">trip-asia-2009 · 148</div><div class="pairs">${pair('id','016-IMG_3107','IMG_3107','DocumentID')}${pair('id','017-IMG_3111','IMG_3111','hash')}</div><div class="sm muted">trip-a-2010 · 121</div><div class="pairs">${pair('id','003-DSC_0412','DSC_0412','DocumentID')}</div></div>${footer('1 · Tag 2,010 photos','2 · Trash 969 copies')}</div>`;
+const deskB=`<div class="dev desk lt">${navD(true)}<div class="main">${deskTop('Selection folders')}<div class="pane" style="flex:1"><div class="tabs">${CL.map((c,i)=>`<span class="chip${i===3?' sel':''}">${c.n} ${fmt(totalsV[i])}</span>`).join('')}<span style="flex:1"></span><span class="chip">All folders ▾</span></div><div class="note sm">DNG only: the original exists only as a DNG, so this JPG is its only rendered version. <b>Stays.</b> The DNG gets the tag in its sidecar.</div><div class="sm muted">trip-asia-2009 · 40</div><div class="grid4" style="grid-template-columns:repeat(5,1fr)">${['038','039','040','041','042'].map(n=>pair('dng',n+'-IMG_34'+n.slice(1),'IMG_34'+n.slice(1)+'.dng','')).join('')}</div><div class="sm muted">trip-a-2010 · 62</div><div class="grid4" style="grid-template-columns:repeat(5,1fr)">${['007','008','009','010','011'].map(n=>pair('dng',n+'-DSC_05'+n.slice(1),'DSC_05'+n.slice(1)+'.dng','')).join('')}</div></div>${deskFoot}</div></div>`;
+document.getElementById('varB').innerHTML=`<div class="fig" style="width:390px"><div class="sc">${phB}</div><p><b>Phone 390, dark.</b> Tabs per class; folder headings inside.</p></div><div class="fig" style="flex:1 1 600px"><div class="sc">${deskB}</div><p><b>Desktop 1440, light.</b> The DNG-only tab across all folders; a folder filter narrows it.</p></div>`;
+
+// iPad A
+const navMini=`<div class="navp" style="width:64px;padding:12px 6px">${['▦','⌕','⧉','▤','⌫','★','◌','⚙'].map((x,i)=>`<div class="it${i===5?' on':''}" style="justify-content:center;padding:10px 0">${x}</div>`).join('')}</div>`;
+const ipad=`<div class="dev ipad lt">${navMini}<div class="main">${deskTop('Selection folders')}<div class="cols" style="grid-template-columns:38% 1fr"><div class="pane"><div class="card" style="display:grid;gap:6px"><b>2,010 photos in 23 folders</b>${barH(totalsV)}${legend(totalsV)}</div>${FO.slice(0,4).map((f,i)=>foldRow(f,i===0,i!==3)).join('')}</div><div class="pane"><div style="display:flex;gap:10px;align-items:baseline"><h5 style="margin:0;font-size:17px;flex:1">trip-asia-2009</h5><span class="sm muted">367 photos</span></div><div class="tabs"><span class="chip sel">All 367</span>${CL.map((c,i)=>`<span class="chip">${c.n} ${FO[0].v[i]}</span>`).join('')}</div>${pairsBig('grid3',false,6)}</div></div>${deskFoot}</div></div>`;
+document.getElementById('ipadA').innerHTML=`<div class="fig"><div class="sc">${ipad}</div><p><b>iPad landscape, light.</b> Targets stay 44 px; the pair grid drops to three columns.</p></div>`;
+
+// errors
+const ER=[
+ ['Original changed or gone between scan and trash','The copy stays; the result says "Kept 3 copies: their original changed since the scan" with <b>Details</b> and <b>Scan again</b>','No file moves'],
+ ['Tag write fails for an original (locked, no permission, broken XMP)','Step 1 ends partial: error toast with <b>Details</b> and <b>Try failed files again</b>; those copies are left out of step 2','Copy stays until its original is tagged'],
+ ['Two copies in one folder match the same original','Both shown under one pair with a "2 copies" badge; one goes to trash only if both are unedited','Nothing lost'],
+ ['One copy matches two originals (burst, same EXIF)','Class drops to <i>no original</i> with "ambiguous match"; never trashed','No file moves'],
+ ['Scan interrupted (left honeycomb, reload)','"The scan stopped at 1,240 of 2,010 photos. Resume"','Nothing written yet'],
+ ['Trash stopped or no answer in time','Feedback concept: "Stopped: moved 400 of 969 photos to trash" or "No answer in time: it may have run on the server" with <b>Reload folder</b>','Moved copies restorable'],
+ ['A folder the owner ticked is not a selection (best-of export)','The preview shows mostly <i>edited</i> and <i>no original</i>; nothing in it is trashed by construction','Safe by class rules']];
+document.getElementById('errRows').innerHTML=ER.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+// owner decisions
+const OD=[
+ ['Where does the tool live?','Navigation page <i>Selection folders</i> beside Orphaned sidecars; not in Settings (Settings holds preferences, not runs) and no duplicates view exists yet.','A card in Settings; a generic Duplicates page that later also takes other duplicate kinds.'],
+ ['Tag name','<code>Selektion/&lt;trip&gt;</code>, trip taken from the folder name without the "selektion-" prefix and the running number; editable per folder before step 1.','Flat <code>Selektion</code> only; English <code>Selection</code>.'],
+ ['DNG-only copies (240)','Keep the JPG copy, tag the DNG. The JPG is the only rendered version; trash them later once a DNG preview exists.','Trash them too; move the JPG beside its DNG.'],
+ ['Edited exports (216)','Stay in place; tag both the original and the export, plus <code>Derivative</code> on the export so a filter can find them.','Move exports next to their originals; no derivative tag.'],
+ ['Selection-only photos (585)','Offer the move into the trip folder as a separate, optional step 3 after the trash; never default on.','Move them in step 2; leave them and only tag.'],
+ ['Empty selection folders afterwards','Leave the folder; show "3 left in folder" and a <b>Remove empty folder</b> action only when it is really empty.','Remove empty folders automatically.'],
+ ['Re-encoded copies','Trash with the identical ones (pixels equal after decode). If you want maximum caution, re-encoded could need a separate tick.','Separate confirm for re-encoded.']];
+document.getElementById('ownerDec').innerHTML=OD.map(d=>`<article><h4>${d[0]}</h4><p class="r">Recommended: ${d[1]}</p><p class="muted sm">Alternatives: ${d[2]}</p></article>`).join('');
+
+const SD=[
+ ['Preview layout','Variant A, folder list','matches how the folders were made; one tick leaves a trip out','Variant B, class tabs'],
+ ['Order of the steps','Tag first, trash second, separate sheets; trash locked until tags are written','the tag is the lasting record of the selection; losing it with the copy would lose information','one combined confirm'],
+ ['Safety re-check','Re-hash each original right before its copy goes','the scan may be hours old','trust the scan'],
+ ['Scan feedback level','F3 job with Pause and Resume','hashing 2,010 files can take minutes; matches the similarity page','F2 in a dialog'],
+ ['Candidate detection','By folder name, owner ticks; any folder can be added','cheap and explainable; false hits are harmless because classes decide what moves','content-based detection only'],
+ ['Undo for tags','Run log plus <b>Remove these tags</b>','tags written by a bulk run need the same bulk way back','none; manual removal'],
+ ['Phone actions','Bottom sheets, steps in the footer','ux-review: dialogs are bottom sheets, main actions in the lower half','top-right buttons']];
+document.getElementById('selfRows').innerHTML=SD.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+// scale fixed-size devices into their containers
+const fit=()=>{for(const sc of document.querySelectorAll('.sc')){const d=sc.firstElementChild;const w=d.offsetWidth;const s=Math.min(1,sc.clientWidth/w);d.style.transform=`scale(${s})`;sc.style.height=(d.offsetHeight*s)+'px'}};
+const ro=new ResizeObserver(fit);for(const sc of document.querySelectorAll('.sc'))ro.observe(sc);
+fit();
+}
+</script>
+</body>
+</html>
