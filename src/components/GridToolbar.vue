@@ -24,6 +24,9 @@ import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
+/** *Compare 2 photos* needs exactly this many selected (SERIES-010.13). */
+const COMPARED = 2
+
 const props = defineProps<{
 	folders: ToolbarFolders
 	view: ToolbarView
@@ -59,6 +62,7 @@ const emit = defineEmits<{
 	selectNone: []
 	reviewRejects: []
 	compareSeries: []
+	compareTwo: []
 	reduceSeries: []
 	removeRaws: []
 	clearFlags: []
@@ -244,6 +248,7 @@ const setName = computed(() => {
 					:resumeName="props.tasks.resumeName"
 					:rejected="props.tasks.rejected"
 					:series="props.tasks.series"
+					:comparable="props.selection.selected === COMPARED"
 					:reducible="props.tasks.reducible"
 					:originalsProtected="props.tasks.originalsProtected"
 					:filesOff="props.tasks.filesOff"
@@ -261,6 +266,7 @@ const setName = computed(() => {
 					@resume="fromMenu(() => emit('resume'))"
 					@reviewRejects="fromMenu(() => emit('reviewRejects'))"
 					@compareSeries="fromMenu(() => emit('compareSeries'))"
+					@compareTwo="fromMenu(() => emit('compareTwo'))"
 					@reduceSeries="fromMenu(() => emit('reduceSeries'))"
 					@openSettings="fromMenu(() => emit('openSettings'))"
 					@switchView="fromMenu(() => emit('update:pageView', props.view.pageView === 'browse' ? 'cull' : 'browse'))"

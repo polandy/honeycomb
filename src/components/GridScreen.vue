@@ -207,6 +207,7 @@ defineExpose({ grid })
 						@selectNone="shownSelection.selectNone"
 						@reviewRejects="deleting.review"
 						@compareSeries="seriesCompare.start"
+						@compareTwo="seriesCompare.pair.openSelection(selected[0]!, selected[1]!)"
 						@reduceSeries="reduction = cull.reductionPlan.value"
 						@removeRaws="deleting.removeRaws"
 						@clearFlags="clearFlags"

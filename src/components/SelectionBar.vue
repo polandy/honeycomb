@@ -98,13 +98,13 @@ const COMPARED = 2
 <style scoped>
 /* A phone keeps the icon only, as Download does, and the hidden text names the button (GRID-003.20). */
 @container action-bar (max-width: 480px) {
-	.selection-bar__compare,
+	.selection-bar__compare:disabled,
 	.selection-bar__remove-raws {
 		padding-inline: 0;
 		min-width: 44px;
 	}
 
-	.selection-bar__compare :deep(.button-vue__text),
+	.selection-bar__compare:disabled :deep(.button-vue__text),
 	.selection-bar__remove-raws :deep(.button-vue__text) {
 		position: absolute;
 		width: 1px;

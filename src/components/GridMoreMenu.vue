@@ -46,6 +46,8 @@ const props = withDefaults(defineProps<{
 	series: number
 	/** How many series *Reduce series to the sharpest* decides. */
 	reducible: number
+	/** Whether exactly two pictures are selected, which *Compare 2 photos* opens (SERIES-010.13). */
+	comparable?: boolean
 	/** Whether an admin protects the originals, which hides *Review rejects* and the *Files* group (ADR 0079). */
 	originalsProtected: boolean
 	/** Whether the pointer is coarse, which has no keys to hint at. */
@@ -56,7 +58,7 @@ const props = withDefaults(defineProps<{
 	doneState?: GridDoneState | null
 	/** Why the file actions are off, shown under them; null in a folder (SEARCH-005.6). */
 	filesOff?: string | null
-}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null, filesOff: null })
+}>(), { comparable: false, touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null, filesOff: null })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -71,6 +73,7 @@ const emit = defineEmits<{
 	resume: []
 	reviewRejects: []
 	compareSeries: []
+	compareTwo: []
 	reduceSeries: []
 	openSettings: []
 	switchView: []
@@ -168,6 +171,18 @@ const emit = defineEmits<{
 				</template>
 				{{ t('honeycomb', 'Compare series') }}
 				<span class="grid-more-menu__count">{{ formatNumber(series) }}</span>
+			</NcButton>
+			<NcButton
+				v-if="filesOff === null"
+				variant="tertiary"
+				alignment="start"
+				wide
+				:disabled="!comparable"
+				@click="emit('compareTwo')">
+				<template #icon>
+					<AppIcon name="compare" />
+				</template>
+				{{ t('honeycomb', 'Compare 2 photos') }}
 			</NcButton>
 			<NcButton
 				v-if="filesOff === null"
