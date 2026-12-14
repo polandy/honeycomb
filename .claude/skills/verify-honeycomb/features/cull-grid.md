@@ -64,6 +64,10 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   over search results, folded into "…" at 520 px or less; segments lead back to their level. Not
   part of the journey (the journey's loupe screenshots now show the line under the title row),
   covered by `tests/e2e/loupe-context.spec.ts` at desktop and phone width
+- A tap on an idle loupe decides (LOUPE-002.34): in fullscreen on a touch iPad, with the overlays
+  idle, one quick or slow tap on *Reject* or *Pick* decides at once and the overlays show only
+  after it: not part of the journey, covered by `tests/e2e/loupe-fullscreen-decide.spec.ts`
+  in landscape and portrait
 
 ## How to get to it (user POV)
 
