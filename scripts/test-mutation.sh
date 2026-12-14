@@ -55,6 +55,15 @@ FAKE_EXIT_composer=1 check safety-php-below-floor 1 ./mutation.sh safety
 logged safety-ts-runs-after-php-failure '^npx stryker run stryker-safety\.config\.json$'
 FAKE_EXIT_npx=1 check safety-ts-below-floor 1 ./mutation.sh safety
 
+check safety-php-only-passes 0 ./mutation.sh safety-php
+logged safety-php-only-run '^composer global exec infection -- .*--configuration=.*/infection-safety\.json5$'
+! grep -q stryker "$work/log" || { echo "FAIL safety-php-only: ran Stryker"; failed=1; }
+FAKE_EXIT_composer=1 check safety-php-only-below-floor 1 ./mutation.sh safety-php
+check safety-ts-only-passes 0 ./mutation.sh safety-ts
+logged safety-ts-only-run '^npx stryker run stryker-safety\.config\.json$'
+! grep -q infection "$work/log" || { echo "FAIL safety-ts-only: ran Infection"; failed=1; }
+FAKE_EXIT_npx=1 check safety-ts-only-below-floor 1 ./mutation.sh safety-ts
+
 check no-target 2 ./mutation.sh
 check unknown-target 2 ./mutation.sh java
 FAKE_EXIT=1 check tool-failure 1 ./mutation.sh ts
