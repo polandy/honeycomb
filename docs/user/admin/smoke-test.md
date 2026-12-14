@@ -4,7 +4,9 @@ For Nextcloud admins. A read-only check that a freshly installed or updated hone
 your server. It is a Playwright suite that logs in as one account, opens the app in a phone and a
 desktop window and reads. It never decides: the harness aborts any write to the honeycomb API
 and fails the test that sent it. Only the bookkeeping the app writes on its own while it lists and
-shows photos goes through (positions, caches, previews, the library scan); decisions, view state,
+shows photos goes through (positions, caches, previews, the library scan), as do the two Immich
+queries that only read (`POST immich/<connection>/counts` and `.../assets`, POST only for the request
+body); decisions, view state,
 settings, moves and the trash stay blocked. It is not part of the normal CI run.
 
 ## What it checks

@@ -22,6 +22,9 @@ export const BOOKKEEPING_WRITES: readonly string[] = [
 	'POST library/scan',
 ]
 
+/** The POSTs below `v1/` that only read: the Immich screen sends its filter as a body (ImmichController). */
+export const IMMICH_READ_POSTS: readonly RegExp[] = [/^v1\/immich\/[^/]+\/(?:assets|counts)$/]
+
 /** Whether `method` only reads. */
 export function isRead(method: string): boolean {
 	return READ_METHODS.has(method.toUpperCase())
@@ -42,8 +45,13 @@ export function isListed(method: string, path: string, listed: readonly string[]
 	return path.startsWith(VERSION_PATH) && listed.includes(`${method.toUpperCase()} ${path.slice(VERSION_PATH.length)}`)
 }
 
+/** Whether `method` and the app API `path` make a POST that only reads, one of `patterns`. */
+export function isReadPost(method: string, path: string, patterns: readonly RegExp[]): boolean {
+	return method.toUpperCase() === 'POST' && patterns.some((pattern) => pattern.test(path))
+}
+
 /** Whether a request changes data in the app API of `baseUrl` beyond the app's bookkeeping, which the smoke suite refuses to send. */
 export function isBlockedWrite(method: string, url: string, baseUrl: string): boolean {
 	const path = appApiPath(url, baseUrl)
-	return !isRead(method) && path !== null && !isListed(method, path, BOOKKEEPING_WRITES)
+	return !isRead(method) && path !== null && !isListed(method, path, BOOKKEEPING_WRITES) && !isReadPost(method, path, IMMICH_READ_POSTS)
 }
