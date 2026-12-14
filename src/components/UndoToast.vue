@@ -161,6 +161,13 @@ onBeforeUnmount(() => {
 	bottom: auto;
 }
 
+@media only screen and (max-width: 520px) {
+	:global(html[data-scroll-locks]) .undo-toast {
+		top: calc(70px + env(safe-area-inset-top, 0px));
+		bottom: auto;
+	}
+}
+
 .undo-toast__action {
 	min-height: var(--default-clickable-area);
 	padding: 0 calc(3.5 * var(--default-grid-baseline));
