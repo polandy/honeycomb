@@ -36,9 +36,6 @@ const props = defineProps<{
 	searching?: boolean
 }>()
 
-/** *Compare 2 photos* needs exactly this many selected (SERIES-010.13). */
-const COMPARED = 2
-
 const emit = defineEmits<{
 	changeFolders: []
 	/** Show *Folders*, the start screen. */
@@ -74,6 +71,9 @@ const emit = defineEmits<{
 	markDone: []
 	reopen: []
 }>()
+
+/** *Compare 2 photos* needs exactly this many selected (SERIES-010.13). */
+const COMPARED = 2
 
 const moreShown = ref(false)
 
