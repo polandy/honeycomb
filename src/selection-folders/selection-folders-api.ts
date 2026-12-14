@@ -1,0 +1,171 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CopyFacts, MemberFacts, PictureFacts } from './copy-class.ts'
+
+import axios from '@nextcloud/axios'
+import { generateUrl } from '@nextcloud/router'
+import { API, ApiResponseError, isRecord } from '../api/core.ts'
+
+const BASE = `${API}/selection-folders`
+const PASSES = ['library', 'copies', 'match', 'done'] as const
+const PASS_VALUES: readonly unknown[] = PASSES
+const RULES: readonly unknown[] = ['document-id', 'content-hash', 'exif']
+const PIXELS: readonly unknown[] = ['equal', 'differ', 'not-comparable']
+
+/** A folder the scope screen offers: found by name, or added (SELFOLDERS-001.2, 001.3). */
+export interface Candidate {
+	readonly folderId: number
+	readonly path: string
+	readonly name: string
+	readonly photos: number
+	/** `doubtful` for a best-of name only, null for an added folder that is no candidate by name. */
+	readonly kind: 'selection' | 'doubtful' | null
+}
+
+/** Where one pass of a scan stands. */
+export interface ScanPlace {
+	readonly done: number
+	readonly total: number
+}
+
+/** The pass a scan is in; `done` once it finished. */
+export type ScanPass = typeof PASSES[number]
+
+/** Where a scan stands (SELFOLDERS-002 *Chunks*). */
+export interface ScanStatus {
+	readonly scanId: string
+	readonly pass: ScanPass
+	readonly startedAt: number
+	readonly scannedAt: number | null
+	readonly stopped: boolean
+	/** Finished or stopped: no further run does anything. */
+	readonly done: boolean
+	readonly copies: number
+	readonly passes: { readonly library: ScanPlace, readonly copies: ScanPlace, readonly match: ScanPlace }
+	readonly counts: { readonly documentId: number, readonly contentHash: number, readonly exif: number, readonly left: number }
+	/** The folders whose copies are all matched. */
+	readonly finished: readonly number[]
+}
+
+/** One selection folder of the last scan. */
+export interface ScannedFolder {
+	readonly folderId: number
+	readonly path: string
+	readonly name: string
+	readonly included: boolean
+	readonly trip: string | null
+	readonly scanned: boolean
+}
+
+/** The last scan with its folders and the facts of every copy matched. */
+export interface LatestScan {
+	readonly scan: ScanStatus | null
+	readonly folders: readonly ScannedFolder[]
+	readonly copies: readonly CopyFacts[]
+}
+
+const isInt = (value: unknown): value is number => Number.isInteger(value)
+const isText = (value: unknown): value is string => typeof value === 'string'
+const isBool = (value: unknown): value is boolean => typeof value === 'boolean'
+const isNullable = <T>(value: unknown, check: (v: unknown) => v is T): value is T | null => value === null || check(value)
+
+function isCandidate(value: unknown): value is Candidate {
+	return isRecord(value) && isInt(value.folderId) && isText(value.path) && isText(value.name) && isInt(value.photos)
+		&& (value.kind === null || value.kind === 'selection' || value.kind === 'doubtful')
+}
+
+function isPlace(value: unknown): value is ScanPlace {
+	return isRecord(value) && isInt(value.done) && isInt(value.total)
+}
+
+function isStatus(value: unknown): value is ScanStatus {
+	return isRecord(value) && isText(value.scanId) && PASS_VALUES.includes(value.pass) && isInt(value.startedAt)
+		&& isNullable(value.scannedAt, isInt) && isBool(value.stopped) && isBool(value.done) && isInt(value.copies)
+		&& isRecord(value.passes) && isPlace(value.passes.library) && isPlace(value.passes.copies) && isPlace(value.passes.match)
+		&& isRecord(value.counts) && isInt(value.counts.documentId) && isInt(value.counts.contentHash) && isInt(value.counts.exif) && isInt(value.counts.left)
+		&& Array.isArray(value.finished) && value.finished.every(isInt)
+}
+
+function isMember(value: unknown): value is MemberFacts {
+	return isRecord(value) && isInt(value.fileId) && isText(value.path) && isNullable(value.contentHash, isText) && isBool(value.raw)
+		&& (value.etag === undefined || isText(value.etag))
+}
+
+function isPicture(value: unknown): value is PictureFacts {
+	return isRecord(value) && Array.isArray(value.members) && value.members.every(isMember)
+}
+
+function isCopy(value: unknown): value is CopyFacts {
+	return isRecord(value) && isInt(value.fileId) && isInt(value.folderId) && Array.isArray(value.members) && value.members.every(isMember)
+		&& isBool(value.unreadable) && (value.rule === null || RULES.includes(value.rule))
+		&& Array.isArray(value.originals) && value.originals.every(isPicture)
+		&& (value.pixels === null || PIXELS.includes(value.pixels)) && isBool(value.excluded) && isBool(value.notACopy)
+}
+
+function isFolder(value: unknown): value is ScannedFolder {
+	return isRecord(value) && isInt(value.folderId) && isText(value.path) && isText(value.name) && isBool(value.included)
+		&& isNullable(value.trip, isText) && isBool(value.scanned)
+}
+
+function statusOf(data: unknown): ScanStatus {
+	if (!isStatus(data)) {
+		throw new ApiResponseError('The selection-folder scan came without its pass, places and counts; check the server\'s version.')
+	}
+	return data
+}
+
+/** The candidate folders below the library roots (SELFOLDERS-001.2). */
+export async function listCandidates(): Promise<Candidate[]> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/candidates`))
+	if (!isRecord(data) || !Array.isArray(data.folders) || !data.folders.every(isCandidate)) {
+		throw new ApiResponseError('The selection-folder candidates came without a folders list; check the server\'s version.')
+	}
+	return data.folders
+}
+
+/** The folder at `path`, as the candidate list shows it (SELFOLDERS-001.3). */
+export async function folderCandidate(path: string): Promise<Candidate> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/folder`), { params: { path } })
+	if (!isCandidate(data)) {
+		throw new ApiResponseError('The added folder came without its id, path and photo count; check the server\'s version.')
+	}
+	return data
+}
+
+/** Starts a scan of the folders. */
+export async function startScan(folderIds: readonly number[]): Promise<ScanStatus> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans`), { folders: folderIds })
+	return statusOf(data)
+}
+
+/** Lets the server work on the scan for one chunk. */
+export async function runScan(scanId: string): Promise<ScanStatus> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/run`))
+	return statusOf(data)
+}
+
+/** Stops the scan between chunks. */
+export async function stopScan(scanId: string): Promise<ScanStatus> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/stop`))
+	return statusOf(data)
+}
+
+/** The last scan, its folders and the facts of every copy (SELFOLDERS-001.6). */
+export async function latestScan(): Promise<LatestScan> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/scans/latest`))
+	if (!isRecord(data) || !(data.scan === null || isStatus(data.scan)) || !Array.isArray(data.folders) || !data.folders.every(isFolder)
+		|| !Array.isArray(data.copies) || !data.copies.every(isCopy)) {
+		throw new ApiResponseError('The last selection-folder scan came without its folders and copies; check the server\'s version.')
+	}
+	return { scan: data.scan, folders: data.folders, copies: data.copies }
+}
+
+/** Sets *Exclude* or *Not a copy* of one copy (SELFOLDERS-003.7, 003.8). */
+export async function savePairFlags(copyId: number, flags: { excluded?: boolean, notACopy?: boolean }): Promise<void> {
+	await axios.put(generateUrl(`${BASE}/pairs/${copyId}`), flags)
+}
+
+/** Sets a folder's tick or its trip (SELFOLDERS-003.3, 003.10). */
+export async function saveFolder(folderId: number, changes: { included?: boolean, trip?: string }): Promise<void> {
+	await axios.put(generateUrl(`${BASE}/folders/${folderId}`), changes)
+}

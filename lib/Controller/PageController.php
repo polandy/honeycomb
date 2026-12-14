@@ -95,6 +95,14 @@ final class PageController extends Controller {
 		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=duplicates');
 	}
 
+	/** The address of the temporary Selection folders page leads to its view inside the app (SELFOLDERS-001.1). */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/selection-folders')]
+	public function selectionFolders(): RedirectResponse {
+		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=selection-folders');
+	}
+
 	/** @return array{clientErrorLog: bool, version: string} what the browser needs to report its errors (ADR 0087) */
 	private function clientErrorData(): array {
 		return ['clientErrorLog' => $this->clientErrors->isOn(), 'version' => $this->apps->getAppVersion(Application::APP_ID)];

@@ -1,0 +1,174 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { ClassChip, FolderPreview } from '../preview-model.ts'
+
+import { computed, ref, watch } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcTextField from '@nextcloud/vue/components/NcTextField'
+import AppIcon from '../../components/AppIcon.vue'
+import ClassBar from './ClassBar.vue'
+import PairCard from './PairCard.vue'
+import { COPY_CLASSES } from '../copy-class.ts'
+import { chipVerdicts } from '../preview-model.ts'
+import { backToListText, cancelText, chipText, editTagText, noClassText, noPhotosText, saveText, showAllText, tagText, tripFolderLine, tripLabelText, tripProblemText } from '../selection-folders-text.ts'
+import { tripNameProblem } from '../trip-tag.ts'
+
+const props = defineProps<{
+	preview: FolderPreview
+}>()
+
+const emit = defineEmits<{
+	/** Back to the folder list (phone). */
+	back: []
+	/** Sets the flags of one pair. */
+	pairFlags: [copyId: number, flags: { excluded?: boolean, notACopy?: boolean }]
+	/** Saves the folder's trip (SELFOLDERS-003.10). */
+	trip: [trip: string]
+}>()
+
+const chip = ref<ClassChip>('all')
+const editing = ref(false)
+const draft = ref('')
+const problem = computed(() => tripNameProblem(draft.value))
+const shown = computed(() => chipVerdicts(props.preview.verdicts, chip.value))
+/** *All*, then every class with a copy in the folder. */
+const chips = computed(() => [
+	{ chip: 'all' as const, count: props.preview.verdicts.length },
+	...COPY_CLASSES.filter((copyClass) => props.preview.counts[copyClass] > 0).map((copyClass) => ({ chip: copyClass, count: props.preview.counts[copyClass] })),
+])
+
+watch(() => props.preview.folder.folderId, () => {
+	chip.value = 'all'
+	editing.value = false
+})
+
+function edit() {
+	draft.value = props.preview.trip
+	editing.value = true
+}
+
+function save() {
+	if (problem.value === null) {
+		emit('trip', draft.value.trim())
+		editing.value = false
+	}
+}
+</script>
+
+<template>
+	<section class="folder-detail" :aria-label="props.preview.trip">
+		<NcButton variant="tertiary" class="folder-detail__back" @click="emit('back')">
+			<template #icon>
+				<AppIcon name="back" />
+			</template>
+			{{ backToListText() }}
+		</NcButton>
+		<h3 class="folder-detail__title">
+			{{ props.preview.trip }}
+		</h3>
+		<ClassBar :counts="props.preview.counts" />
+		<form v-if="editing" class="folder-detail__edit" @submit.prevent="save">
+			<NcTextField
+				v-model="draft"
+				:label="tripLabelText()"
+				:error="problem !== null"
+				:helperText="problem === null ? '' : tripProblemText(problem)" />
+			<NcButton type="submit" variant="primary" :disabled="problem !== null">
+				{{ saveText() }}
+			</NcButton>
+			<NcButton @click="editing = false">
+				{{ cancelText() }}
+			</NcButton>
+		</form>
+		<p v-else class="folder-detail__tag">
+			<span data-tag>{{ tagText(props.preview.tag) }}</span>
+			<NcButton variant="tertiary" @click="edit">
+				{{ editTagText() }}
+			</NcButton>
+		</p>
+		<p v-if="props.preview.tripFolder !== null" class="folder-detail__trip-folder">
+			{{ tripFolderLine(props.preview.tripFolder) }}
+		</p>
+		<NcEmptyContent v-if="props.preview.verdicts.length === 0" :name="noPhotosText()" />
+		<template v-else>
+			<div class="folder-detail__chips" role="group">
+				<NcButton
+					v-for="item in chips"
+					:key="item.chip"
+					:pressed="chip === item.chip"
+					:data-chip="item.chip"
+					@click="chip = item.chip">
+					{{ chipText(item.chip, item.count) }}
+				</NcButton>
+			</div>
+			<NcEmptyContent v-if="shown.length === 0 && chip !== 'all'" :name="noClassText(chip)">
+				<template #action>
+					<NcButton @click="chip = 'all'">
+						{{ showAllText() }}
+					</NcButton>
+				</template>
+			</NcEmptyContent>
+			<div v-else class="folder-detail__pairs">
+				<PairCard
+					v-for="verdict in shown"
+					:key="verdict.facts.fileId"
+					:verdict="verdict"
+					@flags="(flags) => emit('pairFlags', verdict.facts.fileId, flags)" />
+			</div>
+		</template>
+	</section>
+</template>
+
+<style scoped>
+.folder-detail {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+}
+
+.folder-detail__title {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.folder-detail__tag,
+.folder-detail__edit,
+.folder-detail__chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.folder-detail__trip-folder {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.folder-detail__pairs {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+	gap: 8px;
+}
+
+@media (min-width: 900px) {
+	.folder-detail__back {
+		display: none;
+	}
+
+	.folder-detail__pairs {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1280px) {
+	.folder-detail__pairs {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+</style>

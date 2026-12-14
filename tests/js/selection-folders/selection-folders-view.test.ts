@@ -1,0 +1,284 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { SelectionFoldersApi } from '../../../src/selection-folders/register.ts'
+import type { Candidate, LatestScan, ScanStatus } from '../../../src/selection-folders/selection-folders-api.ts'
+
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import FolderTree from '../../../src/components/FolderTree.vue'
+import RunProgress from '../../../src/components/RunProgress.vue'
+import FolderDetail from '../../../src/selection-folders/components/FolderDetail.vue'
+import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
+import { useJobs } from '../../../src/shared/jobs.ts'
+import { latest, scanStatus } from './selection-folders-fixtures.ts'
+
+const candidate = (folderId: number, name: string, photos: number, kind: Candidate['kind']): Candidate => ({ folderId, path: `/Photos/${name}`, name, photos, kind })
+const CANDIDATES = [candidate(100, 'selektion-trip-a-2010', 12, 'selection'), candidate(200, 'Auswahl 2011', 3, 'selection'), candidate(300, 'best-of-2014', 7, 'doubtful')]
+const NO_SCAN: LatestScan = { scan: null, folders: [], copies: [] }
+
+/** A fake server that keeps every call; each part can be replaced. */
+function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
+	const calls: string[] = []
+	const api: SelectionFoldersApi = {
+		candidates: async () => CANDIDATES,
+		folder: async (path) => candidate(400, path.split('/').at(-1)!, 5, null),
+		latest: async () => NO_SCAN,
+		start: async (ids) => {
+			calls.push(`start ${ids.join(',')}`)
+			return scanStatus({ pass: 'library', done: false, scannedAt: null, finished: [] })
+		},
+		run: async () => scanStatus(),
+		stop: async () => scanStatus({ stopped: true }),
+		savePair: async (id, flags) => {
+			calls.push(`pair ${id} ${JSON.stringify(flags)}`)
+		},
+		saveFolder: async (id, changes) => {
+			calls.push(`folder ${id} ${JSON.stringify(changes)}`)
+		},
+		...overrides,
+	}
+	return { api, calls }
+}
+
+async function mountView(api: SelectionFoldersApi) {
+	const module = useSelectionFolders(useJobs(), async () => [], api)
+	module.open()
+	const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] }, attachTo: document.body })
+	await flushPromises()
+	return { wrapper, module }
+}
+
+const rowsOf = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper']) => wrapper.findAll('.scope-screen__row').map((row) => [row.attributes('data-folder'), row.findComponent(NcCheckboxRadioSwitch).props('modelValue'), row.find('.scope-screen__facts').text()])
+const button = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper'], label: string) => wrapper.findAll('button').find((found) => found.text() === label)!
+
+describe('the scope screen', () => {
+	// spec: SELFOLDERS-001.2, SELFOLDERS-001.4
+	it('lists the candidates ticked, a best-of name unticked, and names the ticked count', async () => {
+		const { api, calls } = fakeApi()
+		const { wrapper } = await mountView(api)
+
+		expect(wrapper.text()).toContain('Found by name in your library · 3 folders')
+		expect(rowsOf(wrapper)).toEqual([['/Photos/selektion-trip-a-2010', true, '12 photos'], ['/Photos/Auswahl 2011', true, '3 photos'], ['/Photos/best-of-2014', false, '7 photos · not a selection?']])
+		expect(button(wrapper, 'Scan 2 folders').attributes('disabled')).toBeUndefined()
+
+		for (const row of wrapper.findAllComponents(NcCheckboxRadioSwitch).slice(0, 2)) {
+			row.vm.$emit('update:modelValue', false)
+		}
+		await flushPromises()
+		expect(button(wrapper, 'Scan 0 folders').attributes('disabled')).toBeDefined()
+		expect(wrapper.text()).toContain('Tick at least one folder')
+		expect(calls).toEqual([])
+	})
+
+	// spec: SELFOLDERS-001.3
+	it('adds any folder ticked through Add a folder…', async () => {
+		const { wrapper } = await mountView(fakeApi().api)
+
+		await button(wrapper, 'Add a folder…').trigger('click')
+		wrapper.findComponent(FolderTree).vm.$emit('toggle', '/Trips/favourites')
+		await flushPromises()
+
+		expect(rowsOf(wrapper).at(-1)).toEqual(['/Photos/favourites', true, '5 photos'])
+		expect(button(wrapper, 'Scan 3 folders').exists()).toBe(true)
+		expect(wrapper.findComponent(FolderTree).exists()).toBe(false)
+	})
+
+	// spec: SELFOLDERS-001.3
+	it('says when a folder could not be added and ticks a listed one again', async () => {
+		const failing = await mountView(fakeApi({ folder: async () => Promise.reject(new Error('gone')) }).api)
+		await button(failing.wrapper, 'Add a folder…').trigger('click')
+		failing.wrapper.findComponent(FolderTree).vm.$emit('toggle', '/x')
+		await flushPromises()
+		expect(failing.wrapper.text()).toContain('Could not add the folder.')
+
+		const listed = await mountView(fakeApi({ folder: async () => CANDIDATES[2]! }).api)
+		await button(listed.wrapper, 'Add a folder…').trigger('click')
+		listed.wrapper.findComponent(FolderTree).vm.$emit('toggle', '/Photos/best-of-2014')
+		await flushPromises()
+		expect(rowsOf(listed.wrapper).map((row) => row[1])).toEqual([true, true, true])
+	})
+
+	// spec: SELFOLDERS-001.5
+	it('shows the skeleton, the empty state and a failed load with Try again', async () => {
+		const module = useSelectionFolders(useJobs(), async () => [], fakeApi({ candidates: async () => [] }).api)
+		module.open()
+		const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] } })
+		expect(wrapper.find('[data-skeleton]').exists()).toBe(true)
+		await flushPromises()
+		expect(wrapper.text()).toContain('No selection folders found by name')
+		expect(button(wrapper, 'Add a folder…').exists()).toBe(true)
+
+		let fail = true
+		const failing = await mountView(fakeApi({ candidates: async () => (fail ? Promise.reject(new Error('offline')) : CANDIDATES) }).api)
+		expect(failing.wrapper.text()).toContain('Could not load the selection folders.')
+		fail = false
+		await button(failing.wrapper, 'Try again').trigger('click')
+		await flushPromises()
+		expect(rowsOf(failing.wrapper)).toHaveLength(3)
+
+		let lastFails = true
+		const last = await mountView(fakeApi({ latest: async () => (lastFails ? Promise.reject(new Error('offline')) : NO_SCAN) }).api)
+		expect(last.wrapper.text()).toContain('Could not load the last scan.')
+		lastFails = false
+		await button(last.wrapper, 'Try again').trigger('click')
+		await flushPromises()
+		expect(rowsOf(last.wrapper)).toHaveLength(3)
+	})
+})
+
+describe('the scan on the page', () => {
+	// spec: SELFOLDERS-002.14, SELFOLDERS-002.15
+	it('shows the first pass at once with Pause and Stop, and the preview when done', async () => {
+		let release!: (status: ScanStatus) => void
+		const { api, calls } = fakeApi({ run: () => new Promise((resolve) => (release = resolve)), latest: async () => (calls.length === 0 ? NO_SCAN : latest()) })
+		const { wrapper, module } = await mountView(api)
+
+		await button(wrapper, 'Scan 2 folders').trigger('click')
+		await flushPromises()
+		expect(calls).toEqual(['start 100,200'])
+		expect(wrapper.findComponent(RunProgress).props()).toMatchObject({ done: 5, total: 5, text: 'Reading the library 5 of 5 photos…' })
+		expect(wrapper.text()).toContain('DocumentID 1 · Content hash 1 · EXIF 0 · Left 1')
+		expect(button(wrapper, 'Keep culling').exists()).toBe(true)
+
+		await button(wrapper, 'Pause').trigger('click')
+		expect(button(wrapper, 'Pausing…').attributes('disabled')).toBeDefined()
+		release(scanStatus({ pass: 'match', done: false }))
+		await flushPromises()
+		expect(wrapper.findComponent(RunProgress).props('text')).toBe('Paused')
+		await button(wrapper, 'Resume').trigger('click')
+		await flushPromises()
+		release(scanStatus())
+		await flushPromises()
+
+		expect(module.scan.status.value).toBe('done')
+		expect(wrapper.find('[data-totals]').text()).toContain('2 folders · 5 photos')
+		expect(button(wrapper, 'Scan again').exists()).toBe(true)
+	})
+
+	// spec: SELFOLDERS-001.6, SELFOLDERS-002.17
+	it('shows the last scan without scanning, and Scan again scans its folders', async () => {
+		const { api, calls } = fakeApi({ latest: async () => latest() })
+		const { wrapper } = await mountView(api)
+
+		expect(wrapper.text()).toMatch(/Scanned .+ · 2 folders/)
+		expect(calls).toEqual([])
+		await button(wrapper, 'Scan again').trigger('click')
+		await flushPromises()
+		expect(calls).toEqual(['start 100,200'])
+	})
+
+	// spec: SELFOLDERS-001.6
+	it('goes back to the scope screen with the scanned folders ticked', async () => {
+		const { wrapper } = await mountView(fakeApi({ latest: async () => latest(), candidates: async () => [...CANDIDATES.slice(0, 1), candidate(200, 'best-of', 1, 'doubtful')] }).api)
+
+		await button(wrapper, 'Choose folders').trigger('click')
+		await flushPromises()
+
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([true, true])
+	})
+
+	// spec: SELFOLDERS-002.16
+	it('offers Resume for a scan a reload left', async () => {
+		const left = scanStatus({ pass: 'match', done: false, scannedAt: null, copies: 2010, passes: { library: { done: 1, total: 1 }, copies: { done: 1, total: 1 }, match: { done: 1240, total: 2010 } } })
+		const { wrapper, module } = await mountView(fakeApi({ latest: async () => ({ ...latest(), scan: left }) }).api)
+
+		expect(wrapper.find('[data-interrupted-scan]').text()).toContain('The scan stopped at 1,240 of 2,010 photos.')
+		await button(wrapper, 'Resume').trigger('click')
+		await flushPromises()
+		expect(module.scan.status.value).toBe('done')
+	})
+})
+
+describe('the preview', () => {
+	// spec: SELFOLDERS-003.1, SELFOLDERS-003.2, SELFOLDERS-003.3
+	it('lists every folder with its bar, and unticking leaves it out of the totals and is kept', async () => {
+		const { api, calls } = fakeApi({ latest: async () => latest() })
+		const { wrapper } = await mountView(api)
+		const folders = () => wrapper.findAll('.folder-list__row').map((row) => [row.attributes('data-folder'), row.find('.folder-list__count').text(), row.find('.class-bar__legend').text()])
+
+		expect(folders()).toEqual([['/Photos/selektion-trip-a-2010', '4 photos', '1 identical, 1 re-encoded, 1 edited, 1 DNG only'], ['/Photos/Auswahl 2011', '1 photo', '1 no original']])
+		expect(wrapper.find('[data-totals]').findAll('[data-class]').map((segment) => segment.attributes('data-class'))).toEqual(['identical', 're-encoded', 'edited', 'dng-only', 'no-original'])
+
+		wrapper.find('.folder-list__row').findComponent(NcCheckboxRadioSwitch).vm.$emit('update:modelValue', false)
+		await flushPromises()
+
+		expect(wrapper.find('[data-totals]').text()).toContain('1 folder · 1 photo')
+		expect(calls).toEqual(['folder 100 {"included":false}'])
+	})
+
+	// spec: SELFOLDERS-003.3
+	it('takes a change back when it could not be saved', async () => {
+		const { wrapper } = await mountView(fakeApi({ latest: async () => latest(), saveFolder: async () => Promise.reject(new Error('offline')) }).api)
+
+		wrapper.find('.folder-list__row').findComponent(NcCheckboxRadioSwitch).vm.$emit('update:modelValue', false)
+		await flushPromises()
+
+		expect(wrapper.find('[data-totals]').text()).toContain('2 folders · 5 photos')
+		expect(wrapper.text()).toContain('Could not save the change. It was taken back.')
+	})
+
+	// spec: SELFOLDERS-003.4, SELFOLDERS-003.12
+	it('opens a folder\'s detail beside the list with the open row marked, and closes it', async () => {
+		const { wrapper } = await mountView(fakeApi({ latest: async () => latest() }).api)
+
+		await wrapper.find('.folder-list__open').trigger('click')
+
+		expect(wrapper.find('.folder-list__open').attributes('aria-current')).toBe('true')
+		expect(wrapper.find('.selection-folders__split--open').exists()).toBe(true)
+		const detail = wrapper.findComponent(FolderDetail)
+		expect(detail.find('.folder-detail__title').text()).toBe('trip-a-2010')
+		await detail.find('.folder-detail__back').trigger('click')
+		expect(wrapper.findComponent(FolderDetail).exists()).toBe(false)
+	})
+
+	// spec: SELFOLDERS-003.7, SELFOLDERS-003.10
+	it('keeps a pair\'s flags and a folder\'s trip on the server', async () => {
+		const { api, calls } = fakeApi({ latest: async () => latest() })
+		const { wrapper } = await mountView(api)
+		await wrapper.find('.folder-list__open').trigger('click')
+		const detail = wrapper.findComponent(FolderDetail)
+
+		detail.vm.$emit('pairFlags', 1, { excluded: true })
+		detail.vm.$emit('trip', 'Asia 2009')
+		await flushPromises()
+
+		expect(calls).toEqual(['pair 1 {"excluded":true}', 'folder 100 {"trip":"Asia 2009"}'])
+		expect(wrapper.find('[data-tag]').text()).toBe('Tag: Selektion/Asia 2009')
+	})
+
+	// spec: SELFOLDERS-002.15
+	it('goes back to the cull', async () => {
+		const { wrapper } = await mountView(fakeApi().api)
+		await button(wrapper, 'Back to the cull').trigger('click')
+		expect(wrapper.emitted('back')).toEqual([[]])
+	})
+})
+
+describe('useSelectionFolders', () => {
+	// spec: SELFOLDERS-001.1
+	it('registers the scan job, reads the last scan on open unless a scan runs, and closes', async () => {
+		let reads = 0
+		const jobs = useJobs()
+		const module = useSelectionFolders(jobs, async () => [], fakeApi({ latest: async () => {
+			reads++
+			return NO_SCAN
+		}, run: () => new Promise(() => undefined) }).api)
+
+		module.open()
+		await flushPromises()
+		expect([module.shown.value, reads]).toEqual([true, 1])
+		module.scan.start([100]).catch(() => undefined)
+		await flushPromises()
+		module.close()
+		module.open()
+		await flushPromises()
+
+		expect(reads).toBe(2)
+		expect(jobs.rows.value.map((row) => [row.kind, row.status])).toEqual([['selection-folders-scan', 'running']])
+		module.view.onBack()
+		expect(module.shown.value).toBe(false)
+		expect(module.view.module.scan).toBe(module.scan)
+	})
+})

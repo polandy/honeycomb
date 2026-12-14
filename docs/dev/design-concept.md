@@ -356,7 +356,9 @@ Every list, grid and page has all three, and they take the place of the content 
 ### 4.8 Navigation
 
 `AppNavigation` (Nextcloud's): the screens (*Folders*, *Browse*, *Folder*, *Similarity*,
-*Statistics*, *Orphaned sidecars*), then *Recent*, with *Settings* at the bottom.
+*Duplicates*, *Statistics*, *Orphaned sidecars*, *Selection folders*), then *Recent*, with
+*Settings* at the bottom. *Selection folders* is a removable module (ADR 0104): its entry, after
+*Orphaned sidecars*, goes with it (SELFOLDERS-001).
 `FolderBreadcrumb` shows the
 place inside the library, `LoupeContextLine` the shown photo's place inside the loupe's title row
 (LOUPE-001.41); `BackButton` returns to the screen one came from and says where

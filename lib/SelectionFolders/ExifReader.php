@@ -1,0 +1,138 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\SelectionFolders;
+
+/** Reads the EXIF match key from a JPEG's Exif segment or a TIFF-based RAW, and a DNG's XMP packet (ADR 0105). */
+final readonly class ExifReader {
+	private const string JPEG_START = "\xFF\xD8";
+	private const string EXIF_HEADER = "Exif\x00\x00";
+	private const int APP1 = 0xE1;
+	private const int START_OF_SCAN = 0xDA;
+	private const int EXIF_IFD = 0x8769;
+	private const int XMP = 700;
+	private const int DATE_TIME_ORIGINAL = 0x9003;
+	private const int SUBSEC_TIME_ORIGINAL = 0x9291;
+	private const int BODY_SERIAL_NUMBER = 0xA431;
+	private const int IMAGE_NUMBER = 0x9211;
+	private const int ENTRY_SIZE = 12;
+	private const int MAX_ENTRIES = 1000;
+	/** Byte size per TIFF field type: BYTE, ASCII, SHORT, LONG, RATIONAL, SBYTE, UNDEFINED. */
+	private const array TYPE_SIZES = [1 => 1, 2 => 1, 3 => 2, 4 => 4, 5 => 8, 6 => 1, 7 => 1];
+
+	/** The key and the XMP packet of the photo's TIFF header; both null where the bytes hold none. */
+	public function read(string $bytes): ExifFacts {
+		$tiff = str_starts_with($bytes, self::JPEG_START) ? $this->jpegTiff($bytes) : $bytes;
+		$order = $tiff === null ? null : self::byteOrder($tiff);
+		if ($tiff === null || $order === null) {
+			return new ExifFacts(null, null);
+		}
+		$first = self::ifd($tiff, $order, self::long($tiff, $order, 4));
+		$exif = isset($first[self::EXIF_IFD]) ? self::ifd($tiff, $order, self::number($tiff, $order, $first[self::EXIF_IFD]) ?? -1) : [];
+		$fields = [];
+		foreach ([self::DATE_TIME_ORIGINAL, self::SUBSEC_TIME_ORIGINAL, self::BODY_SERIAL_NUMBER, self::IMAGE_NUMBER] as $tag) {
+			$entry = $exif[$tag] ?? $first[$tag] ?? null;
+			$fields[$tag] = $entry === null ? null : self::text($tiff, $order, $entry);
+		}
+		$key = ExifKey::of($fields[self::DATE_TIME_ORIGINAL], $fields[self::SUBSEC_TIME_ORIGINAL], $fields[self::BODY_SERIAL_NUMBER], $fields[self::IMAGE_NUMBER]);
+		$xmp = isset($first[self::XMP]) ? self::raw($tiff, $order, $first[self::XMP]) : null;
+		return new ExifFacts($key, $xmp);
+	}
+
+	/** The TIFF bytes of a JPEG's Exif segment; null without one. */
+	private function jpegTiff(string $bytes): ?string {
+		$at = strlen(self::JPEG_START);
+		$length = strlen($bytes);
+		while ($at + 4 <= $length && $bytes[$at] === "\xFF") {
+			$marker = ord($bytes[$at + 1]);
+			if ($marker === self::START_OF_SCAN) {
+				return null;
+			}
+			$size = (ord($bytes[$at + 2]) << 8) | ord($bytes[$at + 3]);
+			$payload = substr($bytes, $at + 4, max(0, $size - 2));
+			if ($marker === self::APP1 && str_starts_with($payload, self::EXIF_HEADER)) {
+				return substr($payload, strlen(self::EXIF_HEADER));
+			}
+			$at += 2 + $size;
+		}
+		return null;
+	}
+
+	/** 'v' for little-endian, 'n' for big-endian TIFF; null for none. */
+	private static function byteOrder(string $tiff): ?string {
+		return match (substr($tiff, 0, 4)) {
+			"II*\x00" => 'v',
+			"MM\x00*" => 'n',
+			default => null,
+		};
+	}
+
+	/**
+	 * The entries of the IFD at `$offset` by tag; none for an offset outside the bytes.
+	 * @return array<int, array{type: int, count: int, at: int}>
+	 */
+	private static function ifd(string $tiff, string $order, int $offset): array {
+		$count = $offset < 8 ? null : self::short($tiff, $order, $offset);
+		if ($count === null || $count > self::MAX_ENTRIES) {
+			return [];
+		}
+		$entries = [];
+		for ($index = 0; $index < $count; $index++) {
+			$at = $offset + 2 + $index * self::ENTRY_SIZE;
+			$tag = self::short($tiff, $order, $at);
+			$type = self::short($tiff, $order, $at + 2);
+			$values = self::long($tiff, $order, $at + 4);
+			if ($tag === null || $type === null || !isset(self::TYPE_SIZES[$type])) {
+				continue;
+			}
+			$size = self::TYPE_SIZES[$type] * $values;
+			$entries[$tag] = ['type' => $type, 'count' => $values, 'at' => $size <= 4 ? $at + 8 : self::long($tiff, $order, $at + 8)];
+		}
+		return $entries;
+	}
+
+	/** @param array{type: int, count: int, at: int} $entry */
+	private static function raw(string $tiff, string $order, array $entry): ?string {
+		$size = self::TYPE_SIZES[$entry['type']] * $entry['count'];
+		$bytes = substr($tiff, $entry['at'], $size);
+		return strlen($bytes) === $size && $size > 0 ? $bytes : null;
+	}
+
+	/**
+	 * An ASCII field as text, a SHORT or LONG one as its number.
+	 * @param array{type: int, count: int, at: int} $entry
+	 */
+	private static function text(string $tiff, string $order, array $entry): ?string {
+		if ($entry['type'] === 3 || $entry['type'] === 4) {
+			$number = self::number($tiff, $order, $entry);
+			return $number === null ? null : (string)$number;
+		}
+		$raw = self::raw($tiff, $order, $entry);
+		return $raw === null ? null : rtrim($raw, "\0 ");
+	}
+
+	/** @param array{type: int, count: int, at: int} $entry */
+	private static function number(string $tiff, string $order, array $entry): ?int {
+		return match ($entry['type']) {
+			3 => self::short($tiff, $order, $entry['at']),
+			4 => self::long($tiff, $order, $entry['at']),
+			default => null,
+		};
+	}
+
+	private static function short(string $tiff, string $order, int $at): ?int {
+		$bytes = substr($tiff, $at, 2);
+		$value = strlen($bytes) === 2 ? unpack($order, $bytes) : false;
+		return $value === false ? null : (int)$value[1];
+	}
+
+	private static function long(string $tiff, string $order, int $at): int {
+		$bytes = substr($tiff, $at, 4);
+		$value = strlen($bytes) === 4 ? unpack($order === 'v' ? 'V' : 'N', $bytes) : false;
+		return $value === false ? -1 : (int)$value[1];
+	}
+}

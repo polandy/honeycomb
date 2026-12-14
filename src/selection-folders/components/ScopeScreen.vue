@@ -1,0 +1,186 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { Folder } from '../../api/index.ts'
+import type { SelectionFoldersApi } from '../register.ts'
+import type { Candidate } from '../selection-folders-api.ts'
+
+import { computed, onMounted, ref } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import FolderTree from '../../components/FolderTree.vue'
+import { logger } from '../../shared/logger.ts'
+import { addFailedText, addFolderText, candidatesFailedText, doubtfulText, foundText, noCandidatesText, photosText, scanButtonText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
+
+const props = defineProps<{
+	api: Pick<SelectionFoldersApi, 'candidates' | 'folder'>
+	listFolders: (path: string) => Promise<Folder[]>
+	/** The folders of the last scan, ticked again. */
+	scanned: readonly number[]
+}>()
+
+const emit = defineEmits<{
+	/** Scans the ticked folders. */
+	scan: [folderIds: number[]]
+}>()
+
+const state = ref<'loading' | 'ready' | 'failed'>('loading')
+const candidates = ref<Candidate[]>([])
+const ticked = ref(new Set<number>())
+const picking = ref(false)
+const addFailed = ref(false)
+const tickedCount = computed(() => candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).length)
+
+/** Loads the candidates; a *best of* name alone starts unticked (SELFOLDERS-001.2). */
+async function load() {
+	state.value = 'loading'
+	try {
+		const found = await props.api.candidates()
+		candidates.value = found
+		ticked.value = new Set(found.filter((candidate) => candidate.kind === 'selection' || props.scanned.includes(candidate.folderId)).map((candidate) => candidate.folderId))
+		state.value = 'ready'
+	} catch (error) {
+		logger.error('Could not load the selection-folder candidates.', { error })
+		state.value = 'failed'
+	}
+}
+
+function toggle(folderId: number) {
+	const next = new Set(ticked.value)
+	if (!next.delete(folderId)) {
+		next.add(folderId)
+	}
+	ticked.value = next
+}
+
+/** Adds the chosen folder ticked, or ticks it when it is listed (SELFOLDERS-001.3). */
+async function add(path: string) {
+	picking.value = false
+	addFailed.value = false
+	try {
+		const folder = await props.api.folder(path)
+		if (!candidates.value.some((candidate) => candidate.folderId === folder.folderId)) {
+			candidates.value = [...candidates.value, folder]
+		}
+		ticked.value = new Set([...ticked.value, folder.folderId])
+		state.value = 'ready'
+	} catch (error) {
+		logger.error('Could not add the folder.', { error })
+		addFailed.value = true
+	}
+}
+
+function scan() {
+	emit('scan', candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).map((candidate) => candidate.folderId))
+}
+
+onMounted(load)
+</script>
+
+<template>
+	<section class="scope-screen">
+		<ul v-if="state === 'loading'"
+			class="scope-screen__skeleton"
+			aria-busy="true"
+			data-skeleton>
+			<li v-for="row in 4" :key="row" />
+		</ul>
+		<NcEmptyContent v-else-if="state === 'failed'" :name="candidatesFailedText()">
+			<template #action>
+				<NcButton variant="primary" @click="load">
+					{{ tryAgainText() }}
+				</NcButton>
+			</template>
+		</NcEmptyContent>
+		<template v-else>
+			<NcEmptyContent v-if="candidates.length === 0" :name="noCandidatesText()" />
+			<template v-else>
+				<p class="scope-screen__found">
+					{{ foundText(candidates.length) }}
+				</p>
+				<ul class="scope-screen__list">
+					<li v-for="candidate in candidates"
+						:key="candidate.folderId"
+						class="scope-screen__row"
+						:data-folder="candidate.path">
+						<NcCheckboxRadioSwitch :modelValue="ticked.has(candidate.folderId)" @update:modelValue="toggle(candidate.folderId)">
+							{{ candidate.name }}
+						</NcCheckboxRadioSwitch>
+						<span class="scope-screen__facts">
+							{{ photosText(candidate.photos) }}<template v-if="candidate.kind === 'doubtful'"> · {{ doubtfulText() }}</template>
+						</span>
+					</li>
+				</ul>
+			</template>
+		</template>
+		<template v-if="state !== 'loading'">
+			<NcNoteCard v-if="addFailed" type="error">
+				{{ addFailedText() }}
+			</NcNoteCard>
+			<FolderTree
+				v-if="picking"
+				:ticked="[]"
+				:listFolders="props.listFolders"
+				single
+				@toggle="add" />
+			<div class="scope-screen__actions">
+				<NcButton :pressed="picking" @click="picking = !picking">
+					{{ addFolderText() }}
+				</NcButton>
+				<NcButton
+					v-if="state === 'ready'"
+					variant="primary"
+					:disabled="tickedCount === 0"
+					:aria-describedby="tickedCount === 0 ? 'scope-screen-reason' : undefined"
+					@click="scan">
+					{{ scanButtonText(tickedCount) }}
+				</NcButton>
+			</div>
+			<p v-if="state === 'ready' && tickedCount === 0" id="scope-screen-reason" class="scope-screen__reason">
+				{{ tickOneText() }}
+			</p>
+		</template>
+	</section>
+</template>
+
+<style scoped>
+.scope-screen__list,
+.scope-screen__skeleton {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.scope-screen__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 12px;
+	min-height: var(--default-clickable-area);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.scope-screen__facts,
+.scope-screen__found,
+.scope-screen__reason {
+	color: var(--color-text-maxcontrast);
+}
+
+.scope-screen__skeleton li {
+	height: var(--default-clickable-area);
+	margin-bottom: 4px;
+	border-radius: var(--border-radius-large, 8px);
+	background: var(--color-background-dark);
+}
+
+.scope-screen__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+</style>

@@ -89,6 +89,16 @@ final class PageControllerTest extends TestCase {
 		$this->assertCount(1, $method->getAttributes(NoCSRFRequired::class));
 	}
 
+	// spec: SELFOLDERS-001.1
+	public function testSelectionFoldersLeadsToItsPageInTheApp(): void {
+		$method = new ReflectionMethod(PageController::class, 'selectionFolders');
+
+		$this->assertSame('/index.php/apps/honeycomb/#open=selection-folders', $this->controller()->selectionFolders()->getRedirectURL());
+		$this->assertSame(['verb' => 'GET', 'url' => '/selection-folders'], $method->getAttributes(FrontpageRoute::class)[0]->getArguments());
+		$this->assertCount(1, $method->getAttributes(NoAdminRequired::class));
+		$this->assertCount(1, $method->getAttributes(NoCSRFRequired::class));
+	}
+
 	// spec: STATS-001.40
 	public function testStatisticsIsAPageOfItsOwnForEveryUser(): void {
 		$method = new ReflectionMethod(PageController::class, 'statistics');
