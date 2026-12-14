@@ -25,7 +25,7 @@ describe('LoupeTitleRow file kind', () => {
 		const wrapper = mountRow(fileKind(pictureOf(listingEntry(1, '/P/IMG_7.CR3'), listingEntry(2, '/P/IMG_7.JPG')), true))
 		const chip = wrapper.find('.loupe-title-row__kind')
 
-		expect(chip.element.previousElementSibling!.tagName).toBe('H2')
+		expect(chip.element.previousElementSibling!.classList).toContain('loupe-title-row__source')
 		expect(chip.attributes('role')).toBe('img')
 		expect(chip.attributes('aria-label')).toBe('JPG+CR3 pair')
 		expect(chip.findAll('.file-kind-chip__slot').map((slot) => slot.attributes('data-slot'))).toEqual(['RAW ✓', 'JPG'])

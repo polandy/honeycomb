@@ -25,6 +25,21 @@ async function search(page: Page, phone: boolean, query: string): Promise<Locato
 /** A found JPEG, as the search endpoint answers it. */
 const found = (fileId: number, name: string) => ({ fileId, name, kind: 'rendered', mime: 'image/jpeg', size: 1, mtime: 1000, etag: `etag-${fileId}`, flag: null, keepRaw: null, flagUpdated: null, sidecarEtag: null })
 
+/** Expects the loupe's source to end in `folder`: in the title row, or in the sheet the "…" or the name opens where the row has no room (LOUPE-001.41). */
+async function expectSourceEnd(loupe: Locator, folder: string): Promise<void> {
+	// A row without room for the whole path opens it from the "…" or the name.
+	const opener = loupe.locator('.loupe-context__more, .loupe-title-row__name button')
+	await expect(loupe.locator('nav.loupe-context[data-fitted], .loupe-title-row__name button').first()).toBeAttached()
+	if (await opener.count() === 0) {
+		await expect(loupe.locator('.loupe-context__segment--last')).toHaveText(folder)
+		return
+	}
+	await opener.click()
+	await expect(loupe.locator('.loupe-context__level').last()).toHaveText(folder)
+	await opener.click()
+	await expect(loupe.locator('.loupe-context__sheet')).toHaveCount(0)
+}
+
 /** The grid of the photo results. */
 const results = (page: Page) => page.getByRole('grid', { name: 'Photos' })
 
@@ -50,14 +65,14 @@ for (const device of [...WIDE, ...TABLETS, ...PHONES]) {
 			await results(page).getByRole('gridcell').nth(1).click()
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('2 / 4 results')
-			await expect(loupe.locator('.loupe-context__segment--last')).toHaveText('Day 1')
 			const guide = loupe.getByRole('dialog', { name: 'How to cull' })
 			await guide.getByRole('button', { name: 'Got it' }).click()
 			await expect(guide).toBeHidden()
+			await expectSourceEnd(loupe, 'Day 1')
 			await shot('loupe')
 			await page.keyboard.press('ArrowRight')
 			await expect(loupe.locator('.loupe-title-row__count')).toHaveText('3 / 4 results')
-			await expect(loupe.locator('.loupe-context__segment--last')).toHaveText('Day 2')
+			await expectSourceEnd(loupe, 'Day 2')
 			await page.keyboard.press('ArrowRight')
 			await page.keyboard.press('ArrowRight')
 			await expect(loupe.locator('.loupe-end-card')).toContainText('End of the results. 4 photos for “img”.')
