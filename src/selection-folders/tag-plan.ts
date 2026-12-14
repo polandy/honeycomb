@@ -5,7 +5,7 @@ import type { FolderPreview } from './preview-model.ts'
 import type { LatestScan, TagLogEntry } from './selection-folders-api.ts'
 
 /** The tag of an edited export besides the trip tag (SELFOLDERS-004). */
-export const DERIVATIVE_TAG = 'Derivative'
+const DERIVATIVE_TAG = 'Derivative'
 
 /** One picture step 1 tags, and with which tags. */
 export interface TagTarget {
