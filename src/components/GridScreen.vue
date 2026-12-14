@@ -144,7 +144,6 @@ function onReduce(plan: ReductionPlan<Picture<ListingEntry>>) {
 	reduction.value = null
 	reduceSeries(plan)
 }
-
 const offeredSeries = computed(() => new Set(cull.series.value.map((series) => series.key)))
 
 /** A badge tap opens the compare on its series and lands the grid where it closes; in selection mode it selects the series instead (SERIES-002.13, SERIES-002.14). */
