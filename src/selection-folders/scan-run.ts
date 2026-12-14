@@ -163,6 +163,3 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 
 	return { status, scan, latest, load, interrupted, place, job, reload, start, resume, pause, stop, dismiss }
 }
-
-/** The scan job of the page. */
-export type SelectionFolderScan = ReturnType<typeof useSelectionFolderScan>

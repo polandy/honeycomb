@@ -28,6 +28,9 @@ that folder and keeps the view; **Include subfolders** adds the photos below it,
 tree** in the toolbar hides and shows the tree. With the keyboard, ↑ ↓ move, → ← open and close,
 and Enter shows the folder.
 
+**Selection folders** in the navigation finds the folders of copies you made for others and
+matches them to their originals; see [Selection folders](selection-folders.md).
+
 The address in the browser names the folder, the view and the photo open in the loupe, so you can
 reload, bookmark or share it. The browser's Back and Forward step through the folders you opened.
 

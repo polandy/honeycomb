@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** The parent of every trip tag (SELFOLDERS-001 *Owner decisions*). */
-export const TAG_PARENT = 'Selektion'
+const TAG_PARENT = 'Selektion'
 
 const LEADING_WORD = /^(?:selektion|selection|auswahl)[-_ ]*/i
 const LEADING_NUMBER = /^\d+[-_ ]+/

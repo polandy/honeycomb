@@ -39,7 +39,7 @@ export function scanButtonText(count: number): string {
 }
 
 /** The name of a pass, as the progress line starts. */
-export function passText(pass: ScanPass): string {
+function passText(pass: ScanPass): string {
 	switch (pass) {
 		case 'library':
 			return t('honeycomb', 'Reading the library')
