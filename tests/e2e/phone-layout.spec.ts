@@ -156,8 +156,8 @@ test('keeps select mode compact on a phone, every action reachable', async ({ pa
 	await shoot(page, 'select-mode-selected')
 })
 
-// spec: SERIES-010.22, GRID-003.20
 for (const device of [{ name: 'phone-360', width: 360, height: 800 }, { name: 'phone-412', width: 412, height: 915 }, { name: 'desktop', width: 1440, height: 900 }]) {
+	// spec: SERIES-010.22, GRID-003.20
 	test(`shows the word Compare in the selection bar only while two photos are selected at ${device.name}`, async ({ page }) => {
 		await page.setViewportSize(device)
 		const folder = await culling(page)
