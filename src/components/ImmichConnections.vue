@@ -36,9 +36,10 @@ function markState(working: boolean | null): keyof typeof MARKS {
 		<NcAppNavigationCaption :name="t('honeycomb', 'Connections')" />
 		<li>
 			<ul class="immich-connections">
+				<!-- The key remounts the item: @nextcloud/vue 9.15 NcVNodes keeps stale slot content. -->
 				<NcListItem
 					v-for="connection in props.connections"
-					:key="connection.id"
+					:key="`${connection.id}:${connection.line}`"
 					:name="connection.label"
 					:active="connection.id === props.connectionId"
 					compact
