@@ -49,6 +49,27 @@ selection folder that ends up empty stays until the user removes it.
   `protect_originals` answers `403 protected`; both touch nothing. Done: toast "Moved the folder to
   trash" with *Open trash bin*.
 
+- **How the page knows the states.** *Resolved* is a folder the latest tag run logged a `trashed`
+  copy for; its date is the latest such entry, and the photos left are those the scan still lists in
+  it. `GET /apps/honeycomb/api/v1/selection-folders/folders/empty` answers `{folderIds}`: the
+  scanned folders the scan lists no copy in and whose folder holds nothing, hidden files included.
+  The page reads it with the scan and after each scan.
+- **The trip folder** is taken from the paths of the originals the latest tag run tagged for the
+  folder (`originals` of `scans/latest`, SELFOLDERS-002), which outlive the trashed copies, and from
+  the originals of the copies the scan still lists. The user's choice wins over both.
+- **The folder endpoint** answers `404 folder-not-found` for a folder that is not a scanned
+  selection folder of the user or is gone, `409 trash-bin-disabled` when the trash bin would not
+  keep it, and `409` with the failure (`notPermitted`, `locked`, `failed`) when the move failed;
+  the folder stays. A moved folder leaves the scan's folder list; the log stays. The re-check
+  reads the folder right before and never trusts the page.
+- **Before a move** the page scans the folders again, because step 1 wrote the sidecars after the
+  scan read them, and sends the etags of that scan; the move endpoint answers `changed` for a
+  stale one.
+- **After a move or Undo** the page scans the folders again, because the server does not know a
+  photo moved, so the scan would list it in the selection folder and offer it again.
+- **A partial move** lists each photo that stayed in the run panel with its reason (*name taken*,
+  *could not be moved*, *it was not sent*); *Try again* sends those photos again.
+
 ## Acceptance criteria
 
 ### SELFOLDERS-006.1 – The result card
@@ -116,3 +137,4 @@ selection folder that ends up empty stays until the user removes it.
 | Date | Change |
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
+| 2026-12-14 | Built in phase P4: the states derived from the log, the folders endpoint, the trip folder from the tagged originals, the scan after a move |

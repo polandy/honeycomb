@@ -175,6 +175,13 @@ final class FakeScanStore implements ScanStore {
 		$this->files[$userId] = array_filter($this->files[$userId] ?? [], static fn (FileRow $row): bool => $row->kind !== FileRow::COPY || !in_array($row->pictureId, $copyIds, true));
 	}
 
+	#[\Override]
+	public function forgetFolder(string $userId, int $folderId): void {
+		unset($this->folders[$userId][$folderId]);
+		$this->pairs[$userId] = array_filter($this->pairs[$userId] ?? [], static fn (PairRow $pair): bool => $pair->folderId !== $folderId);
+		$this->files[$userId] = array_filter($this->files[$userId] ?? [], static fn (FileRow $row): bool => $row->folderId !== $folderId);
+	}
+
 	/** @param \Closure(FolderRow): FolderRow $change */
 	private function eachFolder(string $userId, string $scanId, \Closure $change): void {
 		foreach ($this->folders[$userId] ?? [] as $folderId => $folder) {

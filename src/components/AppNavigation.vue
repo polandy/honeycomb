@@ -114,7 +114,7 @@ function choose(event: Event) {
 }
 
 /** The page of a job that has one; a move has none. */
-const JOB_PAGES: Readonly<Partial<Record<JobKind, Page>>> = { similarity: 'similarity', 'orphaned-sidecars': 'orphaned-sidecars', duplicates: 'duplicates', 'duplicates-cleanup': 'duplicates', 'selection-folders-scan': 'selection-folders', 'selection-folders-tag': 'selection-folders', 'selection-folders-trash': 'selection-folders' }
+const JOB_PAGES: Readonly<Partial<Record<JobKind, Page>>> = { similarity: 'similarity', 'orphaned-sidecars': 'orphaned-sidecars', duplicates: 'duplicates', 'duplicates-cleanup': 'duplicates', 'selection-folders-scan': 'selection-folders', 'selection-folders-tag': 'selection-folders', 'selection-folders-trash': 'selection-folders', 'selection-folders-move': 'selection-folders' }
 
 /** Opens the page of a job; a job without one shows its own view through the job list. */
 function openJob(kind: JobKind) {

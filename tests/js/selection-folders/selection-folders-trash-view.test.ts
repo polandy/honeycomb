@@ -46,6 +46,9 @@ function setup(run: TagRun | null, results: Record<number, string> = {}, protect
 		logTagRun: async () => Promise.reject(new Error('unused')),
 		removedTagRun: async () => Promise.reject(new Error('unused')),
 		latestTagRun: async () => run,
+		move: async () => Promise.reject(new Error('unused')),
+		trashFolder: async () => Promise.reject(new Error('unused')),
+		emptyFolders: async () => [],
 		trash: async (pairs): Promise<TrashAnswer> => {
 			sent.push([...pairs])
 			return { pairs: pairs.map((pair) => pair.copy.map((file) => ({ fileId: file.fileId, result: results[pair.copy[0]!.fileId] ?? 'trashed' }))), freed: 2_621_440 }

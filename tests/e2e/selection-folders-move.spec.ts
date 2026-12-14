@@ -1,0 +1,207 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Page, TestInfo } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resetViewState } from './cull.ts'
+import { apiHeaders, createFolder, exists, JPEG, pickLabel, upload, withCaptureTime } from './files.ts'
+import { logIn, occ, trackRequests } from './server.ts'
+
+const FIXTURES = 'tests/fixtures/selection-folders'
+const TRIP = 'Library/Trips/2009 Asia'
+const SELECTION = 'Library/selektion-trip-a-2010'
+const LONELY = `${SELECTION}/099-LONELY.jpg`
+const MOVED = `${TRIP}/099-LONELY.jpg`
+const PHONE = { width: 427, height: 952 }
+const SECOND = withCaptureTime(JPEG, '2010:01:01 10:00:00')
+
+/** Two originals in two cities of the trip, an identical copy of each, and a selection-only photo with a sidecar. */
+const FILES: readonly (readonly [string, Buffer])[] = [
+	[`${TRIP}/01-city-a/IMG_3107.jpg`, readFileSync(`${FIXTURES}/lightroom-original.jpg`)],
+	[`${TRIP}/06-city-f/IMG_3190.jpg`, SECOND],
+	[`${SELECTION}/016-IMG_3107.jpg`, readFileSync(`${FIXTURES}/lightroom-original.jpg`)],
+	[`${SELECTION}/022-IMG_3190.jpg`, SECOND],
+	[LONELY, withCaptureTime(JPEG, '2012:03:04 05:06:07')],
+	[`${LONELY}.xmp`, pickLabel(3)],
+]
+
+test.use({ storageState: { cookies: [], origins: [] } })
+
+let user = { username: '', password: '' }
+let drainRequests = async (): Promise<void> => {}
+
+test.beforeEach(async ({ page }) => {
+	drainRequests = trackRequests(page)
+	user = { username: `selmove-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
+	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await logIn(page, user)
+	await page.goto('/index.php/apps/honeycomb/')
+	await resetViewState(page)
+	for (const folder of ['Library', 'Library/Trips', TRIP, `${TRIP}/01-city-a`, `${TRIP}/06-city-f`, SELECTION]) {
+		await createFolder(page, folder, user.username)
+	}
+	for (const [path, content] of FILES) {
+		await upload(page, path, content, user.username)
+	}
+})
+
+test.afterEach(async () => {
+	await drainRequests()
+	occ(['user:delete', user.username])
+})
+
+async function screenshots(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+	await page.waitForFunction(() => [...document.images].every((image) => image.complete))
+	for (const scheme of ['light', 'dark'] as const) {
+		await page.emulateMedia({ colorScheme: scheme })
+		await page.screenshot({ path: testInfo.outputPath(`selection-folders-move-${name}-${scheme}.png`), fullPage: true, animations: 'disabled' })
+	}
+	await page.emulateMedia({ colorScheme: 'light' })
+}
+
+/** The original locations of what is in the user's trash bin. */
+async function trashedLocations(page: Page): Promise<string[]> {
+	const response = await page.request.fetch(`/remote.php/dav/trashbin/${user.username}/trash`, {
+		method: 'PROPFIND',
+		headers: await apiHeaders(page, { Depth: '1' }),
+		data: '<d:propfind xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns"><d:prop><nc:trashbin-original-location/></d:prop></d:propfind>',
+	})
+	return [...(await response.text()).matchAll(/<nc:trashbin-original-location>([^<]+)<\/nc:trashbin-original-location>/g)].map(([, location]) => location!).sort()
+}
+
+/** Scans, tags and trashes the verified copies, so the folder is resolved. */
+async function resolved(page: Page): Promise<void> {
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
+	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+	await page.locator('[data-step-tag]').click()
+	await page.getByRole('dialog').getByRole('button', { name: /^Tag \d+ photos$/ }).click()
+	await expect(page.locator('[data-tag-run]')).toContainText('Tagged 3 photos')
+	await expect(page.locator('[data-step-trash]')).toBeEnabled()
+	await page.locator('[data-step-trash]').click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 2 copies to trash' }).click()
+	await expect(page.locator('[data-result-card]')).toBeVisible()
+}
+
+async function moveStep(page: Page, testInfo: TestInfo, size: string): Promise<void> {
+	await resolved(page)
+	await expect(page.locator('[data-result-title]')).toHaveText('Resolved 1 folder')
+	await expect(page.locator('[data-result-note]')).toContainText('1 photo exists only in selection folders')
+	await expect(page.locator('[data-folder-state]')).toContainText('1 left in folder')
+	expect(await exists(page, LONELY, user.username)).toBe(true)
+	await screenshots(page, testInfo, `${size}-result`)
+
+	await page.getByRole('button', { name: 'Move into trip folders…' }).click()
+	const dialog = page.getByRole('dialog', { name: 'Move 1 photo into their trip folders?' })
+	await expect(dialog.locator('[data-move-line]')).toContainText('1 into Library/Trips/2009 Asia')
+	await screenshots(page, testInfo, `${size}-confirm`)
+	await dialog.getByRole('button', { name: 'Cancel' }).click()
+	expect(await exists(page, LONELY, user.username)).toBe(true)
+
+	await page.getByRole('button', { name: 'Move into trip folders…' }).click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 1 photo' }).click()
+	await expect(page.getByText('Moved 1 photo into their trip folders').last()).toBeVisible()
+	expect(await exists(page, MOVED, user.username)).toBe(true)
+	expect(await exists(page, `${MOVED}.xmp`, user.username)).toBe(true)
+	expect(await exists(page, LONELY, user.username)).toBe(false)
+	expect(await exists(page, `${LONELY}.xmp`, user.username)).toBe(false)
+	await screenshots(page, testInfo, `${size}-moved`)
+
+	await page.getByRole('button', { name: 'Undo' }).click()
+	await expect(page.getByText('Moved 1 photo back').last()).toBeVisible()
+	expect(await exists(page, LONELY, user.username)).toBe(true)
+	expect(await exists(page, `${LONELY}.xmp`, user.username)).toBe(true)
+	expect(await exists(page, MOVED, user.username)).toBe(false)
+}
+
+// spec: SELFOLDERS-006.1, SELFOLDERS-006.2, SELFOLDERS-006.3, SELFOLDERS-006.4, SELFOLDERS-006.6
+test('moves the selection-only photo with its sidecar into the trip folder and Undo puts it back, on a desktop', async ({ page }, testInfo) => {
+	await moveStep(page, testInfo, 'desktop')
+	expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test.describe('on a phone', () => {
+	test.use({ hasTouch: true, isMobile: true })
+
+	// spec: SELFOLDERS-006.1, SELFOLDERS-006.4
+	test('confirms the move in a bottom sheet and moves the photo', async ({ page }, testInfo) => {
+		await page.setViewportSize(PHONE)
+		await moveStep(page, testInfo, 'phone')
+		expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth)).toBe(true)
+	})
+})
+
+// spec: SELFOLDERS-006.5
+test('keeps a photo whose name is taken in the target and changes no file there', async ({ page }) => {
+	await upload(page, MOVED, JPEG, user.username)
+	await resolved(page)
+
+	await page.getByRole('button', { name: 'Move into trip folders…' }).click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 1 photo' }).click()
+
+	await expect(page.locator('[data-move-run]')).toContainText('name taken')
+	expect(await exists(page, LONELY, user.username)).toBe(true)
+	const kept = await page.request.get(`/remote.php/dav/files/${user.username}/${MOVED}`, { headers: await apiHeaders(page) })
+	expect(Buffer.from(await kept.body()).equals(JPEG)).toBe(true)
+})
+
+// spec: SELFOLDERS-006.7, SELFOLDERS-006.8
+test('removes the emptied folder to the trash bin after a confirm, on a desktop', async ({ page }, testInfo) => {
+	await resolved(page)
+	await page.getByRole('button', { name: 'Move into trip folders…' }).click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 1 photo' }).click()
+	await expect(page.getByText('Moved 1 photo into their trip folders').last()).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Remove empty folder…' })).toBeVisible()
+	await screenshots(page, testInfo, 'desktop-empty')
+
+	await page.getByRole('button', { name: 'Remove empty folder…' }).click()
+	const dialog = page.getByRole('dialog', { name: 'Move the empty folder selektion-trip-a-2010 to trash?' })
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+	await dialog.getByRole('button', { name: 'Cancel' }).click()
+	expect(await exists(page, SELECTION, user.username)).toBe(true)
+
+	await page.getByRole('button', { name: 'Remove empty folder…' }).click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Move folder to trash' }).click()
+	await expect(page.getByText('Moved the folder to trash').last()).toBeVisible()
+	expect(await exists(page, SELECTION, user.username)).toBe(false)
+	expect(await trashedLocations(page)).toContain(SELECTION)
+})
+
+// spec: SELFOLDERS-006.7, SELFOLDERS-006.8
+test('does not offer a folder with a hidden file and the endpoint refuses it', async ({ page }) => {
+	await resolved(page)
+	await page.getByRole('button', { name: 'Move into trip folders…' }).click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 1 photo' }).click()
+	await expect(page.getByText('Moved 1 photo into their trip folders').last()).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Remove empty folder…' })).toBeVisible()
+	await upload(page, `${SELECTION}/.nomedia`, Buffer.from(''), user.username)
+
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await expect(page.locator('[data-folder-state]')).toContainText('Resolved')
+	await expect(page.getByRole('button', { name: 'Remove empty folder…' })).toHaveCount(0)
+	const latest = await (await page.request.get('/index.php/apps/honeycomb/api/v1/selection-folders/scans/latest', { headers: await apiHeaders(page) })).json() as { folders: { folderId: number }[] }
+	const refused = await page.request.post(`/index.php/apps/honeycomb/api/v1/selection-folders/folders/${latest.folders[0]!.folderId}/trash`, { headers: await apiHeaders(page) })
+	expect(refused.status()).toBe(409)
+	expect((await refused.json() as { error: string }).error).toBe('notEmpty')
+	expect(await exists(page, SELECTION, user.username)).toBe(true)
+})
+
+// spec: SELFOLDERS-006.9
+test('offers neither the move nor Remove empty folder while the originals are protected', async ({ page }, testInfo) => {
+	await resolved(page)
+	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	try {
+		await page.goto('/index.php/apps/honeycomb/selection-folders')
+		await expect(page.locator('[data-result-card]')).toBeVisible()
+		await expect(page.getByRole('button', { name: 'Move into trip folders…' })).toHaveCount(0)
+		await expect(page.getByRole('button', { name: 'Remove empty folder…' })).toHaveCount(0)
+		await screenshots(page, testInfo, 'protected')
+		const latest = await (await page.request.get('/index.php/apps/honeycomb/api/v1/selection-folders/scans/latest', { headers: await apiHeaders(page) })).json() as { folders: { folderId: number }[] }
+		const refused = await page.request.post(`/index.php/apps/honeycomb/api/v1/selection-folders/folders/${latest.folders[0]!.folderId}/trash`, { headers: await apiHeaders(page) })
+		expect(refused.status()).toBe(403)
+	} finally {
+		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+	}
+})

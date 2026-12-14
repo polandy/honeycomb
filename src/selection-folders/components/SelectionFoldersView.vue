@@ -14,20 +14,26 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AppIcon from '../../components/AppIcon.vue'
 import PageTitleRow from '../../components/PageTitleRow.vue'
 import RunProgress from '../../components/RunProgress.vue'
+import EmptyFolderConfirm from './EmptyFolderConfirm.vue'
 import FolderDetail from './FolderDetail.vue'
 import FolderList from './FolderList.vue'
+import MoveRunPanel from './MoveRunPanel.vue'
+import ResultCard from './ResultCard.vue'
 import ScopeScreen from './ScopeScreen.vue'
 import StepFooter from './StepFooter.vue'
 import TagConfirm from './TagConfirm.vue'
 import TagRunPanel from './TagRunPanel.vue'
 import TrashConfirm from './TrashConfirm.vue'
 import TrashRunPanel from './TrashRunPanel.vue'
+import TripMoveConfirm from './TripMoveConfirm.vue'
 import { jobStatusText } from '../../shared/feedback-text.ts'
 import { logger } from '../../shared/logger.ts'
+import { folderState, resolvedIds, resultCard } from '../folder-state.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
 import { backText, chooseFoldersText, interruptedText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, pauseText, pausingText, progressText, resumeText, ruleCountsText, scanAgainText, scanJobTitle, scannedText, tryAgainText } from '../selection-folders-text.ts'
 import { tagPlan } from '../tag-plan.ts'
 import { step2Unlocked, trashPlan } from '../trash-plan.ts'
+import { movePlan } from '../trip-move-plan.ts'
 
 const props = defineProps<{
 	module: SelectionFolders
@@ -42,6 +48,7 @@ const emit = defineEmits<{
 const scan = props.module.scan
 const tagging = props.module.tagging
 const trashing = props.module.trashing
+const moving = props.module.moving
 const api = props.module.api
 /** The user chose the scope screen over the last scan's preview. */
 const choosing = ref(false)
@@ -49,6 +56,12 @@ const openFolderId = ref<number | null>(null)
 const notSaved = ref(false)
 const confirming = ref(false)
 const confirmingTrash = ref(false)
+const confirmingMove = ref(false)
+const stayedOnly = ref(false)
+/** The folder the user is asked to move to the trash bin, empty. */
+const removing = ref<number | null>(null)
+/** The target folders the user chose, by selection folder. */
+const targets = ref<ReadonlyMap<number, string>>(new Map())
 
 const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
@@ -60,6 +73,13 @@ const trashBusy = computed(() => trashing.status.value === 'running' || trashing
 const trashList = computed(() => trashPlan(preview.value?.folders ?? [], tagging.run.value, new Set(tagging.failedIds.value)))
 const unlocked = computed(() => step2Unlocked(preview.value?.folders ?? [], tagging.run.value, active.value || taggingBusy.value))
 const writtenPhotos = computed(() => new Set(tagging.run.value?.entries.filter((entry) => entry.action === 'tagged' && entry.removedAt === null).map((entry) => entry.fileId)).size)
+const resolved = computed(() => resolvedIds(preview.value?.folders ?? [], tagging.run.value))
+const card = computed(() => resultCard(preview.value?.folders ?? [], tagging.run.value))
+const moveList = computed(() => movePlan(preview.value?.folders ?? [], tagging.run.value, resolved.value, targets.value))
+const moveBusy = computed(() => moving.status.value === 'running' || moving.status.value === 'stopping')
+const states = computed(() => new Map((preview.value?.folders ?? []).map((one) => [one.folder.folderId, folderState(one, tagging.run.value, props.module.emptyIds.value)])))
+const stayed = computed(() => (stayedOnly.value ? new Set((preview.value?.folders ?? []).filter((one) => resolved.value.has(one.folder.folderId) && one.verdicts.length > 0).map((one) => one.folder.folderId)) : null))
+const removingFolder = computed(() => preview.value?.folders.find((one) => one.folder.folderId === removing.value) ?? null)
 const openFolder = computed(() => preview.value?.folders.find((folder) => folder.folder.folderId === openFolderId.value) ?? null)
 const runState = computed<RunState>(() => (scan.status.value === 'pausing' || scan.status.value === 'paused' ? 'running' : scan.status.value === 'idle' ? 'done' : scan.status.value))
 const progressLine = computed(() => {
@@ -88,6 +108,26 @@ function confirmTag() {
 function confirmTrash() {
 	confirmingTrash.value = false
 	props.module.trash(trashList.value.pairs).catch((error: unknown) => logger.error('The selection-folder trash step failed.', { error }))
+}
+
+/** Step 3 after its confirm (SELFOLDERS-006). */
+function confirmMove() {
+	confirmingMove.value = false
+	props.module.move(moveList.value.photos).catch((error: unknown) => logger.error('The selection-folder move step failed.', { error }))
+}
+
+/** *Remove empty folder…* after its confirm (SELFOLDERS-006.8). */
+function confirmRemove() {
+	const folderId = removing.value
+	removing.value = null
+	if (folderId !== null) {
+		props.module.removeFolder(folderId).catch((error: unknown) => logger.error('The selection folder could not be removed.', { error }))
+	}
+}
+
+/** Takes the folder the user chose for a selection folder's photos. */
+function chooseTarget(folderId: number, path: string) {
+	targets.value = new Map([...targets.value, [folderId, path]])
 }
 
 /**
@@ -247,12 +287,33 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 					@stop="trashing.stop()"
 					@scanAgain="scanAgain"
 					@reload="props.module.reload()" />
+				<MoveRunPanel
+					:state="moving.status.value"
+					:done="moving.place.value?.done ?? 0"
+					:total="moving.place.value?.total ?? 0"
+					:report="moving.report.value"
+					:unanswered="moving.unanswered.value"
+					@stop="moving.stop()" />
+				<ResultCard
+					v-if="card !== null && !active"
+					:card="card"
+					:originalsProtected="props.module.originalsProtected()"
+					:busy="taggingBusy || trashBusy || moveBusy"
+					:stayedOnly="stayedOnly"
+					@move="confirmingMove = true"
+					@untag="props.module.untag()"
+					@showStayed="stayedOnly = !stayedOnly"
+					@scanAgain="scanAgain" />
 				<div v-if="preview !== null" class="selection-folders__split" :class="{ 'selection-folders__split--open': openFolder !== null }">
 					<FolderList
 						class="selection-folders__list"
 						:preview="preview"
 						:openFolderId="openFolderId"
 						:running="active"
+						:states="states"
+						:only="stayed"
+						:canRemove="!props.module.originalsProtected() && !moveBusy"
+						@removeEmpty="(folderId) => (removing = folderId)"
 						@open="(folderId) => (openFolderId = folderId)"
 						@included="(folderId, included) => folderChange(folderId, { included })" />
 					<FolderDetail
@@ -283,6 +344,18 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 			:plan="plan"
 			@cancel="confirming = false"
 			@confirm="confirmTag" />
+		<TripMoveConfirm
+			v-if="confirmingMove"
+			:plan="moveList"
+			:listFolders="props.listFolders"
+			@cancel="confirmingMove = false"
+			@confirm="confirmMove"
+			@target="chooseTarget" />
+		<EmptyFolderConfirm
+			v-if="removingFolder !== null"
+			:name="removingFolder.folder.name"
+			@cancel="removing = null"
+			@confirm="confirmRemove" />
 		<TrashConfirm
 			v-if="confirmingTrash"
 			:plan="trashList"

@@ -53,6 +53,7 @@
 3 15.6 tests/e2e/statistics-tiles.spec.ts
 3 20.8 tests/e2e/touch-targets.spec.ts
 3 40.0 tests/e2e/selection-folders-trash.spec.ts
+3 40.0 tests/e2e/selection-folders-move.spec.ts
 4 5.0 tests/e2e/client-errors.spec.ts
 4 4.1 tests/e2e/failed-preview.spec.ts
 4 30.0 tests/e2e/file-kind.spec.ts

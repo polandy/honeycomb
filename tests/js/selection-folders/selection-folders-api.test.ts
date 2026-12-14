@@ -4,7 +4,7 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies } from '../../../src/selection-folders/selection-folders-api.ts'
+import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
 import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
 
 const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'
@@ -139,5 +139,43 @@ describe('the trash step', () => {
 
 		await expect(latestScan()).resolves.toMatchObject({ copies: [{ fileId: 1, sidecars: [{ fileId: 21, etag: 'e21' }] }, { fileId: 2 }] })
 		await expect(latestScan()).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('the folder states', () => {
+	// spec: SELFOLDERS-006.7
+	it('lists the folders that are really empty and refuses a list of another shape', async () => {
+		const sent = answer({ folderIds: [200, 300] }, { folderIds: 'x' })
+
+		await expect(emptyFolders()).resolves.toEqual([200, 300])
+		await expect(emptyFolders()).rejects.toBeInstanceOf(ApiResponseError)
+		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/folders/empty` })
+	})
+
+	// spec: SELFOLDERS-006.8
+	it('moves a folder to the trash bin by its id', async () => {
+		const sent = answer({ folderId: 200 })
+
+		await expect(trashFolder(200)).resolves.toBeUndefined()
+
+		expect(sent[0]).toMatchObject({ method: 'post', url: `${BASE}/folders/200/trash` })
+	})
+
+	// spec: SELFOLDERS-006.3
+	it('reads the paths of the originals a folder was tagged with and the path of each sidecar', async () => {
+		const folder = { folderId: 100, path: '/Photos/a', name: 'a', included: true, trip: null, scanned: true, originals: ['/Trips/x/IMG_1.jpg'] }
+		answer({ scan: null, folders: [folder], copies: [{ ...copyFacts(), sidecars: [{ fileId: 9, etag: 'e9', path: '/Photos/a/x.jpg.xmp' }] }] })
+
+		const read = await latestScan()
+
+		expect(read.folders[0]?.originals).toEqual(['/Trips/x/IMG_1.jpg'])
+		expect(read.copies[0]?.sidecars).toEqual([{ fileId: 9, etag: 'e9', path: '/Photos/a/x.jpg.xmp' }])
+	})
+
+	// spec: SELFOLDERS-006.3
+	it('refuses originals that are no list of text', async () => {
+		answer({ scan: null, folders: [{ folderId: 100, path: '/a', name: 'a', included: true, trip: null, scanned: true, originals: [4] }], copies: [] })
+
+		await expect(latestScan()).rejects.toBeInstanceOf(ApiResponseError)
 	})
 })

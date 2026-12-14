@@ -9,6 +9,9 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\SelectionFolders\CandidateFolders;
 use OCA\Honeycomb\SelectionFolders\CopyTrashService;
+use OCA\Honeycomb\SelectionFolders\FolderNotEmptyException;
+use OCA\Honeycomb\SelectionFolders\FolderNotTrashedException;
+use OCA\Honeycomb\SelectionFolders\FolderTrashService;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
@@ -24,12 +27,13 @@ use OCP\IRequest;
 use OCP\IUser;
 
 /**
- * The endpoints of the temporary selection-folders tool: candidates, the scan and the user's choices (SELFOLDERS-001 to 005, ADR 0104, 0107).
+ * The endpoints of the temporary selection-folders tool: candidates, the scan and the user's choices (SELFOLDERS-001 to 006, ADR 0104, 0107).
  * @psalm-suppress UnusedClass Routed by its attributes.
  */
 final class SelectionFoldersController extends Controller {
 	private const string SCAN_NOT_FOUND = 'scan-not-found';
 	private const string RUN_NOT_FOUND = 'tag-run-not-found';
+	private const string NOT_EMPTY = 'notEmpty';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -40,6 +44,7 @@ final class SelectionFoldersController extends Controller {
 		private CandidateFolders $candidates,
 		private TagRunService $tagRuns,
 		private CopyTrashService $copies,
+		private FolderTrashService $folders,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -157,6 +162,29 @@ final class SelectionFoldersController extends Controller {
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function trash(mixed $pairs = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->copies->trash($user, $pairs)));
+	}
+
+	/** The scanned folders that hold nothing right now, hidden files included (SELFOLDERS-006.7). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/folders/empty')]
+	public function emptyFolders(): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['folderIds' => $this->folders->empty($user)]));
+	}
+
+	/** *Remove empty folder…*: moves one empty scanned folder to the trash bin (SELFOLDERS-006.8). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/folders/{folderId}/trash')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function trashFolder(int $folderId): Response {
+		return $this->api->forUser(function (IUser $user) use ($folderId): Response {
+			try {
+				return new JSONResponse($this->folders->trash($user, $folderId));
+			} catch (FolderNotEmptyException) {
+				return new JSONResponse(['error' => self::NOT_EMPTY], Http::STATUS_CONFLICT);
+			} catch (FolderNotTrashedException $failure) {
+				return new JSONResponse(['error' => $failure->result->value], Http::STATUS_CONFLICT);
+			}
+		});
 	}
 
 	/** @param \Closure(): array<string, mixed> $answer */

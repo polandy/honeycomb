@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 final class FileMutationSitesTest extends TestCase {
 	/** Reviewed files that mutate files through OCP\Files, with the methods they call. */
 	private const ALLOWED = [
+		'lib/SelectionFolders/NodeFolderTrasher.php' => ['delete'],
 		'lib/Service/Folder/FolderCreator.php' => ['newFolder'],
 		'lib/Service/ImmichCopy/PartFiles.php' => ['delete', 'move', 'newFile', 'putContent'],
 		'lib/Service/Move/CreatedFolders.php' => ['delete', 'newFolder'],
@@ -28,6 +29,7 @@ final class FileMutationSitesTest extends TestCase {
 	private const NOT_AUDITED = [
 		'lib/Service/Folder/FolderCreator.php' => 'creates a folder',
 		'lib/Service/Move/CreatedFolders.php' => 'creates and removes the folders of a move',
+		'lib/SelectionFolders/NodeFolderTrasher.php' => 'moves one empty folder to the trash bin; a folder has no file id to audit',
 	];
 
 	private const AUDIT_CALL = '/->\s*audit\s*->\s*record\s*\(/';
