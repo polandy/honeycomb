@@ -1,0 +1,55 @@
+<!--
+SPDX-FileCopyrightText: 2026 honeycomb contributors
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+# 0106 – Selection folders: a re-encoded copy has equal decoded pixels
+
+- Status: accepted
+- Date: 2026-12-14
+- Extends: [0105](0105-selection-folders-match-order.md) (the match that finds the pair),
+  [0097](0097-duplicates-content-hashes-and-server-visual-hash.md) (the content hash and GD on the
+  server)
+
+## Context
+
+The owner approved the selection-folders mockup on 2026-12-14
+(`docs/dev/mockup/selection-folders/index.html`) with the rule that a copy counts as unedited only
+when its pixels match the original's; anything else is *edited* and stays. Re-encoded copies go to
+the trash bin with the identical ones. A re-encoded copy is a JPEG whose bytes differ from its
+original (other metadata, a resave) but whose picture is the same. "The same" needs one checkable
+definition, because it decides which copy may leave.
+
+Options:
+
+- **A similarity threshold** on the visual hash (ADR 0097): cheap and already stored, but a crop of
+  a few pixels or a colour tweak passes it. A copy with a real edit would be trashed.
+- **Equal JPEG scan data** (the entropy-coded segments, metadata segments ignored): exact and
+  cheap, but a lossless transcode (baseline to progressive) has other scan bytes and equal pixels,
+  so it would count as edited. Safe, only less complete.
+- **Equal decoded pixels:** decode both files with the same decoder on the server and compare a
+  hash of the pixel buffers. Exact by the owner's words; costs a full decode of both files.
+
+## Decision
+
+- **Re-encoded means equal decoded pixels.** The server decodes the copy and its original with GD
+  (the decoder ADR 0097 already uses), at full size, with no scaling, rotation or colour
+  conversion, and takes SHA-256 of the raw pixel buffer, width and height included (the *pixel
+  hash*). Equal pixel hashes with different content hashes make a pair *re-encoded*; any
+  difference, including size or orientation, makes it *edited*. There is no tolerance.
+- **Only where needed.** The pixel hash is taken only for a pair the match found whose content
+  hashes differ and whose original is a rendered file (a RAW or DNG original has no comparable
+  pixels; that pair is *DNG only* or *edited*).
+- **Bounded.** A file above 60 megapixels or one GD cannot decode gets no pixel hash; its pair is
+  *edited* and stays, and the scan says why. The limit is one constant.
+- **Stored with its etag** in the module's own table (ADR 0104), so a scan again reuses it while the
+  file is unchanged, and the trash re-check (SELFOLDERS-005) recomputes it for an original whose
+  etag moved.
+
+## Consequences
+
+- A copy that differs in a single pixel stays. Fewer copies leave than a threshold would let go;
+  none leaves that holds an edit.
+- Decoding two full JPEGs costs about a second and up to a few hundred MB of memory per pair on
+  the server; the scan runs it per chunk, so the request time stays bounded (SELFOLDERS-002).
+- The same server and the same GD decode both files, so the result does not depend on the browser.
