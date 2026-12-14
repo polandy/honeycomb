@@ -84,7 +84,9 @@ async function scannedAndTagged(page: Page, step2: 'locked' | 'protected' = 'loc
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
-	if (step2 === 'locked') await expect(page.locator('[data-step-trash]')).toBeDisabled()
+	if (step2 === 'locked') {
+		await expect(page.locator('[data-step-trash]')).toBeDisabled()
+	}
 	await page.locator('[data-step-tag]').click()
 	await page.getByRole('dialog').getByRole('button', { name: 'Tag 2 photos' }).click()
 	await expect(page.locator('[data-tag-run]')).toContainText('Tagged 2 photos')
