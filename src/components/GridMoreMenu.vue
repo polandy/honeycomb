@@ -178,7 +178,7 @@ const emit = defineEmits<{
 				alignment="start"
 				wide
 				:disabled="!comparable"
-				:title="comparable ? undefined : t('honeycomb', 'Select exactly two photos')"
+				v-bind="comparable ? {} : tip(t('honeycomb', 'Select exactly two photos'))"
 				@click="emit('compareTwo')">
 				<template #icon>
 					<AppIcon name="compare" />
