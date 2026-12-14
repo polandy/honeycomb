@@ -12,11 +12,15 @@ use OCA\Honeycomb\Controller\SelectionFoldersController;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\SelectionFolders\CandidateFolders;
+use OCA\Honeycomb\SelectionFolders\CopyTrashService;
+use OCA\Honeycomb\SelectionFolders\FileNow;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
+use OCA\Honeycomb\Tests\SelectionFolders\FakeOriginalReader;
 use OCA\Honeycomb\Tests\SelectionFolders\FakePhotoReader;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanListing;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanStore;
+use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
@@ -30,14 +34,18 @@ use PHPUnit\Framework\TestCase;
 
 /** The endpoints of the selection-folders scan (SELFOLDERS-001, 002, 003). */
 final class SelectionFoldersControllerTest extends TestCase {
+	use TrashServiceFixtures;
+
 	private FakeScanStore $store;
 	private FakeScanListing $listing;
+	private FakeOriginalReader $reader;
 	private ?IUser $user;
 
 	#[\Override]
 	protected function setUp(): void {
 		$this->store = new FakeScanStore();
 		$this->listing = new FakeScanListing();
+		$this->reader = new FakeOriginalReader();
 		$this->listing->folders = [100 => '/selektion-trip-a-2010'];
 		$this->listing->addCopy(100, 1, '/selektion-trip-a-2010/a.jpg', 'h1');
 		$this->user = $this->userNamed('anna');
@@ -71,7 +79,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 		};
 		$scans = new ScanService($this->store, $this->listing, new FakePhotoReader(), $time, $random);
-		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random));
+		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time));
 	}
 
 	/** @return array<array-key, mixed> */
@@ -211,6 +219,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			'POST /api/v1/selection-folders/tag-runs',
 			'POST /api/v1/selection-folders/tag-runs/{runId}/log',
 			'POST /api/v1/selection-folders/tag-runs/{runId}/removed',
+			'POST /api/v1/selection-folders/trash',
 			'PUT /api/v1/selection-folders/folders/{folderId}',
 			'PUT /api/v1/selection-folders/pairs/{copyId}',
 		], $routes);
@@ -291,5 +300,42 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->startTagRun([7])->getStatus());
 		$controller->startTagRun([100]);
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->removedTagRun('scan1', 'x')->getStatus());
+	}
+
+	// spec: SELFOLDERS-005.9
+	public function testTrashAnswersEachCopyFileAndKeepsAPairTheScanDoesNotHold(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+		$this->reader->files[1] = new FileNow('e1', '/selektion-trip-a-2010/a.jpg');
+
+		$response = $controller->trash([['copy' => [['fileId' => 1, 'etag' => 'e1']], 'original' => ['fileId' => 10, 'etag' => 'e10']]]);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['pairs' => [[['fileId' => 1, 'result' => 'notInScan']]], 'freed' => 0], self::body($response));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: SELFOLDERS-005.10
+	public function testTrashRefusesAMalformedBodyWith400(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+
+		foreach ([null, [], 'x', [['copy' => [['fileId' => 1, 'etag' => 'e1']]]]] as $pairs) {
+			$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->trash($pairs)->getStatus(), var_export($pairs, true));
+		}
+		$this->assertCount(1, $this->store->pairs('anna'));
+	}
+
+	// spec: SELFOLDERS-001.7, SELFOLDERS-005.10
+	public function testTrashAnswers403ProtectedWhileTheOriginalsAreProtected(): void {
+		$this->protectOriginals = 'yes';
+		$controller = $this->controller();
+		$this->scanned($controller);
+
+		$response = $controller->trash([['copy' => [['fileId' => 1, 'etag' => 'e1']], 'original' => ['fileId' => 10, 'etag' => 'e10']]]);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('protected', self::body($response)['error']);
+		$this->assertCount(1, $this->store->pairs('anna'));
 	}
 }
