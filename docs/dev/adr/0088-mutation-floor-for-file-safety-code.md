@@ -24,7 +24,8 @@ asks for a floor on exactly that code.
 - **Where it blocks.** `scripts/mutation.sh safety` runs both and fails when either is below its
   floor. The nightly `mutation-safety` job runs it, and so does the CI job of that name on a pull
   request that touches the scoped code or its tests: both runs together took about six minutes on
-  four workers, under the ten-minute limit for a pull-request job.
+  four workers, under the ten-minute limit for a pull-request job. Since 2026-12-14 CI runs the
+  two tools as parallel jobs (`safety-php`, `safety-ts`); the nightly job still runs `safety`.
 - **Equivalent mutants** carry a one-line reason: a `// Stryker disable next-line <mutator>:`
   comment in TypeScript, and an `ignoreSourceCodeByRegex` entry with its comment in
   `infection-safety.json5`, because Infection's inline `@infection-ignore-all` drops every mutant

@@ -77,9 +77,10 @@ during a task becomes an issue as above.
     `picture-bundle.ts` with their own unit tests (`stryker-safety.config.json`,
     `thresholds.break`). Each floor is the score measured when it was set, rounded down to a
     multiple of 5 and never below 80; raise it when the score climbs, never lower it (ADR 0088).
-    It blocks in the nightly `mutation-safety` job and, because it took about six minutes on four
-    workers when measured, also in the CI job of that name on a pull request that touches those
-    paths or their tests (`scripts/ci-changes.sh`, group `safety`). An equivalent mutant is
+    It blocks in the nightly `mutation-safety` job and, in CI, as two parallel jobs on a pull
+    request that touches those paths or their tests (`scripts/ci-changes.sh`, group `safety`):
+    `mutation-safety-php` runs `scripts/mutation.sh safety-php` and `mutation-safety-ts` runs
+    `safety-ts`, with the same floors and both feeding the `CI gate`. An equivalent mutant is
     annotated with a one-line reason: `// Stryker disable next-line <mutator>: <reason>` in
     TypeScript, an
     `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5` for PHP.
@@ -182,16 +183,19 @@ during a task becomes an issue as above.
   lists `<shard> <seconds> <spec file>` and CI runs `npx playwright test` on the files of its
   shard (`scripts/e2e-shards.sh files <n>`). `scripts/e2e-shards.sh check` fails when a spec
   file is in no shard, in two, or listed but gone, so a new spec needs the list regenerated:
+  `scripts/e2e-shards.sh rebalance` deals the listed seconds again after a change of the shard count;
   `scripts/e2e-shards.sh generate <CI job log>...` reads Playwright's list-reporter durations
   from the logs of green e2e jobs (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs
   --allow-escape-sequences`), averages them per file and deals the files longest first onto the
-  lightest of five shards; a file without a timing gets the mean. Regenerate when the shards
+  lightest of eight shards (`SHARD_COUNT` in the script; `check` also fails when the `shard:`
+  matrix in `ci.yml` differs); a file without a timing gets the mean. Regenerate when the shards
   drift apart (`scripts/ci-report.sh` shows the runtimes).
 - `scripts/ci-report.sh [runs]` labels the red runs of the last CI runs by the root cause of the
   first failed step (`environment`, `dependency-install`, `e2e-test`, `code`) and prints the
   runtime of green e2e jobs per shard count. Over the last 100 runs (2026-12-02): 12 red, none
   from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
-  dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards: median 7.8 min,
+  dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards (eight
+  since 2026-12-14, to shorten the PR gate): median 7.8 min,
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
   The limit and the shard count stay: they change only from this measured runtime, never to
   cover a red test.

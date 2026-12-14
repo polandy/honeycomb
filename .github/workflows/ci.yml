@@ -302,7 +302,7 @@ jobs:
         # a reused main tree runs the oldest only.
         nextcloud: ${{ fromJSON(needs.changes.outputs.reuse == 'true' && '["oldest"]' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each shard runs on its own runner, so it starts its own Nextcloud; tests/e2e/shards.txt says which specs it runs.
-        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
+        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
     env:
       HONEYCOMB_E2E_NEXTCLOUD: ${{ matrix.nextcloud }}
       HONEYCOMB_E2E_WEBKIT: '1'
@@ -414,12 +414,12 @@ jobs:
       - run: scripts/package.sh
       - run: scripts/package-install.sh build/artifacts/*.tar.gz
 
-  mutation-safety:
-    name: Mutation floor, file-safety code
+  mutation-safety-php:
+    name: Mutation floor, file-safety PHP code
     needs: changes
     if: needs.changes.outputs.safety == 'true'
     runs-on: ubuntu-24.04
-    # Measured 2026-12-07: about 6 minutes at four workers, so it runs on the pull requests that touch its paths.
+    # Both tools took about 6 minutes in one job (2026-12-07); one job each runs in parallel on pull requests that touch its paths.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -430,13 +430,26 @@ jobs:
           php-version: '8.3'
           coverage: pcov
           tools: none
+      - run: composer install --no-interaction --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      - run: scripts/mutation.sh safety-php
+
+  mutation-safety-ts:
+    name: Mutation floor, file-safety TypeScript code
+    needs: changes
+    if: needs.changes.outputs.safety == 'true'
+    runs-on: ubuntu-24.04
+    # Both tools took about 6 minutes in one job (2026-12-07); one job each runs in parallel on pull requests that touch its paths.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
-      - run: composer install --no-interaction --no-progress
-        env:
-          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
       - id: modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -444,11 +457,11 @@ jobs:
           key: node-modules-node24-${{ hashFiles('package-lock.json') }}
       - if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
-      - run: scripts/mutation.sh safety
+      - run: scripts/mutation.sh safety-ts
 
   gate:
     name: CI gate
-    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript, xmp-interop, e2e, package-install, mutation-safety]
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript, xmp-interop, e2e, package-install, mutation-safety-php, mutation-safety-ts]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
