@@ -190,6 +190,10 @@ write is reported (XMP-003.13).
   grid keeps more than two rows
 - **And** no control is cut off or leaves the viewport, *All* keeps the name "Select all
   (filtered)", and every action stays reachable
+- **When** exactly two photos are selected
+- **Then** *Compare*, the only state where it is enabled, keeps its visible text "Compare" on the
+  phone, so it is the one labelled action of the bar; with one or three selected it stays an icon
+  only, and every control keeps at least 44 px
 
 ### GRID-003.21 – Selection over search results offers no file actions
 
@@ -212,6 +216,7 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-11-14 | One flag button order *Pick*, *Unflag*, *Reject* (.15, owner decision 2) |
 | 2026-11-15 | *Series…* follows the decisions after *Tags*, wrapping on a narrow tablet; one row from about 1040 px (.14, #185 PR 4) |
 | 2026-11-18 | A bulk decision leaves locked pictures out and reports them (.5, XMP-008.9) |
+| 2026-12-14 | GRID-003.20: *Compare* keeps its text on a phone while two photos are selected (#415) |
 | 2026-11-19 | ADR 0040: a selection of read-only pictures greys the controls (.16 gap) |
 | 2026-11-19 | M8 PR 6: a read-only selection greys the controls (.16 implemented) |
 | 2026-12-04 | A rejected picture stays in the selection (.8; review 2026-12-02 U5) |

@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import GridMoreMenu from '../../../src/components/GridMoreMenu.vue'
 
-function mountMenu(touch: boolean, extra: { filesOff?: string | null, originalsProtected?: boolean } = {}) {
+function mountMenu(touch: boolean, extra: { filesOff?: string | null, originalsProtected?: boolean, comparable?: boolean } = {}) {
 	return mount(GridMoreMenu, {
 		props: {
 			touch,
@@ -67,5 +67,23 @@ describe('GridMoreMenu', () => {
 
 		expect(['Review rejects', 'Remove RAWs…', 'Move picks…', 'Move all…', 'Compare series', 'Reduce series to the sharpest…', 'Clear picks/rejects'].map((label) => shown[label])).toEqual([false, false, false, false, false, false, false])
 		expect(wrapper.find('.grid-more-menu__why').exists()).toBe(false)
+	})
+
+	// spec: SERIES-010.13
+	it('offers Compare 2 photos next to Compare series, enabled only for exactly two selected photos', async () => {
+		const shown = (comparable: boolean) => Object.fromEntries(buttons(mountMenu(true, { comparable })))
+
+		expect(shown(true)['Compare 2 photos']).toBe(false)
+		expect(shown(false)['Compare 2 photos']).toBe(true)
+		expect(Object.keys(shown(true)).filter((label) => label.startsWith('Compare'))).toEqual(['Compare series', 'Compare 2 photos'])
+	})
+
+	// spec: SERIES-010.13
+	it('emits compareTwo from Compare 2 photos', async () => {
+		const wrapper = mountMenu(true, { comparable: true })
+
+		await wrapper.findAll('button').find((each) => each.text() === 'Compare 2 photos')!.trigger('click')
+
+		expect(wrapper.emitted('compareTwo')).toHaveLength(1)
 	})
 })

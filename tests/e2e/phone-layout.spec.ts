@@ -19,8 +19,6 @@ const ROW_TOLERANCE_PX = 12
 /** The most a bar may take of a phone's height in select mode, leaving the grid its rows. */
 const SELECT_HEADER_MAX_PX = 130
 const SELECT_BAR_MAX_PX = 190
-/** A button with its word beside the icon is wider than this. */
-const COMPARE_ICON_ONLY_MAX_PX = 60
 /** Where a run keeps screenshots for the PR, when asked. */
 const SHOTS_DIR = process.env.HONEYCOMB_PHONE_SHOTS
 
@@ -158,20 +156,56 @@ test('keeps select mode compact on a phone, every action reachable', async ({ pa
 	await shoot(page, 'select-mode-selected')
 })
 
-// spec: SERIES-010.22
-test('shows Compare as an icon only in the selection bar on a phone', async ({ page }) => {
+// spec: SERIES-010.22, GRID-003.20
+for (const device of [{ name: 'phone-360', width: 360, height: 800 }, { name: 'phone-412', width: 412, height: 915 }, { name: 'desktop', width: 1440, height: 900 }]) {
+	test(`shows the word Compare in the selection bar only while two photos are selected at ${device.name}`, async ({ page }) => {
+		await page.setViewportSize(device)
+		const folder = await culling(page)
+		await upload(page, `${folder}/IMG_0003.jpg`, JPEG)
+		await cullFolder(page, folder)
+		await expect(page.getByRole('gridcell')).toHaveCount(3)
+		await page.getByRole('button', { name: 'Select', exact: true }).click()
+		const bar = page.locator('.action-bar')
+		const compare = bar.getByRole('button', { name: 'Compare', exact: true })
+		const word = compare.locator('.button-vue__text')
+		const wordShown = async () => (await word.boundingBox())!.width > 1
+		const cells = page.getByRole('gridcell')
+		await cells.nth(0).click()
+		await expect(compare).toBeDisabled()
+		expect(await wordShown() || device.width > 480, 'one selected: word only on a wide screen').toBe(device.width > 480)
+		await cells.nth(1).click()
+		await expect(compare).toBeEnabled()
+		expect(await wordShown(), 'two selected: the word shows').toBe(true)
+		expect(await page.evaluate(() => document.documentElement.scrollWidth), 'page').toBeLessThanOrEqual(device.width)
+		expect(await bar.evaluate((element) => element.scrollWidth - element.clientWidth), 'bar').toBeLessThanOrEqual(0)
+		expect(await bar.evaluate((element) => Math.max(...[...element.children].map((child) => child.getBoundingClientRect().right))), 'children').toBeLessThanOrEqual(device.width)
+		for (const control of await bar.getByRole('button').all()) {
+			if (await control.isVisible()) {
+				expect((await control.boundingBox())!.height, 'control height').toBeGreaterThanOrEqual(44)
+			}
+		}
+		await shoot(page, `compare-two-selected-${device.name}-light`)
+		await page.emulateMedia({ colorScheme: 'dark' })
+		await shoot(page, `compare-two-selected-${device.name}-dark`)
+		await cells.nth(2).click()
+		await expect(compare).toBeDisabled()
+		expect(await wordShown() || device.width > 480, 'three selected: word only on a wide screen').toBe(device.width > 480)
+	})
+}
+
+// spec: SERIES-010.13
+test('offers Compare 2 photos in the ⋯ menu while two photos are selected', async ({ page }) => {
 	const folder = await culling(page)
 	await cullFolder(page, folder)
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
 	await page.getByRole('gridcell').nth(0).click()
+	await page.getByRole('button', { name: 'More' }).click()
+	await expect(page.getByRole('button', { name: 'Compare 2 photos' })).toBeDisabled()
+	await page.keyboard.press('Escape')
 	await page.getByRole('gridcell').nth(1).click()
-	const compare = page.locator('.action-bar').getByRole('button', { name: 'Compare', exact: true })
-	await expect(compare).toBeEnabled()
-	const box = (await compare.boundingBox())!
-	expect(box.width, 'icon-only width').toBeLessThan(COMPARE_ICON_ONLY_MAX_PX)
-	expect(box.width, 'touch target').toBeGreaterThanOrEqual(44)
-	const text = compare.locator('.button-vue__text')
-	expect((await text.boundingBox())!.width, 'hidden text').toBeLessThanOrEqual(1)
+	await page.getByRole('button', { name: 'More' }).click()
+	await page.getByRole('button', { name: 'Compare 2 photos' }).click()
+	await expect(page.getByRole('dialog', { name: 'Compare 2 photos' })).toBeVisible()
 })
 
 // spec: LOUPE-001.35
