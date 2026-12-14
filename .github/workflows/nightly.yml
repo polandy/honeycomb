@@ -138,11 +138,15 @@ jobs:
           retention-days: 30
 
   mutation-ts:
-    name: Mutation report, TypeScript (StrykerJS)
+    name: Mutation report, TypeScript (StrykerJS, shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     # Report only: a failing run never blocks anything (ADR 0078).
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -153,8 +157,34 @@ jobs:
           cache: npm
       - run: npm ci
       - run: scripts/mutation.sh ts
+        env:
+          MUTATION_SHARD: ${{ matrix.shard }}/4
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
+        with:
+          name: mutation-ts-${{ matrix.shard }}
+          path: reports/mutation
+          retention-days: 30
+
+  mutation-ts-merge:
+    name: Mutation report, TypeScript (merged)
+    needs: mutation-ts
+    if: always() && needs.mutation-ts.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: mutation-ts-*
+      - run: |
+          mkdir -p reports/mutation
+          node scripts/merge-mutation-reports.mjs reports/mutation/stryker.json mutation-ts-*/stryker.json | tee reports/mutation/stryker.txt
+          { echo '### StrykerJS (TypeScript, src/logic/, merged)'; cat reports/mutation/stryker.txt; } >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-ts
           path: reports/mutation
