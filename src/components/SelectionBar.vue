@@ -13,6 +13,7 @@ import ActionBar from './ActionBar.vue'
 import AppIcon from './AppIcon.vue'
 import DownloadButton from './DownloadButton.vue'
 import SeriesMenu from './SeriesMenu.vue'
+import { COMPARED } from '../grid/grid-toolbar.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -38,8 +39,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [] }>()
 
-/** *Compare* opens the two-photo compare on exactly two pictures (SERIES-010.13). */
-const COMPARED = 2
 </script>
 
 <template>
@@ -98,13 +97,13 @@ const COMPARED = 2
 <style scoped>
 /* A phone keeps the icon only, as Download does, and the hidden text names the button (GRID-003.20). */
 @container action-bar (max-width: 480px) {
-	.selection-bar__compare,
+	.selection-bar__compare:disabled,
 	.selection-bar__remove-raws {
 		padding-inline: 0;
 		min-width: 44px;
 	}
 
-	.selection-bar__compare :deep(.button-vue__text),
+	.selection-bar__compare:disabled :deep(.button-vue__text),
 	.selection-bar__remove-raws :deep(.button-vue__text) {
 		position: absolute;
 		width: 1px;
