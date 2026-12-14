@@ -76,7 +76,7 @@ function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 80
 }
 
 const press = (wrapper: ReturnType<typeof mountTwo>, key: string, init: KeyboardEventInit = {}) => wrapper.find('.compare-two').trigger('keydown', { key, ...init })
-const pressed = (wrapper: ReturnType<typeof mountTwo>, label: string) => {
+function pressed(wrapper: ReturnType<typeof mountTwo>, label: string) {
 	const found = wrapper.findAll('button').find((button) => button.text() === label)!
 	return found.attributes('aria-pressed') ?? found.attributes('aria-checked')
 }

@@ -53,8 +53,9 @@ viewer.
 - **Position navigator.** A zoomed photo shows a small copy with the visible rectangle at its
   bottom right; a drag in it moves the view, both when linked.
 - **Deciding.** Each photo's caption names it ("A · IMG_1") and its pair kind, with *Pick*,
-  *Unflag* and *Reject* (labelled "Pick A" and so on), at least 44 px (`--default-clickable-area`). `P` `U` `X` decide the active photo,
-  marked with a frame; `Tab`, a press or focus on a photo makes it active, in blink the shown one.
+  *Unflag* and *Reject* (labelled "Pick A" and so on), at least 44 px
+  (`--default-clickable-area`). `P` `U` `X` decide the active photo, marked with a frame;
+  `Tab`, a press or focus on a photo makes it active, in blink the shown one.
   A decision is written at once and can be undone (`Ctrl+Z`, *Undo*).
 - **Winner mode** (`W`, off by default, remembered per user) needs a queue: without one it stays
   off and says "Winner mode needs a series with more candidates; this pair has none." *Pick*
@@ -313,7 +314,8 @@ viewer.
 
 ## Out of scope
 
-Hiding the chrome on a tap and a bottom sheet for the controls (owner, 2026-12-14). The mockup's *Faces* overlay, face detection on the device and Immich's face boxes (ADR 0096). The
+Hiding the chrome on a tap and a bottom sheet for the controls (owner, 2026-12-14). The mockup's
+*Faces* overlay, face detection on the device and Immich's face boxes (ADR 0096). The
 series compare dialog itself: SERIES-001.
 
 ## History
