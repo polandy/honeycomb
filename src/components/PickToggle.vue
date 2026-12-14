@@ -22,7 +22,7 @@ const emit = defineEmits<{ toggle: [] }>()
 		class="pick-toggle"
 		:disabled="props.disabled"
 		:aria-pressed="props.pressed"
-		v-bind="tip(t('honeycomb', 'Pick'), keyCap('pick'))"
+		v-bind="tip(t('honeycomb', 'Pick'), keyCap('pick'), true)"
 		@click="emit('toggle')">
 		<AppIcon :name="props.pressed ? 'flagPick' : 'flagOutline'" />
 		<span>{{ t('honeycomb', 'Pick') }}</span>

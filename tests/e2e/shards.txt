@@ -60,6 +60,7 @@
 4 12.0 tests/e2e/folders-large.spec.ts
 4 26.5 tests/e2e/folders-roots.spec.ts
 4 30.0 tests/e2e/immich-copy.spec.ts
+<<<<<<< HEAD
 4 0.1 tests/e2e/immich-stub.spec.ts
 4 32.0 tests/e2e/loupe-stage.spec.ts
 4 9.0 tests/e2e/move-new-folder.spec.ts
@@ -143,3 +144,7 @@
 8 29.1 tests/e2e/statistics-layout.spec.ts
 8 12.5 tests/e2e/statistics-overview-grid.spec.ts
 8 20.2 tests/e2e/trash-storages.spec.ts
+=======
+1 30.0 tests/e2e/duplicates-batch.spec.ts
+5 60.0 tests/e2e/loupe-fullscreen-decide.spec.ts
+>>>>>>> origin/main

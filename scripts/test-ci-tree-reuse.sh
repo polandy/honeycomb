@@ -70,4 +70,12 @@ expect parent-check-runs-api-fails full "CI gate of the parent p1 is not green" 
 expect garbage-answer full "could not read" FAKE_PULLS="not json"
 expect no-commit full "COMMIT_SHA" COMMIT_SHA=
 
+# ci.yml appends this script's stdout to GITHUB_OUTPUT, so every message must go to stderr.
+stdout=$(env FAKE_TREE_m1=t1 FAKE_TREE_h1=t1 FAKE_RUNS_h1="$green" FAKE_RUNS_p1="$green" FAKE_PULLS="[$merged]" \
+  GH_REPO=polandy/honeycomb COMMIT_SHA=m1 ./ci-tree-reuse.sh 2>/dev/null)
+[ -z "$stdout" ] || { echo "FAIL stdout-clean: wrote to stdout: $stdout"; failed=1; }
+stdout=$(env FAKE_TREE_m1=t1 FAKE_TREE_h1=t2 FAKE_RUNS_h1="$green" FAKE_RUNS_p1="$green" FAKE_PULLS="[$merged]" \
+  GH_REPO=polandy/honeycomb COMMIT_SHA=m1 ./ci-tree-reuse.sh 2>/dev/null)
+[ -z "$stdout" ] || { echo "FAIL stdout-clean-full: wrote to stdout: $stdout"; failed=1; }
+
 exit $failed
