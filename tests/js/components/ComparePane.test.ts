@@ -38,6 +38,7 @@ function mountPane(pair: PairState = FITTED, layers: readonly Side[] = [0], extr
 			peaking: null,
 			active: true,
 			label: 'IMG_1, A',
+			zoomText: 'Fit · 20 %',
 			observeSize: (_element: Element, onSize: (width: number, height: number) => void) => {
 				onSize(1200, 800)
 				return () => undefined
@@ -145,5 +146,13 @@ describe('ComparePane', () => {
 		await pane.trigger('focus')
 
 		expect(pane.emitted('activate')).toEqual([[1], [0]])
+	})
+
+	// spec: SERIES-010.24
+	it('labels its photo with the zoom it was given', async () => {
+		const pane = mountPane()
+		expect(pane.find('.compare-two__zoom').text()).toBe('Fit · 20 %')
+		await pane.setProps({ zoomText: '200 %' })
+		expect(pane.find('.compare-two__zoom').text()).toBe('200 %')
 	})
 })

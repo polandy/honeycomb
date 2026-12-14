@@ -15,24 +15,20 @@ import type { LoadedFaces } from '../series/compare-faces.ts'
 import type { PeakingWorker } from '../series/compare-peaking.ts'
 import type { CompareOrigin, NextCandidate } from '../series/compare-two.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
-import type { ToolbarToggles, ZoomStep } from './CompareToolbar.vue'
+import type { ToolbarToggles } from './CompareToolbar.vue'
 
 import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import NcButton from '@nextcloud/vue/components/NcButton'
-import AppIcon from './AppIcon.vue'
+import CompareDecide from './CompareDecide.vue'
 import CompareHelp from './CompareHelp.vue'
 import CompareInfo from './CompareInfo.vue'
 import ComparePane from './ComparePane.vue'
 import CompareToolbar from './CompareToolbar.vue'
-import FileKindChip from './FileKindChip.vue'
-import FlagButtons from './FlagButtons.vue'
 import ModalPanel from './ModalPanel.vue'
 import { exifRows, pictureFacts } from '../logic/compare-exif.ts'
 import { compareCommand } from '../logic/compare-keys.ts'
 import { activeSide, otherSide } from '../logic/compare-pair.ts'
 import { imageSize, zoomLevel } from '../logic/compare-view.ts'
 import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tiers.ts'
-import { fileKind } from '../logic/pair-badge.ts'
 import { useCompareStage } from '../series/compare-stage.ts'
 import { useCompareTools } from '../series/compare-tools.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -87,6 +83,9 @@ const status = shallowRef('')
 const helpOpen = shallowRef(false)
 /** The key press the list was open for, which the list or its dialog may have closed before the view sees it. */
 let helpKey: KeyboardEvent | null = null
+/**
+ *
+ */
 function noteHelpKey(event: KeyboardEvent) {
 	helpKey = helpOpen.value ? event : null
 }
@@ -130,7 +129,7 @@ const originText = computed(() => ({
 	loupe: t('honeycomb', 'From the loupe'),
 })[props.origin])
 
-/** The zoom chip of a side: "Fit · 23 %", "100 %", or "Preview 100 %" from a RAW's embedded preview. */
+/** The zoom chip on a side's photo: "Fit · 23 %", "100 %", or "Preview 100 %" from a RAW's embedded preview. */
 function zoomTextOf(side: Side): string {
 	const view = pair.value.views[side]
 	const level = Math.round(zoomLevel(view, stage.geometries.value[side]) * 100)
@@ -140,10 +139,11 @@ function zoomTextOf(side: Side): string {
 	return isEmbeddedPreview(props.pictures[side]) ? t('honeycomb', 'Preview {level} %', { level }) : t('honeycomb', '{level} %', { level })
 }
 
-const zoomStep = computed((): ZoomStep | null => {
+/** The zoom step button's text: the active photo's step, or its level between steps. */
+const zoomStepText = computed((): string => {
 	const view = pair.value.views[active.value]
 	const level = Math.round(zoomLevel(view, stage.geometries.value[active.value]) * 100)
-	return view.fit ? 'fit' : level === 100 ? 1 : level === 200 ? 2 : null
+	return view.fit ? t('honeycomb', 'Fit') : t('honeycomb', '{level} %', { level })
 })
 const tools = useCompareTools({
 	pictures: () => props.pictures,
@@ -272,92 +272,88 @@ function paneLabel(pane: Side): string {
 			class="compare-two"
 			:class="{ 'compare-two--compact': compact }"
 			@keydown="onKeydown">
-			<div class="compare-two__head">
-				<NcButton
-					variant="tertiary"
-					:aria-label="t('honeycomb', 'Close')"
-					:title="t('honeycomb', 'Close (Esc)')"
-					@click="emit('close')">
-					<template #icon>
-						<AppIcon name="close" />
-					</template>
-				</NcButton>
-				<span class="compare-two__origin">{{ originText }}</span>
-				<NcButton
-					variant="tertiary"
-					:aria-label="t('honeycomb', 'Keyboard shortcuts')"
-					:title="t('honeycomb', 'Keyboard shortcuts (?)')"
-					@click="helpOpen = true">
-					?
-				</NcButton>
-			</div>
 			<CompareToolbar
 				:mode="pair.mode"
-				:zoom="zoomStep"
-				:zoomText="zoomTextOf(active)"
+				:zoomStep="zoomStepText"
 				:toggles="toggles"
 				:other="LETTERS[otherSide(pair.shown)]"
-				:compact="compact"
+				:title="t('honeycomb', 'Compare 2 photos')"
+				:origin="originText"
 				:noFaces="tools.noFaces.value"
+				@close="emit('close')"
 				@mode="stage.mode"
 				@flip="run({ kind: 'blink' })"
-				@zoom="stage.zoomTo"
+				@zoomStep="run({ kind: 'zoom-cycle' })"
 				@toggle="toggle"
-				@swap="emit('swap')"
+				@help="helpOpen = true"
 				@jump="tools.jump" />
-			<div ref="stageElement" class="compare-two__stage" :class="{ 'compare-two__stage--stacked': stacked }">
-				<ComparePane
-					v-for="pane in stage.paneSides.value"
-					:key="pane"
-					:pane="pane"
-					:layers="layersOf(pane)"
-					:pair="pair"
-					:geometries="stage.geometries.value"
-					:sources="sources"
-					:analyses="shownAnalyses"
-					:histogram="overlays.histogram"
-					:clipping="overlays.clipping"
-					:peaking="tools.masks.value"
-					:active="pair.mode === 'side' && active === pane"
-					:label="paneLabel(pane)"
-					:observeSize="props.observeSize"
-					@size="stage.measure(pane, $event)"
-					@gesture="stage.gesture(pane, $event)"
-					@wheel="(point, deltaY, deltaMode, pinch) => stage.wheel(pane, point, deltaY, deltaMode, pinch)"
-					@activate="stage.activate"
-					@navigate="stage.navigate"
-					@wipe="stage.wipeTo"
-					@preview="(side, size) => { previews = new Map(previews).set(sources[side].preview, size) }" />
-			</div>
-			<div class="compare-two__captions">
-				<div
-					v-for="side in SIDES"
-					:key="side"
-					class="compare-two__caption"
-					:class="{ 'compare-two__caption--active': active === side }">
-					<span class="compare-two__name">{{ LETTERS[side] }} · {{ props.pictures[side].baseName }}</span>
-					<FileKindChip :kind="fileKind(props.pictures[side], props.decisionOf(props.pictures[side]).keepRaw)" labelled />
-					<span v-if="tools.notes.value[side] !== null" class="compare-two__note">{{ tools.notes.value[side] }}</span>
-					<FlagButtons :flag="props.decisionOf(props.pictures[side]).flag" :subject="LETTERS[side]" @flag="emit('decide', side, $event)" />
+			<div class="compare-two__stage-wrap">
+				<div ref="stageElement" class="compare-two__stage" :class="{ 'compare-two__stage--stacked': stacked }">
+					<ComparePane
+						v-for="pane in stage.paneSides.value"
+						:key="pane"
+						:pane="pane"
+						:layers="layersOf(pane)"
+						:pair="pair"
+						:geometries="stage.geometries.value"
+						:sources="sources"
+						:analyses="shownAnalyses"
+						:histogram="overlays.histogram"
+						:clipping="overlays.clipping"
+						:peaking="tools.masks.value"
+						:active="pair.mode === 'side' && active === pane"
+						:label="paneLabel(pane)"
+						:zoomText="zoomTextOf(pane)"
+						:observeSize="props.observeSize"
+						@size="stage.measure(pane, $event)"
+						@gesture="stage.gesture(pane, $event)"
+						@wheel="(point, deltaY, deltaMode, pinch) => stage.wheel(pane, point, deltaY, deltaMode, pinch)"
+						@activate="stage.activate"
+						@navigate="stage.navigate"
+						@wipe="stage.wipeTo"
+						@preview="(side, size) => { previews = new Map(previews).set(sources[side].preview, size) }" />
+				</div>
+				<div class="compare-two__status">
+					<span aria-live="polite">{{ status }}</span>
 				</div>
 			</div>
-			<div class="compare-two__status">
-				<span aria-live="polite">{{ status }}</span>
-				<template v-if="props.winnerOn || props.next !== null">
-					<span class="compare-two__next">{{ props.next === null ? t('honeycomb', 'No candidate left') : t('honeycomb', 'Next candidate: {name} · {left} left', { name: props.next.name, left: props.next.left }) }}</span>
-					<NcButton variant="secondary" :disabled="props.next === null" @click="emit('nextCandidate', active)">
-						{{ t('honeycomb', 'Next candidate') }}
-					</NcButton>
-				</template>
-				<NcButton variant="secondary" :disabled="!props.canUndo" @click="emit('undo')">
-					{{ t('honeycomb', 'Undo') }}
-				</NcButton>
-			</div>
+			<CompareDecide
+				:pictures="props.pictures"
+				:decisionOf="props.decisionOf"
+				:active="active"
+				:notes="tools.notes.value"
+				:winnerOn="props.winnerOn"
+				:next="props.next"
+				:canUndo="props.canUndo"
+				@decide="(side, flag) => emit('decide', side, flag)"
+				@swap="emit('swap')"
+				@nextCandidate="emit('nextCandidate', active)"
+				@undo="emit('undo')" />
 			<CompareInfo v-if="overlays.info" :rows="exif" />
 			<CompareHelp v-if="helpOpen" :container="props.container ?? 'body'" @close="helpOpen = false" />
 		</div>
 	</ModalPanel>
 </template>
+
+<style>
+/* Unscoped: the dialog teleports out; its heading stays for assistive technology, More shows the title. */
+.compare-two-dialog .modal-container__content .dialog__name {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+/* The content fills the dialog instead of shrinking to its widest child. */
+.compare-two-dialog .dialog__content {
+	flex: 1;
+	min-width: 0;
+}
+</style>
 
 <style scoped>
 .compare-two {
@@ -368,18 +364,11 @@ function paneLabel(pane: Side): string {
 	min-height: 0;
 }
 
-.compare-two__head,
-.compare-two__status,
-.compare-two__captions {
+.compare-two__stage-wrap {
+	position: relative;
 	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	align-items: center;
-}
-
-.compare-two__origin {
 	flex: 1;
-	color: var(--color-text-maxcontrast);
+	min-height: 240px;
 }
 
 .compare-two__stage {
@@ -388,7 +377,7 @@ function paneLabel(pane: Side): string {
 	grid-auto-flow: column;
 	grid-auto-columns: 1fr;
 	gap: 8px;
-	min-height: 240px;
+	min-width: 0;
 }
 
 .compare-two__stage--stacked {
@@ -396,40 +385,40 @@ function paneLabel(pane: Side): string {
 	grid-auto-rows: 1fr;
 }
 
-.compare-two__captions {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-}
-
-.compare-two__stage--stacked + .compare-two__captions {
-	grid-template-columns: 1fr;
-}
-
-.compare-two__caption {
+/* A pill over the stage's bottom edge: it takes no height (LOUPE-002.26). */
+.compare-two__status {
+	position: absolute;
+	inset: auto 96px 44px;
 	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	align-items: center;
-	min-width: 0;
+	justify-content: center;
+	pointer-events: none;
 }
 
-.compare-two__caption--active .compare-two__name {
-	font-weight: bold;
-}
-
-.compare-two__note {
-	padding: 0 6px;
+.compare-two__status span:not(:empty) {
+	padding: 4px 12px;
 	border-radius: var(--border-radius-element);
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-	font-weight: bold;
+	background: var(--honeycomb-photo-shade);
+	color: var(--honeycomb-stage-text);
+	font-size: 13px;
+	text-align: center;
 }
 
-.compare-two__next {
-	color: var(--color-text-maxcontrast);
+/* On a narrow stage the toolbar's labels stay for assistive technology and its icons show. */
+.compare-two--compact :deep(.compare-two__label) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
-/* Touch targets of at least 44 px on a narrow or touch screen (SERIES-010.14). */
+/* Touch targets of at least 44 px (SERIES-010.14), the decision buttons by Nextcloud's size. */
+.compare-two :deep(.flag-buttons__button) {
+	min-width: var(--default-clickable-area);
+	min-height: var(--default-clickable-area);
+}
+
 .compare-two--compact :deep(button),
 .compare-two--compact :deep([role='slider']) {
 	min-height: 44px;

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compact compare header</title>
+<meta name="claude:search" content="A UX mockup of a photo app's two-photo compare view on a phone, showing the current five-row header and three compact variants. Each phone frame is drawn at real size and the page measures how much height the photos get and how large the tap targets are. It ends with a recommendation and the open decisions.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecedf3);--mut:light-dark(#5b5f6b,#a4a8b8);--line:light-dark(#dcdde3,#2a2c3c);--acc:light-dark(#1d2bd8,#8e98ff);--soft:light-dark(#eef0fd,#171a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:8px 0 12px;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.15;margin:56px 0 8px}
+h3{font-size:18px;margin:24px 0 6px}
+p{max-width:70ch;margin:8px 0}
+.lead{font-size:18px;max-width:70ch}
+.mut{color:var(--mut);font-size:14px}
+.acc{color:var(--acc)}
+.nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 0;padding:10px 0;border-block:1px solid var(--line);font-size:14px}
+.nav a{color:var(--acc);text-decoration:none}
+.figs{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+.fig{flex:1 1 200px;padding:14px 16px;background:var(--soft);border-radius:12px}
+.fig b{display:block;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig.rec{background:var(--acc);color:#fff}
+.fig.rec .mut{color:#e3e6ff}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;margin:12px 0}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:6px;max-width:440px}
+figcaption b{color:var(--ink)}
+.box{overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+.metrics{font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
+.metrics div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:3px 0}
+.metrics span:last-child{font-weight:bold}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:normal}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.rec td{background:var(--soft)}
+.bars{margin:10px 0 4px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar i{display:block;height:22px;border-radius:4px;background:var(--mut);opacity:.5}
+.bar.rec i{background:var(--acc);opacity:1}
+.bar span:last-child{font-variant-numeric:tabular-nums;font-weight:bold}
+.dec{counter-reset:d;list-style:none;padding:0;margin:10px 0}
+.dec li{padding:12px 0;border-top:1px solid var(--line)}
+.dec li b{display:block}
+.dec li em{font-style:normal;color:var(--acc);font-weight:bold}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;vertical-align:2px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+
+/* ---------- the stage (honeycomb tokens, dark in every theme) ---------- */
+.dev{--st:#1a1a1a;--sr:#262626;--sb:#3d3d3d;--tx:#f2f2f2;--tm:#b3b3b3;--pe:#00679e;--pet:#fff;--pick:#1f7a46;--rej:#b3302c;--unf:#54585e;--hit:44px;--g:4px;
+  position:relative;background:var(--st);color:var(--tx);font:15px/1.3 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;transform-origin:0 0}
+.dev.fine{--hit:34px}
+.dev .pad{padding:0 12px}
+.dev .r{display:flex;align-items:center;gap:var(--g);min-height:var(--hit);flex:none}
+.dev .grow{flex:1}
+.dev .t{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:var(--hit);height:var(--hit);padding:0 10px;border-radius:8px;color:var(--tx);background:transparent;border:0;font:inherit;white-space:nowrap;flex:none}
+.dev .t.ic{padding:0;width:var(--hit)}
+.dev .t.on{background:var(--pe);color:var(--pet)}
+.dev .t.sec{background:var(--sr);box-shadow:inset 0 0 0 1px var(--sb)}
+.dev .t.dis{opacity:.5}
+.dev .seg{display:inline-flex;border-radius:8px;box-shadow:inset 0 0 0 1px var(--sb);flex:none}
+.dev .seg .t{border-radius:0}.dev .seg .t:first-child{border-radius:8px 0 0 8px}.dev .seg .t:last-child{border-radius:0 8px 8px 0}
+.dev .zoom{min-width:64px;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px var(--sb)}
+.dev svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dev .ttl{font-size:20px;font-weight:bold}
+.dev .two{display:flex;flex-direction:column;line-height:1.2;overflow:hidden}
+.dev .two b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev .two span,.dev .muted{color:var(--tm);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev .stg{flex:1;display:grid;gap:8px;min-height:0;position:relative}
+.dev .stg.stack{grid-auto-rows:minmax(0,1fr)}
+.dev .stg.side{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.dev .pane{position:relative;background:#111;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:inset 0 0 0 1px var(--sb)}
+.dev .pane.act{box-shadow:inset 0 0 0 2px var(--tx)}
+.dev .ph{position:relative;background:linear-gradient(160deg,#5c6b7a 0%,#3c4a57 45%,#28332c 46%,#3e4d3a 100%)}
+.dev .ph.b{background:linear-gradient(160deg,#6d6a5c 0%,#4a4738 48%,#2f3329 49%,#4a5540 100%)}
+.dev .ph::after{content:attr(data-l);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:bold;color:rgb(255 255 255 / 22%)}
+.dev .lab{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:99px;background:rgb(0 0 0 / 70%);font-size:13px;font-variant-numeric:tabular-nums}
+.dev .nav2{position:absolute;right:6px;bottom:6px;width:64px;height:43px;border:1px solid var(--tm);background:rgb(0 0 0 / 40%)}
+.dev .status{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:rgb(0 0 0 / 70%);font-size:13px;white-space:nowrap;z-index:2}
+.dev .chip{display:inline-flex;border-radius:4px;overflow:hidden;font-size:12px;font-weight:bold;flex:none}
+.dev .chip i{font-style:normal;padding:2px 5px;background:#e6e6e6;color:#222}
+.dev .chip i.x{text-decoration:line-through;color:#666}
+.dev .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev .fl{display:inline-flex;gap:4px;flex:none}
+.dev .fl .t{width:var(--hit);padding:0;background:var(--sr);box-shadow:inset 0 0 0 1px var(--sb)}
+.dev .fl .t.wide{width:auto;padding:0 10px}
+.dev .fl .p{color:#5fd08f}.dev .fl .x{color:#ff8a84}
+.dev .fl .t.on{background:var(--unf);color:#fff;box-shadow:none}
+.dev .menu{position:absolute;z-index:5;background:var(--sr);border-radius:12px;box-shadow:0 4px 16px rgb(0 0 0 / 60%),inset 0 0 0 1px var(--sb);padding:6px 0;width:250px}
+.dev .menu .h{padding:6px 14px 8px;border-bottom:1px solid var(--sb);margin-bottom:4px}
+.dev .menu .h b{display:block}
+.dev .menu .mi{display:flex;align-items:center;gap:10px;height:var(--hit);padding:0 14px;font-size:15px}
+.dev .menu .mi.sep{border-top:1px solid var(--sb);margin-top:4px}
+.dev .menu .mi .k{margin-left:auto;color:var(--tm);font-size:13px}
+.dev .menu .mi .ck{width:18px;color:#7fc4ff}
+.dev .sheet{position:absolute;left:0;right:0;bottom:0;height:56%;z-index:5;background:var(--sr);border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgb(0 0 0 / 60%)}
+.dev .scrim{position:absolute;inset:0;background:rgb(0 0 0 / 50%);z-index:4}
+.dev .mark{position:absolute;pointer-events:none;border:2px dashed #ffd34d;border-radius:6px;z-index:6}
+.dev .mtag{position:absolute;right:4px;top:2px;background:#ffd34d;color:#000;font-size:12px;font-weight:bold;padding:0 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<p class="mut">honeycomb · SERIES-010 Compare 2 photos · UX mockup, 2026-12-14 · read-only, no build yet</p>
+<h1>One 44&nbsp;px row gives the photos <span id="hRec">…</span> of a phone screen</h1>
+<p class="lead">Today five rows sit above the photos. Variant <b>B</b> folds them into one row, like the loupe’s compact header the owner approved on 2026-12-13 (LOUPE-001.42). Every function stays one tap away, or two taps behind <b>More</b>.</p>
+<div class="figs" id="figs"></div>
+<nav class="nav"><a href="#before">Before</a><a href="#variant-a">A · two rows</a><a href="#variant-b">B · one row (recommended)</a><a href="#variant-c">C · controls at the bottom</a><a href="#b-wide">B on desktop and landscape</a><a href="#reach">Where each function goes</a><a href="#decisions">Open decisions</a></nav>
+
+<h2>Height the photos get</h2>
+<p class="mut">The page measures every frame below: the photo area between the last control above and the first control below. 390 × 844 and 412 × 915 are viewport sizes; the browser’s own bars on the owner’s phone take about 110 px more.</p>
+<div class="bars" id="bars"></div>
+<div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Variant</th><th>Rows of chrome</th><th>Photos at 390 × 844</th><th>Photos at 412 × 915</th><th>Each photo at 412: 3:2 · 2:3</th><th>Smallest tap target</th></tr></thead><tbody></tbody></table></div>
+
+<section id="before"><h2>Before: today’s layout (prod 0.11.0)</h2>
+<p>The dialog title, the origin row with close and help, then one row each for the views, the zoom and Linked · Swap · Tools. Below the photos, a row per photo and a row for Undo. Rebuilt from <code>CompareTwo.vue</code> and <code>CompareToolbar.vue</code> with placeholder photos.</p>
+<div class="row" data-v="before"></div></section>
+
+<section id="variant-a"><h2>A · Title bar and one toolbar</h2>
+<p>Close, title and help share one row; the origin is a second line under the title. Views become a three-icon segment, the zoom one button that steps Fit → 100 % → 200 % (like <code>Z</code>), Linked and Swap icons, and every tool behind <b>Tools</b>. Easy to build, but still two rows above the photos.</p>
+<div class="row" data-v="a"></div></section>
+
+<section id="variant-b"><h2>B · One row, the loupe’s pattern <span class="pill">recommended</span></h2>
+<p>One 44 px row: Close, the view segment, the zoom step, Linked and <b>More</b>. The title, the origin and the keyboard shortcuts move to More’s header; the zoom value (“Fit · 23 %”) is the label on each photo; the status floats as a pill over the bottom edge of the stage, clear of the photo labels, and takes no height (as LOUPE-002.26). Swap and Undo move down next to the decisions, where the thumb already is.</p>
+<div class="row" data-v="b"></div>
+<h3>B with More open</h3>
+<p class="mut">Everything that leaves the bar: title and origin as the menu header, the tools as checkable entries with their keys, Face and Eyes, Keyboard shortcuts. Disabled entries say why (Face, Eyes without face regions).</p>
+<div class="row" data-v="bmenu"></div></section>
+
+<section id="variant-c"><h2>C · Title on top, all controls at the bottom</h2>
+<p>Only “where am I” stays at the top (Close, title, origin, Undo, help). The toolbar sits right above the decision rows, all in thumb reach. Same photo height as A; Undo sits up top, away from the decisions it undoes.</p>
+<div class="row" data-v="c"></div></section>
+
+<section id="b-wide"><h2>B on desktop and in landscape</h2>
+<h3>Desktop 1440 × 900, mouse, light theme</h3>
+<p>The row has room for words: the title and origin, the view and zoom labels, Linked, Swap, Tools and Undo. Mouse controls are 34 px, the row 42 px (LOUPE-001.42). The stage stays dark in the light theme: the design concept makes the stage dark in every theme (§3.2). Today’s compare follows the theme (follow-up §10.1.3), so this build fixes that too.</p>
+<div class="row" data-v="desk"></div>
+<h3>Phone landscape (shorter side under 520 px)</h3>
+<p>Photos side by side, the row on top also holds Swap and Undo, and each photo’s decision row sits under it.</p>
+<div class="row" data-v="land"></div></section>
+
+<section id="reach"><h2>Where each function goes in B (phone)</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Function</th><th>Today</th><th>B on a phone</th><th>Taps</th><th>Key</th></tr></thead><tbody id="reachT"></tbody></table></div>
+</section>
+
+<section id="decisions"><h2>Open decisions for the owner</h2>
+<ol class="dec" id="decs"></ol>
+<h3>Also checked and left out</h3>
+<p><b>Auto-hiding chrome on tap.</b> On a phone in B, hiding the row and the decision rows after a few seconds would give the photos the whole screen. But a double tap already zooms to 100 % and a drag pans, so a single tap that toggles the chrome has to wait out the double-tap time, and the decisions you came to make would disappear. Recommended: not now; maybe later as a setting, like the loupe’s <i>Pin the rating row</i>.</p>
+<p><b>Controls in a bottom sheet.</b> A sheet over half the screen hides the photo B you are comparing, so it only works for rare tools. That is what More already does, with less motion.</p>
+<p><b>Seen in the owner’s screenshot.</b> The Pick / Unflag / Reject buttons look about 36–37 px wide and high at the phone’s device-pixel ratio, under the 44 px SERIES-010.14 asks for. To check in the build: B uses <code>--default-clickable-area</code> for them.</p>
+</section>
+<p class="mut" style="margin-top:40px">Mockup only: placeholder photos, made-up file names. Colours and sizes are honeycomb’s stage tokens and Nextcloud’s 44 px touch size. The numbers on this page are measured from the frames as drawn.</p>
+</main>
+<script>
+{
+const I={
+close:'<path d="M5 5l10 10M15 5L5 15"/>',
+help:'<path d="M7.5 7.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="10" cy="15" r=".6" fill="currentColor"/>',
+side:'<rect x="2.5" y="4.5" width="6.5" height="11" rx="1"/><rect x="11" y="4.5" width="6.5" height="11" rx="1"/>',
+blink:'<path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.3"/>',
+wipe:'<rect x="2.5" y="4.5" width="15" height="11" rx="1"/><path d="M10 2.5v15"/><path d="M6 10h-1.5M15.5 10H14"/>',
+link:'<path d="M8.5 11.5l3-3"/><path d="M9.5 6.5l1.2-1.2a3 3 0 0 1 4.2 4.2l-1.2 1.2M10.5 13.5l-1.2 1.2a3 3 0 0 1-4.2-4.2l1.2-1.2"/>',
+swap:'<path d="M6 3v13M6 16l-3-3M6 16l3-3M14 17V4M14 4l-3 3M14 4l3 3"/>',
+more:'<circle cx="4.5" cy="10" r="1.3" fill="currentColor"/><circle cx="10" cy="10" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/>',
+undo:'<path d="M7 5L3.5 8.5 7 12"/><path d="M3.5 8.5H12a4.5 4.5 0 0 1 0 9H9"/>',
+pick:'<path d="M5 17.5V3h9l-2 3.5 2 3.5H5" fill="currentColor"/>',
+unflag:'<path d="M5 17.5V3h9l-2 3.5 2 3.5H5"/>',
+reject:'<path d="M5 17.5V3h9l-2 3.5 2 3.5H5"/><path d="M7.5 4.8l3 3.4M10.5 4.8l-3 3.4"/>',
+tools:'<path d="M3 6h9M15 6h2M3 14h2M8 14h9"/><circle cx="13.5" cy="6" r="1.6"/><circle cx="6.5" cy="14" r="1.6"/>'
+};
+const ic=n=>`<svg viewBox="0 0 20 20" aria-hidden="true">${I[n]}</svg>`;
+const B=(inner,c='',lbl='')=>`<span class="t ${c}" role="button" aria-label="${lbl}">${inner}</span>`;
+const IB=(n,lbl,c='')=>B(ic(n),'ic '+c,lbl);
+const chip='<span class="chip"><i class="x">RAW</i><i>JPG</i></span>';
+const NAMES={A:'IMG_2041',B:'IMG_2047'};
+const flags=(s,wide)=>`<span class="fl">${wide?B(ic('pick')+'Pick '+s,'p wide','Pick '+s)+B(ic('unflag')+'Unflag '+s,'on wide','Unflag '+s)+B(ic('reject')+'Reject '+s,'x wide','Reject '+s):IB('pick','Pick '+s,'p')+IB('unflag','Unflag '+s,'on')+IB('reject','Reject '+s,'x')}</span>`;
+const cap=(s,wide)=>`<div class="r pad cap"><span class="name"><b>${s}</b> · ${NAMES[s]}</span>${chip}<span class="grow"></span>${flags(s,wide)}</div>`;
+const seg=labels=>`<span class="seg">${[['side','Side by side'],['blink','Blink'],['wipe','Wipe']].map(([n,l],i)=>labels?B(ic(n)+l,i?'':'on',l):IB(n,l,i?'':'on')).join('')}</span>`;
+const pane=(s,lab,act)=>`<div class="pane ${act?'act':''}"><div class="ph ${s==='B'?'b':''}" data-l="${s}"></div><span class="lab">${lab}</span></div>`;
+const stage=(dir,labs,extra='')=>`<div class="stg ${dir}">${pane('A',labs[0],true)}${pane('B',labs[1])}${extra}</div>`;
+
+const L={
+before:(w)=>`<div class="pad" style="padding-top:12px"><div class="ttl" style="height:40px;display:flex;align-items:center">Compare 2 photos</div></div>
+ <div class="pad" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+  <div class="r">${IB('close','Close')}<span class="muted grow" style="font-size:15px;padding-left:12px">From a selection of 2</span>${B('?','ic','Keyboard shortcuts')}</div>
+  <div class="r">${B('Side by side','on')}${B('Blink')}${B('Wipe')}</div>
+  <div class="r">${B('Fit')}${B('100 %')}${B('200 %')}<span class="muted" style="padding-left:8px;font-size:15px">45 %</span></div>
+  <div class="r">${B('Linked','on')}${B('Swap')}${B('Tools')}</div></div>
+ <div class="pad" style="flex:1;display:flex;min-height:0;margin-top:8px">${stage('stack',['A','B'])}</div>
+ <div style="display:flex;flex-direction:column;gap:8px;margin:8px 0 12px">${cap('A')}${cap('B')}<div class="r pad">${B('Undo','sec dis')}</div></div>`,
+a:()=>`<div class="pad" style="display:flex;flex-direction:column;gap:4px;padding-top:4px">
+  <div class="r">${IB('close','Close')}<span class="two grow" style="padding-left:4px"><b>Compare 2 photos</b><span>From a selection of 2</span></span>${IB('help','Keyboard shortcuts')}</div>
+  <div class="r">${seg()}${B('Fit','zoom','Zoom: Fit')}${IB('link','Linked','on')}${IB('swap','Swap')}<span class="grow"></span>${B(ic('tools')+'Tools','','Tools')}</div></div>
+ <div class="pad" style="flex:1;display:flex;min-height:0;margin-top:8px">${stage('stack',['A · Fit · 23 %','B · Fit · 23 %'])}</div>
+ <div style="display:flex;flex-direction:column;gap:4px;margin:8px 0 8px">${cap('A')}${cap('B')}<div class="r pad"><span class="muted grow">Picked IMG_2041</span>${B(ic('undo')+'Undo','sec','Undo')}</div></div>`,
+b:(w,o={})=>`<div class="pad" style="padding-top:4px"><div class="r">${IB('close','Close')}<span style="width:4px"></span>${seg()}${B('Fit','zoom','Zoom: Fit')}${IB('link','Linked','on')}<span class="grow"></span>${IB('more','More',o.menu?'on':'')}</div></div>
+ <div class="pad" style="flex:1;display:flex;min-height:0;margin-top:8px">${stage('stack',['A · Fit · 23 %','B · Fit · 23 %'],'<span class="status">Picked IMG_2041</span>')}</div>
+ <div style="display:flex;flex-direction:column;gap:4px;margin:8px 0 8px">${cap('A')}${cap('B')}<div class="r pad">${B(ic('swap')+'Swap','sec','Swap')}<span class="grow"></span>${B(ic('undo')+'Undo','sec','Undo')}</div></div>
+ ${o.menu?`<div class="menu" style="right:12px;top:52px"><div class="h"><b>Compare 2 photos</b><span class="muted">From a selection of 2</span></div>
+  ${[['Histogram','H',1],['Clipping','C'],['Peaking','Shift F'],['Sharper hint',''],['Winner mode','W'],['Info','I']].map(([l,k,c])=>`<div class="mi"><span class="ck">${c?'✓':''}</span>${l}<span class="k">${k}</span></div>`).join('')}
+  <div class="mi sep" style="opacity:.5"><span class="ck"></span>Face ▸<span class="k">J</span></div><div class="mi" style="opacity:.5"><span class="ck"></span>Eyes ▸<span class="k">Shift J</span></div>
+  <div class="mi" style="padding-left:42px;height:auto;padding-bottom:6px;color:var(--tm);font-size:13px">No face regions in these photos’ XMP.</div>
+  <div class="mi sep"><span class="ck"></span>Keyboard shortcuts<span class="k">?</span></div></div>`:''}`,
+c:()=>`<div class="pad" style="padding-top:4px"><div class="r">${IB('close','Close')}<span class="two grow" style="padding-left:4px"><b>Compare 2 photos</b><span>From a selection of 2</span></span>${IB('undo','Undo')}${IB('help','Keyboard shortcuts')}</div></div>
+ <div class="pad" style="flex:1;display:flex;min-height:0;margin-top:8px">${stage('stack',['A · Fit · 23 %','B · Fit · 23 %'],'<span class="status">Picked IMG_2041</span>')}</div>
+ <div style="display:flex;flex-direction:column;gap:4px;margin:8px 0 8px"><div class="r pad">${seg()}${B('Fit','zoom','Zoom: Fit')}${IB('link','Linked','on')}${IB('swap','Swap')}<span class="grow"></span>${IB('more','More')}</div>${cap('A')}${cap('B')}</div>`,
+desk:()=>`<div class="pad" style="padding:4px 16px"><div class="r" style="gap:8px">${IB('close','Close')}<span style="white-space:nowrap"><b>Compare 2 photos</b> <span class="muted" style="font-size:15px">· From a selection of 2</span></span><span class="grow"></span>${seg(true)}<span style="width:8px"></span><span class="seg">${B('Fit','on')}${B('100 %')}${B('200 %')}</span><span style="width:8px"></span>${B(ic('link')+'Linked','on','Linked')}${B(ic('swap')+'Swap','','Swap')}${B(ic('tools')+'Tools','','Tools')}<span class="grow"></span>${B(ic('undo')+'Undo','sec','Undo')}${B('?','ic','Keyboard shortcuts')}</div></div>
+ <div class="pad" style="flex:1;display:flex;min-height:0;padding:0 16px;margin-top:4px">${stage('side',['A · Fit · 31 %','B · Fit · 31 %'],'<span class="status">Picked IMG_2041</span>')}</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 4px 8px">${cap('A',true)}${cap('B',true)}</div>`,
+land:()=>`<div class="pad" style="padding-top:0"><div class="r">${IB('close','Close')}<span style="width:4px"></span>${seg()}${B('Fit','zoom','Zoom: Fit')}${IB('link','Linked','on')}${IB('swap','Swap')}<span class="grow"></span>${B(ic('undo')+'Undo','sec','Undo')}${IB('more','More')}</div></div>
+ <div class="pad" style="flex:1;display:flex;min-height:0;margin-top:4px">${stage('side',['A · Fit · 19 %','B · Fit · 19 %'],'<span class="status">Picked IMG_2041</span>')}</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;margin:4px 0 4px">${cap('A')}${cap('B')}</div>`
+};
+L.bmenu=(w)=>L.b(w,{menu:true});
+
+const SETS={
+before:[[390,844],[412,915]],a:[[390,844],[412,915]],b:[[390,844],[412,915]],bmenu:[[390,844]],c:[[390,844],[412,915]],
+desk:[[1440,900,'fine']],land:[[844,390],[915,412]]
+};
+const NICE={before:'Before',a:'A · two rows',b:'B · one row',c:'C · bottom controls'};
+const M={};
+const fitR=(w,h,r)=>{return w/h>r?[Math.round(h*r),Math.round(h)]:[Math.round(w),Math.round(w/r)]};
+
+function measure(dev){
+  const H=dev.offsetHeight,stg=dev.querySelector('.stg');
+  const panes=[...stg.querySelectorAll('.pane')];
+  let disp,port;
+  panes.forEach(p=>{const ph=p.querySelector('.ph');const [w,h]=fitR(p.clientWidth,p.clientHeight,1.5);ph.style.width=w+'px';ph.style.height=h+'px';disp=[w,h];port=fitR(p.clientWidth,p.clientHeight,2/3)});
+  const ts=[...dev.querySelectorAll('.t,.menu .mi:not([style*="height:auto"])')].filter(t=>t.offsetParent!==null);
+  const min=Math.min(...ts.map(t=>Math.min(t.offsetWidth,t.offsetHeight)));
+  const under=ts.filter(t=>Math.min(t.offsetWidth,t.offsetHeight)<44).length;
+  return {port,sh:stg.offsetHeight,pct:Math.round(stg.offsetHeight/H*100),top:stg.getBoundingClientRect().top-dev.getBoundingClientRect().top,disp,min,under,count:ts.length,H};
+}
+function render(){
+  document.querySelectorAll('.row[data-v]').forEach(row=>{
+    const v=row.dataset.v;const cw=row.clientWidth;
+    row.innerHTML=SETS[v].map(([w,h,f])=>{
+      const max=w>1000?cw:(w>h?Math.min(cw,640):Math.min((cw-20)/2,330));
+      const s=Math.min(1,max/w);
+      return `<figure><div class="box" style="width:${Math.round(w*s)}px;height:${Math.round(h*s)}px"><div class="dev ${f||''}" style="width:${w}px;height:${h}px;transform:scale(${s})">${L[v](w)}</div></div><figcaption><b>${w} × ${h}</b>${f?' · mouse':' · touch'}<div class="metrics" data-m></div></figcaption></figure>`;
+    }).join('');
+    row.querySelectorAll('figure').forEach((fg,i)=>{
+      const [w,h,f]=SETS[v][i];const m=measure(fg.querySelector('.dev'));M[v+w]=m;
+      fg.querySelector('[data-m]').innerHTML=[
+        ['Photo area',`${m.sh} px · ${m.pct} %`],
+        ['Chrome above the photos',`${Math.round(m.top)} px`],
+        [w>h?'One 3:2 photo shows at':'Each 3:2 photo shows at',`${m.disp[0]} × ${m.disp[1]}`],
+        [w>h?'One 2:3 photo shows at':'Each 2:3 photo shows at',`${m.port[0]} × ${m.port[1]}`],
+        ['Smallest tap target',`${m.min} px${f?' (mouse)':''}`],
+        ['Targets under 44 px',f?'— (mouse: 34 px)':String(m.under)]
+      ].map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('');
+    });
+  });
+  summary();
+}
+function summary(){
+  const vs=['before','a','b','c'];const rows={before:'5 above · 3 below',a:'2 above · 3 below',b:'1 above · 3 below',c:'1 above · 3 below'};
+  document.querySelector('#tbl tbody').innerHTML=vs.map(v=>{const a=M[v+390],b=M[v+412];return `<tr class="${v==='b'?'rec':''}"><td>${NICE[v]}${v==='b'?' <span class="pill">recommended</span>':''}</td><td>${rows[v]}</td><td class="n">${a.sh} px · ${a.pct} %</td><td class="n">${b.sh} px · ${b.pct} %</td><td class="n">${b.disp[0]} × ${b.disp[1]} · ${b.port[0]} × ${b.port[1]}</td><td class="n">${Math.min(a.min,b.min)} px</td></tr>`}).join('');
+  const max=Math.max(...vs.map(v=>M[v+412].sh));
+  document.getElementById('bars').innerHTML=vs.map(v=>{const m=M[v+412];return `<div class="bar ${v==='b'?'rec':''}"><span>${NICE[v]}</span><i style="width:${m.sh/max*100}%"></i><span>${m.pct} %</span></div>`}).join('')+'<p class="mut">Share of the 412 × 915 viewport for the photos.</p>';
+  const b=M.b412,o=M.before412;
+  document.getElementById('hRec').textContent=b.pct+' %';
+  document.getElementById('figs').innerHTML=[
+    ['Before',`${o.pct} %`,`${o.sh} px of 915 for the photos; ${Math.round(o.top)} px of chrome above them`],
+    ['Variant B',`${b.pct} %`,`${b.sh} px of 915; ${Math.round(b.top)} px above them`,1],
+    ['Gain',`+${b.sh-o.sh} px`,`a portrait photo ${o.port[1]} → ${b.port[1]} px high (landscape ${o.disp[1]} → ${b.disp[1]}, it is width-bound); zoomed views use the whole pane`]
+  ].map(([t,n,d,r])=>`<div class="fig ${r?'rec':''}"><span class="mut">${t}</span><b>${n}</b><span class="mut">${d}</span></div>`).join('');
+}
+const REACH=[
+['Close','Origin row, left','Row, left','1','Esc'],
+['Title, origin','Own two rows','More › header; still the dialog’s accessible name','1 (read)',''],
+['Help (keys)','Origin row, right ?','More › Keyboard shortcuts','2','? · Ctrl+/'],
+['Side by side, Blink, Wipe','Own row, words','Row: 3-icon segment, name in the tooltip','1','Esc, Space, V'],
+['Show A / B (Blink)','After the views','Bottom row in place of Swap','1','Space'],
+['Fit, 100 %, 200 %','Own row, 3 buttons','Row: one button that steps, like Z','1–2','Z, + / -'],
+['Zoom value','After the zoom buttons','Label on each photo: “A · Fit · 23 %”','—',''],
+['Linked','Third row','Row: link icon, pressed while linked','1','L'],
+['Swap','Third row','Bottom row, beside Undo','1','S'],
+['Histogram, Clipping, Peaking, Sharper hint, Winner mode, Info','Behind Tools','More › checkable entries','2','H, C, Shift F, —, W, I'],
+['Face, Eyes','Behind Tools','More › entries, disabled with the reason','2','J, Shift J'],
+['Next candidate (winner mode)','Status row','Bottom row, between Swap and Undo','1','N'],
+['Pick, Unflag, Reject per photo','Caption rows','Same, unchanged','1','P, U, X'],
+['Undo','Own row','Bottom row, right','1','Ctrl+Z'],
+['Status line','Status row','Pill over the top edge of the photos, no height','—','']
+];
+document.getElementById('reachT').innerHTML=REACH.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const DECS=[
+['Which variant?','<em>Recommended: B.</em> The most photo height, one row like the loupe’s approved compact header (one family on the stage), and Swap and Undo by the thumb. C if the title must stay visible: same height as A, controls at the bottom.'],
+['Title and origin only in More on a phone?','<em>Recommended: yes.</em> The user opened the compare a second ago and knows where they came from. The title stays the dialog’s accessible name, and the desktop row still shows it. SERIES-010’s “head row says Compare 2 photos and where it came from” then applies from 520 px up.'],
+['Zoom as one stepping button?','<em>Recommended: yes.</em> One tap steps Fit → 100 % → 200 % → Fit, the same as <code>Z</code>, and the button shows the step. A double tap on a photo still zooms to 100 % at that point. The alternative, a small menu with the three steps, costs one more tap every time.'],
+['Swap and Undo next to the decisions?','<em>Recommended: yes.</em> Both act on A and B and follow a decision, so they belong beside the flag buttons, in thumb reach (design concept §2.1). In Blink, <i>Show B</i> takes Swap’s place; in winner mode <i>Next candidate</i> sits between them.'],
+['Stage dark in the light theme too?','<em>Recommended: yes, as the design concept says (§3.2).</em> Photos are judged against a neutral dark surround. Today’s compare follows the theme, so on desktop this is a visible change.'],
+['Auto-hiding chrome on tap?','<em>Recommended: not now.</em> A double tap already zooms, so a single tap that hides things has to wait, and the decision rows would disappear. Maybe later as a setting.']
+];
+document.getElementById('decs').innerHTML=DECS.map(([q,a])=>`<li><b>${q}</b>${a}</li>`).join('');
+const mainEl=document.querySelector('main');let tm,lastW=mainEl.clientWidth;const ro=new ResizeObserver(()=>{if(mainEl.clientWidth===lastW)return;lastW=mainEl.clientWidth;clearTimeout(tm);tm=setTimeout(render,80)});ro.observe(mainEl);
+render();
+}
+</script>
+</body>
+</html>

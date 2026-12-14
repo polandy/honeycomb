@@ -4,6 +4,7 @@
  */
 /* The app's unscoped styles, in one place so App.vue loads them with one block. */
 @import '../cull/flag-fills.css';
+@import './stage-tokens.css';
 @import '../shared/coarse-controls.css';
 @import './navigation-toggle.css';
 @import './navigation-drawer.css';
