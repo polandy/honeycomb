@@ -16,13 +16,11 @@ const emit = defineEmits<{ retry: [] }>()
 
 <template>
 	<div class="loupe-status-line" role="status" aria-live="polite">
-		<p
-			v-if="props.status !== null"
+		<p v-if="props.status !== null"
 			class="loupe-status-line__pill"
 			:class="{ 'loupe-status-line__pill--failed': props.status.failed }">
 			<span class="loupe-status-line__text">{{ props.status.text }}</span>
-			<button
-				v-if="props.status.failed"
+			<button v-if="props.status.failed"
 				type="button"
 				class="loupe-status-line__retry"
 				@click="emit('retry')">

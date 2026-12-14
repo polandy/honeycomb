@@ -37,9 +37,6 @@ const footer = computed(() => {
 	}
 })
 
-/**
- *
- */
 function confirm(): void {
 	const flow = props.flow
 	const actions: Partial<Record<typeof step.value, () => unknown>> = {

@@ -48,8 +48,7 @@ const stays = computed(() => {
 			</template>
 		</div>
 		<ul class="flag-split__legend" aria-hidden="true">
-			<li
-				v-for="{ flag, word } in words"
+			<li v-for="{ flag, word } in words"
 				:key="flag"
 				class="flag-split__word"
 				:class="`flag-split__word--${flag}`">
