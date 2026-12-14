@@ -165,6 +165,8 @@ test.describe('on a desktop', () => {
 		await compareSelection(page)
 		const compare = page.getByRole('dialog', { name: 'Compare 2 photos' })
 		await expect(compare.locator('.compare-two__pane')).toHaveCount(2)
+		// The stage is dark in the light theme too (design concept §3).
+		await expect(compare.locator('.compare-two__pane').first()).toHaveCSS('background-color', 'rgb(26, 26, 26)')
 
 		const rows = new Set<number>()
 		for (const control of await compare.getByRole('toolbar').locator('button').all()) {

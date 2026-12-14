@@ -318,8 +318,8 @@ function onWipeKey(event: KeyboardEvent) {
 	left: 8px;
 	padding: 2px 8px;
 	border-radius: var(--border-radius-element);
-	background: rgb(0 0 0 / .6);
-	color: #fff;
+	background: var(--honeycomb-photo-shade);
+	color: var(--honeycomb-stage-text);
 	font-size: 13px;
 	font-variant-numeric: tabular-nums;
 	pointer-events: none;

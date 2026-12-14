@@ -397,8 +397,8 @@ function paneLabel(pane: Side): string {
 .compare-two__status span:not(:empty) {
 	padding: 4px 12px;
 	border-radius: var(--border-radius-element);
-	background: rgb(0 0 0 / .75);
-	color: #fff;
+	background: var(--honeycomb-photo-shade);
+	color: var(--honeycomb-stage-text);
 	font-size: 13px;
 	text-align: center;
 }
