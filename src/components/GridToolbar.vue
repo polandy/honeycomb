@@ -24,9 +24,6 @@ import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
-/** *Compare 2 photos* needs exactly this many selected (SERIES-010.13). */
-const COMPARED = 2
-
 const props = defineProps<{
 	folders: ToolbarFolders
 	view: ToolbarView
@@ -38,6 +35,9 @@ const props = defineProps<{
 	/** Whether the phone's search field takes the first row (SEARCH-001.2). */
 	searching?: boolean
 }>()
+
+/** *Compare 2 photos* needs exactly this many selected (SERIES-010.13). */
+const COMPARED = 2
 
 const emit = defineEmits<{
 	changeFolders: []

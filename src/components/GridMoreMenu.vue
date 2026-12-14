@@ -58,7 +58,7 @@ const props = withDefaults(defineProps<{
 	doneState?: GridDoneState | null
 	/** Why the file actions are off, shown under them; null in a folder (SEARCH-005.6). */
 	filesOff?: string | null
-}>(), { comparable: false, touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null, filesOff: null })
+}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null, filesOff: null })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
