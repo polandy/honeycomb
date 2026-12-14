@@ -4,7 +4,7 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { folderCandidate, latestScan, listCandidates, runScan, saveFolder, savePairFlags, startScan, stopScan } from '../../../src/selection-folders/selection-folders-api.ts'
+import { folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan } from '../../../src/selection-folders/selection-folders-api.ts'
 import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
 
 const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'
@@ -88,5 +88,30 @@ describe('the choices', () => {
 		await saveFolder(100, { trip: 'Asia 2009' })
 
 		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([['put', `${BASE}/pairs/7`, { excluded: true }], ['put', `${BASE}/folders/100`, { trip: 'Asia 2009' }]])
+	})
+})
+
+describe('the tag run', () => {
+	const run = { runId: 'run1', folders: [100], startedAt: 1, entries: [{ folderId: 100, fileId: 10, tags: ['Selektion/a'], action: 'tagged', recordedAt: 1, removedAt: null }] }
+
+	// spec: SELFOLDERS-004.6, SELFOLDERS-004.7
+	it('starts a run, logs, marks removed and reads the latest, refusing an answer of another shape', async () => {
+		const sent = answer(run, run, run, { run }, { run: null }, { run: { ...run, entries: [{ fileId: 'x' }] } }, { runId: 1 })
+
+		await expect(startTagRun([100])).resolves.toEqual(run)
+		await logTagRun('run 1', [{ folderId: 100, fileId: 10, tags: ['Selektion/a'] }])
+		await removedTagRun('run1', [10])
+		await expect(latestTagRun()).resolves.toEqual(run)
+		await expect(latestTagRun()).resolves.toBeNull()
+
+		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([
+			['post', `${BASE}/tag-runs`, { folders: [100] }],
+			['post', `${BASE}/tag-runs/run%201/log`, { entries: [{ folderId: 100, fileId: 10, tags: ['Selektion/a'] }] }],
+			['post', `${BASE}/tag-runs/run1/removed`, { fileIds: [10] }],
+			['get', `${BASE}/tag-runs/latest`, undefined],
+			['get', `${BASE}/tag-runs/latest`, undefined],
+		])
+		await expect(latestTagRun()).rejects.toThrow(ApiResponseError)
+		await expect(startTagRun([100])).rejects.toThrow(ApiResponseError)
 	})
 })

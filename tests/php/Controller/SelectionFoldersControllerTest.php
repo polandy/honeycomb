@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\SelectionFolders\CandidateFolders;
 use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\SelectionFolders\TagRunService;
 use OCA\Honeycomb\Tests\SelectionFolders\FakePhotoReader;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanListing;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanStore;
@@ -70,7 +71,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 		};
 		$scans = new ScanService($this->store, $this->listing, new FakePhotoReader(), $time, $random);
-		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates);
+		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random));
 	}
 
 	/** @return array<array-key, mixed> */
@@ -202,11 +203,93 @@ final class SelectionFoldersControllerTest extends TestCase {
 			'GET /api/v1/selection-folders/candidates',
 			'GET /api/v1/selection-folders/folder',
 			'GET /api/v1/selection-folders/scans/latest',
+			'GET /api/v1/selection-folders/tag-runs/latest',
+			'GET /api/v1/selection-folders/tag-runs/{runId}',
 			'POST /api/v1/selection-folders/scans',
 			'POST /api/v1/selection-folders/scans/{scanId}/run',
 			'POST /api/v1/selection-folders/scans/{scanId}/stop',
+			'POST /api/v1/selection-folders/tag-runs',
+			'POST /api/v1/selection-folders/tag-runs/{runId}/log',
+			'POST /api/v1/selection-folders/tag-runs/{runId}/removed',
 			'PUT /api/v1/selection-folders/folders/{folderId}',
 			'PUT /api/v1/selection-folders/pairs/{copyId}',
 		], $routes);
+	}
+
+	/** Scans the fixture folder so the user has a folder and a photo to log. */
+	private function scanned(SelectionFoldersController $controller): void {
+		$controller->start([100]);
+		do {
+			$status = self::body($controller->run('scan1'));
+		} while ($status['done'] !== true);
+	}
+
+	// spec: SELFOLDERS-004.6
+	public function testRecordsEntriesAndMarksThemRemoved(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+		$this->assertSame('scan1', self::body($controller->startTagRun([100]))['runId']);
+
+		$logged = $controller->logTagRun('scan1', [['folderId' => 100, 'fileId' => 1, 'tags' => ['Selektion/trip-a-2010']]]);
+		$this->assertSame(Http::STATUS_OK, $logged->getStatus());
+		$this->assertSame(['Selektion/trip-a-2010'], self::at(self::body($logged), 'entries', 0, 'tags'));
+		$this->assertNull(self::at(self::body($logged), 'entries', 0, 'removedAt'));
+
+		$removed = self::body($controller->removedTagRun('scan1', [1]));
+		$this->assertSame(500, self::at($removed, 'entries', 0, 'removedAt'));
+		$this->assertSame(1, self::at(self::body($controller->latestTagRun()), 'run', 'entries', 0, 'fileId'));
+		$this->assertSame(1, self::at(self::body($controller->tagRun('scan1')), 'entries', 0, 'fileId'));
+	}
+
+	// spec: SELFOLDERS-004.11
+	public function testAnswersNoLatestRunBeforeOne(): void {
+		$this->assertNull(self::body($this->controller()->latestTagRun())['run']);
+	}
+
+	// spec: SELFOLDERS-004.11
+	public function testRefusesAnotherUsersRun(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+		$controller->startTagRun([100]);
+		$this->user = $this->userNamed('berta');
+
+		foreach ([$controller->tagRun('scan1'), $controller->logTagRun('scan1', [['folderId' => 100, 'fileId' => 1, 'tags' => ['t']]]), $controller->removedTagRun('scan1', [1])] as $response) {
+			$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		}
+		$this->assertSame([], $this->store->logEntries('anna', 'scan1'));
+	}
+
+	/** @return iterable<string, array{mixed}> */
+	public static function malformedEntries(): iterable {
+		yield 'more than 500' => [array_fill(0, 501, ['folderId' => 100, 'fileId' => 1, 'tags' => ['t']])];
+		yield 'a file that is no photo' => [[['folderId' => 100, 'fileId' => 99, 'tags' => ['t']]]];
+		yield 'an empty tag list' => [[['folderId' => 100, 'fileId' => 1, 'tags' => []]]];
+		yield 'a blank tag' => [[['folderId' => 100, 'fileId' => 1, 'tags' => [' ']]]];
+		yield 'a folder outside the run' => [[['folderId' => 5, 'fileId' => 1, 'tags' => ['t']]]];
+		yield 'no entries' => [[]];
+		yield 'not a list' => ['x'];
+	}
+
+	// spec: SELFOLDERS-004.11
+	#[\PHPUnit\Framework\Attributes\DataProvider('malformedEntries')]
+	public function testRefusesAMalformedLogAndRecordsNothing(mixed $entries): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+		$controller->startTagRun([100]);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->logTagRun('scan1', $entries)->getStatus());
+		$this->assertSame([], $this->store->logEntries('anna', 'scan1'));
+	}
+
+	// spec: SELFOLDERS-004.11
+	public function testRefusesARunOverNoFolderOrOneNotScanned(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->startTagRun([])->getStatus());
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->startTagRun([100, 100])->getStatus());
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->startTagRun([7])->getStatus());
+		$controller->startTagRun([100]);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->removedTagRun('scan1', 'x')->getStatus());
 	}
 }

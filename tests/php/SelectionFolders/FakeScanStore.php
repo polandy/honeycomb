@@ -9,8 +9,10 @@ namespace OCA\Honeycomb\Tests\SelectionFolders;
 
 use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
+use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\PairRow;
 use OCA\Honeycomb\SelectionFolders\ScanStore;
+use OCA\Honeycomb\SelectionFolders\TagRunRow;
 
 /** The module's tables in memory, as `SelectionFoldersMapper` keeps them. */
 final class FakeScanStore implements ScanStore {
@@ -20,10 +22,14 @@ final class FakeScanStore implements ScanStore {
 	private array $files = [];
 	/** @var array<string, array<int, PairRow>> */
 	private array $pairs = [];
+	/** @var array<string, array<string, TagRunRow>> */
+	private array $runs = [];
+	/** @var array<string, array<string, list<LogEntry>>> */
+	private array $log = [];
 
 	#[\Override]
 	public function forgetUser(string $userId): void {
-		unset($this->folders[$userId], $this->files[$userId], $this->pairs[$userId]);
+		unset($this->folders[$userId], $this->files[$userId], $this->pairs[$userId], $this->runs[$userId], $this->log[$userId]);
 	}
 
 	#[\Override]
@@ -111,6 +117,43 @@ final class FakeScanStore implements ScanStore {
 		}
 		$this->pairs[$userId][$copyId] = new PairRow($p->copyId, $p->folderId, $p->scanId, $p->rule, $p->originals, $p->pixels, $excluded ?? $p->excluded, $notACopy ?? $p->notACopy);
 		return true;
+	}
+
+	#[\Override]
+	public function startRun(string $userId, string $runId, array $folderIds, int $now): void {
+		$this->runs[$userId][$runId] = new TagRunRow($runId, $folderIds, $now);
+		$this->log[$userId][$runId] = [];
+	}
+
+	#[\Override]
+	public function run(string $userId, string $runId): ?TagRunRow {
+		return $this->runs[$userId][$runId] ?? null;
+	}
+
+	#[\Override]
+	public function latestRun(string $userId): ?TagRunRow {
+		$runs = $this->runs[$userId] ?? [];
+		return $runs === [] ? null : $runs[array_key_last($runs)];
+	}
+
+	#[\Override]
+	public function logTags(string $userId, string $runId, array $entries): void {
+		$this->log[$userId][$runId] = [...($this->log[$userId][$runId] ?? []), ...$entries];
+	}
+
+	#[\Override]
+	public function markRemoved(string $userId, string $runId, array $fileIds, int $now): void {
+		$this->log[$userId][$runId] = array_map(static fn (LogEntry $e): LogEntry => in_array($e->fileId, $fileIds, true) && $e->removedAt === null ? new LogEntry($e->folderId, $e->fileId, $e->tags, $e->action, $e->recordedAt, $now) : $e, $this->log[$userId][$runId] ?? []);
+	}
+
+	#[\Override]
+	public function logEntries(string $userId, string $runId): array {
+		return $this->log[$userId][$runId] ?? [];
+	}
+
+	#[\Override]
+	public function photoFileIds(string $userId, array $fileIds): array {
+		return array_values(array_filter($fileIds, fn (int $id): bool => isset($this->files[$userId][$id])));
 	}
 
 	/** @param \Closure(FolderRow): FolderRow $change */
