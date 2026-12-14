@@ -67,7 +67,7 @@ is not owned by root (the three variables as above):
 ```sh
 docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work \
   -e HONEYCOMB_SMOKE_URL -e HONEYCOMB_SMOKE_USER -e HONEYCOMB_SMOKE_PASSWORD \
-  mcr.microsoft.com/playwright:v1.65.1-noble npm run test:smoke
+  mcr.microsoft.com/playwright:v1.65.2-noble npm run test:smoke
 ```
 
 ## After the smoke test

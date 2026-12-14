@@ -92,6 +92,17 @@
 				<file name="vendor/nextcloud/ocp/OCP/AppFramework/Db/TTransactional.php"/>
 			</errorLevel>
 		</MixedMethodCall>
+		<!-- OCP's Controller::buildResponse is third-party code psalm 7.30 now flags. -->
+		<MixedAssignment>
+			<errorLevel type="suppress">
+				<file name="vendor/nextcloud/ocp/OCP/AppFramework/Controller.php"/>
+			</errorLevel>
+		</MixedAssignment>
+		<MixedArrayAccess>
+			<errorLevel type="suppress">
+				<file name="vendor/nextcloud/ocp/OCP/AppFramework/Controller.php"/>
+			</errorLevel>
+		</MixedArrayAccess>
 		<MixedArgument>
 			<errorLevel type="suppress">
 				<directory name="vendor"/>

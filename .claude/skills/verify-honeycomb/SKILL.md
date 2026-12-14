@@ -60,7 +60,7 @@ bash .claude/skills/verify-honeycomb/helpers/drive.sh cull-grid
 ```
 
 `drive.sh <journey>` runs `helpers/journeys/<journey>.mjs` in
-`mcr.microsoft.com/playwright:v1.65.1-noble` (the `@playwright/test` version in `package-lock.json`)
+`mcr.microsoft.com/playwright:v1.65.2-noble` (the `@playwright/test` version in `package-lock.json`)
 on the host network, with `node_modules` and the image fixtures mounted read-only. Each journey
 creates its own user through the OCS provisioning API as the admin (`helpers/journeys/lib.mjs`),
 logs in as that user through the login form, uses the public WebDAV API like any client to put
