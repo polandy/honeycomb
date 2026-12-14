@@ -92,4 +92,17 @@ interface ScanStore extends UserRowStore {
 	 * @return list<int>
 	 */
 	public function photoFileIds(string $userId, array $fileIds): array;
+
+	/**
+	 * The entries of any run of the user that tag one of the files and are not removed, each with its run id, in the order recorded.
+	 * @param list<int> $fileIds
+	 * @return list<LogEntry>
+	 */
+	public function taggedEntries(string $userId, array $fileIds): array;
+
+	/**
+	 * Drops the pairs and the file rows of the copy pictures, once they are in the trash bin.
+	 * @param list<int> $copyIds
+	 */
+	public function forgetCopies(string $userId, array $copyIds): void;
 }

@@ -12,7 +12,7 @@ namespace OCA\Honeycomb\SelectionFolders;
  * @psalm-type Place = array{done: int, total: int}
  * @psalm-type Status = array{scanId: string, pass: string, startedAt: int, scannedAt: ?int, stopped: bool, done: bool, copies: int, passes: array{library: Place, copies: Place, match: Place}, counts: array{documentId: int, contentHash: int, exif: int, left: int}, finished: list<int>}
  * @psalm-type Member = array{fileId: int, path: string, contentHash: ?string, raw: bool, etag: string}
- * @psalm-type Copy = array{fileId: int, folderId: int, members: list<Member>, unreadable: bool, rule: ?string, originals: list<array{members: list<Member>}>, pixels: ?string, excluded: bool, notACopy: bool}
+ * @psalm-type Copy = array{fileId: int, folderId: int, members: list<Member>, sidecars: list<array{fileId: int, etag: string}>, unreadable: bool, rule: ?string, originals: list<array{members: list<Member>}>, pixels: ?string, excluded: bool, notACopy: bool}
  * @psalm-type Folder = array{folderId: int, path: string, name: string, included: bool, trip: ?string, scanned: bool}
  * @psalm-type Latest = array{scan: ?Status, folders: list<Folder>, copies: list<Copy>}
  */
@@ -57,6 +57,7 @@ final readonly class ScanReport {
 				'fileId' => $pair->copyId,
 				'folderId' => $pair->folderId,
 				'members' => self::members($pictures[$pair->copyId] ?? []),
+				'sidecars' => array_values(array_map(static fn (FileRow $row): array => ['fileId' => $row->fileId, 'etag' => $row->etag], array_filter($pictures[$pair->copyId] ?? [], static fn (FileRow $row): bool => !$row->isPhoto()))),
 				'unreadable' => array_filter($pictures[$pair->copyId] ?? [], static fn (FileRow $row): bool => $row->unreadable) !== [],
 				'rule' => $pair->rule?->value,
 				'originals' => array_map(static fn (int $picture): array => ['members' => self::members($pictures[$picture] ?? [])], $pair->originals),

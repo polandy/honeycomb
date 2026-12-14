@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\SelectionFolders\CandidateFolders;
+use OCA\Honeycomb\SelectionFolders\CopyTrashService;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
@@ -23,7 +24,7 @@ use OCP\IRequest;
 use OCP\IUser;
 
 /**
- * The endpoints of the temporary selection-folders tool: candidates, the scan and the user's choices (SELFOLDERS-001 to 004, ADR 0104, 0107).
+ * The endpoints of the temporary selection-folders tool: candidates, the scan and the user's choices (SELFOLDERS-001 to 005, ADR 0104, 0107).
  * @psalm-suppress UnusedClass Routed by its attributes.
  */
 final class SelectionFoldersController extends Controller {
@@ -38,6 +39,7 @@ final class SelectionFoldersController extends Controller {
 		private ScanService $scans,
 		private CandidateFolders $candidates,
 		private TagRunService $tagRuns,
+		private CopyTrashService $copies,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -147,6 +149,14 @@ final class SelectionFoldersController extends Controller {
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function removedTagRun(string $runId, mixed $fileIds = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->removed($user, $runId, $fileIds)));
+	}
+
+	/** Step 2: re-checks each pair and moves the copies that pass to the trash bin (SELFOLDERS-005). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/trash')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function trash(mixed $pairs = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->copies->trash($user, $pairs)));
 	}
 
 	/** @param \Closure(): array<string, mixed> $answer */
