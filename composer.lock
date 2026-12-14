@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "852cc23a9f669371674a0a28fd502a5c",
+    "content-hash": "0c6383a3136927a84e43fc79706a64d7",
     "packages": [],
     "packages-dev": [
         {
@@ -1752,16 +1752,16 @@
         },
         {
             "name": "nextcloud/ocp",
-            "version": "v35.0.3",
+            "version": "v35.0.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nextcloud-deps/ocp.git",
-                "reference": "a7babe4273fc6e5c7359e92843ef2613b7555f76"
+                "reference": "e1e4671808ad0951e6072b46c03a531ed1444947"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nextcloud-deps/ocp/zipball/a7babe4273fc6e5c7359e92843ef2613b7555f76",
-                "reference": "a7babe4273fc6e5c7359e92843ef2613b7555f76",
+                "url": "https://api.github.com/repos/nextcloud-deps/ocp/zipball/e1e4671808ad0951e6072b46c03a531ed1444947",
+                "reference": "e1e4671808ad0951e6072b46c03a531ed1444947",
                 "shasum": ""
             },
             "require": {
@@ -1799,9 +1799,9 @@
             "description": "Composer package containing Nextcloud's public OCP API and the unstable NCU API",
             "support": {
                 "issues": "https://github.com/nextcloud-deps/ocp/issues",
-                "source": "https://github.com/nextcloud-deps/ocp/tree/v35.0.3"
+                "source": "https://github.com/nextcloud-deps/ocp/tree/v35.0.4"
             },
-            "time": "2026-11-06T04:03:15+00:00"
+            "time": "2026-12-03T22:43:41+00:00"
         },
         {
             "name": "nikic/php-parser",
