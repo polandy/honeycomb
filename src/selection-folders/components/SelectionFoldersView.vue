@@ -20,11 +20,14 @@ import ScopeScreen from './ScopeScreen.vue'
 import StepFooter from './StepFooter.vue'
 import TagConfirm from './TagConfirm.vue'
 import TagRunPanel from './TagRunPanel.vue'
+import TrashConfirm from './TrashConfirm.vue'
+import TrashRunPanel from './TrashRunPanel.vue'
 import { jobStatusText } from '../../shared/feedback-text.ts'
 import { logger } from '../../shared/logger.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
 import { backText, chooseFoldersText, interruptedText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, pauseText, pausingText, progressText, resumeText, ruleCountsText, scanAgainText, scanJobTitle, scannedText, tryAgainText } from '../selection-folders-text.ts'
 import { tagPlan } from '../tag-plan.ts'
+import { step2Unlocked, trashPlan } from '../trash-plan.ts'
 
 const props = defineProps<{
 	module: SelectionFolders
@@ -38,12 +41,14 @@ const emit = defineEmits<{
 
 const scan = props.module.scan
 const tagging = props.module.tagging
+const trashing = props.module.trashing
 const api = props.module.api
 /** The user chose the scope screen over the last scan's preview. */
 const choosing = ref(false)
 const openFolderId = ref<number | null>(null)
 const notSaved = ref(false)
 const confirming = ref(false)
+const confirmingTrash = ref(false)
 
 const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
@@ -51,6 +56,9 @@ const hasScan = computed(() => (scan.latest.value?.scan ?? null) !== null)
 const showScope = computed(() => !active.value && (choosing.value || !hasScan.value))
 const plan = computed(() => tagPlan(preview.value?.folders ?? []))
 const taggingBusy = computed(() => tagging.status.value === 'running' || tagging.status.value === 'stopping')
+const trashBusy = computed(() => trashing.status.value === 'running' || trashing.status.value === 'stopping')
+const trashList = computed(() => trashPlan(preview.value?.folders ?? [], tagging.run.value, new Set(tagging.failedIds.value)))
+const unlocked = computed(() => step2Unlocked(preview.value?.folders ?? [], tagging.run.value, active.value || taggingBusy.value))
 const writtenPhotos = computed(() => new Set(tagging.run.value?.entries.filter((entry) => entry.action === 'tagged' && entry.removedAt === null).map((entry) => entry.fileId)).size)
 const openFolder = computed(() => preview.value?.folders.find((folder) => folder.folder.folderId === openFolderId.value) ?? null)
 const runState = computed<RunState>(() => (scan.status.value === 'pausing' || scan.status.value === 'paused' ? 'running' : scan.status.value === 'idle' ? 'done' : scan.status.value))
@@ -74,6 +82,12 @@ function confirmTag() {
 	confirming.value = false
 	const folderIds = [...new Set(plan.value.targets.map((target) => target.folderId))]
 	props.module.tag(plan.value.targets, folderIds).catch((error: unknown) => logger.error('The selection-folder tag run failed.', { error }))
+}
+
+/** Step 2 after its confirm (SELFOLDERS-005). */
+function confirmTrash() {
+	confirmingTrash.value = false
+	props.module.trash(trashList.value.pairs).catch((error: unknown) => logger.error('The selection-folder trash step failed.', { error }))
 }
 
 /**
@@ -224,6 +238,15 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 					@stop="tagging.stop()"
 					@retry="props.module.retryTags()"
 					@remove="props.module.untag()" />
+				<TrashRunPanel
+					:state="trashing.status.value"
+					:done="trashing.place.value?.done ?? 0"
+					:total="trashing.place.value?.total ?? 0"
+					:report="trashing.report.value"
+					:unanswered="trashing.unanswered.value"
+					@stop="trashing.stop()"
+					@scanAgain="scanAgain"
+					@reload="props.module.reload()" />
 				<div v-if="preview !== null" class="selection-folders__split" :class="{ 'selection-folders__split--open': openFolder !== null }">
 					<FolderList
 						class="selection-folders__list"
@@ -237,6 +260,7 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 						class="selection-folders__detail"
 						:preview="openFolder"
 						:tagFixed="tagging.written(openFolder.folder.folderId)"
+						:moving="trashing.inFlight.value"
 						@back="openFolderId = null"
 						@pairFlags="pairFlags"
 						@trip="(trip) => folderChange(openFolder!.folder.folderId, { trip })" />
@@ -244,10 +268,14 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 				<StepFooter
 					v-if="preview !== null && hasScan"
 					:tagCount="plan.targets.length"
-					:trashCount="preview.steps.trash"
-					:tagDisabled="active || taggingBusy"
+					:trashCount="unlocked ? trashList.pairs.length : preview.steps.trash"
+					:tagDisabled="active || taggingBusy || trashBusy"
+					:trashLocked="!unlocked"
+					:trashDisabled="trashBusy"
+					:originalsProtected="props.module.originalsProtected()"
 					:step="writtenPhotos > 0 ? 2 : 1"
-					@tag="confirming = true" />
+					@tag="confirming = true"
+					@trash="confirmingTrash = true" />
 			</template>
 		</div>
 		<TagConfirm
@@ -255,6 +283,11 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 			:plan="plan"
 			@cancel="confirming = false"
 			@confirm="confirmTag" />
+		<TrashConfirm
+			v-if="confirmingTrash"
+			:plan="trashList"
+			@cancel="confirmingTrash = false"
+			@confirm="confirmTrash" />
 	</div>
 </template>
 

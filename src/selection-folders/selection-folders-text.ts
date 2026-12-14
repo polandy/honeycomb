@@ -5,7 +5,7 @@ import type { ScanPass } from './selection-folders-api.ts'
 import type { TripNameProblem } from './trip-tag.ts'
 
 import { factsText } from '../shared/feedback-text.ts'
-import { formatDateTime, formatNumber, n, t } from '../shared/l10n.ts'
+import { formatDateTime, formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
 import { COPY_CLASSES } from './copy-class.ts'
 
 /** The page title and navigation entry. */
@@ -360,4 +360,65 @@ export function tagFailureText(reason: 'changed' | 'read-only' | 'unsaved' | 'mi
 		default:
 			return t('honeycomb', 'could not be saved')
 	}
+}
+
+const copiesText = (count: number) => n('honeycomb', '{count} copy', '{count} copies', count, { count: formatNumber(count) })
+export const trashJobTitle = () => t('honeycomb', 'Moving copies to trash')
+export const trashRecheckText = () => t('honeycomb', 'Each original is checked again just before its copy moves; a changed or missing original keeps its copy. The trash bin can restore every copy to its folder.')
+export const protectedStepText = () => t('honeycomb', 'Moving and removing is switched off by your admin')
+export const openTrashBinText = () => t('honeycomb', 'Open trash bin')
+export const reloadFolderText = () => t('honeycomb', 'Reload folder')
+export const trashFailedText = () => t('honeycomb', 'Could not move the copies to trash. Nothing was moved. Try again.')
+export const trashUnansweredText = () => t('honeycomb', 'No answer in time: it may have run on the server')
+export const trashConfirmTitle = (count: number) => t('honeycomb', 'Move {copies} to trash?', { copies: copiesText(count) })
+export const trashConfirmButton = (count: number) => t('honeycomb', 'Move {copies} to trash', { copies: copiesText(count) })
+
+/** "Moving 0 of 969 photos to trash…". */
+export function trashProgressText(done: number, total: number): string {
+	return t('honeycomb', 'Moving {done} of {total} photos to trash…', { done: formatNumber(done), total: formatNumber(total) })
+}
+
+/** The counts per class of the confirm and what stays (SELFOLDERS-005 *Confirm*). */
+export function trashLineTexts(lines: { readonly identical: number, readonly reEncoded: number, readonly edited: number, readonly dngOnly: number, readonly noOriginal: number }): { moves: string[], stays: string } {
+	return {
+		moves: [t('honeycomb', 'identical copies {count}', { count: formatNumber(lines.identical) }), t('honeycomb', 're-encoded copies {count}', { count: formatNumber(lines.reEncoded) })],
+		stays: t('honeycomb', 'Stay in place: {edited}, {dngOnly}, {selectionOnly}.', {
+			edited: n('honeycomb', '{count} edited export', '{count} edited exports', lines.edited, { count: formatNumber(lines.edited) }),
+			dngOnly: n('honeycomb', '{count} copy of DNG-only originals', '{count} copies of DNG-only originals', lines.dngOnly, { count: formatNumber(lines.dngOnly) }),
+			selectionOnly: n('honeycomb', '{count} selection-only photo', '{count} selection-only photos', lines.noOriginal, { count: formatNumber(lines.noOriginal) }),
+		}),
+	}
+}
+
+/** Why a copy stayed, for *Details*. */
+export function keptReasonText(reason: string): string {
+	switch (reason) {
+		case 'originalChanged':
+			return t('honeycomb', 'its original changed since the scan')
+		case 'originalMissing':
+			return t('honeycomb', 'its original is gone or in a selection folder')
+		case 'notTagged':
+			return t('honeycomb', 'its original does not hold the tag')
+		case 'copyChanged':
+			return t('honeycomb', 'it changed since the scan')
+		case 'notInScan':
+			return t('honeycomb', 'it is no longer a copy to trash in the scan')
+		case 'unsent':
+			return t('honeycomb', 'it was not sent')
+		default:
+			return t('honeycomb', 'could not be moved')
+	}
+}
+
+/** The line a trash run ends with (SELFOLDERS-005 *Ends*); `reasons` are those of the kept copies. */
+export function trashEndText(end: 'done' | 'partial' | 'stopped', moved: number, total: number, freed: number, reasons: readonly string[]): string {
+	const photos = photosText(moved)
+	if (end === 'stopped') {
+		return t('honeycomb', 'Stopped: moved {done} of {total} photos to trash', { done: formatNumber(moved), total: formatNumber(total) })
+	}
+	if (end === 'done') {
+		return t('honeycomb', 'Moved {photos} to trash · {size} freed', { photos, size: formatFileSize(freed) })
+	}
+	const why = reasons.every((reason) => reason === 'originalChanged') ? t('honeycomb', 'their original changed since the scan') : t('honeycomb', 'see Details')
+	return t('honeycomb', 'Moved {photos} to trash · kept {copies}: {why}', { photos, copies: copiesText(reasons.length), why })
 }
