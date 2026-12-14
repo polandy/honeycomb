@@ -25,7 +25,12 @@ jobs:
     name: changed paths
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
     outputs:
+      reuse: ${{ steps.groups.outputs.reuse }}
       markdown: ${{ steps.groups.outputs.markdown }}
       php: ${{ steps.groups.outputs.php }}
       ts: ${{ steps.groups.outputs.ts }}
@@ -43,10 +48,20 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           # The release pull request runs everything, as main would: the release gate accepts its CI gate (docs/dev/releasing.md).
           RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
+          EVENT: ${{ github.event_name }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
-          if [ -n "$PR" ] && [ "$RELEASE_PR" != true ]; then
-            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename'
-          fi | scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
+          # A push to main whose tree passed as the merged PR head runs only the oldest-Nextcloud e2e (docs/dev/02-workflow.md §2.6).
+          if [ "$EVENT" = push ] && scripts/ci-tree-reuse.sh; then
+            echo "reuse=true"
+            printf '%s\n' markdown=false php=false ts=false app=true scripts=false safety=false
+          else
+            echo "reuse=false"
+            if [ -n "$PR" ] && [ "$RELEASE_PR" != true ]; then
+              gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename'
+            fi | scripts/ci-changes.sh
+          fi >> "$GITHUB_OUTPUT"
 
   markdown:
     name: markdownlint
@@ -283,8 +298,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, the release pull request, the nightly run and a manual run add the oldest.
-        nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
+        # Pull requests run the newest Nextcloud only; main, the release pull request, the nightly run and a manual run add the oldest;
+        # a reused main tree runs the oldest only.
+        nextcloud: ${{ fromJSON(needs.changes.outputs.reuse == 'true' && '["oldest"]' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each shard runs on its own runner, so it starts its own Nextcloud; tests/e2e/shards.txt says which specs it runs.
         shard: [1/5, 2/5, 3/5, 4/5, 5/5]
     env:
@@ -376,7 +392,7 @@ jobs:
   package-install:
     name: Release tarball installs into a clean Nextcloud
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
