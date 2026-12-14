@@ -329,13 +329,16 @@ jobs:
           mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
           tests=$(npx playwright test --list "${specs[@]}")
           if grep -q '\[webkit\]' <<< "$tests"; then echo "needed=true" >> "$GITHUB_OUTPUT"; fi
+          echo "os=${ImageOS}" >> "$GITHUB_OUTPUT"
+          echo "key=${ImageOS}-$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
       # A cache hit installs the saved .debs with dpkg and never asks an apt mirror; only a miss runs apt.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright
             ~/webkit-debs
-          key: playwright-webkit-${{ steps.webkit.outputs.needed == 'true' }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-webkit-${{ steps.webkit.outputs.needed == 'true' }}-${{ steps.webkit.outputs.key }}
+          restore-keys: playwright-webkit-${{ steps.webkit.outputs.needed == 'true' }}-${{ steps.webkit.outputs.os }}-
       # The runner image already has Chrome's system libraries; apt mirrors answering 503 failed the job.
       - run: npx playwright install chromium
       # WebKit's system libraries are not on the runner image; apt mirrors answered 503, stalled or lacked the packages.
