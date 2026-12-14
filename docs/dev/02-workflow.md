@@ -270,6 +270,9 @@ commit body, word for word. So:
   other case runs everything as before: a tree mismatch (a merge commit that differs, a direct
   push, a squash onto a moved base), a red, pending or missing gate on the head or the parent,
   no merged pull request, or any doubt from the GitHub API.
+- 2026-12-14: `changed paths` was red on `main` at `a7c213d3`: `ci-tree-reuse.sh` printed its
+  message to stdout, which `ci.yml` appends to `GITHUB_OUTPUT` ("Invalid format"). The script now
+  writes only to stderr; `scripts/test-ci-tree-reuse.sh` checks it.
 - Wait for CI with one `gh pr checks <n> --watch` in the background, never by polling.
 - When CI is red, read only the failed steps (`gh run view <run> --log-failed`), fix the cause on
   the branch and push again. Never re-run a red job unchanged.
