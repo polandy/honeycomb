@@ -44,7 +44,8 @@ navigation and press *Delete rejected…* on the library card.
 
 Preconditions: as `browse`; `IMG_0002` is rejected.
 
-1. Click the `link` "Folders" in the honeycomb navigation; observable: the text "1 rejected photo ·
+1. Click the `link` "Folders" (exact name; "Selection folders" is a separate
+   entry) in the honeycomb navigation; observable: the text "1 rejected photo ·
    about … in 1 folder".
 2. Click *Delete rejected…*, then *Continue* in the `dialog` "Delete rejected photos"; observable:
    the review lists `IMG_0002.jpg` (`05-rejects-review.png`).

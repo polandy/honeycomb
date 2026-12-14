@@ -46,6 +46,8 @@ const props = withDefaults(defineProps<{
 	series: number
 	/** How many series *Reduce series to the sharpest* decides. */
 	reducible: number
+	/** Whether exactly two pictures are selected, which *Compare 2 photos* opens (SERIES-010.13). */
+	comparable?: boolean
 	/** Whether an admin protects the originals, which hides *Review rejects* and the *Files* group (ADR 0079). */
 	originalsProtected: boolean
 	/** Whether the pointer is coarse, which has no keys to hint at. */
@@ -71,6 +73,7 @@ const emit = defineEmits<{
 	resume: []
 	reviewRejects: []
 	compareSeries: []
+	compareTwo: []
 	reduceSeries: []
 	openSettings: []
 	switchView: []
@@ -168,6 +171,19 @@ const emit = defineEmits<{
 				</template>
 				{{ t('honeycomb', 'Compare series') }}
 				<span class="grid-more-menu__count">{{ formatNumber(series) }}</span>
+			</NcButton>
+			<NcButton
+				v-if="filesOff === null"
+				variant="tertiary"
+				alignment="start"
+				wide
+				:disabled="!comparable"
+				v-bind="comparable ? {} : tip(t('honeycomb', 'Select exactly two photos'))"
+				@click="emit('compareTwo')">
+				<template #icon>
+					<AppIcon name="compare" />
+				</template>
+				{{ t('honeycomb', 'Compare 2 photos') }}
 			</NcButton>
 			<NcButton
 				v-if="filesOff === null"

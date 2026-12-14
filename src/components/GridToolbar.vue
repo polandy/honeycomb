@@ -20,6 +20,7 @@ import ViewSwitch from './ViewSwitch.vue'
 import { countLineText } from '../browse/view-text.ts'
 import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
+import { COMPARED } from '../grid/grid-toolbar.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -59,6 +60,7 @@ const emit = defineEmits<{
 	selectNone: []
 	reviewRejects: []
 	compareSeries: []
+	compareTwo: []
 	reduceSeries: []
 	removeRaws: []
 	clearFlags: []
@@ -244,6 +246,7 @@ const setName = computed(() => {
 					:resumeName="props.tasks.resumeName"
 					:rejected="props.tasks.rejected"
 					:series="props.tasks.series"
+					:comparable="props.selection.selected === COMPARED"
 					:reducible="props.tasks.reducible"
 					:originalsProtected="props.tasks.originalsProtected"
 					:filesOff="props.tasks.filesOff"
@@ -261,6 +264,7 @@ const setName = computed(() => {
 					@resume="fromMenu(() => emit('resume'))"
 					@reviewRejects="fromMenu(() => emit('reviewRejects'))"
 					@compareSeries="fromMenu(() => emit('compareSeries'))"
+					@compareTwo="fromMenu(() => emit('compareTwo'))"
 					@reduceSeries="fromMenu(() => emit('reduceSeries'))"
 					@openSettings="fromMenu(() => emit('openSettings'))"
 					@switchView="fromMenu(() => emit('update:pageView', props.view.pageView === 'browse' ? 'cull' : 'browse'))"
