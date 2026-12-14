@@ -67,7 +67,7 @@ async function screenshots(page: Page, testInfo: TestInfo, name: string): Promis
 	await page.waitForFunction(() => [...document.images].every((image) => image.complete))
 	for (const scheme of ['light', 'dark'] as const) {
 		await page.emulateMedia({ colorScheme: scheme })
-		await page.screenshot({ path: testInfo.outputPath(`selection-folders-${name}-${scheme}.png`), fullPage: true })
+		await page.screenshot({ path: testInfo.outputPath(`selection-folders-${name}-${scheme}.png`), fullPage: true, animations: 'disabled' })
 	}
 	await page.emulateMedia({ colorScheme: 'light' })
 }

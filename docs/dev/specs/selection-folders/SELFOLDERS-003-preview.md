@@ -90,7 +90,7 @@ folder opens its pairs.
 - **Then** each shows both thumbnails (or "none"), the class chip, both names and its note: the
   matching rule, *resaved*, the reason, "2 copies" or "2 originals" as applies
 
-### SELFOLDERS-003.6 – A pair opens the compare
+### SELFOLDERS-003.6 – A pair opens the compare (gap)
 
 - **Given** an *Edited* pair
 - **When** the user presses it

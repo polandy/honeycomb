@@ -131,7 +131,7 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **Then** it shows the preview of that scan with "Scanned <date> · 23 folders" and *Scan again*,
   without scanning
 
-### SELFOLDERS-001.7 – Protected originals
+### SELFOLDERS-001.7 – Protected originals (gap)
 
 - **Given** `protect_originals` on
 - **Then** the scan, the preview and step 1 work, steps 2 and 3 and *Remove empty folder* show

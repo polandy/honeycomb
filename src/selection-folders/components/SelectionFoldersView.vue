@@ -232,7 +232,7 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 }
 
 .selection-folders__skeleton li {
-	height: 44px;
+	height: var(--default-clickable-area);
 	margin-bottom: 4px;
 	border-radius: var(--border-radius-large, 8px);
 	background: var(--color-background-dark);
@@ -242,9 +242,14 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 	display: none;
 }
 
+/* A finger needs 44 px; the token sizes the rows, the skeleton and the buttons alike. */
 @media (pointer: coarse) {
+	.selection-folders {
+		--default-clickable-area: 44px;
+	}
+
 	.selection-folders :deep(.button-vue) {
-		min-height: 44px;
+		min-height: var(--default-clickable-area);
 	}
 }
 

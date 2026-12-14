@@ -101,7 +101,7 @@ const rows = computed(() => props.preview.folders.filter((row) => !props.running
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 2px 8px;
-	min-height: 44px;
+	min-height: var(--default-clickable-area);
 	margin: 0;
 	padding: 4px;
 	border: none;

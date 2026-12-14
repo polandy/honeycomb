@@ -160,7 +160,7 @@ onMounted(load)
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0 12px;
-	min-height: 44px;
+	min-height: var(--default-clickable-area);
 	border-bottom: 1px solid var(--color-border);
 }
 
@@ -171,7 +171,7 @@ onMounted(load)
 }
 
 .scope-screen__skeleton li {
-	height: 44px;
+	height: var(--default-clickable-area);
 	margin-bottom: 4px;
 	border-radius: var(--border-radius-large, 8px);
 	background: var(--color-background-dark);
